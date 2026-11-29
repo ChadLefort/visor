@@ -51,7 +51,6 @@ export const sidebarRouteDashboard: Dashboard = {
   ],
 };
 
-/** A cron run that finished cleanly and archived itself. */
 export const sidebarArchivedChat: Ticket = {
   ...generalTicket,
   kind: 'chat',
@@ -62,7 +61,6 @@ export const sidebarArchivedChat: Ticket = {
   archivedAt: '2026-01-02T00:00:00.000Z',
 };
 
-/** The archived chats the page's search asks for: `archived` one, `manyArchived` 120, `crowded`'s. */
 export const sidebarArchived = (params: URLSearchParams) => {
   if (params.has('manyArchived')) return manyArchivedChats(sidebarArchivedChat, 120);
 
@@ -71,7 +69,6 @@ export const sidebarArchived = (params: URLSearchParams) => {
   return params.has('archived') ? [sidebarArchivedChat] : [];
 };
 
-/** A Home Assistant meeting ten minutes out and a todo just due, timed from when the page loads. */
 export const sidebarCalendar = (now: number): Pick<Dashboard, 'upcoming' | 'todos'> => ({
   upcoming: {
     events: [],
@@ -116,7 +113,6 @@ export const sidebarLinkedItems = [
   },
 ];
 
-/** The linked instances as the server sends them, where a ticket carries no kind. */
 export const sidebarLinkedNow = z.parse(
   LinkedNowSchema,
   sidebarLinkedItems.map(({ instance, items }) => ({
@@ -184,13 +180,11 @@ export const sidebarHandoffIssues = [
   issue({ key: 'PROJ-14', summary: 'In QA fixture', status: 'In QA' }),
 ];
 
-/** The board's issues the page reads: every handoff with `handoffs`, else one assigned ticket. */
 export const sidebarRouteIssues = (params: URLSearchParams) =>
   params.has('handoffs')
     ? sidebarHandoffIssues
     : [issue({ key: 'PROJ-1', summary: 'Assigned Jira fixture', status: 'In Progress' })];
 
-/** A dismissal of a PR row whose PR has since gone, from before the hour a new one is kept. */
 export const staleDismissal = {
   key: 'dismiss:pull:example/storefront#99:failing:gone',
   mode: 'dismiss' as const,
@@ -202,7 +196,6 @@ export const staleDismissal = {
   at: new Date(Date.now() - 2 * 60 * 60_000).toISOString(),
 };
 
-// All six fit in Needs you's seven rows, the linked instance's approval last.
 export const expectedRows = [
   'Approve implementation',
   'Resolve blocker',
@@ -315,7 +308,6 @@ const sidebarCrowded: Required<Pick<Dashboard, 'projects' | 'chats' | 'pins'>> =
   ],
 };
 
-/** The crowded page's archived chat, which the archived list serves rather than the dashboard. */
 const sidebarCrowdedArchived = crowdedChat({
   key: 'chat-crowded-archived',
   summary: `Archived answer about ${LONG}`,

@@ -47,7 +47,6 @@ export type TurnRequest = {
   history: { before: string; after: string };
   images?: { mimeType: string; data: string }[];
   kept?: () => Promise<string>;
-  /** Asked for each time a server opens, so every session gets a server entry of its own. */
   mcp?: () => McpServer | undefined;
 };
 

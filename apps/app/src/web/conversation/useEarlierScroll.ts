@@ -2,7 +2,6 @@ import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef } fr
 
 export type Earlier = { more: boolean; loading: boolean; error?: unknown; show: () => void };
 
-/** Marks the placeholders at the top of the transcript for messages still to come. */
 export const EARLIER_PLACEHOLDER = 'data-earlier-placeholder';
 
 /**
@@ -20,10 +19,6 @@ const placeholderShows = (element: HTMLElement) =>
   element.scrollTop <
   (element.querySelector<HTMLElement>(`[${EARLIER_PLACEHOLDER}]`)?.offsetHeight ?? 0);
 
-/**
- * Older messages load by themselves as the reader nears the top, and arrive above, so the reader
- * stays as far from the bottom as they are when they land, wherever they've scrolled to meanwhile.
- */
 export const useEarlierScroll = (
   viewportRef: RefObject<HTMLDivElement | null>,
   first: string | undefined,

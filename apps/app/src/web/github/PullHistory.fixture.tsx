@@ -25,7 +25,6 @@ import { GithubSearchSchema } from './filters';
 import { GithubView } from './GithubView';
 import { pullsOptions } from './queries';
 
-/** The page's client: only the pull request lists read, with no tools beyond what `cli` offers. */
 export const pullHistoryClient = (cli: CliCapability[] = []) => {
   const client = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false, refetchOnWindowFocus: false } },

@@ -5,13 +5,10 @@ import { connect, record } from './cdp';
 /** Screenshots arrive base64 encoded on the same socket, so the picker gets more room. */
 const PICK_BYTES = 24_000_000;
 
-/** Picking waits on the owner, but not forever. */
 const PICK_TIMEOUT_MS = 5 * 60_000;
 
-/** Room around a picked element, so the screenshot shows where it sits. */
 const MARGIN = 24;
 
-// Chrome DevTools' own highlight colours.
 const HIGHLIGHT = {
   showInfo: true,
   showStyles: true,
@@ -180,7 +177,6 @@ const measure = async (cdp: Cdp, objectId?: string): Promise<Measured> => {
   return record(record(result.result).value) as unknown as Measured;
 };
 
-// The element and its margin, cut to what's on screen: a huge element shows only its visible part.
 const clipFor = ({ rect, viewport }: Measured) => {
   if (!rect) return { ...viewport };
 
@@ -266,10 +262,6 @@ const untilPicked = (cdp: Cdp, signal: AbortSignal) =>
     signal.addEventListener('abort', abandon, { once: true });
   });
 
-/**
- * Turns on Chrome's element picker in the pane and waits for the owner to click one. Leaving the
- * request, or Escape in the page, turns it back off. Nothing is picked then.
- */
 export const pickElement = async (url: URL, signal: AbortSignal) => {
   // Its own lifetime, so turning the picker off still works after the request goes away.
   const connection = new AbortController();

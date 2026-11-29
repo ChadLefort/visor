@@ -6,10 +6,6 @@ import { expectedRows } from './sidebar-routes-data.fixture';
 
 type SidebarOptions = { width?: number; height?: number };
 
-/**
- * The browser test for the sidebar routes page. `openSidebar` fakes its backend for `query`'s
- * options, like `?archived`, lays the page out at `width` by `height` and opens it on Development.
- */
 export const test = base.extend<{
   openSidebar: (
     query?: string,
@@ -36,11 +32,9 @@ export { expect };
 
 const phone = (page: Page) => (page.viewportSize()?.width ?? 0) <= 760;
 
-/** The sidebar's root: the navigation sheet on phones, the desktop sidebar otherwise. */
 export const sidebarRoot = (page: Page) =>
   page.locator(phone(page) ? '.side-sheet-overlay' : '.desktop-ticket-sidebar');
 
-/** Opens the navigation sheet on a phone, once it has finished sliding in; desktops show it. */
 export const openNavigation = async (page: Page) => {
   // Navigating closes the sheet, which stays in the page until its exit animation ends.
   await expect(page.locator('.side-sheet-overlay[data-exiting]')).toHaveCount(0);
@@ -60,7 +54,6 @@ export const navigate = async (page: Page, label: string, path: string) => {
   await openNavigation(page);
 };
 
-/** What the Needs you section shows and how it's laid out, in the sheet or the page. */
 export const attention = (page: Page) =>
   page.evaluate(() => {
     const root = document.querySelector('.side-sheet-overlay') ?? document;
@@ -110,7 +103,6 @@ export const showMore = async (page: Page) => {
   await expect(more).toHaveText('Show fewer');
 };
 
-/** Saves the page to SIDEBAR_SCREENSHOT_DIR when that's set, to check the look by eye. */
 export const capture = async (page: Page, name: string) => {
   const directory = process.env.SIDEBAR_SCREENSHOT_DIR;
 

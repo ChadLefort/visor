@@ -47,7 +47,6 @@ export const SplitLineSchema = z.strictObject({
     ),
   /** The project it works in, by its folder; unset is the splitting conversation's own. */
   project: z.optional(z.string().check(z.minLength(1), z.maxLength(4096))),
-  /** A plain chat with no stages, in place of a workflow. */
   chat: z.optional(z.literal(true)),
   /** The workflow it follows; unset is the one its project picks, or the default. */
   workflow: z.optional(WorkflowIdSchema),
@@ -58,7 +57,6 @@ export const SplitLineSchema = z.strictObject({
    * hint, since each instance has its own workflows.
    */
   instance: z.optional(z.string().check(z.minLength(1), z.maxLength(2048))),
-  /** For a run a chat starts: the stage of its workflow it hands back after. */
   stopsAfter: z.optional(StageIdSchema),
 });
 
@@ -85,17 +83,14 @@ export const RunSchema = z.object({
   title: z.string(),
   state: z.enum(RUN_STATES),
   waiting: z.optional(LinkedWaitingSchema),
-  /** The stage it is in, by name, when it follows a workflow. */
   stage: z.optional(z.string()),
   project: z.optional(z.string()),
   workflow: z.optional(z.string()),
   model: z.optional(ModelChoiceSchema),
   branch: z.optional(z.string()),
   instance: z.optional(RunPeerSchema),
-  /** What stands in its way, in plain words, like an instance that didn't answer. */
   note: z.optional(z.string()),
   movedTo: z.optional(z.object({ url: z.string(), name: z.string() })),
-  /** For a run a chat started: the stage it hands back after, by id. */
   stopsAfter: z.optional(z.string()),
   /** The stage it last handed back after, by id, while it stays handed back. */
   stoppedAt: z.optional(z.string()),
@@ -109,7 +104,6 @@ export const SplitSchema = z.object({
    * `orchestrator`: staged work goes through its workflow's split lane.
    */
   mode: z.enum(['chat', 'orchestrator']),
-  /** Lines the owner hasn't started yet: the first split, or more runs for one under way. */
   proposal: z.optional(z.object({ lines: z.array(SplitLineSchema) })),
   runs: z.array(RunSchema),
 });
@@ -162,7 +156,6 @@ export const RunInstancesSchema = z.object({
 
 export type RunInstances = z.infer<typeof RunInstancesSchema>;
 
-/** The owner's move of a run to another instance, or back to this one by its own address. */
 export const MoveRunSchema = z.strictObject({ instance: z.string().check(z.minLength(1)) });
 
 export const CarryOnRunSchema = z.strictObject({ stage: StageIdSchema });
@@ -185,10 +178,6 @@ export const chatRunWorkflows = (settings: WorkflowSettings) =>
 
 type RunStop = { state: Run['state']; stopsAfter?: string; instance?: unknown };
 
-/**
- * Whether a chat's run handed back on this instance, so it can carry on further. One on another
- * instance follows that instance's plan.
- */
 export const canCarryOn = (run: RunStop) =>
   run.state === 'handed-back' && Boolean(run.stopsAfter) && !run.instance;
 

@@ -103,7 +103,6 @@ final class EditorBridge {
     Task { _ = try? await call(.scope, scope) }
   }
 
-  /// Waits for the page to say what it shows; it only answers `scope` after that.
   func compareOnceLoaded(_ scope: String) {
     comparing = scope
   }
@@ -180,7 +179,6 @@ final class EditorWKWebView: WKWebView {
 }
 
 extension View {
-  /// What tours wait on in debug builds: the page log, the hosted flag, and thread states like "threads 2-open".
   func bridgeProbes(_ editor: EditorBridge) -> some View {
     #if DEBUG
       overlay(alignment: .topLeading) {

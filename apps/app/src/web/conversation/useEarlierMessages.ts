@@ -11,14 +11,12 @@ const MAX_EARLIER_PAGES = 50;
 
 type Kept = { latest: Message[]; slid: Message[] };
 
-/** Keeps the messages the latest page let go of as new ones came in. */
 export const keepSlid = (kept: Kept, latest: Message[]): Kept => {
   const shown = new Set(latest.map((item) => item.id));
 
   return { latest, slid: [...kept.slid, ...kept.latest.filter((item) => !shown.has(item.id))] };
 };
 
-/** The lists joined oldest first, each message once, where it last appears. */
 export const joinMessages = (lists: Message[][]) => {
   const seen = new Set<string>();
 

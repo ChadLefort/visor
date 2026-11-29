@@ -16,7 +16,6 @@ export type CiTicketContext = Pick<
   Ticket,
   'key' | 'conversationId' | 'stage' | 'pullRequest' | 'linkedTicket'
 > & {
-  /** Which of the conversation's pull requests to read checks for; the current one when left out. */
   pull?: string;
 };
 

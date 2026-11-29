@@ -1,4 +1,3 @@
-/* The model picker's trigger reads as one more chip beside the others, wherever they sit. */
 @import '@visor/ui/assets/styles/media.css';
 .model-choice-chip {
   display: contents;

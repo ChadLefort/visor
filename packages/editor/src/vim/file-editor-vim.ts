@@ -30,24 +30,19 @@ import { highlightYank, yankHighlight } from './yank';
 export type FileEditorVim = {
   navigation: EditorNavigation;
   save: (overwrite: boolean) => void;
-  /** `:w path`, which stays on this file, and `:saveas path`, which moves on to the new one. */
   saveAs: (path: string, options: { stay: boolean; forced: boolean }) => void;
   mode: (mode: VimModeName) => void;
   prompt: (prompt: VimPrompt | undefined) => void;
   yank: (text: string) => void;
-  /** Picked out with `gs`, which leaves the registers alone. */
   pick: (text: string) => void;
   ask: (question: string, first: number, last: number) => void;
   askTarget: () => string | undefined;
-  /** Opens the comment box on these lines, counting from one. */
   comment: (first: number, last: number) => void;
   saveAndClose: (overwrite: boolean) => void;
   say: (text: string) => void;
-  /** Vim's own jump, like G or a search, leaving from this line and column, counting from one. */
   jumped: (line: number, column: number) => void;
   walk: (direction: JumpDirection) => void;
   pending: (keys: PendingKeys | undefined) => void;
-  /** Adds a comment that's already written, as `:comment why?` does. */
   note: (note: string, first: number, last: number) => void;
 };
 
@@ -267,7 +262,6 @@ export const leaveVisual = (view: EditorView) => {
   if (cm?.state.vim?.visualMode) Vim.exitVisualMode(cm as Parameters<typeof Vim.exitVisualMode>[0]);
 };
 
-/** Whether Vim's selecting whole lines, whose selection stops short of the last one's ending. */
 export const selectingLines = (view: EditorView) => Boolean(getCM(view)?.state.vim?.visualLine);
 
 export const fileEditorVim = () => {
@@ -289,7 +283,6 @@ export const connectVim = (view: EditorView, connected: FileEditorVim) => {
 
   handlers.set(view, connected);
 
-  // Fires as Vim's prompt or a message opens and closes, with whichever is open in the state.
   const onDialog = () => {
     const { dialog } = cm.state as { dialog?: HTMLElement | null };
 

@@ -44,7 +44,6 @@ type MoveMenuProps = {
   children: ReactNode;
 };
 
-// Every place a status can go, with the one it's in checked. On a phone it's a sheet.
 const MoveMenu: FC<MoveMenuProps> = ({ card, disabled, onMove, className, tooltip, children }) => {
   const trigger = (
     <Button className={className} aria-label={`Move ${card.name}`} isDisabled={disabled}>
@@ -115,11 +114,9 @@ type StatusCardProps = {
   unsure: boolean;
   phone: boolean;
   disabled: boolean;
-  /** `fromMenu` when the menu that moved it goes with its old card, so focus follows the card. */
   onMove: (id: string, place: JiraMapping, fromMenu?: boolean) => void;
 };
 
-// A wide screen drags the card, or moves it from its "…" menu; on a phone the card opens the sheet.
 const StatusCard: FC<StatusCardProps> = ({ card, unsure, phone, disabled, onMove }) => (
   <GridListItem
     id={card.id}
@@ -159,14 +156,12 @@ const StatusCard: FC<StatusCardProps> = ({ card, unsure, phone, disabled, onMove
 
 type StatusListProps = {
   label: string;
-  /** Where a status dropped here goes; none for the Not mapped tray, which only gives them up. */
   place?: JiraMapping;
   cards: MappingCard[];
   unsure: readonly string[];
   phone: boolean;
   disabled: boolean;
   empty?: ReactNode;
-  /** `fromMenu` when the menu that moved it goes with its old card, so focus follows the card. */
   onMove: (id: string, place: JiraMapping, fromMenu?: boolean) => void;
 };
 
@@ -248,7 +243,6 @@ const StatusList: FC<StatusListProps> = (props) => {
         selectionMode="none"
         dragAndDropHooks={phone ? undefined : dragAndDropHooks}
         renderEmptyState={() => empty}
-        // A card reads these besides itself, so it redraws when one changes.
         dependencies={[unsure, phone, disabled, onMove]}
         {...{ [VIM.column]: true }}
       >

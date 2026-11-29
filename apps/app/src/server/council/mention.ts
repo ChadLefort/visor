@@ -23,10 +23,6 @@ const choiceOf = ({ name, description, problem }: CouncilEntry): CouncilChoice =
 const namedCouncil = (text: string, councils: readonly CouncilEntry[]) =>
   messageIntent(text, { instances: [], models: [], councils: councils.map(choiceOf) }).council;
 
-/**
- * Acts on the council a message names as the owner sends it: its lineup goes on the card for them
- * to start. Gives what the message's note says about it.
- */
 export const applyCouncilMention = async (
   dependencies: CouncilDependencies,
   key: string,
@@ -51,10 +47,6 @@ export const applyCouncilMention = async (
   return { council: { name: named.name, outcome } };
 };
 
-/**
- * The council a new chat's first message names, decided before the chat exists: its note now, and
- * its card once the chat does.
- */
 export const newChatCouncil = async (
   dependencies: CouncilDependencies,
   text: string,
@@ -72,10 +64,6 @@ export const newChatCouncil = async (
 
   return {
     note: { council: { name: named.name, outcome } } satisfies CouncilNote,
-    /**
-     * Puts the card on the chat once it exists, from the councils the note was decided on, so
-     * the card the note promises is the one it gets.
-     */
     propose: async (key: string) => {
       if (outcome !== 'proposed') return;
 

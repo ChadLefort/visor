@@ -8,14 +8,9 @@ import com.visor.frame.ui.Ui
 import com.visor.frame.ui.pad
 import com.visor.frame.ui.say
 
-/**
- * The doorbell filling the frame: the camera's live view on the theme's background, its name and
- * "Someone's at the front door". A tap anywhere goes back, so the page underneath takes no touches.
- */
 class RingScreen(private val ui: Ui, private val onDismiss: () -> Unit) {
   val view: FrameLayout = ui.layer()
 
-  /** Where the camera host puts its view while the doorbell rings. */
   val slot: FrameLayout = ui.layer()
   private val icon: IconView = ui.icon("video", 24f)
   private val title = ui.text(18f, "muted", 500)
@@ -39,7 +34,6 @@ class RingScreen(private val ui: Ui, private val onDismiss: () -> Unit) {
       setMargins(ui.px(24), ui.px(24), 0, 0)
     })
 
-    // Over the video and the banner: any tap goes back.
     val catcher = View(ui.context).apply {
       contentDescription = "Back"
       isClickable = true
@@ -51,7 +45,6 @@ class RingScreen(private val ui: Ui, private val onDismiss: () -> Unit) {
 
   val shown: Boolean get() = view.visibility == View.VISIBLE
 
-  /** Shows the doorbell under its card's title and icon. */
   fun show(name: String, iconName: String) {
     title.say(name)
     icon.name = iconName

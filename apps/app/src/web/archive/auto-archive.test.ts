@@ -96,7 +96,6 @@ it('archives a chat about several tickets once each the board lists has shipped'
     linkedTickets: [{ key: 'PROJ-3' }],
   });
 
-  // A sub-task the board doesn't list can't hold it back.
   const unlisted = chat('unlisted', {
     linkedTicket: { key: 'PROJ-1' },
     linkedTickets: [{ key: 'PROJ-99' }],
@@ -141,7 +140,6 @@ it('leaves what is working, failed, needs the owner or is already archived', () 
     { failure: { message: 'Down', at: '' } },
     { unseenCompletion: true as const },
     { status: 'blocked' as const },
-    // Out of Needs you, but still waiting on the owner here or on the instance it started.
     {
       status: 'approval' as const,
       linkedFrom: {

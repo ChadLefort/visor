@@ -50,7 +50,6 @@ const RemoveAlone: FC<RemoveTicketProps> = ({ ticket, isOpen, onOpenChange, onRe
   );
 };
 
-/** Remove's confirmation, which asks about the runs of a conversation that split. */
 export const RemoveDialog: FC<RemoveTicketProps> = (props) => {
   const here = useDashboardPart((dashboard) => runsOf(dashboard, props.ticket.key).length).data;
 

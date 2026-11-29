@@ -22,7 +22,6 @@ const context = BACKGROUND_CONTEXT;
 
 type Clocked = { owner?: OwnerPrincipal; now?: () => number };
 
-// Every calendar Visor reads, the reminders it keeps for other calendars' events, and adding to Google.
 export const createCalendarServices = ({
   late,
   owner,
@@ -73,7 +72,6 @@ export const createCalendarServices = ({
   return { calendarSources, externalReminders, googleEvents };
 };
 
-/** A moved event's runs scheduled once beside it move with it, whether moved here or synced. */
 export const followMovedEvents =
   (crons: Pick<CronActions, 'followEvent'>): EventMoved =>
   (tx, id, before, after) =>

@@ -109,7 +109,6 @@ test('the client answers what the server asks of it, and leaves replies that men
   expect(result[0].inlayHints.parameterNames.enabled).toBe('literals');
   expect(result[1]).toBeNull();
 
-  // What a project search or a suggestion can bring back, with those words as a symbol's name.
   for (const name of ['workspace/configuration', 'client/registerCapability'])
     expect(
       answerToServer(

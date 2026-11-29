@@ -6,7 +6,6 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONArray
 
-/** Where the cookie jar keeps its one line of text: the app's private preferences on the frame. */
 interface TextStore {
   fun read(): String?
   fun write(value: String?)
@@ -38,7 +37,6 @@ class FrameCookies(private val store: TextStore) : CookieJar {
   @Synchronized
   override fun loadForRequest(url: HttpUrl): List<Cookie> = cookies.map { it.second }.filter { it.matches(url) }
 
-  /** Every cookie kept, to hand to the WebView when the owner switches to the web version. */
   @Synchronized
   fun all(): List<Cookie> = cookies.map { it.second }
 
@@ -54,7 +52,6 @@ class FrameCookies(private val store: TextStore) : CookieJar {
     store.write(null)
   }
 
-  /** The same cookie with no expiry, so the frame's clock never ends it. */
   private fun timeless(cookie: Cookie): Cookie = Cookie.Builder()
     .name(cookie.name)
     .value(cookie.value)

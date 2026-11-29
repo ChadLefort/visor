@@ -19,7 +19,6 @@ export type LanguageServer = {
   provider?: LspProvider;
 
   env?: Readonly<Record<string, string>>;
-  /** Holds only the open files rather than the whole project, so it doesn't take a heavy one's turn. */
   light?: boolean;
 };
 
@@ -57,7 +56,6 @@ const laneOf = ({ provider, light }: LanguageServer): Lane =>
 // One that ignores being asked to stop would keep all of that memory.
 const KILL_AFTER_MS = 3_000;
 
-// Open panes left untouched stop holding the server's memory; editing or focusing starts it again.
 const OPEN_IDLE_MS = 10 * 60_000;
 
 const start = (folder: string, server: LanguageServer, listener: Listener): Session => ({

@@ -45,8 +45,6 @@ const pickGreeting = (name?: string) => {
   return greeting({ hour: now.getHours(), weekday: now.getDay(), name });
 };
 
-// Where Visor works, the model and the links the chat starts with. A model the first message
-// mentions on its own is the one it starts on.
 const useStartChat = (project: Project | undefined, onCreated: (key: string) => void) => {
   const [agent, setAgent] = useState<AgentSettings>();
   const create = useCreateChat(onCreated);
@@ -112,7 +110,6 @@ type CommandOptions = {
   run: (content: string) => void;
 };
 
-// Slash commands before the chat exists: a skill starts it, and the rest set up how it starts.
 const useNewChatCommands = ({ project, agent, setAgent, setMode, run }: CommandOptions) => {
   const { settings, model } = useNewChatAgent(agent);
   const toggleVim = useVimToggle();
@@ -196,7 +193,6 @@ const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
   };
 };
 
-// The first message of a chat. In a project, Visor works in its repository; otherwise it just talks.
 export const NewChat: FC<NewChatProps> = (props) => {
   const { project } = props;
   const draft = useNewChatDraft(props);

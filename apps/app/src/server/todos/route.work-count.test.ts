@@ -52,7 +52,6 @@ it('checks a todo off without reading a conversation or starting a program', asy
   expect(work.spawned).toEqual([]);
 });
 
-// The dashboard carries open todos and ones completed in the last week; older ones are counted.
 it('carries no more in the dashboard for more done todos than their count', async () => {
   const counted = await open();
 
@@ -61,7 +60,6 @@ it('carries no more in the dashboard for more done todos than their count', asyn
 
   const few = await counted.request('GET', '/api/dashboard');
 
-  // Completed more than a week ago, as a year of use leaves most of them.
   setSystemTime(new Date(Date.now() - 8 * 24 * 60 * 60_000));
   await addTodos(counted, 10, true);
   setSystemTime();
@@ -72,7 +70,6 @@ it('carries no more in the dashboard for more done todos than their count', asyn
   expect(many.bytes - few.bytes).toBeLessThan(100);
 });
 
-// Only Start starts work: the rest reads no conversation and spawns nothing, links and all.
 it('edits, links, moves and dates a todo with a ticket and project without any work', async () => {
   const counted = await open();
   const fields = { title: 'Fix the login', notes: '', ticket: 'PROJ-7', project: '/work/app' };

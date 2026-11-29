@@ -35,7 +35,6 @@ const Locked: FC<{ reason: string; url?: string }> = ({ reason, url }) => (
 export const IssueDescription: FC<IssueDescriptionProps> = ({ issue, mentions }) => {
   const client = useQueryClient();
   const options = issueOptions(issue.key);
-  // The description as the editor opened on it, or nothing while it's closed.
   const [base, setBase] = useState<string>();
   const [explaining, setExplaining] = useState(false);
   const locked = issue.descriptionLocked;

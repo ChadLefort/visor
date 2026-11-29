@@ -117,13 +117,10 @@ type FramePhotoList = { id: string; focus?: [number, number] }[];
 export type FramePhotoLibrary = {
   configured: () => Promise<boolean>;
   albums: (signal?: AbortSignal) => Promise<FrameAlbum[]>;
-  /** In album order; `focus` is where the photo's faces are, when Immich found any. */
   assets: (albumId: string, signal?: AbortSignal) => Promise<FramePhotoList>;
   recent: (signal?: AbortSignal) => Promise<FramePhotoList>;
   photo: (assetId: string, signal?: AbortSignal, ifNoneMatch?: string | null) => Promise<Response>;
-  /** Whether Immich refused to say where faces are, since its key lacks `face.read`. */
   facesRefused?: () => boolean;
-  /** Whether Immich refused to list photos, since its key lacks `asset.read`. */
   searchRefused?: () => boolean;
 };
 

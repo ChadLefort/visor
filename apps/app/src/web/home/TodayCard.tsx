@@ -31,7 +31,6 @@ const EventRow: FC<{ event: TodayEvent }> = ({ event }) => {
 type TodayCardProps = {
   events: TodayEvent[];
   crons: FinishedCron[];
-  /** Other calendars are still being read, so no events yet doesn't mean a free day. */
   loading?: boolean;
 };
 

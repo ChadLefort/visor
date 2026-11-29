@@ -24,8 +24,6 @@ export type VacuumHome = {
 
 const LIMITS = { rooms: 40, routines: 8, choices: 6, options: 20 };
 
-// Its device's other entities the frame uses, the ones Home Assistant shows: buttons, selects and
-// sensors.
 const deviceRows = (vacuumId: string, registry: Registry) =>
   deviceEntities(registry, vacuumId, ['button', 'select', 'sensor']);
 
@@ -59,7 +57,6 @@ export const roomAreas = (vacuumId: string, registry: Registry) =>
     ),
   );
 
-/** The entities on a vacuum's device that its card reads, so changes to them reach the frame. */
 export const vacuumParts = (vacuumId: string, home: Omit<VacuumHome, 'areas'>) => [
   ...deviceRows(vacuumId, home.registry()).map(({ id }) => id),
   ...[vacuumMapImage(vacuumId, home) ?? []].flat(),
@@ -93,7 +90,6 @@ const optionsOf = (entity: LiveEntity) =>
     ? entity.attributes.options.filter((item): item is string => typeof item === 'string')
     : [];
 
-// A select that offers a real choice; one with a single option, like a lone map, is left out.
 const choices = (rows: RegistryEntity[], home: VacuumHome) =>
   rows
     .filter((row) => domainOf(row.id) === 'select')
@@ -115,7 +111,6 @@ const battery = (entity: LiveEntity, rows: RegistryEntity[], home: VacuumHome) =
     .map((part) => (part?.attributes.device_class === 'battery' ? percent(part.state) : undefined))
     .find((value) => value !== undefined);
 
-/** Home Assistant's mapping of the vacuum's rooms to areas, from its registry options. */
 const areaMappingEntries = (vacuumId: string, registry: Registry) => {
   const options = registry.entities.get(vacuumId)?.options;
 
@@ -148,7 +143,6 @@ const speeds = (attributes: Record<string, unknown>) =>
     ? attributes.fan_speed_list.filter((item): item is string => typeof item === 'string')
     : undefined;
 
-/** A vacuum's battery, suction, rooms, routines and choices, each only when it has them. */
 export const vacuumFields = (
   vacuumId: string,
   entity: LiveEntity,
@@ -173,7 +167,6 @@ export const vacuumFields = (
     ...found,
   };
 
-  // Unset fields and empty lists are left out, as every frame entity's are.
   return Object.fromEntries(
     Object.entries(fields).filter(
       ([, value]) => value !== undefined && !(Array.isArray(value) && !value.length),
@@ -214,10 +207,6 @@ export const vacuumZoneCall = ({ entity, data = {} }: FrameHomeCall, drawn: Draw
   };
 };
 
-/**
- * The Home Assistant call a vacuum card's request becomes, on the vacuum or one of its parts, once
- * `checkCall` has found a vacuum takes it.
- */
 export const vacuumServiceCall = (
   { entity: vacuumId, service, data = {} }: FrameHomeCall,
   home: VacuumHome,

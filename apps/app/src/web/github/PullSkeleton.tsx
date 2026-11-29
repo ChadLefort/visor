@@ -25,8 +25,6 @@ const StatusPillBone: FC = () => (
   </span>
 );
 
-// The header as a pull request draws it: its state with refresh beside it on a phone, who wants to
-// merge which branch, the diff's size, the stack and the time, then Ask Visor, GitHub and Review.
 const PullHeaderBone: FC = () => (
   <DetailHeaderBone
     meta={
@@ -64,7 +62,6 @@ const ReviewerBone: FC<{ width: number }> = ({ width }) => (
   </li>
 );
 
-// The column beside the conversation: reviewers, labels, checks, merging and linked work.
 const FirstAsideBone: FC = () => (
   <aside className="page-aside">
     <AsideSectionBone title="Reviewers" actions={1} index={0}>
@@ -139,7 +136,6 @@ const PullAsideBone: FC<{ sections?: AsideSection[] }> = ({ sections }) => {
   );
 };
 
-// A comment left on a line of the diff: the file and line, then the comment under it.
 const ThreadBone: FC = () => (
   <article className="feed-card feed-thread" style={wave(4)}>
     <header className="feed-card-heading">
@@ -211,7 +207,6 @@ const ConversationBone: FC = () => {
 };
 
 type PullSkeletonProps = {
-  /** The page's tabs, which are fixed, so they show for real with bones for their counts. */
   tabs: ReactNode;
   children?: ReactNode;
 };

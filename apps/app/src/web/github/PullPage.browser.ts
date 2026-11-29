@@ -13,10 +13,6 @@ type Comment = { author: typeof author; body: string; createdAt: string };
 const COMPOSER = '.feed-composer .cm-content';
 const SUBMIT = '.feed-composer button[type=submit]';
 
-/**
- * Opens the pull on a fake `gh` that records its reads and comments, and can refuse comments. Given
- * `held`, the pull's read waits for it, and the page is left loading.
- */
 const fixture = async (
   page: Page,
   openFixture: (entry: URL) => Promise<void>,
@@ -99,7 +95,6 @@ const fixture = async (
 
     return undefined;
   });
-  // The pull's link, which the page shows rather than follows.
   await fakeBackend(page, () => new Response('External PR fixture'), '**/external-github-fixture');
   await openFixture(new URL('./PullReady.fixture.tsx', import.meta.url));
 
@@ -136,7 +131,6 @@ test('quote reply focuses the reply box with the caret after the quote, even fro
   ]);
 });
 
-// The color an element draws in, then the danger token's and the body text's beside it.
 const colors = (element: Element) => {
   const probe = document.createElement('span');
 
@@ -166,7 +160,6 @@ test('conflicts with the base branch read in the danger color, in the Merge sect
   await expect(page.getByText('Resolve the conflicts with the base branch first.')).toBeVisible();
 
   const status = page.locator('.pull-merge-status', { hasText: 'Conflicts with the base branch' });
-  // The tabs' pinned title, which draws the same icon as the pull request lists.
   const icon = page.locator('.pull-tabs-title .pull-state-icon');
 
   await expect(icon).toHaveAttribute('aria-label', 'Open, conflicts with the base branch');
@@ -224,7 +217,6 @@ const HEADER_PARTS = [
   '.page-aside > :first-child',
 ] as const;
 
-// Where each part of the page sits, rounded to the pixel.
 const places = (page: Page) =>
   page.evaluate(
     (parts) =>
@@ -250,7 +242,6 @@ for (const width of [1280, 390])
         page,
         openFixture,
         [{ author, body: 'Looks good once CI is green.', createdAt: '2026-11-01T11:00:00Z' }],
-        // A title as long as most, which a phone wraps onto a second line.
         { title: 'Show saved carts on the account page', additions: 50, deletions: 14 },
         promise,
       );
@@ -258,7 +249,6 @@ for (const width of [1280, 390])
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
       const loading = await places(page);
-      // Refresh, Ask Visor, GitHub and Review, each at its own size.
       const bones = await page.locator('.pull-header .page-actions > *').count();
 
       resolve();
@@ -266,8 +256,6 @@ for (const width of [1280, 390])
       await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
       await expect(page.locator('.pull-header .page-actions > *')).toHaveCount(bones);
 
-      // The header, its title and actions and the tabs hold still; the columns, the feed's and the
-      // side column's first boxes start where they did, however long their content.
       const loaded = await places(page);
 
       expect(loaded.slice(0, 4)).toEqual(loading.slice(0, 4));
@@ -275,7 +263,6 @@ for (const width of [1280, 390])
 
       const [feed, aside] = loaded.slice(5);
 
-      // On a phone the side column comes first, as long as the fixture's facts make it.
       if (width > 760) expect(feed?.slice(0, 3)).toEqual(loading[5]?.slice(0, 3));
 
       expect(aside?.slice(0, 3)).toEqual(loading[6]?.slice(0, 3));
@@ -284,7 +271,6 @@ for (const width of [1280, 390])
     }
   });
 
-// Every card of the feed and every section of the side column, to the pixel.
 const conversationBoxes = (page: Page) =>
   page.evaluate(() =>
     ['.page-columns', '.feed > .feed-card:not(.feed-composer)', '.page-aside > *'].map((selector) =>
@@ -310,7 +296,6 @@ for (const width of [1280, 390])
       },
     ];
 
-    // A title as long as most, which a phone wraps onto a second line, as its skeleton does.
     const fields = { title: 'Show saved carts on the account page', additions: 50, deletions: 14 };
 
     await page.setViewportSize({ width, height: 900 });

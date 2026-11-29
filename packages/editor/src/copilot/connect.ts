@@ -17,7 +17,6 @@ const loadClient = () => import('./client');
 
 const turnedOn = () => editorSettings.getState().copilot;
 
-// Signed out, say: once, and only to the file being typed in.
 const reportStatus = (view: EditorView, folder: string, say: (message: string) => void) => {
   let said: string | undefined;
 

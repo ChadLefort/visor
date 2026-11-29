@@ -4,7 +4,6 @@ import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
 // Desktop behaviour is in PageSearch.test.tsx; this keeps phone widths, sheets, layout and styles.
 
 const phone = 390;
-// Beside its button, or in the bar a phone docks over the keyboard.
 const FIELD = '.page-search input[type=search], .mobile-filter-bar input[type=search]';
 const BAR = '.mobile-filter-bar';
 
@@ -20,10 +19,6 @@ const focused = (page: Page) => expect(field(page)).toBeFocused();
 
 const bodyText = (page: Page) => page.locator('body');
 
-/**
- * Taps the middle of `selector` once nothing is moving: no animation running, its sheet risen
- * and holding focus in its menu, and it no longer inert, so the touch lands on it.
- */
 const tap = async (page: Page, selector: string) => {
   const target = page.locator(selector);
 
@@ -49,7 +44,6 @@ const tap = async (page: Page, selector: string) => {
   await target.tap();
 };
 
-// A choice leaves the filter menu open, so Escape puts it away.
 const closeMenu = async (page: Page) => {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toHaveCount(0);
@@ -83,7 +77,6 @@ const noAnimations = (page: Page) =>
     )
     .toBe(true);
 
-// The field opens to the left of its button and fits beside the page's actions.
 const fitsBesideActions = (page: Page) =>
   page.evaluate((selector) => {
     const box = (found: Element | null) => {
@@ -117,7 +110,6 @@ const viewRoute = (view: keyof typeof FILTERS) =>
     ]),
   )}`;
 
-// Opens the field, beside its button or docked on a phone, and types `dialog`.
 const expandAndType = async (page: Page, docked = false) => {
   await expect(field(page)).toHaveCount(0);
 
@@ -145,7 +137,6 @@ const checkExpandedLeft = async (page: Page, left: number) => {
   expect(await fitsBesideActions(page)).toBe(true);
 };
 
-// A phone's field docks across the foot of the screen, and its button stays where it was.
 const checkDocked = async (page: Page, left: number) => {
   await noAnimations(page);
   expect(await triggerLeft(page)).toBe(left);
@@ -174,7 +165,6 @@ const clearFilters = async (page: Page) => {
   await untilState(page, { q: 'no matching item' });
 };
 
-// Escape empties it; its button and Done each put the bar away, and ⌘F brings it back.
 const closeAndReopen = async (page: Page) => {
   await field(page).focus();
   await page.keyboard.press('Escape');
@@ -194,7 +184,6 @@ const closeAndReopen = async (page: Page) => {
 
 const STATUS_MENU = '[aria-label="Status"]';
 
-// In Progress narrows the rows to one, and In Review widens them again with the menu still open.
 const chooseStatuses = async (page: Page) => {
   const rows = page.locator('.page-rows .page-row');
 
@@ -221,7 +210,6 @@ const replaceQuery = async (page: Page, value: string) => {
   else await page.keyboard.press('Backspace');
 };
 
-// Stands in for the browser's own history and links, without taking focus from the field.
 const navigateSearch = (page: Page, action: 'back' | 'forward' | 'dialog' | 'keyboard') =>
   page.locator(`[data-navigation="${action}"]`).click();
 
@@ -276,7 +264,6 @@ test.describe('on a phone', () => {
       openFixture,
       '/jira/?tab=search&search=dialog&status=In%20Progress&q=board',
     );
-    // Its search is on while the bar is away, and opening it shows what it is.
     await expect(page.locator('.page-search .sidebar-search')).toHaveAttribute('data-filtering');
     await tap(page, '.conversation-search-trigger');
     await focused(page);
@@ -292,7 +279,6 @@ test.describe('on a phone', () => {
     });
     await page.keyboard.press('Enter');
     await untilState(page, { tab: 'search', search: 'keyboard', q: 'board' });
-    // Each tab has its own search, whose bar opens again on its button.
     await tap(page, '.page-tabs a:first-of-type');
     await tap(page, '.conversation-search-trigger');
     await expect(field(page)).toHaveValue('board');
@@ -411,7 +397,6 @@ test.describe('on a phone', () => {
     await page.locator('.conversation-search-trigger').tap();
     await expect(field(page)).toHaveValue('dialog');
     await expect(page.locator(BAR)).toHaveCSS('animation-name', 'none');
-    // Escape empties it as its clear button does.
     await field(page).press('Escape');
     await focused(page);
     await untilState(page, {
@@ -426,8 +411,6 @@ test.describe('on a phone', () => {
 test.describe('on a desktop', () => {
   test.use({ viewport: { width: 1280, height: 844 }, hasTouch: true });
 
-  // The desktop field opens to the left of its button and fits beside the page's actions, and its
-  // clear buttons take a tap where they show.
   for (const view of ['jira', 'github'] as const) {
     test(`${view} search expands left and clears from where its buttons show at 1280px`, async ({
       page,

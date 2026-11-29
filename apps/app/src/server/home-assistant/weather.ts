@@ -24,6 +24,5 @@ const readWeather = async (client: HomeAssistantClient): Promise<HomeWeather | n
   return reading.success ? reading.data : null;
 };
 
-/** Home's weather line, read from Home Assistant at most every ten minutes. */
 export const createHomeWeather = (client: HomeAssistantClient) =>
   memoPromise(() => readWeather(client), { ttlMs: HOME_WEATHER_TTL_MS });

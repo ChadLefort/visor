@@ -52,7 +52,6 @@ test('stops the hub after the last hold lets go and it sits idle', async () => {
 
   expect(hub.running()).toBe(true);
 
-  // From here the idle clock runs on fake time, which the test moves rather than waits on.
   vi.useFakeTimers();
   vi.advanceTimersByTime(60_000);
   expect(hub.running()).toBe(true);

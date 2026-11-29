@@ -31,7 +31,6 @@ const useQuickCapture = (ticketIn: TicketIn) => {
         : 'Give the todo a title of up to 300 characters.',
     ),
     onSubmit: async ({ value }) => {
-      // The title and links stay, so Enter is there for another go.
       await actions.mutateAsync(
         {
           action: 'create',
@@ -61,18 +60,12 @@ const useQuickCapture = (ticketIn: TicketIn) => {
 };
 
 type QuickCaptureProps = {
-  /** The add button sits inside the field's end, so the field spans a narrow card. */
   inset?: boolean;
-  /** The Jira ticket a title names, which the new todo links. */
   ticketIn?: TicketIn;
-  /**
-   * Links picked as the todo is written, drawn inside the field after the title, which then
-   * leads with its add button. A page passes its own, so the others don't load the Link menu.
-   */
+  /** A page passes its own, so the others don't load the Link menu. */
   Links?: FC<CaptureLinksProps>;
 };
 
-/** Where the field goes while its page loads, as tall as the field. */
 export const QuickCaptureBone: FC<QuickCaptureProps> = ({ inset }) => (
   <div className="todo-capture" data-inset={inset || undefined} aria-hidden="true">
     <Bone className="bone-field todo-capture-bone" />

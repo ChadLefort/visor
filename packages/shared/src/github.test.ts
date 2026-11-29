@@ -46,7 +46,6 @@ test('a check is neutral when cancelled or skipped, in either case and either vo
   expect(checkState('IN_PROGRESS', '')).toBe('running');
   expect(checkState('queued', null)).toBe('running');
   expect(checkState('in_progress', 'failure')).toBe('running');
-  // A status context reports its state as the conclusion.
   expect(checkState('COMPLETED', 'ERROR')).toBe('failed');
   expect(checkState('COMPLETED', 'EXPECTED')).toBe('running');
 });

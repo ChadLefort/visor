@@ -132,7 +132,6 @@ const SkyNow = ({
   );
 };
 
-/** `over` sets the sky opacity when drawn over idle photos. */
 export const NowPanel = ({
   forecast,
   minute,

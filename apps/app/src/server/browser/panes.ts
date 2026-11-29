@@ -61,7 +61,6 @@ export const createChatPanes = (own: DesktopBrowsers, linked: RelayedPanes) => {
       own.stop(conversation);
       await linked.stop(conversation);
     },
-    /** Picks up what the owner did in the panes. Linked computers answer in the background, so a sleeping one never holds a read up. */
     refresh: async () => {
       void linked.refresh(AbortSignal.timeout(RELAYED_REFRESH_MS));
       await own.refresh(AbortSignal.timeout(OWN_REFRESH_MS));

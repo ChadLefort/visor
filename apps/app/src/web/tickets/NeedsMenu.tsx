@@ -18,7 +18,6 @@ type NeedsMenuProps = {
   children: ReactNode;
 };
 
-/** Everything in Needs you to jump to, opened by the button in `children`. */
 export const NeedsMenu: FC<NeedsMenuProps> = ({ needs, placement, children }) => {
   const needOpener = useOpenNeed();
   const { open: openItem, unanswered } = useOpenAttention();

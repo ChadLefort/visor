@@ -73,7 +73,6 @@ private func actsOnlyOnWhatTheNotificationServiceOpened(_ test: EnvelopeFixtures
   unopened[NotificationButtons.server.verifiedKey] = nil
   #expect(PushAlert(verified: unopened, now: test.beforeExpiry) == nil)
 
-  // What APNs delivers when the notification service didn't run: the sealed text beside `aps`.
   let delivered: [AnyHashable: Any] = ["aps": ["alert": ["title": "Visor"]], "enc": test.enc]
 
   #expect(PushAlert(verified: delivered, now: test.beforeExpiry) == nil)

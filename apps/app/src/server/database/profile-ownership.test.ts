@@ -28,7 +28,6 @@ const fixture = async () => {
   return { root, database };
 };
 
-// Whether the pin still vouches for the profile; it stops once ownership ends.
 const stillHolds = (pin: PinnedProfile) =>
   pin.assertCurrent().then(
     () => true,
@@ -86,7 +85,6 @@ it('retains the exact pin and one owner across callback and app initialization',
 
 type Fault = 'callback' | 'replacement' | 'sidecar' | 'cancel';
 
-// What goes wrong just before the database would be opened.
 const injectFault = async (fault: Fault, database: string, controller: AbortController) => {
   if (fault === 'callback') throw new Error('fixture callback failure');
 
@@ -105,7 +103,6 @@ const injectFault = async (fault: Fault, database: string, controller: AbortCont
   if (fault === 'cancel') controller.abort();
 };
 
-// Whether migrations ever ran on the file, read without opening it for writing.
 const migrated = (database: string) => {
   const readOnly = new Database(database, { readonly: true });
 

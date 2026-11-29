@@ -2,7 +2,6 @@ import { useSearch } from '@tanstack/react-router';
 
 export type ToolTab = 'tools' | 'skills' | 'mcp';
 
-// The part each setting a search finds sits in.
 const SETTING_TABS = new Map<string, ToolTab>([
   ['webSearchProvider', 'tools'],
   ['webFetchProvider', 'tools'],
@@ -13,7 +12,6 @@ const SETTING_TABS = new Map<string, ToolTab>([
   ['mcp.clients', 'mcp'],
 ]);
 
-/** The part the address names, or the one holding the setting a search opened, else Tools. */
 export const useToolTab = (): ToolTab => {
   const part = useSearch({ strict: false, select: (search) => search.part });
   const setting = useSearch({ strict: false, select: (search) => search.setting });

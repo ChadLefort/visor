@@ -8,7 +8,6 @@ import { uploadPath } from './uploads';
 import './assets/image-attachments.css';
 import './assets/file-attachments.css';
 
-/** A chip's file: uploaded, with its id, or still on its way. */
 export type FileChip = { key: string; name: string; size: string; id?: string };
 
 const FileView: FC<{ file: FileChip & { id: string } }> = ({ file }) => {
@@ -71,7 +70,6 @@ const FilePreview: FC<{ file: FileChip & { id: string } }> = ({ file }) => (
 
 type FileAttachmentsProps = { files: FileChip[]; onRemove?: (key: string) => void };
 
-// Files waiting to be sent, or sent with a message, as chips with their name and size.
 export const FileAttachments: FC<FileAttachmentsProps> = ({ files, onRemove }) => {
   if (!files.length) return null;
 
@@ -87,7 +85,6 @@ export const FileAttachments: FC<FileAttachmentsProps> = ({ files, onRemove }) =
               <span>{file.name}</span>
             </span>
           )}
-          {/* One still on its way can't be taken off yet; it would land anyway. */}
           {onRemove && file.id && (
             <IconButton
               className="image-chip-remove"

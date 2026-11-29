@@ -1,5 +1,3 @@
-// The marketing site's screenshots, taken from a seeded demo of their own by ./capture.ts. Each one
-// is written where the site imports it, at the same 1600 by 1000 as the docs' screenshots.
 import { DashboardSchema } from '@visor/shared/dashboard';
 import type { Page } from 'playwright';
 
@@ -62,7 +60,6 @@ const openPhone = async (page: Page) => {
 
   const boot = device.getByRole('button', { name: 'Boot' });
 
-  // Booted once, the phone stays on for the next shot that opens it.
   await boot.or(device.locator('canvas')).first().waitFor();
 
   if (await boot.isVisible()) await boot.click();
@@ -128,18 +125,12 @@ const markUpPick = async (page: Page, demo: Demo) => {
 
   if (!area) throw new Error('The mark-up dialog has nothing to draw on.');
 
-  // Around the chamber in test, the first in the stack.
   await page.mouse.move(area.x + area.width * 0.03, area.y + area.height * 0.03);
   await page.mouse.down();
   await page.mouse.move(area.x + area.width * 0.97, area.y + area.height * 0.42, { steps: 8 });
   await page.mouse.up();
 };
 
-/**
- * Todos that start from a ticket or a project, beside the demo's own, and one started as a chat
- * that takes its time, so its row shows the work going. The project gets a colour and icon for its
- * chips. The docs' demo, and the app's visual baselines from it, keep the seed as it is.
- */
 const addStartableTodos = async (page: Page, { repository }: Demo) => {
   const todos = [
     { title: 'Send a welcome email after onboarding', ticket: 'TEST-421', project: repository },

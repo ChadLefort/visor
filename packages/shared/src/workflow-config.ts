@@ -80,10 +80,8 @@ export const WorkflowStageSchema = z.strictObject({
   returnsTo: z.array(StageIdSchema),
   /** Where the stage sits on the canvas editor; absent means laid out automatically. */
   position: z.optional(z.strictObject({ x: CanvasSchema, y: CanvasSchema })),
-  /** What it does when it isn't the work itself; unset does the work. */
   kind: z.optional(z.enum(STAGE_KINDS)),
   lane: z.optional(z.literal('split')),
-  /** For a stage that starts runs: the stage a run hands its work back after. */
   handsBackAfter: z.optional(StageIdSchema),
   /**
    * The council Visor proposes when work reaches the stage, by name. Councils are files that can
@@ -355,10 +353,6 @@ const takenIndex = (workflows: readonly NamedWorkflow[], taken: 'id' | 'name') =
         workflows.slice(0, index).some((other) => sameName(other.name, workflow.name)),
   );
 
-/**
- * The workflows beside the default. Together they keep to what one workflow may take, so every
- * workflow still saves with the other settings in one request and the file.
- */
 export const WorkflowsSchema = z.array(NamedWorkflowSchema).check(
   z.maxLength(WORKFLOW_LIMIT, `Keep up to ${WORKFLOW_LIMIT} workflows beside the default.`),
   z.superRefine((workflows, context) => {
@@ -512,10 +506,6 @@ export type WorkflowSettings = {
   orchestrator?: boolean;
 };
 
-/**
- * A workflow's stages as work follows them and Settings shows them. With Orchestrator on, a
- * workflow with no split lane of its own has Visor's. Off, the split lane isn't there at all.
- */
 export const effectiveStages = (
   stages: WorkflowStage[],
   { orchestrator }: Pick<WorkflowSettings, 'orchestrator'>,
@@ -547,10 +537,6 @@ export const workflowChoices = (settings: WorkflowSettings): WorkflowChoice[] =>
 
 export type WorkflowOf = (id?: string) => WorkflowConfig;
 
-/**
- * The workflow with each id as work follows it: its own stages under the default's Jira and pull
- * request rules. Work that names none, or one since removed, follows the default.
- */
 export const workflowLookup = (settings: WorkflowSettings): WorkflowOf => {
   const named = namedWorkflows(settings);
 
@@ -568,11 +554,6 @@ export const workflowLookup = (settings: WorkflowSettings): WorkflowOf => {
 export const storedWorkflowId = (settings: WorkflowSettings, id: string | undefined) =>
   namedWorkflows(settings).some((workflow) => workflow.id === id) ? id : undefined;
 
-/**
- * Which workflow new work follows, as work stores it. A Jira ticket follows its project key's,
- * whatever its project says. Anything else follows its project's. Without one, each follows the
- * default.
- */
 export const startingWorkflow = (
   settings: WorkflowSettings & { jiraWorkflows?: Record<string, string> },
   work: { jiraProjectKey?: string; projectWorkflow?: string },
@@ -660,10 +641,6 @@ export const splitStage = (workflow: WorkflowConfig) => {
 export const runsStage = (workflow: WorkflowConfig) =>
   splitStage(workflow) && enabledStages(workflow, 'split').find((stage) => stage.kind === 'runs');
 
-/**
- * The stages a run does for its part: the ones the split lane stands in for, on through the stage
- * it hands back after. A workflow whose runs hand back after its first stage has them do that one.
- */
 export const runStages = (workflow: WorkflowConfig): WorkflowStage[] => {
   const [first, ...rest] = enabledStages(workflow);
   const after = runsStage(workflow)?.handsBackAfter;

@@ -4,7 +4,6 @@ import { type ImageAttachment, MAX_IMAGE_LENGTH } from '@visor/shared/images/att
 
 import type { Mark } from './picks';
 
-/** One Dark's teal for the picked element, its red for the owner's marks. */
 const OUTLINE = ONE_DARK.teal;
 const INK = '#f44747';
 
@@ -31,7 +30,6 @@ const arrowHead = (context: CanvasRenderingContext2D, from: Mark['points'][0], t
   context.fill();
 };
 
-/** Draws one mark, in the screenshot's CSS pixels. */
 export const drawMark = (context: CanvasRenderingContext2D, { tool, points }: Mark) => {
   const [first, ...rest] = points;
   const last = rest.at(-1) ?? first;
@@ -60,7 +58,6 @@ export const drawMark = (context: CanvasRenderingContext2D, { tool, points }: Ma
   if (tool === 'arrow') arrowHead(context, first, last);
 };
 
-/** The picked element's outline, so it stands out from its margin. */
 export const drawOutline = (context: CanvasRenderingContext2D, box: BrowserPick['box']) => {
   if (!box) return;
 
@@ -89,10 +86,6 @@ const render = (image: HTMLImageElement, pick: BrowserPick, marks: Mark[], scale
   return canvas.toDataURL('image/png').slice('data:image/png;base64,'.length);
 };
 
-/**
- * The screenshot with the element outlined and the marks drawn in, at the display's density,
- * scaled down until it fits an attachment.
- */
 export const composePick = async (pick: BrowserPick, marks: Mark[]): Promise<ImageAttachment> => {
   const image = await loadImage(pick.image);
   let scale = image.naturalWidth / pick.size.width;

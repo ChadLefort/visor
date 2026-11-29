@@ -64,23 +64,13 @@ export type ResolveCronContext = (
 
 type CronChatOptions = {
   engine: () => Engine;
-  /** The owner's project folders, the only ones a cron's chat may work in. */
   projects: () => Promise<string[]>;
   scripts: Scripts;
   agent: UnattendedAgent;
   resolveContext?: ResolveCronContext;
   readTurn: (chat: string) => Promise<ChatTurn>;
-  /**
-   * Posts the run's reply to Discord once it finishes, as a DM when `dm` is set. `after` is a
-   * continued chat's last message before the run.
-   */
   deliver: (chat: string, home: DiscordHome & { after?: string }) => Promise<void> | undefined;
-  /**
-   * Archives the run's chat once it finishes with nothing for the owner; `follow` waits for the
-   * turn the run is about to send, not the one the chat already finished.
-   */
   archiveWhenFinished: (chat: string, follow?: boolean) => Promise<void>;
-  /** Notes what a continued chat has cost so far, so the day's spend cap counts only the rest. */
   noteContinuedRun: (chat: string) => Promise<void>;
 };
 
@@ -204,7 +194,6 @@ const startChat = async (
       key: chat,
       source: 'local',
       kind: 'chat',
-      // A chat the day's runs share is titled for its day, like the heartbeat's.
       summary:
         cron.reuseChat === 'today'
           ? dailyTitle(cron.name, localDay(Date.parse(at), cron.timeZone))

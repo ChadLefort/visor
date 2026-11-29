@@ -80,7 +80,6 @@
   color: var(--text);
 }
 
-/* The marketing site's thin mono display type, a little heavier so it reads at heading sizes. */
 .sl-markdown-content :is(h1, h2, h3, h4),
 h1#_top,
 .hero h1 {
@@ -133,7 +132,6 @@ h1#_top,
   border-radius: 0;
 }
 
-/* Screenshots sit on the page like the site's: a thin border and the card radius. */
 .sl-markdown-content img {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);

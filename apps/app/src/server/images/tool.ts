@@ -27,7 +27,6 @@ const FILE_EXTENSIONS: Record<Format, string> = { png: 'png', jpeg: 'jpg', webp:
 
 export type ImageDependencies = {
   folder: string;
-  /** What a sandboxed conversation may not read, since its images are read here in the server. */
   rules: readonly SandboxRule[];
   auth?: () => Promise<ImageAuth>;
   send?: Send;

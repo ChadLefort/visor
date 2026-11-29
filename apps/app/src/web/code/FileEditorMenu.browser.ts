@@ -30,7 +30,6 @@ test('commenting from the menu opens the box on those lines, with focus in it', 
   const box = commentBox(page).locator('.cm-content');
 
   await expect(box).toBeFocused();
-  // The menu handing focus back as it closes doesn't take it from the box.
   await expect(page.locator('.context-menu')).toHaveCount(0);
   await drawn(page);
   expect(await box.evaluate((content) => content === document.activeElement)).toBe(true);

@@ -6,10 +6,6 @@ const monthDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'nume
 const midnight = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 
-/**
- * A moment that came today or in the past week, said with its time in full: "4:57 PM", with
- * `today` "Today, 4:57 PM"; "Yesterday, 7:30 PM", "Tuesday, 7:30 PM", and "Nov 3, 7:30 PM" before.
- */
 export const momentText = (date: Date, now: Date, today = false) => {
   const days = Math.round((midnight(date) - midnight(now)) / 86_400_000);
   const time = clock.format(date);

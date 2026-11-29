@@ -22,7 +22,6 @@ afterEach(async () => {
 const macbookUrl = 'https://pi-macbook.example.com';
 const imacUrl = 'https://pi-imac.example.com';
 
-// One instance's own Pi Durable documents, with its own owner and clock.
 const instance = async (url: string, ownerId: string) => {
   const harness = await Harness.open(
     new MemoryStorage(),
@@ -46,7 +45,6 @@ const instance = async (url: string, ownerId: string) => {
     retired,
     todos: createTodoActions(options),
     events: createCalendarActions(options),
-    // What a synced event's move does to the schedules that follow it, as an edit here does.
     records: createLinkedRecords({
       ...options,
       onMoved: async (_tx, id, before, after) => {
@@ -65,8 +63,6 @@ const instance = async (url: string, ownerId: string) => {
 
 type Instance = Awaited<ReturnType<typeof instance>>;
 
-// Everything one instance has, written to another, as a sync round does through the leader, each
-// todo changed by `change`.
 const copy = async (from: Instance, to: Instance, change = (value: object) => value) => {
   const todos = (await from.records.todos.read(from.url)).map((record) =>
     record.value && typeof record.value === 'object'
@@ -100,12 +96,10 @@ test('a synced todo becomes this owner’s, and a newer edit replaces it with a 
   const [edited] = await macbook.todos.listTodos();
 
   expect(edited).toMatchObject({ title: 'Water the fern', revision: 1 });
-  // An edit made here from the copy it replaced is stale.
   await expect(
     macbook.todos.editTodo(made.id, { title: 'Water the cactus', notes: '', revision: 0 }),
   ).rejects.toThrow('changed');
 
-  // An older copy coming back changes nothing.
   await macbook.records.todos.write(
     [{ id: made.id, at: Date.parse(made.updatedAt), value: { ...made, revision: undefined } }],
     macbookUrl,
@@ -123,7 +117,6 @@ test('a deleted todo or event leaves a tombstone a stale copy can’t bring back
   await macbook.todos.deleteTodo(todo.id, { revision: 0 });
   await macbook.events.deleteCalendarEvent(event.id, { revision: 0 });
 
-  // iMac still has its copies, which come back to MacBook first.
   await copy(imac, macbook);
   expect(await macbook.todos.listTodos()).toEqual([]);
   await expect(macbook.events.getCalendarEvent(event.id)).rejects.toThrow('not found');
@@ -156,7 +149,6 @@ test('a todo started as a workflow names the instance its local task runs on els
     workflowOn: macbookUrl,
   });
 
-  // Back on its own instance it names none, and the two copies still agree.
   await copy(imac, macbook);
   expect((await macbook.todos.listTodos())[0]).toEqual(started);
   expect(await imac.records.todos.read(imacUrl)).toEqual(
@@ -180,7 +172,6 @@ test("a todo's ticket, project and start sync, and one without them holds only w
     ...startFields,
   });
 
-  // A plain todo's record holds only the fields it always had.
   expect((await macbook.records.todos.read(macbookUrl)).find(({ id }) => id === plain.id)).toEqual({
     id: plain.id,
     at: Date.parse(plain.updatedAt),
@@ -220,7 +211,6 @@ test("what Start did and the owner's marker stay home, a copy claiming them plan
 
   const [started] = await macbook.todos.listTodos();
 
-  // Nothing of it goes out with the record.
   expect(JSON.stringify(await macbook.records.todos.read(macbookUrl))).not.toMatch(
     /started|asked|ownerWrote/,
   );
@@ -377,7 +367,6 @@ test('a change made here beats the copy it replaced, even one from an instance w
 
   await copy(macbook, imac);
 
-  // iMac runs three minutes fast, and edits each of them.
   imac.later(3 * 60_000);
   await imac.todos.editTodo(todo.id, { title: 'Renew the domain today', notes: '', revision: 0 });
   await imac.todos.editTodo(gone.id, { title: 'Call the plumber soon', notes: '', revision: 0 });
@@ -388,7 +377,6 @@ test('a change made here beats the copy it replaced, even one from an instance w
   });
   await copy(imac, macbook);
 
-  // A minute later by MacBook's clock, MacBook changes each again.
   macbook.later();
   await macbook.todos.editTodo(todo.id, { title: 'Domain renewed', notes: '', revision: 1 });
   await macbook.todos.deleteTodo(gone.id, { revision: 1 });
@@ -405,7 +393,6 @@ test('a change made here beats the copy it replaced, even one from an instance w
     expect((await side.events.getCalendarEvent(event.id)).title).toBe('Planning, MacBook');
   }
 
-  // And a deletion after a fast edit stays deleted.
   imac.later();
   await imac.events.editCalendarEvent(event.id, {
     ...calendarDraft,
@@ -424,7 +411,6 @@ test('a change made here beats the copy it replaced, even one from an instance w
 
 const DAY = 86_400_000;
 
-// A daily todo left a month overdue, on both instances.
 const overdueDaily = async () => {
   const { macbook, imac } = await pair();
 
@@ -484,7 +470,6 @@ test('a later completion elsewhere neither undoes an edit to the next occurrence
     revision: 0,
   });
 
-  // iMac was away, and completes its copy a day after.
   imac.later(DAY);
   await imac.todos.completeTodo(made.id, { revision: 0 });
   await copy(imac, macbook);
@@ -495,7 +480,6 @@ test('a later completion elsewhere neither undoes an edit to the next occurrence
       'Take the vitamins with breakfast',
     ]);
 
-  // Deleted here, it stays deleted against a copy completed later, and completing again here.
   macbook.later();
   await macbook.todos.deleteTodo(next?.id ?? '', await revision(macbook, next?.id ?? ''));
   await macbook.todos.reopenTodo(made.id, await revision(macbook, made.id));
@@ -571,7 +555,6 @@ test('a todo completed long ago syncs both ways as completed, never as deleted o
   await macbook.todos.completeTodo(made.id, { revision: 0 });
   await copy(macbook, imac);
 
-  // Weeks on, past the week the dashboard carries completed ones for, each syncs the other again.
   for (const side of [macbook, imac]) side.later(30 * DAY);
 
   await copy(imac, macbook);

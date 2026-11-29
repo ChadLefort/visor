@@ -27,7 +27,6 @@ export type ChatPruneDependencies = FeatureContext & {
   readTurn: (chat: string) => Promise<ChatTurn>;
   remove: (chat: string) => Promise<void>;
   uncommitted?: (folder: string) => Promise<boolean>;
-  /** Chats a todo, event or schedule links to, which stay with it. */
   retained?: () => Promise<ReadonlySet<string>>;
 };
 
@@ -38,7 +37,6 @@ const gone = (folder: string) =>
   );
 
 const uncommittedChanges = async (folder: string) => {
-  // A worktree that's gone has nothing left to lose.
   if (await gone(folder)) return false;
 
   const { code, stdout } = await captureGit(['-C', folder, 'status', '--porcelain'], {
@@ -64,7 +62,6 @@ const readKept = async (dependencies: ChatPruneDependencies, now: number) => {
     snoozed({ ...chat, conversationId: String(chat.conversationId) });
 };
 
-// Removes the expired chats that nothing kept or touched while the pass ran.
 const removeUnchanged = async (
   dependencies: ChatPruneDependencies,
   candidates: StoredItem[],
@@ -78,7 +75,6 @@ const removeUnchanged = async (
   for (const chat of candidates) {
     if (kept(chat) || !(await unchanged(chat))) continue;
 
-    // One chat that won't go doesn't hold back the rest.
     await dependencies.remove(chat.key).then(
       () => removed.push(chat.key),
       () => logger.warning('Pruning could not remove chat {key}.', { key: chat.key }),
@@ -96,7 +92,6 @@ const expiredBy = (settings: SettingsValues, now: number) => (chat: StoredItem) 
   return days > 0 && now - Date.parse(chat.updatedAt) >= days * DAY_MS;
 };
 
-// A chat's item, and whether its turn is done for now.
 const chatChecks = (
   { harness, readTurn, context }: ChatPruneDependencies,
   board: Record<string, ConversationId>,
@@ -115,12 +110,6 @@ const chatChecks = (
   },
 });
 
-/**
- * Removes chats whose last message is older than Settings keeps them: chats without a project, like
- * cron runs and Discord DMs, after a couple of days, and project chats after a month by default.
- * A chat that's pinned, running, blocked, waiting on an answer here or on another instance, or in a
- * worktree with uncommitted changes stays. Tickets and local tasks are never removed here.
- */
 export const pruneChats = async (dependencies: ChatPruneDependencies, now = Date.now()) => {
   const { harness, root, context } = dependencies;
   const expired = expiredBy(await dependencies.readSettings(), now);
@@ -160,7 +149,6 @@ export const pruneChats = async (dependencies: ChatPruneDependencies, now = Date
   return candidates.length ? removeUnchanged(dependencies, candidates, now, unchanged) : [];
 };
 
-/** The profile's one chat pruner task, on the root conversation. */
 export const ChatPrunerDoc = defineDoc<{ task?: string }>({
   kind: 'durable.chat-pruner',
   version: 1,
@@ -178,7 +166,6 @@ export const movePrunerTask = async (tx: Tx, root: ConversationId) => {
   delete board.pruner;
 };
 
-// Wakes every hour and prunes; a restart picks the schedule back up.
 export const createChatPruner = (dependencies: ChatPruneDependencies) =>
   defineTask<Record<string, never>, { phase: 'prune'; at: number }, string>({
     name: 'durable.chat-prune',

@@ -8,7 +8,6 @@ import { sharedProfilePaths } from '../server/database/profile-paths';
 import { searchPath } from '../server/setup/search-path';
 import { DEFAULT_HOSTNAME, LOCAL_HOSTNAME } from '../server/sharing/rules';
 
-// The workspace installs and builds at the repository root; the backend runs from the app's folder.
 const REPO = resolve(import.meta.dir, '../../../..');
 const APP = join(REPO, 'apps/app');
 const CLI = 'src/server/local-backend/cli.ts';

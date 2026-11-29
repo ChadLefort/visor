@@ -30,7 +30,6 @@ const folder = async () => {
   return join(root, 'frame-photos');
 };
 
-// A face box in the pixels of the image it was found on.
 const face = (
   [x1, y1, x2, y2]: [number, number, number, number],
   imageWidth = 1440,
@@ -163,7 +162,6 @@ test("an album's photos carry their faces' focus, kept on disk and never asked a
   const immich = open(where, fake);
   const photos = await immich.assets(ALBUM);
 
-  // The photo without faces waits for its subject, worked out behind the list.
   expect(photos).toEqual([
     { id: asset(1), focus: [0.764, 0.185] },
     { id: asset(2), focus: [0.817, 0.1] },
@@ -172,7 +170,6 @@ test("an album's photos carry their faces' focus, kept on disk and never asked a
   expect(FramePhotosSchema.safeParse({ seconds: 30, order: 'album', photos }).success).toBe(true);
 
   expect(asked(fake.requests)).toHaveLength(3);
-  // Only the photo whose face was found turned needed its orientation.
   expect(fake.requests.filter((path) => /^\/api\/assets\/[^/]+$/.test(path))).toEqual([
     `/api/assets/${asset(2)}`,
   ]);
@@ -181,11 +178,9 @@ test("an album's photos carry their faces' focus, kept on disk and never asked a
 
   const withSubject = await immich.assets(ALBUM);
 
-  // The bright cat, low down in the middle of its thumbnail.
   expect(withSubject[2]?.focus?.[0]).toBeCloseTo(0.5, 1);
   expect(withSubject[2]?.focus?.[1]).toBeCloseTo(0.75, 1);
 
-  // Another start reads them back from disk.
   const again = fakeImmich();
 
   expect(await open(where, again).assets(ALBUM)).toEqual(withSubject);
@@ -268,7 +263,6 @@ test('one photo failing to answer is skipped, not the rest, and asked again less
     expect(askedOf(asset(1))).toBe(times);
   }
 
-  // Answering at last, the photo gets its focus.
   fake.failing[asset(1)] = 0;
   time.now += 4 * 60 * 60_000;
   expect((await cache.focus(photos)).get(asset(1))).toEqual([0.764, 0.185]);
@@ -312,7 +306,6 @@ test("a photo without faces is cropped around its subject, worked out once for t
   expect(looked).toEqual([asset(3), asset(3)]);
   expect(await cache.focus([edited])).toEqual(new Map([[asset(3), [0.3, 0.7]]]));
 
-  // Faces Immich finds later win.
   fake.faces[asset(3)] = [face([0, 0, 144, 108])];
   time.now += 24 * 60 * 60_000;
   expect(await cache.focus([edited])).toEqual(new Map([[asset(3), [0.05, 0.05]]]));
@@ -347,7 +340,6 @@ test("a photo with no subject that stands out, or one that can't be read, gets t
     ]),
   );
 
-  // The one that failed is tried again a day later, not before.
   time.now += 60 * 60_000;
   await cache.focus(photos);
   await cache.settled();
@@ -438,7 +430,6 @@ test('working out subjects never holds the list back, and a photo waiting for on
   await cache.settled();
 });
 
-// The fake's faces and orientation without the rest of the connector, failing as the fake does.
 function fakeClient(fake: ReturnType<typeof fakeImmich>) {
   const get = async (path: string) => {
     const answer = await fake.fetch(`http://immich.invalid${path}`);
@@ -454,7 +445,6 @@ function fakeClient(fake: ReturnType<typeof fakeImmich>) {
   };
 }
 
-// A dark thumbnail with a bright blob low down, the shape of a cat on a dark floor.
 function catPhoto() {
   const photo = paint(180, 240, (x, y) =>
     (x - 90) ** 2 + (y - 180) ** 2 <= 30 ** 2 ? [230, 200, 150] : [30, 30, 34],

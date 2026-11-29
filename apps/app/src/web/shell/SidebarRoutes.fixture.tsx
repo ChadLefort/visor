@@ -57,7 +57,6 @@ import {
   sidebarRoutesData,
 } from './sidebar-routes-data.fixture';
 
-/** A query client already holding what the sidebar shows for `params`, which it never refetches. */
 export const sidebarRoutesClient = (params: URLSearchParams) => {
   const client = new QueryClient({
     defaultOptions: {
@@ -68,7 +67,6 @@ export const sidebarRoutesClient = (params: URLSearchParams) => {
   client.setQueryData(DASHBOARD_KEY, sidebarRoutesData(params));
   client.setQueryData(['instances', 'now'], params.has('empty') ? [] : sidebarLinkedItems);
 
-  // A split's runs on Tower open there, as Tower is linked here.
   if (params.has('runs')) client.setQueryData(['link'], linkedView);
 
   client.setQueryData([...boardIssuesOptions().queryKey], sidebarRouteIssues(params));

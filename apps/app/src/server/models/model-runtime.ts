@@ -121,7 +121,6 @@ const loadRuntime = async (options: ApplicationModelsOptions, time: TimePhase) =
       for (const provider of await time('Pi packages', () => loadProviders()))
         models.registerNativeProvider(provider);
 
-    // Restore cached dynamic catalogs without refreshing OAuth or contacting providers.
     await time('Pi catalog', () => models.refresh({ allowNetwork: false }));
 
     return models;

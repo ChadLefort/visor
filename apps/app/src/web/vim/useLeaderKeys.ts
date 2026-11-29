@@ -32,7 +32,6 @@ export const leaderCommand = (action: KeyAction, commands: readonly Command[]) =
   );
 };
 
-// Code has its own keys where other pages have these, like Space t for tests and Space w for splits.
 export const offered = (action: KeyAction, commands: readonly Command[]) => {
   if (
     definition(action).page === 'outside-code' &&
@@ -51,7 +50,6 @@ export const offered = (action: KeyAction, commands: readonly Command[]) => {
 const SPACE_CONTROL =
   '[role="checkbox"], input[type="checkbox"], [role="radio"], input[type="radio"], [role="switch"], [role="slider"], [role="option"]';
 
-// A leader key lifts the dim a pane key left, and Space w lands again.
 const run = (action: KeyAction) => {
   liftPane();
 
@@ -62,7 +60,6 @@ const run = (action: KeyAction) => {
   return leaderCommand(action, available())?.run();
 };
 
-// A screen that takes every key itself, like a device's, types them all.
 const ignored = (event: KeyboardEvent, target: EventTarget | undefined) =>
   !(target instanceof Element) ||
   isEditable(target) ||
@@ -70,8 +67,6 @@ const ignored = (event: KeyboardEvent, target: EventTarget | undefined) =>
   Boolean(target.closest(KEY_OVERLAY)) ||
   (event.key === ' ' && Boolean(target.closest(SPACE_CONTROL)));
 
-// Visual mode keeps Space for the selection, apart from the file editor's leader keys and the
-// owner's own Space mappings in the composer.
 const visualTakesLeader = (field: Element, target: Element, pressed: readonly KeyPress[]) =>
   field.matches(VIM_SELECTOR.fileEditor) ||
   (field.matches(VIM_SELECTOR.composer) && startsMappedLeader(pressed, target));
@@ -97,7 +92,6 @@ const vimFieldTakesLeader = (target: Element, pressed: readonly KeyPress[]) => {
 
   if (!leaderMode) return false;
 
-  // In the middle of a command, like f or r, Space is what it's waiting for.
   if (target.closest(VIM_SELECTOR.pending)) return false;
 
   return !(
@@ -132,18 +126,9 @@ const composerLeader = (
     startsLeader(event) ||
     (event.ctrlKey && Boolean(target.closest(VIM_SELECTOR.composer))));
 
-/**
- * LazyVim's leader keys while Vim mode is on: Space and a key runs one of the app's shortcuts,
- * Ctrl+O and Ctrl+I go back and forward, and i focuses the message box; H and L are Vim
- * navigation's, which picks a tab or goes back and forward. Only outside text fields and dialogs,
- * so a typed space stays one, and in the composer's normal mode. Returns the keys a binding
- * started with, which waits for the next key like which-key until Escape, a click or a key that
- * finishes nothing.
- */
 export const useLeaderKeys = () => {
   const enabled = useVimPreference();
 
-  // Only what's on offer, so a key the owner gave two pages runs the one that's showing.
   const [read] = useState(() =>
     createKeyReader(() => LEADER.filter((action) => offered(action, available())), Infinity),
   );

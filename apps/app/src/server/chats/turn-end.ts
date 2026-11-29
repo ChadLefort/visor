@@ -4,7 +4,6 @@ import type { Message } from '@visor/shared/types';
 
 export type Question = { question: string; options: { label: string; description?: string }[] };
 
-/** The last thing the assistant said, trimmed; a tool's own output doesn't count. */
 export const lastAssistantText = (messages: readonly Message[]) =>
   messages
     .findLast((message) => message.role === 'assistant' && !message.toolName && message.text.trim())
@@ -28,7 +27,6 @@ const parseQuestion = (value: string | undefined): Question | undefined => {
   }
 };
 
-/** The question Visor asked last, while the owner hasn't answered it yet. */
 export const pendingQuestion = (messages: Message[]) => {
   const asked = messages.findLastIndex(
     (message) => message.toolName === TOOL_NAMES.ask_question && message.toolPhase === 'call',
@@ -79,6 +77,5 @@ const offeredReplies = (messages: Message[]) => {
   return offer && (offer.question ?? `Suggested replies: ${offer.replies.join(' · ')}`);
 };
 
-/** What the agent ended its turn asking the owner, a question or suggested replies, until they answer. */
 export const ownerQuestion = (messages: Message[]) =>
   pendingQuestion(messages)?.question ?? offeredReplies(messages);

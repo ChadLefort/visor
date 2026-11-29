@@ -12,7 +12,6 @@ import { OwnerIcon } from '../ui/OwnerIcon';
 
 import '../camera/card.css';
 
-/** When the doorbell last rang or the camera last saw motion, whichever came last. */
 const LastEvent = ({ camera }: { camera: string | undefined }) => {
   const minute = useMinute();
   const event = lastEvent(useFrame('cameras')?.find(({ id }) => id === camera));
@@ -26,11 +25,6 @@ const LastEvent = ({ camera }: { camera: string | undefined }) => {
   );
 };
 
-/**
- * A camera card: its name and last ring or motion, and from 4 by 3 its live video while the card
- * is in sight, fitted whole. The video's code loads only for a card that shows it. Its arrow opens
- * the camera on its own.
- */
 export const CameraSlot = ({
   card,
   size,

@@ -230,7 +230,6 @@ const ConfirmDialog = () => {
 
 type Props = {
   view: View;
-  /** False while the dashboard waits, mounted, under the photos. */
   shown: boolean;
   onView: (view: View) => void;
   onIdle: () => void;

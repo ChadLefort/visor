@@ -7,10 +7,6 @@ const PREFIX = /^[^\t]*\t([^\t]*)\t/;
 // Each step's first line starts with a byte-order mark, and gh prints colors in caret form (^[[36;1m).
 const clean = (line: string) => line.replace(/^\uFEFF/, '').replace(/\^\[\[[0-9;]*m/g, '');
 
-/**
- * Splits a job log into consecutive per-step sections. Lines without a prefix join the current step.
- * A byte-order mark starts a new section, so adjacent steps with the same name stay apart.
- */
 export const logSections = (text: string): LogSection[] => {
   const sections: LogSection[] = [];
 
@@ -28,10 +24,6 @@ export const logSections = (text: string): LogSection[] => {
   return sections.filter((section) => section.lines.some((line) => line.trim()));
 };
 
-/**
- * Pairs each step with its log lines. GitHub's step names usually match the log's; anything the
- * steps don't name (a truncated or renamed section) follows as its own row.
- */
 export const stepLogs = <T extends { name: string }>(steps: T[], text: string | undefined) => {
   const sections = text === undefined ? [] : logSections(text);
   const used = new Set<LogSection>();

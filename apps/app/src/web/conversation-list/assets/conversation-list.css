@@ -7,7 +7,6 @@
 .conversation-list:not([data-opened]) .ticket-item.selected[data-selected] {
   border-color: var(--accent-border);
 }
-/* A Shift-click picks rows, not the text between them. */
 .conversation-list .ticket-item {
   cursor: default;
   user-select: none;

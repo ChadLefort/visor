@@ -10,10 +10,8 @@ export const BackupMadeSchema = z.enum(['manual', 'update']);
 
 export type BackupMade = z.infer<typeof BackupMadeSchema>;
 
-/** What a backup says about itself, in its `backup.json`. */
 export const BackupRecordSchema = z.object({
   made: BackupMadeSchema,
-  /** The build that made it, like `0.1.0 (abc123def)`, when that was known. */
   build: z.optional(z.string().check(z.maxLength(200))),
   at: z.iso.datetime({ offset: true }),
   /** Bytes it held when it was made; cloned files share space, so the disk spends less. */
@@ -24,7 +22,6 @@ export type BackupRecord = z.infer<typeof BackupRecordSchema>;
 
 export const BACKUP_KEEP = { min: 1, max: 20 } as const;
 
-/** The owner's choices for automatic backups, kept on this machine only. */
 export const BackupSettingsSchema = z.object({
   beforeUpdates: z.boolean(),
   keep: z.int().check(z.minimum(BACKUP_KEEP.min), z.maximum(BACKUP_KEEP.max)),

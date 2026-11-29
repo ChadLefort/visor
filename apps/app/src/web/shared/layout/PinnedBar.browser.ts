@@ -13,7 +13,6 @@ import { FOCUS_COMPOSER } from '~/web/vim/command-ids';
 // keyboard, so the keyboard is a shorter window, as the installed app sees it.
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-/** Saves the page to PHONE_COMPOSER_SCREENSHOT_DIR when that's set, to check the look by eye. */
 const screenshot = async (page: Page, name: string) => {
   const directory = process.env.PHONE_COMPOSER_SCREENSHOT_DIR;
 
@@ -28,7 +27,6 @@ const keyboard = async (page: Page, up: boolean) => {
   else await expect(page.locator('html')).not.toHaveAttribute('data-keyboard');
 };
 
-// The whole field shows below the pinned header and above the keyboard, with nothing over it.
 const uncovered = (field: Locator, header: string) =>
   field.evaluate((element, header) => {
     const box = element.getBoundingClientRect();
@@ -74,7 +72,6 @@ test("the new chat's composer steps aside for the Todos field while the keyboard
   await draft.tap();
   await page.keyboard.insertText('Draft for later');
 
-  // Tapping the field focuses it, then the keyboard comes up.
   await field.tap();
   await keyboard(page, true);
   await expect(composer).toBeHidden();
@@ -86,24 +83,20 @@ test("the new chat's composer steps aside for the Todos field while the keyboard
   await expect(page.locator('.todo-capture [role="status"]')).toHaveText('Added Water the plants.');
   await expect(field).toBeFocused();
 
-  // The new row pushes the field down; typing on brings it back into view.
   await page.keyboard.type('Feed');
   expect(await uncovered(field, '.topbar')).toBe(true);
   await field.clear();
 
-  // Done takes focus from the field and the keyboard down; the draft is still there.
   await field.blur();
   await keyboard(page, false);
   await expect(composer).toBeVisible();
   await expect(draft).toHaveText('Draft for later');
 
-  // The composer's own field keeps it in view.
   await draft.tap();
   await keyboard(page, true);
   await expect(composer).toBeVisible();
   expect(await uncovered(draft, '.topbar')).toBe(true);
 
-  // A command that focuses the composer brings it back from beside the field.
   await field.tap();
   await expect(composer).toBeHidden();
   await page.evaluate((id) => Reflect.get(window, 'runCommand')(id), FOCUS_COMPOSER);

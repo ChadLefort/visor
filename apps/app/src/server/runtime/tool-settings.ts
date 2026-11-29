@@ -42,7 +42,6 @@ export const toolCatalog = (extensions: readonly Extension[]): ToolInfo[] =>
         description: tool.description,
         required: toolInfo(tool.name)?.required ?? false,
         deferred: tool.deferred ?? false,
-        // As the model gets it, and as the context's breakdown counts it.
         tokens: Math.ceil(
           JSON.stringify({
             name: tool.name,

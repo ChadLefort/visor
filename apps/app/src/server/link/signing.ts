@@ -16,7 +16,6 @@ import {
 } from '@visor/shared/link';
 import * as z from 'zod';
 
-/** An instance's Ed25519 pair: the raw 32 bytes of each half in base64url. */
 export type SigningKeys = { publicKey: string; privateKey: string };
 
 const KEY = /^[\w-]{43}$/;

@@ -52,10 +52,6 @@ const takenOf = ({ command }: CopilotSuggestion) => {
 
 const typing = (view: EditorView) => !getCM(view) || isInserting();
 
-/**
- * One file as Copilot sees it: its edits, which the language server's own plugin can't share, its
- * focus, and asking for what comes next after a pause in typing.
- */
 class CopilotFile {
   unsyncedChanges: ChangeSet;
   askLater = new Debouncer(() => void this.ask(), { wait: ASK_DELAY_MS });

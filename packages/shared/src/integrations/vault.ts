@@ -23,7 +23,6 @@ export const VaultSettingsViewSchema = z.object({
 
 export type VaultSettingsView = z.infer<typeof VaultSettingsViewSchema>;
 
-/** What Connectors saves. Leaving a secret out keeps the saved one; `remove` disconnects the vault. */
 export const VaultUpdateSchema = z.union([
   z.object({ remove: z.literal(true) }),
   z.strictObject({

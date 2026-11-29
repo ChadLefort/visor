@@ -129,7 +129,6 @@ final class TerminalTests: DemoTestCase {
     shot("rex-tabs")
     close.tap()
 
-    // The session to try things on has two panes, which the title's layout switches between.
     let layout = app.otherElements["Panes"].firstMatch
 
     XCTAssertTrue(layout.waitForExistence(timeout: 5))
@@ -292,7 +291,6 @@ final class TerminalTests: DemoTestCase {
     shot("agents-new-menu")
 
     visit("visor://terminal/home")
-    // The key bar shows once the terminal has the keyboard.
     app.textViews["Terminal"].firstMatch.tap()
 
     let snippets = app.buttons["Snippets"].firstMatch

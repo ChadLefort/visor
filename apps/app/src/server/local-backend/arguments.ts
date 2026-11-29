@@ -187,10 +187,6 @@ const daemonPort = (text: string | undefined) => {
   return { port: port.data };
 };
 
-/**
- * The daemon's own arguments, which the login agent reads back from its command line. `--port`
- * gives a new profile its first port, which the installer's smoke run needs.
- */
 export const parseDaemonArguments = (args: string[]) => {
   if (args.length === 1 && args[0] === '--help') {
     return { help: true } as const;

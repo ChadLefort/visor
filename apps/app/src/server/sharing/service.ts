@@ -48,7 +48,6 @@ export type SharingServiceOptions = ListenerOptions & {
   members: () => string[];
   linkedAddress: () => string | undefined;
   groupAuthority: () => GroupAuthority | undefined;
-  /** The one `.local` name a member the group knows by another address registered with it. */
   memberHost: (url: string) => string | undefined;
   tools?: MdnsTools;
   security?: Security;
@@ -248,7 +247,6 @@ const fromControl = async (parts: Parts, requested: Partial<SharingOptions>, lau
     return shared;
   }
 
-  // `backend share --hostname visor-studio.local`, as a service's unit runs it, names it.
   const short = requested.hostname && shortNameOf(requested.hostname);
 
   const next = await parts.prefs.save({ enabled: true, ...(short ? { name: short } : {}) });

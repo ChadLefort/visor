@@ -82,10 +82,6 @@ type FormModalProps = {
   error?: unknown;
   problem?: string;
   validationErrors?: Record<string, string | string[]>;
-  /**
-   * The header's content in place of the title, like a todo's checkbox and editable title. The
-   * title still names the dialog.
-   */
   heading?: ReactNode;
   footer?: ReactNode;
   actions?: ReactNode;

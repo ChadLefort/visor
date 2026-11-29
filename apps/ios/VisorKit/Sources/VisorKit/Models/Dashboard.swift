@@ -32,14 +32,12 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   public let homeAssistant: HomeAssistantStatus?
   public let crons: [Cron]?
   public let discord: DiscordStatus?
-  /// The owner's open todos in list order, and ones done in the last week.
   public let todos: [OwnerTodo]?
   public let home: Home?
   public let sidebar: Sidebar?
   public let pins: [Pin]?
 
   public struct Pin: Decodable, Sendable, Hashable {
-    /// item or project.
     public let kind: String
     public let key: String?
     public let path: String?
@@ -66,7 +64,6 @@ public struct Dashboard: Decodable, Sendable, Hashable {
 
     /// A Jira API token is set, so the Jira view can read issues.
     public let panel: Bool?
-    /// Assigned tickets in a building lane that aren't on the board yet, which Start runs.
     public let candidates: [Candidate]?
   }
 

@@ -132,7 +132,6 @@ export const codeLargeFileOptions = (folder: string, path: string, stamp: string
 export const readCodeHead = (folder: string, path: string, signal: AbortSignal) =>
   request(`${editorApiPath('head')}?${params({ folder, path })}`, CodeHeadSchema, { signal });
 
-/** The commit that last changed a line of the file in HEAD, counting from one. */
 export const readCodeBlame = (folder: string, path: string, line: number) =>
   request(
     `${editorApiPath('blame')}?${params({ folder, path, line: String(line) })}`,
@@ -145,7 +144,6 @@ export const readCodeEditorConfig = (folder: string, path: string) =>
 export const saveCodeFile = (save: CodeFileSaveRequest) =>
   post(editorApiPath('file'), CodeTextFileSchema, save);
 
-/** The project's lint results for this text. None at all means it doesn't parse yet. */
 export const lintCodeText = async (folder: string, path: string, text: string) =>
   (await post(editorApiPath('lint'), CodeLintReportSchema, { folder, path, text })).problems;
 

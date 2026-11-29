@@ -55,7 +55,6 @@ class Updater(context: Context, private val api: VisorApi, private val show: (Up
     } catch (e: IOException) {
       fail(update, e.message ?: "The download failed")
     } catch (e: RuntimeException) {
-      // A session Android refused to make or write, or a file it couldn't read.
       fail(update, "Android couldn't take the file")
     } finally {
       if (apk.exists()) apk.delete()

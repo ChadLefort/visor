@@ -5,8 +5,6 @@ import { EditorState } from '@codemirror/state';
 
 import { composerMarkdown, liveMarkdown } from './markdown';
 
-// What the composer draws for `doc` with the cursor at `cursor`: each decoration and its text,
-// sorted, since the order CodeMirror keeps them in doesn't matter here.
 const draw = (doc: string, cursor = doc.length) => {
   const created = EditorState.create({
     doc,

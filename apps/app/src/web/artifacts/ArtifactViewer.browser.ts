@@ -4,10 +4,6 @@ import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/brow
 
 import { artifactResponse } from '~/server/workflow/artifacts';
 
-// The viewer shows the open artifact's content, not only its toolbar: a page or picture fills the
-// space under the toolbar in its sandboxed frame, as the server sends it, with one artifact or
-// several listed beside it, on a desktop and a phone.
-
 const ARTIFACTS: Record<string, { kind: ArtifactKind; title: string; content: string }> = {
   'redirect-page': {
     kind: 'html',
@@ -43,8 +39,6 @@ const openViewer = async (page: Page, openFixture: OpenFixture, search = '') => 
 
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name });
 
-// How far the frame is from filling the viewer's body, under the toolbar to the bottom and side to
-// side, in whole pixels, and how tall it is.
 const frameFit = (page: Page) =>
   page.locator('.artifact-main').evaluate((main) => {
     const body = main.getBoundingClientRect();
@@ -96,7 +90,6 @@ for (const [device, viewport] of [
 
       const list = page.getByRole('navigation', { name: 'Artifacts' });
 
-      // A phone has no room for the list; the conversation's cards open the others.
       if (device === 'phone') {
         await expect(list).toBeHidden();
 

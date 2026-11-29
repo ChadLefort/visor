@@ -33,7 +33,6 @@ const IntakeSwitch: FC<StepProps & { building: string[] }> = ({
   </Switch>
 );
 
-/** The last of the Jira step's parts: what Visor does with the board. */
 export const JiraReady: FC<StepProps> = (props) => {
   const board = props.value.jiraBoard;
   const building = boardStatuses(board, 'building');
@@ -57,7 +56,6 @@ export const JiraReady: FC<StepProps> = (props) => {
         <li>
           <Check size={16} aria-hidden="true" />
           <span>
-            {/* As Settings, Jira shows them. */}
             <span className="setup-jira-keys">
               {linkedProjectKeys([board]).map((key) => (
                 <span key={key} className="jira-key mono">

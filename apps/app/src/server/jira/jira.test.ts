@@ -43,7 +43,6 @@ const NO_RESULT = String.raw`printf '\n'; printf '\033[0;31m✗\033[0m No result
 
 const SECRET = 'ATATT3xFfGF0-stand-in-token';
 
-/** A stand-in `jira` that runs `body` as a shell script, passed by path. */
 const standIn = async (body: string) => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-jira-cli-'));
   const command = join(folder, 'jira');
@@ -163,7 +162,6 @@ describe('read-only Jira intake', () => {
     );
 
     await eventually(async () => Boolean((await watch())?.error));
-    // A failure that isn't written for the owner stays generic.
     expect((await watch())?.error).toBe(
       'Jira polling failed. Visor tries again at the next check.',
     );
@@ -192,7 +190,6 @@ describe('read-only Jira intake', () => {
     await eventually(async () => (await watch())?.seen.includes('PROJ-2') === true);
     expect(admitted).toEqual(['PROJ-2']);
     expect((await watch())?.seen).toEqual(['PROJ-2']);
-    // The poll read Jira, so it isn't a failure, only a ticket waiting.
     expect((await watch())?.error).toBeUndefined();
     expect((await watch())?.waiting).toBe(
       'Link a project to OPS in Settings under Jira before its tickets can start.',

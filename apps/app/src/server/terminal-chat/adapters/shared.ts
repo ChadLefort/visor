@@ -78,7 +78,6 @@ export const recordModel = (state: TranscriptParseState, model: string, timestam
   if (ts > 0) state.lastModelAtMs = Math.max(state.lastModelAtMs ?? 0, ts);
 };
 
-/** Opens a SQLite database readonly, preferring live WAL reads and falling back to immutable mode. */
 export const openReadonlySqlite = (dbPath: string): Database | undefined => {
   try {
     return new Database(dbPath, { readonly: true });

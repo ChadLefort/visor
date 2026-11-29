@@ -83,7 +83,6 @@ const githubImage = async (
   });
 };
 
-// Pictures in pull requests and the people on them, which fail as not found or like any route.
 export const createGithubImageRoutes = (panels: Panels) =>
   new Hono<ApiEnv>()
     .get(`${PULL}/image`, pull, (c) =>
@@ -126,7 +125,6 @@ const createGithubReadRoutes = ({ github, pullReview }: Panels, linkedPulls: Lin
 
       return c.json(await github.readPullDiff(repository, number, c.req.raw.signal));
     })
-    // The hot spots and diff a chat about the pull request starts from.
     .get(`${PULL}/review`, pull, async (c) => {
       const { repository, number } = c.req.valid('param');
 

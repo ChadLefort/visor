@@ -60,7 +60,6 @@
   color: var(--muted);
   white-space: nowrap;
 }
-/* Edge to edge, like the app itself: the framed instance makes room for the insets this app hands it. */
 .instance-frame {
   position: fixed;
   top: 0;
@@ -100,7 +99,6 @@
   list-style: none;
 }
 
-/* Measures this app's insets, the keyboard's included, for the framed instance. */
 .instance-frame-insets {
   position: fixed;
   top: 0;
@@ -135,7 +133,6 @@
   font-size: var(--text-sm);
 }
 
-/* Beside a control whose menu closed as it opened something, on the same line. */
 .unanswered-beside {
   display: inline-flex;
   flex-wrap: wrap;

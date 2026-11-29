@@ -17,7 +17,6 @@
     display: none;
   }
 
-  /* The field stops clear of the faded edge of the view it scrolls in. */
   :root[data-keyboard] :focus {
     scroll-margin-block: var(--space-6);
   }

@@ -10,7 +10,6 @@ import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The native ports of the shared rules, against the cases `tools/generate.ts` writes from `@visor/shared`. */
 class SharedCasesTest {
   @Test
   fun tellsWhetherALightDimsAndItsColorAsTheSharedRulesDo() {

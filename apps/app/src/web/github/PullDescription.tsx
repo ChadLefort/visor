@@ -61,7 +61,6 @@ type PullDescriptionProps = {
   mentions: ComponentProps<typeof DescriptionEditor>['mentions'];
 };
 
-/** The pull request's description, which the author or anyone with write access can edit. */
 export const PullDescription: FC<PullDescriptionProps> = ({
   repository,
   number,

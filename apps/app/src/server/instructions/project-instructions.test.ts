@@ -30,7 +30,6 @@ const write = async (path: string, text: string) => {
   await writeFile(path, text);
 };
 
-// A home with a profile, a repository and its worktree beside it, and a plain folder.
 const fixture = async () => {
   const home = await realpath(await mkdtemp(join(tmpdir(), 'visor-project-instructions-')));
   const profile = join(home, '.config', 'visor');
@@ -53,7 +52,6 @@ test('a project is the nearest repository, a worktree included, and never home o
   await mkdir(join(f.repo, 'packages', 'ui'), { recursive: true });
   await mkdir(join(f.home, 'notes'));
   await mkdir(join(f.profile, 'chats', 'one'), { recursive: true });
-  // A home kept in Git is still not a project.
   await mkdir(join(f.home, '.git'));
 
   expect(await projectRootOf(join(f.repo, 'packages', 'ui'), f.places)).toBe(f.repo);
@@ -132,7 +130,6 @@ test('a folder Git ignores brings no instructions, while an ignored file in a ke
 
 type Doc = { nested: string[] };
 
-// A conversation's documents: its folders' files so far, and whether it's sandboxed.
 const conversation = (sandboxed = false) => {
   const doc: Doc = { nested: [] };
   let commits = 0;
@@ -205,7 +202,6 @@ test("a folder's file joins once a file under it is used, and is written down on
   expect((await sections(f, chat, f.repo))[1]).toContain(
     `From ${join('packages', 'ui', 'AGENTS.md')}:\n\nUI rules.`,
   );
-  // Outside a project, as in a general chat's own folder, neither section is there.
   expect(await sections(f, chat, join(f.profile, 'chats'))).toEqual([undefined, undefined]);
 });
 
@@ -217,7 +213,6 @@ test("leaves out the owner's global file, an empty one, and for a sandboxed chat
   await write(join(f.profile, 'AGENTS.md'), 'Global rules.');
   await symlink(secret, join(f.repo, 'AGENTS.md'));
 
-  // An ordinary conversation follows the link, as Pi in the terminal does.
   expect((await sections(f, conversation(), f.repo, [secret]))[0]).toContain('SECRET-TOKEN');
   expect((await sections(f, conversation(true), f.repo, [secret]))[0]).toBeUndefined();
 

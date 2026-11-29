@@ -4,7 +4,6 @@ import com.visor.frame.data.Phase
 import kotlin.math.abs
 import kotlin.math.floor
 
-/** Voice motion matching the Voice PE's LED ring, sampled as pure functions of elapsed phase ms. */
 object Motion {
   const val WAKE_MS = 180L
   const val LISTEN_MS = 2600L
@@ -23,7 +22,6 @@ object Motion {
   private val LOOK_AT = floatArrayOf(0f, .35f, .55f, .80f)
   private val LOOK_X = intArrayOf(0, -1, 0, 1)
 
-  /** CSS's ease-in-out and ease-out. */
   private val EASE_IN_OUT = Bezier(0.42, 0.0, 0.58, 1.0)
   private val EASE_OUT = Bezier(0.0, 0.0, 0.58, 1.0)
 
@@ -83,7 +81,6 @@ object Motion {
 
   fun wordsDone(count: Int) = 200 + count * 280L + 180
 
-  /** Interleaved `[at, value, ...]` pairs, eased in-out between stops. */
   private fun keyframes(frames: FloatArray, progress: Float): Float {
     var i = 0
     while (i + 2 < frames.size && frames[i + 2] <= progress) i += 2

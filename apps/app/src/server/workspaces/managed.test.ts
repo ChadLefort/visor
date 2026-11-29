@@ -56,7 +56,6 @@ test('names worktrees after their branch and never borrows another repository’
 
   git(site, 'worktree', 'add', '-q', '-b', 'PROJ-1-fix-header', join(root, 'PROJ-1-fix-header'));
 
-  // The same repository and branch reuse the worktree, so a retried prepare lands in it again.
   expect(await worktreeName(root, site, 'PROJ-1-fix-header')).toBe('PROJ-1-fix-header');
   expect(await worktreeName(root, api, 'PROJ-1-fix-header')).toBe('PROJ-1-fix-header-2');
 
@@ -194,7 +193,6 @@ test('a branch another listed item has checked out is refused until that item is
   );
   expect(calls).toEqual([]);
 
-  // Removed items keep their worktree on disk, so the next one can pick it up.
   await app.chats.remove('PROJ-1');
 
   expect((await prepare()).workspace).toBe(folder);
@@ -446,7 +444,6 @@ test('Stop leaves a container running like host services, and Remove deletes one
     services: ['web'],
     mode: 'host',
   });
-  // Stop only ends Visor's response; the item waits with its dev servers still running.
   await app.conversations.stop('PROJ-1');
   await app.conversations.stop('PROJ-2');
   expect(calls).toEqual([]);
@@ -715,7 +712,6 @@ test('Remove asks nothing of visor for a folder that is gone, plain or cut off f
   expect((await app.dashboard()).tickets).toEqual([]);
 });
 
-// A stand-in visor, run by path, that stops nothing: it fails, hangs or answers with `reply`.
 const brokenVisor = async (folder: string, script: string, reply?: object) => {
   const path = join(folder, 'visor');
 

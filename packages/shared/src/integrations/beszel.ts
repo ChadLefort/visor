@@ -25,10 +25,6 @@ export const BeszelStatusSchema = z.object({
 
 export type BeszelStatus = z.infer<typeof BeszelStatusSchema>;
 
-/**
- * Beszel as Connectors shows it: the hub, whether a token is saved, never it, and when it stops
- * working, since Beszel's tokens can't be renewed.
- */
 export const BeszelSettingsViewSchema = z.object({
   url: z.optional(z.string()),
   tokenSet: z.boolean(),
@@ -66,7 +62,6 @@ export const ServerRangeSchema = z.enum(SERVER_RANGES);
 
 export type ServerRange = z.infer<typeof ServerRangeSchema>;
 
-/** `?range=` on the overview and a server's page; one hour when left out. */
 export const ServersQuerySchema = z.strictObject({ range: z.optional(ServerRangeSchema) });
 
 /** A system's id in Beszel, which PocketBase makes of lowercase letters and digits. */
@@ -74,7 +69,6 @@ export const ServerParamSchema = z.object({ id: z.string().check(z.regex(/^[a-z0
 
 export const OVERVIEW_RANGES = ['1h', '24h', '1w'] as const satisfies readonly ServerRange[];
 
-/** A card on the overview: the system with its CPU over the range, as `[epochMs, percent]`. */
 export const ServerCardSchema = z.object({
   ...ServerSystemSchema.shape,
   spark: z.array(z.tuple([z.number(), z.number()])).check(z.maxLength(120)),
@@ -89,7 +83,6 @@ export const ServersOverviewSchema = z.object({
   error: z.optional(z.string()),
   range: ServerRangeSchema,
   systems: z.array(ServerCardSchema).check(z.maxLength(100)),
-  /** The busiest containers across every system, busiest first, once Beszel has been read. */
   containers: z.optional(z.array(BusyContainerSchema).check(z.maxLength(BUSY_CONTAINERS))),
 });
 
@@ -101,7 +94,6 @@ export const ServerDetailSchema = z.object({
   range: ServerRangeSchema,
   system: ServerSystemSchema,
   series: ServerSeriesSchema,
-  /** Busiest first. */
   containers: z.array(ServerContainerSchema).check(z.maxLength(500)),
 });
 
@@ -115,7 +107,6 @@ export const ServerAlertSchema = z.object({
   system: id,
   name: text,
   kind: z.enum(['down', 'disk']),
-  /** The full filesystem's name; the root disk has none. */
   disk: z.optional(text),
   percent: z.optional(amount),
   since: instant,

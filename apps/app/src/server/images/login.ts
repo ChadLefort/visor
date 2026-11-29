@@ -15,7 +15,6 @@ const LOGIN_TIMEOUT_MS = 10 * 60_000;
 const INVALID_CALLBACK =
   "That isn't the right address. Paste the whole address your browser ended up on.";
 
-/** The code from where the sign-in page sent the browser, checked against this attempt. */
 export const callbackCode = (input: string, state: string) => {
   const expected = new URL(REDIRECT_URI);
   const url = URL.canParse(input.trim()) ? new URL(input.trim()) : undefined;

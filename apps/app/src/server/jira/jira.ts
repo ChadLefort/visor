@@ -24,10 +24,8 @@ type JiraWatch = {
   seen: string[];
   lastPoll?: string;
   error?: string;
-  /** Why a ticket the last poll saw waits to start, though the poll read Jira. */
   waiting?: string;
   candidates?: { key: string; summary: string }[];
-  /** The watcher task, while Jira intake is on. */
   task?: string;
 };
 
@@ -46,7 +44,6 @@ const isWatch = (value: unknown): value is Omit<JiraWatch, 'task'> =>
   'seen' in value &&
   Array.isArray(value.seen);
 
-/** Moves the watcher's state and task out of the board, where older profiles kept them. */
 export const moveJiraWatch = async (tx: Tx, root: ConversationId) => {
   const board = await tx.doc(BoardDoc, root);
 
@@ -89,7 +86,6 @@ const isPartOrContainer = (issuetype: unknown) => {
 
 const heldBack = new WeakSet<CreateTicket>();
 
-/** Whether the Jira watcher starts this ticket by itself; sub-tasks and epics start only by hand. */
 const startsOnItsOwn = (ticket: CreateTicket) => !heldBack.has(ticket);
 
 export const parseJiraIssues = (raw: string): CreateTicket[] => {
@@ -159,7 +155,6 @@ const READ_FAILED: Record<JiraReadFailureKind, string> = {
     "The Jira CLI couldn't read your assigned tickets. Run `jira me` to check it can reach Jira.",
 };
 
-/** What to tell the owner about a failed read; anything but a `JiraReadFailure` reads as `other`. */
 export const jiraReadMessage = (error: unknown) =>
   READ_FAILED[error instanceof JiraReadFailure ? error.kind : 'other'];
 
@@ -211,7 +206,6 @@ export const createInProgressReader =
   async (signal) => {
     const jql = jiraInProgressJql(await readBoard());
 
-    // A board without a building lane has nothing for intake to start.
     return jql ? readIssues(jira, jql, signal) : [];
   };
 
@@ -285,7 +279,6 @@ const pollJira = async (
   }, context);
 };
 
-// Sleeps until the next poll, holding nothing while it waits.
 const nextPoll = (runtime: WatchRuntime, intervalMs: number) => {
   const at = runtime.now() + intervalMs;
 

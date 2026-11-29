@@ -26,9 +26,6 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
-// A project's chat with runs to start, open at `?at=`, which `window.changeKind()` turns into staged
-// work, as an @workflow mention does, or staged work back into a chat, as the dashboard and
-// conversation streams would.
 const container = document.getElementById('root');
 
 const PROJECT = '/projects/chambers';

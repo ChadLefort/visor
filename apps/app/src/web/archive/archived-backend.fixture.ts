@@ -1,7 +1,6 @@
 import { ARCHIVED_PAGE, matchesConversation } from '@visor/shared/archive';
 import { isChat, type Ticket } from '@visor/shared/types';
 
-/** `count` archived chats, newest first, each with its own key and title. */
 export const manyArchivedChats = (base: Ticket, count: number): Ticket[] =>
   Array.from({ length: count }, (_, index) => ({
     ...base,
@@ -11,17 +10,10 @@ export const manyArchivedChats = (base: Ticket, count: number): Ticket[] =>
   }));
 
 type ArchivedBackendOptions = {
-  /** Every read after the first page fails, as when the server goes away. */
   moreFails?: () => boolean;
-  /** The open rows an archive request can move into the list. */
   open?: readonly Ticket[];
 };
 
-/**
- * The archived list as the backend keeps it: `GET /api/conversations/archived` pages it newest
- * first, finds by `q` and `keys`, and `POST /api/conversations/archive` moves rows in and out.
- * `handle` answers those two and nothing else.
- */
 export const archivedBackend = (
   initial: readonly Ticket[],
   options: ArchivedBackendOptions = {},

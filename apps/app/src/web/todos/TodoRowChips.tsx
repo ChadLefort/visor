@@ -52,7 +52,6 @@ export const DueChip: FC<{ todo: Todo }> = ({ todo }) => {
   );
 };
 
-/** Offers to check the todo off once its chats have finished. It never completes on its own. */
 const CheckOff: FC<{ todo: Todo }> = ({ todo }) => {
   const actions = useTodoActions(todo.id);
 
@@ -132,7 +131,6 @@ const ProjectChip: FC<ProjectChipProps> = ({ path, projects }) => {
   );
 };
 
-/** What Start runs from: the ticket, opening it, and the project. */
 const StartLinks: FC<{ todo: Todo }> = ({ todo }) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];
 
@@ -149,7 +147,6 @@ const StartLinks: FC<{ todo: Todo }> = ({ todo }) => {
   );
 };
 
-/** A local task Start made before it ran, here or on another instance. */
 const BoardChip: FC<{ todo: Todo }> = ({ todo }) => {
   const board = useRemoteBoard(todo);
 

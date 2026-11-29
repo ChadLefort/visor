@@ -11,8 +11,6 @@ import { LinkSettings } from './LinkSettings';
 const tower = { url: 'https://visor-tower.example.com', name: 'Tower' };
 const macbook = { url: 'https://pi-macbook.example.com', name: 'MacBook' };
 
-// The group as Tower leads it, which keeps the sync choices; each answer waits for `answer`, which
-// can turn it down.
 const openGroup = async (start: LinkSync = { todos: false, calendar: false }) => {
   let sync = start;
   const sent: unknown[] = [];

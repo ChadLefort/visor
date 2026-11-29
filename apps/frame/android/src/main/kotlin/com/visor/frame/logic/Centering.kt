@@ -9,7 +9,6 @@ import com.visor.frame.data.Grid
  * half a cell when the space left is odd. Checked against `FRAME_CENTER_CASES`.
  */
 object Centering {
-  /** How far the cards move, in cells. */
   data class Offset(val x: Double, val y: Double)
 
   val NONE = Offset(0.0, 0.0)

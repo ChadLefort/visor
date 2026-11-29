@@ -5,9 +5,7 @@ import type { OwnedStore } from '~/server/database/owned-store';
 import { chosenModels } from '~/server/database/schema';
 
 export type ChosenModelRepository = {
-  /** The providers the owner narrowed and the models each offers, or undefined before a choice. */
   read: () => Promise<ChosenModels | undefined>;
-  /** Replaces the whole choice; an empty one still counts, offering every model. */
   write: (chosen: ChosenModels) => Promise<void>;
 };
 
@@ -19,7 +17,6 @@ const parseStored = (value: string) => {
   return parsed.data;
 };
 
-/** Which models the pickers offer, kept in the database as one choice. */
 export const createChosenModelRepository = ({
   db,
   access,

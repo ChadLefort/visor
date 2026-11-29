@@ -4,10 +4,6 @@ import { createRoot } from 'react-dom/client';
 import { CameraPage } from './CameraPage';
 import { cameraFromPath } from './signalling';
 
-/**
- * Shows the camera `/frame/camera/<entity>` names, on its own, in `root`. With `?embed`, as the
- * native frame hosts it: the page is see-through, so the video sits on the frame's own background.
- */
 export const showCamera = (root: HTMLElement) => {
   const entity = cameraFromPath(location.pathname);
   const mode = new URLSearchParams(location.search).get('embed');

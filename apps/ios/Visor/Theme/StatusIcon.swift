@@ -33,7 +33,6 @@ struct StatusIcon: View {
     .frame(width: 20, height: 20)
   }
 
-  // A stopped, unread or idle conversation is a mark only the app's lists show.
   private var shared: ActivityStatus? {
     let mark = ActivityStatus(status, asking: question)
 

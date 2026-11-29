@@ -171,7 +171,6 @@ test('a run asked for by a chat nobody started is held like any automatic run', 
         doc === ItemDoc ? { item: { kind: 'chat', ...item } } : undefined,
     }) as unknown as ToolExecutionApi;
 
-  // A cron's chat, the heartbeat's, and a chat one of those started.
   for (const item of [
     { origin: 'cron' },
     { origin: 'heartbeat' },
@@ -183,7 +182,6 @@ test('a run asked for by a chat nobody started is held like any automatic run', 
 
   expect(startChat).not.toHaveBeenCalled();
 
-  // The owner's own chat, a chat it started, and Run now in the app, still run it.
   await tool('cron_run').execute({ id: cron.id }, from(), context);
   await tool('cron_run').execute({ id: cron.id }, from({ origin: 'agent' }), context);
   await actions.runCron(cron.id);
@@ -216,7 +214,6 @@ test('sandboxed callers can still create and run sandboxed crons without linked 
     true,
   );
 
-  // It can delete what it could have made, and nothing of the owner's outside the sandbox.
   const owners = await actions.createCron(draft);
 
   await expect(tool('cron_delete').execute({ id: owners.id }, api, context)).rejects.toThrow(

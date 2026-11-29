@@ -25,10 +25,6 @@ const WAIT_MS = 50_000;
 
 const VOICE_ASK = 'voice:';
 
-/**
- * Home Assistant's waits a restart cut off: nothing will speak their replies, so they show in Needs
- * you. Run at startup, before any request arrives.
- */
 export const abandonVoiceWaits = (store: Pick<FeatureContext, 'root' | 'context'>) =>
   failUnsettled(store, VOICE_ASK);
 
@@ -42,20 +38,16 @@ const STILL_ON_IT_THERE: VoiceReply = {
   listen: false,
 };
 
-/** How long after the frame starts a satellite listening its request still goes to the frame's chat. */
 const FOLLOW_MS = 60_000;
 
 export type VoiceRequest = { text: string };
 
-/** `listen` keeps the microphone open for the answer to a question, without the wake word. */
 type VoiceReply = { speech: string; listen: boolean };
 
-/** A request as the chat shows it, and what the model reads after it, like when it was asked. */
 export type HeardRequest = { text: string; asides: string[] };
 
 export type VoiceOptions = FeatureContext & {
   startChat: (key: string, request: HeardRequest, day: string) => Promise<unknown>;
-  /** `steer` reaches a chat mid-turn, for a request the frame sent to a chat of its own. */
   message: (
     chat: string,
     request: HeardRequest,
@@ -172,7 +164,6 @@ const sendToFollowedChat = async (
   return { chat, after: turn.messages.at(-1)?.id, followed: true };
 };
 
-// A chat removed in the app can't be read anymore, so the day starts a new one.
 const sendToDayChat = async (
   options: VoiceOptions,
   day: string,

@@ -78,7 +78,6 @@
   outline: none;
 }
 
-/* A sheet's menu runs edge to edge, with its text lined up under the title. */
 .bottom-sheet-content :is([role='menu'], [role='listbox']) {
   margin-inline: calc(var(--space-3) * -1);
 }
@@ -109,7 +108,6 @@
   min-width: 0;
 }
 
-/* The count sits under the sheet's close button. */
 .bottom-sheet-content .filter-chip-count {
   flex: 0 0 var(--touch-target);
   text-align: center;

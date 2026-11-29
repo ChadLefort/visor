@@ -24,7 +24,6 @@ const message: Message = {
   id: 'report-1',
   role: 'user',
   source: 'agent',
-  // As the snapshot sends it, without the first paragraph that's for the model.
   text: REVIEW,
   council: { run: 'run-1', name: 'co-review' },
 };
@@ -40,7 +39,6 @@ const run = (reviews: CouncilRun['reviews']): CouncilRun => ({
   startedAt: 0,
 });
 
-// What the composer would take from Fix, as the open conversation's draft does.
 const Composer: FC = () => {
   const onWrite = useMessageQuote()?.onWrite;
   const [written, setWritten] = useState('');
@@ -90,7 +88,6 @@ it('gives each reviewer a tab, and shows a review without findings as written', 
     { number: 2, text: 'No verified in-scope issues.' },
   ];
 
-  // The message carries both under headings; the card reads each from the run instead.
   const text = reviews.map((review) => `## Reviewer ${review.number}\n\n${review.text}`);
 
   const { user } = await render(reviews, {

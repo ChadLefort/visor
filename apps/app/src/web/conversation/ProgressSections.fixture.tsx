@@ -10,7 +10,6 @@ import './assets/progress.css';
 
 import { ProgressSection } from './ProgressSection';
 
-// The folded headings a conversation shows under its messages, as a phone sees them.
 const Fixture = () => (
   <main style={{ padding: 16 }}>
     <div className="conversation-progress">

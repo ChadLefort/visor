@@ -2,16 +2,13 @@ import type { VoiceId } from '@visor/shared/speech';
 
 type VoiceFile = { url: string; sha256: string };
 
-/** Where a voice's Piper model and its config download from, and their checksums. */
 export type VoiceSource = { model: VoiceFile; config: VoiceFile };
 
 export type Voice = {
   id: VoiceId;
   name: string;
   description: string;
-  /** What the voice says when it's previewed. */
   sample: string;
-  /** The model's name in the voice folder, as `<model>.onnx` with `<model>.onnx.json` beside it. */
   model: string;
   source: VoiceSource;
 };
@@ -19,7 +16,6 @@ export type Voice = {
 const HAL_COMMIT =
   'https://huggingface.co/campwill/HAL-9000-Piper-TTS/resolve/5ad905a1f42cb33364df9d3856491bca8738b9fa';
 
-/** The Piper voices Visor speaks in; each downloads into the voice folder the first time it's used. */
 export const VOICES: Record<VoiceId, Voice> = {
   glados: {
     id: 'glados',

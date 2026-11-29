@@ -107,7 +107,6 @@ const conversation = (view: ContextView) => {
   ]);
 };
 
-/** What's taking up a conversation's context: its instructions, tools and messages. */
 export const contextBurden = (view: ContextView): ContextBurden => {
   const parts = [instructions(view), tools(view), conversation(view)].filter(
     (item) => item.tokens > 0,

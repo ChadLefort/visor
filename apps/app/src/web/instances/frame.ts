@@ -129,7 +129,6 @@ export const measureInsets = (element: Element): Insets => {
 
 export const insetsMessage = (insets: Insets) => ({ type: INSETS, insets });
 
-/** Asked by the framed instance once it's listening, since it may miss the first ones sent. */
 export const askFrameForInsets = () => window.parent.postMessage({ type: ASK_INSETS }, '*');
 
 export const insetsRequest = (data: unknown) => z.validate(AskInsetsSchema, data);

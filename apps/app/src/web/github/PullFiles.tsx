@@ -106,8 +106,6 @@ type PullFilesProps = {
   onNavigate: () => void;
 };
 
-// The pull request's diff: existing threads inline, and selected lines start review comments,
-// which can also go to a conversation at once.
 export const PullFiles: FC<PullFilesProps> = ({
   query,
   review,

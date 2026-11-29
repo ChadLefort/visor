@@ -61,14 +61,12 @@ export type HomeCalendars = Pick<HomeAssistantClient, 'configured' | 'calendars'
 
 export const failure = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** Home Assistant's calendars, by entity id and name. */
 export const homeCalendars = async (client: HomeCalendars) =>
   HomeCalendarsSchema.parse(await client.calendars()).map(({ entity_id: id, name }) => ({
     id,
     name: name?.trim() || id,
   }));
 
-// Every calendar Home Assistant has; one that fails leaves the others showing and says why.
 export const readHome = async (client: HomeCalendars, range: CalendarRange): Promise<HomeRead> => {
   const { start, end } = calendarRangeInstants(range);
   let calendars: z.infer<typeof HomeCalendarsSchema>;

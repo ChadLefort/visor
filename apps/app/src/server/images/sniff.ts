@@ -8,7 +8,6 @@ const GIF89 = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61];
 const RIFF = [0x52, 0x49, 0x46, 0x46];
 const WEBP = [0x57, 0x45, 0x42, 0x50];
 
-/** The type a picture's first bytes say it is, whatever its name; undefined for anything else. */
 export const sniffImageType = (bytes: Uint8Array) => {
   if (startsWith(bytes, PNG)) return 'image/png';
 

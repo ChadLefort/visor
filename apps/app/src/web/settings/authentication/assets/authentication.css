@@ -26,7 +26,6 @@
   margin: 4px 0 0;
 }
 
-/* Turning off device sign-in signs this app out, so its card reads as the one to take care with. */
 .authentication-danger {
   border-color: var(--danger-border);
 }
@@ -165,7 +164,6 @@
   color: var(--oidc-ink, #ffffff);
 }
 
-/* The details sit in columns as wide as a field, not at the card's far edges. */
 @media (--wider-than-phone) {
   .authentication-metadata {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), var(--field-width-md)));

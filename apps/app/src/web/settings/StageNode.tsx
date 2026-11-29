@@ -31,8 +31,6 @@ const useConnecting = () => useConnection((connection) => connection.inProgress)
 
 type StageHandlesProps = { isConnectable: boolean; canGoBack: boolean };
 
-// The circle's handles: the ones only lines anchor to, and next and back, which the picked stage
-// draws its connections from.
 const StageHandles: FC<StageHandlesProps> = ({ isConnectable, canGoBack }) => (
   <>
     <Handle
@@ -81,10 +79,6 @@ const StageHandles: FC<StageHandlesProps> = ({ isConnectable, canGoBack }) => (
   </>
 );
 
-/**
- * A stage on the canvas, as the site's factory rail draws one: its place in the order in a circle,
- * its name beneath, then its tags. The picked stage shows the handles that draw its connections.
- */
 export const StageNode: FC<NodeProps<StageNodeType>> = ({ id, data, selected, isConnectable }) => {
   const landing = useLanding(id);
   const connecting = useConnecting();
@@ -129,7 +123,6 @@ export const StageNode: FC<NodeProps<StageNodeType>> = ({ id, data, selected, is
   );
 };
 
-/** The dashed circle after the last stage, which adds one at the end. */
 export const AddNode: FC<NodeProps<AddNodeType>> = ({ data }) => (
   <Button
     className="stage-node stage-node-add"
@@ -144,7 +137,6 @@ export const AddNode: FC<NodeProps<AddNodeType>> = ({ data }) => (
   </Button>
 );
 
-/** One of the canvas's three kinds of line, with its arrowhead. */
 export const StageLine: FC<EdgeProps<CanvasEdge>> = ({
   id,
   sourceX,

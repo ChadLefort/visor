@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url';
 
 import { ResultSchema } from './metrics';
 
-// The app's folder, where its scripts run.
 const APP = fileURLToPath(new URL('../../..', import.meta.url));
 const directories: string[] = [];
 

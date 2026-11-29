@@ -20,7 +20,6 @@ const git = (cwd: string, ...args: string[]) => {
   if (run.exitCode !== 0) throw new Error(run.stderr.toString());
 };
 
-// A folder holding one repository with a ticket's worktree, a plain one and a detached one.
 const projectsFolder = async () => {
   const folder = await realpath(await mkdtemp(join(tmpdir(), 'visor-worktrees-')));
   const repository = join(folder, 'bookshop');
@@ -35,7 +34,6 @@ const projectsFolder = async () => {
   git(repository, 'worktree', 'add', '-q', '-b', 'spike', join(worktrees, 'b'));
   git(repository, 'worktree', 'add', '-q', '--detach', join(worktrees, 'c'));
 
-  // The ticket's worktree was used an hour ago, the spike just now.
   const hourAgo = new Date(Date.now() - 3_600_000);
 
   for (const file of ['index', 'HEAD'])

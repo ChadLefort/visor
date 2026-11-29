@@ -89,7 +89,6 @@ type ComposerFormProps = {
   files?: ComposerFiles;
   picked?: {
     chips: ReactNode;
-    /** Those picked for this message. What's waiting from Code can stay for days, so Stop still shows. */
     count: number;
   };
   fileMentions?: ComposerMentions;
@@ -345,7 +344,6 @@ const useCompactLayout = (props: ComposerFormProps, active: boolean) => {
 // iOS doesn't focus a tapped button, so the editor's blur would fold the box away under the finger.
 const useComposerOpen = () => {
   const [open, setOpen] = useState(false);
-  // The events the composer saw, since a press brings several, like a pointerdown and a focus.
   const [inside] = useState(() => new WeakSet<Event>());
 
   useEffect(() => {

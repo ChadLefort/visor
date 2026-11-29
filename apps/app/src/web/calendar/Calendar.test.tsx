@@ -74,7 +74,6 @@ const openCalendar = async ({ date, view, ...options }: CalendarOptions = {}) =>
     await user.type(input, value);
   };
 
-  // A plain menu's item, or a link picker's row, which stays open once picked.
   const choose = async (text: string) => {
     const item = await waitFor(() => {
       const found = [...document.querySelectorAll('[role^="menuitem"]')].find((element) =>
@@ -257,7 +256,6 @@ it('new event groups its fields, reuses searchable chat linking, and closes once
   await waitFor(() => one('input[placeholder="Search todos and chats"]'));
   await page.fill('input[placeholder="Search todos and chats"]', 'Project notes');
   await page.choose('Project notes');
-  // Esc clears the search first, then closes the picker, which stays open while it links.
   await page.user.clear(screen.getByRole('searchbox'));
   await page.press('Escape');
   await page.user.click(
@@ -481,7 +479,6 @@ it('a new event can go to one of the agent’s writable Google calendars, withou
 
   await page.clickText('New event');
   await waitFor(() => one('.form-modal .property-chip[aria-label="Calendar: Visor"]'));
-  // A fresh draft doesn't scold; it says what's missing once something changed.
   expect(problem()).toBeUndefined();
   await page.fill('textarea[name="title"]', ' ');
   await waitFor(() => expect(problem()).toBe('Add a title, valid dates and valid links.'));

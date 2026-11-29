@@ -18,7 +18,6 @@ data class PendingConfirm(
   val name: String,
 )
 
-/** A call to `POST /api/frame/home/call`, matching `FrameHomeCallSchema`. */
 data class HomeCall(
   val entity: String,
   val service: String,
@@ -27,17 +26,13 @@ data class HomeCall(
   val temperature: Double? = null,
   val mode: String? = null,
   val confirm: String? = null,
-  /** Device sub-entity (button, select, switch, number) for `press`, `select_option`, `turn_on`, or `set_value`. */
   val part: String? = null,
   val areas: List<String>? = null,
-  /** Vacuum `clean_zone` rectangle in map cells: `[x1, y1, x2, y2]`. */
   val zone: List<Float>? = null,
   val value: Double? = null,
-  /** Cover position/tilt (`0..100`) or speaker `media_seek` target in seconds. */
   val position: Double? = null,
   val percentage: Int? = null,
   val oscillating: Boolean? = null,
-  /** Volume percent. */
   val volume: Int? = null,
   val shuffle: Boolean? = null,
   val members: List<String>? = null,
@@ -49,13 +44,11 @@ data class Notice(val text: String, val at: Long)
 enum class Key {
   TODAY, HOME, VOICE, PHOTOS, NIGHT, BRIGHTNESS, THEME, WEATHER, LAYOUT, HISTORY, CAMERAS, SERVERS, CONNECTION, PAIRING, NOTICE, CONFIRM,
 
-  /** Local quick-control state not streamed from Visor. */
   AWAKE, NIGHT_NOW, PAUSED, PREVIEW,
 }
 
 enum class Pairing { PENDING, FAILED }
 
-/** Main thread only. */
 class Store {
   private val values = HashMap<Key, Any?>()
   private val listeners = HashMap<Key, MutableList<() -> Unit>>()
@@ -87,7 +80,6 @@ class Store {
   val notice: Notice? get() = read(Key.NOTICE)
   val confirm: PendingConfirm? get() = read(Key.CONFIRM)
 
-  /** Epoch ms when Stay awake ends. */
   val awake: Long? get() = read(Key.AWAKE)
   val nightNow: Boolean get() = read(Key.NIGHT_NOW) ?: false
   val paused: Boolean get() = read(Key.PAUSED) ?: false

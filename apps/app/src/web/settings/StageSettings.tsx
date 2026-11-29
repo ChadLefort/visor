@@ -54,7 +54,6 @@ const StageCanvas = lazy(() =>
   import('./StageCanvas').then((module) => ({ default: module.StageCanvas })),
 );
 
-// A canvas that fails shows nothing itself; the list takes its place.
 const NoCanvas = () => null;
 
 const download = (text: string) => {
@@ -121,8 +120,6 @@ const FileActions: FC<FileActionsProps> = ({ form, ...reset }) => {
   };
 
   return (
-    // A pane of its own, like the workflows above and the stages below, which Ctrl+K reaches from
-    // them.
     <div
       className="stage-workflow-file"
       data-setting-id="stages.file"

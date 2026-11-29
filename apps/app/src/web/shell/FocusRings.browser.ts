@@ -35,7 +35,6 @@ const ringOf = (ringed: Locator) =>
     };
   });
 
-/** Tabs until `target` has focus, then reads the ring `ringed` draws: by default, the target's. */
 const tabbedRing = async (page: Page, target: Locator, ringed = target) => {
   for (let presses = 0; presses < 80; presses++) {
     await page.keyboard.press('Tab');

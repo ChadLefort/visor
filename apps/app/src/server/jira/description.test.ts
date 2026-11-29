@@ -32,7 +32,6 @@ const heading = (value: string) => ({
   content: [text(value)],
 });
 
-// Shaped like a ticket written in Jira's editor: headings, nested lists, code, a blank spacer line.
 const ticket = doc(
   heading('Background'),
   paragraph(text("Visor is my local development dashboard. It's the biggest thing I've built.")),
@@ -84,7 +83,6 @@ test('a ticket written in Jira opens as plain Markdown that saves back to the sa
     'Ask [@Chell Johnson](mention:557058:abc-123) about <https://example.atlassian.net/browse/CL-1>',
   );
   expect(edit.markdown).toContain("Visor is my local development dashboard. It's the biggest");
-  // Saved back, the mention, smart link and code language are Jira's again.
   expect(JSON.stringify(markdownToAdf(edit.markdown))).toContain(
     '{"type":"mention","attrs":{"id":"557058:abc-123","text":"@Chell Johnson"}}',
   );
@@ -137,7 +135,6 @@ test('a description Markdown would lay out differently stays in Jira', () => {
   });
 });
 
-// Shaped like Jira Cloud's: a Media Services file named by its alt, and the issue's attachment list.
 const image = (id: string, alt: string) => ({
   type: 'mediaSingle',
   attrs: { layout: 'center', width: 640 },
@@ -188,7 +185,6 @@ test('an image in a description shows from its attachment and saves back as Jira
     { type: 'paragraph', content: [text('More')] },
   ]);
 
-  // An image the owner deletes is gone, and one that names no image of the issue's is left out.
   const kept: unknown[] = markdownToAdf(
     'Before\n\n![x](/api/jira/attachments/10012)\n\n![y](https://a.example/y.png)',
     media,
@@ -229,12 +225,10 @@ test('an image Visor can’t tie to one attachment keeps the description in Jira
     locked: "Visor can't edit this description without losing its images and attachments.",
   };
 
-  // No attachments read, a shared name, a file that isn't a raster image and a name none has.
   expect(descriptionEdit(doc(image('a', 'shot.png')))).toEqual(locked);
   expect(descriptionEdit(doc(image('a', 'twice.png')), images)).toEqual(locked);
   expect(descriptionEdit(doc(image('a', 'notes.pdf')), images)).toEqual(locked);
   expect(descriptionEdit(doc(image('a', 'gone.png')), images)).toEqual(locked);
-  // Files laid out as cards, and an image with a caption, aren't images Markdown can keep.
   expect(
     descriptionEdit(
       doc({ type: 'mediaGroup', content: [image('a', 'shot.png').content[0]] }),

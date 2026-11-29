@@ -63,7 +63,6 @@ export const useLinkedRunFold = (fold: string, orchestrator: LinkedOrchestrator)
 
   const runs = here.filter((item) => all.some((run) => run.instance?.key === item.key));
 
-  // In the order the orchestrator's instance lists them, so every instance shows them alike.
   const rows = all.map((run): FoldRow => {
     const local = runs.find((item) => item.key === run.instance?.key);
 

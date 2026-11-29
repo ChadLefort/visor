@@ -25,7 +25,6 @@ export const keepDraggedHeights = (page: Page) =>
     );
   });
 
-/** Opens Settings.fixture.tsx at `at`, like `/settings/tools`, with `handleRequest` as its backend. */
 export const openSettings = async (
   page: Page,
   openFixture: OpenFixture,
@@ -69,11 +68,6 @@ const capabilities: Capabilities = {
   })),
 };
 
-/**
- * Opens a Settings section in the Mac app's frameless window, with long lists (forty projects
- * among them, from the fixture's dashboard) and an appearance the backend keeps, at `width` ×
- * `height`, with any `settings` changed from the fixture's.
- */
 export const openSettingsLayout = async (
   page: Page,
   openFixture: OpenFixture,
@@ -116,10 +110,6 @@ export const openSettingsLayout = async (
   await expect(page.locator('.settings-section-page')).toBeAttached();
 };
 
-/**
- * Saves a screenshot, of the page or of its `clip`, to `SETTINGS_SCREENSHOTS`, when it's set, for
- * comparing layouts by eye.
- */
 export const settingsScreenshot = async (
   page: Page,
   name: string,
@@ -147,7 +137,6 @@ export const expectSettingsDocumentStill = async (page: Page) => {
 
 type Box = [number, number, number, number];
 
-/** As if Settings' lists had loaded before with `counts` rows, as their bones remember. */
 export const rememberCounts = (page: Page, counts: Record<string, number>) =>
   page.addInitScript(
     (stored) => {
@@ -156,7 +145,6 @@ export const rememberCounts = (page: Page, counts: Record<string, number>) =>
     JSON.stringify({ state: { counts }, version: 1 }),
   );
 
-/** The nav, the section's heading and its body's blocks, and any `more`, each box to the pixel. */
 const sectionBoxes = (page: Page, more: readonly string[] = []) =>
   page.evaluate(
     (selectors) =>
@@ -179,10 +167,6 @@ type HeldOptions = {
   settings?: Partial<SettingsSnapshot['settings']>;
 };
 
-/**
- * Opens a section on the web at `width` with Settings itself answered and every other read held
- * until `release`, then answered by `answer`, as the bench holds them.
- */
 export const openHeldSection = async (
   page: Page,
   openFixture: OpenFixture,
@@ -218,10 +202,6 @@ const settle = (page: Page) =>
     ),
   );
 
-/**
- * Records the section's boxes while it loads, lets the reads through and checks that every frame
- * until it settles drew them in the same places, with nothing out of its section's width.
- */
 export const expectSectionStill = async (
   page: Page,
   release: () => void,
@@ -231,7 +211,6 @@ export const expectSectionStill = async (
 
   const loading = await sectionBoxes(page, more);
 
-  // Every frame's boxes, from now until the reads have landed, so a passing state shows too.
   await page.evaluate((selectors) => {
     const frames: string[] = [];
 

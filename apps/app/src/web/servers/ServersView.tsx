@@ -123,8 +123,6 @@ type Shape = { systems: number; notices: number };
 
 const isCount = (field: unknown) => Number.isInteger(field) && Number(field) >= 0;
 
-// How many cards and warnings the overview last showed on this device, so its skeleton has as many.
-// Before it has ever loaded here: what a small home lab usually has, with a disk past 80%.
 const shownShape = persistedStore<Shape>({
   key: 'visor:servers:shape',
   defaults: { systems: 5, notices: 1 },
@@ -132,7 +130,6 @@ const shownShape = persistedStore<Shape>({
     hasFields<Shape>(value, { systems: isCount, notices: isCount }),
 });
 
-// Past these, the bones already run off the screen.
 const MOST_CARDS = 12;
 const MOST_NOTICES = 6;
 
@@ -141,7 +138,6 @@ const useRememberedShape = (overview?: ServersOverview) => {
   const systems = overview?.systems.length;
   const notices = overview && systemNotices(overview.systems).length;
 
-  // The store lives outside React, so the shape it keeps follows the overview as it loads.
   useEffect(() => {
     const current = shownShape.getState();
 
@@ -159,8 +155,6 @@ const useRememberedShape = (overview?: ServersOverview) => {
   };
 };
 
-// A card from the real card's classes: the name and uptime, the CPU spark, the three meters, whose
-// names are fixed, and the foot.
 const CardSkeleton: FC<{ index: number }> = ({ index }) => (
   <li>
     <span className="server-card" style={wave(index * 3)}>
@@ -197,7 +191,6 @@ const CardSkeleton: FC<{ index: number }> = ({ index }) => (
   </li>
 );
 
-// The overview as it last landed here: the count line, its warnings and its cards.
 const ServersSkeleton: FC<Shape> = ({ systems, notices }) => (
   <>
     <p className="page-title-detail" {...skeleton('Reading Beszel')}>
@@ -240,8 +233,6 @@ const ConnectorsLink: FC = () => (
   </Link>
 );
 
-// Why there are no systems to show: Beszel can't be read, isn't connected, or has none yet. Only a
-// saved hub that fails sends an error, so that comes first.
 const NoSystems: FC<{ overview: ServersOverview }> = ({ overview }) => {
   if (overview.error)
     return (

@@ -113,7 +113,6 @@ test("wears the owner's custom theme from Visor and saves another, which both th
   expect(before).toMatch(/Mine.*in use/);
   expect(toHex(colorOf('Theme') as RGBA)).toBe(currentColors().blue);
 
-  // The cursor starts on the theme in use, the last; up one is Solarized Light, the last built-in.
   const after = await press('k', 'RETURN');
 
   expect(client.choose).toHaveBeenCalledWith('solarized-light');
@@ -147,7 +146,6 @@ test('stays in One Dark when Visor is not answering, and says the theme cannot b
 test('a new theme recolours a mounted view in place, without unmounting it or running its cleanup', async () => {
   const lifecycle = { mounts: 0, cleanups: 0 };
 
-  // Stands in for a view doing work, such as Fresh start, that its cleanup would cancel.
   const Working = () => {
     const hex = useHex();
 

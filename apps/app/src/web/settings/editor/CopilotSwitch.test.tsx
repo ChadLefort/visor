@@ -18,14 +18,12 @@ test('Settings, Editor has the Copilot switch, on the setting the palette comman
   const copilot = () =>
     screen.getByRole<HTMLInputElement>('switch', { name: /Copilot suggestions/ });
 
-  // On from the start, and it says what turning it on shares.
   expect(copilot().checked).toBe(true);
   expect(screen.getByText(/Copilot sends what you type to GitHub/)).toBeTruthy();
 
   await user.click(copilot());
   expect(editorSettings.getState().copilot).toBe(false);
 
-  // The palette's Toggle Copilot suggestions writes the same field.
   act(() => editorSettings.setState({ copilot: true }));
   expect(copilot().checked).toBe(true);
 });

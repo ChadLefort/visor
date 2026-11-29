@@ -5,7 +5,6 @@ import { priorityItems } from '@visor/shared/priority';
 
 import { NEEDS_KEY } from '~/web/data/query-keys';
 
-// Only what the page reads back from a row: what it's about. The words are the server's to test.
 const agentRow = (item: Dashboard['tickets'][number]): NeedRow => ({
   id: item.key,
   kind: 'other',
@@ -15,7 +14,6 @@ const agentRow = (item: Dashboard['tickets'][number]): NeedRow => ({
   source: { kind: 'item', item },
 });
 
-/** Seeds the dashboard's waiting agents only; handoffs and linked instances need a backend. */
 export const seedAgentNeeds = (client: QueryClient, dashboard: Dashboard) => {
   const answer: Needs = {
     rows: priorityItems(dashboard).waiting.map(agentRow),
@@ -25,6 +23,5 @@ export const seedAgentNeeds = (client: QueryClient, dashboard: Dashboard) => {
     revision: needsRevision(dashboard, [], Date.now()),
   };
 
-  // Kept, so the page never asks a backend it doesn't have.
   client.setQueryDefaults(NEEDS_KEY, { initialData: answer, staleTime: Infinity });
 };

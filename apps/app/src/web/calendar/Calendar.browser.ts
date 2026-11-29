@@ -21,10 +21,6 @@ type CalendarOptions = CalendarBackendOptions & {
 
 type Backend = Omit<ReturnType<typeof calendarBackend>, 'handleRequest'>;
 
-/**
- * The calendar's browser test: `openCalendar` fakes its backend for the options, lays it out at a
- * phone's 390px or 1280px, and opens it on the date and view asked for.
- */
 const test = base.extend<{ openCalendar: (options?: CalendarOptions) => Promise<Backend> }>({
   openCalendar: async ({ page, openFixture }, use) => {
     await use(async (options = {}) => {
@@ -166,7 +162,6 @@ for (const [date, rows] of [
     ).toBe(true);
   });
 
-// The rest of the week is in Calendar.test.tsx; this clicks the heading where it shows.
 test("the week heading's Sunday cell picks Sunday when clicked with the mouse", async ({
   page,
   openCalendar,
@@ -268,7 +263,6 @@ for (const mobile of [false, true]) {
 
       if (mobile) await sheetSettled(page);
 
-      // The month opens on the chosen day, ready for arrow keys.
       await expect(page.locator('.calendar [role="grid"]:focus-within')).toBeAttached();
     };
 
@@ -363,7 +357,6 @@ test('the day panel hides for a full-width month, stays hidden after a reload, a
   await expect(dayPanel(page)).toHaveCount(0);
   expect(await fullWidth()).toBe(true);
 
-  // A day chosen while it's hidden leaves it hidden.
   await page.locator('.calendar-month-cell:not([data-outside-month])').first().click();
   await expect.poll(() => searchDate(page)).toBe('2030-04-01');
   await expect(dayPanel(page)).toHaveCount(0);
@@ -406,7 +399,6 @@ test('the phone agenda shows its first event without scrolling past empty days',
   await expect(page.locator('.calendar-agenda-item').first()).toBeInViewport({ ratio: 1 });
 });
 
-// Where the header's controls, the content and its first day's heading sit, to the pixel.
 const calendarBoxes = (page: Page) =>
   page.evaluate(() =>
     [
@@ -432,7 +424,6 @@ for (const mobile of [false, true])
     try {
       await openCalendar({ mobile, date: '2030-04-09', held });
       await expect(page.locator('.calendar-agenda [aria-busy="true"]').first()).toBeAttached();
-      // It says nothing is planned only once it knows.
       await expect(page.locator('.calendar-empty, .calendar-empty-day')).toHaveCount(0);
 
       const loading = await calendarBoxes(page);
@@ -446,7 +437,6 @@ for (const mobile of [false, true])
     }
   });
 
-// Every event in the first day's list, to the pixel.
 const dayBoxes = (page: Page) =>
   page.evaluate(() =>
     [
@@ -637,7 +627,6 @@ test('an hourly cron takes one agenda row a day that opens to its 24 times', asy
   ).toHaveCount(2);
 });
 
-// The grid's bottom corner day that has focus: its ring drawn inside it, its corner rounded to fit.
 const cornerDay = (page: Page, side: 'Left' | 'Right') =>
   page.evaluate((corner) => {
     const grid = document.querySelector('.calendar-month');
@@ -724,14 +713,12 @@ test('the filter lists each Home Assistant calendar in its own color and icon, h
       ),
     );
 
-  // All-day first, as the month lists them.
   const shownChips = {
     "Sam's birthday": ['var(--green)', 'lucide-cake'],
     Dentist: [family, 'lucide-users'],
   };
 
   await expect.poll(chips).toEqual(shownChips);
-  // The chosen day's panel shows the calendar's own icon, in its color.
   expect(
     await dayPanel(page)
       .locator('.calendar-agenda-item[data-kind="home"]')
@@ -896,7 +883,6 @@ test('the event dialog links a todo by searching for it', async ({ page, openCal
   });
 });
 
-// The rest of the form is in Calendar.test.tsx; this is the link picker in the phone's bottom sheet.
 test('on a phone, new event links, removes and relinks a chat from its sheet, and closes once saved', async ({
   page,
   openCalendar,
@@ -917,7 +903,6 @@ test('on a phone, new event links, removes and relinks a chat from its sheet, an
   await page.locator('input[placeholder="Search todos and chats"]').fill('Project notes');
   await choose(page, 'Project notes');
   await expect(remove).toBeAttached();
-  // The sheet stays up to link more, until its close button.
   await button(page, 'Close link a todo or chat').click();
   await remove.click();
   await expect(linkChips(page)).toHaveCount(0);
@@ -1001,7 +986,6 @@ test('phones show the agenda for a week view, and a month of dots that lists the
   await expect(page.locator('.calendar-agenda-day')).toHaveCount(7);
   await chooseView(page, 'Month');
   await expect(page.locator('.calendar-month')).toBeAttached();
-  // The chosen day lists its items below the month, which marks them as dots.
   await expect(page.locator('.calendar-agenda-day')).toHaveCount(1);
   await expect(
     page.locator('.calendar-month-cell[data-selected] .calendar-day-item:not([data-overflow])'),
@@ -1063,10 +1047,8 @@ test('with Vim on, Ctrl+L goes from the grid to the day panel, whose events j, k
   await expect(focused).toHaveText(first);
   await page.keyboard.press('Control+h');
   await expect(page.locator('.calendar-month:focus-within')).toBeAttached();
-  // Back in the day panel, focus is where it was.
   await page.keyboard.press('Control+l');
   await expect(focused).toHaveText(first);
-  // Enter opens the event, which names it in the address.
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-location]')).toHaveAttribute('data-location', /event/);
 });

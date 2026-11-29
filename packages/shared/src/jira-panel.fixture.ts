@@ -1,9 +1,5 @@
 import type { JiraBoard } from './jira-panel';
 
-/**
- * A board with a lane for every step up to release, where In QA and QA Passed share a column. Like
- * the default board it isn't read from Jira, so it matches statuses by name.
- */
 export const DELIVERY_BOARD: JiraBoard = {
   name: 'PROJ delivery board',
   projectKeys: ['PROJ'],

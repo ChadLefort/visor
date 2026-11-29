@@ -82,7 +82,6 @@ type HandoffOptions = {
   keepAlive?: boolean;
 };
 
-// A fresh private folder for this launch; the claim is cancelled if it can't be made.
 const launchDirectory = async (auth: HandoffAuth, claim: string, options: HandoffOptions) => {
   try {
     const root = dirname(
@@ -96,7 +95,6 @@ const launchDirectory = async (auth: HandoffAuth, claim: string, options: Handof
   }
 };
 
-// A page that posts the claim to the local launch route as soon as the browser opens it.
 const writeLaunchPage = async (
   directory: string,
   uid: number,

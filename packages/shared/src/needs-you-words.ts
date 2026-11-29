@@ -36,11 +36,6 @@ export const waitingWords = (item: Ticket | RemoteItem) => {
   return item.status === 'completed' || item.unseenCompletion ? 'Finished' : 'Replied';
 };
 
-/**
- * A conversation's one short line for lists, the Live Activity and the widgets, as
- * `Ticket.statusLine` in the iPhone app words it. A question's or blocker's own text is left to
- * the Live Activity's detail line.
- */
 export const statusLine = (ticket: Ticket) => {
   const stage = stageNameOf(ticket, ticket.stage);
 

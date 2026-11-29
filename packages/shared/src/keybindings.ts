@@ -41,7 +41,6 @@ type KeyActionDefinition = {
   keys: readonly string[];
   page?: 'code' | 'lists' | 'runs' | 'outside-code' | 'composer' | 'forms';
   runs?: ShortcutAction;
-  /** What which-key calls the keys this one shares a start with, like Space b for Buffers. */
   chain?: LeaderChain;
 };
 
@@ -694,10 +693,6 @@ export type KeyAction = keyof typeof KEY_ACTIONS;
 
 export type LeaderAction = Extract<KeyAction, `leader.${string}`>;
 
-/**
- * The owner's changes: an action's keys in place of its defaults, where an empty list turns it off,
- * and their own Vim mappings for the file editor.
- */
 export type Keybindings = Partial<Record<KeyAction, string[]>> & { vimMappings?: VimMapping[] };
 
 const ACTIONS = Object.keys(KEY_ACTIONS) as KeyAction[];

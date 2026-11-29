@@ -30,10 +30,6 @@ const composerReady = (page: Page) =>
 const focusedLabel = (page: Page) =>
   page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
 
-/**
- * Opens the fixture with the detail reads held until `release`, each one after the first with a
- * refreshed description.
- */
 const open = async (page: Page, openFixture: OpenFixture, vim: boolean, width: number) => {
   const ready = Promise.withResolvers<void>();
   let detailReads = 0;
@@ -69,7 +65,6 @@ const open = async (page: Page, openFixture: OpenFixture, vim: boolean, width: n
   }
 
   return {
-    // Detail pages scroll the document on desktop and main-content on phones.
     scroll:
       width > 760
         ? 'document.scrollingElement.scrollTop'

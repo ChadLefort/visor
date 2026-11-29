@@ -195,7 +195,6 @@ export const runFresh = async (
   const controller = new AbortController();
   const cancel = () => controller.abort();
 
-  // A second Ctrl-C finds no listener left and exits the usual way.
   process.once('SIGINT', cancel);
   process.once('SIGTERM', cancel);
   process.once('SIGHUP', cancel);

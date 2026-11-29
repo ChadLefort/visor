@@ -24,7 +24,6 @@ const combineId = (runs: readonly StoredRun[]) =>
 
 const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
 
-// What the split lane's Combine stage tells the agent, so a chat's combined run hears the same.
 const COMBINE_INSTRUCTIONS =
   withSplitLane(DEFAULT_WORKFLOW.stages).find(
     (stage) => stage.lane && !stage.kind && !stage.readOnly,
@@ -49,7 +48,6 @@ const briefOf = (runs: readonly StoredRun[], stem: string) =>
     'Then go on through your workflow to the stage your part stops after.',
   ].join('\n\n');
 
-// The runs the owner picked, in their order: each handed back a branch here, all in one project.
 const pickedRuns = (runs: readonly StoredRun[], names: readonly string[]) => {
   const picked = [...new Set(names)].map((name) => {
     const run = findRun(runs, name);
@@ -70,10 +68,6 @@ const pickedRuns = (runs: readonly StoredRun[], names: readonly string[]) => {
   return picked;
 };
 
-/**
- * Starts one more run of a chat that stacks the branches of the runs the owner picked, in order,
- * on a branch of its own, then goes on through its project's workflow to `stopsAfter`.
- */
 export const combineRuns = async (
   dependencies: SplitDependencies,
   key: string,

@@ -199,7 +199,6 @@ const openDiscordApp = async (
     await rm(root, { recursive: true, force: true });
   });
 
-  // The connector starts in the background after the app opens.
   if (bot.token) await eventually(async () => (await app.dashboard()).discord?.connected);
 
   return { app, discord };
@@ -374,12 +373,10 @@ describe('discord crons', () => {
     await discord.say({ channelId: `dm-${OWNER}`, content: 'Thanks' });
     await waitForPosts(discord.sent, 2);
 
-    // The reply went to the run's chat, so there's still only that one.
     const run = await runChat(app, runs[0]?.chat);
     const { chats = [], archivedCount } = await app.dashboard();
 
     expect(chats.length + archivedCount).toBe(1);
-    // Talking back in its DM doesn't make the morning report a Discord chat.
     expect(run?.origin).toBe('cron');
     expect(run && needsOwner({ ...run, unseenCompletion: true })).toBe(true);
   });

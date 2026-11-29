@@ -65,7 +65,6 @@ const CopyImageButton: FC<{ image: ImageAttachment }> = ({ image }) => {
   );
 };
 
-// Pressing an image opens it full size.
 export const ImagePreview: FC<ImagePreviewProps> = ({
   image,
   index,
@@ -117,7 +116,6 @@ type ImageAttachmentsProps = {
   label?: string;
 };
 
-// Images waiting to be sent show as [Image #1] chips.
 export const ImageAttachments: FC<ImageAttachmentsProps> = ({
   images,
   onRemove,
@@ -155,7 +153,6 @@ export const ImageAttachments: FC<ImageAttachmentsProps> = ({
 
 type ImageGalleryProps = { images: ImageAttachment[]; label: string };
 
-// Images in the conversation render inline as thumbnails.
 export const ImageGallery: FC<ImageGalleryProps> = ({ images, label }) => {
   if (!images.length) return null;
 

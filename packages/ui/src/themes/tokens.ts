@@ -137,8 +137,6 @@ const HEX = /#([0-9a-f]{3,8})\b/gi;
 const COLOR = /^(?:#[0-9a-f]{6}|rgba\(\d+, \d+, \d+, [\d.]+\))$/i;
 const SHADOW = /^(?:-?\d+(?:px)? ){2,4}rgba\(\d+, \d+, \d+, [\d.]+\)$/;
 
-// `#rgb`, `#rgba`, `#rrggbb` and `#rrggbbaa` as `#rrggbb`, or `rgba()` when they hold alpha, for
-// browsers that draw neither short nor alpha hex.
 const plainHex = (css: string) =>
   css.replace(HEX, (match, digits: string) => {
     if (![3, 4, 6, 8].includes(digits.length)) return match;

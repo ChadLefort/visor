@@ -31,8 +31,6 @@ const git = (cwd: string, ...args: string[]) => {
   return ran.stdout.toString().trim();
 };
 
-// The run's repository on the other instance, with its branch, and this instance's unrelated one,
-// which lacks the base a thin bundle needs.
 const repositories = async () => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-landing-'));
   const run = join(folder, 'run');

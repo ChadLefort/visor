@@ -47,7 +47,6 @@ test('downloads Copilot’s server when asked, and removes it again', async () =
 });
 
 test('offers no download while suggestions are off', async () => {
-  // One that offers it shows its button once the status loads, which both read at once.
   await renderWebComponent(
     <>
       <CopilotDownload offerDownload={false} />

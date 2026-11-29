@@ -76,10 +76,8 @@ it('Start chat sends the title and notes once, as the first message of a chat li
   expect(seen).toHaveLength(1);
   expect(seen[0]).toContain(draft.title);
   expect(seen[0]?.split(draft.notes)).toHaveLength(2);
-  // The planning context still names the todo, for the agent to read again when it asks.
   expect(await app.planning.readPlanning(key, owner)).toMatchObject({ todos: [{ id: todo.id }] });
 
-  // A second press from the same revision makes nothing; one from the new revision answers the chat.
   expect((await press(started, todo)).status).toBe(409);
 
   const again = await press(started, after);
@@ -124,7 +122,6 @@ it("Start runs the todo's ticket by Jira's rule, on the model and effort chosen"
     error: 'This ticket is no longer assigned to you in In Progress. Refresh assigned tickets.',
   });
 
-  // A chat linked by hand comes along, idle, and doesn't count as the ticket's work going.
   const chat = await app.chats.createChat({ content: 'Hi.', mode: 'folder' }, owner);
 
   await settleChat(app, chat.key);
@@ -519,7 +516,6 @@ it('two presses at once make one local task, and one ticket run', async () => {
   expect((await both(staged)).map((response) => response.status).toSorted()).toEqual([200, 409]);
   expect((await app.dashboard()).localTasks).toHaveLength(1);
 
-  // Both presses of a ticket may answer its run; there's only ever the one.
   const ticket = await create({ ...draft, ticket: 'PROJ-7' });
 
   await both(ticket);
@@ -672,7 +668,6 @@ it('a full record of runs forgets the oldest finished one to make room for the n
   await settleChat(app, first.key);
   await setArchived(app.context, { key: first.key, archived: true });
 
-  // 49 more, every one finished: none of them is on the board any more.
   const gone = Array.from(
     { length: 49 },
     (_, index) => `chat-00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
@@ -799,7 +794,6 @@ it('a todo deleted here and brought back by sync answers the run Start made here
 
   expect(deleted.status).toBe(200);
 
-  // Another instance edited it after the delete, so its copy wins and brings it back.
   const later = new Date(Date.now() + 60_000).toISOString();
 
   if (!record?.value || typeof record.value !== 'object') throw new Error('Expected a record.');
@@ -906,7 +900,6 @@ it('a full record of deleted todos makes room from finished runs, never one stil
 
   await settleChat(app, going.key);
 
-  // Its idle chat still counts as going; the 199 deleted after it ran chats long gone.
   await app.root.commit(async (tx) => {
     const doc = await tx.doc(TodoListDoc, app.root.id);
 
@@ -1022,7 +1015,6 @@ it('a start that succeeded answers success even when where it stands cannot be r
 
   let ran = false;
 
-  // The app's harness, its reads failing once the run exists.
   const harness = new Proxy(app.harness, {
     get: (target, name) => {
       const value: unknown = Reflect.get(target, name, target);

@@ -25,7 +25,6 @@ export const CalendarNeedTargetSchema = z.discriminatedUnion('kind', [
 export type CalendarNeedTarget = z.infer<typeof CalendarNeedTargetSchema>;
 
 export type CalendarNeed = {
-  /** Names the event or todo and its time, so a moved one is a new need. */
   id: string;
   kind: 'event' | 'todo';
   state: 'upcoming' | 'due';
@@ -139,7 +138,6 @@ const formatter = (kind: keyof typeof FORMATS, timeZone: string) => {
   return format;
 };
 
-/** The YYYY-MM-DD date of a moment in the zone. */
 export const dayOf = (at: number, timeZone: string) => formatter('day', timeZone).format(at);
 
 const clock = (at: number, timeZone: string) => formatter('clock', timeZone).format(at);
@@ -421,5 +419,4 @@ export const calendarNeedPath = (target: CalendarNeedTarget) => {
   return `/calendar?date=${target.day}&${selected}=${encodeURIComponent(target.id)}`;
 };
 
-/** Whether a path is one a reminder opens, so a notification can't be pointed anywhere else. */
 export const isReminderPath = (path: string) => /^\/(calendar|todos)\?[^#\s]*$/.test(path);

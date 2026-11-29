@@ -29,7 +29,6 @@ type FixtureState = {
   blocked: boolean;
   stopped: number;
   closed: number;
-  /** Resolves when the control says its socket has closed. */
   closing: ReturnType<typeof Promise.withResolvers<void>>;
   claims: number;
 };
@@ -249,7 +248,6 @@ it('keeps proof and control available after a failed drain, then flushes success
   f.unblock();
   await client?.shutdown();
   expect(f.stopped()).toBe(1);
-  // Told once its socket has closed, so the process it's in can end.
   await f.closing;
   expect(f.closed()).toBe(1);
   await control.close();

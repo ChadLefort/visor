@@ -56,9 +56,7 @@ const cefPageList = (
 
 type FakePage = {
   url: string | undefined;
-  /** Frames from the page's own site, in its process; Chrome reports them without fragments. */
   children: string[];
-  /** Whether the page has an opaque origin, as one its server sandboxed does. */
   opaque: boolean;
   expression?: string;
 };
@@ -211,7 +209,6 @@ const fakeCef = ({
     refuseNavigation: (value: boolean) => {
       refuse = value;
     },
-    // What the desktop window does when the dashboard shows a new browser id.
     mount: (id: string) =>
       pending.push({
         id: `target-${id}`,
@@ -259,7 +256,6 @@ test('screen_open finds the desktop pane by its marker and the other tools drive
 
   const opening = invoke(tools, 'screen_open', { url: `${site}/login` });
 
-  // The backend publishes the browser first; the window then mounts the marker page.
   cef.mount(await published(browsers, 'item-a'));
 
   const opened = await opening;
@@ -276,7 +272,6 @@ test('screen_open finds the desktop pane by its marker and the other tools drive
   expect(snapshot).toBe(`page ${target} ${site}/login\n- button "Save"`);
   expect(cef.commands.every((command) => command.target === target)).toBe(true);
 
-  // Opening again reuses the same page instead of asking for a new pane.
   expect((await invoke(tools, 'screen_open', { url: `${site}/home` })).screen).toBe(
     `page:${target}`,
   );
@@ -287,7 +282,6 @@ test('screen_open waits for a page whose server is slow to start responding', as
   const browsers = createDesktopBrowsers(cef.endpoint);
   const tools = desktopTools(browsers, 'item-a');
 
-  // The owner opened an empty browser, which the window shows on its start page.
   const blank = browsers.open('item-a', undefined, AbortSignal.timeout(5000));
 
   cef.mount(await published(browsers, 'item-a'));
@@ -299,7 +293,6 @@ test('screen_open waits for a page whose server is slow to start responding', as
 
   const opening = invoke(tools, 'screen_open', { url: `${site}/login` });
 
-  // The tab has its address while the page loads, so the window leaves it off its start page.
   await eventually(() => cef.commands.some((command) => command.method === 'Page.navigate'));
   expect(browsers.get('item-a')?.url).toBe(`${site}/login`);
   expect(await invoke(tools, 'screen_list', {})).toEqual([
@@ -389,7 +382,6 @@ test('tabs join the browser, the open one takes tools and opens, and closing the
   expect(browsers.pages('item-a')).toEqual(new Set([`target-${id}`, `target-${second}`]));
   expect(String(await browsers.debuggerUrl('item-a', signal))).toEndWith(`target-${second}`);
 
-  // The agent's opens go to whichever tab is open.
   expect(await browsers.open('item-a', `${site}/second`, signal)).toBe(`target-${second}`);
 
   await expect(
@@ -467,7 +459,6 @@ test('a pane that never appears leaves no browser behind, and says what to do', 
   }
 });
 
-// What became of each popup message, as the debug log says it.
 const popupLog = () =>
   logged.flatMap(
     (line) =>
@@ -502,16 +493,13 @@ test("a popup's message reaches its opener's frame only from the popup's own ori
   const send = (change: Partial<typeof message>) =>
     browsers.frameMessage('item-a', { ...message, ...change }, signal);
 
-  // The page's claim counts for nothing: Chrome says where the popup is.
   expect(await send({ origin: 'https://elsewhere.test' })).toBeUndefined();
   expect(await send({ frame: 'https://elsewhere.test/frame' })).toBeUndefined();
-  // Only between two of this browser's tabs.
   expect(await send({ popup: `${opener}-ffffffff` })).toBeUndefined();
   expect(await send({ popup: opener })).toBeUndefined();
   expect(await browsers.frameMessage('item-b', message, signal)).toBeUndefined();
   expect(cef.commands.some((command) => command.method === 'Target.setAutoAttach')).toBe(false);
 
-  // A frame the opener's page doesn't have.
   expect(await send({ frame: `${auth}/elsewhere` })).toBeUndefined();
 
   // The debug log names the step each stopped at, never what the message carried.
@@ -541,17 +529,14 @@ test("a popup's message reaches its opener's frame only from the popup's own ori
     })),
   );
 
-  // The frame posts to itself, and only while its page is still at that origin.
   const expression = cef.expressions.find((item) => item.includes('postMessage')) ?? '';
 
-  // Run as the frame would run it, at the site it was meant for and at another.
   const postedAt = (origin: string) => {
     const posted: unknown[] = [];
 
     runInNewContext(expression, {
       location: { origin },
       MessageChannel,
-      // The reply never comes here, and nothing should wait for one.
       setTimeout: () => 0,
       clearTimeout: () => {},
       window: {

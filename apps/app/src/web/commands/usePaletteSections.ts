@@ -91,7 +91,6 @@ const itemSections = (
   ];
 };
 
-// Archived chats and tickets, which the backend finds once something is typed.
 const archivedSections = (items: readonly Ticket[], select: (key: string) => void): Section[] =>
   (['chats', 'tickets'] as const).map((category) => ({
     id: `archived-${category}`,

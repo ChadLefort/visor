@@ -160,10 +160,6 @@ const iconFiles = async (folder: string) => {
     .map((path) => ({ path }));
 };
 
-/**
- * Each project's icon, looked for again after five minutes. Only the `limit` folders asked about
- * last are kept, so worktrees long gone don't stay.
- */
 export const createProjectIcons = (limit = ICON_LIMIT) => {
   const icons = new LRUCache<string, ReturnType<typeof readProjectIcon>>({
     max: limit,

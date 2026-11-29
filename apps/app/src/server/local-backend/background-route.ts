@@ -12,10 +12,8 @@ import { forgetFromBackend } from './environment-copy';
 import { environmentNotice } from './environment-notice';
 import { createLoginAgent, daemonLaunch } from './login-agent';
 
-// Whether this Mac's backend starts at login; only the Mac app's backend daemon offers it.
 const loginAgent = createLoginAgent();
 
-/** An app update can move the runtime and resources, so an enabled login agent follows them. */
 export const refreshLoginAgent = () => loginAgent.refresh();
 
 // The profile the Mac app's launcher reads the environment switch from, beside its window's look.
@@ -23,7 +21,6 @@ export const refreshLoginAgent = () => loginAgent.refresh();
 const launcherProfile = (launch = daemonLaunch(), platform = process.platform) =>
   platform === 'darwin' ? launch?.root : undefined;
 
-// With what a launch noticed about the login shell since this backend started, and the switch.
 const withEnvironment = async (
   status: Omit<BackgroundStatus, 'environment' | 'keepEnvironment'>,
 ): Promise<BackgroundStatus> => {
@@ -70,7 +67,6 @@ export const createBackgroundRoutes = () =>
 
         await writeKeepEnvironment(profile, keep);
 
-        // Off forgets the copy at once, so the launcher never needs to open the Keychain again.
         if (!keep) await forgetFromBackend();
 
         return c.json(await withEnvironment(await loginAgent.status()));

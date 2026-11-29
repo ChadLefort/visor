@@ -209,7 +209,6 @@ it('a binding disabled in the database stops privileged actions at once, even wi
   const f = await fixture();
   const { headers } = await f.login();
 
-  // Warm the reused device check.
   expect(await f.auth.session(headers)).not.toBeNull();
 
   f.store.db.update(deviceBinding).set({ enabled: false }).run();

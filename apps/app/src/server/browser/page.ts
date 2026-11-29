@@ -421,7 +421,6 @@ export const timedStep = async <T>(tool: string, work: () => Promise<T>, url: st
   }
 };
 
-/** Navigates one of the conversation's pages, forgetting what was seen on it even when the address is refused. */
 export const navigatePage = async (
   { config, observations }: Pick<Scope, 'config' | 'observations'>,
   pageId: string,

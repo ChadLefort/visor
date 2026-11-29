@@ -12,14 +12,11 @@ export const boards = jira.boards;
 
 export const connection = jira.connection;
 
-/** The people an issue can be assigned to or mention, matching `query`. */
 export const readAssignable = (key: string, query: string, signal?: AbortSignal) =>
   call(issues[':key'].users.$get({ param: { key }, query: { q: query } }, { init: { signal } }));
 
-/** Every board's issues, for refreshing them all after a change. */
 export const BOARD_ISSUES_KEY = ['jira', 'board'] as const;
 
-/** A board's issues, by Jira's id; none for the default board. */
 export const boardIssuesOptions = (board?: number | null) =>
   queryOptions({
     queryKey: [...BOARD_ISSUES_KEY, board ?? 'default'],
@@ -69,7 +66,6 @@ export const issueOptions = (key: string) =>
     refetchInterval: 120_000,
   });
 
-// Read when the status menu opens; the choices depend on where the issue is now.
 export const transitionsOptions = (key: string, status: string) =>
   queryOptions({
     queryKey: ['jira', 'transitions', key, status],

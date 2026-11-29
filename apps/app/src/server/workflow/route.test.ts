@@ -319,7 +319,6 @@ test('a leading model switches the conversation first; one in passing is only na
     ).status,
   ).toBe(202);
 
-  // A model this instance can't use stops the message, and the composer shows why.
   const refused = await send({ content: '@x/gone go', agent: { ...agent, modelId: 'gone' } });
 
   expect(refused.status).toBe(400);
@@ -328,7 +327,6 @@ test('a leading model switches the conversation first; one in passing is only na
     error: 'Select an available registered model.',
   });
 
-  // A chat whose model its provider refused fails at once, with why, and nothing is sent.
   refusedModel = true;
 
   const unavailable = await send({ content: 'Still there?' });

@@ -17,10 +17,6 @@ export const closeSideChat = () => sideChat.setState({ key: undefined });
 
 export const useSideChat = () => useStore(sideChat, (state) => state.key);
 
-/**
- * Starts a chat about what the owner is looking at, with that as its background, and opens it in
- * the drawer. Closed, it's a chat like any other.
- */
 export const startSideChat = async (client: QueryClient, input: NewChat) => {
   const chat = await call(conversations.chats.$post({ json: input }));
 

@@ -45,7 +45,6 @@ const EntryStatus: FC<{ entry: MemoryEntry }> = ({ entry }) => {
 };
 
 type EntryActions = {
-  /** Another change is on its way, or an entry is being edited, so this one waits. */
   locked: boolean;
   onKeep: (entry: MemoryEntry) => void;
   onEdit: (entry: MemoryEntry) => void;
@@ -90,7 +89,6 @@ const EntryItem: FC<EntryActions & { entry: MemoryEntry }> = ({ entry, locked, .
 
 export type Editing = string | 'new' | undefined;
 
-/** Where focus goes once a change lands: an entry's Edit, an entry's first action, or Add entry. */
 type FocusTarget = { edit: string } | { first: string } | 'add';
 
 const buttonFor = (list: HTMLElement | null, target: Exclude<FocusTarget, 'add'>) => {
@@ -137,7 +135,6 @@ type Aim = ReturnType<typeof useEntryFocus>['aim'];
 type MemoryEntriesProps = {
   memory: MemorySummary;
   flaggedOnly: boolean;
-  /** The entry being edited, by its text, or a new one. */
   editing: Editing;
   onEdit: (editing: Editing) => void;
   onEditingChange: (on: boolean) => void;

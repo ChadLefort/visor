@@ -120,7 +120,6 @@ const terminalCommands = (
     icon: ListChecks,
     run: runTask,
   },
-  // The shell has one place at a time, so the app's terminal key hides this one.
   ...(split?.terminal
     ? [
         {

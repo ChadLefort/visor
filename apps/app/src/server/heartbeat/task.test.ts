@@ -165,7 +165,6 @@ test('a message cut short while sending isn’t called sent or sent again', asyn
   expect(state.held.map((signal) => signal.id)).toEqual([meeting.id]);
 });
 
-// A scheduled check, or Check now with `force`, on a heartbeat whose automatic runs are paused.
 const pausedCheck = async (force: boolean) => {
   const calls: Calls = { started: [], handed: [], sent: [] };
 

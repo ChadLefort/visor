@@ -1,4 +1,3 @@
-// A todo app with a signed-in owner, as its routes and Start see one, with fixture models only.
 import { expect } from 'bun:test';
 import { tmpdir } from 'node:os';
 
@@ -28,10 +27,6 @@ export const closeTodos = async () => {
 
 export const draft = { title: 'Water the plants', notes: 'The **big** fern first.' };
 
-/**
- * An app with a signed-in owner. `jira` reads what Jira says is assigned to the owner, whose
- * tickets start in `workspace`.
- */
 export const fixture = async ({
   assigned = [] as CreateTicket[],
   jira = async (): Promise<CreateTicket[]> => assigned,
@@ -97,7 +92,6 @@ export type Fixture = Awaited<ReturnType<typeof fixture>>;
 export const press = ({ request, cookie }: Fixture, todo: Pick<Todo, 'id' | 'revision'>) =>
   request(`/api/todos/${todo.id}/start`, cookie, { revision: todo.revision, action: 'run' });
 
-// Every request the model is sent, each as one string.
 export const modelRequests = ({ models }: Fixture) => {
   const seen: string[] = [];
 
@@ -127,8 +121,6 @@ const refuse = async (): Promise<never> => {
 
 type Starts = Pick<Parameters<typeof createTodoStart>[0], 'startChat' | 'jira' | 'startLocalTask'>;
 
-// Every way Start makes work failing as it begins: after a project's local task is made, before a
-// chat or a ticket's run exists.
 const before: Starts = {
   startChat: () => refuse,
   jira: { createTicket: refuse, readAssignedJiraTickets: refuse, readJiraBoard: refuse },
@@ -155,7 +147,6 @@ const after = ({ app, readJira }: Fixture): Starts => ({
   },
 });
 
-/** Start over the app's own todos and Board, with its work failing `when` it says. */
 const failingStart = (started: Fixture, when: 'before' | 'after') =>
   createTodoStart({
     harness: () => started.app.harness,
@@ -167,7 +158,6 @@ const failingStart = (started: Fixture, when: 'before' | 'after') =>
     agentFor: refuse,
   });
 
-/** A press of `failingStart`, as the owner's, failing before its run exists unless `when` says. */
 export const pressFailing = (
   started: Fixture,
   todo: Pick<Todo, 'id' | 'revision'>,

@@ -17,7 +17,6 @@ type FlowDependencies = {
   engine: Engine;
 };
 
-// The moves between Chat, Projects and Development. Each keeps its conversation.
 export const createFlowActions = (
   { root, engine }: FlowDependencies,
   projects: ProjectActions,
@@ -28,7 +27,6 @@ export const createFlowActions = (
 
     return engine.moveToProject(key, folder);
   },
-  // The owner's links reach a chat's agent as they would its first message.
   link: async (key: string, links: ItemLinks) => {
     const ticket = await engine.link(key, links);
 

@@ -3,7 +3,6 @@ import { expect, it } from 'bun:test';
 import { opensInline, type Progress, typingUnits } from './typing-units';
 import fixtures from './typing.fixtures.json';
 
-// Each unit as the text it adds, with `|` where its letters start typing; a unit with none shows whole.
 const typed = (text: string, progress: Progress = 'streaming') => {
   let start = 0;
 
@@ -58,7 +57,6 @@ it('types a code block a line at a time, its fence showing with the first line',
     '  |lie();\n',
     '```\n\n|Done ',
   ]);
-  // A line still arriving waits, even one that would close the fence.
   expect(typed('```ts\nconst cake')).toEqual([]);
 });
 
@@ -69,7 +67,6 @@ it("shows a table's header only with its divider, then types its cells", () => {
     '| |yes ',
     '| |no ',
   ]);
-  // Pipes without a divider are a line of text.
   expect(typed('| not a table\nJust text ')).toEqual(['| not a table\n', '|Just ', '|text ']);
 });
 

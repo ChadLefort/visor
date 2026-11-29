@@ -21,7 +21,6 @@ export const deployRunsOptions = queryOptions({
   refetchInterval: 30_000,
 });
 
-/** visor's plan for a whole selection; the last one stays up while the next is read. */
 export const deployPlanOptions = (selection: DeploySelection, complete: boolean) =>
   queryOptions({
     queryKey: ['deploy', 'plan', selection],

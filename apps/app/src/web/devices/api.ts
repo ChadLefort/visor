@@ -13,7 +13,6 @@ export const devicesQuery = queryOptions({
   refetchInterval: 10_000,
 });
 
-/** Boot and shut down: each refreshes the list, since a device's state or id changed. */
 export const useDeviceAction = (action: 'boot' | 'shutdown') => {
   const client = useQueryClient();
 

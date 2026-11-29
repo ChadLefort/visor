@@ -50,7 +50,6 @@ const words = (text: string) => {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 };
 
-// Like "Idle, cool", as the frame's thermostat says it.
 const climateStatus = (entity: FrameEntity | undefined) => {
   if (entity?.state === 'off') return 'Off';
 
@@ -66,8 +65,6 @@ const MODES = [
   { mode: 'fan_only', icon: Fan },
 ] as const;
 
-// Where the dial's minus and plus go, as the frame plans it: beside the dial when that leaves it
-// larger, else in a row under it.
 const stepsBeside = ({ w, h }: FrameCard) => {
   const width = w * 80 - 16 - 38;
   const height = h * 80 - 16 - 30 - 50 - 57 - 20;
@@ -128,7 +125,6 @@ const SAMPLE_DAY = [44, 42, 41, 41, 43, 47, 52, 56, 58, 57, 54, 50, 47, 45].map(
   (value, index): [number, number] => [index, value],
 );
 
-// A smooth path through the points, each segment a curve whose handles follow its neighbours.
 const smooth = (points: readonly [number, number][]) =>
   points
     .map(([x, y], index) => {
@@ -144,7 +140,6 @@ const smooth = (points: readonly [number, number][]) =>
     })
     .join(' ');
 
-// The last day as a smooth line with a light fill under it, fading in over its left 15%.
 const Graph: FC<{ points?: [number, number][] }> = ({ points }) => {
   const mask = useId();
   const series = points?.length ? points : SAMPLE_DAY;
@@ -458,7 +453,6 @@ const Tile: FC<FaceProps> = (props) => {
   );
 };
 
-// How wide the backdrop's shapes may be, kept clear of the temperature and condition.
 const artWidth = (card: FrameCard, look: ReturnType<typeof nowLook>, label: string) => {
   const text = look.pad + Math.max(1.65 * look.temperature, 11 * label.length) + 16;
 
@@ -630,7 +624,6 @@ export const CardFace: FC<FaceProps> = (props) => {
   const Body = BODIES[look];
   const condition = props.live.weather?.now?.condition;
 
-  // The camera and the thermostat dial share the small cards' header row.
   if (HEADED.has(look))
     return (
       <span className="fc fc-light" data-look={look} aria-hidden="true">

@@ -147,9 +147,7 @@ let release = () => {};
 
 declare global {
   interface Window {
-    /** Chat A's reply so far, as the stream leaves it between two bursts. */
     replyStreams: (partial: string) => void;
-    /** Chat A's reply as it's stored once the turn ends, in place of what streamed. */
     replyLands: (text: string) => void;
   }
 }
@@ -257,7 +255,6 @@ const chatRoute = createRoute({
   component: OpenChat,
 });
 
-// As the app's router: it puts back what scrolled on each page, by path.
 const router = createRouter({
   routeTree: root.addChildren([chatRoute]),
   history: createMemoryHistory({ initialEntries: ['/chat/a'] }),

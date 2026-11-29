@@ -34,10 +34,6 @@ const makeProject = async (files: Record<string, string>) => {
   return folder;
 };
 
-/**
- * A real folder of `FILES` and any others, behind the real route and FFF's index, with only the
- * dashboard's list of folders and FFF's watcher faked.
- */
 export const finderProject = async (files: Record<string, string> = {}) => {
   const folder = await makeProject(files);
   const finders = createCodeFinders({ open: fakeCodeIndexes().open });
@@ -80,7 +76,6 @@ export const finderProject = async (files: Record<string, string> = {}) => {
       new URL(request.url).pathname.startsWith('/api/code/') ? routes.fetch(request) : undefined,
     onDisk: (path: string) => readFile(join(folder, path), 'utf8'),
     writeOnDisk: (path: string, text: string) => writeFile(join(folder, path), text),
-    /** Whether the folder's file list has this file yet. */
     listed: async (path: string) =>
       (await finders.tree(folder)).files.some((file) => file.path === path),
     close: async () => {

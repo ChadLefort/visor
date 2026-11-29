@@ -32,7 +32,6 @@ type LinkedChatDependencies = FeatureContext & {
   link: () => LinkService;
 };
 
-// Chats agents hand between linked instances: started here for another, or there for this one.
 export const createLinkedChatServices = (
   { late, modelState }: { late: LinkedChatDependencies; modelState: ApplicationModelState },
   startChat: StartChat,
@@ -114,7 +113,6 @@ export const createLinkedChatServices = (
   };
 };
 
-// The other linked instances, and whether each answers, with the models this one can run.
 const createTargets = (
   late: LinkedChatDependencies,
   modelState: ApplicationModelState,

@@ -10,7 +10,6 @@ export const Route = createFileRoute('/_workspace/jira/$key')({
     void context.queryClient.prefetchQuery(issueOptions(params.key));
     void context.queryClient.prefetchQuery(ticketPullsOptions(params.key));
   },
-  // A new issue starts fresh, so one issue's draft comment never reaches another.
   remountDeps: ({ params }) => params,
   component: IssuePage,
 });

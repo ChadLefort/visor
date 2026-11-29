@@ -11,10 +11,6 @@ const settle = new Debouncer(
 
 const moved = () => settle.maybeExecute();
 
-/**
- * Calls back once the selection stops moving. Every message shares one pair of document listeners
- * and one timer, rather than adding its own.
- */
 export const watchSelection = (settled: () => void) => {
   // Scrolling moves the text under a button that stays put, so it finds its place again.
   if (!watchers.size) {

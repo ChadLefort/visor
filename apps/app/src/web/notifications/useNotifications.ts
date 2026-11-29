@@ -86,7 +86,6 @@ const deliver = (notices: SystemNotice[], { wanted, deliveries, open }: DeliverO
   }
 };
 
-// Renews this browser's push subscription each time the app opens, so the server can reach it.
 const usePushSubscription = (enabled: boolean) => {
   const [pushed, setPushed] = useState(false);
 

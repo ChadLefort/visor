@@ -2,14 +2,12 @@
 import { ldJson, ROBOTS, SHARE_IMAGE } from './seo';
 
 type Props = {
-  /** What search engines read about the page, as schema.org objects. */
   structuredData: object[];
 };
 
 const { structuredData } = Astro.props;
 ---
 
-<!-- What every page shares: how to index it, its picture in a link preview, and the pages agents read. -->
 <meta name="robots" content={ROBOTS} />
 <meta property="og:image" content={SHARE_IMAGE.url} />
 <meta property="og:image:type" content={SHARE_IMAGE.type} />

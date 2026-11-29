@@ -1,4 +1,3 @@
-/** Lets at most `perMinute` calls through in any minute; a refused call doesn't count. */
 export const createRateLimit = (perMinute: number, now: () => number = Date.now) => {
   let accepted: number[] = [];
 

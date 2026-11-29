@@ -15,7 +15,6 @@ test('shows a label on the page while GitHub works, and takes back a refused one
   });
   await page.locator('button[aria-label="Edit labels"]').click();
 
-  // Answers the change gh is working on, once it's waiting for `name`.
   const answer = async (name: string, outcome: 'ok' | 'fail') => {
     await expect(page.locator('body')).toHaveAttribute('data-label-held', name);
     await page.evaluate((detail) => {
@@ -23,7 +22,6 @@ test('shows a label on the page while GitHub works, and takes back a refused one
     }, outcome);
   };
 
-  // The label's chip beside the pull request, outside the picker.
   const chip = (name: string) =>
     page
       .locator('section')

@@ -16,7 +16,6 @@ import {
   toolchainEnvironment,
 } from './toolchain';
 
-/** Runs a device tool to the end; tests swap in fixtures. */
 export type DeviceRunner = (
   command: string[],
   options: { env: Record<string, string>; timeout: number },
@@ -48,10 +47,6 @@ const iosScreenshot = async (tool: Tool, developerDir: string, id: string) => {
   }
 };
 
-/**
- * The machine's simulators and emulators, from simctl and adb run out of Xcode and the SDK, and
- * what those tools do without the hub: shutting a device down and taking its screenshot.
- */
 export const createDeviceCatalog = (
   probe: () => Promise<DeviceToolchain>,
   run: DeviceRunner = runTool,
@@ -103,7 +98,6 @@ export const createDeviceCatalog = (
     return listed;
   };
 
-  // The device as the tools see it now, for when the last listing may be out of date.
   const refreshed = async (id: string) => {
     const device = (await list()).find((candidate) => candidate.id === id);
 
@@ -120,14 +114,12 @@ export const createDeviceCatalog = (
     find: async (id: string) =>
       listed.find((candidate) => candidate.id === id) ?? (await refreshed(id)),
     refreshed,
-    /** Shuts a device down directly, for when the hub isn't running to do it. */
     shutdown: async ({ platform, id }: Device) => {
       if (platform === 'ios' && known.developerDir)
         await tool([simctlPath(known.developerDir), 'shutdown', id]);
       else if (platform === 'android' && known.sdk)
         await tool([adbPath(known.sdk), '-s', id, 'emu', 'kill']);
     },
-    /** A PNG of the device's screen, straight from simctl or adb. */
     screenshot: async ({ platform, id }: Device) => {
       const shot =
         platform === 'ios' && known.developerDir

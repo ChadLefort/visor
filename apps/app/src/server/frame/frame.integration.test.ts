@@ -156,7 +156,6 @@ const pair = async (f: Started, owner: string) => {
   return { cookie: cookie.split(';')[0] ?? '', device: (await response.json()) as { id: string } };
 };
 
-// What Settings says the frame trusts while its native app streams, saying the authorities `ca`.
 const shownTrust = async (f: Started, owner: string, cookie: string, ca?: string) => {
   const stream = await f.request('/api/frame/stream', {
     headers: {
@@ -267,7 +266,6 @@ describe('the frame API', () => {
     expect(await devices()).toMatchObject([{ online: true, app: '2.0.2', showing: 'home' }]);
     await stream.body?.cancel();
 
-    // The stream closes a moment after the frame lets go of it.
     await eventually(
       async () => !(await devices()).some((device) => (device as { online: boolean }).online),
       { message: 'The frame stayed online after letting go of its stream.' },
@@ -380,7 +378,6 @@ describe('the frame API', () => {
     for (const path of ['/api/frame-settings', '/api/dashboard', '/api/todos'])
       expect((await f.request(path, { headers: { cookie } })).status).toBe(401);
 
-    // Neither a frame's cookie nor the owner's session: refused.
     expect((await f.request('/api/frame/stream')).status).toBe(401);
     expect((await f.request('/api/frame/needs/x', json({ action: 'done' }))).status).toBe(401);
 
@@ -393,7 +390,6 @@ describe('the frame API', () => {
     ).toBe(401);
     expect((await f.request('/api/frame/unknown', { headers: { cookie } })).status).toBe(404);
 
-    // Another site's page can't use the cookie either.
     expect(
       (
         await f.request('/api/frame/todos/x', {
@@ -422,7 +418,6 @@ describe('the frame API', () => {
       ).status,
     ).toBe(409);
 
-    // Only from Visor's own origin, like every owner route.
     expect(
       (
         await f.request('/api/frame/needs/x', {
@@ -492,7 +487,6 @@ describe('the frame API', () => {
       'voice',
       'weather',
     ]);
-    // No Home Assistant or Beszel in this app, so no weather or servers either.
     expect(sections.get('weather')).toEqual({ hourly: [], daily: [] });
     expect(sections.get('servers')).toEqual({ connected: false, systems: [], containers: [] });
     expect(sections.get('theme')).toMatchObject({ id: 'one-dark', scheme: 'dark' });
@@ -619,7 +613,6 @@ describe('the frame API', () => {
 
     if (!reader) throw new Error('The stream has no body.');
 
-    // The first sections arrive, so the stream is open and subscribed.
     expect((await reader.read()).done).toBe(false);
 
     const revoked = await f.request(`/api/frame-settings/devices/${device.id}`, {
@@ -642,7 +635,6 @@ describe('the frame API', () => {
     const asked: string[] = [];
     let previews = false;
 
-    // Immich with one album of one photo, whose previews it can't make until `previews`.
     const immichFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const { pathname } = new URL(String(input));
 
@@ -881,7 +873,6 @@ describe('the frame API', () => {
       { ...DEFAULT_FRAME_LAYOUT, panelOpacity: 101 },
       { ...DEFAULT_FRAME_LAYOUT, panelBlur: -1 },
       { ...DEFAULT_FRAME_LAYOUT, panelBlur: 4.5 },
-      // A light's brightness steps are five whole percentages, going up.
       ...[
         [10, 30, 50, 75],
         [10, 50, 30, 75, 100],
@@ -1038,7 +1029,6 @@ describe('updating the frame app', () => {
     const { cookie } = await pair(f, owner);
 
     expect((await upload(f, '', await apk('frame.apk'))).status).toBe(401);
-    // The frame's cookie is no owner's session.
     expect((await upload(f, cookie, await apk('frame.apk'))).status).toBe(401);
     expect((await view(f, owner)).app).toBeUndefined();
 
@@ -1099,7 +1089,6 @@ describe('updating the frame app', () => {
       new Uint8Array(await apk('frame.apk')),
     );
 
-    // Not the owner's browser, nobody, or a frame that's been revoked.
     expect((await f.request('/api/frame/update/apk', { headers: { cookie: owner } })).status).toBe(
       403,
     );
@@ -1123,7 +1112,6 @@ describe('updating the frame app', () => {
       });
 
     await upload(f, owner, await apk('frame.apk'));
-    // Offline, it can't hear the update.
     expect((await send()).status).toBe(400);
 
     const open = await stream(f, cookie, 5);
@@ -1145,7 +1133,6 @@ describe('updating the frame app', () => {
       });
 
     expect((await report({ versionCode: 7, state: 'waiting' })).status).toBe(200);
-    // A report of another version isn't this update's.
     await report({ versionCode: 9, state: 'failed', reason: 'Not this one' });
     expect((await view(f, owner)).devices[0]?.update).toMatchObject({ state: 'waiting' });
     expect(
@@ -1165,7 +1152,6 @@ describe('updating the frame app', () => {
     });
     await back.body?.cancel();
 
-    // Now the frame runs it: only a reinstall sends it again.
     const again = await stream(f, cookie, 7);
 
     expect((await send()).status).toBe(400);

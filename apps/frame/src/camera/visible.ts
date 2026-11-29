@@ -8,5 +8,4 @@ const watchVisibility = (changed: () => void) => {
 
 const isVisible = () => document.visibilityState === 'visible';
 
-/** Whether the page is visible rather than behind another app or a screen that's off. */
 export const usePageVisible = () => useSyncExternalStore(watchVisibility, isVisible, () => false);

@@ -34,19 +34,14 @@ const UncheckedSchema = z.record(z.string(), z.unknown());
 export const DashboardSchema = z.object({
   tickets: z.array(TicketSchema),
   chats: z.optional(z.array(TicketSchema)),
-  /** Every archived conversation, chats and tickets. */
   archivedCount: z.number(),
   projects: z.optional(z.array(ProjectSchema)),
   refusedProjects: z.optional(z.array(RefusedProjectSchema)),
-  /** Chats, tickets and projects kept at the top of the sidebar, in the order they were pinned. */
   pins: z.optional(z.array(PinSchema)),
   clearedNotices: z.optional(z.array(z.string())),
-  /** Needs you rows the owner dismissed or asked not to be shown, newest first. */
   needDismissals: z.optional(z.array(NeedDismissalSchema)),
-  /** The owner's changes to the app's keys, read through `parseKeybindings`. */
   keybindings: z.optional(UncheckedSchema),
   vim: z.optional(z.boolean()),
-  /** The theme the owner picked and the ones they made, read through `parseAppearance`. */
   appearance: z.optional(UncheckedSchema),
   localTasks: z.optional(z.array(LocalTaskSchema)),
   /**
@@ -54,12 +49,10 @@ export const DashboardSchema = z.object({
    * ones are read a page at a time from `/api/todos/done`.
    */
   todos: z.optional(z.array(TodoSchema)),
-  /** Every completed todo, the ones carried here and the older ones. */
   doneTodos: z.number(),
   crons: z.optional(z.array(CronSchema)),
   modelAvailability: z.optional(ModelAvailabilitySchema),
   servers: z.optional(z.array(ServerAlertSchema)),
-  /** Every calendar's events from yesterday through tomorrow, for what's starting soon. */
   upcoming: z.optional(CalendarSourcesSchema),
   /**
    * Which reminders notify: events and todos as the owner chose in Settings, and Home Assistant's
@@ -74,11 +67,9 @@ export const DashboardSchema = z.object({
       held: z.optional(z.object({ todos: z.boolean(), events: z.boolean(), away: z.boolean() })),
     }),
   ),
-  /** The rail's order and the views turned off in Settings, Sidebar, read through `sidebarLayout`. */
   sidebar: z.optional(
     z.object({ order: z.optional(z.array(z.string())), off: z.optional(z.array(z.string())) }),
   ),
-  /** Home's cards as saved in Settings, read through `homeCardsOf`; no cards means the default. */
   home: z.optional(z.object({ cards: z.optional(z.array(z.unknown())) })),
   scripts: z.optional(z.object({ folder: z.string(), names: z.array(z.string()) })),
   speech: z.optional(
@@ -89,19 +80,15 @@ export const DashboardSchema = z.object({
       voice: VoiceIdSchema,
     }),
   ),
-  /** Present once a Discord bot token is saved in Settings. */
   discord: z.optional(DiscordStatusSchema),
-  /** Present once Home Assistant's address and token are saved. */
   homeAssistant: z.optional(HomeAssistantStatusSchema),
   jira: z.object({
     enabled: z.boolean(),
     baseline: z.boolean(),
     lastPoll: z.optional(z.string()),
     error: z.optional(z.string()),
-    /** Why a ticket the last poll saw waits to start, like a Jira key with no project linked. */
     waiting: z.optional(z.string()),
     candidates: z.optional(z.array(JiraCandidateSchema)),
-    /** A Jira API token is set, so the Jira view can read issues. */
     panel: z.optional(z.boolean()),
   }),
   capabilities: z.object({ chrome: z.boolean() }),

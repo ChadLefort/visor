@@ -15,7 +15,6 @@ import { readOsIdentityProvider } from '../os-identity';
 import { localUsername } from '../policy';
 import { prepareLocalProfile } from './prepared-profile';
 
-/** A profile's device key: in a credentials folder, named for the canonical database it unlocks. */
 const deviceCredentialPath = (credentials: string, canonicalDatabase: string) =>
   join(credentials, `${hashKey(canonicalDatabase)}.json`);
 
@@ -56,7 +55,6 @@ const osOwner = () => {
 export const prepareSharedProfile = async (
   input: {
     root?: string;
-    /** The port a new profile starts on; an existing profile keeps its own. */
     port?: number;
     onCompromised?: () => void;
     onLocalRevoked?: () => void;
@@ -85,7 +83,6 @@ export const prepareSharedProfile = async (
       ...defaultSettings(),
       port: input.port ?? BACKEND_PORT,
       origin: `http://127.0.0.1:${input.port ?? BACKEND_PORT}`,
-      // A fresh install walks its owner through setup before the workspace.
       setupComplete: false,
     },
     onCompromised: input.onCompromised,

@@ -1,6 +1,5 @@
 import Foundation
 
-/// A card's box on Home's grid, in cells.
 public struct HomeBox: Sendable, Hashable {
   public var x: Int
   public var y: Int
@@ -54,7 +53,6 @@ public struct HomeCard: Sendable, Hashable, Identifiable {
     set { fields["shows"] = .string(newValue.rawValue) }
   }
 
-  /// A server card's Beszel system; none is the first Beszel lists.
   public var system: String? {
     get { fields["system"]?.string }
     set { fields["system"] = newValue.map { .string($0) } }
@@ -68,7 +66,6 @@ public struct HomeCard: Sendable, Hashable, Identifiable {
     return HomeBox(x: Int(x.rounded()), y: Int(y.rounded()), w: Int(w.rounded()), h: Int(h.rounded()))
   }
 
-  // Columns of three it spanned before Home had a grid.
   var width: Int { fields["width"]?.number.map { Int($0) }.map { min(max($0, 1), 3) } ?? 1 }
 
   func placed(_ box: HomeBox) -> HomeCard {

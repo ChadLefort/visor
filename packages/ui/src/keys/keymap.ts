@@ -87,7 +87,6 @@ export const isModifierOnly = (press: KeyPress) => {
   return MODIFIER_KEYS.has(press.key) || key === 'Dead' || key === 'Unidentified';
 };
 
-/** Off macOS, Ctrl serves as both Mod and Ctrl; ctrlAsMod records it as Mod (app keys) vs Ctrl (Vim/picker). */
 export const pressedChord = (
   pressed: KeyPress,
   mac = isMac(),
@@ -124,7 +123,6 @@ export const chordMatches = (chord: Chord, pressed: KeyPress, mac = isMac()) => 
 
   const key = pressedKey(press);
 
-  // A plain character carries Shift in itself: G, { and }.
   if (chord.key.length === 1 && !held(chord)) return chord.key === key;
 
   if (chord.shift !== press.shiftKey) return false;

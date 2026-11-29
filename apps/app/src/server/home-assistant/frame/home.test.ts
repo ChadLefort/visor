@@ -98,7 +98,6 @@ const HOME = {
     'binary_sensor.front_door': { s: 'off', a: { device_class: 'door' } },
     'sensor.outside': { s: '41', a: { friendly_name: 'Outside', unit_of_measurement: '°F' } },
     'switch.fountain': { s: 'off', a: { friendly_name: 'Fountain' } },
-    // Music Assistant's: pause, seek, volume, skip, shuffle, repeat and grouping.
     'media_player.living': {
       s: 'playing',
       a: {
@@ -119,7 +118,6 @@ const HOME = {
         group_members: ['media_player.living', 'media_player.kitchen'],
       },
     },
-    // Only plays and pauses.
     'media_player.kitchen': {
       s: 'paused',
       a: { friendly_name: 'Kitchen', supported_features: 1 },
@@ -152,7 +150,6 @@ const HOME = {
       lc: 3_000,
       a: { friendly_name: 'Chell', source: 'device_tracker.resident_phone' },
     },
-    // A phone's battery as a tracker can report it, a whole percent on the frame.
     'device_tracker.resident_phone': { s: 'home', a: { battery_level: 76.4 } },
   },
 };
@@ -242,7 +239,6 @@ test('the snapshot holds only pinned entities, in order, mapped for the frame', 
   expect(FrameHomeSchema.safeParse(snapshot).success).toBe(true);
   expect(snapshot.connected).toBe(true);
   expect(snapshot.entities.map(({ id }) => id)).toEqual(PINNED);
-  // Home Assistant's kitchen icon maps to the frame's; a rocket has no match, so no icon.
   expect(snapshot.areas).toEqual([
     { id: 'kitchen', name: 'Kitchen', icon: 'utensils' },
     { id: 'garage', name: 'Garage' },
@@ -313,7 +309,6 @@ test('changes to unpinned entities never reach subscribers; pinned ones do, righ
   await eventually(() => heard === 2, { timeout: 200 });
   expect(frame.snapshot().entities[0]?.brightness).toBe(10);
 
-  // A pinned entity reporting what it already said changes nothing the frame draws.
   const again = changeHeard(live, 'light.ceiling');
 
   home.change('light.ceiling', 'on', { brightness: 26 });
@@ -457,12 +452,10 @@ test('unlocking asks first and runs only with its own fresh token, once', async 
   expect(await frame.call({ ...unlock, confirm: asked.confirm })).toEqual({ status: 'done' });
   expect(calls).toEqual([{ domain: 'lock', service: 'unlock', data: { entity_id: 'lock.front' } }]);
 
-  // Spent.
   await expect(frame.call({ ...unlock, confirm: asked.confirm })).rejects.toMatchObject({
     code: 'stale',
   });
 
-  // Expired.
   const late = await frame.call(unlock);
 
   time.now += 31_000;
@@ -484,7 +477,6 @@ test('a token is bound to its entity and service, and a garage door asks before 
 
   if (asked.status !== 'confirm') throw new Error('Expected a confirmation.');
 
-  // Spending it on another call fails, and spends it.
   await expect(
     frame.call({ entity: 'lock.front', service: 'unlock', confirm: asked.confirm }),
   ).rejects.toMatchObject({ code: 'stale' });
@@ -492,7 +484,6 @@ test('a token is bound to its entity and service, and a garage door asks before 
     code: 'stale',
   });
 
-  // Blinds aren't sensitive.
   expect(await frame.call(call({ entity: 'cover.blinds', service: 'close_cover' }))).toEqual({
     status: 'done',
   });
@@ -504,7 +495,6 @@ test('a token is bound to its entity and service, and a garage door asks before 
 test('a cover stops partway at once, even a garage door, but only one that says it can', async () => {
   const { home, live, frame, calls } = await fixture();
 
-  // The garage door has no stop button on its card, so the server refuses one too.
   await expect(
     frame.call({ entity: 'cover.garage_door', service: 'stop_cover' }),
   ).rejects.toMatchObject({ code: 'invalid-request' });
@@ -524,7 +514,6 @@ test('a cover stops partway at once, even a garage door, but only one that says 
     ['stop_cover', 'cover.garage_door'],
   ]);
 
-  // Stopping is for covers only.
   await expect(frame.call({ entity: 'light.ceiling', service: 'stop_cover' })).rejects.toThrow();
 });
 
@@ -539,7 +528,6 @@ test("a switch's power, a scene's entities and a person's battery come with thei
     since: new Date(1_000_000).toISOString(),
     power: { value: 1200, unit: 'W' },
   });
-  // An entity Home Assistant no longer has is left out.
   expect(movie).toMatchObject({
     kind: 'scene',
     members: [
@@ -588,7 +576,6 @@ test('an alarm arms at once, only the ways it offers, and asks before disarming'
 
   if (asked.status !== 'confirm') throw new Error('Expected a confirmation.');
 
-  // The token is bound to the code it was asked with.
   await expect(
     frame.call({ ...disarm, data: { code: '9999' }, confirm: asked.confirm }),
   ).rejects.toMatchObject({ code: 'stale' });
@@ -611,7 +598,6 @@ test('an alarm arms at once, only the ways it offers, and asks before disarming'
     },
   ]);
 
-  // A person is read only, and an alarm takes nothing but its code.
   await expect(frame.call({ entity: 'person.resident', service: 'turn_on' })).rejects.toThrow();
   await expect(
     frame.call({ entity, service: 'alarm_arm_home', data: { mode: 'away' } }),
@@ -701,7 +687,6 @@ test("a speaker's view is refused what it can't do, and joins only pinned speake
   const living = 'media_player.living';
 
   const refusals = [
-    // The kitchen speaker only plays and pauses.
     [
       call({
         entity: 'media_player.kitchen',

@@ -5,7 +5,6 @@
  * motion rule in styles.css turns all of it off.
  */
 
-/* Popovers and menus grow out of their trigger. */
 [data-trigger][data-placement] {
   --pop-x: 0;
   --pop-y: -4px;
@@ -86,7 +85,6 @@
   }
 }
 
-/* A subagent's sheet slides in from the right, like the side sheets. */
 .agent-sheet[data-entering],
 .agent-sheet[data-exiting] {
   will-change: transform;
@@ -119,7 +117,6 @@
   scale: 0.96;
 }
 
-/* What you just sent, and the start of Visor's reply, rise into the conversation. */
 .timeline-content > [data-new],
 .message-partial {
   animation: message-in var(--motion-slow) var(--ease-out);
@@ -136,12 +133,10 @@
   }
 }
 
-/* A new conversation fades in rather than snapping. */
 .conversation-panel {
   animation: fade-in var(--motion) var(--ease-out);
 }
 
-/* Attachments and notices settle in where they appear. */
 .image-chip {
   animation: chip-in var(--motion) var(--ease-settle);
 }
@@ -172,7 +167,6 @@
   }
 }
 
-/* A new page fades in the main column only. */
 :root:active-view-transition-type(page) #main-content {
   view-transition-name: page;
 }

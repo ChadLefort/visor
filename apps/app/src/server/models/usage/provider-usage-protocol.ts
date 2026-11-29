@@ -12,7 +12,6 @@ const invalid = (): never => {
   throw new Error('Usage is unavailable.');
 };
 
-// What the usage CLI prints for one family. Only a reading that worked has limits.
 const ResponseSchema = z.object({
   protocolVersion: z.literal(PROVIDER_USAGE_PROTOCOL_VERSION),
   ok: z.literal(true),
@@ -24,7 +23,6 @@ const ResponseSchema = z.object({
   ),
 });
 
-/** A visor that answered in an older usage protocol, or turned the request down as one it can't read. */
 export class OutdatedCliError extends Error {
   constructor(readonly executable: string) {
     super(`The visor at ${executable} is older than this Visor; rebuild it.`);
@@ -38,7 +36,6 @@ const AnswerSchema = z.looseObject({
   error: z.optional(z.looseObject({ code: z.string() })),
 });
 
-/** Whether a visor's answer is in another protocol version, or refuses the request as unreadable. */
 export const isOutdatedAnswer = (text: string) => {
   try {
     const answer = AnswerSchema.safeParse(JSON.parse(text));

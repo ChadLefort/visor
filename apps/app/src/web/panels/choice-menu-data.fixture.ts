@@ -73,7 +73,6 @@ export const data = {
 
 const requestedReviewers = new Map<string, GithubReviewer>();
 const pullLabels = new Map<string, GithubLabel>();
-// The issue as Jira has it, which a move or an assignee the page sends changes.
 const jiraIssue: JiraIssueDetail = { ...issue };
 
 const responseFor = (url: URL) => {
@@ -141,7 +140,6 @@ const changeLabel = async (change: GithubLabelChange) => {
   return true;
 };
 
-// Jira's side of a move or an assignee, or its refusal in its own words.
 const changeIssue = async (path: string, body: { id?: string; accountId?: string | null }) => {
   if (path.endsWith('/transitions')) {
     const to = transitions.find(({ id }) => id === body.id);
@@ -165,7 +163,6 @@ const changeIssue = async (path: string, body: { id?: string; accountId?: string
   return undefined;
 };
 
-// The backend's side of linking a chat, or unlinking it, as the dashboard reads it after.
 const changeLinks = async (path: string, body: Record<string, unknown>) => {
   const chat = data.chats.find(({ key }) => path.endsWith(`/${key}/links`));
   const linking = 'pullRequest' in body || 'linkedTickets' in body || Boolean(body.linkedTicket);
@@ -183,7 +180,6 @@ const changeLinks = async (path: string, body: Record<string, unknown>) => {
   if (typeof body.unlinkPullRequest === 'string')
     chat.pullRequests = pulls.filter(({ url }) => url !== body.unlinkPullRequest);
 
-  // A ticket joins the chat's, or comes off by its key, as Visor keeps several.
   if (body.linkedTicket || Array.isArray(body.linkedTickets))
     chat.linkedTicket = { key: 'DEMO-1', summary: 'Issue' };
 

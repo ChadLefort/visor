@@ -140,7 +140,6 @@ const fixture = () => {
 
 const zed = () => document.querySelector('input[value=zed]');
 
-// A save that fails says so in a toast, with the reason, and leaves nothing on the page.
 const saveFailed = (reason: string) =>
   waitFor(() =>
     expect(Object.values(toastViews.getState())).toContainEqual(

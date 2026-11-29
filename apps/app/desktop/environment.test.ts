@@ -30,7 +30,6 @@ const loginShell = (environment: () => NodeJS.ProcessEnv) => {
         });
       }),
     answer: () => pending.shift()?.resolve(),
-    // As the shell reader rejects: with its reason, never what the shell printed.
     fail: (problem: string) =>
       pending.shift()?.reject(Object.assign(new Error('Owner shell failed'), { problem })),
     runs: () => runs,

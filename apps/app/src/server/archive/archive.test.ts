@@ -44,12 +44,10 @@ const open = async (
     await rm(folder, { recursive: true, force: true });
   });
 
-  // Open conversations are on the dashboard; archived ones only in the archived list.
   const find = async (key: string) =>
     conversationsOf(await app.dashboard()).find((item) => item.key === key) ??
     (await app.archived({ keys: [key], limit: ARCHIVED_PAGE })).items[0];
 
-  // Its turn has ended, with a completion or a failure to show for it.
   const settle = async (key: string) => {
     await settleChat(app, key);
 
@@ -102,7 +100,6 @@ test('an archived chat leaves Needs you, stays archived through a restart, and c
 
   const answer = await setArchived(fixture.app.context, { key, archived: true });
 
-  // The answer carries what the dashboard shows, so the page needn't read it again.
   expect(answer).toEqual({ key, archived: true, archivedAt: expect.any(String) });
   expect((await fixture.find(key))?.archivedAt).toBe(answer.archivedAt);
   expect(await fixture.app.dashboard()).toMatchObject({ chats: [], archivedCount: 1 });
@@ -261,7 +258,6 @@ test('a continued cron chat archives again only when its latest run finishes cle
 
   expect(first.archivedAt).toBeDefined();
 
-  // The answer the chat already has doesn't count for the run about to be sent.
   const next = async (requestId: string) => {
     const before = (await fixture.find(key))?.completion?.id;
 
@@ -332,7 +328,6 @@ test('an archived chat stays pinned, says so when opened, and still comes back a
   });
   expect((await fixture.app.conversations.snapshot(key)).ticket.archivedAt).toBe(archivedAt);
 
-  // The first read after a restart checks every archived chat; the blocker comes after it.
   await fixture.restart();
   expect((await fixture.app.dashboard()).archivedCount).toBe(1);
   await fixture.status(key, 'blocked');
@@ -361,7 +356,6 @@ test('an archived chat with a browser open on the desktop stays on the dashboard
   browsing.add(String(await fixture.app.conversations.conversationId(key)));
   await setArchived(fixture.app.context, { key, archived: true });
 
-  // The first read checks it; the second takes the check it kept.
   for (let read = 0; read < 2; read++)
     expect(await fixture.app.dashboard()).toMatchObject({
       chats: [{ key, archivedAt: expect.any(String), browser: { id: 'browser-1' } }],

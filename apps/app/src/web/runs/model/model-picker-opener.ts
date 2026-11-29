@@ -1,6 +1,5 @@
 import { createContext, type RefObject, useContext, useEffect, useRef } from 'react';
 
-/** Opens the picker, and says whether it could: a disabled one stays shut. */
 type Open = () => boolean;
 
 type Opener = RefObject<Open | undefined>;
@@ -15,7 +14,6 @@ export const ModelPickerOpener = OpenerContext.Provider;
 
 export const useModelPickerOpener = () => useRef<Open>(undefined);
 
-/** Offers `open` to the composer this picker sits in. */
 export const useOfferModelPicker = (open: Open) => {
   const openerRef = useContext(OpenerContext);
 

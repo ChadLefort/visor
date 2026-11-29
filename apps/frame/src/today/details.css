@@ -145,7 +145,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Notes scroll in place, so the card never outgrows the screen. */
 .modal-notes {
   width: 100%;
   max-height: 180px;
@@ -181,7 +180,6 @@
   width: 168px;
 }
 
-/* A chat: its messages, the newest at the foot, over the bar that talks to it. */
 .chat-working {
   display: inline-flex;
   align-items: center;
@@ -256,7 +254,6 @@
   margin-top: 2px;
 }
 
-/* A linked instance's badge beside its report, as the app draws it, at the mark's size. */
 .chat-badge {
   display: flex;
   flex: none;
@@ -270,7 +267,6 @@
   font-weight: 600;
 }
 
-/* Beside a row's words on Today. */
 .chat-badge.is-small {
   width: 22px;
   height: 22px;
@@ -338,7 +334,6 @@
   font-size: 19px;
 }
 
-/* The mascot in a ring that breathes while the satellite listens; still with reduced motion. */
 .chat-ring {
   display: inline-flex;
   flex: none;
@@ -371,7 +366,6 @@
   }
 }
 
-/* Today's rows that open a detail. */
 .row-button {
   width: calc(100% + 2 * var(--space-2));
   margin: 0 calc(-1 * var(--space-2));

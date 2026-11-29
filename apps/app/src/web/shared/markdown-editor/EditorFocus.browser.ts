@@ -34,7 +34,6 @@ const enterFocus = async (page: Page) => {
   await focusButton(page).click();
   await expect(layer(page)).toBeVisible();
   await expect(exitButton(page)).toHaveAttribute('aria-pressed', 'true');
-  // The editor grows from its place to the window before it's measured.
   await page.waitForFunction(() =>
     document.getAnimations().every((animation) => animation.playState !== 'running'),
   );
@@ -120,7 +119,6 @@ test('focus mode fills the window edge to edge, with the label at the top left',
 
   expect(label?.x).toBeLessThan(40);
   expect(label?.y).toBeLessThan(40);
-  // The toolbar spans the window, and the text keeps its own padding from the edge.
   expect((await page.locator('.markdown-focus .markdown-toolbar').boundingBox())?.width).toBe(1440);
   await expect(text(page)).not.toHaveCSS('padding-left', '0px');
 });
@@ -147,7 +145,6 @@ test('with Vim, Esc leaves insert mode first and a second Esc leaves focus mode'
   await mode(page, 'normal');
   await expect(layer(page)).toBeVisible();
 
-  // A half-typed command drops on Esc, and focus mode stays.
   await typeSequence(page, 'd');
   await page.keyboard.press('Escape');
   await expect(layer(page)).toBeVisible();
@@ -205,14 +202,12 @@ test('focus mode covers a dialog the editor is in, and Esc comes back to the dia
 
   await enterFocus(page);
 
-  // The layer is what's on top in the middle of the window, over the dialog.
   const top = await page.evaluate(() =>
     Boolean(document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('.markdown-focus')),
   );
 
   expect(top).toBe(true);
 
-  // The dialog under it is out of reach while focus mode is open.
   const inert = () =>
     page.locator('.form-modal-overlay').evaluate((overlay) => Boolean(overlay.closest('[inert]')));
 
@@ -238,8 +233,6 @@ test('on a phone, Focus shows and focus mode is a full-screen sheet with 16px te
   await expect(page.locator('.markdown-focus .cm-editor')).toHaveCSS('font-size', '16px');
 });
 
-// The Mac app's frameless, see-through window: the attributes it sets on the page, and the rail
-// collapsed beside the buttons, or not there at all.
 const macWindow = (page: Page, rail: boolean) =>
   page.evaluate((collapsed) => {
     const root = document.documentElement;
@@ -258,7 +251,6 @@ const macWindow = (page: Page, rail: boolean) =>
     sidebar.dataset.collapsed = 'true';
   }, rail);
 
-// The alpha of each surface's own background, drawn to read it: 0 for none, 255 for solid.
 const surfaces = (page: Page) =>
   page.evaluate(() => {
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -298,7 +290,6 @@ for (const rail of [false, true])
 
       expect(root).toBe(255);
       expect(bar).toBe(255);
-      // Drawn over the solid layer: their own colors are solid, or none at all.
       expect([0, 255]).toContain(panel);
 
       if (view === 'Write') expect([0, 255]).toContain(toolbar);
@@ -321,7 +312,6 @@ for (const rail of [false, true])
     expect(Math.abs((bar?.y ?? 0) + (bar?.height ?? 0) / 2 - buttons.middle)).toBeLessThanOrEqual(
       1,
     );
-    // Save, Write and Preview and Focus are one row of the same height.
     expect(exit?.height).toBeCloseTo(write?.height ?? 0, 0);
     expect(exit?.y).toBeCloseTo(write?.y ?? 0, 0);
     expect(exit?.width).toBeCloseTo(exit?.height ?? 0, 0);
@@ -389,7 +379,6 @@ test('the save key saves outside focus mode too, and never opens the browser’s
   await focusText(page);
   await watchDefault(page);
 
-  // Nothing to save yet: the key still stops at the editor.
   await page.keyboard.press('ControlOrMeta+s');
   await expect(body(page)).toHaveAttribute('data-prevented', 'true');
   expect(await saved(page)).toEqual([]);

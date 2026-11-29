@@ -86,7 +86,6 @@ const LocationChip: FC<EventDraftProps> = ({ draft: { form, pending } }) => (
   </form.Field>
 );
 
-// A time zone other than the owner's is worth saying; the owner's own goes without.
 const ZoneChip: FC<EventDraftProps> = ({ draft: { form, pending } }) => {
   const allDay = useSelector(form.store, (state) => state.values.allDay);
   const timeZone = useSelector(form.store, (state) => state.values.timeZone);

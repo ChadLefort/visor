@@ -143,7 +143,6 @@ type NeedsYouCardProps = {
   needs: Need[];
   dashboard: Dashboard;
   onDismiss: Dismiss;
-  /** A source it reads hasn't answered yet, so with nothing listed it isn't all clear yet. */
   loading?: boolean;
 };
 

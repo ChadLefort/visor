@@ -6,10 +6,6 @@ import type { Devices } from './service';
 const DEVICE = 'device:';
 const PAGE = 'page:';
 
-/**
- * What a screen tool's screen names: a simulator or emulator, or a browser page. A page's bare id
- * names it too.
- */
 export const parseScreen = (screen: string) =>
   screen.startsWith(DEVICE)
     ? { kind: 'device' as const, id: screen.slice(DEVICE.length) }
@@ -21,7 +17,6 @@ export const pageScreen = (id: string) => `${PAGE}${id}`;
 
 const deviceScreen = (id: string) => `${DEVICE}${id}`;
 
-/** A point on the screen, each way from 0 to 1. */
 export type ScreenPoint = { x: number; y: number };
 
 export const DEVICE_BUTTONS = [
@@ -80,7 +75,6 @@ const press = (code: string, key: string): DeviceInput[] => [
   { type: 'key', phase: 'up', code, key },
 ];
 
-/** The key events that type `text`: an Android device takes each character, a simulator its key. */
 export const typedKeys = (text: string, platform: Device['platform']): DeviceInput[] => {
   const characters = [...text];
 
@@ -174,7 +168,6 @@ export const createDeviceScreens = (devices: DeviceService) => {
         version,
         booted: on,
       })),
-    /** Boots a device; an emulator comes back under the id it runs as. */
     boot: async (screen: string) => deviceScreen((await devices.boot(parseScreen(screen).id)).id),
     screenshot: async (screen: string) => devices.screenshot((await booted(screen)).id),
     tap: async (screen: string, { x, y }: ScreenPoint) => {

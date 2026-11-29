@@ -106,7 +106,6 @@ describe('frame actions', () => {
 
     await f.actions.need(need?.id ?? '', 'done');
     await f.actions.need(need?.id ?? '', 'dismiss');
-    // Only an asking conversation's messages are read, never for a todo.
     expect(f.reads).toEqual([]);
 
     expect(f.calls).toEqual([

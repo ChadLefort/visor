@@ -67,7 +67,6 @@ const openFastApp = async (env: Record<string, string>) => {
   return { app, payloads };
 };
 
-// The ticket's turn ends with it waiting on the owner.
 const untilWaiting = async (app: Application) => {
   await settleChat(app, ticket.key);
 

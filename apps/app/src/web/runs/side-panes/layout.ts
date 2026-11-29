@@ -16,7 +16,6 @@ import {
   useSidePaneWidth,
 } from './state';
 
-/** A shown pane's room: the width it takes, left out for its default share, and the most it can. */
 export type PaneSpace = { width?: number; max: number; expanded?: boolean };
 
 type SidePaneLayout = {
@@ -124,7 +123,6 @@ export const useSidePanes = ({
   });
 
   return {
-    /** The toolbar offers the browser in the desktop app, where another instance's page explains it. */
     offersBrowser: desktop || elsewhere,
     browser: drawn,
     browserVisibility: elsewhere && !desktop ? LEND_PANE : browserVisibility,

@@ -1,4 +1,3 @@
-/* The workflows as tabs over the shown one's file actions and stages, spaced as the page is. */
 @import '@visor/ui/assets/styles/media.css';
 .stage-workflow-panels {
   display: flex;
@@ -16,7 +15,6 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The tabs, then what changes the workflows, wrapping onto rows of their own when narrow. */
 .stage-workflows {
   display: flex;
   flex-wrap: wrap;
@@ -65,7 +63,6 @@
   outline: none;
 }
 
-/* The stages in order beside the picked one's form; on a phone the form opens in a sheet. */
 .stage-pipeline {
   display: grid;
   grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
@@ -80,7 +77,6 @@
   min-width: 0;
 }
 
-/* The stages as a rail, as the canvas draws them: numbered circles joined by a line. */
 .stage-list-rail {
   display: flex;
   flex-direction: column;
@@ -102,7 +98,6 @@
   position: relative;
 }
 
-/* After the first stage a split lane's two ways run as labelled groups, set in under it. */
 .stage-list-fork {
   display: flex;
   flex-direction: column;
@@ -118,7 +113,6 @@
   font-weight: 600;
 }
 
-/* The line from one circle down to the next. */
 .stage-list-items li::before {
   position: absolute;
   top: calc(var(--space-2) + 52px);
@@ -179,7 +173,6 @@
   color: var(--accent);
 }
 
-/* A stage that's off stays in its place, with a dashed ring and its Off tag. */
 .stage-list-item[data-off] .stage-list-number {
   border-style: dashed;
   color: var(--muted);
@@ -408,14 +401,12 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-/* The council a stage names, under its switches. */
 .stage-form-council {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-/* What a split lane stage does, over its rules: three choices that wrap when narrow. */
 .stage-form-kind {
   display: flex;
   flex-direction: column;
@@ -432,7 +423,6 @@
   align-items: center;
 }
 
-/* The statuses tickets can move to, as chips like Can go back to, and a field to add one by name. */
 .move-to-missing {
   color: var(--warning);
   font-size: var(--text-xs);
@@ -442,7 +432,6 @@
   max-width: 288px;
 }
 
-/* Between phone and wide widths the form takes the row under the list. */
 @media (max-width: 1100px) {
   .stage-pipeline {
     grid-template-columns: minmax(0, 1fr);
@@ -466,7 +455,6 @@
     min-width: var(--touch-target);
   }
 
-  /* In the sheet the form is the sheet's own content, with no card around it. */
   .stage-sheet .stage-form {
     padding: 0;
     border: 0;
@@ -482,7 +470,6 @@
     align-items: center;
   }
 
-  /* In the sheet the box is the sheet's own content, as wide as it is. */
   .stage-workflow-rename {
     width: auto;
     padding: 0;

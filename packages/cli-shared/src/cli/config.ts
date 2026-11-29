@@ -64,7 +64,6 @@ export const loadConfigFile = <Schema extends z.ZodType>(
   return parsed.data;
 };
 
-/** Opens the config in $EDITOR without validating it, so a broken file can be fixed. */
 export const editConfig = async (cli: string, defaults: () => unknown) => {
   ensureConfigFile(cli, defaults);
 

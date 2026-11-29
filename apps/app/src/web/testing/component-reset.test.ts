@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 
 import { runBun } from '~/lib/bun-child.fixture';
 
-// The repository root, whose bunfig.toml preloads the test setup.
 const root = fileURLToPath(new URL('../../../../..', import.meta.url));
 
 // One plain `bun test` run keeps one global and module registry for every file it runs, so what

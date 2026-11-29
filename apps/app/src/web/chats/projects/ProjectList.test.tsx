@@ -89,7 +89,6 @@ it('lists chats in a repository that is not a project under its folder name', as
     /aria-label="workspace".*title="\/repos\/workspace\/">workspace<.*Continue PROJ-7/,
   );
   expect(html).toContain('New chat in workspace');
-  // It isn't a project, so there's nothing to pin or remove.
   expect(html).not.toContain('More actions for workspace');
   expect(html).toContain('More actions for site');
 });

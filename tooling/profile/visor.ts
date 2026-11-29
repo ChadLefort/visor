@@ -43,7 +43,6 @@ const waitFor = async (
 
 const succeeds = async (run: Run, command: string[]) => (await run(command)).exitCode === 0;
 
-/** The native window, which asks the backend to start again if it's left open. */
 const quitApp = async ({ run, tick, say, app = APP }: Options) => {
   const open = () => succeeds(run, ['/usr/bin/pgrep', '-f', `${app}/Contents/MacOS/launcher$`]);
 

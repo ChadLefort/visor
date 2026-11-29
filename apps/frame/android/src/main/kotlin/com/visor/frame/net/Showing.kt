@@ -23,7 +23,6 @@ class Showing(private val scheduler: Scheduler, private val send: (String, (Bool
     scheduler.postDelayed(fire, WAIT_MS)
   }
 
-  /** Says the screen again, as after the stream reconnects. */
   fun resend() {
     sent = null
     wanted?.let(::show)

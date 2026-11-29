@@ -5,17 +5,14 @@ import * as z from 'zod/mini';
 
 const logger = getLogger(['visor', 'frame', 'hub']);
 
-/** Every section the hub sends: the frame's own, and Beszel's, which frames parse only when they show it. */
 const SECTIONS = [...FrameEventNames, FRAME_SERVERS_EVENT] as const;
 
 const SCHEMAS = { ...FrameStreamSchemas, [FRAME_SERVERS_EVENT]: FrameServersSchema } as const;
 
 export type FrameSection = (typeof SECTIONS)[number];
 
-/** How a section is read, and what tells the hub it may have changed. */
 export type SectionSource = {
   read: (signal: AbortSignal) => unknown;
-  /** Calls `changed` whenever the section may differ; returns what stops watching. */
   watch: (changed: () => void) => () => void;
 };
 
@@ -24,9 +21,7 @@ export type FrameSources = Record<FrameSection, SectionSource>;
 type Send = (section: FrameSection, data: string) => void;
 
 type HubOptions = {
-  /** How long a burst of changes waits before one read. */
   debounceMs?: number;
-  /** The longest a steady stream of changes holds a read back. */
   maxWaitMs?: number;
   now?: () => number;
 };
@@ -39,7 +34,6 @@ type SectionState = {
   again: boolean;
 };
 
-// Sends a section to every frame when its JSON differs from the last one sent.
 const publish = (
   subscribers: ReadonlySet<Send>,
   section: FrameSection,
@@ -65,8 +59,6 @@ const publish = (
 
 type Timing = Required<HubOptions>;
 
-// Runs `read` once a burst of changes settles, or after the longest wait while they keep coming,
-// and once more after a read that was going on when another change came.
 const debounce = (
   state: SectionState,
   { debounceMs, maxWaitMs, now }: Timing,
@@ -158,7 +150,6 @@ export const createFrameHub = (
   };
 
   return {
-    /** Sends every section read so far, then each change, until the returned function is called. */
     subscribe: (send: Send) => {
       subscribers.add(send);
 
@@ -171,7 +162,6 @@ export const createFrameHub = (
         if (subscribers.size === 0) stop();
       };
     },
-    /** Reads a section again now, as after an action the frame took. */
     refresh: (section: FrameSection) => schedule(section),
     close: () => {
       subscribers.clear();

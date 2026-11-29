@@ -33,7 +33,6 @@ export const isChatKey = (
   return item ? isChat(item) : CHAT_ID.test(key);
 };
 
-// Chats open in Projects or Chat by whether they have a repository; tickets open in Development.
 export const chatView = (
   dashboard: Dashboard | undefined,
   ticket: string,
@@ -107,7 +106,6 @@ export const useOpenView = () =>
     }),
   );
 
-// The open chat or ticket comes from the path, under the view it belongs to.
 export const useSelectedTicket = () => {
   const [view] = useDashboardView();
   const open = useOpenView();
@@ -145,7 +143,6 @@ export const useFollowItem = (key: string | undefined, moved: ItemView | undefin
   }, [key, moved, navigate]);
 };
 
-// Layout state shared by every workspace view, in the search of whichever route is open.
 export const useWorkspaceSearch = () => useSearch({ strict: false }) as DashboardSearch;
 
 // Phones focus the conversation by default; the search only records a choice that differs.
@@ -173,7 +170,6 @@ export const useZenMode = () => {
   return [zen ?? isMobile, setZen] as const;
 };
 
-// The terminal panel: closed, docked at the bottom or covering the window.
 export const useTerminalLayout = () => {
   const { terminal } = useWorkspaceSearch();
   const navigate = useNavigate();

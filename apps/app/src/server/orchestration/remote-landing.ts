@@ -15,13 +15,11 @@ import type { RunLook } from './run-report';
 import type { RunWatchInput } from './split';
 
 export type LandingDependencies = {
-  /** Where a fetched branch waits, as a bundle, until it lands. */
   temp: string;
   harness: () => Harness;
   conversationFor: (key: string) => Promise<Conversation>;
   context: Context;
   identity: (path: string) => Promise<string | undefined>;
-  /** Saves the run's branch to `dest` as a bundle; false when it had no commits to send. */
   fetchBundle: (url: string, request: LinkedRunBundleRequest, dest: string) => Promise<boolean>;
 };
 
@@ -32,7 +30,6 @@ const slug = (branch: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 60) || 'run';
 
-// A new branch under the orchestrator's key for the run's work: a later hand-back lands beside it.
 const freeName = async (repository: string, base: string) => {
   for (let count = 1; count < 50; count++) {
     const name = count === 1 ? base : `${base}-${count}`;
@@ -57,7 +54,6 @@ const stored = async (dependencies: LandingDependencies, input: RunWatchInput) =
   return { item, run: split?.runs.find((each) => each.key === input.run) };
 };
 
-// Fetches the bundle, and the full one when this repository lacks the base it was cut against.
 export const fetchAndLand = async (
   dependencies: LandingDependencies,
   context: {
@@ -122,12 +118,6 @@ const refusedLook = (look: RunLook, reason: string): RunLook => ({
   mark: `${look.mark}:refused`,
 });
 
-/**
- * A run on another instance counts as handed back only once its branch is in this repository:
- * landed as a new branch under the orchestrator's key, once for each commit at its tip. Until
- * then it stays working with a plain note while the branch may yet come, and fails once it never
- * can.
- */
 export const landRemote = async (
   dependencies: LandingDependencies,
   input: RunWatchInput,

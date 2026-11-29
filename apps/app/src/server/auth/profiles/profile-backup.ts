@@ -77,7 +77,6 @@ export const backupPinnedProfile = async (input: {
   profile: PinnedProfile;
   destination: string;
   uid: number;
-  /** Holds the copy back this long, as a large profile would; only tests pass it. */
   holdMs?: number;
 }): Promise<ProfileBackup> => {
   await input.profile.assertCurrent();

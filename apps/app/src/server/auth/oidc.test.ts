@@ -795,7 +795,6 @@ it('takes an identity provider over https only, unless it runs on this machine',
   expect((await saveProvider(f, cookie, 'http://idp.example.invalid')).status).toBe(400);
   expect((await saveProvider(f, cookie, 'http://localhost:9000/realms/main')).status).toBe(200);
 
-  // An http issuer already in the store, which the form would refuse.
   writeStoredOidc(f.store, {
     preset: 'custom',
     displayName: 'Old',

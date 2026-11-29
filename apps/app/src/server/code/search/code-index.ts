@@ -15,7 +15,6 @@ export const MAX_TREE_FILES = 100_000;
 const WATCH_RETRY_MS = 200;
 const WATCH_TRIES = 150;
 
-/** What Visor asks of an FFF index, so tests can stand in a watcher they control. */
 export type CodeIndex = Pick<
   FileFinder,
   | 'getScanProgress'
@@ -31,7 +30,6 @@ export type CodeIndex = Pick<
   | 'isDestroyed'
 > & { watch: (callback: WatchBatchCallback) => Result<WatchUnsubscribe> };
 
-/** Opens a folder's index, which `createCodeFinders` closes with `destroy`. */
 export type OpenCodeIndex = (basePath: string) => CodeIndex;
 
 export const unwrap = <T>(result: { ok: true; value: T } | { ok: false; error: string }) => {
@@ -47,7 +45,6 @@ export const WATCH_TIMING: WatchTiming = { retry: WATCH_RETRY_MS, tries: WATCH_T
 export const watchUnavailable = () =>
   new WorkflowControlError('unavailable', 'Visor could not watch this folder for changes.');
 
-/** A watcher stopped before it came up, as a restart or close stops it; asking again may get one. */
 export class WatchStopped extends Error {
   constructor() {
     super('The watcher stopped before it came up.');
@@ -90,7 +87,6 @@ export const watchIndex = (
     if (watching.ok) {
       stop = watching.value;
 
-      // Whatever happened while it wasn't up went unheard.
       if (tries) heard([{ kind: 'rescan', path: basePath }]);
 
       settle();
@@ -193,7 +189,6 @@ export const rescan = async (finder: Scanner) => {
   await finder.waitForScan(SCAN_TIMEOUT_MS);
 };
 
-/** What the index has to show once a change has landed: files listed, gone, or at a new size. */
 export type Landed = { listed?: string[]; gone?: string[]; sized?: Record<string, number> };
 
 const holds = (paths: Set<string>, path: string) =>

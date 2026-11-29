@@ -80,7 +80,6 @@ const resultKey = (event: KeyboardEvent, target: Element) => {
   return matchesAction(event, 'picker.next') || matchesAction(event, 'picker.previous');
 };
 
-// The last key that moved, or started moving, between panes, which keeps the dim where it landed.
 let paneKeyed: Event | undefined;
 
 // Off macOS an app shortcut like Search code's Ctrl+K is the same chord, and it wins.
@@ -104,7 +103,6 @@ const paneKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
   return true;
 };
 
-// Popover menus never reach this: tabKey leaves them their keys.
 const goesBack = (target: Element) => {
   const light = lightNode(target);
 
@@ -130,7 +128,6 @@ const tabKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
 
 type Movers = { collection?: Element; controls?: Element; page?: Element };
 
-// Rows step by focus, so j and k move without picking rows as a grid's arrow keys would.
 const move = (target: Element, motion: MotionKey, { collection, controls, page }: Movers) => {
   const columns = target.closest(VIM_SELECTOR.columns);
 
@@ -215,7 +212,6 @@ const scopeKey = (event: KeyboardEvent, target: Element, readers: Readers) =>
     ? paneKey(event, target, readers)
     : !isEditable(target) && tabKey(event, target, readers);
 
-// Reads a key, false for one that starts the readers over.
 const readKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
   if (inVimScope(event)) return scopeKey(event, target, readers);
 

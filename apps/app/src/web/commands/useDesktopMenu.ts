@@ -6,7 +6,6 @@ import { useEffect, useLayoutEffect } from 'react';
 import type { DesktopFrameButtons } from '~/desktop/interactions';
 import { desktopBridge, useDesktopBridge } from '~/web/shared/desktop-bridge';
 
-// The Mac app's menus open pages and run what the page offers right now, like the palette does.
 export const useDesktopMenu = () => {
   const router = useRouter();
 
@@ -32,7 +31,6 @@ export const useDesktopMenu = () => {
   }, [router]);
 };
 
-/** The desktop app's Restart and Stop Backend, when its window shows this computer's backend. */
 export const useDesktopRestart = () => useDesktopBridge()?.restartBackend;
 
 export const useDesktopStop = () => useDesktopBridge()?.stopBackend;

@@ -9,10 +9,6 @@ import {
 } from '~/web/shell/SidebarRoutes.fixture';
 import { needsLanded, renderWebComponent } from '~/web/testing/render.fixture';
 
-/**
- * Renders the sidebar at `/development` in process, as `openSidebar` opens it in Chrome, for
- * `query`'s options, in the desktop app's window with `desktop`. `titles` holds each chat the backend was asked to rename.
- */
 export const renderSidebar = async (
   query = '',
   { desktop }: { desktop?: DesktopBrowserBridge } = {},

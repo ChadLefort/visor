@@ -3,16 +3,12 @@ import type { JiraBoard, JiraMapping, JiraStage } from '@visor/shared/jira-panel
 
 import { STAGE_COPY } from './stage-copy';
 
-/** The stages a ticket works through, in one row of lanes. */
 export const WORK_STAGES = ['new', 'building', 'review', 'testing', 'approved'] as const;
 
-/** The stages that end a ticket, in a row beside Ignored. */
 export const END_STAGES = ['merged', 'done', 'stopped'] as const;
 
-/** A Jira status as a card, with its column when that column's statuses sit in different places. */
 export type MappingCard = { id: string; name: string; column?: string; place?: JiraMapping };
 
-/** Every status on the board as a card, in Jira's board order. */
 export const mappingCards = ({ columns, stages }: JiraBoard): MappingCard[] =>
   columns.flatMap((column) => {
     const split = new Set(column.statuses.map(({ id }) => stages[id])).size > 1;

@@ -85,7 +85,6 @@ const renderVisor = async (visor: InstalledTools['visor']) => {
     { queryClient, dashboard },
   );
 
-  // A panel with its own heading, like the projects beside it, which settings search finds.
   const panel = screen.getByRole('region', { name: 'Visor CLI' });
 
   expect(panel.querySelector('[data-setting-id="projects.cli"]')).not.toBeNull();
@@ -116,7 +115,6 @@ it('names an outside CLI by the name it gives, with its version, home folder as 
   expect(text(panel, '.cli-version')).toBe('2.0.0');
   expect(text(panel, '.cli-source')).toBe('Yours, at ~/.local/share/acme/bin/visor');
   expect(text(panel, '.cli-path-file')).toBe('visor');
-  // The full path shows on hover.
   expect(panel.querySelector('.cli-row')?.getAttribute('title')).toBe(
     '/Users/owner/.local/share/acme/bin/visor',
   );

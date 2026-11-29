@@ -36,7 +36,6 @@ it('picks the actions that fit what the conversation needs', () => {
   expect(categoryOf(ticket({ status: 'waiting' }))).toBe('VISOR_FINISHED');
   expect(categoryOf(ticket({ status: 'completed' }))).toBe('VISOR_FINISHED');
 
-  // Its run waits on the owner, which an action here wouldn't reach.
   expect(
     categoryOf(
       ticket({

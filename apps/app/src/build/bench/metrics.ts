@@ -32,11 +32,9 @@ const KINDS = {
   bundle: { unit: 'B', relative: 0, absolute: 1024 },
   micro: { unit: 'µs', relative: 0.2, absolute: 0.5 },
   visor: { unit: 'ms', relative: 0.2, absolute: 10 },
-  // The backend's start, from its process to its control socket answering.
   backend: { unit: 'ms', relative: 0.2, absolute: 25 },
   server: { unit: 'ms', relative: 0.2, absolute: 2 },
   'server tail': { unit: 'ms', relative: 0.2, absolute: 4 },
-  // One request answered in the bench's own fixture backend, with no HTTP or browser in the way.
   endpoint: { unit: 'ms', relative: 0.2, absolute: 1 },
   render: { unit: 'ms', relative: 0.2, absolute: 2 },
   lcp: { unit: 'ms', relative: 0.2, absolute: 50 },
@@ -46,7 +44,6 @@ const KINDS = {
   'dom nodes': { unit: 'count', relative: 0.025, absolute: 25 },
   heap: { unit: 'B', relative: 0.1, absolute: 1024 * 1024 },
   rss: { unit: 'B', relative: 0.1, absolute: 16 * 1024 * 1024 },
-  // Things a page still holds after navigating away and back, which should stay level.
   retained: { unit: 'count', relative: 0, absolute: 5 },
   // A stream update that runs late folds two into one, so a reply's bytes and patches move a few %.
   'stream bytes': { unit: 'B', relative: 0.1, absolute: 512 },
@@ -54,16 +51,13 @@ const KINDS = {
   // React batches a stream's updates a little differently each run, about 5% apart.
   commits: { unit: 'count', relative: 0.15, absolute: 4 },
   'commit rate': { unit: '/s', relative: 0.15, absolute: 1 },
-  // Chrome's layout shift score, summed over a page's load with its data held back and let through.
   shift: { unit: 'score', relative: 0.25, absolute: 0.01 },
-  // Named parts of a page that moved or resized between its skeleton and its content.
   'parts moved': { unit: 'count', relative: 0, absolute: 0 },
   // The frame's page on a CPU slowed six times, as on its board, where every timing is six times longer.
   'frame paint': { unit: 'ms', relative: 0.2, absolute: 100 },
   'frame tap': { unit: 'ms', relative: 0.2, absolute: 10 },
   // A long task is 0 or past 50 ms, so one that just crosses the line isn't a regression.
   'frame task': { unit: 'ms', relative: 0.2, absolute: 60 },
-  // Main-thread time an idle page spends on one update or the minute's tick.
   'frame idle': { unit: 'ms', relative: 0.2, absolute: 2 },
   // A UI test's clock, which also counts XCUITest finding what it waits for.
   'ios timing': { unit: 'ms', relative: 0.2, absolute: 50 },

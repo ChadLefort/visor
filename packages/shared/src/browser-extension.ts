@@ -131,7 +131,6 @@ export const ExtensionClientOriginSchema = z
   .string()
   .check(z.regex(/^chrome-extension:\/\/[a-p]{32}$(?![\s\S])/));
 
-/** A pairing claim or token: 32 random bytes in base64url. */
 export const EXTENSION_SECRET = /^[A-Za-z0-9_-]{43}$(?![\s\S])/;
 
 const secret = z.string().check(z.regex(EXTENSION_SECRET));

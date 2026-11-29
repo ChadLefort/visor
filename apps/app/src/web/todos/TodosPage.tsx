@@ -144,10 +144,8 @@ const useTodosPage = () => {
   const todos = dashboard?.todos ?? [];
   const completed = useCompleted(groupTodos(todos).completed, dashboard?.doneTodos ?? 0);
 
-  // A todo opened by its address that the dashboard doesn't carry, like one done long ago.
   const named = useTodoLookup(dashboard?.todos, search.todo ? [search.todo] : []).items;
 
-  // Linked chats the dashboard doesn't list, as archived ones, are read by their keys.
   const conversations = useConversationsWith(
     dashboard,
     [...todos, ...completed.todos].flatMap((todo) => [
@@ -203,7 +201,6 @@ const GroupHeading: FC<GroupHeadingProps> = ({ id, name, count, icon }) => (
   </h2>
 );
 
-// Today says when nothing is due, unless filters are what left it empty.
 const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows, view } }) => (
   <>
     {(groups.today.length > 0 || !view.filtered) && (
@@ -283,7 +280,6 @@ const HiddenByFilters: FC<TodoGroupsProps> = ({ page: { view, controls } }) => {
   ) : null;
 };
 
-// Said in place, since without it no Start shows and a state filter can't match.
 const StatesFailed: FC<{ onRetry: () => void }> = ({ onRetry }) => (
   <div className="filtered-empty todos-states-failed" role="alert">
     <p>Couldn't read where your todos' work stands.</p>
@@ -293,7 +289,6 @@ const StatesFailed: FC<{ onRetry: () => void }> = ({ onRetry }) => (
   </div>
 );
 
-// Until the answers a filter reads come, it shows nothing rather than rows that would then move.
 const OpenList: FC<TodoGroupsProps> = ({ page }) => {
   const { view } = page;
 
@@ -351,7 +346,6 @@ const TodosHeading: FC<TodoGroupsProps> = ({ page }) => {
     <header className="todos-heading">
       <h1>Todos</h1>
       <span className="todos-open-count">{page.loaded && `${page.view.counts.open} open`}</span>
-      {/* A pane of its own, below the title row's buttons and above the list. */}
       <div className="todos-capture" {...{ [VIM.pane]: true }}>
         <QuickCapture
           Links={CaptureLinks}

@@ -18,9 +18,7 @@ export const SIDE_PANE_MIN = 320;
 const DEFAULT_WIDTH: Record<SidePaneKind, number | undefined> = { browser: undefined, device: 400 };
 
 type SidePanes = {
-  /** The width the owner dragged each pane to, which every conversation's pane takes. */
   widths: Partial<Record<SidePaneKind, number>>;
-  /** Each conversation's panes the owner opened or put away, where that differs from the default. */
   open: Partial<Record<string, Partial<Record<SidePaneKind, boolean>>>>;
 };
 
@@ -57,36 +55,9 @@ export const setSidePaneOpen = (kind: SidePaneKind, ticketKey: string, open: boo
   sidePanes.setState({ open: { ...all, [ticketKey]: { ...all[ticketKey], [kind]: open } } });
 };
 
-/**
- * Takes a pane's width and open conversations from where they were kept before, unless the owner
- * set them here since. Temporary carry-over (round 4): remove once every install has run it.
- */
-export const adoptSidePane = (
-  kind: SidePaneKind,
-  { width, open = {} }: { width?: number; open?: Partial<Record<string, true>> },
-) => {
-  const state = latest(sidePanes);
-  const panes = { ...state.open };
-
-  for (const [ticketKey, shown] of Object.entries(open))
-    if (shown && panes[ticketKey]?.[kind] === undefined)
-      panes[ticketKey] = { ...panes[ticketKey], [kind]: true };
-
-  sidePanes.setState({
-    widths:
-      width && state.widths[kind] === undefined ? { ...state.widths, [kind]: width } : state.widths,
-    open: panes,
-  });
-};
-
-/** The most a side pane takes of `available`: all but the conversation's room, or half. */
 export const sidePaneRoom = (available: number) =>
   Math.round(Math.max(available / 2, available - CONVERSATION_ROOM));
 
-/**
- * A side pane's width in a workspace `width` wide, after the panes `beside` it, as far as the
- * conversation's room allows. Left out, the pane takes its default share.
- */
 export const fitPaneWidth = (preferred: number | undefined, width: number, beside = 0) => {
   if (preferred === undefined || width <= 0) return preferred;
 

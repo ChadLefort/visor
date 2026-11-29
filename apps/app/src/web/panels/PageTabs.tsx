@@ -5,15 +5,10 @@ import './assets/panels.css';
 
 type PageTabsProps = {
   label: string;
-  /** The tab showing, whose link carries `aria-current="page"`. */
   current: string;
   children: ReactNode;
 };
 
-/**
- * Puts the strip's highlight under the current tab, sliding it there from the last one, and keeps
- * it there as the tabs change size, like when their counts come in.
- */
 const useHighlight = (strip: React.RefObject<HTMLElement | null>, current: string) => {
   const highlight = useRef<HTMLSpanElement>(null);
 

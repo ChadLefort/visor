@@ -28,7 +28,6 @@ import {
 const boxes = (cards: readonly PlacedCard[]) =>
   cards.map(({ id, x, y, w, h }) => `${id} ${x},${y} ${w}x${h}`);
 
-// Read row by row, then left to right.
 const readsInOrder = (cards: readonly PlacedCard[]) =>
   cards.every((card, index) => {
     const before = cards[index - 1];
@@ -36,7 +35,6 @@ const readsInOrder = (cards: readonly PlacedCard[]) =>
     return !before || card.y > before.y || (card.y === before.y && card.x > before.x);
   });
 
-// Three cards side by side, each four wide and six tall.
 const ROW: HomeCard[] = [
   { id: 'needs', kind: 'needs', x: 0, y: 0, w: 4, h: 6 },
   { id: 'today', kind: 'today', x: 4, y: 0, w: 4, h: 6 },
@@ -220,7 +218,6 @@ const layout = (random: () => number): PlacedCard[] => {
   return placedCards(cards);
 };
 
-// Every rule a saved layout keeps.
 const expectValid = (next: readonly PlacedCard[], from: readonly HomeCard[]) => {
   expect(next.length).toBeLessThanOrEqual(HOME_CARDS_MAX);
   expect(new Set(next.map((card) => card.id)).size).toBe(next.length);

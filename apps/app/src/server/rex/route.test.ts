@@ -212,7 +212,6 @@ test('responds to a blocked pane and refuses stale or invalid responses', async 
   expect(await otherPrompt.json()).toEqual({ ok: false, stale: true });
   expect(rex.written).toEqual([]);
 
-  // BESIDE starts blocked in the fixture; BLOCK starts working.
   const allowed = await respond(rex.beside, { kind: 'allow', promptId });
 
   expect(allowed.status).toBe(200);

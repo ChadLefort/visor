@@ -38,11 +38,6 @@ const FAILURE: StartupFailure = {
 // The most the window waits for the backend's spawn, which normally goes out well within this.
 const WINDOW_HOLD_MS = 300;
 
-/**
- * The backend starts first and the window opens on its launch page behind it. Building the window
- * blocks this thread for most of a second, so the window waits until the backend's process is out,
- * and the backend starts while the window is built rather than after.
- */
 const openWindow = async <Setup extends DesktopWindowSetup>(
   dependencies: StartupDependencies<Setup>,
   native: Promise<NativeStartup>,
@@ -54,7 +49,6 @@ const openWindow = async <Setup extends DesktopWindowSetup>(
 ) => {
   const { setup, application, launched } = launch;
 
-  // An application that settles first, as one that failed, has no spawn to wait for.
   await Promise.race([launched, application.then(), Bun.sleep(WINDOW_HOLD_MS)]).catch(() => {});
 
   const host = (await native).createElectrobunHost();
@@ -91,7 +85,6 @@ export const startDesktop = async <Setup extends DesktopWindowSetup>(
     const { promise: launched, resolve: launching } = Promise.withResolvers<void>();
 
     application = dependencies.startApplication(setup, launching);
-    // The window only waits on it; a failure is reported below.
     void application.catch(() => {});
 
     const lifecycle = await openWindow(dependencies, loadingNative, {

@@ -29,7 +29,6 @@ const stageForm = (page: Page) => page.locator('[data-setting-id="stages.stage"]
 const workflowTab = (page: Page, name: string) =>
   page.getByRole('tablist', { name: 'Workflows' }).getByRole('tab', { name, exact: true });
 
-// What the agent is told: the Markdown editor's text, once it has loaded, not its stand-in.
 const told = (page: Page) =>
   stageForm(page).locator('.stage-form-instructions .cm-content[contenteditable]');
 
@@ -42,7 +41,6 @@ const selected = (page: Page, name: string) =>
 const toldScroller = (page: Page) =>
   stageForm(page).locator('.stage-form-instructions .cm-scroller');
 
-// The commands that check the work: the code field's text, once it has loaded.
 const commands = (page: Page) =>
   stageForm(page).getByRole('textbox', { name: 'Commands that check the work' });
 
@@ -63,9 +61,6 @@ test('Vim reaches the workflow page, and Tab steps through its canvas and the pi
   await expect(stageNode(page, 'research')).toBeVisible();
   await page.evaluate('setVimMode(true)');
 
-  // Ctrl+J lands on the picked stage's instructions, on Preview, and i writes them, as in Settings,
-  // Instructions; Ctrl+K climbs to the stages, the file actions, then the workflows, and Ctrl+J
-  // comes back.
   await page.locator('.settings-page-back').focus();
   await page.keyboard.press('Control+j');
   await expect(stageForm(page).getByRole('tab', { name: 'Preview' })).toBeFocused();
@@ -84,7 +79,6 @@ test('Vim reaches the workflow page, and Tab steps through its canvas and the pi
   await expect(focused(page)).toHaveText('Export workflow file');
   await page.keyboard.press('Control+k');
   await expect(page.locator('.stage-workflows :focus')).toHaveCount(1);
-  // Back where it was in the file actions.
   await page.keyboard.press('Control+j');
   await expect(focused(page)).toHaveText('Export workflow file');
   await page.keyboard.press('Control+j');
@@ -92,8 +86,6 @@ test('Vim reaches the workflow page, and Tab steps through its canvas and the pi
   await page.keyboard.press('Control+j');
   await expect(told(page)).toBeFocused();
 
-  // The page is a form, so Tab steps through it, as on the other Settings pages: the workflows'
-  // tabs are one stop, then what changes them. Tidy up waits for a stage to be moved.
   await workflowTab(page, 'Default').focus();
   await page.keyboard.press('Tab');
   await expect(focused(page)).toHaveText('New workflow');
@@ -110,13 +102,11 @@ test('Vim reaches the workflow page, and Tab steps through its canvas and the pi
   await page.keyboard.press('Tab');
   await expect(stageNode(page, 'research')).toBeFocused();
 
-  // Enter picks a stage, which its form then shows.
   await page.keyboard.press('Tab');
   await expect(stageNode(page, 'branch')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(stageForm(page).getByRole('heading', { level: 2 })).toHaveText('Branch');
 
-  // In insert mode the editor keeps its keys, so j types rather than moving.
   await write(page);
   await told(page).click();
   await page.keyboard.press('i');
@@ -126,7 +116,6 @@ test('Vim reaches the workflow page, and Tab steps through its canvas and the pi
     'Unsaved changes',
   );
 
-  // From a switch Ctrl+H leaves the form for the sections, and Ctrl+L comes back to it.
   const runs = stageForm(page).getByRole('switch', { name: /^Run this stage/ });
 
   await runs.focus();
@@ -137,7 +126,6 @@ test('Vim reaches the workflow page, and Tab steps through its canvas and the pi
   await expect(runs).toBeFocused();
 });
 
-// At 1440 the canvas has room; at 1024 beside the sidebar the stages are the rail.
 for (const [width, viewHeight, view] of [
   [1440, 900, 'canvas'],
   [1024, 768, 'rail'],
@@ -184,7 +172,6 @@ test('with Vim on, H and L pick a workflow, and its stages show below', async ({
   await expect(stageForm(page).getByRole('heading', { level: 2 })).toHaveText('Research');
   await expect(page.getByRole('button', { name: 'Use the shipped Research only' })).toBeVisible();
 
-  // The arrow keys pick them too, and H wraps from the first to the last.
   await page.keyboard.press('ArrowLeft');
   await expect(workflowTab(page, 'Default')).toHaveAttribute('aria-selected', 'true');
   await expect(stageNode(page, 'branch')).toBeVisible();
@@ -219,7 +206,6 @@ test('on a phone, the workflows wrap within the page, with room for a finger', a
   ).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-  // A workflow picked on a phone shows its stages as the list, and a stage opens in its sheet.
   await workflowTab(page, 'A longer workflow name 2').click();
   await expect(page.locator('.stage-list-item')).toHaveCount(3);
   await stageItem(page, 'Reproduce').click();
@@ -272,7 +258,6 @@ test('the prompt is written in the Markdown editor, and Preview shows its code a
   await selected(page, 'Preview');
   await write(page);
   await expect(told(page)).toContainText('list_agents');
-  // The box fills its column beside the side column, and stops at the form's cap.
   expect(await toldScroller(page).evaluate((node) => node.clientHeight)).toBeLessThanOrEqual(600);
   await stageForm(page).evaluate((form) => form.scrollIntoView({ block: 'start' }));
   await settingsScreenshot(page, 'stage-form-desktop');
@@ -284,7 +269,6 @@ test('the prompt is written in the Markdown editor, and Preview shows its code a
   await expect(page.getByRole('region', { name: 'Save workflow' })).toHaveCount(0);
 });
 
-// Where the last thing in each of the form's columns ends, to the pixel.
 const columnEnds = (page: Page) =>
   stageForm(page)
     .locator('.stage-form-text, .stage-form-side')
@@ -308,12 +292,10 @@ test('the prompt takes the rest of its column, so both columns end together, and
     height(stageForm(page).locator('.stage-form-text')),
   ]);
 
-  // The commands under the prompt end where Can go back to does.
   expect(Math.abs((text ?? 0) - (side ?? 0))).toBeLessThanOrEqual(1);
   await stageForm(page).evaluate((form) => form.scrollIntoView({ block: 'end' }));
   await settingsScreenshot(page, 'stage-form-fill');
 
-  // A prompt longer than the room scrolls inside the editor, and the columns still end together.
   await told(page).click();
   await page.keyboard.insertText('line\n'.repeat(80));
   await expect
@@ -325,7 +307,6 @@ test('the prompt takes the rest of its column, so both columns end together, and
   expect(Math.abs((longText ?? 0) - (longSide ?? 0))).toBeLessThanOrEqual(1);
   expect(await height(stageForm(page).locator('.stage-form-text'))).toBe(textHeight);
 
-  // Previewed, it fills the same room and scrolls the same way.
   const preview = stageForm(page).locator('.markdown-editor-preview');
 
   await stageForm(page).getByRole('tab', { name: 'Preview' }).click();
@@ -359,14 +340,12 @@ for (const [width, height] of [
       return Math.abs((text ?? 0) - (side ?? 0));
     };
 
-    // The kept height doesn't pin it, and the fill has no handle to keep another.
     expect(await ends()).toBeLessThanOrEqual(1);
     await expect(stageForm(page).getByRole('separator', { name: 'Resize editor' })).toBeHidden();
     await stageForm(page).evaluate((form) => form.scrollIntoView({ block: 'end' }));
 
     if (width === 1288) await settingsScreenshot(page, 'fill-stage-form');
 
-    // Longer than the room, and previewed, the same.
     await told(page).click();
     await page.keyboard.press('i');
     await page.keyboard.insertText('line\n'.repeat(80));
@@ -424,7 +403,6 @@ test('on a phone, a stage opens in a sheet over the list, with room for a finger
   await openSettingsLayout(page, openFixture, 'stages', 390, 844);
   await settingsScreenshot(page, 'stages-phone');
 
-  // The list is all the page shows; the form waits for a stage to be picked.
   await expect(stageForm(page)).toHaveCount(0);
 
   for (const item of await page.locator('.stage-list-item').all())
@@ -446,13 +424,10 @@ test('on a phone, a stage opens in a sheet over the list, with room for a finger
     .all())
     expect(await height(control)).toBeGreaterThanOrEqual(44);
 
-  // Its instructions grow with what they say up to a cap past which they scroll, and the editor
-  // stays in view while it's typed in, where the on-screen keyboard would be.
   await write(page);
   await told(page).click();
   await page.keyboard.insertText('line\n'.repeat(80));
   await expect(told(page)).toBeInViewport();
-  // The cap is a little over half the screen, so the sheet's other fields stay reachable.
   expect(await toldScroller(page).evaluate((node) => node.clientHeight <= innerHeight * 0.55)).toBe(
     true,
   );
@@ -475,11 +450,9 @@ test('on a phone, Add stage opens the new stage in its sheet', async ({ page, op
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole('textbox', { name: 'Name' })).toHaveValue('New stage');
   await expect(stageItem(page, 'New stage')).toBeAttached();
-  // Nothing to preview yet, so it's ready to write.
   await selected(page, 'Write');
 });
 
-// Whether the text holding `one` shows in another color than the text holding `other`.
 const colorsDiffer = (line: Locator, one: string, other: string) =>
   line.evaluate(
     (node, texts) => {
@@ -512,7 +485,6 @@ test('the commands are a line each, colored as shell, and Tab leaves them', asyn
   await field.click();
   await page.keyboard.type('bun run check\nbun test --bail\nbun run lint # the slow one');
 
-  // A row for each command, and the box grows to hold them.
   await expect(field.locator('.cm-line')).toHaveText([
     'bun run check',
     'bun test --bail',
@@ -523,10 +495,8 @@ test('the commands are a line each, colored as shell, and Tab leaves them', asyn
     'Unsaved changes',
   );
 
-  // The comment is colored apart from the command, as the code view colors shell.
   await expect.poll(() => colorsDiffer(field.locator('.cm-line').last(), 'bun', '#')).toBe(true);
 
-  // Tab goes on through the form rather than indenting the line.
   await page.keyboard.press('Tab');
   await expect(field).not.toBeFocused();
   await expect(focused(page)).toHaveRole('switch');
@@ -535,7 +505,6 @@ test('the commands are a line each, colored as shell, and Tab leaves them', asyn
   await stageForm(page).evaluate((form) => form.scrollIntoView({ block: 'start' }));
   await settingsScreenshot(page, 'stage-commands-1440');
 
-  // Past eight lines it stops growing and scrolls.
   await field.click();
   await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.insertText('\nbun run check'.repeat(12));
@@ -640,7 +609,6 @@ test('with Orchestrator on, the rail forks into two labelled lanes, and a lane s
     page.getByRole('list', { name: 'Then' }).locator('.stage-list-number').first(),
   ).toHaveText('5');
 
-  // The split lane sits set in under the first stage, beside nothing.
   const [first, lane] = await Promise.all([
     stageItem(page, 'Research').boundingBox(),
     stageItem(page, 'Split').boundingBox(),
@@ -690,8 +658,6 @@ test('on a phone, the lanes and a lane stage’s choices fit, with room for a fi
   await settingsScreenshot(page, 'stage-kind-phone');
 });
 
-// Where the columns stack, the prompt doesn't fill one, so it has the handle; beside the rules it
-// fills, as above.
 test("stacked, a stage's instructions drag taller than the form caps them, and keep the height", async ({
   page,
   openFixture,
@@ -709,7 +675,6 @@ test("stacked, a stage's instructions drag taller than the form caps them, and k
 
   for (let press = 0; press < 12; press += 1) await page.keyboard.press('ArrowDown');
 
-  // Past the form's own cap on the text, which gives way once the owner drags it.
   await expect.poll(tall).toBe(capped + 288);
   await expect
     .poll(async () =>
@@ -759,7 +724,6 @@ test("the save key saves the workflow with a stage's instructions from focus mod
   await expect(page.locator('.markdown-focus').getByRole('status')).toHaveText('Workflow saved.');
   await expect(page.locator('.markdown-focus')).toBeVisible();
 
-  // The text keeps focus through the save, so typing goes on and Esc leaves.
   await expect(page.locator('.markdown-focus .cm-content')).toBeFocused();
   await page.keyboard.insertText(' Again.');
   await expect(page.locator('.markdown-focus .cm-content')).toContainText('Focused. Again.');

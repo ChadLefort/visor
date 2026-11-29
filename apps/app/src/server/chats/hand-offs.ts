@@ -39,7 +39,6 @@ type Origin = Pick<LinkedChatRequest, 'origin' | 'guarded' | 'sandboxed' | 'repo
 
 type HandOffsOptions = {
   startOn: StartChatOn;
-  /** The linked instance an address belongs to, for naming one that didn't answer. */
   instance: (url: string) => LinkMember | undefined;
   conversationFor: (key: string) => Promise<Conversation>;
   context: Context;
@@ -54,7 +53,6 @@ type Attempt = {
   prompt: string;
   origin: Origin;
   model?: ModelChoice;
-  /** A chat started there before, to carry on. */
   chat?: LinkedChat;
 };
 
@@ -175,7 +173,6 @@ export const createHandOffs = (options: HandOffsOptions) => {
   const { read, keep } = recordsWith(options);
 
   return {
-    /** Hands a message in a conversation to the instances it mentions, before it goes in. */
     handOff: async (key: string, requestId: string, input: HandOffInput) => {
       const { origin, items, summaryOf } = await read(key);
       const handOffs = await attemptAll(requestId, origin, input, items, summaryOf);
@@ -184,7 +181,6 @@ export const createHandOffs = (options: HandOffsOptions) => {
 
       return shown(handOffs);
     },
-    /** Tries a hand-off that failed again, on its model or, when asked, the instance's default. */
     retry: async (key: string, { id, withoutModel }: { id: string; withoutModel?: true }) => {
       const { origin, items } = await read(key);
       const found = items[id];

@@ -29,7 +29,6 @@ export const FRAME_VIEW = {
   hasTouch: true,
 };
 
-/** What apps/frame/shots.ts writes beside its server: the sections and Settings, Frame's answers. */
 type FrameShotData = {
   sections: Record<string, unknown>;
   settings: FrameSettingsView;
@@ -53,7 +52,6 @@ const parseShotData = (raw: Record<string, unknown>): FrameShotData => {
 
 export type FrameShots = {
   origin: string;
-  /** The frame's page, with the fragment that pairs it. */
   url: string;
   data: FrameShotData;
   stop: () => Promise<void>;
@@ -287,7 +285,6 @@ const settingsShot = (name: string, path: string, ready: (page: Page) => Promise
   path: () => path,
   prepare: async (page, demo) => {
     await answerSettings(page, shotsOf(demo));
-    // The routes answer only once set, so load the page again behind them.
     await page.reload();
     await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
     await ready(page);
@@ -303,7 +300,6 @@ export const FRAME_SHOTS: Shot[] = [
   frameShot('frame-vacuum', async (page) => {
     await page.route(`**${FRAME_API_PATH}/home/vacuum-map/**`, portalMap);
     await openTab(page, 'Home');
-    // The cleanup bot is on Home's second page: a swipe across the cards.
     await page.mouse.move(1000, 500);
     await page.mouse.down();
     await page.mouse.move(300, 500, { steps: 8 });

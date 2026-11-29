@@ -5,7 +5,6 @@ import { Globe, Link2, ListTodo } from 'lucide-react';
 
 import type { LinkChip } from './LinkChips';
 
-/** A linked chat with its live status; one that's gone only shows its name. */
 export const conversationChip = (
   key: string,
   conversations: Ticket[],

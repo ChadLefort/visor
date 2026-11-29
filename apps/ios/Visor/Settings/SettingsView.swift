@@ -199,7 +199,6 @@ struct SettingsView: View {
     ]
   }
 
-  // The page App Store Connect links to as well.
   private static let privacyPolicy = VisorSite.page("/privacy/")
 
   private var nothingFound: Bool {

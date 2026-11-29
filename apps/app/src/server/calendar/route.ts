@@ -39,7 +39,6 @@ const todo = paramOf(z.object({ id: z.string().check(z.regex(TODO_ID)) }), notFo
 const signedIn = stillSignedIn('Sign in to manage calendar events.');
 const noParameters = noQuery('Calendar actions take no query parameters.');
 
-/** Who's asking, and the request's context, which every calendar action after the input takes. */
 const caller = (c: Context<ApiEnv>) => [c.var.session.owner, requestContext(c)] as const;
 
 export const createCalendarRoutes = (app: CalendarRouteActions) =>

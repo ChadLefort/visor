@@ -15,7 +15,6 @@ it('a switch takes its view out of the Mac menu before the server answers, while
   );
 
   const todos = await screen.findByRole<HTMLInputElement>('switch', { name: 'Show Todos' });
-  // The views the page offers, as the Mac app's Go menu lists them.
   const rail = () => menu.views.at(-1) ?? [];
 
   await waitFor(() => expect(rail()).toContain('todos'));

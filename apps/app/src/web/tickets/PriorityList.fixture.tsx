@@ -157,8 +157,6 @@ const remote = priorityItems({
     : linked,
 });
 
-// The sidebar's list beside its rail, at the width and density the address asks for, and which row
-// opened here.
 const Fixture = () => {
   const [selected, setSelected] = useState('');
 

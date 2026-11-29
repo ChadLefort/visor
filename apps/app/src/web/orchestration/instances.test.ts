@@ -21,7 +21,6 @@ test('an instance can take the work while it answers and has the repository or c
     status: "Can't tell",
     pickable: true,
   });
-  // One away can't take anything, whatever it last said.
   expect(instanceStatus({ online: false, repository: 'has', canClone: true })).toEqual({
     status: "Doesn't answer",
     pickable: false,

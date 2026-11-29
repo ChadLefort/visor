@@ -14,7 +14,6 @@ export const GITHUB_IMAGE_PATHS = new Map([
   ['camo.githubusercontent.com', CAMO_IMAGE],
 ]);
 
-/** Only GitHub's attachment and image-proxy addresses, never repository pages or arbitrary hosts. */
 export const githubImageUrl = (src: string) => {
   if (src.length > MAX_GITHUB_IMAGE_URL || /[\s\\]/.test(src) || !URL.canParse(src)) {
     return undefined;

@@ -10,9 +10,7 @@ const ANSI_COLORS = /\p{Control}\[[0-9;]*m/gu;
 type CodeOutputProps = {
   text: string;
   language: string;
-  /** Still growing, like a running tool's output, so it waits to be highlighted until it's done. */
   plain?: boolean;
-  /** The file's line number for the first line here, for output that's part of a file. */
   startLine?: number;
 };
 
@@ -25,7 +23,6 @@ const numberedStyle = (text: string, startLine: number) => ({
 const numberedLines = (text: string, start: number) =>
   text.split('\n').map((line, index) => ({ number: start + index, line }));
 
-// Code shows plain until it's highlighted, so the highlighter loads with the first block to need it.
 const codeToHtml = async (text: string, options: { lang: string; theme: string }) => {
   const shiki = await import('@visor/editor/code-view/shiki');
 

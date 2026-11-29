@@ -6,14 +6,11 @@ import { enabledStages, workflowChoices, workflowLookup } from '@visor/shared/wo
 
 import type { Peers } from './remote-runs';
 
-/** What checking a split's lines needs: the workflows, the owner's projects and the models here. */
 export type LineChecks = {
   settings: Pick<SettingsValues, 'workflow' | 'workflows' | 'orchestrator'>;
   projects: readonly string[];
-  /** Refuses, in plain words, a model this instance can't run. */
   checkModel: (model: ModelChoice) => Promise<unknown>;
   peers: Pick<Peers, 'other' | 'identity'>;
-  /** The repository of the conversation that splits, which a line without a project works in. */
   repository?: string;
 };
 
@@ -91,7 +88,6 @@ const slug = (title: string) =>
     .slice(0, 34)
     .replace(/-+$/, '') || 'part';
 
-/** An id for each title, from its words, that no other line and no earlier run has. */
 export const lineIds = (titles: readonly string[], used: readonly string[]) => {
   const taken = new Set(used);
 
@@ -107,6 +103,5 @@ export const lineIds = (titles: readonly string[], used: readonly string[]) => {
   });
 };
 
-/** Lines as the owner or the agent wrote them, checked against the shared schema. */
 export const parseLines = (lines: unknown) =>
   parseRequest(SplitLinesSchema, lines, 'Give each part a title and a brief.');

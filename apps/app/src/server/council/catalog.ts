@@ -19,14 +19,12 @@ import { lineupOf } from './lineup';
 
 const logger = getLogger(['visor', 'council']);
 
-/** The owner's global folders: Pi's prompts and `councils` in Visor's profile. */
 export type CouncilFolders = { piPrompts: string; profileCouncils: string };
 
 export type CouncilEntry = CouncilDefinition & { body: string };
 
 export type CouncilFolder = Pick<CouncilDefinition, 'source' | 'scope'> & { path: string };
 
-/** The folders councils come from, lowest first: a later one's council replaces an earlier one's. */
 export const councilFolders = (global: CouncilFolders, project?: string): CouncilFolder[] => [
   { source: 'pi', scope: 'global', path: global.piPrompts },
   { source: 'visor', scope: 'global', path: global.profileCouncils },
@@ -38,7 +36,6 @@ export const councilFolders = (global: CouncilFolders, project?: string): Counci
     : []),
 ];
 
-// A prompt's front matter: not a council without a `bestOfN` key, else its block, or what's wrong.
 type ParsedPrompt =
   | { kind: 'other' }
   | { kind: 'council'; fields: Record<string, unknown>; body: string }
@@ -64,16 +61,12 @@ const parsedPrompts: StampCache<ParsedPrompt> = new Map();
 
 const MAX_DEPTH = 4;
 
-/** The most files and folders one council folder's walk looks at, prompts and all. */
 const ENTRY_LIMIT = 2000;
 
 type Walk = { entries: number; cut: boolean };
 
-/** A Markdown file the walk found: what it leads to, and where it is in the folder without `.md`. */
 type Found = { real: string; file: string };
 
-// Every Markdown file under a folder, by name, through links, a few folders deep at most, until
-// the walk has looked at as many entries as it may.
 async function* markdownFiles(
   folder: string,
   walk: Walk,
@@ -120,7 +113,6 @@ const limitEntry = (folder: CouncilFolder, root: string): CouncilEntry => ({
   body: '',
 });
 
-/** A council's description and lineup from its parsed file, or what's wrong with it. */
 export const councilOf = (
   name: string,
   parsed: Exclude<ParsedPrompt, { kind: 'other' }>,
@@ -174,10 +166,6 @@ const readPrompt = (path: string) =>
 
 export type FoundCouncil = Found & { parsed: Exclude<ParsedPrompt, { kind: 'other' }> };
 
-/**
- * A folder's council files in the order the walk finds them, and what the list says when the walk
- * stops short. Only councils count toward the limit; every other prompt is passed over.
- */
 export const findCouncils = async (folder: CouncilFolder) => {
   const root = await folderRoot(folder.path);
   const councils: FoundCouncil[] = [];

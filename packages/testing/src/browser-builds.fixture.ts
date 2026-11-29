@@ -3,10 +3,6 @@ import { dirname, join, relative } from 'node:path';
 
 import type { BunPlugin } from 'bun';
 
-/**
- * Where the run's fixture builds go: Playwright's global setup builds every fixture page into it
- * before any test runs, and every worker reads it from the environment it inherits.
- */
 export const BUILDS_ENV = 'VISOR_BROWSER_BUILDS';
 
 const ROOT = join(import.meta.dir, '../../..');
@@ -15,11 +11,6 @@ export type Built = { script: string; styles: string[] };
 
 const PAGE = /new URL\(\s*'([^']+\.fixture\.tsx?)',\s*import\.meta\.url\s*\)(?!\.)/g;
 
-/**
- * Every fixture page the browser tests open: each `.fixture.ts(x)` that a `*.browser.ts` or a
- * `*.fixture.ts` helper names as `new URL('./Thing.fixture.tsx', import.meta.url)`, relative to the
- * repository. New files count before they're committed.
- */
 export const findFixturePages = async () => {
   const files =
     await Bun.$`git ls-files --cached --others --exclude-standard -- '*.browser.ts' '*.fixture.ts'`
@@ -31,7 +22,6 @@ export const findFixturePages = async () => {
   for (const file of files.split('\n').filter(Boolean)) {
     const source = Bun.file(join(ROOT, file));
 
-    // The index still lists a file deleted or renamed since the last commit.
     if (!(await source.exists())) continue;
 
     const code = (await source.text())
@@ -104,7 +94,6 @@ const buildDiffWorker = async () => {
   return output.text();
 };
 
-/** Vite's `?inline` CSS and `?worker` imports for the diff views, with the worker already built. */
 const diffAssets = (worker: string): BunPlugin => ({
   name: 'fixture-assets',
   setup(build) {
@@ -148,7 +137,6 @@ const buildPages = async (pages: string[], plugins: BunPlugin[], folder: string)
     },
     // Vite replaces this too, and the pages run as a production build would.
     define: { 'import.meta.env.DEV': 'false' },
-    // It names each page's stylesheet, which pages importing the same styles share.
     metafile: true,
     throw: false,
   });
@@ -181,7 +169,6 @@ export const buildFixturePages = async (folder: string, pages?: string[]) => {
     folder,
   );
 
-  // One at a time, as Bun runs its builds.
   for (const page of own) {
     const { default: plugins } = (await import(join(ROOT, pluginsBeside(page)))) as {
       default: BunPlugin[];

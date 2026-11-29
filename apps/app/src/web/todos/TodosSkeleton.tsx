@@ -10,7 +10,6 @@ const WITH_CHIPS = 70;
 // Today's heading is always there, so it can say so; the others are bones as wide as their names.
 const GROUP_NAMES = { today: 'Today', upcoming: '5.5em', someday: '5em' } as const;
 
-// Each line keeps its place in the outline, which keys its bones and staggers their breathing.
 type Line = { line: OutlineLine; at: number };
 
 type Group = { name: keyof typeof GROUP_NAMES | 'completed' | 'empty'; at: number; lines: Line[] };
@@ -19,7 +18,6 @@ type Row = { height: number; index: number };
 
 type Block = { kind: 'rows' | 'day' | 'nothing'; at: number; rows: Row[] };
 
-// The outline's lines gathered under the group heading each follows.
 const groupsOf = (lines: OutlineLine[]) => {
   const groups: Group[] = [];
 
@@ -32,7 +30,6 @@ const groupsOf = (lines: OutlineLine[]) => {
   return groups;
 };
 
-// A group's rows, its days with theirs, and Today's line saying nothing's due.
 const blocksOf = (lines: Line[]) => {
   const blocks: Block[] = [];
 
@@ -130,11 +127,6 @@ const GroupBone: FC<{ group: Group }> = ({ group }) => {
   );
 };
 
-/**
- * The list before the dashboard lands, in the outline it last had on this device: its groups, days
- * and rows at their heights, so the todos land where their bones were. It never says there's
- * nothing to do.
- */
 export const TodosSkeleton: FC = () => {
   const groups = groupsOf(useOutline());
 

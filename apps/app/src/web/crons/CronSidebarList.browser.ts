@@ -1,6 +1,5 @@
 import { expect, test } from '@visor/testing/browser.fixture';
 
-// What the rows show and where they go is in CronSidebarList.test.tsx; this is only how they fit.
 for (const density of ['comfortable', 'compact'])
   test(`keeps each Bot conversation's metadata and title readable (${density})`, async ({
     page,

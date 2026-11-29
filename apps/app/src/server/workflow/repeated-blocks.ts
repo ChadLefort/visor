@@ -9,10 +9,8 @@ import {
   ToolTask,
 } from '@earendil-works/pi-durable';
 
-// The diagnostic Pi Durable gives a call a `beforeTool` hook refused.
 export const BLOCKED = 'blocked';
 
-/** The diagnostic on the result whose refusal ended the turn. */
 export const REPEATED_BLOCK = 'repeated_block';
 
 /** Blocks of one tool in a row that end the turn: past this, refusing again only loops. */

@@ -25,7 +25,6 @@ export const readSettingsJson = (path: string, maxBytes = 262_144): unknown => {
 // Pi keeps keys in these two, so they're read without following a link. Its other files hold none.
 const KEY_FILES = new Set(['auth.json', 'models.json']);
 
-/** JSON from one of Pi's files in its agent folder, or undefined when there's none. */
 export const readPiJson = (path: string, maxBytes?: number): unknown =>
   KEY_FILES.has(basename(path))
     ? readOwnedJson(path, 'Pi credentials are unavailable.', maxBytes)

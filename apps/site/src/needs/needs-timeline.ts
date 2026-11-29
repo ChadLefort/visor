@@ -14,7 +14,6 @@ const ARRIVE_AT = 0.4;
 const ARRIVE_GAP = 0.35;
 export const SORT_AT = 2.6;
 export const ACT_LINE = 'Act on it right there, and it clears';
-/** Held with reduced motion. */
 export const NEEDS_REST = SORT_AT + typingTime(ACT_LINE) + 0.3;
 const CLEAR_AFTER = 0.9;
 

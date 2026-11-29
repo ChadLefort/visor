@@ -241,8 +241,6 @@ private struct RexTabRow: View {
   }
 }
 
-/// A row that gives each view its natural width while they all fit, and otherwise caps the widest at
-/// an even share of what the narrower ones leave, so only long names are cut short.
 private struct SharedRow: Layout {
   var spacing: CGFloat
 

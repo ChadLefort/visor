@@ -16,7 +16,6 @@ type Pull = PullChatDetail['pull'];
 
 const DESCRIPTION_LIMIT = 3000;
 
-/** How a guided review's chat is titled, which is how the button finds it again. */
 const GUIDED_REVIEW = 'Guided review of';
 
 const diffHref = ({ repository, number }: Pick<Pull, 'repository' | 'number'>, path: string) =>
@@ -63,10 +62,6 @@ const firstMessage = (pull: Pull, guided: boolean) =>
     ? `${GUIDED_REVIEW} #${pull.number} ${pull.title}\n\nWalk me through the hot spots worth a look, most important first.`
     : `About #${pull.number} ${pull.title}\n\nGive me a short overview to start.`;
 
-/**
- * A side chat about the pull request: the latest linked conversation, or a new chat with the pull
- * request as its background. A guided review opens its own chat again rather than starting another.
- */
 export const usePullChat = (detail: PullChatDetail | undefined) => {
   const client = useQueryClient();
   const dashboard = useDashboard().data;

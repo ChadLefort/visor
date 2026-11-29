@@ -1,5 +1,3 @@
-// A council that makes changes: each worker's worktree before it starts, and what each changed once
-// it answered.
 import { dirname, join } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
@@ -81,7 +79,6 @@ const register = (runtime: Runtime, runId: string, entries: readonly Made[], con
     }
   }, context);
 
-// Where the run's workers' worktrees go, beside the project's other worktrees, and its checkout.
 const placeOf = async (
   dependencies: CouncilDependencies,
   runtime: Runtime,
@@ -100,10 +97,6 @@ const placeOf = async (
   return { folder, setupFrom: item?.sourceRepo ?? primary };
 };
 
-/**
- * Before a council that makes changes starts its workers, gives each its own worktree. A worker
- * whose worktree or dependencies fail fails on its own; the rest still start.
- */
 export const prepareWorktrees = async (
   dependencies: CouncilDependencies,
   runtime: Runtime,
@@ -153,7 +146,6 @@ const measured = async (run: StoredCouncilRun, member: StoredMember) => {
   }
 };
 
-/** Once the workers settle, saves what each that answered changed, and counts it. */
 export const measureWorkers = async (runtime: Runtime, runId: string, context: Context) => {
   const run = await readRun(runtime, runId, context);
 

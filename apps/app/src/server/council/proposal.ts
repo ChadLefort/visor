@@ -50,7 +50,6 @@ import {
 import { readCouncil } from './view';
 import { removeRunWorktrees } from './worktrees';
 
-/** A card a stage puts up as it begins: its id, the same each time that stage begins, and the stage. */
 export type StageProposal = { id: string; stage: string };
 
 const stale = () => new WorkflowControlError('stale', COUNCIL_STALE);
@@ -61,10 +60,6 @@ const lineupCopy = (lineup: CouncilLineup) => CouncilLineupSchema.parse(lineup);
 const conversationOf = (dependencies: CouncilDependencies, key: string) =>
   dependencies.engine().conversationFor(key);
 
-/**
- * The councils a new chat can start, before it exists: the owner's global ones, and the project's
- * when it starts in one.
- */
 export const listProjectCouncils = async (
   dependencies: CouncilDependencies,
   project: string | undefined,
@@ -81,10 +76,6 @@ export const listProjectCouncils = async (
   );
 };
 
-/**
- * Every council some project can run, for a workflow stage, which isn't tied to one: the owner's
- * global councils, then each project's own, a name listed once.
- */
 export const listAllCouncils = async (dependencies: CouncilDependencies) => {
   const folders = await projectFolders(
     dependencies.harness(),
@@ -107,17 +98,12 @@ export const listAllCouncils = async (dependencies: CouncilDependencies) => {
     .map(publicDefinition);
 };
 
-/** The councils the conversation can start, as the `@` menu lists them. */
 export const listCouncils = async (dependencies: CouncilDependencies, key: string) => {
   const conversation = await conversationOf(dependencies, key);
 
   return (await conversationSources(dependencies, conversation.id)).councils.map(publicDefinition);
 };
 
-/**
- * Puts a council's lineup on the card above the composer, in place of any waiting one, for the
- * owner to change and start. Nothing runs until they press Start.
- */
 export const proposeCouncil = async (
   dependencies: CouncilDependencies,
   id: ConversationId,
@@ -168,7 +154,6 @@ export const proposeCouncil = async (
   }, dependencies.context);
 };
 
-/** Saves the owner's request and lineup on the card, and what keeps any slot from running. */
 export const editCouncil = async (
   dependencies: CouncilDependencies,
   key: string,
@@ -209,10 +194,6 @@ const tellDismissed = async (
   );
 };
 
-/**
- * Drops the card the owner dismissed; one dismissed already is gone. A card a stage put up tells
- * the agent, which a mention's doesn't need.
- */
 export const dismissCouncil = async (
   dependencies: CouncilDependencies,
   key: string,
@@ -252,8 +233,6 @@ const membersOf = (slots: readonly CouncilSlot[], role: StoredMember['role']): S
       ...(slot.model?.thinkingLevel ? { thinking: slot.model.thinkingLevel } : {}),
     }));
 
-// Workers of a council that makes changes copy the conversation's worktree, and save their
-// changes under the profile.
 const changesOf = (
   dependencies: CouncilDependencies,
   proposal: StoredProposal,
@@ -280,7 +259,6 @@ const runOf = (proposal: StoredProposal, now: number): StoredCouncilRun => ({
   lineup: lineupCopy(proposal.lineup),
 });
 
-// A council that makes changes copies the worktree, and only where the stage lets work change files.
 const changesRefusal = async (dependencies: CouncilDependencies, item: StoredItem | undefined) => {
   if (!item?.workspace) return 'Prepare the worktree first, so the workers have something to copy.';
 
@@ -293,7 +271,6 @@ const changesRefusal = async (dependencies: CouncilDependencies, item: StoredIte
     : undefined;
 };
 
-// Start starts what the owner saw, and only a lineup that can run.
 const refuseStart = (
   proposal: StoredProposal,
   sent: EditCouncil,
@@ -359,7 +336,6 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
   return readCouncil(dependencies, conversation.id);
 };
 
-/** Stops a council that works: its coordinator, which stops every member it started. */
 export const stopCouncil = async (
   dependencies: CouncilDependencies,
   key: string,

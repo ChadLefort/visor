@@ -109,7 +109,6 @@ it('tracks the nearest preceding visible outline anchor and handles an empty sna
   expect(outlineLocation([], top, 32, false)).toBe('');
   expect(outlineLocation([], top, 32, true)).toBe('');
 
-  // At the bottom of a long conversation, only the last anchor is measured.
   expect(
     outlineLocation(
       anchors,

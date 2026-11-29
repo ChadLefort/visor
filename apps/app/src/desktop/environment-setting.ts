@@ -9,11 +9,6 @@ const FILE = 'desktop-environment.json';
 
 const SettingSchema = z.object({ keep: z.boolean() });
 
-/**
- * Whether the Mac app starts its backend with the environment from the last launch, kept in the
- * Keychain: on until the owner turns it off. A file that's there but can't be read counts as off,
- * since the owner only ever writes one to say.
- */
 export const readKeepEnvironment = async (root: string) => {
   const file = Bun.file(join(root, FILE));
 

@@ -87,7 +87,6 @@ const NamesSchema = uniqueList(z.string().check(z.regex(/^[\w.:-]{1,100}$/)), 10
 export const SETTINGS = {
   workflowDefaultMode: { schema: z.enum(['manual', 'auto']), default: 'manual', restart: 'live' },
   workflow: { schema: WorkflowConfigSchema, default: DEFAULT_WORKFLOW, restart: 'live' },
-  /** The workflows beside the default; unset keeps the ones Visor ships. */
   workflows: { schema: z.optional(WorkflowsSchema), restart: 'live' },
   /**
    * Lets a conversation split its work into runs and bring it back together. Off, every workflow
@@ -145,7 +144,6 @@ export const SETTINGS = {
   fastMode: { schema: z.optional(z.boolean()), restart: 'live' },
   /** How long a conversation's prompt stays cached between turns; unset keeps it an hour. */
   promptCache: { schema: z.optional(z.enum(PROMPT_CACHES)), restart: 'live' },
-  /** The model that writes Git commit messages; unset uses Visor's default model. */
   gitCommitModel: { schema: z.optional(ModelReferenceSchema), restart: 'live' },
   /** False on a fresh install until its owner finishes setup; profiles from before setup leave it unset. */
   setupComplete: { schema: z.optional(z.boolean()), restart: 'live' },
@@ -153,10 +151,6 @@ export const SETTINGS = {
   setupRerun: { schema: z.optional(z.boolean()), restart: 'live' },
   jiraEnabled: { schema: z.boolean(), default: false, restart: 'required' },
   jiraIntervalMs: { schema: integer(15000, 86400000), default: 60000, restart: 'required' },
-  /**
-   * The default Jira board, which intake and Needs you follow and a device opens until it picks its
-   * own: its projects' keys, its columns and what each status means.
-   */
   jiraBoard: { schema: JiraBoardSchema, default: DEFAULT_JIRA_BOARD, restart: 'live' },
   /** Other boards opened on a device, with their mappings; their projects link tickets too. */
   jiraBoards: {
@@ -248,7 +242,6 @@ export const SETTINGS = {
     schema: z.optional(z.array(RailEntrySchema).check(z.maxLength(VIEWS.length * 2))),
     restart: 'live',
   },
-  /** Home's cards under the greeting, in order, with their widths; unset is `DEFAULT_HOME_CARDS`. */
   homeCards: { schema: z.optional(HomeCardsSchema), restart: 'live' },
   showThinking: { schema: z.optional(z.boolean()), restart: 'live' },
   /** Sends crash and error reports to Sentry. Unset is off, and it's this machine's choice alone. */

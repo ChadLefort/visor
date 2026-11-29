@@ -23,10 +23,8 @@ const runWorkflowsOf = (settings: WorkflowSettings, projects: readonly Project[]
 
   return {
     of,
-    /** The workflow a project's runs follow unless their line says, by id; none is the default. */
     projectWorkflow: (path: string | undefined) =>
       storedWorkflowId(settings, projects.find((project) => project.path === path)?.workflow),
-    /** A chat's run's workflow and where it stops, by name, for its line in the Runs panel. */
     stops: (run: {
       workflow?: string;
       stopsAfter?: string;

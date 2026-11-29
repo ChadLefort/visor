@@ -82,7 +82,6 @@ const makeProject = async () => {
   return folder;
 };
 
-// To the real server, answering what it asks of the client as the editor's transport does.
 const serverTransport = async (folder: string) => {
   const language = await languageServer('typescript');
 

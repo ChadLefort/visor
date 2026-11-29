@@ -1,4 +1,3 @@
-/* A chip per file with open review threads, each a link back to its lines in the Code view. */
 .review-threads {
   display: flex;
   flex-wrap: wrap;

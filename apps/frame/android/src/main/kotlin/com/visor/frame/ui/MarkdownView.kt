@@ -103,7 +103,6 @@ class ReplyView(
       val level = ReplyLevel((em * LIST_INDENT).toInt(), bar = false, ReplyMarker(if (block.ordered) block.start + index else null, bullet))
       levels += level
       blocks(item, item = true)
-      // An empty item still shows its marker.
       if (level.marker != null) paragraph(false) { text.append(' ') }
       levels.removeAt(levels.size - 1)
     }
@@ -128,10 +127,6 @@ class ReplyView(
     return above
   }
 
-  /**
-   * Lines `line` times their words' size tall, the words in the middle of each as CSS sets them:
-   * a line with code or bold in it is as tall as any other.
-   */
   private fun lines(size: Float, line: Float, above: Int): LineSpan {
     val height = Math.round(em * size * line)
     val ascent = Math.round((height + (face.ascent - face.descent) * size) / 2 - face.ascent * size)
@@ -359,7 +354,6 @@ internal class RuleSpan(private val ui: Ui) : LineBackgroundSpan {
   }
 }
 
-/** A typeface, or a slant for italics: the frame's fonts are upright only. */
 internal class FaceSpan(private val face: Typeface?, private val skew: Float = 0f) : MetricAffectingSpan() {
   override fun updateMeasureState(textPaint: TextPaint) = apply(textPaint)
 
@@ -435,7 +429,6 @@ class MarkdownText(private val ui: Ui, size: Float, weight: Int = 400) : TextVie
     for (span in spanned.getSpans(0, spanned.length, CodeSpan::class.java)) {
       val start = spanned.getSpanStart(span)
       val end = spanned.getSpanEnd(span)
-      // The code's own font and size, which its first letter has, after the space before it.
       codePaint.set(paint)
       for (style in spanned.getSpans(start + 1, start + 2, MetricAffectingSpan::class.java)) style.updateMeasureState(codePaint)
       val pad = codePaint.textSize * CODE_GROUND_PAD

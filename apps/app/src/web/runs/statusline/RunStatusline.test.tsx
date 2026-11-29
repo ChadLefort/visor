@@ -57,7 +57,6 @@ test("a model that's left the catalog is unavailable, one the picker only filter
   expect(render([], { ...catalog, models: [], runnable: [] })).toContain(
     'Fixture, unavailable: fixture isn&#x27;t signed in here, or no longer offers it',
   );
-  // Left out of the picker's list, like an unlisted openai-codex model, but it still sends.
   expect(render([], { ...catalog, models: [] })).not.toContain('data-unavailable');
   expect(render([])).not.toContain('data-unavailable');
 });

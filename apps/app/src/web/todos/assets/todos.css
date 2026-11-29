@@ -10,7 +10,6 @@
   margin: 0 auto;
   overflow: auto;
 }
-/* The title and how many are open, with the grouping at its end, over quick capture. */
 .todos-heading {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) auto;
@@ -46,8 +45,6 @@
 .todos-empty-bone {
   margin-inline: auto;
 }
-/* The sidebar's search and filter buttons at the right of the title, the field opening leftward
-   from them. */
 .todo-filters {
   grid-area: filters;
   justify-self: end;
@@ -58,7 +55,6 @@
 .todos-heading > .todo-group-by {
   grid-area: group;
 }
-/* On a phone the grouping takes a row of its own, so the field has room to open. */
 @media (--phone) {
   .todos-heading {
     grid-template-columns: auto auto minmax(0, 1fr);
@@ -109,8 +105,6 @@
   height: var(--capture-height);
   margin-block: 0;
 }
-/* On the Todos page the field is one rounded box: the add button leading, the title, then the links
-   picked as it's written, wrapping inside it when they don't fit. */
 .todo-capture[data-links] .todo-capture-form {
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
@@ -146,7 +140,6 @@
   top: 19px;
   right: 0;
 }
-/* The box rings as one after Tab, as a multi-part field does; a Vim field keeps its own ring. */
 .todo-capture[data-links]
   .todo-capture-form
   input:not([data-vim]):is(:focus-visible, [data-focus-visible]) {
@@ -157,7 +150,6 @@
   justify-content: flex-end;
   min-width: 0;
 }
-/* Inset, the add button sits inside the field's end, so the field spans the card. */
 .todo-capture[data-inset] .todo-capture-form {
   position: relative;
 }
@@ -172,7 +164,6 @@
   min-width: calc(var(--capture-height) - 8px);
   height: calc(var(--capture-height) - 8px);
 }
-/* The Vim mode sits inside the field's end, before the add button when that's inset. */
 .todo-capture-form > .field {
   position: relative;
 }
@@ -219,7 +210,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* How many rows a group holds, as a small pill after its name. */
 .todo-group-count {
   flex: none;
   padding: 0 var(--space-2);
@@ -291,7 +281,6 @@
 .todo-row[data-dragging] {
   opacity: 0.5;
 }
-/* Done ones step back: no fill, only their outline. */
 .todo-row[data-done] {
   background: transparent;
 }
@@ -378,18 +367,14 @@
   --chip-fill: var(--accent-soft);
   color: var(--accent);
 }
-/* When it's due reads as plain text at the end, as the date beside a card does; it still opens the
-   calendar. */
 .todo-chip.todo-due {
   --chip-border: transparent;
   --chip-fill: transparent;
   padding-inline: var(--space-1);
 }
-/* A ticket's key in the blue the Jira view gives an issue. */
 .todo-chip.todo-ticket {
   color: var(--blue);
 }
-/* A coloured project's chip takes a tint of its colour, as its chats do in the sidebar. */
 .todo-chip[data-colored] {
   --chip-border: color-mix(in srgb, var(--project-color) 35%, var(--border));
   --chip-fill: color-mix(in srgb, var(--project-color) 12%, var(--sidebar));
@@ -429,8 +414,6 @@
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
-/* The grip Settings' lists drag by, dim at rest and brighter with the row under the pointer or
-   keyboard. */
 .todo-drag {
   grid-row: 1;
   grid-column: 1;
@@ -463,7 +446,6 @@
   border-radius: var(--radius-pill);
   background: var(--accent);
 }
-/* A row's Start, or where its work stands, at its end; under its title on a phone. */
 .todo-row-end {
   grid-row: 1;
   grid-column: 4;
@@ -504,17 +486,14 @@
 .todos-page[data-settling] .todo-start.button-approve[data-pressed] {
   background: var(--accent);
 }
-/* A row's Start is the shared button, compact so a card stays one line tall. */
 .todo-row .todo-start {
   min-height: 30px;
   padding: 0 var(--space-3);
 }
-/* Disabled but still focusable, so its reason is read: dimmed as a disabled button is. */
 .todo-start[aria-disabled='true'] {
   opacity: 0.5;
   cursor: not-allowed;
 }
-/* Start's place while its work's state is awaited: an outline of its size, holding nothing. */
 .button.todo-start-waiting {
   border-style: dashed;
   border-color: var(--border);
@@ -574,8 +553,6 @@
   justify-content: flex-end;
   min-width: 0;
 }
-/* A phone's card: Start as an icon at the end of the title's line, and the date with the chips
-   under the title, packed close while their touch areas overlap. */
 @media (--phone) {
   .todo-row {
     gap: 0 var(--space-2);
@@ -620,7 +597,6 @@
     width: 18px;
     height: 18px;
   }
-  /* Notes start a few lines tall and grow with what's written. */
   .item-modal.todo-modal .todo-notes .markdown-editor:not([data-resized]) .markdown-editor-panel {
     min-height: 10rem;
   }
@@ -632,7 +608,6 @@
     padding-right: var(--space-1);
   }
 }
-/* Touch keeps 44px targets, so a card's first line is as tall. */
 @media (pointer: coarse) {
   .todo-row {
     --row-line: var(--touch-target);
@@ -706,7 +681,6 @@
   flex-wrap: wrap;
 }
 
-/* Show more sits centred under the last completed todo. */
 .todos-more {
   display: block;
   margin: var(--space-2) auto var(--space-3);
@@ -778,14 +752,11 @@
     padding-block: var(--space-5) var(--todo-gutter);
   }
 }
-/* A phone's dialog is already the whole screen. */
 @media (--phone) {
   .todo-focus {
     display: none;
   }
 }
-/* The open todo: its notes in a wide column, and beside them its details, how Start runs it and
-   Start itself. */
 .todo-side-heading {
   margin: 0;
   color: var(--muted);
@@ -836,8 +807,6 @@
     color: var(--accent);
   }
 }
-/* A phone's open todo is one column: details, notes, then how Start runs it, folded to one row.
-   Start sits in the header beside Close, as the cards' play icon. */
 @media (--phone) {
   .todo-main,
   .todo-side {

@@ -8,7 +8,6 @@ import { copyrightLines, type Flag, type Licensed, type Text } from './licenses'
 
 export type Entry = Licensed & { note?: string; platforms?: string[]; whole?: boolean };
 
-/** Something a download fetches on its owner's machine the first time it's used; never shipped. */
 export type Fetched = { name: string; source: string; license: string; flags: Flag[] };
 
 // Texts kept in tooling/notices/texts, each from its upstream at the pinned version:
@@ -160,7 +159,6 @@ const FONT_NAMES: Record<string, { name: string; license: string; flags?: Flag[]
   },
 };
 
-/** The fonts beside their licences in the UI package; `only` picks the ones a download carries. */
 export const fonts = (root: string, only?: string[]) =>
   readdirSync(join(root, FONTS))
     .filter((file) => file.endsWith('.txt') && (!only || only.includes(file)))
@@ -187,7 +185,6 @@ export const fonts = (root: string, only?: string[]) =>
 const frontMatter = (source: string, key: string) =>
   new RegExp(`^${key}:\\s*(.+)$`, 'm').exec(source.split(/^---$/m)[1] ?? '')?.[1]?.trim();
 
-/** The skills the app installs that come from other projects: those whose SKILL.md names a licence. */
 const skills = (root: string) =>
   release.skills.flatMap((name) => {
     const folder = `apps/app/desktop/skills/${name}`;
@@ -332,7 +329,6 @@ const iosPin = (root: string, name: keyof typeof IOS_PINS) => {
   return found;
 };
 
-/** What the iPhone app links beyond its own Swift, each at the version its build pins. */
 export const iosLibraries = (root: string) => [
   declare(root, {
     name: 'libghostty-vt (Ghostty)',
@@ -365,7 +361,6 @@ export const iosLibraries = (root: string) => [
 
 const KIOSK = 'apps/frame/android/src/main/kotlin/com/visor/frame/MainActivity.kt';
 
-/** The Home HQ kiosk code the Android app adapts, whose MIT licence its source quotes. */
 export const adaptedKiosk = (): Entry => {
   const source = readFileSync(join(import.meta.dir, '../..', KIOSK), 'utf8');
   const quoted = /^ \* (MIT License\n[\s\S]*?)\n \*\//m.exec(source)?.[1];
@@ -398,7 +393,6 @@ const VOICE_LICENSES: Record<keyof typeof VOICES, { license: string; why: string
   },
 };
 
-/** The voices the app downloads the first time one speaks. */
 export const fetchedOnUse = (): Fetched[] =>
   Object.values(VOICES).map((voice) => ({
     name: `${voice.name} voice (Piper)`,
@@ -407,7 +401,6 @@ export const fetchedOnUse = (): Fetched[] =>
     flags: [flag('unusual', VOICE_LICENSES[voice.id].why)],
   }));
 
-/** What the desktop app carries beyond npm packages and the CLI. */
 export const desktopComponents = (root: string) => [
   bunRuntime(root),
   ...desktopRuntime(root),

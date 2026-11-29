@@ -111,11 +111,9 @@ export type DiffSurface = {
   }) => () => void;
 };
 
-/** Where a comment can go at once, besides waiting with the rest of the review. */
 export type DiffSendNow = {
   target: ReactNode;
   send: (comment: CodeComment) => void;
-  /** What keeping the comment with the rest is called, when it's the next message's. */
   saveLabel?: string;
 };
 
@@ -126,11 +124,8 @@ type DiffBrowserProps = {
   folder?: string;
   scope: DiffScope;
   review: ReviewDraftState;
-  /** Controls between the file tree toggle and the layout switch. */
   toolbar?: ReactNode;
-  /** Controls after the layout switch. */
   trailing?: ReactNode;
-  /** Errors and context between the toolbar and the files. */
   notices?: ReactNode;
   pending?: boolean;
   /** Stands in for the files while `pending`, and once `ready` until the viewer can draw them. */
@@ -139,7 +134,6 @@ type DiffBrowserProps = {
   empty?: ReactNode;
   ready: boolean;
   threads?: DiffThread[];
-  /** Sends what's waiting at once, for a diff with a conversation for its comments to go to. */
   sendNow?: DiffSendNow;
   /** Covering the window, where the sidebar's toggle hides its file tree instead, as Code's does. */
   fullScreen?: boolean;
@@ -191,7 +185,6 @@ const countComments = (comments: CodeComment[], scope: DiffScope, threads: DiffT
 
 const useFileFolding = (firstFile: string | undefined) => {
   const [viewed, setViewed] = useState(() => new Set(readViewed()));
-  // Files the owner opened or folded; the rest follow their viewed mark and whether they're tests.
   const [folded, setFolded] = useState(() => new Map<string, boolean>());
 
   const isViewed = (file: FileDiffMetadata) => viewed.has(fileFingerprint(file));

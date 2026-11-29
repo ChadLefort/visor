@@ -37,9 +37,7 @@ type ToolSpec = {
   signIn?: string[];
   install: string;
   login?: string;
-  /** What runs it, when that isn't its name. */
   command?: (setup: ToolSetup) => string | Error;
-  /** Every release carries it, for the owner's terminal. */
   carried?: boolean;
 };
 
@@ -82,12 +80,9 @@ const LINUX_INSTALL: Partial<Record<SetupTool, string>> = {
 };
 
 type ToolSetup = {
-  /** The build's manifest. Every release carries visor for the owner's terminal; a checkout has none. */
   manifest?: AppManifest;
   run?: ToolRunner;
-  /** The app's folder of bundled CLIs, last on the backend's PATH. */
   bundled?: string;
-  /** The owner's own visor, VISOR_CLI_PATH, which Visor runs in place of the bundled one. */
   ownCli?: string;
   executables?: Partial<Record<SetupTool, string>>;
   platform?: NodeJS.Platform;

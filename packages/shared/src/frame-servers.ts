@@ -9,10 +9,6 @@ import {
 
 export const FRAME_SYSTEMS_MAX = 32;
 
-/**
- * Beszel's systems for the frame's server cards: each as it stands, with its last hour for the
- * charts a tap opens, and the busiest containers across them all. Empty until Beszel is connected.
- */
 export const FrameServersSchema = z.object({
   connected: z.boolean(),
   systems: z

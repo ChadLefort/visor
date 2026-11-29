@@ -8,7 +8,6 @@ import Foundation
 public struct PushAlert: Codable, Equatable, Sendable {
   public let title: String
   public let body: String
-  /// Unix seconds after which the phone no longer acts on it.
   public let exp: Int
   public let category: String?
   public let threadId: String?

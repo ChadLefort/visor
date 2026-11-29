@@ -118,7 +118,6 @@ test('host tools stay on the host, mixed scripts require separate calls, and oth
     'env GH_PAGER=cat gh pr view 1',
     'command jira issue view PROJ-1',
     'cd src && git diff',
-    // Visor's CLI reaches the container's services from the host.
     `echo '{"workspace":"/w"}' | visor managed status`,
     `${singleQuote(binary)} managed start <<< '{"workspace":"/w","services":["web"]}'`,
     'echo $(git status)',
@@ -155,14 +154,12 @@ test('host tools stay on the host, mixed scripts require separate calls, and oth
 
   await Bun.write(join(workspace, 'package.json'), JSON.stringify({ name: '@bookshop/root' }));
 
-  // The same visor serves a repository it claims, choosing its provider from the request.
   const claimed = execution('bun test');
   const lint = execution('visor api lint');
 
   await prepare(claimed, api, BACKGROUND_CONTEXT);
   await prepare(lint, api, BACKGROUND_CONTEXT);
   expect(claimed.command).toContain(`${singleQuote(binary)} managed exec`);
-  // Only its managed commands leave the container.
   expect(lint.command).toContain(`${singleQuote(binary)} managed exec`);
 });
 

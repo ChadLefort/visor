@@ -66,7 +66,6 @@ it('GitHub resource links keep their labels and external indicators, alone and i
     name: 'Links',
   });
 
-  // Enter on the focused trigger opens it, as the keyboard does.
   const menu = aria.createTester('Menu', { root: trigger, interactionType: 'keyboard' });
 
   await menu.open();

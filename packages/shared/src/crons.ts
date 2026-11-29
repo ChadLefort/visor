@@ -10,7 +10,6 @@ export const MAX_CRON_TIMES = 12;
 /** Shorter intervals would mostly burn model usage. */
 export const MIN_INTERVAL_MINUTES = 5;
 
-/** How long a script gets when its cron doesn't set its own limit, and for run_script. */
 export const SCRIPT_TIMEOUT_MINUTES = 5;
 
 export const CRON_REUSE = ['today', 'unresolved'] as const;
@@ -97,10 +96,8 @@ const CRON_FIELDS = {
   schedule: CronScheduleSchema,
   timeZone: TimeZoneSchema,
   project: z.optional(z.string().check(z.startsWith('/'), z.maxLength(4096))),
-  /** Post each run's reply to Discord, in the home channel unless `discordDm` is set. */
   discord: z.optional(z.boolean()),
   discordDm: z.optional(z.boolean()),
-  /** A script from the scripts folder that runs first; its output goes before the prompt. */
   script: z.optional(z.string().check(z.regex(SCRIPT))),
   scriptTimeoutMinutes: z.optional(z.int().check(z.gte(1), z.lte(60))),
   model: z.optional(AgentSettingsSchema),
@@ -112,7 +109,6 @@ const CRON_FIELDS = {
    */
   sandboxed: z.optional(z.boolean()),
   context: z.optional(CronContextSchema),
-  /** Leave each run's chat in the sidebar once it finishes, instead of archiving a clean run. */
   keepFinishedRuns: z.optional(z.boolean()),
   /**
    * Where each run goes instead of a new chat: `today` continues the cron's chat for the day, and
@@ -142,7 +138,6 @@ export const CronEnabledSchema = z.object({
 export type CronEnabled = z.infer<typeof CronEnabledSchema>;
 
 export const CronRunSchema = z.object({
-  /** When the run was due, or when Run now started it. */
   at: z.string(),
   /**
    * `skipped` when sources are unavailable, a script prints nothing, a scheduled run overlaps, or
@@ -164,7 +159,6 @@ export const CronSchema = z.object({
   updatedAt: z.string(),
   nextRunAt: z.optional(z.string()),
   summary: z.string(),
-  /** Newest first. */
   runs: z.array(CronRunSchema),
 });
 

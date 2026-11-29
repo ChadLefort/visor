@@ -191,7 +191,6 @@ export const GithubCheckSchema = z.object({
   workflow: z.optional(z.string()),
   state: GithubCheckStateSchema,
   url: z.optional(z.string()),
-  /** Set for GitHub Actions jobs, whose steps and log the app can read. */
   runId: z.optional(z.number()),
   jobId: z.optional(z.number()),
 });
@@ -205,7 +204,6 @@ export const GithubCommentSchema = z.object({
   body: z.string(),
   createdAt: z.string(),
   review: z.optional(z.enum(['approved', 'changes', 'commented'])),
-  /** Whether GitHub says the author owns, belongs to or collaborates on the repository. */
   collaborator: z.optional(z.boolean()),
   collapsed: z.optional(z.boolean()),
 });
@@ -234,7 +232,6 @@ export type GithubThread = z.infer<typeof GithubThreadSchema>;
 
 export const GithubReviewerSchema = z.object({
   login: z.string(),
-  /** Their photo on GitHub's avatar host, which the app serves through its own route. */
   avatar: z.optional(z.string()),
   state: z.enum(['requested', 'approved', 'changes', 'commented']),
   /** A team's slug, which asks it again or takes it off; people go by their login. */
@@ -243,7 +240,6 @@ export const GithubReviewerSchema = z.object({
 
 export type GithubReviewer = z.infer<typeof GithubReviewerSchema>;
 
-/** Someone who can be asked to review: GitHub's suggestions first, then the repository's people. */
 export const GithubReviewerCandidateSchema = z.object({
   login: z.string(),
   name: z.optional(z.string()),
@@ -379,7 +375,6 @@ export const GithubLabelChangeSchema = z.object({
 
 export type GithubLabelChange = z.infer<typeof GithubLabelChangeSchema>;
 
-/** A review thread to resolve, by GitHub's id for it, which goes into the request as it is. */
 export const GithubThreadResolveSchema = z.object({
   thread: z
     .string({ error: 'Pick a thread.' })
@@ -389,7 +384,6 @@ export const GithubThreadResolveSchema = z.object({
 /** A GitHub user or organization login, which goes into a request as it is. */
 export const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
-// Team slugs, which go into the request as they are too.
 const TEAM = /^[A-Za-z0-9][\w.-]{0,99}$/;
 
 export const GithubReviewerChangeSchema = z
@@ -487,7 +481,6 @@ export type GithubHotSpot = {
   path: string;
   additions: number;
   deletions: number;
-  /** Commits that touched it in the last six months, in the owner's checkout. */
   commits: number;
   reasons: string[];
 };
@@ -499,7 +492,6 @@ const actionState = (node: Raw) => checkState(text(node.status), text(node.concl
 export const ACTION_RUN_FIELDS =
   'databaseId,displayTitle,workflowName,status,conclusion,headBranch,event,url,createdAt,headSha,attempt';
 
-/** One page of a run attempt's jobs, which is all Visor reads. */
 export const ACTION_JOBS_LIMIT = 50;
 
 export const ACTION_STEPS_LIMIT = 100;

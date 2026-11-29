@@ -28,7 +28,6 @@ const MODELS = [
   model('openai', 'gpt-6-luna', 'GPT-6 Luna'),
 ];
 
-/** The backend's side: which models the pickers offer, as one provider's choice at a time. */
 const pickerBackend = () => {
   let chosen: ChosenModels = {};
   const posts: unknown[] = [];
@@ -119,7 +118,6 @@ test('a provider offers all its models, or only the chosen ones, saved as each c
       { provider: 'anthropic', chosen: ['claude-sonnet-5-5', 'claude-haiku-5-5'] },
     ]);
 
-  // Searching leaves only the providers with a match, and only matching switches.
   await page.getByRole('searchbox', { name: 'Filter models' }).fill('sonnet');
   await expect(provider(page, 'openai')).toHaveCount(0);
   await expect(anthropic.getByRole('switch')).toHaveCount(1);
@@ -182,7 +180,6 @@ test('on a wide page, a provider name sits on the same line as its count and cho
   for (const center of centers) expect(center).toBeCloseTo(centers[2]!, 0);
 });
 
-// The focused input's accessible name: a choice's label or a switch's.
 const focused = (page: Page) =>
   page.evaluate(() => {
     const active = document.activeElement;
@@ -206,7 +203,6 @@ test('with Vim, j and k step through the choices and switches, and Space works t
   await expect(provider(page, 'openai')).toBeVisible();
   await page.evaluate('setVimMode(true)');
 
-  // From the filter, Esc and Ctrl+J land on the first provider's first choice.
   await filter.focus();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+j');
@@ -225,7 +221,6 @@ test('with Vim, j and k step through the choices and switches, and Space works t
     .poll(() => backend.posts.at(-1))
     .toEqual({ provider: 'anthropic', chosen: ['claude-sonnet-5-5', 'claude-haiku-5-5'] });
 
-  // } and { jump between providers; k steps back up.
   await page.keyboard.press('}');
   await expect
     .poll(() =>
@@ -237,7 +232,6 @@ test('with Vim, j and k step through the choices and switches, and Space works t
   await page.keyboard.press('k');
   await expect.poll(() => focused(page)).toBe('Show Claude Haiku 5.5 (anthropic) in the picker');
 
-  // Ctrl+K goes back up to the filter.
   await page.keyboard.press('Control+k');
   await expect(filter).toBeFocused();
 });

@@ -22,7 +22,6 @@ const OFFERS: Record<CliCapability, string> = {
 
 const SOURCES = { bundled: 'Bundled with Visor', checkout: "This checkout's build" };
 
-// The CLI's own name when it gives one; otherwise its id, read as a name.
 const cliName = (answer: CliCapabilities) => {
   if (answer.status !== 'ready') return 'Visor CLI';
 
@@ -35,7 +34,6 @@ const cliName = (answer: CliCapabilities) => {
 
 const homeShortened = (path: string) => path.replace(/^\/(?:Users|home)\/[^/]+(?=\/|$)/, '~');
 
-/** A path whose middle gives way first, so its file's name always shows. */
 const CliPath: FC<{ path: string }> = ({ path }) => {
   const short = homeShortened(path);
   const cut = short.lastIndexOf('/') + 1;

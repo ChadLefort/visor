@@ -14,8 +14,6 @@ import { LIST_COUNTS, locationHeights } from './instructions/data';
 import { useRememberedCount } from './remembered-counts';
 import './assets/instructions.css';
 
-// The Markdown editor's own shape, its text as lines, so the editor that loads takes its place: on
-// Preview for a saved file, as it opens, and on Write for one not made yet.
 const EditorBones: FC<{ name: string; previewed: boolean }> = ({ name, previewed }) => (
   <div className="markdown-editor" inert>
     <EditorBarBones label={name} previewing={previewed} />
@@ -40,7 +38,6 @@ const EditorBones: FC<{ name: string; previewed: boolean }> = ({ name, previewed
   </div>
 );
 
-// A row's two lines, its name over where it is.
 const RowBones: FC<{ index: number }> = ({ index }) => (
   <li className="instructions-row" style={wave(index)}>
     <span className="instructions-row-name">
@@ -52,7 +49,6 @@ const RowBones: FC<{ index: number }> = ({ index }) => (
   </li>
 );
 
-// A group of definitions as it was last time: its heading, then as many rows, or none yet.
 const GroupBones: FC<{ title: string; count: number; first: number; folder?: ReactNode }> = ({
   title,
   count,
@@ -81,7 +77,6 @@ const GroupBones: FC<{ title: string; count: number; first: number; folder?: Rea
   </>
 );
 
-// The list as it was last time: as many instructions files and definitions, or none yet.
 const ListBones: FC<{ inProject: boolean; folder: ReactNode }> = ({ inProject, folder }) => {
   const files = useRememberedCount(LIST_COUNTS.files, inProject ? 1 : INSTRUCTIONS_NAMES.length);
   const subagents = useRememberedCount(LIST_COUNTS.subagents, 0);
@@ -101,7 +96,6 @@ const ListBones: FC<{ inProject: boolean; folder: ReactNode }> = ({ inProject, f
   );
 };
 
-// The open instructions file: what it's for, its path as a bone, as tall as it was last time.
 const FileBones: FC<{ name: InstructionsName; inProject: boolean }> = ({ name, inProject }) => {
   const missing = useRememberedCount(`instructions:${name}:missing`, 1) > 0;
   const empty = useRememberedCount(`instructions:${name}:empty`, 1) > 0;
@@ -134,11 +128,6 @@ const FileBones: FC<{ name: InstructionsName; inProject: boolean }> = ({ name, i
   );
 };
 
-/**
- * The files while they load, in the shape they last had: the list with as many rows and the Agents
- * directory field, and the open instructions file with its text as lines and its actions as they'll
- * be until there's an edit.
- */
 export const InstructionsSkeleton: FC<{ folder: ReactNode }> = ({ folder }) => {
   const inProject = useSearch({ strict: false, select: (search) => Boolean(search.project) });
   const file = useSearch({ strict: false, select: (search) => search.file });

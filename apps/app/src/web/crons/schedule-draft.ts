@@ -30,7 +30,6 @@ const pad = (value: number) => String(value).padStart(2, '0');
 
 const clock = (time: Time) => `${pad(time.hour)}:${pad(time.minute)}`;
 
-// Tomorrow at 9:00, the start a new one-off most likely wants.
 const tomorrowMorning = (timeZone: string) => {
   const today = toCalendarDateTime(now(timeZone));
 
@@ -81,7 +80,6 @@ const times = (draft: ScheduleDraft) => {
     : undefined;
 };
 
-/** The schedule the draft describes, or nothing while a field is incomplete. */
 export const scheduleFromDraft = (draft: ScheduleDraft): CronSchedule | undefined => {
   switch (draft.kind) {
     case 'once':

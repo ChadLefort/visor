@@ -23,7 +23,6 @@ import '@visor/ui/assets/styles/components.css';
 
 import { IssuePage } from './IssuePage';
 
-/** The demo's issue the page opens: one line of description and a comment. */
 const ISSUE_KEY = 'TEST-436';
 
 const container = document.getElementById('root');
@@ -39,8 +38,6 @@ if (container) {
     defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, staleTime: Infinity } },
   });
 
-  // The dashboard, with the issue's run in Development as the demo has it, and the issue's pull
-  // requests are read already; the issue is the page's read.
   client.setQueryData(DASHBOARD_KEY, {
     ...sidebarRouteDashboard,
     tickets: [

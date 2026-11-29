@@ -33,7 +33,6 @@ test('subagent rows show the configured identity, readable model and thinking le
     queryClient,
   });
 
-  // The agents fold under their heading until opened.
   await user.click(screen.getByRole('button', { name: /^Agents/ }));
 
   const row = screen.getByRole('button', { name: 'Open Reviewer: Working. Review the changes.' });

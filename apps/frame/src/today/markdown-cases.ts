@@ -45,7 +45,6 @@ export const MARKDOWN_CASES: readonly { name: string; source: string; shows: str
       '<p>Run <code>ha core restart</code>, not <code>*this*</code>; <code>a ` tick</code> and `unclosed</p>',
   },
   {
-    // As a reply's list often is: a path too long for its line, which wraps inside its item.
     name: 'long inline code that wraps in a list item',
     source:
       '- **Backup:** The old automations were copied to `~/.homeassistant/backups/automations-before-porch-lights.yaml`. But the copy of `scenes.yaml` shows as skipped in the log.\n- **Error:** `no entity matches light.porch_steps in area outside`',
@@ -240,10 +239,6 @@ export const MARKDOWN_CASES: readonly { name: string; source: string; shows: str
   },
 ];
 
-/**
- * Hostile replies far longer than Visor sends, each a `unit` repeated `times`: every parser must
- * read each in well under a second, without throwing.
- */
 export const MARKDOWN_STRESS: readonly { name: string; unit: string; times: number }[] = [
   { name: 'asterisks', unit: '*', times: 20_000 },
   { name: 'alternating emphasis', unit: '*a', times: 10_000 },

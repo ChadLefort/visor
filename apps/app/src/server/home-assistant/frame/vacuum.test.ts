@@ -14,8 +14,6 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-// A Roborock: routines as buttons, mop settings as selects, its battery on its own
-// sensor, and its rooms mapped to Home Assistant's areas.
 const VACUUM = 'vacuum.robot';
 
 const HOME = {
@@ -54,7 +52,6 @@ const HOME = {
     { entity_id: 'select.robot_map', device_id: 'dev-robot', entity_category: 'config' },
     { entity_id: 'sensor.robot_battery', device_id: 'dev-robot', entity_category: 'diagnostic' },
     { entity_id: 'image.robot_map', device_id: 'dev-map', entity_category: 'diagnostic' },
-    // An old map the owner hid, on the robot's own device: never the one drawn.
     { entity_id: 'image.robot_old_map', device_id: 'dev-robot', hidden_by: 'user' },
   ],
   states: {
@@ -76,7 +73,6 @@ const HOME = {
       a: { friendly_name: 'Robot Mop mode', options: ['standard', 'deep', 'fast'] },
     },
     'select.robot_map': { s: 'Home', a: { friendly_name: 'Robot Map', options: ['Home'] } },
-    // A 10 millimetres a pixel map: the kitchen left and the living room right.
     'image.robot_map': {
       s: '2026-11-13T03:43:34+00:00',
       a: {
@@ -127,8 +123,6 @@ const fixture = async (platform = 'roborock') => {
     live,
     client: {
       mediaArt: async () => ({ bytes: new Uint8Array(), type: 'image/jpeg' }),
-      // The map: room 12's color left, room 13's right, the path over the kitchen and the robot in
-      // the living room, both drawn over the floor.
       image: async () =>
         encodePng(10, 10, (x, y) => {
           if (x === 2 && y === 4) return [147, 194, 238, 255];
@@ -170,7 +164,6 @@ test("a vacuum's card has its battery, suction, mapped rooms, routines and choic
       mapVersion: '2026-11-13T03:43:34+00:00',
       fanSpeed: 'balanced',
       fanSpeeds: ['quiet', 'balanced', 'turbo'],
-      // Only areas that still exist, by name; the reset buttons and the one-map select stay out.
       rooms: [
         { id: 'kitchen', name: 'Kitchen' },
         { id: 'living_room', name: 'Living Room' },
@@ -237,7 +230,6 @@ test("a frame can't reach past what the vacuum's card shows", async () => {
   const { frame, calls } = await fixture();
 
   const refused = [
-    // A config button, an area it doesn't map and an option the select doesn't offer.
     { entity: VACUUM, service: 'press' as const, data: { part: 'button.robot_reset_filter' } },
     { entity: VACUUM, service: 'clean_area' as const, data: { areas: ['studio'] } },
     {
@@ -263,7 +255,6 @@ test("a vacuum's map draws its rooms, the areas they clean and where the robot i
     version: '2026-11-13T03:43:34+00:00',
     width: 10,
     height: 10,
-    // The path and the robot drawn over the floor take the room they're in.
     rows: Array.from({ length: 10 }, () => '5a5b'),
     rooms: [
       { letter: 'a', name: 'Kitchen', area: 'kitchen', x: 2, y: 4 },
@@ -278,7 +269,6 @@ test("a vacuum's map draws its rooms, the areas they clean and where the robot i
 test('a Roborock cleans an area drawn on its map, in its own millimetres', async () => {
   const { frame, calls } = await fixture();
 
-  // Drawn from the bottom right, a cell is 100 millimetres either way.
   await frame.call({ entity: VACUUM, service: 'clean_zone', data: { zone: [4, 6, 1, 2.5] } });
 
   expect(calls).toEqual([
@@ -289,7 +279,6 @@ test('a Roborock cleans an area drawn on its map, in its own millimetres', async
     },
   ]);
 
-  // Past the map's edge, or with anything beside the zone.
   const refused = [
     { zone: [0, 0, 11, 4] as const },
     { zone: [0, 0, 4, 4] as const, areas: ['kitchen'] },

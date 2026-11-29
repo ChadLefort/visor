@@ -59,7 +59,6 @@ const Cards: FC<WallProps & { screen: string; catalog?: FrameEntityCatalog }> = 
   );
 };
 
-// What the caption says the wall shows, and what a touch or a minute does next.
 const caption = (view: FrameSettingsView, screen: string, online: boolean) => {
   const first = view.layout.tabs[0]?.title ?? 'the first tab';
 
@@ -76,7 +75,6 @@ const caption = (view: FrameSettingsView, screen: string, online: boolean) => {
     : `On the wall now: ${showingText(view.layout, screen)}. It stays until the photos button.`;
 };
 
-/** The wall as it is now: the screen an online frame says it shows, drawn true to the frame. */
 export const WallNow: FC<WallProps> = ({ view, live }) => {
   const catalog = useFrameEntities().data;
   const online = view.devices.find((device) => device.online);

@@ -13,7 +13,6 @@ type State = {
 const state = async (page: Page): Promise<State> =>
   JSON.parse((await page.locator('#state').textContent()) ?? '{}');
 
-// Waits for the fixture's counters and flags to read `expected`, as a key's effect lands.
 const until = (page: Page, expected: Partial<State>) =>
   expect.poll(() => state(page)).toMatchObject(expected);
 
@@ -36,7 +35,6 @@ const scrollTop = (page: Page) => page.locator('#main-content').evaluate((main) 
 const editorText = (page: Page) => page.locator('.cm-content');
 
 test.beforeEach(async ({ page, openFixture }) => {
-  // Its layout is the fixture's own inline grid, unstyled.
   await openFixture(new URL('./Navigation.fixture.tsx', import.meta.url), { styles: false });
   await expect.poll(() => editorInserting(page)).toBe(true);
 });
@@ -119,14 +117,12 @@ test('a text field in normal mode starts the leader on Space, runs app shortcuts
   await until(page, { pending: false });
   await expect(input).toHaveValue('ab');
 
-  // A Ctrl chord the field has no use for runs the app's shortcut instead of being swallowed.
   await page.evaluate('window.setKeybindings({ "app.sidebar": ["Ctrl+g"] })');
   await page.keyboard.press('Control+g');
   await until(page, { commands: 1 });
   await focused(page, '#input');
   await page.evaluate('window.setKeybindings({})');
 
-  // The selection draws the cursor's block, and a paste goes in before it rather than over it.
   await page.keyboard.press('0');
   await input.evaluate((element) => {
     const clipboardData = new DataTransfer();
@@ -152,7 +148,6 @@ test('a text field keeps its keys in a dialog and where Vim is turned off for it
   await page.keyboard.type('jj');
   await expect(page.locator('#dialog-input')).toHaveValue('jj');
   await expect(page.locator('#dialog-input')).not.toHaveAttribute('data-vim');
-  // One Esc closes the dialog, with no normal mode to leave first.
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
@@ -451,7 +446,6 @@ test('a screen that takes every key, like a device’s, still lets the pane keys
 
   for (const key of [' ', 'e', 'Shift+H', 'Shift+L', 'i', 'j']) await page.keyboard.press(key);
 
-  // Real keys, Shift's own press and all.
   expect(await page.evaluate('window.typed')).toEqual([
     ' ',
     'e',

@@ -1,11 +1,6 @@
 import { useState } from 'react';
 import { mergeProps, useFocusRing, useHover } from 'react-aria';
 
-/**
- * The app's tooltip for a part of a todo's row that isn't a control with a label of its own, on
- * hover or keyboard focus, as an icon button's is; touch has no hover, so it shows none there.
- * With `whenCut`, only while the text is cut short.
- */
 export const useTodoTip = (whenCut = false) => {
   // The element in state, not a ref, so the tooltip can anchor to it during render.
   const [node, setNode] = useState<HTMLElement | null>(null);

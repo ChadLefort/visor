@@ -55,7 +55,6 @@ const SHORT_REMINDERS: Record<Reminder, string> = {
 
 type ReminderMarkProps = { reminder: Reminder; short?: boolean };
 
-// A bell and the event's own lead, shown only where it isn't the default.
 const ReminderMark: FC<ReminderMarkProps> = ({ reminder, short }) => {
   const Icon = reminder === 'none' ? BellOff : Bell;
   const label = reminder === 'none' ? 'No reminder' : `Reminder ${REMINDER_LABELS[reminder]}`;
@@ -75,7 +74,6 @@ type CalendarAgendaProps = {
   items: CalendarItem[];
   timeZone: string;
   onOpen: (item: CalendarItem) => void;
-  /** Still waiting on the events, so days hold bones rather than saying they're empty. */
   loading?: boolean;
 };
 
@@ -129,8 +127,6 @@ const longDay = (day: CalendarDate, timeZone: string) =>
     .toDate(timeZone)
     .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone });
 
-// A day's events before they've come in, in the agenda items' own shape, as many and as tall as
-// the first day's were last time.
 const CalendarAgendaBones: FC = () => {
   const rows = useAgendaBones();
 
@@ -155,11 +151,9 @@ const CalendarAgendaBones: FC = () => {
 
 type CalendarAgendaDayProps = Omit<CalendarAgendaProps, 'days'> & {
   day: CalendarDate;
-  /** The first day listed, the one a loading agenda holds bones for. */
   first: boolean;
 };
 
-/** The first day's events, kept for the bones the next visit shows while they load. */
 const FirstDayEvents: FC<
   Pick<CalendarAgendaDayProps, 'timeZone' | 'onOpen'> & { entries: CalendarItem[] }
 > = ({ entries, timeZone, onOpen }) => {
@@ -221,7 +215,6 @@ const CalendarAgendaDay: FC<CalendarAgendaDayProps> = ({
 };
 
 const CalendarAgenda: FC<CalendarAgendaProps> = ({ days, ...agenda }) => (
-  // The day panel beside the grid, or the agenda's days: a pane whose events j and k step through.
   <div className="calendar-agenda" {...{ [VIM.pane]: true, [VIM.list]: true }}>
     {days.length > 1 &&
       !agenda.loading &&
@@ -307,7 +300,6 @@ const useFittingChips = (count: number) => {
 
 type CalendarMonthCellProps = { day: CalendarDate; items: CalendarItem[]; timeZone: string };
 
-// A month cell shows as many items as fit, and how many more there are beside its date.
 const CalendarMonthCell: FC<CalendarMonthCellProps> = ({ day, items, timeZone }) => {
   const entries = items.filter((item) => item.day === day.toString());
   const { ref, fits } = useFittingChips(entries.length);
@@ -362,7 +354,6 @@ const CalendarWeekRow: FC<{ date: CalendarDate }> = ({ date }) => {
   );
 };
 
-// The grid's focused day follows the chosen date, and moves on its own as arrow keys do.
 const useFocusedDay = (date: CalendarDate) => {
   const [focused, setFocused] = useState(date);
   const [previousDate, setPreviousDate] = useState(date);
@@ -379,7 +370,6 @@ const CalendarDayGrid: FC<CalendarDayGridProps> = ({ date, view, items, timeZone
   const [focused, setFocused] = useFocusedDay(date);
 
   return (
-    // The grid is a pane of its own beside the day panel.
     <Calendar
       className={`calendar-month calendar-${view}`}
       {...{ [VIM.pane]: true }}

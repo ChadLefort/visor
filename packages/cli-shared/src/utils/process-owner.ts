@@ -1,7 +1,6 @@
 import { execa } from 'execa';
 import { z } from 'zod';
 
-/** A process by its pid and start time, so a reused pid is never taken for it. */
 export const ProcessOwnerSchema = z.object({
   pid: z.number().int().positive(),
   started: z.string(),

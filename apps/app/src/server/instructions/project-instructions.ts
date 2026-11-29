@@ -22,7 +22,6 @@ import { readOwnedItem } from '~/server/workflow/documents';
 
 const logger = getLogger(['visor', 'instructions']);
 
-/** A folder's instructions file: the first of these that's there, as Pi in the terminal reads them. */
 export const PROJECT_INSTRUCTION_NAMES = ['AGENTS.md', 'CLAUDE.md'] as const;
 
 // Enough for a deep tree, and a bound on what one conversation's reads can add to every prompt.
@@ -39,7 +38,6 @@ const FOLDER_PREFACE =
 const FOLDER_WAITING =
   'A folder of this project can have an AGENTS.md or CLAUDE.md of its own. Visor adds it here once you use read, edit or write on a file under that folder. Commands and searches do not add one.';
 
-/** The folders' instructions files a conversation's file reads and edits have reached, by path from the project's root. */
 export const ProjectInstructionsDoc = defineDoc<{ nested: string[] }>({
   kind: 'durable.project-instructions',
   version: 1,
@@ -67,16 +65,10 @@ const instructionsIn = async (folder: string) => {
 };
 
 type Places = {
-  /** The owner's home, which is never a project, nor is anything above it. */
   home: string;
-  /** Visor's profile, whose chat folders hold no project. */
   profile: string;
 };
 
-/**
- * The project a folder is in: the nearest folder up from it holding `.git`, a file in a worktree,
- * or the folder itself outside a repository. Home and the profile have none.
- */
 export const projectRootOf = async (folder: string, { home, profile }: Places) => {
   if (contains(folder, home) || contains(profile, folder)) return undefined;
 
@@ -86,14 +78,12 @@ export const projectRootOf = async (folder: string, { home, profile }: Places) =
   return resolve(folder);
 };
 
-// Every folder from `top` down to `bottom`, which is inside it.
 const foldersBetween = (top: string, bottom: string) => {
   const steps = relative(top, bottom).split(sep).filter(Boolean);
 
   return steps.map((_, index) => join(top, ...steps.slice(0, index + 1)));
 };
 
-/** The project's own instructions for work in `folder`: its root's, then each folder's on the way down. */
 export const projectInstructionFiles = async (folder: string, places: Places) => {
   const root = await projectRootOf(folder, places);
 
@@ -106,10 +96,6 @@ export const projectInstructionFiles = async (folder: string, places: Places) =>
   return { root, files: found.flatMap((path) => (path ? [relative(root, path)] : [])) };
 };
 
-/**
- * The instructions files of the folders between a conversation's own folder and a file it used
- * there, outermost first, by path from the project's root.
- */
 export const folderInstructionFiles = async (
   folder: string,
   file: string,
@@ -124,7 +110,6 @@ export const folderInstructionFiles = async (
     await Promise.all(foldersBetween(resolve(folder), resolve(dirname(file))).map(instructionsIn))
   )
     .flatMap((path) => (path ? [relative(root, path)] : []))
-    // One the conversation has already taken on needs no second look, nor Git's word on it.
     .filter((path) => !known.includes(path));
 
   if (!found.length) return [];
@@ -147,13 +132,10 @@ const LEFT_OUT =
   "[More files are left out: these are as much as Visor loads. Read a folder's file yourself when you work there.]";
 
 type Reading = Places & {
-  /** The owner's global AGENTS.md, which the global section already holds. */
   globalFile: string;
   rules: readonly SandboxRule[];
 };
 
-// A file's text under its path, or nothing for one that's gone, empty, the global file again, or
-// hidden from a sandboxed conversation, whatever it links to.
 const readInstructions = async (
   root: string,
   path: string,
@@ -175,7 +157,6 @@ const readInstructions = async (
 
     return `From ${path}:\n\n${shown}`;
   } catch {
-    // A file that's gone, a folder in its place or a broken link never stops the conversation.
     return undefined;
   }
 };
@@ -205,11 +186,6 @@ const render = async (
 const sandboxedOf = async (read: DocumentReader, input: PromptInput, context: Context) =>
   (await readOwnedItem(read, input.conversationId, context)).item?.sandboxed === true;
 
-/**
- * A project's own AGENTS.md or CLAUDE.md in every conversation that works there, read each request
- * so a save reaches the next reply, and after it the instructions of the folders the conversation's
- * file tools have reached.
- */
 export const createProjectInstructionsExtension = (reading: Reading) =>
   defineExtension({
     name: 'durable.project-instructions',
@@ -244,10 +220,6 @@ export const createProjectInstructionsExtension = (reading: Reading) =>
 
 type FileUse = Pick<ToolExecutionApi, 'conversationId' | 'snapshot' | 'commit'>;
 
-/**
- * Remembers the instructions files of the folders a file tool just reached, so the conversation's
- * next request carries them. Nothing is written unless one is new.
- */
 export const createFolderInstructionsNote =
   (places: Places) => async (folder: string, path: string, api: FileUse, context: Context) => {
     // The tool has done its work by now, so a failure here is logged, never the tool's.

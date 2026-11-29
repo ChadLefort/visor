@@ -8,10 +8,8 @@ import { checkOwnerFolder, type FolderRules } from '~/server/folders/owner-folde
 import { capture } from '~/server/processes/capture';
 import { gitEnvironment } from '~/server/processes/git';
 
-/** A repository as its origin remote names it, taken apart: its host, then each part of its path. */
 export type RepositoryAddress = { host: string; path: readonly string[] };
 
-/** Clones the repository at the address into a new folder; tests pass one that clones locally. */
 export type CloneRepository = (address: RepositoryAddress, folder: string) => Promise<void>;
 
 const HOST = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
@@ -119,10 +117,6 @@ const cloneInto = async ({ identity, cloneFolder, rules, clone, addProject }: Cl
   }
 };
 
-/**
- * Clones repositories for runs, one clone of a repository at a time: a second run that needs the
- * same one while it clones waits for that clone, so two parts never clone it twice.
- */
 export const createCloner = () => {
   const running = new Map<string, Promise<string>>();
 

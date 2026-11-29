@@ -15,16 +15,9 @@ import { BoardDoc } from '~/server/workflow/documents';
 
 import { createApiHandler } from './api';
 
-/**
- * What a request made the server do, counted rather than timed, so a busy machine can't change it:
- * calls to Pi Durable's storage by method, the rows its scans returned, how often settings were
- * read, and the programs started.
- */
 export type Work = {
   storage: Record<string, number>;
-  /** Every storage read, of any kind; commits and new ids aren't reads. */
   reads: number;
-  /** Scans of entries and tasks, which is how a conversation's history and runs are read. */
   scans: number;
   rows: number;
   settings: number;
@@ -38,7 +31,6 @@ const isPage = (value: unknown): value is { items: unknown[] } =>
   value !== null &&
   Array.isArray((value as { items?: unknown }).items);
 
-/** Storage that counts every call it passes on, for a test to read with `counter.take()`. */
 const countStorage = (storage: Storage = new MemoryStorage()) => {
   let calls: Record<string, number> = {};
   let rows = 0;
@@ -59,9 +51,7 @@ const countStorage = (storage: Storage = new MemoryStorage()) => {
             (page: unknown) => {
               if (isPage(page)) rows += page.items.length;
             },
-            () => {
-              // The caller hears a failed scan; it returned no rows to count.
-            },
+            () => {},
           );
 
         return result;
@@ -117,14 +107,9 @@ const countSpawns = () => {
 
 type CountedOptions = Partial<Omit<ApplicationOptions, 'config' | 'settings' | 'storage'>> & {
   config: Config;
-  /** The storage to count; in memory unless a bench passes the profile's own kind. */
   storage?: Storage;
 };
 
-/**
- * A fixture application behind the real API, signed in as its owner, with its storage, settings
- * and subprocesses counted. `work(run)` gives what `run` made the server do.
- */
 export const openCountedApplication = async ({ config, storage, ...options }: CountedOptions) => {
   const counter = countStorage(storage);
   const settings = createMemorySettings(config);
@@ -173,7 +158,6 @@ export const openCountedApplication = async ({ config, storage, ...options }: Co
 
   if (!cookie) throw new Error(`The fixture owner could not sign in: ${signedIn.status}.`);
 
-  /** Answers as the signed-in owner's page would be answered, with the body read to its end. */
   const request = async (method: string, path: string, body?: unknown) => {
     const response = await fetchApi(method, path, body, cookie);
     const text = await response.text();
@@ -223,7 +207,6 @@ export const openCountedApplication = async ({ config, storage, ...options }: Co
 
 export type CountedApplication = Awaited<ReturnType<typeof openCountedApplication>>;
 
-/** Chats the scripted model has answered, so each has a turn, a finished run and nothing running. */
 export const seedChats = async ({ app }: Pick<CountedApplication, 'app'>, count: number) => {
   const keys: string[] = [];
 
@@ -242,10 +225,6 @@ export const seedChats = async ({ app }: Pick<CountedApplication, 'app'>, count:
   return keys;
 };
 
-/**
- * Adds `turns` turns to a chat's transcript as stored entries, each the owner's message and a tool
- * result, without running the model for them.
- */
 export const seedTurns = async (
   { app }: Pick<CountedApplication, 'app'>,
   key: string,

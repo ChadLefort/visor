@@ -8,7 +8,6 @@ type WorkspaceRuntimeChoiceProps = {
   value: WorkspaceRuntime;
   onChange: (value: WorkspaceRuntime) => void;
   isDisabled?: boolean;
-  /** Just the icon, with the runtime as its tooltip, for tight rows like the sidebar's. */
   compact?: boolean;
 };
 

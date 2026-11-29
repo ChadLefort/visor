@@ -21,9 +21,7 @@ type LockMeta = {
 export type Shipped = {
   name: string;
   version: string;
-  /** Its folder from the repository root, or, for another platform's build, the installed sibling's. */
   folder: string;
-  /** For another platform's build: the platforms it ships for, read from an installed sibling. */
   platforms?: string[];
   whole: boolean;
 };

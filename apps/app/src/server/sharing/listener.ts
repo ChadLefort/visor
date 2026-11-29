@@ -19,7 +19,6 @@ export type SharingControl = {
 
 export type ListenerOptions = {
   control?: SharingControl;
-  /** The profile folder, where the owner's own certificate files may be. */
   root: string;
   discoverAddress?: () => Promise<string>;
   exists?: (path: string) => Promise<boolean>;
@@ -31,10 +30,6 @@ const exists = (path: string) =>
     () => false,
   );
 
-/**
- * Starts and stops the LAN listener under a hostname, with the owner's own certificate files when
- * the profile has them and Visor's own certificate otherwise, and remembers why it last failed.
- */
 export const createListener = (options: ListenerOptions) => {
   const tls = sharingTlsFiles(options.root);
   let problem: string | undefined;
@@ -66,7 +61,6 @@ export const createListener = (options: ListenerOptions) => {
     status: () => options.control?.status() ?? { state: 'off' as const },
     current: () => options.control?.options(),
     unshare: () => options.control?.unshare(),
-    /** Shares as asked, replacing sharing that's on with other options. */
     share: async (requested: SharingOptions) => {
       const control = options.control;
 
@@ -93,7 +87,6 @@ export const createListener = (options: ListenerOptions) => {
         throw new WorkflowControlError('unavailable', problem);
       }
     },
-    /** Shares again as it is, to serve a certificate that changed. */
     restart: async () => {
       const current = options.control?.options();
 

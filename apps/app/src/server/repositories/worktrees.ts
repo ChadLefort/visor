@@ -43,10 +43,6 @@ const usedAt = async (path: string) => {
   return newest ? new Date(newest).toISOString() : undefined;
 };
 
-/**
- * A repository's worktrees besides its own checkout, most recently used first, each with the ticket
- * its branch names when `ticketOf` is given.
- */
 export const listWorktrees = async (
   repository: string,
   ticketOf?: (branch: string) => Promise<string | undefined>,
@@ -69,7 +65,6 @@ export const listWorktrees = async (
   return worktrees.sort((a, b) => (b.usedAt ?? '').localeCompare(a.usedAt ?? ''));
 };
 
-/** Every worktree of the owner's projects, which a folder chat may work in. */
 export const projectWorktrees = async (projects: readonly string[]) => {
   const lists = await Promise.all(projects.map((path) => listWorktrees(path)));
 

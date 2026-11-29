@@ -3,8 +3,6 @@ import Testing
 
 @testable import VisorKit
 
-/// The Git panel's answers as the server sends them, from `git.fixtures.json`, which its own tests
-/// check against the schemas.
 private struct GitCases: Decodable {
   struct Previews: Decodable {
     let rebase: GitPreview

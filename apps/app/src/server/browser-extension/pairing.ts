@@ -111,7 +111,6 @@ const createRedemption = ({
     if (!decoded || decoded.origin !== origin) return invalidCode();
 
     const state = await read();
-    // Expiry is checked again after the read, which can take a while.
     const codes = spendCode(state.codes, decoded.claim, now());
 
     if (!codes) return invalidCode();

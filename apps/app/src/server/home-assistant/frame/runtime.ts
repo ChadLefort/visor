@@ -20,7 +20,6 @@ import { createFrameVoice, idleSatellite } from './voice';
  * that stops a satellite mid-listen, so stopping only sends the next request back to the day's chat.
  */
 const createFrameListen = (live: HomeAssistantLive, client: HomeAssistantClient, voice: Voice) => {
-  // The follow each chat's listen set, so Stop listening takes it back.
   const follows = new Map<string, () => void>();
 
   const unlisten = (chat: string) => {
@@ -54,11 +53,6 @@ const createFrameListen = (live: HomeAssistantLive, client: HomeAssistantClient,
   return { listen, unlisten };
 };
 
-/**
- * Everything the frame reads from and does through Home Assistant, over one websocket: the Home
- * tab, the voice and weather views, the cards' graphs, the cameras and the conversation view's
- * listening. The frame's server takes it as it is; `voice` hears what Visor's voice route answers.
- */
 export const openHomeAssistantFrame = ({
   live,
   client,
@@ -72,7 +66,6 @@ export const openHomeAssistantFrame = ({
   return {
     voice,
     forecast,
-    /** The sources the frame's server reads, with the voice route the frame's listening goes to. */
     sources: (spoken: Voice) => ({
       home: (
         pinned: () => string[],

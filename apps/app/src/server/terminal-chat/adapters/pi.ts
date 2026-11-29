@@ -79,7 +79,6 @@ const discoverPi = (cwd: string | undefined, home: string) =>
     readMeta: piMeta,
   });
 
-// Pi transcripts are trees linked by `parentId`; walk from the latest entry back to its root.
 const activeBranch = (entries: Raw[]): Raw[] => {
   const byId = new Map<string, Raw>();
   let leaf: Raw | undefined;

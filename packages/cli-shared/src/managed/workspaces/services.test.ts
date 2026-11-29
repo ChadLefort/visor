@@ -650,7 +650,6 @@ it('reports the restart failure when releasing its own lease also fails', async 
   portChecks.mockImplementation(() => {
     const { reservations } = JSON.parse(readFileSync(reservationPath, 'utf8'));
 
-    // Another live workspace claims the port, so the cleanup lease update throws too.
     writeFileSync(
       reservationPath,
       JSON.stringify({
@@ -1059,7 +1058,6 @@ it('runs a foreground phone until Ctrl-C, releasing only its port and process', 
 
   expect((await status(workspace)).phone).toHaveLength(1);
 
-  // The state is visible before readiness releases the startup lock.
   await eventually(
     async () => !(await readdir(join(workspace, '.git'))).includes('managed.json.lock'),
     { message: 'Timed out waiting for readiness to release the startup lock.' },

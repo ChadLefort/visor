@@ -32,7 +32,6 @@ const invoke = async (
   const tools: ToolRegistration[] = createCodeTools(finders, rules);
   const tool = tools.find((item) => item.name === name);
 
-  // Sandboxed exactly when it has rules to keep.
   const api = {
     env: { cwd },
     conversationId: 'chat',

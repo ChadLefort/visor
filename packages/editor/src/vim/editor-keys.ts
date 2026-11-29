@@ -87,7 +87,6 @@ const AROUND_OR_INSIDE: readonly EditorKey[] = [
   { keys: 'i', label: 'Inside a text object' },
 ];
 
-/** The keys in Vim's buffer while surround waits for a character, or for a tag's name. */
 export const SURROUND_READ = '';
 export const SURROUND_READ_TAG = '';
 

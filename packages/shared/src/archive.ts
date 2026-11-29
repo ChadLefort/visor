@@ -42,7 +42,6 @@ export const ArchivedQuerySchema = z.object({
   keys: z.optional(
     z.pipe(KeysSchema, z.array(KeySchema).check(z.minLength(1), z.maxLength(ARCHIVED_KEYS_MAX))),
   ),
-  /** A Jira key or pull request URL the conversations work on, for its Linked work. */
   linked: z.optional(z.string().check(z.minLength(1), z.maxLength(400))),
 });
 

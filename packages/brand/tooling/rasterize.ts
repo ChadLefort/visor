@@ -4,7 +4,6 @@ import { chromium } from 'playwright';
 
 export type Shot = {
   html: string;
-  /** Repository paths by the relative URL the page loads them from. */
   files: Record<string, string>;
   width: number;
   height: number;

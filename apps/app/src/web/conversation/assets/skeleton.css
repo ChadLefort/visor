@@ -1,7 +1,5 @@
-/* What the conversation's skeleton adds to the real classes it's built from. */
 @import '@visor/ui/assets/styles/media.css';
 
-/* The stage banner's button, at the size of the button that starts a stage. */
 .bone.stage-skeleton-button {
   width: 135px;
   height: var(--control-height);
@@ -22,7 +20,6 @@
   visibility: hidden;
 }
 
-/* Phones keep the details and the menu at the heading's end, as the real toolbar does. */
 @media (--phone) {
   .conversation-skeleton-toolbar .run-toolbar-tools,
   .conversation-skeleton-toolbar .conversation-skeleton-focus {
@@ -30,7 +27,6 @@
   }
 }
 
-/* A details section as tall as the run's was last time; its bones never push past that. */
 .evidence-skeleton-section {
   overflow: hidden;
 }

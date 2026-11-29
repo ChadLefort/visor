@@ -36,7 +36,6 @@ class CommentSlot extends WidgetType {
     return this.host;
   }
 
-  // Keeping the element is what keeps focus in a box that's being typed in.
   override updateDOM(dom: HTMLElement) {
     return dom === this.host;
   }
@@ -55,7 +54,6 @@ export type CommentPlace = { id: string; host: HTMLElement; line: number };
 
 export const setCommentPlaces = StateEffect.define<CommentPlace[]>();
 
-// Line zero is the whole file, whose comments sit above its first line.
 const placeDecoration = (doc: Text, { id, host, line }: CommentPlace) => {
   const widget = new CommentSlot(id, host);
 

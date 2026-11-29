@@ -7,16 +7,10 @@ type Memory = { seen: string[]; held: Signal[]; lastSentAt?: number };
 type Check = {
   now: number;
   quietMinutes: number;
-  /** Id prefixes of sources that couldn't be read, whose news stands as it was. */
   unread: string[];
   force?: boolean;
 };
 
-/**
- * What to do with this check's news. Only what's new since the last check, or still held from
- * before, counts; held news that's no longer true is dropped. Between messages the heartbeat waits
- * out the quiet stretch, unless something urgent can't, or the check was asked for.
- */
 export const decide = (
   signals: Signal[],
   memory: Memory,
@@ -43,12 +37,10 @@ export const decide = (
   return { action: 'ask' as const, ...remember, held: [], news };
 };
 
-/** The model's way of saying nothing here is worth a message. */
 const QUIET = 'QUIET';
 
 export const isQuiet = (reply: string) => /^\W*quiet\W*$/i.test(reply.trim());
 
-/** What the heartbeat asks the day's chat each time it has news. */
 export const checkPrompt = (news: Signal[], instructions: string) =>
   [
     'Heartbeat check. Since the last check:',
@@ -59,7 +51,6 @@ export const checkPrompt = (news: Signal[], instructions: string) =>
     .filter(Boolean)
     .join('\n\n');
 
-/** The first check of the day starts its chat, which says what it's for. */
 export const dayIntro = (prompt: string) =>
   [
     'This is today’s heartbeat chat. A few times an hour Visor checks my tickets, pull requests and calendar, and posts what changed here. Your reply goes to me as a message, so keep it short.',

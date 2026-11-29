@@ -10,7 +10,6 @@ import './assets/todos.css';
 type TodoCompletionProps = {
   todo: Todo;
   onChanged?: (todo: Todo) => void;
-  /** Says what changed, for a `CompletionStatus` that outlives the row, which may move away. */
   onStatus: (message: string) => void;
 };
 
@@ -34,7 +33,6 @@ export const TodoCompletion: FC<TodoCompletionProps> = ({ todo, onChanged, onSta
                 : 'Todo reopened.',
           );
         },
-        // The box goes back, so ticking it again tries again.
         onError: (error) =>
           toast.error(`Couldn't ${completed ? 'complete' : 'reopen'} ${todo.title}`, { error }),
       },
@@ -59,7 +57,6 @@ export const TodoCompletion: FC<TodoCompletionProps> = ({ todo, onChanged, onSta
   );
 };
 
-/** The last completion's message, on its own line, in a live region that's always there. */
 export const CompletionStatus: FC<{ message: string }> = ({ message }) => (
   <p className="todo-completion-status" role="status">
     {message}

@@ -8,7 +8,6 @@ import { createRateLimit } from '~/server/runtime/rate-limit';
 import { mobileconfig } from './mobileconfig';
 import { AUTHORITY_PATH, phonePage, PROFILE_PATH } from './phone-page';
 
-/** The plain HTTP port a phone opens first, before it trusts Visor's HTTPS one. */
 export const BOOTSTRAP_PORT = 3140;
 
 const CODE_MS = 10 * 60_000;

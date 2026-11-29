@@ -190,7 +190,6 @@ const IssueHeader: FC<IssueHeaderProps> = ({ issue, refreshing, onRefresh }) => 
 
 type IssueFeedProps = IssueProps & { reply: ReturnType<typeof useReplyBox> };
 
-// People who can work on the issue, for @mentions that Jira notifies.
 const issueMentions = (key: string) => ({
   key: ['jira', 'users', key],
   load: async (query: string) =>

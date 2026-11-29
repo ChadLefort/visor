@@ -109,7 +109,6 @@ type SummaryBadgeProps = {
   loaded: boolean;
 } & ({ title: string; items: AttentionItem[] } | { needs: Need[] });
 
-// With items to go to, it opens them; with none, it's only a count.
 const SummaryBadge: FC<SummaryBadgeProps> = ({ icon: Icon, label, plural, loaded, ...list }) => {
   const count = 'needs' in list ? list.needs.length : list.items.length;
 
@@ -148,7 +147,6 @@ const SummaryBadge: FC<SummaryBadgeProps> = ({ icon: Icon, label, plural, loaded
 };
 
 export const DevelopmentOverview = ({ dashboard }: { dashboard?: Dashboard }) => {
-  // The same counts as the sidebar's Working and Needs you, and Home's.
   const working = useWorking(dashboard);
   const needs = useNeeds().all;
   const jira = dashboard?.jira;

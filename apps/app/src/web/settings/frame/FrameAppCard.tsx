@@ -15,7 +15,6 @@ import { Checkbox, FileTrigger } from 'react-aria-components';
 import { FRAME_APP_INTRO, heldText, shortFingerprint } from './frame-app-text';
 import { useSendFrameUpdate, useUploadFrameApp } from './frame-hooks';
 
-// What the frame said of its app on its stream.
 const runsText = ({ app, build, signer }: FrameDevice) =>
   build === undefined
     ? `Runs ${app ? `app ${app}` : 'an app'} that doesn’t say its build`
@@ -88,11 +87,6 @@ const FrameUpdateRow: FC<{ device: FrameDevice; app: FrameApp | undefined }> = (
   );
 };
 
-/**
- * The frame's Android app: the APK Visor holds, and for each paired frame the build it runs and a
- * button that sends it the held one. The button is off whenever Android would refuse the APK on
- * the frame, and says why.
- */
 export const FrameAppCard: FC<{ view: FrameSettingsView }> = ({ view }) => {
   const title = useId();
   const upload = useUploadFrameApp();

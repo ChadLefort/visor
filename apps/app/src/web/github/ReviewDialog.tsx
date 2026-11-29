@@ -20,7 +20,6 @@ import '@visor/ui/assets/confirm-dialog.css';
 type ReviewDialogProps = {
   repository: string;
   number: number;
-  /** The head commit the page shows, which the review is for. */
   head: string;
   /** GitHub doesn't let authors approve or request changes on their own pull request. */
   ownPull: boolean;
@@ -95,7 +94,6 @@ const useSubmitReview = ({
   return { form, comments, error: submit.error, pending, empty };
 };
 
-// Sends the pending inline comments and a verdict to GitHub as one review.
 export const ReviewDialog: FC<ReviewDialogProps> = ({
   repository,
   number,

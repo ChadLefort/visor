@@ -20,7 +20,6 @@ import { stripHtml } from '@visor/cli-shared/utils/strip-html';
 import { handleScrollAction } from '@visor/cli-shared/utils/vim-scroll/scroll';
 import { useRef } from 'react';
 
-// The title and the key line, with a blank row beside each.
 const VIEW_CHROME = 4;
 const MIN_VISIBLE = 10;
 

@@ -12,16 +12,11 @@ import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 import { useBackground, useSetBackground, useSetKeepEnvironment } from '../background';
 
-// Names and reasons only, never a value.
 const noticeText = ({ changes, unread }: EnvironmentNotice) =>
   unread
     ? `Visor couldn't read your shell environment because ${describeShellProblem(unread)}, so the backend uses the one from an earlier launch. Fix your shell profile, then restart the backend.`
     : `Your shell environment changed since the backend started (${changes ? describeEnvironmentChanges(changes) : ''}). Restart the backend to apply it.`;
 
-/**
- * Starting the backend from the environment the last launch read, kept in the Keychain, while the
- * login shell is read behind it. Off, the app waits for the shell each time and keeps no copy.
- */
 const KeepEnvironmentSwitch: FC<{ keep: boolean }> = ({ keep }) => {
   const save = useSetKeepEnvironment();
 

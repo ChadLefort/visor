@@ -20,7 +20,6 @@ const todos = hc<TodosApp>('/api').todos;
 /** Every todo read beside the dashboard, its completed pages and look-ups, sits under this. */
 const TODOS_KEY = ['todos'] as const;
 
-/** Completed todos, the latest first, a page at a time. */
 const TODOS_DONE_KEY = ['todos', 'done'] as const;
 
 type DonePages = InfiniteData<TodoPage, string>;
@@ -29,7 +28,6 @@ export const doneTodosOptions = infiniteQueryOptions({
   queryKey: TODOS_DONE_KEY,
   queryFn: ({ pageParam, signal }) =>
     call(todos.done.$get({ query: pageParam ? { cursor: pageParam } : {} }, { init: { signal } })),
-  // The first page has no cursor.
   initialPageParam: '',
   getNextPageParam: (page: TodoPage) => page.next,
 });
@@ -63,13 +61,11 @@ export const useTodoLookup = (
   });
 };
 
-/** The dashboard's todos, with the ones among `ids` it doesn't carry after them. */
 export const useTodosWith = <T extends Pick<Todo, 'id'>>(
   carried: readonly T[] | undefined,
   ids: readonly string[],
 ) => [...(carried ?? []), ...useTodoLookup(carried, ids).items];
 
-/** Reads the completed pages and look-ups again when the dashboard's count of done ones changes. */
 export const useTodosRefresh = (doneTodos: number | undefined) => {
   const client = useQueryClient();
   const seen = useRef(doneTodos);
@@ -82,7 +78,6 @@ export const useTodosRefresh = (doneTodos: number | undefined) => {
   }, [client, doneTodos]);
 };
 
-/** A todo the page has read, from the dashboard or a completed page. */
 export const cachedTodo = (client: QueryClient, dashboard: Dashboard | undefined, id: string) =>
   dashboard?.todos?.find((todo) => todo.id === id) ??
   client
@@ -138,16 +133,10 @@ const intoDashboard = (
 
 type Placed = {
   id: string;
-  /** What the backend answered, or nothing once it's deleted. */
   todo?: Todo;
-  /** The todo as the page showed it before, for the count of completed ones. */
   before?: Pick<Todo, 'completedAt'>;
 };
 
-/**
- * Writes what the backend answered about one todo, or that it's deleted, into the dashboard and the
- * completed pages, each by its exact key, keeping the count of completed ones in step.
- */
 export const placeTodo = (client: QueryClient, placed: Placed) => {
   updateDashboard(client, (dashboard) => intoDashboard(dashboard, placed, Date.now()));
   client.setQueryData<DonePages>(
@@ -158,10 +147,6 @@ export const placeTodo = (client: QueryClient, placed: Placed) => {
   void client.invalidateQueries({ queryKey: [...TODOS_KEY, 'lookup'] });
 };
 
-/**
- * A todo as the backend has it now, to write it back whole: the dashboard's, which its stream
- * keeps current, or else read by id, as one completed long ago. Undefined once it's deleted.
- */
 export const currentTodo = async (client: QueryClient, id: string) => {
   const listed = client
     .getQueryData<Dashboard>(DASHBOARD_KEY)

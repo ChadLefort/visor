@@ -23,7 +23,6 @@ const openSidebar = async (density: 'comfortable' | 'compact') => {
     route: '/bot',
     validateSearch: DashboardSearchSchema,
     routes: cronSidebarRoutes,
-    // Needs you is left to the render's own answer, from the dashboard.
     handleRequest: (request) => {
       const path = new URL(request.url).pathname;
 
@@ -71,7 +70,6 @@ const openSidebar = async (density: 'comfortable' | 'compact') => {
     await expectRows(3, 1);
   };
 
-  // A choice leaves the menu open for more, so Escape closes it.
   const chooseFilter = async (label: string, scopedRows: number) => {
     const menu = filters();
 

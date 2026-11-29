@@ -85,9 +85,7 @@ const createTransport = (config: () => Promise<HomeAssistantConfig>, fetchImpl: 
     });
 
     if (!response.ok) {
-      await response.body?.cancel().catch(() => {
-        // The body may already be closed.
-      });
+      await response.body?.cancel().catch(() => {});
 
       throw new Error(`Home Assistant answered ${response.status} for ${entityId}.`);
     }

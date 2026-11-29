@@ -17,10 +17,8 @@ import {
 
 const logger = getLogger(['visor', 'immich', 'faces']);
 
-/** Where to keep a photo when it's cropped, from 0 to 1 across and down the photo as shown. */
 export type Focus = [x: number, y: number];
 
-/** Kept beside the frame's photos, so `clear` takes it with them. */
 export const FACES_FILE = 'faces.json';
 
 // Faces are found after a photo is added, so a photo without any is asked about again a day on.
@@ -30,9 +28,7 @@ const RETRY_MS = 60 * 60_000;
 const KEPT = 2000;
 const CONCURRENCY = 4;
 const SUBJECT_CONCURRENCY = 2;
-/** How long one photo's thumbnail and subject may take. */
 const SUBJECT_MS = 10_000;
-/** How long an album's list waits for faces; the rest arrive by its next reading. */
 const BUDGET_MS = 5000;
 
 // Where a point of the stored image lands once its EXIF orientation turns or flips it.
@@ -53,10 +49,6 @@ const unit = (value: number) => Math.min(Math.max(value, 0), 1);
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
 
-/**
- * Whether a face was found on the photo before its EXIF orientation turned it: its image is wide
- * where the photo as shown is tall, or the other way round.
- */
 const turned = (face: ImmichFace, photo: ImmichPhoto) => {
   if (!photo.width || !photo.height) return false;
 
@@ -69,11 +61,6 @@ const turned = (face: ImmichFace, photo: ImmichPhoto) => {
 const needsOrientation = (faces: ImmichFace[], photo: ImmichPhoto) =>
   faces.some((face) => turned(face, photo));
 
-/**
- * The center of the faces, weighted by area so a big face counts more than one far behind it.
- * Each box is read against the size of the image it was found on, so faces found on a preview of
- * another size land the same. Undefined when there are no faces, or a turned face can't be placed.
- */
 export const faceFocus = (
   faces: ImmichFace[],
   photo: ImmichPhoto,
@@ -145,7 +132,6 @@ type Entry = z.infer<typeof EntrySchema>;
 
 const DEFAULT_FOCUS: Focus = [...FRAME_PHOTO_FOCUS];
 
-// One photo's faces' focus, asked of Immich: undefined when it found none.
 const ask = async (client: Pick<ImmichClient, 'faces' | 'orientation'>, photo: ImmichPhoto) => {
   const faces = await client.faces(photo.id);
 
@@ -179,8 +165,6 @@ const subjectDue = (entry: Entry | undefined, photo: ImmichPhoto, now: number) =
   );
 };
 
-// What the frame is told: the faces, else the subject, else the default once both came back
-// empty. Nothing while either is still to come.
 const shownFocus = (entry: Entry | undefined, photo: ImmichPhoto) => {
   if (entry?.focus) return entry.focus;
 
@@ -193,7 +177,6 @@ const shownFocus = (entry: Entry | undefined, photo: ImmichPhoto) => {
 
 const reason = (error: unknown) => (error instanceof Error ? error.message : 'unknown');
 
-/** The center of a photo's subject from its pixels, or undefined when none stands out. */
 type SubjectFinder = (assetId: string, signal: AbortSignal) => Promise<Focus | undefined>;
 
 type FaceCacheOptions = {
@@ -276,10 +259,6 @@ const askFaces = async ({ client, now }: Asking, held: Map<string, Entry>, due: 
   return stopped || (answered ? false : undefined);
 };
 
-/**
- * Works out the subject of each photo due one, fewer at a time than faces and each bounded in time.
- * A photo that can't be read has no subject. Answers whether any was due.
- */
 const findSubjects = async (
   { subject, now }: Asking,
   held: Map<string, Entry>,
@@ -329,7 +308,6 @@ const findSubjects = async (
   return due.length > 0;
 };
 
-// The cache's entries, read from disk once and written back whole.
 const createFaceStore = (folder: string) => {
   const path = join(folder, FACES_FILE);
   let entries: Map<string, Entry> | undefined;
@@ -373,11 +351,6 @@ const createFaceStore = (folder: string) => {
   };
 };
 
-/**
- * Each photo's focus, kept on disk beside the frame's photos: its faces, asked of Immich once, or
- * for a photo without faces the center of its subject, worked out once from its thumbnail. A photo
- * without faces is asked about again a day later, since Immich may find them after it's added.
- */
 export const createFaceCache = ({
   folder,
   client,
@@ -390,7 +363,6 @@ export const createFaceCache = ({
   let running: { faces: Promise<void>; all: Promise<void> } | undefined;
   let refused = false;
 
-  // Faces first, kept as soon as they're known; then the subjects of photos without any.
   const work = (held: Map<string, Entry>, due: ImmichPhoto[], at: number) => {
     const faces = askFaces(
       asking,
@@ -413,10 +385,6 @@ export const createFaceCache = ({
   };
 
   return {
-    /**
-     * The focus of each photo whose faces, or failing those its subject, are known, waiting at most
-     * `budgetMs` for faces not yet asked. Subjects are worked out after, never held for.
-     */
     focus: async (photos: ImmichPhoto[]) => {
       const held = await store.load();
       const at = now();
@@ -437,9 +405,7 @@ export const createFaceCache = ({
         }),
       );
     },
-    /** Once faces and subjects being worked out are done. */
     settled: () => running?.all ?? Promise.resolve(),
-    /** Asks Immich about one photo's faces, to learn straight away whether the key may. */
     probe: async (assetId: string) => {
       try {
         await client.faces(assetId);
@@ -448,12 +414,10 @@ export const createFaceCache = ({
         if (error instanceof ImmichForbiddenError) refused = true;
       }
     },
-    /** A new server: its faces go with its photos. */
     clear: () => {
       store.clear();
       refused = false;
     },
-    /** Whether Immich last refused to say where faces are, for want of `face.read`. */
     refused: () => refused,
   };
 };

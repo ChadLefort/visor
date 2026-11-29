@@ -16,7 +16,6 @@ test('a frame entered with nothing of its own lands in the nearest pane it holds
   await button(page, 'Notifications').focus();
   await page.keyboard.press('Control+j');
   await expect(button(page, 'Capture')).toBeFocused();
-  // Back up to where the move started.
   await page.keyboard.press('Control+k');
   await expect(button(page, 'Notifications')).toBeFocused();
 });
@@ -35,7 +34,6 @@ test('moves that landed before land where they did, and an edge is still an edge
   await expect(page.getByRole('link', { name: 'Board' })).toBeFocused();
   await page.keyboard.press('Control+l');
   await expect(button(page, 'Row')).toBeFocused();
-  // Right of the list is only main-content, which holds it.
   await page.keyboard.press('Control+l');
   await expect(button(page, 'Row')).toBeFocused();
 });

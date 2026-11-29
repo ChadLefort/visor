@@ -10,7 +10,6 @@ import { settingsDashboard } from './Settings.fixture';
 
 const openWorkflow = async () => {
   const settings = fakeSettings();
-  // With Jira set up, so its intake switch shows.
   const dashboard = { ...settingsDashboard, jira: { ...settingsDashboard.jira, panel: true } };
   const page = await renderSettings('/settings/workflow', settings.handleRequest, dashboard);
   const pause = await screen.findByRole<HTMLInputElement>('switch', { name: /Pause automatic/ });
@@ -173,7 +172,6 @@ it('a Save refused because of a save elsewhere moves onto it and saves again whe
   const page = await openWorkflow();
 
   await keepBotChatsLonger(page);
-  // Saved elsewhere, but the page hasn't read it yet, so Save tries the old revision.
   page.settings.saveElsewhere({ projectChatRetentionDays: 10 });
   await page.user.click(saveButton());
 

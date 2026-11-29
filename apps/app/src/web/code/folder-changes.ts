@@ -9,7 +9,6 @@ type Listener = (changes: CodeChanges) => void;
 type Watch = {
   listeners: Set<Listener>;
   close?: () => void;
-  /** Whether it's been open before, so opening again might mean something was missed. */
   opened?: boolean;
   linger?: ReturnType<typeof setTimeout>;
   stopWaking: () => void;
@@ -94,7 +93,6 @@ const endWatch = (folder: string, watch: Watch) => {
   watches.delete(folder);
 };
 
-/** Hears what changes on disk in a folder. However many listen, it's one stream to the server. */
 export const watchFolderChanges = (folder: string, listener: Listener) => {
   const watch = watches.get(folder) ?? startWatch(folder);
 

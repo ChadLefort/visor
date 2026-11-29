@@ -38,7 +38,6 @@ const STATES = {
   commented: { label: 'Commented', icon: MessageSquare },
 } as const;
 
-// Where a reviewer stands, as GitHub marks it: a dot while their review is owed, else its verdict.
 const ReviewerState: FC<{ state: GithubReviewer['state'] }> = ({ state }) => {
   const { label, icon: Icon } = STATES[state];
 
@@ -111,7 +110,6 @@ type ReviewerSearchProps = PullRef & {
   onPick: (person: Person, action: 'request' | 'remove') => void;
 };
 
-// GitHub's suggestions from the changed files' history, then anyone in the repository by name.
 const ReviewerSearch: FC<ReviewerSearchProps> = ({ repository, number, taken, chosen, onPick }) => {
   const [query, setQuery] = useState('');
   const people = useQuery(reviewerCandidatesOptions(repository, number, query.trim()));
@@ -150,15 +148,11 @@ const ReviewerSearch: FC<ReviewerSearchProps> = ({ repository, number, taken, ch
 
 type ReviewersProps = PullRef & {
   reviewers: GithubReviewer[];
-  /** GitHub's overall decision, beside the heading. */
   review: GithubPull['review'];
   author: string;
-  /** Only an open pull request takes new requests. */
   open: boolean;
 };
 
-// Each row: who, asking again or taking the request back, then where they stand, so the states
-// line up at the edge as GitHub's do.
 const ReviewerRow: FC<{
   reviewer: GithubReviewer;
   open: boolean;

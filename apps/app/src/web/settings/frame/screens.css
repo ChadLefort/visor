@@ -468,7 +468,6 @@
   padding: 12px;
 }
 
-/* A touch screen gets the touch hint, a keyboard the keys'. */
 .se-hint-touch {
   display: none;
 }
@@ -483,10 +482,6 @@
   }
 }
 
-/*
- * Below 900 px, one column: the strip scrolling sideways on its own, the frame at full width, the
- * picked thing's panel, then what can be added, under a bar that stays at the top.
- */
 @media (max-width: 900px) {
   .se-page {
     height: auto;

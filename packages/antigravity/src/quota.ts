@@ -16,7 +16,6 @@ const WINDOWS: Record<string, { label: string; minutes: number }> = {
   weekly: { label: 'Weekly', minutes: 10_080 },
 };
 
-// A group is named for the models that share it, like "Gemini Flash" or "Claude and GPT".
 const coveredBy = (group: string) =>
   group
     .toLowerCase()

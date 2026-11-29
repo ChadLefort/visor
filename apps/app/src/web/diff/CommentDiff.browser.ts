@@ -38,7 +38,6 @@ test('a diff shows sent and agent comments on its lines, with what’s resolved'
 
   await expect(comments).toHaveCount(3);
 
-  // Pierre draws its files in a shadow root, with annotations slotted back into the light DOM.
   const cards: Card[] = await comments.evaluateAll((elements) =>
     elements.map((card) => ({
       label: card.getAttribute('aria-label'),

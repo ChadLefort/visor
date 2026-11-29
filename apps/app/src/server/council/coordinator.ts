@@ -1,6 +1,3 @@
-// Where a council run stands: its phase on the run's record, and the coordinator task carrying it
-// out, whose end the record alone can't show. Every module that asks whether a run still works
-// or holds its stage asks here.
 import {
   type ConversationId,
   InboxDoc,
@@ -17,10 +14,6 @@ import {
   type StoredProposal,
 } from './documents';
 
-/**
- * What a coordinator task starts with: the run it carries out, and with `decide`, only landing
- * the pick recorded on it.
- */
 export type CoordinatorInput = { run: string; decide?: boolean };
 
 export type CoordinatorState =
@@ -37,7 +30,6 @@ export const TERMINAL = {
   outcome: { status: 'completed', result: null },
 } as const;
 
-/** The task id a run keeps for its coordinator. */
 export const coordinatorRef = (task: TaskId) => String(task);
 
 export const coordinatorTask = (run: Pick<StoredCouncilRun, 'coordinator'>) =>
@@ -45,10 +37,8 @@ export const coordinatorTask = (run: Pick<StoredCouncilRun, 'coordinator'>) =>
 
 const WORKING: readonly CouncilRun['phase'][] = ['workers', 'reviewers', 'apply'];
 
-/** Whether a run's record says it works; its coordinator's task has the last word. */
 export const isWorking = (run: Pick<CouncilRun, 'phase'>) => WORKING.includes(run.phase);
 
-/** Whether a run works or waits on the owner's pick, which Stop ends either way. */
 export const isUnfinished = (run: Pick<CouncilRun, 'phase'>) =>
   isWorking(run) || run.phase === 'decide';
 
@@ -68,10 +58,6 @@ export const coordinatorAlive = async (tx: Tx, run: Pick<StoredCouncilRun, 'coor
 const runWorking = async (tx: Tx, run: Pick<StoredCouncilRun, 'phase' | 'coordinator'>) =>
   isWorking(run) && (await coordinatorAlive(tx, run));
 
-/**
- * The conversation's council run that still works, or whose changes wait for the owner's pick, if
- * one does.
- */
 export const workingCouncil = async (tx: Tx, id: ConversationId) => {
   for (const run of (await tx.doc(CouncilDoc, id)).runs)
     if (run.phase === 'decide' || (await runWorking(tx, run))) return run;
@@ -79,7 +65,6 @@ export const workingCouncil = async (tx: Tx, id: ConversationId) => {
   return undefined;
 };
 
-/** Marks a run that no longer works stopped, with each member that hadn't settled. */
 export const markStopped = (run: Pick<CouncilRun, 'phase' | 'members'>, now: number) => {
   run.phase = 'stopped';
 
@@ -90,13 +75,11 @@ export const markStopped = (run: Pick<CouncilRun, 'phase' | 'members'>, now: num
   }
 };
 
-// A council's report queued behind the turn that works now, which it hasn't read yet.
 const queuedReport = async (tx: Tx, id: ConversationId) =>
   (await tx.doc(InboxDoc, id)).items.find((item) => item.entry?.kind === COUNCIL_REPORT_ENTRY);
 
 const LANDING = 'End your turn; a message says what landed.';
 
-// What holds the stage while a run works, or while its changes wait to land.
 const waitFor = ({ council, phase }: Pick<CouncilRun, 'council' | 'phase'>) => {
   if (phase === 'decide')
     return `The ${council} council's changes wait for the owner to pick what to apply. ${LANDING}`;
@@ -106,10 +89,6 @@ const waitFor = ({ council, phase }: Pick<CouncilRun, 'council' | 'phase'>) => {
     : `The ${council} council is still working. End your turn; its report arrives as a message.`;
 };
 
-/**
- * Why the stage can't be reported or left yet: a council of it still works, or its report waits
- * to be read.
- */
 export const councilWait = async (tx: Tx, id: ConversationId) => {
   const working = await workingCouncil(tx, id);
 
@@ -125,11 +104,9 @@ export const councilWait = async (tx: Tx, id: ConversationId) => {
     : undefined;
 };
 
-// A run whose record waits on its coordinator: one that works, or a pick being landed.
 const awaitsCoordinator = (run: StoredCouncilRun) =>
   isWorking(run) || (run.phase === 'decide' && run.decision?.state === 'running');
 
-/** The runs whose coordinator ended without closing them, as one that faulted does. */
 export const orphanedRuns = async (tx: Tx, runs: readonly StoredCouncilRun[]) => {
   const orphaned = new Set<string>();
 

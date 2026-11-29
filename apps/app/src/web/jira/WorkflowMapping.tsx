@@ -30,12 +30,10 @@ const MappingWarnings: FC<{ warnings: BoardWarning[] }> = ({ warnings }) => {
 type WorkflowMappingProps = {
   board: JiraBoard;
   onChange: (board: JiraBoard) => void;
-  /** Statuses whose stage was only a guess, flagged "not sure". */
   unsure?: readonly string[];
   disabled?: boolean;
 };
 
-/** Visor's stages as lanes, each holding the board's Jira statuses that stand for it. */
 export const WorkflowMapping: FC<WorkflowMappingProps> = ({
   board,
   onChange,

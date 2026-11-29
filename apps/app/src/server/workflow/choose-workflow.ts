@@ -21,14 +21,9 @@ import { itemWorkflow } from './item-workflow';
 import { refuseSubagent } from './primary-only';
 import { switchedWorkflowPrompt } from './transitions';
 
-/** Whether the work's first stage has reported and planned it, past which its workflow is fixed. */
 export const workflowFixed = (item: StoredItem, workflowOf: WorkflowOf) =>
   Boolean(item.stagePlan) || item.stage !== firstStage(itemWorkflow(workflowOf, item)).id;
 
-/**
- * Moves staged work that hasn't planned yet to another workflow, from that workflow's first stage,
- * and gives what its agent hears: the new workflow's stages and that stage's instructions.
- */
 export const moveToWorkflow = (
   item: StoredItem,
   settings: WorkflowSettings,
@@ -50,10 +45,6 @@ export const moveToWorkflow = (
 const named = (choices: readonly WorkflowChoice[]) =>
   choices.map((choice) => `${choice.name} (${choice.id})`).join(', ');
 
-/**
- * Staged work starts on its Jira key's or its project's workflow, and moves to another when the
- * owner says so in words, until its first stage has reported and planned the work.
- */
 export const createChooseWorkflowTool = (readSettings: ReadSettings, engine: () => Engine) =>
   defineTool({
     ...toolRegistration('choose_workflow'),

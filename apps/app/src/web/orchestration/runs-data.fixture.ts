@@ -39,10 +39,6 @@ const run = (key: string, summary: string, change: Partial<Ticket>): Ticket => (
   ...change,
 });
 
-/**
- * An orchestrator waiting on one of its three runs here, one of which works in another project,
- * with a fourth on another instance.
- */
 export const orchestratorChats: Ticket[] = [
   orchestrator,
   run('chat-loader-tests', 'Update the loader tests', {

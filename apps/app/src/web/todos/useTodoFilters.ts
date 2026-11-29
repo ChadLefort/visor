@@ -5,7 +5,6 @@ import { useState } from 'react';
 import type { TodoFilters, WorkState } from './todo-filters';
 import type { TodosSearch } from './todos-search';
 
-/** The search field's id, where focus goes once Clear has gone, or its button while it's folded. */
 export const TODO_SEARCH = 'todos-search';
 
 const CLEARED = { state: undefined, projects: undefined, show: undefined, q: undefined };
@@ -43,10 +42,6 @@ const useSearchText = (address: string, save: (next: string) => void) => {
   };
 };
 
-/**
- * The page's grouping and filters, kept in the address, which the route remembers. Search shows
- * what's typed at once while the address follows.
- */
 export const useTodoFilters = () => {
   const search = useSearch({ from: '/_workspace/todos' });
   const navigate = useNavigate({ from: '/todos' });
@@ -71,7 +66,6 @@ export const useTodoFilters = () => {
     setGroup: (group: 'when' | 'project') =>
       change({ group: group === 'project' ? group : undefined }),
     setState: (state?: WorkState) => change({ state }),
-    // General and project picks are alternatives: choosing one lets the other go.
     setProjects: (projects: string[]) => change({ projects: listValue(projects), show: undefined }),
     setGeneral: (on: boolean) => change({ show: on ? 'general' : undefined, projects: undefined }),
     search: typed.change,

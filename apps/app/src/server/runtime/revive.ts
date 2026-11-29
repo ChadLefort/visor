@@ -13,10 +13,6 @@ const cutOff = (task: Awaited<ReturnType<Tx['task']>>) => {
     : false;
 };
 
-/**
- * Pi Durable ends a task cut off too many times in a row, like by crashes during a run. A restart
- * starts a scheduled one again, since nothing else would notice it stopped.
- */
 export const reviveCutOff = async (
   tx: Tx,
   task: TaskId | undefined,
@@ -25,10 +21,6 @@ export const reviveCutOff = async (
   if (task && cutOff(await tx.task(task))) await start();
 };
 
-/**
- * Revives now, for tasks a previous run already ended, and again each time Pi Durable ends one,
- * which for a task cut off in the run before happens only once `resume()` reaches it.
- */
 export const reviveCutOffTasks = async (harness: Harness, revive: () => Promise<void>) => {
   await revive();
 

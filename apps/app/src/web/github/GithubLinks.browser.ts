@@ -48,7 +48,6 @@ for (const width of [390, 1280]) {
 
         return undefined;
       });
-      // It routes from its address, as the app does.
       await openFixture(new URL('../ci/ChecksActions.fixture.tsx', import.meta.url), { path: '/' });
 
       const link = page.locator('.checks-job-actions a[target="_blank"]');

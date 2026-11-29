@@ -6,7 +6,6 @@ export const BurdenItemSchema = z.object({ label: z.string(), tokens: z.number()
 
 export type BurdenItem = z.infer<typeof BurdenItemSchema>;
 
-/** A kind of thing in the context, and what it's made of, largest first. */
 export const BurdenPartSchema = z.object({
   label: z.string(),
   tokens: z.number(),

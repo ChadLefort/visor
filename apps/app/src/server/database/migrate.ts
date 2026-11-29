@@ -14,8 +14,6 @@ export const migrationsTable = 'durable_drizzle_migrations';
 
 const appTables = Object.values(schema).map(getTableName);
 
-// What Drizzle's readMigrationFiles builds from the migrations folder, from the copies embedded in
-// the bundle, so a packaged app needs no files beside it.
 export const embeddedMigrations = (): MigrationMeta[] =>
   journal.entries.map((entry) => {
     const query = migrationFiles.get(entry.tag);
@@ -35,7 +33,6 @@ const tableExists = (db: AppDatabase, name: string) =>
     db.get(sql`SELECT 1 AS found FROM sqlite_master WHERE type = 'table' AND name = ${name}`),
   );
 
-// The table Drizzle's migrator records migrations in, as it creates it.
 const createMigrationsTable = sql`CREATE TABLE IF NOT EXISTS ${sql.identifier(migrationsTable)} (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric)`;
 
 const recordedMigrations = (db: AppDatabase) =>
@@ -45,7 +42,6 @@ const recordedMigrations = (db: AppDatabase) =>
       )
     : [];
 
-// Pending as Drizzle's migrator counts them: newer than the last one recorded.
 const pendingMigrations = (db: AppDatabase, migrations: MigrationMeta[]) => {
   const recorded = recordedMigrations(db).map(({ created }) => Number(created));
   const last = Math.max(0, ...recorded);

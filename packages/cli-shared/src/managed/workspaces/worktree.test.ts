@@ -102,7 +102,6 @@ it('reuses the requested branch without overwriting its setup files', async () =
 it('never writes a setup file through a link the branch tracks in its place', async () => {
   const { root, source } = await repository();
 
-  // In the source the link reaches a real file; in the worktree the same link points somewhere new.
   await writeFile(join(root, 'leak'), 'secret');
   await symlink('../leak', join(source, '.env'));
   await execa('git', ['-C', source, 'add', '.env']);

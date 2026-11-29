@@ -14,7 +14,6 @@ const TABS_PATH = `/api/browser-extension/tabs/${KEY}`;
 
 type Tabs = { sourceOrigin: string | null }[];
 
-// Renders the chip once its first read of the conversation's tabs has settled.
 const open = async (tabs: Tabs) => {
   const paths: string[] = [];
 

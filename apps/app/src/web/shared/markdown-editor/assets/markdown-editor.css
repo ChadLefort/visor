@@ -43,7 +43,6 @@
   background: var(--panel-light);
   color: var(--text);
 }
-/* The tabs' highlight slides between them, flat like they are. */
 .markdown-editor-tabs [role='tab'] {
   position: relative;
   isolation: isolate;
@@ -70,7 +69,6 @@
   background: var(--bg);
   outline: none;
 }
-/* The text, kept while previewing. */
 .markdown-editor-panel[hidden],
 .markdown-editor-panel[data-inert] {
   display: none;
@@ -116,7 +114,6 @@
   min-height: 0;
   max-height: none;
 }
-/* Along the bottom edge, over the box's border, so it takes no room of its own. */
 .markdown-editor-resize {
   position: absolute;
   inset: auto var(--space-3) -4px;
@@ -249,7 +246,6 @@
   background: var(--surface-hover);
 }
 @media (--phone) {
-  /* One swipeable row of formatting buttons instead of two. */
   .markdown-toolbar {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -276,7 +272,6 @@
   }
 }
 
-/* Vim's block cursor, its messages and its prompts, as in the composer. Vim sets their red inline. */
 .markdown-editor-field .cm-vimCursorLayer .cm-fat-cursor {
   background: var(--info-border);
   color: var(--text);
@@ -301,19 +296,16 @@
   margin-inline-start: auto;
 }
 
-/* A plain button standing in for a tab, where tabs can't go. */
 .markdown-editor-tab {
   border: 0;
   background: none;
 }
 
-/* The stand-in has no CodeMirror styles while the editor loads. */
 .markdown-editor-stand-in {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-/* Write and Preview with Focus beside them, kept together when the bar wraps. */
 .markdown-editor-controls {
   display: flex;
   align-items: center;
@@ -323,7 +315,6 @@
 .markdown-editor-bar .vim-mode + .markdown-editor-controls {
   margin-inline-start: 0;
 }
-/* Save and Focus are the app's icon buttons, square and as tall as Write and Preview beside them. */
 /* As tall as Write and Preview's box: its small text's line, the tabs' 3px of padding, and the box's
    2px of padding and 1px border, each side. The focus test checks they match. */
 .markdown-editor-controls {
@@ -337,7 +328,6 @@
   min-height: 0;
   padding: 0;
 }
-/* Unsaved changes, as a file's tab in Code shows them. */
 .markdown-editor-dirty {
   position: absolute;
   top: 4px;
@@ -446,8 +436,6 @@
   display: none;
 }
 @media (--phone) {
-  /* A phone's sheet: clear of the notch and the home indicator, with the phone's 16px text. The
-     controls take a row of their own under the label when they don't fit beside it. */
   .markdown-focus .markdown-editor-bar {
     flex-wrap: wrap;
     gap: var(--space-2);

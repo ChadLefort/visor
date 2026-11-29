@@ -7,11 +7,6 @@ import { readConnectorSecret, secretsAtOrigin } from './secrets';
 type ConnectorUpdate<K extends string> =
   { remove: true } | ({ url: string } & Partial<Record<K, string | undefined>>);
 
-/**
- * The saved record of a connector reached at an address with one secret, named `secret`, which
- * never reaches a page. Leaving the secret out of an update keeps the saved one at the same
- * address; a new address needs one again, and `remove` disconnects the connector.
- */
 export const createConnectorConfig = <
   K extends string,
   C extends { url?: string | undefined } & Partial<Record<K, string | undefined>>,

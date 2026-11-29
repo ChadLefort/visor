@@ -44,11 +44,9 @@ type Project = Awaited<ReturnType<typeof lspProject>>;
 type NavigationOptions = {
   readOnly?: boolean;
   path?: string;
-  /** With the symbol panel open, as a setting another window chose. */
   map?: boolean;
 };
 
-// Changes one of the editor's settings as another window would, keeping the rest.
 const chooseSetting = (page: Page, name: string, on: boolean) =>
   page.evaluate(
     ({ name, on }) => {
@@ -127,7 +125,6 @@ test('the panel lists what’s in the file, nested, and follows the cursor', asy
   openNavigation,
 }) => {
   await openNavigation({ map: true });
-  // Imports and what's local to a function stay out; a function kept in a variable stays in.
   await listIs(page, ROW_NAMES, ALL_SYMBOLS);
   expect(
     await page
@@ -188,7 +185,6 @@ test('the list has its own keys: j, k, Enter, a filter, and Esc back to the code
   await page.keyboard.press('k');
   expect(await focusedRow()).toBe('size');
 
-  // Closed, with the cursor's symbol showing on the row that holds it.
   await keys(page, 'kh');
   await listIs(page, ROW_NAMES, ['Box', 'handler', 'outer']);
   await keys(page, 'l');
@@ -204,7 +200,6 @@ test('the list has its own keys: j, k, Enter, a filter, and Esc back to the code
   await page.evaluate('window.focusSymbols()');
   await expect.poll(focusedRow).toBe('outer');
 
-  // A letter that isn't one of the list's starts a filter, with what it's inside kept.
   await keys(page, 'siz');
   await listIs(page, ROW_NAMES, ['Box', 'size']);
   await page.keyboard.press('Enter');
@@ -257,7 +252,6 @@ test('edits refresh it after a pause, and typing asks for nothing until then', a
   await listIs(page, ROW_NAMES, ['added', ...ALL_SYMBOLS]);
   expect(symbols()).toBeLessThan(before + 3);
 
-  // Coming back to a document it's already read asks nothing.
   const after = symbols();
 
   await page.evaluate(`window.openPath('src/other.ts')`);
@@ -344,13 +338,11 @@ test('Space c h lists calls each way, leaves out what Code doesn’t list, and g
 
   const rows = '.finder-row .finder-text';
 
-  // Onto the name in `export function outer`.
   await keys(page, '14jww');
   await expect(cursorLine(page)).toHaveText(/^export function outer/);
   await keys(page, 'w');
   await typeSequence(page, ' ch');
 
-  // src/unlisted.ts calls it too, and stays out.
   await listIs(page, rows, ['function handler', 'function outerCaller']);
   expect(await texts(page, '.finder-location')).toEqual(['src/app.ts:12', 'src/other.ts:10']);
 
@@ -414,7 +406,6 @@ test('Alt-o grows the selection by what the server knows, and Alt-i takes it bac
   await typeSequence(page, ['Alt+i']);
   await expect.poll(() => selected(page)).toBe('helper');
 
-  // Back to the cursor it started from, out of visual mode, and `y` of it would be the word.
   await typeSequence(page, ['Alt+i']);
   await expect.poll(() => selected(page)).toBe('');
   await expect.poll(() => inVisual(page)).toBe(false);

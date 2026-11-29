@@ -3,17 +3,13 @@
 // sometimes wrapped onto indented lines. Whatever doesn't read as a finding stays Markdown.
 
 export type Finding = {
-  /** Its place in the whole report, from 0, which ticks it. */
   index: number;
-  /** As written, like "Critical" or "Important". */
   severity: string;
   path?: string;
   text: string;
-  /** Which worker found it, like "Worker 1" or "Multiple". */
   source?: string;
 };
 
-/** `at` is its place among the blocks, which never move, so it keys them. */
 export type ReportBlock =
   | { kind: 'markdown'; at: number; text: string }
   | { kind: 'findings'; at: number; findings: Finding[] };
@@ -29,7 +25,6 @@ const findingStart = (line = '') => TICKED.exec(line) ?? SEVERE.exec(line);
 const PATH = /^`([^`]+)`\s*/;
 const SOURCE = /\s*\(Source:\s*([^)]+)\)\s*\.?\s*$/i;
 
-/** A finding's words after its severity: its path first, then the text, then its source. */
 const finding = (index: number, severity: string, body: string): Finding => {
   const path = PATH.exec(body);
   const rest = path ? body.slice(path[0].length) : body;
@@ -45,7 +40,6 @@ const finding = (index: number, severity: string, body: string): Finding => {
   };
 };
 
-// A finding's own lines: its first, then any indented ones that carry its sentences on.
 const findingLines = (lines: readonly string[], from: number) => {
   let end = from + 1;
 
@@ -55,7 +49,6 @@ const findingLines = (lines: readonly string[], from: number) => {
   return end;
 };
 
-/** The report in order: Markdown, with runs of findings pulled out as lists of their own. */
 export const parseReport = (text: string): ReportBlock[] => {
   const blocks: ReportBlock[] = [];
   const lines = text.split('\n');
@@ -82,7 +75,6 @@ export const parseReport = (text: string): ReportBlock[] => {
     const parts = [start[2] ?? '', ...lines.slice(line + 1, end)].map((part) => part.trim());
     const item = finding(count, start[1] ?? '', parts.filter(Boolean).join(' '));
 
-    // Only blank lines since the last finding keep this one in its list.
     flush();
     count += 1;
     line = end;
@@ -98,13 +90,11 @@ export const parseReport = (text: string): ReportBlock[] => {
   return blocks;
 };
 
-/** Every finding in the report, in order. */
 export const reportFindings = (blocks: readonly ReportBlock[]) =>
   blocks.flatMap((block) => (block.kind === 'findings' ? block.findings : []));
 
 export type Tone = 'danger' | 'warning' | 'muted';
 
-/** Critical reads as danger, Important as a warning, and the rest quietly. */
 export const severityTone = (severity: string): Tone => {
   const word = severity.toLowerCase();
 
@@ -113,7 +103,6 @@ export const severityTone = (severity: string): Tone => {
   return word.startsWith('important') ? 'warning' : 'muted';
 };
 
-/** What Fix puts in the composer: the ask, then each ticked finding as the reviewer wrote it. */
 export const fixMessage = (council: string, findings: readonly Finding[]) =>
   [
     `Fix these findings from the ${council} council:`,

@@ -3,14 +3,11 @@ import { DATA } from './protocol';
 const ticketBytes = (ticket: string) => Uint8Array.from(Buffer.from(ticket, 'base64url'));
 
 type DataHandlers = {
-  /** The stream started; Rex marks its own messages in it with this nonce. */
   welcome: (nonce: bigint) => void;
   bytes: (bytes: Uint8Array) => void;
-  /** It ended, was refused, or dropped. */
   closed: () => void;
 };
 
-/** A read-only stream of one block's output from Rex's data endpoint. */
 export const openData = (socket: string, ticket: string, handlers: DataHandlers) => {
   const ws = new WebSocket(`ws+unix://${socket}:${DATA.path}`, [DATA.subprotocol]);
   let welcomed = false;

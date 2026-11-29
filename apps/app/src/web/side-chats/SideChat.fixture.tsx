@@ -27,7 +27,6 @@ import { SideChat } from './SideChat';
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 const base = activitySnapshot('waiting', '');
 
-// A project chat in the middle of a turn, which /btw mustn't disturb.
 const parent: ConversationSnapshot = {
   ...base,
   ticket: {
@@ -78,7 +77,6 @@ window.fetch = Object.assign(
   { preconnect: fetch.preconnect },
 );
 
-// Snapshots stream nowhere here.
 class QuietSource extends EventTarget {
   readyState = 1;
   close() {}

@@ -52,7 +52,6 @@ export const PALETTE_LABELS: Record<PaletteKey, string> = {
   string: 'Strings and inline code',
 };
 
-/** Shiki's themes for code, diffs and tool output, loaded when a theme first uses one. */
 export const SYNTAX_THEMES = [
   ['dark-plus', 'Dark Plus', 'dark'],
   ['one-dark-pro', 'One Dark Pro', 'dark'],
@@ -108,7 +107,6 @@ export type Theme = {
   scheme: Scheme;
   syntax: SyntaxTheme;
   palette: Palette;
-  /** Colors for the terminal alone; whatever's left out is built from the palette. */
   terminal?: Partial<TerminalPalette>;
 };
 
@@ -145,10 +143,6 @@ const DARK_PLUS_TERMINAL: Partial<TerminalPalette> = {
   brightWhite: '#e5e5e5',
 };
 
-/**
- * One Dark's palette, the app's own look. The launch surface, the mascot's static images, the CLI
- * and `base.css`'s defaults all draw from it.
- */
 export const ONE_DARK: Palette = {
   bg: '#1b1f24',
   sidebar: '#21252b',
@@ -441,7 +435,6 @@ export const AppearanceSchema = z.pipe(
       ),
       sidebarDensity: z.optional(z.enum(['comfortable', 'compact'])),
       sidebarWidths: z.optional(SidebarWidthsSchema),
-      /** The owner's messages on the right and replies on the left, as a messaging app has them. */
       messageSides: z.optional(z.boolean()),
     })
     .check(z.refine(known)),

@@ -17,12 +17,10 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 import { BoardDoc, ticketId } from '~/server/workflow/documents';
 
-/** When it was archived, and what it needed the owner for then. */
 type ArchiveMark = { at: string; state: string };
 
 const ArchivedDoc = defineDoc<{
   archived: Record<string, ArchiveMark>;
-  /** The reason each conversation last archived itself for, so each reason does it once. */
   reasons: Record<string, string>;
   /**
    * Cron runs that archive once they finish with nothing for the owner. A run continuing a chat
@@ -93,10 +91,6 @@ const finishRun = async (
   doc.archived[ticket.key] = mark(ticket);
 };
 
-/**
- * Marks archived tickets, and as part of reading the board, brings back any that need the owner
- * again and archives cron runs that just finished cleanly.
- */
 export const readArchivedTickets = async <Item extends TicketState>(
   tx: Tx,
   root: ConversationId,
@@ -168,10 +162,6 @@ export const parseArchive = (input: unknown) =>
 export const parseAutoArchive = (input: unknown) =>
   parseRequest(AutoArchiveRequestSchema, input, 'Provide the conversations to archive and why.');
 
-/**
- * Archives a conversation or brings it back, and answers with `archivedAt` as the dashboard shows
- * it, so the page can show the change without reading the dashboard again.
- */
 export const setArchived = async (
   { root, context }: FeatureContext,
   { key, archived }: ArchiveRequest,
@@ -200,10 +190,6 @@ export const setArchived = async (
   }, context);
 };
 
-/**
- * Archives conversations whose work shipped. One still working or needing the owner waits, so
- * its reason comes again later; one the owner brought back stays until a new reason.
- */
 export const autoArchive = async (
   { root, context }: FeatureContext,
   { items }: AutoArchiveRequest,
@@ -243,10 +229,6 @@ export const createArchive = async (tx: Tx, root: ConversationId) => {
   await readDoc(tx, root);
 };
 
-/**
- * A cron run to archive once it finishes, unless its cron keeps finished runs visible. One that
- * `follow`s up an existing chat waits for a response after the chat's current one.
- */
 export const archiveWhenFinished = async (
   { root, context }: FeatureContext,
   key: string,

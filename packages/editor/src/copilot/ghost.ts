@@ -12,11 +12,8 @@ import { offsetOf } from '../lsp/position';
 
 export type Ghost = {
   item: CopilotSuggestion;
-  /** Where the suggestion's own text starts, which can be before the cursor. */
   from: number;
-  /** The cursor, where the rest shows. */
   at: number;
-  /** The end of what taking it replaces, past the cursor when it rewrites a closing bracket. */
   to: number;
   rest: string;
 };

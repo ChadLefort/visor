@@ -16,7 +16,6 @@ const finished: ChatTurn = {
   messages: [{ id: 'reply', role: 'assistant', text: 'The lights are on.' }],
 };
 
-// The time a request was asked, which goes to the model beside it.
 const asked = [expect.stringMatching(/^\(Asked /)];
 
 const fixture = async (
@@ -68,7 +67,6 @@ const fixture = async (
   return {
     voice,
     subscriptions: () => subscriptions,
-    /** Whether each reply reached the owner, as Needs you reads it. */
     replies: async () => Object.values(await readSurfaceReplies(harness, root, BACKGROUND_CONTEXT)),
     changed: () =>
       root.commit((tx) => tx.appendEntry(root.id, { kind: 'fixture.changed' }), BACKGROUND_CONTEXT),
@@ -94,7 +92,6 @@ test('voice waits for a finished turn and reads its spoken reply', async () => {
     await f.changed();
     expect(await answer).toEqual({ speech: 'The lights are on.', listen: false });
     expect(f.subscriptions()).toBe(0);
-    // Spoken back, so Needs you and push leave it to the speaker.
     expect(await f.replies()).toEqual([
       { asked: expect.stringMatching(/^voice:/), sent: expect.any(String) },
     ]);
@@ -169,7 +166,6 @@ test('voice sends the next request to the chat the frame follows, mid-turn', asy
   try {
     f.voice.follow('chat-frame');
     await f.voice.ask({ text: 'Also check the porch' });
-    // Only the one request: the next goes to the day's chat again.
     await f.voice.ask({ text: 'And the garage' });
     expect(sent).toEqual([
       ['message', 'chat-frame', 'Also check the porch', 'steer', asked],
@@ -202,7 +198,6 @@ test('voice leaves an unfinished reply in its chat after the response deadline',
       listen: false,
     });
     expect(f.subscriptions()).toBe(0);
-    // The answer is only in the chat, so it shows in Needs you.
     expect(await f.replies()).toEqual([{ asked: expect.stringMatching(/^voice:/), failed: true }]);
   } finally {
     await f.close();

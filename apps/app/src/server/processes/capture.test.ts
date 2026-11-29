@@ -87,8 +87,6 @@ it('stops what the command started along with it', async () => {
 
   expect(result.ok).toBe(false);
   expect(pid).toBeGreaterThan(0);
-  // Signals land a moment after the stop, and a busy machine can hold the exit back, but well
-  // short of the 30 seconds it would sleep.
   await eventually(() => !alive(pid), {
     timeout: 5000,
     message: 'The background sleep outlived its command.',

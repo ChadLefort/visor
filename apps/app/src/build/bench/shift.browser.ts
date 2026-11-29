@@ -6,7 +6,6 @@ import type { ShiftPage, Size } from './shift-pages';
 
 const LAPTOP: Size = { name: 'laptop', width: 800, height: 600, phone: false };
 
-/** Serves `page` on loopback for the test, with `/api/data` answering `data`, and stops it after. */
 const serving = (page: string) => {
   const server = Bun.serve({
     hostname: '127.0.0.1',
@@ -23,7 +22,6 @@ const serving = (page: string) => {
   };
 };
 
-// A list whose skeleton holds one row's height, then three rows push the footer down.
 const page = (boneHeight: number) => `<!doctype html>
 <body style="margin: 0">
   <div class="app-shell">
@@ -39,7 +37,6 @@ const page = (boneHeight: number) => `<!doctype html>
   </script>
 </body>`;
 
-// The same list, remembering how many rows it had so its skeleton draws that many next time.
 const rememberingPage = `<!doctype html>
 <body style="margin: 0">
   <div class="app-shell">
@@ -87,7 +84,6 @@ test('records the skeleton, then the content that replaced it, and the shift bet
   expect(result.loaded.boxes['row 1']?.height).toBe(60);
   expect(partsOutOfPlace(result)).toEqual(['list', 'footer', 'row 1']);
   expect(result.whileLoading).toBe(0);
-  // The 40px footer moving 160px down an 800 by 600 window.
   expect(result.total).toBeCloseTo(0.027, 3);
   expect(result.shifts.flatMap(({ sources }) => sources)).toContain('footer');
 });
@@ -115,7 +111,6 @@ test('a return visit finds what the first one remembered, and a first visit neve
 
   expect([first.loading.rows, first.loaded.rows]).toEqual([1, 3]);
   expect(partsOutOfPlace(first)).toContain('footer');
-  // The warm-up let the read through, and the measured visit held it again.
   expect(back.loading.bones).toBeGreaterThan(0);
   expect([back.loading.rows, back.loaded.rows]).toEqual([3, 3]);
   expect(back.loaded.boxes.footer).toEqual(back.loading.boxes.footer);

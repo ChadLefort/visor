@@ -6,7 +6,6 @@ import { waitForNewBoot } from '~/web/shared/reconnect';
 
 type Progress = (url: string, message: string) => void;
 
-/** One linked backend's status, under the linked backends' key so their list refreshes with it. */
 const backendOptions = (url: string) =>
   queryOptions({
     queryKey: ['link', 'backends', url],

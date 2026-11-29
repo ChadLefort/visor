@@ -41,7 +41,6 @@ const FuzzySelectIcon = ({ item, isFocused }: { item: SelectMenuItem; isFocused:
   return <text fg={isFocused ? hex.primary : (item.iconColor ?? hex.secondary)}>{item.icon}</text>;
 };
 
-// A custom label gets the selection itself; its card or text picks the accent from the focus.
 const FuzzySelectCustomRow = ({ item, index, isFocused, hideArrow, setItemRef }: RowProps) => (
   <box key={item.value} ref={(el) => setItemRef(index, el)} flexDirection="row">
     <FuzzySelectArrow hideArrow={hideArrow} isFocused={isFocused} />

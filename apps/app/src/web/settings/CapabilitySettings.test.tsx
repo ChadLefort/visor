@@ -53,17 +53,13 @@ it('groups tools by when they load and skills by where they come from, with thei
     // bug-hunter's own settings keep it from agents, so it's off and costs nothing.
     'Your own, 2 skills, 1 on, 25 tokens',
   ]);
-  // A row shows a description's first sentence; MCP servers aren't grouped and lead with status.
   expect(html).toContain('Run a command.');
   expect(html).not.toContain('It streams output.');
   expect(html).toContain('Connected · 42 tools · Dashboards and logs');
   expect(html).toContain('Couldn&#x27;t connect: 401 Unauthorized');
-  // No tags, token counts or the old choices on rows.
   expect(html).not.toContain('On demand<');
   expect(html).not.toContain('Project chats, tickets');
   expect(html).not.toContain(' of 6 on');
-  // stage_report is always on and bug-hunter's own file keeps it to its slash command: a lock
-  // each, not a switch.
   expect(html.match(/aria-label="Always on"/g)).toHaveLength(1);
   expect(html.match(/aria-label="On slash command only"/g)).toHaveLength(1);
 });
@@ -136,7 +132,6 @@ it('the menu narrows by on or off and by where tools apply, with the search', as
   await shown('cron_list');
   expect(getByRole('button', { name: 'Show tools: On, general chats' })).toBeTruthy();
 
-  // Picking the scope again lets go of it.
   await choose('General chats');
   await shown('read,stage_report,memory,cron_list');
 
@@ -169,7 +164,6 @@ it('picking a row opens its detail, and picking it again, Escape or Close shut i
   ]);
   expect(panel.textContent).toContain("180 tokens, none sent while it's off");
 
-  // Read is on, so its size is a share of its group's total, which its head shows too.
   await user.click(row('read').querySelector('.capability-row-name') as Element);
   await waitFor(() =>
     expect(detail()?.textContent).toContain('160 of the 480 tokens sent with every chat'),
@@ -201,7 +195,6 @@ it("a row's switch saves without opening the row", async () => {
   await waitFor(() => expect(settings.snapshot().settings.disabledTools).toEqual(['screen_open']));
   expect(detail()).toBeNull();
   expect(row('bash').getAttribute('aria-selected')).toBe('false');
-  // The row it switched stays under Off until the choice changes.
   await shown('bash,screen_open');
   await choose('On');
   await choose('Off');
@@ -248,7 +241,6 @@ it("a skill's details set whether it runs on its slash command only, in its own 
   const row = () => page.element('[aria-label="Skills"] [data-name="bug-hunter"]');
 
   await waitFor(() => row());
-  // Its own file keeps it to its slash command, so the list shows a lock in the switch's place.
   expect(within(row()).queryByRole('switch')).toBeNull();
   await page.user.click(row().querySelector('.capability-row-name') as Element);
 
@@ -259,7 +251,6 @@ it("a skill's details set whether it runs on its slash command only, in its own 
   ).toBeTruthy();
   await page.user.click(slashOnly);
   await waitFor(() => expect(sent).toEqual([{ name: 'bug-hunter', slashOnly: false }]));
-  // The file no longer keeps it from agents, so its row has Visor's own switch again.
   await waitFor(() =>
     expect(within(row()).getByRole('switch', { name: 'bug-hunter' })).toBeTruthy(),
   );

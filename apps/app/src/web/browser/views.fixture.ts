@@ -26,7 +26,6 @@ type Fixture = {
 declare global {
   interface Window {
     browserViews: Fixture;
-    /** The test's stand-ins for Electrobun's native side, when it bridges views to real pages. */
     visorLoad?: (view: number, url: string, preload: string) => Promise<void>;
     visorRun?: (view: number, js: string) => Promise<void>;
   }
@@ -88,7 +87,6 @@ const sync = () =>
     [],
     handlers,
     [],
-    // Nothing is gone here.
     undefined,
     false,
   );

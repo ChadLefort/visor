@@ -25,13 +25,11 @@ import {
 import type { SecretRow } from '~/server/database/secret-rows';
 import { serialize } from '~/server/runtime/serialize';
 
-/** Where the frame reaches Visor while LAN sharing is on: its origin by IP and the pinned certificate. */
 export type FrameLan = { url: string; fingerprint: string };
 
 // A device's last visit is written at most this often, so a reconnecting frame doesn't write each time.
 const SEEN_EVERY = 60 * 60_000;
 
-/** The kiosk app's adb-only setup entry, which takes the setup code as `--es setup`. */
 const FRAME_KIOSK_ACTIVITY = 'com.visor.frame/.Setup';
 
 export const FRAME_TOKEN = /^[A-Za-z0-9_-]{43}$/;
@@ -226,10 +224,6 @@ const markSeen = async ({ read, write }: Store, id: string, now: () => number) =
   await write(state);
 };
 
-/**
- * Paired frames, kept in the profile's secrets store as token hashes. A setup code is used once,
- * a frame's capability is its cookie's token, and revoking a frame forgets it at once.
- */
 export const createFramePairings = (row: SecretRow, now = Date.now) => {
   const key = `frame-pairings:${randomUUID()}`;
   const revoked = new Set<(id: string) => void>();

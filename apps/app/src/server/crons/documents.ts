@@ -15,13 +15,11 @@ import type { OwnerPrincipal } from '~/server/auth/principal';
 import { localDay } from '~/server/chats/day-chats';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 
-/** Runs kept per cron; each one links to its chat. */
 const MAX_RUNS = 20;
 
 export type StoredCron = Omit<Cron, 'summary'> & {
   owner: OwnerPrincipal;
   task?: TaskId;
-  /** The latest run's chat and the day it started, for a cron whose runs continue an earlier chat. */
   last?: { day: string; chat: string };
 };
 
@@ -82,11 +80,6 @@ export const hasCronContext = (context: CronContext | undefined) =>
 
 export type ChatState = (chat: string) => Promise<'open' | 'archived' | undefined>;
 
-/**
- * Where a run goes: `fresh`, a new chat, unless the cron continues its latest chat and that's
- * today's and still there or, for `unresolved`, still open. `day` is set for a cron that reuses
- * its chats.
- */
 export const runChat = async (
   cron: StoredCron,
   at: string,

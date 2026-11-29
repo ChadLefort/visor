@@ -30,7 +30,6 @@ export type EventDraft = {
   conversationKeys: string[];
   urls: string;
   reminder?: Reminder;
-  /** Where a new event goes: `pi`, or a writable Google calendar's key. */
   calendar: string;
 };
 
@@ -115,7 +114,6 @@ export const changeAllDay = (draft: EventDraft, allDay: boolean): EventDraft => 
 const instant = (value: string, timeZone: string) =>
   toZoned(parseDateTime(value), timeZone, 'reject').toDate().getTime();
 
-/** A new start keeps the event's length, so moving an event doesn't leave its end behind. */
 export const moveStart = (draft: EventDraft, start: string): EventDraft =>
   tryParse(() => {
     if (draft.allDay) {
@@ -162,7 +160,6 @@ const urlProblem = (draft: EventDraft) => {
     : 'Use distinct http or https links, one per line.';
 };
 
-/** What's wrong with a field, shown beside it, rather than why the whole draft can't save. */
 export const eventProblems = (draft: EventDraft) => ({
   end: endProblem(draft),
   urls: urlProblem(draft),

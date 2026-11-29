@@ -45,7 +45,6 @@ const unavailableModel = (path: string) => {
   return undefined;
 };
 
-// Holds the chat's creation until the test answers it, and answers everything else as empty.
 type Options = {
   desktop?: DesktopBrowserBridge;
   answerModels?: (path: string) => Response | Promise<Response> | undefined;
@@ -124,7 +123,6 @@ it('shows the first message and the turn starting as soon as it is sent, until t
 
   await page.send();
 
-  // The splash gives way to the message as the chat will show it, with the usual status.
   expect(screen.getByText('Force push now')).toBeTruthy();
   expect(working()?.textContent).toContain('thinking');
   expect(page.text()).not.toContain('Force push now');
@@ -151,7 +149,6 @@ it("opens the model picker rather than start on a model that can't run, without 
   const page = await open({ answerModels: unavailableModel });
   const send = await screen.findByRole('button', { name: 'Pick another model to send' });
 
-  // The chip says it, so the box has no banner of its own.
   expect(screen.getByRole('button', { name: /GPT-6 Luna, unavailable/ })).toBeTruthy();
   expect(document.querySelector('.model-unavailable')).toBeNull();
 
@@ -162,7 +159,6 @@ it("opens the model picker rather than start on a model that can't run, without 
   expect(dialog.querySelector('.model-picker-alert strong')?.textContent).toBe(
     'GPT-6 Luna is unavailable',
   );
-  // Opening it reads why.
   expect(
     (dialog.getAttribute('aria-describedby') ?? '')
       .split(' ')
@@ -200,7 +196,6 @@ it("starts the chat as usual when the picker can't open yet, for the server to s
     since: '2026-11-09T08:00:00.000Z',
   };
 
-  // The catalog never comes, so there's no picker to open, but the dashboard says Luna was refused.
   const page = await open({
     answerModels: (path) =>
       path === '/api/models/available' ? new Promise<Response>(() => {}) : unavailableModel(path),
@@ -246,7 +241,6 @@ const openPull = {
   updatedAt: '2026-11-10T10:00:00.000Z',
 };
 
-// A project with worktrees, whose owner's pull requests come when the test says.
 const openProject = async (extra?: (path: string) => Response | undefined) => {
   const pulls: ((response: Response) => void)[] = [];
 
@@ -271,7 +265,6 @@ const openProject = async (extra?: (path: string) => Response | undefined) => {
     screen.getByRole('button', { name: `Where Visor edits: ${label}` });
 
   const pick = async (from: string, option: string) => {
-    // The chips wait for the session, as the message box does.
     await waitFor(() => expect(where(from).hasAttribute('disabled')).toBe(false));
 
     const menu = page.aria.createTester('Menu', { root: where(from), interactionType: 'mouse' });
@@ -339,7 +332,6 @@ it("adds a worktree's open pull request once GitHub answers, and Backspace drops
   act(() => ticket.focus());
   await page.user.keyboard('{Backspace}');
   expect(screen.queryByRole('button', { name: 'Remove link to Jira ticket PROJ-5334' })).toBeNull();
-  // Focus moves to the chip beside it rather than leaving the row.
   expect(document.activeElement?.closest('.link-chips')).toBeTruthy();
   expect(pull.isConnected).toBe(true);
 
@@ -478,7 +470,6 @@ const notes = {
   title: 'Write the notes',
 };
 
-// A new chat with two open todos on the dashboard, started from `link` when there is one.
 const openWithTodos = (link?: string) =>
   open({ link, dashboard: { ...dashboard, todos: [plan, notes] } });
 
@@ -498,7 +489,6 @@ it('shows a todo the chat was started from as a chip in the Link row, marked in 
   const page = await openWithTodos(plan.id);
   const removes = screen.getAllByRole('button', { name: 'Remove link to Plan the release' });
 
-  // The one chip is the Link row's; nothing under the greeting shows it.
   expect(removes).toHaveLength(1);
   expect(linkRow().contains(removes[0] ?? null)).toBe(true);
 
@@ -543,7 +533,6 @@ it('links a todo picked from + Link as the same chip, beside a ticket, and a sec
   await page.user.click(await todoItem('Plan the release'));
   expect(screen.getByRole('button', { name: 'Remove link to Plan the release' })).toBeTruthy();
 
-  // The picker stays open, and the second todo takes the first one's place.
   await page.user.click(await todoItem('Write the notes'));
   expect(screen.queryByRole('button', { name: 'Remove link to Plan the release' })).toBeNull();
   await page.user.keyboard('{Escape}');
@@ -684,7 +673,6 @@ it('starts a chat outside projects in a folder typed with suggestions, and remem
   ]);
   page.answer(Response.json({ key: 'chat-new', summary: 'Force push now' }));
   await waitFor(() => expect(recentFolders.getState().paths).toEqual(['/home/owner/homelab']));
-  // With its label from ~/, as the chooser reads it.
   expect(recentFolders.getState().labels).toEqual({ '/home/owner/homelab': '~/homelab' });
 });
 
@@ -702,8 +690,6 @@ it('says why a folder is refused, and keeps the chat where it was', async () => 
   expect((await screen.findByRole('alert')).textContent).toContain('Hidden folders');
   expect(globalWhere('No folder')).toBeTruthy();
 
-  // Closed, the reason stays by the chip until the place changes.
-  // The first Escape empties the field, the second closes the chooser.
   await page.user.keyboard('{Escape}{Escape}');
   await waitFor(() => expect(screen.queryByRole('searchbox', { name: 'Folder path' })).toBeNull());
   expect(screen.getByRole('alert').textContent).toContain('Hidden folders');
@@ -722,7 +708,6 @@ it('choosing again clears the last refusal', async () => {
   fireEvent.change(field, { target: { value: '~/.ssh' } });
   await page.user.keyboard('{Enter}');
   await screen.findByRole('alert');
-  // The first Escape empties the field, the second closes the chooser.
   await page.user.keyboard('{Escape}{Escape}');
   await waitFor(() => expect(screen.queryByRole('searchbox', { name: 'Folder path' })).toBeNull());
 

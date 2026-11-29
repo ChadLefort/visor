@@ -104,7 +104,6 @@ const VoiceCard: FC<{ status: SpeechStatus }> = ({ status }) => {
         )}
       </div>
       {previewing ? (
-        // A new voice remounts the preview, so it plays the voice now chosen.
         <Preview key={voice.id} voice={voice} />
       ) : (
         <Button
@@ -172,9 +171,6 @@ const SpeechSetup: FC<{ status: SpeechStatus }> = ({ status }) => {
   );
 };
 
-// The voice picker and the Listen switch as they land, their fixed words for real. The voice's
-// description and its first-time download note are bones. Under them, the card on what speech
-// still needs, when it showed last time, as tall.
 const VoiceSkeleton: FC = () => {
   const [setup] = useRememberedHeights('bot:voice-setup') ?? [];
 
@@ -225,7 +221,6 @@ export const VoicePanel: FC = () => {
   const speech = useSpeech();
   const [panel, setPanel] = useState<HTMLElement | null>(null);
 
-  // Whether speech still needs setting up, and how tall that card is, for the next skeleton.
   useRememberHeights('bot:voice-setup', speech.data ? panel : null, { items: '.voice-setup' });
 
   return (

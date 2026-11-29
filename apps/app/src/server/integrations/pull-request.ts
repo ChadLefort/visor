@@ -27,10 +27,6 @@ export type PrBinding = {
   pr: number;
   expectedHead: string;
   expectedBranch: string;
-  /**
-   * Read from GitHub alone: a pull request the worktree doesn't have checked out, like an earlier
-   * stacked part or one in another repository.
-   */
   remote?: true;
 };
 
@@ -107,7 +103,6 @@ const assertOrigin = async (checkout: Checkout, repo: string) => {
     throw new Error('The approved repository does not match this checkout origin.');
 };
 
-// Enough JSON for the 100 workflow runs and 500 checks a PR read takes.
 const GH_OUTPUT_LIMIT = 256 * 1024;
 
 const createGh =
@@ -206,7 +201,6 @@ const buildSnapshot = ({ before, after, checks, runs }: RemoteObservation): PrSn
   status: 'observed',
 });
 
-// The pull request moved on GitHub while its checks were read, or isn't the one expected.
 const movedOnGithub = ({ input, before, after }: RemoteObservation) =>
   Boolean(
     (input.expectedBranch && before.branch !== input.expectedBranch) ||
@@ -299,7 +293,6 @@ export const capturePullRequest = async (
 
   const selector = String(before.pr);
 
-  // These follow the checks on purpose, so a push while they load reads as stale.
   const { checks, runs, after, finalLocalBranch, finalLocalHead } = await readObserved(
     gh,
     input.repo,

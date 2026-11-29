@@ -1,4 +1,3 @@
-/** A local web server the start page offers, with the ticket it belongs to when Visor started it. */
 export type StartServer = {
   url: string;
   title: string;

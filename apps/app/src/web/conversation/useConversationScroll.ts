@@ -31,7 +31,6 @@ const BACK_KEYS = ['ArrowUp', 'PageUp', 'Home'];
  */
 const WHEEL_SLACK = 10;
 
-/** How long a wheel's nudge, too small to stop following, takes to scroll. */
 const NUDGE_MS = 300;
 
 /**
@@ -41,19 +40,14 @@ const NUDGE_MS = 300;
  */
 const SETTLE_MS = 200;
 
-/** How far a finger slides before it's a drag rather than a tap. */
 const TOUCH_SLOP = 10;
 
 type Location = { atBottom: boolean; active: string };
 
 type Follow = {
-  /** Pinned to the latest output. */
   on: boolean;
-  /** The transcript as it was last pinned or scrolled, to tell what moved it since. */
   last: { top: number; height: number; clientHeight: number };
-  /** When elements last came or went, in the transcript or around it. */
   changedAt: number;
-  /** How far the wheel has pulled up since it last went down, and when it last nudged. */
   pull: number;
   nudgedAt: number;
   /** A pointer is down in the transcript, so what it focuses is the click's to decide. */
@@ -69,7 +63,6 @@ const setFollowing = (element: HTMLElement, follow: RefObject<Follow>, on: boole
   element.style.overflowAnchor = on ? 'none' : '';
 };
 
-/** Whether `target` is in earlier output, rather than the latest at the end of the transcript. */
 const inEarlier = (element: HTMLElement, target: Element) => {
   const content = element.firstElementChild;
 
@@ -103,7 +96,6 @@ const scrollsUp = (target: EventTarget | null, viewport: HTMLElement) => {
   return viewport.scrollTop > 0;
 };
 
-// One reading of where the reader is: at the latest output, both the button and the outline say so.
 const synchronize = (
   element: HTMLDivElement,
   follow: RefObject<Follow>,
@@ -271,7 +263,6 @@ const useOwnerScroll = (viewport: RefObject<HTMLDivElement | null>, follow: RefO
     if (viewport.current) setFollowing(viewport.current, follow, false);
   };
 
-  // Up the transcript itself, and far enough; a mostly sideways swipe or a zoom isn't reading back.
   const onWheel = (event: WheelEvent) => {
     const element = viewport.current;
     const state = follow.current;
@@ -289,7 +280,6 @@ const useOwnerScroll = (viewport: RefObject<HTMLDivElement | null>, follow: RefO
     // Each nudge is pinned back, so one doesn't add to the next.
     if (event.timeStamp - state.nudgedAt > NUDGE_MS) state.pull = 0;
 
-    // A line or a page at a time is always far enough.
     state.pull +=
       event.deltaMode === event.nativeEvent.DOM_DELTA_PIXEL ? -event.deltaY : WHEEL_SLACK;
 
@@ -304,14 +294,12 @@ const useOwnerScroll = (viewport: RefObject<HTMLDivElement | null>, follow: RefO
       touch && event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : undefined;
   };
 
-  // A finger sliding down drags the transcript up.
   const onTouchMove = (event: TouchEvent) => {
     const start = follow.current.touch;
     const touch = event.touches.item(0);
 
     if (!start || !touch || !viewport.current) return;
 
-    // Swiping up to the end and back down in one go drags down from where it turned.
     start.y = Math.min(start.y, touch.clientY);
 
     const down = touch.clientY - start.y;
@@ -339,7 +327,6 @@ const useOwnerScroll = (viewport: RefObject<HTMLDivElement | null>, follow: RefO
   return { stopFollowing, onWheel, onTouchStart, onTouchMove, onKeyDown };
 };
 
-/** Stays with new output, and stops only when the owner scrolls back to read. */
 export const useConversationScroll = () => {
   const viewport = useRef<HTMLDivElement>(null);
 

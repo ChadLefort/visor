@@ -89,14 +89,8 @@ const createFallbackWatch = () => {
   };
 };
 
-/** A chat's status at the last look, and whether its finished reply was left to where it was asked. */
 type ChatLook = { status: TicketStatus; heard: boolean };
 
-/**
- * Whether a chat's reply is news: it stopped working, or a reply left to where the owner asked
- * turned out not to reach them there. One that's on its way or out needs no push, and `heard`
- * remembers it so a failure to deliver it is news later.
- */
 const chatReply = (before: ChatLook | undefined, chat: Ticket) => {
   const ended = before?.status === 'running' && !['running', 'stopped'].includes(chat.status);
   const heard = chat.status !== 'running' && repliedWhereAsked(chat);
@@ -106,15 +100,6 @@ const chatReply = (before: ChatLook | undefined, chat: Ticket) => {
   return { look: { status: chat.status, heard: held }, news: (ended && !heard) || missed };
 };
 
-/**
- * Turns each dashboard into the notices that are new since the last one: events about to start,
- * todos that came due, tickets that need the owner or finished, chats that stopped working, unless
- * their reply went to the owner where they asked, and runs that fell back to the default model or
- * stopped because their model can't run. A chat another linked instance asked for stays quiet.
- * The first dashboard only sets the baseline. Reminders the dashboard says the leader fires for
- * synced todos and events wait.
- * `quiet` conversations, like a chat on Discord or one the owner has in view, are taken as seen.
- */
 export const createNoticeWatch = () => {
   const seen = new Set<string>();
   const remind = createReminderWatch();
@@ -139,7 +124,6 @@ export const createNoticeWatch = () => {
 
     const looks = current.map((chat) => ({ chat, ...chatReply(chats.get(chat.key), chat) }));
 
-    // A chat another instance asked for answers to the chat that asked, which says so there.
     const replies = looks.flatMap(({ chat, news }) =>
       !news || quiet.has(chat.key) || isArchived(chat) || chat.linkedFrom || chat.runOf
         ? []

@@ -7,7 +7,6 @@ import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 
 import { AgentsDoc, agentStatus, agentWorking } from './documents';
 
-// Lets the owner read a subagent's conversation and steer it while it works.
 export const createSubagents = (options: {
   harness: Harness;
   conversationFor: (key: string) => Promise<Conversation>;

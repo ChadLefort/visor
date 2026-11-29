@@ -15,7 +15,6 @@ import { useTextEditor } from '~/web/shared/useTextEditor';
 import { CodeFieldLabel, type CodeFieldProps } from './code-field-parts';
 import './assets/code-field.css';
 
-// Enter adds a line and Tab leaves the field, as in a textarea. Mod-Enter saves the form it's in.
 const fieldKeys = (keys: readonly KeyBinding[]): readonly KeyBinding[] =>
   keys.filter(({ key }) => key !== 'Mod-Enter');
 
@@ -37,10 +36,6 @@ type AttributeSource = {
   isInvalid?: boolean;
 };
 
-/**
- * A few lines of code in CodeMirror, colored as the code view colors its language, with a line
- * number for each line and the composer's Vim. It grows with its lines up to a cap, then scrolls.
- */
 export const CodeField: FC<CodeFieldProps> = (props) => {
   const { label, value, language, isDisabled, isInvalid, placeholder, describedBy } = props;
   const { theme } = useSyntaxTheme();

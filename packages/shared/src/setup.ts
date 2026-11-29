@@ -48,22 +48,17 @@ export const ModelProviderSchema = z.object({
   name: z.string(),
   signIn: z.optional(z.string()),
   apiKey: z.boolean(),
-  /** Whether the owner signed in or saved a key, not just a key in the environment. */
   configured: z.boolean(),
-  /** Whether Visor can sign out of it: a sign-in or key saved in Pi, not Claude Code's own. */
   signOut: z.optional(z.boolean()),
-  /** The model new tasks use once its models run, from a sign-in or the environment. */
   defaultModel: z.optional(z.string()),
   note: z.optional(z.string()),
 });
 
 export type ModelProvider = z.infer<typeof ModelProviderSchema>;
 
-/** `models` are the signed-in providers' models, read fresh, for picking the default during setup. */
 export const ModelLoginStatusSchema = z.object({
   providers: z.array(ModelProviderSchema),
   models: z.array(ModelOptionSchema),
-  /** The default model Pi's own settings name, while its provider is signed in and still has it. */
   piDefault: z.optional(
     z.object({
       provider: ProviderIdSchema,
@@ -87,7 +82,6 @@ export const ModelLoginStartSchema = z.object({
 
 export const ModelLoginLogoutSchema = z.object({ provider: ProviderIdSchema });
 
-/** What the owner typed or picked; blank is an answer too. */
 export const ModelLoginAnswerSchema = z.object({ value: z.string().check(z.maxLength(4096)) });
 
 export type ModelLogin = {
@@ -106,7 +100,6 @@ export type SetupTool = (typeof SETUP_TOOLS)[number];
 export const ToolCheckSchema = z.object({
   tool: z.enum(SETUP_TOOLS),
   installed: z.boolean(),
-  /** Unset for tools without a sign-in. */
   signedIn: z.optional(z.boolean()),
   version: z.optional(z.string()),
   fix: z.optional(z.string()),

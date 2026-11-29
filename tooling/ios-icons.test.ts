@@ -4,8 +4,6 @@ import { join } from 'node:path';
 
 import { ASSETS, colorSets, drawnSets, FILE_ICONS, fileIconsJson } from './ios-icons';
 
-// The pictures themselves need a browser to draw, so these check what the script decides without one.
-
 test("the Code tree's file icons are what tooling/ios-icons.ts makes", async () => {
   expect(await Bun.file(FILE_ICONS).text()).toBe(await fileIconsJson());
 });

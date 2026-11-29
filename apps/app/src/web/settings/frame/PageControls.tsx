@@ -33,7 +33,6 @@ const items = (tab: FrameScreen) =>
 
 type Item = ReturnType<typeof items>[number];
 
-// One page: its grip, its thumbnail, its number and card count, and removing it.
 const PageRow: FC<{ item: Item; only: boolean; onRemove: () => void }> = ({
   item,
   only,
@@ -63,10 +62,6 @@ const PageRow: FC<{ item: Item; only: boolean; onRemove: () => void }> = ({
   </GridListItem>
 );
 
-/**
- * A tab's pages: each shown, dragged or moved with the keyboard into a new order, and removed
- * (never the last), with Add a page up to five.
- */
 export const TabPages: FC<PagesProps> = ({ layout, tab, page, onPage, onLayout }) => {
   const label = useId();
 
@@ -143,7 +138,6 @@ type MoveProps = {
   onLayout: (layout: FrameLayout, text: string) => void;
 };
 
-/** Move to page: another page of the tab, at its first free spot; full pages can't take it. */
 export const MoveToPage: FC<MoveProps> = ({ layout, tab, card, page, name, onPage, onLayout }) => {
   const choices = tab.pages.map((_, at) => ({
     id: String(at),

@@ -108,7 +108,6 @@ test("the owner's keys replace the menus' shortcuts, and an empty one turns a sh
     action: 'go:/settings',
     accelerator: 'Command+,',
   });
-  // Menus take a held key, and only the items the keymap covers.
   expect(z.validate(MenuKeysSchema, { 'mac.new-chat': 'n' })).toBe(false);
   expect(z.validate(MenuKeysSchema, { 'app.palette': 'Mod+p' })).toBe(false);
 });

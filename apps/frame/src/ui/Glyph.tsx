@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-/** An icon's frame: a 24 by 24 Lucide grid, stroked or filled in the text's color. */
 export const Glyph = ({
   size,
   strokeWidth = 2,
@@ -8,7 +7,6 @@ export const Glyph = ({
   children,
 }: {
   size: number;
-  /** Thinner for a large icon, so it keeps the weight of the small ones. */
   strokeWidth?: number;
   filled?: boolean;
   children: ReactNode;

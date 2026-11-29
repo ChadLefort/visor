@@ -96,7 +96,6 @@ test('picking a board opens it, follows it on this device and remembers it', asy
     state: { current: 3, recent: [3] },
   });
 
-  // Another device, with nothing picked, still opens the default.
   boardChoice.clear();
   await waitFor(() => expect(picker.chip().textContent).toBe('TEST Sprint board'));
 });
@@ -111,7 +110,6 @@ test('Set as default makes the row the default without opening it', async () => 
   await waitFor(async () =>
     expect((await picker.settings.snapshot()).settings.jiraBoard.name).toBe('Core Ops'),
   );
-  // This device keeps no pick of its own, so it follows the new default.
   await waitFor(() => expect(picker.chip().textContent).toBe('Core Ops'));
   expect(boardChoice.getState().current).toBeNull();
 });

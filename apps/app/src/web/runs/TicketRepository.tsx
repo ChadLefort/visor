@@ -9,7 +9,6 @@ import { snapshotKey } from '~/web/data/query-keys';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import { repositoryName, RepositoryPicker } from '~/web/repositories/RepositoryPicker';
 
-// A coding ticket can switch repositories until its worktree exists.
 export const TicketRepository: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
   const client = useQueryClient();
 
@@ -17,7 +16,6 @@ export const TicketRepository: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
     mutationFn: (path: string) =>
       call(conversation.repository.$post({ ...keyed(ticket.key), json: { path } })),
     onSuccess: (snapshot) => client.setQueryData(snapshotKey(ticket.key), snapshot),
-    // The picker shows the project the ticket still has, ready for another pick.
     onError: (error) => toast.error("Couldn't change the project", { error }),
     onSettled: () => refreshDashboard(client, { streamed: true }),
   });

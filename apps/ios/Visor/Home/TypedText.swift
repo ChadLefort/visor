@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Types once per launch, then shows whole. Keeps its full width from the start so typing never moves it.
 struct TypedText: View {
   let text: String
   var size: CGFloat = 28

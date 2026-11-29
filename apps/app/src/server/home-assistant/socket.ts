@@ -1,6 +1,3 @@
-// One connection to Home Assistant's websocket API: authentication, numbered commands, event
-// subscriptions and a heartbeat. Reconnecting is the caller's job.
-
 import { record } from '@visor/shared/json-shape';
 
 // Bun's client socket can drop a connection without the closing handshake, which a dead link never
@@ -11,7 +8,6 @@ export type HomeSocketOptions = {
   url: string;
   token: string;
   WebSocket: typeof WebSocket;
-  /** How often Visor pings, and how long it waits to be let in before giving up. */
   heartbeatMs: number;
   commandMs: number;
   onReady: () => void;
@@ -45,7 +41,6 @@ const parse = (data: unknown): Record<string, unknown>[] => {
   }
 };
 
-// Numbered requests and their answers, each given up after `commandMs`.
 const createCommands = (send: (message: Record<string, unknown>) => void, commandMs: number) => {
   const pending = new Map<number, Pending>();
   let next = 0;

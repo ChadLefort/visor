@@ -18,7 +18,6 @@ import {
 const NOW = Date.parse('2026-11-20T12:00:00Z');
 const DAY_MS = 86_400_000;
 
-// Connects by address, checking the certificate against the name a browser would have used.
 const handshake = async (leaf: KeyedCertificate, ca: string, hostname: string) => {
   const server = Bun.serve({
     hostname: '127.0.0.1',

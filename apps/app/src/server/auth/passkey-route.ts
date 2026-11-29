@@ -144,7 +144,6 @@ const handleAuthenticateOptions = async (
 
   if (!parsed.success) return json(400, { error: 'Passkey challenge takes no input.' });
 
-  // Each challenge is a saved row, asked for before anyone has signed in.
   if (!attempts.take(`passkey-challenge:${address}`)) return tooManyAttempts();
 
   const resolved = await resolvePasskeyOrigin(parsed.data.origin, origins);

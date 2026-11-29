@@ -13,10 +13,6 @@ import { QrImage } from './QrImage';
 
 import './details.css';
 
-/**
- * The item while Today lists it, else the last one it did, so the card doesn't empty under the
- * owner when an event ends or a todo they ticked leaves the list.
- */
 const useLast = <T,>(item: T | undefined) => {
   const [last, setLast] = useState(item);
 

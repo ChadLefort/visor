@@ -224,7 +224,6 @@ const shownPane = ({ placed, member }: Panes, conversation: string) => {
   return entry?.browser && name !== undefined ? { ...entry.browser, host: { name } } : undefined;
 };
 
-/** Browser panes on linked computers whose windows show this instance; a chat's pane stays on the computer it opened on while that window is connected. */
 export const createRelayedPanes = ({ link }: { link: () => PaneLink }) => {
   const driven = new Map<string, number>();
   const member = memberOf(link);

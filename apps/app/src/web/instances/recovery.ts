@@ -8,14 +8,9 @@ import { isSafeNext } from '@visor/shared/link';
 import { hasFields, latest, persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 
-/**
- * Where the installed app was, so reopening it lands there again: the page it showed and, when it
- * showed another instance, that instance and its page. iOS starts an installed app over at its home
- * page whenever it's been closed.
- */
+/** iOS starts an installed app over at its home page whenever it's been closed. */
 type Resume = { page?: string; instance?: { url: string; page: string } };
 
-/** What the app needs when it can't reach this instance: where it was, and the others to try. */
 type Recovery = { resume: Resume; instances: Instance[] };
 
 const isPage = (value: unknown): value is string =>
@@ -86,7 +81,6 @@ export const rememberPage = (page: string) => {
   if (isPage(page)) changeResume((resume) => ({ ...resume, page: resumePage(page) }));
 };
 
-/** The instance shown in front of this app and its page, or none once the app shows its own. */
 export const rememberInstance = (url: string | null, page = '/') =>
   changeResume(({ instance: _, ...rest }) =>
     url && isPage(page) ? { ...rest, instance: { url, page: resumePage(page) } } : rest,
@@ -102,10 +96,6 @@ export const rememberOfflineInstances = (instances: readonly Instance[]) => {
 
 let launch: boolean | undefined;
 
-/**
- * Whether the app opened at its home page, which `/` sends to Chats, with nothing to open, like a
- * notice's `?instance=`. Read before the app moves anywhere, then kept for the page's life.
- */
 export const openedAtHome = () => {
   launch ??= ['/', '/chat'].includes(window.location.pathname) && !window.location.search;
 

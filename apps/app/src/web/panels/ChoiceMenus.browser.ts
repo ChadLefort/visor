@@ -13,7 +13,6 @@ const button = (page: Page, label: string) => page.locator(`button[aria-label="$
 
 const sheet = (page: Page) => page.locator('.bottom-sheet');
 
-// A sheet that has slid in, all of it on screen, and holds focus.
 const shown = async (page: Page) => {
   await sheetSettled(page);
   await expect
@@ -36,7 +35,6 @@ const pick = (
 
 const MutationSchema = z.object({ body: z.unknown() });
 
-// The last change the fixture's backend took.
 const mutation = async (page: Page) => {
   const stored = await page.locator('body').getAttribute('data-mutation');
 
@@ -74,7 +72,6 @@ test.describe('on a phone', () => {
       await pick(page, 'Person 39');
       await hidden(page);
       await expect.poll(() => mutation(page)).toEqual({ accountId: 'person-39' });
-      // The pick shows on the button at once, and focus comes back to it.
       await expect(button(page, PICKED)).toBeFocused();
     });
   });
@@ -104,14 +101,12 @@ test.describe('on a phone', () => {
     await pick(page, 'Status 39');
     await hidden(page);
     await expect.poll(() => mutation(page)).toEqual({ id: 'status-39' });
-    // The trigger stays focusable while the move is pending, so focus comes back to it.
     await expect(page.locator('.issue-status-button')).toBeFocused();
     await button(page, 'Link a chat').first().click();
     await shown(page);
     await search(page, 'Conversation 39');
     await pick(page, 'Conversation 39', 'menuitemcheckbox');
     await expect.poll(() => mutation(page)).toEqual({ pullRequest: 'https://example.test/pull/1' });
-    // The picker stays open to link more, until its sheet is closed.
     await page.getByRole('button', { name: 'Close link a chat' }).click();
     await hidden(page);
     await button(page, 'Start a chat').first().click();

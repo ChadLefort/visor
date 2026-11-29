@@ -17,7 +17,6 @@ export type StatusOptions = {
   diagnostics?: NonNullable<ManagedProvider['maintenance']>['diagnostics'];
   processMatchers: string[];
   portRange?: PortRange;
-  /** Folders under the root that should each have an AGENTS.md. */
   agentDirs: string[];
   envFiles: EnvCheckGroup[];
 };

@@ -193,7 +193,6 @@ describe('parseCodexTranscript', () => {
       const cfgPath = join(home, '.codex', 'config.toml');
 
       await mkdir(join(home, '.codex'), { recursive: true });
-      // A profile's model is only for that profile.
       await writeFile(
         cfgPath,
         ['# Default model', 'model = "gpt-5.4"', '[profiles.fast]', 'model = "o4-mini"'].join('\n'),

@@ -17,15 +17,10 @@ import type { Signal } from './signals';
 
 const KEPT_BEATS = 12;
 
-/**
- * The heartbeat's settings and what it remembers between checks: the news it has seen, news it's
- * holding until the next message may go, when it last messaged, and each day's chat.
- */
 export type HeartbeatState = {
   settings?: HeartbeatSettings;
   revision: number;
   owner?: OwnerPrincipal;
-  /** The background task that waits for the next check, while it's on. */
   task?: TaskId;
   nextAt?: number;
   seen: string[];
@@ -74,7 +69,6 @@ export const parseHeartbeatInput = (input: unknown) =>
     'Provide the heartbeat settings: whether it’s on, a channel, its hours, how often it checks, what it watches and your notes.',
   );
 
-/** Hours in order, every day left out, and `model: null` back to Pi's default model. */
 export const heartbeatSettings = ({
   model,
   days,

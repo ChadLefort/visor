@@ -92,7 +92,6 @@ const addUsage = (total: UsageState, usage: Readonly<UsageState>) => {
     }
 };
 
-// Retired subagents are done, so what they spent no longer changes.
 const foldRetired = async (tx: Tx, owner: ConversationId) => {
   const doc = await tx.doc(AgentsDoc, owner);
   const retired = doc.retired ?? [];
@@ -136,10 +135,6 @@ export const backgroundAgentsWorking = async (tx: Tx, owner: ConversationId) => 
   return names;
 };
 
-/**
- * What the conversation's subagents spent: those it has now, the retired ones not folded yet, and
- * the folded total.
- */
 export const readSubagentUsage = async (tx: Tx, owner: ConversationId) => {
   const { agents, retired = [], retiredUsage, folded = 0 } = await tx.doc(AgentsDoc, owner);
   const usage = retiredUsage ? [retiredUsage] : [];

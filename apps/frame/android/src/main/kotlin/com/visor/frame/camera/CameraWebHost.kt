@@ -114,7 +114,6 @@ class CameraWebHost(
   private fun create(): WebView {
     shareCookie()
     val view = WebView(activity)
-    // See-through, so the page's video sits on the card's or the doorbell view's theme background.
     view.setBackgroundColor(0)
     view.settings.apply {
       javaScriptEnabled = true
@@ -196,7 +195,6 @@ class CameraWebHost(
       }
     }
 
-    // A move between a card and the doorbell's view while the page was loading still takes.
     override fun onPageFinished(view: WebView, url: String) {
       if (view !== web || !onOrigin(url)) return
       view.evaluateJavascript(CameraPage.fitScript(ringFit), null)

@@ -7,10 +7,6 @@ import { useSpeechReady } from './hooks';
 
 const setVoiceChoice = (key: string, enabled: boolean) => choose('voices', key, enabled);
 
-/**
- * Visor's voice in one conversation: what `/voice` chose here, or else the Bot, Voice setting, which
- * starts off. Undefined until this machine can speak, so nothing offers it before then.
- */
 export const useConversationVoice = (ticket: Ticket) => {
   const speech = useSpeechReady();
   const chosen = useStore(preferences, (state): boolean | undefined => state.voices[ticket.key]);

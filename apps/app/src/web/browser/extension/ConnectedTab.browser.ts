@@ -6,7 +6,6 @@ const encoder = new TextEncoder();
 
 type Tabs = { sourceOrigin: string | null }[];
 
-// The conversation's event stream as the test drives it: what it says and when it drops.
 const fixtureStream = () => {
   let current: ReadableStreamDefaultController<Uint8Array> | undefined;
 
@@ -18,7 +17,6 @@ const fixtureStream = () => {
         new ReadableStream<Uint8Array>({
           start: (controller) => {
             current = controller;
-            // Reconnects quickly once the test drops it.
             write('retry: 100\n\n');
           },
         }),
@@ -105,7 +103,6 @@ connectedTest(
   'appears and goes as the stream says, and reads again when it reconnects',
   [],
   async (page, { paths, stream, setTabs }) => {
-    // Opening the stream reads once more, for anything that changed before it connected.
     await expect.poll(() => tabReads(paths)).toBeGreaterThanOrEqual(2);
 
     const reads = tabReads(paths);
@@ -122,7 +119,6 @@ connectedTest(
     stream.notice();
     await expect(chip(page)).toHaveCount(0, PUSHED);
 
-    // A change missed while the stream was down shows once it's back.
     setTabs([{ sourceOrigin: 'https://source.test' }]);
     stream.drop();
     await expect(chip(page)).toHaveText('source.test', PUSHED);

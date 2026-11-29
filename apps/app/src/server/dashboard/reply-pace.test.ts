@@ -25,7 +25,6 @@ it('reports each reply once it ends: how its text grew and how many snapshots ca
   at(260);
   pace.live(400);
   pace.read(400);
-  // A read with nothing new isn't sent.
   pace.read(400);
   at(900);
   pace.live(0);

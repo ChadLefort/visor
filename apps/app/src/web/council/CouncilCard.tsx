@@ -291,10 +291,6 @@ const CouncilHead: FC<CouncilHeadProps> = ({ id, proposal }) => (
 
 type CouncilCardProps = { ticketKey: string; proposal: CouncilProposal };
 
-/**
- * The council the owner asked for, above the composer until they start or dismiss it: the request,
- * and who works and reviews on which model, each theirs to change.
- */
 export const CouncilCard: FC<CouncilCardProps> = ({ ticketKey, proposal }) => {
   const heading = useId();
   const draft = useCouncilDraft(ticketKey, proposal);

@@ -57,10 +57,6 @@ export const usageAccountLabel = (provider: string) => {
 export const providerUsageFamily = (provider: string): ProviderUsageFamily | null =>
   isFamily(provider) ? provider : null;
 
-/**
- * What a limit counts: a window of time, one model's own window, Anthropic's extra usage (paid
- * credits beyond the plan, billed monthly) or an allowance counted in money or units.
- */
 export const PROVIDER_USAGE_LIMIT_KINDS = ['window', 'model', 'extra', 'credits'] as const;
 
 export type ProviderUsageLimitKind = (typeof PROVIDER_USAGE_LIMIT_KINDS)[number];
@@ -245,7 +241,6 @@ export const ProviderUsageAccountSchema = z.object({
   credentialSource: z.enum(PROVIDER_USAGE_CREDENTIAL_SOURCES),
   status: z.enum(['success', 'error', 'not-configured']),
   errorCode: z.optional(z.enum(['USAGE_UNAVAILABLE', 'SIGN_IN_REQUIRED'])),
-  /** Why the last read failed, for one that may work next time; a renewed sign-in has none. */
   errorReason: z.optional(z.enum(PROVIDER_USAGE_ERROR_REASONS)),
   accountName: z.optional(TextSchema),
   observedAt: TimestampSchema,

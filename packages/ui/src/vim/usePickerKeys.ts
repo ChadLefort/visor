@@ -22,7 +22,6 @@ type PickerKeysOptions = {
   onClose: () => void;
   onScroll?: (direction: 1 | -1) => void;
   extras?: PickerExtras;
-  /** The search field whose results these keys move through, if this is another field beside it. */
   results?: () => HTMLInputElement | null;
 };
 

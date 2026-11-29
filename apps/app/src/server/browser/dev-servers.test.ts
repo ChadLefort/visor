@@ -101,7 +101,6 @@ test('lists the proxy dashboard while the managed proxy answers on port 80', asy
   expect(url).toBe('http://127.0.0.1/dashboard/');
   expect(new Headers(init?.headers).get('host')).toBe('proxy.visor.localhost');
 
-  // Traefik without this router, another server on port 80, or nothing there at all.
   request.mockResolvedValueOnce(new Response('404 page not found', { status: 404 }));
   expect(await proxyDashboard(signal, request)).toBeUndefined();
   request.mockRejectedValueOnce(new TypeError('Unable to connect'));

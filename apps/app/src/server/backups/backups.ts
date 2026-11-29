@@ -22,7 +22,6 @@ import { stamp, stampedAt } from '@visor/shared/profile-layout';
 import { backupParts, type BackupSources, entriesOf, piLeftOut, sizeOf } from './contents';
 import { readRecord, writeRecord } from './records';
 
-/** Whose files a backup or restore works on, and the clock that names what it makes. */
 export type BackupPlace = BackupSources & { platform: Platform; now: () => Date };
 
 /** Backups and restores wait while a fresh-user trial has the real files set aside. */
@@ -31,7 +30,6 @@ export const refuseDuringTrial = async (home: string) => {
     throw new Error('A fresh-user trial is stashed. Run bun run profile fresh restore first.');
 };
 
-/** The finished backups, oldest first. Unfinished ones and replaced folders aren't listed. */
 export const backupNames = async (home: string) => {
   const names = (await readdir(backupsFolder(home)).catch((): string[] => [])).filter((name) =>
     BACKUP_NAME.test(name),
@@ -45,7 +43,6 @@ export const backupNames = async (home: string) => {
   return folders;
 };
 
-/** A backup's folder, once its name is one and it's there. */
 export const backupFolder = async (home: string, name: string) => {
   const folder = join(backupsFolder(home), name);
 
@@ -122,7 +119,6 @@ const recordFromName = (name: string): BackupRecord => {
 
 const PARTIAL = '.partial';
 
-/** Removes the unfinished copies a backup that crashed left; nothing else in the folder. */
 export const removeUnfinished = async (home: string) => {
   const names = await readdir(backupsFolder(home)).catch((): string[] => []);
 
@@ -137,7 +133,6 @@ export const removeUnfinished = async (home: string) => {
   }
 };
 
-/** Each backup with who made it, from which build and when, oldest first. */
 export const readBackups = async (home: string) =>
   (await backupNames(home)).map((name) => ({
     name,
@@ -169,7 +164,6 @@ export const pruneAutomatic = async (home: string, keep: number) =>
     keep,
   );
 
-/** Deletes every backup past the newest `keep`, of either kind. Replaced folders are kept. */
 export const pruneAll = async (home: string, keep: number) => {
   const names = await backupNames(home);
 

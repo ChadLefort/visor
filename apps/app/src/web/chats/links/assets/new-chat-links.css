@@ -1,4 +1,3 @@
-/* The chips ride at the top of the composer, above the text, like attachments. */
 @import '@visor/ui/assets/styles/media.css';
 .new-chat-links {
   padding: var(--space-3) var(--space-3) 0;
@@ -54,7 +53,6 @@
   font-size: var(--text-sm);
 }
 
-/* As a picker's note it keeps the danger color, over the note's muted one. */
 .picker-note.where-error {
   flex-basis: auto;
   color: var(--danger);

@@ -4,10 +4,6 @@ import { TOOL_NAMES, toolRegistration } from '@visor/shared/tool-catalog';
 
 import { readOwner } from '~/server/workflow/documents';
 
-/**
- * Ends a turn a report from another instance woke, when the agent has nothing to add to what the
- * owner already reads. The call draws nothing and no model request follows it.
- */
 export const nothingToAddTool = defineTool({
   ...toolRegistration('nothing_to_add'),
   description:

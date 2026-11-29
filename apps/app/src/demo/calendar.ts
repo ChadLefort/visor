@@ -12,7 +12,6 @@ export type DemoTime = { dateTime?: string; date?: string; timeZone?: string };
 export type DemoClock = {
   timeZone: string;
   date: CalendarDate;
-  /** The time `minutes` after the demo started, as an ISO string. */
   at: (minutes: number) => string;
 };
 

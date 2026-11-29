@@ -10,7 +10,6 @@ type ConversationRowContentProps = {
   summaryRef?: Ref<HTMLSpanElement>;
 };
 
-/** The sidebar's row layout, with each feature supplying its own marks and wording. */
 export const ConversationRowContent = ({
   header,
   summary,

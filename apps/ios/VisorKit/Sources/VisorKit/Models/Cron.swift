@@ -15,7 +15,6 @@ public struct Cron: Decodable, Sendable, Hashable, Identifiable {
 public struct DiscordStatus: Decodable, Sendable, Hashable {
   public let connected: Bool
   public let bot: String?
-  /// Whether a home channel is set, where crons and the heartbeat post.
   public let home: Bool?
   public let error: String?
 }

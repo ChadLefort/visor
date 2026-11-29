@@ -15,15 +15,12 @@ const CalendarIcon: FC<CalendarIconProps> = ({ source }) =>
   );
 
 type CalendarChipProps = {
-  /** The chosen calendar's key: `pi`, or a writable Google calendar's. */
   value: string;
-  /** Visor's own calendar and the Google calendars the agent may add to. */
   calendars: CalendarInfo[];
   onChange: (key: string) => void;
   isDisabled?: boolean;
 };
 
-/** Which calendar a new event goes to: Visor's own, or one of the agent's writable Google ones. */
 export const CalendarChip: FC<CalendarChipProps> = ({ value, calendars, onChange, isDisabled }) => {
   const chosen = calendars.find((calendar) => calendar.key === value) ?? calendars[0];
 

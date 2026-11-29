@@ -5,7 +5,6 @@ import Foundation
 /// pace from where the reader is. Times are milliseconds and lengths UTF-16, as on the web, so
 /// `typing.fixtures.json` holds both to the same steps.
 public struct Reveal: Sendable {
-  /// How fast a reply types when the stream keeps ahead of it, in words a second.
   public static let basePace = 16.0
   public static let maxPace = 40.0
   static let lagMs = 1000.0

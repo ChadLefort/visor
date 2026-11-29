@@ -3,7 +3,6 @@ import Testing
 
 @testable import VisorKit
 
-/// The web's typing, held to `typing.fixtures.json`, which its own tests read too.
 struct TypingTests {
   struct Fixtures: Decodable {
     struct Units: Decodable {

@@ -16,6 +16,5 @@ export const uploadFile = async (file: File) => {
   return call(uploads.$post({ json: { name: file.name, data: await base64(file) } }));
 };
 
-// Taken off before sending, so nothing will ever point at it.
 export const removeUpload = (id: string) =>
   void call(uploads[':id'].remove.$post({ param: { id } })).catch(() => undefined);

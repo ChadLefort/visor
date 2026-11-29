@@ -14,15 +14,10 @@ import { subjectFocus } from './subject';
 
 export type ImmichOptions = {
   row: SecretRow;
-  /** Where frame-sized photos are kept, under the profile. */
   folder: string;
   fetch?: typeof fetch;
 };
 
-/**
- * The Immich connector: its settings for Connectors, and albums, recent photos and frame-sized
- * photos for the frame. The API key stays on the server.
- */
 export const openImmich = ({ row, folder, fetch }: ImmichOptions) => {
   const config = createImmichConfigStore(row);
   const client = createImmichClient(config.read, fetch);
@@ -103,13 +98,10 @@ export const openImmich = ({ row, folder, fetch }: ImmichOptions) => {
     },
     albums: client.albums,
     facesRefused: faces.refused,
-    /** Once the focus being worked out behind the photo lists is done. */
     settled: faces.settled,
     /** Whether Immich last refused to search the library, for want of `asset.read`. */
     searchRefused: () => searchRefused,
-    /** An album's photos in order, each with its focus. */
     assets: (albumId: string, signal?: AbortSignal) => withFocus(client.assets(albumId, signal)),
-    /** The library's newest photos, newest first, each with its focus. */
     recent: (signal?: AbortSignal) => withFocus(client.recent(signal)),
     /**
      * A JPEG at most 1280 wide with a strong ETag and immutable caching, read from disk after the

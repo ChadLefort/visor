@@ -27,12 +27,10 @@ const openServers = async (
     token = DEMO_BESZEL.token,
     held,
   }: {
-    /** Holds every answer until it settles, to see the page while it loads. */
     held?: Promise<void>;
     vim?: boolean;
     change?: (hub: ReturnType<typeof createDemoBeszel>) => void;
     systems?: DemoBeszelOptions['systems'];
-    /** The token saved, the demo hub's own unless a test needs another. */
     token?: string;
   } = {},
 ) => {
@@ -94,7 +92,6 @@ test('every system is a card with its CPU, memory and disk, and opens its own pa
   await expect.poll(() => location(page)).toBe('/servers?range=1w');
   await expect(atlas.getByText('CPU, last week')).toBeVisible();
 
-  // A server's page keeps its own range, which hasn't been picked yet.
   await atlas.click();
   await expect(page.getByRole('heading', { level: 1, name: 'atlas' })).toBeVisible();
   await expect(page.getByRole('radio', { name: '1 hour' })).toBeChecked();
@@ -128,7 +125,6 @@ test('every server opens at the range last picked on any server, after a reload 
   await page.locator('.segment', { hasText: '24 hours' }).click();
   await expect.poll(() => location(page)).toBe('/servers/at1as0000000002?range=24h');
 
-  // Another server, from the overview, which keeps its own hour.
   await page.getByRole('link', { name: 'Servers' }).click();
   await expect(page.getByRole('radio', { name: '1 hour' })).toBeChecked();
   await page.getByRole('link', { name: /^GLaDOS/ }).click();
@@ -140,7 +136,6 @@ test('every server opens at the range last picked on any server, after a reload 
   await expect(page.getByRole('heading', { level: 1, name: 'atlas' })).toBeVisible();
   await expect(page.getByRole('radio', { name: '24 hours' })).toBeChecked();
 
-  // Back to an hour, which is the default, and that sticks as well.
   await page.locator('.segment', { hasText: '1 hour' }).click();
   await expect.poll(() => location(page)).toBe('/servers/at1as0000000002');
   await page.reload();
@@ -198,7 +193,6 @@ test('a server’s page charts the range and lists its busiest containers', asyn
   for (const title of ['CPU', 'Memory', 'Network', 'Disk I/O'])
     await expect(page.getByRole('heading', { level: 2, name: title, exact: true })).toBeVisible();
 
-  // One series needs no legend; two get one.
   await expect(page.getByRole('list', { name: 'CPU series' })).toHaveCount(0);
   await expect(page.getByRole('list', { name: 'Network series' })).toContainText('Received');
 
@@ -209,7 +203,6 @@ test('a server’s page charts the range and lists its busiest containers', asyn
   await page.getByRole('button', { name: 'Show all 9' }).click();
   await expect(rows).toHaveCount(9);
 
-  // The crosshair names the time and the reading under the pointer.
   await page.locator('.server-plot').first().hover();
   await expect(page.locator('.ts-chart-tooltip')).toContainText('%');
 
@@ -263,7 +256,6 @@ test("Vim reaches a server page's back link, range and containers", async ({
   await page.keyboard.press('l');
   await expect(page.getByRole('radio', { name: '12 hours' })).toBeFocused();
 
-  // Each chart is its own pane, down the page two by two, then the containers.
   const chart = page.locator('.server-charts :focus');
 
   await page.keyboard.press('Control+j');
@@ -292,7 +284,6 @@ test('the cards fit a phone without scrolling sideways', async ({ page, openFixt
 
 type Box = [left: number, top: number, width: number, height: number];
 
-// Each part's box, to the pixel: every block of the page, and every card or chart.
 const boxes = (page: Page, rows: string) =>
   page.evaluate((rowSelector) => {
     const place = (selector: string): Box[] =>
@@ -325,7 +316,6 @@ const holding = async (
   return release;
 };
 
-// Box by box, to within a pixel, as a subpixel edge can round either way.
 const expectSame = (loaded: Box[], loading: Box[]) => {
   expect(loaded).toHaveLength(loading.length);
   loaded.forEach((box, index) =>
@@ -350,7 +340,6 @@ for (const width of [1280, 390]) {
     try {
       const loading = await boxes(page, '.server-card');
 
-      // The header's actions, Open Beszel's place among them, are there from the start.
       await expect(page.getByRole('radio', { name: '1 hour' })).toBeChecked();
       release();
       await settled(page);
@@ -376,7 +365,6 @@ for (const width of [1280, 390]) {
     try {
       const loading = await boxes(page, '.server-chart, .server-meter');
 
-      // The range is the page's own, so it's there before Beszel answers.
       await expect(page.getByRole('radio', { name: '1 hour' })).toBeChecked();
       release();
       await settled(page);
@@ -418,7 +406,6 @@ test('the next visit draws as many cards and warnings as the last one showed, ea
     hub.system('Core-Zero').status = 'down';
   };
 
-  // A visit with two warnings, a server down and a full disk, which this device keeps.
   await openServers(page, openFixture, '/servers/', { change: down });
   await expect(page.locator('.servers-notice li')).toHaveCount(2);
   await settled(page);

@@ -1,7 +1,5 @@
-/** Horizontal scroll, in pixels, that one swipe needs before it goes back or forward. */
 export const SWIPE_DISTANCE = 140;
 
-/** One two-finger gesture: wheel events until the trackpad goes quiet. */
 export type Swipe = { blocked: boolean; total: number; fired: boolean };
 
 /**

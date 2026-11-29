@@ -9,7 +9,6 @@ const status = (bootId: string): BackendStatus => ({ bootId, available: true, re
 
 type Restart = (url: string, bootId: string) => Response;
 
-// The backends answer through fetch; a restart boots a new one unless the test says otherwise.
 const backends = (restart?: Restart) => {
   const states: Record<string, BackendStatus | undefined> = {
     self: status('self-1'),
@@ -54,7 +53,6 @@ const backends = (restart?: Restart) => {
   };
 };
 
-// Runs a restart to the end, moving the clock past each wait between reconnect checks.
 const settle = async (restart: Promise<void>) => {
   let done = false;
 

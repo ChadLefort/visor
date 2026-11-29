@@ -10,11 +10,9 @@ const decoder = new TextDecoder();
 const headeredSocket = (url: string, options: Bun.WebSocketOptions): WebSocket =>
   Reflect.construct(WebSocket, [url, options]);
 
-/** Inputs sent before the hub lets the socket in wait this many deep, then the oldest go. */
 const QUEUE = 64;
 const PRIME_TIMEOUT = 2000;
 
-/** Where a device's socket is on the hub: serve-sim's helper for iOS, serve-emu for Android. */
 const socketPath = (platform: DevicePlatform, id: string) =>
   platform === 'ios'
     ? `/vendor/serve-sim/helper/ws?device=${encodeURIComponent(id)}`
@@ -105,13 +103,11 @@ export const openSession = async ({ hub, platform, id, onClose }: SessionOptions
       queue = [...queue, ...events].slice(-QUEUE);
       flush();
     },
-    /** Android's screen, a packet at a time, until the returned stop. */
     watch: (onPacket: (packet: Uint8Array) => void) => {
       watchers.add(onPacket);
 
       return () => watchers.delete(onPacket);
     },
-    /** The emulator's encoder starts over with a keyframe, for a viewer that just arrived. */
     requestKeyframe: () => {
       if (platform === 'android' && socket.readyState === WebSocket.OPEN)
         socket.send(JSON.stringify({ type: 'reset-video', ack: false }));

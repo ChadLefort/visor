@@ -40,13 +40,11 @@ test('an instance counts only when it answers, not when its proxy says it is dow
   await status.all();
   expect(calls).toBe(3);
 
-  // A check before switching asks again, and never an address that isn't listed.
   expect(await status.check('https://up.example')).toBe(true);
   expect(await status.check('https://gone.example')).toBe(false);
   expect(await status.check('https://elsewhere.example')).toBe(false);
   expect(calls).toBe(5);
 
-  // One that's offline isn't asked by a poll, only when the owner asks again.
   replies['https://gone.example'] = 200;
   expect((await status.all())['https://gone.example']).toBe(false);
   expect(calls).toBe(6);
@@ -78,10 +76,8 @@ test('failed status reads stay cached until explicitly refreshed', async () => {
 const TIMEOUT_MS = 2500;
 const FRESH_MS = 15_000;
 const STEP_MS = 250;
-/** How long one that's up takes to answer. */
 const LAN_MS = 100;
 
-// Lets what the fake timers just started run to its next wait.
 const flush = async () => {
   for (let tick = 0; tick < 100; tick += 1) await Promise.resolve();
 };
@@ -95,11 +91,6 @@ const advance = async (ms: number) => {
 
 type Poll = { at: number; online: boolean; waited: boolean };
 
-/**
- * Polls at `polls` (milliseconds from the start) an instance that answers while `up` says so and
- * otherwise never does, as one that's unreachable, and says what each poll found and whether it
- * had to wait for the clock.
- */
 const drive = async (up: (at: number) => boolean, polls: number[]) => {
   vi.useFakeTimers();
 
@@ -107,7 +98,6 @@ const drive = async (up: (at: number) => boolean, polls: number[]) => {
   const url = 'https://flaky.example';
 
   const fetcher = (async (_input: string | URL | Request, init?: RequestInit) => {
-    // One that's up answers as fast as one on the same network does.
     if (up(Date.now() - start)) {
       await new Promise((resolve) => setTimeout(resolve, LAN_MS));
 
@@ -149,8 +139,6 @@ const drive = async (up: (at: number) => boolean, polls: number[]) => {
 const every = (ms: number, until: number) =>
   Array.from({ length: Math.floor(until / ms) + 1 }, (_, index) => index * ms);
 
-// Whether `up` held the whole time a poll may lag it: one recheck after it came back, or the cache
-// before it went.
 const settled = (up: (at: number) => boolean, at: number) => {
   const lag = up(at) ? AWAY_RETRY_MS + TIMEOUT_MS : FRESH_MS;
 
@@ -168,7 +156,6 @@ const expectRecovery = (up: (at: number) => boolean, found: Poll[], downs: numbe
         online: up(poll.at),
       });
 
-  // Only a poll that finds it newly down waits out the check, once each time it goes.
   expect(found.filter(({ waited }) => waited).length).toBeLessThanOrEqual(downs);
 };
 
@@ -189,7 +176,6 @@ test.each([
 );
 
 test('an instance that comes and goes is shown as it is, and a poll never waits on it twice', async () => {
-  // Down, up, down, then up for good.
   const flapping = (at: number) => (at >= 40_000 && at < 100_000) || at >= 170_000;
   const found = await drive(flapping, every(15_000, 360_000));
 

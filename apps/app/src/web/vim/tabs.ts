@@ -1,7 +1,6 @@
 import { closestVimPane, KEY_OVERLAY, lightNode, MODAL, VIM_SELECTOR } from '@visor/ui/vim/dom';
 import { visible } from '@visor/ui/vim/regions';
 
-/** Rows of tabs: tab lists, and rows of links or buttons that act as tabs, marked data-vim-tabs. */
 const TABS = `[role="tablist"], ${VIM_SELECTOR.tabs}`;
 
 const TAB = '[role="tab"], [role="radio"], a[href], button';
@@ -9,7 +8,6 @@ const TAB = '[role="tab"], [role="radio"], a[href], button';
 const CURRENT =
   '[aria-selected="true"], [aria-current="page"], [aria-checked="true"], [aria-pressed="true"], [data-selected]';
 
-// The tabs in the focused pane, else the topmost on screen, in the open dialog if there is one.
 const tabsFor = (target: Element) => {
   const light = lightNode(target);
   const dialog = light instanceof Element ? light.closest(MODAL) : null;
@@ -26,10 +24,6 @@ const tabsFor = (target: Element) => {
   );
 };
 
-/**
- * H and L pick the previous and next tab, as LazyVim's buffer tabs do, wrapping at the ends.
- * Focus on a tab follows to the new one.
- */
 export const switchTab = (target: Element, step: 1 | -1) => {
   const row = tabsFor(target);
 

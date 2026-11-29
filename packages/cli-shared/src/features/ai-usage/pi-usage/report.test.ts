@@ -130,7 +130,6 @@ it('has no account without a credential, and asks to sign in again for one Pi ca
   ).toMatchObject({
     errorReason: 'timeout',
   });
-  // An API key can't read an OAuth-only provider's usage, so it has none to show.
   expect(toProviderResult('xai', missing, 'key')).toBeNull();
   expect(toProviderResult('fireworks', missing, 'key')).toMatchObject({
     status: 'error',

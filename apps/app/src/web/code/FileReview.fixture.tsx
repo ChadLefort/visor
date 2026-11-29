@@ -53,7 +53,6 @@ Object.assign(window, {
   documentText: () => openView()?.state.doc.toString(),
 });
 
-// The Code view's own wiring, with a real stream and real queries against the test's fake disk.
 const App = () => {
   const [file, setFile] = useState<string | undefined>('src/app.ts');
 

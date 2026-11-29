@@ -7,7 +7,6 @@ import { messageFiles } from '@visor/shared/uploads';
 import { skillInvocation } from './messages/skill-presentation';
 import { stageContext } from './presentation';
 
-/** Marks a turn the outline lists, for scrolling to and tracking where the reader is. */
 export const OUTLINE_ANCHOR = 'data-outline-anchor';
 
 export type OutlineItem = {
@@ -22,7 +21,6 @@ const preview = (text: string) => {
   return line.length > 100 ? `${line.slice(0, 100)}…` : line || 'Empty message';
 };
 
-// Skills, voice messages and attached files read as what was asked, not as the text behind them.
 const userText = (message: string): string => {
   const picked = messagePicks(message);
 
@@ -89,6 +87,5 @@ export const outlineLocation = <Anchor extends { id: string }>(
 
 export type ScrollPosition = { scrollHeight: number; scrollTop: number; clientHeight: number };
 
-/** Close enough to the end to count as reading the latest output. */
 export const atLatest = (viewport: ScrollPosition) =>
   viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight <= 96;

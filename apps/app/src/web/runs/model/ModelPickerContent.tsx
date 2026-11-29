@@ -362,11 +362,9 @@ const ModelRow: React.FC<ModelRowProps> = ({ id, model, list }) => {
   const current = currentKey === favoriteKey(model);
   const favorite = list.filters.favorites.includes(favoriteKey(model));
   const selectable = isSelectable(context, model);
-  // A listed model can only be marked refused; whether it's in the catalog is the list itself.
   const mark = markFor(list.marks, { provider: model.provider, modelId: model.id });
   const refused = mark?.kind === 'refused' ? mark : undefined;
 
-  // The icon names the provider, so a row only needs more when its name and icon match another's.
   const twin = list.models.find(
     (option) =>
       option.name === model.name &&

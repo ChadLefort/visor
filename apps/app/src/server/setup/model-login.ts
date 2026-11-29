@@ -70,7 +70,6 @@ const update = (session: Session, next: Partial<ModelLoginState>) => {
   if (session.state) session.state = { ...session.state, ...next };
 };
 
-// A flow a newer sign-in replaced keeps quiet, so nothing it says reaches the owner's panel.
 const interaction = (session: Session, signal: AbortSignal): AuthInteraction => ({
   signal,
   notify: (event: AuthEvent) => {
@@ -86,7 +85,6 @@ const interaction = (session: Session, signal: AbortSignal): AuthInteraction => 
     if (event.type === 'progress' || event.type === 'info')
       update(session, { message: event.message });
 
-    // The page a provider's notice links to, like Google's for Antigravity, is the one to open.
     if (event.type === 'info' && event.links?.[0]) update(session, { url: event.links[0].url });
   },
   prompt: (prompt) =>
@@ -301,23 +299,15 @@ const freshRuntime = async () => {
 };
 
 type ModelLoginOptions = {
-  /** A fresh runtime each time reads Pi's credentials as they are now, without a catalog refresh. */
   runtime?: () => Promise<LoginRuntime>;
   allowed?: readonly ModelLoginProvider[];
   defaults?: () => PiDefaults;
-  /**
-   * The installation's id, which Sign in with ChatGPT sends: the one the Pi terminal app keeps, or
-   * a new one saved where it would.
-   */
   deviceId?: () => Promise<string>;
-  /** Told once a sign-in finishes, so models its provider refused can be tried again. */
   signedIn?: (provider: ModelLoginProvider) => void;
   signOuts?: Readonly<Record<string, () => Promise<void>>>;
   notes?: Notes;
 };
 
-// Providers Visor can read usage for, and the image sign-in, of those this build allows. Another one
-// shows only while the owner is signed in to it, so they can sign out.
 const offeredProviders = (
   models: LoginRuntime,
   allowed: ReadonlySet<string> | undefined,
@@ -325,8 +315,6 @@ const offeredProviders = (
 ) =>
   models
     .getProviders()
-    // A custom provider from the owner's models.json can have any id; setup offers the ones its
-    // routes accept, and the rest stay in Settings, Models.
     .filter((provider) => z.validate(ProviderIdSchema, provider.id))
     .filter((provider) => !allowed || allowed.has(provider.id))
     .filter((provider) => methods(provider).oauth || methods(provider).apiKey)
@@ -357,7 +345,6 @@ export const createModelLogin = ({
       );
     },
     start: async (provider, method) => {
-      // The last sign-in stops before anything waits, so two quick starts never share the panel.
       stop(session);
 
       const controller = new AbortController();

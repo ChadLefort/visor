@@ -14,7 +14,6 @@ export type HeldValue = {
   revision: number;
 };
 
-/** Every sent snapshot and patch advances the connection's revision, starting at zero. */
 export const StreamSnapshotSchema = z.object({
   revision: z.int().check(z.gte(0)),
   value: JsonObjectSchema,
@@ -39,7 +38,6 @@ const itemId = (item: unknown) => {
   return typeof id === 'string' ? id : undefined;
 };
 
-/** Whether an item never changes once listed with an `id`, for all items or each one. */
 export type Stable = boolean | ((item: unknown) => boolean);
 
 const stableItems = (
@@ -98,7 +96,6 @@ const appendFrom = (previous: string[], next: string[]) => {
 const jsonObject = (entries: [string, string][]) =>
   `{${entries.map(([key, data]) => `${JSON.stringify(key)}:${data}`).join(',')}}`;
 
-// A text's length from its JSON, where each escape, like \n or \u00e9, is one code unit.
 const textLength = (json: string) => {
   let length = json.length - 2;
 

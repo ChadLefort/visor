@@ -517,7 +517,6 @@ const nextPartRefusal = (item: StoredItem, args: ReturnArgs, start: Stage | unde
 
   if (args.nextBranch === item.branch) return 'Give the next part its own branch.';
 
-  // A fix held for the owner's review must not ride along when the stack is pushed.
   return pushHoldRefusal(item, 'nextPart');
 };
 
@@ -548,9 +547,8 @@ export const returnStageRefusal = (
   return args.nextBranch ? nextPartRefusal(item, args, targets[0]) : undefined;
 };
 
-// Records why the work went back, moves the item there, and says what comes next. A next part
-// takes over the item's branch, and its pull request replaces the finished part's once published;
-// the finished part stays in the results, where the heartbeat still watches it.
+// A next part takes over the item's branch, and its pull request replaces the finished part's
+// once published; the finished part stays in the results, where the heartbeat still watches it.
 export const returnToStage = (
   item: StoredItem,
   args: ReturnArgs,

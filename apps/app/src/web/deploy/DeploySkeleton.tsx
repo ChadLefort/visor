@@ -5,11 +5,9 @@ import type { FC } from 'react';
 import '~/web/panels/assets/panels.css';
 import './assets/deploy.css';
 
-// The usual targets: three places to deploy and five apps, each chip about as wide as its name.
 const ENVS = [40, 56, 24];
 const APPS = [24, 28, 48, 72, 48];
 
-/** The chips a step offers, before visor names them. */
 const ChipBones: FC<{ widths: number[]; icons: boolean }> = ({ widths, icons }) => (
   <div className="filter-chips">
     {widths.map((width, index) => (
@@ -22,17 +20,12 @@ const ChipBones: FC<{ widths: number[]; icons: boolean }> = ({ widths, icons }) 
   </div>
 );
 
-/** A line of a card that reads its contents from visor, like Recent deploys while they load. */
 export const DeployLineBone: FC<{ label: string }> = ({ label }) => (
   <p className="deploy-plan-empty" {...skeleton(label)}>
     <Bone width="38%" />
   </p>
 );
 
-/**
- * Deploy before visor answers with its targets: the form's steps with their fixed words, chips for
- * the places and apps, the plan as it starts out, and Recent deploys.
- */
 export const DeploySkeleton: FC = () => (
   <div className="page-skeleton" {...skeleton('Reading tags from visor')}>
     <div className="deploy-layout">

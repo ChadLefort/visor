@@ -6,12 +6,6 @@ type DraftOptions = { desktop?: boolean; signedOut?: boolean };
 
 export type ExtensionDraft = ReturnType<typeof extensionDraftBackend>;
 
-/**
- * The browser test for a desktop window receiving the extension's captures. `openExtensionDraft`
- * answers the page's `/api/browser-extension/` requests with the extension's real backend routes,
- * opens `ExtensionDraft.fixture` and waits for its composer, or for Sign in when it's signed out.
- * The page itself reads and drives `window.extensionDraft`.
- */
 export const test = base.extend<{
   openExtensionDraft: (options?: DraftOptions) => Promise<ExtensionDraft>;
 }>({

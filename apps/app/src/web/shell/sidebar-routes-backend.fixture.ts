@@ -26,7 +26,6 @@ const renamedDashboard = (titles: ReadonlyMap<string, string>) => ({
 });
 
 type Held = {
-  /** Answers the dashboard, as `query` shapes it, once this settles, for a page that reads it. */
   held?: Promise<void>;
   linkedHeld?: Promise<void>;
 };
@@ -35,7 +34,6 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
   const params = new URLSearchParams(query);
   const titles = new Map<string, string>();
 
-  // Read once, as a calendar row's id carries its time.
   const data = sidebarRoutesData(params);
 
   const archived = archivedBackend(sidebarArchived(params), {

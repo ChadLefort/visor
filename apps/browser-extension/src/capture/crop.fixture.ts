@@ -20,7 +20,6 @@ export const mockCropGraphics = () => {
     decoded: 0,
     closed: 0,
     canvases: [] as { width: number; height: number }[],
-    /** What each drawImage took from the bitmap, as `[x, y, width, height]`, and where it put it. */
     draws: [] as number[][],
     onDecode: async () => {},
     onEncode: async () => {},

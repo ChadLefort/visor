@@ -60,7 +60,6 @@ const PortField: FC<PortFieldProps> = ({
   />
 );
 
-// A missing end is the one to fix; otherwise the problem is in both.
 const invalidSide = (range: SettingsGroupProps['value']['managedPortRange'], side: Side) =>
   Boolean(portRangeProblem(range)) &&
   (Number.isNaN(range?.[side]) || !Number.isNaN(range?.[side === 'min' ? 'max' : 'min']));

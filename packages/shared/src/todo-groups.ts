@@ -42,10 +42,6 @@ export const groupTodos = <T extends Groupable>(
   return groups;
 };
 
-/**
- * The todo a move goes before in the whole list, from a drop beside a row in one group. Undefined
- * when the todo would stay where it is, so nothing is sent.
- */
 export const moveTarget = (
   order: readonly string[],
   id: string,

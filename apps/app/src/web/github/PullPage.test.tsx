@@ -152,7 +152,6 @@ it('the GitHub link opens a new page and refreshes local PR data', async () => {
     target: '_blank',
   });
   await screen.findByRole('heading', { name: /Refreshed pull title/ });
-  // Stale but not read again, so the next focus reads what changed on GitHub.
   await waitFor(() =>
     expect(queryClient.getQueryState(['github', 'pull', 'fixture/ready', 1])?.isInvalidated).toBe(
       true,

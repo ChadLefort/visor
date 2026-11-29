@@ -171,7 +171,6 @@ test('Review now runs before any settings are saved, on this machine’s zone', 
     defaultMemoryReview(Intl.DateTimeFormat().resolvedOptions().timeZone),
   );
   expect(review.revision).toBe(1);
-  // Nothing to check, since the fixture has no memories.
   expect(review.runs[0]).toMatchObject({ outcome: 'skipped' });
   expect(review.nextAt).toBeUndefined();
 });

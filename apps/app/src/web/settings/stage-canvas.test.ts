@@ -48,10 +48,8 @@ it('wraps the rail to further rows when the canvas is narrower, and grows to fit
   expect(places.get('implement')).toEqual({ x: 312, y: 0 });
   expect(places.get('validate')).toEqual({ x: 0, y: 320 });
   expect(places.get(ADD_NODE)).toEqual({ x: 0, y: 640 });
-  // The canvas grows a row's height for every row, with no limit that would shrink the text.
   expect(canvasHeight(places)).toBe(950);
 
-  // A canvas too narrow for even one slot still lays out a column.
   expect(stagePlaces(stages(), 40).get('branch')).toEqual({ x: 0, y: 320 });
 });
 
@@ -69,7 +67,6 @@ it('keeps placed stages where they are, and puts the rest after the stage before
   expect(places.get('research')).toEqual({ x: -50, y: -20 });
   expect(places.get('branch')).toEqual({ x: 54, y: -20 });
   expect(places.get('implement')).toEqual({ x: 600, y: 400 });
-  // Validate follows implement, wherever it was put.
   expect(places.get('validate')).toEqual({ x: 704, y: 400 });
 });
 
@@ -82,7 +79,6 @@ it('steps a stage without a place down a row rather than onto a placed one', () 
   expect(places.get(added.id)).toEqual({ x: 832, y: 0 });
   expect(places.get(ADD_NODE)).toEqual({ x: 936, y: 0 });
 
-  // A stage put right where the next would go pushes that one down.
   const crowded = placeStages(stages(), new Map([['research', { x: 104, y: 0 }]]));
 
   expect(stagePlaces(crowded, WIDE).get('branch')).toEqual({ x: 208, y: 0 });
@@ -145,7 +141,6 @@ it('draws the main line, a skip arc over each stage that can be left out, and th
     'review>implement',
     'review>validate',
   ]);
-  // Only the ways back can be picked and removed.
   expect(edges.filter((edge) => edge.deletable).map((edge) => edge.data?.kind)).toEqual([
     'back',
     'back',
@@ -166,7 +161,6 @@ it('a next line drawn to a stage moves it straight after, keeping ways back that
   expect(ids(moved)?.slice(3, 6)).toEqual(['implement', 'review', 'validate']);
   expect(back(moved, 'review')).toEqual(['implement']);
 
-  // A stage that's already next, itself, or one that isn't there are refused.
   for (const target of ['validate', 'implement', 'gone'])
     expect(
       connectedStages(stages(), { source: 'implement', sourceHandle: HANDLE.next, target }),
@@ -182,7 +176,6 @@ it('a back line drawn to an earlier stage that changes files adds it, and others
 
   expect(back(added, 'validate')).toEqual(['reproduce', 'implement']);
 
-  // Read-only, later, already there, itself, and from an anchor rather than a handle.
   for (const [target, sourceHandle] of [
     ['branch', HANDLE.back],
     ['publish', HANDLE.back],
@@ -246,7 +239,6 @@ it("Tab reaches the picked stage's ways back straight after it, not before every
   expect(tab('back:review:validate')).toBe('publish');
   expect(tab('publish', true)).toBe('back:review:validate');
   expect(tab('back:review:implement', true)).toBe('review');
-  // Between stages, and with no ways back, the browser's own order already holds.
   expect(tab('implement')).toBeUndefined();
   expect(tabStop(stages(), 'babysit', [], { from: 'babysit', back: false })).toBeUndefined();
   expect(
@@ -257,7 +249,6 @@ it("Tab reaches the picked stage's ways back straight after it, not before every
   ).toBe(ADD_NODE);
 });
 
-// The default's stages with Visor's split lane, as Orchestrator on shows them.
 const forked = () => stagesDraft(withSplitLane(DEFAULT_WORKFLOW.stages));
 
 it('forks the rail after the first stage, the split lane under the stages it stands in for', () => {

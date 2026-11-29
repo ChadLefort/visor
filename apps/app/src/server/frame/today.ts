@@ -22,7 +22,6 @@ import { badgeOf } from '~/server/frame/badge';
 import { frameReadable } from '~/server/frame/readable';
 import { type Clock, needViews } from '~/server/needs/rows';
 
-/** Where a frame's need came from, so its actions map to the real operation. */
 export type NeedSource =
   | { kind: 'agent'; ticket: Ticket; answers: string[] }
   | { kind: 'item'; item: NeedsYouItem }
@@ -30,17 +29,14 @@ export type NeedSource =
 
 export type TodayNeed = { need: FrameNeed; source: NeedSource };
 
-/** The answers a conversation offered with its question, read from its messages. */
 export type Answers = (ticket: Ticket) => string[];
 
 const TITLE = FRAME_LIMITS.title;
 
 const LINKED_CHAT = /^linked~([\da-z]+)~(.+)$/;
 
-/** The key the frame opens a linked instance's chat by: the instance, then the chat there. */
 export const linkedChatKey = (url: string, key: string) => `linked~${signature(url)}~${key}`;
 
-/** The linked instance and chat a key from `linkedChatKey` names, among those linked now. */
 export const linkedChatOf = <T extends { url: string }>(value: string, instances: readonly T[]) => {
   const [, instance, key] = LINKED_CHAT.exec(value) ?? [];
   const found = instance && instances.find(({ url }) => signature(url) === instance);
@@ -48,10 +44,6 @@ export const linkedChatOf = <T extends { url: string }>(value: string, instances
   return found && key ? { instance: found, key } : undefined;
 };
 
-/**
- * A linked instance's conversation, by the name and the badge of the instance it waits on, and the
- * key the frame opens it by when it's a chat the frame may show.
- */
 type Linked = { item: RemoteItem; on: string; badge: FrameInstance; chat?: string };
 
 // One waiting on the owner on a third instance is named by that one, and doesn't open.
@@ -167,7 +159,6 @@ const ENTITIES: Record<string, string> = {
 const LINK = /\b(?:https?:\/\/|www\.)[^\s<>"'()[\]]+/gi;
 const PASSCODE = /\b(pass(?:code|word))\s*:\s*\S+/gi;
 
-/** A link as the site it goes to, keeping the sentence's own punctuation after it. */
 const linkText = (link: string) => {
   const trail = /[.,;:!?]+$/.exec(link)?.[0] ?? '';
   const bare = link.slice(0, link.length - trail.length);
@@ -201,7 +192,6 @@ export const notesText = (text: string | undefined) => {
 
 type EventDetails = { calendar: string; location?: string; notes?: string };
 
-// What an event's details show, by the `<source>:<id>` key `todayEvents` gives it.
 const eventDetails = (sources: Dashboard['upcoming']) =>
   new Map<string, EventDetails>([
     ...(sources?.events ?? []).map((event): [string, EventDetails] => [
@@ -247,7 +237,6 @@ const events = (dashboard: Dashboard, clock: Clock): FrameToday['events'] => {
     });
 };
 
-/** The first timed event that starts tomorrow in the owner's day, for the night clock. */
 const tomorrow = (dashboard: Dashboard, { now, timeZone }: Clock) => {
   const day = dayOf(dayStart(dayOf(now, timeZone), timeZone, 1), timeZone);
 
@@ -268,10 +257,6 @@ const tomorrow = (dashboard: Dashboard, { now, timeZone }: Clock) => {
 
 type Todo = NonNullable<Dashboard['todos']>[number];
 
-/**
- * The chats and tickets open todos link that the dashboard leaves out, as it does archived ones,
- * for their titles to be looked up.
- */
 export const unlistedTodoLinks = (dashboard: Dashboard) => {
   const listed = new Set(conversationsOf(dashboard).map(({ key }) => key));
 
@@ -282,10 +267,6 @@ export const unlistedTodoLinks = (dashboard: Dashboard) => {
   return [...new Set(linked)].filter((key) => !listed.has(key));
 };
 
-/**
- * A todo's links: its chats and tickets by their titles, archived ones too, each with its key when
- * the frame may show its conversation, then its web pages by their sites.
- */
 const todoLinks = (todo: Todo, dashboard: Dashboard, archived: readonly Ticket[], now: number) => {
   const conversations = (todo.conversationKeys ?? []).flatMap((key) => {
     const item = [...conversationsOf(dashboard), ...archived].find((each) => each.key === key);
@@ -394,7 +375,6 @@ export const frameChat = (dashboard: Dashboard, now: number, key: string) =>
       (item.status === 'running' || needsOwner(item)),
   );
 
-/** What's running, newest first, then the crons that run next, soonest first. */
 const working = (dashboard: Dashboard, now: number, linked: LinkedNow): FrameToday['working'] => {
   const here = conversationsOf(dashboard)
     .filter((item) => shown(item, now) && item.status === 'running' && !needsOwner(item))
@@ -448,14 +428,12 @@ const working = (dashboard: Dashboard, now: number, linked: LinkedNow): FrameTod
   return [...running, ...scheduled].slice(0, FRAME_LIMITS.working);
 };
 
-/** The frame's Today, from the dashboard Visor already reads, the home's weather and Needs you. */
 export const buildToday = (
   dashboard: Dashboard,
   weather: FrameWeather | undefined,
   needs: TodayNeed[],
   clock: Clock,
   linked: LinkedNow = [],
-  /** The archived chats and tickets todos link, which the dashboard leaves out. */
   archived: readonly Ticket[] = [],
 ): FrameToday => {
   const next = tomorrow(dashboard, clock);

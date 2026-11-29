@@ -48,7 +48,6 @@ const more = (page: Page) => page.getByRole('button', { name: 'Message options' 
 const model = (page: Page) => page.locator('[aria-label^="Model (applies"]');
 const item = (page: Page, name: string | RegExp) => page.getByRole('menuitem', { name });
 
-// Taps the page above the composer, as a thumb leaving the box does.
 const tapAway = (page: Page) => page.locator('.topbar').tap({ position: { x: 200, y: 10 } });
 
 const height = async (page: Page, selector: string) =>
@@ -433,7 +432,6 @@ test.describe('wider than a phone', () => {
   });
 });
 
-// How far the toast's bottom edge stays above the composer's top edge.
 const toastGap = async (page: Page) => {
   const [raised, box] = await Promise.all([
     page.locator('.toast').boundingBox(),

@@ -34,7 +34,6 @@ export const chooseTheme = (store: AppearanceStore, theme: string) =>
     return { ...current, theme };
   });
 
-/** The Shiki theme the owner's Visor theme highlights code with. */
 export const readSyntaxTheme = async (store: Pick<AppearanceStore, 'read'>) =>
   resolveTheme(await store.read()).syntax;
 
@@ -55,7 +54,6 @@ const RetiredAppearanceDoc = defineDoc<Appearance>({
   initial: () => DEFAULT_APPEARANCE,
 });
 
-/** Moves an appearance the profile's documents still hold into config.json, once. A file that already has one keeps its own. */
 export const moveAppearanceToFile = async (
   { harness, root, context }: FeatureContext,
   store: AppearanceStore,

@@ -8,7 +8,6 @@ import { NEW_SIDE_CHAT } from '~/web/side-chats/side-chat';
 import { rememberConversation, useConversationsIn } from './ask-agent';
 import { SendTarget } from './ConversationPicker';
 
-// Send now goes to a conversation in this folder, or starts a side chat with the comment.
 export const CommentEditor: EditorHost['CommentEditor'] = ({
   folder,
   onSend,

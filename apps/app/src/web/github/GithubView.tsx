@@ -235,9 +235,7 @@ type GithubTabsProps = {
   tab: GithubTab;
   counts: Partial<Record<GithubTab, number>>;
   readingCounts?: Partial<Record<GithubTab, number>>;
-  /** Deploy shows only where the app's visor offers deploys; unknown until the tools are read. */
   deploys: boolean | undefined;
-  /** Whether Deploy showed here last time, to hold its place while the tools are read. */
   deployed: boolean;
 };
 
@@ -399,14 +397,12 @@ const narrow = <T extends Narrowable>(
 const combined = (data: GithubPulls | undefined) =>
   uniquePulls([...(data?.authored ?? []), ...(data?.reviewing ?? [])]);
 
-// The tabs count open work, whichever state is chosen.
 const tabCounts = (open: GithubPulls | undefined): Partial<Record<GithubTab, number>> => ({
   all: open ? combined(open).length : undefined,
   mine: open?.authored.length,
   review: open?.reviewing.length,
 });
 
-// The lists on show read as one: in once each one is, with the first error any of them hit.
 const together = (queries: readonly UseQueryResult<unknown>[]) => ({
   isPending: queries.some((query) => query.isPending),
   isFetching: queries.some((query) => query.isFetching),
@@ -418,7 +414,6 @@ const together = (queries: readonly UseQueryResult<unknown>[]) => ({
 const usePullLists = (tab: GithubTab, show: readonly string[]) => {
   const open = useQuery(pullsOptions);
   const ownerView = tab === 'mine' || tab === 'all';
-  // History is read from GitHub only once its state is chosen, beside the open work.
   const history = ownerView ? show.filter(isPullHistory) : [];
   const merged = useQuery({ ...pullHistoryOptions('merged'), enabled: history.includes('merged') });
   const closed = useQuery({ ...pullHistoryOptions('closed'), enabled: history.includes('closed') });
@@ -476,7 +471,6 @@ const useGithubLists = (tab: GithubTab, filter: string, search: GithubSearch) =>
     filter,
   );
 
-  // History not read yet has no count to show.
   const stateOptions = stateCounts.chips.map(({ count, ...chip }) =>
     isPullHistory(chip.id) && !fetched[chip.id] ? chip : { ...chip, count },
   );
@@ -730,7 +724,6 @@ const useRememberShapes = ({ tab, lists, filters, deploys }: Remembered) => {
   });
 };
 
-// The tools say whether visor deploys; until they're read, nothing claims either way.
 const useDeploys = () => {
   const tools = useInstalledTools();
 
@@ -750,7 +743,6 @@ export const GithubView: FC = () => {
   const typed = useTypedFilter(search.q ?? '', (next) => change({ q: next || undefined }));
   const filter = typed.text;
   const deploys = useDeploys();
-  // A link to Deploy where visor doesn't deploy opens the pull requests instead.
   const shown: GithubTab = tab === 'deploy' && deploys === false ? 'mine' : tab;
   const lists = useGithubLists(shown, filter, search);
   const { query, counts } = lists;

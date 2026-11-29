@@ -33,8 +33,6 @@ const catalog: ModelCatalog = {
   workspace: { path: null, branch: null },
 };
 
-// The conversation's settings, with each change held until the test answers it, and read back as
-// the live snapshot does.
 const heldSettings = () => {
   const state = { snapshot: initial };
   const held: ((outcome: 'ok' | 'fail') => void)[] = [];
@@ -53,7 +51,6 @@ const heldSettings = () => {
 
     state.snapshot = { ...state.snapshot, agent: { ...state.snapshot.agent, thinkingLevel } };
 
-    // Only the new choice, as the endpoint answers.
     const { model, fast } = state.snapshot.agent;
 
     return Response.json({ model, thinkingLevel, fast });
@@ -67,7 +64,6 @@ const heldSettings = () => {
   return { state, handleRequest, answer };
 };
 
-// The status line over the snapshot in the cache, as the conversation shows it.
 const LiveStatusline = () => {
   const snapshot = useQuery<ConversationSnapshot>({
     queryKey: snapshotKey(KEY),

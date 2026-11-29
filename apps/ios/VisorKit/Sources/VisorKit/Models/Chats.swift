@@ -91,7 +91,6 @@ public struct NewChat: Encodable, Sendable {
   public var folder: String?
   public var mode = "folder"
   public var agent: AgentSettings?
-  /// The conversation a side chat is asked from, which the server reads as its background.
   public var sideOf: String?
 
   public init(

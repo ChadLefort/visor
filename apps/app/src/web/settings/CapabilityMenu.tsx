@@ -10,7 +10,6 @@ import { FilterOptionContent } from '~/web/shared/filters/FilterMenu';
 import { type CapabilityItem, type Scope, SCOPES, type Show, shows } from './capability-list';
 
 type CapabilityMenuProps = {
-  /** What the list holds, plural and lowercase, like "tools". */
   noun: string;
   items: readonly CapabilityItem[];
   show: Show;
@@ -23,7 +22,6 @@ type CapabilityMenuProps = {
 
 const only = (keys: 'all' | Set<Key>) => (keys === 'all' ? undefined : [...keys][0]);
 
-// What the button says: the Show choice, and where the tools apply when that's narrowed too.
 const choiceLabel = (noun: string, show: Show, scope: Scope | undefined) => {
   const shown = { all: `All ${noun}`, on: 'On', off: 'Off' }[show];
   const where = SCOPES.find(({ id }) => id === scope)?.label;
@@ -65,11 +63,6 @@ const ChoiceSection = <Id extends string>({
   </MenuSection>
 );
 
-/**
- * Narrows a capability list: a Show group of All, On and Off, and for tools an Applies to group,
- * which picking its choice again lets go of. Each count is what that choice would show, with the
- * other group's choice still applied.
- */
 export const CapabilityMenu: FC<CapabilityMenuProps> = ({
   noun,
   items,

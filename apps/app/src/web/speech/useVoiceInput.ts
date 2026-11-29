@@ -21,7 +21,6 @@ const base64 = (blob: Blob) =>
 const transcribe = async (chunks: Blob[], type: string) =>
   call(speech.transcribe.$post({ json: { data: await base64(new Blob(chunks, { type })) } }));
 
-// Records until stopped, then releases the microphone and hands over what it heard.
 const startRecorder = (stream: MediaStream, onStop: (chunks: Blob[], type: string) => void) => {
   const media = new MediaRecorder(stream);
   const chunks: Blob[] = [];
@@ -69,7 +68,6 @@ const useReleaseOnLeave = (recorder: RefObject<MediaRecorder | undefined>) => {
 const MICROPHONE =
   'Visor can’t use the microphone. Allow it in System Settings, Privacy & Security, Microphone.';
 
-// Sends what the recording said, and returns what went wrong if it couldn't.
 const sendHeard = async (chunks: Blob[], type: string, send: (content: string) => void) => {
   try {
     const heard = await transcribe(chunks, type);
@@ -84,7 +82,6 @@ const sendHeard = async (chunks: Blob[], type: string, send: (content: string) =
   }
 };
 
-/** Records from the microphone until stopped, then sends it as a voice message. */
 export const useVoiceInput = (send: (content: string) => void) => {
   const [state, setState] = useState<Recording>('idle');
   const [error, setError] = useState<string>();

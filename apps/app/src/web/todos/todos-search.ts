@@ -7,7 +7,6 @@ import { rememberSearch } from '~/web/router/remembered-search';
 // The route reads this before the page's own code loads, so it holds only the schema and how
 // it's remembered.
 
-/** How the open todos are grouped, and what narrows them: each a param, so a view can be linked. */
 const FILTERS = {
   /** Grouped by project; by when they're due without it. */
   group: param(z.literal('project')),
@@ -28,8 +27,4 @@ export const TodosSearchSchema = searchSchema({
 
 export type TodosSearch = z.infer<typeof TodosSearchSchema>;
 
-/**
- * The route's `beforeLoad`: the page opened without any grouping or filters brings back the last
- * ones. Only they are remembered, never the todo that's open.
- */
 export const rememberTodoFilters = rememberSearch('/todos', TodoFiltersSchema);

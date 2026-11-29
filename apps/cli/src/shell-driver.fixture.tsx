@@ -25,7 +25,6 @@ const script = z
     view: z
       .custom<View>((value) => typeof value === 'object' && value !== null && 'name' in value)
       .optional(),
-    /** Long enough for the usage bars to finish filling. */
     settleMs: z.number().int().nonnegative().default(800),
   })
   .parse(JSON.parse(process.argv[2] ?? ''));

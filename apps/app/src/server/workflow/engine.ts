@@ -105,9 +105,7 @@ type Admission = {
   workflowChoices?: WorkflowChoice[];
   runOf?: Ticket['runOf'];
   plan?: string[];
-  /** The branch a run that moved carries on from, instead of naming one of its own. */
   carry?: string;
-  /** A run a chat started that goes on to publish its own part, so it opens its own pull request. */
   publishes?: true;
   mode?: WorkflowMode;
   images?: ImageAttachment[];
@@ -126,7 +124,6 @@ type Admission = {
   linkedPulls?: StoredItem['linkedPulls'];
   origin?: Ticket['origin'];
   planningSources?: StoredItem['planningSources'];
-  /** A chat a ticket's agent started keeps the ticket's hard rules (see guard.ts). */
   guarded?: true;
   /** Its first message is text the owner didn't write, so nothing in it is read, comment ids too. */
   literal?: true;
@@ -563,11 +560,6 @@ const servicesDown = async (
   return Boolean(doc?.services?.length) || (doc?.mode === 'container' && !item.container);
 };
 
-/**
- * Brings a working or blocked conversation's worktree services back once its page opens, after
- * Visor started again without them, so they're up by the time the owner writes. Only the
- * conversations the owner opens start theirs, never every one at once, and never an archived one.
- */
 const warmServices = async (options: EngineOptions, starts: ServiceStarts, key: string) => {
   const conversation = await conversationFor(options, key);
   const item = (await options.harness().snapshot(ItemDoc, conversation.id, options.context))?.item;
@@ -764,8 +756,6 @@ const compact = async (options: EngineOptions, key: string, instructions?: strin
   await conversation.compact(instructions, options.context);
 };
 
-// A message the owner sent while the agent works waits in the inbox until the next tool boundary.
-// Until it's read, the owner can take it back; it settles unanswered, as an abort's inputs do.
 const withdraw = async (
   options: EngineOptions,
   key: string,
@@ -814,11 +804,6 @@ const setMode = async (options: EngineOptions, key: string, mode: WorkflowMode) 
   if (!stageNeedsApproval(mode, findStage(workflow, ticket.stage))) await approve(options, key);
 };
 
-/**
- * A split's runs here outlive the conversation that started them once it is gone or a chat again:
- * the ones still working stop, having nobody to hand back to, and every one stands on its own,
- * in Needs you and notices like any other work. Its split is cleared.
- */
 const releaseRuns = async (
   options: EngineOptions,
   key: string,
@@ -861,11 +846,6 @@ const removeCouncilWorktrees = async (options: EngineOptions, conversation: Conv
   for (const run of council?.runs ?? []) await removeRunWorktrees(run);
 };
 
-/**
- * Removes the ticket from the board; its conversation and worktree stay on disk, though its
- * councils' worker worktrees go. With `runs`, its runs on other instances go too, and it says
- * which stay where.
- */
 const remove = async (options: EngineOptions, starts: ServiceStarts, key: string, runs = false) => {
   const { context } = options;
   const conversation = await conversationFor(options, key);
@@ -907,8 +887,6 @@ const moveToProject = async (options: EngineOptions, key: string, folder: string
   }, options.context);
 };
 
-// A staged item leaves the workflow as a plain chat, keeping its session, folder and worktree.
-// `leave` takes it off the board in the same commit.
 const continueAsChat = async (
   options: EngineOptions,
   key: string,
@@ -975,11 +953,9 @@ const stageChat = async (
   item.status = 'running';
   item.stage = stage;
   item.results = [];
-  // A chat that ran its stages before plans them again from the workflow it starts on now.
   delete item.stagePlan;
   delete item.stageOutline;
   delete item.lane;
-  // What the owner said in the chat came before the stages, as a Jira ticket's text does.
   delete item.ownerReplied;
 
   if (task.workflow) item.workflow = task.workflow;
@@ -1046,7 +1022,6 @@ const startStages = async (
         kickoffPrompt({ ...ticket, kind, workflowChoices: task.workflowChoices }, workflow),
       ].join('\n\n'),
     ),
-    // A chat can take on stages again after it went back to being a chat.
     `stages:${conversation.id}:${ticket.updatedAt}`,
     workflowContext(first, ticket),
     task.images,
@@ -1080,7 +1055,6 @@ const codeComment = async (options: EngineOptions, key: string, change: CommentC
   }, options.context);
 };
 
-// Like a comment, a new name leaves `updatedAt` be so the chat stays where it was in its list.
 const rename = async (options: EngineOptions, key: string, title: string) => {
   const conversation = await conversationFor(options, key);
   const workflowOf = await options.workflows();
@@ -1131,7 +1105,6 @@ export const createEngine = (options: EngineOptions) => {
       images?: ImageAttachment[],
       note?: SendNote,
     ) => message(options, starts, key, content, whenBusy, requestId, images, note),
-    /** The owner's own message, which also ends a push hold once it's in. */
     reply: async (
       key: string,
       content: string,
@@ -1160,7 +1133,6 @@ export const createEngine = (options: EngineOptions) => {
       handOff(options, starts, key, content, pull, requestId),
     addTodo: (key: string, subject: string) => addTodo(options, key, subject),
     warmServices: (key: string) => warmServices(options, starts, key),
-    /** `shown` is the stage the owner saw waiting, which an approval for another is refused by. */
     approve: (key: string, shown?: string) => approve(options, key, shown),
     stop: (key: string) => stop(options, key),
     compact: (key: string, instructions?: string) => compact(options, key, instructions),

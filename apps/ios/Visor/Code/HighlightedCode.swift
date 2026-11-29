@@ -3,7 +3,6 @@ import VisorKit
 
 enum Highlighter {
   private static var known: [Int: CodeHighlight] = [:]
-  /// Servers that answered 404, which predate the route.
   private static var unsupported: Set<URL> = []
 
   static func highlight(_ request: CodeHighlight.Request, client: VisorClient?) async -> CodeHighlight? {

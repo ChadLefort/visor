@@ -270,7 +270,6 @@ const Watching: FC<FieldsProps> = ({ draft, form, disabled }) => (
   </Section>
 );
 
-// The model and thinking pickers label themselves, side by side.
 const Model: FC<FieldsProps> = ({ draft, form, disabled }) => (
   <Section>
     <VoiceModel
@@ -351,7 +350,6 @@ const Status: FC<StatusProps> = ({ save, check, draft, saved, dirty }) => {
 type SaveOptions = Actions & {
   draft: HeartbeatSettings;
   dirty: boolean;
-  /** After the editor's own save, which starts the draft over from what was saved. */
   onSaved: (next: HeartbeatView) => void;
 };
 
@@ -388,7 +386,6 @@ const EditorFooter: FC<FooterProps> = ({ saving, dirty, busy, reset }) => (
 type EditorProps = Actions & {
   saved: HeartbeatView;
   defaultPreview: boolean;
-  /** After its own save, with the revision saved. */
   onSaved: (revision: number) => void;
 };
 

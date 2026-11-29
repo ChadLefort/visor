@@ -8,7 +8,6 @@ import './assets/pinned-bars.css';
  */
 export const PINNED_BAR = { 'data-pinned-bar': true } as const;
 
-/** Phone layouts with a touch screen, where the keyboard is on screen. */
 const TOUCH_PHONE = `${PHONE_QUERY} and (pointer: coarse)`;
 
 /**
@@ -24,10 +23,6 @@ export const showPinnedBar = (inside: Element) => {
     active.blur();
 };
 
-/**
- * Scrolls the field being typed in into what the keyboard leaves, once a pinned bar has stepped
- * aside for it.
- */
 export const revealTypedField = () => {
   const field = document.activeElement;
 

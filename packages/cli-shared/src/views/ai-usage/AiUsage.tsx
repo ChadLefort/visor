@@ -119,7 +119,6 @@ const UsageList = ({ providers, results, progress, showMore }: AiUsageResultsPro
     .toSorted((a, b) => usagePeak(b) - usagePeak(a));
 
   const reading = providers.filter((provider) => !results.some(({ id }) => id === provider.id));
-  // A column for the scrollbar.
   const width = usePane().width - 1;
   const columns = usageColumns(shown, width, showMore);
   const watched = limitToWatch(shown, successLimits);

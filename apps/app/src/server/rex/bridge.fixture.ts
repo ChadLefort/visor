@@ -113,7 +113,6 @@ const OUTPUT = Array.from(
 const STATUSES = new Map<string, StatusRecords>([
   [BLOCK, [{ state: 'working' }]],
   [BESIDE, [{ state: 'blocked' }]],
-  // A state a newer Rex may add.
   [TAB, [{ state: 'sleeping' }]],
 ]);
 

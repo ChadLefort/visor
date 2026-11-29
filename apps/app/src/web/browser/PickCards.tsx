@@ -30,12 +30,10 @@ const detailRows = (details: string) => {
   };
 };
 
-// Shown on the card itself, so the details leave it out.
 const ON_CARD = new Set(['Source']);
 
 const COMPONENTS = /^Components \((\w+)\)$/;
 
-/** The framework a pick's components came from, like React, from their row's label. */
 const framework = (details: string) =>
   detailRows(details)
     .rows.map((row) => COMPONENTS.exec(row.label)?.[1])
@@ -80,7 +78,6 @@ const PickDetails: FC<{ details: string }> = ({ details }) => {
 
 const fileName = (source?: string) => source?.split('/').pop();
 
-// Where it lives in the code, when the page told us; a page capture says so instead.
 const PickMeta: FC<{ pick: Pick; element: boolean }> = ({ pick, element }) => {
   const parts = element
     ? [fileName(pick.source), framework(pick.details)].filter(Boolean)

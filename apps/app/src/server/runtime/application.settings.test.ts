@@ -54,7 +54,6 @@ const conversationFor = async (app: Application) => {
   return conversation;
 };
 
-// The ticket's turn ends with it waiting on the owner.
 const untilWaiting = async (app: Application) => {
   await settleChat(app, ticketInput.key);
 
@@ -126,7 +125,6 @@ it('offers the injected model and persists settings after Stop without another r
   const before = await app.harness.inspect(BACKGROUND_CONTEXT);
   const choice = await app.models.updateSettings(ticketInput.key, fixtureSettings);
 
-  // The answer is just the new choice; the rest is read with the conversation.
   expect(choice).toEqual({ model: catalog.models[0], thinkingLevel: 'off', fast: false });
 
   const view = await app.conversations.snapshot(ticketInput.key);
@@ -158,7 +156,6 @@ it('offers the injected model and persists settings after Stop without another r
     { ...fixtureSettings, modelId: 'missing' },
     { ...fixtureSettings, thinkingLevel: 'turbo' },
   ])
-    // As the route reads a body.
     await expect(
       (async () => app.models.updateSettings(ticketInput.key, parseAgentSettings(settings)))(),
     ).rejects.toThrow();
@@ -245,7 +242,6 @@ type ModelOptions = ReturnType<typeof scriptedRuntime>;
 
 const liveSettings = { provider: 'openai', modelId: 'gpt-5', thinkingLevel: 'medium' } as const;
 
-// The first request waits on a gate so settings change while it is in flight.
 const gatedOpenai = () => {
   const real = openai.openaiProvider();
   const faux = fauxProvider({ provider: 'openai', tokensPerSecond: 100000 });
@@ -282,7 +278,6 @@ const gatedOpenai = () => {
     },
   ]);
 
-  // `asked` resolves once the first request is held at the gate.
   return { requests, asked: asked.promise, release, refresh };
 };
 
@@ -481,6 +476,5 @@ it('persists model and thinking changes after Stop without executing another req
   await app.close();
   await expectPersistedSettings(config, modelOptions, before.ticket.status);
   expect(requests).toBe(1);
-  // Every catalog refresh, at start and on reopening, stayed offline.
   expect(new Set(refreshes)).toEqual(new Set([false]));
 });

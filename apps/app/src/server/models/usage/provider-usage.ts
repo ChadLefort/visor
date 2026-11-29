@@ -27,7 +27,6 @@ export type ProviderUsageSelection = { provider: string; modelId?: string };
 export type ProviderUsageOptions = {
   executable?: string | (() => string);
   transport?: ProviderUsageTransport;
-  /** Reads the accounts only the app can: their sign-in is the app's, so visor never sees them. */
   appReader?: (family: AppUsageFamily, signal: AbortSignal) => Promise<ProviderUsageAccount | null>;
   now?: () => number;
   ttlMs?: number;
@@ -42,7 +41,6 @@ type Entry = {
   receivedAt: number | null;
   controller: AbortController;
   pending: boolean;
-  /** Failed reads in a row; each one doubles the wait, so a rate-limited provider gets a rest. */
   failures: number;
 };
 

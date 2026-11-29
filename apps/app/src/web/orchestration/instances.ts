@@ -70,10 +70,6 @@ const linkedSelf = (view: LinkView) =>
 
 type RunPlace = { url: string; name: string };
 
-/**
- * Where a split's run works, for its mark: its instance, or this one once this one is linked to
- * another, so every run says where it is. A single instance names none.
- */
 export const useRunPlace = (instance: RunPlace | undefined): RunPlace | undefined => {
   const self = useQuery({ ...linkOptions, staleTime: 60_000, select: linkedSelf }).data;
 

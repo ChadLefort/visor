@@ -68,8 +68,6 @@ it('an earlier save failing leaves the latest choice alone', async () => {
   setVimPreference(true);
   setVimPreference(false);
   setVimPreference(true);
-  // The first toggle's save fails while the latest is still going: the server's choice is off, but
-  // the owner's latest is on.
   await answer(0, failed());
   expect(vim()).toBe(true);
   await answer(1, saved(false));
@@ -89,7 +87,6 @@ it('a save answered after a later one doesn’t change what the server confirmed
   await answer(0, failed());
   expect(vim()).toBe(true);
 
-  // A failed save goes back to the server's choice, which is the latest one it confirmed: on.
   setVimPreference(false);
   await answer(3, failed());
   expect(vim()).toBe(true);

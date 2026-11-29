@@ -47,7 +47,6 @@ enum SpotlightIndex {
     try await replace(with: items)
   }
 
-  /// Runs index writes one after another; a failed one leaves the next update to tell everything.
   private static func queue(_ write: @escaping () async throws -> Void) {
     let previous = work
 

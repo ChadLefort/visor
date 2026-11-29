@@ -1,5 +1,3 @@
-/* The next hours or days across a weather card, each its label and temperature, then its sky
-   between them, then the chance of rain, as its height allows, spread down the card's height. */
 .home-slots {
   display: grid;
   flex: 1;

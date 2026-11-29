@@ -27,7 +27,6 @@ const values: Record<FrameSection, unknown> = {
   servers: { connected: false, systems: [], containers: [] },
 };
 
-// Each section's source counts its reads and lets the test say it changed.
 const fixtureSources = () => {
   const reads: Record<FrameSection, number> = {
     today: 0,
@@ -95,7 +94,6 @@ const listen = (hub: ReturnType<typeof createFrameHub>) => {
   return { sent, stop, of: (section: FrameSection) => sent.filter((e) => e.section === section) };
 };
 
-// Every named section, and Beszel's servers beside them.
 const SECTION_COUNT = FrameEventNames.length + 1;
 
 describe('frame hub', () => {

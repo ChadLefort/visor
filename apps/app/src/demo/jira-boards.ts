@@ -37,7 +37,6 @@ type DemoBoard = {
   project: keyof typeof PROJECTS;
   projects: (keyof typeof PROJECTS)[];
   columns: [string, StatusId[]][];
-  /** A Kanban board whose backlog Jira has on, which it keeps in the first column. */
   backlog?: boolean;
 };
 

@@ -202,7 +202,6 @@ const restartTests = () => {
       },
     });
 
-    // Before the new read lands, and after it fails, the saved reading stays on screen.
     expect(restarted.readSnapshot(selection)).toMatchObject({
       state: 'loading',
       account: { limits: [{ percentage: 45 }] },
@@ -493,7 +492,6 @@ const FAMILY_LABELS = PROVIDER_USAGE_LABELS;
 
 const familyProviders = ['openai', 'openai-codex', 'anthropic', 'claude-code', 'github-copilot'];
 
-// Reads a provider from loading to ready, checking both read as valid agent status.
 const readPinned = async (usage: ReturnType<typeof createProviderUsage>, provider: string) => {
   const loading = usage.readSnapshot({ provider });
 
@@ -531,7 +529,6 @@ const expectFamilyLabel = (provider: string, ready: ProviderUsageSnapshot) => {
 const expectCodexOnlyForOpenAi = (codex: ProviderUsageSnapshot) => {
   expect(isAgentStatus(agentRoundtrip('anthropic', codex))).toBe(false);
   expect(isAgentStatus(agentRoundtrip('openai', codex))).toBe(false);
-  // The newer OpenAI sign-in is an account of its own.
   expect(validSnapshot({ ...codex, providerId: 'openai' })).toBe(false);
   expect(validSnapshot({ ...codex, label: 'Account limits' })).toBe(false);
 

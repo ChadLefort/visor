@@ -54,7 +54,6 @@ const BROKEN = subagent({
   error: 'Agent Scout requires YAML frontmatter.',
 });
 
-// Reads front matter the way the backend's check does, as far as these tests go.
 const check = (name: string, text: string): SubagentCheck => {
   const description = /^---\ndescription: (.+)\n---/u.exec(text)?.[1];
 
@@ -72,7 +71,6 @@ test.use({ viewport: { width: 1280, height: 1000 } });
 
 type Backend = { instructions: InstructionsFile[]; subagents?: SubagentFile[] };
 
-// A backend that keeps what it's sent: both instructions files and the definitions.
 const fakeFiles = (initial: Backend) => {
   let instructions = initial.instructions;
   let subagents = initial.subagents ?? [];
@@ -212,7 +210,6 @@ test('the file saves, and an unsaved edit survives a look at another file and ho
   await type(page, 'Prefer short replies. ');
   await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
 
-  // Another file opens without a question, and the first keeps its text.
   await row(page, 'Reviewer').click();
   await expect(page.locator('.settings-leave-modal')).toHaveCount(0);
   await expect(page.locator('.instructions-editor h2')).toHaveText('Reviewer');
@@ -232,7 +229,6 @@ test('the file saves, and an unsaved edit survives a look at another file and ho
   await expect(row(page, 'AGENTS.md')).not.toContainText('Unsaved');
   await expect(page.locator('.instructions-unsaved')).toHaveCount(0);
 
-  // Saved, the page lets go.
   await goToModels(page);
   await expect.poll(() => page.evaluate('router.state.location.pathname')).toBe('/settings/models');
 });
@@ -253,14 +249,12 @@ test('a saved file or definition opens on Preview, and unsaved text or a new def
   await expect(page.locator('.instructions-editor h2')).toHaveText('Reviewer');
   await selected(page, 'Preview');
 
-  // Back to a definition with unsaved text, it's on Write.
   await type(page, 'More. ');
   await row(page, 'AGENTS.md').click();
   await selected(page, 'Preview');
   await row(page, 'Reviewer').click();
   await selected(page, 'Write');
 
-  // Saving keeps the file where the owner typed.
   await row(page, 'AGENTS.md').click();
   await type(page, 'Hi. ');
   await saveButton(page, 'AGENTS.md').click();
@@ -276,7 +270,6 @@ test('a saved file or definition opens on Preview, and unsaved text or a new def
   await expect(page.locator('.instructions-editor h2')).toHaveText('Scout');
   await selected(page, 'Write');
 
-  // Saved, it's no longer new, so it opens on Preview like the rest.
   await editor(page).focus();
   await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.insertText('More help.');
@@ -320,7 +313,6 @@ test('a failed refetch keeps the editor and its unsaved text', async ({ page, op
   await expect(page.locator('.notice-error').first()).toBeAttached();
   await expect(editor(page)).toHaveText('Prefer short replies. Use Bun.');
 
-  // The unsaved edit still holds the page.
   await leaveHeld(page);
 });
 
@@ -345,7 +337,6 @@ test("a definition with a mistake can't be saved until Visor can read it", async
   await expect(page.locator('.notice-error')).toBeAttached();
   await expect(saveButton(page, 'Scout.md')).toBeDisabled();
 
-  // The front matter goes first, above what was typed.
   await page.keyboard.press('ControlOrMeta+Home');
   await page.keyboard.insertText('---\ndescription: Finds things\n---\n');
   await expect(page.locator('.instructions-check')).toHaveText('Visor can read this definition.');
@@ -394,7 +385,6 @@ test('a new definition is named, opens, renames and is deleted with what stays s
   await page.getByRole('button', { name: 'Rename', exact: true }).last().click();
   await expect(page.locator('.instructions-editor h2')).toHaveText('Pathfinder');
 
-  // A linked definition's delete says the link goes and its file stays.
   await row(page, 'Reviewer').click();
   await expect(page.locator('.instructions-subagent')).toContainText(
     'Subagent for all projects on openai/gpt',
@@ -413,7 +403,6 @@ for (const width of [1440, 390])
     page,
     openFixture,
   }) => {
-    // The file and a definition, as they were last time.
     const files = fakeFiles({
       instructions: [{ ...LINKED, target: undefined }],
       subagents: [REVIEWER],
@@ -466,7 +455,6 @@ test('Vim reaches the list, the open file and its actions, and steps through the
   await expect(focused).toHaveText(/^Reviewer/u);
 });
 
-// Each part's size, weight and line height, as the page draws it.
 const typeOf = (page: Page, selectors: Record<string, string>) =>
   page.evaluate(
     (parts) =>
@@ -484,8 +472,6 @@ const typeOf = (page: Page, selectors: Record<string, string>) =>
     selectors,
   );
 
-// Five of a project's own subagents and three every project gets, each in its own color and
-// glyph, as on the owner's Mac.
 const looked = (
   name: string,
   color: NonNullable<SubagentFile['look']>['color'],
@@ -515,8 +501,6 @@ const GLOBAL_AGENTS = [
   looked('Reviewer', 'yellow', '\u{f0562}'),
 ];
 
-// The list's rhythm: a heading's room above it and its color, each row's height, and the room
-// between two rows' names, in px.
 const rhythm = (page: Page) =>
   page.evaluate(() => {
     const box = (element: Element | null | undefined) => {
@@ -560,7 +544,6 @@ test('the list reads apart: headings as labels, names at a row size, places one 
   await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
   await expect(row(page, 'Pi-Test-Writer')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  // Both groups in view on a laptop's window.
   await page.locator('a.instructions-row').last().scrollIntoViewIfNeeded();
   await settingsScreenshot(page, 'instructions-list-sizes');
 
@@ -572,14 +555,10 @@ test('the list reads apart: headings as labels, names at a row size, places one 
     label: '.settings-nav-groups h2',
   });
 
-  // A name at a Settings nav row's type, its place one step smaller and not mono, and the
-  // headings as the nav labels its groups.
   expect(type.name).toEqual(type.nav);
   expect(type.where).toMatchObject({ fontSize: '12px', fontWeight: '400', mono: false });
   expect(type.heading).toEqual(type.label);
 
-  // Rows with a nav row's room above and below each line, apart from each other, and more room
-  // above a heading than between two rows.
   const sizes = await rhythm(page);
 
   expect(sizes.headingColor).toBe(sizes.navHeadingColor);
@@ -591,15 +570,11 @@ test('the list reads apart: headings as labels, names at a row size, places one 
     navPitch: 40,
   });
 
-  // At the owner's window, the whole list in view.
   await page.setViewportSize({ width: 2536, height: 1385 });
   await page.evaluate(() => document.fonts.ready);
   await settingsScreenshot(page, 'instructions-list-wide');
 });
 
-// How far the card stops above the page's bottom gutter, how far the open file's editor stops
-// above what comes next (its actions, or a definition's check over them), how far the last of
-// those stops above the card's inner bottom, and whether the page or the editor's text scrolls.
 const fill = (page: Page) =>
   page.evaluate(() => {
     const main = document.querySelector('.settings-main');
@@ -640,7 +615,6 @@ const fill = (page: Page) =>
 
 const LONG = Array.from({ length: 120 }, (_, line) => `- Rule ${line + 1}.`).join('\n');
 
-// The card reaches the gutter and the editor what follows it, the editor scrolling and the page not.
 const FILLED = { card: 0, editor: 12, foot: 0, pageScrolls: false, textScrolls: true };
 
 for (const [width, height] of [
@@ -665,12 +639,10 @@ for (const [width, height] of [
     await expect(page.locator('.markdown-editor-preview')).toContainText('Rule 120.');
     expect(await fill(page)).toMatchObject(FILLED);
 
-    // A definition, with its own line and actions, fills the same.
     await row(page, 'Reviewer').click();
     await expect(page.locator('.instructions-editor h2')).toHaveText('Reviewer');
     expect(await fill(page)).toMatchObject(FILLED);
 
-    // And so does a project's own file, on its tab.
     await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
     await expect(page.locator('.instructions-editor h2')).toHaveText('AGENTS.md');
     await expect(page.locator('.cm-content[contenteditable]')).toBeAttached();
@@ -694,14 +666,11 @@ for (const [width, height] of [
     await page.evaluate('setVimMode(true)');
     await page.evaluate(() => document.fonts.ready);
 
-    // On a laptop's window the card's room is a little under the editor's floor, so the editor
-    // keeps that and the page scrolls the rest.
     const filled =
       width === 1288
         ? { editor: 12, foot: 0, height: 280, pageScrolls: true }
         : { card: 0, editor: 12, foot: 0, pageScrolls: false };
 
-    // The kept height doesn't pin it, and the fill has no handle to keep another.
     expect(await fill(page)).toMatchObject(filled);
     await expect(page.getByRole('separator', { name: 'Resize editor' })).toBeHidden();
 
@@ -711,7 +680,6 @@ for (const [width, height] of [
     await expect(page.locator('.markdown-editor-preview')).toContainText('Rule 120.');
     expect(await fill(page)).toMatchObject(filled);
 
-    // A short definition fills the same.
     await row(page, 'Reviewer').click();
     await expect(page.locator('.instructions-editor h2')).toHaveText('Reviewer');
     expect(await fill(page)).toMatchObject(filled);
@@ -750,7 +718,6 @@ test('Agents directory sits under Subagents for every project, and saves as a se
   });
   await expect(page.locator('.cm-content[contenteditable]')).toBeAttached();
 
-  // Under the Subagents heading, over the list it fills.
   const folder = page.getByRole('textbox', { name: 'Agents directory' });
   const list = page.getByRole('navigation', { name: 'Files' });
 
@@ -758,8 +725,6 @@ test('Agents directory sits under Subagents for every project, and saves as a se
     settingsFixture.settings.agentsRoot,
   );
 
-  // A file's edit and the folder's are kept apart: the file has its own Save, the folder the
-  // page's Save bar, which saves the folder alone and reads the list again.
   await type(page, ' Always.');
   await folder.fill('/elsewhere/agents');
   await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
@@ -774,11 +739,9 @@ test('Agents directory sits under Subagents for every project, and saves as a se
   await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
   expect(files.sent).toEqual([]);
 
-  // The unsaved file still holds the page.
   await leaveHeld(page);
   await keepEditing(page);
 
-  // A project's tab has its own subagents, not every project's folder.
   await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
   await expect(page.locator('.instructions-editor h2')).toHaveText('AGENTS.md');
   await expect(folder).toHaveCount(0);

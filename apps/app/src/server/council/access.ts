@@ -1,5 +1,3 @@
-// What a council's member may touch, from its run's mode and its own role and worktree. The
-// member's tools and instructions, the bash guard and the file environment all read it.
 import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, DocumentReader } from '@earendil-works/pi-durable';
 import type { CouncilMode } from '@visor/shared/council';
@@ -22,7 +20,6 @@ export type MemberRule = { block: string } | { worktree: string } | undefined;
 
 type Member = Pick<StoredMember, 'role' | 'worktree'> | undefined;
 
-// What each kind of council lets its members change, by run mode.
 const MEMBER_RULES: Record<CouncilMode, (member: Member) => MemberRule> = {
   review: () => ({ block: REVIEW_ONLY }),
   changes: (member) => {
@@ -47,7 +44,6 @@ const WRITING_TOOLS = ['edit', 'write'];
  */
 const STARTING_TOOLS = ['delegate', 'start_chat', 'cron_save', 'cron_run'];
 
-/** The tools a member starts without: a member that only reads has no file tools either. */
 export const withheldTools = (rule: MemberRule) =>
   rule && 'block' in rule ? [...WRITING_TOOLS, ...STARTING_TOOLS] : STARTING_TOOLS;
 

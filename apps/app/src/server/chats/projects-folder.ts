@@ -9,7 +9,6 @@ import type { SettingsRepository } from '~/server/settings/repository';
 
 import type { ProjectActions } from './projects';
 
-// How long startup waits for visor to say which project Jira tickets used to start in.
 const LOOK_FOR_MS = 10_000;
 
 // Before Jira tickets started in a chosen project, an unset choice meant the first repository a
@@ -39,7 +38,6 @@ const detectedJiraRepository = async (
   }
 };
 
-// The repositories outside the folder that Jira keys start in, which become projects too.
 const linkedOutside = async (linked: readonly string[], found: readonly string[]) => {
   const outside = linked.filter((path) => !found.includes(path));
   const repositories = await Promise.all(outside.map(isRepository));
@@ -47,7 +45,6 @@ const linkedOutside = async (linked: readonly string[], found: readonly string[]
   return outside.filter((_, index) => repositories[index]);
 };
 
-// Each key keeps only the projects that were kept, and a key left with none is dropped.
 const keptLinks = (links: Record<string, string[]>, kept: readonly string[]) =>
   Object.fromEntries(
     Object.entries(links).flatMap(([key, paths]) => {
@@ -57,12 +54,6 @@ const keptLinks = (links: Record<string, string[]>, kept: readonly string[]) =>
     }),
   );
 
-/**
- * A profile from before projects found its repositories in one Projects folder. Once, at startup,
- * those repositories, worktree checkouts among them as that list had them, and the ones Jira keys
- * start in become projects, unless the folder rules refuse one. A key keeps only the repositories
- * that became projects, and the settings are saved without the folder.
- */
 export const carryOverProjectsFolder = async (
   settings: Pick<SettingsRepository, 'read' | 'update' | 'retiredProjectsFolder'>,
   projects: Pick<ProjectActions, 'includeProjects'>,

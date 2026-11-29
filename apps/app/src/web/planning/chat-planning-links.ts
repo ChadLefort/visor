@@ -17,7 +17,6 @@ import { linkTodoChat } from '~/web/todos/hooks';
 
 import { invalidatePlanning, planningKey, planningOptions } from './queries';
 
-/** A todo or event linked to a running chat or taken off it. */
 const PlanningLinkChangeSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('todo'), item: PlanningTodoSchema, set: z.boolean() }),
   z.object({ kind: z.literal('event'), item: PlanningEventSchema, set: z.boolean() }),
@@ -44,10 +43,6 @@ const withTodo = (dashboard: Dashboard, todo: Todo): Dashboard => ({
   todos: dashboard.todos?.map((item) => (item.id === todo.id ? todo : item)),
 });
 
-/**
- * A running chat's todos and events, each link shown at once and written to its todo or event
- * behind it, and rolled back with a toast if that's refused.
- */
 export const useChatPlanningLinks = (key: string) => {
   const client = useQueryClient();
   const linked = useQuery(planningOptions(key));

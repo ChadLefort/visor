@@ -29,7 +29,6 @@ const summary = (id: string, title: string, kind: ArtifactSummary['kind']): Arti
 
 const PAGE = summary('redirect-page', 'Login redirect page', 'html');
 
-// `?several` opens the page among others, so the viewer lists them beside it.
 const ARTIFACTS = new URLSearchParams(location.search).has('several')
   ? [
       PAGE,

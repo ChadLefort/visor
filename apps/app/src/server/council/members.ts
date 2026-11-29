@@ -1,5 +1,3 @@
-// A council's members: each worker, reviewer or Apply runs as a task of its own, which the
-// coordinator starts all at once per role and waits on.
 import type { Context } from '@earendil-works/chord/context';
 import {
   AssistantEntry,
@@ -173,7 +171,6 @@ const accessOf = (member: StoredMember, { run, sources }: PlanInput) => {
     : { cwd: run.primary ?? sources.agent?.cwd, readOnly: false, withheld };
 };
 
-// What a member starts with: its definition, model, tools and assignment, or why it can't start.
 const planMember = async (runtime: Runtime, input: PlanInput, index: number): Promise<Planned> => {
   const { sources } = input;
   const member = input.run.members[index]!;
@@ -208,8 +205,6 @@ const planMember = async (runtime: Runtime, input: PlanInput, index: number): Pr
   }
 };
 
-// Starts one planned member: its task, which the coordinator owns, the conversation its task
-// owns, and its subagent record, which the Council panel shows instead of Agents.
 const startMember = async (
   tx: Tx,
   runtime: Runtime,

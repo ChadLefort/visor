@@ -14,7 +14,6 @@ class PanelTest {
   fun readsTheOwnersPanelsOrTodaysLook() {
     assertEquals(Panel(40, 12), layout(""","panelOpacity":40,"panelBlur":12""").panel)
     assertEquals(Panel(0, 24), layout(""","panelOpacity":0,"panelBlur":24""").panel)
-    // Unset, or anything Settings doesn't offer, is 74% and no blur.
     assertEquals(Panel(74, 0), layout("").panel)
     for (other in listOf("-1", "101", "40.5", "\"40\"", "null"))
       assertEquals(other, Panel(74, 0), layout(""","panelOpacity":$other,"panelBlur":$other""").panel)
@@ -31,7 +30,6 @@ class PanelTest {
   @Test
   fun blursOnACopyAQuarterTheSize() {
     assertEquals(0, PhotoBlur.radius(0, 1280))
-    // At least one pixel of blur once there's any.
     assertEquals(1, PhotoBlur.radius(1, 1280))
     assertEquals(6, PhotoBlur.radius(24, 1280))
     assertEquals(3, PhotoBlur.radius(24, 640))
@@ -43,7 +41,6 @@ class PanelTest {
     PhotoBlur.blur(flat, 30, 20, 3)
     assertTrue(flat.all { it == 0xff336699.toInt() })
 
-    // One white pixel on black spreads the same way each side of it, every pixel still opaque.
     val size = 21
     val point = IntArray(size * size) { 0xff000000.toInt() }
     point[10 * size + 10] = 0xffffffff.toInt()

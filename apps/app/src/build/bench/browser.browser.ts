@@ -3,7 +3,6 @@ import { expect, test } from '@playwright/test';
 
 import { openSettled } from './browser';
 
-/** Serves `fetch` on loopback for the test, and stops it after. */
 const serving = (fetch: (request: Request) => Response | Promise<Response>) => {
   const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch });
 

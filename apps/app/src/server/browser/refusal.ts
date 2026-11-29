@@ -1,6 +1,5 @@
 import type { PaneRefusal } from '@visor/shared/browser-pane-refusal';
 
-/** An error a linked instance hears by its wire code; its message holds nothing from the page. */
 export class BrowserRefusal extends Error {
   constructor(
     message: string,

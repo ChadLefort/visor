@@ -30,7 +30,6 @@ const readChoiceFile = (path: string) => {
   return stats.isFile() && stats.size <= MAX_CHOICE_BYTES ? readFileSync(path, 'utf8') : null;
 };
 
-/** The organization whose pool Copilot's usage comes from, or null for the owner's own seat. */
 export const copilotOrganization = (path = sharedStatePath(USAGE_ACCOUNTS_FILE)) => {
   try {
     const text = readChoiceFile(path);

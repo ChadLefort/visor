@@ -9,11 +9,9 @@ export const spells = (arg: string, option: string) => {
   );
 };
 
-// Whether any argument is one of these options, alone, as `--option=value` or as a prefix.
 export const has = (args: string[], ...options: string[]) =>
   args.some((arg) => options.some((option) => spells(arg, option)));
 
-// Whether a short option is set, alone or bundled like `-uf`.
 export const hasShort = (args: string[], letter: string) =>
   args.some((arg) => /^-[a-zA-Z]+$/.test(arg) && arg.includes(letter));
 
@@ -32,7 +30,6 @@ export const setsShort = (args: string[], letter: string, values: string) =>
     return false;
   });
 
-// The values of an option given as `-x v`, `-xv`, `--long v` or `--long=v`.
 export const optionValues = (args: string[], short: string, long: string) =>
   args.flatMap((arg, at) => {
     if (arg === short || arg === long) return [args[at + 1] ?? ''];

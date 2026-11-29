@@ -64,12 +64,10 @@ it('fails a metric past its budget, whatever it was before', () => {
       result([measured('endpoint', 'x', 4)]),
       result([measured('endpoint', 'x', 4.5, 5)]),
     ),
-    // No worse than the baseline, which was already too slow.
     compareResults(
       result([measured('endpoint', 'x', 30)]),
       result([measured('endpoint', 'x', 30, 5)]),
     ),
-    // Not in the baseline yet.
     compareResults(
       result([measured('server', 'y', 1)]),
       result([measured('endpoint', 'x', 30, 5)]),

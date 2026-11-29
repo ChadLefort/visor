@@ -83,16 +83,10 @@ const CARDS: Record<HomeCardKind, FC<CardProps>> = {
 };
 
 type HomeCardViewProps = CardProps & {
-  /**
-   * Its size in cells, with the cells' size in px when they aren't those of Home at its widest;
-   * unset, its own box or the size Home packs it at.
-   */
   size?: CardSize | HomeCardSize;
-  /** Drawn to look at only: nothing in it can be pressed or focused. */
   inert?: boolean;
 };
 
-// A card on its own takes its box, or the size it's packed at.
 const ownSize = (card: HomeCard): CardSize => {
   const { w, h } = placeHomeCards([card])[0] ?? { w: 4, h: 6 };
 

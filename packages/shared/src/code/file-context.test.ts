@@ -15,7 +15,6 @@ test('a message comes back without the file contents the backend added, naming t
   });
   expect(messageFileContext(context)).toEqual({ text: '', paths: ['src/app.ts', 'README.md'] });
   expect(messageFileContext('No files here.')).toEqual({ text: 'No files here.', paths: [] });
-  // A block that doesn't parse stays as it was, rather than losing text.
   expect(messageFileContext(`${context.split('\n')[0]}\nnot json`).paths).toEqual([]);
 });
 

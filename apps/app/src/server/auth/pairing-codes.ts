@@ -12,7 +12,6 @@ export const PairingDigestSchema = z.string().regex(/^[a-f0-9]{64}$/);
 
 export const PairingTimestampSchema = z.number().int().nonnegative();
 
-/** One-time codes as their hashes, for a pairing record to keep. */
 export const PairingCodesSchema = z
   .array(z.strictObject({ hash: PairingDigestSchema, expiresAt: PairingTimestampSchema }))
   .max(MAX_PAIRING_CODES);
@@ -22,7 +21,6 @@ type PairingCodes = z.infer<typeof PairingCodesSchema>;
 export const liveCodes = (codes: PairingCodes, time: number) =>
   codes.filter((entry) => entry.expiresAt > time);
 
-/** The codes left once `secret`'s is spent, or undefined when it's unknown or expired. */
 export const spendCode = (codes: PairingCodes, secret: string, time: number) => {
   const hash = hashKey(secret);
   const pending = codes.find((entry) => entry.hash === hash);
@@ -32,7 +30,6 @@ export const spendCode = (codes: PairingCodes, secret: string, time: number) => 
   return liveCodes(codes, time).filter((entry) => entry.hash !== hash);
 };
 
-/** Wrong codes count for a fixed minute; past the limit every attempt waits for the next one. */
 export const createPairingAttempts = ({
   now,
   invalid,
@@ -61,7 +58,6 @@ export const createPairingAttempts = ({
   };
 };
 
-/** A pairing record's row, any storage failure reported as `unavailable`. */
 export const pairingRow = (row: SecretRow, unavailable: () => Error) => ({
   read: async () => {
     try {

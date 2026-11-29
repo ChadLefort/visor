@@ -42,7 +42,6 @@ export const createCollector =
   (sources: HeartbeatSources) =>
   async (settings: HeartbeatSettings, now: number): Promise<Collected> => {
     const lead = (settings.everyMinutes + 5) * MINUTE;
-    // Read once for both sources that use them.
     let pulls: Promise<GithubPulls> | undefined;
     const readPulls = () => (pulls ??= sources.pulls());
 

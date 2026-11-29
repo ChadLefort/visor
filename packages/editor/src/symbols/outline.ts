@@ -30,10 +30,6 @@ const outlineFile = (session: FileSession): OutlineFile => ({
   startServer: () => startServer(session),
 });
 
-/**
- * Tells the Code view's panes which file this is, in the same commit as attaching the session, and
- * again when this editor takes focus, if another one's showing.
- */
 export const useOutlineFeed = (session: FileSession) => {
   useLayoutEffect(() => {
     const file = outlineFile(session);

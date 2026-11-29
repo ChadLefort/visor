@@ -111,7 +111,6 @@ export const FrameCameraInfoSchema = z.object({
   area: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),
   ring: z.optional(instant),
   motion: z.optional(instant),
-  /** Until when its doorbell stays quiet: it rings no frame before then. */
   quiet: z.optional(instant),
 });
 
@@ -133,7 +132,6 @@ export type FrameRing = z.infer<typeof FrameRingSchema>;
 
 export const FRAME_QUIET_MS = 60 * 60_000;
 
-/** Today's rings and motion of a camera, newest first, from Home Assistant's history. */
 export const FrameCameraTodaySchema = z.object({
   events: z
     .array(z.object({ kind: z.enum(['ring', 'motion']), at: instant }))

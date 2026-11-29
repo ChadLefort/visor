@@ -33,7 +33,6 @@ const connectorFor = async (options: ServiceOptions, token: string, config: Disc
     homeChannel: config.homeChannel,
   });
 
-// The bot runs with whatever Settings holds; saving reconnects it, and no token keeps it off.
 export const createDiscordService = (options: ServiceOptions) => {
   let config: DiscordConfig = { allowedUsers: [] };
   let connector: DiscordConnector | undefined;

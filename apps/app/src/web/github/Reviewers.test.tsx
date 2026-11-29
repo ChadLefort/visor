@@ -66,7 +66,6 @@ const PullReviewers = () => {
   );
 };
 
-// A refused change says so in an error toast, with the service's reason under it.
 const refused = (title: string, detail: string) =>
   waitFor(() =>
     expect(Object.values(toastViews.getState())).toContainEqual(
@@ -127,8 +126,6 @@ it('keeps reviewers selected across searches, says what failed, and closes on an
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
-// GitHub's side held open: each read and each change waits until the test answers it, so a test can
-// look at the page while gh is still working and answer in whatever order it likes.
 const heldBackend = (initial: string[]) => {
   const requested = new Set(initial);
   const held: { label: string; settle: (outcome: 'ok' | 'fail') => void }[] = [];
@@ -153,7 +150,6 @@ const heldBackend = (initial: string[]) => {
     }
 
     if (url.pathname === PULL) {
-      // What GitHub had when the read started, however late it's answered.
       const reviewers = [...requested].map((login) => ({ login, state: 'requested' }));
 
       if (state.holdReads) await hold('read');
@@ -202,8 +198,6 @@ const renderHeld = async (initial: string[]) => {
   const isSelected = (login: string) =>
     screen.getByRole('option', { name: login }).getAttribute('aria-selected') === 'true';
 
-  // Who the page lists beside the pull request as asked, outside the picker, by the button that
-  // takes each request back.
   const listed = () =>
     screen.queryByRole('list')
       ? within(screen.getByRole('list'))
@@ -222,7 +216,6 @@ it('shows a reviewer as asked the moment they are picked, before GitHub answers'
   expect(isSelected('ada')).toBe(true);
   expect(listed()).toEqual(['ada']);
   expect(backend.held.map((entry) => entry.label)).toEqual(['request ada']);
-  // The search keeps focus and points assistive technology at the row it just picked.
   expect(
     screen.getByRole('searchbox', { name: 'Search people' }).getAttribute('aria-activedescendant'),
   ).toBe(screen.getByRole('option', { name: 'ada' }).id);
@@ -282,10 +275,8 @@ it('keeps quick picks in order, past a read of the pull request that started bef
   expect(isSelected('ada')).toBe(false);
   expect(isSelected('grace')).toBe(true);
   expect(listed()).toEqual(['grace']);
-  // One change at a time, in the order picked, so GitHub ends on the last choice.
   expect(backend.held.map((entry) => entry.label)).toEqual(['request ada']);
 
-  // A read from before any change lands first, with GitHub's old answer.
   backend.state.holdReads = true;
   void queryClient.refetchQueries({ queryKey: pullOptions('owner/repository', 1).queryKey });
   await backend.answer('read');

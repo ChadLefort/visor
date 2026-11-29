@@ -2,7 +2,6 @@ import { list, record } from '@visor/shared/json-shape';
 
 import { text } from './socket';
 
-/** An entity registry row, read once from what Home Assistant sent. */
 export type RegistryEntity = {
   id: string;
   device?: string;
@@ -14,16 +13,13 @@ export type RegistryEntity = {
   /** Whether its name is its own under its device's, like "Battery" on "Front door lock". */
   hasEntityName: boolean;
   disabled: boolean;
-  /** Hidden by the owner or its integration, so Home Assistant doesn't show it. */
   hidden: boolean;
-  /** Config or diagnostic, rather than one of the device's everyday entities. */
   category?: string;
   translationKey?: string;
   icon?: string;
   options: Record<string, unknown>;
 };
 
-/** A device registry row, read once from what Home Assistant sent. */
 export type RegistryDevice = {
   id: string;
   /** The owner's name for it, else its own. */
@@ -35,11 +31,9 @@ export type RegistryDevice = {
   identifiers: string[];
 };
 
-/** Home Assistant's entity and device registries, by id, with each device's entities. */
 export type Registry = {
   entities: ReadonlyMap<string, RegistryEntity>;
   devices: ReadonlyMap<string, RegistryDevice>;
-  /** Each device's entities, in the registry's order. */
   onDevice: ReadonlyMap<string, readonly RegistryEntity[]>;
 };
 
@@ -79,7 +73,6 @@ const deviceOf = (row: Record<string, unknown>, id: string): RegistryDevice => (
     : [],
 });
 
-/** The registries as `config/entity_registry/list` and `config/device_registry/list` answer. */
 export const parseRegistry = (entityList: unknown, deviceList: unknown): Registry => {
   const entities = new Map<string, RegistryEntity>();
   const devices = new Map<string, RegistryDevice>();
@@ -113,7 +106,6 @@ export const parseRegistry = (entityList: unknown, deviceList: unknown): Registr
 
 export const domainOf = (entityId: string) => entityId.slice(0, entityId.indexOf('.'));
 
-/** The entities on a device in `domains` that Home Assistant shows: enabled and not hidden, in the registry's order. */
 export const shownOnDevice = (
   registry: Registry,
   deviceId: string,
@@ -123,7 +115,6 @@ export const shownOnDevice = (
     (entity) => !entity.disabled && !entity.hidden && domains.includes(domainOf(entity.id)),
   );
 
-/** The other entities on `entityId`'s device in `domains` that Home Assistant shows. */
 export const deviceEntities = (
   registry: Registry,
   entityId: string,

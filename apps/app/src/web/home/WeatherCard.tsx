@@ -21,7 +21,6 @@ const LINE = 21.7 + 4;
 
 const capitalized = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
-/** Why a weather card has nothing to show, with where to set Home Assistant up. */
 export const NoWeather: FC<{ connected: boolean }> = ({ connected }) => (
   <HomeEmpty
     icon={CloudOff}
@@ -38,11 +37,6 @@ export const NoWeather: FC<{ connected: boolean }> = ({ connected }) => (
   />
 );
 
-/**
- * The weather now from Home Assistant, as much as its size has room for: the temperature, then what
- * it's like, then the readings under it. Without Home Assistant, or
- * without a weather entity there, the card stays and says so, as an empty card does.
- */
 export const WeatherCard: FC<{ connected: boolean }> = ({ connected }) => {
   const { data, isPending } = useHomeWeather(connected);
   const size = useHomeCardSize();

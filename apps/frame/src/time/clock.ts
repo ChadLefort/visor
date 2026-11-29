@@ -45,5 +45,4 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-/** The current minute, as a timestamp: it changes once a minute, so readers render once a minute. */
 export const useMinute = () => useSyncExternalStore(subscribe, () => minute);

@@ -91,11 +91,9 @@ export const showSetting = (value: unknown, key: SettingId, pending: readonly Se
     value,
   );
 
-/** Whether a change on its way, read from the mutation cache, is one to `key`. */
 export const changesTo = (key: SettingId) => (change: unknown) =>
   SettingChangeSchema.safeParse(change).data?.key === key;
 
-/** What a switch does, for the toast if it's refused, like `turn off the Calendar view`. */
 export const turnFailure = (on: boolean, what: string) => `turn ${on ? 'on' : 'off'} ${what}`;
 
 // One setting goes onto what's saved now, never onto a draft: if another save landed since the
@@ -113,11 +111,6 @@ const sendSettingChange = async (client: QueryClient, change: SettingChange) => 
   }
 };
 
-/**
- * Saves one setting the moment its switch flips, apart from the page's draft. Changes go one at a
- * time in the order they were made, so quick flips end on the last; a refused one flips back on its
- * own and raises a toast naming it.
- */
 export const useSettingChanges = () => {
   const client = useQueryClient();
 
@@ -134,7 +127,6 @@ export const useSettingChanges = () => {
   });
 
   return {
-    /** Sets one setting, with `failure` naming it for the toast if the server refuses it. */
     set: <Key extends SettingId>(key: Key, value: SettingsValues[Key], failure: string) =>
       push({ kind: 'set', key, value, failure }),
     list: (key: ListSetting, item: string, included: boolean, failure: string) =>

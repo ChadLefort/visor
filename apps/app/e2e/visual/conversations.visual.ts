@@ -76,7 +76,6 @@ test('a ticket in Development', async ({ page }) => {
   await capture(page, 'one-dark-development-ticket.png');
 });
 
-// Later in its workflow, in its own worktree, whose folder is under the demo's temporary HOME.
 test('a ticket blocked on a question', async ({ page }) => {
   await openTicket(page, 'TEST-431', /^Review\s*Blocked/);
   await expect(
@@ -137,7 +136,6 @@ test('an artifact', async ({ page }) => {
   await expect(
     artifact.frameLocator('iframe').locator('pre.mermaid > svg').getByText('next set?'),
   ).toBeVisible();
-  // When the chat made it.
   await capturePart(artifact, 'one-dark-artifact.png', [artifact.getByText(/^Diagram ·/)]);
 });
 

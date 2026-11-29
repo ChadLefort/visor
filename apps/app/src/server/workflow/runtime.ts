@@ -19,7 +19,6 @@ import type { StageCouncil } from '~/server/workflow/transitions';
 import { createWorkspaces, type Workspaces } from '~/server/workspaces/managed';
 import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
-// A new conversation starts on a model that can run, or says why it can't.
 const resolveAgentDefaults = async (
   modelState: ApplicationModelState,
   availability: Pick<ModelAvailabilityStore, 'read'>,
@@ -66,7 +65,6 @@ export const createWorkflow = ({
   stageCouncil,
   ...late
 }: FeatureContext & {
-  /** Tells other instances a split's runs there have nobody to hand back to. */
   releaseRemote?: (
     origin: string,
     runs: readonly StoredRun[],

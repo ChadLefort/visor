@@ -40,10 +40,6 @@ export const swipeTo = (counts: readonly number[], at: Place, direction: 1 | -1)
   return { tab, page: direction > 0 ? 0 : (counts[tab] ?? 1) - 1 };
 };
 
-/**
- * What a view shows of the owner's tabs: its tab, or the first when that one's gone; that tab's
- * pages as shown with its room; and the page, kept to the ones there are.
- */
 export const shownPage = (
   tabs: readonly FrameScreen[],
   view: { tab: string; page?: number },

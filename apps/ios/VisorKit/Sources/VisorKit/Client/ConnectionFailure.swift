@@ -53,8 +53,6 @@ extension VisorError {
     return VisorError(status: status, message: "Visor on \(host) had a problem (\(status))\(detail)")
   }
 
-  /// An address only a home network or a VPN reaches: a `.local` or Tailscale name, a name with no
-  /// domain, or a private, shared (CGNAT, as Tailscale uses) or unique local IP address.
   static func isPrivate(_ host: String) -> Bool {
     let host = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
 

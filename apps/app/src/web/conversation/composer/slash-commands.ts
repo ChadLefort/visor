@@ -1,15 +1,12 @@
 export type SlashCommand = {
   name: string;
   description: string;
-  /** Shown after the name when the command takes text, like `/todo <text>`. */
   argument?: string;
   isDisabled?: boolean;
-  /** Listed only once the owner types part of its name, so a long list stays out of the way. */
   searchOnly?: boolean;
   run: (argument: string) => void;
 };
 
-// The menu lists commands while the owner is still typing the command name.
 export const matchingCommands = (commands: SlashCommand[], content: string) => {
   const typed = /^\/(\S*)$/.exec(content)?.[1];
 

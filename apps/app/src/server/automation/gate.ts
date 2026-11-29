@@ -9,7 +9,6 @@ import { BoardDoc, ItemDoc, type StoredItem, ticketId } from '~/server/workflow/
 
 const logger = getLogger(['visor', 'automation']);
 
-/** Why a scheduled cron run or heartbeat check skips now, or nothing when it may run. */
 export type AutomaticRunGate = (what: string) => Promise<string | undefined>;
 
 type GateOptions = FeatureContext & {
@@ -17,7 +16,6 @@ type GateOptions = FeatureContext & {
   now: () => number;
 };
 
-/** What each chat from an earlier day had cost when a cron first continued it today, by key. */
 const SpendDoc = defineDoc<{ chats: Record<string, { since: number; cost: number }> }>({
   kind: 'durable.automation-spend',
   version: 1,
@@ -27,18 +25,12 @@ const SpendDoc = defineDoc<{ chats: Record<string, { since: number; cost: number
 
 const AUTOMATIC = new Set(['cron', 'heartbeat', 'memory']);
 
-/**
- * A chat nobody started by hand, whose cost counts toward the day's cap and whose own cron runs
- * are held like scheduled ones: a cron's, the heartbeat's, and one either of those started. A chat
- * the owner's own chat started is the owner's work.
- */
 export const isUnattended = (item: Pick<StoredItem, 'origin' | 'unattended'>) =>
   item.unattended === true || AUTOMATIC.has(item.origin ?? '');
 
 const dollars = (amount: number) => `$${amount.toFixed(2)}`;
 const localMidnight = (now: number) => new Date(now).setHours(0, 0, 0, 0);
 
-/** Notes a continued chat's cost before its first cron run of the day, for the day's cap. */
 export const noteContinuedRun = async (
   { harness, root, context, now }: FeatureContext & { now: () => number },
   key: string,

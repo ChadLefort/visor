@@ -17,7 +17,6 @@ const KIND_ICONS = {
 
 type CalendarItemIconProps = { kind: CalendarItem['kind']; icon?: CalendarIcon; size?: number };
 
-/** A kind's icon, or a Home Assistant or Google calendar's own. */
 export const CalendarItemIcon: FC<CalendarItemIconProps> = ({ kind, icon, size = 16 }) => {
   const Icon = icon ? CALENDAR_ICON_TABLE[icon].icon : KIND_ICONS[kind];
 

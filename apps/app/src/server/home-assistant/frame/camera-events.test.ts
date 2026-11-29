@@ -21,7 +21,6 @@ const OLD_MOTION = iso(NOW - 600_000);
 // A Nest doorbell: a camera and its two event entities on one device, and a garage
 // camera on another, with a chime of its own.
 const HOME = {
-  // The doorbell's device is in the porch; the garage camera is in the garage itself.
   areas: [
     { area_id: 'porch', name: 'Porch' },
     { area_id: 'garage', name: 'Garage' },
@@ -92,7 +91,6 @@ test('names each camera card with its area, last ring and motion, from its own d
     {
       id: 'camera.front_gate_doorbell',
       name: 'Front Gate Doorbell',
-      // Its device's area, the camera having none of its own.
       area: 'porch',
       ring: OLD_RING,
       motion: OLD_MOTION,
@@ -131,7 +129,6 @@ test("doesn't ring for a card that turned it off, an old press, or a reconnect",
   const late = changeHeard(f.live, 'event.front_gate_doorbell_chime');
 
   f.home.change('event.garage_chime', iso(NOW - 1000));
-  // Heard late, after Home Assistant was away a while.
   f.home.change('event.front_gate_doorbell_chime', iso(NOW - 120_000));
   await late;
 
@@ -142,7 +139,6 @@ test("doesn't ring for a card that turned it off, an old press, or a reconnect",
   await eventually(() => f.home.connections() > connections);
   await f.ready();
 
-  // A fresh press after all that rings, and is the only ring.
   const press = { camera: 'camera.front_gate_doorbell', at: iso(NOW - 500) };
 
   f.home.change('event.front_gate_doorbell_chime', press.at);
@@ -180,8 +176,6 @@ test('quiets a doorbell for an hour, and says so in the cameras section', async 
   f.home.change('event.front_gate_doorbell_chime', iso(NOW - 1000));
   await quieted;
 
-  // Ended by hand, it rings again, and only for the press after; the garage, never quieted, says
-  // nothing of it.
   const press = { camera: 'camera.front_gate_doorbell', at: iso(NOW + 39_000) };
 
   f.events.quiet('camera.front_gate_doorbell', false);
@@ -233,6 +227,5 @@ test("reads today's rings and motion from the event entities' history, newest fi
     ],
   });
 
-  // A camera with no event entities has nothing today.
   expect(await f.events.today('camera.other', since)).toEqual({ events: [] });
 });

@@ -29,10 +29,6 @@ const lowestLevel = (env: NodeJS.ProcessEnv) => {
   return env.NODE_ENV === 'test' ? 'error' : 'info';
 };
 
-/**
- * Every `['visor', ...]` category prints to the console: colored in a terminal, plain timestamped
- * lines when the daemon's output goes to backend.log or systemd's journal.
- */
 export const loggingConfig = ({
   env = process.env,
   terminal = Boolean(process.stdout.isTTY),

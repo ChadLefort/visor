@@ -11,7 +11,6 @@ type Reading = { at: Date; value: number; series: string };
 
 type SparklineProps = { values: readonly number[]; label: string };
 
-// A spark's readings in order, 0 to 100%.
 const sparkChart = (values: readonly number[]) => {
   const rows = values.map((value, index) => ({ index, value: Math.min(100, Math.max(0, value)) }));
 
@@ -30,7 +29,6 @@ const sparkChart = (values: readonly number[]) => {
   });
 };
 
-/** CPU over the range, 0 to 100%, as a thin line over a faint wash. */
 export const Sparkline: FC<SparklineProps> = ({ values, label }) => (
   <Chart
     definition={sparkChart(values)}
@@ -43,33 +41,24 @@ export const Sparkline: FC<SparklineProps> = ({ values, label }) => (
 
 type ChartSeries = {
   name: string;
-  /** Which of the two series colors it wears; the first is the only one a single series needs. */
   tone: 'first' | 'second';
   values: readonly number[];
 };
 
 type LineChartProps = {
   title: string;
-  /** The reading now, beside the title, for a single series. */
   now?: string;
   at: readonly number[];
   series: readonly ChartSeries[];
   max: number;
   format: (value: number) => string;
-  /** Times along the bottom, as the range wants them. */
   time: (at: number) => string;
-  /** What the chart says, for screen readers. */
   summary: string;
 };
 
 const HEIGHT = 190;
-// Where the times along the bottom fall, as shares of the range.
 const TICKS = [0.1, 0.35, 0.6, 0.85];
 
-/**
- * The lines over the range, one axis from 0 to `max` with a grid at the top, middle and bottom; a
- * single series gets a wash. Hover or focus shows a crosshair and each series' reading there.
- */
 const lineChart = ({ at, series, max, format, time }: LineChartProps) => {
   const first = at[0] ?? 0;
   const end = at.at(-1) ?? first;
@@ -123,10 +112,6 @@ const lineChart = ({ at, series, max, format, time }: LineChartProps) => {
   });
 };
 
-/**
- * A chart over the range: one axis from 0 to `max`, a legend for two series, and a crosshair with
- * each series' reading under the pointer.
- */
 export const LineChart: FC<LineChartProps> = (props) => {
   const { title, now, series, format, summary } = props;
   const heading = useId();
@@ -159,10 +144,6 @@ export const LineChart: FC<LineChartProps> = (props) => {
 
 type ChartSkeletonProps = { title: string; legend?: number };
 
-/**
- * A chart while its readings load: its fixed title, a bone for the reading or for a legend about
- * `legend` wide, which wraps under the title where the real one would, and the plot's box.
- */
 export const ChartSkeleton: FC<ChartSkeletonProps> = ({ title, legend }) => (
   <section className="server-chart">
     <header className="server-chart-header">

@@ -24,7 +24,6 @@ const content = (page: Page) => page.locator('.cm-content');
 
 const menu = (page: Page) => page.locator('[aria-label="Mentions"]');
 
-// Each file option's chip, named by its path.
 const options = (page: Page) => menu(page).locator('[role=option] [data-mention=file]');
 
 const optionPaths = (page: Page) =>
@@ -32,7 +31,6 @@ const optionPaths = (page: Page) =>
 
 const option = (page: Page, path: string) => options(page).and(page.locator(`[title="${path}"]`));
 
-// A file's chip in the message box, for one picked into the text.
 const chip = (page: Page, path: string) =>
   page.locator(`.cm-content [data-mention="file"][title="${path}"]`);
 
@@ -89,7 +87,6 @@ test('includes selected file context in the message, with keyboard selection, ca
   ]);
   await expect(chip(page, 'a/app-second.ts')).toHaveCount(0);
 
-  // A file whose chip is deleted from the text stays behind.
   await page.keyboard.insertText('@first');
   await expect(option(page, 'a/first.ts')).toBeAttached();
   await page.keyboard.press('Tab');
@@ -103,12 +100,9 @@ test('includes selected file context in the message, with keyboard selection, ca
   expect(await sent(page)).toMatchObject({ content: 'Never mind', fileMentions: [] });
 });
 
-// The menu waits this long after typing before it searches, and the fixture's `slow` search answers
-// after this long.
 const DEBOUNCE_MS = 150;
 const SLOW_SEARCH_MS = 550;
 
-// Holds the page's timers from its first moment, so they move only as the test runs them.
 const holdTime = async (page: Page) => {
   const start = new Date('2026-01-01T09:00:00Z');
 
@@ -119,7 +113,6 @@ const holdTime = async (page: Page) => {
 const searches = async (page: Page) =>
   z.array(z.string()).parse(JSON.parse((await dataset(page, 'searches')) ?? '[]'));
 
-// Runs out the menu's wait, until the search it starts once it has.
 const searchFor = async (page: Page) => {
   const before = (await searches(page)).length;
 
@@ -153,7 +146,6 @@ test('debounces FFF requests and never selects late results from a previous quer
   await page.keyboard.press('Escape');
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText('@slow');
-  // Its answer is still on the way as the query changes.
   await searchFor(page);
   expect((await searches(page)).at(-1)).toContain('slow');
   await page.keyboard.press('Backspace');
@@ -168,7 +160,6 @@ test('debounces FFF requests and never selects late results from a previous quer
   expect(await optionPaths(page)).toEqual([]);
   await searchFor(page);
   await untilShown(page, 'b/slonew.ts');
-  // The slow search for the old query and folder answers last, and changes nothing.
   await page.clock.runFor(SLOW_SEARCH_MS);
   await expect
     .poll(async () => (await dataset(page, 'completed')) ?? '')
@@ -225,7 +216,6 @@ test('includes files in a new project chat and drops references when its selecte
   await expect(option(page, 'a/main.ts')).toBeAttached();
   await page.keyboard.press('Enter');
   await expect(chip(page, 'a/main.ts')).toBeAttached();
-  // Without a project there are no files to pick, and the one picked before goes.
   await pressFixture(page, 'No project');
   await expect(anyChip(page)).toHaveCount(0);
   await page.keyboard.insertText('@none');

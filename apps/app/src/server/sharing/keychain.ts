@@ -34,16 +34,11 @@ const withCertificateFile = async <T>(der: Uint8Array, use: (path: string) => Pr
   }
 };
 
-/**
- * Adds Visor's authority to the owner's login keychain, trusted as a root, which macOS asks the
- * owner to allow. Never the system keychain.
- */
 export const trustOnMac = (der: Uint8Array, security: Security = runSecurity) =>
   withCertificateFile(der, (path) =>
     security(['add-trusted-cert', '-r', 'trustRoot', '-k', LOGIN_KEYCHAIN(), path]),
   );
 
-/** Takes Visor's authority's trust and the certificate itself back out of the login keychain. */
 export const untrustOnMac = (der: Uint8Array, security: Security = runSecurity) =>
   withCertificateFile(der, async (path) => {
     const untrusted = await security(['remove-trusted-cert', path]);

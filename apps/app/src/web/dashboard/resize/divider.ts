@@ -2,26 +2,20 @@ import { createKeyReader, useKeybindings } from '@visor/ui/keys/keymap';
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from 'react';
 import { useMove } from 'react-aria';
 
-/** The room the main column keeps beside the navigation sidebar. */
 export const MAIN_ROOM = 480;
 
-/** The room a conversation keeps beside its details column or a side pane. */
 export const CONVERSATION_ROOM = 420;
 
-/** How far one press of a resize key moves a divider. */
 const STEP = 24;
 
 type DividerKeysOptions = {
-  /** 1 for a divider on the pane's end edge, like the navigation sidebar's; -1 on its start edge. */
   direction: 1 | -1;
-  /** The width as the key's pressed. */
   width: () => number;
   min: number;
   max: number;
   resize: (width: number) => void;
 };
 
-/** A divider's keys from the live keymap: step it either way, or take it to either end. */
 export const useDividerKeys = ({ direction, width, min, max, resize }: DividerKeysOptions) => {
   const [keyReader] = useState(() =>
     createKeyReader(['resize.left', 'resize.right', 'resize.minimum', 'resize.maximum']),
@@ -53,7 +47,6 @@ export const useDividerKeys = ({ direction, width, min, max, resize }: DividerKe
 };
 
 type DividerDragOptions = Pick<DividerKeysOptions, 'direction' | 'width' | 'resize'> & {
-  /** As a drag starts and ends. */
   onDragChange?: (dragging: boolean) => void;
   /**
    * From the press until the pointer lifts. A native view, like the browser's page, would swallow
@@ -62,10 +55,6 @@ type DividerDragOptions = Pick<DividerKeysOptions, 'direction' | 'width' | 'resi
   passThrough?: (on: boolean) => void;
 };
 
-/**
- * A divider's pointer drag, through React Aria's `useMove`. Its keys come from the keymap instead,
- * so the owner's bindings apply.
- */
 export const useDividerDrag = ({
   direction,
   width,

@@ -7,7 +7,6 @@ import { expect, test } from '~/web/shell/sidebar-routes-page.fixture';
 const RAIL = '.sidebar-rail';
 const LISTS = '[data-vim-pane="sidebar-lists"]';
 
-// Where a pane key landed: focus is there, it alone is lit, and the page dims around it.
 const landedIn = async (page: Page, selector: string) => {
   await expect(page.locator(`${selector}:focus-within`).first()).toBeAttached();
   await expect(page.locator('html[data-vim-dimmed]')).toHaveCount(1);
@@ -46,7 +45,6 @@ test('the sidebar shown again is between the rail and the page', async ({ page, 
   await page.keyboard.press('Control+l');
   await landedIn(page, 'main');
 
-  // Collapsed, nothing is between the page and the rail, and nothing lands in the hidden lists.
   await sidebarToggle(page, 'Collapse sidebar').click();
   await expect(page.locator(LISTS).first()).toBeHidden();
   await inPage.focus();
@@ -64,7 +62,6 @@ test('the sidebar shown again is between the rail and the page', async ({ page, 
   await page.keyboard.press('Control+l');
   await landedIn(page, LISTS);
 
-  // The other way: from the rail, after the page and the rail were each other's neighbours.
   await sidebarToggle(page, 'Collapse sidebar').click();
   await inPage.focus();
   await page.keyboard.press('Control+h');

@@ -54,8 +54,6 @@ const startDrag = (event: TouchEvent): Drag | undefined => {
   };
 };
 
-// Whether a drag pushes the sheet away, once it has moved far enough to tell. Swiping toward the
-// sheet's own edge reads as the other sheet's direction.
 const closingDrag = (drag: Drag, dy: number, outward: SheetSide) => {
   const kind = classify(drag.dx, dy, false);
 

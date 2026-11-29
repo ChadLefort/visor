@@ -17,13 +17,11 @@ const reactProps = (attributes: Readonly<Record<string, string>>) =>
     ]),
   );
 
-// Each element by its tag and attributes, keyed by what it draws.
 const draw = (node: readonly FrameIconElement[]) =>
   node.map(([tag, attributes]) =>
     createElement(tag, { key: JSON.stringify(attributes), ...reactProps(attributes) }),
   );
 
-/** One of the shared icons the frame draws for tabs and cards. */
 export const FrameIcon: FC<{ name: FrameIconName; size?: number }> = ({ name, size = 16 }) => (
   <svg
     width={size}
@@ -40,7 +38,6 @@ export const FrameIcon: FC<{ name: FrameIconName; size?: number }> = ({ name, si
   </svg>
 );
 
-/** A condition's icon in its colors, as the frame draws it: a two-tone one's parts in their own. */
 export const WeatherIcon: FC<{ condition: string; size?: number }> = ({ condition, size = 16 }) => {
   const { icon, tone } = frameCondition(condition);
   const node = FRAME_WEATHER_GLYPHS[icon];

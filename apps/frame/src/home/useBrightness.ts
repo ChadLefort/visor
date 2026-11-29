@@ -6,11 +6,6 @@ import { useHeld } from './useHeld';
 import { useHomeCall } from './useHomeCall';
 import { useThrottled } from './useThrottled';
 
-/**
- * A light's brightness as the owner sets it: dragged, a preset, or on and off. The level shows at
- * once and holds until Home Assistant reports it, and goes back if the call fails; a drag sends at
- * most every 250 ms and once on release. On comes back at the light's last brightness.
- */
 export const useBrightness = (entity: FrameEntity) => {
   const { state, send, toggle } = useHomeCall(entity);
   const on = state === 'on';

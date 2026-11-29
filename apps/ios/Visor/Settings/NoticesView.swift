@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The licences of what the app carries from other projects, as `bun run notices` writes them.
 struct NoticesView: View {
   private let notices = Bundle.main.url(forResource: "THIRD-PARTY-NOTICES", withExtension: "md")
     .flatMap { try? String(contentsOf: $0, encoding: .utf8) }

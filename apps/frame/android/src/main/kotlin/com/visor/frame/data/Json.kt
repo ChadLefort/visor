@@ -5,7 +5,6 @@ import org.json.JSONException
 import org.json.JSONObject
 import org.json.JSONTokener
 
-/** A section that doesn't match the contract. The last good one stays. */
 class BadSection(message: String) : Exception(message)
 
 /**
@@ -33,7 +32,6 @@ class JsonFields(private val o: JSONObject) {
 
   fun obj(key: String): JsonFields = objOrNull(key) ?: throw BadSection("$key isn't an object")
 
-  /** A required array of objects, each read by [read]. */
   fun <T> list(key: String, read: (JsonFields) -> T): List<T> {
     val array = raw(key) as? JSONArray ?: throw BadSection("$key isn't a list")
     return (0 until array.length()).map { index ->
@@ -41,7 +39,6 @@ class JsonFields(private val o: JSONObject) {
     }
   }
 
-  /** An optional array of objects; items [read] answers null for are left out. */
   fun <T : Any> listOrEmpty(key: String, read: (JsonFields) -> T?): List<T> {
     val array = raw(key) as? JSONArray ?: return emptyList()
     return (0 until array.length()).mapNotNull { index -> array.optJSONObject(index)?.let { read(JsonFields(it)) } }
@@ -57,7 +54,6 @@ class JsonFields(private val o: JSONObject) {
     return (0 until array.length()).map { (array.opt(it) as? Number)?.toDouble() ?: return null }
   }
 
-  /** A string to string record, like the theme's tokens; other values are left out. */
   fun stringMap(key: String): Map<String, String> {
     val inner = raw(key) as? JSONObject ?: throw BadSection("$key isn't an object")
     val out = LinkedHashMap<String, String>()
@@ -66,7 +62,6 @@ class JsonFields(private val o: JSONObject) {
   }
 
   companion object {
-    /** The top-level object of a section's data, or [BadSection]. */
     fun parse(data: String): JsonFields = try {
       JsonFields(JSONTokener(data).nextValue() as? JSONObject ?: throw BadSection("not an object"))
     } catch (e: JSONException) {

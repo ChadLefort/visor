@@ -24,7 +24,6 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-// What Codex says once a ChatGPT plan no longer includes the model.
 const REFUSAL = "The 'luna' model is not supported when using Codex with a ChatGPT account.";
 
 type GlobalDefaults = { defaultProvider?: string; defaultModel?: string };
@@ -117,7 +116,6 @@ const availabilityOf = (dashboard: Dashboard) =>
 const chatOf = (dashboard: Dashboard, key?: string) =>
   dashboard.chats?.find((chat) => chat.key === key);
 
-// A run's chat wherever it is: a clean run archives itself, which takes it off the dashboard.
 const runChat = async (app: App, key?: string) =>
   chatOf(await app.dashboard(), key) ??
   (await app.archived({ keys: [key ?? ''], limit: ARCHIVED_PAGE })).items[0];
@@ -129,7 +127,6 @@ test("a refused run marks its model, and the cron's next run falls back once, te
 
   watch(await app.dashboard(), new Set());
 
-  // Nothing says Luna can't run yet, so the first run tries it and the provider refuses.
   const first = await runNow(app, cron.id);
 
   const refused = await eventually(
@@ -139,7 +136,6 @@ test("a refused run marks its model, and the cron's next run falls back once, te
 
   expect(refused).toMatchObject({ kind: 'refused', reason: 'fixture refused it (subscription)' });
 
-  // The owner's own chat on Luna won't send to it, and says why.
   await expect(app.models.checkConversationModel(first.chat ?? '')).rejects.toThrow(
     'Luna is unavailable: fixture refused it (subscription). Pick another model.',
   );
@@ -169,7 +165,6 @@ test("a refused run marks its model, and the cron's next run falls back once, te
     { title: 'Morning brief ran on Fixture', path: '/bot?q=Morning%20brief' },
   ]);
 
-  // The same fallback on the next run is old news.
   await runNow(app, cron.id);
   expect(watch(await app.dashboard(), new Set())).toEqual([]);
 });
@@ -188,7 +183,6 @@ test('a model missing from the catalog falls back without a mark, since the cata
   ]);
   expect(chatOf(dashboard, run.chat)?.description).toStartWith('Ran on Fixture because retired');
 
-  // A deleted cron's fallback is fixed, so its record goes, not just the row.
   await app.crons.deleteCron(cron.id);
   expect(await app.dashboard()).not.toHaveProperty('modelAvailability');
   expect(Object.keys((await createModelAvailability(storeOf(app)).read()).fallbacks)).toEqual([]);
@@ -253,7 +247,6 @@ test("an answer clears its model's mark and fallbacks, and the cron goes back to
   await runNow(app, cron.id);
   expect(availabilityOf(await app.dashboard()).fallbacks).toHaveLength(1);
 
-  // A response from Luna anywhere says it works again.
   await noteResponse(availability, {
     ...fauxAssistantMessage('Back.'),
     provider: 'fixture',

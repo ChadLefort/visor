@@ -47,7 +47,6 @@ const search = async ({ user, element }: Settings, text: string) => {
   await waitFor(() => element('.settings-results mark'));
 };
 
-// A switch saves as it flips, so nothing waits for Save.
 const turnOff = async (settings: Settings, feature: string) => {
   await settings.user.click(
     await waitFor(() => settings.element(`[aria-label="Show ${feature}"]`)),
@@ -55,7 +54,6 @@ const turnOff = async (settings: Settings, feature: string) => {
   expect(document.querySelector('.settings-save')).toBeNull();
 };
 
-// What the palette offers, closing it after so the page behind takes clicks again.
 const paletteOptions = async ({ element, user }: Settings) => {
   await waitFor(() => element('.workspace-views'));
   act(() => openCommandPalette());

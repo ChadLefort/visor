@@ -110,10 +110,6 @@ const runAction = (keys: SplitKeys, action: SplitAction, target: Element, sequen
   return moved || sequence;
 };
 
-/**
- * LazyVim's window keys with Vim mode on: Ctrl-H, J, K and L, and Vim's own under Ctrl-W. These come
- * before the editor, which has its own idea of some of them. Returns the handler for the capture phase.
- */
 export const useSplitKeys = (keys: SplitKeys) => {
   const vim = useVimPreference();
   const [read] = useState(() => createKeyReader(ACTIONS, WAIT_MS));

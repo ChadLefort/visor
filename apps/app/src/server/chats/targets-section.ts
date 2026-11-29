@@ -1,7 +1,6 @@
 import { section } from '@earendil-works/pi-durable';
 import { modelReference, type ThinkingLevel } from '@visor/shared/types';
 
-/** The linked instances work can go to, and the models it can run on. */
 export type Targets = () => Promise<{
   instances: { name: string; online: boolean }[];
   models: { model: string; name: string; thinkingLevels: ThinkingLevel[] }[];
@@ -9,7 +8,6 @@ export type Targets = () => Promise<{
 
 const MAX_LENGTH = 1500;
 
-// Short and capped: names and ids only, enough to pick from.
 const capped = (items: string[]) => {
   const kept: string[] = [];
 

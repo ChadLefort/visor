@@ -75,8 +75,6 @@ const PersonaEditor: FC<PersonaEditorProps> = ({ saved, save, defaultPreview, on
 export const PersonaPanel: FC = () => {
   const memory = useMemory();
   const save = useSaveMemory();
-  // The persona the page opened with shows on Preview, and an empty one on Write. After a save the
-  // editor starts over on Write, so it stays where the owner was typing.
   const [opened, setOpened] = useState<string>();
   const { key, keep } = useKeptKey(memory.data?.soul);
 
@@ -95,8 +93,6 @@ export const PersonaPanel: FC = () => {
       </header>
       {memory.error && <ErrorNotice>{errorText(memory.error)}</ErrorNotice>}
       {memory.isPending && (
-        // The editor as it opens, from its own classes, then the count and the buttons, which stay
-        // off until the text changes.
         <div className="bot-card" {...skeleton('Loading persona')}>
           <EditorSkeleton label="SOUL.md" lines={2} />
           <footer className="bot-card-footer">

@@ -54,7 +54,6 @@ const saveVersion = async (
   return summary;
 };
 
-/** `rules` are what a sandboxed conversation may not read, since a page's files are read here. */
 export const createArtifactTool = (rules: readonly SandboxRule[]) =>
   defineTool({
     ...toolRegistration('create_artifact'),
@@ -77,7 +76,6 @@ export const createArtifactTool = (rules: readonly SandboxRule[]) =>
     execute: async (args, api, context) => {
       const { content, missing } = await artifactSource(args, { api, context, rules });
       const bytes = Buffer.byteLength(content);
-      // Subagents' artifacts belong to the item, like their todos.
       const owner = await readOwner(api, api.conversationId, context);
 
       const saved = await api.commit(
@@ -127,7 +125,6 @@ export const readArtifact = async (
   return content === undefined ? undefined : { kind: summary.kind, title: summary.title, content };
 };
 
-// Retires each version's document, and drops its copy from the old shared document if it has one.
 const forget = async (tx: Tx, conversation: ConversationId, id: string, versions: number[]) => {
   const legacy = await tx.doc(ArtifactContentDoc, conversation);
 

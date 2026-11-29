@@ -14,7 +14,6 @@ type SegmentedProps<T extends string> = {
   inline?: boolean;
 };
 
-/** One choice of a few, as the app's segmented control. */
 export const Segmented = <T extends string>({
   label,
   options,

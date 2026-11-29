@@ -44,7 +44,6 @@ type Toggle = (name: string, on: boolean) => void;
 
 type RowSettings = {
   disabled: boolean;
-  /** On a phone, the opened row shows its detail under it. */
   inline: boolean;
   onToggle: Toggle;
 };
@@ -109,7 +108,6 @@ type GroupProps = {
   onFold: () => void;
 };
 
-// A group's head: its title, how many it has and are on, and what those on add up to.
 const CapabilityGroupItem: FC<GroupProps> = ({ group, shown, noun, rows, onFold }) => {
   const count = countLine(group.items, noun);
   const known = group.items.some((item) => item.tokens !== undefined);
@@ -148,12 +146,10 @@ const CapabilityGroupItem: FC<GroupProps> = ({ group, shown, noun, rows, onFold 
 
 type CapabilityListProps = {
   label: string;
-  /** What the list holds, singular and plural, like tool and tools. */
   noun: readonly [string, string];
   groups: CapabilityGroup[];
   onToggle: Toggle;
   disabled: boolean;
-  /** The search, menu choices and open row, which the page keeps across its tabs. */
   view: ListView;
   onView: (change: Partial<ListView>) => void;
 };
@@ -191,7 +187,6 @@ const useNarrowing = (
   };
 };
 
-// Which groups are open: all but those folded, and every one while a search is on.
 const useFolds = (groups: readonly CapabilityGroup[], searching: boolean) => {
   const [folded, setFolded] = useState<ReadonlySet<Key>>(new Set());
   const keys = groups.filter((group) => group.title).map((group) => `${GROUP}${group.id}`);
@@ -275,11 +270,6 @@ const CapabilityTree: FC<TreeProps> = ({
   </Tree>
 );
 
-/**
- * A list of tools, skills or MCP servers in groups that fold, each with what its rows add up to.
- * Picking a row opens what it says in full: beside the list on a wide screen, under the row on a
- * phone. Escape, the panel's close button or picking it again closes it.
- */
 export const CapabilityList: FC<CapabilityListProps> = ({
   label,
   noun,

@@ -21,7 +21,6 @@ class AndroidPathSink(val path: Path = Path()) : PathSink {
 }
 
 class IconView(context: Context, name: String, size: Float, private val stroke: Float = 2f) : View(context) {
-  /** Its size in pixels, whole so the paths' cache keeps one copy per size a card uses. */
   var size: Float = Math.round(size).toFloat()
     set(value) {
       val next = Math.round(value).toFloat()
@@ -127,7 +126,6 @@ class IconView(context: Context, name: String, size: Float, private val stroke: 
   }
 }
 
-/** With a halo the view is larger than the mark by [glow] on each side, which callers take back with negative margins. */
 class MascotView(context: Context, private val size: Int, private val halo: Boolean = false) : View(context) {
   val glow: Int = if (halo) (size * 0.45f).toInt() else 0
 

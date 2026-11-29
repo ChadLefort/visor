@@ -19,7 +19,6 @@ const changeDraft = (ticketKey: string, change: (current: ReviewDraft) => Review
   });
 };
 
-/** Drops what a message just carried, so a comment added or edited while it sent stays. */
 export const clearSentReview = (ticketKey: string, sent: CodeComment[], sentNote = '') => {
   const went = ({ id, note }: CodeComment) =>
     sent.some((item) => item.id === id && item.note === note);
@@ -38,7 +37,6 @@ export const useReviewDraft = (ticketKey: string) => {
   return {
     draft,
     setNote: (note: string) => changeDraft(ticketKey, (current) => ({ ...current, note })),
-    /** `head` pins the draft to the commit its first comment was written against. */
     save: (comment: CodeComment, head?: string) =>
       changeDraft(ticketKey, (current) => ({
         ...current,

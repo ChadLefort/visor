@@ -8,7 +8,6 @@ import { checkReactCompiler } from './react-compiler';
 // Fixture modules live only as text here and in a temporary folder, so neither the build nor lint
 // ever reads them as product code.
 const FIXTURES = {
-  // The frame canvas that passed the checks and failed the build.
   'LayoutCanvas.tsx': `export function LayoutCanvas({ changes }: { changes: { dragging?: boolean }[] }) {
   const onChanges = () => {
     let ended = false;
@@ -18,7 +17,6 @@ const FIXTURES = {
   return <div onClick={onChanges} />;
 }
 `,
-  // The same operators outside a component or hook, which the compiler leaves alone.
   'views.ts': `export const mergeViews = (views: Map<string, number>, key: string) => {
   let found = views.get(key);
   found ??= 0;
@@ -38,7 +36,6 @@ export function RefInRender() {
   return <span>{box.area}</span>;
 }
 `,
-  // Tests never reach the build, so what they hold isn't checked.
   'LayoutCanvas.test.tsx': `export function Probe() { let seen = false; const on = () => { seen ||= true; }; return <i onClick={on}>{String(seen)}</i>; }
 `,
 };

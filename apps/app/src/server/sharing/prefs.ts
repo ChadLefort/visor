@@ -13,10 +13,8 @@ const PrefsSchema = z.object({
   name: z.string().regex(SHORT_NAME).optional().catch(undefined),
   ownAddress: z.string().optional().catch(undefined),
   phones: z.number().int().nonnegative().catch(0),
-  /** The SHA-256 of the authority this Mac's login keychain was asked to trust. */
   macTrusted: z.string().optional().catch(undefined),
   macAuthorities: z.array(z.string().max(PEM_MAX)).max(16).catch([]),
-  /** The SHA-256 of a changed group authority the owner confirmed. */
   confirmedAuthority: z.string().optional().catch(undefined),
 });
 

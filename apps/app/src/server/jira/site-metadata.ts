@@ -7,7 +7,6 @@ import { jiraSiteOrigin } from '~/server/integrations/external-links';
 
 const MAX_CONFIG_BYTES = 64 * 1024;
 
-// One top-level scalar from the CLI config, without trusting the rest of the file.
 const configScalar = (raw: string, key: string): unknown => {
   if (Buffer.byteLength(raw) > MAX_CONFIG_BYTES) return undefined;
 
@@ -23,8 +22,6 @@ const configScalar = (raw: string, key: string): unknown => {
   try {
     return parse(scalar, { maxAliasCount: 0 });
   } catch {
-    // An invalid YAML scalar cannot supply a Jira origin or login.
-
     return undefined;
   }
 };
@@ -65,7 +62,6 @@ type ConfigOptions = {
   read?: (path: string, signal?: AbortSignal) => Promise<string>;
 };
 
-// Runtime supplies the CLI's config home; fixtures never discover the real user's files.
 export const createJiraSiteReader = (options: ConfigOptions) =>
   createJiraConfigReader(options, parseJiraServer);
 
@@ -95,8 +91,6 @@ export const createJiraConfigReader = <T>(
 
       return read(raw);
     } catch {
-      // Missing or unreadable Jira configuration leaves the optional metadata absent.
-
       signal?.throwIfAborted();
 
       return undefined;

@@ -25,7 +25,6 @@ const ROUTE = '/_workspace/github/$owner/$repo/actions/runs/$id';
 type JobCardProps = {
   job: GithubJob;
   repository: string;
-  /** The run, when the card shows outside its page, so the header can open the page too. */
   runId?: number;
 };
 
@@ -119,10 +118,6 @@ const RunHeader: FC<RunHeaderProps> = ({ run, refreshing, onRefresh }) => (
 
 type RunJobsProps = { repository: string; jobs: GithubJob[]; runId?: number };
 
-/**
- * A run's jobs as they go, each with its steps and, once it finishes, its log. Given `runId`, each
- * job's header also opens the run's own page.
- */
 export const RunJobs: FC<RunJobsProps> = ({ repository, jobs, runId }) => (
   <>
     {jobs.length === 0 && <p className="page-empty">No jobs reported yet.</p>}
@@ -134,7 +129,6 @@ export const RunJobs: FC<RunJobsProps> = ({ repository, jobs, runId }) => (
   </>
 );
 
-// An Actions run with every job open: steps, and the failed steps' log inline.
 export const RunPage: FC = () => {
   const { owner, repo, id } = useParams({ from: ROUTE });
   const repository = `${owner}/${repo}`;

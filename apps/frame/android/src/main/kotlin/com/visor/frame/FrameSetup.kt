@@ -13,9 +13,7 @@ import java.util.Locale
  */
 class FrameSetup private constructor(
   val origin: String,
-  /** SHA-256 hex of Visor's LAN cert DER. */
   val fingerprint: String,
-  /** SHA-256 hex of Visor's CA cert DER. */
   val ca: String?,
   val code: String,
 ) {
@@ -31,7 +29,6 @@ class FrameSetup private constructor(
 
     fun pageUrl(origin: String) = origin + PAGE_PATH
 
-    /** Reads a setup code, or throws IllegalArgumentException with a reason that never repeats the code. */
     fun parse(encoded: String?): FrameSetup {
       if (encoded.isNullOrEmpty()) throw invalid("the setup code is empty")
       if (encoded.length > MAX_CODE_CHARS) throw invalid("the setup code is too long")

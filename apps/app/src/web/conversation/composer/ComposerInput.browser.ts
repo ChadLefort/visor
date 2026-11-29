@@ -19,7 +19,6 @@ test.beforeEach(async ({ page, openFixture }) => {
   await expect.poll(() => page.evaluate('Boolean(window.composerInput?.state())')).toBe(true);
 });
 
-// Pastes as the system clipboard does, with a trusted paste from the keyboard.
 const paste = async (page: Page, value: string) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.evaluate((copied) => navigator.clipboard.writeText(copied), value);
@@ -142,7 +141,6 @@ test('typing, Markdown continuation, native selection and clipboard paste still 
   await page.keyboard.insertText('`useState`');
   await expect(page.locator('.cm-md-code').first()).toContainText('useState');
 
-  // The browser's own select-all, not the editor's.
   await content(page).evaluate((element) => {
     const range = document.createRange();
 

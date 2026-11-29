@@ -56,7 +56,6 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
-/* A form's fields beside a column of its details, like a schedule or a repository. */
 .form-modal-main {
   display: flex;
   flex-direction: column;

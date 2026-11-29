@@ -52,8 +52,6 @@ const openSidebar = async (
   ios: boolean,
 ) => {
   if (ios) {
-    // Exercise React Aria's iOS modal focus handling as well as Chromium's default touch path.
-    // Through DevTools, as Playwright's own option leaves the platform as it was.
     session = await page.context().newCDPSession(page);
 
     await session.send('Emulation.setUserAgentOverride', { userAgent: IOS, platform: 'iPhone' });
@@ -85,7 +83,6 @@ for (const ios of [false, true]) {
     await ticketResults(page);
     await filterTickets(page);
     await ticketResults(page);
-    // A choice leaves the sheet open for more, so it closes on its own button.
     await touch(page, '[aria-label="Close filter conversations"]');
     await expect(search(page)).toHaveValue('5327');
     await touch(page, '[aria-label="Clear filters"]');
@@ -129,7 +126,6 @@ test('keeps search on the right, and opening its field never moves the button', 
 }) => {
   await openSidebar(page, openFixture, false);
 
-  // The sidebar slides in as it opens, so the first reading waits for it to have finished.
   await expect(page.locator('.side-sheet:not([data-entering])')).toBeVisible();
   await animationsDone(page.locator('.side-sheet-overlay'));
 

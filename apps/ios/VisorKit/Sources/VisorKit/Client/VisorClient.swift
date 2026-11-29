@@ -21,7 +21,6 @@ public struct VisorError: LocalizedError, Sendable, Equatable {
     status: 0, message: "This Visor is older than the app. Update your Visor, then open the app again.")
 }
 
-/// The session cookie the server set at sign-in, by its name, which differs over HTTPS.
 public struct SessionCookie: Codable, Sendable, Hashable {
   public let name: String
   public let value: String

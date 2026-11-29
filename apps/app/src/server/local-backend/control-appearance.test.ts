@@ -18,7 +18,6 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-// Every custom theme the owner may make, so the reply is as large as an appearance gets.
 const custom = Array.from({ length: MAX_CUSTOM_THEMES }, (_, index) => {
   const { scheme, syntax, palette } = BUILT_IN_THEMES[index % BUILT_IN_THEMES.length] as Theme;
 

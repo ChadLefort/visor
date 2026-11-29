@@ -44,7 +44,6 @@ export const runHomeCall = async (
   }
 };
 
-/** Answers the question a sensitive call raised: sends it with its token on yes, drops it on no. */
 export const confirmCall = async (accept: boolean, store: FrameStore = frameStore) => {
   const pending = store.get('confirm');
 

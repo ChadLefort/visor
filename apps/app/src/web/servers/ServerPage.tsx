@@ -31,7 +31,6 @@ import './assets/servers.css';
 
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
-/** Containers shown before Show all. */
 const CONTAINERS_SHOWN = 8;
 
 const facts = ({ system }: ServerDetail) =>
@@ -224,8 +223,6 @@ const Containers: FC<{ containers: readonly ServerContainer[] }> = ({ containers
   );
 };
 
-// The name and the range, there from the first paint: the range is the page's own, and only the
-// name waits on Beszel.
 const Header: FC<{ id: string; name?: string; range: ServerRange }> = ({ id, name, range }) => {
   const navigate = useNavigate();
 
@@ -255,8 +252,6 @@ const Header: FC<{ id: string; name?: string; range: ServerRange }> = ({ id, nam
   );
 };
 
-// The page as it lands: the status line, the meters now and the four charts, their fixed names for
-// real. Swap and extra disks, and the containers, come in below their places.
 const ServerSkeleton: FC = () => (
   <>
     <p className="page-title-detail server-status" {...skeleton('Reading Beszel')}>

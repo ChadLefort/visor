@@ -49,7 +49,6 @@ const ID = z.string().check(z.regex(CRON_ID));
 const { name, prompt, schedule, timeZone, script, scriptTimeoutMinutes, project, reuseChat } =
   CronInputSchema.shape;
 
-// Leaving a field out keeps what an edited cron has; null clears an optional one.
 const SaveSchema = z.strictObject({
   id: z.optional(ID),
   name: z.optional(name),
@@ -205,7 +204,6 @@ const runTool = (crons: CronActions) =>
 
       const cron = await crons.runCron(id, {
         sandboxed: item?.sandboxed === true,
-        // A run asked for by a chat nobody started is an automatic run like any other.
         unattended: item ? isUnattended(item) : false,
       });
 

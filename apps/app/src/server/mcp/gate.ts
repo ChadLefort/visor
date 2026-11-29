@@ -24,7 +24,6 @@ type Content = McpToolResult['content'];
 
 type CallResult = Pick<NestedToolExecutionResult, 'structuredOutput' | 'isError' | 'diagnostics'>;
 
-/** The call an Antigravity turn is making its own tool calls under. */
 export type RunningTurn = { api: ToolExecutionApi; context: Context };
 
 const isImage = (value: unknown): value is { type: 'image'; data: string; mimeType: string } =>

@@ -94,15 +94,10 @@ const ConversationPicker: FC<ConversationPickerProps> = ({ choices, chosen, onCh
 
 type SendTargetProps = {
   conversations: Conversation[];
-  /** A conversation's key, or `NEW_SIDE_CHAT`. */
   chosen: string;
   onChoose: (key: string) => void;
 };
 
-/**
- * Where a comment's Send now goes, in a file or a pull request's diff: a conversation it could be
- * about, or a new side chat.
- */
 export const SendTarget: FC<SendTargetProps> = ({ conversations, chosen, onChoose }) => {
   const choices: Choice[] = [
     ...conversations.map(({ key, summary, status }) => ({

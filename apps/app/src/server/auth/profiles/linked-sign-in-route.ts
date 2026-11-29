@@ -4,10 +4,6 @@ import type { ProfileAuthentication } from '../service';
 
 const CLAIM = /^[\w-]{43}$/;
 
-/**
- * Opens the app signed in with a one-time claim a linked instance asked for. Without a good one it
- * still opens the app, which then asks for the password.
- */
 export const handleLinkedSignIn = async (
   request: Request,
   auth: Pick<ProfileAuthentication, 'redeemLinkedClaim'>,

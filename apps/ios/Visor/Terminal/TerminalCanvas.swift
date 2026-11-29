@@ -16,9 +16,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
   var onFontSize: (CGFloat) -> Void = { _ in }
   var selectionColor: TerminalColor?
   var fontSize = CGFloat(TerminalSettings.defaultFontSize) { didSet { if fontSize != oldValue { fontChanged() } } }
-  /// Keeps the terminal's own grid size (for mirrored Rex terminals) while still reporting view-fit via `onResize`.
   var fixedGrid = false
-  /// Draws a still preview of a terminal another view may own, without ever resizing it.
   var preview: Preview?
   private var offsetX: CGFloat = 0
   private var offsetY: CGFloat = 0

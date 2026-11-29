@@ -18,17 +18,14 @@ const TodoRepeatSchema = CronScheduleSchema.check(z.refine((schedule) => schedul
 
 const InstanceUrlSchema = z.url({ protocol: /^https$/ }).check(z.maxLength(300));
 
-/** A conversation Start made here: its key, when, and the press from another instance it answered. */
 const StartedSchema = z.strictObject({
   key: KeySchema,
   at: InstantSchema,
   attempt: z.optional(AttemptSchema),
 });
 
-/** As many runs as a todo keeps a record of on one instance; the oldest go first. */
 export const MAX_STARTS = 50;
 
-/** How Start runs the todo, chosen ahead of time; unset picks what its links say. */
 const TodoStartSchema = z.strictObject({
   /** A plain chat, whatever the todo links. */
   chat: z.optional(z.literal(true)),
@@ -45,7 +42,6 @@ export const MAX_TODO_NOTES = 30000;
 
 export const TODO_FIELDS = {
   title: z.string().check(z.maxLength(MAX_TODO_TITLE), z.trim(), z.minLength(1)),
-  /** Markdown text. */
   notes: z.string().check(z.maxLength(MAX_TODO_NOTES)),
   dueAt: z.optional(InstantSchema),
   timeZone: z.optional(TimeZoneSchema),
@@ -70,9 +66,7 @@ export const TodoSchema = z
     id: z.string().check(z.regex(TODO_ID)),
     revision: RevisionSchema,
     completedAt: z.optional(InstantSchema),
-    /** The local task Start made from this todo, whose run is its conversation. */
     workflow: z.optional(z.string().check(z.regex(LOCAL_TASK_ID))),
-    /** The linked instance that task runs on, when it isn't this one. */
     workflowOn: z.optional(InstanceUrlSchema),
     /**
      * The runs Start made for it on this instance, oldest first. Each instance answers for its own
@@ -90,7 +84,6 @@ export const TodoSchema = z
      * agent or another instance, goes word for word. Sync never carries it.
      */
     ownerWrote: z.optional(z.literal(true)),
-    /** A repeating todo's first occurrence, which every later one is derived from. */
     series: z.optional(z.string().check(z.regex(TODO_ID))),
     createdAt: z.string(),
     updatedAt: z.string(),
@@ -191,7 +184,6 @@ export const TODO_LOOKUP_MAX = 50;
 
 export const TodoPageSchema = z.object({
   items: z.array(TodoSchema),
-  /** Every completed todo, on this page and the others. */
   total: z.number(),
   next: z.optional(z.string()),
 });

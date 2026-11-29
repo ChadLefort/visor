@@ -1,4 +1,3 @@
-/* The arrow that slides in from the edge while a two-finger swipe goes back or forward. */
 .swipe-arrow {
   --swipe-progress: 0;
   position: fixed;

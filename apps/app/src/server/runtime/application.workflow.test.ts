@@ -1567,7 +1567,6 @@ test('a card edited while it starts still records its run', async () => {
 
   const lookup = app.harness.conversation.bind(app.harness);
 
-  // An edit that passed its check before the conversation existed lands while the run starts.
   const started = spyOn(app.harness, 'conversation').mockImplementationOnce(async (...args) => {
     await app.root.commit(async (tx) => {
       const stored = (await tx.doc(LocalTasksDoc, app.root.id)).tasks[task.id];

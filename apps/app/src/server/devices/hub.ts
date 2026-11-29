@@ -7,12 +7,10 @@ import { killWithGrace } from '~/lib/process-termination.server';
 
 const logger = getLogger(['visor', 'devices', 'hub']);
 
-/** A running expo-device-hub: where it listens on loopback, and the token its every route needs. */
 export type Hub = { origin: string; token: string };
 
 const READY_TIMEOUT = 30_000;
 const KILL_GRACE = 3000;
-/** How long the hub outlives the last device view, so switching chats doesn't restart it. */
 const IDLE_STOP = 60_000;
 
 // The hub's startup link carries its session token; the token itself never reaches a log.
@@ -20,7 +18,6 @@ const TOKEN = /\?token=([A-Za-z0-9._~-]+)/;
 
 const hubPackage = () => Bun.resolveSync('expo-device-hub/package.json', import.meta.dir);
 
-/** The pinned hub, from the checkout's or the app's node_modules, run by the Bun that runs Visor. */
 const hubCommand = () => [process.execPath, join(dirname(hubPackage()), 'dist/server/cli.mjs')];
 
 export const hubVersion = async () => {
@@ -35,7 +32,6 @@ export const hubVersion = async () => {
   }
 };
 
-// Reads the hub's stdout until the startup link names its token, and drains it after.
 const readToken = async (stdout: ReadableStream<Uint8Array>, signal: AbortSignal) => {
   const reader = stdout.getReader();
   const decoder = new TextDecoder();
@@ -63,7 +59,6 @@ const readToken = async (stdout: ReadableStream<Uint8Array>, signal: AbortSignal
 
 type HubOptions = {
   command?: () => string[];
-  /** Arguments after the command, like `--platform ios` when there's no Android SDK. */
   args: () => string[];
   env: () => Record<string, string>;
   idleStop?: number;
@@ -71,10 +66,6 @@ type HubOptions = {
 
 type Running = { hub: Hub; process: Bun.Subprocess };
 
-/**
- * Starts the hub on loopback the first time a device view needs it, and stops it a minute after the
- * last view lets go. Views hold it with `hold`; a hub that exits on its own starts again next time.
- */
 export const createHubSupervisor = ({
   command = hubCommand,
   args,
@@ -131,7 +122,6 @@ export const createHubSupervisor = ({
     }
   };
 
-  // A hub that failed to start or exited later is forgotten, so the next view starts another.
   const start = () => {
     const launched = launch();
 
@@ -161,7 +151,6 @@ export const createHubSupervisor = ({
 
       return hub;
     },
-    /** Keeps the hub up until the returned release, as a stream or input session does. */
     hold: () => {
       holds += 1;
       scheduleStop();
@@ -184,7 +173,6 @@ export const createHubSupervisor = ({
 
 export type HubSupervisor = ReturnType<typeof createHubSupervisor>;
 
-/** A request to the hub, with its token, which forwards nothing from the browser's request. */
 export const hubFetch = (hub: Hub, path: string, init: RequestInit = {}) =>
   fetch(`${hub.origin}${path}`, {
     ...init,

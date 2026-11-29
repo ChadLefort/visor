@@ -34,7 +34,6 @@ import '~/web/shared/assets/setup-controls.css';
 
 const FEATURED = ['claude-code', 'openai-codex', 'github-copilot', 'antigravity'];
 
-// What each sign-in is, on its tile and, shorter, under a connected one's name.
 const COPY: Record<string, { tile: string; row: string; note?: string; docs?: string }> = {
   'claude-code': {
     tile: 'Your Claude plan',
@@ -329,14 +328,9 @@ type ProviderPickerProps = {
   providers: readonly ModelProvider[];
   login?: ModelLoginState;
   featured?: boolean;
-  /** Which account each connected provider is, by its id, when known. */
   accounts?: ReadonlyMap<string, string>;
 };
 
-/**
- * Every provider to sign in to: the connected ones first, each with a menu to reconnect or sign
- * out, then the rest as tiles, which open a sheet to sign in or add a key.
- */
 export const ProviderPicker: FC<ProviderPickerProps> = ({
   providers,
   login,
@@ -349,7 +343,6 @@ export const ProviderPicker: FC<ProviderPickerProps> = ({
   const models = providers.filter((provider) => provider.id !== IMAGE_LOGIN);
   const connected = models.filter((provider) => provider.configured);
   const open = models.find((provider) => provider.id === sheet);
-  // A finished sign-in closes its sheet: the provider has moved up to Connected.
   const done = login?.provider === sheet && login?.status === 'done';
   const busy = start.isPending || signOut.isPending || login?.status === 'waiting';
 

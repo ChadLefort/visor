@@ -138,7 +138,6 @@ for (const width of [800, 1000, 1280])
     await expect(chip.locator('.calendar-reminder')).toBeAttached();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
-    // The title keeps room for a few letters, and nothing spills past the chip's end.
     const [title, fits] = await Promise.all([
       chip
         .locator('.calendar-day-title')

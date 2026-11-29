@@ -54,7 +54,6 @@ it('shows only the latest turn’s replies, and a click sends exactly that one',
   await waitFor(() => expect(backend.sent).toHaveLength(1));
   expect(backend.sent).toEqual(['Open the pull request']);
 
-  // The owner's message is in now, so the offer doesn't come back.
   const transcript = screen.getByRole('region', { name: 'Conversation messages' });
 
   await waitFor(() => expect(within(transcript).getByText('Open the pull request')).toBeTruthy());

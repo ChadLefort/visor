@@ -62,7 +62,6 @@ it('reads persisted workflow metadata and leaves historical or invalid entries r
       description: 'A short brief.',
     });
 
-    // A stage of a pipeline the owner made, which no default lists, is still a stage.
     const custom = workflowContext('code-review');
 
     await conversation.commit(async (tx) => {

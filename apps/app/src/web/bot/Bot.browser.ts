@@ -9,14 +9,11 @@ import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
 import { dashboard } from '~/web/local-tasks/test-fixtures';
 
-// Each Bot tab while its reads are held, then once they land: nothing moves, and the skeleton has
-// the rows the content does.
 test.use({ timezoneId: 'UTC' });
 
 const LONG_PROMPT =
   'Summarize what changed in test-chambers yesterday and what needs me today. Sections Overnight: alerts and anything on the incident channel. Today: meetings and pull requests waiting on me. Release: what is still open for Test Chambers 4.12.';
 
-// Six crons as an owner keeps them: the first ran and has a longer prompt, the rest a line each.
 const CRONS: Cron[] = Array.from({ length: 6 }, (_, index) => ({
   ...cronFixture,
   id: `cron-${index}`,
@@ -75,7 +72,6 @@ const speech = (missing: string[]): SpeechStatus => ({
   missing,
 });
 
-// Every connector not set up yet.
 const CONNECTORS: Record<string, unknown> = {
   '/api/beszel': { tokenSet: false },
   '/api/immich': { keySet: false },
@@ -93,7 +89,6 @@ const CONNECTORS: Record<string, unknown> = {
 
 type BotOptions = { crons?: Cron[]; missing?: string[]; soul?: string; instructions?: string };
 
-// What a save answers: the persona with the new text, or the heartbeat at its next revision.
 const saved = (path: string, body: Record<string, unknown>, answers: Record<string, unknown>) => {
   if (path === '/api/memory') return { ...MEMORY, ...body };
 
@@ -102,7 +97,6 @@ const saved = (path: string, body: Record<string, unknown>, answers: Record<stri
   return { ...HEARTBEAT, settings: { ...settings, ...body }, revision: revision + 1 };
 };
 
-/** Bot's reads, every one answered only once `held` settles, and the persona's and heartbeat's saves. */
 const botBackend = (
   held: Promise<void>,
   { crons = CRONS, missing = [], soul = MEMORY.soul, instructions }: BotOptions = {},
@@ -147,7 +141,6 @@ const botBackend = (
 
 type Box = [left: number, top: number, width: number, height: number];
 
-// Each part's box, to the pixel, and how many rows the panel lists.
 const layout = (page: Page, rows: string) =>
   page.evaluate((rowSelector) => {
     const boxes = (selector: string): Box[] =>
@@ -231,7 +224,6 @@ for (const width of [1280, 390])
 
         const loaded = await layout(page, rows);
 
-        // The facts, the tab counts and every block of the panel, each where its bone was.
         expectSame(loaded.facts, loading.facts);
         expectSame(loaded.tabs, loading.tabs);
         expect(loading.rows).toHaveLength(count);
@@ -266,7 +258,6 @@ for (const [tab, route, text, save] of [
     await expect(page.locator('.markdown-editor .cm-content')).toBeFocused();
     await expect(page.getByRole('tab', { name: 'Write' })).toHaveAttribute('aria-selected', 'true');
 
-    // A save starts the editor over, on Write where the owner was typing.
     await page.keyboard.type('More. ');
     await page.getByRole('button', { name: save, exact: true }).click();
     await expect(page.getByRole('button', { name: save, exact: true })).toBeDisabled();
@@ -313,7 +304,6 @@ for (const width of [1280, 390])
     try {
       const loading = await layout(page, '.cron-card');
 
-      // A skeleton never says there are none while they load.
       await expect(page.getByText('No crons yet', { exact: false })).toHaveCount(0);
       release();
       await settled(page);
@@ -321,8 +311,6 @@ for (const width of [1280, 390])
 
       const loaded = await layout(page, '.cron-card');
 
-      // The Crons tab has no count to show, so the tabs after it close up, but none moves down, and
-      // the panel starts where it did. On a phone the heading shows again in the filter bar's place.
       const start = (boxes: Box[]) => boxes.find(([, , boxWidth]) => boxWidth > 0)?.[1];
 
       expect(loaded.tabs.map((box) => box[1])).toEqual(loading.tabs.map((box) => box[1]));
@@ -351,8 +339,6 @@ for (const width of [1280, 390])
       expect(loaded.rows).toHaveLength(7);
       expectSame(loaded.facts, loading.facts);
       expectSame(loaded.tabs, loading.tabs);
-      // Each skeleton is a connector as a home lab has it set up, so with none set up here, only
-      // the first sits exactly where it lands.
       expect(loaded.rows[0]?.slice(0, 3)).toEqual(loading.rows[0]?.slice(0, 3));
       expectSame(loaded.panel.slice(0, 1), loading.panel.slice(0, 1));
     } finally {
@@ -384,7 +370,6 @@ for (const [tab, route] of [
     await page.keyboard.press('ControlOrMeta+s');
     await expect(layer.getByRole('status')).toHaveText('Saved');
 
-    // Still the same box, still focused: typing goes on, and Esc goes back to the page.
     await expect(text).toBeFocused();
     await page.keyboard.type(' Again.');
     await expect(text).toContainText('More. Again.');

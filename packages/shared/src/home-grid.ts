@@ -19,7 +19,6 @@ const presets = (small: [number, number], medium: [number, number], large: [numb
   large: { w: large[0], h: large[1] },
 });
 
-// The frame's sizes for the same cards, from Settings, Frame, with its 16 columns kept to Home's 12.
 const LIST = presets([4, 3], [5, 6], [6, 9]);
 
 const PRESETS: Record<StoredHomeCard['kind'], Presets> = {

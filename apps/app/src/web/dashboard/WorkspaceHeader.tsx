@@ -17,11 +17,6 @@ import { DevelopmentOverview, WorkspaceActions } from './WorkspaceStatus';
 
 type TopbarProps = { workspace: WorkspaceState; canLogout: boolean };
 
-/**
- * The project switcher before the dashboard names the project: a bone as wide as the folder's name,
- * which is the project's own unless it was renamed, in a menu button when it last opened one, so
- * the chips beside it stay where they land.
- */
 const ProjectSwitcherSkeleton = ({ path }: { path: string }) => {
   const menu = useProjectMenuShape();
 

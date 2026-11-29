@@ -44,7 +44,6 @@ it("shows the owner's pages, or a room's cards from every page packed from the t
 
   expect(shownPages(tab, undefined, entities)).toHaveLength(2);
 
-  // The living room's three, in reading order page by page, side by side from the first cell.
   const living = shownPages(tab, 'living', entities);
 
   expect(living).toHaveLength(1);
@@ -55,7 +54,6 @@ it("shows the owner's pages, or a room's cards from every page packed from the t
   ]);
   expect(shownPages(tab, 'nowhere', entities)).toEqual([[]]);
 
-  // A camera's room comes from the cameras section; weather and lists wait for All.
   const withCamera = {
     pages: [
       {

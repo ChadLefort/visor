@@ -2,7 +2,6 @@ import type { SheetSide } from './sheet-swipe';
 
 type Sheet = { side: SheetSide; title: string; open: (from: number) => void };
 
-// The side sheets on screen, so a swipe can open one. When two share a side, the first one wins.
 const sheets: Sheet[] = [];
 
 export const registerSheet = (sheet: Sheet) => {
@@ -27,7 +26,6 @@ export const openReporter = (
 
 const openSheets = new Set<() => void>();
 
-/** Notes a sheet as open until the returned function runs. */
 export const trackOpenSheet = (close: () => void) => {
   openSheets.add(close);
 
@@ -36,7 +34,6 @@ export const trackOpenSheet = (close: () => void) => {
   };
 };
 
-/** Closes every open sheet, and says whether there were any. */
 export const closeOpenSheets = () => {
   const closing = [...openSheets];
 
@@ -45,6 +42,5 @@ export const closeOpenSheets = () => {
   return closing.length > 0;
 };
 
-/** Opens the sheet on `side`, its slide starting `from` pixels off its resting place. */
 export const openSheet = (side: SheetSide, from: number) =>
   sheets.find((sheet) => sheet.side === side)?.open(from);

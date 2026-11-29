@@ -71,7 +71,6 @@ test('a leftover folder that is not a skill is named instead of silently skipped
   await expect(installSkills(owner, bundled, ['gh-stack', 'pr-babysit'])).rejects.toThrow(
     'already has gh-stack',
   );
-  // The other skill still went in.
   expect(
     checkSkills(owner, bundled).skills.find((skill) => skill.name === 'pr-babysit'),
   ).toMatchObject({ installed: true });

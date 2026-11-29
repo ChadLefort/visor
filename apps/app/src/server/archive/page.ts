@@ -58,7 +58,6 @@ const pageOrder = (page: Row[]) => {
     (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0);
 };
 
-// A Jira run is its issue; anything else works on an issue or pull request through a link or a part.
 const worksOn = (item: StoredItem, linked: string) =>
   (item.source === 'jira' && item.key === linked) ||
   chatTickets(item).some(({ key }) => key === linked) ||
@@ -78,7 +77,6 @@ const matches = (
   );
 };
 
-// Which archived conversations match, by each one's item alone, without reading its history.
 const matching = async (
   tx: Tx,
   rows: Row[],
@@ -98,11 +96,6 @@ const matching = async (
   return kept;
 };
 
-/**
- * A page of archived conversations, most recently archived first, read whole for that page only.
- * One whose mark it has outgrown, as when it needs the owner again, comes back here as it would on
- * the dashboard, so it isn't listed.
- */
 export const readArchivedPage = async (
   sources: ArchivedSources,
   query: ArchivedQuery,
@@ -139,7 +132,6 @@ export const readArchivedPage = async (
       workflowOf,
     );
 
-    // Each row reads as the dashboard's would, its answer seen or unread and where it was heard.
     const items = (await ownerView(tx, conversation.id, tickets))
       .filter((ticket) => ticket.archivedAt)
       .map((ticket) => withSurfaceReply(withCompletionView(ticket, views), replies))

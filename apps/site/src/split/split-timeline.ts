@@ -11,7 +11,6 @@ export interface Line {
   model: string;
   instance: string;
   wire?: 'left' | 'right';
-  /** Seconds of work once it arrives. */
   work: number;
 }
 
@@ -52,7 +51,6 @@ const WORKERS_AT = REVIEW_AT + 0.5;
 const REVIEWERS_AT = WORKERS_AT + Math.max(...WORKERS.map((member) => member.work)) + 0.2;
 
 export const REPORT_AT = REVIEWERS_AT + Math.max(...REVIEWERS.map((member) => member.work)) + 0.3;
-/** The finished moment, held with reduced motion. */
 export const REST = REPORT_AT + 1;
 export const LOOP = Math.ceil(REST + 2);
 
@@ -68,10 +66,6 @@ export const lineStateAt = (line: Line, t: number): LineState => {
   return t >= doneAt(line) ? 'done' : 'working';
 };
 
-/**
- * Where the pulse on a line's wire is at second `t`: 0 at the MacBook, 1 at the machine. It goes
- * out at Start and comes back with the report; undefined while nothing is travelling.
- */
 export const pulseAt = (line: Line, t: number) => {
   if (!line.wire) return undefined;
   if (t >= START_AT && t < START_AT + TRAVEL) return (t - START_AT) / TRAVEL;

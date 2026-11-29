@@ -18,8 +18,6 @@ import { type CronConversation, cronRunChats, cronSidebar } from './sidebar-conv
 
 type CronRowProps = { item: CronConversation; selected: boolean; onSelect: (key: string) => void };
 
-// A cron's chat under the cron's name, with when it last ran and how that went. It keeps the
-// chat's title, so it has no Rename.
 const CronRow: FC<CronRowProps> = ({ item: { chat, name, run }, selected, onSelect }) => {
   const time = run ? displayTime(run.at) : `Created ${displayTime(chat.createdAt)}`;
 
@@ -43,7 +41,6 @@ const CronRow: FC<CronRowProps> = ({ item: { chat, name, run }, selected, onSele
         header={
           <>
             <span className="mono">{time}</span>
-            {/* A run that answered has finished. */}
             <RowMarks
               item={chat}
               status={chat.status === 'waiting' ? 'completed' : chat.status}

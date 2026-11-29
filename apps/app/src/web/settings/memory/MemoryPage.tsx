@@ -9,7 +9,6 @@ import { flaggedCount } from './memory-words';
 import { type Editing, MemoryEntries } from './MemoryEntries';
 import { MemoryMeter } from './MemoryMeter';
 
-/** Who reads a memory, in a sentence. */
 const Readers: FC<{ memory: MemorySummary }> = ({ memory }) => {
   if (memory.kind === 'project')
     return (
@@ -49,11 +48,9 @@ type FilterProps = {
   total: number;
   flagged: number;
   flaggedOnly: boolean;
-  /** An entry is being edited, which the filter would hide. */
   isDisabled: boolean;
 };
 
-// Which entries show is part of the address, so a link can open the flagged ones.
 const EntryFilter: FC<FilterProps> = ({ total, flagged, flaggedOnly, isDisabled }) => {
   const navigate = useNavigate();
 
@@ -93,15 +90,12 @@ const EntryFilter: FC<FilterProps> = ({ total, flagged, flaggedOnly, isDisabled 
 
 type MemoryPageProps = {
   memory: MemorySummary;
-  /** The address asks for flagged entries only. */
   showFlagged: boolean;
-  /** Memory is off as a whole, so nothing reads this one either. */
   memoryOff: boolean;
   onTurn: (id: string, enabled: boolean) => void;
   onEditingChange: (on: boolean) => void;
 };
 
-/** One memory: who reads it, its switch, how full it is and its entries. */
 export const MemoryPage: FC<MemoryPageProps> = ({
   memory,
   showFlagged,

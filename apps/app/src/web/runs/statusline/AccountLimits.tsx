@@ -176,7 +176,6 @@ type AccountLimitsContentProps = { usage?: ProviderUsageSnapshot };
 
 export const AccountLimitsContent: React.FC<AccountLimitsContentProps> = ({ usage }) => {
   const now = useNow(5000);
-  // A refresh marks every account stale until it lands; the last result stays as it was.
   const refreshing = usage?.state === 'loading';
   const stale = !refreshing && usage?.stale;
 

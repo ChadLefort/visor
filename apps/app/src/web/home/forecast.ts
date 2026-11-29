@@ -7,7 +7,6 @@ import type { HomeAssistantApp } from '~/server/home-assistant/route';
 
 const api = hc<HomeAssistantApp>('/api');
 
-/** Home Assistant's forecast, read no more often than the weather now: null without one. */
 export const useForecast = (connected: boolean) =>
   useQuery({
     queryKey: ['home-forecast'],

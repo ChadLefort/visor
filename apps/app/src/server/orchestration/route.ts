@@ -15,10 +15,6 @@ const RUN = `${TICKET}/runs/:run` as const;
 
 const run = paramOf(z.object({ key: z.string(), run: z.string().min(1).max(200) }));
 
-/**
- * The owner's hand on a conversation's split: change the parts before Start, press Start, carry
- * a chat's run on or combine its runs, and stop a run. Starting again starts nothing twice.
- */
 export const createSplitRoutes = (app: Pick<Application, 'split'>) =>
   new Hono<ApiEnv>()
     .post(
@@ -36,7 +32,6 @@ export const createSplitRoutes = (app: Pick<Application, 'split'>) =>
           split: await app.split.startSplit(c.req.param('key'), c.req.valid('json').lines),
         }),
     )
-    // A chat's runs that handed back: one goes further, or several stack in one more run.
     .post(
       `${TICKET}/split/combine`,
       jsonBody(CombineRunsSchema, { message: 'Pick two runs or more to combine.' }),
@@ -60,7 +55,6 @@ export const createSplitRoutes = (app: Pick<Application, 'split'>) =>
 
       return c.json({ split: await app.split.stopRun(key, name) });
     })
-    // Moves a run to another linked instance, or back here by this instance's own address.
     .post(
       `${RUN}/move`,
       run,
@@ -73,7 +67,6 @@ export const createSplitRoutes = (app: Pick<Application, 'split'>) =>
         });
       },
     )
-    // Which other linked instances could take a run in one of the owner's projects.
     .get('/link/repository', async (c) =>
       c.json(await app.split.runInstances(c.req.query('project') ?? '')),
     );

@@ -59,7 +59,6 @@ test("reads the Sprint board's sub-tasks apart from its issues, each naming its 
 
   expect(issues.map(({ key }) => key)).toContain('TEST-450');
   expect(issues.some(({ parent }) => parent)).toBe(false);
-  // TEST-451 is Done, which the Sprint board leaves off.
   expect(subtasks.map(({ key, parent }) => [key, parent?.key])).toEqual([
     ['TEST-452', 'TEST-450'],
     ['TEST-453', 'TEST-450'],

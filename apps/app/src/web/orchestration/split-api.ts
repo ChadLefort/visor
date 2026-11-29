@@ -34,10 +34,8 @@ export const useSaveSplit = (key: string) =>
     onSuccess: useShowSplit(key),
   });
 
-// What the split routes answer: the split as it stands after the change.
 const StartedSchema = z.object({ split: z.optional(SplitSchema) });
 
-/** Whether the server refused because the split changed since the card read it. */
 const isStale = (error: unknown) => error instanceof ApiError && error.code === 'stale';
 
 /**
@@ -60,7 +58,6 @@ export const useStartSplit = (key: string) => {
   });
 };
 
-/** Moves a run that works or waits to another instance, this one bringing a remote run home. */
 export const useMoveRun = (key: string) =>
   useMutation({
     retry: false,
@@ -77,7 +74,6 @@ export const useStopRun = (key: string) =>
     onSuccess: useShowSplit(key),
   });
 
-/** Takes a chat's run that handed back further, until it hands back again after `stage`. */
 export const useCarryOnRun = (key: string) =>
   useMutation({
     mutationFn: ({ run, stage }: { run: string; stage: string }) =>
@@ -87,7 +83,6 @@ export const useCarryOnRun = (key: string) =>
     onSuccess: useShowSplit(key),
   });
 
-/** Starts one more run of a chat that stacks the picked runs' branches, stopping after `stopsAfter`. */
 export const useCombineRuns = (key: string) =>
   useMutation({
     mutationFn: (input: CombineRuns) =>

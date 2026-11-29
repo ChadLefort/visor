@@ -3,9 +3,6 @@ import { mascotGrid, mascotSample, type MascotTone } from '@visor/brand/mascot';
 import { MASCOT_STEEL } from '@visor/brand/mascot-mark';
 import { channels } from '@visor/shared/appearance/themes';
 
-// The mascot in the terminal, shrunk to a square of pixels drawn as half blocks: a column and half a
-// line each, so a pixel is about as wide as it's tall. Its eye takes the CLI's accent.
-
 export type Pixel = readonly number[] | null;
 
 // The accent as a pixel, one array for each accent the theme has worn, so a pixel can be told by it.

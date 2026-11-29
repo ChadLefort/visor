@@ -20,12 +20,10 @@ const text = z.string().check(z.maxLength(SERVER_TEXT_MAX));
 const amount = z.number().check(z.minimum(0));
 const instant = z.string().check(z.maxLength(40));
 
-/** Bytes in use out of the total. */
 export const ServerUsageSchema = z.object({ used: amount, total: amount });
 
 export type ServerUsage = z.infer<typeof ServerUsageSchema>;
 
-/** Bytes a second each way. */
 export const ServerRateSchema = z.object({ recv: amount, sent: amount });
 
 /** One system as Beszel last reported it. Percentages run 0 to 100. */
@@ -33,10 +31,8 @@ export const ServerSystemSchema = z.object({
   id,
   name: text,
   status: ServerStatusSchema,
-  /** Seconds since it booted. */
   uptime: z.optional(amount),
   cpu: amount,
-  /** The 1, 5 and 15 minute load averages. */
   load: z.optional(z.tuple([amount, amount, amount])),
   cores: z.optional(z.int()),
   memoryPercent: amount,
@@ -44,7 +40,6 @@ export const ServerSystemSchema = z.object({
   swap: z.optional(ServerUsageSchema),
   diskPercent: amount,
   disk: z.optional(ServerUsageSchema),
-  /** Other filesystems the agent watches, by name, and how full each is. */
   disks: z.optional(z.array(z.object({ name: text, percent: amount })).check(z.maxLength(16))),
   network: z.optional(ServerRateSchema),
   /** Degrees Celsius, the sensor Beszel shows on its dashboard. */

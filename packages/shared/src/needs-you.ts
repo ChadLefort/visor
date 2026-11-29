@@ -116,7 +116,6 @@ export type NeedsYouItem = z.infer<typeof NeedsYouItemSchema>;
 
 export type NeedsYouInput = {
   pulls?: GithubPulls;
-  /** The Jira board; empty without Jira, and missing until it's read. */
   issues?: JiraIssue[];
   board: JiraBoard;
   /** Tickets the agents' rows already show, which keep that one row. */

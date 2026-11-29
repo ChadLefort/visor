@@ -14,7 +14,6 @@ const CONTROL = 'button, a[href], select, [tabindex]:not([tabindex="-1"])';
 
 type Placed = { control: HTMLElement; rect: DOMRect };
 
-// Its controls, and those of the other parts of its pane, like a header's second row.
 const barsOf = (bar: Element) => {
   const name = paneName(bar);
 
@@ -66,11 +65,6 @@ const nearestIn = (row: readonly Placed[], from: DOMRect) =>
     (a, b) => Math.abs(centerX(a.rect) - centerX(from)) - Math.abs(centerX(b.rect) - centerX(from)),
   )[0];
 
-/**
- * In a pane of controls, like a top bar or a page's header: h and l step through
- * them in reading order, j and k to the nearest one a row down or up, and gg and G to the first
- * and last. A collection inside, like tabs, keeps its keys.
- */
 export const moveInControls = (target: Element, { motion, count = 1 }: MotionKey) => {
   const owner = vimKeyOwner(target);
   const bar = owner && isControlsPane(owner) ? owner : undefined;
@@ -103,10 +97,6 @@ export const moveInControls = (target: Element, { motion, count = 1 }: MotionKey
   return true;
 };
 
-/**
- * Esc in a row of controls inside another pane, like the composer's toolbar, goes back to that
- * pane's Vim box, which starts in normal mode.
- */
 export const leaveControls = (target: Element) => {
   const outer = target.closest(VIM_SELECTOR.controls)?.parentElement?.closest(VIM_SELECTOR.pane);
   const box = outer?.querySelector<HTMLElement>(VIM_SELECTOR.paneFocus);

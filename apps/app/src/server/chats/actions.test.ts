@@ -233,7 +233,6 @@ const openWithPull = async () => {
     integrationCommands: { gh },
   });
 
-  // Answers the next read, once gh makes it.
   const answer = async (value: string | Error) => {
     const read = reads.shift() ?? (await new Promise<Read>((resolve) => readers.push(resolve)));
 
@@ -260,7 +259,6 @@ it('starts a chat from a pull request at once, and links its ticket when GitHub 
   const { app, requests, answer, chat } = await openWithPull();
 
   try {
-    // Creation came back while the read waits, which it does until the test answers it.
     const started = await startFromPull(app);
 
     await settleChat(app, started.key);
@@ -283,7 +281,6 @@ it('starts a chat from a pull request at once, and links its ticket when GitHub 
     // rather than all being sent again around a new one.
     expect(system(next)).toEqual(system(first));
     expect(JSON.stringify(next?.messages)).toContain('This chat is about Jira PROJ-5334');
-    // The note is for the agent; the owner's transcript doesn't show it.
     expect(JSON.stringify((await app.conversations.snapshot(started.key)).messages)).not.toContain(
       'Jira PROJ-5334',
     );
@@ -301,7 +298,6 @@ it('keeps a ticket linked while GitHub was still answering', async () => {
     await app.conversations.link(started.key, { linkedTicket: { key: 'PROJ-1' } });
     await answer(pullAnswer);
 
-    // A later chat's ticket lands, so the first one's answer has long been handled.
     const later = await startFromPull(app);
 
     await answer(pullAnswer);
@@ -339,7 +335,6 @@ it("leaves a chat linked to just its pull request when GitHub can't read it", as
 
     await answer(new Error('gh is signed out'));
 
-    // A later chat's read lands, so the first one's failure has long been handled.
     const later = await startFromPull(app);
 
     await answer(pullAnswer);
@@ -487,7 +482,6 @@ const gitIn = (cwd: string, ...args: string[]) => {
   if (run.exitCode !== 0) throw new Error(run.stderr.toString());
 };
 
-// A project with one of its worktrees, and the app on it.
 const openWithWorktree = async (home?: string) => {
   const root = await realpath(await mkdtemp(join(home ?? tmpdir(), 'visor-chat-worktree-')));
   const repository = join(root, 'site');
@@ -533,7 +527,6 @@ it("starts a chat in a project's worktree, as the project's, linked from the fir
       FIXTURE_OWNER,
     );
 
-    // It's the project's chat, so the sidebar lists it under the project, working in the worktree.
     expect(chat).toMatchObject({
       repository,
       workspace: worktree,
@@ -557,7 +550,6 @@ it("starts a chat in a project's worktree, as the project's, linked from the fir
       worktree,
     );
 
-    // Only the repository's own worktrees, and a new worktree needs its project.
     await expect(
       app.chats.createChat(
         { content: 'Elsewhere', folder: repository, mode: 'worktree', worktree: root },

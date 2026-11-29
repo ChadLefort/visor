@@ -36,7 +36,6 @@ const chat: Ticket = {
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-// `?vim` turns on Vim navigation, mounted as the app's root mounts it.
 if (new URLSearchParams(location.search).has('vim')) setVimMode(true);
 
 const Fixture = () => {

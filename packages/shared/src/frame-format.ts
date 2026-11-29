@@ -24,7 +24,6 @@ const dueFormats = () => {
   return formats;
 };
 
-// A local `YYYY-MM-DD` as local midnight.
 const dayOf = (key: string) => {
   const [year = 0, month = 1, day = 1] = key.split('-').map(Number);
 
@@ -54,10 +53,6 @@ export const dueLabel = (due: string | undefined, overdue: boolean, now: number)
   return days < 7 ? weekday.format(dayOf(due)) : monthDay.format(dayOf(due));
 };
 
-/**
- * `dueLabel`'s cases in US English, which the native port checks itself against: a todo due
- * `due`, seen at noon on `today`.
- */
 export const FRAME_DUE_CASES: readonly {
   due: string | undefined;
   overdue: boolean;

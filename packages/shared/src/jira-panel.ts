@@ -209,7 +209,6 @@ export const JiraPersonSchema = z.object({
 
 export type JiraPerson = z.infer<typeof JiraPersonSchema>;
 
-/** Jira's own grouping of a status: to do, in progress or done. */
 export const JiraStatusCategorySchema = z.enum(['new', 'indeterminate', 'done']);
 
 export type JiraStatusCategory = z.infer<typeof JiraStatusCategorySchema>;
@@ -253,9 +252,7 @@ export type JiraComment = z.infer<typeof JiraCommentSchema>;
 
 export const JiraIssueDetailSchema = z.object({
   ...ISSUE_FIELDS,
-  /** The owner's account, for Assign to me. */
   viewer: z.string(),
-  /** Markdown converted from the issue's Atlassian document, with mentions as `mentionMarkdown`. */
   description: z.string(),
   descriptionEditable: z.boolean(),
   /** Why Visor can't edit it as Markdown without losing something, like its images. */

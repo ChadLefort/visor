@@ -27,11 +27,9 @@ import {
 } from '@visor/shared/types';
 import type { WorkflowChoice } from '@visor/shared/workflow-config';
 
-/** A row of the @ menu: what it mentions, and the text it puts in place of the query. */
 export type MentionOption =
   | (Exclude<Mention, { kind: 'file' }> & {
       insert: string;
-      /** Picking a model leaves the menu open on its thinking levels. */
       levelsNext?: true;
     })
   /** Leaves the subagent before it on the model it runs on anyway, which `model` names. */
@@ -51,7 +49,6 @@ const modelRow = (model: ModelOption, thinkingLevel?: ThinkingLevel): MentionOpt
   insert: `${modelToken(model, thinkingLevel)} `,
 });
 
-// A model already picked: as it is, keeping the conversation's thinking, then each of its levels.
 const levelRows = (model: ModelOption, prefix?: string) => [
   ...(prefix === undefined ? [modelRow(model)] : []),
   ...model.thinkingLevels
@@ -62,7 +59,6 @@ const levelRows = (model: ModelOption, prefix?: string) => [
 // Each squashed apart, so a query can't run from one into the next.
 const searchText = (...texts: string[]) => texts.map(squash).join(' ');
 
-// `@opus:hi` goes straight to the level; `@opus` picks the model, then its level.
 const modelOptions = (models: readonly ModelOption[], wanted: string, level?: string) => {
   const found = models
     .filter((model) => modelMatches(model, wanted, 'handle'))
@@ -90,8 +86,6 @@ const conversationRow = (conversation: MentionConversation) => ({
   insert: `${conversationToken(conversation)} `,
 });
 
-// Each instance, with the chats this conversation started there under it, most recent first: all
-// of them when the instance matches, else those whose title does.
 const instanceOptions = (
   instances: readonly MentionInstance[],
   conversations: readonly MentionConversation[],
@@ -114,7 +108,6 @@ const instanceOptions = (
       : [];
   });
 
-// `@tower:` lists the chats this conversation started on Tower, and `@tower:2` goes to the second.
 const instanceConversations = (
   conversations: readonly MentionConversation[],
   handle: string,
@@ -131,7 +124,6 @@ const instanceConversations = (
     : undefined;
 };
 
-// The conversation's subagents, those still working first.
 const agentOptions = (agents: readonly StageAgentProgress[], wanted: string) =>
   [...agents]
     .sort(
@@ -173,7 +165,6 @@ const councilOptions = (councils: readonly CouncilChoice[], wanted: string) =>
     )
     .map((council) => ({ kind: 'council' as const, council, insert: `${councilToken(council)} ` }));
 
-// `@workflow:` names only workflows and `@council:` only councils, and what follows narrows them.
 const prefixedOptions = (
   name: string,
   level: string | undefined,
@@ -190,7 +181,6 @@ const prefixedOptions = (
 
 type AgentMention = Extract<Mention, { kind: 'definition' | 'new-agent' }>;
 
-/** The new subagent mentioned just before `at`, with only spaces between, to pick its model. */
 export const agentBefore = (text: string, at: number, sources: MentionSources) => {
   const last = findMentions(text.slice(0, at), sources).at(-1);
   const mention = last && !text.slice(last.to, at).trim() ? last.mention : undefined;
@@ -198,7 +188,6 @@ export const agentBefore = (text: string, at: number, sources: MentionSources) =
   return mention?.kind === 'definition' || mention?.kind === 'new-agent' ? mention : undefined;
 };
 
-// What a subagent runs on without a model beside it: its frontmatter's, or the conversation's.
 const ownModel = (agent: AgentMention, { models, hidden = [] }: MentionSources) => {
   const path = agent.kind === 'definition' ? agent.definition.model : undefined;
   const parsed = path && parseModelReference(path);
@@ -212,7 +201,6 @@ const ownModel = (agent: AgentMention, { models, hidden = [] }: MentionSources) 
   return [model?.name ?? path, model && parsed.thinkingLevel].filter(Boolean).join(' · ');
 };
 
-// Right after a subagent: its own model, which leaves just the subagent, then each model.
 const agentModels = (agent: AgentMention, sources: MentionSources) => ({
   options: [
     { kind: 'own-model' as const, model: ownModel(agent, sources), insert: '' },
@@ -221,11 +209,6 @@ const agentModels = (agent: AgentMention, sources: MentionSources) => ({
   modelsFor: agent.kind === 'definition' ? agent.definition.name : 'New subagent',
 });
 
-/**
- * What the @ menu offers for a query. Once the query is a whole model, like after picking one, it
- * offers that model's thinking levels, which `levelsOf` names. Right after a new subagent, an empty
- * query offers the models it can run on, for the subagent `modelsFor` names.
- */
 export const mentionOptions = (
   query: string,
   sources: MentionSources,
@@ -279,8 +262,6 @@ export const mentionOptions = (
   };
 };
 
-// How well a path answers a query: its name exactly, then by its start, a folder's start, anywhere,
-// and last its letters in order. Nothing at all leaves it out.
 const fileRank = (query: string, path: string) => {
   const wanted = query.toLowerCase();
   const text = path.toLowerCase();
@@ -301,7 +282,6 @@ const fileRank = (query: string, path: string) => {
   return at === wanted.length ? 4 : undefined;
 };
 
-/** The project's files that answer the query, best first, keeping the index's order otherwise. */
 export const rankFiles = <File extends { path: string }>(query: string, files: File[]) =>
   files
     .map((file, index) => ({ file, index, rank: fileRank(query, file.path) }))

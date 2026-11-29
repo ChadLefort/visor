@@ -14,7 +14,6 @@ const FRAME = `${AUTH}/__/auth/iframe?apiKey=key&appName=app`;
 
 type PageWindow = Record<string, unknown> & { opener?: unknown };
 
-/** A navigator whose user activation answers as a browser's does, from a getter on its prototype. */
 const navigatorWhen = (acting: () => boolean) => ({
   userActivation: Object.create({
     get isActive() {
@@ -23,10 +22,6 @@ const navigatorWhen = (acting: () => boolean) => ({
   }) as { isActive: boolean },
 });
 
-/**
- * Runs a view's preload in a stand-in window at `url`, with the host bridge noting what it sends,
- * and returns what runs the pane's scripts there. A popup view's preload has its opener's frames.
- */
 const loadPage = (url: string, frames?: OpenerFrame[], page: Partial<PageWindow> = {}) => {
   const sent: unknown[] = [];
   const location = new URL(url);
@@ -61,7 +56,6 @@ const isFrameList = (value: unknown): value is FrameList =>
 
 const HANDLER = `${AUTH}/__/auth/handler`;
 
-/** A page in a popup opened at the auth origin, at `url`. */
 const openHandler = (url = HANDLER) => {
   const page = loadPage(url, openerFrames(HANDLER, [FRAME, 'https://elsewhere.test/frame', null]));
   const opener = page.window.opener;

@@ -78,7 +78,6 @@ describe('events', () => {
         action: 'In 15 min',
         reason: 'Work · until 3:45 PM',
         detail: '3:15 PM to 3:45 PM · Work · Reminder 15 min before',
-        // Its calendar comes along for the row's color and icon.
         target: {
           kind: 'event',
           source: 'home-assistant',
@@ -482,14 +481,12 @@ describe('linked instances', () => {
 
     expect(kinds(remind(input, away))).toEqual(['event']);
 
-    // Hours later the todo is long past its notice, and the event is over.
     const later = { ...input, now: NOW + 3 * 60 * MINUTE };
 
     expect(remind(later, away)).toEqual([]);
     expect(remind(later, { ...on, held: { ...following, todos: false, events: false } })).toEqual([
       expect.objectContaining({ title: 'Water the plants', notify: false }),
     ]);
-    // It goes on notifying while it applies, as one in its usual moment does; senders tell once.
     expect(remind(later, on)).toHaveLength(1);
     expect(remind({ ...later, todos: [todo({ completedAt: at(100) })] }, on)).toEqual([]);
   });

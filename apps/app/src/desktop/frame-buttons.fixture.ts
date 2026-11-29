@@ -13,10 +13,6 @@ const frameButtonsBox = (spot: DesktopFrameButtons) => ({
   height: SIZE,
 });
 
-/**
- * What in `root` meets the window's buttons at `spot`: anything that covers only part of them, so its
- * edge or border runs through them, and any text, icon or control on them at all.
- */
 export const crowdingFrameButtons = (root: Locator, spot: DesktopFrameButtons) =>
   root.evaluate((element, box) => {
     const meets = (rect: DOMRect) =>

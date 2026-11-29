@@ -2,9 +2,7 @@ import Foundation
 
 public enum TerminalOutput: Sendable, Equatable {
   case opened(folder: String)
-  /// A Visor shell's recent output, which a new connection draws again from a blank screen.
   case replay(Data)
-  /// The whole terminal in libghostty-vt's snapshot format, as a Rex pane's connection starts.
   case snapshot(Data)
   case data(Data)
   case resize(columns: Int, rows: Int)

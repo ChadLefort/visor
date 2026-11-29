@@ -76,10 +76,6 @@ const backupLister = (home: string) => {
     );
 };
 
-/**
- * Settings, Backups. A backup or restore happens only while nothing has the profile open, so
- * asking for one leaves a note for the next start and restarts the backend to make it.
- */
 export const createBackupService = ({
   home,
   profile,

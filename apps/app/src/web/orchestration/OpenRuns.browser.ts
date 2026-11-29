@@ -12,7 +12,6 @@ const CHAT = 'chat-5b0d6f1e-2c3a-4d8e-9f10-1a2b3c4d5e6f';
 const STAGED_RUN = '/development/task-6e5d4c3b-2a19-4807-b6f5-e4d3c2b1a090';
 const CHAT_RUN = '/projects/chat-6e5d4c3b-2a19-4807-b6f5-e4d3c2b1a090';
 
-// Each split as the fixture's `?split=` names it: its orchestrator's page and its run's.
 const SPLITS = {
   chat: { orchestrator: `/projects/${CHAT}`, run: STAGED_RUN },
   staged: { orchestrator: `/development/${CHAT}`, run: CHAT_RUN },
@@ -29,7 +28,6 @@ const phone = (page: Page) => (page.viewportSize()?.width ?? 0) <= 760;
 const sidebar = (page: Page) =>
   page.locator(phone(page) ? '.side-sheet-overlay' : '.desktop-ticket-sidebar');
 
-// Opens the navigation sheet on a phone once any earlier one has gone; desktops show the sidebar.
 const openNavigation = async (page: Page) => {
   if (!phone(page)) return;
 
@@ -49,7 +47,6 @@ const row = async (page: Page, key: string) => {
   return sidebar(page).locator(`[role="row"][data-key="${key}"]`).first();
 };
 
-// The conversation shown, by its page and its last message, reached in one step.
 const expectOpen = async (page: Page, path: string, summary: string) => {
   await expect.poll(() => page.evaluate<string>('window.fixturePath()')).toBe(path);
   await expect(page.getByText(`This is ${summary}.`)).toBeVisible();

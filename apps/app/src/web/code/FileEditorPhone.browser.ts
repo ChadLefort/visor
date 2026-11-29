@@ -36,7 +36,6 @@ test('hosted, a thread is a marker the app opens, and commenting asks the app', 
   await marker.click();
   await expect.poll(() => toPhone(page)).toContainEqual({ type: 'open', ids: ['c-1'] });
 
-  // Vim's gC, a line number and the right-click menu open nothing of the web's own.
   await page.locator('.cm-line').first().click();
   await keys(page, 'gCj');
   await lineNumber(page, '3').click();

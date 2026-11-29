@@ -147,8 +147,6 @@ const runUsageCommand = (
       try {
         finishRun(run, parseProviderUsageResponse(text, request));
       } catch {
-        // Malformed usage output completes this run as unavailable.
-
         finishRun(run);
       }
     });
@@ -157,7 +155,6 @@ const runUsageCommand = (
     if (signal.aborted) run.cancel();
   });
 
-// Found on each read, so a visor that was missing or unusable at startup answers once it's fixed.
 const findExecutable = (executable: string | (() => string)) => {
   if (typeof executable === 'string') return executable;
 
@@ -172,9 +169,7 @@ const findExecutable = (executable: string | (() => string)) => {
 type TransportOptions = {
   timeoutMs?: number;
   terminateGraceMs?: number;
-  /** The app's own visor, for usage when the one named is too old to read it. */
   fallback?: () => string | undefined;
-  /** Told once for each visor found too old, and the one used instead. */
   outdated?: (executable: string, fallback: string | undefined) => void;
 };
 
@@ -182,7 +177,6 @@ export const createProviderUsageTransport = (
   executable: string | (() => string),
   options: TransportOptions = {},
 ): ProviderUsageTransport => {
-  // The visors found too old, by their build, which go straight to the fallback until rebuilt.
   const outdated = new Set<string>();
   const build = (path: string) => `${path}\0${statSync(path, { throwIfNoEntry: false })?.mtimeMs}`;
 

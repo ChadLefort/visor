@@ -5,10 +5,7 @@
  */
 export const DEMO_NOW = '2036-03-03T09:30:00Z';
 
-/**
- * Moves this realm's clock `offset` ms from the real one, still ticking. Refers to nothing outside
- * itself, so a page can run it as an init script.
- */
+/** Refers to nothing outside itself, so a page can run it as an init script. */
 export const moveClock = (offset: number) => {
   const RealDate = globalThis.Date;
   const now = () => RealDate.now() + offset;

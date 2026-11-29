@@ -10,7 +10,6 @@ afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
-// What each control the owner clicks sends, for a chat with a long transcript on a board of several.
 const controls = (key: string, todo: { id: string; revision: number }) => [
   { path: '/api/pins', body: { pin: { kind: 'item', key }, pinned: true } },
   { path: '/api/conversations/archive', body: { key, archived: true } },

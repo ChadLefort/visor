@@ -40,7 +40,6 @@ export const useWindowLookSync = () => {
 
 export const useWindowLook = () => useStore(windowLook, (state) => state.look);
 
-/** Changes the window's look at once and has the Mac app keep it. Only this Mac's page can. */
 export const changeWindowLook = (look: WindowLook) => {
   apply(look);
   desktopBridge()?.setWindowLook?.(look);

@@ -21,13 +21,10 @@ const open = async (
 // Rows that just appeared, or moved, hold every Start for a moment; a press waits it out.
 const settled = (page: Page) => expect(page.locator('.todos-page[data-settling]')).toHaveCount(0);
 
-// The search and filter buttons sit at the right of the title, a pane of their own above quick
-// capture, which is one too; the field opens from its button.
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Search todos' });
 const searchButton = (page: Page) => page.getByRole('button', { name: 'Search todos' });
 const filterButton = (page: Page) => page.getByRole('button', { name: /^Filter todos/ });
 
-// Waits out a dialog's own size animation, as it grows to the window or shrinks back.
 const grown = (dialog: Locator) =>
   dialog.evaluate((element) =>
     Promise.all(element.getAnimations().map((animation) => animation.finished)),
@@ -63,7 +60,6 @@ for (const [width, isMobile] of [
           return {
             heading: document.querySelector('h1')?.textContent,
             top: box.top - todos.top <= 32 && box.bottom <= field.top,
-            // The add button leads inside the one rounded field.
             inside: add.left >= field.left && add.right <= field.right && add.top >= field.top,
           };
         }),
@@ -178,7 +174,6 @@ for (const [width, isMobile] of [
       page,
       openFixture,
     }) => {
-      // A height the notes were dragged to on a phone, where they have a handle.
       await page.addInitScript(() =>
         localStorage.setItem(
           'visor:markdown-editor:layout',
@@ -197,7 +192,6 @@ for (const [width, isMobile] of [
 
       await expect(dialog.getByRole('tab', { name: 'Preview' })).toBeVisible();
 
-      // A phone's details are the whole screen already, with no Focus to offer.
       if (isMobile) {
         expect((await dialog.boundingBox())?.width).toBeCloseTo(width, 0);
         await expect(focus).toBeHidden();
@@ -207,8 +201,6 @@ for (const [width, isMobile] of [
 
       expect((await dialog.boundingBox())?.width).toBeCloseTo(960, 0);
 
-      // The notes fill what the dialog leaves, in Preview and Write alike, so the body doesn't
-      // scroll and Start and Save stay in view; a height saved from a drag elsewhere doesn't pin it.
       const fills = async (bottom: number) => {
         const [panel, start, saved, fits] = await Promise.all([
           notes.boundingBox(),
@@ -240,11 +232,9 @@ for (const [width, isMobile] of [
       const exit = dialog.getByRole('button', { name: 'Exit focus todo' });
 
       await expect(exit).toHaveAttribute('aria-pressed', 'true');
-      // The dialog grows to the window before it's measured.
       await grown(dialog);
       expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, width, height: 844 });
 
-      // Focus grows them with the window, and a shorter window shrinks them.
       const focused = await fills(844);
 
       // Their column runs to the details' 320px column, inside its 24px padding.
@@ -314,7 +304,6 @@ for (const [width, isMobile] of [
     });
   });
 
-// Open todos on two days and someday, with nothing due today, and one done.
 const spread = [
   { ...todo, title: 'First on the 14th', dueAt: '2099-07-14T09:00:00.000Z', timeZone: 'UTC' },
   {
@@ -340,7 +329,6 @@ const spread = [
   },
 ];
 
-// How far a row's focus ring reaches past what the nearest view that clips it shows, on each side.
 const ringOutside = (row: Locator) =>
   row.evaluate((element) => {
     const style = getComputedStyle(element);
@@ -395,7 +383,6 @@ test("a long title stays on one line, and a row's date and Start sit in its midd
 
   const title = page.locator('.todo-row-title', { hasText: 'Water the companion cube' });
 
-  // Cut short, the whole title shows in the app's tooltip on hover, not a native one.
   await expect(title).not.toHaveAttribute('title');
   await title.hover();
   await expect(page.getByRole('tooltip')).toHaveText(long);
@@ -466,7 +453,6 @@ test('with Vim on, Ctrl+J and Ctrl+K move between quick capture and the list, wh
   await expect(capture(page)).toBeFocused();
   await page.keyboard.press('Control+k');
   await expect(searchButton(page)).toBeFocused();
-  // Quick capture lands in normal mode, as the composer does, so Ctrl+J goes straight on.
   await page.keyboard.press('Control+j');
   await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
   await page.keyboard.press('Control+j');
@@ -482,14 +468,12 @@ test('with Vim on, Ctrl+J from the top bar past the narrow page lands in it, and
 
   const notifications = page.getByRole('button', { name: 'Notifications' });
 
-  // The title row's grouping sits below it.
   await notifications.focus();
   await page.keyboard.press('Control+j');
   await expect(page.locator('.todos-heading :focus')).toBeAttached();
   await page.keyboard.press('Control+k');
   await expect(notifications).toBeFocused();
 
-  // From the sidebar too, and back.
   const development = page.getByRole('link', { name: 'Development' });
 
   await development.focus();
@@ -510,7 +494,6 @@ test('with Vim on, j and k step through every day, someday and Completed, from q
   const row = (title: string) => page.locator('.todo-row', { hasText: title });
   const completed = page.getByRole('button', { name: /^Completed/ });
 
-  // Esc leaves insert mode, a second keeps normal mode, and the pane keys go on from there.
   await capture(page).click();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
@@ -539,7 +522,6 @@ test('with Vim on, j and k step through every day, someday and Completed, from q
   await expect(searchButton(page)).toBeFocused();
 });
 
-// A todo the owner wrote, with Markdown notes, linked to a ticket, and one with nothing linked.
 const written = {
   ...todo,
   title: 'Fix the login loop',
@@ -568,7 +550,6 @@ test('Start on a row is one press from the keyboard, and opens the chat it makes
 
   await page.locator('.todo-row').first().focus();
 
-  // Across the row's controls: its checkbox, then Start.
   for (
     let step = 0;
     step < 4 && !(await start.evaluate((el) => el === document.activeElement));
@@ -708,7 +689,6 @@ test("the notes' Focus sits apart from the dialog's, covers it, and the save key
   const notes = dialog.getByRole('button', { name: 'Focus', exact: true });
   const [a, b] = await Promise.all([mine.boundingBox(), notes.boundingBox()]);
 
-  // Two controls, each its own place.
   expect(a && b).toBeTruthy();
   expect(
     a &&
@@ -737,7 +717,6 @@ test("the notes' Focus sits apart from the dialog's, covers it, and the save key
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('.markdown-editor-preview strong')).toHaveText('/login');
 
-  // The save key saves the todo from focus mode, as Save does, with no Save Page.
   await notes.click();
   await sheet.getByRole('tab', { name: 'Write' }).click();
   await sheet.getByRole('textbox', { name: 'Notes' }).click();
@@ -822,7 +801,6 @@ test('a new pick of a ticket replaces the one linked, and its chip removes it', 
 
   await dialog.getByRole('button', { name: /^Link an event/ }).click();
   await page.getByRole('searchbox', { name: /^Search events/ }).fill('TEST-77');
-  // A todo holds one ticket, so tickets pick as radios, and the picker stays open until Esc.
   await page
     .getByRole('menuitemradio', { name: /TEST-77/ })
     .first()
@@ -875,13 +853,11 @@ test('with Vim on, quick capture has insert and normal modes, and pane keys leav
   await expect(searchButton(page)).toBeFocused();
   await expect(capture(page)).toHaveValue('Buy milk');
 
-  // Back again, normal mode edits the line and i, a, I and A type again.
   await page.keyboard.press('Control+j');
   await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
   await page.keyboard.type('0dwAtea');
   await expect(capture(page)).toHaveValue('milktea');
   await expect(capture(page)).toHaveAttribute('data-vim', 'insert');
-  // jj leaves insert mode as it does the composer's, taking back the first j.
   await page.keyboard.type('jj');
   await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
   await expect(capture(page)).toHaveValue('milktea');
@@ -931,7 +907,6 @@ test('with Vim off, quick capture types every key and Esc leaves the text', asyn
   await expect(captureMode(page)).toHaveCount(0);
 });
 
-// Each group's and row's place and size, to the pixel, and the list's.
 const listBoxes = (page: Page) =>
   page.evaluate(() =>
     ['.todos-list', '.todos-list > .todo-group', '.todos-empty', '.todo-row'].map((selector) =>
@@ -961,7 +936,6 @@ const overdue = {
 
 const loaded = (page: Page) => expect(page.locator('[aria-busy]')).toHaveCount(0);
 
-// Opens the page once to let it remember its outline, then again with the dashboard held.
 const reopenHeld = async (
   page: Page,
   openFixture: (entry: URL) => Promise<void>,
@@ -997,7 +971,6 @@ for (const [width, isMobile] of [
 
         const loading = await listBoxes(page);
 
-        // Today's, the 14th's two, the 15th's and Someday's.
         expect(loading[3]).toHaveLength(5);
         await expect(page.getByText(/Nothing/)).toHaveCount(0);
         release();
@@ -1047,7 +1020,6 @@ test('the first time, the list shows a usual day of bones and no empty state unt
 
     release();
     await expect(page.locator('.todo-row')).toHaveCount(1);
-    // Today's heading and first row stay put; the rows it didn't need give their room back below.
     expect((await listBoxes(page))[1]?.[0]?.slice(0, 3)).toEqual(today?.slice(0, 3));
   } finally {
     release();
@@ -1064,7 +1036,6 @@ const backlogItem = (letter: string, extra: Partial<typeof todo>) => ({
   ...extra,
 });
 
-// A todo on visor, one on site, a ticket whose Jira project starts in visor, and general ones.
 const backlog: TodosSeed = {
   todos: [
     backlogItem('a', { title: 'Split the bundle', project: VISOR }),
@@ -1089,7 +1060,6 @@ const backlog: TodosSeed = {
 
 const headings = (page: Page) => page.locator('.todos-list .todo-group h2 .todo-group-name');
 
-// An option in the filter menu: a state, a project or General.
 const option = (page: Page, name: string) =>
   page.getByRole('menuitemcheckbox', { name: new RegExp(`^${name}`) });
 
@@ -1117,7 +1087,6 @@ test('the search and filter buttons work from the keyboard, and the list follows
 
   const rows = page.locator('.todo-row');
 
-  // ⌘F opens the search and focuses it, and typing filters as it goes.
   await rows.first().focus();
   await page.keyboard.press('ControlOrMeta+f');
   await expect(search(page)).toBeFocused();
@@ -1137,12 +1106,10 @@ test('the search and filter buttons work from the keyboard, and the list follows
   await expect(filterButton(page)).toHaveAttribute('data-active', 'true');
   await expect(page.locator('.todos-hidden')).toHaveText(/^3 open todos hidden by filters\./);
 
-  // The grouping sits in the title row, after quick capture in the tab order.
   const when = page.getByRole('radio', { name: 'When' });
 
   await capture(page).focus();
 
-  // Past the add button, which takes focus only once there's a draft.
   for (
     let step = 0;
     step < 2 && !(await when.evaluate((radio) => radio === document.activeElement));
@@ -1195,8 +1162,6 @@ test('a filtered view reloads to the same view, from its address or, without one
   await expect(filterButton(page)).toHaveAttribute('aria-label', 'Filter todos: Needs you');
   await expect(page.getByRole('radio', { name: 'Project' })).toBeChecked();
 
-  // Picked on the page, then opened again without an address of its own, which brings back the
-  // last view, Needs you and all.
   await openFixture(new URL('./Todos.fixture.tsx', import.meta.url));
   await expect(filterButton(page)).toHaveAttribute('aria-label', 'Filter todos: Needs you');
   await filterButton(page).click();
@@ -1221,7 +1186,6 @@ test.describe('the title row on a phone', () => {
     await expect(filterButton(page)).toBeVisible();
     expect(
       await page.evaluate(() => {
-        // The grouping's two, the search and filter buttons, and quick capture's add button.
         const controls = [
           ...document.querySelectorAll('.todos-heading :is(.segment, .icon-button)'),
         ];

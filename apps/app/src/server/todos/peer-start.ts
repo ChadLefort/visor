@@ -281,11 +281,6 @@ export const createLooks = (
 
 export type TodoLooks = ReturnType<typeof createLooks>;
 
-/**
- * The linked instance chosen to run a todo, when it isn't this one. A todo with a local task runs
- * where that task is: here, or nowhere from here when it's on another instance, which Start's own
- * rules refuse.
- */
 export const targetOf = (peers: TodoPeers | undefined, todo: Todo) => {
   const chosen = todo.start?.instance;
 
@@ -326,7 +321,6 @@ export const createForwards = () => {
     entry.flying += 1;
     forwards.set(key, entry);
 
-    // Settles this press; whether it was the only one, none other on its way or taken.
     return (taken: boolean) => {
       entry.flying -= 1;
       entry.taken ||= taken;

@@ -36,12 +36,6 @@ const SensorGraph = ({
   </div>
 );
 
-/**
- * A sensor as Home Assistant's sensor card draws it: its icon box in the sensor's tint, the name
- * with the reading just under it as every card's status, the pair centred on the box; from five wide its last day over the
- * card's right part, from 38% across or past the text, whichever is further, out to the right and
- * bottom edges and clipped by the corner. From three rows high, today's range under the header.
- */
 export const SensorCard = ({
   entity,
   icon: owner,

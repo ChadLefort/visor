@@ -9,7 +9,6 @@ import { refreshDashboard } from '~/web/data/update-dashboard';
 import { writeAction } from '~/web/data/write-action';
 import { invalidatePlanning } from '~/web/planning/queries';
 
-/** After a todo or cron write: the dashboard, then the chats' planning, which it waits on. */
 export const refreshPlanned = (client: QueryClient) => {
   void refreshDashboard(client, { streamed: true });
 
@@ -21,7 +20,6 @@ type DashboardWrite<Result, Input, Context> = Omit<
   'onSettled'
 > & { refresh?: (client: QueryClient) => Promise<unknown> };
 
-/** A write to something the dashboard lists, which reads it all again once the write settles. */
 export const useDashboardWrite = <Result, Input, Context = unknown>({
   refresh = refreshPlanned,
   ...options

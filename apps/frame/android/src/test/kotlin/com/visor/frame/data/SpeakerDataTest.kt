@@ -23,11 +23,9 @@ class SpeakerDataTest {
     assertEquals("abc123", living.mediaArt)
     assertEquals(45.0, living.volume)
     assertEquals(true, living.shuffle)
-    // A repeat Visor never sends reads as none.
     assertNull(living.repeat)
     assertEquals(listOf("media_player.living", "media_player.kitchen"), living.groupMembers)
     assertEquals(listOf("seek", "volume"), living.mediaControls)
-    // An artwork version that isn't one can't reach a URL.
     assertNull(home.entities[1].mediaArt)
   }
 

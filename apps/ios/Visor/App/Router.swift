@@ -30,8 +30,6 @@ enum Route: Hashable {
   case server(String, String)
   case editor(CodeFolder, String)
 
-  /// Screens with bars of their own where the tab bar would be, so the tab bar and the mascot's button
-  /// over it hide while one is on top.
   var hidesTabBar: Bool {
     switch self {
     case .conversation, .linked, .terminal, .rexTerminal, .editor, .site, .newPage: true

@@ -17,7 +17,6 @@ public struct RGB: Hashable, Sendable {
     blue = UInt8(value & 0xFF)
   }
 
-  /// WCAG's relative luminance, 0 for black to 1 for white, as the web's `luminance` reads it.
   public var luminance: Double {
     let linear = [red, green, blue].map { channel -> Double in
       let c = Double(channel) / 255

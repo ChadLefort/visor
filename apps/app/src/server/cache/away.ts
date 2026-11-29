@@ -1,7 +1,6 @@
 export const AWAY_RETRY_MS = 30_000;
 
 type AwayOptions = {
-  /** Asks one again: whether it answered, or undefined once it's no longer one to ask about. */
   ask: (key: string) => Promise<boolean | undefined>;
   changed: (key: string, away: boolean) => void;
 };
@@ -31,7 +30,6 @@ export const createAwayWatch = ({ ask, changed }: AwayOptions) => {
       const answer = await ask(key).catch(() => false);
       const entry = away.get(key);
 
-      // Answered meanwhile by a live ask, or closed.
       if (!entry || entry.timer !== timer) return;
 
       if (answer === undefined) away.delete(key);

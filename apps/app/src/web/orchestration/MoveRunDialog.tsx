@@ -11,7 +11,6 @@ import { useMoveRun } from './split-api';
 
 type MoveRunDialogProps = {
   orchestrator: Pick<Ticket, 'key' | 'repository'>;
-  /** The run to move, while the dialog is open. */
   run?: Run;
   onClose: () => void;
 };
@@ -44,7 +43,6 @@ const Targets: FC<TargetsProps> = ({ run, self, choices }) => (
   </>
 );
 
-/** Moves a run that works or waits to another of the owner's instances, or brings one home. */
 export const MoveRunDialog: FC<MoveRunDialogProps> = ({ orchestrator, run, onClose }) => {
   const { self, choices } = useInstanceChoices(run?.project ?? orchestrator.repository);
   const move = useMoveRun(orchestrator.key);

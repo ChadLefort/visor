@@ -23,7 +23,6 @@ export type HomeAssistantConfig = {
   voiceKeyHash?: string;
   model?: AgentSettings;
   fast?: boolean;
-  /** How Voice PE light rings follow the theme; unset is `VOICE_PE_RING_DEFAULT`. */
   voicePe?: VoicePeRing;
 };
 
@@ -63,7 +62,6 @@ export const applyHomeAssistantUpdate = (
   const url = new URL(input.url).origin;
   const kept = secretsAtOrigin(current, url).token;
   const token = input.removeToken ? undefined : (input.token?.trim() ?? kept);
-  // `null` goes back to Pi's default model; leaving it out keeps the saved one.
   const model = input.model === undefined ? current.model : (input.model ?? undefined);
   const fast = input.fast ?? current.fast;
   const voicePe = input.voicePe ?? current.voicePe;
@@ -78,5 +76,4 @@ export const applyHomeAssistantUpdate = (
   };
 };
 
-/** A new key for Home Assistant's voice integration; it's shown once and only its hash is kept. */
 export const createVoiceKey = () => createBearerKey('vsv');

@@ -45,7 +45,6 @@ const split = (sequence: string) => [...sequence];
 const state = async (page: Page) =>
   vimStateSchema.parse(await page.evaluate('window.composerVim.state()'));
 
-// From `text` in normal mode with the cursor at `cursor`.
 const run = async (page: Page, text: string, cursor: number, sequence: readonly string[]) => {
   await page.evaluate(`window.composerVim.set(${JSON.stringify(text)}, ${cursor})`);
   await keys(page, sequence);
@@ -152,10 +151,8 @@ test('motions move by words, line ends and lines, with counts', async ({ page })
   expect(await cursor('call(a, b)', 0, 'fa;')).toBe(5);
   expect(await cursor('call(a, b)', 0, 't(')).toBe(3);
 
-  // The column holds across a short line.
   expect(await cursor('abcdef\nx\nabcdef', 4, 'jj')).toBe(13);
 
-  // Backspace goes back over the line before.
   expect((await run(page, 'ab\ncd', 3, ['Backspace'])).cursor).toBe(1);
 });
 
@@ -230,7 +227,6 @@ test('dot repeats the last change, and u and Ctrl-R undo and redo it', async ({ 
   expect(await text('one two', 0, split('dwu'))).toBe('one two');
   expect(await text('one two', 0, [...split('dwu'), '<C-r>'])).toBe('two');
 
-  // A change and the typing it started go back in one step.
   expect(await text('one two', 0, [...split('ciwXYZ'), 'Escape', 'u'])).toBe('one two');
 });
 
@@ -270,7 +266,6 @@ test('the same text objects as a file in Visor’s editor', async ({ page }) => 
 });
 
 test('normal mode sends, scrolls the conversation and leaves for it', async ({ page }) => {
-  // Starts ready to type.
   expect((await state(page)).mode).toBe('insert');
 
   await run(page, 'hello', 0, ['<C-d>', '<C-u>', '<C-f>', '<C-b>']);
@@ -282,14 +277,12 @@ test('normal mode sends, scrolls the conversation and leaves for it', async ({ p
   ]);
   expect((await state(page)).text).toBe('hello');
 
-  // With a command waiting, Escape only drops it.
   await keys(page, ['d', 'Escape']);
   await expect(page.locator('.cm-content')).toBeFocused();
 
   await keys(page, ['Enter']);
   await expect.poll(() => body(page, 'sent')).toEqual(['hello']);
 
-  // A sent message starts the next one in insert mode.
   await expect.poll(async () => (await state(page)).mode).toBe('insert');
 
   await keys(page, ['Escape', 'Escape']);
@@ -367,7 +360,6 @@ const stashMention = async (page: Page) => {
   await expect(mentions(page).locator('[data-mention=file][title="a/app.ts"]')).toBeAttached();
   await keys(page, ['Enter']);
   await expect(fileChip(page)).toBeAttached();
-  // The fixture's button stands in for pasting an image, which leaves focus in the composer.
   await page.locator('[data-attach-image]').click();
   await expect(images(page)).toHaveCount(1);
   await content(page).focus();
@@ -393,7 +385,6 @@ test('Option+S stashes text, file chips and images past a reload, and a send bri
   await expect.poll(() => body(page, 'sent')).toEqual(['other']);
   expect(JSON.parse((await body(page, 'sentImages'))[0] ?? 'null')).toEqual([]);
 
-  // Back without a key, and the slot is empty again.
   await expect.poll(async () => (await state(page)).text).toBe('read @a/app.ts ');
   await expect(fileChip(page)).toBeAttached();
   await expect(images(page)).toHaveCount(1);
@@ -414,7 +405,6 @@ test('stashing over a stash swaps them, on whatever key the owner sets', async (
 
   await setKeybindings(page, { 'edit.stash': ['Alt+x'] });
   await keys(page, split('first'));
-  // Option+S no longer stashes, so it types its ß as a Mac's does.
   await typeSequence(page, ['Alt+s']);
   await expect.poll(text).toBe('firstß');
 

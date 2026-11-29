@@ -1,7 +1,5 @@
 import Foundation
 
-/// A saved command or key combination the terminal's snippets panel sends. `keys` is written as a
-/// phone types it, like `^c` to stop a program; without keys, `text` is typed, with or without Return.
 public struct TerminalSnippet: Codable, Hashable, Identifiable, Sendable {
   public var id: UUID
   public var name: String
@@ -89,7 +87,6 @@ public struct SnippetStore {
   }
 
   public func save(_ snippets: [TerminalSnippet]) {
-    // Strings, a UUID and flags always encode.
     guard let data = try? JSONEncoder().encode(Saved(version: Self.version, snippets: snippets)) else { return }
 
     defaults.set(data, forKey: key)

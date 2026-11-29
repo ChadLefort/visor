@@ -22,7 +22,6 @@ import {
   toBase64Url,
 } from './credentials';
 
-/** A Cloudflare Workers rate limiting binding, as `ratelimits` in wrangler.jsonc declares it. */
 export type RateLimit = { limit: (options: { key: string }) => Promise<{ success: boolean }> };
 
 export type RelayEnv = {
@@ -30,7 +29,6 @@ export type RelayEnv = {
   APNS_KEY_ID?: string;
   APNS_TEAM_ID?: string;
   APNS_TOPIC?: string;
-  /** The app's team and bundle identifiers, which an attested key must have been made for. */
   APP_ID?: string;
   RELAY_SECRET?: string;
   IP_LIMIT?: RateLimit;

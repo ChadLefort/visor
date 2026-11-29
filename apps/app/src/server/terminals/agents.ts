@@ -17,18 +17,13 @@ const MISSING = "This machine doesn't have that agent.";
 const NOT_A_PROJECT = "That isn't one of your projects.";
 
 type AgentOptions = {
-  /** The owner's project folders, the only folders a place can name. */
   projects: () => Promise<string[]>;
-  /** Where a terminal is working, for `here`. */
   folderOf: (terminal: string) => string | undefined;
   find?: (command: string) => string | undefined;
   home?: () => string;
 };
 
-/**
- * An agent to start in a fresh shell: the line typed into it, and where the shell starts. Without
- * a folder, `here` named no terminal with one, and the caller picks.
- */
+/** Without a folder, `here` named no terminal with one, and the caller picks. */
 export type AgentLaunch = { line: string; folder?: string };
 
 /**

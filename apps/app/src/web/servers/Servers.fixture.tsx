@@ -30,7 +30,6 @@ const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
 
-// The app's frame as panes see it: a top bar above the main content, which holds the page.
 const Frame = () => {
   useVimNavigation();
 

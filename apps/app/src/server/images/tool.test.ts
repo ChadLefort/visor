@@ -235,7 +235,6 @@ test('a sandboxed chat can never send a hidden file as a reference, even through
   await expect(call({ sandboxed: true })).rejects.toThrow('private to the app');
   expect(sent).toHaveLength(0);
 
-  // Everywhere else it's the owner's own machine to read.
   await call({});
   expect(sent).toHaveLength(1);
 });

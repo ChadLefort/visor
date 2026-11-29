@@ -4,8 +4,6 @@ import { useStore } from 'zustand';
 
 import { isHeights, observeEach, sizeOf } from './element-size';
 
-// How tall each row of a list was when it last showed on this device, so the next visit's bones match.
-
 type Heights = { lists: Record<string, number[]> };
 
 const rememberedHeights = persistedStore<Heights>({
@@ -32,7 +30,6 @@ type RememberOptions = {
   whole?: boolean;
 };
 
-/** Keeps each row's height once `element` shows. Pass `list` only once its rows are the real ones; nothing is kept while it's null. */
 export const useRememberHeights = (
   list: string,
   element: HTMLElement | null,

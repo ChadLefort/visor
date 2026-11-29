@@ -9,7 +9,6 @@ import * as z from 'zod';
 
 import { writeFileAtomic } from '~/server/files/write-atomic';
 
-// Beside the window's look, since only the Mac app's window opens in them.
 const FILE = 'desktop-launch.json';
 
 export const readLaunchColors = async (root: string): Promise<LaunchColors> => {

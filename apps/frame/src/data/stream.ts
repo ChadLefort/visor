@@ -28,7 +28,6 @@ export const parseSection = <N extends SectionName>(
   return result.success ? (result.data as Sections[N]) : undefined;
 };
 
-/** Beszel's servers stay text until a server card's code checks them (servers/useServers.ts). */
 const keepServers = (
   source: Pick<Source, 'addEventListener'>,
   store: FrameStore,
@@ -50,7 +49,6 @@ export const retryDelay = (attempt: number, random = Math.random) => {
   return Math.round(base * (0.75 + random() * 0.5));
 };
 
-/** Visor pings every 30 s; once it has, this long without a word means the link is dead. */
 export const SILENCE_MS = 70_000;
 
 type Source = {

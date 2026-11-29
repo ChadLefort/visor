@@ -128,7 +128,6 @@ test('right after a subagent come its own model, then the models it can run on, 
 
   const coder = { name: 'Coder', description: 'Implement changes', source: 'global' as const };
   const catalog = { ...sources, definitions: [reviewer, coder] };
-  // Picking Reviewer puts in just its chip; the menu then stays on its models, right after it.
   const text = `${mentionOptions('rev', catalog).options[0]?.insert}`;
 
   expect(text).toBe('@reviewer ');
@@ -148,7 +147,6 @@ test('right after a subagent come its own model, then the models it can run on, 
     '@openrouter/deepseek/deepseek-v4.1-flash ',
   ]);
 
-  // Its own model, which Esc picks too, leaves just the subagent, and an `@` typed by hand goes.
   const step = { from: text.length, to: text.length, query: '' };
   const typed = mentionQuery(`${text}@`, text.length + 1);
 
@@ -156,18 +154,15 @@ test('right after a subagent come its own model, then the models it can run on, 
   expect(typed && agentBefore(`${text}@`, typed.from, catalog)).toEqual(agent);
   expect(typed && replaceMentionQuery(`${text}@`, typed, '').content).toBe('@reviewer ');
 
-  // A model goes in right after the chip.
   expect(replaceMentionQuery(text, step, '@anthropic/claude-opus-5-5').content).toBe(
     '@reviewer @anthropic/claude-opus-5-5',
   );
 
-  // A model goes on to its levels, as anywhere else, and ends as a second chip.
   const levels = mentionOptions('anthropic/claude-opus-5-5', catalog, agent);
 
   expect(levels.levelsOf?.name).toBe('Claude Opus 5.5');
   expect(levels.options.at(-1)?.insert).toBe('@anthropic/claude-opus-5-5:high ');
 
-  // Typing past the `@` finds anything, as the menu does, its models still going on to levels.
   expect(mentionOptions('opus', catalog, agent).options).toMatchObject([
     { kind: 'model', insert: '@anthropic/claude-opus-5-5', levelsNext: true },
   ]);
@@ -198,7 +193,6 @@ test('under each instance come the chats this one started there, and `@tower:` l
     number,
   });
 
-  // Most recent first, as the server lists them.
   const withChats: MentionSources = {
     ...sources,
     conversations: [chat(2, 'Fix the login bug'), chat(1, 'Run the audit'), chat(1, 'Views', mac)],

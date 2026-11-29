@@ -18,11 +18,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * A sensor's and a speaker's screens, opened from their cards' arrows: the sensor's reading, today's
- * stats and its longer ranges; the speaker's track, transport, volume and speakers. Each screen is
- * saved beside the contact sheets for a look.
- */
 @RunWith(AndroidJUnit4::class)
 class SensorSpeakerTest {
   private fun card(id: String, entity: String, x: Int, w: Int) =
@@ -43,7 +38,6 @@ class SensorSpeakerTest {
     waitFor("the speaker's card") { described("Kitchen speaker settings")?.isShown == true }
   }
 
-  /** The screen beside the contact sheets, once the window has finished sliding in. */
   private fun save(name: String) {
     Device.settle()
     val instrumentation = InstrumentationRegistry.getInstrumentation()

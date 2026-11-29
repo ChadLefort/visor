@@ -1,6 +1,5 @@
 import type { Text } from '@codemirror/state';
 
-/** Where a server's line and character land, held to the document since it may be behind it. */
 export const offsetOf = (doc: Text, { line, character }: { line: number; character: number }) => {
   if (line >= doc.lines) return doc.length;
 

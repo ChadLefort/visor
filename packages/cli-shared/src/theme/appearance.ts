@@ -36,7 +36,6 @@ export const backendAppearance = (read = readDurableCli): AppearanceClient => ({
 
 type ThemeState = {
   appearance?: Appearance;
-  /** Counts the appearances worn, so a read that started before the latest can be told stale. */
   revision: number;
   apply: (appearance: Appearance) => void;
 };

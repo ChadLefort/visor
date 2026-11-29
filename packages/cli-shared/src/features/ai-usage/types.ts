@@ -7,7 +7,6 @@ import type {
   ProviderUsageReading,
 } from '@visor/shared/models/provider-usage';
 
-/** The family a TUI reading belongs to: Claude Code's login reads Anthropic's. */
 export type ProviderFamily = Exclude<ProviderUsageFamily, 'claude-code'>;
 
 export type UsageLimit = {
@@ -16,9 +15,7 @@ export type UsageLimit = {
   model?: string;
   windowMinutes?: number;
   percentage: number | null;
-  /** When it resets, as visor prints it, such as `03-14 9:30 PM`. */
   resetAt: string | null;
-  /** The same moment in milliseconds, when the reader knows it. */
   resetTime?: number;
   amount?: ProviderUsageLimitAmount;
 };
@@ -37,7 +34,6 @@ export type ProviderResult = {
   /** Set when the provider rate limited the request; zero when it gave no hint. */
   retryAfterSeconds?: number;
   signInRequired?: boolean;
-  /** Why a read failed for now, so the last good one shows as out of date. */
   errorReason?: ProviderUsageErrorReason;
   /** Set when a re-check failed: when the limits kept from the last good read were read. */
   staleObservedAt?: string;

@@ -27,7 +27,6 @@ type RenameFieldProps = {
   onCancel: () => void;
 };
 
-// The new name, which a name another workflow has, or none, can't take.
 const RenameField: FC<RenameFieldProps> = ({ workflows, at, onRename, onCancel }) => {
   const [name, setName] = useState(workflows[at]?.name ?? '');
   const [problem, setProblem] = useState<string>();
@@ -117,13 +116,11 @@ const RenameWorkflow: FC<RenameProps> = ({ name, disabled, onRename, ...field })
 
 type RemoveProps = {
   name: string;
-  /** The Jira keys whose tickets follow it, as saved. */
   keys: string[];
   disabled: boolean;
   onRemove: () => void;
 };
 
-// Removing asks first, and says which Jira keys go back to the default with it.
 const RemoveWorkflow: FC<RemoveProps> = ({ name, keys, disabled, onRemove }) => {
   const [asking, setAsking] = useState(false);
 
@@ -166,17 +163,13 @@ const RemoveWorkflow: FC<RemoveProps> = ({ name, keys, disabled, onRemove }) => 
 
 type WorkflowPickerProps = Pick<WorkflowFormState, 'setWorkflows'> & {
   form: WorkflowForm;
-  /** The shown workflow: the default, or the one at this place beside it. */
   at: WorkflowSlot;
   onPick: (id: string) => void;
-  /** Which workflow each Jira project key's tickets follow, as saved. */
   jiraWorkflows: Record<string, string> | undefined;
-  /** The saved workflows' ids, which a new one never takes. */
   savedIds: readonly string[];
   disabled: boolean;
 };
 
-// New workflow and Duplicate, and Rename and Remove for any but the default.
 const WorkflowActions: FC<WorkflowPickerProps> = (props) => {
   const { form, setWorkflows, at, onPick, jiraWorkflows, savedIds, disabled } = props;
   const workflows = useSelector(form.store, ({ values }) => values.workflows);
@@ -239,16 +232,10 @@ const WorkflowActions: FC<WorkflowPickerProps> = (props) => {
   );
 };
 
-/**
- * Every workflow, the default first, as tabs that show one's stages below, with the buttons that
- * add, rename, copy and remove them. These change the form, which Save workflow keeps with the
- * rest.
- */
 export const WorkflowPicker: FC<WorkflowPickerProps> = (props) => {
   const { form, at } = props;
   const workflows = useSelector(form.store, ({ values }) => values.workflows);
 
-  // Too many workflows or all of them too long, else a name the shown one can't have.
   const problem = useSelector(
     form.store,
     ({ values }) =>

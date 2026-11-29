@@ -134,7 +134,6 @@
   text-align: right;
 }
 
-/* Raycast's recorder: a small popover above the key that takes the next one pressed. */
 .keybind-popover {
   width: 260px;
   border: 1px solid var(--border);

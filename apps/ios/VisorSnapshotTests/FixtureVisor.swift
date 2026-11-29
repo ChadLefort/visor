@@ -5,8 +5,6 @@ import VisorKit
 
 @testable import Visor
 
-/// A Visor that answers from VisorKit's captured fixtures: the dashboard's, Needs you's and a
-/// conversation's streams, left open as live ones are, and 404 for everything else.
 nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
   override class func canInit(with request: URLRequest) -> Bool { true }
   override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }

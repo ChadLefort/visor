@@ -35,7 +35,6 @@ const CalendarViewSelection: FC<CalendarViewSelectionProps> = ({ view, onView, m
   </RadioGroup>
 );
 
-// The month view counts only its own month, not the neighbours' days at its edges.
 const showsDay = (day: CalendarDate, date: CalendarDate, view: View) => {
   if (view === 'month') return isSameMonth(day, date);
 
@@ -54,7 +53,6 @@ type CalendarHeaderProps = {
   onDate: (date: string) => void;
   onView: (view: View) => void;
   onCreate: () => void;
-  /** Whether the chosen day's panel is hidden, or undefined on phones, which keep it below. */
   dayHidden?: boolean;
   onDayHidden: (hidden: boolean) => void;
 };

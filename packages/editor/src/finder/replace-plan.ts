@@ -105,7 +105,6 @@ const matchRows = (raw: CodeLineMatch, fill: ReturnType<typeof fillFrom>): Match
   });
 };
 
-/** Each match with what it becomes, under its file. Grep keeps a file's lines together. */
 export const replaceRows = (lines: readonly CodeLineMatch[], spec: ReplaceSpec) => {
   const fill = fillFrom(spec);
   const rows: ReplaceRow[] = [];

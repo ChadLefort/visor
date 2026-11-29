@@ -39,7 +39,6 @@ struct KeyBarLayout: Equatable {
     self.right = right
   }
 
-  /// Newly added keys not present in a saved layout are appended to `middle` so none go missing.
   init(saved: String) {
     let parts = saved.split(separator: "|", omittingEmptySubsequences: false)
 

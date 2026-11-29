@@ -153,7 +153,6 @@ const conversationStream = (schema: z.core.$ZodObject = z.looseObject({})) => {
     FakeSource.opened
       .at(-1)
       ?.dispatchEvent(new MessageEvent(name, { data: JSON.stringify(value) }));
-    // Each value is written once any fetch under way is cancelled.
     await Bun.sleep(0);
   };
 

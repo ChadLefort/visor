@@ -9,7 +9,6 @@ import { defaultBranch } from '~/server/workspaces/git-policy';
 
 const git = (args: readonly string[]) => captureGit(args, { stderr: 'pipe', timeout: 120_000 });
 
-// Where the branch left its default, so the bundle holds only the run's own commits.
 const mergeBase = async (repository: string, branch: string) => {
   const base = await defaultBranch(repository);
 
@@ -82,8 +81,6 @@ const hasCommitsPast = async (repository: string, branch: string, base: string) 
 
 const NOTHING = Symbol('nothing to send');
 
-// Where the bundle starts: past the branch's base, the whole branch when asked or when it has no
-// base, or nothing at all for a missing branch or one with no commits past its base.
 const bundleBase = async (repository: string, branch: string, full: boolean) => {
   const tip = await git([
     '-C',
@@ -101,11 +98,6 @@ const bundleBase = async (repository: string, branch: string, full: boolean) => 
   return base && !(await hasCommitsPast(repository, branch, base)) ? NOTHING : base;
 };
 
-/**
- * A run's branch as a Git bundle: its commits past where it left its default branch, or its whole
- * history when asked. Only a branch proven to have nothing past that point, or no branch at all,
- * answers with no content; a bundle Git fails to make is an error, never "nothing".
- */
 export const bundleReply = async (
   repository: string,
   branch: string,
@@ -176,8 +168,6 @@ const destination = async (
     : { refused: `${local} already exists here, so the bundle won't land on it.` };
 };
 
-// The commit the bundle's one branch points at, when it holds exactly the branch asked for under a
-// name the rules take.
 const bundleTip = async (
   repository: string,
   file: string,
@@ -200,11 +190,6 @@ const bundleTip = async (
     : { refused: `${branch} isn't a branch name Visor takes.` };
 };
 
-/**
- * Lands a run's branch from another instance as a new branch here, treating the bundle as
- * untrusted: it has to verify, hold exactly that branch, and land on a new name no worktree holds,
- * with every object checked. A bundle whose base this repository lacks asks for the full one.
- */
 export const landBundle = async ({
   repository,
   file,

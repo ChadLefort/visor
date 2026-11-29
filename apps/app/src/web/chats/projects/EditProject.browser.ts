@@ -20,7 +20,6 @@ const projectServer = (path = '/repos/site') => {
 
     if (pathname === '/api/projects/icon') return new Response(null, { status: 404 });
 
-    // The workflows the Workflow field offers: the default and the shipped ones.
     if (pathname === '/api/settings') return Response.json(settingsFixture);
 
     if (pathname !== '/api/projects/edit') return;
@@ -184,7 +183,6 @@ test('fits narrow screens with a secondary expandable path and reachable form ac
       }),
     ),
   ).toBe(true);
-  // The workflow picker keeps to the page.
   expect(
     await page.getByRole('button', { name: /Workflow$/ }).evaluate((trigger) => {
       const bounds = trigger.getBoundingClientRect();

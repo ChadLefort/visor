@@ -17,7 +17,6 @@ public struct CodeFolder: Decodable, Sendable, Hashable, Identifiable {
 public struct CodeTree: Decodable, Sendable, Hashable {
   public struct Entry: Decodable, Sendable, Hashable, Identifiable {
     public let path: String
-    /// modified, untracked, added, deleted or renamed; none when the file is unchanged.
     public let status: String?
 
     public var id: String { path }
@@ -25,7 +24,6 @@ public struct CodeTree: Decodable, Sendable, Hashable {
   }
 
   public let files: [Entry]
-  /// Real folders with nothing in them, which the file list can't show.
   public let folders: [String]?
   public let truncated: Bool?
 }

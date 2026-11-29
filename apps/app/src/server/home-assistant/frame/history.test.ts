@@ -18,7 +18,6 @@ const NOW = Date.UTC(2026, 10, 12, 12, 0, 0);
 const START = NOW / 1000 - 24 * 3600;
 const HALF_HOUR = 1800;
 
-// A reading every five minutes through the day, climbing one degree an hour.
 const statistics = Array.from({ length: 288 }, (_, n) => ({
   start: (START + n * 300) * 1000,
   end: (START + (n + 1) * 300) * 1000,
@@ -35,7 +34,6 @@ const HOME: FakeHomeOptions = {
     'light.ceiling': { s: 'on', a: {} },
   },
   statistics: { 'sensor.outside': statistics },
-  // No statistics for the power sensor, so its plain history is read instead.
   history: {
     'sensor.power': [
       { s: '100', lu: START - 600 },
@@ -119,7 +117,6 @@ test('numeric sensors and thermostats get a day of points, from statistics or hi
   expect(day['sensor.power']?.unit).toBe('W');
   expect(power[0]).toEqual([START, 100]);
   expect(power[10]).toEqual([START + 10 * HALF_HOUR, 200]);
-  // Unavailable isn't a reading, so the last one carries on.
   expect(power.at(-1)).toEqual([START + 47 * HALF_HOUR, 200]);
 
   expect(day['climate.hall']).toMatchObject({ unit: '°F' });
@@ -171,7 +168,6 @@ test('the timed refresh asks Home Assistant again without resending an unchanged
 test("a sensor's 7 days are hourly statistics in two-hour points; without them, its history", async () => {
   const week = NOW / 1000 - 7 * 86_400;
 
-  // One reading an hour all week, climbing a tenth of a degree each hour.
   const hourly = Array.from({ length: 168 }, (_, n) => ({
     start: (week + n * 3600) * 1000,
     mean: 60 + n / 10,
@@ -196,14 +192,12 @@ test("a sensor's 7 days are hourly statistics in two-hour points; without them, 
 
   expect(range.unit).toBe('°F');
   expect(range.points).toHaveLength(FRAME_SENSOR_RANGES[7].points);
-  // Each two hours is the mean of its two hourly readings.
   expect(range.points[0]).toEqual([week, 60.05]);
   expect(range.points.at(-1)).toEqual([week + 83 * 7200, 76.65]);
   expect(
     home.received.find((message) => message.type === 'recorder/statistics_during_period')?.period,
   ).toBe('hour');
 
-  // The power sensor keeps no statistics, so its 30 days come from its history.
   const power = await readSensorRange(live, 'sensor.power', '30', NOW);
 
   expect(power.unit).toBe('W');

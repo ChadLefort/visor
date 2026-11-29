@@ -12,12 +12,10 @@ import { openCommandPalette } from '~/web/commands/CommandPalette';
 import { snapshotKey } from '~/web/data/query-keys';
 import { useAgentPicks, useModelCatalog } from '~/web/runs/model/queries';
 
-// Visor's newest reply in what's loaded, which is the end of the conversation.
 const lastReply = (snapshot: ConversationSnapshot | undefined) =>
   snapshot?.messages.findLast((message) => message.role === 'assistant' && message.text.trim())
     ?.text;
 
-// A Jira or GitHub link opens the app's page for it, and anything else opens in the browser.
 const useLinkOpeners = (ticket: Ticket) => {
   const navigate = useNavigate();
   const links = useQuery(ticketLinksOptions(ticket)).data;
@@ -44,7 +42,6 @@ const useLinkOpeners = (ticket: Ticket) => {
   };
 };
 
-/** What the composer's model and "open" commands act on. */
 export const useCommandTargets = (ticket: Ticket, agent: AgentStatus) => {
   const client = useQueryClient();
   const picks = useAgentPicks(ticket.key);

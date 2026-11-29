@@ -76,7 +76,6 @@ describe('reading an APK', () => {
     const name = Buffer.from('AndroidManifest.xml');
     const central = Buffer.from(bytes).lastIndexOf(name);
 
-    // The central directory's name no longer matches: there's no manifest to read.
     bytes[central] = 0x61;
     expect(await refusal(bytes)).toContain('no AndroidManifest.xml');
   });

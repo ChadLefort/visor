@@ -6,7 +6,6 @@ import { runningBundle } from '~/server/runtime/app-bundle';
 
 let cached: { path: string; manifest?: AppManifest } | undefined;
 
-/** The build's manifest, from the file the app carries; a checkout or server has none. */
 export const readAppManifest = (path = runningBundle().manifest) => {
   if (!path) return undefined;
 

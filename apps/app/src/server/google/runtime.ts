@@ -8,7 +8,6 @@ import { createGwsRunner } from '~/server/google/gws';
 import { createGoogleService } from '~/server/google/service';
 import { type ApplicationOptions } from '~/server/runtime/options';
 
-// The agent's own Google account, used through gws with tokens minted from its saved login.
 export const createGoogleServices = (secrets: SecretRows, options: ApplicationOptions) => {
   const googleConfig = createGoogleConfigStore(secrets('google'));
 

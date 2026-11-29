@@ -7,9 +7,7 @@ import type { Plugin } from 'vite';
 // what each reads so. Vite ignores that attribute and would load a stylesheet as styles or a script
 // as code, so these come in as strings here too.
 const TEXT_IMPORTS: { importer: RegExp; source: RegExp; packageName?: string }[] = [
-  // Resolves themes on the server.
   { importer: /\/packages\/ui\/src\/themes\/theme-tokens\.ts$/, source: /\.css$/ },
-  // Serves Visor's own copy of Mermaid to diagram artifacts.
   {
     importer: /\/apps\/app\/src\/server\/workflow\/artifacts\.ts$/,
     source: /^mermaid\/dist\/mermaid\.min\.js$/,

@@ -4,14 +4,12 @@ import { RequestError } from '@visor/shared/responses';
 const TIMEOUT_MS = 20_000;
 
 type ExternalRequest = {
-  /** The service's name as the owner knows it, for the error text. */
   service: string;
   url: string;
   headers: Record<string, string>;
   method?: string;
   body?: string;
   signal?: AbortSignal | undefined;
-  /** The service's own reading of a refused answer; anything it leaves goes to the shared text. */
   refused?: (status: number) => Error | undefined;
 };
 
@@ -25,7 +23,6 @@ const failure = (service: string, status: number) => {
   return new RequestError('unavailable', `${service} answered ${status}.`);
 };
 
-/** A connector's answer that doesn't match what was asked for. */
 export const unexpectedAnswer = (service: string) =>
   new RequestError('unavailable', `${service} answered something unexpected.`);
 

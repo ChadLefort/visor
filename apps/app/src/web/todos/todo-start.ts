@@ -5,27 +5,18 @@ import type { WorkflowChoice } from '@visor/shared/workflow-config';
 
 import { instanceStatus } from '~/web/orchestration/instances';
 
-/** A linked instance as a picker offers it: what it can do with the work, and whether it can. */
 type Choice = { url: string; status: string; pickable: boolean };
 
 type Named = Pick<Project, 'path' | 'name'>;
 
-/** A project by the name this instance gives it, or its folder's when it isn't one here. */
 export const projectName = (path: string, projects: readonly Named[]) =>
   projects.find((project) => project.path === path)?.name ??
   path.split('/').findLast(Boolean) ??
   path;
 
-// Whether a press opens the finished run the server named: the ticket's own, or the local task's.
 const opens = (todo: Pick<Todo, 'workflow' | 'ticket'>, kind: string, finished: string) =>
   kind === 'ticket' ? finished === todo.ticket : Boolean(todo.workflow);
 
-/**
- * What Start says it starts: the ticket, a local task made before, which runs as it says,
- * staged work in the project, the workflow chosen for a todo with neither, or a chat. With a
- * finished run the server named, a chat's press makes another chat, and a ticket's or local task's
- * opens that run.
- */
 export const startLabel = (
   todo: Pick<Todo, 'workflow' | 'ticket' | 'project' | 'start'>,
   projects: readonly Named[],
@@ -51,7 +42,6 @@ export const startLabel = (
   return `Start with ${workflow?.name ?? 'its workflow'}`;
 };
 
-/** Where a conversation opens by its key, on any instance: a chat's page, or the work's. */
 export const conversationPath = (key: string) =>
   `${key.startsWith('chat-') ? '/chat' : '/development'}/${encodeURIComponent(key)}`;
 
@@ -70,7 +60,6 @@ export const todoInstanceChoices = <T extends Choice>(choices: readonly T[]) =>
 
 const OFFLINE = instanceStatus({ online: false, repository: 'unknown', canClone: false }).status;
 
-/** Why another instance can't take a todo's Start, in words, or undefined when it can. */
 export const instanceRefusal = (name: string, choice: Choice | undefined, sync: boolean) => {
   if (!choice) return `${name} isn't linked any more. Choose this instance.`;
 

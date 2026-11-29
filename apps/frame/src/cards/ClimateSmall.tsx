@@ -5,7 +5,6 @@ import type { View } from '../active/view';
 import { climateStatus } from '../home/climate';
 import { CardIcon } from '../ui/OwnerIcon';
 
-/** A small thermostat: its target with what it's doing; a tap opens its screen. */
 export const ClimateSmall = ({
   entity,
   icon,
@@ -13,7 +12,6 @@ export const ClimateSmall = ({
   onView,
 }: {
   entity: FrameEntity;
-  /** The owner's icon for the card, in place of what it's doing. */
   icon?: FrameIconName;
   tab: string;
   onView: (view: View) => void;

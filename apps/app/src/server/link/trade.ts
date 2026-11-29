@@ -62,14 +62,10 @@ export type LinkOptions = {
   row: SecretRow;
   fields: Partial<Record<Field, FieldStore>>;
   own: () => Promise<Omit<LinkMember, 'url'>>;
-  /** The certificate authority this instance's own certificate is from, when it's Visor's. */
   authority?: () => Promise<string | undefined>;
-  /** This instance's own authority, made when first needed, for holding the group's. */
   holdAuthority?: () => Promise<string | undefined>;
-  /** The `.local` name this instance shares under, which it registers with the group. */
   host?: () => Promise<string | undefined>;
   setInstances: (members: LinkMember[]) => Promise<void>;
-  /** A one-time sign-in for another linked instance to open this one with. */
   issueClaim?: () => string;
   nowItems?: () => Promise<LinkedItems & SharedNeeds>;
   heardNow?: (url: string, answer: unknown) => void;
@@ -88,7 +84,6 @@ export type LinkState = {
   /** Its group ended with an update to how instances link, which Settings says until it links again. */
   relink?: boolean;
   nonces: ReturnType<typeof createNonces>;
-  /** When each field's value was turned down here as invalid, so the same one isn't tried again. */
   rejected: Map<Field, number>;
   serial: ReturnType<typeof createSerial>;
   round?: Promise<void>;
@@ -238,7 +233,6 @@ export const post = (
   });
 };
 
-/** What an instance answers a path it has no keyed route for, past its public ones. */
 const SIGN_IN_ERROR = 'Sign in to control agents.';
 
 /**
@@ -289,7 +283,6 @@ export const call = async (
     pin,
   });
 
-  // Malformed or oversized peer JSON is rejected by the exchange schema or the failure below.
   const value = await readBoundedJson(response.body, {
     limit,
     signal,

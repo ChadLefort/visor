@@ -136,10 +136,7 @@ const offline = (async () => {
   throw new TypeError('That instance is offline.');
 }) as unknown as typeof fetch;
 
-/**
- * The Mac's own link to Cake and Studio, which never answer. Calls are signed and checked as real
- * ones are; only the network is missing.
- */
+/** Calls are signed and checked as real ones are; only the network is missing. */
 export const fakeLink = async () => {
   const links = savedLinks(
     [MAC, CAKE, STUDIO].map((url) => ({ url, name: new URL(url).hostname })),

@@ -59,7 +59,6 @@ const fieldFor = (view: () => EditorView | null): ComposerField => ({
   },
 });
 
-// Shift+Enter on an empty quote line leaves the quote, the way it leaves an empty list item.
 const leaveEmptyQuote: StateCommand = ({ state, dispatch }) => {
   const { main } = state.selection;
   const line = state.doc.lineAt(main.head);
@@ -112,7 +111,6 @@ const attributesFor = (label: string, menu: ComposerEditorProps['menu']) => ({
 const composerKeys = (keys: readonly KeyBinding[]): readonly KeyBinding[] => [
   {
     key: 'Shift-Enter',
-    // Code gets a plain new line; a chat box shouldn't indent for you.
     run: (target) =>
       leaveEmptyQuote(target) || insertNewlineContinueMarkup(target) || insertNewline(target),
   },
@@ -204,7 +202,6 @@ export const ComposerEditor: FC<ComposerEditorProps> = (props) => {
 
       return event.defaultPrevented;
     },
-    // Files dropped here go to the composer's attachments instead of the text.
     onDrop: (event) => Boolean(event.dataTransfer?.files.length),
     onTextInput: props.onTextInput,
     onUpdate: (editor) => {

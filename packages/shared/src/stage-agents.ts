@@ -2,7 +2,6 @@ import * as z from 'zod/mini';
 
 import { LiveToolSchema, MessageSchema, StageSchema, ThinkingLevelSchema } from './types';
 
-/** Agent frontmatter `color` names, drawn from the One Dark palette. */
 export const AGENT_COLORS = [
   'red',
   'orange',
@@ -31,7 +30,6 @@ export const StageAgentProgressSchema = z.object({
   thinking: z.optional(ThinkingLevelSchema),
   status: z.enum(['running', 'reported', 'blocked']),
   summary: z.optional(z.string()),
-  /** Works on its own; its report arrives in the conversation as a message. */
   background: z.optional(z.boolean()),
   /** A member of this council run: the Council panel shows it, not Agents. */
   council: z.optional(z.string()),

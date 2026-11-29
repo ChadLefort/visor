@@ -7,11 +7,6 @@ import { useIsLinked } from '~/web/settings/instances/link-hooks';
 
 type Opened = Pick<Run, 'key' | 'instance'>;
 
-/**
- * Opens a run: here, or at its page on the instance it runs on once it has one there, which has to
- * be a member of this instance's link. `unanswered` names an instance that didn't answer, for
- * `InstanceUnanswered`.
- */
 export const useOpenRun = () => {
   const [, select] = useSelectedTicket();
   const elsewhere = useOpenOnInstance();

@@ -45,7 +45,6 @@ client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } }
 
 const params = new URLSearchParams(location.search);
 
-// `?usage` has the account near its weekly limit.
 const providerUsage: ProviderUsageSnapshot = providerUsageSnapshot({
   state: 'ready',
   providerId: 'anthropic',
@@ -84,7 +83,6 @@ const providerUsage: ProviderUsageSnapshot = providerUsageSnapshot({
 
 const idle = activitySnapshot('waiting', '2026-01-01T00:00:00Z');
 
-// Usage is read for the model's own provider.
 const base = params.has('usage')
   ? {
       ...idle,
@@ -96,7 +94,6 @@ const base = params.has('usage')
     }
   : idle;
 
-// `?unavailable` has no model with a working login here, so the chat's model can't run.
 const catalog = {
   models: [base.agent.model],
   ...(params.has('unavailable') ? { runnable: [] } : {}),
@@ -106,7 +103,6 @@ const catalog = {
 client.setQueryData(modelCatalogKey('available'), catalog);
 client.setQueryData(modelCatalogKey('phone-chat'), catalog);
 
-// `?catalog-error` has the model list's last refresh fail, which the status line shows as an error.
 if (params.has('catalog-error'))
   client
     .getQueryCache()
@@ -132,7 +128,6 @@ const shown = { ...dashboard, chats };
 client.setQueryData(DASHBOARD_KEY, shown);
 await seedNeeds(client, cachedNeedsSources(client));
 
-// `?long` has a transcript long enough to scroll.
 const snapshot = {
   ...base,
   ticket,
@@ -143,14 +138,12 @@ const snapshot = {
   })),
 };
 
-// Snapshots stream nowhere here.
 class QuietSource extends EventTarget {
   readyState = 1;
   close() {}
 }
 
 Object.assign(window, { EventSource: QuietSource });
-// Tests raise a toast over the composer with this.
 Object.assign(window, { toast });
 
 const Fixture = () => {

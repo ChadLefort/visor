@@ -12,7 +12,6 @@ class VacuumsTest {
   fun statusSaysWhatItsDoingAndItsBattery() {
     assertEquals("Docked, 87%", Vacuums.status(scooter))
     assertEquals("Heading home, 87%", Vacuums.status(scooter, "returning"))
-    // In trouble, the battery doesn't matter.
     assertEquals("Needs you", Vacuums.status(scooter, "error"))
     assertEquals("Idle", Vacuums.status(scooter.copy(battery = null), "idle"))
     assertEquals("Unavailable", Vacuums.status(scooter, "unavailable"))

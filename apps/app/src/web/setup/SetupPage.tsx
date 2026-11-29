@@ -122,7 +122,6 @@ const useSetupDraft = (snapshot: SettingsSnapshot) => {
     value,
     save,
     onChange: (next: Partial<SettingsValues>) => setPatch((previous) => ({ ...previous, ...next })),
-    // A failed save stays on the step, and a toast says why.
     commit: (extra: Partial<SettingsValues>, onSaved?: () => void) =>
       save.mutate(
         { revision: snapshot.revision, settings: { ...value, ...extra } },
@@ -186,7 +185,6 @@ const StepProgress: FC<{ reached: number }> = ({ reached }) => (
 
 const SetupShell: FC<{ children: ReactNode }> = ({ children }) => (
   <main className="setup-page">
-    {/* The top strip drags the Mac window. */}
     <div className="setup-drag" aria-hidden="true" />
     {children}
   </main>
@@ -284,7 +282,6 @@ const useSetupFlow = (snapshot: SettingsSnapshot) => {
     if (step.id === 'you' && !(await profileSaved(client))) return;
 
     draft.commit(step.id === 'models' ? implicitModel(draft.value, logins.data) : {}, async () => {
-      // Moving on from Skills installs what's checked, so skipping past it keeps the default.
       const install =
         step.id === 'skills' && index > current
           ? await chosenSkills(client, draft.value.declinedSkills)
@@ -292,7 +289,6 @@ const useSetupFlow = (snapshot: SettingsSnapshot) => {
 
       if (install.length === 0) return moveTo(index);
 
-      // A failed install stays on Skills, and a toast says why.
       installSkills.mutate(install, {
         onSuccess: () => moveTo(index),
         onError: (error) => toast.error("Couldn't install the skills", { error }),

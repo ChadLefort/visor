@@ -80,7 +80,6 @@
   color: var(--text);
 }
 
-/* A dialog: its text or labeled field, then its button, on one line. */
 .cm-editor .cm-panel.cm-dialog form {
   display: flex;
   flex-wrap: wrap;
@@ -100,7 +99,6 @@
   width: min(16rem, 50vw);
 }
 
-/* A language server's message takes its kind's tint, and its OK sits after the text. */
 .cm-editor .cm-panel.cm-lsp-message-error {
   background: var(--danger-soft);
 }

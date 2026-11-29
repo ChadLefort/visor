@@ -17,7 +17,6 @@ const trackOutline = (page: Page) =>
       : [style.outlineWidth, style.outlineStyle, style.outlineOffset].join(' ');
   });
 
-// What the section lists and saves is in CalendarSettings.test.tsx; this is only how focus looks.
 test('rings a switch’s track for keyboard focus, not for a click', async ({
   page,
   openFixture,

@@ -83,12 +83,10 @@ test('asks visor about each repository once per build of it, and gives up on a s
   expect(await providerOf('/site')).toEqual({ id: 'generic', generic: true });
   expect(ask).toHaveBeenCalledTimes(2);
 
-  // A rebuilt visor is asked again.
   await utimes(cli, new Date(), new Date(Date.now() + 60_000));
   await providerOf('/monorepo');
   expect(ask).toHaveBeenCalledTimes(3);
 
-  // One that hangs is stopped at the timeout, says nothing, and is asked again next time.
   const hung = mock(
     (_path: string, _executable: string, signal: AbortSignal) =>
       new Promise<never>((_resolve, reject) => {
@@ -102,7 +100,6 @@ test('asks visor about each repository once per build of it, and gives up on a s
   expect(await slow('/monorepo')).toBeUndefined();
   expect(hung).toHaveBeenCalledTimes(2);
 
-  // No CLI, or one never built, is never run.
   const unbuilt = createRepositoryProvider({ find: () => join(folder, 'missing'), ask });
 
   expect(await unbuilt('/monorepo')).toBeUndefined();

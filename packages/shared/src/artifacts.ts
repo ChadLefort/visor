@@ -10,7 +10,6 @@ export const ArtifactSummarySchema = z.object({
   id: z.string(),
   title: z.string(),
   kind: z.enum(ARTIFACT_KINDS),
-  /** The newest version first. */
   versions: z.array(z.number()),
   updatedAt: z.string(),
   bytes: z.number(),
@@ -18,7 +17,6 @@ export const ArtifactSummarySchema = z.object({
 
 export type ArtifactSummary = z.infer<typeof ArtifactSummarySchema>;
 
-/** Where Visor serves its own copy of Mermaid, the pinned package's self-contained build, to diagrams. */
 export const MERMAID_SCRIPT_PATH = '/api/artifacts/mermaid.min.js';
 
 export const artifactPath = (ticketKey: string, id: string, version?: number) =>

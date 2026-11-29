@@ -55,7 +55,6 @@ export const dueLabel = (
   };
 };
 
-/** A repeat's time of day, like `09:00`, written as the due chip writes its time. */
 export const timeOfDay = (time: string) => {
   const [hour = 0, minute = 0] = time.split(':').map(Number);
 
@@ -64,7 +63,6 @@ export const timeOfDay = (time: string) => {
   );
 };
 
-/** An upcoming day's heading: Tomorrow, or its weekday and date. */
 export const dayLabel = (date: string, now = new Date(), timeZone = getLocalTimeZone()) => {
   const day = parseDate(date);
   const today = toCalendarDate(parseAbsolute(now.toISOString(), timeZone));

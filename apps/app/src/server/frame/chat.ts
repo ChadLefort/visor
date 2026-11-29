@@ -51,11 +51,6 @@ const frameMessage = (message: Message, members: readonly LinkMember[]) => {
   };
 };
 
-/**
- * A chat's latest messages for the frame's read-only view, as their markdown, code blocks included,
- * with anything that looks like a secret masked. A linked instance's report comes under that
- * instance's badge, from `members`, without its link.
- */
 export const frameChatView = (
   ticket: Ticket,
   messages: readonly Message[],
@@ -70,7 +65,6 @@ export const frameChatView = (
     .slice(-FRAME_LIMITS.chatMessages),
 });
 
-/** A chat Today lists, as the frame shows it, or undefined for one the frame may not show. */
 export const readFrameChat = async (
   {
     dashboard,
@@ -79,7 +73,6 @@ export const readFrameChat = async (
   }: {
     dashboard: () => Promise<Dashboard>;
     messages: (key: string) => Promise<readonly Message[]>;
-    /** The other linked instances, whose badges their reports show. */
     instances?: () => readonly LinkMember[];
   },
   now: number,

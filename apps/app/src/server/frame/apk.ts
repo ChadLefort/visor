@@ -29,7 +29,6 @@ export type ApkFacts = {
   package: string;
   versionCode: number;
   versionName: string | undefined;
-  /** The SHA-256 of the first signer's certificate, as 64 hex digits. */
   signer: string;
 };
 
@@ -51,7 +50,6 @@ const SIGNATURE_V3 = 0xf05368c0;
 
 const view = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
-/** A cursor over little-endian bytes that refuses to read past its end. */
 class Reader {
   private readonly data: DataView;
 
@@ -371,7 +369,6 @@ const readManifest = (xml: Uint8Array) => {
   };
 };
 
-/** The certificate of the first signer in a v2 or v3 signature scheme block. */
 const firstCertificate = (scheme: Reader) => {
   const signer = scheme.prefixed().prefixed();
   const signedData = signer.prefixed();
@@ -421,7 +418,6 @@ const readSigner = async (source: ApkSource, centralOffset: number) => {
   throw new ApkError('The APK isn’t signed with APK Signature Scheme v2.');
 };
 
-/** The package, version and signer of an APK, or an `ApkError` saying why it isn't one. */
 export const readApk = async (source: ApkSource): Promise<ApkFacts> => {
   if (source.size < EOCD_MIN) throw new ApkError('That file isn’t an APK: it’s too small.');
 

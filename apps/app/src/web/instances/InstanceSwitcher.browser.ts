@@ -15,7 +15,6 @@ type FixtureState = {
   pageLoads: number;
 };
 
-// Like an agent's report: no viewport tag and a picture embedded as a data: URL.
 const ARTIFACT_PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Page</title></head><body><h1>Report</h1><img alt="Screenshot" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="><p>${'Text '.repeat(2000)}</p></body></html>`;
 
 const ARTIFACT_PATH = '/api/tickets/chat-1/artifacts/page';
@@ -79,7 +78,6 @@ const projectRequest = (url: URL, state: FixtureState) => {
 
 const deploymentRequest = (url: URL, state: FixtureState) => {
   if (url.pathname === '/api/deploy/options')
-    // The whole answer, as the server's schema fills it in.
     return Response.json({
       repo: 'owner/repo',
       tags: ['v2', 'v1'],
@@ -98,7 +96,6 @@ const deploymentRequest = (url: URL, state: FixtureState) => {
   }
 };
 
-// PROJ-1's workflow from In Progress reaches In Review and Done, and no other status on the board.
 const jiraRequest = (url: URL) => {
   if (url.pathname === '/api/jira/issues/PROJ-1/transitions')
     return Response.json([
@@ -179,7 +176,6 @@ const versionLabelFits = (page: Page) =>
     return text.width > 80 && text.left >= marker.right;
   });
 
-// An offline device may only be stale, so it stays there to choose and try again.
 const checkOfflineInstanceChoosable = async (page: Page) => {
   for (const label of [PROBLEM_LABEL, 'Offline, Offline'])
     await expect(
@@ -192,7 +188,6 @@ const openFolders = async (page: Page) => {
   await sheetSettled(page);
 };
 
-// Wider than the short trigger it opens from, and still lined up with it.
 const menuFitsItsTrigger = (page: Page) =>
   page.evaluate(() => {
     const menu = document.querySelector('.run-actions-popover')?.getBoundingClientRect();
@@ -203,7 +198,6 @@ const menuFitsItsTrigger = (page: Page) =>
 
 const output = (page: Page) => page.locator('output');
 
-// The online one answers but couldn't say what it has on.
 const PROBLEM = "online didn't say what it has on.";
 const PROBLEM_LABEL = `Online, problem: ${PROBLEM}`;
 
@@ -292,7 +286,6 @@ test('an instance with a problem shows a red dot on one line, with the reason fo
   const offline = page.locator('[aria-label="Offline, Offline"]');
   const dot = problem.locator('.instance-status');
 
-  // No sentence in the row: the reason is on the dot and in the row's name.
   await expect(page.locator('.instance-menu [slot=description]')).toHaveCount(0);
   await expect(problem).not.toContainText(PROBLEM);
   await expect(dot).toHaveAttribute('data-state', 'problem');
@@ -310,14 +303,12 @@ test('an instance with a problem shows a red dot on one line, with the reason fo
 
     return {
       heights: rows.map((row) => row.getBoundingClientRect().height),
-      // Every row's content stays inside the menu.
       inside: rows.every((row) => !!menu && row.getBoundingClientRect().right <= menu.right + 0.5),
       problem: color('problem'),
       offline: color('offline'),
     };
   });
 
-  // As red as offline, and the row as tall as the others.
   expect(look.problem).toBeDefined();
   expect(look.problem).toBe(look.offline);
   expect(new Set(look.heights).size).toBe(1);
@@ -340,7 +331,6 @@ test('mobile project actions retain confirmation and add failures stay open for 
   await expect(page.locator('body')).toContainText('Remove Site?');
   expect(state.removals).toBe(0);
   await page.keyboard.press('Escape');
-  // Off the Mac app, a repository is added by typing its folder, which Enter takes.
   await page.locator('[aria-label="Add a project"]').click();
   await sheetSettled(page);
   await page.getByRole('button', { name: /Choose a repository/ }).click();

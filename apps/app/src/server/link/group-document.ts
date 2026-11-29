@@ -49,11 +49,6 @@ const MemberSchema = IdentitySchema.extend(TrustSchema.shape).extend({
   holds: AuthoritySchema.optional().catch(undefined),
 });
 
-/**
- * A member as the group keeps it: its public key, the authority its certificate is from, the
- * `.local` name it registered and, on the one member holding it, the group's authority, which
- * signs the others' certificates.
- */
 export type Member = LinkMember & { key: string; ca?: string; holds?: string; host?: string };
 
 const JoiningSchema = IdentitySchema.extend(TrustSchema.shape).extend({

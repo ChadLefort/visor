@@ -73,7 +73,6 @@
   font-size: 14px;
 }
 
-/* Rain chances keep the theme's cyan. */
 .weather-hour-chance.is-rain,
 .weather-chance.is-rain {
   color: var(--cyan);
@@ -288,7 +287,6 @@
   line-height: 27px;
 }
 
-/* Under a full card's sky, its readings: hairlines between the rows, no box around each. */
 .weather-readings {
   display: grid;
   flex: 1 1 auto;
@@ -357,7 +355,6 @@
   opacity: 0.4;
 }
 
-/* The full weather: now and its readings at the left, the next hours and the week at the right. */
 .wd-body {
   display: grid;
   flex-grow: 1;
@@ -537,7 +534,6 @@
   font-weight: 500;
 }
 
-/* The week's range on one bar: a single neutral fill, no gradient. */
 .wd-track {
   position: relative;
   flex: 1;

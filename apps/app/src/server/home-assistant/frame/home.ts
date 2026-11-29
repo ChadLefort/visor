@@ -63,7 +63,6 @@ const readSnapshot = ({ live, pinned, areaIcons, cameras }: FrameHomeOptions): F
       : [];
   });
 
-  // The rooms of the entity cards and of the camera cards, so every card can find its chip.
   const cameraAreas = (cameras?.() ?? []).flatMap((id) => live.area(id) ?? []);
 
   const areaIds = [
@@ -91,7 +90,6 @@ const readCatalog = ({ live }: FrameHomeOptions): FrameEntityCatalog => {
 
     const unit = entity.attributes.unit_of_measurement;
 
-    // Its state now, so the owner's picker can tell a light that's on from one that's off.
     return kind
       ? [
           {
@@ -120,11 +118,6 @@ const readCatalog = ({ live }: FrameHomeOptions): FrameEntityCatalog => {
   };
 };
 
-/**
- * Tells listeners at once when the pinned entities' snapshot changed; the frame's stream batches
- * bursts itself. Changes to every other entity are dropped before anything is computed, and an
- * unchanged snapshot is never announced.
- */
 const createHomeWatch = (options: FrameHomeOptions) => {
   const changed = ({ entities, registries }: LiveChange) => {
     const pinned = pinnedIds(options.pinned);
@@ -199,7 +192,6 @@ const pinnedOf = (
     throw new RequestError('not-found', `That ${what} isn't pinned to the frame.`);
 };
 
-/** Each vacuum's map, kept by its image until Home Assistant draws a new one. */
 const createVacuumMaps = (options: FrameHomeOptions) => {
   const maps = new Map<string, DrawnMap>();
 
@@ -237,7 +229,6 @@ const createVacuumMaps = (options: FrameHomeOptions) => {
   };
 };
 
-// A sensor's longer range holds this long, so tapping between ranges doesn't ask again.
 const RANGE_MS = 5 * 60_000;
 
 const createSensorRanges = (options: FrameHomeOptions) => {
@@ -312,7 +303,6 @@ export const createFrameHome = (options: FrameHomeOptions) => {
     map: async (vacuumId: string, signal?: AbortSignal) => (await drawn(vacuumId, signal)).map,
     sensorRange: createSensorRanges(options),
     mediaQueue: (speakerId: string) => readQueue(options, speakerId),
-    /** A pinned speaker's artwork, while `version` is what it plays. */
     mediaArt: (speakerId: string, version: string, signal?: AbortSignal) =>
       readArt(options, speakerId, version, signal),
     upkeep: (vacuumId: string) => {

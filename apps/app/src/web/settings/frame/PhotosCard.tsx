@@ -38,7 +38,6 @@ type CardProps = {
   change: ReturnType<typeof useFrameChange>;
 };
 
-// The menu's keys: Recent photos, no photos, or an album by its id, which is a UUID.
 const RECENT = 'recent';
 const NONE = 'none';
 
@@ -48,8 +47,6 @@ const keyOf = (source: FramePhotoSource | undefined) =>
 const sourceOf = (key: string): FramePhotoSource | null =>
   key === NONE ? null : key === RECENT ? { kind: 'recent' } : { kind: 'album', id: key };
 
-// Recent photos first, then the albums. The saved album stays a choice while the list loads, or if
-// Immich no longer has it.
 const Source: FC<CardProps & { albums: FrameAlbum[] }> = ({ view, change, albums }) => {
   const value = keyOf(view.immich.source);
   const album = albums.find((item) => item.id === value);
@@ -95,10 +92,8 @@ const Source: FC<CardProps & { albums: FrameAlbum[] }> = ({ view, change, albums
   );
 };
 
-// Enough thumbnails to fill the widest card.
 const STRIP = 24;
 
-// Whole photo on the theme's background, or filling the screen around the faces.
 const Fit: FC<CardProps> = ({ view, change }) => (
   <RadioGroup
     className="sp-stack"
@@ -134,7 +129,6 @@ const Fit: FC<CardProps> = ({ view, change }) => (
   </RadioGroup>
 );
 
-// How long each photo stays, a step at a time.
 const Seconds: FC<CardProps> = ({ view, change }) => (
   <NumberField
     className="sp-stack"
@@ -183,7 +177,6 @@ const Order: FC<CardProps> = ({ view, change }) => (
   </div>
 );
 
-/** Photos: Recent photos or an Immich album and a few of its photos, their order, time and fit. */
 export const PhotosCard: FC<CardProps> = (props) => {
   const { view, live } = props;
   const title = useId();
@@ -210,7 +203,6 @@ export const PhotosCard: FC<CardProps> = (props) => {
         </p>
       )}
       {Boolean(live.photos?.photos.length) && (
-        // As many as fit across the card; the rest are cut off at its edge.
         <div className="sp-strip" aria-hidden="true">
           {live.photos?.photos.slice(0, STRIP).map((photo) => (
             <img

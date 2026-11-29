@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 
 import { fetchVacuumMap } from '../data/details-api';
 
-/** The vacuum's map from Visor, fetched again whenever Home Assistant draws a new one. */
 export const useVacuumMap = (entity: FrameEntity) => {
   const [map, setMap] = useState<FrameVacuumMap>();
 

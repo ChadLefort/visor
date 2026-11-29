@@ -10,7 +10,6 @@ const failedLast = ({ runs: [run] }: Cron) =>
   run?.status === 'missed' ||
   (run?.status === 'skipped' && Boolean(run.error));
 
-// Whether a cron runs, then what it is, so On and Scripts shows the scripts that run.
 export const CRON_FILTERS: FilterDef<Cron>[] = [
   { id: 'attention', label: 'Needs attention', test: (cron) => cron.enabled && failedLast(cron) },
   { id: 'on', label: 'On', test: (cron) => cron.enabled },

@@ -12,10 +12,8 @@ const plainLine = (line: string) =>
     .replace(/\p{Extended_Pictographic}️?/gu, '')
     .trim();
 
-// Each line of a list or paragraph becomes its own sentence, so the voice pauses between them.
 const sentence = (line: string) => (/[.!?:;,]$/.test(line) ? line : `${line}.`);
 
-/** Markdown the way a voice reads it: no code, links, tables, markup or emoji, and kept short. */
 export const speakable = (markdown: string, limit = SPOKEN_LIMIT) => {
   const text = markdown
     .replace(/```[\s\S]*?(?:```|$)/g, '\n')

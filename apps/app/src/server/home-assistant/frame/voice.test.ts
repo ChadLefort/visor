@@ -85,7 +85,6 @@ test('what Visor heard and said shows until the next listen starts', async () =>
   expect(voice.snapshot().heard).toBeUndefined();
   expect(voice.snapshot().reply).toBeUndefined();
 
-  // Other entities never wake the voice listeners.
   const before = heard();
   const ceiling = changeHeard(live, 'light.ceiling');
 

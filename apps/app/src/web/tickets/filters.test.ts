@@ -146,9 +146,7 @@ it('keeps a reply that reached the owner on Home Assistant or Discord out of Nee
         { ...chat, ...state },
         { ...chat, ...there, key: 'chat-voice', origin: 'voice' },
         { ...chat, ...there, key: 'chat-discord', origin: 'discord' },
-        // Not delivered there, or Visor's own turn since.
         { ...chat, ...state, key: 'chat-discord-missed', origin: 'discord' },
-        // The morning report also goes to Discord, and still needs the owner here.
         { ...chat, ...there, key: 'chat-cron', origin: 'cron' },
       ],
       jira: { enabled: false, baseline: false },
@@ -167,7 +165,6 @@ it('keeps a reply that reached the owner on Home Assistant or Discord out of Nee
       const row = dashboard.chats.find((item) => item.key === key);
 
       expect(row && TICKET_FILTERS[0]!.test(row)).toBe(false);
-      // Left out of Needs you, it's the chat list's to show.
       expect(excluded.has(key)).toBe(false);
     }
   }

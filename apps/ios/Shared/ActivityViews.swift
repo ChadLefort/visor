@@ -119,7 +119,6 @@ struct ActivityButtonLabel: View {
   }
 }
 
-/// Sized like the Lock Screen presentation, which iOS StandBy scales up to fill the screen.
 struct StandByActivity: View {
   let state: RunsActivity
 

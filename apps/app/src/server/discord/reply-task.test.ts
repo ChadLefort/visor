@@ -133,7 +133,6 @@ test('a reply waits for the chat to settle without committing while it works', a
 
   const before = commits;
 
-  // The clock moves on and wakes the Harness a few times, and nothing commits meanwhile.
   for (let tick = 0; tick < 3; tick++) await clock.next();
 
   expect(commits).toBe(before);
@@ -174,7 +173,6 @@ test('a piece that fails to send ends the reply with a warning', async () => {
   });
   expect(sent).toEqual([FIRST]);
   expect(reactions).toEqual(['⚠️']);
-  // The owner never got it, so Needs you and push take it back.
   expect(replied).toEqual([['chat-1', 'm1', undefined]]);
 });
 
@@ -212,7 +210,6 @@ test('a restart mid-reply picks up at the piece it was on', async () => {
 
   await entered.promise;
 
-  // The backend stops while Discord still has the second piece, so it never hears back.
   const keepStorage = spyOn(storage, 'close').mockResolvedValue(undefined);
   const closing = harness.close(context);
 
@@ -228,6 +225,5 @@ test('a restart mid-reply picks up at the piece it was on', async () => {
     status: 'completed',
     result: 'posted',
   });
-  // The first piece isn't posted again; the one in flight may be.
   expect(sent).toEqual([FIRST, SECOND, SECOND]);
 });

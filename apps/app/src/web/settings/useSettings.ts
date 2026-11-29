@@ -15,7 +15,6 @@ import {
 
 export const useSettings = (enabled = true) => useQuery({ ...settingsOptions, enabled });
 
-/** Writes what the server saved everywhere the app reads it, whichever control saved it. */
 export const settingsSaved = (client: QueryClient, saved: SettingsSnapshot) => {
   if (client.getQueryData<Session>(SESSION_KEY)?.authenticated === false) return;
 
@@ -28,7 +27,6 @@ export const settingsSaved = (client: QueryClient, saved: SettingsSnapshot) => {
     home: { cards: saved.settings.homeCards },
   }));
 
-  // Queries name the settings they read, and a change to any of them reads the query again.
   void client.invalidateQueries({
     predicate: ({ meta }) =>
       meta?.settings?.some(

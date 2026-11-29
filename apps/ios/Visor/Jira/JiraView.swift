@@ -127,7 +127,6 @@ struct JiraView: View {
           || "\(issue.key) \(issue.parent?.key ?? "") \(issue.summary)".localizedStandardContains(typed))
     }
 
-    // Every column stays while filtering, as the web's do, so each is still somewhere to drop a card.
     return board.shownColumns.compactMap { item in
       guard item.name != hidden, column == nil || column == item.name else { return nil }
 

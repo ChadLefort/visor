@@ -21,7 +21,6 @@ const useEditorHost = () => {
   const client = useQueryClient();
   const [navigation] = useState(createEditorNavigation);
 
-  // One for the page, since the tabs hand it what they do each time it changes.
   const [hosted] = useState(() =>
     phoneEditor(
       client,

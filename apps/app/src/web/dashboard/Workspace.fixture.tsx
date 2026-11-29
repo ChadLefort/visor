@@ -23,8 +23,6 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@visor/ui/assets/styles/motion.css';
 
-// The whole workspace, sidebar, top bar and the page, at `?at=` (Development by default), on the
-// backend the test fakes, which may hold the dashboard to show it loading.
 const container = document.getElementById('root');
 
 if (container) {

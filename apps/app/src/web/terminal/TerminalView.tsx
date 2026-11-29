@@ -20,7 +20,6 @@ import { TERMINAL_RESET } from './terminal-reset';
 const FONT_FAMILY =
   '"JetBrainsMono Nerd Font", "JetBrainsMono NF", "Symbols Nerd Font Mono", "JetBrains Mono", "Nerd Glyphs", ui-monospace, monospace';
 
-// The theme's terminal colors, read as the terminal opens: it draws real colors, not variables.
 const terminalTheme = () => {
   const style = getComputedStyle(document.documentElement);
 
@@ -56,7 +55,6 @@ const createTerminal = (ghostty: Ghostty, element: HTMLElement) => {
   terminal.loadAddon(fit);
   terminal.open(element);
   openWebLinksOnly(terminal);
-  // Where Ctrl+J lands in the terminal's pane, not on its header's buttons.
   terminal.textarea?.setAttribute(VIM_ATTRIBUTE.paneFocus, '');
   fit.fit();
   fit.observeResize();
@@ -117,7 +115,6 @@ const streamOutput = (
   const source = new EventSource(`${path}/events`);
   const started = performance.now();
 
-  // Each connection starts with the session's recent output, so a reconnect redraws from scratch.
   source.addEventListener('open', () => terminal.write(TERMINAL_RESET));
   source.addEventListener(SSE_EVENTS.data, (event) => terminal.write(JSON.parse(event.data)));
   source.addEventListener(SSE_EVENTS.exit, () => {

@@ -37,14 +37,11 @@ const summary = (value: unknown): JiraBoardSummary[] => {
   ];
 };
 
-// The boards the owner can see, following Jira's pages up to the limit; past it, the list says it
-// isn't all of them, and the picker searches Jira instead.
 const readBoards = async (rest: JiraRest, signal?: AbortSignal) => {
   const boards: JiraBoardSummary[] = [];
   let last = false;
 
   for (let startAt = 0; startAt < MAX_BOARDS && !last;) {
-    // Each page starts where the one before ended.
     const page = record(
       await rest.request(`/board?startAt=${startAt}&maxResults=50`, { signal, api: 'agile' }),
     );
@@ -59,7 +56,6 @@ const readBoards = async (rest: JiraRest, signal?: AbortSignal) => {
   return { boards, complete: last };
 };
 
-// Boards whose name holds the query, and a project's boards when it reads like a key, from Jira.
 const searchBoards = async (rest: JiraRest, query: string, signal?: AbortSignal) => {
   const term = query.trim();
   const key = term.toUpperCase();
@@ -76,7 +72,6 @@ const searchBoards = async (rest: JiraRest, query: string, signal?: AbortSignal)
   return [...new Map(found.map((board) => [board.id, board])).values()];
 };
 
-// Jira's statuses by id, with the category the guess falls back to.
 const readStatuses = async (rest: JiraRest, signal?: AbortSignal) =>
   new Map(
     list(await rest.request('/status', { signal })).flatMap((status) => {
@@ -125,7 +120,6 @@ const readBacklogOn = async (rest: JiraRest, id: number, signal?: AbortSignal) =
   }
 };
 
-/** A board's name, projects and columns, with each status's name and category. */
 type Statuses = Awaited<ReturnType<typeof readStatuses>>;
 
 const readBoard = async (rest: JiraRest, id: number, signal?: AbortSignal, known?: Statuses) => {
@@ -170,7 +164,6 @@ const readBoard = async (rest: JiraRest, id: number, signal?: AbortSignal, known
   return board;
 };
 
-// The jira CLI's site and the account its token signs in as.
 const readConnection = async (rest: JiraRest, signal?: AbortSignal): Promise<JiraConnection> => {
   const site = await rest.site();
 
@@ -203,7 +196,6 @@ const failed = <T>(load: Promise<T>) =>
     throw error instanceof JiraError ? error : new JiraError(JIRA_READ_FAILED, { cause: error });
   });
 
-/** The Jira view's reads and actions, with the boards the owner can pick from. */
 export const createJiraView = (rest: JiraRest, board: ReadJiraBoard) => ({
   ...createJiraPanel(rest, board),
   boards: (signal?: AbortSignal) => failed(readBoards(rest, signal)),

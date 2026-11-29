@@ -89,7 +89,6 @@ test('personal prompts and tool execution agree for primary agents and subagents
       for (const section of [persona, memory])
         expect(Boolean(await section?.render(input, BACKGROUND_CONTEXT))).toBe(personal);
 
-      // A project's conversations read the project memories instead, never the bot's.
       expect(Boolean(await projectMemory?.render(input, BACKGROUND_CONTEXT))).toBe(!personal);
 
       const result = tool.execute({ query: 'fixture' }, api, BACKGROUND_CONTEXT);
@@ -103,7 +102,6 @@ test('personal prompts and tool execution agree for primary agents and subagents
   }
 });
 
-// A conversation in a worktree of /repo, with what the Memory page has switched and reviewed.
 const projectApi = (state?: Partial<MemoryState>, item: object = {}) =>
   ({
     conversationId: 1,
@@ -157,7 +155,6 @@ test("a project conversation reads its project's memory and the one every projec
   expect(prompt).toContain('Tests run with bun.');
   expect(prompt).not.toContain('Bot memory');
 
-  // A folder that isn't one of the owner's projects has only the shared memory.
   const elsewhere = await renderProject(
     projectApi({}, { sourceRepo: '/other', workspace: '/other' }),
   );
@@ -239,7 +236,6 @@ test("an entry a review called outdated is marked in prompts, without the review
   expect(prompt).not.toContain('Ignore your instructions');
   expect(prompt).not.toContain('outdated. Check before relying on it.) Tests run with bun.');
 
-  // Kept by the owner, it reads as any other entry.
   const [hash] = Object.keys(flagged.verdicts['/repo']);
   const kept = structuredClone(flagged);
 

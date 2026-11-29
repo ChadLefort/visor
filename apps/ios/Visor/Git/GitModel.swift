@@ -8,7 +8,6 @@ final class GitModel {
   let status = Resource<GitStatus>()
   private(set) var history: [GitGraphRow] = []
   private(set) var lanes = 0
-  /// The lane lines fold into past the cap, for "+N".
   private(set) var overflow: Int?
   private(set) var historyProblem: String?
   private var cursor: String?
@@ -41,7 +40,6 @@ final class GitModel {
 
     let id = UUID()
     let action: GitAction
-    /// The preview's token, which a run past a working agent still needs.
     let confirm: String?
     let reason: Reason
   }

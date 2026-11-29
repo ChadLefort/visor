@@ -68,7 +68,6 @@ type InteractionContext = {
   deliverInstances: () => void;
   instances: () => readonly DesktopInstance[];
   bridges: (origin: string) => boolean;
-  /** The instance the window shows; only the home instance receives local host messages. */
   view: { shown: string; home: string };
 };
 

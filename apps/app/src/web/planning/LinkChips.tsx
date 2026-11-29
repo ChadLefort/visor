@@ -11,22 +11,17 @@ export type LinkChip = {
   id: string;
   label: string;
   icon: ReactNode;
-  /** Where it stands, like a ticket's status, after its name. */
   detail?: ReactNode;
   /** What a screen reader hears for it, when its kind and state say more than the label. */
   name?: string;
-  /** Opens what the link points at; one that's gone only shows its name. */
   onOpen?: () => void;
-  /** A web page, opened in a new tab. */
   href?: string;
 };
 
 type LinkChipsProps = {
   label: string;
   links: LinkChip[];
-  /** Chips before the links, like where a new chat works. */
   leading?: ReactNode;
-  /** The one picker that adds a link, as a chip of its own. */
   picker: ReactNode;
   disabled: boolean;
   onRemove: (id: string) => void;
@@ -34,7 +29,6 @@ type LinkChipsProps = {
 
 type ChipKey = { key: string; currentTarget: EventTarget | null; preventDefault: () => void };
 
-// Backspace or Delete on a chip removes it, and focus moves to the chip before it, or else after.
 const removeKey = (event: ChipKey, remove: () => void) => {
   if (event.key !== 'Backspace' && event.key !== 'Delete') return;
 

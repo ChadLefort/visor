@@ -17,9 +17,7 @@ type Tile = { inset: number; radius: number };
 type PngOptions = {
   width: number;
   height: number;
-  /** The mark's width in pixels, centred and cropped to the image; without one, just the panel. */
   mark?: number;
-  /** A rounded tile, clear outside it; without one, the whole image is the panel colour. */
   tile?: Tile;
   background?: string;
 };
@@ -129,10 +127,6 @@ export const mascotPng = ({
   );
 };
 
-/**
- * An app icon in the macOS shape: a rounded tile inset from the canvas, as Apple's grid has it, with
- * the sphere filling about as much of it as the iPhone's home screen icon.
- */
 export const appIconPng = (size: number) =>
   mascotPng({
     width: size,

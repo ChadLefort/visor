@@ -27,7 +27,6 @@ export const desktopBrowserMarker = (id: string) => `visor:${id}`;
 
 const TAB_ID = /^[0-9a-f-]{36}(?:-[0-9a-f]{8})?$/;
 
-/** Favicon addresses the browser reported, the only ones the backend fetches, with their tab's page. */
 type Registry = {
   origin: URL;
   browsers: Map<string, Entry>;
@@ -140,7 +139,6 @@ const ownTarget = async (registry: Registry, owner: string, tabId: string, signa
   return target;
 };
 
-// A pane that never appeared leaves no entry, so the next open asks for a fresh one.
 const shownTarget = async (
   registry: Registry,
   owner: string,
@@ -260,7 +258,6 @@ const changeTab = async (
   if (action === 'close') {
     const index = entry.tabs.findIndex((item) => item.id === tab);
 
-    // A tab still being added isn't here yet; closing it leaves the rest alone.
     if (index === -1) return;
 
     const tabs = entry.tabs.filter((item) => item.id !== tab);

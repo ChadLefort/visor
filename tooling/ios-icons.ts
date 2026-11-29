@@ -75,10 +75,6 @@ const tableKeys = (source: string, table: string) => {
   return [...body.matchAll(/^\t"?([^":\n]+)"?: "[\w-]+",?$/gm)].map(([, key]) => key ?? '');
 };
 
-/**
- * The Code tree's file icons as the web's tree draws them: each built-in icon as a template image,
- * which file names and extensions show which, and each icon's color from the web's CSS.
- */
 const fileIconTable = async () => {
   const resolver = createFileTreeIconResolver('complete');
 
@@ -93,7 +89,6 @@ const fileIconTable = async () => {
   const names: Record<string, string> = {};
   const extensions: Record<string, string> = {};
 
-  // Each entry is checked against the resolver, so a table read wrong only leaves the entry out.
   for (const name of tableKeys(source, 'BUILT_IN_FILE_NAME_TOKENS')) names[name] = token(name);
 
   for (const extension of [
@@ -205,7 +200,6 @@ const drawProviderMarks = async () => {
       {
         images: [{ filename: 'mark.png', idiom: 'universal', scale: '3x' }],
         info: INFO,
-        // A mark in the text's color takes the theme's, as on the web.
         ...(svg.includes('fill="currentColor"')
           ? { properties: { 'template-rendering-intent': 'template' } }
           : {}),

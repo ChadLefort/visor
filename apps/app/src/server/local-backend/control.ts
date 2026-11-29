@@ -44,7 +44,6 @@ import {
   sameFile,
 } from './control-files';
 
-/** The script a backend runs from, and that file's identity, which a reinstall replaces. */
 export type DaemonFile = { path: string; file: string };
 
 type Descriptor = {
@@ -94,7 +93,6 @@ type OwnerInput = {
   assertOwner: () => Promise<void>;
   issueClaim: () => Promise<SessionClaim>;
   shutdown: () => Promise<void>;
-  /** After a shutdown drained and this control has closed, so the process can end. */
   closed?: () => void;
   sharing?: {
     share: (options: SharingOptions, atLaunch: boolean) => Promise<SharingStatus>;
@@ -529,7 +527,6 @@ type ControlState = {
   draining: boolean;
   published: boolean;
   closing?: Promise<void>;
-  /** Ends the calls waiting for the instance list to change, so closing needn't wait on them. */
   held: AbortController;
   descriptorIdentity?: Stats;
   close: () => Promise<void>;

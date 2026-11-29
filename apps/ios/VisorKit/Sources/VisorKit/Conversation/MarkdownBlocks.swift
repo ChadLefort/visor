@@ -18,7 +18,6 @@ public struct MarkdownListItem: Hashable, Sendable {
 }
 
 public enum MarkdownBlocks {
-  /// Uses `TypingUnits` for code fences so typing and drawing split a reply the same way.
   public static func read(_ text: String) -> [MarkdownBlock] {
     var reader = BlockReader()
 
@@ -89,7 +88,6 @@ private struct BlockReader {
   }
 
   mutating func finish() -> [MarkdownBlock] {
-    // A fence still open while a reply streams shows as code so far.
     if let open = code { blocks.append(.code(open.lines.joined(separator: "\n"), language: open.language)) }
 
     flush()

@@ -16,7 +16,6 @@ import {
 } from '@visor/editor/testing/file-editor/file-review-page.fixture.ts';
 import { backendCaughtUp, typeSequence } from '@visor/testing/browser.fixture';
 
-// The Code view's page, on the file and listening to the folder for what changes on disk.
 const reviewTest = test.extend<{ disk: ReviewDisk }>({
   disk: async ({ openReview }, use) =>
     use(await openReview('', new URL('./FileReview.fixture.tsx', import.meta.url))),

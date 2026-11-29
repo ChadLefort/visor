@@ -35,7 +35,6 @@ const write = async (directory: string, file: string, text = council(file)) => {
   await writeFile(join(directory, `${file}.md`), text);
 };
 
-// Pi's prompts, the profile's councils and one project, all empty to start.
 const fixture = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-files-'));
   const project = join(root, 'project');
@@ -98,7 +97,6 @@ test('lists councils lowest first, marks which one wins, and passes over other p
     look: { lineup: { mode: 'review', digest: true } },
   });
   expect(listed.limits).toEqual([]);
-  // Without a project, only the councils every project gets.
   expect(rows(await f.files.list())).toHaveLength(3);
 });
 
@@ -123,7 +121,6 @@ test('a save checks the text first, and keeps a Pi prompt a council', async () =
   await expect(f.files.save({ ...place, file: 'gone', text: council('Gone') })).rejects.toThrow(
     "gone.md isn't in that folder any more.",
   );
-  // Never a file the folder's councils don't hold, like a prompt that isn't one.
   await write(f.pi, 'commit', 'Commit it.');
   await expect(f.files.save({ ...place, file: 'commit', text: council('Commit') })).rejects.toThrow(
     "commit.md isn't in that folder any more.",
@@ -164,7 +161,6 @@ test('a save writes through a link, and a rename or delete moves only the link',
   expect((await lstat(join(f.pi, 'review.md'))).isSymbolicLink()).toBe(true);
   expect(await readFile(join(dotfiles, 'review.md'), 'utf8')).toBe(council('New'));
 
-  // A linked council goes by the link's name, as the catalog calls it.
   expect(await f.files.rename({ ...place, to: 'critic' })).toMatchObject({
     file: 'critic',
     name: 'critic',

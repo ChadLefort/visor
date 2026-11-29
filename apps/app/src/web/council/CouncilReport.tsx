@@ -88,7 +88,6 @@ const Review: FC<ReviewProps> = ({ council, text }) => {
   );
 };
 
-// The run as the snapshot keeps it, if it's at hand, and the branch its changes would land on.
 const useRun = (run: string, ticketKey?: string) =>
   useQuery({
     ...snapshotOptions(ticketKey ?? ''),
@@ -104,12 +103,6 @@ type CouncilReportProps = {
   council: NonNullable<Message['council']>;
 };
 
-/**
- * A council's report in the transcript: what its reviewers kept, findings first to tick and fix,
- * or for a council that made changes, its workers side by side and the owner's pick of what lands.
- * Without the reviewers' answers, like when every worker failed, the message shows as it arrived,
- * its note for the model already left out.
- */
 export const CouncilReport: FC<CouncilReportProps> = ({ ticketKey, message, council }) => {
   const { run, branch } = useRun(council.run, ticketKey) ?? {};
   const reviews = run?.reviews.length ? run.reviews : [{ number: 1, text: message.text }];

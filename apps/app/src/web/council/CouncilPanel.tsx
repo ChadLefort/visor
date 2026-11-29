@@ -62,7 +62,6 @@ const MemberIcon: FC<{ state: CouncilMember['state'] }> = ({ state }) => {
 type MemberRowProps = {
   ticketKey: string;
   member: CouncilMember;
-  /** Its subagent record once it started, which opens its sheet. */
   agent?: StageAgentProgress;
   onOpen: (agent: StageAgentProgress) => void;
 };
@@ -155,16 +154,10 @@ const CouncilMenu: FC<CouncilMenuProps> = ({ ticketKey, run }) => {
 type CouncilPanelProps = {
   ticketKey: string;
   stages?: readonly TicketStage[];
-  /** The newest run, which the panel follows. */
   run: CouncilRun;
-  /** Every subagent record, members included, so a member opens its own. */
   agents: readonly StageAgentProgress[];
 };
 
-/**
- * A council's members as they work: its workers, then its reviewers, then Apply when it makes
- * changes, each with its state, model and how far it got, and a way into its own transcript.
- */
 export const CouncilPanel: FC<CouncilPanelProps> = ({ ticketKey, stages = [], run, agents }) => {
   const [open, setOpen] = useState<StageAgentProgress>();
   const working = councilWorking(run);

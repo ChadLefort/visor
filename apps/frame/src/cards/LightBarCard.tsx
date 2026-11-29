@@ -9,10 +9,6 @@ import { LevelBar } from '../home/LightDetail';
 import { useBrightness } from '../home/useBrightness';
 import { CardIcon } from '../ui/OwnerIcon';
 
-/**
- * A tall light: its name and level beside the brightness bar, which a finger drags, or over it in a
- * narrow card; its quick steps as buttons under them once the card is four wide.
- */
 export const LightBarCard = ({
   entity,
   icon,
@@ -24,7 +20,6 @@ export const LightBarCard = ({
   entity: FrameEntity;
   icon?: FrameIconName;
   size: CardSize;
-  /** The card's quick brightness steps. */
   steps: readonly number[];
   tab: string;
   onView: (view: View) => void;

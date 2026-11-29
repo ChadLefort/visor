@@ -20,9 +20,7 @@ export const visorCommand = () =>
   Bun.main.startsWith('/$bunfs/') ? [process.execPath] : [process.execPath, Bun.main];
 
 export type VisorCli<Config extends CliConfig> = {
-  /** Its id, which also names its state folder. */
   id: string;
-  /** What Visor calls it in Settings, like "Visor": one short line of plain text. */
   name?: string;
   version: string;
   /** Its views bring the TUI, so only a command loads it, and Visor's requests and `--version` start quickly. */
@@ -32,7 +30,6 @@ export type VisorCli<Config extends CliConfig> = {
   commands?: (context: CommandContext<Config>) => Promise<SubCommandsDef>;
   providers: CliProviders;
   deployJson?: () => Promise<number>;
-  /** What else it offers Visor; `workspaces`, `deploy` and `environment-check` follow from the rest. */
   capabilities?: CliCapability[];
 };
 

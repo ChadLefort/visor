@@ -26,7 +26,6 @@ const select = async (page: Page, scenario: string) => {
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 };
 
-/** Saves the batch to BATCH_SCREENSHOT_DIR when that's set, to check the look by eye. */
 const capture = async (page: Page, name: string) => {
   const directory = process.env.BATCH_SCREENSHOT_DIR;
 

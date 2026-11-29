@@ -25,7 +25,6 @@ export const HEARTBEAT_EVERY = [15, 30, 60] as const;
 
 export const HEARTBEAT_QUIET = [60, 120, 180, 240] as const;
 
-/** How often a new heartbeat checks, and how long it stays quiet after a message, in minutes. */
 export const HEARTBEAT_DEFAULTS = { every: 30, quiet: 120 } as const;
 
 export const MAX_HEARTBEAT_WINDOWS = 6;
@@ -60,10 +59,8 @@ const HEARTBEAT_FIELDS = {
   days: z.optional(z.array(z.int().check(z.gte(0), z.lte(6))).check(z.refine(unique))),
   timeZone: TimeZoneSchema,
   everyMinutes: z.literal(HEARTBEAT_EVERY),
-  /** It sends at most one message this often, unless something can't wait. */
   quietMinutes: z.literal(HEARTBEAT_QUIET),
   sources: z.array(z.enum(HEARTBEAT_SOURCES)),
-  /** The owner's notes on what's worth a message, its HEARTBEAT.md. */
   instructions: z.string().check(z.maxLength(MAX_HEARTBEAT_INSTRUCTIONS)),
 };
 
@@ -74,7 +71,6 @@ export const HeartbeatSettingsSchema = z.object({
 
 export type HeartbeatSettings = z.infer<typeof HeartbeatSettingsSchema>;
 
-/** What Settings saves: only the settings' own fields are kept, and a `null` model is Pi's default. */
 export const HeartbeatInputSchema = z.object({
   model: z.optional(
     z.nullable(withError(AgentSettingsSchema, 'Choose a model and a thinking level.')),
@@ -116,9 +112,7 @@ export const HeartbeatViewSchema = z.object({
   settings: HeartbeatSettingsSchema,
   revision: z.number(),
   nextAt: z.optional(z.string()),
-  /** Newest first. */
   beats: z.array(HeartbeatBeatSchema),
-  /** Today's heartbeat chat, once a check has started one. */
   today: z.optional(z.string()),
 });
 

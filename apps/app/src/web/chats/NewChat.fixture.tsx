@@ -36,7 +36,6 @@ import { todo } from '~/web/todos/todo.fixture';
 
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
-// The folder chooser's suggestions ask the test's backend as the owner types.
 client.setQueryDefaults(['folders'], { enabled: true });
 
 const params = new URLSearchParams(location.search);
@@ -59,7 +58,6 @@ client.setQueryData(DASHBOARD_KEY, {
   ...dashboard,
   tickets: params.has('next') ? [generalTicket, { ...generalTicket, key: 'second-ticket' }] : [],
   projects: [{ name: 'Example project', path: '/tmp/example-project' }],
-  // A todo a chat can start from, whose title the composer shows.
   todos: [{ ...todo, title: 'Plan the release' }],
 });
 
@@ -110,8 +108,6 @@ const unavailableUsage: ProviderUsageSnapshot = providerUsageSnapshot({
   account: null,
 });
 
-// The models and the default's limits, which `agent-held` leaves unread until the test calls
-// `releaseAgent`, to see the status line while they load.
 const readAgent = () => {
   client.setQueryData(modelCatalogKey('available'), {
     models: [
@@ -134,8 +130,6 @@ const readAgent = () => {
 if (params.has('agent-held')) Object.assign(window, { releaseAgent: readAgent });
 else readAgent();
 
-// The project's worktrees and the board, which the Where menu shows; GitHub answers through the
-// fake backend.
 if (params.has('in-project')) {
   client.setQueryData(worktreesOptions('/tmp/example-project').queryKey, [
     {
@@ -175,7 +169,6 @@ if (params.has('in-project')) {
   ]);
 }
 
-// A test runs a command as a shortcut or the palette would, like focusing the composer.
 Object.assign(window, { runCommand });
 
 const viewport = document.createElement('meta');
@@ -212,7 +205,6 @@ if (params.has('link')) search.set('link', params.get('link') ?? '');
 const router = createRouter({
   routeTree: root.addChildren([workspace.addChildren([route, projects])]),
   history: createMemoryHistory({
-    // A project's own new chat, rather than Chat's with the project picked.
     initialEntries: [`${params.has('in-project') ? '/projects' : '/chat'}?${search}`],
   }),
 });

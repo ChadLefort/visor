@@ -46,7 +46,6 @@ const stowProbe = (modelId: string, key: string, marker: string, perModel: boole
 
 afterEach(removeChildHomes);
 
-// A whole model runtime in a child of its own, with only the home it's given.
 const runProbe = (home: string, source: string) =>
   runBun(['--eval', source], { HOME: home, PATH: '/usr/bin:/bin', TZ: 'UTC', PI_OFFLINE: '1' });
 

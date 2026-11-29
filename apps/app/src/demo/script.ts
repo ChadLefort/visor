@@ -87,7 +87,6 @@ const CHAMBER_IMPLEMENTATION =
 const CHAMBER_REVIEW =
   'Review the chamber grid change for layout regressions and accessibility issues. Report findings only.';
 
-/** TEST-436's fix to the demo repository's styles. The demo iPhone's screen is rendered with it. */
 export const CHAMBER_GRID_FIX = {
   oldText:
     '.chamber-grid {\n  display: flex;\n  gap: var(--gap);\n}\n\n.chamber {\n  width: 340px;',

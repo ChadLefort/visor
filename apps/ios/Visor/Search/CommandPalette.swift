@@ -21,7 +21,6 @@ struct CommandPalette: View {
     var detail: String?
     let symbol: String
     var mark: String?
-    /// Already matched on the server, by more than its label.
     var matched = false
     var instance: LinkMember?
     let run: () -> Void

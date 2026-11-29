@@ -27,26 +27,18 @@ type Offset = { x: number; y: number };
 type GridProps = {
   cards: FrameCard[];
   idle: boolean;
-  /** Draws the cards in the middle of the space they leave, as a centered tab does on the frame. */
   center?: boolean;
   catalog?: FrameEntityCatalog;
   live: FrameLive;
-  /** The header's tab names; the idle screen has none. */
   tabs: StageTab[];
-  /** A photo from the album behind the idle screen's cards. */
   photo?: string;
-  /** The look of the idle screen's panels over the photo. */
   panel?: Pick<FrameLayout, 'panelOpacity' | 'panelBlur'>;
-  /** The rooms a tab's area chips name, which push its cards down as on the frame. */
   chips?: AreaChip[];
-  /** The picked room, whose cards show packed. */
   area?: string | undefined;
   onArea?: (area: string | undefined) => void;
   picked: string | undefined;
-  /** A card, or none when the screen itself is picked. */
   onPick: (id: string | undefined) => void;
   onChange: (cards: FrameCard[]) => void;
-  /** A card from the library dropped at a cell. */
   onDrop?: (kind: string, cell: { x: number; y: number }) => void;
   onRemove: (id: string) => void;
   disabled: boolean;
@@ -74,7 +66,6 @@ type CardProps = {
   live: FrameLive;
   picked: boolean;
   overlap: boolean;
-  /** How far the centered page draws its cards from their saved cells. */
   offset: Offset;
   onPick: () => void;
   onRemove: () => void;
@@ -82,7 +73,6 @@ type CardProps = {
   disabled: boolean;
 };
 
-// A card as the frame would place it, with its name, icon and what it shows at this size.
 const GridCard: FC<CardProps> = (props) => {
   const { card, catalog, live, picked, overlap, offset, onPick, onRemove, edit, disabled } = props;
 
@@ -130,11 +120,6 @@ const GridCard: FC<CardProps> = (props) => {
   );
 };
 
-/**
- * One screen's 16 by 10 grid at the frame's real size, scaled to fit: drag a card to move it and its corner to resize it,
- * both snapping to cells; arrow keys move the focused card a cell and Shift with them resizes it.
- * Cards that overlap show in danger, and a tab's header row stays clear.
- */
 export const GridEditor: FC<GridProps> = (props) => {
   const { cards, idle, catalog, live, tabs, photo, picked, onPick, onRemove, disabled } = props;
 

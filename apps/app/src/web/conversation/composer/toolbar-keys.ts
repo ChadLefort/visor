@@ -11,10 +11,6 @@ type ToolbarKeys = {
 
 const plain = (event: KeyboardEvent) => !event.ctrlKey && !event.metaKey && !event.altKey;
 
-/**
- * From Vim's normal mode, j on the text's last line moves down to the toolbar, as Ctrl+J does. There
- * h and l cross it, and Esc or k comes back up to the text, as every row of controls in a pane does.
- */
 export const toolbarKey = (
   event: KeyboardEvent<HTMLElement>,
   { mode, pending, field }: ToolbarKeys,

@@ -43,14 +43,12 @@ const settle = async (app: Application, key: string) => {
 
 type Reply = ReturnType<typeof fauxAssistantMessage>;
 
-// Each chat asks to remember something, then answers once the tool reports back.
 const rememberFig = (): Reply =>
   fauxAssistantMessage(
     fauxToolCall('memory', { action: 'add', file: 'user', entry: 'Their dog is named Fig.' }),
     { stopReason: 'toolUse' },
   );
 
-// `respond` answers a chat by its first message.
 const openMemoryApp = async (
   respond: (chat: string) => Reply = rememberFig,
   orchestrator = false,
@@ -114,7 +112,6 @@ test("chats without a project get the persona and the bot's memory, and project 
   expect((await app.memory.read()).user).toBe('Their dog is named Fig.');
   expect(prompts[0]?.system).toContain('PotatOS');
 
-  // Saving the persona leaves the facts the chat saved since.
   expect(await app.memory.save({ soul: 'You are PotatOS, dry and exact.' })).toMatchObject({
     soul: 'You are PotatOS, dry and exact.',
     user: 'Their dog is named Fig.',
@@ -141,14 +138,12 @@ test("chats without a project get the persona and the bot's memory, and project 
   expect(secondPrompt).toContain('Their dog is named Fig.');
   expect(projectPrompt).not.toContain('PotatOS');
   expect(projectPrompt).not.toContain('Their dog is named Fig.');
-  // A project chat has the memory tool for its own project, never for the bot's files.
   expect(results.at(-1)).toContain('belong to chats without a project');
   expect((await app.memory.read()).user).toBe('Their dog is named Fig.');
 });
 
 const STALE = 'Tests run with test:old.';
 
-// A project chat saves one entry, the review calls it outdated, and every other chat just answers.
 const projectReplies = (chat: string) => {
   if (chat.includes('Memory review'))
     return fauxAssistantMessage(
@@ -165,7 +160,6 @@ const projectReplies = (chat: string) => {
     : fauxAssistantMessage('Hello.');
 };
 
-// The project's chats hear they can start runs, and the review, which only reads, never does.
 const expectReviewNeverSplits = (prompts: readonly { chat: string; system: string }[]) => {
   const reviewing = prompts.filter((prompt) => prompt.chat.includes('Memory review of'));
 
@@ -198,7 +192,6 @@ test('a project keeps its own memory, which a switch turns off and a review flag
   expect(await ask('What do you know?', root)).toContain(STALE);
   expect(await ask('Hello from no project.')).not.toContain(STALE);
 
-  // Off, the project's chats start without it, and the entry stays on disk.
   await app.memory.switch({ id: root, enabled: false });
   expect(await ask('Anything saved?', root)).not.toContain(STALE);
   expect(await entries()).toEqual([{ text: STALE }]);
@@ -217,7 +210,6 @@ test('a project keeps its own memory, which a switch turns off and a review flag
   });
   expect(review.runs[0]).toMatchObject({ outcome: 'reviewed', checked: 1, flagged: 1 });
 
-  // The chat that checked it read the project in the sandbox and could change nothing.
   const key = review.runs[0]?.chats?.find((chat) => chat.memory === root)?.chat ?? '';
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
 
@@ -230,7 +222,6 @@ test('a project keeps its own memory, which a switch turns off and a review flag
 
   expectReviewNeverSplits(prompts);
 
-  // Chat search passes over it, so its reasons never land in another chat.
   const found = await createChatSearch(
     () => app.harness,
     () => app.root,
@@ -239,7 +230,6 @@ test('a project keeps its own memory, which a switch turns off and a review flag
   expect(found.length).toBeGreaterThan(0);
   expect(found.map((match) => match.key)).not.toContain(key);
 
-  // The entry still loads, marked, and the review's own words never reach a prompt.
   const marked = await ask('What now?', root);
 
   expect(marked).toContain(`possibly outdated. Check before relying on it.) ${STALE}`);
@@ -249,11 +239,9 @@ test('a project keeps its own memory, which a switch turns off and a review flag
     { ...flagged, kept: true },
   ]);
 
-  // An edited entry starts over, with no verdict.
   await app.memory.changeEntry({ id: root, entry: STALE, text: 'Tests run with bun test.' });
   expect(await entries()).toEqual([{ text: 'Tests run with bun test.' }]);
 
-  // Each change names one entry, so the others stay whatever was saved since the page was read.
   await app.memory.changeEntry({ id: root, text: 'Lint with oxlint.' });
   await app.memory.changeEntry({ id: root, entry: 'Tests run with bun test.' });
   expect(await entries()).toEqual([{ text: 'Lint with oxlint.' }]);
@@ -303,10 +291,8 @@ test('a project chat from before projects had memory is given it once', async ()
     extensions: { remove: [] },
     tools: { remove: ['run_script'] },
   });
-  // A chat without a project keeps its own scope.
   expect(await agent(other)).toMatchObject({ extensions: { remove: ['durable.memory'] } });
 
-  // Once done, a later start leaves every conversation as it is.
   await app.root.commit((tx) => configure(tx, id, old), BACKGROUND_CONTEXT);
   await giveProjectChatsMemory(app.harness, app.root, work);
   expect(await agent(id)).toMatchObject({ extensions: { remove: ['durable.memory'] } });

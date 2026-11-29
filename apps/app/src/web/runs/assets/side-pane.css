@@ -10,7 +10,6 @@
   background: var(--panel-dark);
 }
 
-/* Its divider, astride its start edge. */
 .pane-resize {
   position: absolute;
   inset-block: 0;

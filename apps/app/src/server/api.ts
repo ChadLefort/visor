@@ -121,11 +121,9 @@ type ApiContext = {
   controllers: Set<AbortController>;
   operations: Set<Promise<Response>>;
   finishes: WeakMap<Request, () => void>;
-  /** Requests a stream route took, which stay open until the stream's own finish. */
   kept: WeakSet<Request>;
   authRoutes: AuthRoutes;
   closed: boolean;
-  /** How often a frame's stream checks its pairing, `HEARTBEAT_MS` unless a test sets it. */
   heartbeat?: number;
 };
 

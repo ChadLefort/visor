@@ -8,7 +8,6 @@ import type { Engine } from '~/server/workflow/engine';
 
 import { submitLinkNote, ticketContext } from './links';
 
-// How long the read in the background waits on GitHub before giving up.
 const READ_MS = 30_000;
 
 type PullTicketOptions = {
@@ -18,10 +17,6 @@ type PullTicketOptions = {
   context: Context;
 };
 
-/**
- * Links the Jira ticket a chat's pull request is named after, as the agent would, once GitHub says.
- * A ticket the owner or the agent linked first stays.
- */
 export const createPullTicketLinker =
   ({ engine, readPull, findTicket, context }: PullTicketOptions) =>
   async (chat: string, url: string) => {
@@ -54,6 +49,5 @@ export const createPullTicketLinker =
 
     if (!linked) return;
 
-    // The first message went without it, so the agent hears in a note at its next step.
     await submitLinkNote(conversation, `ticket-context:${chat}`, ticketContext({ key }), context);
   };

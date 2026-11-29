@@ -78,10 +78,6 @@ const startInAuto = async (
   }
 };
 
-/**
- * As work reaches a stage that names a council, puts its card up for the stage's work, and in
- * Auto starts it. Gives the line the stage's guidance adds about it.
- */
 export const beginStageCouncil = async (
   dependencies: CouncilDependencies,
   start: StartCouncil,

@@ -131,7 +131,6 @@ struct TerminalSettingsView: View {
       .accessibilityLabel("Move \(item.title)")
       .accessibilityValue(part.title)
     }
-    // A dragged row lifts as a rounded card, not a dark square behind one.
     .contentShape(.dragPreview, .rect(cornerRadius: 14))
   }
 

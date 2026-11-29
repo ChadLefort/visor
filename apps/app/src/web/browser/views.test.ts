@@ -23,7 +23,6 @@ const scripts = new Map<HTMLElement, string[]>();
 
 let deadNext = false;
 
-// Views outlive a page by design, so this file defines the tag once and gives each test a ticket.
 const { FakeWebview } = defineFakeWebview({
   load: () => {},
   run: (view, js) => scripts.set(view, [...(scripts.get(view) ?? []), js]),
@@ -42,7 +41,6 @@ const homeBridge = (cleared: string[]) => ({
   clearBrowser: (name: string) => cleared.push(name),
 });
 
-// What the backend's board says is gone, asked just now, after every view these tests made.
 const gone = (...keys: string[]) => ({
   asked: Date.now() + 1,
   of: Math.max(keys.length, 1),

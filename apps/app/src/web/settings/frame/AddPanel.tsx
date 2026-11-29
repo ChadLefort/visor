@@ -44,24 +44,19 @@ type PanelProps = {
   screen: string;
   title: string;
   cards: readonly FrameCard[];
-  /** Every card on the screen's pages, which Devices marks as already there. */
   placed: readonly FrameCard[];
   idle: boolean;
-  /** Whether Beszel reports systems, which the server cards show. */
   servers: boolean;
   catalog?: FrameEntityCatalog;
-  /** Adds a card of a kind, or for an entity, in the first free spot. */
   onAdd: (add: { kind: FrameCardKind; entity?: string }) => void;
   onPick: (id: string) => void;
 };
 
-// Visor's own cards: drag one onto the frame, or press Enter to add it where there's room.
 const SERVER_KINDS: readonly FrameCardKind[] = ['server', 'containers'];
 
 const Cards: FC<PanelProps> = ({ idle, servers, onAdd }) => {
   const kinds: readonly string[] = FRAME_IDLE_KINDS;
 
-  // The server cards only once Beszel reports systems.
   const items = LIBRARY.filter(
     ({ kind }) => (!idle || kinds.includes(kind)) && (servers || !SERVER_KINDS.includes(kind)),
   );
@@ -134,7 +129,6 @@ const Menu: FC<{
 
 type Group = { id: string; name: string; options: FrameEntityOption[] };
 
-// "On <tab>" first, then each room, then devices in no room.
 const groupsOf = (
   options: FrameEntityOption[],
   placed: Set<string>,
@@ -182,7 +176,6 @@ const DeviceSearch: FC<{ query: string; onChange: (query: string) => void }> = (
   </SearchField>
 );
 
-// A device to add, or one on the tab already to pick.
 const DeviceRow: FC<{ option: FrameEntityOption; placed: boolean }> = ({ option, placed }) => (
   <ListBoxItem
     id={option.id}
@@ -210,7 +203,6 @@ const DeviceRow: FC<{ option: FrameEntityOption; placed: boolean }> = ({ option,
   </ListBoxItem>
 );
 
-// Home Assistant's devices and cameras: a search, a room and a kind, then each one to add or pick.
 const Devices: FC<PanelProps> = ({ title, placed: onTab, catalog, onAdd, onPick }) => {
   const [query, setQuery] = useState('');
   const [room, setRoom] = useState('');
@@ -280,7 +272,6 @@ const SOURCES = [
   { id: 'devices', label: 'Devices' },
 ] as const;
 
-/** What a screen can add: Visor's own cards, or on a tab, Home Assistant's devices. */
 export const AddPanel: FC<PanelProps> = (props) => {
   const [source, setSource] = useState<'cards' | 'devices'>('cards');
   const shown = props.idle ? 'cards' : source;

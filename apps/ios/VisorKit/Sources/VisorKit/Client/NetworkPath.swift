@@ -2,7 +2,6 @@ import Network
 
 public struct NetworkPath: Sendable, Equatable {
   public let online: Bool
-  /// The interfaces' names, like en0 for Wi-Fi or a VPN's utun.
   public let interfaces: Set<String>
 
   public init(online: Bool, interfaces: Set<String>) {

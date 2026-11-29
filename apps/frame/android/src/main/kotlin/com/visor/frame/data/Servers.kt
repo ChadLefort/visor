@@ -1,6 +1,5 @@
 package com.visor.frame.data
 
-/** Bytes in use out of the total. */
 data class Usage(val used: Double, val total: Double)
 
 /** Last hour, oldest first (1/min): [at] in epoch ms, [cpu] in %, [memory] in bytes, rest in bytes/s. */
@@ -14,7 +13,6 @@ data class ServerHistory(
   val write: List<Double>,
 )
 
-/** Beszel system snapshot; percentages are 0..100. */
 data class Server(
   val id: String,
   val name: String,
@@ -29,7 +27,6 @@ data class Server(
   val swap: Usage?,
   val diskPercent: Double,
   val disk: Usage?,
-  /** Bytes/s. */
   val recv: Double?,
   val sent: Double?,
   val temperature: Double?,

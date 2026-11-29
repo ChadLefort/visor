@@ -53,16 +53,11 @@ const snapshot = (ticket: Ticket): ConversationSnapshot => ({
   ],
 });
 
-/** Snapshots stream nowhere here. */
 export class QuietSource extends EventTarget {
   readyState = 1;
   close() {}
 }
 
-/**
- * A query client holding chats in other folders and put away, neither of them this folder's to
- * reopen, with the backend that starts one here and the steps a test takes.
- */
 export const sideChatsBackend = () => {
   const client = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false }, mutations: { retry: false } },

@@ -10,7 +10,6 @@ import { contextColor, contextPercent, usageColor } from './color';
 import { ContextBurdenList } from './ContextBurden';
 import { ContextDetails } from './StatusDetails';
 
-// The ring's radius in a 20 unit box, and the length of its whole stroke.
 const RADIUS = 8;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 

@@ -6,28 +6,19 @@ import type { Run, Split, SplitLine } from '@visor/shared/orchestration';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import type { StoredItem } from '~/server/workflow/documents';
 
-/**
- * A run as the conversation that started it keeps it: what the owner sees, whether it's a plain
- * chat, its brief for a Start that has to try it again, its watcher's task, and the state its last
- * report was for, so the same one never goes twice.
- */
 export type StoredRun = Run & {
   chat?: true;
-  /** The provider of the model it runs on, as its instance last said, for its row elsewhere. */
   provider?: string;
   /** What its branch's name starts with, the split's when it started; else its orchestrator's key. */
   stem?: string;
   brief?: string;
   watcher?: string;
   reported?: string;
-  /** Set once the agent heard its run started, so a retried Start leaves it be. */
   started?: true;
   waitingSince?: string;
   /** The commit at the tip of a branch from another instance that landed here, to land it once. */
   landed?: string;
-  /** This try at starting it on another instance, sent with every request about it there. */
   attempt?: string;
-  /** A Carry on under way: the stage it goes on to and the one it goes on from, for a retry. */
   carrying?: { stage: string; next: string };
   /**
    * Its move to another instance: where to, the line its new run takes, the branch that carries its
@@ -43,7 +34,6 @@ export type StoredRun = Run & {
     branch?: string;
     note?: string;
     next?: StoredRun;
-    /** Since when the instance it moves to hasn't answered at all, to give up after a while. */
     silentSince?: number;
     done?: true;
   };
@@ -63,7 +53,6 @@ export const SplitDoc = defineDoc<{
    * change them. A split started before it had one names them by its key.
    */
   stem?: string;
-  /** Set on a chat's split, which starts runs and stays a chat; unset goes the split lane's way. */
   mode?: 'chat';
 }>({
   kind: 'durable.split',
@@ -72,10 +61,8 @@ export const SplitDoc = defineDoc<{
   initial: () => ({ runs: [], used: [] }),
 });
 
-/** How a run's report shows in the conversation that started it, as a subagent's report does. */
 export const RUN_REPORT_ENTRY = 'durable.run-report';
 
-/** The run states that keep the stage that started runs from being reported. */
 const UNSETTLED_STATES: readonly Run['state'][] = ['working', 'waiting'];
 
 // Copies that hold none of a commit's own document objects, which can't be cloned. A model is the
@@ -85,7 +72,6 @@ const lineCopy = (line: SplitLine): SplitLine => ({
   ...(line.model ? { model: { ...line.model } } : {}),
 });
 
-/** A plain copy of a run, outside the commit it was read in. */
 export const runCopy = (run: StoredRun): StoredRun => ({
   ...run,
   ...(run.model ? { model: { ...run.model } } : {}),
@@ -126,17 +112,11 @@ export const publicSplit = (split: {
   };
 };
 
-// A run as lists show it; a run on another instance opens there by its key on that instance.
 const runRow = (run: StoredRun) => ({
   key: run.key,
   ...(run.instance ? { instance: { ...run.instance } } : {}),
 });
 
-/**
- * Notes on the conversation that started them the runs that wait on the owner, which it stands in
- * for wherever work that needs the owner shows, and its runs on other instances, which no list
- * here has as tickets of their own.
- */
 export const noteRuns = (item: StoredItem, runs: readonly StoredRun[]) => {
   const waiting = runs.filter((run) => run.state === 'waiting');
   const remote = runs.filter((run) => run.instance);

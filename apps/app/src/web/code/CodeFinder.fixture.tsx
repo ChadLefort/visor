@@ -47,7 +47,6 @@ const VimNavigation = () => {
   return null;
 };
 
-// The finder and some open tabs, as the Code view has them, with the app's Vim keys.
 const App = () => (
   <EditorHostContext value={editorHost}>
     <ContextMenuProvider>

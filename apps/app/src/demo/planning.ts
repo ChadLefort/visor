@@ -50,7 +50,6 @@ const seedTodos = async (
       'Review the linked todo and list dependency updates worth a look. This is a local demo; do not call external services.',
     schedule: dependencies.repeat ?? { kind: 'once', at: `${date.add({ days: 1 })}T09:00` },
     timeZone,
-    // On, so the todo shows its next run. The demo's model is a fixture.
     enabled: true,
     context: { todoIds: [dependencies.id] },
   });

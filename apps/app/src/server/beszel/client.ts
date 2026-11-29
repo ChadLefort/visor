@@ -37,7 +37,6 @@ const tokenClaims = (token: string) => {
   }
 };
 
-/** When a token stops working, as an ISO time; none for one that doesn't say. */
 export const tokenExpiry = (token: string) => {
   const exp = tokenClaims(token)?.exp;
 
@@ -72,7 +71,6 @@ const SystemRecordSchema = z.object({
 
 export type SystemRecord = z.infer<typeof SystemRecordSchema>;
 
-/** A `system_details` record, which Beszel keys by its system's id. */
 const DetailsRecordSchema = z.object({
   id: z.string(),
   cores: optionalNumber,
@@ -166,7 +164,6 @@ const each = <S extends z.ZodType>(items: unknown[], schema: S): z.output<S>[] =
     return parsed.success ? [parsed.data] : [];
   });
 
-/** One GET as the token's user, bounded in size and time and never redirected. */
 const send = async (
   fetchImpl: typeof fetch,
   {
@@ -246,14 +243,12 @@ const createBeszelTransport = (config: () => Promise<BeszelConfig>, fetchImpl: t
 
 type ListOptions = { filter?: string; sort?: string; fields?: string };
 
-/** Beszel's API, read with the saved user, never reading or waiting longer than each call allows. */
 export const createBeszelClient = (
   config: () => Promise<BeszelConfig>,
   fetchImpl: typeof fetch = fetch,
 ) => {
   const transport = createBeszelTransport(config, fetchImpl);
 
-  // A collection's records a page at a time, as many pages as a range needs.
   const list = async (collection: string, options: ListOptions, signal?: AbortSignal) => {
     const items: unknown[] = [];
 
@@ -316,7 +311,6 @@ export const createBeszelClient = (
         signal,
       );
     },
-    /** Each system's latest containers, newest record first, since `since`. */
     containers: async (since: number, signal?: AbortSignal): Promise<ContainerRecord[]> =>
       each(
         await list(

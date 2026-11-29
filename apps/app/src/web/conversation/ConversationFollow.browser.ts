@@ -1,9 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, scrollEnd, test } from '@visor/testing/browser.fixture';
 
-// The transcript's own scroll position as content arrives, in a real browser with its scroll
-// anchoring, as a long chat's latest page lets its oldest messages go.
-
 const view = (page: Page) => page.locator('#viewport');
 
 const fromBottom = (page: Page) =>
@@ -12,7 +9,6 @@ const fromBottom = (page: Page) =>
 const topOf = (page: Page, text: string) =>
   page.getByText(text, { exact: true }).evaluate((element) => element.getBoundingClientRect().top);
 
-// Lets the frame after a change lay out, scroll and run its resize observers.
 const nextFrames = (page: Page) =>
   page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
@@ -26,14 +22,12 @@ const pinned = async (page: Page) => {
 
 const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
 
-// More output streams in below, and lands.
 const stream = async (page: Page) => {
   await press(page, 'Stream output');
   await expect(page.getByText('Messages and tool activity')).toBeAttached();
   await nextFrames(page);
 };
 
-// Notes whether "Jump to latest" shows at any moment, however briefly.
 const watchJump = (page: Page) =>
   page.evaluate(() => {
     new MutationObserver(() => {
@@ -122,7 +116,6 @@ for (const width of [390, 1280]) {
       await nextFrames(page);
       expect(await fromBottom(page)).toBeGreaterThan(100);
       await expect(page.getByRole('button', { name: 'Jump to latest' })).toBeVisible();
-      // What the owner reads stays put as the oldest messages leave above it.
       expect(await topOf(page, reading)).toBe(held);
 
       await press(page, 'Jump to latest');
@@ -173,7 +166,6 @@ for (const width of [390, 1280]) {
 
     test("a trackpad's nudge up as its fingers lift keeps following", async ({ page }) => {
       await watchJump(page);
-      // Text left selected after a copy changes nothing.
       await page
         .getByText('Message 3', { exact: true })
         .evaluate((message) => getSelection()?.selectAllChildren(message));
@@ -190,7 +182,6 @@ for (const width of [390, 1280]) {
       await watchJump(page);
       await view(page).hover();
 
-      // Six of them, each long enough after the last to be a gesture of its own.
       for (const _ of Array.from({ length: 6 })) {
         const before = await page.evaluate(() => performance.now());
 

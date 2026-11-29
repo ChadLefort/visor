@@ -65,7 +65,6 @@ const defineTextObjects = () => {
       Vim.mapCommand(`${inner ? 'i' : 'a'}${object}`, 'motion', 'miniAi', { object, inner }, {});
 };
 
-// Backspace goes back over line ends, as Vim's own does, where h stops at the start of a line.
 const defineBackspace = () => {
   Vim.defineMotion('moveBackOverLines', (cm, head, { repeat }) => {
     const editor = cm as unknown as VimEditor;

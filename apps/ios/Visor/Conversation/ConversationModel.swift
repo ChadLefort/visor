@@ -9,7 +9,6 @@ final class ConversationModel {
   private(set) var client: VisorClient?
   private(set) var unreachable: String?
   private(set) var snapshot: ConversationSnapshot?
-  /// The transcript, folded into tool batches. A reply growing word by word doesn't rebuild it.
   private(set) var items: [TimelineItem] = []
   private(set) var status: StreamStatus = .connecting
   private(set) var earlier: [Message] = []
@@ -44,7 +43,6 @@ final class ConversationModel {
     working || question != nil ? nil : Message.suggestedReplies(snapshot?.messages ?? [])
   }
   var permission: PermissionRequest? { snapshot?.permission }
-  /// The question or offer whose answer is on its way, so a second tap can't send twice.
   private(set) var answering: String?
 
   func start(_ app: AppModel) async {

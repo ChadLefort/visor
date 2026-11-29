@@ -73,7 +73,6 @@ it('drains running password work before shutdown resolves and rejects new reques
     drained = true;
   });
 
-  // A new request is turned away by then, and the running one still holds the close.
   expect((await request('/api/session')).status).toBe(503);
   expect(drained).toBe(false);
   release.resolve();

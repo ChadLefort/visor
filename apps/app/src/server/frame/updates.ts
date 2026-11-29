@@ -14,13 +14,11 @@ type Listener = (push: FrameUpdatePush) => void;
 export const createFrameUpdates = (now: () => number) => {
   const listeners = new Map<string, Set<Listener>>();
   const statuses = new Map<string, FrameUpdateStatus>();
-  // The build each frame ran when Visor sent its update.
   const from = new Map<string, number | undefined>();
 
   const at = () => new Date(now()).toISOString();
 
   return {
-    /** A frame's stream hears updates sent to that frame from now on; the result stops it. */
     listen: (device: string, listener: Listener) => {
       const open = listeners.get(device) ?? new Set();
 
@@ -32,7 +30,6 @@ export const createFrameUpdates = (now: () => number) => {
         if (!open.size) listeners.delete(device);
       };
     },
-    /** Offers the frame, now on `build`, an update on its open streams; false when it has none. */
     send: (device: string, push: FrameUpdatePush, build: number | undefined) => {
       const open = listeners.get(device);
 

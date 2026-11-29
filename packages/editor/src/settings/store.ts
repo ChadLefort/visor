@@ -25,14 +25,12 @@ export type EditorSettings = {
   indentGuides: boolean;
   breadcrumbs: boolean;
   symbolMap: boolean;
-  /** Whether files open and edit in Visor rather than in an installed editor. */
   inApp: boolean;
   formatOnSave: boolean;
   autosave: AutosaveMode;
   inlayHints: boolean;
   copilot: boolean;
   languages: LanguageSettings;
-  /** The languages of files opened here, which are what Settings offers to add. */
   languagesSeen: string[];
 };
 

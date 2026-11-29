@@ -1,7 +1,6 @@
 import { parseDate } from '@internationalized/date';
 import type { HomeCalendarEvent } from '@visor/shared/calendar-sources';
 
-/** A start or end as Google and Home Assistant give it: an instant, or a date for all day. */
 type SourceTime = { dateTime?: string; date?: string };
 
 const instant = (value: string | undefined) => {

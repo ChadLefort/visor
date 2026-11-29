@@ -23,7 +23,6 @@ const entryLook = (action: KeyAction, commands: readonly Command[]): KeyLook | u
   return { icon, color: chain?.color ?? 'var(--info)' };
 };
 
-/** The keys that can follow `pressed`, and what each runs or leads to. */
 export const leaderEntries = (
   pressed: readonly KeyPress[],
   commands: readonly Command[],
@@ -42,7 +41,6 @@ export const leaderEntries = (
       const { label, chain } = definition(action);
       const leads = chords.length > pressed.length + 1;
 
-      // Keys that share a start are one line until that start is pressed.
       if (!leads) entries.push({ action, key, label, look: entryLook(action, commands) });
       else if (!entries.some((entry) => entry.key === key))
         entries.push({ action, key, label: chain ?? label, look: chainLook(chain), leads: true });

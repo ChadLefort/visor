@@ -26,7 +26,6 @@ export const createHeartbeat = (
 ) => {
   const { late, github, agent } = dependencies;
 
-  // The board with its stages named, since the heartbeat's report says them.
   const items = async () =>
     (await readBoard(late.harness(), late.root(), await late.engine().workflows())).items;
 
@@ -36,7 +35,6 @@ export const createHeartbeat = (
       pulls: () => github.readPulls(),
       items,
       pull: (repository, number) => github.readPull(repository, number),
-      // Of every calendar Visor reads, the heartbeat watches Home Assistant's.
       calendar: homeCalendar(dependencies.calendarSources),
     }),
     // Each day's checks share one chat without a project, so it has the persona, memory and the day.

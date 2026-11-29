@@ -41,12 +41,10 @@ public struct Heartbeat: Decodable, Sendable, Hashable {
   public let settings: [String: JSONValue]
   public let revision: Int
   public let nextAt: String?
-  /// Newest first.
   public let beats: [Beat]?
 
   public struct Beat: Decodable, Sendable, Hashable {
     public let at: String
-    /// `sent`, `quiet`, `nothing`, `held`, `failed` or `skipped`.
     public let outcome: String
     public let noticed: [String]?
     public let chat: String?
@@ -59,7 +57,6 @@ public struct HomeAssistant: Decodable, Sendable, Hashable {
   public let tokenSet: Bool
   public let voiceKeySet: Bool
   public let status: Status?
-  /// Where Home Assistant reaches Visor, which needs LAN sharing on.
   public let address: String?
 
   public struct Status: Decodable, Sendable, Hashable {
@@ -74,7 +71,6 @@ public struct VoiceSetup: Decodable, Sendable, Hashable {
   public let setupCode: String
 }
 
-/// What `POST /api/home-assistant` takes from the phone: the address, and a token only when replacing it.
 public struct HomeAssistantUpdate: Encodable, Sendable {
   public let url: String
   public let token: String?

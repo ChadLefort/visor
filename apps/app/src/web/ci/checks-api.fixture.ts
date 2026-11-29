@@ -45,7 +45,6 @@ const OBSERVED_AT = '2026-11-06T12:00:00.000Z';
 
 const failedLog = () => Response.json({ error: 'Log temporarily unavailable.' }, { status: 502 });
 
-// What a ticket's CI reads, for the run, its jobs and the job's log.
 const ticketRead = (state: State, pathname: string) => {
   const check = state.running ? 'running' : 'failed';
   const jobId = state.running ? 10 : 9;
@@ -125,7 +124,6 @@ const ticketRead = (state: State, pathname: string) => {
   });
 };
 
-// What a pull request's checks read: the run with its jobs, and the job's log.
 const pullRead = (state: State, pathname: string) => {
   const steps = state.longLog ? LONG_STEPS : [{ name: 'Test', failed: true }];
 
@@ -165,10 +163,6 @@ const pullRead = (state: State, pathname: string) => {
   });
 };
 
-/**
- * The GitHub reads and re-runs the checks make. A re-run starts the workflow, unless `failPost`
- * refuses it. `state` can change between requests, and `writes` and `reads` record them.
- */
 export const checksApi = (options: ChecksApiOptions = {}) => {
   const state: State = {
     running: false,

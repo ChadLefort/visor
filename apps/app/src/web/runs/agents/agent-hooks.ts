@@ -23,7 +23,6 @@ type AgentMessage = {
   id: string;
   content: string;
   requestId: string;
-  /** What the composer held as it sent, for `onError` to put back; it isn't sent. */
   draft?: string;
 };
 

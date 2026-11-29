@@ -26,7 +26,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The idle clock over the photos, in the owner's place for it, as the minutes tick past an hour. */
 class ClockCardTest {
   private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -47,7 +46,6 @@ class ClockCardTest {
       ui.applyTheme(View(context), Tokens.of(store.theme))
       val formats = Formats().apply { update(zone, Locale.US, false) }
       val deps = CardDeps(ui, store, formats, Actions(VisorApi(Fake.ORIGIN, OkHttpClient()), store, Executors.newSingleThreadExecutor())) {}
-      // The owner's idle layout: the clock 5 wide and 3 tall in the lower left.
       val card = Card("clock", "clock", null, 0, 7, 5, 3)
       val grid = CardGrid(context, ui, firstRow = 0, rows = Grid.ROWS)
       val clock = makeCard(deps, card, idle = true)

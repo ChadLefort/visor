@@ -13,7 +13,6 @@ import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 
 import { lengthLimit } from './length-limit';
 
-// Marks the value coming back in from React, so it isn't reportedRef as typing.
 const fromProps = Annotation.define<boolean>();
 
 type TextEditorOptions = {

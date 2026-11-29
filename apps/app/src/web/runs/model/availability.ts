@@ -10,7 +10,6 @@ import { refreshDashboard } from '~/web/data/update-dashboard';
 
 const api = hc<ModelsApp>('/api');
 
-/** Why a chosen model can't run: refused by its provider, or not in the catalog here. */
 export type Unavailable = Pick<ModelMark, 'kind' | 'reason'>;
 
 export type ChosenModel = { provider: string; modelId: string };
@@ -18,11 +17,7 @@ export type ChosenModel = { provider: string; modelId: string };
 export const useModelMarks = () =>
   useDashboardPart((dashboard) => dashboard.modelAvailability?.marks).data;
 
-/**
- * Whether a chosen model can't run: its provider refused it, or it isn't among the models the server
- * says have a working login here. That list comes before the picker's own filter, so a model the
- * picker leaves out is only "Not listed", never unavailable.
- */
+/** That list comes before the picker's own filter, so a model the picker leaves out is only "Not listed", never unavailable. */
 export const unavailableModel = (
   model: ChosenModel | undefined,
   marks: readonly ModelMark[] | undefined,

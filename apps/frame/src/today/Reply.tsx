@@ -226,7 +226,6 @@ const block = (each: Block, around: Around, gap: boolean, key: number): ReactNod
         </li>
       ));
 
-      // Set here, as the conversation is a list itself.
       const listStyleType = each.ordered ? 'decimal' : BULLETS[Math.min(around.lists, 2)];
 
       return each.ordered ? (

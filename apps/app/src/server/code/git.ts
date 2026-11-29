@@ -30,7 +30,6 @@ const runGit = async (
 
   if (result?.overLimit) return { failed: 'over-limit' };
 
-  // Git said no, as it does outside a repository or for a file HEAD doesn't have, rather than failing.
   return { failed: result?.signal === null ? 'answered' : 'busy' };
 };
 
@@ -43,7 +42,6 @@ const inHead = (path: string) => `HEAD:./${path}`;
 
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 
-/** The file as HEAD has it, for the editor to compare with. */
 export const readHeadText = async (folder: string, path: string): Promise<CodeHead> => {
   await (await openCodeFile(folder, path)).close();
 
@@ -97,7 +95,6 @@ const blameFailure = (failed: GitFailure, line: number) => {
   }
 };
 
-/** Who last changed a line of the file as HEAD has it, counting from one. */
 export const blameHeadLine = async (
   folder: string,
   path: string,

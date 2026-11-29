@@ -15,7 +15,6 @@ type History = { undo: Snapshot[]; redo: Snapshot[] };
 
 export type PromptOutcome = Extract<PromptAction, { kind: 'move' | 'close' }>;
 
-/** The native setter and an input event, so React and Autocomplete both see the new text. */
 export const writeValue = (input: HTMLInputElement, text: string) => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, text);
   input.dispatchEvent(new Event('input', { bubbles: true }));

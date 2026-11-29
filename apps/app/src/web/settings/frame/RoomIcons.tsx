@@ -17,17 +17,12 @@ type RoomsProps = {
   onLayout: (layout: FrameLayout, text: string) => void;
 };
 
-// The owner's area icons with one picked, or with it gone so Home Assistant's shows again.
 const withIcon = (layout: FrameLayout, area: string, icon: FrameIconName | undefined) => {
   const { [area]: _old, ...rest } = layout.areaIcons ?? {};
 
   return { ...layout, areaIcons: icon ? { ...rest, [area]: icon } : rest };
 };
 
-/**
- * A tab's rooms, when it shows them as chips: each with its icon, which opens the icon grid, and
- * "Use Home Assistant's" once the owner picked their own.
- */
 export const RoomIcons: FC<RoomsProps> = ({ layout, tab, catalog, onLayout }) => {
   const title = useId();
   const rooms = tabAreas(tabCards(tab), catalog, layout.areaIcons);

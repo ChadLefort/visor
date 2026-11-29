@@ -58,7 +58,6 @@ it('leaves out what is meant to be seen: questions, reports, images and finished
     ]),
   ).toEqual([['a'], 'question', ['b'], 'report', ['c'], 'shot', ['d'], 'note', ['e'], 'artifact']);
 
-  // One that failed has nothing to show, so it's just another call.
   expect(shape([call('a'), call('b', 'create_artifact', { error: true })])).toEqual([['a', 'b']]);
 });
 

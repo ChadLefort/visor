@@ -34,7 +34,6 @@ it("maps any theme's palette to the roles, its text readable on its own panel", 
   expect(colors.panel).toBe(custom.palette.panel);
   expect(colors.border).toBe(custom.palette.border);
 
-  // A light theme darkens its pale accent and text until they read, as the app does.
   for (const role of ['primary', 'text', 'secondary', 'muted', 'error'] as const)
     expect(contrast(colors[role], colors.panel)).toBeGreaterThanOrEqual(4.5);
 });

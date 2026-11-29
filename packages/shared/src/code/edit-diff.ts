@@ -2,7 +2,6 @@ import * as z from 'zod/mini';
 
 import { SCHEMES, SYNTAX_THEMES } from '../appearance/themes';
 
-/** The most an edit's diffs may hold to come colored from the server; longer ones color themselves. */
 export const MAX_EDIT_DIFF_LENGTH = 100_000;
 
 export const EditDiffInputSchema = z.object({

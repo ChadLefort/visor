@@ -12,7 +12,6 @@ public enum TerminalChatInterrupt: String, Decodable, Sendable, Equatable, CaseI
   }
 }
 
-/// A key the server types into an agent's terminal; it alone knows the bytes for each.
 public enum TerminalChatKey: String, Codable, Sendable, Equatable, CaseIterable {
   case enter, escape, down, space, tab
   case ctrlC = "ctrl-c"
@@ -104,7 +103,6 @@ public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable 
   public let confirm: Bool?
   public let questions: [TerminalChatQuestionItem]
 
-  /// Turns answers into the key steps `packages/shared/src/terminal-chat.ts` makes for them.
   public func encodeAnswers(_ answers: [TerminalChatQuestionAnswer]) -> [TerminalChatKeyStep] {
     if submitMode == .prompt {
       let text = questions.enumerated().compactMap { index, item -> String? in
@@ -220,7 +218,6 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let error: String?
   public let sessionId: String?
   public let agentId: String?
-  /// The session's subagents, newest first; an older server sends none.
   public let agents: [TerminalChatAgent]?
   public let model: String?
   public let availableModels: [TerminalChatModel]?
@@ -305,7 +302,6 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
     Contract.shared.terminal.chatCommands(for: harness).thinking?.levels
   }
 
-  /// What `/thinking` types into the agent, as `terminalThinkingCommand` in `packages/shared` has it.
   public static func thinkingCommand(harness: String?, argument: String) -> TerminalThinkingCommand? {
     guard let thinking = Contract.shared.terminal.chatCommands(for: harness).thinking else { return nil }
 

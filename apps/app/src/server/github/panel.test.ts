@@ -24,7 +24,6 @@ const node = (number: number, repository = 'example/site', state = 'SUCCESS') =>
   commits: { nodes: [{ commit: { statusCheckRollup: { state } } }] },
 });
 
-// The fixture answers like gh without running it.
 const fake = (respond: (args: string[]) => unknown) => {
   const calls: string[][] = [];
 
@@ -39,7 +38,6 @@ const fake = (respond: (args: string[]) => unknown) => {
   return { calls, panel: createGithubPanel(command) };
 };
 
-// The owner's open pull requests, then the review request search, as GraphQL answers them.
 const authored = (nodes: object[]) => ({
   data: { viewer: { login: 'owner', pullRequests: { nodes } } },
 });
@@ -357,11 +355,9 @@ test('an empty review request search after results is asked again before it is b
   expect(await reviewing()).toEqual([3]);
   expect(searches()).toBe(1);
 
-  // The blip is asked again, so the request stays.
   expect(await reviewing()).toEqual([3]);
   expect(searches()).toBe(3);
 
-  // Gone for real after three answers, and nothing after nothing is believed straight away.
   expect(await reviewing()).toEqual([]);
   expect(searches()).toBe(6);
   await panel.readPulls();
@@ -409,7 +405,6 @@ test('the pulls and runs views share one read of the owner pull requests until a
   await Promise.all([panel.readPulls(), panel.readRuns()]);
   await panel.readRuns();
   expect(reads()).toHaveLength(1);
-  // Runs never ask for review requests.
   expect(calls.filter((args) => query(args).includes('search('))).toHaveLength(1);
 
   await panel.comment('example/site', 1, 'Thanks');
@@ -437,7 +432,6 @@ test('a failed read of the owner pull requests is asked again next time', async 
   expect((await panel.readPulls()).authored.map((pull) => pull.number)).toEqual([1]);
 });
 
-// A pull request detail as GraphQL answers it, with a stack, reviews and mixed checks.
 const detailReviews = {
   nodes: [
     {
@@ -485,7 +479,6 @@ const detailChecks = {
 
 const HEAD = 'a'.repeat(40);
 
-// Sam asked again after commenting, a team by its slug, and a reviewer GitHub no longer shows.
 const detailRequests = {
   nodes: [
     {
@@ -643,7 +636,6 @@ test.each([
   expect(calls.every((args) => args[0] === 'api')).toBe(true);
 });
 
-// GitHub's answer to the lookup of a thread, by default an open one on example/site#4.
 const threadNode = (extra: object = {}) => ({
   data: {
     node: {
@@ -792,7 +784,6 @@ test('a pull request detail orders the conversation and leaves out empty reviews
     ]),
   ).toEqual([
     ['PRRT_a', 'src/a.ts', 12, false, true],
-    // Resolved already, so there's nothing left to resolve.
     ['PRRT_b', 'src/b.ts', 4, true, false],
   ]);
   expect(detail.editable).toBe(true);
@@ -901,7 +892,6 @@ test('a merged pull request says when, who merged it and the merge commit', asyn
   expect(detail.merge.closedAt).toBe('2026-10-20T12:00:00Z');
 });
 
-// The asynchronous merge GitHub needs for a stack, asked again until it says how it went.
 const asyncMerge = (...answers: object[]) => {
   const calls: { args: string[]; input?: string }[] = [];
 
@@ -1087,7 +1077,6 @@ test('runs come from the repositories of open pull requests, triggered by the ow
   ]);
 });
 
-// A stand-in gh that prints what the real one does for a failure and exits as it would.
 const failingGh = async (stderr: string, code = 1) => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-gh-failure-'));
   const gh = join(folder, 'gh');
@@ -1172,7 +1161,6 @@ test.each([
   const failure = panel.readPull('example/site', 999);
 
   await expect(failure).rejects.toThrow(message);
-  // The whole message, so nothing gh printed beyond the reason comes along.
   await expect(failure).rejects.toEqual(expect.objectContaining({ message }));
 });
 
@@ -1355,7 +1343,6 @@ test("a ticket's pull requests are the ones named after it, in the owner's accou
       : requested([
           { ...node(1), title: 'PROJ-5310: Point links at Help' },
           { ...node(2), headRefName: 'PROJ-5310-follow-up' },
-          // Stacked on PROJ-5310, so its description mentions it.
           { ...node(3), title: 'PROJ-5311: Next step' },
           { ...node(4), title: 'PROJ-53101: Different ticket' },
         ]),
@@ -1810,7 +1797,6 @@ test('people to ask come with GitHub’s suggestions first, and a search leaves 
   expect(calls.at(-1)?.filter((arg) => arg.startsWith('query='))).toHaveLength(1);
 });
 
-// One row is enough to show all three go through the shared mapping, whose own test has the rest.
 test.each([['in_progress', 'failure', 'running']] as const)(
   'run, job and step states agree for %s/%s',
   async (status, conclusion, state) => {

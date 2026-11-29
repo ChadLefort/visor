@@ -83,7 +83,6 @@ const chromeState = () => ({
   value: '',
   disabled: false,
   readOnly: false,
-  // The node is in a frame, or is no field at all.
   inFrame: false,
   plain: false,
   clicks: 0,
@@ -99,21 +98,17 @@ const chromeState = () => ({
   metadataSilent: false,
   socketRedirect: '',
   oversizedMetadata: false,
-  // Pages other conversations or parked views hold, listed before this one's.
   parked: 0,
   malformed: false,
   oversized: false,
   silent: false,
-  // A command Chrome takes this long to answer.
   slow: { method: '', ms: 0 },
   maliciousError: '',
-  // What Chrome answers a navigation with when the page's server refuses it.
   navigateError: '',
   axName: 'Email',
   axValue: 'never-return-input-value',
   extraAxNodes: 0,
   screenshot: PNG,
-  // How many times the page answers that it is still loading.
   loading: 0,
   commands: [] as { method: string; params: Record<string, unknown> }[],
 });
@@ -155,7 +150,6 @@ const fakeDom = (state: ChromeState) => {
   }
   class Textarea {}
 
-  // A heading or other element that isn't a field.
   const plain = {
     isConnected: true,
     ownerDocument: document,
@@ -365,7 +359,6 @@ const fakeChrome = () => {
       return metadataResponse(state, request, server.port);
     },
     websocket: {
-      // Room to queue more than a snapshot takes, for the oversized answer.
       backpressureLimit: 64_000_000,
       open() {
         state.active++;
@@ -446,7 +439,6 @@ const pageListTests = () => {
 
     await invoke(tools, 'screen_type', { screen: 'page1', node: fresh, text: 'ordinary text' });
     expect(state.value).toBe('ordinary text');
-    // One snapshot serves several actions on the same document.
     await invoke(tools, 'screen_click', { screen: 'page1', node: fresh });
     await invoke(tools, 'screen_click', { screen: 'page1', node: await snapshot(tools) });
     expect(state.clicks).toBe(2);
@@ -494,7 +486,6 @@ const endpointTests = () => {
     );
     await expect(invoke(tools, 'screen_open', { url })).rejects.toThrow('sandboxed');
 
-    // Nor one a link led to.
     state.url = url;
     expect(parsed(await invoke(tools, 'screen_list'))).toEqual([]);
     await expect(snapshot(tools)).rejects.toThrow('not found');
@@ -721,7 +712,6 @@ const scopeAndRedactionTests = () => {
     const firstHandle = await snapshot(tools);
 
     workspace = second;
-    // The other scope's own snapshot never hands out the first one's numbers.
     expect(await snapshot(tools)).not.toBe(firstHandle);
     await expect(
       invoke(tools, 'screen_fill_credential', {
@@ -846,8 +836,6 @@ const boundsTests = () => {
 };
 
 const cdpFailureTests = () => {
-  // Each says what happened: a broken socket, an answer too large, a command with no answer, or a
-  // cancelled call.
   const reasons = {
     malformed: 'Chrome connection closed.',
     oversized: 'The page is too large to snapshot',
@@ -865,7 +853,6 @@ const cdpFailureTests = () => {
       const controller = new AbortController();
       const pending = snapshotWithSignal(tools, controller.signal);
 
-      // Abort once the socket is open, so there is one to close.
       if (failure === 'abort') {
         while (!state.active) await delay(2);
 
@@ -910,7 +897,6 @@ const cdpFailureTests = () => {
   });
 };
 
-// Each failure says what happened and what to do next, never what the page or a secret holds.
 const clearFailureTests = () => {
   it('says an answer from Chrome was too big, not that the connection closed', async () => {
     const { state, tools } = fakeChrome();
@@ -982,8 +968,6 @@ const clearFailureTests = () => {
       for (const hidden of ['typed-private', 'fake-private', 'page-private', 'query-private'])
         expect(failure, reason).not.toContain(hidden);
 
-      // Only a plain fill of a secret field is sent to the credential tool, which names itself only
-      // to say where it fills.
       if (reason !== 'screen_fill_credential' && reason !== 'local page')
         expect(failure, reason).not.toContain('screen_fill_credential');
 
@@ -1049,8 +1033,6 @@ const clearFailureTests = () => {
     expect(state).toMatchObject({ clicks: 1, value: 'later' });
   });
 
-  // One search for the screen tools, in the words the prompt uses, brings the tool that lists screens,
-  // so a model never opens a page without learning what is open.
   it('loads screen_list with the other screen tools in one search', async () => {
     const tools = createBrowserTools({ chromeEndpoint: undefined });
 
@@ -1150,7 +1132,6 @@ const screenshotTests = () => {
   });
 };
 
-// This machine's devices, as the screen tools reach them, noting what they were asked to do.
 const fakeDevices = () => {
   const asked: unknown[] = [];
 
@@ -1198,7 +1179,6 @@ const deviceTests = () => {
       (await listed(createBrowserTools({}, undefined, [], devices))).map((item) => item.screen),
     ).toEqual(['device:SIM-1']);
 
-    // A sandboxed conversation sees none, and can't reach one it names.
     const sandboxed = createBrowserTools({ ...config, sandboxed: true }, undefined, [], devices);
 
     expect((await listed(sandboxed)).map((item) => item.screen)).toEqual(['page:page1']);
@@ -1213,7 +1193,6 @@ const deviceTests = () => {
     const tools = createBrowserTools(config, undefined, [], devices);
     const screen = 'device:SIM-1';
 
-    // Nothing to point into until the device has been seen.
     await expect(invoke(tools, 'screen_click', { screen, x: 0, y: 0 })).rejects.toThrow(
       'screen_screenshot',
     );
@@ -1303,7 +1282,6 @@ const fakeVault = () => {
 const generalChat = () => {
   const chrome = fakeChrome();
   const { vault, saved } = fakeVault();
-  // A general chat only ever sees the pages it opened.
   const owned = { list: async () => new Set(['page1']), open: async () => 'page1' };
   const tools = createBrowserTools({ ...chrome.config, vault, owned });
 

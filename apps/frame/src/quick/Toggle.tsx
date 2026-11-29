@@ -2,10 +2,6 @@ import type { ReactNode } from 'react';
 
 import * as look from './look';
 
-/**
- * A switch with its words beside it, the whole row a target, as the frame's other switches look
- * (`.switch`, which the dashboard's styles hold).
- */
 export const Toggle = ({
   on,
   label,

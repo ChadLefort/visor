@@ -22,7 +22,6 @@ import { cleanups, closeTodos, type Fixture, fixture, pressFailing } from './tod
 
 afterEach(closeTodos);
 
-// This instance's address, as a sync round names it.
 const SELF = 'https://visor.example.test';
 
 type Step =
@@ -45,9 +44,7 @@ type World = {
   revived: number;
   seen: Map<string, number>;
   records: ReturnType<typeof createLinkedRecords>;
-  /** The last record of each todo deleted, which a synced copy may bring back. */
   deleted: SyncRecord[];
-  /** Todos deleted and not back, whose runs no progress answers for. */
   away: Set<string>;
 };
 
@@ -150,8 +147,6 @@ const edit = async (world: World, step: Extract<Step, { do: 'edit' }>, at: numbe
   if (after.ok && words(after.body) !== words(todo)) wroteOn(world, todo.id).add(words(after.body));
 };
 
-// A press of Start, or one that fails before or after its run exists, and the runs of its todo
-// going before it.
 const press = async (
   world: World,
   todo: Pick<Todo, 'id' | 'revision'>,
@@ -180,7 +175,6 @@ const press = async (
   return { id: todo.id, failing, before };
 };
 
-// Deleted here, its record kept as a synced copy from another instance would bring it back.
 const remove = async (world: World, index: number) => {
   const todo = await openCopy(world, index);
 
@@ -196,7 +190,6 @@ const remove = async (world: World, index: number) => {
   count(world, 'deleted');
 };
 
-// Another instance edited the last one deleted after the delete, so its copy brings it back.
 const bringBack = async (world: World) => {
   const record = world.deleted.pop();
 
@@ -225,7 +218,6 @@ const touchRun = async (
 
   if (step.do === 'archive') await setArchived(app.context, { key: run.key, archived: true });
 
-  // Only a chat is carried on by a message; staged work moves on its own stages.
   if (step.do === 'revive' && run.key.startsWith('chat-')) {
     world.revived++;
     await app.conversations.message(run.key, 'And again.', 'followUp', `again-${world.revived}`);
@@ -272,9 +264,6 @@ const play = async (world: World, step: Step, at: number) => {
   }
 };
 
-// (a) and (b): only Start starts anything, never a second run beside one going, also once a deleted
-// todo is back or a start failed after its run existed, and a start that fails before makes none.
-// Each run settles before the next step, so none moves on between them.
 const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play>>) => {
   const made = (await keysOn(world.app.app)).filter((key) => !world.known.has(key));
 
@@ -295,8 +284,6 @@ const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play
   }
 };
 
-// (c) and (d): the owner's marker only on words the owner wrote, and every run going in its
-// todo's progress.
 const checkTodos = async (world: World) => {
   for (const todo of await world.app.app.todos.listTodos(world.app.owner))
     if (todo.ownerWrote && !wroteOn(world, todo.id).has(words(todo)))
@@ -401,7 +388,6 @@ for (const seed of SEEDS)
 
     console.info(`seed ${seed}:`, Object.fromEntries(seen));
 
-    // Every kind ran, a todo was deleted and came back, and starts failed partway.
     for (const outcome of [
       'started chat',
       'started task',

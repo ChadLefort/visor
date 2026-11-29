@@ -61,7 +61,6 @@ test('a failed write leaves the old file and no temporary one behind', async () 
   const dir = await folder();
   const path = join(dir, 'taken');
 
-  // A folder in the file's place can't be renamed over.
   await mkdir(path);
 
   await expect(writeFileAtomic(path, 'new')).rejects.toThrow();

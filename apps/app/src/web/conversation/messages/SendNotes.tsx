@@ -18,7 +18,6 @@ import '../assets/send-notes.css';
 
 type SwitchNoteProps = { model: ModelChoice };
 
-/** Where a message that led with a model switched the conversation to it. */
 export const SwitchNote: FC<SwitchNoteProps> = ({
   model: { provider, modelId, thinkingLevel },
 }) => {
@@ -47,7 +46,6 @@ export const SwitchNote: FC<SwitchNoteProps> = ({
 
 type WorkflowNoteProps = { workflow: NonNullable<SendOutcome['workflow']> };
 
-/** What a workflow the message named did: the work follows it now, or why it couldn't. */
 export const WorkflowNote: FC<WorkflowNoteProps> = ({ workflow: { id, name, outcome } }) => {
   const chip = <InlineMention mention={{ kind: 'workflow', workflow: { id, name } }} />;
 
@@ -72,7 +70,6 @@ const useRetryHandOff = (key: string) => {
 
 type FailedHandOffProps = { ticketKey: string; handOff: HandOff };
 
-// Says why the instance didn't start the chat, with a retry, and one on its own default model.
 const FailedHandOff: FC<FailedHandOffProps> = ({ ticketKey, handOff }) => {
   const retry = useRetryHandOff(ticketKey);
   const { model, id } = handOff;
@@ -116,7 +113,6 @@ const FailedHandOff: FC<FailedHandOffProps> = ({ ticketKey, handOff }) => {
 
 type HandOffCardsProps = { ids: string[] };
 
-/** The chats a message started on other instances, or why one didn't start. */
 export const HandOffCards: FC<HandOffCardsProps> = ({ ids }) => {
   const mentions = useConversationMentions();
   const handOffs = ids.flatMap((id) => mentions?.handOffs.find((item) => item.id === id) ?? []);

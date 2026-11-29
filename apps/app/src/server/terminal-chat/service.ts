@@ -58,7 +58,6 @@ export type FollowPaneTarget = {
   program: string;
   cwd?: string;
   pid?: number;
-  /** Rex says what its agents are doing; a Visor shell can't, so it passes none. */
   status?: () => RexStatus;
   subscribeStatus?: (cb: (status: RexStatus) => void) => () => void;
   readScreen?: ScreenTextReader;

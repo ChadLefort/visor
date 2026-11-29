@@ -49,7 +49,6 @@ const stateSchema = z.object({
   port: z.number().optional(),
 });
 
-/** Where a repository keeps its own dev container config, in the order the CLI looks. */
 export const DEVCONTAINER_CONFIGS = ['.devcontainer/devcontainer.json', '.devcontainer.json'];
 
 const DEVCONTAINER_LABEL = 'pi.devcontainer=true';

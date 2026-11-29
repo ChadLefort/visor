@@ -14,7 +14,6 @@ import { useWorkspaceDiff } from '~/web/diff/useWorkspaceDiff';
 
 import { DetailRow } from './StatusDetailRow';
 
-// Git change kinds, styled with the theme's colors as in the file tree and finder.
 const KINDS = [
   { kind: 'added', label: 'added', icon: FilePlus },
   { kind: 'modified', label: 'modified', icon: FilePen },

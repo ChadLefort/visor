@@ -62,7 +62,6 @@ export const petFor = (provider: string | undefined, key: string): Pet | undefin
 
   if (!family) return undefined;
 
-  // FNV-1a 32-bit hash.
   let hash = 2166136261;
 
   for (const char of key) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);

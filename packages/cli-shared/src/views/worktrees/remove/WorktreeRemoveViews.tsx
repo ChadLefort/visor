@@ -19,7 +19,6 @@ import { useEffect, useEffectEvent } from 'react';
 
 import { branchPullsQuery } from './branch-pulls';
 
-/** What the branch's pull request came to, or that it has none; nothing until GitHub has answered. */
 type PullStatus = BranchPull | 'none' | undefined;
 
 const mergeWord = (pull: BranchPull) => (pull.state === 'open' ? pull.mergeable : pull.state);

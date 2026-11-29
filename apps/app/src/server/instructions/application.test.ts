@@ -37,7 +37,6 @@ test('every chat, with a project or without, gets AGENTS.md first', async () => 
     Array.from({ length: 4 }, () => (transcript) => {
       const user = JSON.stringify(transcript.messages.find((message) => message.role === 'user'));
 
-      // The system prompt's sections, in order.
       const sections = transcript.messages.flatMap((message) =>
         message.role === 'system' ? Object.entries(message.sections ?? {}) : [],
       );
@@ -167,7 +166,6 @@ test("a project's AGENTS.md is in every conversation there, and a folder's joins
   expect(second?.slice(first?.length)).toEqual(['folder_instructions']);
   expect(requests[1]?.sections.at(-1)?.[1]).toContain('From packages/ui/AGENTS.md:\n\nUI-RULES');
 
-  // Both count toward the context the composer breaks down, under Instructions.
   const burden = await app.conversations.contextBurden(chat.key);
   const counted = burden.parts.find((part) => part.label === 'Instructions')?.items ?? [];
 

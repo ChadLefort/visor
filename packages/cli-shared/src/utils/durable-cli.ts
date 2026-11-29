@@ -32,10 +32,6 @@ const backendEnvironment = () => ({
   env: { HOME: homedir(), TMPDIR: tmpdir(), PATH: '/usr/bin:/bin:/usr/sbin:/sbin' },
 });
 
-/**
- * `visor durable <args>` runs the backend CLI bundled in the installed Visor.app with the same arguments,
- * so the backend owns their validation and help.
- */
 export const runDurableCli = async (args: string[], applications = DEFAULT_APPLICATIONS) => {
   const bundled = await bundledBackend(applications);
 

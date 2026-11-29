@@ -65,7 +65,6 @@ const open = async ({ desktop = true, signedOut = false } = {}) => {
 
       if (!path.startsWith('/api/browser-extension/')) return fixture.answer(request);
 
-      // The page's cookie, which the browser sends with its own requests.
       request.headers.set('cookie', OWNER_COOKIE);
 
       return backend.handle(request);
@@ -82,10 +81,8 @@ const open = async ({ desktop = true, signedOut = false } = {}) => {
     ...view,
     ...backend,
     ...fixture,
-    // Its reply waits for the window's next poll, whose picks render as it lands.
     deliverOnInterval: (...capture: Parameters<typeof backend.deliver>) =>
       act(() => backend.deliver(...capture)),
-    // The window's poll, run now rather than on its interval, until it has taken the capture.
     deliver: (...capture: Parameters<typeof backend.deliver>) =>
       act(async () => {
         let settled = false;
@@ -188,7 +185,6 @@ it('a signed-out desktop page never asks for the dashboard', async () => {
   expect(page.requests).not.toContain('/api/dashboard');
 });
 
-// The one delivery that waits for the receiver's own polling interval.
 test('backend delivery imports into real PickChips without sending or replacing existing draft text and picks', async (page) => {
   await seed(page);
   expect((await page.deliverOnInterval()).ok).toBe(true);

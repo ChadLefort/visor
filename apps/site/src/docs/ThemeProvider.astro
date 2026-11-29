@@ -17,7 +17,6 @@ try {
 <script>
   import { followSiteTheme } from '@visor/ui/themes/site-theme';
 
-  // The site's picker draws the theme; this keeps Starlight's light or dark in step with it.
   followSiteTheme(({ scheme }) => {
     document.documentElement.dataset.theme = scheme;
   });

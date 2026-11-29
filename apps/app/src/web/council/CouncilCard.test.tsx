@@ -47,10 +47,6 @@ type Sent = { path: string; body: EditCouncil | { id: string } };
 
 type Options = { initial?: CouncilProposal; stale?: boolean };
 
-/**
- * The council routes over a proposal the backend keeps, as the open conversation's snapshot reads
- * it. `stale` has the proposal change just before Start arrives.
- */
 const backend = ({ initial = proposal, stale }: Options = {}) => {
   const sent: Sent[] = [];
   const store: { council: Council } = { council: { proposal: initial, runs: [] } };
@@ -76,7 +72,6 @@ const backend = ({ initial = proposal, stale }: Options = {}) => {
     }
 
     if (path.endsWith('/start') || path.endsWith('/dismiss')) store.council = { runs: [] };
-    // As the route does, the saved text is trimmed.
     else if ('lineup' in body)
       store.council = { proposal: { ...initial, ...z.parse(EditCouncilSchema, body) }, runs: [] };
 
@@ -88,7 +83,6 @@ const backend = ({ initial = proposal, stale }: Options = {}) => {
 
 type Fake = ReturnType<typeof backend>;
 
-// The card as the conversation shows it: over the snapshot its answers update.
 const Card: FC<{ fake: Fake }> = ({ fake }) => {
   const shown = useQuery({
     queryKey: KEY,
@@ -171,7 +165,6 @@ it('keeps Start off while a slot has a problem, and says what it is under that s
   expect(screen.getByRole('button', { name: 'Start 2 workers' }).hasAttribute('disabled')).toBe(
     true,
   );
-  // The model still reads by name beside the problem.
   expect(
     within(screen.getByRole('group', { name: 'Worker 1' })).getByText('openai-codex/gpt-6-sol'),
   ).toBeTruthy();

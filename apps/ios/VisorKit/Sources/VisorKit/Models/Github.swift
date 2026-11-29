@@ -48,7 +48,6 @@ public struct GithubLabel: Decodable, Sendable, Hashable {
 }
 
 public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
-  /// Where it sits in a stack, counted up from the base branch.
   public struct StackPlace: Decodable, Sendable, Hashable {
     public let number: Int
     public let position: Int
@@ -227,7 +226,6 @@ public struct GithubReviewer: Decodable, Sendable, Hashable, Identifiable {
   public var id: String { team.map { "team:\($0)" } ?? login }
 }
 
-/// The stack a pull request belongs to, its parts from the base branch up.
 public struct GithubStack: Decodable, Sendable, Hashable {
   public struct Part: Decodable, Sendable, Hashable, Identifiable {
     public let number: Int
@@ -251,7 +249,6 @@ public struct GithubPullDetail: Decodable, Sendable, Hashable {
   public let pull: GithubPull
   public let reviewers: [GithubReviewer]
   public let authorAvatar: String?
-  /// Who gh is signed in as.
   public let viewer: String
   public let body: String
   public let checks: [GithubCheck]

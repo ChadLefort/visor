@@ -1,7 +1,6 @@
 import type { FC, ReactNode } from 'react';
 import { Label } from 'react-aria-components';
 
-/** A language the field colors: Shiki's name for it and what the field calls it. */
 export type CodeLanguage = { id: string; label: string };
 
 export type CodeFieldProps = {
@@ -13,7 +12,6 @@ export type CodeFieldProps = {
   placeholder?: string;
   isDisabled?: boolean;
   isInvalid?: boolean;
-  /** The ids of the hint and error shown with the field. */
   describedBy?: string;
 };
 
@@ -25,7 +23,6 @@ type CodeFieldLabelProps = {
   children?: ReactNode;
 };
 
-/** The field's name, with the language it's colored as and, with Vim on, the mode. */
 export const CodeFieldLabel: FC<CodeFieldLabelProps> = ({
   label,
   labelId,

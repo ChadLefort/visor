@@ -159,7 +159,6 @@ const STREAMING_CURSOR = {
   },
 };
 
-/** The blocks alone, so parts of one text can share a `markdown-body` and its spacing. */
 export const MarkdownBlocks: React.FC<Omit<MarkdownProps, 'className'>> = ({
   text,
   highlightCode = false,

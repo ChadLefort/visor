@@ -62,14 +62,12 @@
   display: inline-flex;
 }
 
-/* The weather now card itself, its border and ground the panel's. */
 .weather-widget > .weather-card {
   border: 0;
   border-radius: inherit;
   background: none;
 }
 
-/* Over the photos the day's now dot is ringed in the panel's ground. */
 .widget .day-now::after {
   border-color: var(--bg-solid);
 }

@@ -69,7 +69,6 @@ export const peerRefusal = (url: string, value: unknown) =>
   PeerErrorSchema.safeParse(value).data?.error ??
   `${new URL(url).host} didn't take the link request.`;
 
-/** Whether anything answers at an instance's address. Any answer resolves, a redirect included. */
 export const knock = (
   fetcher: PeerFetch,
   url: string,

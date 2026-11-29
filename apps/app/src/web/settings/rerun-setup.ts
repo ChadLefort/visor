@@ -4,7 +4,6 @@ import { toast } from '@visor/ui/toast';
 
 import { useSaveSettings } from './useSettings';
 
-/** Sends the owner through setup again, keeping everything they set, from the given settings. */
 export const useRerunSetup = () => {
   const save = useSaveSettings();
   const navigate = useNavigate();

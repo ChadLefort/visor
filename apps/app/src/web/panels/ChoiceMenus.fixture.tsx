@@ -45,7 +45,6 @@ const client = new QueryClient({
 client.setQueryData(DASHBOARD_KEY, structuredClone(data));
 client.setQueryData(issueOptions(issue.key).queryKey, structuredClone(issue));
 
-// The status and assignee read from the issue, so a change shows as the issue page shows it.
 const FixtureIssue = () => {
   const read = useQuery(issueOptions(issue.key)).data ?? issue;
 
@@ -57,7 +56,6 @@ const FixtureIssue = () => {
   );
 };
 
-// The reviewers and labels read from the pull request, so a change shows as the page shows it.
 const FixturePull = () => {
   const pull = useQuery(pullOptions('owner/repository', 1));
 

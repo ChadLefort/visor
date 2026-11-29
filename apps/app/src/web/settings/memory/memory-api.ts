@@ -46,7 +46,6 @@ export const useMemorySwitches = (overview: MemoryOverview) => {
     refresh: (client) => client.invalidateQueries({ queryKey: OVERVIEW_KEY }),
   });
 
-  // What's still on its way shows over what the server last said.
   const shown = pending.reduce<MemoryOverview>(
     (view, { id, enabled }) =>
       id === undefined
@@ -66,13 +65,11 @@ export const useMemorySwitches = (overview: MemoryOverview) => {
 // The server finds an entry by its text, so one changed since this page read it can't be found.
 const isStale = (error: unknown) => error instanceof ApiError && error.code === 'stale';
 
-/** Raises a change's failure: a stale entry in the server's own words, anything else as `failed`. */
 export const changeFailed = (failed: string) => (error: unknown) =>
   isStale(error) && error instanceof Error
     ? toast.error(error.message)
     : toast.error(failed, { error });
 
-// Every change answers with the whole overview, which replaces what was read.
 const useOverviewChange = <Input>(send: (input: Input) => Promise<MemoryOverview>) => {
   const client = useQueryClient();
 
@@ -84,7 +81,6 @@ const useOverviewChange = <Input>(send: (input: Input) => Promise<MemoryOverview
       await client.cancelQueries({ queryKey: OVERVIEW_KEY });
       client.setQueryData(OVERVIEW_KEY, overview);
     },
-    // The page was behind, so it reads the memory again.
     onError: (error) => {
       if (isStale(error)) void client.invalidateQueries({ queryKey: OVERVIEW_KEY });
     },

@@ -363,7 +363,6 @@
     margin-left: 0;
   }
 }
-/* Artifacts sit under Visor's reply, lined up with its text like tool rows. */
 .message-artifact,
 .message-voice-note {
   margin: calc(var(--space-2) * -1) 0 var(--space-4) 42px;

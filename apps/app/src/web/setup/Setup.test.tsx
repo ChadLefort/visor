@@ -13,7 +13,6 @@ import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { SetupPage } from './SetupPage';
 
-// A backend whose rename waits until the test lets it finish, recording each settings write.
 const setupBackend = (profileStatus: number) => {
   const rename = Promise.withResolvers<void>();
   const started = Promise.withResolvers<void>();

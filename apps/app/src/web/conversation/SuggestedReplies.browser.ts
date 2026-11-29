@@ -80,7 +80,6 @@ for (const width of [1280, 390]) {
       else await page.keyboard.press('Enter');
 
       await expect.poll(() => sent(page)).toEqual(['Both, please']);
-      // Once the conversation shows the message, the replies stay away.
       await expect(
         page.locator('.timeline').getByText('Both, please', { exact: true }),
       ).toBeVisible();
@@ -134,7 +133,6 @@ test('in Vim mode, Ctrl+K from the composer reaches the replies, and h, l and th
 }) => {
   await open(page, openFixture, '?vim');
   await composer(page).click();
-  // The composer takes pane keys in normal mode.
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+k');
   await expect(reply(page, 'Add a test first')).toBeFocused();
@@ -161,7 +159,6 @@ test("a typed message going out doesn't bring the replies back while it goes", a
   await expect(card(page)).toHaveCount(0);
   await page.keyboard.press('Enter');
   await expect.poll(() => sent(page)).toEqual(['Both, please']);
-  // The box is empty now, and the send still going keeps them away.
   await expect(page.getByRole('button', { name: 'Sending message' })).toBeVisible();
   await expect(card(page)).toHaveCount(0);
   await page.evaluate('window.suggestedReplies.release()');

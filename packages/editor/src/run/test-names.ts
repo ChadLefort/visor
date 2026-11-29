@@ -113,7 +113,6 @@ const depthAt = (lines: readonly string[], line: number) => {
   return indentOf(text) + (/^\s*[)}\]]/.test(text) ? 1 : 0);
 };
 
-/** Outermost-first tests enclosing a 0-based line, inferred by indentation. */
 export const testsAround = (language: TestLanguage, text: string, line: number): TestName[] => {
   const lines = text.split('\n');
   const find = FINDERS[language];

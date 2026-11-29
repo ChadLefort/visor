@@ -263,10 +263,8 @@ it('quick changes go to GitHub in order and end where the last click left it', a
   await f.choose(OPEN, 'Convert to draft');
   await f.choose(DRAFT, 'Mark ready for review');
   expect(f.status(OPEN)).not.toBeNull();
-  // One at a time, so GitHub's check that it's a draft holds for each.
   expect(f.writes).toHaveLength(1);
 
-  // A read from before any change lands after the first, with GitHub's old answer.
   f.state.holdReads = true;
   void f.queryClient.refetchQueries({ queryKey: ['github', 'pull', 'fixture/ready', 1] });
   await f.answer();
@@ -426,7 +424,6 @@ it('reopens a closed draft as a draft, and marking it ready waits for the reopen
   expect(f.status(DRAFT)).not.toBeNull();
   expect(f.sidebar()).not.toBeNull();
 
-  // GitHub refuses to mark a closed pull ready, so the second change waits for the first.
   await f.choose(DRAFT, 'Mark ready for review');
   expect(f.status(OPEN)).not.toBeNull();
   expect(f.writes.map((path) => path.split('/').at(-1))).toEqual(['reopen']);

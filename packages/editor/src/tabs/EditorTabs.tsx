@@ -119,7 +119,6 @@ const useRemovedFiles = ({ folder, file, onClosed }: EditorTabsProps) => {
       discardDraft(draftKey(folder, path));
     }
 
-    // After all of them, so the next tab isn't one that's going too.
     if (file && gone.includes(file)) onClosed(folderTabs(folder).active);
 
     void client.invalidateQueries({ queryKey: tree, exact: true });
@@ -159,7 +158,6 @@ type TabCommandOptions = {
   list: () => void;
 };
 
-// Only what would close something, since Space lists these.
 const closingCommands = (
   paths: string[],
   file: string | undefined,
@@ -278,7 +276,6 @@ const useTabCommands = ({
   closeSaved,
   list,
 }: TabCommandOptions) => {
-  // Only what can act, since Space lists these.
   useCommands([
     ...navigationCommands(folder, paths, file, onOpen),
     ...(paths.length
@@ -338,7 +335,6 @@ const useTabClosing = ({ folder, file, onClosed }: EditorTabsProps) => {
 
     for (const path of closing) forgetTab(folder, path);
 
-    // After all of them, so the next tab isn't one that's going too.
     if (file && closing.includes(file)) onClosed(folderTabs(folder).active);
   };
 
@@ -503,10 +499,6 @@ const useNativeTabs = ({
   );
 };
 
-/**
- * The files open in this project, which stay open whichever project you're in. An app that lists
- * them itself (its `surface`) gets them in place of the row.
- */
 export const EditorTabs: FC<EditorTabsProps> = (props) => {
   const { folder, file, onOpen } = props;
   const { paths } = useFolderTabs(folder);

@@ -15,7 +15,6 @@ test("a chat's start with a few words of its title and a piece of its key", () =
   expect(branchStem({ key: KEY, summary: 'Réglage: café & crème!' })).toBe(
     'reglage-cafe-creme-f8ff',
   );
-  // A title with nothing to slug, or one long word, still gives a short name.
   expect(branchStem({ key: KEY, summary: '✨ 🚀' })).toBe('split-f8ff');
   expect(branchStem({ key: KEY, summary: 'a'.repeat(80) })).toBe(`${'a'.repeat(24)}-f8ff`);
 });

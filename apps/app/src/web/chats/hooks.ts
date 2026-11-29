@@ -27,7 +27,6 @@ export type NewChat = {
     pullRequests?: string[];
   };
   planningSource?: PlanningSource;
-  /** Background Visor reads with the first message, which the page doesn't show. */
   context?: string;
   sideOf?: string;
 };
@@ -106,7 +105,6 @@ export const useProjectActions = () => {
 
   return {
     ...mutation,
-    // Calls back once they're projects, so a failure stays where it can be retried.
     add: (paths: string[], onAdded: () => void) =>
       mutation.mutate({ action: 'add', paths }, { onSuccess: onAdded }),
   };

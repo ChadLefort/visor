@@ -12,16 +12,9 @@ import {
   type WordPart,
 } from 'unbash';
 
-/**
- * One command of a script: its words, with quotes and escapes resolved; whether an argument's value
- * is only known when it runs; the files its output redirects write; the commands its `$(…)`,
- * backticks and unquoted heredocs run; and the syntax in it the guard won't trust, which it refuses.
- * A command using a loop's variable comes once for each word the loop gives it.
- */
 export type ShellCommand = {
   words: string[];
   runtime: boolean;
-  /** An unquoted variable or substitution, which could split an argument into several. */
   splits: boolean;
   targets: string[];
   nested: ShellCommand[];
@@ -64,15 +57,12 @@ const assignmentWord = ({ name, value }: Assignment) =>
 const prefixWords = ({ prefix }: Command) =>
   prefix.flatMap((item) => (item.type === 'Assignment' ? [assignmentWord(item)] : []));
 
-// A command's words in order, its assignments as `NAME=value`, past its redirects.
 const commandWords = (command: Command) => [
   ...prefixWords(command),
   ...(command.name ? [command.name.value] : []),
   ...command.args.map((arg) => (arg.type === 'Word' ? arg.value : assignmentWord(arg))),
 ];
 
-// Quoted text and plain letters read as they're written; a variable, a substitution or an
-// unquoted pattern is only known when it runs.
 const settled = (word: Word) =>
   (word.parts ?? []).every(
     (part) =>
@@ -91,14 +81,12 @@ const argumentWords = (arg: CommandArgument): readonly Word[] => {
   return arg.value.type === 'Word' ? [arg.value] : arg.value.elements;
 };
 
-/** The words each loop variable in scope can hold, or nothing when the script sets IFS. */
 type Bindings = ReadonlyMap<string, readonly string[]> | undefined;
 
 // Words that splitting and globbing leave alone, so `$t` is exactly one of them.
 const PLAIN = /^[\w.,:@%+/=-]+$/;
 const MAX_VARIANTS = 32;
 
-// Commands that can set a variable other than by a plain assignment.
 const SETTERS = new Set([
   'eval',
   'read',
@@ -116,7 +104,6 @@ const SETTERS = new Set([
   'unset',
 ]);
 
-// Whether anything in a loop's body could give its variable a value other than the loop's.
 const setsVariable = (body: SyntaxNode, name: string) => {
   let sets = false;
 
@@ -190,7 +177,6 @@ const loopBindings = ({ name, wordlist, body }: For, bindings: Bindings): Bindin
   return next;
 };
 
-// Every way to join one choice from each list, or nothing past a few dozen or with an unknown.
 const joined = (lists: readonly (readonly string[] | undefined)[]) =>
   lists.reduce<readonly string[] | undefined>(
     (done, list) =>
@@ -219,7 +205,6 @@ const wordValues = (word: Word, bindings: Bindings) =>
     ? [word.value]
     : joined((word.parts ?? []).map((part) => partValues(part, bindings)));
 
-// A command's words for each value its loop variables can take, when they're all it depends on.
 const variants = (node: Command, bindings: Bindings) => {
   const { name, args } = node;
 
@@ -240,8 +225,6 @@ const variants = (node: Command, bindings: Bindings) => {
     );
 };
 
-// Walks the tree, giving each command found to the command whose words or redirects hold it, or
-// to the script. Loops, conditions, subshells, groups, pipelines and the rest are walked through.
 const visit = (node: SyntaxNode, owner: ShellCommand, bindings: Bindings, assigns: boolean) => {
   const next = (child: SyntaxNode, scope = bindings) => visit(child, owner, scope, assigns);
 
@@ -274,7 +257,6 @@ const visit = (node: SyntaxNode, owner: ShellCommand, bindings: Bindings, assign
   // A nested script reports its own errors, and what can't be parsed can't be checked.
   if (node.type === 'Script' && node.errors?.length) owner.unsupported.push('a syntax error');
 
-  // With `assigns`, each statement runs with what the ones before it bound.
   if (assigns && (node.type === 'Script' || node.type === 'CompoundList')) {
     let scope = bindings;
 
@@ -356,7 +338,6 @@ const evaluates = (node: SyntaxNode) => {
   }
 };
 
-/** Whether bash would read a value in the script as code, which only a read-only check needs. */
 export const evaluatesValues = (script: string) => {
   let found = false;
 

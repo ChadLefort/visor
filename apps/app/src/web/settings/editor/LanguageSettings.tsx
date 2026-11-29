@@ -27,7 +27,6 @@ type ChoiceProps = {
   first: string;
   second: string;
   value: boolean | undefined;
-  /** Which way `first` goes, which is on for most of these. */
   onChange: (value: boolean | undefined) => void;
 };
 
@@ -165,7 +164,6 @@ const AddLanguage: FC<{ taken: readonly string[] }> = ({ taken }) => {
   );
 };
 
-/** How one language differs from the rest. `.editorconfig` and the file's own indents go first. */
 export const LanguageSettings: FC = () => {
   const settings = useLanguageSettings();
   const names = Object.keys(settings).toSorted();

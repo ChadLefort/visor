@@ -18,11 +18,9 @@ type NameProps = {
   label: string;
   value: string;
   maxLength: number;
-  /** Called on Enter or leaving the field, with the trimmed text when it changed. */
   onCommit: (value: string) => void;
 };
 
-/** A name that saves once it's typed: on Enter or on leaving the field, never while typing. */
 export const NameField: FC<NameProps> = ({ label, value, maxLength, onCommit }) => {
   const [draft, setDraft] = useState<string>();
   const shown = draft ?? value;
@@ -56,13 +54,10 @@ type SliderProps = {
   minValue: number;
   maxValue: number;
   unit: string;
-  /** While it's dragged, for the preview to follow. */
   onDraft: (value: number) => void;
-  /** Once it's let go or stepped, with the value to save. */
   onCommit: (value: number) => void;
 };
 
-/** A slider that previews as it moves and saves once it's let go, as Settings, Appearance's do. */
 export const LookSlider: FC<SliderProps> = ({
   label,
   value,
@@ -103,10 +98,6 @@ type StepsProps = {
 
 const SLOTS = ['first', 'second', 'third', 'fourth', 'fifth'] as const;
 
-/**
- * A light's five quick brightness steps as five small numbers. A list going up saves; Reset goes
- * back to the defaults.
- */
 export const StepsField: FC<StepsProps> = ({ value, onChange }) => {
   const label = useId();
   const saved = value ?? [...FRAME_LIGHT_STEPS];

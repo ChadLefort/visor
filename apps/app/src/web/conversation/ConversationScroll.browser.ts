@@ -17,7 +17,6 @@ const scrollTop = (page: Page) => viewport(page).evaluate((view) => view.scrollT
 
 const scrollHeight = (page: Page) => viewport(page).evaluate((view) => view.scrollHeight);
 
-// Streams more output and waits for it to land, where the reader's place should hold.
 const growWhileReading = async (page: Page) => {
   const before = await scrollHeight(page);
 
@@ -64,7 +63,6 @@ for (const width of [390, 1280]) {
         styles: false,
       });
       await atBottom(page);
-      // A fold clamps the view to the bottom, then output grows, all before the next frame.
       await viewport(page).evaluate(async (view) => {
         document.querySelector<HTMLElement>('#shrink')?.click();
         await Promise.resolve();

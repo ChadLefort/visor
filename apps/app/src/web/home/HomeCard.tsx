@@ -13,7 +13,6 @@ type HomeCardProps = {
   title: string;
   icon: LucideIcon;
   link?: ReactNode;
-  /** Still waiting on what it lists, so it holds bones rather than saying there's nothing. */
   busy?: boolean;
   /** A reading rather than a list: one row tall, it names itself only to screen readers. */
   reading?: boolean;
@@ -88,7 +87,6 @@ type HomeEmptyProps = {
   icon: LucideIcon;
   title: string;
   detail: ReactNode;
-  /** For a card that sends focus here once its last row goes. */
   ref?: Ref<HTMLDivElement>;
 };
 

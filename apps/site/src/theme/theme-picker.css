@@ -18,7 +18,6 @@
   font-size: var(--text-sm);
 }
 
-/* The chosen theme shows as it does in the list: its swatch, then its name. */
 .theme-picker .react-aria-SelectValue {
   display: flex;
   align-items: center;
@@ -35,13 +34,11 @@
   margin-left: auto;
 }
 
-/* Auto shows the system's light and dark in its swatch's place. */
 .theme-auto {
   flex: none;
   color: var(--muted);
 }
 
-/* A theme's background with its accent in the middle, as it would draw. */
 .theme-swatch {
   display: grid;
   place-items: center;

@@ -142,7 +142,6 @@ const privateDocument = defineDoc<{ cookie: string }>({
   initial: () => ({ cookie: 'fixture-private-cookie-not-exported' }),
 });
 
-// History before a reset, then an omitted and a kept message, beside a private document.
 const writeResetHistory = (main: Conversation) =>
   main.commit(async (tx) => {
     await tx.doc(privateDocument);
@@ -232,7 +231,6 @@ it('discloses existing compaction scope and rejects credential-shaped, oversized
       ),
     ).toThrow('may contain credentials');
 
-    // Code that reads a credential isn't one.
     for (const content of [
       'const password = process.env.PASSWORD;',
       'secret: config.clientSecret,',

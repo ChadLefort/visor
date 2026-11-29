@@ -1,11 +1,9 @@
-// Whether an issue's description can be edited as Markdown and saved back without losing anything.
 import { blockImage, jiraAttachmentId, type JiraImages } from '@visor/shared/jira-attachments';
 import { isRecord, type Raw, record } from '@visor/shared/json-shape';
 import { adfMarkdown } from '@visor/shared/ticket-description';
 
 import { type AdfMedia, type AdfNode, isAdfNode, markdownToAdf } from './adf';
 
-// What Markdown has a form for, both ways.
 const KEPT = new Set([
   'doc',
   'paragraph',
@@ -25,7 +23,6 @@ const KEPT = new Set([
 
 const KEPT_MARKS = new Set(['strong', 'em', 'strike', 'code', 'link']);
 
-// What the owner would lose, in their words.
 const LOST: Record<string, string> = {
   media: 'images and attachments',
   mediaGroup: 'images and attachments',
@@ -65,7 +62,6 @@ const imageId = (node: Raw, images: JiraImages | undefined) => {
   return src && jiraAttachmentId(src);
 };
 
-// Every kind of content in the document Markdown can't keep, each named once.
 const lost = (node: Raw, images: JiraImages | undefined, found = new Set<string>()) => {
   const type = String(node.type);
 
@@ -89,7 +85,6 @@ const lost = (node: Raw, images: JiraImages | undefined, found = new Set<string>
       found.add('links to non-web addresses');
   }
 
-  // A kind Markdown can't keep is named once, not again for what's inside it.
   if (KEPT.has(type)) for (const child of children(node)) lost(child, images, found);
 
   return found;
@@ -111,7 +106,6 @@ const keptAttrs = (type: string, attrs: Raw): Raw | undefined => {
 
   if (type === 'inlineCard') return { url: attrs.url };
 
-  // An image goes back as Jira had it, so all of it counts.
   if (type === 'mediaSingle' || type === 'media') return attrs;
 
   return undefined;
@@ -207,7 +201,6 @@ const plainLine = (nodes: Raw[]) => {
 
 const INLINE_PARENTS = new Set(['paragraph', 'heading']);
 
-// The document as a reader sees it. An empty paragraph only spaces things out, so it isn't kept.
 const plain = (node: Raw): Plain[] => {
   const type = String(node.type);
   const attrs = keptAttrs(type, record(node.attrs));
@@ -238,7 +231,6 @@ const same = (a: unknown, b: unknown) =>
 const and = (items: string[]) =>
   items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : (items[0] ?? '');
 
-/** The description's images by attachment id, as Jira has them, for saving the Markdown back. */
 export const descriptionMedia = (description: unknown, images: JiraImages): AdfMedia => {
   const media = new Map<string, AdfNode>();
 
@@ -256,10 +248,6 @@ export const descriptionMedia = (description: unknown, images: JiraImages): AdfM
 
 export type DescriptionEdit = { markdown: string } | { locked: string };
 
-/**
- * The description as Markdown for the editor, or why Visor can't edit it: it holds something
- * Markdown can't keep, or saving the Markdown back wouldn't give the same document.
- */
 export const descriptionEdit = (description: unknown, images?: JiraImages): DescriptionEdit => {
   if (description == null) return { markdown: '' };
 

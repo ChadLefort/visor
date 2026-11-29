@@ -1,4 +1,3 @@
-// A server that dies soon after starting will do it again, like one whose toolchain is broken.
 const SOON_MS = 60_000;
 const WITHIN_MS = 5 * 60_000;
 const TIMES = 3;

@@ -263,7 +263,6 @@ it('keeps account stale warnings and actual over-limit percentages visible', () 
   expect(html).not.toContain('width:125%');
 });
 
-// Near a limit it's marked as a warning, which keeps a phone's composer open to show it.
 it.each([
   [25, 'var(--teal)', ''],
   [60, 'var(--yellow)', ''],

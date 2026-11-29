@@ -3,7 +3,6 @@ export const BINARY_SNIFF_BYTES = 8000;
 export const NOT_UTF8 = 'This file is not UTF-8 text, so Visor can only show it.';
 export const BINARY_FILE = 'This looks like a binary file, so it is not shown.';
 
-/** What to decode a file with, and what to call it if that isn't UTF-8. */
 export type FileEncoding = { label: string; name?: string };
 
 export const UTF8: FileEncoding = { label: 'utf-8' };
@@ -22,16 +21,10 @@ export const strictUtf8 = (bytes: Uint8Array) => {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
-    // Binary or malformed UTF-8 is not editable text.
-
     return undefined;
   }
 };
 
-/**
- * A whole file's text, or nothing if it looks binary. Anything that isn't UTF-8 and has no NULs is
- * taken for Windows-1252, which any byte can be and which covers Latin-1's letters.
- */
 export const decodeFileText = (bytes: Uint8Array) => {
   const marked = markedEncoding(bytes);
 

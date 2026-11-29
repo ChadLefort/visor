@@ -3,7 +3,6 @@ package com.visor.frame.logic
 import com.visor.frame.generated.FrameLayoutContract
 import kotlin.math.roundToInt
 
-/** Idle card panel look: [opacity] percent and [blur] px at 1280×800. */
 data class Panel(
   val opacity: Int = FrameLayoutContract.PANEL_OPACITY_DEFAULT,
   val blur: Int = FrameLayoutContract.PANEL_BLUR_DEFAULT,

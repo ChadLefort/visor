@@ -1,13 +1,10 @@
 import type { FrameForecast } from '@visor/shared/frame';
 
-/** How long the forecast stays followed after the last ask: a few of Home's polls. */
 const HOLD_MS = 5 * 60_000;
-/** The longest the first ask waits for Home Assistant to answer for the hours and days. */
 const WAIT_MS = 3000;
 
 type ForecastSource = {
   snapshot: () => FrameForecast;
-  /** Settles once Home Assistant has answered for each forecast type, with one or without. */
   answered: () => Promise<void>;
   subscribe: (listener: () => void) => () => void;
 };

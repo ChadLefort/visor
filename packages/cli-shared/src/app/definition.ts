@@ -13,7 +13,6 @@ export type AppViewContext = {
   pop: () => void;
   restoredSelection?: NavigationRestore;
   exit: () => void;
-  /** Back when there is somewhere to go back to, otherwise the rail, or out of a command's view. */
   back: () => void;
 };
 
@@ -24,26 +23,20 @@ type Offer<Name extends ViewName, Shape> = object extends ViewParams[Name] ? Sha
 
 export type ViewSpec<Name extends ViewName> = {
   render: (view: ViewOf<Name>, context: AppViewContext) => ReactNode;
-  /** The id of the rail section it opens in; Home without one. */
   section?: string;
-  /** Its entry in its section's menu, such as Worktrees' or Tools'. */
   entry?: Offer<Name, Look>;
-  /** The keys after the leader that open it: a letter, or its group's letter and then its own. */
   leader?: Offer<Name, Look & { keys: readonly string[] }>;
 };
 
 /** A build's views. Section menus list their entries in this order. */
 export type ViewTable = { [Name in ViewName]?: ViewSpec<Name> };
 
-/** A rail section: the view the pane opens on, or without one, a menu of its views' entries. */
 export type Section = {
   id: string;
   label: string;
   icon: string;
   iconColor: Paint;
-  /** Opens the section from the rail or the compact menu. */
   key: string;
-  /** What the section holds, beside it in the compact menu. */
   hint: string;
   view?: View;
 };
@@ -51,7 +44,6 @@ export type Section = {
 export type AppDefinition = {
   /** What Status checks and Fresh or a new worktree rebuilds in a workspace. */
   maintenance?: (workspace: string) => Promise<ManagedProvider['maintenance']>;
-  /** The rail's sections after Home. */
   sections: Section[];
   views: ViewTable;
   /** A fixed repository skips the GitHub repository picker. */
@@ -62,7 +54,6 @@ export type AppDefinition = {
     board: JiraBoard;
   };
   worktree: {
-    /** What a worktree is called in titles, such as "Bookshop Worktree". */
     label: string;
     profiles?: (config: CliConfig) => Record<string, { description: string }>;
     startCommand?: (profile: string) => string[];

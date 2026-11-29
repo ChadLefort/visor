@@ -77,7 +77,6 @@ class VacuumUpkeepView(
   private var id: String? = null
   private var upkeep: VacuumUpkeep? = null
   private var failed = false
-  // The vacuum's state it was last read in: a clean ending adds to its history.
   private var readFor: String? = null
   private var shown: Any? = null
   private var dndPending: Pair<Boolean, Boolean>? = null

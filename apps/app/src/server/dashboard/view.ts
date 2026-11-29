@@ -62,9 +62,7 @@ type DashboardSources = {
   integrations: Pick<Integrations, 'jiraView'>;
   discord: Pick<DiscordService, 'status'>;
   homeAssistant: Pick<HomeAssistant, 'status'>;
-  /** Beszel's systems that are down and disks that are full, from its last read. */
   beszel: Pick<Beszel, 'alerts'>;
-  /** Home Assistant's settings, for the model voice chats start on. */
   homeConfig: Pick<HomeAssistantConfigStore, 'read'>;
 };
 
@@ -147,7 +145,6 @@ const modelAvailability = async (
     core.harness.snapshot(MemoryDoc, core.root.id, context),
   ]);
 
-  // Home Assistant's settings are read only for a voice fallback to check.
   const home = availability.fallbacks.some((fallback) => fallback.source === 'voice')
     ? await core.homeConfig.read().catch(() => undefined)
     : undefined;
@@ -160,7 +157,6 @@ const modelAvailability = async (
   };
 
   const fallbacks = liveFallbacks(availability.fallbacks, (fallback) =>
-    // Home Assistant's settings that can't be read leave voice's fallback as it is.
     fallback.source === 'voice' && !home ? undefined : savedModel(models, fallback.source),
   );
 
@@ -195,11 +191,8 @@ const jiraStatus = (
 
 type DashboardReads = {
   reuse: DashboardReuse;
-  /** Whether this instance sends its notices on to a linked one that leads. */
   follows?: boolean;
-  /** The synced reminders this instance leaves to the leader. */
   held?: HeldReminders;
-  /** Picks up what the owner did in the desktop app's browser panes. */
   refreshBrowsers: () => Promise<void>;
 };
 
@@ -220,7 +213,6 @@ type RowViews = {
   panes: ChatPanes;
 };
 
-// Each row as the owner sees it: its answer seen or unread, where it was heard, its browser.
 const shownRows = (
   tickets: readonly Ticket[],
   { completionViews, surfaceReplies, panes }: RowViews,
@@ -316,7 +308,6 @@ const readDashboard = async (
  */
 const TICKET_REUSE_MS = 5_000;
 
-/** How long one look at Chrome's tabs serves the dashboard reads after it. */
 const BROWSER_REFRESH_MS = 2_000;
 
 export const createDashboardReader = (

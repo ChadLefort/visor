@@ -40,7 +40,6 @@ export type CommandContext<Config extends CliConfig> = {
   /** Loaded on first use, so `config` and `completions` still work while the config file is broken. */
   config: () => Config;
   tryConfig: () => Config | null;
-  /** Opens the TUI on a view and exits when it closes, opening any worktree the TUI created. */
   openView: (view?: View) => Promise<never>;
 };
 

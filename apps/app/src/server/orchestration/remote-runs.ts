@@ -16,14 +16,10 @@ import type { StoredRun } from './documents';
 import type { RunLook } from './run-report';
 import type { RunWatchInput } from './split';
 
-/** The other linked instances, as a split reaches them. */
 export type Peers = {
-  /** Another linked instance by its address or name; never this one. */
   other: (name: string) => { url: string; name: string } | undefined;
   ask: (url: string, request: LinkedRunRequest) => Promise<unknown>;
-  /** A checkout's repository by its origin remote, which another instance finds its own by. */
   identity: (path: string) => Promise<string | undefined>;
-  /** Asks another instance whether it has a repository or could clone it. */
   repository: (url: string, repository: string) => Promise<unknown>;
 };
 
@@ -75,7 +71,6 @@ const asked = async (
   }
 };
 
-/** The run's instance with its key and page there, from what that instance answered. */
 export const placedOn = (
   instance: RemoteRun['instance'],
   answer: { key: string; path?: string },
@@ -92,7 +87,6 @@ const reference = (origin: string, run: RemoteRun) => ({
   ...(run.attempt ? { attempt: run.attempt } : {}),
 });
 
-/** Starts the run on its instance, in that instance's checkout of the run's repository. */
 export const startRemote = async (
   peers: Peers,
   item: StoredItem,
@@ -118,7 +112,6 @@ export const startRemote = async (
   });
 };
 
-/** Asks how the run stands, tells it something, or stops it, on its instance. */
 export const askRemote = (
   peers: Peers,
   origin: string,

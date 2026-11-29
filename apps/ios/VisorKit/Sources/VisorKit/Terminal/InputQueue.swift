@@ -1,6 +1,5 @@
 import Foundation
 
-/// Sends what's typed in order, one request at a time; what's typed meanwhile goes in the next one.
 public actor InputQueue {
   private let send: @Sendable (String) async throws -> Void
   private let failed: @Sendable (any Error) -> Void

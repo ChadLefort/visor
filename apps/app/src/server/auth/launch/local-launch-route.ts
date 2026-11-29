@@ -50,7 +50,6 @@ const claimBody = async (request: Request, form: boolean) => {
 
     return parseClaim(new TextDecoder('utf-8', { fatal: true }).decode(bytes), form);
   } catch {
-    // Too long, too slow, cut off or not UTF-8: no claim.
     return null;
   }
 };

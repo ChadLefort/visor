@@ -19,7 +19,6 @@ type Target = {
 
 type HighlightRuns = Pick<CodeHighlight, 'background' | 'colors' | 'lines'>;
 
-/** What a highlight is asked for, and the ETag that names it, worked out before any coloring. */
 export const highlightTarget = ({ text, path = '', language, theme }: Highlighting): Target => {
   const lang = highlightLanguage(path, language);
 
@@ -85,7 +84,6 @@ const tokenize = async ({
   let background = '';
   let grammarState: Awaited<ReturnType<typeof codeToTokens>>['grammarState'];
 
-  // Each run as its length and its color's place in the palette, the foreground first.
   const colorOf = (color = colors[0] ?? '') => {
     const key = color.toLowerCase();
     const found = index.get(key);
@@ -125,7 +123,6 @@ const tokenize = async ({
   return { background, colors, lines };
 };
 
-/** Code colored by the same Shiki grammars and themes as the web's code view, as compact runs. */
 export const highlightCode = async (target: Target): Promise<CodeHighlight> => {
   const known = recent.get(target.etag);
 
@@ -180,7 +177,6 @@ const answer = async (c: Context<ApiEnv>, target: Target) => {
   return c.json(await highlightCode(target));
 };
 
-// The text, its characters each escaped as JSON may, and room for the rest of the body.
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
 /**

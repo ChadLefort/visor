@@ -4,10 +4,8 @@ import { Bell, BellOff } from 'lucide-react';
 import type { FC } from 'react';
 import { Label, Radio, RadioGroup } from 'react-aria-components';
 
-// The RadioGroup's value for an event that takes the default.
 const DEFAULT = 'default';
 
-/** What an event without its own reminder gets: the owner's default, or the morning of if all day. */
 const defaultReminderLabel = (allDay: boolean, fallback: Reminder) =>
   allDay ? 'Morning of' : REMINDER_LABELS[fallback];
 
@@ -47,13 +45,11 @@ const ReminderChoices: FC<ReminderChoicesProps> = ({
 type ReminderChipProps = {
   value: Reminder | undefined;
   allDay: boolean;
-  /** The owner's default from Settings. */
   fallback: Reminder;
   onChange: (reminder: Reminder | undefined) => void;
   isDisabled?: boolean;
 };
 
-/** Remind me, as a property chip: an event's own lead, or its default shown faintly. */
 export const ReminderChip: FC<ReminderChipProps> = ({
   value,
   allDay,

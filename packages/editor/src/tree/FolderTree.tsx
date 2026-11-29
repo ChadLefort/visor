@@ -392,11 +392,9 @@ type FolderTreeProps = {
   folder: string;
   editable: boolean;
   files: CodeTreeFile[];
-  /** Real folders with nothing in them, which show as folders like any other. */
   folders?: readonly string[];
   selected?: string;
   onSelect: (path: string) => void;
-  /** A file opened from the keyboard, so the code takes focus like nvim-tree. */
   onOpen: (path: string) => void;
   onClosed: (next: string | undefined) => void;
   reveal?: { path: string };
@@ -463,7 +461,6 @@ const editingOptions = (latest: () => Latest, hold: () => void) => ({
   },
 });
 
-// For the tree's callbacks, which it keeps from when it started.
 const useLatest = <T,>(first: T) => {
   const held = useRef(first);
   const here = useRef(true);
@@ -505,7 +502,6 @@ const useQuietSelection = () => {
       change();
       quiet.current = false;
     },
-    /** For what the tree's about to do itself, straight after asking. */
     holdForNow: () => {
       quiet.current = true;
       queueMicrotask(() => {

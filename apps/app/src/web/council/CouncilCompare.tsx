@@ -24,7 +24,6 @@ import './assets/council.css';
 
 type WorkersTableProps = { workers: readonly CouncilMember[] };
 
-// A column per worker: its model, what it changed, and how it ended.
 const WorkersTable: FC<WorkersTableProps> = ({ workers }) => (
   <div className="council-compare-scroll">
     <table className="council-compare-table">
@@ -126,15 +125,10 @@ const Pick: FC<PickProps> = ({ ticketKey, run, branch }) => {
 type CouncilCompareProps = {
   ticketKey: string;
   run: CouncilRun;
-  /** The conversation's branch, which the picked changes land on. */
   branch?: string;
   reviews: CouncilRun['reviews'];
 };
 
-/**
- * A council that made changes, on its report: its workers side by side, the reviewers' answers,
- * and while it waits, the owner's pick of what lands. Once it landed, it says what did.
- */
 export const CouncilCompare: FC<CouncilCompareProps> = ({
   ticketKey,
   run,

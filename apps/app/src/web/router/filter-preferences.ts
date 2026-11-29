@@ -1,7 +1,6 @@
 import { hasFields, isRecordOf, persistedStore } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
 
-/** Each list or sidebar filter's choices, by its name, which there are only a handful of. */
 type Filters = { lists: Record<string, Record<string, unknown>> };
 
 const isValues = (value: unknown): value is Record<string, unknown> =>

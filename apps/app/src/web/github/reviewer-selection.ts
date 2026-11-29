@@ -16,7 +16,6 @@ export const reviewerSelection = (reviewers: GithubReviewer[], author: string) =
   return { chosen, taken };
 };
 
-/** A change to the reviewers as the page asks for it, with the photo to show until GitHub answers. */
 export const ReviewerPickSchema = z.object({
   change: GithubReviewerChangeSchema,
   avatar: z.optional(z.string()),
@@ -48,6 +47,5 @@ const applyPick = (reviewers: GithubReviewer[], { change, avatar }: ReviewerPick
   ];
 };
 
-/** Changes in the order they were asked for, on top of the reviewers GitHub last reported. */
 export const applyReviewerPicks = (reviewers: GithubReviewer[], picks: ReviewerPick[]) =>
   picks.reduce(applyPick, reviewers);

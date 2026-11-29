@@ -8,7 +8,6 @@ const MAX_FILES = 200;
 
 type Baseline = { key: string; text: string; at: number };
 
-// Where nothing can be kept, like a private window, it lasts until the page goes.
 const inMemory = new Map<string, string>();
 let opening: Promise<IDBDatabase> | undefined;
 

@@ -6,7 +6,6 @@ import { ProjectIcon } from '~/web/chats/projects/ProjectIcon';
 
 type IconProps = { project?: Project; size?: number };
 
-/** A project's own icon in its colour, or a plain folder for none, or one this instance lacks. */
 export const TodoProjectIcon: FC<IconProps> = ({ project, size = 14 }) =>
   project ? (
     <ProjectIcon project={project} size={size} />

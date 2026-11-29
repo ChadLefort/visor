@@ -11,7 +11,6 @@ export const implicitModel = (
   logins?: Pick<ModelLoginStatus, 'providers' | 'piDefault'>,
 ): Partial<SettingsValues> => {
   const providers = logins?.providers ?? [];
-  // A provider has a default model while its models run, signed in or from the environment.
   const first = providers.find((provider) => provider.defaultModel);
   const current = providers.find((provider) => provider.id === value.provider);
 

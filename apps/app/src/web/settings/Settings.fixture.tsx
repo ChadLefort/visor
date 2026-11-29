@@ -71,7 +71,6 @@ export const settingsDashboard: Dashboard = {
   projects: [{ path: '/workspace/pi', name: 'Visor project' }],
 };
 
-/** A query client holding the owner's session, which fetches each query once. */
 export const settingsQueryClient = () => {
   const client = new QueryClient({
     defaultOptions: {
@@ -84,7 +83,6 @@ export const settingsQueryClient = () => {
   return client;
 };
 
-/** The Mac app's side of its menus: what the page last sent, and a way to pick an item. */
 export const settingsDesktop = (frame = false) => {
   const menu: { keys: unknown[]; views: unknown[]; pick?: (action: DesktopMenuAction) => void } = {
     keys: [],
@@ -105,7 +103,6 @@ export const settingsDesktop = (frame = false) => {
   return { menu, bridge };
 };
 
-// The workspace's rail and palette, and the view the path names, behind its gate.
 const Workspace = () => {
   const [view] = useDashboardView();
   const layout = useSidebarLayout();
@@ -124,7 +121,6 @@ const Workspace = () => {
   );
 };
 
-// What the app's root route mounts for every page.
 export const SettingsRoot = () => {
   useDesktopMenu();
   useThemeSync();
@@ -166,7 +162,6 @@ export const settingsRoutes = (root: AnyRootRoute) => {
     component: SectionPage,
   });
 
-  // The frame's screens editor, a page of its own beside Settings.
   const frameScreens = createRoute({
     getParentRoute: () => root,
     path: '/settings/frame/screens',
@@ -174,7 +169,6 @@ export const settingsRoutes = (root: AnyRootRoute) => {
     component: ScreensPage,
   });
 
-  // Customize Home, a page of its own beside Settings too.
   const customizeHome = createRoute({
     getParentRoute: () => root,
     path: '/settings/home',

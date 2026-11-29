@@ -59,7 +59,6 @@ it('removes the temp home and waits for Chrome after startup fails', async () =>
     expect(existsSync(child!.root)).toBe(false);
   } finally {
     if (child) {
-      // Once it's known gone, its pid may belong to something else.
       if (!gone) {
         try {
           process.kill(child.pid, 'SIGKILL');

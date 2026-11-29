@@ -2,7 +2,6 @@ import * as z from 'zod';
 
 import type { SecretRow } from '~/server/database/secret-rows';
 
-/** A connector's saved record, or `empty` when nothing is saved. A malformed record throws. */
 export const readConnectorSecret = async <S extends z.ZodType, E>(
   row: SecretRow,
   schema: S,
@@ -13,10 +12,6 @@ export const readConnectorSecret = async <S extends z.ZodType, E>(
   return stored === undefined ? empty : schema.parse(stored);
 };
 
-/**
- * A connector's saved record, read as `readConnectorSecret` reads it and written whole. Each read
- * of nothing saved gets a fresh `empty()`.
- */
 export const connectorStore = <S extends z.ZodType, E>(
   row: SecretRow,
   schema: S,

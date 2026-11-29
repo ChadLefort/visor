@@ -24,7 +24,6 @@ export const isItemPage = (page: string) => ITEM_PAGE.test(page);
 
 const SETTINGS_PATH = /^\/settings(\/[a-z][a-z-]{0,63})?$/;
 
-// Like the `data-setting-id` values, as `linkedBrowserPane` or `instances.name`.
 const SETTING_ID = /^[a-z][\w.]{0,199}$/i;
 
 export const settingsPage = (page: string) => {
@@ -38,7 +37,6 @@ export const settingsPage = (page: string) => {
   return setting !== null && SETTING_ID.test(setting) ? `${path}?setting=${setting}` : path;
 };
 
-/** Notifications open conversation routes; project navigation keeps its own project context. */
 export const NOTIFICATION_ITEM_PATTERN = `^(${[ITEM_PATHS.conversation, ITEM_PATHS.chat]
   .map((path) => path.slice(0, path.indexOf('/$key')))
   .join('|')})/([^/]+)$`;
@@ -64,10 +62,8 @@ export const TOUCH_ICON = pwaIconPath(180);
 /** The one public asset, which another instance's offline page loads to see whether this one answers. */
 export const APP_ICON = pwaIconPath(192);
 
-/** The icon notifications show: the desktop app's own, so they look the same from the browser. */
 export const NOTIFICATION_ICON = '/pwa/notification-icon.png';
 
-/** The native menu dispatches these same command IDs to the open page. */
 export const SHELL_COMMANDS = {
   palette: { id: 'palette', menuLabel: 'Command Menu' },
   sidebar: { id: 'sidebar', menuLabel: 'Toggle Sidebar' },

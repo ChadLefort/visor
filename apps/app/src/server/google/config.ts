@@ -24,7 +24,6 @@ const StoredGoogleSchema = z.object({
   refreshToken: credentialText,
 });
 
-// The export as gws prints it, in either field spelling.
 const PastedGoogleSchema = z
   .object({
     clientId: z.unknown().optional(),
@@ -48,8 +47,6 @@ const parseJson = (value: string) => {
   try {
     return JSON.parse(value) as unknown;
   } catch {
-    // Malformed pasted JSON fails the update like any other bad paste.
-
     return undefined;
   }
 };
@@ -60,7 +57,6 @@ const UPDATE_ERROR =
 export const parseGoogleUpdate = (input: unknown) =>
   parseRequest(GoogleUpdateSchema, input, UPDATE_ERROR);
 
-/** `credentials` is the pasted export; `remove` disconnects the account. */
 export const applyGoogleUpdate = (input: GoogleUpdate): GoogleCredentials | undefined => {
   if ('remove' in input) return undefined;
 

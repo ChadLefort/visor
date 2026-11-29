@@ -5,7 +5,6 @@ export type Yaml = typeof import('yaml');
 let loaded: Yaml | undefined;
 let loading: Promise<Yaml> | undefined;
 
-// Only a read SKILL.md's front matter needs YAML, so it loads when the first one shows.
 export const loadYaml = () => {
   loading ??= import('yaml').then(
     (yaml) => {
@@ -23,10 +22,6 @@ export const loadYaml = () => {
   return loading;
 };
 
-/**
- * YAML for a tool that may be a SKILL.md read. Until it's here the read shows as a plain one, so a
- * row never holds the conversation back.
- */
 export const useSkillYaml = (needed: boolean) => {
   const [yaml, setYaml] = useState(loaded);
 
@@ -101,7 +96,6 @@ export const skillDocument = (text: string, { isMap, isScalar, parseDocument }: 
   }
 };
 
-/** A `/skill:name` message the backend expanded, as Visor sends it: the skill, then the request. */
 export const skillInvocation = (text: string) => {
   const match =
     /^<skill name="([^"]+)" location="([^"]+)">\n([\s\S]*?)\n<\/skill>(?:\n\n([\s\S]*))?$/.exec(

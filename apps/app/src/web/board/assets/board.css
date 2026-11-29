@@ -1,4 +1,3 @@
-/* Every lane gets the same width and runs the full height, as Jira shows a board. */
 @import '@visor/ui/assets/styles/media.css';
 .board-columns {
   display: grid;
@@ -93,7 +92,6 @@
     width: var(--touch-target);
     height: var(--touch-target);
   }
-  /* The card's first row keeps clear of the two buttons in its corner. */
   .board-card-row .board-card > :first-child {
     min-height: var(--touch-target);
     padding-right: calc(88px + var(--space-2));

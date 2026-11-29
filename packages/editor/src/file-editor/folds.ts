@@ -84,7 +84,6 @@ const foldedHere = ({ state }: EditorView, at: { from: number; to: number }) => 
 export const closeFold = (view: EditorView) =>
   foldedHere(view, view.lineBlockAt(view.state.selection.main.head)) || toggleFold(view);
 
-/** `zM`: all of the file, not just as far as it has been read so far. */
 export const closeAllFolds = (view: EditorView) => {
   forceParsing(view, view.state.doc.length, 200);
 
@@ -143,7 +142,6 @@ const foldTheme = EditorView.theme({
 export const folding: Extension = [
   foldGutter({
     markerDOM: foldMarker,
-    // Focus stays in the file, for Vim's keys.
     domEventHandlers: { mousedown: () => true },
   }),
   cursorLeavesFold,

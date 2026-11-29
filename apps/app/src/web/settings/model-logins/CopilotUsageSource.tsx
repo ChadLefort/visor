@@ -58,10 +58,6 @@ const Option: FC<OptionProps> = ({ id, label, note, icon: Icon, isDisabled, onAc
   </MenuItem>
 );
 
-/**
- * Copilot's row menu: whether usage comes from the owner's own seat or the included credits an
- * organization pools, which only a GitHub CLI login can read.
- */
 export const CopilotUsageSection: FC = () => {
   const sources = useCopilotUsageSources();
   const choose = useChooseCopilotUsage();

@@ -38,10 +38,6 @@ const councilChoices = (councils: readonly CouncilDefinition[]): CouncilChoice[]
     ...(problem ? { problem } : {}),
   }));
 
-/**
- * The chats a conversation started on other linked instances, and how each is getting on there,
- * read again once it hands another message off.
- */
 const remoteChatsOptions = (key: string | undefined, handOffs: number, enabled: boolean) =>
   queryOptions({
     queryKey: ['remote-chats', key, handOffs],
@@ -53,8 +49,6 @@ const remoteChatsOptions = (key: string | undefined, handOffs: number, enabled: 
     staleTime: 15_000,
   });
 
-// Each as the @ menu offers it: with the instance's badge and its model by name where this
-// instance knows it.
 const mentionConversations = (
   chats: readonly RemoteChat[],
   instances: readonly MentionInstance[],
@@ -74,11 +68,6 @@ const mentionConversations = (
     };
   });
 
-/**
- * What `@` can mention besides files: the other linked instances, the models with a login, the
- * owner's workflows and, in a conversation, its subagents, the councils it can run and the chats
- * it started on other instances.
- */
 export const useMentionSources = (project?: string): MentionSources => {
   const instances = useQuery({ ...linkOptions, select: mentionInstances, staleTime: 60_000 }).data;
   const catalog = useAvailableModelCatalog().data;

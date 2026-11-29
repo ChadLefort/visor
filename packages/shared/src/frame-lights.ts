@@ -56,7 +56,6 @@ export const bulbColor = (entity: Pick<FrameEntity, 'rgb' | 'colorTemp'> | undef
 export const shade = (color: string, share: number) =>
   `#${[1, 3, 5].map((start) => hex(Number.parseInt(color.slice(start, start + 2), 16) * share)).join('')}`;
 
-/** `dimmable`'s and `bulbColor`'s cases, which the native port checks itself against. */
 export const FRAME_LIGHT_CASES: readonly {
   name: string;
   light: Omit<Light, 'kind'> & { kind?: FrameEntity['kind'] };

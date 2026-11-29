@@ -122,7 +122,6 @@ type ThemeEditorProps = ThemeFieldsProps & {
   onCancel: () => void;
 };
 
-// Shows the draft on the whole app as it changes, so each color is chosen where it's used.
 export const ThemeEditor: FC<ThemeEditorProps> = ({
   draft,
   saving,

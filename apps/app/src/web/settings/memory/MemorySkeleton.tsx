@@ -37,7 +37,6 @@ const FieldBone: FC<{ label: string }> = ({ label }) => (
   </div>
 );
 
-// The review's fixed words for real, with bones for its saved time, days, model and last run.
 const ReviewBones: FC<{ heights: Heights }> = ({ heights }) => (
   <div className="settings-section memory-card" style={{ ...heightOf(heights, 2), ...wave(3) }}>
     <div className="memory-review-form">
@@ -115,7 +114,6 @@ const ListBones: FC<{ heights: Heights }> = ({ heights }) => (
   </div>
 );
 
-// One memory, deep linked: the way back for real, and its card as tall as it was.
 const OpenBones: FC = () => {
   const heights = useRememberedHeights(shapeOf(true));
 
@@ -133,10 +131,6 @@ const OpenBones: FC = () => {
   );
 };
 
-/**
- * Settings, Memory as it loads, each part as tall as it was last time here: the intro and the
- * switch's words for real, then the review and the list as bones.
- */
 export const MemorySkeleton: FC<{ open: boolean }> = ({ open }) => {
   const heights = useRememberedHeights(shapeOf(false));
 

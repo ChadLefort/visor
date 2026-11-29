@@ -87,10 +87,6 @@ const SkillsMeter: FC<SkillsMeterProps> = ({ skills, declined }) => {
   );
 };
 
-/**
- * The skills Visor's stages lean on, each checked unless the owner unchecked it before. Continuing
- * installs the checked ones into the owner's own skills folder.
- */
 export const SkillsStep: FC<StepProps> = ({ value, onChange, disabled }) => {
   const checks = useSkillChecks();
   const skills = checks.data?.skills ?? [];

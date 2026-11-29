@@ -155,7 +155,6 @@ const GithubListSkeleton: FC = () => {
 };
 
 type GithubSidebarListProps = {
-  /** Needs you's rows, whose PRs this list leaves to them until a search or filter. */
   handoffs: NeedsYouItem[];
   onNavigate?: () => void;
 };

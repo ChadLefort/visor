@@ -23,7 +23,6 @@ export const useToolChecks = () =>
     staleTime: 0,
   });
 
-/** Links a CLI the app carries into ~/.local/bin, so it works in Terminal too. */
 export const useLinkTool = () => {
   const client = useQueryClient();
 
@@ -41,7 +40,6 @@ const skillChecksOptions = queryOptions({
 
 export const useSkillChecks = () => useQuery(skillChecksOptions);
 
-/** The skills setup installs on leaving its Skills step: the missing ones the owner left checked. */
 export const chosenSkills = async (client: QueryClient, declined: readonly string[] = []) => {
   // Skills that can't be checked can't be installed either; the step already shows why.
   const checks = await client.ensureQueryData(skillChecksOptions).catch(() => undefined);
@@ -62,10 +60,6 @@ export const useInstallSkills = () => {
   });
 };
 
-/**
- * What a restart would pick up, without one: the backend reads the login shell and Pi's models
- * again, so a token, tool, sign-in or model extension added during setup works at once.
- */
 export const useRefreshBackend = () => {
   const client = useQueryClient();
 

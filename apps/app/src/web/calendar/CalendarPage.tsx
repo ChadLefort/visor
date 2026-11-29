@@ -95,7 +95,6 @@ export const CalendarPage: FC = () => {
 
   const { cron, closeCron, open, selectConversation } = useCalendarSelection(calendar.change);
 
-  // A todo opened by its address that the dashboard doesn't carry is asked about by id.
   const todo = useTodosWith(
     calendar.dashboard.data?.todos,
     calendar.search.todo ? [calendar.search.todo] : [],

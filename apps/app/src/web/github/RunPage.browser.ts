@@ -5,10 +5,6 @@ import { DEMO_GITHUB_JOBS, demoGh } from '~/demo/integrations';
 import { createGithubPanel } from '~/server/github/panel';
 import { pageBoxes, settledOn } from '~/web/panels/page-boxes.fixture';
 
-// The demo's failed run loads into the place its skeleton held: the header, both jobs' cards, their
-// steps, and the failed step's log, which is a read of its own after the run's.
-
-// The job's log as `gh run view --log` prints it: each line after its job and step.
 const jobLog = (id: number) => {
   const job = DEMO_GITHUB_JOBS[id];
 
@@ -19,7 +15,6 @@ const jobLog = (id: number) => {
     .join('\n');
 };
 
-/** The run's and the logs' reads, each waiting on its own hold. */
 const runBackend = (run?: Promise<void>, log?: Promise<void>) => {
   const panel = createGithubPanel(demoGh);
 
@@ -77,7 +72,6 @@ for (const width of [1280, 390])
 
       const loading = await boxes(page);
 
-      // The run lands, and its failed step waits for its log in a box of the log's size.
       run.resolve();
       await expect(page.locator('#run-title')).toBeAttached();
       await expect(page.getByRole('status', { name: 'Reading the log' })).toBeAttached();
@@ -86,7 +80,6 @@ for (const width of [1280, 390])
       log.resolve();
       await expect(page.locator('.job-card .cm-line')).toHaveCount(5);
       await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
-      // Two jobs, three steps and one, as many as the skeleton drew, each where its bone was.
       expect(settledOn(await boxes(page), loading)).toEqual(loading);
     } finally {
       run.resolve();
@@ -112,7 +105,6 @@ for (const width of [1280, 390])
       await fakeBackend(page, runBackend());
       await openFixture(new URL('./RunPage.fixture.tsx', import.meta.url));
       await expect(page.locator('#run-title')).toBeAttached();
-      // The log is here, so it's the editor's stand-in, in the editor's own box.
       await expect(page.locator('.checks-log.log-editor[aria-busy="true"]')).toHaveCount(1);
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
 

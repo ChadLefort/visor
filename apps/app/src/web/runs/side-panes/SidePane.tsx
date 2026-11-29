@@ -21,7 +21,6 @@ type PaneResizeProps = {
   space: PaneSpace;
 };
 
-/** The divider along a side pane's start edge: drag it, or step it with the resize keys. */
 const PaneResize: FC<PaneResizeProps> = ({ kind, ticketKey, label, space }) => {
   const handle = useRef<HTMLDivElement>(null);
   const { width, max } = space;
@@ -71,18 +70,12 @@ type SidePaneProps = {
   kind: SidePaneKind;
   ticketKey: string;
   className: string;
-  /** The pane's name, like "Browser", unless `labelledBy` names it. */
   label?: string;
   labelledBy?: string;
-  /** What its divider resizes, like "Resize browser". */
   resizeLabel: string;
   children: ReactNode;
 };
 
-/**
- * A pane beside the conversation, at the width the owner dragged it to, in the column the
- * conversation's workspace keeps for it.
- */
 export const SidePane: FC<SidePaneProps> = ({
   kind,
   ticketKey,

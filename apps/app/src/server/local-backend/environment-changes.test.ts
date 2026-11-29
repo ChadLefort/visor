@@ -18,7 +18,6 @@ test('names what was added, changed and removed, never a value', () => {
   expect(hasChanges(environmentChanges({ A: '1' }, { A: '1' }))).toBe(false);
 });
 
-// Starship's session key and fnm's per-shell folder on PATH are new in every login shell.
 test('leaves out what the login shell changes on every run, but not a real change beside it', () => {
   const first = {
     STARSHIP_SESSION_KEY: 'a1',
@@ -46,7 +45,6 @@ test('leaves out what the login shell changes on every run, but not a real chang
 
   expect(hasChanges(environmentChanges(copy, first, moving))).toBe(false);
 
-  // A folder added to PATH moves every entry after it, so PATH counts as changed.
   expect(
     environmentChanges(
       copy,

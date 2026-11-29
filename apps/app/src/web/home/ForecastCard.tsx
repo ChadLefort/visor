@@ -21,7 +21,6 @@ type Slot = { key: string; label: string; condition: string; value: string; rain
 const slotsOf = (
   forecast: NonNullable<ReturnType<typeof useForecast>['data']>,
   shows: 'hourly' | 'daily',
-  // On one line beside its label, a day has room for its high only.
   stacked: boolean,
 ): Slot[] =>
   shows === 'hourly'
@@ -43,9 +42,6 @@ const slotsOf = (
         rain: day.precipitation,
       }));
 
-// What a slot has room for, from its card's room under the header: its label and value on one line,
-// then over one another, then with the sky between them, then the chance of rain under them, then
-// all of it larger. The slots fill the card's height, so a tall card spaces them out evenly.
 const partsFor = (room: number) => ({
   stacked: room >= 45,
   sky: room >= 72,
@@ -90,10 +86,6 @@ type ForecastCardProps = {
   empty: ReactNode;
 };
 
-/**
- * The next hours or days from Home Assistant, across the card: as many as its width has room for,
- * at least 56 px each, and as much of each as its height allows.
- */
 export const ForecastCard: FC<ForecastCardProps> = ({ shows, connected, info, sky, empty }) => {
   const size = useHomeCardSize();
   const { data, isPending } = useForecast(connected);
@@ -101,7 +93,6 @@ export const ForecastCard: FC<ForecastCardProps> = ({ shows, connected, info, sk
   const waiting = connected && isPending;
   const parts = partsFor(size.h === 1 ? 0 : roomIn(size));
 
-  // Days take 72 px each, for their high and low side by side; hours the frame's 56.
   const many =
     shows === 'hourly'
       ? hoursShown(size)

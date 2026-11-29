@@ -40,7 +40,6 @@ const Card: FC = () => {
   return issue ? <IssueDescription issue={issue} mentions={undefined} /> : null;
 };
 
-// Jira as the page sees it: each save is recorded, and refused while `refuse` holds a reason.
 const openCard = async (issue = detail()) => {
   const saves: unknown[] = [];
   const state = { issue, refuse: '' };
@@ -90,7 +89,6 @@ const editor = () =>
     return view;
   });
 
-// Writes as typing does, through the editor, so the form hears it as an edit.
 const write = async (text: string) => {
   const view = await editor();
 

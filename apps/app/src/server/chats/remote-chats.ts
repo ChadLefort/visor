@@ -30,7 +30,6 @@ type RemoteChatRecord = {
   reported?: true;
 };
 
-/** How long a chat that hasn't reported holds back the reports of the others it was started with. */
 const ROUND_MS = 60 * 60_000;
 
 export const RemoteChatsDoc = defineDoc<{ chats: RemoteChatRecord[] }>({
@@ -43,7 +42,6 @@ export const RemoteChatsDoc = defineDoc<{ chats: RemoteChatRecord[] }>({
 type RemoteChatsOptions = {
   conversationFor: (key: string) => Promise<Conversation>;
   harness: () => Harness;
-  /** Another linked instance, by address, for its current name. */
   other: (url: string) => LinkMember | undefined;
   ask: (url: string, path: typeof LINK_CHATS_PATH, body: unknown) => Promise<unknown>;
   context: Context;
@@ -125,7 +123,6 @@ const noteReport = (
 
   if (kept) delete kept.pending;
 
-  // A chat that's gone has nothing to read, so the round closes with the next report.
   if (removed || !kept) return undefined;
 
   kept.reported = true;
@@ -135,7 +132,6 @@ const noteReport = (
 
 type States = Map<string, LinkedChatState[] | undefined>;
 
-// A chat whose wait can't be answered any more: its instance left the link, or answered without it.
 const goneWith =
   ({ other }: Pick<RemoteChatsOptions, 'other'>, answers: States) =>
   ({ url, key }: RemoteChatRecord) =>
@@ -205,20 +201,9 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
         } else chats.push({ ...chat, pending: now() });
       });
     },
-    /**
-     * Notes what a chat's report says it waits on the owner for there, and puts the latest such wait
-     * on the conversation, which Needs you shows as its own row. A chat that's gone waits on nothing.
-     * Answers the names of the instances whose reports are in once none of the chats started with
-     * this one is still pending, or undefined while one is, or for a chat that's gone.
-     */
     note: (caller: LinkMember, report: LinkedReport) =>
       changeChats(report.origin, (chats) => noteReport(chats, caller, report, now())),
     find: async (key: string, chat: string) => (await read(key)).find((item) => item.key === chat),
-    /**
-     * The chats the conversation started, most recently active first, with how each is now; a
-     * deleted one is left out, and one on an instance that can't be reached shows as it was. One
-     * that's gone, or on an instance no longer linked, stops waiting on the owner.
-     */
     list: async (key: string): Promise<RemoteChat[]> => {
       const chats = await read(key);
       const answers = await statesOf(key, chats);

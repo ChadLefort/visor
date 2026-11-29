@@ -11,8 +11,6 @@ import { isChunkLoadError } from './new-build';
 
 import './assets/route-states.css';
 
-// Shown while a route's code or data loads: a page's title over a card of rows, the shape most
-// pages share. It waits a beat before showing, so fast navigations don't flash.
 export const RoutePending: FC = () => (
   <div className="page">
     <header className="page-header">

@@ -51,7 +51,6 @@ export type LinkView = z.infer<typeof LinkViewSchema>;
 
 export const LINK_VERSION = 3;
 
-/** Where linked instances call each other, each call signed rather than carrying a session. */
 export const LINK_ACCEPT_PATH = '/api/link/peer/accept';
 export const LINK_SYNC_PATH = '/api/link/peer/sync';
 export const LINK_MEMBERSHIP_PATH = '/api/link/peer/membership';
@@ -191,10 +190,6 @@ export const LinkedBackendsSchema = z.array(LinkedBackendSchema);
 
 export const LinkClaimSchema = z.object({ claim: z.string() });
 
-/**
- * Where to open another linked instance signed in, and the address the group knows the asking one
- * by, the only one another instance lets frame it.
- */
 export const LinkSignInSchema = z.object({ url: z.string(), from: z.string() });
 
 // The owner's link actions read a field that isn't text as missing, which each action refuses with
@@ -225,7 +220,6 @@ export const LinkedChatRequestSchema = z.object({
   idempotencyKey: z.optional(z.string().check(z.minLength(1), z.maxLength(300))),
   prompt: z.string().check(z.minLength(1), z.maxLength(MAX_MESSAGE_LENGTH)),
   model: z.optional(ModelChoiceSchema),
-  /** The repository the asking conversation works in, by its origin remote, for a project here. */
   repository: z.optional(z.string().check(z.maxLength(300))),
   guarded: z.optional(z.literal(true)),
   sandboxed: z.optional(z.literal(true)),
@@ -246,11 +240,9 @@ export type LinkedChat = z.infer<typeof LinkedChatSchema>;
 export const LinkedReportSchema = z.object({
   origin: KeySchema,
   chat: LinkedChatSchema,
-  /** What the chat said and whether it needs the owner, so each is reported once. */
   state: z.string().check(z.minLength(1), z.maxLength(200)),
   report: z.string().check(z.maxLength(MAX_MESSAGE_LENGTH)),
   waiting: z.optional(LinkedWaitingSchema),
-  /** It's gone there, so nothing waits on the owner for it any more; there's nothing to read. */
   removed: z.optional(z.literal(true)),
 });
 
@@ -265,7 +257,6 @@ export const LinkedChatStateSchema = z.object({
   key: KeySchema,
   summary: z.string(),
   status: TicketStatusSchema,
-  /** As `provider/model`. */
   model: z.optional(z.string()),
   archived: z.optional(z.literal(true)),
   updatedAt: z.string(),
@@ -275,10 +266,6 @@ export type LinkedChatState = z.infer<typeof LinkedChatStateSchema>;
 
 export const LinkedChatStatesSchema = z.object({ chats: z.array(LinkedChatStateSchema) });
 
-/**
- * A chat this conversation started on another instance, numbered per instance in the order they
- * started, with how it's getting on there, or no `state` while that instance can't be reached.
- */
 export const RemoteChatSchema = z.object({
   instance: z.object({ url: z.string(), name: z.string() }),
   key: KeySchema,

@@ -19,10 +19,6 @@ const realClock: Clock<ReturnType<typeof setTimeout>> = {
   clearTimeout: (timer) => clearTimeout(timer),
 };
 
-/**
- * Runs `read` when asked, at most once every `cooldownMs` and never two at once. A request that
- * comes while one is running or cooling down isn't lost: one more read follows, as soon as it may.
- */
 export const throttledReads = <Timer>(
   read: () => Promise<void>,
   cooldownMs: number,

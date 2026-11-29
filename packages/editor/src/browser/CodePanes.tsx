@@ -22,7 +22,6 @@ type CodeFileViewProps = {
   file?: string;
   line?: number;
   autoFocus: boolean;
-  /** Coming back to Code opens the first pane's file where it was left. */
   remember?: boolean;
 };
 
@@ -94,7 +93,6 @@ const Pane: FC<PaneProps> = ({ name, panes, children }) => {
       className="code-pane"
       data-pane={name}
       data-active={active || undefined}
-      // An empty pane can still hold the keys.
       tabIndex={split ? -1 : undefined}
       onFocusCapture={() => focusPane(name)}
     >

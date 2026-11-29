@@ -19,7 +19,6 @@ const corner = (radius: string, { width, height }: Box): Corner => {
   return { x: length(x, width), y: length(y, height) };
 };
 
-// Like CSS, radii that add up past a side all shrink by the same factor.
 const fitted = (corners: Corner[], { width, height }: Box) => {
   const [topLeft, topRight, bottomRight, bottomLeft] = corners;
 
@@ -37,7 +36,6 @@ const fitted = (corners: Corner[], { width, height }: Box) => {
   return corners.map(({ x, y }) => ({ x: x * scale, y: y * scale }));
 };
 
-// How far a corner's arc sits in from its side, `depth` px from its top or bottom edge.
 const inset = ({ x, y }: Corner, depth: number) => {
   if (depth >= y) return 0;
 
@@ -114,7 +112,6 @@ const outermost = (measured: Measured[]) =>
 
 let layer: HTMLElement | undefined;
 
-/** Where the slices go, added to the page before anything watches it for overlays. */
 export const sliceLayer = () => {
   layer ??= document.createElement('div');
 

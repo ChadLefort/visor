@@ -1,5 +1,3 @@
-/* Two numbers that make one range, like the ports: close together with "to" between, and what the
-   range amounts to after them. Past a phone's width they wrap rather than scroll. */
 .range-field-row {
   display: flex;
   flex-wrap: wrap;

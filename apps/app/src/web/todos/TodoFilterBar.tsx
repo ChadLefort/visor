@@ -136,11 +136,6 @@ export const GroupBy: FC<{ controls: TodoFilterControls }> = ({ controls }) => (
   </RadioGroup>
 );
 
-/**
- * The sidebar's search and filter buttons, at the right of the page's title: the field opens from
- * the search button and filters as it's typed, and the filter menu holds the states, the projects
- * and General. One pane, its controls a row for Vim.
- */
 export const TodoFilterBar: FC<BarProps> = ({ controls, counts }) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];
   const chosen = chosenIds(controls);

@@ -7,7 +7,6 @@ import { fakeBackend, typeSequence } from '@visor/testing/browser.fixture';
 
 import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
-// The conversations the Code view's editor asks and comments to, with what it sent them.
 const agentBackend = () => {
   const asks: string[] = [];
   const askedOf: string[] = [];
@@ -63,7 +62,6 @@ const agentBackend = () => {
   };
 };
 
-// What the editor's own `openEditor` hands back: what the page saved, made and asked for.
 type EditorBackend =
   typeof editorTest extends TestType<infer Fixtures, infer _Workers>
     ? Fixtures extends { openEditor: (...args: never[]) => Promise<infer Backend> }
@@ -72,16 +70,10 @@ type EditorBackend =
     : never;
 
 type CodeOptions = {
-  /** The page's search, like `?read-only`. */
   search?: string;
   head?: string;
 };
 
-/**
- * The browser test for the Code view's editor: `openCode` opens this folder's
- * `FileEditor.fixture.tsx`, with the conversations it asks and comments to, focused and ready to
- * type. It returns what the page saved and asked for.
- */
 export const test = editorTest.extend<{
   openCode: (options?: CodeOptions) => Promise<ReturnType<typeof agentBackend> & EditorBackend>;
 }>({

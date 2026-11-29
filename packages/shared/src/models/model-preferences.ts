@@ -20,7 +20,6 @@ const reference = (value: string) => {
   );
 };
 
-/** `provider/modelId`, as favorites and saved model picks name a model. */
 export const ModelReferenceSchema = z.string().check(z.refine(reference));
 
 export const parseModelReferenceParts = (
@@ -65,10 +64,6 @@ const ModelIdsSchema = z.array(identifier(200)).check(
   z.refine((ids) => new Set(ids).size === ids.length),
 );
 
-/**
- * The providers whose models the owner narrowed, each with the models the pickers offer from it. A
- * provider not named offers all of its models, including ones it adds later.
- */
 export const ChosenModelsSchema = z
   .record(ProviderIdSchema, ModelIdsSchema)
   .check(z.refine((chosen) => Object.keys(chosen).length <= 256));

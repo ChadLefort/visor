@@ -22,13 +22,10 @@ import '@visor/ui/assets/styles/components.css';
 import { JiraView } from './JiraView';
 import { JiraSearchSchema } from './search';
 
-// The Jira view alone, over whatever backend the browser test serves, with settings read first as
-// the app's workspace reads them.
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, staleTime: Infinity } },
 });
 
-// Vim navigation as the app's root mounts it; `?vim` turns it on.
 const Root = () => {
   useVimNavigation();
 

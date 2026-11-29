@@ -32,14 +32,12 @@ const HOME = {
       platform: 'esphome',
       original_name: 'LED Ring',
     },
-    // Renamed by the owner: still found by its original name.
     {
       entity_id: 'light.office_halo',
       device_id: 'dev-office-pe',
       platform: 'esphome',
       original_name: 'LED Ring',
     },
-    // Another light on a Voice PE, and a ring-named light on another device.
     {
       entity_id: 'light.kitchen_voice_status',
       device_id: 'dev-kitchen-pe',
@@ -65,7 +63,6 @@ const HOME = {
       platform: 'esphome',
       original_name: 'Assist satellite',
     },
-    // A satellite whose light isn't a ring.
     {
       entity_id: 'light.box_backlight',
       device_id: 'dev-box',
@@ -93,7 +90,6 @@ const HOME = {
 const ONE_DARK = { accent: '#4ec9b0', warning: '#dcdcaa', danger: '#ff8e87', info: '#569cd6' };
 const LIGHT = { accent: '#7a33d7', warning: '#865511', danger: '#bd0e33', info: '#1a57d0' };
 
-// Another action on the same device, which Visor leaves alone.
 const ESPHOME_ACTIONS: Record<string, { description?: string }> = {
   kitchen_voice_set_visor_palette: {},
   kitchen_voice_other: {},
@@ -104,7 +100,6 @@ type Call = { domain: string; service: string; data: Record<string, unknown> };
 type FixtureOptions = {
   ring?: VoicePeRing;
   firmware?: boolean;
-  /** Rings whose calls Home Assistant refuses, like an unplugged Voice PE it hasn't noticed yet. */
   failing?: string[];
   states?: Record<string, FakeState>;
 };
@@ -138,8 +133,6 @@ const fixture = async ({
   const state = { ring, tokens: ONE_DARK as Record<string, string> };
   const themeListeners = new Set<() => void>();
   const calls: Call[] = [];
-  // How often the sync planned a run and held the connection, and what it had sent each time its
-  // runs went idle.
   const counts = { scheduled: 0, retained: 0 };
   const idles: Call[][] = [];
 
@@ -154,7 +147,6 @@ const fixture = async ({
         },
       },
       client: {
-        // Each call changes the light as Home Assistant would, so the sync hears its own changes.
         callService: async (domain, service, data) => {
           calls.push({ domain, service, data });
 
@@ -200,7 +192,6 @@ const fixture = async ({
     for (const listener of themeListeners) listener();
   };
 
-  /** What had been sent the first time the syncs went idle with `check` true of it. */
   const idleWhen = (check: (sent: Call[]) => boolean) =>
     eventually(() => idles.find(check), { message: 'The syncs never went idle like that.' });
 
@@ -219,7 +210,6 @@ const fixture = async ({
 
   let probes = 0;
 
-  /** Resolves once Visor has heard everything Home Assistant sent before, like a ring's own changes. */
   const heardAll = async () => {
     const heard = changeHeard(live, 'light.ceiling');
 
@@ -277,7 +267,6 @@ test('an ESPHome LED strip named LED Ring is never a ring, wherever it is', () =
       parseRegistry([strip], [{ id: 'dev-porch', manufacturer: 'Espressif', model: 'esp32dev' }]),
     ),
   ).toEqual([]);
-  // A satellite on another device, or one from another integration, doesn't make it one.
   expect(
     findVoicePeRings(
       parseRegistry(
@@ -304,7 +293,6 @@ test('when Home Assistant connects, each ring takes the accent, then turns off f
   await eventually(() => calls.length === 6);
   await heardAll();
 
-  // The rings' own on and off sent nothing more, and neither does a sync the theme asks for.
   expect(await syncAfter(() => changeTheme(ONE_DARK))).toEqual(
     RINGS.flatMap((id) => themedOff(id)),
   );
@@ -323,7 +311,6 @@ test('a theme change recolors the rings once', async () => {
   await eventually(() => calls.length === 6);
   await heardAll();
 
-  // A saved appearance that didn't change the colors sends nothing more.
   expect(await syncAfter(() => changeTheme(LIGHT))).toEqual(
     RINGS.flatMap((id) => themedOff(id, PURPLE)),
   );
@@ -373,7 +360,6 @@ test('a ring Home Assistant refuses holds no other ring back and is retried slow
 
   await sync.refresh();
 
-  // The others were themed once, and their own on and off started no other sync.
   const first = await idleWhen((sent) => callsTo(sent, 'light.office_halo').length === 1);
 
   expect(callsTo(first, 'light.kitchen_voice_led_ring')).toEqual(
@@ -382,7 +368,6 @@ test('a ring Home Assistant refuses holds no other ring back and is retried slow
   expect(first.filter(({ domain }) => domain === 'esphome')).toHaveLength(1);
   expect(callsTo(first, 'light.office_halo')).toHaveLength(1);
 
-  // After the wait only the failed ring is tried again.
   const retried = await idleWhen((sent) => callsTo(sent, 'light.office_halo').length === 2);
 
   expect(retried).toHaveLength(1 + 2 + 2 + 1 + 1);
@@ -426,13 +411,11 @@ test('nothing is called and Home Assistant is not reached while it is off', asyn
     ring: VOICE_PE_RING_DEFAULT,
   });
 
-  // Off, a theme change plans no sync and nothing holds the connection, so nothing can follow.
   await sync.refresh();
   changeTheme(LIGHT);
   expect(counts).toEqual({ scheduled: 0, retained: 0 });
   expect(home.connections()).toBe(0);
 
-  // Turned on, then off again: it lets go of the connection and stops answering theme changes.
   state.ring = { ...VOICE_PE_RING_DEFAULT, enabled: true };
   await sync.refresh();
   await idleWhen((sent) => sent.length === 6);

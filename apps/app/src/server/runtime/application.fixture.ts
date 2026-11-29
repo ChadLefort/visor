@@ -23,10 +23,6 @@ export const FIXTURE_OWNER = {
   name: 'Fixture Owner',
 };
 
-/**
- * Makes folders projects as they are, without the checks adding one makes, for tests whose folder
- * also holds the app's profile or isn't a repository.
- */
 export const seedProjects = (app: Application, paths: readonly string[]) =>
   app.root.commit(async (tx) => {
     const { projects } = await tx.doc(ProjectsDoc, app.root.id);

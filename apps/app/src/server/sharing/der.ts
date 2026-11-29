@@ -1,8 +1,3 @@
-/**
- * The little DER that certificates need: enough to write a certificate authority and the
- * certificates it issues, and to read back the parts of one that issuing needs.
- */
-
 const length = (size: number) => {
   if (size < 0x80) return [size];
 
@@ -69,7 +64,6 @@ export const utf8String = (text: string) => tlv(0x0c, new TextEncoder().encode(t
 
 export const octetString = (bytes: Uint8Array) => tlv(0x04, bytes);
 
-/** A bit string whose bytes are all used, like a signature or a public key. */
 export const bitString = (bytes: Uint8Array, unusedBits = 0) =>
   tlv(0x03, Uint8Array.of(unusedBits), bytes);
 
@@ -95,7 +89,6 @@ export const time = (date: Date) => {
 
 export type Node = { tag: number; whole: Uint8Array; body: Uint8Array };
 
-/** The values one after another in `bytes`, each with its tag, its whole encoding and its body. */
 export const children = (bytes: Uint8Array): Node[] => {
   const nodes: Node[] = [];
   let at = 0;

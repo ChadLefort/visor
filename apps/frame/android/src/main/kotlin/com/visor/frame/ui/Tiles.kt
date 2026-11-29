@@ -311,13 +311,11 @@ class CardHeader(private val ui: Ui) {
   }
 }
 
-/** Shared control-row inset and gap so drawn controls inside 48 dp touch rows align across adjacent cards. */
 object ControlRow {
   const val GAP = 12f
   const val INSET = 4f
 }
 
-/** Pixels for `dp` at the frame's density, whatever the owner's scale. */
 fun Ui.dp(dp: Float): Int = (dp * context.resources.displayMetrics.density + 0.5f).toInt()
 
 fun Ui.squareRow(fill: Boolean = false): LinearLayout = row().apply {

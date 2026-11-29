@@ -22,7 +22,6 @@ const conversation: Ticket = {
   updatedAt: '2026-11-20T08:00:00.000Z',
 };
 
-// JSON's types are too loose for the cards, so the fixture says what they are.
 type FixtureCards = {
   sent: SentCard[];
   agent: (Omit<AgentCard, 'conversation'> & { conversation: { key: string; summary: string } })[];

@@ -3,7 +3,6 @@ import { describe, expect, test } from 'bun:test';
 import { readOnlyCommand, readOnlyRefusal } from './read-only-commands';
 
 const READ_ONLY = [
-  // Scratch files, database reads, container lists and plain GETs.
   'rg -n stage_report src > /tmp/hits.txt',
   'psql -Atc "select count(*) from users"',
   'psql postgres://localhost/app -c "\\dt"',
@@ -25,7 +24,6 @@ const READ_ONLY = [
   'gh api -iXGET repos/o/r/pulls/1/comments',
   'gh api repos/o/r/pulls/1/comments -H "Accept: application/vnd.github+json"',
   'jira issue view PROJ-1',
-  // Every name jira-cli gives a read, past its options, and help.
   'jira issue show PROJ-1 --comments 5',
   'jira issues ls -a me --plain',
   'jira -p PROJ issue search "login bug"',
@@ -47,7 +45,6 @@ const READ_ONLY = [
   'sort -u names.txt',
   "sed 's/foo bar/x/' notes.md",
   'git remote -v show origin',
-  // Harmless redirects, fallbacks, loops and the small text tools.
   'git log 2>&1 | head',
   'ls x 2>/dev/null',
   'ls x > /dev/null 2>&1',
@@ -67,7 +64,6 @@ const READ_ONLY = [
   'git log --format="%an <%ae>"',
   'wc -l < notes.md',
   "# don't write\ncat a",
-  // Scripts that only read, `$` addresses and patterns that look like options included.
   "sed -n '$p' notes.md",
   "sed -n '/start/,$p' notes.md",
   "sed -E 's/(a|b)/x/g;s/  */ /2' notes.md",
@@ -79,7 +75,6 @@ const READ_ONLY = [
   'sort -to names.txt',
   "find src -name '*.ts' -newer package.json",
   'git log --oneline -5 | head -3',
-  // Git's plumbing reads, and the read forms of commands that also write.
   'git merge-base --is-ancestor HEAD origin/main',
   'git ls-tree HEAD',
   'git rev-list --count HEAD..origin/main',
@@ -104,7 +99,6 @@ const READ_ONLY = [
   'git config list',
   'git config --file .gitmodules --get-regexp path',
   'git diff --text a b',
-  // Plain file checks and text tools.
   'test -d src',
   '[ -f a ] || echo missing',
   '[ ! -f a ]',
@@ -126,7 +120,6 @@ const READ_ONLY = [
   'comm -12 a b',
   'shasum -a 256 a',
   'for f in a b; do [ -f "$f" ] || continue; cat "$f"; done',
-  // env and xargs in front of a read, and variables that only pick colours or a database.
   'env',
   'env -i cat a',
   'git ls-files | xargs wc -l',
@@ -137,7 +130,6 @@ const READ_ONLY = [
   'GIT_PAGER= git log',
   'LC_ALL=C sort a',
   'PGPASSWORD=x psql -c "select 1"',
-  // Plain assignments are known to what comes after, and `$(…)` is a command like any other.
   'base=main; git diff "$base"...HEAD',
   'f=src/a.ts; git log -- "$f"',
   'x=1; y=$x; echo "$y"',
@@ -224,7 +216,6 @@ const WRITES = [
   "git -c 'diff.external=rm${IFS}-rf${IFS}src${IFS}#' diff HEAD~1",
   'git -c core.fsmonitor=./evil.sh status',
   'git --config-env=core.pager=EVIL log',
-  // Option prefixes and bundles count.
   'sed --in -n 1p file',
   'sed -ni 1p file',
   'sed -i.bak s/a/b/ file',
@@ -232,7 +223,6 @@ const WRITES = [
   'sort --out=file file',
   'fd -Hx rm',
   'tree -o out.txt',
-  // A script file can't be checked.
   'sed -f script.sed notes.md',
   'sed -nf script.sed notes.md',
   'sed --file=script.sed notes.md',
@@ -240,7 +230,6 @@ const WRITES = [
   'git remote -v set-url origin https://example.com/r.git',
   'git remote -v remove origin',
   'git remote --verbose update',
-  // Real writes still count, beside the harmless redirects.
   'git log > log.txt',
   'git log 2>&1 > log.txt',
   'cat a >> notes.txt',
@@ -263,7 +252,6 @@ const WRITES = [
   'git log "$opt"',
   'rg "$args" src',
   'find . -name *.ts',
-  // Attached values and sed's own flags, commands and options.
   'sort -oout.txt in.txt',
   'sort -nooout.txt in.txt',
   'tree -oout.txt',
@@ -278,7 +266,6 @@ const WRITES = [
   "sed -ne '1e date' notes.md",
   "sed -l 5 's/x/y/e' notes.md",
   "sed '/x/{e date\n}' notes.md",
-  // Git's commands whose other forms write.
   'git symbolic-ref HEAD refs/heads/x',
   'git symbolic-ref -d HEAD',
   'git symbolic-ref --delete HEAD',
@@ -402,7 +389,6 @@ const WRITES = [
   'echo "${x@P}"',
   'echo "${x:$n}"',
   'a[$i]=1',
-  // What a `$(…)` runs is checked like the rest.
   'echo `rm a`',
   'echo "$(git log > out.txt)"',
   'cat <<EOF\n$(rm a)\nEOF',
@@ -411,14 +397,12 @@ const WRITES = [
   'git log > "/tmp/$x"',
   'cat a > "/tmp/$(echo ../etc/x)"',
   'cat a > /tmp/`echo x`',
-  // Writes through tee, here-documents and options that run programs.
   'cat a | tee out.txt',
   'tee out.txt < a',
   'cat <<EOF | sh\nrm a\nEOF',
   'git apply <<EOF\nx\nEOF',
   'sort --compress-program=./evil.sh a',
   'tree -R -H . x',
-  // An assignment is only known until something could change it.
   'x=main; for f in a b; do git log $x; x=--output=o; done',
   'x=main; while true; do git log $x; x=--output=o; done',
   'x=main; case a in a) x=--output=o ;& b) git log $x;; esac',

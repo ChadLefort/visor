@@ -166,7 +166,6 @@ struct SignInView: View {
       .padding(16)
   }
 
-  // A typed http:// address, which Server.parse turns down off this iPhone.
   private var cleartextNote: String? {
     guard resolvedServer == nil, address.lowercased().hasPrefix("http://") else { return nil }
 
@@ -442,8 +441,6 @@ private struct TwoFactorStepView: View {
   }
 }
 
-/// Runs `ASWebAuthenticationSession` with a shared Safari browser session so IdP passkeys and
-/// existing logins work seamlessly.
 private final class OidcWebSession: NSObject, ASWebAuthenticationPresentationContextProviding {
   private let anchor: ASPresentationAnchor
   private var session: ASWebAuthenticationSession?

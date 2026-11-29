@@ -7,7 +7,6 @@ const SCREEN_LINES = 120;
 const OPTION = /^\s*(?:[❯›>]\s*)?(\d+)\.\s+(?:\[([ ✔✓xX])\]\s+)?(.+?)\s*$/;
 const TYPE_SOMETHING = /^type something\.?$/i;
 
-// After the options come Next, a rule, "Chat about this", scroll hints and the key hints, which wrap.
 const TRAILER =
   /^\s*(?:(?:❯\s*)?Next|─+|(?:❯\s*)?\d+\.\s+Chat about this|↑.*more lines?|↓.*more lines?|Enter to .*|.*Esc.*|to cancel)?\s*$/;
 

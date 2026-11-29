@@ -120,7 +120,6 @@ test('Space f r lists what was opened here, most recent first', async ({ page })
 
   await expect(rows.locator('.finder-name')).toHaveText(['b.ts', 'a.ts']);
 
-  // A click only picks the row for its preview, as the arrow keys do; a double click opens it.
   await rows.nth(1).dblclick();
   await showing(page, 'src/a.ts');
 });
@@ -139,7 +138,6 @@ test('Space c p previews Markdown over the editor, which keeps its edits', async
   // Its images could reach outside the folder, so none of them load.
   await expect(preview.locator('img')).toHaveCount(0);
 
-  // A link to a file opens it here, rather than going to that address in the app.
   await preview.locator('a').click();
   await showing(page, 'src/b.ts');
   await page.evaluate(`window.showFile('README.md')`);

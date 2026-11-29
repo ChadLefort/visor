@@ -4,10 +4,6 @@ import { dirname, isAbsolute, join } from 'node:path';
 
 import { runningBundle } from '~/server/runtime/app-bundle';
 
-/**
- * The visor the owner names with `VISOR_CLI_PATH`, as given. `cliExecutable` checks it before
- * running it; the sandbox protects it as named, even while it can't run.
- */
 export const namedCli = (env: NodeJS.ProcessEnv = process.env) => env.VISOR_CLI_PATH || undefined;
 
 /**
@@ -72,8 +68,6 @@ export const cliBuild = async (find: () => string = () => cliExecutable()) => {
   try {
     executable = find();
   } catch {
-    // A checkout without a built CLI, or an unusable VISOR_CLI_PATH, has nothing to ask.
-
     return undefined;
   }
 
@@ -86,7 +80,6 @@ export const cliBuild = async (find: () => string = () => cliExecutable()) => {
   return { executable, build: `${executable}\0${file.mtimeMs}\0${file.size}` };
 };
 
-/** Which visor the app runs, for Settings, and why it can't run it when it can't. */
 export type CliInUse = ({ source: 'bundled' | 'checkout' } | { source: 'own'; path: string }) & {
   problem?: string;
 };

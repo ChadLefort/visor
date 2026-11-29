@@ -25,16 +25,13 @@ export type StartCronChat = (
 
 type CronTaskInput = { id: string; revision: number; at: number };
 
-/** The previous run's chat is still working: a scheduled run skips instead of piling on. */
 export const OVERLAP = 'The previous run was still running.';
 
-/** The continued chat asked the owner something: a scheduled run waits for the answer. */
 export const AWAITING_ANSWER = 'The chat is waiting on your answer.';
 
 const runError = (error: unknown) =>
   (error instanceof Error ? error.message : 'The run could not start.').slice(0, 500);
 
-/** Starts a run's chat and says how it went, for scheduled runs and Run now alike. */
 export const startRun = async (
   startChat: StartCronChat,
   cron: StoredCron,
@@ -94,7 +91,6 @@ const finishRun = (
     return;
   }
 
-  // A one-off is done once it has run.
   stored.enabled = false;
   delete stored.nextRunAt;
   delete stored.task;
@@ -103,7 +99,6 @@ const finishRun = (
 export type CronTaskDependencies = {
   startChat: StartCronChat;
   gate: AutomaticRunGate;
-  /** Where the chat a cron continues stands, so a gone or resolved one gets a fresh chat. */
   chatState: ChatState;
 };
 
@@ -112,7 +107,6 @@ type DueRun = CronTaskDependencies & {
   context: Context;
 };
 
-// A run on time starts unless automatic runs are paused or over the day's cap; a late one missed.
 const dueRun = async (
   { startChat, gate, chatState, runtime, context }: DueRun,
   cron: StoredCron,
@@ -134,8 +128,6 @@ const dueRun = async (
   return { run, day };
 };
 
-// Sleeps until each run is due, starts its chat and schedules the next one. Editing or switching
-// a cron off bumps its revision, which retires this task in favor of a new one.
 export const createCronTask = (dependencies: CronTaskDependencies) =>
   defineTask<CronTaskInput, { phase: 'wait'; at: number }, string>({
     name: 'durable.cron',
@@ -146,7 +138,6 @@ export const createCronTask = (dependencies: CronTaskDependencies) =>
         const { id, revision } = task.input;
         const { at } = task.state.checkpoint;
 
-        // Asleep until the run is due, holding nothing while it waits.
         if (at > runtime.now()) return runtime.sleepUntil(at, task.state.checkpoint, context);
 
         const cron = (await runtime.snapshot(CronsDoc, runtime.conversationId, context))?.crons[id];

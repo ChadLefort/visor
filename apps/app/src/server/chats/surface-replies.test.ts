@@ -61,19 +61,15 @@ test("marks a reply to the owner's message while it's on its way and once it's o
   expect(withSurfaceReply(chat, { [chat.key]: { asked: 'm1' } }).repliedThere).toBe(true);
   expect(withSurfaceReply(chat, { [chat.key]: { asked: 'm1', sent } }).repliedThere).toBe(true);
 
-  // A report from a chat it started elsewhere, or a turn in the app, came after the reply.
   const later = { ...chat, completion: { id: 'run-2', at: '2026-11-12T10:00:00.000Z' } };
 
   expect(withSurfaceReply(later, { [chat.key]: { asked: 'm1', sent } })).toEqual(later);
 
-  // Couldn't go out, or the owner never wrote there: the app tells them.
   expect(withSurfaceReply(chat, { [chat.key]: { asked: 'm1', failed: true } })).toEqual(chat);
   expect(withSurfaceReply(chat, {})).toEqual(chat);
 
-  // An earlier reply never reached the owner, and they haven't opened the chat since.
   expect(withSurfaceReply(chat, { [chat.key]: { asked: 'm2', missed: true } })).toEqual(chat);
 
-  // Once it takes on stages, they wait on the owner in the app.
   const card = { ...chat, kind: 'general', status: 'blocked' } as const;
 
   expect(withSurfaceReply(card, { [chat.key]: { asked: 'm1' } })).toEqual(card);
@@ -86,7 +82,6 @@ test('keeps whether each reply went out, leaving one the owner has asked past to
     await fixture.ask('chat-a', 'm1');
     await fixture.ask('chat-b', 'm2');
     await fixture.ask('chat-a', 'm3');
-    // The first reply in chat-a settles after the owner wrote again.
     await recordReplied(fixture.store, 'chat-a', 'm1', '2026-11-12T09:00:05.000Z');
     await recordReplied(fixture.store, 'chat-b', 'm2', undefined);
 
@@ -107,7 +102,6 @@ test('an answer that never reached the owner stays missed through later asks unt
 
   try {
     await fixture.ask('chat-a', 'voice:1');
-    // Home Assistant said "still on it", so the answer is only in the chat.
     await recordReplied(fixture.store, 'chat-a', 'voice:1', undefined);
     await fixture.ask('chat-a', 'voice:2');
     await recordReplied(fixture.store, 'chat-a', 'voice:2', '2026-11-12T09:00:05.000Z');
@@ -142,7 +136,6 @@ test("a message that can't be passed on, and a voice wait a restart cut off, nev
     await fixture.ask('chat-voice', 'voice:1');
     await fixture.ask('chat-done', 'voice:2');
     await recordReplied(fixture.store, 'chat-done', 'voice:2', '2026-11-12T09:00:05.000Z');
-    // A Discord reply resumes with its durable task, so a restart leaves it be.
     await fixture.ask('chat-discord', '1234');
     await failUnsettled(fixture.store, 'voice:');
 

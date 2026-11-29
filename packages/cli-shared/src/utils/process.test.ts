@@ -229,8 +229,6 @@ bun       1003 user   24u  IPv4 0x1236  0t0  TCP 127.0.0.1:3142 (LISTEN)`,
 });
 
 describe('detectProcessDetail', () => {
-  // detectProcessDetail is private, but it's exercised through getRunningProcesses.
-  // We test its logic indirectly by checking the detail field.
   afterEach(() => {
     mock.restore();
   });

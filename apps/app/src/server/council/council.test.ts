@@ -51,7 +51,6 @@ const textOf = (message: TranscriptContext['messages'][number]) =>
     ? message.content
     : message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n');
 
-// Writes a file with the write tool, then answers once it's written.
 const writeOnce = (
   last: TranscriptContext['messages'][number] | undefined,
   path: string,
@@ -63,15 +62,12 @@ const writeOnce = (
         stopReason: 'toolUse',
       });
 
-// Workers answer, or say nothing with "Fail on purpose" in their focus, and reviewers give
-// findings. The conversation itself just replies.
 const respond = (seen: string[]) => (transcript: TranscriptContext) => {
   const first = transcript.messages.find((message) => message.role === 'user');
   const asked = first ? textOf(first) : '';
 
   seen.push(asked);
 
-  // A later instruction, like an approval's, as well.
   const latest = transcript.messages.findLast((message) => message.role === 'user');
 
   if (latest && latest !== first) seen.push(textOf(latest));
@@ -115,7 +111,6 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
 
   if (asked === 'Talk long') return fauxAssistantMessage(SLOW.repeat(400));
 
-  // A ticket that reports its first stage at once, and keeps what the report answered.
   if (asked.includes('Report research now')) {
     const answered = transcript.messages.find((message) => message.role === 'toolResult');
 
@@ -184,7 +179,6 @@ const routesOf = (app: Application, key: string) => {
 
 const FIXTURE = { provider: 'fixture', modelId: 'fixture' };
 
-// The co-review lineup on the fixture's model, with a focus of the test's own per worker.
 const onFixture = (lineup: CouncilLineup, focus: readonly string[] = []): CouncilLineup => ({
   ...lineup,
   workers: lineup.workers.map((slot, index) => ({
@@ -195,7 +189,6 @@ const onFixture = (lineup: CouncilLineup, focus: readonly string[] = []): Counci
   reviewers: lineup.reviewers.map((slot) => ({ ...slot, model: FIXTURE })),
 });
 
-// Proposes co-review as the owner's message would, and starts it on the fixture's model.
 const startCoReview = async (
   app: Application,
   key: string,
@@ -249,7 +242,6 @@ test("the owner's co-review lists, waits on the card, and refuses a stale or unr
   expect(proposal).toMatchObject({ council: 'co-review', request: 'uncommitted' });
   expect(proposal.path).toEndWith('/councils/co-review.md');
 
-  // A chat not started yet lists the owner's global councils too, through its own route.
   const listed = await mountRoutes('/api', createCouncilListRoutes(app)).request('/api/councils');
 
   expect(((await listed.json()) as { councils: { name: string }[] }).councils).toMatchObject([
@@ -264,7 +256,6 @@ test("the owner's co-review lists, waits on the card, and refuses a stale or unr
 
   const sent = { id: proposal.id, request: proposal.request, lineup: proposal.lineup };
 
-  // Start stays off while a slot can't run.
   expect((await send('council/start', sent)).status).toBe(400);
 
   const stale = await send('council', { ...sent, id: 'an-older-one' });
@@ -290,7 +281,6 @@ test("the owner's co-review lists, waits on the card, and refuses a stale or unr
 
   expect(((await (await send('council', fixed)).json()) as Council).proposal?.problems).toEqual([]);
 
-  // What the owner saw is what starts: a lineup changed since then is refused.
   expect((await send('council/start', sent)).status).toBe(409);
 
   const changes = { ...fixed, lineup: { ...fixed.lineup, mode: 'changes' } };
@@ -307,7 +297,6 @@ test("the owner's co-review lists, waits on the card, and refuses a stale or unr
   const dismissed = (await (await send('council/dismiss', { id: proposal.id })).json()) as Council;
 
   expect(dismissed).toEqual({ runs: [] });
-  // A card from a mention goes quietly: no stage waited on it.
   await settleChat(app, key);
   expect(seen.some((text) => text.includes('The owner dismissed'))).toBe(false);
 });
@@ -319,7 +308,6 @@ test('a council runs its workers, then its reviewer on their answers, and report
 
   expect(started.proposal).toBeUndefined();
   expect(started.runs).toMatchObject([{ id: sent.id, council: 'co-review', mode: 'review' }]);
-  // A double press starts nothing more, and another council waits for this one.
   expect((await app.council.start(key, sent)).runs).toHaveLength(1);
   expect(await app.council.mention(key, '@council:co-review all')).toEqual({
     council: { name: 'co-review', outcome: 'busy' },
@@ -365,7 +353,6 @@ test('a council runs its workers, then its reviewer on their answers, and report
     }),
   ]);
 
-  // Members are subagents of the council, read-only, and the Agents panel leaves them out.
   expect(
     snapshot.agents?.map(({ council, status, background }) => [council, status, background]),
   ).toEqual([
@@ -455,11 +442,9 @@ test('stopping a council stops every member and the coordinator', async () => {
     'stopped',
     'stopped',
   ]);
-  // Each member's task goes with its coordinator's.
   await eventually(async () =>
     (await app.conversations.snapshot(key)).agents?.every((agent) => agent.status === 'blocked'),
   );
-  // Stopped already, a second press changes nothing.
   expect((await send(`council/runs/${id}/stop`)).status).toBe(200);
 });
 
@@ -617,7 +602,6 @@ test('workers of a council that makes changes each edit their own worktree, and 
   expect(reviewer).toContain(`--- Worktree changes (${worktree(id, 1)}, saved as `);
   expect(reviewer).toContain('+1 -0, 1 file\ndiff --git a/worker.txt b/worker.txt');
 
-  // Workers write only in their own worktree; the reviewer only reads.
   const conversation = await app.conversations.conversationId(key);
 
   const records = Object.values(
@@ -684,7 +668,6 @@ test("a pick that doesn't apply waits for another, and the reviewers' plan runs 
 
   await runOf(app, key, 'decide');
 
-  // A worker that answered nothing has nothing to apply.
   expect((await send(`council/runs/${id}/apply`, { choice: 'worker', worker: 2 })).status).toBe(
     400,
   );
@@ -732,7 +715,6 @@ test('stopping a council that waits for a pick removes its worktrees', async () 
 
   await runOf(app, key, 'decide');
 
-  // A worker's commands run in its own worktree.
   const reviewer = seen.find((text) => text.includes('[Worker outputs')) ?? '';
 
   expect(reviewer).toContain('=== Worker 1 (fixture) ===\nAt: ');
@@ -802,7 +784,6 @@ test("in Auto, a lineup with an Apply agent carries out the reviewers' plan with
   expect(await exists(worktree(run.id, 1))).toBe(false);
 });
 
-// A review council on the fixture's model, so nothing on its card keeps it from starting.
 const STAGE_COUNCIL = `---
 bestOfN:
   workers:
@@ -813,7 +794,6 @@ bestOfN:
 Review request: $@
 `;
 
-// Names a council on a stage of the default workflow, which new work follows in this mode.
 const nameCouncil = async (
   app: Application,
   stage: string,
@@ -849,7 +829,6 @@ const startTicket = async (app: Application, key: string) => {
   await settleChat(app, key);
 };
 
-// Puts the work at a stage that waits for the owner's approval to begin.
 const moveTo = async (app: Application, key: string, stage: string) => {
   const id = await app.conversations.conversationId(key);
 
@@ -879,7 +858,6 @@ test('a stage that names a council puts its card up as work reaches it, and in M
   expect(council?.runs).toEqual([]);
   expect(seen.some((text) => text.includes(RUNS_LINE))).toBe(true);
 
-  // Settings lists every project's councils for a stage to name.
   const listed = await mountRoutes('/api', createCouncilListRoutes(app)).request(
     '/api/councils?all=true',
   );
@@ -888,7 +866,6 @@ test('a stage that names a council puts its card up as work reaches it, and in M
     ((await listed.json()) as { councils: { name: string }[] }).councils.map(({ name }) => name),
   ).toEqual(['co-review', 'stage-change', 'stage-review']);
 
-  // The stage waits with its card until the owner starts or dismisses it.
   const id = await app.conversations.conversationId('PROJ-1');
 
   expect(await app.harness.commit((tx) => councilWait(tx, id), context)).toBe(
@@ -899,7 +876,6 @@ test('a stage that names a council puts its card up as work reaches it, and in M
 
   expect(await app.harness.commit((tx) => councilWait(tx, id), context)).toBeUndefined();
 
-  // The agent hears it, so the stage goes on without waiting for the owner to write.
   await settleChat(app, 'PROJ-1');
   expect(seen).toContainEqual(
     expect.stringContaining(

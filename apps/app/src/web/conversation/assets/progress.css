@@ -23,7 +23,6 @@
   font-size: 1rem;
   font-weight: 500;
 }
-/* Closes the section on this device; `/progress` brings it back. */
 .progress-heading > .progress-close {
   flex-shrink: 0;
   min-width: 28px;

@@ -31,13 +31,11 @@ test('Ctrl+K from the transcript reaches the run header’s chips, never main-co
   await focused(page, 'bookshop#1326');
   await page.keyboard.press('j');
   await inside(page, header);
-  // Only pane keys leave the header, even at its last row.
   await page.keyboard.press('j');
   await inside(page, header);
   await page.keyboard.press('Control+j');
   await expect(timeline(page)).toBeFocused();
 
-  // Even from main-content itself, as a click on empty space leaves it, the panes stay in reach.
   await page.locator('#main-content').focus();
   await page.keyboard.press('Control+k');
   await inside(page, '#topbar');
@@ -71,7 +69,6 @@ test('the composer’s toolbar is a row below its text, from normal mode', async
   await inside(page, '.composer .cm-content');
   await mode(page, 'normal');
 
-  // Insert mode keeps typing j and k as text.
   await page.keyboard.press('i');
   await mode(page, 'insert');
   await page.keyboard.press('j');

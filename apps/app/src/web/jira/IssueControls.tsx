@@ -40,11 +40,6 @@ import '~/web/runs/assets/toolbar.css';
 import '~/web/shared/assets/stage.css';
 import './assets/status.css';
 
-/**
- * Moves show on the issue at once and go to Jira behind it, one at a time. A move picked while an
- * earlier one was on its way was read from where that one leads, so if Jira ends up elsewhere it
- * goes by the status it leads to. Whatever Visor does when an issue changes lanes waits for Jira.
- */
 const useStatusChanges = (reported: JiraIssueDetail) => {
   const client = useQueryClient();
   const { key } = reported;
@@ -199,7 +194,6 @@ const AssigneeSearch: FC<{
         items={query.trim() ? found : [...quick, ...found]}
         onAction={(id) => {
           if (id === 'none') onPick(null);
-          // Named once the list has them; until Jira answers, "You" stands in.
           else if (id === 'me')
             onPick(
               people.data?.find((person) => person.accountId === issue.viewer) ?? {

@@ -1,9 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Which Visor instance owns media and files in this view subtree. Defaults to the home server;
-/// `ConversationView` overrides it with the conversation's own client so linked chats load audio,
-/// pictures, and uploads from the instance that hosts them.
 enum MediaClient: Equatable {
   case home
   case resolved(VisorClient?)
@@ -83,7 +80,6 @@ final class MediaStore {
     return image
   }
 
-  /// The file on the phone, fetched the first time and named as it was sent, so a preview knows its type.
   func file(_ file: UploadedFile.Listed, _ client: VisorClient) async throws -> URL {
     let folder = FileManager.default.temporaryDirectory.appending(
       path: "uploads/\(Self.serverSlug(client.server))/\(file.id)", directoryHint: .isDirectory)

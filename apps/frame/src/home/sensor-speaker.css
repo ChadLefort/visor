@@ -1,4 +1,3 @@
-/* A sensor's and a speaker's screens. Their panels are cards, their chips card actions. */
 .sensor-detail {
   --sensor-tone: var(--accent);
   gap: var(--space-5);
@@ -123,7 +122,6 @@
   margin: auto;
 }
 
-/* A speaker: the artwork and track at the left; the transport, volume, speakers and what's next. */
 .media-now {
   display: grid;
   flex: none;
@@ -164,7 +162,6 @@
   gap: var(--space-8);
 }
 
-/* The track's place and the volume are the light card's bar, the place's thinner. */
 .media-track {
   flex: 1 1 0;
   align-items: center;

@@ -111,7 +111,6 @@ test('the setup page, profile and certificate need a live code, from one device'
   expect(await f.get(`/phone/ca.pem?code=${code}`).text()).toBe(authority.certificate);
   expect(f.setUp()).toBe(1);
 
-  // Another device on the network, a made-up code, and the same code later, all get nothing.
   expect(f.get(`/phone?code=${code}`, { client: '10.0.1.66' }).status).toBe(403);
   expect(f.get('/phone?code=guessed').status).toBe(403);
   f.later(10 * 60_000);

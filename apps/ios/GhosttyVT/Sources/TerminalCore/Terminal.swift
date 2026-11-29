@@ -120,8 +120,6 @@ public final class Terminal {
     try self.init(handle: handle)
   }
 
-  /// Restores a terminal from a snapshot at the start of bytes, and says how many bytes it was, so
-  /// what follows can be written to it.
   public static func restore(snapshot bytes: [UInt8]) throws -> (terminal: Terminal, length: Int) {
     var decoder: GhosttySnapshotDecoder?
     var handle: GhosttyTerminal?
@@ -258,7 +256,6 @@ public final class Terminal {
     colors.withUnsafeBytes { _ = ghostty_terminal_set(handle, GHOSTTY_TERMINAL_OPT_COLOR_PALETTE, $0.baseAddress) }
   }
 
-  /// Moves the viewport by rows; up is negative.
   public func scroll(by rows: Int) {
     var behavior = GhosttyTerminalScrollViewport()
 

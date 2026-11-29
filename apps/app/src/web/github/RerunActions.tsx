@@ -153,7 +153,6 @@ export const RerunActions: FC<RerunActionsProps> = ({
         onOpenChange={(open) => {
           if (!open) setChoice(undefined);
         }}
-        // The title names the job; the button stays short enough for a phone.
         title={choice === 'job' ? `Re-run ${job?.name}?` : `${label}?`}
         confirmLabel={label}
         pendingLabel="Starting…"

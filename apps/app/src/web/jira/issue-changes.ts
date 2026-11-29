@@ -34,7 +34,6 @@ export type AssigneeChange = z.infer<typeof AssigneeChangeSchema>;
 const STATUS_CHANGES = ['jira', 'status'];
 const ASSIGNEE_CHANGES = ['jira', 'assignee'];
 
-/** Each issue's status moves wait on each other, and on nothing else. */
 export const statusChanges = (key: string) => [...STATUS_CHANGES, key];
 
 export const assigneeChanges = (key: string) => [...ASSIGNEE_CHANGES, key];

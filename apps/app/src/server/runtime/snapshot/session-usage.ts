@@ -78,11 +78,6 @@ const countResponse = (tally: Tally, usage: ResponseUsage) => {
   tally.previous = prompt;
 };
 
-/**
- * Responses that read back less than half of the prompt before them, so they paid to send it again:
- * the cache lapsed, or compaction or a model change replaced what it held. The first response has
- * nothing to read back, and an empty one, from a failed request, sent nothing.
- */
 export const countCacheMisses = (responses: ResponseUsage[]): CacheMisses => {
   const tally: Tally = { count: 0, cost: 0, previous: 0 };
 
@@ -95,7 +90,6 @@ type Kept = Tally & { through?: EntryId };
 
 const UNCOUNTED: Kept = { count: 0, cost: 0, previous: 0 };
 
-/** Conversations whose tally is kept, subagents' included; the least recently read leaves first. */
 const KEPT_TALLIES = 256;
 
 const SCAN_PAGE = 500;
@@ -138,10 +132,6 @@ const countOn = async (tx: Tx, conversationId: ConversationId, start: Kept): Pro
   return expecting === undefined ? tally : countOn(tx, conversationId, UNCOUNTED);
 };
 
-/**
- * Cache misses across a conversation and its subagents, each counted on from where its last count
- * stopped rather than from the start, so a long chat's check each minute reads only what's new.
- */
 export const createCacheMissCounter = () => {
   const kept = new LRUCache<ConversationId, Kept>({ max: KEPT_TALLIES });
 

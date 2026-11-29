@@ -43,7 +43,6 @@ const pendingFile = (home: string) => fileIn(home, 'pending.json');
 /** A request older than this was for a restart that never came, so it no longer counts. */
 const PENDING_MS = 10 * 60 * 1000;
 
-/** The request waiting for the next start, unless it's from a restart that never came. */
 export const readPending = (home: string, now: Date) => {
   const pending = readRecord(pendingFile(home), PendingSchema);
   const age = pending ? now.getTime() - Date.parse(pending.at) : -1;

@@ -10,7 +10,6 @@ import { usePageVisible } from './visible';
 
 import './views.css';
 
-/** A camera card's live video, connected only while the page and the dashboard are in sight. */
 export const LiveCard = ({ entity, title }: { entity: string; title: string }) => {
   const visible = usePageVisible();
   const shown = useContext(DashboardShown);
@@ -29,10 +28,6 @@ export const LiveCard = ({ entity, title }: { entity: string; title: string }) =
   );
 };
 
-/**
- * The doorbell filling the frame: its live video, its name and "Someone's at the front door". A
- * tap anywhere but the retry button goes back.
- */
 export const Takeover = ({
   camera,
   title,

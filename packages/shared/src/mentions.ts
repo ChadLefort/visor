@@ -22,7 +22,6 @@ export const MentionAgentDefinitionSchema = z.object({
   source: z.enum(['global', 'project']),
   color: z.optional(z.enum(AGENT_COLORS)),
   icon: z.optional(z.string().check(z.maxLength(8))),
-  /** Its frontmatter's model, as `provider/model` or `provider/model:level`. */
   model: z.optional(z.string().check(z.maxLength(300))),
 });
 
@@ -34,9 +33,7 @@ export type MentionConversation = {
   instance: MentionInstance;
   key: string;
   summary: string;
-  /** Its place among the chats this conversation started on that instance, from 1. */
   number: number;
-  /** Its model's name, or `provider/model` when this instance doesn't know it. */
   model?: string;
   status?: 'running' | 'done';
   archived?: true;
@@ -55,7 +52,6 @@ export type MentionSources = {
   councils?: readonly CouncilChoice[];
 };
 
-/** A council the `@` menu offers: one with a `problem` shows, but can't start. */
 export type CouncilChoice = { name: string; description?: string; problem?: string };
 
 export type Mention =

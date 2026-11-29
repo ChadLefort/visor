@@ -56,7 +56,6 @@ const ImageCard: FC<ImageCardProps> = ({ provider, busy, onSignIn }) => (
   </li>
 );
 
-/** The sign-in behind image generation, apart from the model logins since it runs no models. */
 export const ImageSignIn: FC = () => {
   const logins = useModelLogins();
   const start = useStartModelLogin();

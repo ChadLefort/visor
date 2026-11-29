@@ -86,7 +86,6 @@ export const nowLook = (size: CardSize) => {
   const rain = words - (label ? 35 : 0) - 30 >= 96;
   const room = words - (label ? 35 : 0) - (rain ? 30 : 0);
 
-  // On a sky the number leaves the right side to the backdrop's shapes.
   const temperature = Math.floor(between(40, Math.min(inner.width / 2.6, room), 200));
 
   const perRow = inner.width >= 360 ? 2 : 1;
@@ -104,7 +103,6 @@ export const nowLook = (size: CardSize) => {
   };
 };
 
-/** The setpoints a thermostat's dial spans when Home Assistant gives no limits, by its unit. */
 export const FRAME_DIAL_RANGES = {
   celsius: { min: 10, max: 32 },
   fahrenheit: { min: 50, max: 90 },
@@ -115,12 +113,6 @@ export const dialRange = (unit: string | undefined) =>
 
 type SizeCase = readonly [w: number, h: number, shows: string];
 
-/**
- * What each rule above shows at sizes either side of where it changes, on 80 px cells, and for
- * `hoursUnderChips` on the 79 px cells under area chips: the cases both frames' rules are checked
- * against. Booleans and counts are written as text, and a
- * server card as `row`, `meters`, or `details` with `foot` and `os` when it has them.
- */
 export const FRAME_SIZE_CASES: Readonly<Record<string, readonly SizeCase[]>> = {
   climate: [
     [3, 2, 'small'],

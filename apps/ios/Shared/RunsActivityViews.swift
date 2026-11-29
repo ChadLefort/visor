@@ -3,8 +3,6 @@ import SwiftUI
 import VisorKit
 import WidgetKit
 
-// The runs' Live Activity views, here so the widget draws them and the app's snapshot tests render them.
-
 struct IslandMark: View {
   let size: CGFloat
 
@@ -83,7 +81,6 @@ struct IslandHeadline: View {
       VStack(alignment: .leading, spacing: 2) {
         Text(run.title).font(.callout.weight(.semibold)).foregroundStyle(SurfaceColors.onBlack.text).lineLimit(1)
 
-        // A chat's line would only repeat what it's doing, which shows below.
         if !run.isChat {
           Text(run.line).font(.caption.monospaced()).foregroundStyle(SurfaceColors.onBlack.muted).lineLimit(1)
         }
@@ -106,7 +103,6 @@ struct IslandBody: View {
         AskButtons(run: lead, colors: .onBlack)
       }
     } else if state.runs.count > 1 {
-      // One line each, so three fit the island's height.
       VStack(spacing: 6) {
         ForEach(state.runs) { run in IslandRunRow(run: run) }
       }
@@ -130,8 +126,6 @@ struct IslandBody: View {
   }
 }
 
-/// Approve, which unlocks the phone first, for an approval; Reply, which opens the conversation with
-/// its composer ready, since an intent can't take text; and Open.
 private struct AskButtons: View {
   let run: RunsActivity.Run
   let colors: SurfaceColors

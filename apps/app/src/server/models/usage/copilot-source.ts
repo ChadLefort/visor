@@ -15,10 +15,6 @@ import { GithubFailure } from '~/server/github/failures';
 import type { GithubFetch } from '~/server/github/rest';
 import { homeDirectory } from '~/server/runtime/home';
 
-/**
- * The machine-wide file every visor build reads Copilot's chosen pool from, in Visor's shared config
- * folder, where visor keeps what all its builds share.
- */
 export const usageAccountsPath = () =>
   join(
     process.env.XDG_CONFIG_HOME || join(homeDirectory(), '.config'),

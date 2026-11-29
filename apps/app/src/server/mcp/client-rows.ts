@@ -8,9 +8,7 @@ export type McpClientRow = typeof mcpClients.$inferSelect;
 export type McpClientRows = {
   all: () => Promise<McpClientRow[]>;
   byHash: (tokenHash: string) => Promise<McpClientRow | undefined>;
-  /** False when the name is taken. */
   insert: (row: McpClientRow) => Promise<boolean>;
-  /** False when no client has the name. */
   remove: (name: string) => Promise<boolean>;
   update: (
     id: string,

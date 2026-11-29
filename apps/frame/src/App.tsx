@@ -16,8 +16,6 @@ import { Mascot } from './ui/Mascot';
 import { useModule } from './useModule';
 import { VoiceGate } from './voice/VoiceGate';
 
-// Where the owner signs in: the app shows its sign-in on any page and stays there, so the frame
-// asks it to come back here once signed in.
 const SIGN_IN = `/?return=${encodeURIComponent(FRAME_PAGE_PATH)}`;
 
 const PairScreen = ({ failed }: { failed: boolean }) => (

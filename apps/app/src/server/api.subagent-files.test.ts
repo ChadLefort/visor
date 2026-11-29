@@ -20,7 +20,6 @@ afterEach(async () => {
 
 const agent = (description: string) => `---\ndescription: ${description}\n---\nHelp.`;
 
-// One project the owner has, a global definition, and a profile of the test's own.
 const fixture = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-subagent-files-api-'));
   const project = join(root, 'project');
@@ -175,7 +174,6 @@ test("reads and saves a project's AGENTS.md, for the owner's projects only", asy
     writable: true,
   });
 
-  // A project with only a CLAUDE.md has that loaded, which the page says before a save replaces it.
   await writeFile(join(f.project, 'CLAUDE.md'), 'For Claude.');
   expect(await (await f.read(path)).json()).toMatchObject({
     state: 'missing',

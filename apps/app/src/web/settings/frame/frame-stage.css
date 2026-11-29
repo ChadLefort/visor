@@ -47,7 +47,6 @@
   font-weight: 200;
 }
 
-/* The frame's header: row 0, one 80 px cell high. */
 .frame-stage-header {
   position: absolute;
   inset: 0 0 auto;
@@ -239,7 +238,6 @@
   opacity: 1;
 }
 
-/* A card's face, in the frame's own sizes. */
 .fc {
   position: relative;
   display: flex;
@@ -313,7 +311,6 @@
   line-height: 1.1;
 }
 
-/* A small device: a chip, its name and state. */
 .fc-chip {
   display: grid;
   place-items: center;
@@ -347,13 +344,11 @@
   font-size: 15px;
 }
 
-/* A small device's control under its header: cover buttons, an action, or a toggle. */
 .fc-chevron {
   flex: none;
   color: var(--dim);
 }
 
-/* A cover's buttons: up, stop when it can, down; 40 px boxes like the header's icon, 10 px apart. */
 .fc-controls {
   display: flex;
   flex: none;
@@ -370,7 +365,6 @@
   color: var(--text);
 }
 
-/* A vacuum's first two routines, side by side, each name cut short when it must be. */
 .fc-routines {
   display: flex;
   flex: none;
@@ -389,7 +383,6 @@
   white-space: nowrap;
 }
 
-/* A lock's or scene's one button, across the card. */
 .fc-action {
   display: grid;
   flex: none;
@@ -430,7 +423,6 @@
   left: 32px;
 }
 
-/* A dimmable light: its name and level, a 22 px track with the steps marked, the steps as buttons. */
 /*
  * Every card with the shared header: the same 48 px icon box at the same offset and the title
  * beside it, whatever the card's size; its controls start 12 px under it, with 12 px or more below.
@@ -583,7 +575,6 @@
   left: 0;
 }
 
-/* A thermostat's dial, minus and plus, and its modes. */
 .fc-dial-wrap {
   display: flex;
   flex: 1 1 auto;
@@ -724,7 +715,6 @@
   min-height: 40px;
 }
 
-/* A sensor: its value under the title, the graph across the right, out to the card's edges. */
 .fc-sensor {
   position: relative;
   justify-content: flex-start;
@@ -767,7 +757,6 @@
   background: var(--frame-warm-white);
 }
 
-/* The weather now: the temperature and condition on its sky band, the feels-like line under it. */
 .fc-sky {
   gap: 0;
   padding: 0;
@@ -835,7 +824,6 @@
   font-size: 22px;
 }
 
-/* A list row: 56 px, as on the frame. */
 .fc-rows,
 .fc-lines {
   display: flex;
@@ -920,7 +908,6 @@
   line-height: 1;
 }
 
-/* A server card's preview: its three meters, yellow from 80% and red from 90%. */
 .fc-meters {
   display: flex;
   flex-direction: column;

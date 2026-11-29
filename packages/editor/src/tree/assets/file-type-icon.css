@@ -1,4 +1,3 @@
-/* The file tree's icon colors, on the theme's own. */
 .code-tab-icon {
   flex-shrink: 0;
   color: var(--muted);

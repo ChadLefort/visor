@@ -50,7 +50,6 @@ export const createInstanceList = (settings: Pick<SettingsRepository, 'read' | '
 
   return {
     watch,
-    /** The list once its tag is other than `tag`, or as it stands when `signal` aborts. */
     next: (tag: string | undefined, signal: AbortSignal) =>
       new Promise<TaggedInstanceList>((resolve, reject) => {
         const finish = (answer: TaggedInstanceList) => {

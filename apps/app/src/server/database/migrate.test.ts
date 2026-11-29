@@ -132,7 +132,6 @@ it('runs only the new migrations on a profile already on Drizzle', async () => {
 it("merges the two profiles' favorites into one list", () => {
   const { connection, db } = memoryDatabase();
 
-  // The three migrations from before favorites lost their profiles.
   migrateDatabase(db, migrations.slice(0, 3));
   connection.run(
     `INSERT INTO durable_model_favorite (profile, reference, favorite) VALUES

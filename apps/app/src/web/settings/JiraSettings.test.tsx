@@ -31,7 +31,6 @@ const lane = (place: string) => {
 const cardsIn = (place: string) =>
   [...lane(place).querySelectorAll('.jira-status-name')].map((name) => name.textContent);
 
-// Moves a status from its "…" menu, the way to move one without dragging.
 const moveTo = async (page: Awaited<ReturnType<typeof open>>, status: string, stage: RegExp) => {
   await page.user.click(screen.getByRole('button', { name: `Move ${status}` }));
   await page.user.click(await screen.findByRole('menuitemradio', { name: stage }));
@@ -84,7 +83,6 @@ it('puts each status in its stage’s lane, and moves one from its Move to menu'
   const page = await open();
 
   expect(cardsIn('new')).toEqual(['Solutioning', 'To Do']);
-  // QA's statuses sit in two lanes, so each names its column.
   expect(lane('testing').textContent).toContain('In QAQA');
   expect(cardsIn('approved')).toEqual(['QA Passed']);
   expect(cardsIn('ignore')).toEqual(['Done', "Won't Do"]);
@@ -109,7 +107,6 @@ it('marks Done and Stopped optional, reading Not used while nothing is in them',
     expect(lane(place).querySelector('.jira-map-lane-empty')?.textContent).toBe('Not used');
   }
 
-  // A needed lane with nothing in it says so plainly.
   expect(lane('building').querySelector('.jira-optional')).toBeNull();
 
   await moveTo(page, "Won't Do", /^Stopped/);
@@ -144,7 +141,6 @@ it('puts a new status in Not mapped and flags a stage left without one', async (
   expect(screen.getByText(/Testing has no status since its column left the board/)).toBeDefined();
   expect(lane('testing').hasAttribute('data-warn')).toBe(true);
   expect(lane('testing').querySelector('.jira-map-lane-empty')?.textContent).toBe('Needs a status');
-  // QA passed lost its status too, but Done was never used, so only the lost ones are flagged.
   expect(lane('approved').hasAttribute('data-warn')).toBe(true);
   expect(lane('done').hasAttribute('data-warn')).toBe(false);
 
@@ -163,7 +159,6 @@ it('Discard puts a moved status back', async () => {
   await waitFor(() =>
     expect(cardsIn('review')).toEqual(['In Progress', 'Code Review', 'Ready for QA']),
   );
-  // Building is needed, so emptying it warns before anything saves.
   expect(screen.getByText("Building has no status, so intake can't start tickets.")).toBeDefined();
 
   await page.clickText('.settings-save button', 'Discard');

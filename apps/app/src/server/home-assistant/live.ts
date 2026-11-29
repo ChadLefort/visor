@@ -29,7 +29,6 @@ export type LiveOptions = {
   config: () => Promise<HomeAssistantConfig>;
   WebSocket?: typeof WebSocket;
   backoff?: { first: number; max: number };
-  /** How long the connection stays open after the last one needing it lets go. */
   idleMs?: number;
   /** How often Visor pings Home Assistant; a ping still unanswered at the next one drops it. */
   heartbeatMs?: number;
@@ -226,7 +225,6 @@ const follow = async (socket: HomeSocket, home: HomeState) => {
   await socket.subscribe({ type: 'subscribe_entities' }, (event) => {
     const changed = applyEntityEvent(home.entities, event);
 
-    // The first states: what sessions need to know is here now.
     if (home.socket !== socket) {
       home.socket = socket;
 
@@ -369,7 +367,6 @@ const createHomeView = (home: HomeState) => ({
   area: (entityId: string) => home.registries.entityAreas.get(entityId),
   areaIcon: (areaId: string) => home.registries.areaIcons.get(areaId),
   temperatureUnit: () => home.unit,
-  /** The device and entity registries, for what needs more than areas; replaced, never changed. */
   registry: (): Registry => home.registry,
   connected: () => home.connected,
   command: (message: Record<string, unknown>) => {
@@ -377,10 +374,6 @@ const createHomeView = (home: HomeState) => ({
 
     return home.socket.command(message);
   },
-  /**
-   * Runs `session` on each connection once its states arrive, ending it when that connection
-   * ends or the returned function is called. It doesn't keep the connection open; `retain` does.
-   */
   attach: (session: LiveSession) => {
     const attached: Attached = {
       session,

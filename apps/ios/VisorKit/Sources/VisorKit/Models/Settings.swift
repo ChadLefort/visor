@@ -1,6 +1,5 @@
 import Foundation
 
-/// Visor's settings as the server keeps them, at a revision a save names so one over a newer copy is refused.
 public struct SettingsSnapshot: Codable, Sendable, Hashable {
   public let settings: [String: JSONValue]
   public let revision: Int

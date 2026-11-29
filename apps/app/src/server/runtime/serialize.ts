@@ -16,7 +16,6 @@ export const serialize = <T>(key: string, work: () => Promise<T>) => {
   return run;
 };
 
-/** One queue of its own: its work runs one at a time, in the order asked, whether the last failed or not. */
 export const createSerial = () => {
   let running: Promise<unknown> = Promise.resolve();
 

@@ -12,7 +12,6 @@ test.use({ viewport: { width: 1280, height: 900 } });
 const banner = (page: Page, name: string) =>
   page.locator(`.desktop-ticket-sidebar .project-group[aria-label="${name}"] .project-row`);
 
-// Where the banner's parts sit, and whether anything spills past its edge.
 const layout = (row: Locator) =>
   row.evaluate((element) => {
     const box = (selector: string) => element.querySelector(selector)?.getBoundingClientRect();
@@ -33,7 +32,6 @@ const layout = (row: Locator) =>
     };
   });
 
-// Whether the count is still there for a screen reader: in the page, and nothing hides it outright.
 const announced = (row: Locator) =>
   row.getByText(/^\d+ chats? working$/).evaluate((element) => element.checkVisibility());
 
@@ -47,7 +45,6 @@ test.beforeEach(async ({ page, openFixture }) => {
   await expect(page.locator('output')).toHaveText('/projects');
   await expect(banner(page, 'bookshop')).toBeVisible();
 
-  // An open project lists its running chats, so only a folded one counts them.
   for (const name of ['bookshop', 'scripts']) {
     await banner(page, name).locator('.project-name').click();
     await expect(banner(page, name).getByRole('button', { name, exact: true })).toHaveAttribute(
@@ -56,7 +53,6 @@ test.beforeEach(async ({ page, openFixture }) => {
     );
   }
 
-  // Away from the sidebar, so nothing starts out hovered.
   await page.mouse.move(1200, 880);
 });
 
@@ -70,7 +66,6 @@ test("the count fits in the banner in the buttons' place, and they come back on 
   await expect(badge).toContainText('2 working');
   await expect(banner(page, 'scripts').locator('.project-working')).toContainText('1 working');
 
-  // The text has a space either way; this checks one is drawn between the number and the word.
   const gap = await badge.locator('.project-working-word').evaluate((word) => {
     const count = document.createRange();
 
@@ -116,19 +111,16 @@ test('Tab reaches the hidden buttons and shows them, and an open menu keeps them
   await page.keyboard.press('Tab');
   await expect(row.getByRole('button', { name: 'New chat in bookshop' })).toBeFocused();
   expect(await layout(row)).toMatchObject({ buttons: [28, 28], badgeWidth: 1 });
-  // Out of sight, but a screen reader still has the count while focus is in the banner.
   expect(await announced(row)).toBe(true);
 
   await page.keyboard.press('Tab');
   await expect(more).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('[role=menu]:focus-within')).toBeAttached();
-  // Focus is in the menu now, away from the banner, and its button stays where the menu hangs.
   expect((await layout(row)).buttons).toEqual([28, 28]);
 
   await page.keyboard.press('Escape');
   await expect(more).toBeFocused();
-  // On past the banner, which counts again.
   await page.keyboard.press('Tab');
   await expect(more).not.toBeFocused();
   await expect(row.locator('.project-working')).toBeVisible();
@@ -149,7 +141,6 @@ test('opening a project drops its count for its rows, and folding it again count
 
   await row.locator('.project-name').click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  // The click leaves focus on the name, which isn't keyboard focus.
   await expect(toggle).toBeFocused();
   await page.mouse.move(1200, 880);
 

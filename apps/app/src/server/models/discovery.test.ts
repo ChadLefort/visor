@@ -23,11 +23,9 @@ const discoveryUrl = new URL('./discovery-runtime.ts', import.meta.url).href;
 
 afterEach(removeChildHomes);
 
-// A whole model runtime in a child of its own, with only the home it's given.
 const child = (home: string, source: string) =>
   runBun(['--eval', source], { HOME: home, PATH: '/usr/bin:/bin', TZ: 'UTC', PI_OFFLINE: '1' });
 
-// `cached` says whether the test wrote its own models-store.json fixture into the child's home.
 const catalogProbe = (cached: boolean) => `
   import assert from 'node:assert/strict';
   import { createApplicationModels } from ${JSON.stringify(runtimeUrl)};

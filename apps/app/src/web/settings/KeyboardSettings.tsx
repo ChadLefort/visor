@@ -135,7 +135,6 @@ type RecordKeyProps = {
   label: string;
   children: ReactNode;
   onKey: (key: string) => void;
-  /** When the action has all the keys it can, the popover says so instead of recording. */
   full?: boolean;
   triggerRef?: Ref<HTMLButtonElement>;
 };
@@ -178,7 +177,6 @@ const RecordKey: FC<RecordKeyProps> = ({
   );
 };
 
-/** Changes an action's keys from the ones saved last, so quick edits in a row all stay. */
 type KeysChange = (keys: string[]) => string[] | undefined;
 
 type KeyRowProps = {
@@ -321,7 +319,6 @@ type KeyGroupsOptions = {
   bindings: Keybindings;
   query: string;
   mac: boolean;
-  /** Keys of views turned off in Settings, Sidebar, which leave with them. */
   hidden: ReadonlySet<string>;
 };
 

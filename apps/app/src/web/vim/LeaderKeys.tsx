@@ -11,11 +11,6 @@ import { useVimNavigation } from './useVimNavigation';
 
 const KeyGuide = lazy(() => import('./KeyGuide').then((module) => ({ default: module.KeyGuide })));
 
-/**
- * Leader keys, and which-key in the bottom right corner once a binding has started: the keys that
- * can come next. It fades in after a moment, so a quick Space e never flashes it. Space ? and the
- * palette open the guide to every key.
- */
 export const LeaderKeys: FC = () => {
   const pending = useLeaderKeys();
   const commands = useRegisteredCommands();

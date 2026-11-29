@@ -1,4 +1,3 @@
-/* The model's thinking: ghost text under a reply's avatar column, folded to a few lines when long. */
 .thinking-trace {
   margin: 0 0 12px 42px;
   color: var(--dim);
@@ -20,7 +19,6 @@
   overflow: hidden;
 }
 
-/* While it streams, the newest lines stay in view. */
 .thinking-trace-text[data-streaming] {
   display: flex;
   flex-direction: column;

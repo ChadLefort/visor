@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 
 import { pageIsUp } from './data/api';
 
-/** How long after the first paint the split code loads, unless it's wanted sooner. */
 const PRELOAD_MS = 2000;
 
 const RECOVER_MS = 30_000;

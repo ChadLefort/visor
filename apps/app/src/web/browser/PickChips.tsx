@@ -47,7 +47,6 @@ const PickChip: FC<PickChipProps> = ({ ticketKey, item, onMarkUp }) => {
   );
 };
 
-/** What's been picked from the browser pane, waiting above the composer; press one to mark it up. */
 export const PickChips: FC<{ ticketKey: string }> = ({ ticketKey }) => {
   const picks = usePendingPicks(ticketKey);
   const [marking, setMarking] = useState<string>();

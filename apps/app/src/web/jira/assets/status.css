@@ -1,4 +1,3 @@
-/* The issue page's status pill in its stage's color (src/web/shared/assets/stage.css). */
 .issue-status-pill[data-stage] {
   background: var(--stage-soft);
   color: var(--stage-text);

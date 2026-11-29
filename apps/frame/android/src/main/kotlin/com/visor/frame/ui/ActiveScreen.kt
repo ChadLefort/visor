@@ -53,7 +53,6 @@ interface TabView {
 }
 
 fun makeCard(deps: CardDeps, card: LayoutCard, idle: Boolean, cell: Int = FrameLayoutContract.CELL): CardView = kindOf(deps, card, idle, cell).also {
-  // An entity card takes the owner's title and icon itself, as it makes its look.
   if (card.kind != "entity") it.retitle(card.title, card.icon)
 }
 
@@ -72,7 +71,6 @@ private fun kindOf(deps: CardDeps, card: LayoutCard, idle: Boolean, cell: Int): 
   else -> EntityCard(deps, card)
 }
 
-/** The "All" chip's icon, drawn once the shared list has it. */
 private const val ALL_ICON = "layout-grid"
 
 class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
@@ -471,7 +469,6 @@ class ActiveScreen(
     }
   }
 
-  /** Builds and binds one unready tab per call for idle-time prewarming; returns whether more remain. */
   fun buildAhead(now: Long): Boolean {
     val next = store.screens.firstOrNull { screens[it.id]?.unbound != false } ?: return false
     screenFor(next.id)?.render(now)

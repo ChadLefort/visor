@@ -14,7 +14,6 @@ const root = document.getElementById('root');
 const key = 'chat:fixture';
 const snapshot = z.unknown();
 
-// The conversation's stream, wired the way the workspace wires it.
 const Heading = () => {
   useEventStream(
     `/api/tickets/${encodeURIComponent(key)}/events`,

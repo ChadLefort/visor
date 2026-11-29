@@ -45,7 +45,6 @@ describe("an entity's short name", () => {
     );
 
     expect(shortName('sensor.a', 'Office Multisensor Temperature', registry)).toBe('Temperature');
-    // The owner's rename in Home Assistant comes first.
     expect(shortName('sensor.b', 'Office Multisensor Air', registry)).toBe('Air');
   });
 

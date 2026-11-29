@@ -55,7 +55,6 @@ class SvgPathTest {
     val glow = com.visor.frame.generated.MascotPixels.TONES.indexOf("glow")
     val glowDim = com.visor.frame.generated.MascotPixels.TONES.indexOf("glowdim")
     val void = com.visor.frame.generated.MascotPixels.TONES.indexOf("void")
-    // The brand's mascotGrid gives these counts for these pupil positions.
     for ((offset, counts) in mapOf((0 to 0) to Triple(32, 73, 143), (-3 to 0) to Triple(30, 67, 151), (1 to 1) to Triple(32, 73, 143))) {
       val grid = MascotArt.grid(offset.first, offset.second)
       assertEquals(1976, grid.count { it >= 0 })

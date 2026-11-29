@@ -24,7 +24,6 @@ import {
   type FrameServersSource,
 } from './service';
 
-/** What the frame reads from and does through Home Assistant (home-assistant/frame/runtime.ts). */
 type FrameHomeAssistant = Pick<
   FrameDependencies,
   'home' | 'voice' | 'forecast' | 'history' | 'camera' | 'cameraEvents' | 'listen' | 'unlisten'
@@ -32,13 +31,11 @@ type FrameHomeAssistant = Pick<
 
 export type FrameApplication = {
   dashboard: () => Promise<Dashboard>;
-  /** The linked instances, whose work Today lists beside this one's and whose chats it opens. */
   link: {
     linkedNow: () => Promise<LinkedNow>;
     frameChatOn: (url: string, key: string) => Promise<FrameChat | undefined>;
     view: () => LinkView;
   };
-  /** Archived conversations, a page at a time, which the dashboard leaves out. */
   archived: (query: ArchivedQuery) => Promise<ArchivedPage>;
   commits: { settled: number };
   conversations: {

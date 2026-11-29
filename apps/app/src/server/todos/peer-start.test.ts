@@ -29,7 +29,6 @@ afterEach(closePeers);
 
 const TASK = 'task-12345678-1234-4234-8234-123456789abc';
 
-// A todo the owner wrote on Tower, to start on Mac.
 const onMac = (tower: Application, input: Partial<TodoInput> = {}) =>
   tower.todos.createTodo(
     { title: 'Tidy the site', notes: '', start: { instance: MAC }, ...input },
@@ -61,7 +60,6 @@ test('Start on Mac runs there, never here, and a retry answers the same chat', a
   const todo = await onMac(tower);
 
   await sync(tower, mac);
-  // Syncing it starts nothing: only a press does.
   expect(await chatsOf(mac)).toEqual([]);
 
   const started = await press(tower, todo);
@@ -74,7 +72,6 @@ test('Start on Mac runs there, never here, and a retry answers the same chat', a
   expect(await chatsOf(mac)).toHaveLength(1);
   expect(await chatsOf(tower)).toHaveLength(0);
 
-  // Mac's run stays Mac's own; Tower asks it how its work stands.
   await syncBack(mac, tower);
   expect(await tower.todos.todoProgress(todo.id)).toMatchObject({ key: started.key, on: MAC });
 
@@ -333,7 +330,6 @@ test('a todo with no instance chosen starts here at once and asks no other insta
     return serve ? serve(request) : new Response(null, { status: 404 });
   });
 
-  // Each instance answers for its own work: Mac starts its own, asking Tower nothing.
   const second = await press(mac, macCopy ?? todo);
 
   expect(asked).toEqual([]);
@@ -356,7 +352,6 @@ test('a todo with no instance chosen starts here at once and asks no other insta
   await settle(tower, first.key);
   await settle(mac, second.key);
 
-  // Once Mac's is archived, a press on Tower answers its own, still going.
   await asOwner(MAC, '/conversations/archive', {
     method: 'POST',
     body: JSON.stringify({ key: second.key, archived: true }),
@@ -373,7 +368,6 @@ test('a run finished here gives way to the one started on Mac after it', async (
   const here = await press(tower, todo);
 
   await settle(tower, here.key);
-  // An archived chat is finished with; an idle one is still going.
   await asOwner(TOWER, '/conversations/archive', {
     method: 'POST',
     body: JSON.stringify({ key: here.key, archived: true }),
@@ -398,7 +392,6 @@ test('a run finished here gives way to the one started on Mac after it', async (
   const [copy] = await tower.todos.listTodos();
 
   expect(copy).toMatchObject({ started: [{ key: here.key }], asked: [MAC] });
-  // The edit took the owner's link to the first run off; Mac's run linked itself.
   expect(copy?.conversationKeys).toEqual([there.key]);
   expect(await press(tower, copy ?? chosen)).toMatchObject({ key: there.key, on: MAC });
   expect(await chatsOf(mac)).toHaveLength(1);
@@ -432,7 +425,6 @@ test('the ordinary path: Mac asleep refuses, awake starts once, a press again op
   await sync(tower, mac);
   peers.delete(MAC);
   await expect(press(tower, todo)).rejects.toThrow("Mac doesn't answer. Try again once it's back.");
-  // Nothing waits to start later, and the todo still reads as not started.
   expect((await tower.todos.linkedProgress()).items[todo.id]).toEqual({ state: 'not-started' });
 
   if (serve) peers.set(MAC, serve);
@@ -446,7 +438,6 @@ test('the ordinary path: Mac asleep refuses, awake starts once, a press again op
     on: MAC,
   });
 
-  // Pressed again while it runs, Start opens that run.
   expect(await press(tower, todo)).toMatchObject({ key: started.key, on: MAC });
   expect(await chatsOf(mac)).toHaveLength(1);
   expect(await chatsOf(tower)).toEqual([]);
@@ -491,7 +482,6 @@ test('picking another instance and pressing at once starts it there, before any 
     revision: todo.revision,
   });
 
-  // Mac hasn't had a round of sync since either change; the press brings it along.
   expect(await mac.todos.listTodos()).toEqual([]);
 
   const started = await press(tower, chosen);
@@ -543,11 +533,9 @@ test('a todo whose work on Mac finished is like any other, even with Mac asleep'
     body: JSON.stringify({ key: started.key, archived: true }),
   });
 
-  // A look after the press finds it finished, so the note goes.
   expect((await tower.todos.linkedProgress()).items[todo.id]).toMatchObject({ state: 'finished' });
   expect((await tower.todos.listTodos())[0]).not.toHaveProperty('asked');
 
-  // Chip back on this instance and Mac asleep: nothing waits on Mac, and Start runs here.
   peers.delete(MAC);
 
   const [copy] = await tower.todos.listTodos();
@@ -576,7 +564,6 @@ test('a note toward an instance unlinked since stops nothing, and goes', async (
     revision: there.todo.revision,
   });
 
-  // Mac is away when Tower takes it out of the group, so it can't answer for its run any more.
   peers.delete(MAC);
   await tower.link.remove({ url: MAC });
   expect(tower.link.view()).toMatchObject({ members: [{ url: TOWER }] });

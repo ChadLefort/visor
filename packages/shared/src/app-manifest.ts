@@ -7,7 +7,6 @@ import { ProviderIdSchema } from './setup';
  * visor, built into the app, says what it can do through `visor capabilities`.
  */
 export const AppManifestSchema = z.object({
-  /** The model providers setup offers; unset offers them all. */
   providers: z.optional(z.array(ProviderIdSchema)),
 });
 

@@ -255,7 +255,6 @@ test('snooze persists on the owner, leaves workflow and unseen state alone, and 
 
   const snoozed = (await fixture.app.dashboard()).chats?.[0];
 
-  // The answer carries what the dashboard shows, so the page needn't read it again.
   expect(answer).toEqual({ key: chat.key, snoozedUntil: snoozed?.snoozedUntil });
   expect(snoozed?.snoozedUntil).toBeDefined();
   expect(snoozed?.unseenCompletion).toBe(true);
@@ -418,7 +417,6 @@ test('a chat that ends asking the owner needs them until they answer, not until 
 
   expect(asked.question).toBe('Force push now?');
 
-  // Entries after it, like a long subagent run's, don't hide it.
   const id = (await fixture.app.harness.snapshot(BoardDoc, fixture.app.root.id, context))?.tickets[
     chat.key
   ];

@@ -12,14 +12,12 @@ import { idleLabel } from './layout-editor';
 type IdleProps = {
   value: FrameIdleAfter | undefined;
   onChange: (seconds: FrameIdleAfter) => void;
-  /** The trigger's look; the plain field when left out. */
   className?: string;
   children?: ReactNode;
 };
 
 const CHOICES = FRAME_IDLE_AFTER.map((seconds) => ({ id: String(seconds), seconds }));
 
-/** How long without a touch before the frame goes back to the photos, or never. */
 export const IdleSelect: FC<IdleProps> = ({ value, onChange, className, children }) => (
   <Select
     aria-label="Back to photos after"

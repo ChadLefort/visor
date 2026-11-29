@@ -3,7 +3,6 @@ import { NOTIFICATION_ICON } from '@visor/shared/web-shell';
 
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 
-/** A notice as the system shows it: a ticket's, or a reminder's with its own body. */
 export type SystemNotice = { id: string; title: string; body?: string; target: NoticeTarget };
 
 const TASK_BODY = 'Open Visor to review this task.';

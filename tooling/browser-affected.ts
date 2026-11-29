@@ -8,10 +8,6 @@ import { join } from 'node:path';
 import { changeReach, UNIMPORTED } from './import-graph';
 import { BASE, changedFiles, git, ROOT } from './repo';
 
-/**
- * Tests of an app the run builds whole before any test, the site and the frame, open that build
- * rather than a fixture page. Anything in the app or in a package it's built from reaches them.
- */
 const BUILT_APPS = [/^apps\/site\//, /^apps\/frame\//];
 
 const RUNS_EVERYTHING = [
@@ -82,6 +78,5 @@ if (import.meta.main) {
 
   if (affected.length === 0) process.exit(0);
 
-  // One job's share of a few files can be none of them.
   process.exit(await playwright([...affected, '--pass-with-no-tests', ...flags]));
 }

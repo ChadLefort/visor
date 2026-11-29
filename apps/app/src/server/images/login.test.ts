@@ -124,12 +124,10 @@ test('cancelling stops the sign-in and lets go of the callback port', async () =
     },
   });
 
-  // It's showing the sign-in page and listening for the callback.
   await asked.promise;
   controller.abort();
   await expect(pending).rejects.toThrow('cancelled');
 
-  // The port is free again for the next attempt.
   const again = Bun.serve({ port, fetch: () => new Response('') });
 
   await again.stop(true);
@@ -145,7 +143,6 @@ test('Settings can sign in for images: the app offers it and starts the real flo
     apiKey: false,
     configured: false,
   });
-  // It runs no models, so it never counts towards having something to start on.
   expect(providers.find(({ id }) => id === IMAGE_LOGIN)?.defaultModel).toBeUndefined();
 
   await login.start(IMAGE_LOGIN, 'oauth');

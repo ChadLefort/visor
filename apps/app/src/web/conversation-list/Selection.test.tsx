@@ -37,7 +37,6 @@ const click = async ({ user }: Sidebar, summary: string, held?: string) => {
 const rightClick = ({ user }: Sidebar, summary: string) =>
   user.pointer({ keys: '[MouseRight]', target: row(summary) });
 
-// Rows shown as picked: a row a plain press opened is only the open page.
 const picked = () =>
   [
     ...document.querySelectorAll(
@@ -53,12 +52,10 @@ const menuItems = () =>
 const waitForPicked = (count: number) => waitFor(() => expect(picked()).toHaveLength(count));
 
 const pickWithModifiers = async (sidebar: Sidebar) => {
-  // A plain click opens the row, as it always has, and shows it only as the open page.
   await click(sidebar, 'Approve implementation');
   await waitFor(() => expect(sidebar.path()).toBe('/development/local-approval'));
   expect(picked()).toEqual([]);
 
-  // Cmd adds to the open row without opening anything, and Shift runs on from the last Cmd-click.
   await click(sidebar, 'Resolve blocker', TOGGLE);
   await waitForPicked(2);
   await click(sidebar, 'Standup', 'Shift');
@@ -77,11 +74,9 @@ const bulkMenu = async (sidebar: Sidebar) => {
   await waitFor(() => expect(menu()).not.toBeNull());
   expect(menuItems()).toEqual(['Pin', 'Snooze', 'Archive', 'Remove 4 conversations']);
 
-  // The first Esc closes the menu and the next lets the selection go.
   await sidebar.user.keyboard('{Escape}');
   await waitFor(() => expect(menu()).toBeNull());
   expect(picked()).toHaveLength(4);
-  // The menu gives focus back to the row once it has gone.
   await waitFor(() =>
     expect(document.activeElement?.closest(`${SIDEBAR} [role="grid"]`)).not.toBeNull(),
   );
@@ -90,7 +85,6 @@ const bulkMenu = async (sidebar: Sidebar) => {
 };
 
 const otherLists = async (sidebar: Sidebar) => {
-  // Picking in another list lets go of the first, and a right-click outside the pick is its own.
   await click(sidebar, 'Resolve blocker', TOGGLE);
   await click(sidebar, 'Standup', TOGGLE);
   await waitForPicked(2);

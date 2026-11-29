@@ -156,11 +156,6 @@ const serverOf = (
   ];
 };
 
-/**
- * The servers in Pi's own `mcp.json`, so the Pi CLI and this app share one configuration. Entries with
- * `enabled: false` stay off; Settings can turn the others off too. An entry for this Visor itself,
- * which the Pi CLI may use, is left out here.
- */
 export const readMcpConfig = (
   agentDir: string,
   own: OwnAddress,

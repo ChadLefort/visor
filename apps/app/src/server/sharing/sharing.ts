@@ -29,7 +29,6 @@ const logger = getLogger(['visor', 'sharing', 'lan']);
 
 export type LanSharingResource = {
   url: string;
-  /** The certificate's SHA-256, which Home Assistant pins instead of trusting a local CA. */
   fingerprint: string;
   close: () => Promise<void>;
   status: () => 'starting' | 'advertising' | 'failed' | 'closed';
@@ -235,7 +234,6 @@ const upstreamHeaders = (request: Request, url: URL, privateOrigin: string, clie
     }
   }
 
-  // A key, or what signs a linked instance's call, goes on only to the paths that check one.
   for (const name of keyed ? ['authorization', ...LINK_SIGNED_HEADERS] : []) {
     const value = request.headers.get(name);
 

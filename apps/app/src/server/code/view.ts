@@ -37,7 +37,6 @@ type CodeViewDependencies = {
   tools: { codeFinders: ReturnType<typeof createCodeFinders> };
 };
 
-/** How long the Code view trusts its list of folders for what no commit announces. */
 const CODE_FOLDERS_MS = 2_000;
 
 const createCodeAccess = (
@@ -83,7 +82,6 @@ export const createCodeView = (
     folders,
     terminalFolder: async (terminal: string) =>
       (await folders()).find((folder) => folder.terminal === terminal)?.path,
-    /** Reads the folders again on the next check, as after Settings changes. */
     forget: check.forget,
     allowed: check.allowed,
     tree: async (folder: string) => codeFinders.tree(await requireCodeFolder(folder)),

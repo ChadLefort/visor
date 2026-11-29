@@ -183,7 +183,6 @@
   font-weight: 700;
 }
 
-/* A problem's severity. */
 .finder-text[data-tone='danger'] mark {
   color: var(--danger);
 }
@@ -192,7 +191,6 @@
   color: var(--warning);
 }
 
-/* VS Code Dark Plus git decorations, matching the file tree. */
 .finder-name[data-status='modified'] {
   color: var(--git-modified);
 }
@@ -292,7 +290,6 @@
     padding: max(var(--space-4), var(--safe-top)) var(--space-3) var(--space-3);
   }
 
-  /* Search type and close share the top row, then how it matches and where, each its own row. */
   .finder-match {
     display: flex;
     flex: 1 1 100%;
@@ -305,7 +302,6 @@
     text-align: center;
   }
 
-  /* The list's own padding brings them in line with the search icon. */
   .finder-empty,
   .finder-error {
     padding-inline: var(--space-1);
@@ -387,7 +383,6 @@
   }
 }
 
-/* A short list with nothing to preview, as tall as it needs. */
 .finder.finder-compact {
   width: min(100%, 560px);
   height: auto;

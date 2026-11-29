@@ -22,7 +22,6 @@ type CameraOffer = {
   close: () => void;
 };
 
-/** Home Assistant's camera API (home-assistant/camera.ts). */
 export type FrameCameraSource = {
   config: (entity: string) => Promise<FrameCameraConfig>;
   offer: (
@@ -32,24 +31,18 @@ export type FrameCameraSource = {
   ) => Promise<CameraOffer>;
 };
 
-/** A camera card's camera, and whether its doorbell fills the frame when it rings. */
 export type CameraCard = { entity: string; ring: boolean };
 
-/** The camera cards' cameras, kept live (home-assistant/frame/camera-events.ts). */
 export type FrameCameraEventsSource = {
   snapshot: () => Promise<FrameCamerasSection>;
   subscribe: (listener: () => void) => () => void;
   onRing: (listener: (ring: FrameRing) => void) => () => void;
-  /** A camera's rings and motion since `since`, newest first. */
   today: (camera: string, since: number) => Promise<FrameCameraToday>;
-  /** Keeps a camera's doorbell from ringing for an hour, or ends that. */
   quiet: (camera: string, on: boolean) => void;
-  /** The camera cards may have changed. */
   refresh: () => void;
   close: () => void;
 };
 
-/** Every camera card's camera, once each; a camera rings when any of its cards wants it to. */
 export const cameraCards = (layout: FrameLayout): CameraCard[] => {
   const cards = new Map<string, boolean>();
 
@@ -61,12 +54,10 @@ export const cameraCards = (layout: FrameLayout): CameraCard[] => {
   return [...cards].map(([entity, ring]) => ({ entity, ring }));
 };
 
-/** Where a session's events go: the frame's event stream while it follows. */
 type FrameCameraSink = { send: (event: FrameCameraEvent) => void; end: () => void };
 
 type Limits = { sessionMs: number; followMs: number; perFrame: number };
 
-/** Runs `run` after `ms`, until the returned function cancels it. */
 type Timer = (run: () => void, ms: number) => () => void;
 
 const after: Timer = (run, ms) => {
@@ -79,7 +70,6 @@ export type FrameCamerasOptions = {
   source?: FrameCameraSource;
   allowed: (entity: string) => boolean | Promise<boolean>;
   limits?: Partial<Limits>;
-  /** What times a session's limits, `setTimeout` unless a test runs them itself. */
   timer?: Timer;
 };
 
@@ -90,10 +80,6 @@ const BACKLOG = 64;
 
 const unknownSession = () => new RequestError('not-found', 'That camera session has ended.');
 
-/**
- * One frame's session: what it heard before anyone followed, who follows now, and Home Assistant's
- * side of it. It ends after `sessionMs`, or after `followMs` if nobody follows by then.
- */
 const openSession = (
   device: string,
   { sessionMs, followMs }: Limits,
@@ -130,7 +116,6 @@ const openSession = (
     device,
     ended: () => ended,
     end,
-    /** Home Assistant's side, once it took the offer; closed at once if the session already ended. */
     connect: (next: CameraOffer) => {
       if (ended) next.close();
       else offer = next;
@@ -176,10 +161,6 @@ const openSession = (
 
 type Session = ReturnType<typeof openSession>;
 
-/**
- * The frames' camera sessions: each a WebRTC setup relayed to Home Assistant for one frame, ended
- * when the frame closes it, stops following its events, or after `sessionMs` whatever happens.
- */
 export const createFrameCameras = ({
   source,
   allowed,
@@ -249,12 +230,10 @@ export const createFrameCameras = ({
 
       return session.id;
     },
-    /** The frame's session to follow; throws not-found unless the frame holds it. */
     session: (device: string, id: string) => find(device, id),
     candidate: (device: string, id: string, candidate: FrameCameraCandidate) =>
       find(device, id).candidate(candidate),
     close: (device: string, id: string) => find(device, id).end('closed'),
-    /** A revoked frame's sessions end with it. */
     closeDevice: (device: string) => endAll((session) => session.device === device),
     closeAll: () => endAll(() => true),
   };

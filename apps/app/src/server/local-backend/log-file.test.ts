@@ -60,7 +60,6 @@ test('keeps every line this process writes while it rotates', async () => {
     }
   })();
 
-  // Lines go out on both sides of the rotation.
   await eventually(() => count >= 3, { message: 'The writer never started.' });
   expect(rotateBackendLog(root, { fd, limit: 1024 })).toBe(true);
 

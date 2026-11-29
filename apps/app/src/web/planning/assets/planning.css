@@ -32,7 +32,6 @@
 .planning-links a:hover {
   color: var(--teal);
 }
-/* The todo and event dialog: a title, a row of property chips, notes, links and agent work. */
 .item-modal {
   --form-modal-width: 640px;
 }
@@ -118,7 +117,6 @@
   align-items: center;
   gap: var(--space-2);
 }
-/* Links, events and the add chips share one wrapping row. */
 .item-links > .filter-chips {
   display: contents;
 }
@@ -203,7 +201,6 @@ a.link-chip-open:focus-visible {
     min-height: var(--touch-target);
   }
 }
-/* The web link's form lays its field and button out as the editor around it does. */
 .web-link-form {
   display: contents;
 }

@@ -82,19 +82,16 @@
       transform var(--motion-fast) var(--ease-out),
       opacity var(--motion-fast) var(--ease-out);
   }
-  /* Faded as well as moved, so it never shows over what's above, yet focus can still land in it. */
   .app-shell .conversation-panel[data-heading-hidden] > .panel-heading:not(:focus-within) {
     opacity: 0;
     pointer-events: none;
     transform: translateY(-100%);
   }
-  /* However short the keyboard leaves the panel, what's under the transcript stays below the bar. */
   .app-shell .conversation-panel > .timeline-region {
     min-height: var(--conversation-bar-height);
   }
   .app-shell .conversation-panel > .timeline-region .timeline {
     padding-top: calc(var(--conversation-bar-height) + 16px);
-    /* A jump to a message lands under the bar, not behind it. */
     scroll-padding-top: var(--conversation-bar-height);
   }
   .conversation-heading-title h2:has(> .run-title[data-switch]) {
@@ -113,7 +110,6 @@
   .app-shell:not(.zen-mode, .code-mode) {
     --topbar-height: var(--bar-height);
   }
-  /* Pages that scroll the whole window, like a pull request or a Jira ticket, keep the bar in view. */
   .app-shell:not(.zen-mode, .code-mode) .topbar {
     position: sticky;
     top: 0;
@@ -179,7 +175,6 @@
   }
 }
 
-/* Messages still to come above the first: their shapes, fading out toward where they come from. */
 .earlier-placeholder {
   pointer-events: none;
   mask-image: linear-gradient(to top, #000 30%, transparent);

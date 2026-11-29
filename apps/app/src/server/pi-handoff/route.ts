@@ -33,14 +33,12 @@ const exportHeaders = createMiddleware(async (c, next) => {
 
 const signIn = (c: Context<ExportEnv>) => c.json({ error: SIGN_IN }, 401);
 
-// An unreadable owner session cannot authorize a session export.
 const authorized = (c: Context<ExportEnv>) => c.var.authorized().catch(() => false);
 
 const exportFailure = (c: Context<ExportEnv>, error: unknown, artifact: boolean) => {
   if (artifact)
     return c.json({ error: 'This session export is unavailable for this owner and ticket.' }, 404);
 
-  // Export errors explain what the owner can fix, like waiting for a reply to finish.
   return c.json(
     {
       error:

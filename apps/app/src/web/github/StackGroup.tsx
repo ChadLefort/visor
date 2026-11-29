@@ -8,7 +8,6 @@ import type { PullEntry } from './stacks';
 type StackGroupProps = {
   stack: Extract<PullEntry, { kind: 'stack' }>;
   rows: ReactNode[];
-  /** Opens at first, for a stack holding the pull request on screen or a part that needs work. */
   defaultExpanded?: boolean;
   className?: string;
 };

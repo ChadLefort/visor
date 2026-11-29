@@ -130,7 +130,6 @@ test("a part on an instance that doesn't answer holds Start until it answers aga
 }) => {
   const answer = { online: false, repository: 'unknown', canClone: false };
 
-  // GLaDOS answers as the test says when the card asks again.
   const handleRequest = (request: Request) =>
     new URL(request.url).pathname === '/api/link/repository'
       ? Response.json({

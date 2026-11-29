@@ -25,7 +25,6 @@ export const useJiraBoard = () => {
 export const useDefaultJiraBoard = () =>
   useSettings(false).data?.settings.jiraBoard ?? DEFAULT_JIRA_BOARD;
 
-/** The project keys whose tickets branches and pull requests link: every saved board's. */
 export const useLinkedProjectKeys = () => {
   const settings = useSettings(false).data?.settings;
 

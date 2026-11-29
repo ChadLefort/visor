@@ -12,7 +12,6 @@
   vertical-align: bottom;
 }
 
-/* A phone leaves the heading its title: the chip is just the Chrome mark there. */
 @media (--phone) {
   .connected-tab-where {
     display: none;

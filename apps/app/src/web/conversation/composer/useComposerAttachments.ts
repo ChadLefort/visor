@@ -54,7 +54,6 @@ const useImageAttach = (images: ComposerImages | undefined, fail: (message: stri
 // A saved file keeps the key its chip had while uploading, so the chip doesn't mount again.
 const chipKeys = new WeakMap<UploadedFile, string>();
 
-// Each file uploads right away and shows as a chip, spinning until it's saved.
 const useFileUpload = (files: ComposerFiles | undefined, fail: (message: string) => void) => {
   const [uploading, setUploading] = useState<FileChip[]>([]);
 

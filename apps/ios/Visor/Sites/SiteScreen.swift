@@ -251,7 +251,6 @@ private struct AddressField: View {
             browser.notice = "That isn't a web address."
           }
         }
-        // Typing replaces the address shown, as a browser's address bar does.
         .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) {
           guard let field = $0.object as? UITextField else { return }
 

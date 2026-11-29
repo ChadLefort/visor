@@ -11,7 +11,6 @@ import { useTodoActions } from './hooks';
 import { todoDateTime } from './todo-dates';
 import { todoDraft, todoDraftProblem, todoInput } from './todo-draft';
 
-// Tickets and chats a todo can link, once each, with the archived ones it already links.
 const useConversationChoices = (todo: Todo | undefined) => {
   const { data } = useDashboard();
 
@@ -41,7 +40,6 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
     },
   });
 
-  // Saving, by Save or by Start's save first.
   const pending = useSelector(form.store, (state) => state.isSubmitting) || actions.isPending;
   const canSave = useSelector(form.store, (state) => state.canSubmit);
 
@@ -72,7 +70,6 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
 
   return {
     form,
-    /** The revision the draft was read at, or saved as since: what a press of Start sends. */
     revision,
     save,
     changed,

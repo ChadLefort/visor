@@ -10,7 +10,6 @@ import { CopyCode } from '~/web/shared/CopyCode';
 import { ConnectorSection } from './ConnectorSection';
 import { useCreateHomepageKey, useRemoveHomepageKey } from './homepage-hooks';
 
-/** A key for a Homepage widget that shows what's running, what needs you and today's chats. */
 export const HomepageConnector: FC<{ saved: HomepageSettingsView }> = ({ saved }) => {
   const create = useCreateHomepageKey();
   const remove = useRemoveHomepageKey();

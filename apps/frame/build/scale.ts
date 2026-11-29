@@ -27,7 +27,6 @@ const fontSize = (value: string) => {
   return `max(${Math.min(smallest, 16)}px, ${scaled(value)})`;
 };
 
-/** A stylesheet with its lengths following `--scale`. */
 export const scaleCss = (css: string) =>
   css.replace(
     DECLARATION,
@@ -38,5 +37,4 @@ export const scaleCss = (css: string) =>
     },
   );
 
-/** A length as it follows `--scale`, for tokens and inline sizes. */
 export const scaledLength = (value: string) => scaled(value);

@@ -18,14 +18,12 @@
 .markdown-body .markdown-table {
   margin: 0 0 1em;
 }
-/* A highlighted block keeps its spacing outside the box, not under the code. */
 .markdown-body .tool-code pre {
   margin: 0;
 }
 .markdown-code {
   position: relative;
 }
-/* Copy sits over the block's corner, out of the way until the block is hovered or focused. */
 .markdown-code .markdown-code-copy {
   position: absolute;
   top: var(--space-2);
@@ -115,7 +113,6 @@
   border-radius: var(--radius-xs);
   padding: 0.15em 0.3em;
 }
-/* Inline code in the theme's string color, like the message box and code blocks show it. */
 .markdown-body :not(pre) > code {
   color: var(--string);
 }
@@ -223,11 +220,6 @@
     var(--mono);
 }
 
-/*
- * The cursor after a streaming reply's newest letter, the greeting caret's block (typed-text.css).
- * It holds solid while the reply types, like a terminal's, and once the whole reply shows it blinks
- * and goes the way the greeting's caret does, with the same keyframes.
- */
 [data-cursor-end] .stream-cursor {
   animation: typed-caret 1.6s step-end forwards;
 }

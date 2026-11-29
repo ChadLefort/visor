@@ -59,7 +59,6 @@ type PushOptions = {
    * no snooze ended since, has nothing new to tell.
    */
   commits?: () => number;
-  /** Chats already talking on Discord, which notifies on its own. */
   quietChats: () => Promise<ReadonlySet<string>>;
   /** Whether Home Assistant's or Google's calendars are read, which change without a commit. */
   externalCalendars?: () => Promise<boolean>;

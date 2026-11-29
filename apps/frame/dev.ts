@@ -3,11 +3,6 @@ import { resolve } from 'node:path';
 import { fixtureVoice, fixtureWeather } from './src/testing/sections.fixture';
 import { FIXTURE_CODE, startFrameServer } from './src/testing/server.fixture';
 
-/**
- * `bun run frame:dev`: rebuilds the page as it changes and serves it on a stand-in Visor with fixture
- * sections, where a voice exchange plays every 45 seconds. Nothing reaches Home Assistant, Immich or
- * a real Visor. Open the printed address at 1280 by 800; it pairs itself through the fragment.
- */
 const dist = resolve(import.meta.dir, 'dist');
 const port = Number(process.env.FRAME_DEV_PORT ?? 5180);
 

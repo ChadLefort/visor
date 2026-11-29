@@ -29,10 +29,6 @@ type RunReportDependencies = {
   readWorkflows: () => Promise<WorkflowOf>;
   lookRemote: (input: RunWatchInput) => Promise<RunLook | undefined>;
   landRemote: (input: RunWatchInput, look: RunLook) => Promise<RunLook>;
-  /**
-   * The orchestrator and its record of the run as last committed, read without a commit, and
-   * whether a chat started its runs.
-   */
   stored: (
     orchestrator: Conversation,
     key: string,
@@ -53,15 +49,12 @@ export type RunLook = {
   head?: string;
   landed?: string;
   dirty?: true;
-  /** The moves it was asked to wrap up for and has handled, newest last, by each move's token. */
   heard?: string[];
   note?: string;
   provider?: string;
-  /** What changes each time it has something new to say. */
   mark: string;
 };
 
-/** A move done, still waiting on the run taking its place, or kept from happening, with why. */
 export type MoveOutcome = 'moved' | 'waiting' | { kept: string; stopped?: true };
 
 const WAITING: Partial<Record<TicketState['status'], LinkedWaiting>> = {
@@ -144,7 +137,6 @@ const STAGE_SETTLED =
 const CHAT_SETTLED =
   'No run is still working. Look over what they handed back and tell the owner where each part stands: send a run more work with `message_run` if its part falls short, or take one further with `carry_on_run` when the owner asks.';
 
-/** What a report wakes the agent for, and whether it reports to a chat, which has no stage. */
 type Wake = { waits: boolean; last: boolean; chat?: boolean };
 
 // The first paragraph is for the model; the transcript shows the rest under the run's title.
@@ -185,8 +177,6 @@ const watching = (item: StoredItem, run: StoredRun, chat: boolean) =>
   run.state !== 'failed' &&
   run.state !== 'moved';
 
-// Keeps the run's record and the runs that wait on the owner in step with what the run is doing.
-// The report wakes the agent when the run needs the owner, or when it leaves no run working.
 const record = async (tx: Tx, orchestrator: Conversation, key: string, look: RunLook) => {
   const item = await requireItem(tx, orchestrator.id);
   const split = await tx.doc(SplitDoc, orchestrator.id);
@@ -278,11 +268,8 @@ const deliver = async (
 
 const notFound = (error: unknown) => error instanceof RequestError && error.code === 'not-found';
 
-// A run that's gone counts as stopped.
 const GONE: RunLook = { state: 'stopped', mark: 'gone' };
 
-// The conversation to report to, or nothing once it's gone, and how the run looks, or nothing when
-// it can't be read now.
 const lookAt = async (dependencies: RunReportDependencies, input: RunWatchInput) => {
   const orchestrator = await dependencies
     .conversationFor(input.orchestrator)
@@ -328,7 +315,6 @@ type Watched = {
   context: Context;
 };
 
-// Records a settled run and reports it once; true while there's more to watch for.
 const settled = async ({ dependencies, input, orchestrator, look, context }: Watched) => {
   const outcome = await orchestrator.commit(
     (tx) => record(tx, orchestrator, input.run, look),
@@ -378,12 +364,6 @@ const moveStep = async (
   return { ...landed, note: moved.kept, ...(moved.stopped ? { state: 'stopped' as const } : {}) };
 };
 
-/**
- * Watches one run of a split, and reports to the conversation that started it each time the run's
- * turn settles or it starts waiting on the owner. Only a report that needs the owner, or the one
- * that leaves no run working, starts a turn; the rest join its context quietly. It ends once the
- * run hands back or stops, or its orchestrator leaves the split lane, and commits only on news.
- */
 export const createRunReportTask = (dependencies: RunReportDependencies) => {
   const poll = dependencies.pollMs ?? 3000;
   const idlePoll = dependencies.idlePollMs ?? 30_000;
@@ -416,7 +396,6 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
         if (!look) return sleep(now + idlePoll);
 
         if (look.state === 'working') {
-          // Working again, as after the owner answered it there, or held up with a new note.
           if (stored.run.state !== 'working' || stored.run.note !== look.note)
             await orchestrator.commit((tx) => record(tx, orchestrator, run, look), context);
 

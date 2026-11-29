@@ -30,7 +30,6 @@ const LABELS: Record<ToolCheck['tool'], { name: string; purpose: string }> = {
 };
 
 const statusOf = (check: ToolCheck) => {
-  // Nothing is wrong without an optional tool, so it never shows as a problem.
   if (!check.installed && OPTIONAL_TOOLS[check.tool])
     return { icon: CircleMinus, tone: 'optional', badge: '', text: 'Not installed' };
 
@@ -153,7 +152,6 @@ const CopilotRow: FC = () => {
   );
 };
 
-/** Whether the command-line tools Visor works through are installed and signed in. */
 export const ToolsStep: FC = () => {
   const tools = useToolChecks();
   const link = useLinkTool();

@@ -8,7 +8,6 @@ import {
 import type { MotionKey } from '@visor/ui/vim/motions';
 import { clamp, paneName, visible } from '@visor/ui/vim/regions';
 
-/** What j and k step through in a pane, across its lists and sections, like Tab would. */
 const STOP = [
   VIM_SELECTOR.item,
   VIM_SELECTOR.stop,
@@ -22,7 +21,6 @@ const STOP = [
   '[role="menuitemradio"]',
 ].join(',');
 
-/** Where focus can be for j and k to step through the pane's rows. */
 export const ROW_TARGET = `${STOP}, ${VIM_SELECTOR.list}`;
 
 // Dialogs and menus keep their keys, a board's lanes step their own way, and views that scroll
@@ -36,7 +34,6 @@ export type RowMotion = MotionKey | { motion: 'section-down' | 'section-up'; cou
 
 const closestPane = (element: Element) => closestVimPane(element) ?? document.body;
 
-// The pane's elements: one, or all those sharing its name, like the sidebar's Needs you and lists.
 const paneOf = (element: Element) => {
   const pane = closestPane(element);
   const name = paneName(pane);
@@ -69,10 +66,6 @@ const groupOf = (stop: Element, pane: readonly Element[]) => {
 
 const related = (a: Element, b: Element) => a.contains(b) || b.contains(a);
 
-/**
- * Stops split into sections: a data-vim-section heading starts one, and so does a row in a list or
- * section apart from those already in this one, like the next repository's pull requests.
- */
 const sectionsOf = (stops: readonly HTMLElement[], pane: readonly Element[]) => {
   const sections: number[][] = [];
   let groups: Element[] = [];
@@ -97,8 +90,6 @@ const sectionsOf = (stops: readonly HTMLElement[], pane: readonly Element[]) => 
   return sections;
 };
 
-// A section's first row, past its heading and controls like Show more, or its heading when it's
-// folded away.
 const landing = (stops: readonly HTMLElement[], section: readonly number[] = []) =>
   section.find(
     (index) => !stops[index]?.matches(`${VIM_SELECTOR.section}, ${VIM_SELECTOR.stop}`),
@@ -138,11 +129,6 @@ const rowIndex = (index: number, length: number, { motion, count }: RowMotion) =
   }
 };
 
-/**
- * Moves focus through the active pane's rows in page order: rows of every list and collection, and
- * the data-vim-stop controls between them, crossing from one list or section into the next. Focusing
- * a collection's own item keeps React Aria's focus and selection where it expects them.
- */
 export const moveThroughPane = (target: Element, motion: RowMotion) => {
   if (target.closest(APART)) return false;
 
@@ -157,7 +143,6 @@ export const moveThroughPane = (target: Element, motion: RowMotion) => {
   )
     return false;
 
-  // Off a row, like a list's heading button, j goes to the row after it and k to the one before.
   const before = stops.filter(
     (stop) => stop.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).length;

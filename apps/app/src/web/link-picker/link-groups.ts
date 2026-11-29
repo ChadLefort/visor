@@ -70,7 +70,6 @@ const typedPull = (term: string, pulls: PullResult[]): PullResult[] => {
   ];
 };
 
-// What's typed, when it's a link a todo or event could keep, as their own lists check one.
 const typedUrl = (term: string) => (z.safeParse(WebUrlsSchema, [term]).success ? [term] : []);
 
 const folded = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

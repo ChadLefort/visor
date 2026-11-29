@@ -26,7 +26,6 @@ const folderOf = (api: { env?: { cwd: string } }) => {
   return api.env.cwd;
 };
 
-// Grouped by file like rg: matches as `line: text`, context as `line- text`.
 const formatMatches = (matches: GrepMatch[]) => {
   const files = new Map<string, string[]>();
 
@@ -172,7 +171,6 @@ const grepTool = (finders: CodeFinders, rules: readonly SandboxRule[]) =>
     },
   });
 
-/** FFF's frecency-ranked file and content search over the conversation's folder. */
 export const createCodeTools = (finders: CodeFinders, rules: readonly SandboxRule[]) => [
   findFilesTool(finders, rules),
   grepTool(finders, rules),

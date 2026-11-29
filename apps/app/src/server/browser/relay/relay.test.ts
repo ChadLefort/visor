@@ -144,7 +144,6 @@ const openInstance = async (
 
   await settings.update({
     revision: current.revision,
-    // Named as the group knows it, so its name is the same before and after they first trade.
     settings: {
       ...current.settings,
       ...change,

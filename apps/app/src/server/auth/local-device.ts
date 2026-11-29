@@ -42,7 +42,6 @@ const identityFor = async (store: OwnedStore, ownerId: string, identity: LocalId
   return hashKey(JSON.stringify({ ownerId, profile, ino, uid, device }));
 };
 
-/** A device credential file's contents: version 1, a 32-hex binding id and its 64-character key. */
 export const parseCredential = (value: unknown) => {
   if (
     !value ||
@@ -65,7 +64,6 @@ export const parseCredential = (value: unknown) => {
 const readCredential = async (path: string, uid: number) =>
   parseCredential(JSON.parse(await readPrivateFile(path, uid)));
 
-/** The owner's binding with this id; another owner's binding is never returned. */
 export const findBinding = (store: Pick<OwnedStore, 'db'>, ownerId: string, id: string) =>
   store.db
     .select()

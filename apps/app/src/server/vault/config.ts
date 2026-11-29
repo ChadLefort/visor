@@ -49,7 +49,6 @@ export const parseVaultUpdate = (input: unknown) =>
     "Provide the Vaultwarden address and the agent account's API key and master password.",
   );
 
-/** Leaving a secret out keeps the saved one; `remove` disconnects the vault. */
 export const applyVaultUpdate = (current: VaultConfig, value: VaultUpdate): VaultConfig => {
   if (!('url' in value)) return {};
 

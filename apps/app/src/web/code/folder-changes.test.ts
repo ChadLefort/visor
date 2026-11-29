@@ -4,7 +4,6 @@ import type { CodeChanges } from '@visor/shared/code/code';
 
 import { watchFolderChanges } from './folder-changes';
 
-// Just enough of EventSource: tests open and speak through it by hand.
 class FakeSource extends EventTarget {
   static CONNECTING = 0;
   static OPEN = 1;
@@ -58,7 +57,6 @@ afterEach(() => {
 });
 
 const LOOK_AGAIN: CodeChanges = { changed: [], removed: [], rescan: true };
-// How long a stream stays open after its last listener goes.
 const LINGER_MS = 5_000;
 
 const listen = (folder: string) => {

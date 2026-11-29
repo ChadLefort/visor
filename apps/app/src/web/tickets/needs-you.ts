@@ -24,7 +24,6 @@ import { useDismissNeed } from './need-dismissals';
 
 const api = hc<NeedsApp>('/api');
 
-/** One row of Needs you: an agent's conversation here or on a linked instance, or anything else. */
 export type Need =
   | { kind: 'need'; id: string; need: NeedsYouItem }
   | { kind: 'item'; id: string; item: AttentionItem };
@@ -115,7 +114,6 @@ const openTodo = (todos: Todo[] | undefined) => (need: NeedsYouItem) => {
 
 type Remote = ReturnType<typeof useLinkedItems>;
 
-/** A row as this page has it now, or undefined once it's gone before the server's next answer says so. */
 const listedNeed = (
   { source, id }: NeedRow,
   cached: Cached,

@@ -25,7 +25,6 @@ const isCurrent = ({ target, instance }: NeedsYouItem, pathname: string) =>
 type NeedsYouRowProps = {
   item: NeedsYouItem;
   onNavigate?: () => void;
-  /** Dismiss or Don't suggest this, from the row's right-click menu. */
   onDismiss?: (item: NeedsYouItem, mode: NeedDismissalMode) => void;
 };
 
@@ -42,7 +41,6 @@ const CalendarTooltip: FC<CalendarTooltipProps> = ({ row, open, text }) => (
 
 type PlaceProps = { instance?: LinkMember; unanswered?: string };
 
-// A linked instance's row isn't on this one, so it ends with that instance's mark, as its chats do.
 const Place: FC<PlaceProps> = ({ instance, unanswered }) => (
   <>
     {instance && (
@@ -54,10 +52,6 @@ const Place: FC<PlaceProps> = ({ instance, unanswered }) => (
   </>
 );
 
-/**
- * A Jira handoff or review request, which opens the issue or pull request to act on, or an event
- * starting soon or a due todo, which opens it in Calendar or Todos.
- */
 export const NeedsYouRow: FC<NeedsYouRowProps> = ({ item, onNavigate, onDismiss }) => {
   const current = useLocation({ select: (location) => isCurrent(item, location.pathname) });
   const { open, opening, unanswered } = useOpenNeed(onNavigate);

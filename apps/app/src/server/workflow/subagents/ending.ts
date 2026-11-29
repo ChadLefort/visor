@@ -26,7 +26,6 @@ const BLOCKED_PREFIX = 'Tool call blocked: ';
 
 type LastCall = { tool: string; refusal?: string };
 
-// The call a turn ended on, and the rule that refused it when Visor's backstop ended the turn.
 const lastCall = (entry: EntryRecord): LastCall | undefined => {
   if (!ToolResultEntry.is(entry) || entry.model?.[0]?.role !== 'toolResult') return undefined;
 
@@ -43,10 +42,6 @@ const lastCall = (entry: EntryRecord): LastCall | undefined => {
   };
 };
 
-/**
- * What the subagent's turn since `from` ended on, and the last thing it said, read newest first
- * until it said something.
- */
 const readTurn = async (tx: Tx, child: ConversationId, from: EntryId) => {
   let cursor: Cursor | undefined;
   let ended: LastCall | undefined;
@@ -81,7 +76,6 @@ const readTurn = async (tx: Tx, child: ConversationId, from: EntryId) => {
 const detailText = (detail: unknown) =>
   typeof detail === 'string' && detail.trim() ? `: ${detail.trim().slice(0, 500)}` : '';
 
-// Why a run ended without an answer, from Pi Durable's reason, in words the primary can act on.
 const unansweredText = (reason: string, detail: unknown) => {
   if (reason === 'aborted')
     return 'The subagent was stopped before it answered, so its work may be unfinished.';
@@ -109,10 +103,6 @@ const endedText = (ended: LastCall | undefined) => {
   return 'The subagent ended its turn without writing an answer.';
 };
 
-/**
- * What the primary reads of a subagent's assignment: its answer, or, when it wrote none, what ended
- * its turn and the last thing it said before that.
- */
 export const answerText = async (
   tx: Tx,
   child: ConversationId,

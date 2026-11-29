@@ -34,10 +34,6 @@ export const useLiveSnapshot = (key: string, paused = false) => {
   return snapshot;
 };
 
-/**
- * A sidebar row's handlers that start its chat or ticket's read before the click: once the pointer
- * rests on it, so sweeping past the list reads nothing, or at once when it's pressed.
- */
 export const usePrefetchSnapshot = (key: string) => {
   const client = useQueryClient();
   const start = () => void client.prefetchQuery(snapshotOptions(key));

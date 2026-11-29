@@ -19,7 +19,6 @@ type TicketAgentSettingsOptions = {
   serialize: <T>(key: string, work: () => Promise<T>) => Promise<T>;
 };
 
-// Checks that a requested model is registered here and supports the thinking level.
 export const requireAgentSettings = async (
   state: ApplicationModelState,
   { provider, modelId, thinkingLevel, fast }: AgentSettings,
@@ -79,10 +78,6 @@ export const chosenAgentSettings = async (
   return requireAgentSettings(state, { provider, modelId, thinkingLevel: level ?? 'off' });
 };
 
-/**
- * Sets the model a conversation runs on and how, for its next request, and answers with just that
- * choice; the rest of the conversation is unchanged, so it isn't read again.
- */
 export const updateTicketAgentSettings = async (
   { state, context, findConversation, serialize }: TicketAgentSettingsOptions,
   key: string,

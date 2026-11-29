@@ -55,9 +55,8 @@ export const alertMessage = (notice: PushNotice, conversation?: Ticket): Alert =
 };
 
 /**
- * A linked instance's notice, with its name and a link back to it. Conversation notices omit
- * actions because their keys belong to that instance, while notices carrying an explicit category
- * (such as blocked Rex panes) keep it so the phone can act directly on that linked instance.
+ * Conversation notices omit actions because their keys belong to that instance, while notices carrying
+ * an explicit category (such as blocked Rex panes) keep it so the phone can act directly on it.
  */
 export const relayedMessage = (notice: PushNotice, url: string, tag: string): Alert => ({
   collapseId: tag,

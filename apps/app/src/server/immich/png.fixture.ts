@@ -34,7 +34,6 @@ const predictions = [
   paeth,
 ];
 
-/** An RGBA PNG of `image`, its rows taking each filter the format has in turn. */
 export const encodePng = ({ width, height, pixels }: Rgba) => {
   const stride = width * 4;
   const raw = new Uint8Array(height * (stride + 1));

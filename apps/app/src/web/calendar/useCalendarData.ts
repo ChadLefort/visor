@@ -23,11 +23,9 @@ import { useReadable } from './useReadable';
 const calendarView = (view: CalendarView | undefined, mobile: boolean): CalendarView =>
   mobile ? (view === 'month' ? 'month' : 'agenda') : (view ?? 'month');
 
-// The filter offers Home Assistant's and Google's calendars that Settings shows.
 const filterCalendars = (calendars: CalendarInfo[]) =>
   calendars.filter((calendar) => calendar.source !== 'pi' && !calendar.hidden);
 
-// The crons the filter offers: those with runs in range, and hidden ones, so each can come back.
 const filterSchedules = (
   dashboard: Dashboard | undefined,
   items: CalendarItem[],
@@ -41,7 +39,6 @@ const filterSchedules = (
   return (dashboard?.crons ?? []).filter((cron) => offered.has(cron.id));
 };
 
-// Tickets and chats an event can link, each once.
 const linkableConversations = (dashboard: Dashboard | undefined) => {
   const seen = new Set<string>();
 

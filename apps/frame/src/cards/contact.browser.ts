@@ -215,7 +215,6 @@ const problems = (page: Page, selector: string, names: string, sizes: string[]) 
                 `${id}: ${label(element)} is ${Math.round(box.width)} by ${Math.round(box.height)}`,
               );
 
-            // A whole-card tap lies under or over everything on its card.
             if (!element.matches('.tile-tap, .weather-open')) controls.push({ element, box });
           }
 

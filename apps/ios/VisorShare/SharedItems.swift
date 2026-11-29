@@ -25,8 +25,6 @@ struct SharedItems {
 
   var isEmpty: Bool { content.isEmpty && pictures.isEmpty && files.isEmpty }
 
-  /// Reads each item one at a time, so only one picture is ever being shrunk in the extension's
-  /// small memory.
   static func load(_ items: [NSExtensionItem], into folder: URL) async -> SharedItems {
     var shared = SharedItems()
     let limits = AttachmentLimits.server

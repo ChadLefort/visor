@@ -8,10 +8,8 @@ const api = hc<KeybindingsApp>('/api');
 
 const saveVim = (enabled: boolean) => call(api.vim.$post({ json: { enabled } }));
 
-/** Vim mode as this device last had it, so it's right before the dashboard loads. */
 const vimModeOn = () => preferences.getState().vim;
 
-/** Vim mode on this device only, as a test page sets it. */
 export const setVimMode = (vim: boolean) => preferences.setState({ vim });
 
 // What the server last said the owner chose, and which toggle's save is the latest, so a save that

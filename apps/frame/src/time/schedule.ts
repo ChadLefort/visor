@@ -32,19 +32,11 @@ export const screenLevel = (
   preview: number | undefined,
 ) => preview ?? (dark ? brightness?.night : brightness?.day);
 
-/**
- * How dark the black over the web frame is for a level: it can't set the backlight, so a black
- * overlay at most 80% opaque stands in for it.
- */
 export const dimOpacity = (level: number | undefined) =>
   level === undefined ? 0 : Math.round((1 - level / 100) * 0.8 * 1000) / 1000;
 
 const DAY = 86_400_000;
 
-/**
- * Where the night clock sits today, in CSS pixels off centre: a small step each day, so the dim
- * clock doesn't burn into one place over weeks.
- */
 export const nightOffset = (now: Date) => {
   const day = Math.floor(
     (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2020, 0, 1)) / DAY,

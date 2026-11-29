@@ -24,7 +24,6 @@ const sentence = (words: string) => words.charAt(0).toUpperCase() + words.slice(
 const movedWords = ({ movedTo }: Pick<Run, 'movedTo'>) =>
   movedTo ? `Moved to ${movedTo.name}` : RUN_STATUS.moved.label;
 
-/** A run's status icon and its label, like "Asks a question" while it waits. */
 export const runStatus = (
   run: Pick<Run, 'state' | 'waiting' | 'movedTo'>,
 ): { status: TicketStatus; label: string } => {
@@ -100,11 +99,9 @@ export const orchestratorReason = (
   runsWaitingReason(item) ??
   (item.lane === 'split' || item.splitProposed ? item.question : undefined);
 
-/** A run's title with where it is when that isn't this instance, like "Port the fixtures on Studio". */
 export const runTitle = (run: { title: string; instance?: { name: string } }) =>
   `${run.title}${onInstance(run.instance)}`;
 
-/** How many runs wait, for the stage bar, like "1 run needs you". */
 export const runsNeedYou = ({ runsWaiting }: Pick<Ticket, 'runsWaiting'>) => {
   const count = runsWaiting?.length ?? 0;
 

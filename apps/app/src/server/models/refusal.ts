@@ -52,11 +52,6 @@ const byStatus = (message: string) => {
   return status === '404' ? 'not offered' : undefined;
 };
 
-/**
- * Why a provider refused a model it lists, from a failed response: the plan or subscription doesn't
- * include it, the account has no access, or the provider doesn't offer it. Anything Pi would retry,
- * a limit, a timeout, a server error or a rejected sign-in is undefined.
- */
 export const refusalOf = (message: AssistantMessage) => {
   const text = message.errorMessage;
 

@@ -83,7 +83,6 @@ const dashboard: Dashboard = {
 const jiraHandoff = 'jira:PROJ-11:ready-to-merge';
 
 type Backend = {
-  /** Never answers again. */
   hold: boolean;
   fail: boolean;
   linked: LinkedNeedsNow | Promise<LinkedNeedsNow>;

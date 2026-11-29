@@ -17,7 +17,6 @@ const settled = async (page: Page) => {
   await backendCaughtUp(page);
 };
 
-// Opens the page on a backend that answers each view as seen, and returns the views it sent.
 const open = async (
   page: Page,
   openFixture: (entry: URL, options: { styles: boolean }) => Promise<void>,

@@ -23,13 +23,11 @@ type FrameHistoryOptions = {
     HomeAssistantLive,
     'command' | 'connected' | 'entities' | 'onChange' | 'retain' | 'temperatureUnit'
   >;
-  /** The entities the frame's cards show, in any order; only numeric sensors and climate count. */
   entities: () => string[];
   now?: () => number;
   refreshMs?: number;
 };
 
-/** Numeric sensors and thermostats, the cards that draw a day's graph. */
 const graphed = (id: string, entity: LiveEntity | undefined) => {
   const domain = domainOf(id);
 
@@ -75,7 +73,6 @@ const bucketMeans = (samples: Sample[], start: number, bucket: number, count: nu
   return points;
 };
 
-/** Half-hour means of the last day from `start`, oldest first. */
 export const halfHourly = (samples: Sample[], start: number): Sample[] =>
   bucketMeans(samples, start, BUCKET_S, FRAME_HISTORY.points);
 
@@ -162,7 +159,6 @@ const unitOf = (live: FrameHistoryOptions['live'], id: string) => {
   return typeof unit === 'string' && unit ? unit.slice(0, 20) : undefined;
 };
 
-/** Each graphed entity's last day: statistics where the recorder keeps them, else its history. */
 const readFrameHistory = async (
   live: FrameHistoryOptions['live'],
   ids: string[],
@@ -197,10 +193,6 @@ const readFrameHistory = async (
   );
 };
 
-/**
- * One sensor's last 7 or 30 days for its view: hourly statistics where the recorder keeps them,
- * else its history, as `FRAME_SENSOR_RANGES` points.
- */
 export const readSensorRange = async (
   live: FrameHistoryOptions['live'],
   id: string,
@@ -258,10 +250,6 @@ const oneAtATime = (task: () => Promise<void>, ready: () => boolean) => {
   return run;
 };
 
-/**
- * The last day of every numeric sensor and climate card, read from Home Assistant when a frame
- * starts following, every ten minutes, and when the cards change. Listeners hear only a change.
- */
 export const createFrameHistory = ({
   live,
   entities,
@@ -329,7 +317,6 @@ export const createFrameHistory = ({
 
       return unsubscribe;
     },
-    /** The cards may have changed: reads again when they now graph other entities. */
     refresh: () => {
       if (tracked().join('\n') !== loadedFor) run();
     },

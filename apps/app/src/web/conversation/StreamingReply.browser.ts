@@ -13,7 +13,6 @@ const streams = (page: Page, text: string) =>
 const lands = (page: Page, text: string) =>
   page.evaluate(`window.replyLands(${JSON.stringify(text)})`);
 
-// How much of the new reply shows each time the page changes, read in the page as it happens.
 const watchLengths = (page: Page) =>
   page.evaluate(() => {
     const timeline = document.querySelector('main [data-timeline-content]');
@@ -32,7 +31,6 @@ const watchLengths = (page: Page) =>
     Object.assign(window, { shownLengths: lengths });
   });
 
-// The lengths from where the latest reply first showed any of `start`, as the page drew them.
 const shownLengths = async (page: Page, start: number) => {
   const lengths = await page.evaluate<number[]>('window.shownLengths');
 
@@ -46,7 +44,6 @@ const expectRevealed = async (page: Page, from: number) => {
   expect(lengths).toEqual([...lengths].sort((a, b) => a - b));
 };
 
-// The reply's first paragraph, marked to tell whether it's drawn again.
 const markFirstParagraph = (page: Page) =>
   partial(page)
     .locator('p')

@@ -48,10 +48,7 @@ const NightClock = ({ minute }: { minute: number }) => {
   );
 };
 
-/**
- * A tap wakes the frame; a sideways swipe changes photo instead. A second finger ends the gesture,
- * since two fingers held still are the kiosk's own.
- */
+/** A second finger ends the gesture, since two fingers held still are the kiosk's own. */
 const usePhotoSwipe = (slideshow: { current: Slideshow | undefined }, onWake: () => void) => {
   const swiped = useRef(false);
 

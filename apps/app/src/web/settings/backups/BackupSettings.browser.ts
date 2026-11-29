@@ -33,10 +33,6 @@ const backups: BackupsView = {
 
 type Answer = (request: Request, pathname: string) => Response | undefined;
 
-/**
- * Settings, Backups on a backend that starts again as a new boot after each backup or restore,
- * recording what the page sends. `answer` can turn a request down first.
- */
 const openBackups = async (
   page: Page,
   openFixture: OpenFixture,

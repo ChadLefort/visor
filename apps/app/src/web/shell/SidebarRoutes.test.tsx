@@ -82,7 +82,6 @@ const openSidebar = async (query = '') => {
       interactionType: 'mouse',
     });
 
-  // Chooses a filter, leaving the menu open as a choice does.
   const chooseFilter = async (label: string) => {
     const menu = filters();
 
@@ -245,14 +244,12 @@ it('lists handoffs, failing PRs and review requests after agent rows and opens t
 
   await sidebar.openRow('PROJ-11', '/jira/PROJ-11');
 
-  // Opening one leaves Needs you as it was, with that row marked as the open page.
   expect({
     current: document.querySelector('.needs-you-item[aria-current="page"] .mono')?.textContent,
     more: one('.priority-more').textContent,
     rows: all('.needs-you-item').length,
   }).toEqual({ current: 'PROJ-11', more: 'Show fewer', rows: 5 });
 
-  // My tickets leaves those to Needs you and says what the rest wait on.
   expect(
     all('[aria-label="My Jira tickets"] .ticket-item').map((row) => [
       one('.mono', row).textContent,
@@ -302,7 +299,6 @@ it('gives a calendar row’s title the room, with its time, calendar and reminde
   expect(todo.querySelector('.mono')).toBeNull();
   expect(todo.getAttribute('aria-label')).toMatch(/^Due Water the plants, Todo due /);
 
-  // The event's mark is its own calendar's icon and color, as Calendar shows it.
   const mark = one('.needs-you-mark', meeting);
 
   expect([

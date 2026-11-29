@@ -126,7 +126,6 @@ it("applies the owner's pick: one worker that changed something, as it is", asyn
   await user.click(within(group).getByRole('radio', { name: 'One worker as it is' }));
   await user.click(screen.getByRole('button', { name: /Worker to apply/ }));
 
-  // Only Worker 1 changed anything.
   expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
     'Worker 1',
   ]);

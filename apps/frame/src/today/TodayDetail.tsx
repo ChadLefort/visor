@@ -26,14 +26,12 @@ const ServerScreen = ({ id, back, onBack }: { id: string; back: string; onBack: 
   );
 };
 
-/** A full screen a card opened: a chat's conversation, the weather or a server's charts. */
 export const TodayDetail = ({
   detail,
   back,
   onBack,
 }: {
   detail: { kind: 'chat' | 'weather' | 'server'; id: string };
-  /** What the back button says: the tab it goes back to. */
   back: string;
   onBack: () => void;
 }) => {

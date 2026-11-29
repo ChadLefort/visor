@@ -40,7 +40,6 @@ export const useRememberNoSummary = (empty: boolean) => {
   }, [empty]);
 };
 
-/** A ref callback that keeps how many lines `summary` wraps to, again whenever its size changes. */
 export const rememberSummaryLines = (summary: HTMLElement | null) => {
   if (!summary) return;
 

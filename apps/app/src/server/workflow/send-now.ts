@@ -128,7 +128,6 @@ const sendNow = async (
     const requestId = `send-now:${messages[0]!.id}:${messages.at(-1)!.id}`;
     const contents = messages.map((message) => message.content);
 
-    // One submission makes every selected message available before the model starts replying.
     const content = combinedContent(contents);
 
     const entry = combinedEntry(messages);

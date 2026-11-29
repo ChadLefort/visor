@@ -30,8 +30,6 @@ type RuleInputs = {
   runtimeFolder?: string;
 };
 
-// Secrets that are no conversation's business: other agents' logins, the CLIs' own sign-ins and
-// the headless browser's profile, whose cookies hold every saved sign-in.
 const HOME_SECRETS = [
   '.hermes',
   '.config/gws',
@@ -41,7 +39,6 @@ const HOME_SECRETS = [
   '.pi/agent/mcp.json',
   '.codex/auth.json',
   '.claude/.credentials.json',
-  // Other harnesses' MCP servers, Visor's own token among their headers.
   '.codex/config.toml',
   '.claude.json',
   '.gemini/config/mcp_config.json',
@@ -78,10 +75,8 @@ const HOME_LOGINS = [
   '.config/op',
 ];
 
-// The same on a Mac: the Keychain's files, and 1Password's, whose folder holds its SSH agent.
 const MAC_LOGINS = ['Library/Keychains', 'Library/Group Containers/2BUA8C4S2C.com.1password'];
 
-// On Linux the keyring answers on the session bus, and keeps its own sockets beside it.
 const RUNTIME_LOGINS = ['bus', 'keyring', 'gnupg'];
 
 // What runs outside the sandbox without being asked: the shell's startup files, which the backend
@@ -164,7 +159,6 @@ export const sandboxRules = (inputs: RuleInputs): SandboxRule[] => {
       ? [
           hidden(join(agentDir, 'auth.json')),
           hidden(join(agentDir, 'mcp.json')),
-          // Antigravity's saved sessions and settings.
           hidden(join(agentDir, 'antigravity-acp-provider')),
         ]
       : []),

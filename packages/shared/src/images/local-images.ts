@@ -28,7 +28,6 @@ export const mediaKind = (name: string): MediaKind => {
 
 export const imageType = (path: string) => IMAGE_TYPES[path.split('.').at(-1)?.toLowerCase() ?? ''];
 
-/** A picture the Code view shows. An svg is one too, which only ever loads through an image tag. */
 export const codeImageType = (path: string) =>
   path.toLowerCase().endsWith('.svg') ? 'image/svg+xml' : imageType(path);
 

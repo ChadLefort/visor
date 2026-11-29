@@ -25,7 +25,6 @@ export const plainReason = (
     ? error.message
     : fallback;
 
-/** Saves a run's branch from another instance to `dest`; false when it had nothing to send. */
 export type FetchBundle = (
   url: string,
   request: LinkedRunBundleRequest,
@@ -34,10 +33,6 @@ export type FetchBundle = (
 
 type StartRequest = Extract<LinkedRunRequest, { action: 'start' }>;
 
-/**
- * Brings the branch a moved run carries on from here, from the instance that moved it, as a new
- * branch under its own name. Answers why it couldn't, in plain words, or nothing once it landed.
- */
 export const carryBranch = async (
   { fetchBundle, temp }: { fetchBundle: FetchBundle; temp: string },
   caller: Peer,

@@ -21,7 +21,6 @@ const open = async () => {
   return counted;
 };
 
-// The bell is on a page that has read the dashboard, as its stream does after every change.
 const clearNotice = async (counted: CountedApplication, key: string) => {
   await counted.request('GET', '/api/dashboard');
 

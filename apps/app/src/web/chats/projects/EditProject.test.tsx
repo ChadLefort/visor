@@ -27,7 +27,6 @@ const settings = {
   settings: { ...settingsFixture.settings, workflows: [RESEARCH_ONLY_WORKFLOW, hotfix] },
 };
 
-// A backend with the owner's workflows that records what Edit project saves.
 const open = async (project: Project) => {
   const saves: EditProjectDto[] = [];
 
@@ -52,7 +51,6 @@ const open = async (project: Project) => {
 
 const site: Project = { path: '/home/owner/site', name: 'Site' };
 
-// The workflow picker, named by its label after the workflow it shows.
 const picker = () => screen.findByRole('button', { name: /Workflow$/ });
 
 const pick = async (page: Awaited<ReturnType<typeof open>>, name: string) => {

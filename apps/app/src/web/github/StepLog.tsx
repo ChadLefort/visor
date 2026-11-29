@@ -61,19 +61,15 @@ const useStepRows = (steps: Step[], text: string | undefined, onOpen: (() => voi
 
 type StepLogProps = {
   steps: Step[];
-  /** The `gh run view --log` text; undefined until it loads. */
   text?: string;
   /** Only the log's end arrived, so the first steps can come up empty. */
   truncated?: boolean;
-  /** Shown in an opened step while the log is unavailable, loading or failed. */
   pending?: React.ReactNode;
-  /** Opening a step asks for the log when it loads on demand. */
   onOpen?: () => void;
   wrap?: boolean;
   scrollToFailure?: boolean;
 };
 
-// Like GitHub's job view: one row per step, its log nested inside, failures open.
 export const StepLog: React.FC<StepLogProps> = ({
   steps,
   text,

@@ -45,7 +45,6 @@ const pressMenuItem = async ({ user }: Sidebar, label: string) => {
   await user.click(screen.getByRole('menuitem', { name: label }));
 };
 
-// The app's toasts, in their region, which shows only while there are some.
 const toasts = () => screen.queryByRole('region', { name: /notification/ });
 const toast = () => toasts()?.textContent ?? '';
 
@@ -114,7 +113,6 @@ it('gives two rows that read the same a toast each, whose Undo restores its own 
 
   const [second, first] = sidebar.dismissals().map((item) => String(item.key));
 
-  // The older toast, second in the stack, undoes the first dismissal and leaves the second.
   await sidebar.user.click(undos[1] ?? document.body);
   await waitFor(() => expect(sidebar.dismissals().map((item) => item.key)).toEqual([second]));
   expect(first).toContain('todo-12345678');
@@ -155,7 +153,6 @@ it("mutes a row, and Show dismissed restores what's hidden, keeping keyboard foc
   ]);
   await waitFor(() => expect(toast()).toContain('Not suggesting'));
 
-  // Dismiss a second row, so restoring has a neighbor to hand focus to.
   await rightClick(sidebar, 'Dentist');
   await pressMenuItem(sidebar, 'Dismiss');
   await waitFor(() => expect(row('Dentist')).toBeUndefined());
@@ -168,8 +165,6 @@ it("mutes a row, and Show dismissed restores what's hidden, keeping keyboard foc
     expect.stringMatching(/Water the plants.*Not suggesting/),
   ]);
 
-  // Restoring is the row's action from the keyboard, and keeps focus: on the next dismissed row,
-  // then on the restored row.
   act(() => dismissedRows()[0]?.focus());
   await user.keyboard('{Enter}');
   await waitFor(() => expect(row('Dentist')).toBeDefined());
@@ -216,7 +211,6 @@ it('lists a dismissed row as Needs you does, muted, and restores it from its men
     'Dismissed until it changes',
   );
   expect(dismissed.querySelector('button')).toBeNull();
-  // Read as put aside, not as live, and with how to bring it back.
   expect(
     within(priority()).getByRole('row', {
       name: 'Merge PR Merge fixture, Dismissed until it changes',
@@ -224,7 +218,6 @@ it('lists a dismissed row as Needs you does, muted, and restores it from its men
     }),
   ).toBe(dismissed);
 
-  // The menu key opens the same menu as a right-click.
   act(() => dismissed.focus());
   await user.keyboard('{Shift>}{F10}{/Shift}');
   await waitFor(() => expect(menuItems()).toEqual(['Restore']));

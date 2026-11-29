@@ -3,7 +3,6 @@ import { expect, test } from '@visor/testing/browser.fixture';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true });
 
-// The tab sits wholly inside the strip, which scrolls sideways on a phone.
 const inStrip = (tab: Locator) =>
   tab.evaluate((element) => {
     const strip = element.closest('nav')?.getBoundingClientRect();

@@ -13,7 +13,6 @@ const REGISTRY = parseRegistry(
     { entity_id: 'button.front_reboot', device_id: 'dev-lock' },
     { entity_id: 'sensor.porch', device_id: 'dev-porch' },
     { entity_id: 'sensor.loose' },
-    // Rows Home Assistant would never send are skipped, not guessed at.
     { device_id: 'dev-lock' },
     'not a row',
   ],
@@ -32,7 +31,6 @@ test("an entity's device mates are the shown, enabled ones in the domains asked 
     deviceEntities(REGISTRY, 'lock.front', ['sensor', 'binary_sensor']).map(({ id }) => id),
   ).toEqual(['sensor.front_battery', 'binary_sensor.front_door']);
 
-  // Never itself, and none for an entity on no device or not in the registry at all.
   expect(deviceEntities(REGISTRY, 'lock.front', ['lock'])).toEqual([]);
   expect(deviceEntities(REGISTRY, 'sensor.loose', ['sensor'])).toEqual([]);
   expect(deviceEntities(REGISTRY, 'sensor.unknown', ['sensor'])).toEqual([]);
@@ -45,7 +43,6 @@ test('rows are read once into what the frame and the rings use', () => {
     hidden: true,
     disabled: false,
   });
-  // The owner's name for a device comes first.
   expect(REGISTRY.devices.get('dev-lock')).toMatchObject({
     name: 'Front door',
     identifiers: ['["zwave",7]'],

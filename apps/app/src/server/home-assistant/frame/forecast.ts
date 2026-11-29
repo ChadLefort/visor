@@ -55,7 +55,6 @@ const weatherEntity = (live: Pick<HomeAssistantLive, 'entities'>) => {
   return undefined;
 };
 
-/** The owner's date of a forecast's `datetime`; a bare date already is one. */
 export const forecastDate = (datetime: unknown, timeZone: string) => {
   if (typeof datetime === 'string' && DATE_ONLY.test(datetime)) return datetime;
 
@@ -293,7 +292,6 @@ const createForecastFeed = (live: HomeAssistantLive, heard: () => void) => {
       answered.size === TYPES.length
         ? Promise.resolve()
         : new Promise<void>((resolve) => waiting.add(resolve)),
-    /** Follows the first weather entity, if it isn't already. */
     follow: () => {
       const id = weatherEntity(live);
 

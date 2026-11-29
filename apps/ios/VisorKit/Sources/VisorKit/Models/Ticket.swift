@@ -153,7 +153,6 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public let provider: String?
   public let remoteWaiting: RemoteWaiting?
   public let lane: String?
-  /// The conversation that started it as one of the runs of its split.
   public let runOf: RunOf?
 
   public struct RunOf: Decodable, Sendable, Hashable {
@@ -181,7 +180,6 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
 
   public var stageIndex: Int? { stages.firstIndex { $0.id == stage } }
 
-  /// The key a person reads, which a chat's generated key isn't.
   public var shownKey: String? { isChat ? linkedTicket?.key : key }
 
   public var isArchived: Bool { archivedAt != nil }

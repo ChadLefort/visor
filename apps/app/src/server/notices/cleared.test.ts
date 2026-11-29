@@ -40,7 +40,6 @@ const openApp = async () => {
   return app;
 };
 
-// The fixture's research turn ends waiting for the owner, which is a notice.
 const waitingNotice = (app: Awaited<ReturnType<typeof openApp>>) =>
   eventually(async () => taskNotices(await app.dashboard())[0], {
     interval: 50,

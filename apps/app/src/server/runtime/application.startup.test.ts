@@ -97,7 +97,6 @@ test('turning Jira off stops the watcher a profile already has, and on starts it
   const root = await mkdtemp(join(tmpdir(), 'visor-jira-watcher-'));
   let reads = 0;
 
-  // The same profile on disk, opened three times.
   const open = (enabled: boolean) =>
     openFixtureApplication({
       config: {
@@ -127,7 +126,6 @@ test('turning Jira off stops the watcher a profile already has, and on starts it
   const before = reads;
   const off = await open(false);
 
-  // Off, it has no watcher to read later, and it didn't read as it opened.
   expect(await watcher(off)).toBeUndefined();
   expect(reads).toBe(before);
   await off.close();
@@ -164,7 +162,6 @@ test("an older profile's Jira watcher and chat pruner move off the board and kee
     board: await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT),
   });
 
-  // Every live watcher and pruner, so a second one started beside the first shows.
   const live = async (app: App) =>
     (await app.harness.inspect(BACKGROUND_CONTEXT)).tasks
       .map(({ record }) => record)
@@ -183,7 +180,6 @@ test("an older profile's Jira watcher and chat pruner move off the board and kee
 
   expect(tasks).toEqual([watcher, pruner].sort());
 
-  // Back to how older profiles kept them: on the board, with the new documents empty.
   await first.root.commit(async (tx) => {
     const board = await tx.doc(BoardDoc, first.root.id);
     const jira = await tx.doc(JiraDoc, first.root.id);
@@ -249,7 +245,6 @@ test("a copied profile's general chats move to this computer's chats folder", as
   );
   await first.close();
 
-  // As if this profile came from the Mac.
   await cp(join(root, 'mac'), join(root, 'tower'), { recursive: true });
 
   const copied = await open('tower');

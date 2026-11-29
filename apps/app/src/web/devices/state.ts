@@ -3,7 +3,6 @@ import { hasFields, isRecordOf, latest, persistedStore } from '@visor/ui/state/p
 import { useStore } from 'zustand';
 
 import {
-  adoptSidePane,
   setSidePaneOpen,
   type SidePaneVisibility,
   useSidePaneOpen,
@@ -15,9 +14,6 @@ const SCREEN_SHAPES: Record<DevicePlatform, number> = { ios: 1206 / 2622, androi
 type DevicePanels = {
   device?: string;
   shapes?: Partial<Record<string, number>>;
-  /** Before round 4, the panel's width and open conversations; carried to the side panes once. */
-  width?: number;
-  open?: Partial<Record<string, true>>;
 };
 
 const isSize = (value: unknown): value is number =>
@@ -30,18 +26,8 @@ export const devicePanels = persistedStore<DevicePanels>({
     hasFields(value, {
       device: (field) => typeof field === 'string',
       shapes: (field) => isRecordOf(field, isSize),
-      width: isSize,
-      open: (field) => isRecordOf(field, (entry): entry is true => entry === true),
     }),
 });
-
-// Temporary carry-over (round 4): remove with `adoptSidePane` once every install has run it.
-const { width, open } = latest(devicePanels);
-
-if (width !== undefined || open !== undefined) {
-  adoptSidePane('device', { width, open });
-  devicePanels.setState({ width: undefined, open: undefined });
-}
 
 export const chooseDevice = (device: string) => devicePanels.setState({ device });
 

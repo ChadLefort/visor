@@ -75,7 +75,6 @@ export const openPlanningFixture = async () => {
       return { key, id: conversation.id };
     }, context);
 
-  // What admitting a chat with this source does inside its commit.
   const admitLink = (source: PlanningSource, key = chatKey(), owner?: OwnerPrincipal) => {
     const link = planning.linkAdmittedChat(source, owner);
 
@@ -86,7 +85,6 @@ export const openPlanningFixture = async () => {
     }, context);
   };
 
-  // A todo's or event's stored revision and conversation links.
   const links = async (source: PlanningSource) => {
     if (source.kind === 'todo') {
       const todo = (await harness.snapshot(TodoListDoc, root.id, context))?.todos[source.id];

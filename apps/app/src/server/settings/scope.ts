@@ -75,7 +75,6 @@ export const splitSettings = (values: Record<string, unknown>) => {
   };
 };
 
-/** The settings that follow the owner and differ from Visor's own: what config.json and linked instances carry. */
 export const portableSettings = (values: Partial<SettingsValues>) => {
   const defaults: Record<string, unknown> = splitSettings(defaultSettings()).portable;
 

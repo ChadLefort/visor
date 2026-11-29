@@ -3,11 +3,6 @@ import { call } from '@visor/ui/api';
 
 import { devicesApi } from './api';
 
-/**
- * Sends a device's input in order, one request at a time, a frame's worth at once. Moves between
- * other inputs collapse to the latest, so a slow link drags behind less. `report` hears each
- * batch's failure, and undefined once one goes through.
- */
 export const createInputSender = (id: string, report: (error: unknown) => void) => {
   let queue: DeviceInput[] = [];
   let sending = false;

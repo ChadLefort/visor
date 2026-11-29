@@ -16,11 +16,6 @@ const COVER: CSSProperties = {
   pointerEvents: 'none',
 };
 
-/**
- * The owner's brightness on a screen whose backlight the page can't set: black over the whole page,
- * at the night clock's level while `dark`, else the day's, and the level a finger drags at once.
- * Without a day level the screen stays as the frame's own brightness has it.
- */
 export const Dim = ({ dark }: { dark: boolean }) => {
   const brightness = useFrame('brightness');
   const preview = useFrame('preview');

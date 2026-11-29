@@ -2,7 +2,6 @@ import { isTicketKey } from '@visor/shared/tasks/local-tasks';
 
 const STEM_WORDS_LIMIT = 24;
 
-// Up to a handful of the title's words, in plain lowercase ASCII.
 const titleSlug = (title: string) => {
   const words =
     title

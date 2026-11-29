@@ -57,7 +57,6 @@ export const sunDown = (sunrise: string | undefined, sunset: string | undefined,
   return set > rise;
 };
 
-/** `sunDown`'s cases, which the native port checks itself against. Times are ms since the epoch. */
 export const FRAME_SUN_CASES: readonly {
   name: string;
   sunrise: number;

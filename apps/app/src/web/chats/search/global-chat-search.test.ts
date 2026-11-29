@@ -111,7 +111,6 @@ it('preserves type, source, status and origin filters once, with counts from all
   expect(keys('attention')).toEqual(['PROJ-99']);
   expect(keys('tickets')).toEqual(['PROJ-99', 'task-done']);
   expect(keys('yours')).toEqual(['chat-home', 'chat-a']);
-  // Kinds and sources widen each other, and a status or Linked narrows them.
   expect(keys('cron', 'jira')).toEqual(['chat-b', 'PROJ-99']);
   expect(keys('chats', 'tickets')).toEqual(items.map((item) => item.key));
   expect(keys('tickets', 'working')).toEqual([]);

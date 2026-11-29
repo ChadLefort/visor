@@ -89,9 +89,7 @@ const followSession = (
           })
           .then(() => dispatch({ type: 'answered' }), fail);
       else if (event.event === 'candidate')
-        peer.addIceCandidate(remoteCandidate(event.data)).catch(() => {
-          // A candidate the browser can't use is skipped, as Home Assistant's player does.
-        });
+        peer.addIceCandidate(remoteCandidate(event.data)).catch(() => {});
       else if (event.event === 'error') fail(new Error(event.data.message));
       else {
         dispatch({ type: 'closed', reason: event.data.reason });

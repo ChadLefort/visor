@@ -3,7 +3,6 @@ import Testing
 
 @testable import VisorKit
 
-/// The cases `packages/shared/src/jira-reachable.test.ts` runs too.
 private struct ReachableCase: Decodable, Sendable, CustomTestStringConvertible {
   let name: String
   let statuses: [String]

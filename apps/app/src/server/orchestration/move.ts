@@ -22,9 +22,7 @@ import {
 } from './split';
 
 export type MoveDependencies = SplitDependencies & {
-  /** How long a move waits on an instance that doesn't answer at all; tests shorten it. */
   moveWaitMs?: number;
-  /** This instance, as the linked group names it, when it is linked. */
   self: () => { url: string; name: string } | undefined;
   landing: LandingDependencies;
 };
@@ -42,7 +40,6 @@ const orchestrator = async (dependencies: MoveDependencies, key: string) => {
   return { conversation, item, runs: split?.runs ?? [], used: split?.used ?? [] };
 };
 
-// Where a run is going: another linked instance, or this one by its own address.
 const targetOf = (dependencies: MoveDependencies, instance: string) => {
   const self = dependencies.self();
 
@@ -55,7 +52,6 @@ const targetOf = (dependencies: MoveDependencies, instance: string) => {
   return { ...other, here: false };
 };
 
-// The instance it moves to has to have the repository, or be able to clone it.
 const checkTarget = async (
   dependencies: MoveDependencies,
   url: string,
@@ -77,7 +73,6 @@ const checkTarget = async (
     throw refuse(`${cantCloneWords(name, repository)}, so the run stays where it is.`);
 };
 
-// One move at a time: a second would overwrite the first while it finishes.
 const refuseMoving = (run: StoredRun) => {
   if (run.move && !run.move.done)
     throw refuse(
@@ -110,12 +105,6 @@ const forgetMove = (split: SplitRuns, key: string, line: string) => {
 const WRAP_UP = (to: string, token: string) =>
   `The owner is moving your part to ${to}, where a new run carries it on. Stop where you are: commit everything on your branch, then say where you got to: what is done, what is left, and anything you decided or ruled out. Don't start anything new.\n\n${moveLine(token)}`;
 
-/**
- * Moves a run to another instance, or back here, on the owner's word. The run is asked to commit
- * and say where it got to; its watcher finishes the move once that turn settles. A run that isn't
- * working or waiting, one already there, or a target that can't take it is refused, and nothing
- * changes.
- */
 export const moveRun = async (
   dependencies: MoveDependencies,
   key: string,
@@ -154,7 +143,6 @@ export const moveRun = async (
     dependencies.context,
   );
 
-  // A run whose instance doesn't take the message isn't moving: nothing changes.
   await sendToRun(dependencies, key, conversation, run, WRAP_UP(target.name, token)).catch(
     async (error: unknown) => {
       await conversation.commit(
@@ -167,7 +155,6 @@ export const moveRun = async (
   );
 };
 
-// Changes the run left in its worktree without committing, which a move would leave behind.
 const dirty = async (dependencies: MoveDependencies, run: StoredRun, look: RunLook) => {
   if (isRemote(run)) return Boolean(look.dirty);
 
@@ -186,7 +173,6 @@ const dirty = async (dependencies: MoveDependencies, run: StoredRun, look: RunLo
 
 const BRIEF_LIMIT = 8000;
 
-// The new run's brief: the part as it was asked for, where the last run got to, and the branch.
 const briefOf = (run: StoredRun, look: RunLook, branch: string | undefined, note?: string) => {
   const tail = [
     `### Where the last run of this part got to\n\n${look.answer ?? 'It said nothing about it.'}`,
@@ -203,7 +189,6 @@ const briefOf = (run: StoredRun, look: RunLook, branch: string | undefined, note
   return `${(run.brief ?? run.title).slice(0, room)}\n\n${tail}`.slice(0, BRIEF_LIMIT);
 };
 
-// The run that takes the moved one's place: the same part and title on its new instance.
 const movedRun = (item: StoredItem, run: StoredRun, look: RunLook, branch?: string): StoredRun => {
   const line = run.move?.line ?? `${run.line}-moved`;
 
@@ -219,12 +204,10 @@ const movedRun = (item: StoredItem, run: StoredRun, look: RunLook, branch?: stri
     ...(run.model ? { model: { ...run.model } } : {}),
     ...(run.chat ? { chat: true as const } : {}),
     ...(run.stem ? { stem: run.stem } : {}),
-    // Each move is a try of its own on the instance it goes to.
     attempt: randomUUID(),
   };
 };
 
-// The move ends with the run where it is, reading `reason`, and any new run it started stopped.
 const keep = async (
   dependencies: MoveDependencies,
   key: string,
@@ -271,8 +254,6 @@ const carriedBranch = async (
   return 'landed' in landed ? { branch: landed.landed } : { refused: landed.refused };
 };
 
-// Stops the old run where it runs: as moved once the new one took over, or as stopped when it
-// couldn't, so it reads as stopped there too until the owner writes to it.
 const stopOld = async (
   dependencies: MoveDependencies,
   key: string,
@@ -288,8 +269,6 @@ const stopOld = async (
   await stopHere(dependencies, run.key, state).catch(() => undefined);
 };
 
-// The new run is under way: the old one reads as moved and steps aside, and the new one takes its
-// place, watched like any other. A move called off meanwhile already stopped the new run.
 const completeMove = async (
   dependencies: MoveDependencies,
   key: string,
@@ -333,8 +312,6 @@ const completeMove = async (
   return 'moved';
 };
 
-// The new run never got going: the old one, which wrapped up, reads as stopped with why and where
-// its work is, so the owner can write to it and carry on, and the new one is dropped.
 const abandonMove = async (
   dependencies: MoveDependencies,
   key: string,
@@ -381,9 +358,6 @@ const noteMove = async (
 
 const WAIT_MS = 10 * 60_000;
 
-// The new run isn't under way yet: the run says it waits, until the instance takes it. One that
-// hasn't answered at all for a while is given up, and the run stays where it is. A move called
-// off meanwhile stops the new run, which may have started since the stop.
 const waitForNext = async (
   dependencies: MoveDependencies,
   key: string,
@@ -471,12 +445,6 @@ const startNext = async (
   });
 };
 
-/**
- * Finishes a move once the run settled after being asked to wrap up: kept where it is when its
- * worktree has changes not committed or its branch can't come, else its branch goes on and a new
- * run starts on the instance it moves to. The old run reads as moved only once that one is under
- * way; if it never gets going, the old one reads as stopped, with why, for the owner to carry on.
- */
 export const finishMove = (
   dependencies: MoveDependencies,
   input: RunWatchInput,
@@ -500,7 +468,6 @@ const moveOn = async (
 
   if (!move) return { kept: 'The move was called off.' };
 
-  // Noted already: ask again until it is under way, refused or called off.
   if (move.next) return startNext(dependencies, key, { ...run, move }, move.next);
 
   const { item } = await orchestrator(dependencies, key);

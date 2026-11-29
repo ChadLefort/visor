@@ -47,7 +47,6 @@ type ChatActionOptions = {
   settings: () => Promise<
     Pick<SettingsValues, 'skillsRoot' | 'agentsRoot' | 'workflow' | 'workflows' | 'orchestrator'>
   >;
-  /** The `agents` folder in Visor's profile, read beside the Agents directory setting's. */
   profileAgents: string;
   projects: () => Promise<string[]>;
   owner?: OwnerPrincipal;
@@ -68,14 +67,9 @@ type ChatActionOptions = {
    * Only the owner's own starter has it, so nothing an agent or a link controls sets a folder.
    */
   ownerFolder?: (path: string) => Promise<string>;
-  /**
-   * The first message is text the owner didn't write, like an agent's todo: it goes word for word,
-   * with no skill, workflow or mention read in it. Only a starter made for that text sets it.
-   */
   literal?: true;
 };
 
-// A chat started from a todo or event links to it as it's admitted, and reads it as context.
 const planningLink = (
   options: ChatActionOptions,
   input: NewChatInput['planningSource'],
@@ -109,11 +103,6 @@ const existingWorktree = async (folder: string, path: string) => {
   return { sourceRepo: folder, workspace: worktree.path, branch: worktree.branch };
 };
 
-/**
- * Where a chat works: one of the owner's projects, maybe in one of its worktrees, or for a folder
- * chat a worktree of one or on the board. Only the owner's own starter may pass any other
- * folder they chose, which `ownerFolder` checks.
- */
 const placeOf = async (
   options: ChatActionOptions,
   { folder, mode, worktree }: Pick<NewChatInput, 'folder' | 'mode' | 'worktree'>,

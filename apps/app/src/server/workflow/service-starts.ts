@@ -33,9 +33,7 @@ export const createServiceStarts = (start: (id: ConversationId) => Promise<unkno
 
       running.set(id, started);
     },
-    /** The start under way, which holds the worktree's lock until it's done. */
     underway: (id: ConversationId) => running.get(id),
-    /** Why the last start failed, once, for the next message to tell the agent. */
     takeFailure: (id: ConversationId) => {
       const reason = failed.get(id);
 

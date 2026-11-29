@@ -25,7 +25,6 @@ const SERVERS: ServersOverview = {
   containers: [],
 };
 
-// Needs you and Todos down the left, the weather and a server beside Needs you.
 const CARDS: HomeCard[] = [
   { id: 'needs', kind: 'needs', x: 0, y: 0, w: 4, h: 6 },
   { id: 'weather', kind: 'weather', x: 4, y: 0, w: 4, h: 3 },
@@ -35,7 +34,6 @@ const CARDS: HomeCard[] = [
 
 type Options = { cards?: HomeCard[]; width?: number; at?: string };
 
-// Customize Home from the Settings fixture, with Home's cards as saved and Beszel's two systems.
 const openCustomize = async (
   page: Page,
   openFixture: OpenFixture,
@@ -61,7 +59,6 @@ type Settings = ReturnType<typeof fakeSettings>;
 
 const lastCards = (settings: Settings) => settings.saves.at(-1)?.settings.homeCards;
 
-// Each saved card's place and size, in the order saved.
 const boxes = (settings: Settings) =>
   lastCards(settings)?.map(({ id, x, y, w, h }) => `${id} ${x},${y} ${w}x${h}`);
 
@@ -96,7 +93,6 @@ test.describe('at 1280', () => {
     const cell = await cellOf(grid);
     const todos = (await card(grid, 'Todos').boundingBox()) ?? { x: 0, y: 0 };
 
-    // Todos four columns right and five rows up, onto the weather: the weather moves under it.
     await drag(
       page,
       { x: todos.x + 30, y: todos.y + 30 },
@@ -175,7 +171,6 @@ test.describe('at 1280', () => {
     const panel = page.getByRole('complementary', { name: 'Weather, now' });
 
     await expect(panel.getByRole('radio', { name: 'Medium' })).toBeChecked();
-    // The hours' medium size is ten columns wide, so the card moves left to fit.
     await panel.locator('.segment', { hasText: 'Hours' }).click();
     await expect
       .poll(() => lastCards(settings)?.find((item) => item.id === 'weather'))
@@ -193,7 +188,6 @@ test.describe('at 1280', () => {
 
     const server = page.getByRole('complementary', { name: 'Server, Atlas' });
 
-    // Its own size is none of the presets.
     await expect(server.getByRole('radio', { name: 'Custom' })).toBeChecked();
     await server.locator('.segment', { hasText: 'Small' }).click();
     await server.getByRole('button', { name: /First listed/ }).click();
@@ -246,7 +240,6 @@ test.describe('at 1280', () => {
 
     await card(grid, 'Todos').focus();
 
-    // A key held down repeats its keydown.
     for (let repeat = 0; repeat < 6; repeat++) await page.keyboard.down('ArrowRight');
 
     await page.keyboard.up('ArrowRight');
@@ -264,7 +257,6 @@ test.describe('at 1280', () => {
     const { settings, grid } = await openCustomize(page, openFixture);
     const needs = card(grid, 'Needs you');
 
-    // Needs you moves below the weather and the server, so it comes after them in reading order.
     await needs.focus();
     await page.keyboard.press('ArrowDown');
     await expect(needs).toHaveAccessibleName(/at column 1, row 2/);
@@ -275,7 +267,6 @@ test.describe('at 1280', () => {
     await expect(needs).toHaveAccessibleName(/at column 1, row 3/);
     await expect(needs).toBeFocused();
 
-    // Leaving the card saves at once.
     await card(grid, 'Weather').focus();
     await expect
       .poll(() => lastCards(settings)?.map((item) => item.id))
@@ -410,7 +401,6 @@ test.describe('at 390', () => {
       .toEqual(['needs', 'server', 'todos']);
     await expect(weather).not.toBeChecked();
 
-    // A row turned off has no settings to open, so turning it back on opens none.
     await rows(page).filter({ hasText: 'Weather' }).locator('.hb-row-name').click();
     await toggle.click();
     await expect.poll(() => lastCards(settings)).toEqual(CARDS);

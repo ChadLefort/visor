@@ -25,7 +25,6 @@ const carryOnRefusal = (run: StoredRun, stage: string) => {
     : `"${run.title}" hasn't handed back.`;
 };
 
-// The stage after the one it stopped at, refusing a stage that isn't later in its workflow.
 const nextStage = (workflow: WorkflowConfig, run: StoredRun, stopped: string, stage: string) => {
   const later = laterStages(workflow, stopped);
 
@@ -39,8 +38,6 @@ const nextStage = (workflow: WorkflowConfig, run: StoredRun, stopped: string, st
   return later[0]?.id ?? stage;
 };
 
-// The run's own conversation goes on from `next` through `stage`, as its plan now says, unless an
-// earlier try already sent it on. Gives the conversation, whose `next` stage begins.
 const resume = async (
   dependencies: SplitDependencies,
   run: StoredRun,
@@ -76,10 +73,6 @@ const carryOnMessage = (workflow: WorkflowConfig, stage: string, next: string) =
     .filter(Boolean)
     .join('\n\n');
 
-/**
- * Takes a chat's run that handed back further: from the stage after the one it stopped at, in the
- * same conversation and worktree, until it hands back again after `stage`.
- */
 export const carryOnRun = async (
   dependencies: SplitDependencies,
   key: string,

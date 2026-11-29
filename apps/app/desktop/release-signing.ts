@@ -5,7 +5,6 @@ import { bundleLayout } from '@visor/shared/desktop-runtime';
 
 import { recordedRuntime, recordRuntime, sha256, verifyRuntimeBytes } from './runtime-integrity';
 
-// The first bytes of a Mach-O binary, thin or universal, in either byte order.
 const MACH_O = new Set([0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe, 0xcafebabe, 0xbebafeca]);
 
 const isMachO = async (path: string) => {
@@ -22,7 +21,6 @@ const isMachO = async (path: string) => {
 
 const BUNDLE = /\.(?:app|framework|xpc|appex)$/;
 
-// Every binary and nested bundle, deepest first, so each one is signed before what contains it.
 const signables = async (root: string) => {
   const found: { path: string; depth: number }[] = [];
 

@@ -31,7 +31,6 @@ export const filterModels = (
 
 export type ModelSection = { id: string; title: string; models: ModelOption[] };
 
-// Favorites first, then one section per provider. Each model appears once.
 export const modelSections = (models: ModelOption[], favorites: string[]): ModelSection[] => {
   const preferred = new Set(favorites);
   const sections: ModelSection[] = [];

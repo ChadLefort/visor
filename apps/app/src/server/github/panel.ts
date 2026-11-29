@@ -232,7 +232,6 @@ const graphql = async (
     ).data,
   );
 
-// The owner's own pull requests come straight from their account, never from search.
 const readAuthored = async (command: GhCommand, state: GithubPullsQuery['state']) => {
   const data = await graphql(
     command,
@@ -285,7 +284,6 @@ const needsDismissedReview = (node: Raw, login: string) => {
   return latest?.state === 'DISMISSED';
 };
 
-// Review requests only come from search.
 const readReviewRequests = async (command: GhCommand, signal?: AbortSignal) => {
   const data = await graphql(
     command,
@@ -344,8 +342,6 @@ const readTicketPulls = async (
   return pulls.filter((pull) => named.test(pull.title) || named.test(pull.branch));
 };
 
-// Pull requests matching what's typed into the command palette, open or closed, in the owner's
-// account and organizations.
 const searchPulls = async (
   command: GhCommand,
   query: string,
@@ -590,7 +586,6 @@ const readPull = async (
   return { detail, images: pullImageSources(node) };
 };
 
-// Runs the owner triggered in the repositories they have open pull requests in.
 const readRuns = async (
   command: GhCommand,
   { login, authored }: Pick<GithubPulls, 'login' | 'authored'>,
@@ -909,8 +904,6 @@ const readLabels = async (command: GhCommand, repository: string, signal?: Abort
     parseLabel,
   );
 
-// GitHub runs the job again on the same commit, with the jobs that depend on it, once its run has
-// finished.
 const rerunJob = (command: GhCommand, repository: string, job: number) =>
   write(command, ['api', '--method', 'POST', `repos/${repository}/actions/jobs/${job}/rerun`]);
 
@@ -1007,7 +1000,6 @@ const readReviewerCandidates = async (
   ];
 };
 
-// Each line carries its job and step, which the log view groups by.
 const readJobLog = async (
   github: GithubFetch,
   repository: string,
@@ -1040,7 +1032,6 @@ const shows = (scope: GithubRepositories | undefined, login: string, repository:
   return true;
 };
 
-/** `scope` keeps every read and write to the owner's own repositories or their organizations'. */
 export const createGithubPanel = (
   command: GhCommand = runGh,
   github: GithubFetch = createGithubFetch(),

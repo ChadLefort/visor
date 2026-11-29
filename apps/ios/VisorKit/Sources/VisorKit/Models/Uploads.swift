@@ -14,8 +14,6 @@ public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
     return String(format: "%.1f MB", bytes / 1024 / 1024)
   }
 
-  /// A message with its files listed after the text, one line each, which Visor reads to find them,
-  /// as `withFiles` in `packages/shared/src/uploads.ts` writes them.
   public static func withFiles(_ text: String, _ files: [UploadedFile]) -> String {
     let lines = files.map { "📎 \($0.name) (\(formatSize($0.size))) \($0.path)" }.joined(separator: "\n")
 

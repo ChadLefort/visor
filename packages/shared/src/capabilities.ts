@@ -5,9 +5,7 @@ export const ToolInfoSchema = z.object({
   description: z.string(),
   /** Stages or other tools depend on it, so it stays on. */
   required: z.boolean(),
-  /** Offered only once an agent asks for it with tool_search, so it costs nothing until then. */
   deferred: z.boolean(),
-  /** About how much its definition adds to each request it's offered in. */
   tokens: z.number(),
 });
 
@@ -21,7 +19,6 @@ export const SkillInfoSchema = z.object({
   manualOnly: z.boolean(),
   /** Visor carries a skill by this name, which setup copies into the skills folder. */
   bundled: z.boolean(),
-  /** About how much its line in the skills list adds to each request. */
   tokens: z.number(),
 });
 
@@ -37,7 +34,6 @@ export const McpServerInfoSchema = z.object({
   description: z.string(),
   transport: z.enum(['stdio', 'http']),
   status: z.enum(['connecting', 'connected', 'error', 'off']),
-  /** Tools the server offers while connected. */
   tools: z.number(),
   error: z.optional(z.string()),
 });

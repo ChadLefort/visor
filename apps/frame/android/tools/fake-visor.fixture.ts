@@ -377,7 +377,6 @@ let apk: Uint8Array | null = null;
 const ANDROID = join(import.meta.dir, '..');
 
 const apkFile = async (name: string) => {
-  // A build tools/update-test.sh made, by its path under this app's build folder.
   if (name.startsWith('build/') && name.endsWith('.apk') && !name.includes('..'))
     return new Uint8Array(await Bun.file(join(ANDROID, name)).arrayBuffer());
 

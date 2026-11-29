@@ -22,7 +22,6 @@ export type CouncilDependencies = FeatureContext & {
     Pick<SettingsValues, 'agentsRoot' | 'managedSetupFiles' | 'workflow' | 'workflows'>
   >;
   folders: CouncilFolders;
-  /** Where each run of a council that makes changes saves its workers' changes. */
   patches: string;
   pushPasses: string;
   profileAgents: string;
@@ -50,7 +49,6 @@ const agentsOf = async (
   }
 };
 
-/** The subagents and councils of a project, or the owner's global ones without one. */
 export const projectSources = async (dependencies: CouncilDependencies, scope: DefinitionScope) => {
   const agents = await agentsOf(dependencies, scope);
 
@@ -63,7 +61,6 @@ export const projectSources = async (dependencies: CouncilDependencies, scope: D
   return { agents, councils };
 };
 
-/** What a council of the conversation draws on: its item and agent, subagents and councils. */
 export const conversationSources = async (
   dependencies: CouncilDependencies,
   id: ConversationId,
@@ -126,7 +123,6 @@ const lineupSlots = (lineup: CouncilLineup) => [
 
 export type SlotProblem = { slot: string; problem: string };
 
-/** Why each slot of a lineup can't run as it stands. */
 export const lineupProblems = async (
   models: Models,
   lineup: CouncilLineup,

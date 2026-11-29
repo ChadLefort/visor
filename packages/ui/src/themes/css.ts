@@ -10,7 +10,6 @@ import {
   type Theme,
 } from '@visor/shared/appearance/themes';
 
-// The CSS variables each palette color sets (base.css); the rest derive from these (tokens.css).
 const VARIABLES: Record<PaletteKey, string> = {
   bg: 'bg-solid',
   sidebar: 'sidebar-solid',

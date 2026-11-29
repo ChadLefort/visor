@@ -11,7 +11,6 @@ import { parseRequest } from '@visor/shared/responses';
 import { ownerDoc } from '~/server/database/owner-doc';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 
-/** The owner's changes to the app's keys and whether Vim mode is on, shared by every device here. */
 const keybindings = ownerDoc<{ bindings: Keybindings; vim?: boolean }>(
   'durable.keybindings',
   () => ({ bindings: {} }),
@@ -39,7 +38,6 @@ export const saveKeybindings = async (options: FeatureContext, { bindings }: Key
   return readKeybindings(options);
 };
 
-/** Whether the owner keeps Vim mode on, which every device here follows; unset until it's saved. */
 export const readVim = async (store: FeatureContext) => (await keybindings.read(store))?.vim;
 
 export const parseVimInput = (input: unknown) =>

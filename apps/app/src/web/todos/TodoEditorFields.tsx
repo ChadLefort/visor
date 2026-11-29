@@ -20,7 +20,6 @@ export type TodoDraftProps = { draft: ReturnType<typeof useTodoForm> };
 
 const dueValue = (value: string) => (value && tryParse(() => parseDateTime(value))) || null;
 
-// The chip reads like the list: "Today, 1:00 PM", or an overdue warning.
 const dueChip = (due: string, timeZone: string) => {
   const label = tryParse(() => dueLabel({ dueAt: todoDueAt(due, timeZone), timeZone }));
 
@@ -133,10 +132,6 @@ export const TodoProperties: FC<TodoDraftProps> = ({ draft }) => (
 
 type TodoNotesProps = TodoDraftProps & { isNew: boolean };
 
-/**
- * The text Start sends, in the app's Markdown editor with `@` for what a todo can mention. A new
- * todo opens on Write; one with text already opens on Preview.
- */
 export const TodoNotes: FC<TodoNotesProps> = ({ draft: { form, disabled, saving }, isNew }) => {
   const project = useSelector(form.store, (state) => state.values.project);
   const mentions = useTodoMentions(project);

@@ -10,7 +10,6 @@ import {
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { NeedsYouItem, NeedsYouState } from '@visor/shared/needs-you';
 
-// Next actions use the accent, upcoming work and reviews blue, blockers and feedback yellow, failures red.
 const STATE_COLORS: Record<NeedsYouState, CliColor> = {
   upcoming: 'blue',
   due: 'warn',

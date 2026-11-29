@@ -26,12 +26,6 @@ const fnv = (text: string, seed: number) => {
 export const projectProfile = (path: string) =>
   `${PROJECT_PROFILE}${fnv(path, 0x811c9dc5)}${fnv(path, 0x050c5d1f)}`;
 
-/**
- * A conversation's browser profile: its cookies and storage, kept on this device so its sign-ins
- * outlast a closed pane and a restart. Tickets and chats in one project share the project's, so
- * one sign-in covers them all. General chats share one, as they share Chrome's own profile outside
- * the pane. Anything else, like a chat in a folder that isn't a project, has its own.
- */
 export const browserProfile = (item: Ticket, projects: ReadonlySet<string>) => {
   if (isGeneralChat(item)) return GENERAL_PROFILE;
 
@@ -42,8 +36,6 @@ export const browserProfile = (item: Ticket, projects: ReadonlySet<string>) => {
 
 type Kept = { keys: string[]; projects?: string[] };
 
-// The tickets and projects with a profile on this device, so one removed while the app was closed
-// is still found. `projects` holds the projects' profile names.
 const profiles = persistedStore({
   key: 'visor:browser:profiles',
   defaults: { keys: [], projects: [] } as Kept,
@@ -69,10 +61,6 @@ export const keepBrowserProfile = (key: string, profile: string) => {
 
 export const useOwnProfileKeys = () => useStore(profiles, (state) => state.keys);
 
-/**
- * Conversations the backend's board no longer has, from answers asked at `asked`. Only these lose
- * their sign-ins: a conversation the dashboard doesn't list may be archived or brought back since.
- */
 export type GoneConversations = {
   asked: number;
   of: number;
@@ -97,15 +85,9 @@ const holdBack = (what: string, gone: number, of: number) => {
   return true;
 };
 
-// Gone by the board's answer, with no browser open here now and no view made since it was asked.
 const goneNow = (key: string, gone: GoneConversations, inUse: ReadonlySet<string>) =>
   gone.keys.has(key) && !inUse.has(key) && (madeAt.get(key) ?? -Infinity) < gone.asked;
 
-/**
- * Clears the profiles of tickets the board no longer has and of projects that are gone, leaving no
- * sign-ins behind once one is removed. Without an answer from the board, no ticket's is cleared.
- * The general chats' profile stays, whichever chats come and go.
- */
 export const dropBrowserProfiles = (
   gone: GoneConversations | undefined,
   inUse: ReadonlySet<string>,

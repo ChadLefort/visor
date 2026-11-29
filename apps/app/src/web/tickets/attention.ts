@@ -25,7 +25,6 @@ export const useWorking = (dashboard?: Dashboard) => {
   return [...local.working, ...remote.working].sort(newest);
 };
 
-/** A linked instance's row in a list: it opens there, but can't be picked here. */
 export const linkedRowKey = (item: RemoteItem) => `${item.instance.url}:${item.key}`;
 
 const remotePath = (item: RemoteItem) =>
@@ -46,7 +45,6 @@ export const openRemote = (item: RemoteItem, linked: (url: string) => boolean) =
     : switchInstance(item.instance.url, remotePath(item), item.instance.name);
 };
 
-/** The linked instance a linked item opens on: its own, or the one whose chat waits on the owner. */
 export const remoteInstanceName = (item: RemoteItem, linked: (url: string) => boolean) =>
   (waitingThere(item, linked) ?? item).instance.name;
 
@@ -73,7 +71,6 @@ export const attentionState = (item: AttentionItem) => {
   return item.status !== 'completed' && TICKET_STATUS[item.status].label;
 };
 
-/** An item's ticket key, when it has one. The linked instance it's on is its row's mark. */
 export const attentionPlace = (item: AttentionItem) => rowKey(item.key);
 
 export const attentionDetail = (item: AttentionItem) =>

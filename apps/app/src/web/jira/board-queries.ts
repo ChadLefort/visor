@@ -17,7 +17,6 @@ import { boards, connection } from './queries';
 
 const BOARDS_KEY = ['jira', 'boards'] as const;
 
-/** Every change that saves boards into settings, so a page can wait while one runs. */
 export const BOARD_CHANGE_KEY = ['jira', 'boards', 'change'] as const;
 
 const boardListOptions = queryOptions({
@@ -26,7 +25,6 @@ const boardListOptions = queryOptions({
   staleTime: 5 * 60_000,
 });
 
-/** Boards Jira finds by name or project key, for a site with more boards than one read lists. */
 export const boardSearchOptions = (query: string) =>
   queryOptions({
     queryKey: [...BOARDS_KEY, 'search', query],

@@ -15,7 +15,6 @@ const settingsView = async ({
 };
 
 export const createGoogleService = (options: GoogleServiceOptions) => ({
-  /** Checks the login again, since Google may have revoked it. */
   settings: () => settingsView(options),
   save: async (input: GoogleUpdate) => {
     await options.config.write(applyGoogleUpdate(input));

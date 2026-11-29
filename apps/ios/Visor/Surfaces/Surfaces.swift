@@ -18,10 +18,6 @@ enum Surfaces {
   }
 }
 
-/// The phone's one Live Activity for every run: started when a ticket or a chat's turn runs, updated as runs move and
-/// wait on the owner, and ended with what each run came to once nothing runs or waits. Pushes from
-/// the server take over once APNs is set up; until then the app keeps it current while it's open,
-/// with the content the server would push.
 enum LiveActivities {
   static func sync(_ dashboard: Dashboard, client: VisorClient?) async {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }

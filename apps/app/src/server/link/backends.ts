@@ -71,7 +71,6 @@ const receive = async (state: LinkState, input: unknown) => {
     : request(state, bootId);
 };
 
-/** Another linked instance's status, asked briefly with this one's key, or why it won't say. */
 const statusOf = async (state: LinkState, url: string) => {
   const status = BackendStatusSchema.safeParse(
     await call(state, url, LINK_BACKEND_PATH, { action: 'status' }, { timeoutMs: 5000 }),

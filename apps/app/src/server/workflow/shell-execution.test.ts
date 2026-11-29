@@ -37,7 +37,6 @@ test.each([
   expect(shellCommandWords(script)).toEqual(words);
 });
 
-// With assignments read, `$x` is its value until something that could change it, when it's unknown.
 test.each([
   ['x=main; git log $x', ['git', 'log', 'main']],
   ['x=main; echo hi; git log "$x"', ['git', 'log', 'main']],

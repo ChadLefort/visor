@@ -16,7 +16,6 @@ export const FRAME_CHANGES = [...FRAME_KEY, 'save'] as const;
 
 const FrameChangeSchema = z.object({
   update: FrameSettingsUpdateSchema,
-  /** What the change did, like "Photos show shuffled.", for the toast that offers Undo. */
   done: z.optional(z.string()),
   undo: z.optional(FrameSettingsUpdateSchema),
 });
@@ -26,7 +25,6 @@ type FrameChange = z.infer<typeof FrameChangeSchema>;
 // Only the latest change can be undone: each one's toast takes the place of the one before.
 const UNDO_TOAST = 'frame-change';
 
-/** The view with an update applied, as the server will answer it. */
 const applyUpdate = (
   view: FrameSettingsView,
   { source, ...update }: FrameSettingsUpdate,
@@ -61,7 +59,6 @@ const undoOf = (view: FrameSettingsView, update: FrameSettingsUpdate) => {
   return undo;
 };
 
-/** Settings, Frame as it shows: what the server last said, with the changes still saving over it. */
 export const useShownFrame = () => {
   const settings = useFrameSettings();
   const pending = usePendingChanges(FRAME_CHANGES, FrameChangeSchema);

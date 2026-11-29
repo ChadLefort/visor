@@ -15,7 +15,6 @@ import { createClips } from './clips';
 import { findTools, run, scratch, TOOL_HINTS, type Tools } from './tools';
 import { type Voice, VOICES, type VoiceSource } from './voices';
 
-/** Whisper's model in the voice folder; any ggml model works, `base.en` is quick and good. */
 const WHISPER_MODEL = 'whisper.bin';
 
 const NOT_SET_UP = 'set up speech under Bot, Voice';
@@ -129,7 +128,6 @@ const synthesize = (found: Tools, model: string, text: string, format: 'ogg' | '
 
 const RECHECK_MS = 60_000;
 
-// Every dashboard read asks; installing a tool shows up within a minute.
 const toolFinder = (given: Partial<Tools> | undefined) => {
   let found: { tools: Partial<Tools>; at: number } | undefined;
 
@@ -212,7 +210,6 @@ export const createSpeech = (options: SpeechOptions) => {
     const speaker = VOICES[voice ?? (await chosenVoice())];
 
     await install(speaker);
-    // The voice may have just downloaded.
     statusCache.invalidate();
 
     return synthesize(found, voiceModel(folder, speaker), text, format);

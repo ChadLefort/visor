@@ -2,7 +2,6 @@ import * as z from 'zod/mini';
 
 import { isWebOrigin } from './wire';
 
-/** The theme's colors, offered first in the picker; any hex color works. */
 export const INSTANCE_COLORS = [
   '#4ec9b0',
   '#569cd6',

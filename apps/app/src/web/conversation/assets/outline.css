@@ -71,7 +71,6 @@
 .outline-mark-stage > span {
   width: 10px;
 }
-/* Older messages not read in yet: a dot above the first turn. */
 .outline-mark-earlier > span {
   width: 4px;
   height: 4px;

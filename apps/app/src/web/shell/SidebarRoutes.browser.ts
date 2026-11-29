@@ -169,8 +169,6 @@ for (const [width, theme] of [
     await capture(page, `needs-you-${width}-${theme}`);
   });
 
-// Where every row of the phone sheet's lists sits against the column, and what a project's buttons
-// measure.
 const crowdedLayout = (page: Page) =>
   workList(page).evaluate((list) => {
     const column = list.getBoundingClientRect();
@@ -233,7 +231,6 @@ test.describe('on a phone', () => {
         expect(button.height).toBeGreaterThanOrEqual(44);
       }
 
-      // An open project lists its running chats, so only a folded one counts them.
       const project = sidebarRoot(page).locator(
         '.project-group[aria-label="lantern-archive-sweeper"]',
       );

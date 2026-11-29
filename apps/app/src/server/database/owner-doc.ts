@@ -12,10 +12,7 @@ import { LATEST_DOC_OPTIONS } from './document-options';
 // Pi Durable doesn't export the type of a document open in a transaction.
 type Resolved<P> = P extends Promise<infer V> ? V : never;
 
-/**
- * A document on the profile's root conversation that keeps only its latest state, like one of the
- * owner's settings. `watch` hears each change `write` saves, so every write goes through it.
- */
+/** `watch` hears each change `write` saves, so every write goes through it. */
 export const ownerDoc = <T extends JsonObject>(kind: string, initial: () => T) => {
   const Doc = defineDoc<T>({ kind, version: 1, ...LATEST_DOC_OPTIONS, initial });
   const watchers = new Map<ConversationId, Set<() => void>>();
@@ -25,7 +22,6 @@ export const ownerDoc = <T extends JsonObject>(kind: string, initial: () => T) =
     Doc,
     read: ({ harness, root, context }: FeatureContext) =>
       harness().snapshot(Doc, root().id, context),
-    /** Changes the document in one transaction. */
     write: async (
       { root, context }: FeatureContext,
       change: (doc: Resolved<ReturnType<typeof draft>>) => void,
@@ -36,7 +32,6 @@ export const ownerDoc = <T extends JsonObject>(kind: string, initial: () => T) =
 
       for (const changed of watchers.get(conversation.id) ?? []) changed();
     },
-    /** Calls `changed` after each saved change. Returns what stops watching. */
     watch: ({ root }: FeatureContext, changed: () => void) => {
       const id = root().id;
       const listeners = watchers.get(id) ?? new Set();

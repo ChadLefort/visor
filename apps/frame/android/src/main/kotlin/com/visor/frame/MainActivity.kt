@@ -82,7 +82,6 @@ class MainActivity : Activity() {
   private val openMenu = Runnable { showMenu() }
   private val refreshTrust = Runnable { refreshTrust() }
 
-  /** The native screens, for the instrumented tests. */
   val nativeFrame: NativeFrame? get() = native
 
   override fun onCreate(state: Bundle?) {
@@ -278,7 +277,6 @@ class MainActivity : Activity() {
     if (kept != null && kept != prefs.kept) {
       prefs.saveTrust(kept)
       Log.i(TAG, "Trusting Visor's certificate authority for the keys it serves with")
-      // The stream says what the frame trusts as it connects, so Settings sees it at once.
       native?.reload()
     } else if (answer != null && answer.authorities.isNotEmpty() && kept == null) Log.w(TAG, "Kept the trust the frame had: Visor's authorities or keys didn't check out")
     handler.postDelayed(refreshTrust, if (answer != null) TRUST_EVERY_MS else TRUST_RETRY_MS)

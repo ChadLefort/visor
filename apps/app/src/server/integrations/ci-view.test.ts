@@ -297,7 +297,6 @@ it('fails closed on missing live ownership, changed scope, origin, PR, head and 
     expect(f.state.logReads).toBe(0);
   }
 
-  // A pull request from another branch than the folder's says so, rather than calling it invalid.
   const otherBranch = await fixture();
 
   otherBranch.pr.headRefName = 'PROJ-1-elsewhere';
@@ -718,7 +717,6 @@ it('close waits for cancelled authoritative-scope attestation cleanup without st
         signal.addEventListener(
           'abort',
           () => {
-            // A cleanup that takes a while, so close has to wait for it rather than beat it.
             void Bun.sleep(25).then(() => {
               cleaned = true;
               reject(signal.reason);
@@ -793,7 +791,6 @@ it('reads a pull request the worktree doesn’t hold from GitHub alone, never it
 
   if (!scope) throw new Error('Expected a scope.');
 
-  // The worktree is another repository's, which a local read refuses.
   f.state.origin = 'https://github.com/example/elsewhere.git';
   f.setScope({ ...scope, binding: { ...scope.binding, remote: true } });
 

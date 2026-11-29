@@ -22,18 +22,15 @@ export const CopilotTakenSchema = z.strictObject({
   arguments: z.tuple([z.string().check(z.minLength(1))]),
 });
 
-/** That a suggestion was shown. Copilot only reads its id, so that's all that's sent. */
 export const CopilotShownSchema = z.strictObject({
   item: z.strictObject({ command: CopilotTakenSchema }),
 });
 
-/** That some of a suggestion was taken: UTF-16 units from its start to the end of what was. */
 export const CopilotPartlyTakenSchema = z.strictObject({
   item: z.strictObject({ command: CopilotTakenSchema }),
   acceptedLength: z.int().check(z.positive()),
 });
 
-/** What Copilot says about itself. `Error` is signed out or not allowed. */
 export const CopilotStatusSchema = z.object({
   busy: z.optional(z.boolean()),
   message: z.optional(z.string()),
@@ -46,9 +43,7 @@ export type CopilotStatus = z.infer<typeof CopilotStatusSchema>;
 export const CopilotServerStatusSchema = z.object({
   state: z.enum(['ready', 'missing', 'downloading', 'unsupported']),
   error: z.optional(z.string()),
-  /** Removable, unlike a checkout's install. */
   downloaded: z.optional(z.boolean()),
-  /** While downloading: the bytes in so far, and the size when GitHub says it. */
   received: z.optional(z.number()),
   total: z.optional(z.number()),
 });

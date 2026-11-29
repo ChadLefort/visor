@@ -32,11 +32,9 @@ const folder = async () => {
   return join(root, 'frame-photos');
 };
 
-// A plain RGB PNG of one color, so tests make their own photos.
 const png = (width: number, height: number) =>
   encodePng(paint(width, height, () => [120, 120, 120]));
 
-// Answers like Immich's API and records each request's path and key.
 const fakeImmich = (options: { status?: number; preview?: Uint8Array<ArrayBuffer> } = {}) => {
   const requests: { path: string; key: string | null; body?: unknown }[] = [];
   const preview = options.preview ?? png(1920, 1440);
@@ -143,7 +141,6 @@ test('albums are listed by name, and an album gives its photos in order without 
   ]);
   expect(await immich.assets(ALBUM)).toEqual([{ id: asset(1) }, { id: asset(3) }]);
 
-  // Each photo's faces are asked about after the search.
   const search = fake.requests.findLast(({ path }) => path.startsWith('/api/search/metadata'));
 
   expect(search?.body).toEqual({
@@ -194,7 +191,6 @@ test('a big album is capped at what the frame holds', async () => {
 
   expect(photos).toHaveLength(FRAME_LIMITS.photos);
   expect(photos[0]?.id).toBe(asset(FRAME_LIMITS.photos + 19));
-  // The cap fills in two pages of 250, so the third is never asked for.
   expect(pages).toEqual([1, 2]);
 });
 
@@ -233,7 +229,6 @@ test("recent photos are the library's newest on its timeline, and only so many",
 
   expect(photos).toHaveLength(FRAME_RECENT_PHOTOS);
   expect(photos[0]).toEqual({ id: asset(10) });
-  // One page holds enough, so the next is never asked for.
   expect(bodies).toEqual([
     {
       visibility: 'timeline',
@@ -338,7 +333,6 @@ test('the disk cache drops the least recently shown photos past its cap', async 
   await utimes(join(where, (await readdir(where))[0] ?? ''), old, old);
   await cache.read(asset(2));
 
-  // One photo is over a one-byte cap, so only the newest stays.
   const left = await readdir(where);
 
   expect(left).toEqual([`${asset(2)}-1280x800.jpg`]);

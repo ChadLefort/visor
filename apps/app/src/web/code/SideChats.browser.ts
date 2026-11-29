@@ -32,12 +32,10 @@ test('Space a s brings a closed side chat back, or the menu ready for Enter on t
   await expect(drawer(page)).toContainText('Answering why so slow?');
   await close(page);
 
-  // One chat opens straight away.
   await reopenKeys(page);
   await expect(drawer(page)).toContainText('Answering why so slow?');
   await close(page);
 
-  // Several open the menu, ready for Enter on the newest.
   await page.evaluate('window.addOlderChat()');
   await expect(button(page)).toHaveAttribute('aria-haspopup');
   await reopenKeys(page);

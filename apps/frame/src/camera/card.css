@@ -1,5 +1,3 @@
-/* A camera card: its name and last ring or motion, and its live video below once it's big enough. */
-
 .card.camera-card {
   display: flex;
   flex-direction: column;

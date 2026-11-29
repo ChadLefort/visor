@@ -45,7 +45,6 @@ export const CalendarShell = () => {
   );
 };
 
-/** The calendar under the workspace, beside a destination for anywhere else it links. */
 export const calendarRoutes = (root: AnyRootRoute) => {
   const workspace = createRoute({ getParentRoute: () => root, id: '_workspace' });
 

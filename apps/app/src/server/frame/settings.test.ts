@@ -39,7 +39,6 @@ describe('frame settings', () => {
       undefined,
     ]);
 
-    // Ringing is the default, so turning it back on leaves it unset.
     await settings.cameraRing('camera.door', true);
     expect(homeCards((await settings.read()).layout)?.[0]).not.toHaveProperty('ring');
     expect(heard).toBe(3);

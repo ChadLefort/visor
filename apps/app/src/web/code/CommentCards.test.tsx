@@ -33,7 +33,6 @@ const withComments = (extra: Partial<Ticket> = {}): Dashboard => ({
   tickets: [{ ...ticket, agentComments: [comment], ...extra }],
 });
 
-// The comment changes, each held until the test answers it; the dashboard reads what's saved.
 const heldComments = () => {
   const state = { dashboard: withComments() };
   const held: ((outcome: 'ok' | 'fail') => void)[] = [];

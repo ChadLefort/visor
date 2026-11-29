@@ -41,7 +41,6 @@ const LABELS = {
   },
 };
 
-// Turned on only in System Settings: Visor can open the pane, but there's nothing to request.
 const MANUAL = new Set<MacPermission>(['app-management', 'full-disk', 'accessibility']);
 
 const statusOf = ({ permission, granted }: PermissionCheck) => {

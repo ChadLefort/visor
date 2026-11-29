@@ -7,7 +7,6 @@ const tokenRejected = Object.assign(new Error('An invalid token was provided.'),
   code: 'TokenInvalid',
 });
 
-// Fails with each of `failures` in turn, then connects.
 const connectorFailing = (...failures: Error[]) => {
   const life = { starts: 0, closes: 0 };
 

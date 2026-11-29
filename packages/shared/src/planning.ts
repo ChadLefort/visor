@@ -19,7 +19,6 @@ export const PlanningTodoSchema = z.object({
 
 export type PlanningTodo = z.infer<typeof PlanningTodoSchema>;
 
-/** An event as a conversation's linked context lists it: an all-day one's start is its date. */
 export const PlanningEventSchema = z.object({
   id: z.string().check(z.maxLength(100)),
   title: z.string().check(z.maxLength(300)),

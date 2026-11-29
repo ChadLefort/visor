@@ -120,7 +120,6 @@ const PasswordFields: FC = () => {
   );
 };
 
-// The welcome shows the stages Visor ships with.
 const { stages: WELCOME_STAGES } = DEFAULT_WORKFLOW;
 
 const stillMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;

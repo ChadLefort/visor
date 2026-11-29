@@ -2,16 +2,10 @@ import { TABLE_DIVIDER } from '~/web/shared/markdown/stream-cursor';
 
 import { closes, type Fence, fenceAt } from './streaming-markdown';
 
-/**
- * A stretch of a streaming reply that types as one word, ending at `end`. It types a letter at a
- * time from `from`, everything before which shows with that first letter: the space and any list
- * marker, heading marks or code fence ahead of it. When `from` is `end`, it shows whole.
- */
 export type TypingUnit = { from: number; end: number };
 
 const WORDY = /[\p{L}\p{N}]/u;
 
-// A list item, heading or quote marker at the start of a line, which shows with the word after it.
 const LEAD_MARKER = /^(?:[-*+]|\d+[.)]|#{1,6}|>)$/;
 
 // Characters that mean something to Markdown inside a word. A word with any shows whole, so no
@@ -28,10 +22,6 @@ const openEmphasis = (text: string, mark: string) => {
   return count(text, opener) > count(text, closer);
 };
 
-/**
- * Whether `line` ends inside a code span, emphasis, strikethrough or link, where cutting it would
- * show the syntax as text until the rest arrived.
- */
 export const opensInline = (line: string) => {
   if (count(line, /`+/g) % 2) return true;
 
@@ -46,24 +36,16 @@ export const opensInline = (line: string) => {
   return plain.lastIndexOf('[') > plain.lastIndexOf(']') || /\]\([^)]*$/.test(plain);
 };
 
-/**
- * How far a reply has got: still `streaming`, `rested` long enough that its last plain word is
- * taken as whole, or `ended`, when everything left shows.
- */
 export type Progress = 'streaming' | 'rested' | 'ended';
 
 type Scan = {
   text: string;
   progress: Progress;
   units: TypingUnit[];
-  /** Where the next unit starts: everything before it has typed. */
   start: number;
-  /** Where the next unit's first word starts, once it has one. */
   word?: number;
   fence?: Fence;
-  /** Where a table's possible header line ends, while it waits for the line under it. */
   header?: number;
-  /** Whether the line before was a table row. */
   row: boolean;
 };
 
@@ -77,7 +59,6 @@ const push = (scan: Scan, end: number, whole: boolean) => {
   scan.word = undefined;
 };
 
-/** A line's words, each a unit once it's whole and closes whatever syntax it opened. */
 const scanWords = (scan: Scan, { text: line, start, last }: Line) => {
   const tokens = [...line.matchAll(/\S+/g)];
 
@@ -113,7 +94,6 @@ const scanWords = (scan: Scan, { text: line, start, last }: Line) => {
   return true;
 };
 
-// A code block's line, each a unit once whole; the closing fence shows with what comes next.
 const scanCode = (scan: Scan, fence: Fence, line: Line) => {
   if (closes(line.text, fence)) {
     scan.fence = undefined;
@@ -130,10 +110,6 @@ const scanCode = (scan: Scan, fence: Fence, line: Line) => {
   return true;
 };
 
-/**
- * The line under a table's possible header: a divider shows with the header, as a table, and
- * anything else shows the header as the line of text it is. False while it can't tell yet.
- */
 const settleHeader = (scan: Scan, header: number, line: Line) => {
   if (!line.whole && /^[\s|:-]*$/.test(line.text)) return false;
 
@@ -145,7 +121,6 @@ const settleHeader = (scan: Scan, header: number, line: Line) => {
   return divider ? 'divider' : true;
 };
 
-// One line's units; false once nothing after it can be a unit yet.
 const scanLine = (scan: Scan, line: Line) => {
   if (scan.header !== undefined) {
     const settled = settleHeader(scan, scan.header, line);

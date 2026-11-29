@@ -18,7 +18,6 @@ test("a council that makes changes gives a worker its worktree, Apply the stage'
   expect(memberRule('changes', { role: 'worker', worktree })).toEqual({ worktree });
   expect(memberRule('changes', { role: 'apply' })).toBeUndefined();
   expect(memberRule('changes', { role: 'apply', worktree })).toBeUndefined();
-  // A worker whose worktree couldn't be made, a reviewer, or a member the run doesn't list, reads.
   expect(memberRule('changes', { role: 'worker' })).toEqual(reads);
   expect(memberRule('changes', { role: 'reviewer', worktree })).toEqual(reads);
   expect(memberRule('changes', undefined)).toEqual(reads);

@@ -25,7 +25,6 @@ import './assets/memory.css';
 
 type Hold = (part: string) => (on: boolean) => void;
 
-// The review's form and an entry being edited each hold the page while they have unsaved changes.
 const useHold = (onEditingChange: (editing: boolean) => void): Hold => {
   const editing = useRef(new Set<string>());
 
@@ -66,7 +65,6 @@ const MemoryView: FC<MemoryViewProps> = ({ saved, open, showFlagged, hold }) => 
   const navigate = useNavigate();
   const gone = open !== undefined && !memory;
 
-  // An address naming a memory that's no longer there shows the list, and stops naming it.
   useEffect(() => {
     if (!gone) return;
 
@@ -78,7 +76,6 @@ const MemoryView: FC<MemoryViewProps> = ({ saved, open, showFlagged, hold }) => 
     });
   }, [gone, navigate]);
 
-  // How tall each part was, for the next visit's bones.
   useRememberHeights(shapeOf(Boolean(memory)), view);
 
   if (memory)
@@ -127,7 +124,6 @@ export const MemorySettings: FC<SectionProps> = ({ onEditingChange }) => {
     <ErrorNotice retry={() => void overview.refetch()}>{errorText(overview.error)}</ErrorNotice>
   );
 
-  // A failed background refetch keeps the page and anything being edited.
   if (!overview.data) return notice;
 
   return (

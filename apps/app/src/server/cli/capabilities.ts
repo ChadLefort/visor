@@ -3,10 +3,6 @@ import { type CliCapabilities, readCliCapabilities } from '@visor/shared/cli-cap
 import { cliBuild, cliExecutable } from '~/server/cli/executable';
 import { capture } from '~/server/processes/capture';
 
-/**
- * Asks a CLI what it offers and hands back its answer, still unchecked. It throws when the probe
- * didn't run its course, like one stopped for taking too long, so it's asked again later.
- */
 export type CapabilitiesProbe = (executable: string) => Promise<unknown>;
 
 const MISSING: CliCapabilities = { status: 'missing' };
@@ -39,11 +35,6 @@ export const capabilitiesProbe =
     }
   };
 
-/**
- * What Visor's own CLI offers, asked once per build of it: a rebuilt or updated binary is asked
- * again, and so is one whose probe didn't finish. No CLI, or one from before the probe, offers
- * nothing.
- */
 export const createCliCapabilities = (
   find: () => string = () => cliExecutable(),
   run: CapabilitiesProbe = capabilitiesProbe(PROBE_TIMEOUT),

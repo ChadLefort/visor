@@ -5,7 +5,6 @@ import { changeSplit, closeSplit, codeSplit } from './code-split';
 
 export type CodePanesOptions = {
   folder: string | undefined;
-  /** What the address says the first pane shows, and what it shows if it doesn't say. */
   linked: string | undefined;
   first: string | undefined;
   isMobile: boolean;
@@ -55,7 +54,6 @@ const focusPane = ({ folder, split, first }: Acting, pane: PaneName) => {
 const openSplit = ({ folder, split, first, linked, showFirst }: Acting, way: SplitDirection) => {
   if (split) return;
 
-  // The address stays on what the first pane shows, whatever the second one opens.
   if (first && !linked) showFirst(first);
 
   changeSplit(folder, { direction: way, focus: 'second', file: first });
@@ -99,7 +97,6 @@ const toggleTerminal = (acting: Acting) => {
   changeSplit(folder, { direction: 'below', ...split, terminal: true, focus: 'second' });
 };
 
-// A run shows the terminal, and leaves the keys where they were to go again.
 const revealTerminal = ({ folder, split, docked }: Acting) => {
   if (docked || split?.terminal) return;
 

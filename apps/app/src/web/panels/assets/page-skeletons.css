@@ -1,21 +1,16 @@
-/* Bones that take the size of the text or control they stand in for. */
 @import '@visor/ui/assets/styles/media.css';
 
-/* A pill on its way, like a state's: its shape in the quiet colours. */
 .pill-bone {
   background: var(--panel-light);
   color: var(--muted);
 }
 
-/* Lines stacked as text sets them, each a line high, with no margins collapsing between them. */
 .bone-lines {
   display: grid;
 }
-/* A heading, a paragraph and a list's items, with the room Markdown leaves between them. */
 .bone-paragraphs {
   gap: var(--space-2);
 }
-/* Words that wrap like text, each bone a word or a run of them. */
 .bone-words > .bone {
   display: inline-block;
   margin-inline-end: 0.3em;

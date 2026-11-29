@@ -6,7 +6,6 @@ import { Switch } from 'react-aria-components';
 
 import type { CapabilityItem } from './capability-list';
 
-// The whole description and the facts, as the panel and a phone's opened row both show them.
 const About: FC<{ item: CapabilityItem }> = ({ item }) => (
   <>
     {item.description && <p className="capability-detail-description">{item.description}</p>}
@@ -28,7 +27,6 @@ type DetailProps = {
   onClose: () => void;
 };
 
-/** One capability beside the list on a wide screen: its switch, all it says, and its facts. */
 export const CapabilityDetail: FC<DetailProps> = ({ item, disabled, onToggle, onClose }) => {
   const title = useId();
 
@@ -73,7 +71,6 @@ export const CapabilityDetail: FC<DetailProps> = ({ item, disabled, onToggle, on
   );
 };
 
-/** One capability opened in place under its row on a phone, whose row keeps its switch. */
 export const CapabilityInlineDetail: FC<{ item: CapabilityItem }> = ({ item }) => (
   <div className="capability-inline-detail">
     {item.lock && <p className="capability-detail-lock">{item.lock.note}</p>}

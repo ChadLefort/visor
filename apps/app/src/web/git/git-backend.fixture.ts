@@ -53,7 +53,6 @@ const SHARED = {
 
 const AVATARS = '/api/git/avatar/';
 
-// Doug's picture 404s, so his rows keep their monogram.
 const avatarImage = (key: string) =>
   key === 'u5002'
     ? new Response(null, { status: 404 })

@@ -92,7 +92,6 @@ test('suggested replies end the turn and stay in the transcript after a restart'
 
   const key = await settledChat(app);
 
-  // Told when to use it, and the turn ends on the call without another request.
   expect(requests).toHaveLength(1);
   expect(
     JSON.stringify(requests[0]?.messages.filter((message) => message.role === 'system')),
@@ -198,7 +197,6 @@ test('a second call without an answer goes through and ends the turn, until the 
   await app.conversations.message(key, 'Which one?', 'followUp', crypto.randomUUID());
   await settleChat(app, key);
 
-  // The owner's message starts a new turn, which gets its one refusal again.
   expect(requests).toBe(4);
   expect(await refusals(app, key)).toEqual([true, false, true, false]);
 });

@@ -19,6 +19,5 @@ test('a conversation keeps its pet, and different ones get a mix', () => {
     Array.from({ length: 40 }, (_, index) => petFor('anthropic', `chat-${index}`)?.variant),
   );
 
-  // More than half of Clawd's eight poses.
   expect(picked.size).toBeGreaterThan(4);
 });

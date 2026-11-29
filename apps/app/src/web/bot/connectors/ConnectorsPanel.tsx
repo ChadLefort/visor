@@ -130,20 +130,15 @@ const ConnectorsForm: FC<ConnectorsFormProps> = ({
   );
 };
 
-/** Lines of a fixed text: on a wide screen, and on a phone, where it wraps onto more. */
 type Wrapping = [wide: number, phone: number];
 
 type ConnectorBones = {
   name: string;
   icon: ReactNode;
   description: Wrapping;
-  /** The widths of the facts it lists once connected. */
   facts?: number[];
-  /** Each field by its help text's lines; a wide one, like Google's login, is a text area. */
   fields: (Wrapping | { wide: Wrapping })[];
-  /** Sections below the fields, like Home Assistant's voice, by their height. */
   sections?: Wrapping[];
-  /** The width of the button under the fields, like Disconnect. */
   button?: number;
 };
 
@@ -223,7 +218,6 @@ const CONNECTORS: ConnectorBones[] = [
   },
 ];
 
-// A fixed text's lines, with the ones it wraps onto only on a phone.
 const WrappingLines: FC<{ lines: Wrapping; offset?: number }> = ({
   lines: [wide, phone],
   offset = 0,
@@ -302,7 +296,6 @@ const ConnectorSkeleton: FC<ConnectorSkeletonProps> = ({
   </section>
 );
 
-// Each connector as tall as it showed last time here, its wrapped description and all.
 const ConnectorsSkeleton: FC = () => {
   const heights = useRememberedHeights('bot:connectors');
 
@@ -322,7 +315,6 @@ const ConnectorsSkeleton: FC = () => {
 
 type Views = { [K in keyof ConnectorsFormProps]: ConnectorsFormProps[K] | undefined };
 
-// Every connector's saved view, once all of them have loaded.
 const allLoaded = (views: Views) =>
   Object.values(views).every(Boolean) ? (views as ConnectorsFormProps) : undefined;
 

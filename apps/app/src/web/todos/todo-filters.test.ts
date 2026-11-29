@@ -23,8 +23,6 @@ type Item = Pick<Todo, 'id' | 'title' | 'notes' | 'ticket' | 'project'>;
 const VISOR = '/repos/visor';
 const SITE = '/repos/site';
 
-// A todo on its own project, a ticket-linked one under its ticket's project, general ones, and a
-// ticket whose Jira project starts nowhere.
 const todos: Item[] = [
   { id: 'split', title: 'Split the bundle', notes: 'Settings is heavy', project: VISOR },
   { id: 'login', title: 'Fix the login loop', notes: '', ticket: 'TEST-5394' },
@@ -39,7 +37,6 @@ const states = new Map<string, TodoState>([
   ['login', { project: VISOR, work: { state: 'needs-you', key: 'TEST-5394' } }],
   ['plants', { work: { state: 'not-started' } }],
   ['backup', { work: { state: 'finished', key: 'chat-2' } }],
-  // Its progress hasn't been answered yet.
   ['orphan', {}],
   ['post', { project: SITE, work: { state: 'not-started' } }],
 ]);
@@ -135,7 +132,6 @@ it('membership keeps what matched when the filters were set, and admits a new to
   const members = membership('key', todos, states, filters);
 
   expect([...members.kept]).toEqual(['plants', 'post']);
-  // The same todos never change membership, whatever their states become.
   expect(admit(members, todos, new Map(), filters)).toBe(members);
 
   const fresh = { id: 'fresh', title: 'Book the dentist', notes: '' };

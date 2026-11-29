@@ -31,16 +31,13 @@ const createHost = () => {
   return host;
 };
 
-// Whether the editor fills the window, and what it needs to go there and back in one piece.
 const useEditorFocus = () => {
   const [open, setOpen] = useState(false);
-  // How tall the editor stood in its place, held there while it's away so the page doesn't move.
   const [held, setHeld] = useState<number>();
   const [host] = useState(() => (typeof document === 'undefined' ? undefined : createHost()));
   // Where the text and the preview were scrolled, read before the move, since a moved or detached
   // element forgets.
   const scrolls = useRef<Scrolls>([]);
-  // Where the editor stood before the move, for it to grow from or shrink back from.
   const from = useRef<DOMRect>(undefined);
 
   const toggle = (next: boolean) => {
@@ -82,7 +79,6 @@ const restoreScrolls = (scrolls: Scrolls) => {
 const focusButton = (host: HTMLElement) =>
   host.querySelector<HTMLElement>('.markdown-editor-focus')?.focus({ preventScroll: true });
 
-// Puts the editor where it belongs now, keeping its scroll and the focus inside it.
 const useMove = (
   focus: EditorFocus,
   place: RefObject<HTMLDivElement | null>,
@@ -162,12 +158,10 @@ type EditorShellProps = {
   label: string;
   save: EditorSave | undefined;
   focusMode: boolean;
-  /** Whether the editor itself uses this Esc, asked before Vim or the people list takes it. */
   keepsEscape: (event: KeyboardEvent) => boolean;
   children: (focus: EditorFocus | undefined) => ReactNode;
 };
 
-/** Around the editor: the save key, and focus mode with its Esc, unless the host left it out. */
 export const EditorShell: FC<EditorShellProps> = ({
   label,
   save,

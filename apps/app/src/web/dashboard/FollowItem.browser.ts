@@ -17,7 +17,6 @@ const open = async (page: Page, openFixture: OpenFixture, at: string) => {
   await expect(page.getByText('Here is a split into two conversations.')).toBeVisible();
 };
 
-// Holds the conversation's page and notes any moment it isn't on screen, before the change lands.
 const watchRun = (page: Page) =>
   page.evaluate(() => {
     const run = document.querySelector('.active-run');

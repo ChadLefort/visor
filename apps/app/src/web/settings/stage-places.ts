@@ -6,19 +6,14 @@ import type { StageDraft } from './workflow-draft';
 // Where the canvas puts its stages and how tall it is, apart from React Flow's code, so the
 // stages' page can keep the canvas's place while that code loads.
 
-/** How wide a stage sits on the canvas: its circle, with its name and tags beneath. */
 export const NODE_WIDTH = 96;
 
-/** From one stage's left edge to the next one's on the rail. */
 const SLOT = 104;
 
-/** From one row of the rail to the next, with room above each for the arcs over it. */
 const ROW = 320;
 
-/** What the canvas keeps clear on either side of the rail. */
 const MARGIN = 24;
 
-/** The canvas's height for one row, as the mockup has it. */
 const ROW_HEIGHT = 310;
 
 /**
@@ -33,7 +28,6 @@ export const ADD_NODE = ':add';
 const overlaps = (a: XYPosition, b: XYPosition) =>
   Math.abs(a.x - b.x) < NODE_WIDTH && Math.abs(a.y - b.y) < ROW / 2;
 
-// Right of the stage before it on the rail, or the start of the next row once it's past the width.
 const nextSlot = (previous: XYPosition | undefined, last: number): XYPosition => {
   if (!previous) return { x: 0, y: 0 };
 
@@ -42,7 +36,6 @@ const nextSlot = (previous: XYPosition | undefined, last: number): XYPosition =>
     : { x: previous.x + SLOT, y: previous.y };
 };
 
-/** How far below its own the split lane's row sits, clear of the stages' names and tags above. */
 export const LANE_DROP = 168;
 
 type Slot = { id: string; column: number; low: boolean };
@@ -81,7 +74,6 @@ export const LANE_GUTTER = 48;
  */
 export const LANE_GUTTER_MIN = 28;
 
-// The columns a gutter comes before: the lanes' first, and the stage they rejoin at, if any.
 const gutters = (stages: readonly StageDraft[]) => {
   const fork = stageFork(stages);
 
@@ -95,8 +87,6 @@ const gutters = (stages: readonly StageDraft[]) => {
   ]);
 };
 
-// The gutters' width: the whole of it when the rail fits on a row with it, less down to the least
-// when that keeps it on one row, and the whole of it again on a rail that wraps anyway.
 const gutterFor = (count: number, before: ReadonlySet<number>, limit: number) => {
   const shared = [...before].filter((column) => column < count).length;
   const room = shared && Math.floor((limit - (count - 1) * SLOT) / shared);
@@ -106,8 +96,6 @@ const gutterFor = (count: number, before: ReadonlySet<number>, limit: number) =>
 
 type ColumnPlace = { row: number; x: number };
 
-// Where each column sits, left to right with a gutter before the lanes and after them, starting a
-// row whenever the next would pass `limit`, or at `breakAt`; a row's start needs no gutter.
 const columnRun = (
   count: number,
   before: ReadonlySet<number>,
@@ -142,8 +130,6 @@ const columnPlaces = (count: number, before: ReadonlySet<number>, limit: number)
   return alone ? columnRun(count, before, { ...run, breakAt: count - 2 }) : places;
 };
 
-// Each stage's place on a forked rail: its column's, a row with a split lane stage in it taller
-// by the lane's drop.
 const forkPlaces = (stages: readonly StageDraft[], limit: number) => {
   const slots = forkSlots(stages);
 
@@ -174,8 +160,6 @@ const forkPlaces = (stages: readonly StageDraft[], limit: number) => {
   );
 };
 
-// The place, or rows further down until it's clear of the places taken, within as many tries as
-// there are stages.
 const clear = (place: XYPosition, taken: ReadonlyMap<string, XYPosition>, tries: number) => {
   let free = place;
 
@@ -187,7 +171,6 @@ const clear = (place: XYPosition, taken: ReadonlyMap<string, XYPosition>, tries:
   return free;
 };
 
-// The places the owner gave stages, which they keep.
 const placed = (stages: readonly StageDraft[]) =>
   new Map(
     stages.flatMap((stage): [string, XYPosition][] =>
@@ -195,8 +178,6 @@ const placed = (stages: readonly StageDraft[]) =>
     ),
   );
 
-// Where a split lane stage the owner hasn't placed goes when the stages it stands in for were: under
-// the one it stands in for, or a step on from the lane stage before it once that was lined up so.
 const underPlaced = (
   stages: readonly StageDraft[],
   places: ReadonlyMap<string, XYPosition>,
@@ -215,9 +196,6 @@ const underPlaced = (
   return previous && { x: previous.x + SLOT, y: previous.y };
 };
 
-// A workflow with a split lane: the fork's own places, and a stage the owner placed keeps its
-// place, the rest stepping down a row rather than land on it. A lane the owner left where Visor puts
-// it hangs under the stages it stands in for wherever he put those.
 const placesWithFork = (stages: readonly StageDraft[], limit: number) => {
   const places = placed(stages);
   const lined = new Set<string>();
@@ -236,19 +214,10 @@ const placesWithFork = (stages: readonly StageDraft[], limit: number) => {
   return places;
 };
 
-/**
- * Where each stage and the Add stage circle sit, by id. A stage the owner placed keeps its place.
- * The rest follow the stage before them in order, left to right on one rail that wraps to further
- * rows when it's wider than `width`, and step down a row rather than land on a placed stage. With
- * nothing placed, that's the plain rail. A workflow with a split lane forks after its first stage:
- * the lane runs below the stages it stands in for, and both rejoin at the stage after them.
- */
 export const stagePlaces = (stages: readonly StageDraft[], width: number) => {
   const columns = Math.max(1, Math.floor((width - 2 * MARGIN) / SLOT));
   const last = (columns - 1) * SLOT;
 
-  // With a split lane, the rail forks after the first stage, as far right as a stage fits; see
-  // `forkPlaces`.
   if (stageFork(stages)) return placesWithFork(stages, width - 2 * MARGIN - NODE_WIDTH);
 
   const places = placed(stages);
@@ -272,10 +241,6 @@ export const stagePlaces = (stages: readonly StageDraft[], width: number) => {
   return places;
 };
 
-/**
- * How tall the canvas is for the stages' places: the mockup's one row, growing with every row
- * more, so stages laid out on their own always show at full size.
- */
 export const canvasHeight = (places: ReadonlyMap<string, XYPosition>) => {
   const rows = [...places.values()].map((place) => place.y);
   const span = rows.length ? Math.max(...rows) - Math.min(...rows) : 0;

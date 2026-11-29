@@ -17,11 +17,9 @@ export type GoogleAccount = {
   /** A short-lived access token for `gws`, minted from the saved login and reused until it nears expiry. */
   token: (signal?: AbortSignal) => Promise<string>;
   check: () => Promise<GoogleStatus | undefined>;
-  /** Forgets the cached token, as when the saved login changes. */
   reset: () => void;
 };
 
-// Google's answers, read leniently: anything else reads as nothing said.
 const Answer = { error: z.unknown().optional(), error_description: z.unknown().optional() };
 
 const TokenSchema = z

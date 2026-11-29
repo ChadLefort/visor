@@ -54,7 +54,6 @@ export const useLinkedConversations = (dashboard: Dashboard | undefined, target?
   return [...open, ...(archived ?? [])];
 };
 
-/** Every Jira key a conversation points at, read once per dashboard for the Jira view's rows. */
 export const linkedTicketKeys = (dashboard: Dashboard) => [
   ...new Set(
     conversationsOf(dashboard).flatMap((item) => [

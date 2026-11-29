@@ -26,11 +26,9 @@ type PullLabelsProps = {
   repository: string;
   number: number;
   labels: GithubLabel[];
-  /** Whether the viewer can change them, with write access to the repository. */
   editable: boolean;
 };
 
-/** A label put on or taken off, whole, so it shows in its color before GitHub answers. */
 const LabelPickSchema = z.object({
   action: z.enum(['add', 'remove']),
   label: GithubLabelSchema,
@@ -95,7 +93,6 @@ type LabelSearchProps = Pick<PullLabelsProps, 'repository' | 'labels'> & {
   onPick: (pick: LabelPick) => void;
 };
 
-// Each pick puts the label on or takes it off at once, as GitHub's own picker does.
 const LabelSearch: FC<LabelSearchProps> = ({ repository, labels, onPick }) => {
   const all = useQuery(labelsOptions(repository));
   const { contains } = useFilter({ sensitivity: 'base' });
@@ -169,7 +166,6 @@ const LabelPicker: FC<LabelPickerProps> = ({ isOpen, onOpenChange, ...search }) 
   );
 };
 
-/** The pull request's labels, and the repository's to put on or take off. */
 export const PullLabels: FC<PullLabelsProps> = ({
   repository,
   number,

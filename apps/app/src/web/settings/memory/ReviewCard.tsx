@@ -157,7 +157,6 @@ const ReviewForm: FC<ReviewFormProps> = ({ saved, onEditingChange }) => {
 
 type ReviewFooterProps = { overview: MemoryOverview };
 
-// The newest run in words, the chats it checked each memory in, and Review now.
 const ReviewFooter: FC<ReviewFooterProps> = ({ overview }) => {
   const run = useRunReview();
   const now = useNow();

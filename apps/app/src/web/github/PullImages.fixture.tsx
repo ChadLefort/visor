@@ -99,7 +99,6 @@ const PullImagesFixture = () => {
   );
 };
 
-// The description's editor saves through the query client.
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const root = document.getElementById('root');
 

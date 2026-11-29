@@ -6,11 +6,6 @@ import { useBoardList, useDefaultBoard, useJiraConnection } from '~/web/jira/boa
 
 export const JIRA_PARTS = ['Connect', 'Board', 'Mapping', 'Projects', 'Ready'] as const;
 
-/**
- * Setup's Jira step in five parts: the connection, a board, its guessed mapping, the projects its
- * tickets work in, and what Visor does with it. Without a connection, Continue goes on past Jira,
- * as Skip does.
- */
 export const useJiraSetup = (
   defaultBoard: number | undefined,
   onOpened: (opened: JiraBoardOpened) => void,
@@ -23,7 +18,6 @@ export const useJiraSetup = (
   const boards = useBoardList(connected);
   const setDefault = useDefaultBoard();
 
-  // Picking a board makes it the default, which reads its columns and guesses their stages.
   const pickBoard = (id: number) =>
     setDefault.mutate(id, {
       onSuccess: (result) => {
@@ -44,9 +38,7 @@ export const useJiraSetup = (
     choose: setChosen,
     unsure: opened?.board.id === chosen ? opened?.unsure : undefined,
     busy: setDefault.isPending,
-    /** The board part needs a pick before Continue. */
     waiting: part === 1 && chosen === undefined,
-    /** Moves on within Jira; false once there's nothing more here and setup goes on. */
     next: () => {
       if (part === JIRA_PARTS.length - 1 || (part === 0 && !connected)) return false;
 

@@ -10,7 +10,6 @@ export const RANGE_LABELS: Record<ServerRange, string> = {
   '30d': '30 days',
 };
 
-/** The span the charts cover, as phrased after them: `CPU, last hour`. */
 export const RANGE_SPANS: Record<ServerRange, string> = {
   '1h': 'last hour',
   '12h': 'last 12 hours',
@@ -19,7 +18,6 @@ export const RANGE_SPANS: Record<ServerRange, string> = {
   '30d': 'last 30 days',
 };
 
-/** What's worth a look before it lands in Needs you: a system down, or a disk filling up. */
 export const systemNotices = (systems: readonly ServerSystem[]) =>
   systems.flatMap((system) => {
     if (system.status === 'down')

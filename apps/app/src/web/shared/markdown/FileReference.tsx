@@ -28,7 +28,6 @@ const FileReference: FC<{ folder: string; text: string }> = ({ folder, text }) =
 
 type InlineCodeProps = { className?: string; children?: ReactNode };
 
-/** Inline code; in a conversation, one that names a file in its folder opens it at that line. */
 export const InlineCode: FC<InlineCodeProps> = ({ className, children }) => {
   const folder = useContext(ToolFolder);
   const insideLink = useContext(InsideLink);

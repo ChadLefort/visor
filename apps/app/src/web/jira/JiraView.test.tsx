@@ -16,7 +16,6 @@ import { JiraSearchSchema } from './search';
 
 beforeEach(() => boardChoice.clear());
 
-// Where the parent's key on a sub-task's card leads.
 const IssueHeading = () => <h1>Issue {useParams({ strict: false }).key}</h1>;
 
 const open = async (backend = jiraBackend(), route = '/jira/') => {
@@ -98,7 +97,6 @@ test('the backlog starts hidden, with its count, and shows and hides without rea
 test('the hidden count follows the board filters, which leave out who is only in the backlog', async () => {
   const jira = await open();
 
-  // Rick's one ticket is in the backlog, so he joins the people only when it shows.
   expect(screen.queryByRole('button', { name: 'Rick Adventure' })).toBeNull();
 
   await jira.user.click(screen.getByRole('button', { name: 'Unassigned' }));
@@ -118,7 +116,6 @@ test('someone chosen whose tickets are all in the backlog keeps their chip once 
   await waitFor(() => expect(columns()).not.toContain('Backlog'));
   expect(rick().getAttribute('aria-pressed')).toBe('true');
 
-  // So she can be let go, and the board fills again.
   await jira.user.click(rick());
   await screen.findByText('TEST-421');
 });
@@ -144,7 +141,6 @@ test('a device that showed the backlog keeps it shown, for that board only', asy
 });
 
 test('a board without a backlog has no toggle', async () => {
-  // Core Ops starts with its only To do column; the view reads its columns from Jira as it opens.
   await open(jiraBackend({ jiraBoard: { ...DEMO_JIRA_BOARD, id: 5, name: 'Core Ops' } }));
   await screen.findByRole('region', { name: 'Doing' });
 
@@ -168,18 +164,15 @@ test('sub-tasks that left their parent’s column are cards there, marked with t
   expect(columnOf('TEST-454')).toBe('To Do');
   expect(columnOf('TEST-455')).toBe('Ready to Release');
 
-  // The parent counts every sub-task, Done ones off the board too.
   expect(card('TEST-450')?.textContent).toContain('1 of 5 sub-tasks done');
   expect(card('TEST-417')?.textContent).not.toContain('sub-task');
 
-  // The card names its parent in full, though the line on it may cut the summary short.
   const row = screen.getByRole('row', {
     name: 'Stream rows instead of loading them all, sub-task of TEST-450 Export chamber results as a spreadsheet',
   });
 
   expect(within(row).getByTitle('Export chamber results as a spreadsheet')).toBeDefined();
 
-  // The parent's key goes to the parent, not to the sub-task the card opens.
   await jira.user.click(within(row).getByRole('link', { name: 'TEST-450' }));
   expect(await screen.findByRole('heading', { name: 'Issue TEST-450' })).toBeDefined();
   expect(jira.router.state.location.pathname).toBe('/jira/TEST-450');

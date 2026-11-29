@@ -47,14 +47,11 @@ const BRIEF = 'Find why the checkout test is flaky.';
 const call = (name: string, input: Parameters<typeof fauxToolCall>[1]) =>
   fauxAssistantMessage(fauxToolCall(name, input), { stopReason: 'toolUse' });
 
-// The ticket asks for a chat when told to; the chat it starts tries to merge, then to start
-// another chat. Replies say how each went.
 const openApp = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-start-chat-'));
   const { options, faux } = createFixtureModels();
   const replies: string[] = [];
 
-  // The Jira workspace is a repository, so chats can start in it.
   await mkdir(join(root, '.git'));
 
   faux.setResponses(
@@ -174,7 +171,6 @@ test("a ticket's split-off chat works in a worktree under the ticket's rules, an
   expect(replies[0]).toContain(`Started the chat "${BRIEF}"`);
   expect(replies[1]).toContain('never merged');
   expect(replies[2]).toContain('A chat Visor started cannot start more');
-  // It works in its own worktree, not the owner's checkout, once it has one.
   expect(replies[3]).toContain('Call prepare_workspace first');
 });
 
@@ -251,7 +247,6 @@ test('a conversation on an instance linked to no other hears nothing about insta
 
   if (!request) throw new Error('The chat made no request.');
 
-  // Starting a chat here is offered, with nothing about handing one elsewhere.
   expect(parametersOf(request.tools.get(TOOL_NAMES.start_chat)).sort()).toEqual([
     'model',
     'prompt',

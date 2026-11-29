@@ -27,7 +27,6 @@ type LocalNetworkOptions = {
   root: string;
   gateway?: () => Promise<string | undefined>;
   fetcher?: PeerFetch;
-  /** This boot, as anything that changes with each one. */
   boot?: () => Promise<string>;
   restart?: () => Promise<void>;
   checkMs?: number;

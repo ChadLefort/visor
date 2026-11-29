@@ -20,7 +20,6 @@ export type DesktopApplication = DesktopLifetime & {
   origin: string;
   claimSession: () => Promise<{ claim: string }>;
   stopBackend?: () => Promise<void>;
-  /** Hands the launcher's times to the backend's log, since the launcher has none of its own. */
   reportLaunch?: (timing: LaunchTiming) => Promise<void>;
   paneHost?: () => Promise<string | undefined>;
   paneSeen?: (seen: PaneSeen) => Promise<void>;
@@ -58,7 +57,6 @@ export type DesktopHost = {
   createWindow: (options: {
     origin: string;
     launchPage: string;
-    /** Epoch milliseconds when the launch page began, for the app page's intro. */
     launchShown: number;
     opened: Promise<unknown>;
     claimSession: () => Promise<{ claim: string }>;

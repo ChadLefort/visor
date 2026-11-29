@@ -11,7 +11,6 @@ const range = { start: '2026-03-08', end: '2026-03-09', timeZone: 'UTC' };
 
 type Calendars = Record<string, unknown>;
 
-// Home Assistant's calendar API as a fake, counting what's asked of it.
 const fakeHome = (calendars: Calendars, configured = true) => {
   const asked: string[] = [];
 
@@ -158,15 +157,12 @@ test('a glance shows what Home Assistant last said and never waits long on it', 
   const event = (summary: string) => ({ summary, start: { dateTime: '2026-03-08T15:00:00Z' } });
   const titles = async () => (await sources.glance(range)).home.map((item) => item.title);
 
-  // The first read takes too long, so Visor's own events show alone until it answers, saying the
-  // rest is still on its way rather than that the day is free.
   expect(await sources.glance(range)).toMatchObject({ events: pi, home: [], reading: true });
 
   answer.resolve([event('Standup')]);
   expect(await titles()).toEqual(['Standup']);
   expect((await sources.glance(range)).reading).toBeUndefined();
 
-  // Once stale, the old answer shows at once while Home Assistant is asked again.
   now += 2 * 60_000;
   answer = Promise.withResolvers<unknown[]>();
   expect(await titles()).toEqual(['Standup']);

@@ -100,7 +100,6 @@ test('a prompt without bestOfN is skipped, and a council with a mistake never hi
   expect(councils[0]?.problem).toBe('"loud" isn\'t a thinking level, in worker 1.');
   expect(councils[1]?.problem).toBe("Its front matter isn't valid YAML.");
   expect(councils[3]?.problem).toBe('Run up to 8 workers.');
-  // No workers is one general helper, and no reviewers one reviewer, with no Reviewer to name.
   expect(councils[2]?.lineup).toEqual({
     mode: 'changes',
     workers: [{ id: 'w1', count: 1 }],
@@ -120,7 +119,6 @@ test("a project's councils replace global ones of the same name, Visor's after P
   await write(join(paths.profileCouncils, 'only-global.md'), council('Only global'));
   await write(join(project, '.pi', 'prompts', 'review.md'), council('Pi project'));
   await write(join(project, '.visor', 'councils', 'review.md'), council('Visor project'));
-  // A linked folder of prompts, as dotfiles stow them, is read through its link.
   await write(join(root, 'stowed', 'linked.md'), council('Linked'));
   await symlink(join(root, 'stowed'), join(paths.piPrompts, 'stowed'));
   // A linked file goes by the link's own name, as a subagent does, not the name of its target.

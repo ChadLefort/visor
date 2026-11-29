@@ -24,19 +24,14 @@ export type DiscordReplyInput = {
   /** Where the reply goes. A cron's has none until Discord is up to open its DM or thread. */
   channel?: string;
   home?: DiscordHome;
-  /** The chat's last message before this turn, so only the turn's reply is posted. */
   after?: string;
-  /** The Discord message that started the turn, which shows 👀 until the reply is posted. */
   source?: { channel: string; message: string };
-  /** The turn started as a voice message, so the reply is spoken too. */
   voice?: boolean;
-  /** The owner's message or button press this replies to, so Needs you knows whether it went out. */
   asked?: string;
 };
 
 export type DiscordHome = { title: string; dm: boolean };
 
-/** Buttons name the chat, the question and the option, so a press answers the right question. */
 export const ANSWER_BUTTON = new RegExp(
   `^pi-answer:(${CHAT_ID.source.slice(1, -1)}):([0-9a-z]+):(\\d)$`,
 );
@@ -49,9 +44,7 @@ type ReplyDependencies = {
   readTurn: (chat: string) => Promise<ChatTurn>;
   waitForIdle: IdleChatWait;
   openHome: (chat: string, home: DiscordHome) => Promise<string | undefined>;
-  /** Visor's voice reading a reply, or nothing when speech isn't set up. */
   speak: (markdown: string) => Promise<Spoken | undefined>;
-  /** Whether the reply to the owner's `asked` went out, `sent` when it did. */
   replied: (chat: string, asked: string, sent: string | undefined) => Promise<unknown>;
 };
 
@@ -93,7 +86,6 @@ const replyParts = ({ chat, after, voice }: DiscordReplyInput, turn: ChatTurn): 
   ];
 };
 
-// A voice note that fails to go out doesn't hold back the rest.
 const postPart = async (
   discord: DiscordGateway,
   speak: ReplyDependencies['speak'],
@@ -147,12 +139,10 @@ const keepTyping = async (
 
 type ReplyWait = { phase: 'wait'; typed?: number };
 
-/** The reply's parts and how many went out, so a restart resumes after the last one. */
 type ReplyPost = { phase: 'post'; parts: Part[]; posted: number; giveUp: number; channel?: string };
 
 type Runtime = TaskRuntime<DiscordReplyInput, ReplyWait | ReplyPost, string, object>;
 
-// The reply is out, or it couldn't be posted; the source shows which, and so does Needs you.
 const finish = async (
   {
     discord,
@@ -240,9 +230,6 @@ export const createDiscordReplyTask = (dependencies: ReplyDependencies) =>
         const { chat, channel, after } = task.input;
         let turn = await dependencies.readTurn(chat);
 
-        // Visor is still working: show it typing, and wait for it to settle without committing
-        // meanwhile, until typing has to show again. One that settled without finishing its turn
-        // is looked at again shortly.
         if (!turnFinished(turn, after)) {
           const typed = await keepTyping(
             dependencies.gateway(),

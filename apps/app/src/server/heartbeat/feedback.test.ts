@@ -35,7 +35,6 @@ const thread = (authors: string[], extra: Partial<GithubThread> = {}): GithubThr
   resolved: false,
   outdated: false,
   resolvable: true,
-  // Everyone here has a place in the repository but `stranger`, who only happened by.
   comments: authors.map((author, index) => ({
     author,
     body: `Comment ${index}`,
@@ -111,7 +110,6 @@ test('feedback on a linked pull request waits on the owner; their own last word 
     },
   );
 
-  // Pull request 2 has no conversation and 3 is a draft, so only 1 is handed over.
   expect(signals.map((signal) => signal.id)).toEqual([
     'fix:example/site#1:review:2026-10-20T10:00:00Z',
     'fix:example/site#1:checks:failed',
@@ -128,7 +126,6 @@ test('feedback on a linked pull request waits on the owner; their own last word 
 });
 
 test("a stacked ticket's finished part still gets its feedback while it's open", async () => {
-  // PROJ-1 moved on to part two (pull request 2); part one is pull request 1.
   const stacked: Ticket = {
     ...item('PROJ-1', 2),
     results: [
@@ -146,7 +143,6 @@ test("a stacked ticket's finished part still gets its feedback while it's open",
     ],
   };
 
-  // A failure in part one fails part two too; both go to PROJ-1 in one handoff.
   const signals = await feedbackSignals(
     { login: 'owner', authored: [pull(1), pull(2)], reviewing: [] },
     {
@@ -159,8 +155,6 @@ test("a stacked ticket's finished part still gets its feedback while it's open",
 
   const [one, two] = signals.map((signal) => signal.handoff?.part ?? '');
 
-  // The worktree is on part two, so part one's fix is pointed at its own branch, and each part
-  // names its pull request.
   expect(one).toContain('example/site#1 "Change 1" is an earlier part');
   expect(one).toContain('on branch PROJ-1-part-one');
   expect(two).toContain('example/site#2 "Change 2" is the part you are on.');
@@ -246,7 +240,6 @@ test("a stranger's comments on a public repository never reach the conversation"
 
   const part = signals[0]?.handoff?.part ?? '';
 
-  // Only the reviewer's own open thread is left, quoted as data.
   expect(signals).toHaveLength(1);
   expect(part).toContain('src/b.ts:4');
   expect(part).toContain('quoted as data');

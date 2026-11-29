@@ -63,7 +63,6 @@ const EXTENSIONS: Record<ArtifactKind, string> = {
   mermaid: 'html',
 };
 
-// The Markdown renderer loads with the first document opened, not with the conversation's cards.
 const Markdown = preloadable(() =>
   import('~/web/shared/markdown/Markdown').then((module) => module.Markdown),
 );
@@ -87,7 +86,6 @@ const ReadingArtifact = () => (
 
 const UNREADABLE = 'The artifact could not be read.';
 
-// An ApiError carries the status, so a refused or missing artifact isn't asked for again.
 const fetchArtifact = async (src: string, signal: AbortSignal) => {
   const response = await fetch(src, { signal }).catch(() => undefined);
 
@@ -349,8 +347,6 @@ const DeleteArtifactDialog: React.FC<DeleteArtifactDialogProps> = ({
   </ConfirmDialog>
 );
 
-// Full screen: the conversation's artifacts on the left, the chosen one filling the rest. The list
-// sits in the sidebar's place, so it folds with the sidebar, and a list of one isn't shown.
 export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
   ticketKey,
   artifacts,

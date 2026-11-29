@@ -3,7 +3,6 @@ import { join, resolve } from 'node:path';
 
 import { type ReactCompilerOptions, transform } from 'oxc-transform-react';
 
-/** What the app's build hands `@vitejs/plugin-react`, so the preflight compiles the same way. */
 export const reactCompilerOptions = {
   target: '19',
   reportDiagnostics: true,
@@ -11,7 +10,6 @@ export const reactCompilerOptions = {
 
 const root = resolve(import.meta.dir, '../../../..');
 
-/** Where the client build's own code comes from: the app and the packages it imports. */
 export const COMPILED_FOLDERS = [
   'apps/app/src',
   'packages/brand/src',
@@ -22,7 +20,6 @@ export const COMPILED_FOLDERS = [
 
 const SOURCES = new Bun.Glob('**/*.{ts,tsx,js,jsx}');
 
-// Tests, stories, fixtures and benches never reach the build.
 const NOT_BUILT = /\.(?:test|fixture|stories|bench|browser|e2e|visual)\.[tj]sx?$|\.d\.ts$/;
 
 // The plugin's own filter: only modules that might hold a component or hook go to the compiler.
@@ -33,10 +30,6 @@ const sourceFiles = (folder: string) =>
     .filter((path) => !NOT_BUILT.test(path) && !path.split('/').includes('node_modules'))
     .map((path) => join(folder, path));
 
-/**
- * Compiles one module as the client build does and returns what the compiler reported, in the form
- * the build prints it. The build fails on every one of them, a skipped component included.
- */
 export const compileDiagnostics = async (path: string, code: string) => {
   if (!MIGHT_COMPILE.test(code)) return [];
 
@@ -52,7 +45,6 @@ export const compileDiagnostics = async (path: string, code: string) => {
   );
 };
 
-/** Every diagnostic the React Compiler gives the built modules in these folders. */
 export const checkReactCompiler = async (folders = COMPILED_FOLDERS.map((f) => join(root, f))) => {
   const files = folders.flatMap(sourceFiles);
 

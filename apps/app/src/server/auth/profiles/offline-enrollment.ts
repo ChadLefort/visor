@@ -82,12 +82,10 @@ const isOwnedCredential = (store: OwnedStore, text: string, ownerId: string) => 
   try {
     return Boolean(findBinding(store, ownerId, parseCredential(JSON.parse(text)).id));
   } catch {
-    // Anything that isn't a credential of this owner's is unknown private data.
     return false;
   }
 };
 
-// Moves this owner's old device proof aside, so a failed enrollment can put it back.
 const retireCredential = async (
   store: OwnedStore,
   device: DeviceOptions,

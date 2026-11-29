@@ -101,13 +101,11 @@ test("the outline's first mark goes to the top and brings in the older messages"
   await atLatest(main(page), 'paged message 39');
   await main(page).getByRole('button', { name: 'Show earlier messages' }).click();
   await expect(main(page).getByText('older message 0', { exact: true })).toBeVisible();
-  // Nothing older is left, so its mark goes, and the first turn listed is the oldest.
   await expect(main(page).getByRole('button', { name: 'Show earlier messages' })).toHaveCount(0);
   await expect(main(page).locator('.outline-mark').first()).toHaveAttribute(
     'aria-label',
     'User: older message 0',
   );
-  // The reader stays up there rather than being pulled back to the latest.
   await expect(main(page).getByRole('button', { name: 'Jump to latest' })).toBeVisible();
 });
 
@@ -136,7 +134,6 @@ test('opening a chat with older messages asks for none of them until the reader 
   });
   await open(page, 'Paged chat');
   await atLatest(main(page), 'paged message 39');
-  // The shapes of what's above are there, waiting, and nothing has been read for them.
   await expect(placeholder(page)).toBeAttached();
   await expect(placeholder(page)).toHaveAttribute('aria-hidden', 'true');
   expect(asked).toBe(0);
@@ -154,7 +151,6 @@ test('opening a chat with older messages asks for none of them until the reader 
   await expect(main(page).getByText('older message 0', { exact: true })).toBeAttached();
   expect(asked).toBe(1);
   await expect(main(page).getByText('older message 0', { exact: true })).not.toBeInViewport();
-  // Nothing older is left, so the shapes go.
   await expect(placeholder(page)).toHaveCount(0);
 });
 
@@ -181,7 +177,6 @@ test('older messages land above without moving what the reader is looking at', a
   await expect(main(page).getByRole('button', { name: 'Jump to latest' })).toBeVisible();
   await page.mouse.wheel(0, -100_000);
 
-  // Faster than the read: the shapes show at the top, announced as loading.
   await expect(placeholder(page)).toBeInViewport();
   await expect(placeholder(page)).toHaveAttribute('aria-busy', 'true');
 

@@ -4,7 +4,6 @@ import { GITHUB, LATEST_RELEASE, TOUR } from '../links';
 
 export const TITLE = 'Visor: your local development agent';
 
-/** The picture a link preview shows, drawn by `@visor/brand`. */
 export const SHARE_IMAGE = {
   url: `${SITE_ORIGIN}/share-card.png`,
   type: 'image/png',

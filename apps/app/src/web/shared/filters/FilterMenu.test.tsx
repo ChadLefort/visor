@@ -52,7 +52,6 @@ it('toggles several sidebar filters with the menu left open, then clears them', 
   await toggle(sidebar, 'Needs attention');
   expect(output()).toEqual({ ...empty, state: ['discord'] });
 
-  // Space and Enter both toggle, and neither closes the menu.
   act(() => sidebar.findOption({ indexOrText: 'Working' }).focus());
   await user.keyboard(' ');
   expect(output()).toEqual({ ...empty, state: ['working', 'discord'] });
@@ -96,7 +95,6 @@ it('summarizes the chips it shows and clears them without touching the sidebar',
 
   if (!(control instanceof HTMLElement)) throw new Error('The chips control is missing.');
 
-  // The chips' clear leaves the sidebar's choices and the search alone.
   await user.click(within(control).getByRole('button', { name: 'Clear filters' }));
   expect(output()).toEqual(empty);
 });

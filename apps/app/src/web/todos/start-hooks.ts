@@ -45,10 +45,6 @@ const useChosenInstance = (todo: Todo) => {
   };
 };
 
-/**
- * What Start says it starts, and why it would be refused, from what this page can tell: the todo
- * itself, this instance's projects, and the linked instance chosen to run it.
- */
 export const useStartPlan = (todo: Todo, finished?: string) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];
   const settings = useSettings().data?.settings;
@@ -69,7 +65,6 @@ export const useStartPlan = (todo: Todo, finished?: string) => {
   };
 };
 
-/** The revision a press starts from, or undefined when it can't, as after a save that failed. */
 type RevisionOf = () => Promise<number | undefined> | number | undefined;
 
 /**
@@ -126,7 +121,6 @@ export const useStartPress = (todo: Todo, onSelect: (key: string) => void) => {
       void refreshTodoProgress(client);
     }, PRESS_LIMIT_MS);
 
-    // A refused start says why in its own toast, and the press is still there.
     void Promise.resolve(revisionOf ? revisionOf() : todo.revision)
       .then((revision) => run(revision, onStarted))
       .catch(() => {})

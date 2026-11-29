@@ -77,7 +77,6 @@ test.skipIf(!existsSync('/usr/bin/plutil'))(
     homes.push(join(path, '..'));
     await writeFile(path, loginAgentPlist(launch, { HOME: '/Users/owner' }));
 
-    // launchd's own reading of the file, as data.
     const json = Bun.spawnSync(['/usr/bin/plutil', '-convert', 'json', '-o', '-', path]);
     const agent = JSON.parse(json.stdout.toString());
 

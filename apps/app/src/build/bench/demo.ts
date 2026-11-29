@@ -10,7 +10,6 @@ import { movePageClock } from './browser';
 import { root } from './build';
 import { ownChild } from './process';
 
-// The owner's backend and everyday demo.
 const RESERVED = new Set([BACKEND_PORT, DEMO_PORT]);
 
 const benchPort = () => {

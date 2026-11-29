@@ -60,7 +60,6 @@
 .which-key {
   position: fixed;
   right: var(--space-4);
-  /* Clear of the editor's status line. */
   bottom: var(--space-10);
   z-index: 120;
   max-height: calc(100dvh - 2 * var(--space-10));
@@ -104,7 +103,6 @@
   color: var(--purple);
 }
 
-/* Keys read a little brighter than what's beside them, as in which-key. */
 .which-key kbd {
   color: var(--teal);
 }

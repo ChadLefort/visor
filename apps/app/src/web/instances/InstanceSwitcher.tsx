@@ -34,7 +34,6 @@ const STATUS = { online: 'Online', offline: 'Offline', checking: 'Checking', pro
 type InstanceOptionProps = {
   instance: InstanceChoice;
   availability: Availability;
-  /** Why it couldn't say what it has on, when it answers otherwise. */
   error?: string;
 };
 

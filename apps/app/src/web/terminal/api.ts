@@ -12,7 +12,6 @@ import { hc } from 'hono/client';
 
 import type { TerminalsApp } from '~/server/terminals/route';
 
-/** A shell's routes; its id goes in the path as it is, so it's encoded first. */
 export const shellRoutes = (id: string) => {
   const param = { id: encodeURIComponent(id) };
   const routes = hc<TerminalsApp>('/api').terminals[':id'];

@@ -55,7 +55,6 @@ test('a start without an exec or a control socket lists only what it did', () =>
   });
 });
 
-// The launcher reads the login shell itself and says when it spawned the backend.
 test('a backend the launcher spawned says how long its process took to start', () => {
   const flag = readyFlagSpawnedAt(FLAG, 1_700_000_000_123.9);
 
@@ -67,7 +66,6 @@ test('a backend the launcher spawned says how long its process took to start', (
   ).toEqual({ total: 380, build: '', phases: 'process start 180 ms, daemon code 200 ms' });
 });
 
-// Read from the app's build.json, so a log always says which build wrote it.
 test('the start says which build it is', () => {
   expect(
     startupSummary({

@@ -28,10 +28,6 @@ export const themeStyle = (theme: Theme) => {
   ].join('; ');
 };
 
-/**
- * Applies the theme and the owner's scale in one write on `:root`; with no theme, the built-in One
- * Dark defaults show.
- */
 export const applyRoot = (theme: Theme | undefined, scale: number, root: HTMLElement) => {
   const parts = [
     theme ? themeStyle(theme) : undefined,

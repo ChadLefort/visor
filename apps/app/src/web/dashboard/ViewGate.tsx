@@ -7,7 +7,6 @@ import { useViewOn } from '~/web/views/useViews';
 
 type TurnedOffProps = { view: ViewId };
 
-/** What a view's pages show while Settings, Sidebar has it turned off. */
 const TurnedOff: FC<TurnedOffProps> = ({ view }) => {
   const { title } = viewById(view);
 

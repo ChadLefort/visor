@@ -73,19 +73,12 @@ test('dismisses a Needs you row from the keyboard, and focus goes on to the row 
 type RowLayout = {
   title: string;
   detail: string;
-  /** The title shows cut short, with an ellipsis. */
   truncated: boolean;
-  /** The whole title and the whole detail are too wide to share the row's line. */
   tooWide: boolean;
-  /** The whole title is wider than the row's line on its own. */
   titleTooWide: boolean;
-  /** Every part of the detail shows in full, inside the row. */
   whole: boolean;
-  /** The detail sits on a line below the title's. */
   wrapped: boolean;
-  /** The detail starts where the title's text does, or sits on the title's line. */
   aligned: boolean;
-  /** A row's Start button, if it has one, is centred on the row. */
   centred: boolean;
   endWhole: boolean;
 };
@@ -331,7 +324,6 @@ const vertical = (box?: number[]) => box?.slice(1).filter((_, index) => index !=
 const expectNoShift = (loading: Boxes, loaded: Boxes) => {
   expect(loaded['.home-weather'].map(vertical)).toEqual(loading['.home-weather'].map(vertical));
   expect(loaded['.home-summary'].map(vertical)).toEqual(loading['.home-summary'].map(vertical));
-  // Stacked, each card is as tall as what it shows, which its bones took from the last visit.
   expect(loaded['.home-card']).toEqual(loading['.home-card']);
 };
 
@@ -394,7 +386,6 @@ for (const width of [1440, 390])
     await settle(page);
     await expect(page.locator('.home-weather, .home-summary')).toHaveCount(0);
 
-    // The cards follow the greeting by the splash's gap and their own margin, nothing more.
     const gap = await page.evaluate(() => {
       const greeting = document.querySelector('.new-chat-splash h1');
       const cards = document.querySelector('.home-cards');
@@ -415,7 +406,6 @@ for (const width of [1440, 390])
     const settled = await boxes(page);
 
     if (width < 761) {
-      // Stacked, All clear's card ends under its words rather than at the bottom of its rows.
       const below = await page.getByRole('region', { name: 'Needs you' }).evaluate((card) => {
         const empty = card.querySelector('.home-empty-state');
 
@@ -445,8 +435,6 @@ for (const width of [1440, 390])
     }
   });
 
-// Five overdue todos whose titles leave no room for their detail beside them, so Needs you is full
-// of its tallest rows: a title over a detail.
 const fullNeeds = Array.from({ length: 5 }, (_, index) => ({
   ...todo,
   id: `todo-long-${index}`,
@@ -559,8 +547,6 @@ for (const width of [1280, 390])
     const name = width === 1280 ? 'desktop' : 'phone';
 
     try {
-      // Nothing of this instance's own needs the owner, so Needs you waits on GLaDOS's items, and
-      // Today on the other calendars' first read.
       const backend = await open(page, openFixture, {
         width,
         quiet: true,
@@ -580,7 +566,6 @@ for (const width of [1280, 390])
       const needsYou = page.getByRole('region', { name: 'Needs you' });
       const today = page.getByRole('region', { name: 'Today' });
 
-      // The dashboard has landed, but the linked instances and the other calendars haven't.
       await expect(page.locator('[role="status"][aria-busy="true"]')).toHaveCount(0);
       await expect(needsYou).toHaveAttribute('aria-busy', 'true');
       await expect(today).toHaveAttribute('aria-busy', 'true');
@@ -768,7 +753,6 @@ for (const width of [1440, 1024, 780, 700, 390])
     expect(cards.every((card) => card.left >= grid.left && card.right <= grid.right)).toBe(true);
     expect(cards[0]?.width).toBe(grid.width);
 
-    // With less than 752px for them the cards stack full width; wider, Working takes a third.
     if (grid.width < 752) expect(cards.every((card) => card.width === grid.width)).toBe(true);
     else expect(Math.abs((cards[2]?.width ?? 0) - (grid.width - 32) / 3)).toBeLessThan(1);
   });
@@ -892,8 +876,6 @@ test('stacks the same layout on a phone in reading order, each card no taller th
 
   expect(cards.map(({ title }) => title)).toEqual(['Needs you', 'Todos', 'Today']);
 
-  // As tall as what each shows, up to six rows, six rows, then Today's three: no taller than a
-  // list's medium.
   const most = [356, 356, 170];
 
   expect(cards.every((card, index) => Math.round(card.height) <= (most[index] ?? 0))).toBe(true);
@@ -949,8 +931,6 @@ const overflowing = (page: Page) =>
       const bottom = Math.max(...shown.map((element) => element.getBoundingClientRect().bottom));
       const title = card.querySelector('h2')?.textContent ?? '';
 
-      // Text that hides what doesn't fit without an ellipsis, like a reading on one line, a
-      // forecast's slot or a server's line, is cut off mid-word.
       const cut = shown.filter((element) => {
         const style = getComputedStyle(element);
 
@@ -1015,8 +995,6 @@ test('stacked on a phone, an empty card of every kind still shows what it says',
     );
 
   expect(empty.length).toBeGreaterThanOrEqual(8);
-  // Tall enough for its words at least, as its container queries count them, and its mark too where
-  // its rows have room.
   expect(empty.filter((height) => height < 72)).toEqual([]);
   expect(empty.filter((height) => height >= 136).length).toBeGreaterThanOrEqual(3);
   expect(await overflowing(page)).toEqual([]);

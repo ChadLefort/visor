@@ -9,7 +9,6 @@ export const createCopilotServerRoutes = (copilot: CopilotServer) =>
     .basePath('/copilot-server')
     .get('/', (c) => c.json(copilot.status()))
     .post('/', async (c) => {
-      // The status says why a download failed.
       await copilot.install().catch(() => undefined);
 
       return c.json(copilot.status());

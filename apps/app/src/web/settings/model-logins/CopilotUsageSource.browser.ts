@@ -27,7 +27,6 @@ const copilot = {
   signOut: true,
 };
 
-// Copilot signed in, with an organization that gives the seat and one this login can't read.
 const openCopilotMenu = async (
   page: Page,
   openFixture: OpenFixture,

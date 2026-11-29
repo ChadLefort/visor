@@ -9,7 +9,6 @@ const AGAINST_PROJECT =
 const AGAINST_OWNER =
   'Check each entry against my instructions in your prompt and the other entries.';
 
-/** What the review asks the chat that checks one memory. */
 export const reviewPrompt = (memory: ReviewMemory) =>
   [
     `Memory review of ${memory.name}. Nobody is watching this chat live, so don’t ask me anything.`,
@@ -63,10 +62,6 @@ const arrayIn = (reply: string): unknown => {
   }
 };
 
-/**
- * The verdicts in the chat's reply, for entries 1 to `count`, the first for each entry winning.
- * Text or a code fence around the array is fine; nothing when there's no array to read.
- */
 export const parseVerdicts = (reply: string, count: number): ParsedVerdict[] | undefined => {
   const found = arrayIn(reply);
 

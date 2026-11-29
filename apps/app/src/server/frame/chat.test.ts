@@ -67,8 +67,6 @@ test('keeps the latest messages, each clipped, within the contract', () => {
 const GLADOS = 'https://glados.example.test';
 const WHEATLEY = 'https://wheatley.example.test';
 
-// A report as the conversation's snapshot gives it: the line for the model already gone, and the
-// app's link to the chat on that instance under it.
 const report = (id: string, instance: string, agent: string, text: string): Message => ({
   id,
   role: 'user',
@@ -87,7 +85,6 @@ test("shows a linked instance's report in its place, under its name and badge, w
       report('r1', GLADOS, 'GLaDOS', 'Yes, from about **20 minutes** after sunset.'),
       { id: 'm3', role: 'user', text: 'A subagent says hello.', source: 'agent', agent: 'Scout' },
       report('r2', WHEATLEY, 'Wheatley', 'It was stopped there.'),
-      // The asking agent's own turn after the reports, with nothing to add.
       { id: 'm4', role: 'tool', text: '', toolName: 'nothing_to_add', toolPhase: 'call' },
       { id: 'm5', role: 'tool', text: '{}', toolName: 'nothing_to_add', toolPhase: 'result' },
       { id: 'm6', role: 'assistant', text: 'Then sunset it is.' },
@@ -106,7 +103,6 @@ test("shows a linked instance's report in its place, under its name and badge, w
       text: 'Yes, from about **20 minutes** after sunset.',
       instance: { name: 'GLaDOS', color: '#1e4d8c', ink: '#ffffff', icon: 'server' },
     },
-    // No longer linked: its name from the report, its letter on the color the name gives.
     {
       id: 'r2',
       from: 'visor',

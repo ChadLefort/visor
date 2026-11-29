@@ -48,7 +48,6 @@ const dailyCron: Cron = {
   runs: [],
 };
 
-/** An hourly cron that crowds every day, and a daily one that doesn't. */
 export const fixtureCronDashboard: Dashboard = {
   ...fixtureDashboard,
   crons: [hourlyCron, dailyCron],

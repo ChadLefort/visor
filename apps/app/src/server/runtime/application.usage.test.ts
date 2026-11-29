@@ -71,7 +71,6 @@ const usageReady = (app: Application) =>
     async () => (await app.conversations.snapshot('PROJ-1')).agent.providerUsage?.state === 'ready',
   );
 
-// Starts PROJ-1, stores the provider's model on it and closes again.
 const storeTicketModel = async (fixture: AuthFixture, provider: string) => {
   const prepared = await openFixtureApplication({
     config: loadConfig({
@@ -164,7 +163,6 @@ test.each(['openai', 'openai-codex'])(
     expect(result.ticket.status).toBe('waiting');
     expect((await app.models.modelsForTicket('PROJ-1')).models).toEqual([]);
     expect((await app.harness.inspect(BACKGROUND_CONTEXT)).submissions).toEqual(before.submissions);
-    // Only startup's model load, which failed.
     expect(discovery.reads).toBe(1);
   },
 );

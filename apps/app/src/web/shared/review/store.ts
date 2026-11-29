@@ -4,11 +4,8 @@ import { hasFields, isRecordOf, isStringList, persistedStore } from '@visor/ui/s
 /** `head`: for a pull request, the commit its comments were written against. */
 export type ReviewDraft = { note: string; comments: CodeComment[]; head?: string };
 
-/** What a review keeps on this device until it's sent. */
 type Review = {
-  /** The changes marked viewed, by `fileFingerprint`, so a changed file shows again. */
   viewed: string[];
-  /** Draft comments per ticket or pull request. An emptied one goes, so sent ones leave nothing. */
   drafts: Record<string, ReviewDraft>;
 };
 

@@ -8,7 +8,6 @@ import { ManagedError, type ManagedProvider } from './provider';
 
 export type PackageManager = 'bun' | 'npm' | 'pnpm' | 'yarn';
 
-/** The lockfile each package manager writes, in the order they're looked for. */
 export const LOCKFILES: Array<{ file: string; manager: PackageManager }> = [
   { file: 'bun.lock', manager: 'bun' },
   { file: 'bun.lockb', manager: 'bun' },

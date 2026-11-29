@@ -23,7 +23,6 @@ const selectedText = (element: HTMLElement) => {
 
 type Picked = { text: string; x: number; y: number };
 
-// Where text selected with a finger sits in the element, if it's there.
 const pickedIn = (element: HTMLElement): Picked | undefined => {
   const text = selectedText(element);
   const rect = text ? window.getSelection()?.getRangeAt(0).getBoundingClientRect() : undefined;
@@ -35,7 +34,6 @@ const pickedIn = (element: HTMLElement): Picked | undefined => {
   return { text, x, y: rect.bottom };
 };
 
-// Where text selected with a finger sits, once the handles stop moving.
 const useTouchSelection = (element: RefObject<HTMLDivElement | null>) => {
   const [picked, setPicked] = useState<Picked>();
 

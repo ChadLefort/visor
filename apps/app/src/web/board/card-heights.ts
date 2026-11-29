@@ -24,7 +24,6 @@ export const useCardHeights = (
 
     const resized = new ResizeObserver(measure);
 
-    // A lane's cards render after the lane does, so each new one is watched as it arrives.
     const watch = () => {
       observeEach(resized, element.querySelectorAll(CARD));
       measure();

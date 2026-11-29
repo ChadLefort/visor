@@ -33,18 +33,11 @@ const messageOf = async (request: Request) => {
 };
 
 type ProjectOptions = {
-  /** The project's files, by path, with a strict tsconfig.json over `src` added. */
   files: Record<string, string>;
-  /** What the Code view lists, as anything Git ignores isn't. */
   listed: string[];
   copilot?: boolean;
 };
 
-/**
- * A real folder behind the real language server route, its checks and TypeScript's own server,
- * with only the Code view's list of files faked. It answers the page's code requests in the test,
- * the language server's stream too, and keeps the methods the page sent.
- */
 export const lspProject = async ({ files, listed, copilot = false }: ProjectOptions) => {
   const folder = await realpath(await mkdtemp(join(tmpdir(), 'pi-lsp-browser-')));
 
@@ -72,7 +65,6 @@ export const lspProject = async ({ files, listed, copilot = false }: ProjectOpti
   );
 
   const sent: string[] = [];
-  // A request for `method` waits at the server until the test lets it go, and its id is kept.
   const hold: { method?: string; until?: Promise<void>; id?: unknown } = {};
   const holdSaves: { wait?: Promise<void> } = {};
 

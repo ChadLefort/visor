@@ -54,7 +54,6 @@ const fakeLinks = async (page: Page, more = 0) => {
   return asked;
 };
 
-// A pull request whose branch names PROJ-5011.
 const ticketPull = (number: number, branch: string) => ({
   repository: 'acme/bookshop',
   number,
@@ -76,11 +75,8 @@ const ticketPull = (number: number, branch: string) => ({
 
 const linked = (page: Page) => page.locator('output');
 
-// Rows of any selection kind: a todo's one ticket and project are radios, the rest checkboxes.
 const rows = (page: Page) => page.locator('.link-picker-menu [role^="menuitem"]');
 
-// Each row's icon and title share a line, whatever the row's selection kind, rather than the icon
-// stacking above the text.
 const expectRowsOnOneLine = async (page: Page) => {
   const offsets = await rows(page).evaluateAll((items) =>
     items.map((row) => {
@@ -98,7 +94,6 @@ const expectRowsOnOneLine = async (page: Page) => {
   for (const offset of offsets) expect(offset).toBeLessThanOrEqual(3);
 };
 
-// Pictures for review, when the run names a folder for them.
 const shoot = async (page: Page, name: string) => {
   const folder = process.env.LINK_MENU_SCREENSHOTS;
 
@@ -125,7 +120,6 @@ test('links and unlinks with the keyboard while it stays open, and asks GitHub n
 
   await expect(search).toBeFocused();
   await expect(page.getByRole('menuitemradio', { name: /PROJ-5334/ })).toBeVisible();
-  // The project already linked is checked; a todo holds one, so projects are radios.
   await expect(page.getByRole('menuitemradio', { name: /site/ })).toHaveAttribute(
     'aria-checked',
     'true',
@@ -137,7 +131,6 @@ test('links and unlinks with the keyboard while it stays open, and asks GitHub n
   await expect(rows(page)).toHaveCount(1);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  // The new project replaces the old one, and the menu stays open for more.
   await expect(linked(page)).toContainText('"project":["/repos/visor"]');
   await expect(search).toBeFocused();
 
@@ -148,7 +141,6 @@ test('links and unlinks with the keyboard while it stays open, and asks GitHub n
 
   await expect(url).toBeVisible();
   await shoot(page, 'url');
-  // What's typed highlights the first row, the link it names, and Enter links it, then unlinks it.
   await page.keyboard.press('Enter');
   await expect(linked(page)).toContainText('"url":["https://example.com/notes"]');
   await expect(url).toHaveAttribute('aria-checked', 'true');
@@ -247,7 +239,6 @@ test.describe('on a tall window', () => {
 
     const top = (await search.boundingBox())?.y;
 
-    // Down to the last row it can pick, which starts below the cap.
     const last = page
       .locator('.link-picker-menu [role^="menuitem"]:not([aria-disabled="true"])')
       .last();
@@ -257,7 +248,6 @@ test.describe('on a tall window', () => {
 
     await expect(last).toHaveAttribute('data-focused');
 
-    // The list scrolls the highlight into view a frame after it moves.
     await expect
       .poll(() =>
         page.evaluate(() => {

@@ -24,7 +24,6 @@ const commandLimit = (method: Method) => {
   return TIMEOUT_MS;
 };
 
-/** Chrome's answer as an object; anything else is a broken response, not an empty one. */
 export const { record } = strictShape(() => new Error('Invalid Chrome response.'));
 
 const localUrl = (value: string, protocols = ['http:', 'https:']) => {
@@ -83,7 +82,6 @@ export const browserDebuggerUrl = (value: string, endpoint: URL) => {
   return { url, browserId: match[1] };
 };
 
-/** Nothing answered at the browser's own address, so it isn't running there. */
 export class BrowserUnreachable extends Error {
   constructor(endpoint: URL, options: ErrorOptions) {
     super(
@@ -145,10 +143,8 @@ type Method =
   | 'Target.disposeBrowserContext'
   | 'Target.closeTarget';
 
-/** Chrome refused one command, as when the page navigates under it; the connection still works. */
 export class CommandFailed extends Error {}
 
-/** Chrome answered that the page couldn't load, with its network error when it named one. */
 export class NavigationFailed extends Error {
   readonly reason?: string;
 
@@ -163,14 +159,12 @@ export class NavigationFailed extends Error {
   }
 }
 
-/** Chrome gave no answer to a command in its time, and the connection was closed after it. */
 export class CommandTimedOut extends Error {
   constructor(readonly method: Method) {
     super(`Chrome didn't answer ${method} in time.`);
   }
 }
 
-/** Chrome sent more than the connection takes, and the connection was closed after it. */
 export class ResponseTooLarge extends Error {
   constructor() {
     super("Chrome's answer was too large.");
@@ -191,8 +185,6 @@ type Pending = {
 
 type EventListener = (params: Record<string, unknown>) => void;
 
-// Matches a reply to its pending command and hands events to whoever listens for them; anything
-// else is a protocol error.
 const settleReply = (
   pending: Map<number, Pending>,
   listeners: Map<string, EventListener>,
@@ -271,7 +263,6 @@ const untilOpen = (
     );
   });
 
-/** `maxBytes` caps everything Chrome sends on the connection, screenshots included. */
 export const connect = async (url: URL, signal: AbortSignal, { maxBytes = MAX_BYTES } = {}) => {
   signal.throwIfAborted();
 

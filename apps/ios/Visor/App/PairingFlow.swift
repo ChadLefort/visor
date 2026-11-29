@@ -2,8 +2,6 @@ import SwiftUI
 import VisorKit
 
 extension View {
-  /// Asks the owner about a Visor's certificate before the phone trusts it. Shown by whatever is on
-  /// screen: sign-in, or the signed-in app when sign-in isn't up.
   func trustOfferAlert(shown: Bool = true) -> some View {
     modifier(TrustOfferAlert(shown: shown))
   }

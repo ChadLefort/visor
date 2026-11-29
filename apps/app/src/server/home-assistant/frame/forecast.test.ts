@@ -19,7 +19,6 @@ const ZONE = 'America/Chicago';
 // 9:20 AM in Chicago.
 const NOW = Date.parse('2026-11-12T15:20:00Z');
 
-// Thirty hours from two hours ago.
 const HOURLY = Array.from({ length: 30 }, (_, index) => ({
   datetime: new Date(Date.parse('2026-11-12T13:00:00Z') + index * HOUR).toISOString(),
   temperature: 40 + index,
@@ -87,7 +86,6 @@ const fixture = async (options: FakeHomeOptions = {}) => {
   return { home, live, retain, forecast };
 };
 
-// Subscribes the way the frame's stream does, counting what it hears.
 const follow = (forecast: ReturnType<typeof createFrameForecast>) => {
   let heard = 0;
   const stop = forecast.subscribe(() => heard++);
@@ -134,7 +132,6 @@ describe('frame forecast', () => {
     expect(snapshot.sunrise).toBe('2026-11-13T12:42:00.000Z');
     expect(snapshot.sunset).toBe('2026-11-12T22:52:00.000Z');
 
-    // From the hour 9:20 falls in.
     expect(snapshot.hourly).toHaveLength(24);
     expect(snapshot.hourly[0]).toEqual({
       at: '2026-11-12T15:00:00.000Z',
@@ -146,7 +143,6 @@ describe('frame forecast', () => {
 
     expect(snapshot.hourly.at(-1)?.at).toBe('2026-11-13T14:00:00.000Z');
 
-    // From today, not yesterday.
     expect(snapshot.daily.map((day) => day.date)).toEqual([
       '2026-11-12',
       '2026-11-13',
@@ -184,7 +180,6 @@ describe('frame forecast', () => {
       return_response: true,
     });
 
-    // A new reading of the entity asks again.
     home.change('weather.home', 'rainy', { temperature: 43 });
     await eventually(() => asked(home, 'call_service').length === 4);
     expect(forecast.snapshot().now?.condition).toBe('rainy');
@@ -209,7 +204,6 @@ describe('frame forecast', () => {
     home.change('light.porch', 'off');
     home.change('weather.home', 'partlycloudy', { attribution: 'Other weather' });
 
-    // One change after those that does reach the frame, heard in the order they were sent.
     home.forecast(
       'daily',
       DAILY.map((day) => ({ ...day, precipitation_probability: 70 })),

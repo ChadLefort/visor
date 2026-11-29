@@ -24,7 +24,6 @@
   flex-shrink: 0;
   margin-bottom: var(--space-2);
 }
-/* The padding, taken back by the margin, rings the logo like the rail's buttons below it. */
 .sidebar-heading .brand {
   margin: -4px;
   padding: 4px;
@@ -301,7 +300,6 @@
   flex-shrink: 0;
   align-items: center;
   gap: var(--space-2);
-  /* At the sidebar's narrowest the key and marks keep to 60% of the row, so the title stays readable. */
   max-width: 60%;
   min-height: 0;
 }
@@ -309,7 +307,6 @@
 :is(.sidebar[data-cards='compact'], .project-card-chats) .ticket-item-top > .mono {
   max-width: 16ch;
 }
-/* A warning about the row, like an instance that didn't answer, takes a line of its own. */
 :is(.sidebar[data-cards='compact'], .project-card-chats) .ticket-item:has(.instance-unanswered) {
   flex-wrap: wrap;
 }
@@ -448,7 +445,6 @@
   min-height: 28px;
   padding: var(--space-1);
 }
-/* A phone's tap area reaches past the button without moving it. */
 @media (--phone) {
   .sidebar .row-trailing > .icon-button::after {
     content: '';

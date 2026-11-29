@@ -39,7 +39,6 @@ test('restore swaps each entry, keeping what was there in replaced-, and leaves 
   expect(await read(join(profile, 'state.sqlite'))).toBe('before');
   expect(await exists(join(profile, 'state.sqlite-wal'))).toBe(false);
   expect(await read(join(agent, 'auth.json'))).toBe('signed in then');
-  // What the backup leaves out stays where it is.
   expect(await read(join(profile, 'backend.log'))).toBe('log');
   expect(await read(join(agent, 'sessions/one.jsonl'))).toBe('terminal session');
 
@@ -77,7 +76,6 @@ test("a backup without Pi's folder leaves sign-ins alone, and an old whole one g
   expect(await readdir(join(agent, 'sessions'))).toEqual(['new.jsonl']);
 });
 
-// A profile and a Pi folder backed up as "then" and changed to "now", with the backup's name.
 const changedSinceBackup = async (home: string) => {
   const place = pretendPlace(home);
 
@@ -92,7 +90,6 @@ const changedSinceBackup = async (home: string) => {
   return { place, name };
 };
 
-// Moves as usual, except into `target`: the first `times` tries there fail.
 const failingInto = (target: string, times: number) => {
   let left = times;
 
@@ -109,7 +106,6 @@ test('a restore that fails part way puts back everything it moved', async () => 
   const { place, name } = await changedSinceBackup(home.path);
   const auth = join(home.path, '.pi/agent/auth.json');
 
-  // The profile goes in, then the backup's sign-ins can't land, after the current ones moved aside.
   await expect(restoreFromBackup(place, name, failingInto(auth, 1))).rejects.toThrow(
     'put back as it was',
   );
@@ -117,7 +113,6 @@ test('a restore that fails part way puts back everything it moved', async () => 
   expect(await read(join(home.path, '.config/visor/config.json'))).toBe('now');
   expect(await read(auth)).toBe('now');
   expect(await exists(join(home.path, '.config/visor.restoring'))).toBe(false);
-  // The copies it had made are kept with the rest, never deleted.
   expect(await exists(join(await replacedFolder(home.path), 'unfinished'))).toBe(true);
 });
 

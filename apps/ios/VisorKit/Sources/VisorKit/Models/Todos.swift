@@ -4,7 +4,6 @@ public struct OwnerTodo: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let title: String
   public let notes: String
-  /// The first of a repeating todo's occurrences, which events link the series by.
   public let series: String?
   public let dueAt: String?
   public let timeZone: String?

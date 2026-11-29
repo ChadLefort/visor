@@ -27,10 +27,6 @@ import type { ReadWorkflows } from '~/server/workflow/transitions';
 import { RemoteChatsDoc } from './remote-chats';
 import { repositoryIdentity } from './repository-identity';
 
-/**
- * The limits a chat Visor starts carries over: `guarded` keeps a ticket's rules, and `sandboxed` keeps
- * a sandboxed chat's work in the sandbox.
- */
 export type ChatLimits = { guarded?: true; sandboxed?: true; unattended?: true };
 
 /**
@@ -44,7 +40,6 @@ export type StartChat = (
   key?: string,
 ) => Promise<Ticket>;
 
-/** Starts a chat on another linked instance, which reports back to `request.origin`. */
 export type StartChatOn = (
   instance: string,
   request: LinkedChatRequest,
@@ -87,7 +82,6 @@ export const limitsOf = (item: StoredItem): ChatLimits => ({
   ...(item.sandboxed ? { sandboxed: true as const } : {}),
 });
 
-/** What a chat started here takes on: its starter's limits, and whether an automatic run is behind it. */
 export const inheritedBy = (item: StoredItem): ChatLimits => ({
   ...limitsOf(item),
   ...(isUnattended(item) ? { unattended: true as const } : {}),
@@ -100,7 +94,6 @@ const startedOutput = (chat: Parameters<typeof startedChatText>[0]) => ({
 const MODEL_FORMAT =
   'Name the model as provider/model or provider/model:level, like anthropic/claude-opus-5-5:high.';
 
-/** The repository a conversation works in, for another instance to find its own checkout of. */
 export const repositoryOf = async (folder?: string) => {
   const repository = folder && (await repositoryIdentity(folder));
 
@@ -114,7 +107,6 @@ export const originOf = (item: StoredItem) => ({
   path: TICKET_KINDS[item.kind].route.replace('$key', item.key),
 });
 
-// Which chats it can carry on, so the agent can pick the right one.
 const unknownChat = (chats: readonly { name: string; key: string; summary: string }[]) =>
   chats.length
     ? `This conversation didn't start that chat. Its chats on other instances: ${chats.map(({ name, key, summary }) => `${name} "${summary}" (${key})`).join('; ')}.`
@@ -155,7 +147,6 @@ type StartChatDependencies = {
   readWorkflows: ReadWorkflows;
 };
 
-// Carries on a chat this conversation started on another instance, by its key there.
 const carryOn = async (
   startOn: StartChatOn,
   remote: Omit<LinkedChatRequest, 'continue'>,

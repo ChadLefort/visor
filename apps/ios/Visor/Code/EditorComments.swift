@@ -59,12 +59,10 @@ extension EditorBridge {
     if changed != nil { _ = try? await call(.refresh) }
   }
 
-  /// Takes one of the owner's comments off the file; only the page forgets it.
   func dismiss(_ thread: CodeThread) async {
     _ = try? await call(.dismiss, ["folder": folder, "id": thread.id])
   }
 
-  /// A diff finds a thread by its id.
   func reveal(_ thread: CodeThread) async {
     _ = try? await call(.reveal, ["line": max(thread.first, 1), "id": thread.id])
   }

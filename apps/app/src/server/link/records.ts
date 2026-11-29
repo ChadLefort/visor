@@ -17,7 +17,6 @@ export const RECORD_BATCH = 100;
 
 export const RECORDS_BODY_BYTES = 8 * 1024 * 1024;
 
-/** Each kind's records in one message stop at this size, so both kinds fit in one. */
 export const RECORD_BATCH_BYTES = 3 * 1024 * 1024;
 
 // The furthest from 1970 a Date reaches, so every record's time reads as one.
@@ -25,7 +24,6 @@ const MAX_AT = 8.64e15;
 
 const REFUSED_LIMIT = 1000;
 
-/** Records each side refused, by id, with the version refused, so that version isn't traded again. */
 type Refused = Record<RecordKind, Map<string, string>>;
 
 // Up to a batch's count and size, and always the first, so even the largest gets through.

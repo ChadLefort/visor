@@ -12,10 +12,6 @@ const run = paramOf(z.object({ key: z.string(), run: z.string().min(1).max(200) 
 
 const DismissSchema = z.strictObject({ id: z.string().min(1).max(200) });
 
-/**
- * The councils a chat not started yet can run: global ones, and the chosen project's. With `all`,
- * every project's, which a workflow stage picks from.
- */
 export const createCouncilListRoutes = (app: Pick<Application, 'council'>) =>
   new Hono<ApiEnv>().get(
     '/councils',
@@ -31,11 +27,7 @@ export const createCouncilListRoutes = (app: Pick<Application, 'council'>) =>
     },
   );
 
-/**
- * The councils a conversation can run, and the owner's hand on them: change the card before
- * Start, press Start or Dismiss, stop a run, and pick what lands from one that made changes.
- * Each change answers with the councils as they stand. Starting again starts nothing twice.
- */
+/** Starting again starts nothing twice. */
 export const createCouncilRoutes = (app: Pick<Application, 'council'>) =>
   new Hono<ApiEnv>()
     .get(`${TICKET}/councils`, async (c) =>

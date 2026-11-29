@@ -20,16 +20,10 @@ const Field: FC<{ label: string; index: number; children?: ReactNode }> = ({
   </div>
 );
 
-/**
- * Edit project on its way, as `EditProject` lays it out: its headings, labels and the bar colours,
- * which are fixed, show for real, and bones stand in for the fields and the icons. `path` is the
- * project's folder, which the page's address already names.
- */
 export const ProjectEditSkeleton: FC<{ path?: string }> = ({ path }) => (
   <section className="project-edit" {...skeleton('Loading the project')}>
     <header className="project-edit-heading">
       <h1>Edit project</h1>
-      {/* Folded, as the real one opens, and shut until it arrives. */}
       <details className="project-edit-folder">
         <summary tabIndex={-1} onClick={(event) => event.preventDefault()}>
           Project folder

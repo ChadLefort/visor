@@ -7,7 +7,6 @@ import { type ChosenModel, type Unavailable, useRetryModel } from './availabilit
 
 type RetryModelProps = { model: ChosenModel; unavailable: Unavailable };
 
-/** Try it again, for a model its provider refused, and why that didn't clear it. */
 export const RetryModel: FC<RetryModelProps> = ({ model, unavailable }) => {
   const retry = useRetryModel();
 
@@ -34,7 +33,6 @@ type ModelUnavailableProps = {
   meanwhile?: string;
 };
 
-/** Says a chosen model can't run and why, beside the picker that changes it. */
 export const ModelUnavailable: FC<ModelUnavailableProps> = ({ model, unavailable, meanwhile }) => (
   <div className="notice notice-warning model-unavailable" role="note">
     <TriangleAlert size={17} aria-hidden="true" />

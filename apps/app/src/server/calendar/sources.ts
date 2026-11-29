@@ -23,7 +23,6 @@ import type { GoogleCalendar } from '~/server/google/calendar';
 import { googleListError, type GoogleRead, type GoogleSource, readGoogle } from './google-source';
 import { failure, type HomeCalendars, homeCalendars, type HomeRead, readHome } from './home-source';
 
-// Other calendars are read again after this long, however often Visor asks.
 const TTL_MS = 2 * 60_000;
 // Reads kept at once: each source's list, the dashboard's range, a month or two the Calendar
 // shows, and some to spare.
@@ -53,13 +52,9 @@ type CalendarSourcesOptions = {
   ) => Promise<CalendarEvent[]>;
   home: HomeCalendars;
   google?: GoogleSource;
-  /** The owner's own reminders for other calendars' events, read fresh each time. */
   reminders?: (owner?: OwnerPrincipal, context?: Context) => Promise<Record<string, Reminder>>;
-  /** The owner's default reminder, from Settings each time. */
   reminder?: () => Promise<Reminder>;
-  /** Calendars the owner keeps out of sight, by key, from Settings each time. */
   hidden?: () => Promise<readonly string[]>;
-  /** Where the owner's new events go, by key, from Settings each time. */
   newEvents?: () => Promise<string | undefined>;
   styles?: () => Promise<Record<string, CalendarStyle> | undefined>;
   now?: () => number;
@@ -96,12 +91,10 @@ const createReadCache = (now: () => number, firstReadMs: number) => {
 
 type ReadCache = ReturnType<typeof createReadCache>;
 
-/** How a read gets the other calendars' answer for a key: waiting on it, or a glance. */
 type Remember = <T>(key: string, read: () => Promise<T>, missing: T) => Promise<T>;
 
 const rangeKey = (range: CalendarRange) => `${range.start}/${range.end}/${range.timeZone}`;
 
-/** A glance that stopped waiting says the read is still going. */
 type Reading = Pick<CalendarSources, 'reading'>;
 
 const homeRead = async (
@@ -284,24 +277,16 @@ export const createCalendarSources = (options: CalendarSourcesOptions) => {
         context,
         hidden: (await options.hidden?.()) ?? NOTHING_HIDDEN,
       }),
-    /**
-     * The same read without waiting on the other calendars, for the dashboard: what they last said
-     * while they're read again behind it.
-     */
     glance: async (range: CalendarRange) =>
       collect(options, cache, glancing, {
         range,
         hidden: (await options.hidden?.()) ?? NOTHING_HIDDEN,
       }),
-    /** Every calendar's events, hidden ones too, for the heartbeat, which keeps its own choices. */
     readAll: (range: CalendarRange) =>
       collect(options, cache, waiting, { range, hidden: NOTHING_HIDDEN }),
-    /** Whether Home Assistant's or Google's calendars are read, which change without Visor knowing. */
     external: async () =>
       (await options.home.configured()) || Boolean(await options.google?.configured()),
-    /** Every calendar Visor can see, hidden or not, and where new events go. */
     calendars: () => listCalendars(options, cache),
-    /** The agent's Google calendar with this id, if it can add events to it. */
     writableGoogle: async (id: string) => {
       if (!options.google || !(await options.google.configured())) return undefined;
 
@@ -309,7 +294,6 @@ export const createCalendarSources = (options: CalendarSourcesOptions) => {
         (calendar) => calendar.id === id && calendar.writable,
       );
     },
-    /** Forgets what the other calendars said, as when a connection changes or an event is added. */
     clear: () => cache.clear(),
   };
 };

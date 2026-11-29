@@ -13,14 +13,12 @@ import { Hono } from 'hono';
 import { type ApiEnv, jsonBody } from '~/lib/http/middleware.server';
 import type { Application } from '~/server/runtime/application.ts';
 
-/** Other instances: whether they answer, and the owner's side of linking with them, from Settings. */
 export const createLinkRoutes = (
   link: Application['link'],
   instances: Application['instances'],
   pairing: Application['pairing'],
 ) =>
   new Hono<ApiEnv>()
-    // Linking with a Visor nearby by a code both owners compare.
     .get('/link/pairing', (c) => c.json(pairing.view()))
     .post('/link/pairing', jsonBody(PairingStartSchema), async (c) =>
       c.json(await pairing.start(c.req.valid('json'))),

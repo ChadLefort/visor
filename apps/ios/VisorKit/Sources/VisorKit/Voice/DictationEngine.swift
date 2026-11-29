@@ -29,7 +29,6 @@ public enum DictationEngine: String, CaseIterable, Identifiable, Sendable {
 }
 
 public struct WhisperModel: Identifiable, Hashable, Sendable {
-  /// Every model is English only, the one language Visor speaks.
   public static let language = "en"
 
   public let id: String

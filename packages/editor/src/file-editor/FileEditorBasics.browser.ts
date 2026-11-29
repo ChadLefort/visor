@@ -276,7 +276,6 @@ test('Alt-j and Alt-k keep a visual selection, and move it again', async ({ page
   await typeSequence(page, ['Alt+j']);
   await expect(line(page, 0)).toHaveText('const third = 3;');
 
-  // The selection follows, so the next thing it does is still to those lines.
   await page.keyboard.type('y');
   await expect(status(page)).toContainText('NORMAL');
   await page.keyboard.type('P');
@@ -308,7 +307,6 @@ test('Alt-j and Alt-k work while inserting, and . leaves the move out', async ({
   await expect(line(page, 1)).toHaveText('XYconst first = 1;');
 });
 
-// How far the cursor's line is from the top and the bottom of the scroller.
 const cursorRoom = (page: Page) =>
   page.evaluate(() => {
     const scroller = document.querySelector('.cm-scroller')?.getBoundingClientRect();
@@ -335,7 +333,6 @@ test('moving keeps four lines in view past the cursor, both ways', async ({ page
   expect((await cursorRoom(page)).above).toBeLessThan(5 * 23);
 });
 
-// Keeps each run of yank highlights as it shows, for the test to read after it's gone.
 const watchHighlights = (page: Page) =>
   page.evaluate(() => {
     const flashes: string[] = [];
@@ -509,7 +506,6 @@ test('ds and cs work on what’s around the cursor', async ({ page, openEditor }
   await expect(line(page, 0)).toHaveText("'one' two three");
   await page.keyboard.type("ds'");
   await expect(line(page, 0)).toHaveText('one two three');
-  // One step each, back through the three of them.
   await page.keyboard.type('u');
   await expect(line(page, 0)).toHaveText("'one' two three");
   await typeSequence(page, 'uu');

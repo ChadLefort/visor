@@ -111,7 +111,6 @@
 .calendar-day-toggle[data-unused] {
   visibility: hidden;
 }
-/* Wide enough for the longest week title, Today and every kind on one row. */
 @container calendar (min-width: 1300px) {
   .calendar-key > .calendar-legend {
     display: flex;
@@ -119,7 +118,6 @@
     margin-right: var(--space-2);
   }
 }
-/* Two rows: the period and its arrows, then Today, the key, the views and New event. */
 @container calendar (max-width: 800px) {
   .calendar-header {
     display: grid;
@@ -374,7 +372,6 @@
   font-size: var(--text-xs);
   line-height: 1.5;
 }
-/* Past what fits, a chip keeps its place to be measured again, but isn't seen or read. */
 .calendar-day-item[data-overflow] {
   visibility: hidden;
 }
@@ -383,7 +380,6 @@
 .calendar-week-columns .calendar-agenda-item time {
   color: var(--text);
 }
-/* Another calendar's chip shows its icon where Visor's own show a dot. */
 .calendar-day-item[data-icon]::before {
   display: none;
 }
@@ -392,7 +388,6 @@
   flex-shrink: 0;
   color: var(--calendar-kind);
 }
-/* Each chip's kind shows as its tint and a dot, never as a stripe down its side. */
 .calendar-day-item::before,
 .calendar-week-columns .calendar-agenda-item::before {
   flex-shrink: 0;
@@ -412,10 +407,6 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/*
- * A reminder gives way first, down to its bell, so the title always keeps a few letters; a chip
- * with no room for the bell beside them drops it.
- */
 .calendar-day-item {
   container-type: inline-size;
 }
@@ -507,7 +498,6 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-/* The time, then the calendar, place and reminder, cut short rather than wrapped. */
 .calendar-item-meta {
   overflow: hidden;
   color: var(--muted);
@@ -533,7 +523,6 @@
   color: var(--muted);
   text-align: center;
 }
-/* Under the row's copy, past the kind's icon. */
 .calendar-run-times {
   padding-left: calc(var(--space-3) * 2 + 16px - var(--space-2));
 }
@@ -621,7 +610,6 @@
 .calendar-week-columns .calendar-item-details {
   display: none;
 }
-/* A week's blocks put the time beside the dot and the title under both. */
 .calendar-week-columns :is(.calendar-item-copy, .calendar-item-meta) {
   display: contents;
 }
@@ -647,7 +635,6 @@
 .calendar-week-columns .calendar-agenda-item::before {
   grid-area: dot;
 }
-/* Another calendar's block shows its icon where Visor's own show a dot, as month chips do. */
 .calendar-week-columns .calendar-agenda-item[data-icon]::before {
   display: none;
 }
@@ -705,7 +692,6 @@
     display: inline-flex;
     align-items: center;
   }
-  /* Empty days other than today take a line each, so the first event shows without scrolling. */
   .calendar-content[data-view='agenda'] > .calendar-agenda {
     gap: var(--space-3);
   }
@@ -747,7 +733,6 @@
     min-width: 30px;
     min-height: 30px;
   }
-  /* Four dots to a line, so a busy day wraps rather than run to its cell's edges. */
   .calendar-day-items {
     flex-direction: row;
     flex-wrap: wrap;

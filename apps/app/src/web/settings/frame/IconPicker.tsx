@@ -23,13 +23,8 @@ type IconPickerProps = {
   autoFocus?: boolean;
 };
 
-/**
- * The frame's icons, found by typing any part of a name, like "comp" for the computer: those
- * starting with it first. Each shows drawn beside its name; Remove icon goes back to none.
- */
 export const IconPicker: FC<IconPickerProps> = ({ value, onChange, hint, autoFocus = false }) => {
   const [query, setQuery] = useState(value ? iconLabel(value) : '');
-  // The picked icon's own name in the box lists them all again, as nothing typed does.
   const found = findIcons(value && query === iconLabel(value) ? '' : query);
 
   return (

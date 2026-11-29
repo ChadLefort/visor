@@ -6,11 +6,8 @@ import { useRememberedCount } from './remembered-counts';
 
 type Source = (typeof CALENDAR_SOURCES)[number];
 
-// What a source usually has: Visor's one calendar, a few from Home Assistant and two from Google.
 const USUAL: Record<Source['id'], number> = { pi: 1, 'home-assistant': 4, google: 2 };
 
-// A source's calendars while they load, in its group's own rows: its heading and switch when it
-// can be hidden, and each calendar's color, icon, name and switch.
 const GroupBones: FC<{ source: Source }> = ({ source }) => {
   const count = useRememberedCount(`calendars:${source.id}`, USUAL[source.id]);
 
@@ -60,6 +57,5 @@ const GroupBones: FC<{ source: Source }> = ({ source }) => {
   );
 };
 
-/** Each source's calendars while they load, as many as it had last time. */
 export const CalendarBones: FC = () =>
   CALENDAR_SOURCES.map((source) => <GroupBones key={source.id} source={source} />);

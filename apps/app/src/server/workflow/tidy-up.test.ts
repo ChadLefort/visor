@@ -42,7 +42,6 @@ const tidyAgent = (results: string[]) => (transcript: TranscriptContext) => {
     : fauxAssistantMessage('Hello.');
 };
 
-// Neither has a live task behind it, so both are finished.
 const FINISHED_AGENTS = {
   '9001': {
     id: '9001',
@@ -130,10 +129,8 @@ test('tidy_up clears done checklist items and finished subagents, and keeps the 
 
   expect(todos?.items.map((item) => item.id)).toEqual(['tests']);
   expect(agents?.agents).toEqual({});
-  // Their spend is summed once, so a snapshot doesn't read each one's usage again.
   expect(agents).toMatchObject({ retired: [reviewer.id, investigator.id], folded: 2 });
 
-  // The cleared subagents' spend stays in the session's usage.
   expect((await app.conversations.snapshot(key)).usage.models).toContainEqual({
     provider: 'fixture',
     modelId: 'subagent',
@@ -141,7 +138,6 @@ test('tidy_up clears done checklist items and finished subagents, and keeps the 
     cost: 0.5,
   });
 
-  // The cleared owner-1 stays taken.
   await app.conversations.addTodo(key, 'Check the header');
 
   const added = await app.harness.snapshot(TodosDoc, id, BACKGROUND_CONTEXT);

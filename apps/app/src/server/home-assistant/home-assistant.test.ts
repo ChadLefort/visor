@@ -25,7 +25,6 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-// Answers like Home Assistant's REST API and records every call.
 const fakeHome = () => {
   const calls: { path: string; method: string; body?: unknown; auth: string | null }[] = [];
 
@@ -94,7 +93,6 @@ const textOf = (message: TranscriptContext['messages'][number]) =>
 
 const LOAD = fauxToolCall('tool_search', { query: 'home assistant' });
 
-// "Check the house" has Visor try each action, and a few calls that don't fit one.
 const CHECKS: Parameters<typeof fauxToolCall>[] = [
   ['home_assistant', { action: 'list_entities' }],
   ['tool_search', { query: 'home assistant' }],
@@ -133,7 +131,6 @@ const openHomeApp = async (secrets: Record<string, unknown> = { 'home-assistant'
   const prompts: string[] = [];
   const results: Result[] = [];
 
-  // Visor loads the home's tool and turns the lights on for the first request, and answers the rest.
   faux.setResponses(
     Array.from({ length: 20 }, () => (transcript: TranscriptContext) => {
       const last = transcript.messages.findLast((message) => message.role !== 'system');

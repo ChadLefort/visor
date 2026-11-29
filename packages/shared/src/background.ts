@@ -46,7 +46,6 @@ export const BackgroundStatusSchema = z.object({
   available: z.boolean(),
   enabled: z.boolean(),
   environment: z.optional(EnvironmentNoticeSchema),
-  /** Whether the Mac app starts its backend from the last launch's environment; only it can. */
   keepEnvironment: z.optional(z.boolean()),
 });
 

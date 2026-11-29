@@ -598,7 +598,6 @@ test('an install stopped between its two renames gets the old app back next time
 
   await installDesktop(options);
 
-  // As if Ctrl+C landed after moving the app aside and before moving the new one in.
   const applications = join(options.home, 'Applications');
   const leftover = join(applications, '.visor-install-interrupted');
 

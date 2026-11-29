@@ -12,11 +12,9 @@ export const SettingIdSchema = z.keyof(SettingsValuesSchema);
 
 const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
 
-/** The settings a draft has changed from the saved ones it started from. */
 export const editedSettings = (draft: SettingsValues, base: SettingsValues) =>
   SettingIdSchema.options.filter((id) => !same(draft[id], base[id]));
 
-/** The settings as saved now, with the draft's own edits laid over them. */
 export const draftOver = (
   draft: SettingsValues,
   base: SettingsValues,
@@ -26,10 +24,6 @@ export const draftOver = (
   ...Object.fromEntries(editedSettings(draft, base).map((id) => [id, draft[id]])),
 });
 
-/**
- * A draft's own edits laid over settings saved since it started, like a switch that saved at once,
- * or undefined when that save changed one of the same settings another way.
- */
 export const rebaseSettings = (
   draft: SettingsValues,
   base: SettingsValues,
@@ -70,11 +64,9 @@ export const changePortRange = (
 
 type PortRangeDraft = { min: number; max: number };
 
-/** How many ports a range holds, or undefined while either end is missing or they're backwards. */
 export const portCount = ({ min, max }: PortRangeDraft) =>
   Number.isNaN(min) || Number.isNaN(max) || min > max ? undefined : max - min + 1;
 
-/** What's wrong with a port range being edited, said the way the field shows it. */
 export const portRangeProblem = (range: SettingsValues['managedPortRange']) => {
   if (!range) return undefined;
 

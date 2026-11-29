@@ -16,7 +16,6 @@ class VacuumMapView(
   context: Context,
   private val ui: Ui,
   private val onPick: (String) -> Unit,
-  /** A drawn area, in cells (x, y, x, y), or null when a drag was too small to be one. */
   private val onZone: (List<Float>?) -> Unit = {},
 ) : FrameLayout(context) {
   var map: VacuumMap? = null
@@ -241,7 +240,6 @@ class VacuumMapView(
 
   private fun spotOf(room: MapRoom, scale: Float) = (box.left + (room.x + 0.5f) * scale) to (box.top + (room.y + 0.5f) * scale)
 
-  /** Where a room's name is drawn, on screen, for a test to tap. */
   fun nameAt(name: String): Pair<Float, Float>? {
     val map = map ?: return null
     val room = map.rooms.firstOrNull { it.name == name } ?: return null
@@ -251,7 +249,6 @@ class VacuumMapView(
     return at[0] + x to at[1] + y
   }
 
-  /** Where a point of the map, in cells, is on screen, for a test to drag across. */
   fun screenAt(cellX: Float, cellY: Float): Pair<Float, Float>? {
     val map = map ?: return null
     val at = IntArray(2)

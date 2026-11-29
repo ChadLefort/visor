@@ -64,7 +64,6 @@ func aSpokenNameFindsItsConversation(_ said: String, _ key: String?) throws {
   let items = SearchItems.conversations(try fixture("dashboard.json"))
   let found = SearchItems.matching("TEST-428", in: items).map(\.id)
 
-  // The chat that mentions TEST-428 in its first message comes after the ticket itself.
   #expect(found.first == "TEST-428")
   #expect(SearchItems.matching("  ", in: items).isEmpty)
   #expect(SearchItems.matching("1428", in: items).isEmpty)

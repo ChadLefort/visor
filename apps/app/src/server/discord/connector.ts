@@ -29,9 +29,7 @@ const discordDoc = ownerDoc<{ channels: Record<string, string> }>('durable.disco
 
 export type DiscordSettings = {
   gateway: DiscordGateway;
-  /** Only these Discord users reach Visor; everyone else is ignored. */
   allowedUsers: string[];
-  /** Where crons post their replies. */
   homeChannel?: string;
 };
 
@@ -50,7 +48,6 @@ export type ConnectorOptions = DiscordSettings &
       images: ImageAttachment[],
     ) => Promise<unknown>;
     readTurn: (chat: string) => Promise<ChatTurn>;
-    /** Whisper, for voice messages: what was said, and the recording kept for the app. */
     hear?: (audio: Uint8Array) => Promise<{ text: string; clip: VoiceClip }>;
   };
 
@@ -207,7 +204,6 @@ const route = async (connector: Connector, inbound: DiscordInbound) => {
   await converse(connector, message, channel);
 };
 
-// A press answers the question it was posted with, as if the owner had typed that option.
 const choose = async (connector: Connector, choice: DiscordChoice) => {
   const [, chat, tag, index] = ANSWER_BUTTON.exec(choice.buttonId) ?? [];
 
@@ -319,7 +315,6 @@ const deliver = async (
   });
 };
 
-/** Sends Visor's words to the owner's DMs as part of `chat`, so a reply there carries it on. */
 const notify = async (connector: Connector, chat: string, text: string) => {
   const channel = connector.status.connected ? await ownerDm(connector) : undefined;
 
@@ -389,10 +384,6 @@ export const createDiscordConnector = (options: ConnectorOptions) => {
       deliver(connector, chat, home),
     openHome: (chat: string, home: DiscordHome) => openHome(connector, chat, home),
     notify: (chat: string, text: string) => notify(connector, chat, text),
-    /**
-     * The chats DMs and threads talk to, which Discord notifies about while it's connected, less
-     * those whose reply to the owner couldn't be posted.
-     */
     chats: async (): Promise<ReadonlySet<string>> => {
       if (!status.connected) return new Set();
 

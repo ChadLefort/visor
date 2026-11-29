@@ -26,7 +26,6 @@ export const MarkdownImageProvider: React.FC<MarkdownImageProviderProps> = ({
 
 type MarkdownLinkProps = { href?: string; children: React.ReactNode };
 
-// Where the page is, or a stand-in while rendering on the server, where only the comparison matters.
 const here = () => (typeof location === 'undefined' ? 'http://visor.invalid/' : location.href);
 
 // A link that leaves for another site opens beside Visor, never in its place. The address is read
@@ -40,7 +39,6 @@ const leaves = (href: string) => {
   );
 };
 
-// A modified or middle click still asks the browser for a new tab or window.
 const plainClick = (event: React.MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 

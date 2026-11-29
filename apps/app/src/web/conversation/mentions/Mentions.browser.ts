@@ -25,7 +25,6 @@ const AGENTS = [
   ['Shop-Reviewer', 'Review changes for correctness and maintainability', 'purple', '\uf00e'],
 ];
 
-// Global and project subagent definitions on disk, as the agent catalog reads them.
 const writeAgents = async (root: string) => {
   const globalDirectory = join(root, 'global');
   const projectDirectory = join(root, 'project', '.pi', 'agents');
@@ -54,10 +53,6 @@ const writeAgents = async (root: string) => {
   return globalDirectory;
 };
 
-/**
- * Opens the mentions fixture on subagent definitions written for the test, with the composer
- * focused, and removes them after.
- */
 const test = base.extend<{ openMentions: () => Promise<void> }>({
   openMentions: async ({ page, openFixture }, use) => {
     const root = await mkdtemp(join(tmpdir(), 'pi-mention-browser-'));
@@ -90,7 +85,6 @@ const content = (page: Page) => page.locator('.cm-content');
 
 const menu = (page: Page) => page.locator('[aria-label="Mentions"]');
 
-// Each option's chip, named as its hover text says.
 const optionChips = (page: Page) => menu(page).locator('[role=option] .inline-mention');
 
 const options = (page: Page) =>
@@ -120,14 +114,12 @@ const sent = async (page: Page) =>
 
 const untilSent = (page: Page) => expect.poll(() => dataset(page, 'sent')).toBeTruthy();
 
-// Tower's badge as the instance switcher draws it: the color and icon set for it in Settings.
 const badge = (page: Page, scope: string) =>
   page.locator(`${scope} [data-mention="instance"] .instance-badge`).evaluate((element) => ({
     color: element instanceof HTMLElement ? element.style.background : '',
     server: Boolean(element.querySelector('svg.lucide-server')),
   }));
 
-// A subagent chip's color and glyph: its icon, or the robot when it has none.
 const identity = (page: Page, selector: string) =>
   page.locator(selector).evaluate((chip) => ({
     agent: chip.classList.contains('agent-identity'),
@@ -149,7 +141,6 @@ const pickChips = async (page: Page) => {
   await expect(page.locator('.cm-content [data-mention="instance"]')).toBeAttached();
   expect(await badge(page, '.cm-content')).toEqual(TOWER_BADGE);
 
-  // A model leaves the menu on its thinking levels, starting with keeping the current one.
   await page.keyboard.insertText('use @opus');
   await waitForOption(page, 'Claude Opus 5.5');
   await page.keyboard.press('Enter');
@@ -191,7 +182,6 @@ const next = async (page: Page, text: string) => {
 };
 
 const sendModels = async (page: Page) => {
-  // A model the message starts with switches the conversation.
   await next(page, '@opus:lo');
   await waitForOption(page, 'Claude Opus 5.5, low thinking');
   await page.keyboard.press('Enter');
@@ -203,7 +193,6 @@ const sendModels = async (page: Page) => {
     agent: { provider: 'anthropic', modelId: 'claude-opus-5-5', thinkingLevel: 'low' },
   });
 
-  // One anywhere else is named for the agent, as for its subagents.
   await next(page, 'Use @opus:hi');
   await waitForOption(page, 'Claude Opus 5.5, high thinking');
   await page.keyboard.press('Enter');
@@ -225,7 +214,6 @@ const sendModels = async (page: Page) => {
 };
 
 const sendToSubagent = async (page: Page) => {
-  // A subagent the message starts with gets it, working ones listed first.
   await next(page, '@rev');
   await waitForOption(page, 'Reviewer, working');
   await page.keyboard.press('Enter');
@@ -267,7 +255,6 @@ const checkTranscriptChips = async (page: Page) => {
 };
 
 const checkHandOffs = async (page: Page) => {
-  // The switch, the chat Visor started on Tower, and the one Mac couldn't, with its retries.
   await expect(page.locator('.switch-note')).toHaveText('Switched to Claude Opus 5.5high');
   await expect(page.locator('[aria-label="Open Run the migration audit on Tower"]')).toBeAttached();
   await expect(page.locator('.hand-off-failed')).toContainText(
@@ -284,8 +271,6 @@ const checkHandOffs = async (page: Page) => {
   });
 };
 
-// A started chat's card keeps inside its message: the instance's name stays on one line and a long
-// title gives way with an ellipsis, so the conversation never scrolls sideways.
 const checkStartedCards = async (page: Page) => {
   const card = page.locator('[aria-label^="Open Audit the staging migrations"]');
 
@@ -326,14 +311,12 @@ for (const viewport of [
       await page.keyboard.press('Enter');
       await untilSent(page);
 
-      // Visor hands it to the instance as it's sent, with the model; nothing switches here.
       expect(await sent(page)).toMatchObject({
         content: '@tower use @anthropic/claude-opus-5-5:high to run the audit from @src/app.ts',
         fileMentions: [{ folder: '/project-a', path: 'src/app.ts' }],
         handOff: {
           instances: ['https://visor-tower.example.test'],
           model: { provider: 'anthropic', modelId: 'claude-opus-5-5', thinkingLevel: 'high' },
-          // Tower gets the words, without mentions its agent would act on again.
           prompt: 'use Claude Opus 5.5 (high thinking) to run the audit from src/app.ts',
         },
       });
@@ -349,7 +332,6 @@ for (const viewport of [
       await openMentions();
       await checkTranscriptChips(page);
 
-      // The file opens by keyboard, and its whole path shows on focus.
       await page.locator('a[aria-label="Open src/app.ts"]').focus();
       await expect(page.locator(':focus')).toHaveAttribute('aria-label', 'Open src/app.ts');
       await expect(
@@ -358,7 +340,6 @@ for (const viewport of [
       await checkHandOffs(page);
       await checkStartedCards(page);
 
-      // Chips wrap with the text rather than pushing the page sideways.
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       ).toBe(true);
@@ -386,7 +367,6 @@ test('a chat this conversation started on an instance shows as a chip once the c
   await openMentions();
   await page.keyboard.insertText('@tower:1');
   await waitForOption(page, 'Run the migration audit, a chat on Tower');
-  // It's listed by the number it's mentioned with, under a heading that says what's there.
   await expect(menu(page).locator('.mention-menu-heading')).toHaveText([
     'Instances and their chats',
   ]);
@@ -444,7 +424,6 @@ test('offers global and project definitions and a general helper, and renders a 
   await page.keyboard.insertText('rev');
   await waitForOption(page, 'Start Reviewer, a new global subagent');
 
-  // A mouse click picks it, and the composer keeps the focus.
   await menu(page)
     .getByRole('option')
     .filter({ has: page.locator('[title="Start Reviewer, a new global subagent"]') })
@@ -457,7 +436,6 @@ test('offers global and project definitions and a general helper, and renders a 
     glyph: REVIEWER_ICON,
   });
   await expect(content(page)).toBeFocused();
-  // Its models come next, and typing the assignment straight away closes them.
   await expect(menu(page)).toContainText('Its own model');
   await page.keyboard.insertText('check the change');
   await expect(menu(page)).toHaveCount(0);
@@ -468,7 +446,6 @@ test('offers global and project definitions and a general helper, and renders a 
 
 type Box = { top: number; bottom: number };
 
-// The composer's two menus: what opens each, a row to tap, and how the text shows it picked.
 const MENUS = [
   {
     name: '@ mention',
@@ -500,7 +477,6 @@ const openMenu = async (page: Page, menuOf: Menu) => {
 const nextFrame = (page: Page) =>
   page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
 
-// The box around the menu, which scrolls itself when its rows don't fit.
 const menuBox = async (page: Page, menuOf: Menu) => {
   await nextFrame(page);
 
@@ -522,7 +498,6 @@ const menuBox = async (page: Page, menuOf: Menu) => {
   });
 };
 
-// The menu fits between `bounds`' top and bottom, scrolling what doesn't.
 const expectMenuWithin = async (page: Page, menuOf: Menu, bounds: Box) => {
   const box = await menuBox(page, menuOf);
 
@@ -531,7 +506,6 @@ const expectMenuWithin = async (page: Page, menuOf: Menu, bounds: Box) => {
   expect(box.scrolls).toBe(true);
 };
 
-// A point on a row, the first or the one with `text`, scrolled into the menu's view.
 const rowPoint = (page: Page, menuOf: Menu, text?: string) =>
   (text ? menuRows(page, menuOf).filter({ hasText: text }) : menuRows(page, menuOf))
     .first()
@@ -562,7 +536,6 @@ const scrollSettled = (page: Page, menuOf: Menu) =>
     )
     .toBe(true);
 
-// A finger dragged up the screen from `from`, in Chrome's touch input.
 const dragUp = async (page: Page, from: { x: number; y: number }) => {
   const session = await page.context().newCDPSession(page);
 
@@ -617,7 +590,6 @@ test.describe('on a phone', () => {
     expect(layout.listScrolls).toBe(true);
     expect(layout.shortest).toBeGreaterThanOrEqual(44);
 
-    // Just above the menu, over the transcript.
     const box = await page.locator('.mention-menu').boundingBox();
 
     if (!box || box.y < 30) throw new Error('No room above the menu.');
@@ -790,7 +762,6 @@ const checkMenuStyles = async (page: Page) => {
         return rows.every(
           (row) =>
             (row.getAttribute('aria-selected') === 'true' ? !transparent(row) : transparent(row)) &&
-            // An instance's badge is its color, as everywhere else; the rest stays clear.
             Array.from(row.querySelectorAll('*'))
               .filter((element) => !element.closest('.instance-badge'))
               .every(transparent),
@@ -806,7 +777,6 @@ const checkMenuStyles = async (page: Page) => {
         ),
       ),
   ).toBe(true);
-  // The instance's badge, as the switcher draws it: its glyph on its color, readable in any theme.
   expect(await badge(page, '[aria-label="Mentions"]')).toEqual(TOWER_BADGE);
 
   const blue = menu(page).locator('[data-color="blue"]').first();
@@ -831,7 +801,6 @@ const checkMenuStyles = async (page: Page) => {
   ).toBe(true);
 };
 
-/** Saves the open menu to MENTION_SCREENSHOTS when that's set, to check the look by eye. */
 const capture = async (page: Page, name: string) => {
   const directory = process.env.MENTION_SCREENSHOTS;
 

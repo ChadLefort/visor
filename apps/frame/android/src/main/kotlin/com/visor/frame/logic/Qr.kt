@@ -1,6 +1,5 @@
 package com.visor.frame.logic
 
-/** Row-major dark modules without the quiet zone (`size` × `size`). */
 class QrCode(val version: Int, val mask: Int, val size: Int, val dark: BooleanArray) {
   fun at(x: Int, y: Int) = dark[y * size + x]
 }
@@ -13,7 +12,6 @@ class QrCode(val version: Int, val mask: Int, val size: Int, val dark: BooleanAr
 object Qr {
   const val QUIET_ZONE = 4
 
-  // Level M, by version from 1: error correction codewords per block, and blocks.
   private val ECC_PER_BLOCK = intArrayOf(
     10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28,
     28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28,
@@ -24,12 +22,10 @@ object Qr {
     28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49,
   )
 
-  /** Level M's two format bits. */
   private const val LEVEL_M = 0
 
   private const val MAX_VERSION = 40
 
-  // ISO/IEC 18004 penalty rule weights.
   private const val N1 = 3
   private const val N2 = 3
   private const val N3 = 40
@@ -71,7 +67,6 @@ object Qr {
     return bytes.toIntArray()
   }
 
-  /** The modules a version has for data and error correction, outside every function pattern. */
   private fun rawModules(version: Int): Int {
     var modules = (16 * version + 128) * version + 64
     if (version >= 2) {
@@ -183,7 +178,6 @@ object Qr {
     return result.toIntArray()
   }
 
-  /** The 15 format bits for level M and a mask, with their BCH code, masked. */
   fun formatBits(mask: Int): Int {
     val data = (LEVEL_M shl 3) or mask
     var remainder = data
@@ -191,7 +185,6 @@ object Qr {
     return ((data shl 10) or remainder) xor 0x5412
   }
 
-  /** The 18 version bits from version 7, with their BCH code. */
   fun versionBits(version: Int): Int {
     var remainder = version
     repeat(12) { remainder = (remainder shl 1) xor ((remainder ushr 11) * 0x1f25) }
@@ -260,7 +253,6 @@ object Qr {
     val last = positions.size - 1
     for ((row, y) in positions.withIndex()) {
       for ((column, x) in positions.withIndex()) {
-        // Not where a finder is.
         if ((row == 0 && column == 0) || (row == 0 && column == last) || (row == last && column == 0)) continue
         for (dy in -2..2) for (dx in -2..2) grid.set(x + dx, y + dy, maxOf(Math.abs(dx), Math.abs(dy)) != 1)
       }
@@ -310,7 +302,6 @@ object Qr {
     }
   }
 
-  /** Finder-like runs, 1:1:3:1:1 with four light either side, in the last seven runs of a line. */
   private fun finderLike(runs: IntArray): Int {
     val a = runs[1]
     val core = a > 0 && runs[2] == a && runs[3] == a * 3 && runs[4] == a && runs[5] == a
@@ -318,7 +309,6 @@ object Qr {
   }
 
   private fun linePenalty(size: Int, darkAt: (Int) -> Boolean): Int {
-    // The newest run first; the light margin counts as part of the runs at either end.
     val runs = IntArray(7)
     fun end(length: Int) {
       val first = runs[0]

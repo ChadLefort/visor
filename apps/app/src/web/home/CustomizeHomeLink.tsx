@@ -4,7 +4,6 @@ import { Pencil } from 'lucide-react';
 import type { FC } from 'react';
 import { Focusable } from 'react-aria-components';
 
-/** Opens Customize Home, from the corner of Home. */
 export const CustomizeHomeLink: FC = () => (
   <TooltipTrigger>
     <Focusable>

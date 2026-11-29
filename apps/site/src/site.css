@@ -380,7 +380,6 @@ a.button-quiet:hover {
   position: relative;
   margin-top: 192px;
   --slot: calc(100% / 8);
-  /* About two-thirds of a stage dot between the mascot and its stage, as in the tour video. */
   --rider-gap: 32px;
 }
 
@@ -476,7 +475,6 @@ a.button-quiet:hover {
 }
 
 .stage-blocked .stage-dot {
-  /* Solid, so the track doesn't show through the dot. */
   background: color-mix(in srgb, var(--warning) 12%, var(--band-dark));
 }
 
@@ -888,7 +886,6 @@ a.button-quiet:hover {
   margin-top: auto;
 }
 
-/* The runs and the council share one place, so the card keeps the taller one's height. */
 .split-card,
 .council-card {
   grid-area: 1 / 1;
@@ -1554,7 +1551,6 @@ a.button-quiet:hover {
     display: none;
   }
 
-  /* One column the width of the page, so a machine's content wraps rather than widening it. */
   .fleet {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1572,7 +1568,6 @@ a.button-quiet:hover {
     grid-template-columns: 6.5em 1fr;
   }
 
-  /* Under the title, where the chips' second row leaves room, so the runs take no extra rows. */
   .split-line-status,
   .council-state {
     grid-row: 2;
@@ -1632,7 +1627,6 @@ a.button-quiet:hover {
     padding: 80px var(--space-4);
   }
 
-  /* A thumbnail this small has its words where the pill would sit, so the pill moves to the left. */
   .tour-play {
     right: auto;
     left: var(--space-3);

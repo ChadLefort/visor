@@ -6,7 +6,6 @@ const REPLY_MS = 1500;
 /** The least time worth posting with: Firebase's frame answers after a round trip to its page. */
 const MIN_REPLY_MS = 500;
 
-/** What the answer takes to come back over DevTools once the frame has given it. */
 const RETURN_MS = 200;
 
 /**
@@ -15,7 +14,6 @@ const RETURN_MS = 200;
  */
 export class TooLate extends Error {}
 
-/** Sends a DevTools command to the target that holds a frame. */
 export type FrameSend = (
   method: Parameters<Cdp['send']>[0],
   params?: Record<string, unknown>,
@@ -47,11 +45,6 @@ const selfPost = (origin: string, data: unknown, wait: number) => `new Promise((
   window.postMessage(${JSON.stringify(data) ?? 'undefined'}, location.origin, [channel.port2]);
 })`;
 
-/**
- * Posts `data` inside a frame whose page is at `origin`, as the frame's own message, and returns the
- * first reply on its port that isn't an acknowledgement, or nothing. The frame's answer has to be
- * back by `until`, a time in ms, or nothing is posted.
- */
 export const postInFrame = async (
   send: FrameSend,
   frame: Frame,
@@ -83,7 +76,6 @@ export const postInFrame = async (
   return typeof value === 'string' ? (JSON.parse(value) as unknown) : undefined;
 };
 
-/** The page in a target's top frame, as a frame from another site is its own target. */
 export const topFrame = async (send: FrameSend) =>
   frameOf(record(record(await send('Page.getFrameTree')).frameTree).frame);
 
@@ -119,11 +111,6 @@ const sameAddress = (one: unknown, other: string) =>
 
 type Delivery = { found: false } | { found: true; reply: unknown };
 
-/**
- * Delivers `data` inside the frame at `url` in a page, as a message from the frame's own `origin`.
- * A frame from another site is a target of its own, attached with flat sessions; one from the
- * page's own site shares the page's.
- */
 export const deliverInFrame = async (
   page: URL,
   url: string,
@@ -142,7 +129,6 @@ export const deliverInFrame = async (
       if (typeof sessionId === 'string' && info.type === 'iframe' && sameAddress(info.url, url))
         attached.push(sessionId);
     });
-    // Chrome attaches the page's frames before it answers.
     await cdp.send('Target.setAutoAttach', {
       autoAttach: true,
       waitForDebuggerOnStart: false,

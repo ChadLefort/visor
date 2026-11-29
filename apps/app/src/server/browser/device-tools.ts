@@ -31,7 +31,6 @@ export const listedDevices = async (scope: Scope) => {
   }
 };
 
-// A device's screen, with the size it's shown at kept for the clicks and swipes that point into it.
 export const deviceScreenshot = async (scope: Scope, screen: string) => {
   const bytes = await devicesOf(scope).screenshot(screen);
   const data = Buffer.from(bytes).toString('base64');
@@ -58,7 +57,6 @@ export const deviceScreenshot = async (scope: Scope, screen: string) => {
 
 export const pixel = (description: string) => opt(int({ minimum: 0, maximum: 16384, description }));
 
-// A point in a device's last screenshot, as the part of the screen it is.
 export const shownPoint = (scope: Scope, screen: string, x?: number, y?: number): ScreenPoint => {
   if (x === undefined || y === undefined)
     throw new Error('A device takes x and y, in the pixels of its last screen_screenshot.');

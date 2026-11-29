@@ -19,7 +19,6 @@ import {
 
 import { FileMentionIcon } from './FileMentionIcon';
 
-/** The @ menu's groups, in the order it lists them. */
 export const MENU_GROUPS = [
   { group: 'instance', label: 'Instances' },
   { group: 'agent', label: 'Subagents' },
@@ -38,9 +37,7 @@ type MentionKind<M extends Mention> = {
   /** Its icon; in the @ menu a chat sits under its instance, so it shows as a chat instead. */
   mark: (mention: M, inMenu: boolean) => ReactNode;
   name: (mention: M, inMenu: boolean) => ReactNode;
-  /** Its thinking level or status, after the name. */
   after?: (mention: M) => ReactNode;
-  /** A subagent's frontmatter color. */
   color?: (mention: M) => string | undefined;
   agent?: true;
   group: MenuGroup;
@@ -51,7 +48,6 @@ type Of<Kind extends Mention['kind']> = Extract<Mention, { kind: Kind }>;
 
 const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/') + 1);
 
-// How it's mentioned, its model, whether it's working, and archived, as far as its instance said.
 const conversationDetail = (conversation: MentionConversation) => {
   const { model, status, archived } = conversation;
 

@@ -1,10 +1,5 @@
 import { choiceLayout, humanize } from './climate';
 
-/**
- * A set of choices, like a thermostat's modes or a vacuum's suction: a segmented row when every
- * name fits whole in `width`, else a wrapping grid of chips, with the current one marked as the
- * segmented control marks it.
- */
 export const Choices = ({
   id,
   title,
@@ -18,7 +13,6 @@ export const Choices = ({
   title: string;
   options: readonly string[] | undefined;
   current: string | undefined;
-  /** The panel's width inside its padding, for laying out the choices. */
   width: number;
   labelOf?: (option: string) => string;
   onPick: (option: string) => void;

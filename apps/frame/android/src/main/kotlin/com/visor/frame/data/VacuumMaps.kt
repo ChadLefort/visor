@@ -1,6 +1,5 @@
 package com.visor.frame.data
 
-/** A room on a vacuum's map: its letter in the cells, its name, the area it cleans, and the cell its name goes on. */
 class MapRoom(val letter: Char, val name: String, val area: String?, val x: Float, val y: Float)
 
 /**

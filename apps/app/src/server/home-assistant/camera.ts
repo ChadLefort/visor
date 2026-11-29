@@ -15,17 +15,12 @@ import { type HomeSocket, text } from './socket';
 
 const logger = getLogger(['visor', 'home-assistant', 'camera']);
 
-/** How long a camera request waits for Home Assistant's connection and its first states. */
 const READY_MS = 10_000;
-/** Candidates kept while Home Assistant hasn't named the session yet. */
 const QUEUED_CANDIDATES = 32;
 const MESSAGE_LENGTH = 300;
 
-/** One WebRTC session with a camera, as Home Assistant's `camera/webrtc/offer` started it. */
 export type HomeCameraOffer = {
-  /** Hands Home Assistant one of the frame's ICE candidates, once it has named the session. */
   candidate: (candidate: FrameCameraCandidate) => Promise<void>;
-  /** Ends the session; Home Assistant closes it when the subscription ends. */
   close: () => void;
 };
 
@@ -114,7 +109,6 @@ const readConfig = (value: unknown): FrameCameraConfig => {
 
 type Signal = { session: string } | FrameCameraEvent;
 
-/** One event of an offer's subscription: the session's name, or what the frame hears. */
 const readSignal = (event: Record<string, unknown>): Signal | undefined => {
   switch (event.type) {
     case 'session': {
@@ -153,7 +147,6 @@ const candidateInit = (candidate: FrameCameraCandidate) => ({
   ...(candidate.usernameFragment == null ? {} : { usernameFragment: candidate.usernameFragment }),
 });
 
-// The frame's candidates for one session, held until Home Assistant names it.
 const createCandidates = (entity: string) => {
   let socket: HomeSocket | undefined;
   let session: string | undefined;
@@ -194,13 +187,8 @@ const createCandidates = (entity: string) => {
   };
 };
 
-/**
- * Home Assistant's WebRTC camera API over its live websocket, so its token stays with Visor:
- * `camera/webrtc/get_client_config`, the `camera/webrtc/offer` subscription, and
- * `camera/webrtc/candidate`. The video goes from the camera to whoever made the offer.
- */
+/** Goes over Home Assistant's live websocket so its token stays with Visor. */
 export const createHomeCamera = ({ live }: { live: HomeAssistantLive }) => ({
-  /** The ICE servers, and the data channel the camera wants opened. */
   config: async (entity: string) => {
     const { value, release } = await holdConnection(live, (socket) =>
       socket
@@ -212,10 +200,6 @@ export const createHomeCamera = ({ live }: { live: HomeAssistantLive }) => ({
 
     return readConfig(value);
   },
-  /**
-   * Starts a session with `sdp`, the frame's offer. `listener` hears the answer, the camera's
-   * candidates and errors, and `closed` if Home Assistant's connection ends first.
-   */
   offer: async (
     entity: string,
     sdp: string,

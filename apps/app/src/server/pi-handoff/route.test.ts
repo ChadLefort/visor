@@ -92,7 +92,6 @@ test('keeps export query, method, body and artifact-path refusals distinct', asy
   const f = fixture();
 
   expect((await f.request('?extra=1', { method: 'DELETE' })).status).toBe(400);
-  // A method the export doesn't take is an unknown endpoint, as across the API.
   expect((await f.request('', { method: 'DELETE' })).status).toBe(404);
   expect((await f.request(`/${id}/command`, { method: 'POST' })).status).toBe(404);
   expect((await f.request('/invalid/command')).status).toBe(404);

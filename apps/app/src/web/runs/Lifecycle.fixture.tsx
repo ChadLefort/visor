@@ -31,23 +31,17 @@ const ticketAt = (stage: Stage, skipped: Stage[]): Ticket => ({
   summary: 'Make the chamber board readable on phones',
   stage,
   stages: DEFAULT_STAGES,
-  // The other status with a long badge, "Waiting for you".
   status: params.get('status') === 'waiting' ? 'waiting' : 'approval',
   results: IDS.slice(0, IDS.indexOf(stage)).map((done) =>
     result(done, skipped.includes(done) ? 'skipped' : 'completed'),
   ),
 });
 
-/**
- * Waiting for approval at Implement after Reproduce was skipped, or with `?at=babysit` at the last
- * stage right after Publish was skipped: two badges side by side either way.
- */
 const ticket =
   params.get('at') === 'babysit'
     ? ticketAt('babysit', ['reproduce', 'publish'])
     : ticketAt('implement', ['reproduce']);
 
-// A stand-in for the open navigation sidebar, `?sidebar=` pixels wide, beside the run's card.
 const sidebar = Number(params.get('sidebar') ?? 320);
 
 const element = document.getElementById('root');

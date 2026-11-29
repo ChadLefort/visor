@@ -21,13 +21,11 @@ import '../assets/chat.css';
 const chatCount = (count: number) => (count === 1 ? '1 chat' : `${count} chats`);
 
 type ProjectsHomeProps = {
-  /** Left out until the dashboard loads, when the cards are bones. */
   projects?: Project[];
   chats: Ticket[];
   onSelect: (key: string) => void;
 };
 
-// How many projects the page last listed on this device, so its bones are as many as its cards.
 const shownCount = persistedStore<{ count: number }>({
   key: 'visor:projects:count',
   defaults: { count: 1 },
@@ -37,7 +35,6 @@ const shownCount = persistedStore<{ count: number }>({
     }),
 });
 
-// Past these, the bones already run off the screen.
 const MOST_BONES = 12;
 
 const useRememberedCount = (projects?: Project[]) => {
@@ -53,7 +50,6 @@ const useRememberedCount = (projects?: Project[]) => {
   return Math.min(count, MOST_BONES);
 };
 
-// A card with chats, the usual kind: its name over a chat count that opens them, and New chat.
 const ProjectCardSkeleton: FC<{ index: number }> = ({ index }) => (
   <li className="project-card" style={wave(index)}>
     <div className="project-card-row">
@@ -92,7 +88,6 @@ const ProjectRow: FC<ProjectRowProps> = ({ project, count, onStart }) => (
   </div>
 );
 
-/** A project, its chats open under it once asked for, and remembered that way on this device. */
 const ProjectCard: FC<ProjectCardProps> = ({ project, chats, onSelect }) => {
   const startNew = useStartNewChat();
   const open = useStore(layout, (state) => state.openProjects[project.path] === true);
@@ -142,7 +137,6 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, chats, onSelect }) => {
   );
 };
 
-// The Projects view before a project or chat is chosen.
 export const ProjectsHome: FC<ProjectsHomeProps> = ({ projects, chats, onSelect }) => {
   const bones = useRememberedCount(projects);
 

@@ -9,14 +9,11 @@ import { type VaultConfig, vaultReady } from './config';
 
 const logger = getLogger(['visor', 'vault', 'bitwarden']);
 
-/** A login the agent may use, without its password. */
 export type VaultLogin = {
   id: string;
   name: string;
   username?: string;
-  /** Hosts the login belongs to, from its saved web addresses. */
   sites: string[];
-  /** Whether it holds an authenticator key, so it can make one-time codes. */
   code: boolean;
 };
 
@@ -29,15 +26,12 @@ export type Vault = {
   logins: () => Promise<VaultLogin[]>;
   secret: (id: string, field: LoginField) => Promise<string>;
   saveLogin: (login: NewLogin) => Promise<{ id: string; password: string }>;
-  /** Signs out, so the next use signs in again with the saved settings. */
   reset: () => Promise<void>;
 };
 
 type VaultOptions = {
   config: () => Promise<VaultConfig>;
-  /** The CLI's own data folder, kept apart from any `bw` the owner uses in a terminal. */
   folder: string;
-  /** The `bw` executable; found on the PATH by default. */
   binary?: string;
 };
 

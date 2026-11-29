@@ -11,15 +11,12 @@ const MERGEABLE_LABELS = {
 type MergeFact = {
   state: GithubPull['state'];
   text: string;
-  /** The merge commit's short SHA, once merged. */
   commit?: string;
-  /** Open with conflicts, which block the merge. */
   conflicting?: boolean;
 };
 
 const ago = (at: string | undefined, now: number) => (at ? `, ${relativeTime(at, now)}` : '');
 
-/** Where merging stands: conflicts while it's open, then who merged it and when, or that it closed. */
 export const mergeFact = (
   pull: Pick<GithubPull, 'state' | 'base' | 'mergeable'>,
   merge: Pick<GithubMerge, 'merged' | 'closedAt'>,

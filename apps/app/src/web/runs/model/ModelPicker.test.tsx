@@ -190,7 +190,6 @@ it('marks a refused model, a favorite here, Unavailable in the list and on the t
     },
   ];
 
-  // The alert offers to try a refused model again, which goes through the query client.
   const list = renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
       <PickerRouter>

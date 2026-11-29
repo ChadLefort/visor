@@ -59,7 +59,6 @@ export const createConversationViews = (
 
   return {
     conversationId: async (key: string) => (await engine.conversationFor(key)).id,
-    // Where its shell starts: the worktree, else the project, else home, also once that folder is gone.
     workingDirectory: async (key: string) => {
       const conversation = await engine.conversationFor(key);
       const ticket = await harness.commit((tx) => readTicketState(tx, conversation.id), context);
@@ -100,7 +99,6 @@ export const createConversationViews = (
 
       return harness.commit((tx) => readEarlier(tx, conversation.id, pages, { thinking }), context);
     },
-    // The artifact as its own sandboxed page, or undefined when it doesn't exist.
     artifact: async (key: string, id: string, version?: number) => {
       const conversation = await engine.conversationFor(key);
       const found = await readArtifact(harness, conversation.id, id, version, context);
@@ -124,8 +122,6 @@ export const createConversationViews = (
       const ticket = await harness.commit((tx) => readTicketState(tx, conversation.id), context);
       const workspace = await harness.snapshot(WorkspaceDoc, conversation.id, context);
 
-      // A chat working in its folder diffs that checkout until it moves into a worktree, or the
-      // worktree its agent made for the linked ticket.
       if (isChat(ticket) && !ticket.workspace && ticket.repository)
         return readWorkspaceDiff({ ...ticket, workspace: await workCheckout(ticket) }, scope);
 

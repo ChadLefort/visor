@@ -22,10 +22,6 @@ export const useRemovableRuns = (key: string) =>
     }),
   });
 
-/**
- * The choice to remove an orchestrator's runs with it: its label, what it does, and whether it
- * starts ticked, which it does only while no run still works or waits, since ticking stops them.
- */
 export const runsChoice = (runs: readonly RunName[]) => {
   const count = runs.length;
   const titles = runs.map((run) => run.title);
@@ -51,10 +47,6 @@ export const runsChoice = (runs: readonly RunName[]) => {
   };
 };
 
-/**
- * Removes an orchestrator, with its runs or leaving them, and says which runs stayed where, like
- * those on an instance that isn't answering.
- */
 export const useRemoveWithRuns = (key: string) => {
   const client = useQueryClient();
 
@@ -65,7 +57,6 @@ export const useRemoveWithRuns = (key: string) => {
     onSuccess: ({ stayed }) => {
       if (stayed.length) toast.warning(stayed.join(' '));
     },
-    // Refused because its runs changed, the dialog names them afresh.
     onError: () => client.invalidateQueries({ queryKey: ['remove-runs', key] }),
     onSettled: () => {
       void refreshDashboard(client, { conversation: key, streamed: true });

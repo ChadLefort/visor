@@ -169,7 +169,6 @@ const PAGES = {
 
 test.beforeEach(async ({ page, openFixture }) => {
   await bridgeViews(page, PAGES);
-  // The fixture places its slot with inline styles.
   await openFixture(new URL('./views.fixture.ts', import.meta.url), { styles: false });
   await expect(page.locator('body[data-ready]')).toBeAttached();
 });
@@ -229,7 +228,6 @@ test('follows the slot when a column opens beside it and moves it without resizi
   await expect.poll(() => view(page)).toBe('300px 600px 400px 100px');
 });
 
-// The first tab's page, on an origin of its own: the fixture's server under another name.
 const openSignIn = async (page: Page, baseURL: string | undefined, path = '/views/sign-in') => {
   const url = new URL(path, baseURL);
 
@@ -256,7 +254,6 @@ test('links a popup to the page whose window.open made it, as a sign-in popup ne
     received: ['signed-in'],
   });
 
-  // The popup's tab closed with its page, from a view of its own kind.
   expect(await page.evaluate('browserViews.closed.length')).toBe(1);
   expect(await page.evaluate('browserViews.made()')).toBe(2);
 });
@@ -274,7 +271,6 @@ test("passes an opener's message to its popup and the answer back", async ({ pag
  * The backend's half, as the product does it: the popup's message is delivered inside the opener's
  * frame from another site, through a DevTools session on that frame's own target.
  */
-// Runs `use` with what sends DevTools commands to a page's or frame's own target.
 const withTarget = async <T>(target: Page | Frame, use: (send: FrameSend) => Promise<T>) => {
   const page = 'page' in target ? target.page() : target;
   const session = await page.context().newCDPSession(target);
@@ -331,7 +327,6 @@ const deliverInFrames = async (page: Page, held = 0) => {
   return requests;
 };
 
-// The backend answers before the app's page opens.
 const openApp = async (page: Page, baseURL: string | undefined, held = 0) => {
   const requests = await deliverInFrames(page, held);
 
@@ -362,7 +357,6 @@ test("hands a sign-in popup's result to its opener's hidden frame from another s
   expect(requests.length).toBeGreaterThanOrEqual(2);
   expect(await page.evaluate('browserViews.closed.length')).toBe(1);
 
-  // The next reuses both, answered at once.
   const before = requests.length;
 
   expect(await signIn()).toEqual(result);

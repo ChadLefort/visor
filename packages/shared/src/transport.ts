@@ -17,7 +17,6 @@ export const SSE_EVENTS = {
   terminalHarness: 'terminal-harness',
 } as const;
 
-/** A stream that's heard nothing, not even a ping, for this long is dead even if it looks open. */
 export const SSE_STALE_MS = 15_000;
 export const SSE_BACKOFF_FIRST_MS = 1_000;
 export const SSE_BACKOFF_MAX_MS = 30_000;
@@ -27,10 +26,6 @@ export const VIEW_STREAMS = {
   snapshot: { event: SSE_EVENTS.snapshot, notice: SSE_EVENTS.controlChanged },
 } as const;
 
-/**
- * The desktop window a dashboard stream comes from: this instance's own, whose inline browser pane
- * is then open, or another computer's showing this instance's page, named by that computer's address.
- */
 export type DashboardWindow = 'own' | { paneHost: string };
 
 export const dashboardEventsPath = (window?: DashboardWindow) => {

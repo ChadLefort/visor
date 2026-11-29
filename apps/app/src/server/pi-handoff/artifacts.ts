@@ -65,7 +65,6 @@ const StoredRejectionSchema = z.object({
   rejection: PiForkRejectionSchema,
 });
 
-/** Refuses fork storage inside any of these folders, each followed to its real path. */
 export const assertPiStorageOutside = async (root: string, forbiddenRoots: readonly string[]) => {
   for (const forbidden of forbiddenRoots) {
     const canonical = await realpath(forbidden);
@@ -347,7 +346,6 @@ export const openPiForkArtifacts = async (input: {
   const active: ActiveForks = new Map();
 
   return {
-    /** Where the forks are stored, as a real path. */
     root,
     create: (
       ownerId: string,

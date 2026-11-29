@@ -4,15 +4,10 @@ import { clampEditorHeight, EDITOR_MIN_HEIGHT, useEditorHeight } from './editor-
 
 const STEP = 24;
 
-/**
- * The bar along a Markdown editor's bottom edge that drags it taller or shorter. The editors in
- * one place share the height. A double click, or Home, lets it go back to its own.
- */
 export const EditorResize: FC<{ place: string }> = ({ place }) => {
   const [height, setHeight] = useEditorHeight(place);
   const drag = useRef<{ y: number; height: number }>(undefined);
 
-  // Where a drag or a key starts from: the box as it is now, dragged before or not.
   const current = (handle: HTMLElement) =>
     handle.closest('[data-markdown-editor-panel]')?.getBoundingClientRect().height ??
     height ??

@@ -4,7 +4,6 @@ import type { CameraView } from './connect';
 import { type CameraFeed, createFeeds } from './feed';
 import { INITIAL_CAMERA } from './signalling';
 
-// Stands in for `openCamera`: counts connections and lets the test play the camera's side.
 const fakeOpen = () => {
   const opened: { entity: string; view: CameraView; closed: boolean }[] = [];
 

@@ -15,7 +15,6 @@ type Source = { kind: ArtifactKind; content?: string; path?: string };
 
 const SOURCE = /\b(src\s*=\s*)(["'])([^"']+)\2/gi;
 
-// A picture a `src` names on this machine, relative to the page's folder, or nothing for a web address.
 const localImage = (ref: string, folder: string) => {
   const file = ref.startsWith('file:');
 
@@ -27,7 +26,6 @@ const localImage = (ref: string, folder: string) => {
 
     return type ? { ref, path, type } : undefined;
   } catch {
-    // Invalid file references cannot supply an image attachment.
     return undefined;
   }
 };
@@ -85,10 +83,6 @@ const readSource = async (path: string, { api, context, rules }: Options) => {
 
 const BOTH = 'Pass the artifact as content or as the path of a file, not both.';
 
-/**
- * What an artifact shows: its content or the file at its path. An HTML page's `src` attributes that
- * name pictures on disk, relative to its file or the working folder, are embedded as data URLs.
- */
 export const artifactSource = async ({ kind, content, path }: Source, options: Options) => {
   if (content !== undefined && path !== undefined) throw new Error(BOTH);
 

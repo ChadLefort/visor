@@ -44,7 +44,6 @@ const run = (change: Partial<StoredCouncilRun>): StoredCouncilRun => ({
   ...change,
 });
 
-// Every task it asks about is gone, as a faulted one is.
 const read = (stored: StoredCouncilRun) =>
   readCouncilView(
     { doc: async () => ({ runs: [stored] }), task: async () => undefined } as unknown as Tx,

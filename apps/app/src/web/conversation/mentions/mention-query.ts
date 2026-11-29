@@ -4,7 +4,6 @@ const QUERY = new RegExp(`${MENTION_START.source}([^\\s@]*)$`, 'u');
 
 export type MentionQuery = { from: number; to: number; query: string };
 
-/** A standalone @ token at the caret, not an email address or a selected range. */
 export const mentionQuery = (
   content: string,
   start: number,
@@ -24,6 +23,5 @@ export const replaceMentionQuery = (content: string, mention: MentionQuery, inse
   cursor: mention.from + insert.length,
 });
 
-/** An `@` with nothing typed after it, before a space or the end of the text, not a token's start. */
 export const bareMention = (content: string, { to, query }: MentionQuery) =>
   !query && !/\S/.test(content[to] ?? '');

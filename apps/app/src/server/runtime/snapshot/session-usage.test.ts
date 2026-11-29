@@ -54,16 +54,12 @@ it('leaves thinking out when no provider reports it', () => {
 it('counts responses that lost most of the prompt before them, and what they cost', () => {
   expect(
     countCacheMisses([
-      // The first response has nothing to read back.
       counters(4, 0, 20_000, 0.1),
       counters(2, 20_000, 500, 0.01),
-      // A failed request sent nothing and doesn't break the chain.
       counters(0, 0, 0),
       counters(2, 20_500, 300, 0.01),
-      // The cache lapsed.
       counters(2, 0, 21_000, 1),
       counters(2, 21_000, 100, 0.01),
-      // Only part of it survived.
       counters(2, 5_000, 16_500, 0.5),
     ]),
   ).toEqual({ count: 2, cost: 1.5 });

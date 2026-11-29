@@ -1,4 +1,3 @@
-/** A tool as a request declares it to the model. */
 export type DeclaredTool = { name: string; description?: string; parameters?: unknown };
 
 type RequestMessage = {
@@ -8,10 +7,6 @@ type RequestMessage = {
   toolsRemoved?: { name: string }[];
 };
 
-/**
- * What a model request offers, as Pi Durable's positional system entries build it up: each tool
- * by name, and the prompt's sections as they stand.
- */
 export const offeredIn = (messages: readonly RequestMessage[]) => {
   const tools = new Map<string, DeclaredTool>();
   const sections = new Map<string, string>();
@@ -31,7 +26,6 @@ export const offeredIn = (messages: readonly RequestMessage[]) => {
   return { tools, prompt: [...sections.values()].join('\n') };
 };
 
-/** The parameters a declared tool takes, by name. */
 export const parametersOf = (tool: DeclaredTool | undefined) => {
   const properties =
     tool?.parameters && typeof tool.parameters === 'object' && 'properties' in tool.parameters

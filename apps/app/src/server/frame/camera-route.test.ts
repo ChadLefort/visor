@@ -48,7 +48,6 @@ const fixture = (
     ...(timer ? { timer } : {}),
   });
 
-  // The frame's own cookie check, reduced to a header naming the device.
   const paired = createMiddleware<Env>(async (c, next) => {
     const device = c.req.header('x-device');
 
@@ -58,7 +57,6 @@ const fixture = (
     await next();
   });
 
-  // Today's rings and motion, and each change asked for, as the frame service would take them.
   const changes: { entity: string; change: FrameCameraChange }[] = [];
 
   const view = {
@@ -105,7 +103,6 @@ const fixture = (
   return { cameras, request, start, changes };
 };
 
-// The stream's events as they come, until `count` have or it ends, telling `heard` of each.
 const readEvents = async (
   response: Response,
   count: number,
@@ -160,7 +157,6 @@ describe('the frame camera routes', () => {
       { entity: 'camera.front_door', change: { ring: false, quiet: true } },
     ]);
 
-    // Anything else, or a camera that isn't one, is refused before it reaches the frame.
     for (const [path, body] of [
       ['/camera.front_door/settings', { ring: 'yes' }],
       ['/camera.front_door/settings', { ring: true, layout: {} }],
@@ -172,7 +168,6 @@ describe('the frame camera routes', () => {
     }
 
     expect(changes).toHaveLength(1);
-    // An unpaired frame reads nothing.
     expect((await request('/camera.front_door/today', { device: '' })).status).toBe(401);
   });
 
@@ -216,7 +211,6 @@ describe('the frame camera routes', () => {
     await eventually(() => f.cameras.closed.includes('S1'));
     await reader?.cancel();
 
-    // Gone for good.
     expect(
       (
         await f.request(`/sessions/${session}/candidates`, {
@@ -267,7 +261,6 @@ describe('the frame camera routes', () => {
 
     const session = await expired.start();
 
-    // Its time runs out once the frame has heard the answer and a candidate.
     const { events } = await readEvents(
       await expired.request(`/sessions/${session}/events`),
       3,

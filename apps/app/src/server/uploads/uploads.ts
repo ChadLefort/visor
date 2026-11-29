@@ -24,10 +24,6 @@ const safeName = (name: string) => {
   return plain && plain !== '.' && plain !== '..' ? plain : 'file';
 };
 
-/**
- * Files attached to messages, each in a folder named for its id so names never collide. Visor reads
- * them where they are, from the path its message lists.
- */
 export const createUploads = (folder: string) => {
   const terminals = join(folder, 'terminal');
 

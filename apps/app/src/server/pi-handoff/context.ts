@@ -16,7 +16,6 @@ export type PiForkSource = {
   model?: { provider: string; modelId: string };
   thinkingLevel?: ModelThinkingLevel;
   hasContextBoundary: boolean;
-  /** What the Pi CLI's session picker calls it: a chat's title, or the ticket's key. */
   name?: string;
 };
 

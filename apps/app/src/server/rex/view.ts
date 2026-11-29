@@ -12,7 +12,6 @@ const SplitSchema = z.object({
   after: z.unknown(),
 });
 
-// One node of a layout tree; its two sides are read the same way as they're walked.
 const NodeSchema = z.object({
   rect,
   block_id: z.optional(z.nullable(z.string())),
@@ -44,7 +43,6 @@ const WindowSchema = z.object({
   layers: z.nullable(z.array(LayerSchema)),
 });
 
-/** A session as `session.view` gives it. */
 export const ViewSchema = z.object({
   session_id: z.nullable(z.string()),
   label: z.optional(z.string()),
@@ -62,7 +60,6 @@ const node = (value: unknown) => {
   return read.success ? read.data : undefined;
 };
 
-/** Every leaf of a layout, with its place in the window. */
 const leaves = (value: unknown): { block: string; rect: Node['rect'] }[] => {
   const at = node(value);
 
@@ -107,7 +104,6 @@ const ownLabel = (window: Window) => {
   return label === `Window ${window.window_id?.slice(-8)}` ? '' : label;
 };
 
-/** A session's windows as the phone draws them. */
 export const windowsOf = (view: View) =>
   (view.windows ?? []).flatMap((window) =>
     window.window_id
@@ -123,7 +119,6 @@ export const windowsOf = (view: View) =>
       : [],
   );
 
-/** The pane Rex would type into now: the active window's focused one. */
 export const focusedOf = (view: View) => {
   const windows = view.windows ?? [];
   const active = windows.find((window) => window.window_id === view.active_window_id) ?? windows[0];
@@ -166,7 +161,6 @@ export const placeOf = (window: Window, block: string) => {
 
 type Place = { anchor: string; direction: string; side: 'before' | 'after'; ratio: number };
 
-/** How many panes a node spans across a direction, so each gets an even share. */
 const span = (value: unknown, direction: string): number => {
   const at = node(value);
 

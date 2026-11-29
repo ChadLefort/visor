@@ -23,7 +23,6 @@ export type Format = {
   apply: (edit: Edit) => Edit;
 };
 
-/** The editor's formatting buttons, in order; its stand-in draws one blank square for each. */
 export const FORMATS: Format[] = [
   { label: 'Heading', icon: Heading2, apply: (edit) => prefixLines(edit, '## ') },
   { label: 'Bold', keys: 'edit.bold', icon: Bold, apply: (edit) => wrapSelection(edit, '**') },

@@ -39,7 +39,6 @@ export const formatSize = (bytes: number) => {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 };
 
-/** An upload's folder name, and a voice clip's: 32 hex characters. */
 export const UPLOAD_ID = /^[a-f0-9]{32}$/;
 
 // One line per file, which Visor reads to find it and the app turns back into a chip.

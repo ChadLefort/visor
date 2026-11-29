@@ -7,7 +7,6 @@ import { useEffect } from 'react';
 
 type PaneJump = Pick<Command, 'icon' | 'replaces'> & {
   leader: LeaderAction;
-  /** Whether its parts are on the page yet, which a jump that had to show them waits for. */
   shown?: boolean;
 };
 
@@ -21,7 +20,6 @@ export const jumpTo = (leader: LeaderAction) => {
   jumpToPane(inDialog.length ? inDialog : parts);
 };
 
-/** Goes to a pane as Ctrl+H/J/K/L would; a hidden one waits for the command it `replaces` to show it and ask with `jumpOnceShown`. */
 export const usePaneJump = ({ leader, icon, replaces, shown }: PaneJump) => {
   useCommands([
     {

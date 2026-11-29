@@ -2,10 +2,8 @@ package com.visor.frame.camera
 
 import com.visor.frame.net.Scheduler
 
-/** Null [slot] means the doorbell's full-screen view. */
 data class Placement<T>(val slot: T?, val entity: String)
 
-/** Manages the single camera view, lingering [lingerMs] after hiding so quick tab swipes keep the stream alive. */
 class CameraLifecycle<T : Any>(
   private val scheduler: Scheduler,
   private val place: (Placement<T>?) -> Unit,

@@ -11,7 +11,6 @@ export type DiscordInbound = {
   content: string;
   mentioned: boolean;
   images: ImageAttachment[];
-  /** A voice message or audio file, for Whisper to turn into text. */
   audio?: Uint8Array;
 };
 
@@ -23,7 +22,6 @@ export type DiscordChoice = {
   authorId: string;
   buttonId: string;
   settle: (chosen: boolean) => Promise<void>;
-  /** Acknowledges the press without changing anything, for someone who isn't allowed. */
   ignore: () => Promise<void>;
 };
 
@@ -47,7 +45,6 @@ export type DiscordGateway = {
   typing: (channelId: string) => Promise<void>;
   react: (channelId: string, messageId: string, emoji: string, on: boolean) => Promise<void>;
   openThread: (channelId: string, name: string, messageId?: string) => Promise<string>;
-  /** Whether a channel is a DM, where threads don't exist. */
   isDm: (channelId: string) => Promise<boolean>;
   openDm: (userId: string) => Promise<string>;
   close: () => Promise<void>;

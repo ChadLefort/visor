@@ -17,7 +17,6 @@ import { JIRA_READ_FAILED } from './panel';
 const ISSUE = '/jira/issues/:key';
 const BOARD_ID = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 
-// A board by Jira's id; left out, the default board.
 const boardQuery = queryOf(z.object({ board: z.optional(BOARD_ID) }));
 const boardParam = paramOf(z.object({ id: BOARD_ID }));
 

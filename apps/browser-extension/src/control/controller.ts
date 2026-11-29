@@ -23,7 +23,6 @@ const DomResultSchema = z.strictObject({
   text: z.string().check(z.maxLength(CONTROL_TEXT_LIMIT)),
 }) satisfies z.ZodMiniType<DomResult>;
 
-// Commands one grant may send before control has to be enabled again.
 const MAX_DISPATCHED = 256;
 
 type Grant = {
@@ -138,7 +137,6 @@ export const createControl = (
     };
   };
 
-  // `polled` is the connection as the poll that brought the command found it.
   const execute = async (
     grant: Grant,
     raw: unknown,
@@ -317,7 +315,6 @@ export const createControl = (
     );
   };
 
-  // Whether the grant itself is still on, whatever happened to the tab's connection.
   const granted = (grant: Grant) => {
     try {
       assert(grant);

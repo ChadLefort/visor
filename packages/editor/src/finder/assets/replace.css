@@ -1,4 +1,3 @@
-/* The filters share the header with what kind of search this is. */
 @import '@visor/ui/assets/styles/media.css';
 .finder-paths {
   display: flex;
@@ -109,7 +108,6 @@
   contain-intrinsic-size: auto 36px;
 }
 
-/* Only the field being typed in has a mode worth showing. */
 .finder-dialog .finder-prompt:not(:focus-within) .vim-mode {
   visibility: hidden;
 }
@@ -126,7 +124,6 @@
     max-width: none;
   }
 
-  /* The box stays beside what it's for, rather than on a line of its own. */
   .finder-row:has(.finder-pick) {
     flex-direction: row;
     align-items: center;

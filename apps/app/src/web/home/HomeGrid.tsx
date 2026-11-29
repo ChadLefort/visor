@@ -69,7 +69,6 @@ type HomeGridProps = Omit<ComponentProps<'div'>, 'children'> & {
   children: (card: HomeCard, size: HomeCardSize) => ReactNode;
 };
 
-/** Home's cards on its grid, in reading order, so Tab, Vim's panes and screen readers follow it. */
 export const HomeGrid: FC<HomeGridProps> = ({ cards, hiddenCards = [], children, ...props }) => {
   const [width, setWidth] = useState(0);
   const layout = homeLayout(cards, hiddenCards, width);

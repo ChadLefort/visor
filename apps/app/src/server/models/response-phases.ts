@@ -7,16 +7,11 @@ import { getLogger } from '@logtape/logtape';
 
 const logger = getLogger(['visor', 'models', 'response']);
 
-/** How one model response went: when each phase began and how its text arrived, numbers only. */
 export type ResponsePhases = {
   outcome: string;
-  /** From the request until anything came back. */
   waitingMs: number;
-  /** From the first thinking until the first text or tool call, or the end. */
   thinkingMs: number;
-  /** From the request until the first text. */
   firstTextMs?: number;
-  /** From the first text to the last. */
   textMs: number;
   textDeltas: number;
   largestDeltaChars: number;
@@ -31,7 +26,6 @@ const logPhases = (phases: ResponsePhases) =>
 
 const round = (ms: number) => Math.round(ms);
 
-/** Follows one response's events and reports its phases once, when it ends. */
 const followPhases = (start: number, report: (phases: ResponsePhases) => void) => {
   let thinking: number | undefined;
   let answering: number | undefined;

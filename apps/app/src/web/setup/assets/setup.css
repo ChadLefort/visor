@@ -9,7 +9,6 @@
   background: var(--bg);
 }
 
-/* The whole top strip drags the Mac window. */
 .setup-drag {
   position: absolute;
   inset: 0 0 auto;
@@ -43,7 +42,6 @@
   margin-left: 8px;
 }
 
-/* The mark drops into place as setup opens. */
 .setup-mark {
   animation: setup-assemble 520ms 120ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }
@@ -59,7 +57,6 @@
   position: relative;
 }
 
-/* The connector between markers fills in as steps finish. */
 .setup-steps li:not(:last-child)::after {
   content: '';
   position: absolute;
@@ -266,7 +263,6 @@ button.setup-step[data-focus-visible] {
   white-space: nowrap;
 }
 
-/* You: the stage bar from a ticket's page, playing through a run. */
 .stages.setup-stages {
   min-width: 0;
   padding: 18px 8px 16px;
@@ -402,7 +398,6 @@ button.setup-step[data-focus-visible] {
   rotate: 180deg;
 }
 
-/* The panel lines up with the title above it. */
 .setup-option-body {
   display: grid;
   gap: var(--space-3);
@@ -521,7 +516,6 @@ button.setup-step[data-focus-visible] {
   min-height: 0;
 }
 
-/* One long summary mustn't stretch its row of cards. */
 .setup-skill-summary {
   display: -webkit-box;
   overflow: hidden;

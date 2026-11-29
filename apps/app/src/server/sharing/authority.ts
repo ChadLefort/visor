@@ -290,7 +290,6 @@ export const signServerCertificate = (
   { publicKey, hostname, now = Date.now() }: LeafRequest,
 ) => {
   const ca = new X509Certificate(authority.certificate);
-  // Version, serial, algorithm, issuer, validity, subject, then the key.
   const fields = tbsFields(authority.certificate);
   const subject = fields[5]?.whole;
   const authoritySpki = fields[6]?.whole;

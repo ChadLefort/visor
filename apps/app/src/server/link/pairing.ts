@@ -42,12 +42,7 @@ type NearbyRow = z.infer<typeof PairingStartSchema>;
 export type PairingOptions = {
   self: () => Promise<{ url: string; ca: string } | undefined>;
   own: () => Promise<Omit<LinkMember, 'url'>>;
-  /** Who holds the group's authority, when it isn't this instance. */
   holder: () => Promise<string | undefined>;
-  /**
-   * A Visor found nearby, by the id, authority and addresses its row in Nearby has. `local` is
-   * where its certificate is from that authority, when its address is its owner's own.
-   */
   found: (row: NearbyRow) => Promise<{ url: string; ca: string; local?: string } | undefined>;
   link: {
     view: () => { linked: boolean; members?: { url: string }[] };
@@ -144,7 +139,6 @@ type Incoming = PairingSide & {
   answer?: 'approved' | 'denied';
 };
 
-/** `at` is where its steps go: its `.local` address, which its pinned authority vouches for. */
 type Outgoing = PairingSide & {
   ca: string;
   at: string;

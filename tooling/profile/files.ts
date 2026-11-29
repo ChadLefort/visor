@@ -11,7 +11,6 @@ export type Stopped = { app: boolean; service: boolean; backend: boolean };
 export type VisorControl = {
   stop: () => Promise<Stopped>;
   start: (stopped: Stopped) => Promise<void>;
-  /** The short commit of the build that runs, when it's known. */
   build: () => Promise<string | undefined>;
 };
 
@@ -19,7 +18,6 @@ export type Profile = {
   home: string;
   platform: Platform;
   path: string;
-  /** A pretend home: nothing outside it is touched, and Visor isn't stopped. */
   practice: boolean;
   visor: VisorControl;
   now: () => Date;

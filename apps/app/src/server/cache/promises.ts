@@ -2,7 +2,6 @@ type CacheOptions = {
   ttlMs?: number;
   maxEntries?: number;
   cacheErrors?: boolean;
-  /** Keeps each key's last answer through rereads, even failed ones, for `last` to show. */
   lastGood?: boolean;
   now?: () => number;
 };
@@ -51,7 +50,6 @@ export const createPromiseCache = <Key, Value>({
 
       return entry.value;
     },
-    /** The last answer `key` got, with `lastGood`, while it may be read again. */
     last: (key: Key) => entries.get(key)?.last,
     clear: () => entries.clear(),
   };
@@ -63,7 +61,6 @@ export const memoPromise = <Value>(load: () => Promise<Value>, options?: CacheOp
   return Object.assign(() => cache.read(undefined, load), { clear: cache.clear });
 };
 
-/** What `read` answers if it does within `ms`, else `missing`; `read` goes on either way. */
 export const within = <T>(read: Promise<T>, ms: number, missing: T) => {
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -75,7 +72,6 @@ export const within = <T>(read: Promise<T>, ms: number, missing: T) => {
   ]).finally(() => clearTimeout(timer));
 };
 
-/** `promise`, or a rejection with the signal's reason as soon as `signal` aborts. */
 export const abortable = <T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> => {
   if (!signal) return promise;
 

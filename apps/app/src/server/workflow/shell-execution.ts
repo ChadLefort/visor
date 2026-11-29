@@ -5,15 +5,12 @@ import { gitScripts } from './git-command';
 import { type ShellCommand, shellCommands } from './shell';
 
 type Wrapper = {
-  /** Its options that take the next word as their value, also last in a bundle like `-nu root`. */
   values?: readonly string[];
-  /** The words between its options and what it runs, like timeout's duration. */
   leading?: number;
 };
 
 const TIMEOUT: Wrapper = { values: ['-s', '--signal', '-k', '--kill-after'], leading: 1 };
 
-// Words that run the command after them, by name or path, with their options that take a value.
 const WRAPPERS: Record<string, Wrapper> = {
   env: { values: ['-u', '--unset', '-C', '--chdir', '-S', '--split-string', '-P'] },
   command: {},
@@ -75,7 +72,6 @@ const takesValue = (word: string, values: readonly string[]) => {
   return first === word.length - 2;
 };
 
-// Past a wrapper's options, and their values, to what it runs.
 const pastWrapper = (words: string[], at: number) => {
   const { values = [], leading = 0 } = WRAPPERS[toolName(words[at] ?? '')] ?? {};
   let next = at + 1;
@@ -109,11 +105,8 @@ export const DIALECT_SHELLS = new Set([
 
 export const FOREIGN_SHELLS = new Set(['pwsh', 'powershell', 'nu', 'xonsh', 'elvish']);
 
-// Expansions and substitutions, zsh's glob qualifiers and `=cmd`, fish's `(…)`, nu's `^cmd`,
-// escapes, braces and csh's history.
 const DIALECT = /[$`(){}\\=!^]/;
 
-// What another shell is handed: a script file, or a plain `-c` script with no other options.
 export const dialectProblem = (tool: string, args: string[]) => {
   const [first, script] = args;
 
@@ -130,13 +123,10 @@ export const dialectProblem = (tool: string, args: string[]) => {
   return `${tool}, whose syntax isn't bash`;
 };
 
-// A shell's options that take a value, like `bash -o pipefail -c '…'`.
 const SHELL_VALUES = new Set(['-o', '+o', '-O', '+O', '--rcfile', '--init-file']);
 
 type ShellInput = { script: string } | 'file' | 'input';
 
-// What a shell runs: the script of `sh -c` or `bash -lc`, a file, or its input, which can be a
-// pipe, a heredoc or a here-string.
 export const shellInput = (args: string[]): ShellInput => {
   let input = false;
 
@@ -157,7 +147,6 @@ export const shellInput = (args: string[]): ShellInput => {
   return 'input';
 };
 
-// Where a command's own name sits: past `VAR=1` and wrappers like `env`, `timeout 60` or `xargs`.
 export const commandStart = (words: string[]) => {
   let at = 0;
 
@@ -178,7 +167,6 @@ const XARGS_INPUT = '$(xargs input)';
 
 const FOUND = '$(found)';
 
-// A command's own name and arguments, with what xargs adds after them.
 export const commandWords = (words: string[]) => {
   const start = commandStart(words);
   const own = words.slice(start);
@@ -188,13 +176,11 @@ export const commandWords = (words: string[]) => {
     : own;
 };
 
-// A command find or fd runs, as a script, with each file it finds unknown.
 const foundScript = (words: string[]) =>
   words.map((word) => singleQuote(word.replace(/\{[/.]*\}/g, FOUND))).join(' ');
 
 const FIND_EXEC = new Set(['-exec', '-execdir', '-ok', '-okdir']);
 
-// The commands of find's `-exec … ;` and `-exec … +`.
 const findScripts = (args: string[]) =>
   args.flatMap((arg, at) => {
     if (!FIND_EXEC.has(arg)) return [];
@@ -204,7 +190,6 @@ const findScripts = (args: string[]) =>
     return [foundScript(args.slice(at + 1, end === -1 ? undefined : end))];
   });
 
-// fd runs everything after `-x` or `-X`.
 const fdScripts = (args: string[]) => {
   const at = args.findIndex(
     (arg) => has([arg], '--exec', '--exec-batch') || /^-[a-zA-Z]*[xX]$/.test(arg),
@@ -213,8 +198,6 @@ const fdScripts = (args: string[]) => {
   return at === -1 ? [] : [foundScript(args.slice(at + 1))];
 };
 
-// The scripts a command hands on to run: `sh -c '…'`, `bash -lc '…'`, `eval …`, a trap's action,
-// what find and fd run on each file and what git runs itself.
 const handedScripts = (words: string[]): string[] => {
   const [name = '', ...args] = commandWords(words);
   const tool = toolName(name);
@@ -236,7 +219,6 @@ const handedScripts = (words: string[]): string[] => {
   return tool === 'fd' ? fdScripts(args) : [];
 };
 
-// A command and every one it nests or hands on, `$(…)` and backticks included.
 const expanded =
   (loops: boolean, assigns: boolean) =>
   (command: ShellCommand): ShellCommand[] => [

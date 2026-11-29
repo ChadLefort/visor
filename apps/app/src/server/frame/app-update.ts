@@ -20,11 +20,6 @@ const pushOf = (app: FrameApp, reinstall: boolean): FrameUpdatePush => ({
   reinstall,
 });
 
-/**
- * Sending the frame's app to paired frames: the APK Visor holds, the update event to one frame's
- * streams, the download only that frame may make, and what it reports back. Without a profile
- * folder (a test's frame), there's no APK to hold and nothing to send.
- */
 export const createFrameAppUpdates = (
   file: FrameAppFile | undefined,
   presence: FramePresence,
@@ -37,7 +32,6 @@ export const createFrameAppUpdates = (
   return {
     updates,
     held,
-    /** Settings, Frame's upload: the new APK in place of the held one, refused unless it's the frame's. */
     upload: async (
       body: ReadableStream<Uint8Array> | null,
       signal: AbortSignal,
@@ -66,7 +60,6 @@ export const createFrameAppUpdates = (
 
       return updates.of(device);
     },
-    /** The held APK, for a paired frame only (the route checks that), never cached on the way. */
     apk: async () => {
       if (!file || !(await held()))
         throw new RequestError('not-found', 'Visor holds no frame app.');

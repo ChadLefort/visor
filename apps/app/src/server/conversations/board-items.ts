@@ -8,7 +8,6 @@ const context = BACKGROUND_CONTEXT;
 
 type BoardItem = Pick<Ticket, 'key' | 'kind' | 'createdAt' | 'workspace' | 'repository' | 'branch'>;
 
-// A chat started in a repository goes by that repository, as its ticket does.
 const boardItem = (item: StoredItem): BoardItem => {
   const repository = item.sourceRepo || item.repository;
 

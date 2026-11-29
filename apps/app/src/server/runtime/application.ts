@@ -898,7 +898,6 @@ const createInstanceServices = (
   commits: CommitCounts,
   snapshot: (key: string) => Promise<{ messages: readonly Message[] }>,
 ) => {
-  // Made once the link is, which it needs.
   const later: { sharing?: SharingService } = {};
 
   const dismissals = createDismissalSync(noticeDismissals(core.late), {

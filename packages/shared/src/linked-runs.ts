@@ -9,7 +9,6 @@ import { LinkedWaitingSchema, ModelChoiceSchema, RUN_STATES } from './types';
 
 const RunRefSchema = z.object({
   origin: KeySchema,
-  /** The run's key there, which names it here too. */
   run: KeySchema,
   chat: z.optional(z.literal(true)),
   /**
@@ -28,25 +27,18 @@ export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
   z.extend(RunRefSchema, {
     action: z.literal('start'),
     summary: z.string().check(z.maxLength(300)),
-    /** The conversation's page on the calling instance, for the run to link back to. */
     path: z.string().check(z.refine(isSafeNext)),
     title: z.string().check(z.minLength(1), z.maxLength(120)),
     brief: z.string().check(z.minLength(1), z.maxLength(SPLIT_BRIEF_LIMIT)),
     model: z.optional(ModelChoiceSchema),
-    /** The repository it works in, by its origin remote, to find the checkout here. */
     repository: z.optional(z.string().check(z.maxLength(300))),
     /** What the run's branch name starts with, when it isn't `origin`; older callers leave it out. */
     stem: z.optional(z.string().check(z.regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/))),
-    /** A workflow id the calling instance named, which this one uses when it has one by that id. */
     workflow: z.optional(z.string().check(z.maxLength(40))),
     guarded: z.optional(z.literal(true)),
     sandboxed: z.optional(z.literal(true)),
     /** An automatic run, like a cron's, is behind it: it counts toward that instance's spend cap. */
     unattended: z.optional(z.literal(true)),
-    /**
-     * A branch to carry on from, which this instance fetches from the caller first: the work of a
-     * run that moved here. `from` names that run, which the caller moves.
-     */
     carry: z.optional(z.object({ branch: z.string().check(z.maxLength(250)), from: KeySchema })),
   }),
   z.extend(RunRefSchema, { action: z.literal('look') }),
@@ -79,7 +71,6 @@ export const LinkedRunLookSchema = z.object({
   provider: z.optional(z.string().check(z.maxLength(100))),
   branch: z.optional(z.string().check(z.maxLength(250))),
   head: z.optional(z.string().check(z.regex(/^[0-9a-f]{40,64}$/))),
-  /** The moves it was asked to wrap up for and has handled, newest last, by each move's token. */
   heard: z.optional(z.array(z.string().check(z.regex(/^[a-z0-9-]{1,40}$/))).check(z.maxLength(5))),
   /** Its worktree has changes not committed, which a move would leave behind. */
   dirty: z.optional(z.literal(true)),
@@ -105,7 +96,6 @@ export const LinkedRunReplySchema = z.union([
   }),
 ]);
 
-/** The start of the mark a run gives while it still gets ready to start, cloning or carrying. */
 export const PENDING_MARK = 'pending:';
 
 export type LinkedRunReply = z.infer<typeof LinkedRunReplySchema>;

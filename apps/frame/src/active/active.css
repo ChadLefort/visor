@@ -13,7 +13,6 @@
   flex: none;
   align-items: center;
   gap: var(--space-5);
-  /* Row 0 of the grid: one 80 px cell high, its cards never under it. */
   position: relative;
   z-index: 1;
   height: 10%;
@@ -107,7 +106,6 @@
   touch-action: pan-y;
 }
 
-/* Rows keep their height, a wrapped title and all, and the list scrolls instead. */
 .card-scroll > * {
   flex-shrink: 0;
 }
@@ -193,7 +191,6 @@
   }
 }
 
-/* The area chips' own 48 px row under the header, 8 px above the cards, as frame-native draws it. */
 .chips-row {
   position: absolute;
   top: 5rem;
@@ -205,10 +202,6 @@
   overflow-x: auto;
 }
 
-/*
- * The current page of cards, which a sideways swipe changes; under the header and chips. Lists
- * still scroll up and down, while sideways moves come to the frame as a swipe.
- */
 .pages {
   touch-action: pan-y;
 }
@@ -222,7 +215,6 @@
   left: 0;
 }
 
-/* A swiped-to page slides in from the side it came from, transform only. */
 .page.is-from-right {
   animation: 250ms ease-out page-from-right;
 }

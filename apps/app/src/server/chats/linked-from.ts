@@ -22,7 +22,6 @@ import {
 import { configureModel } from '~/server/models/agent-model';
 import { requireItem } from '~/server/workflow/documents';
 
-/** Where a chat another linked instance asked for came from, which it reports back to. */
 export const linkedFromOf = (caller: LinkMember, { origin }: LinkedChatRequest): LinkedFrom => ({
   instance: { url: caller.url, name: caller.name },
   chat: { key: origin.key, summary: origin.summary, path: origin.path },
@@ -33,9 +32,7 @@ const startedBy = (ticket: Pick<Ticket, 'linkedFrom'>, caller: LinkMember, origi
 
 type LinkedFromOptions = {
   conversationFor: (key: string) => Promise<Conversation>;
-  /** These conversations as the board reads them, without any that are gone. */
   tickets: (keys: string[]) => Promise<TicketState[]>;
-  /** A model another instance names, as this one runs it, or why it can't. */
   settingsFor: (model: ModelChoice) => Promise<AgentSettings>;
   unarchive: (key: string) => Promise<unknown>;
   context: Context;
@@ -49,10 +46,6 @@ const requestIdOf = (caller: LinkMember, { origin, idempotencyKey }: LinkedChatR
         .digest('hex')}`
     : `linked-continue:${crypto.randomUUID()}`;
 
-/**
- * The side of linked chats on the instance that runs them: marking where each came from, carrying
- * one on when the conversation that started it asks, and saying how they're getting on.
- */
 export const createLinkedFrom = (options: LinkedFromOptions) => {
   const { conversationFor, context } = options;
 
@@ -64,10 +57,6 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
         (await requireItem(tx, conversation.id)).linkedFrom = from;
       }, context);
     },
-    /**
-     * Carries on a chat the same conversation started here: brought back if archived, on the model
-     * it names if that's another, with the prompt as its next message.
-     */
     carryOn: async (
       caller: LinkMember,
       request: LinkedChatRequest & { continue: string },
@@ -92,7 +81,6 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
             model.modelId !== settings.modelId ||
             thinkingLevel !== settings.thinkingLevel);
 
-        // As the model picker switches it: the conversation keeps everything it has.
         if (changed)
           await configureModel(tx, conversation.id, {
             model: { provider: settings.provider, modelId: settings.modelId },
@@ -115,7 +103,6 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
 
       return chat;
     },
-    /** How the chats a conversation on the calling instance started here are getting on. */
     states: async (caller: LinkMember, input: unknown): Promise<LinkedChatState[]> => {
       const { origin, keys } = parseRequest(
         LinkedChatsRequestSchema,

@@ -62,7 +62,6 @@ const askPermission = (
   type: 'request' | 'status',
 ) =>
   new Promise<DesktopNotificationPermission>((resolve) => {
-    // The answer waits on the owner reading the system prompt.
     const timer = setTimeout(
       () => {
         answers.splice(answers.indexOf(answer), 1);
@@ -80,7 +79,6 @@ const askPermission = (
     send({ type });
   });
 
-/** Clickable macOS notifications through the notifier helper, which carries the app's signature. */
 export const loadDesktopNotifications = (
   onClick: (id: string) => void,
   helperPath = join(dirname(process.execPath), DESKTOP_RUNTIME.helpers.notifier),

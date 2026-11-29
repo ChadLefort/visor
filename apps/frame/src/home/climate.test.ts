@@ -18,7 +18,6 @@ it("says Home Assistant's names as words in sentence case", () => {
 });
 
 it('follows the action first, then the mode', () => {
-  // The owner's: cooling mode, idle.
   expect(climateStatus(thermostat)).toEqual({
     icon: 'snowflake',
     tone: 'quiet',

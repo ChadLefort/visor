@@ -23,8 +23,6 @@ const STARTUP_READS = new Set(['/api/settings', '/api/session']);
 const APP_SELECTOR = '.app-shell, .settings-page';
 const BUSY_SELECTOR = '[aria-busy="true"], .bone';
 
-// Added before the app's code: every layout shift with the elements it moved, and when the DOM
-// last changed.
 const SHIFT_PROBE = `(() => {
   const probe = (window.__shiftProbe = { shifts: [], lastMutation: 0 });
   const describe = (node) => {
@@ -74,21 +72,16 @@ export type PageShift = {
   page: string;
   size: Size['name'];
   visit: Visit;
-  /** The window's height, below which a part's move is out of sight. */
   height: number;
   url: string;
   loading: Snapshot;
   loaded: Snapshot;
   shifts: LayoutShift[];
-  /** The page's own layout shift, from its first paint until it settled with its data. */
   total: number;
-  /** The part of it from before the data was let through: the page shifting while it loads. */
   whileLoading: number;
-  /** The loaded state still showed bones or a busy region when the deadline passed. */
   unsettled: boolean;
 };
 
-/** Each part's selector in one state; `selector@n` takes the nth match, counted from 0. */
 const selectors = (parts: Record<string, Part>, state: 'loading' | 'loaded') =>
   Object.fromEntries(
     Object.entries(parts).map(([name, part]) => [
@@ -140,7 +133,6 @@ const snapshot = async (page: Page, shiftPage: ShiftPage, state: 'loading' | 'lo
     ),
   );
 
-/** Waits until `ready` holds and the DOM has been still for `quiet` ms, or the deadline passes. */
 const still = async (page: Page, ready: string, quiet: number, timeout: number) => {
   const deadline = performance.now() + timeout;
 
@@ -197,7 +189,6 @@ const settledPage = (page: Page, shiftPage: ShiftPage) =>
     20_000,
   );
 
-/** Visits `url` once with nothing held, so the app records the shapes it remembers. */
 const warmUp = async (context: BrowserContext, shiftPage: ShiftPage, url: string) => {
   const page = await context.newPage();
 
@@ -224,11 +215,6 @@ export const screenshotPath = (
   state: string,
 ) => join(directory, `${slug(page)}-${size}-${visit === 'return' ? 'return-' : ''}${state}.png`);
 
-/**
- * Opens `url` at `size` with the page's data held back, records its parts once the loading state
- * is still, lets the data through, and records them again once the page has settled. A return
- * visit first opens the page once in the same browser, with nothing held.
- */
 export const measurePage = async (
   browser: Browser,
   shiftPage: ShiftPage,
@@ -294,7 +280,6 @@ export const measurePage = async (
   }
 };
 
-/** A part that moved or changed size by more than a pixel, or showed only once loaded. */
 export const outOfPlace = (loading: Box | null | undefined, loaded: Box | null | undefined) => {
   if (!loaded) return false;
 

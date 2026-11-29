@@ -57,7 +57,6 @@ class VacuumTest {
   @Test
   fun cleansThePickedRoomsAndSetsSuctionAndMode() {
     tapDescribed("Scooter settings")
-    // Its map, the fixture home's: the rooms are picked where their names are drawn.
     waitFor("Scooter's map") { Device.find<VacuumMapView>()?.let { onMain { it.nameAt("Kitchen") } } != null }
     for (name in listOf("Kitchen", "Office")) {
       val (x, y) = checkNotNull(onMain { Device.find<VacuumMapView>()?.nameAt(name) })
@@ -97,7 +96,6 @@ class VacuumTest {
       Device.text("Drag across the map to mark an area")?.isShown == true &&
         onMain { Device.rootView()?.isLayoutRequested == false }
     }
-    // From cell (4, 3) to (14, 9) of the fixture's 40 by 23 home.
     val (fromX, fromY) = checkNotNull(onMain { Device.find<VacuumMapView>()?.screenAt(4f, 3f) })
     val (toX, toY) = checkNotNull(onMain { Device.find<VacuumMapView>()?.screenAt(14f, 9f) })
     Device.drag(fromX, fromY, toX, toY, rest = true)
@@ -135,11 +133,9 @@ class VacuumTest {
     Device.shell("mkdir -p /sdcard/Download/visor-contact-sheets")
     Device.shell("screencap -p /sdcard/Download/visor-contact-sheets/vacuum-upkeep.png")
 
-    // Do Not Disturb goes to the vacuum's own switch.
     tapDescribed("Do Not Disturb")
     Device.waitOff("the switch's call") { calls() == listOf("turn_off{\"part\":\"switch.scooter_do_not_disturb\"}") }
 
-    // Back goes to the vacuum's screen.
     tapDescribed("Back to Scooter")
     waitFor("Scooter's screen") { text("Upkeep") != null && text("Upkeep and history") == null }
   }

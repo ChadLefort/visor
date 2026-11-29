@@ -30,7 +30,6 @@ const menuOpen = (page: Page) =>
 const checkbox = (page: Page, text: string) =>
   page.locator('[role="menuitemcheckbox"]').filter({ hasText: new RegExp(`^${text}`) });
 
-// Toggles each choice in one visit to the menu, which stays open until Escape.
 const chooseFilter = async (page: Page, ...texts: string[]) => {
   await filterTrigger(page).click();
   await menuOpen(page);
@@ -66,7 +65,6 @@ test.describe('across the app', () => {
     await expect(results(page)).toHaveText(SHARED_MATCHES);
     await chooseFilter(page, 'Crons');
     await expect(results(page)).toHaveText(['Shared beta chat']);
-    // Another source widens the results; a status narrows them.
     await chooseFilter(page, 'Jira');
     await expect(results(page)).toHaveText(['Shared Jira ticket', 'Shared beta chat']);
     await chooseFilter(page, 'Working');

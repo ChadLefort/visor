@@ -3,7 +3,6 @@ import type { CardSize } from '@visor/shared/frame-cards';
 import { useMinute } from '../time/clock';
 import { clockText, dateText, shortDateText } from '../time/format';
 
-/** The time and date, the time as large as the card allows; a narrow card says the date short. */
 export const ClockCard = ({ size }: { size: CardSize }) => {
   const minute = useMinute();
   const now = new Date(minute);

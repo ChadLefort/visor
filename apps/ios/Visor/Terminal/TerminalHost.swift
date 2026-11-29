@@ -102,7 +102,6 @@ final class TerminalHost {
     session = next
   }
 
-  /// Lets go of a mirrored terminal while the app is away, which gives a Rex pane back to the Mac.
   func background() {
     if session.transport.mirrored { session.pause() }
   }

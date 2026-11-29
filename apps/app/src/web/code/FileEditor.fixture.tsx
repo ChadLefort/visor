@@ -32,7 +32,6 @@ import { editorHost } from './editor-host';
 import { phoneEditor } from './phone-editor';
 import { SnippetChips } from './SnippetChips';
 
-// A test can ask for another file, or for Vim off, in the page's address.
 const asked = new URLSearchParams(location.search);
 
 setVimMode((asked.get('vim') ?? 'on') === 'on');

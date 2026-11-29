@@ -9,7 +9,6 @@ import { createRoot } from 'react-dom/client';
 
 import { NewChatSplash } from './NewChatSplash';
 
-// A project with a site favicon, as `auto` finds one, and one with a drawn icon.
 const icon = new URLSearchParams(location.search).get('icon') === 'code' ? 'code' : 'auto';
 const root = document.getElementById('root');
 

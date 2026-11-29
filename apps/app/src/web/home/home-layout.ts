@@ -17,8 +17,6 @@ export const hiddenBy = (card: HomeCard, off: readonly ViewId[]) => {
   return view && !viewOn(view, off) ? view : undefined;
 };
 
-// Home's cards as the dashboard has them, or until it lands, as the settings the app opened with
-// say. It only reads them: the startup gate has.
 const useSavedHomeCards = () => {
   const home = useDashboardPart((dashboard) => dashboard.home).data;
   const settings = useSettings(false).data?.settings;
@@ -26,7 +24,6 @@ const useSavedHomeCards = () => {
   return home ? home.cards : settings?.homeCards;
 };
 
-// The saved cards with a change from Customize Home on its way laid over, so it shows at once.
 const useCurrentHomeCards = () =>
   showSetting(useSavedHomeCards(), 'homeCards', usePendingSettings());
 

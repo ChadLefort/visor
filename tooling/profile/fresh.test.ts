@@ -39,7 +39,6 @@ test('a no-pi stash sets everything aside and restore puts it back, keeping the 
   for (const gone of ['.config/visor', '.pi', '.agents', 'bin/pi'])
     expect(await exists(join(home.path, gone))).toBe(false);
 
-  // A practice run never reaches outside the pretend home, PATH or not.
   expect(await exists(join(elsewhere.path, 'pi'))).toBe(true);
 
   await put(join(home.path, '.config/visor/config.json'), 'the trial');

@@ -78,7 +78,6 @@ export const challengeIsFresh = async (secret: string, challenge: string, now: n
 const credentialText = (token: string, environment: ApnsEnvironment) =>
   encoder.encode(`credential${token}${environment}`);
 
-/** Expects `token` in lowercase hex. */
 export const credentialFor = async (secret: string, token: string, environment: ApnsEnvironment) =>
   toBase64Url(await mac(secret, credentialText(token, environment)));
 

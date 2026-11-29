@@ -56,7 +56,6 @@ export const createFramePresence = () => {
 
       if (current?.streams) frames.set(id, { ...current, showing: screen });
     },
-    /** Online, its app and its screen; the app stays known after it goes offline. */
     of: (id: string) => {
       const current = frames.get(id);
       const online = Boolean(current?.streams);

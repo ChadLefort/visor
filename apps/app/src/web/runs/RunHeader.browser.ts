@@ -5,7 +5,6 @@ import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
 const FIXTURE = new URL('./RunHeader.fixture.tsx', import.meta.url);
 
-// The link's words end in an ellipsis inside the link, and the link stays inside its row.
 const truncated = (link: Locator) =>
   link.evaluate((button) => {
     const text = button.querySelector('.linked-from-text');
@@ -22,7 +21,6 @@ const truncated = (link: Locator) =>
   });
 
 test.beforeEach(async ({ page, openFixture }) => {
-  // Asked right before opening the chat there: GLaDOS doesn't answer.
   await fakeBackend(page, (request) =>
     new URL(request.url).pathname === '/api/instances/status'
       ? Response.json({ online: false })
@@ -54,7 +52,6 @@ test.describe('on a phone', () => {
     await expect(link.getByRole('img', { name: 'GLaDOS' })).toBeVisible();
     expect(await truncated(link)).toBe(true);
 
-    // GLaDOS doesn't answer, and the title says so rather than doing nothing.
     await link.click();
     await expect(title.getByRole('status')).toHaveText("GLaDOS isn't answering.");
   });

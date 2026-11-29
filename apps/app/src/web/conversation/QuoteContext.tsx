@@ -18,11 +18,8 @@ type QuoteState = {
   select: (text: string) => void;
   clear: () => void;
   composer: RefObject<ComposerField | null>;
-  /** Moves into the composer once a closing menu has put focus back where it was. */
   focusComposer: () => void;
-  /** Puts words in front of the composer's draft without sending them, like a report's Fix. */
   write: (text: string) => void;
-  /** The composer's draft takes what `write` sends; returns the way to stop. */
   onWrite: (writer: Writer) => () => void;
 };
 

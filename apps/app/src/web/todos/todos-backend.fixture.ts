@@ -20,28 +20,21 @@ import { todo } from './todo.fixture';
 
 export type TodosSeed = {
   todos?: Todo[];
-  /** Completed more than a week ago, so the dashboard counts them and pages hold them. */
   olderDone?: Todo[];
-  /** Reads of completed pages after the first fail while this says so. */
   moreFails?: () => boolean;
   dashboard?: Partial<Dashboard>;
   instances?: Instance[];
   unanswered?: boolean;
   /** The dashboard's read answers only once this settles, to see the page while it loads. */
   held?: Promise<void>;
-  /** Settings beside the fixture's own. */
   settings?: Partial<SettingsValues>;
-  /** This instance's place among linked instances; unlinked unless it says. */
   link?: LinkView;
-  /** What each linked instance says of a project's repository; none answered unless it says. */
   repository?: RunInstances['instances'];
-  /** Where each todo's work stands, by its id, as the server answers; not started unless it says. */
   work?: Record<string, TodoWork>;
   /** Each planning read answers only once what this gives settles; a write's settling waits for it. */
   planningHeld?: () => Promise<void> | undefined;
   /** Settings answer only once this settles, to see the page before a ticket has its project. */
   settingsHeld?: Promise<void>;
-  /** Reads of where the todos' work stands fail while this says so. */
   progressFails?: () => boolean;
   /** Each read of where the todos' work stands is answered only once what this gives settles. */
   progressHeld?: () => Promise<void> | undefined;
@@ -49,14 +42,12 @@ export type TodosSeed = {
   linkedHeld?: Promise<void>;
   /** Start answers only once this settles, to press again while it's going. */
   startHeld?: Promise<void>;
-  /** Start's answer for the conversation it made; a chat here unless it says. */
   started?: { key: string; on?: string };
   refuse?: string;
 };
 
 type Saved = { path: string; body: unknown };
 
-// Work another linked instance answers for, rather than this one.
 const elsewhere = (work: TodoWork) => 'on' in work && Boolean(work.on);
 
 const read = async (
@@ -106,7 +97,6 @@ const read = async (
 
   if (path === '/api/models/available') return Response.json({ models: [] });
 
-  // No archived conversations, in the shape the archive's reads take.
   if (path === '/api/conversations/archived') return Response.json({ items: [] });
 
   if (path === '/api/tools') return Response.json({ cli: [] });
@@ -114,10 +104,6 @@ const read = async (
   return path.startsWith('/api/') ? Response.json([]) : undefined;
 };
 
-/**
- * A todos backend holding `seed`'s todos, one due in 2099 by default. It answers what the page
- * reads and saves, records each save in `requests`, and fails them while `state.fail` is set.
- */
 export const todosBackend = (seed: TodosSeed = {}) => {
   let todos: Todo[] = seed.todos ?? [
     { ...todo, dueAt: '2099-07-14T09:00:00.000Z', timeZone: 'UTC' },
@@ -136,7 +122,6 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     doneTodos: todos.filter((item) => item.completedAt).length + older.length,
   });
 
-  // The backend's reads that take a query: completed pages, the latest first, and look-ups by id.
   const query = (url: URL) => {
     if (url.pathname === '/api/todos/lookup') {
       const ids = url.searchParams.getAll('ids');
@@ -165,7 +150,6 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     });
   };
 
-  // A completed one from the older pages that's reopened joins the dashboard's again.
   const replace = (next: Todo) => {
     const paged = older.some((item) => item.id === next.id);
 

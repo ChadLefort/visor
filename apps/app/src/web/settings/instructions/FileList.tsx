@@ -41,14 +41,12 @@ const INSTRUCTIONS_NOTES: Record<InstructionsFile['name'], string> = {
   'AGENTS.md': 'Goes first',
 };
 
-/** A subagent's or a council's row: its file, how it looks, and where it lives. */
 type DefinitionRowData = {
   id: string;
   file: DefinitionFile;
   glyph: ReactNode;
   color?: string;
   note: string;
-  /** Turned off in its front matter. */
   off?: boolean;
 };
 
@@ -115,13 +113,10 @@ type DefinitionGroupProps = {
   current: string;
   unsaved: ReadonlySet<string>;
   onNew: () => void;
-  /** Under the heading, before the files. */
   before?: ReactNode;
-  /** After this scope's own files. */
   after?: ReactNode;
 };
 
-// A scope's own files, then under a project the ones every project gets, which open where they live.
 const DefinitionGroup: FC<DefinitionGroupProps> = ({
   project,
   title,
@@ -192,11 +187,9 @@ type FileListProps = {
   instructions: InstructionsFile[];
   subagents: SubagentFile[];
   councils: CouncilFiles;
-  /** The open file, by its search param. */
   current: string;
   unsaved: ReadonlySet<string>;
   onNew: (kind: 'subagent' | 'council') => void;
-  /** Where the subagents every project gets are read from, under their heading. */
   folder?: ReactNode;
 };
 

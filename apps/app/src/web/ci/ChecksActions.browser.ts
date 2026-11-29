@@ -24,7 +24,6 @@ const frames = (page: Page) =>
 
 const phone = (page: Page) => (page.viewportSize()?.width ?? 0) < 760;
 
-// A tap on a phone, once all of it is on screen, as a finger reaches it; a click on a desktop.
 const press = async (page: Page, target: Locator) => {
   if (!phone(page)) return target.click();
 
@@ -58,7 +57,6 @@ const openChecks = async (
   const mobileConversation = view === 'conversation' && phone(page);
 
   await fakeBackend(page, api.handleRequest);
-  // It routes from its address, as the app does.
   await openFixture(new URL('./ChecksActions.fixture.tsx', import.meta.url), {
     path: '/',
     search: `?view=${view}`,
@@ -161,7 +159,6 @@ for (const view of ['conversation', 'pr']) {
     test.describe(`${view} at ${width}px`, () => {
       atWidth(width);
 
-      // On a desktop, only whether the menu and page fit needs Chrome, which any one mode shows.
       for (const mode of width === 390 ? ['job', 'failed', 'all'] : ['all']) {
         test(`${view} checks confirm and refresh a ${mode} re-run at ${width}px`, async ({
           page,
@@ -329,13 +326,11 @@ const holdsOnly = (step: string, first: string, last: string, others: string[]) 
     ${JSON.stringify(others)}.every(other => !log.includes(other));
 })()`;
 
-// The step list scrolls, except a pull request's checks on a phone, which follow the page down.
 const scroller = (view: string, width: number) =>
   view === 'pr' && width === 390
     ? 'document.scrollingElement'
     : "document.querySelector('.step-log')";
 
-// The log editors never scroll themselves, and wrapped lines leave nothing to scroll sideways.
 const oneScroller = (outer: string) => `(() => {
   const list = ${outer};
   return list.scrollHeight > list.clientHeight && list.scrollWidth <= list.clientWidth &&
@@ -369,7 +364,6 @@ for (const view of ['conversation', 'pr']) {
         if (view === 'conversation' && width === 390) {
           await openJobMenu(page);
           await press(page, page.locator('[data-key=wrap]'));
-          // The menu stays open for another choice, and leaves the page behind it inert.
           await page.keyboard.press('Escape');
           await expect(page.locator('.checks-job-menu')).toHaveCount(0);
         }
@@ -399,7 +393,6 @@ for (const view of ['conversation', 'pr']) {
         await check(page, bounded);
         await check(page, oneScroller(outer));
 
-        // Scrolled back up to, as the list has moved to the log's end.
         const setup = page.locator('.step-log > li:first-child .step-log-row');
 
         await (phone(page) ? setup.tap() : setup.click());
@@ -410,7 +403,6 @@ for (const view of ['conversation', 'pr']) {
         );
       });
 
-      // A desktop's log errors are in ChecksActions.test.tsx.
       if (width !== 390) return;
 
       test(`${view} log errors stop loading and can be retried at ${width}px`, async ({
@@ -462,7 +454,6 @@ test.describe('on a phone', () => {
       await page.locator('.checks-job').tap();
       await expect(page.locator('.cm-content').first()).toBeAttached();
       await expect.poll(() => page.evaluate('history.length')).toBeGreaterThan(historyBefore);
-      // The log scrolls to its failure and focus moves to Back once it has drawn.
       await expect(page.getByLabel('Back to jobs', { exact: true })).toBeFocused();
       await expect(
         page.locator('.step-log > li[data-state=failed] [data-expanded]'),

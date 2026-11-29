@@ -3,7 +3,6 @@ import { FramePairSchema } from '@visor/shared/frame';
 import { FrameRequestError, pairFrame } from './api';
 import { retryDelay } from './stream';
 
-/** The one-time setup code in a `#pair=<code>` fragment, when it's a valid one. */
 export const pairCodeFrom = (hash: string) => {
   const code = new URLSearchParams(hash.replace(/^#/, '')).get('pair');
   const result = FramePairSchema.shape.code.safeParse(code);

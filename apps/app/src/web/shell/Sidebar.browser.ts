@@ -28,8 +28,6 @@ test('a narrow compact sidebar shows the whole of a key longer than two letters'
   await expect(row.locator('.ticket-summary')).toBeVisible();
 });
 
-// The Todos button's count: what it shows, and whether its badge sits in the button's top right
-// corner, as laid out.
 const dueBadge = (page: Page) =>
   sidebarRoot(page)
     .getByRole('button', { name: 'Todos, 1 due today' })
@@ -50,8 +48,6 @@ const dueBadge = (page: Page) =>
       };
     });
 
-// Each view's button and Settings, by where their middles sit across the rail, and whether the
-// views' column is wider than the rail, which would let it scroll sideways.
 const railCenters = (page: Page) =>
   sidebarRoot(page)
     .locator('.sidebar-rail')

@@ -33,15 +33,9 @@ export type LaunchStep = (typeof LAUNCH_STEPS)[number];
 
 const Milliseconds = z.number().min(0).max(10_000_000);
 
-/**
- * Where the backend's environment came from: the copy the last launch kept, with the login shell
- * read behind it, or the login shell itself. Names and short codes only, never a value.
- */
 const LaunchEnvironmentSchema = z.strictObject({
   from: z.enum(['last launch', 'login shell']),
-  /** How the login shell, read behind the backend, differs from the copy it started with. */
   changes: z.optional(EnvironmentChangesSchema),
-  /** Why the login shell couldn't be read, when it couldn't. */
   shell: z.optional(z.enum(SHELL_PROBLEMS)),
   /** Why the copy couldn't be read or kept, like a Keychain that refused without asking. */
   copy: z.optional(
@@ -60,7 +54,6 @@ export type LaunchEnvironment = z.infer<typeof LaunchEnvironmentSchema>;
  */
 export const LaunchTimingSchema = z.strictObject({
   steps: z.array(z.tuple([z.enum(LAUNCH_STEPS), Milliseconds])).max(LAUNCH_STEPS.length),
-  /** How long the owner's login shell took, which runs beside the window opening. */
   loginShell: Milliseconds.optional(),
   /** When the launcher started, in milliseconds since the epoch, to line its times up with the backend's. */
   launchedAt: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
@@ -141,7 +134,6 @@ const logLaunchEnvironment = ({ from, changes, shell, copy }: LaunchEnvironment)
     });
 };
 
-/** The launcher's line, in the backend's log beside the backend's own start. */
 export const logLaunchTiming = (timing: LaunchTiming) => {
   logger.info(
     'Visor launched in {total} ms: {phases}',

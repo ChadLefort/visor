@@ -10,7 +10,6 @@ import {
   stepBox,
 } from './grid-edit';
 
-// The frame's 16 by 10 screen, and a grid like Home's: 12 columns that grow down without end.
 const FRAME: Required<GridShape> = { columns: 16, rows: 10 };
 const ENDLESS: GridShape = { columns: 12 };
 

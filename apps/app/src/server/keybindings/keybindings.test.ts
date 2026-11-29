@@ -49,7 +49,6 @@ test('changed keys reach every device through the dashboard, defaults left out',
   ).toEqual({ 'nav.down': ['n'], 'app.terminal': [] });
   expect((await app.dashboard()).keybindings).toEqual({ 'nav.down': ['n'], 'app.terminal': [] });
 
-  // Saving replaces the changes, so resetting one leaves the rest.
   await saveKeybindings(app.context, { bindings: { 'app.terminal': [] } });
   expect((await app.dashboard()).keybindings).toEqual({ 'app.terminal': [] });
 });

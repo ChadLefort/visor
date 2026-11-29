@@ -45,7 +45,6 @@ it("lists each key's projects, first one first, and says which keys start no tic
       .getAllByRole('button', { name: /Remove link to/ })
       .map((chip) => chip.getAttribute('aria-label')),
   ).toEqual(['Remove link to api', 'Remove link to site']);
-  // Both projects are linked already, so there's none left to add.
   expect(
     within(ap).getByRole('button', { name: 'Link a project to TEST' }).hasAttribute('disabled'),
   ).toBe(true);
@@ -97,7 +96,6 @@ it('asks for a project first when there are none to link', async () => {
 
 const hotfix = { id: 'hotfix', name: 'Hotfix', stages: DEFAULT_WORKFLOW.stages.slice(1) };
 
-// A key's workflow picker, by the name a screen reader gives it.
 const picker = (key: string) =>
   screen.findByRole('button', { name: new RegExp(`Workflow for ${key} tickets`) });
 

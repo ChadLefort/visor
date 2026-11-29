@@ -13,7 +13,6 @@ const label = () => document.querySelector('.working-label');
 const sidebar = () => document.querySelector<HTMLElement>('.sidebar');
 
 const setup = async () => {
-  // Nothing fetches: the conversation shows only what the fixture holds, as on its page.
   const queryClient = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false } },
   });

@@ -17,10 +17,6 @@ const widthOf = (value: unknown) => {
   return Number.isInteger(width) && width >= 1 && width <= MAX_WIDTH ? width : undefined;
 };
 
-/**
- * The settings for a path in `root`, from the `.editorconfig` files given for its folders, the
- * nearest first. They're handed over already read, so the package never opens a file itself.
- */
 export const resolveEditorConfig = (root: string, path: string, files: ECFile[]) => {
   // Deprecated, but it's the only form that doesn't read from disk, which the symlink guard needs.
   const properties = parseFromFilesSync(join(root, path), files, { root, unset: true });

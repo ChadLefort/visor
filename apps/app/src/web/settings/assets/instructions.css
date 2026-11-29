@@ -1,4 +1,3 @@
-/* The list of files beside the open one, as one card. */
 @import '@visor/ui/assets/styles/media.css';
 .instructions-panes {
   display: grid;
@@ -60,12 +59,10 @@
   padding: 0 var(--space-2);
 }
 
-/* The folder the subagents every project gets are read from, under their heading. */
 .instructions-folder {
   margin: 0 var(--space-2) var(--space-2);
 }
 
-/* A dot on a project's tab while one of its files holds an unsaved edit. */
 .instructions-unsaved {
   width: 6px;
   height: 6px;
@@ -86,7 +83,6 @@
   align-content: center;
   align-items: center;
   column-gap: var(--space-2);
-  /* Name over place, with a Settings nav row's room above and below. */
   padding: var(--space-2);
   border-radius: var(--radius-sm);
   color: var(--text);
@@ -109,7 +105,6 @@ a.instructions-row:hover {
   /* A line tall even as bones, which a flex row doesn't size by its line height. */
   min-height: 1lh;
   overflow: hidden;
-  /* A Settings nav row's type, so a name reads at the app's row size. */
   font-size: var(--text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;

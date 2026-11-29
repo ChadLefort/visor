@@ -107,7 +107,6 @@ export const openHomeAssistant = (
   dependencies: FeatureContext & {
     engine: Engine;
     modelState: ApplicationModelState;
-    /** The model a voice chat starts on, falling back to the default when its own can't run. */
     agent: UnattendedAgent;
     config: HomeAssistantConfigStore;
     client: HomeAssistantClient;
@@ -158,9 +157,7 @@ export const openHomeAssistant = (
       await voicePe.refresh();
     },
     weather,
-    /** The weather now with its hours and days, for Home; null while Home Assistant isn't set up. */
     forecast: forecast.read,
-    /** What the frame reads from and does through Home Assistant. */
     frame: frame.sources(voice),
     save: async (input: HomeAssistantUpdate) => {
       const { url } = await config.read();

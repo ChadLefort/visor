@@ -29,7 +29,6 @@ const openCard = async (
   return card;
 };
 
-// The status line under the frame's name, which its Update button names as its description.
 const statusOf = (card: ReturnType<Page['locator']>) =>
   card.getByRole('listitem').getByRole('status');
 
@@ -150,7 +149,6 @@ test('Settings, Frame reinstalls the version a frame runs only when asked', asyn
   await expect.poll(() => saved.at(-1)).toEqual({ update: device?.id, reinstall: true });
 });
 
-// The card's size and each frame row's, to the pixel. The cards above it have their own tests.
 const appBoxes = (page: Page) =>
   page.evaluate(() =>
     ['.sp-app', '.sp-app-frames .sp-where', '.sp-app .button, .sp-app .bone-box'].map((selector) =>
@@ -189,7 +187,6 @@ test('Settings, Frame keeps the frame app card and its frames the same size whil
   const [loadedCard, loadedRows, loadedControls] = await appBoxes(page);
 
   expect({ card: loadedCard, rows: loadedRows }).toEqual({ card, rows });
-  // Buttons take their words' width; only their height is the bones'.
   expect(loadedControls?.map(([, height]) => height)).toEqual(
     controls?.map(([, height]) => height),
   );

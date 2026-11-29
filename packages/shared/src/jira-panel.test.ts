@@ -71,7 +71,6 @@ test('a board keys its mapping by status id, with ignored statuses off the board
     'testing',
     'approved',
   ]);
-  // A status missing from stages stays on the board with no stage.
   expect(board({ stages: { 1: 'new' } })).toBe(true);
   expect(
     boardStage({ ...DELIVERY_BOARD, stages: { 1: 'new' } }, { status: 'In Progress' }),
@@ -169,7 +168,6 @@ test('a sub-task whose parent isn’t on the board is always a card', () => {
   expect(
     cardKeys([{ key: 'PROJ-1', status: 'In Review' }], [subtask('PROJ-2', 'In Review', 'PROJ-9')]),
   ).toEqual(['PROJ-2']);
-  // A parent read in a status no column shows, as a move off the board leaves it.
   expect(cardKeys([{ key: 'PROJ-1', status: 'Done' }], [subtask('PROJ-2', 'In Review')])).toEqual([
     'PROJ-2',
   ]);

@@ -71,7 +71,6 @@ const chips = (view: EditorView, sources: MentionSources) => {
   );
 };
 
-/** Draws the composer's mentions as the chips a sent message shows. */
 export const mentionChips = (sources: MentionSources) =>
   ViewPlugin.define(
     (view) => ({

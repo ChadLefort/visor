@@ -44,8 +44,6 @@ type TodoList = { todos: Record<string, StoredTodo>; order: string[] };
 const ownedBy = (doc: TodoList | undefined, owner: OwnerPrincipal | undefined) =>
   Object.values(doc?.todos ?? {}).filter((todo) => !owner || todo.owner.id === owner.id);
 
-// Listed in the owner's order; anything the order lost goes last, oldest first. The dashboard of
-// an instance without a signed-in owner lists everyone's. Only the ones `kept` are copied out.
 export const orderedTodos = (
   doc: TodoList | undefined,
   owner: OwnerPrincipal | undefined,
@@ -63,10 +61,6 @@ export const orderedTodos = (
     .map(publicTodo);
 };
 
-/**
- * The todos the dashboard carries: open ones in the owner's order, and ones completed in the last
- * week, with a count of every completed one. Older ones are read a page at a time.
- */
 export const dashboardTodos = (
   doc: TodoList | undefined,
   owner: OwnerPrincipal | undefined,
@@ -93,7 +87,6 @@ const afterCursor = (cursor: string) => {
   return (todo: Done) => latestDone(todo, last) > 0;
 };
 
-/** A page of completed todos after the cursor a previous page gave, and the next one's cursor. */
 export const donePage = <T extends Done>(done: readonly T[], { cursor, limit }: TodoDoneQuery) => {
   const sorted = done.toSorted(latestDone);
   const start = cursor ? sorted.findIndex(afterCursor(cursor)) : 0;
@@ -118,7 +111,6 @@ const readList = async (
   return { principal, doc };
 };
 
-// The open todos, in the owner's order; completed ones come from `listDoneTodos`.
 const listTodos = async (
   options: TodoActionOptions,
   owner: OwnerPrincipal | undefined,
@@ -142,7 +134,6 @@ const listDoneTodos = async (
   return { items: page.map(publicTodo), total, ...(next ? { next } : {}) };
 };
 
-// Any of the owner's todos by id, open or completed; one left out was deleted.
 const findTodos = async (
   options: TodoActionOptions,
   ids: readonly string[],
@@ -192,7 +183,6 @@ const createTodo = async (
   }, context);
 };
 
-// Changes one todo inside a commit that checked who owns it and which revision was seen.
 const change = async <T>(
   options: TodoActionOptions,
   id: string,
@@ -314,7 +304,6 @@ const moveTodo = async (
       requireTodo(Object.hasOwn(doc.todos, beforeId) ? doc.todos[beforeId] : undefined, principal);
     }
 
-    // Starts from the listed order, so todos the stored order lost keep their place.
     const order = orderedTodos(doc, principal)
       .map((todo) => todo.id)
       .filter((item) => item !== id);
@@ -326,15 +315,10 @@ const moveTodo = async (
     order.splice(at, 0, id);
     doc.order = [...order, ...others];
 
-    // Answered as the dashboard lists them, so the page can show the order at once.
     return dashboardTodos(doc, principal, options.now?.() ?? Date.now()).todos;
   }, context);
 };
 
-/**
- * Links a chat to a todo inside a commit that may change other documents too. With `revision`, it
- * refuses a todo that changed since, so a second press of Start makes nothing.
- */
 export const linkTodoConversation = async (
   tx: Tx,
   root: ConversationId,
@@ -367,7 +351,6 @@ export const createTodoActions = (options: TodoActionOptions) => ({
     listDoneTodos(options, query, owner, context),
   findTodos: (ids: readonly string[], owner?: OwnerPrincipal, context = options.context) =>
     findTodos(options, ids, owner, context),
-  /** `ownerWrote` when the owner wrote it in the app, rather than an agent through a tool. */
   createTodo: (
     input: TodoInput,
     owner?: OwnerPrincipal,

@@ -48,10 +48,6 @@ const tabOf = async (session: CDPSession, page: Page) => {
   return tab.targetId;
 };
 
-/**
- * Presses the extension's toolbar button on `source`, as a person does, which grants it activeTab
- * there, and returns the popup Chromium opens once it has rendered.
- */
 export const pressAction = async (context: BrowserContext, source: Page) => {
   const browser = context.browser();
 

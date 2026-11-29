@@ -4,11 +4,6 @@ import { Icon } from '../ui/Icon';
 
 import './details.css';
 
-/**
- * A linked instance's mark, as the app's badge: its icon, or its name's first letter, on its
- * color. Small beside a row's words and the instance's name; larger beside a report or a chat's
- * title.
- */
 export const InstanceBadge = ({
   instance,
   small = false,

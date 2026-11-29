@@ -78,7 +78,6 @@ export const queryUsageJson = async (
   if (switchedOff(family, toggles))
     return { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, ok: true, family, account: null };
 
-  // pi-usage reads Pi's own credentials; visor's readers say where they found theirs.
   let source: ProviderUsageCredentialSource = isOwnUsageFamily(family) ? 'unknown' : 'pi';
 
   const result = await USAGE_READERS[family].read({

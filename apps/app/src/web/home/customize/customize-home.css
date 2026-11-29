@@ -1,9 +1,4 @@
 @import '@visor/ui/assets/styles/media.css';
-/*
- * Customize Home, on the screens editor's page (screens.css): the cards to add, Home's grid at
- * Home's widest scaled to the room there is, and the picked card's panel. On a phone, the cards as
- * a list in reading order.
- */
 .hb-center {
   align-items: stretch;
   overflow-y: auto;
@@ -23,7 +18,6 @@
   margin-inline: auto;
 }
 
-/* The notes under the grid line up with it. */
 .hb-center > .se-note {
   width: min(100%, 1200px);
   margin-inline: auto;
@@ -41,7 +35,6 @@
   border-radius: var(--radius-lg);
 }
 
-/* Every cell, drawn behind the cards so a card snaps to the lines it lands on. */
 .hb-cells {
   position: absolute;
   inset: 0;
@@ -63,7 +56,6 @@
   border-radius: var(--radius-lg);
 }
 
-/* The button over the card that picks, drags and takes the keys. */
 .hb-card-press {
   position: absolute;
   inset: 0;
@@ -113,7 +105,6 @@
   text-align: center;
 }
 
-/* The corner that resizes it, shown on the picked card and under the pointer. */
 .hb-resize {
   position: absolute;
   right: 6px;
@@ -137,7 +128,6 @@
   text-align: center;
 }
 
-/* Kinds whose data isn't set up, under the ones that can be added. */
 .hb-unavailable {
   display: flex;
   flex-direction: column;
@@ -159,7 +149,6 @@
   font-weight: 600;
 }
 
-/* Below this the grid is too small beside the panels: it takes the width, the panels go under. */
 @media (max-width: 1180px) {
   .hb-page {
     height: auto;
@@ -203,7 +192,6 @@
   }
 }
 
-/* A phone: the cards as a list, each with its handle, name and switch, then the cards to add. */
 .hb-phone {
   display: flex;
   flex-direction: column;
@@ -256,7 +244,6 @@
   touch-action: none;
 }
 
-/* Two columns of three dots, as a grip. */
 .hb-grip {
   width: 10px;
   height: 16px;

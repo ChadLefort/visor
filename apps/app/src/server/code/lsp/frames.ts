@@ -5,14 +5,9 @@ const CONTENT_LENGTH = /content-length: *(\d+)/i;
 // would otherwise pile up here until it stopped.
 const MAX_PENDING_BYTES = 64 * 1024 * 1024;
 
-/** A message as the language server protocol carries it, counted in bytes. */
 export const frame = (message: string) =>
   `Content-Length: ${Buffer.byteLength(message)}${HEADER_END}${message}`;
 
-/**
- * Reads whole messages out of a stream that can split them anywhere, even inside a character. Throws
- * if what's waiting grows past any real message, which ends the read.
- */
 export const createFrameReader = (onMessage: (message: string) => void) => {
   let pending = Buffer.alloc(0);
 

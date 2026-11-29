@@ -7,7 +7,6 @@ import { createBeszelRoutes } from '~/server/beszel/route';
 import { openBeszel } from '~/server/beszel/service';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 
-// The other connectors, none of them set up.
 const UNSET: Record<string, unknown> = {
   '/api/discord': { tokenSet: false, allowedUsers: [] },
   '/api/google': { credentialsSet: false },
@@ -22,7 +21,6 @@ const UNSET: Record<string, unknown> = {
   '/api/vault': { secretSet: false, passwordSet: false },
 };
 
-// The real Beszel routes over the demo's hub, keeping every body the page sent and every answer.
 const connectorsBackend = () => {
   const hub = createDemoBeszel();
   const beszel = openBeszel({ row: createMemorySecretRows()('beszel'), fetch: hub.fetch });
@@ -72,7 +70,6 @@ test('Beszel connects in Connectors with an API token it never shows again, and 
   await expect(token).toHaveValue('');
   await expect(token).toHaveAttribute('placeholder', 'Saved. Paste a new one to replace it.');
   expect(backend.sent).toEqual([{ ...DEMO_BESZEL }]);
-  // The token went in once and never came back out.
   expect(backend.answers.join('\n')).not.toContain(DEMO_BESZEL.token);
 
   await expect(beszel.getByRole('link', { name: 'Servers' })).toHaveAttribute('href', '/servers');

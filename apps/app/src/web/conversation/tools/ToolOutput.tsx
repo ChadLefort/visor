@@ -19,7 +19,6 @@ type ToolOutputProps = {
 };
 
 const ResultText: React.FC<ToolOutputProps> = ({ presentation, fallback = '', running }) => {
-  // A successful edit's result only says it worked, which its diff already shows.
   if (presentation.edits?.applied) return null;
 
   if (presentation.language && presentation.text)
@@ -43,7 +42,6 @@ const ResultText: React.FC<ToolOutputProps> = ({ presentation, fallback = '', ru
 
 type FileActionsProps = { file: NonNullable<ToolOutputProps['presentation']['file']> };
 
-// Visor's own editor, or the desktop app's installed one; without either this is empty and hidden.
 const FileActions = ({ file }: FileActionsProps) => {
   const folder = useContext(ToolFolder);
   const path = folder && projectFile(folder, file.path);

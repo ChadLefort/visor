@@ -107,11 +107,9 @@ for (const [width, isMobile] of [
 
         const after = await boxes(page);
 
-        // A phone opens on the tree, so its file waits behind it.
         expect(after.map((box) => box !== null)).toEqual([true, true, true, !isMobile]);
         expect(after[0]).toEqual(loading[0]);
         expect([after[2], after[3]]).toEqual([loading[2], loading[3]]);
-        // The folder's name is as wide as it is on a wide screen; on a phone it takes the line.
         expect(after[1]?.slice(1, isMobile ? 4 : 2)).toEqual(
           loading[1]?.slice(1, isMobile ? 4 : 2),
         );

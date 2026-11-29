@@ -25,7 +25,6 @@ const openStates = async (page: Page) => {
     .toBe(true);
 };
 
-// Toggles a state from the keyboard; the menu stays open for more.
 const chooseState = async (page: Page, state: string) => {
   await page.locator(`[role="menuitemcheckbox"][data-key="${state}"]`).focus();
   await page.keyboard.press(' ');
@@ -36,7 +35,6 @@ const closeStates = async (page: Page) => {
   await expect(page.getByRole('menu')).toHaveCount(0);
 };
 
-// Every state in the sheet or popover is on screen, none cut off at an edge.
 const statesFit = async (page: Page) =>
   expect(
     await page.locator('[role="menuitemcheckbox"]').evaluateAll((items) =>
@@ -77,7 +75,6 @@ for (const width of [390, 1280]) {
       await closeStates(page);
       await rows(page, ['merged change 4', 'merged change 5', 'closed change 6']);
 
-      // The icons tell merged from closed by more than their label.
       const [[merged, mergedColor] = [], , [closed, closedColor] = []] = await icons(page);
 
       expect([merged, closed]).toEqual(['Merged', 'Closed']);

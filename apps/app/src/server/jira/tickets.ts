@@ -1,6 +1,5 @@
 import { ticketKeys } from '@visor/shared/jira-panel';
 
-// What Jira said about a key holds this long; a key that turns up later gets asked again.
 const KNOWN_MS = 60 * 60_000;
 // A Jira that didn't answer is asked again only after this, so a list of worktrees doesn't wait on
 // it once per branch.
@@ -8,7 +7,6 @@ const FAILED_MS = 60_000;
 const MAX_KNOWN = 1000;
 
 type TicketFinderOptions = {
-  /** The project keys Visor links. */
   keys: () => Promise<string[]>;
   /** Whether Jira has the issue, or undefined when there's no Jira to ask. Throws when it fails. */
   exists: (key: string) => Promise<boolean | undefined>;
@@ -17,10 +15,6 @@ type TicketFinderOptions = {
 
 type Known = { found: boolean; until: number };
 
-/**
- * The ticket a branch or pull request title names: the first key from a linked project that Jira
- * has. Without Jira to ask, a key stands; when Jira fails, it doesn't link until Jira answers.
- */
 export const createTicketFinder = ({ keys, exists, now = Date.now }: TicketFinderOptions) => {
   const known = new Map<string, Known>();
   const asking = new Map<string, Promise<boolean>>();

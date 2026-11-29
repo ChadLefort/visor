@@ -31,7 +31,6 @@ export const CodeEditorConfigSchema = z.object({
 
 export type CodeEditorConfig = z.infer<typeof CodeEditorConfigSchema>;
 
-/** A terminal that opens in a project or repository folder rather than an item's. */
 export const CODE_TERMINAL = /^code-[0-9a-f]{16}$/;
 
 export const CodeTreeFileSchema = z.object({
@@ -82,7 +81,6 @@ export const CodeSearchSchema = z.discriminatedUnion('mode', [
 export type CodeSearch = z.infer<typeof CodeSearchSchema>;
 
 export type CodeGrepOptions = {
-  /** Exact case, rather than ignoring it for a lowercase search. */
   matchCase?: boolean;
   wholeWord?: boolean;
   /** Which files, like `src/**, !*.test.ts`. */
@@ -132,9 +130,7 @@ export const CodeTextFileSchema = z.object({
   size: z.number(),
   text: z.string(),
   revision: z.string(),
-  /** Named when it isn't UTF-8. */
   encoding: z.optional(z.string()),
-  /** Why saving is refused, which makes the file read-only. */
   refused: z.optional(z.string()),
   /** Too big to edit, so it shows without colors, Git marks or a language server. */
   large: z.optional(z.literal(true)),
@@ -172,7 +168,6 @@ export type CodeHead = z.infer<typeof CodeHeadSchema>;
 
 const PlaceSchema = z.object({ line: z.number(), character: z.number() });
 
-/** What the project's linter says, in a language server's terms, labelled with the rule. */
 export const CodeLintProblemSchema = z.object({
   range: z.object({ start: PlaceSchema, end: PlaceSchema }),
   severity: z.union([z.literal(1), z.literal(2)]),
@@ -223,7 +218,6 @@ export const CodeReplaceSchema = z.object({
 
 export const CodeMoveSchema = z.object({ folder: z.string(), from: z.string(), to: z.string() });
 
-/** `restore` is what the Trash called it. */
 export const CodeRestoreSchema = z.object({
   folder: z.string(),
   path: z.string(),
@@ -234,7 +228,6 @@ export const CodeLspMessageSchema = z.object({ message: z.string() });
 
 export const CodeLspUnavailableSchema = z.object({ reason: z.optional(z.string()) });
 
-/** A file's text with these edits made, which are in order and don't overlap. */
 export const applyCodeEdits = (text: string, edits: readonly CodeEdit[]) => {
   let result = '';
   let at = 0;

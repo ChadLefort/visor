@@ -20,7 +20,6 @@ export const shortNameOf = (hostname: string) => {
   return SHORT_NAME.test(short) ? short : undefined;
 };
 
-/** Whether a hostname is an mDNS `.local` one, which only Visor's own authorities may vouch for. */
 export const isLocalHostname = (hostname: string) => hostname.endsWith(LOCAL_SUFFIX);
 
 export const localLabel = (hostname: string) =>

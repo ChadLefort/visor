@@ -59,8 +59,6 @@ const decrypt = async (
   return new TextDecoder().decode(record.slice(0, record.lastIndexOf(2)));
 };
 
-// web-push does the encryption and signing; these cover what Visor asks of it, that a browser can
-// read what Visor posts, and how Visor reads the answer.
 const newBrowser = async () => {
   const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, [
     'deriveBits',

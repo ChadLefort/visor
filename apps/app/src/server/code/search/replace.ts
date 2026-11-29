@@ -46,10 +46,6 @@ const failure = (path: string, error: unknown) => {
   return refused(path, error.code === 'stale' ? 'changed' : 'failed', error.message);
 };
 
-/**
- * Makes exactly what was asked in each file, through the checks of any save, and reports each on its
- * own. It never searches: the caller saw the text and worked out the edits, against this revision.
- */
 export const replaceCodeFiles = async (
   files: readonly CodeReplaceFile[],
   access: ReplaceAccess,

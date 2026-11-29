@@ -18,7 +18,6 @@ import org.junit.Test
 class UpkeepTest {
   private val zone = TimeZone.getTimeZone("America/New_York")
   private val formats = Formats(Locale.US, zone, is24 = false)
-  /** Friday, November 13, 2026, 6:00 PM in New York. */
   private val now = Instants.parse("2026-11-13T18:00:00", zone) ?: 0
   private fun local(text: String) = Instants.parse(text, zone) ?: 0
 

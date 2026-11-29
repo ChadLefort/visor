@@ -8,7 +8,6 @@ const TOKEN_URL = 'https://auth.openai.com/oauth/token';
 const AUTH_CLAIM = 'https://api.openai.com/auth';
 const TOKEN_TIMEOUT_MS = 30_000;
 
-/** The ChatGPT account a sign-in belongs to, which the image request has to name. */
 export const accountIdOf = (token: string) => {
   try {
     const claims: unknown = JSON.parse(
@@ -31,7 +30,6 @@ type TokenResponse = { access_token?: unknown; refresh_token?: unknown; expires_
 
 export type Send = (url: string, init: RequestInit) => Promise<Response>;
 
-/** Trades a sign-in code or a refresh token for fresh tokens. Nothing from the exchange is shown. */
 export const requestTokens = async (
   body: URLSearchParams,
   signal: AbortSignal | undefined,

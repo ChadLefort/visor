@@ -4,7 +4,6 @@ import { RexPromptIdSchema } from './rex-prompt';
 import { SITE_ORIGIN } from './site';
 import type { ChatOrigin } from './types';
 
-/** A linked instance posts its notices here, to the one that leads, each one signed. */
 export const PUSH_RELAY_PATH = '/api/push/relay';
 
 /** Default stateless APNs relay for instances without their own Apple Push signing key. */
@@ -40,7 +39,6 @@ const PushDeviceIdSchema = z.string().check(z.regex(/^[\da-f]{16}$/));
 export const PushDeviceViewSchema = z.object({
   id: PushDeviceIdSchema,
   kind: z.enum(['browser', 'phone']),
-  /** The push service a browser subscribed with, like `fcm.googleapis.com`. */
   service: z.optional(z.string()),
   addedAt: z.optional(z.string()),
 });
@@ -50,12 +48,10 @@ export type PushDeviceView = z.infer<typeof PushDeviceViewSchema>;
 export const PushDeviceRemoveSchema = z.strictObject({ id: PushDeviceIdSchema });
 
 export const PushSettingsViewSchema = z.object({
-  /** The VAPID key browsers subscribe with. */
   publicKey: z.string(),
   devices: z.array(PushDeviceViewSchema),
   apns: z.boolean(),
   relayUrl: z.optional(z.string()),
-  /** The linked instance that leads, which this one's notices go to. */
   forward: z.optional(z.string()),
   error: z.optional(z.string()),
 });
@@ -106,10 +102,6 @@ export const PushNoticeSchema = z.strictObject({
 
 export type PushNotice = z.infer<typeof PushNoticeSchema>;
 
-/**
- * What one open Visor page is showing, so a notice about the conversation in view isn't pushed, and
- * nothing goes to the phone while this instance's desktop app is in front.
- */
 export const PushPresenceSchema = z.strictObject({
   page: z.string().check(z.regex(/^[\w-]{8,64}$/)),
   conversation: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),
@@ -140,7 +132,6 @@ export const APNS_ENVELOPE_MAX = 3800;
 export const ApnsAlertContentSchema = z.strictObject({
   title: z.string(),
   body: z.string(),
-  /** Unix seconds when the alert's buttons and link stop working. */
   exp: z.int(),
   category: z.optional(ApnsCategorySchema),
   threadId: z.optional(z.string()),
@@ -165,7 +156,6 @@ const LiveActivityRunSchema = z.strictObject({
    * or waiting) only once the activity ends.
    */
   status: z.enum(['running', 'approval', 'blocked', 'question', 'reply', 'completed', 'done']),
-  /** Seconds since 1970. */
   startedAt: z.int(),
   /** Set only for a chat, which has no stages: its stage is its status line, as "Working". */
   chat: z.optional(z.literal(true)),
@@ -277,7 +267,6 @@ export const ApnsUnregisterSchema = z.strictObject({ token: ApnsTokenSchema });
 export const ApnsActivitySchema = z.strictObject({
   token: ApnsTokenSchema,
   device: ApnsTokenSchema,
-  /** Defaults to the environment of the device registered last. */
   environment: z.optional(ApnsEnvironmentSchema),
 });
 

@@ -26,8 +26,6 @@ const TRANSPILERS = {
 const local = (file: string) =>
   file.startsWith(`${root}/`) && !file.includes('/node_modules/') && /\.tsx?$/.test(file);
 
-// What a source file loads when it runs, resolved: type-only imports are gone once it's transpiled,
-// and a package outside the checkout ends the trace there.
 const importsOf = (file: string) => {
   const transpiler = file.endsWith('.tsx') ? TRANSPILERS.tsx : TRANSPILERS.ts;
   const directory = dirname(file);

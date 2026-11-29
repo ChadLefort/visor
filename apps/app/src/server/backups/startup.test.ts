@@ -13,7 +13,6 @@ import { readPending, readState, writePending, writeSettings, writeState } from 
 
 const GB = 1024 ** 3;
 
-// A start on `home` at 9:00 on 20 November, with room to spare and nothing else holding it.
 const starting = (home: string, overrides: Partial<StartupBackups> = {}): StartupBackups => {
   const place = pretendPlace(home);
 
@@ -155,7 +154,6 @@ test('a new known build backs up first and keeps only the newest automatic backu
 
   const manual = await createBackup(pretendPlace(home.path), 'manual');
 
-  // Unknown builds, the same build or the first start never back up.
   for (const [last, build] of [
     [undefined, '0.1.0 (aaaaaaa)'],
     ['0.1.0 (aaaaaaa)', '0.1.0 (aaaaaaa)'],

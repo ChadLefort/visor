@@ -38,11 +38,8 @@ export type StartupBackups = {
   home: string;
   platform: Platform;
   now: () => Date;
-  /** The build starting, like `0.1.0 (abc123def)` or a checkout's commit. */
   build: string;
-  /** Pi's agent folder, looked up only when there's something to do. */
   agent?: () => Promise<string>;
-  /** Whether a live backend holds the profile, so nothing here may touch it. */
   profileHeld?: () => Promise<boolean>;
   freeBytes?: (folder: string) => Promise<number>;
   sleep?: (ms: number) => Promise<void>;
@@ -111,7 +108,6 @@ const restore = async (work: Work, name: string): Promise<Outcome> => {
   };
 };
 
-/** Runs one action, never throwing: what happened, or why it didn't. */
 const attempt = async (
   { place }: Work,
   action: BackupResult['action'],
@@ -147,7 +143,6 @@ const isUpdate = ({ build, home }: StartupBackups, last: string | undefined) => 
   return Boolean(now && before && now !== before && readSettings(home).beforeUpdates);
 };
 
-/** Waits out a backend that's still letting go of the profile, as one restarting into this does. */
 const profileFree = async ({ home, profileHeld: held, sleep = Bun.sleep }: StartupBackups) => {
   const check = held ?? (() => profileHeld(sharedProfilePaths(home).database));
 
@@ -176,7 +171,6 @@ const runAll = async (work: Work, pending: Pending | undefined, update: boolean)
   if (pending?.action === 'backup')
     results.push(await attempt(work, 'backup', () => backUp(work, 'manual')));
 
-  // A backup the owner asked for stands in for the one before an update.
   const backedUp = pending?.action === 'backup' && results[0]?.outcome === 'done';
 
   if (update && !backedUp)
@@ -198,11 +192,6 @@ const putOff = async (options: StartupBackups, pending: Pending | undefined) => 
   } satisfies BackupResult;
 };
 
-/**
- * What the start does with backups before anything opens the profile: the backup or restore the
- * running backend asked for, then a backup when this start runs a new build. Never throws, and
- * records how each went, and the build, in `~/.visor-backups/state.json`.
- */
 export const backUpAtStart = async (options: StartupBackups) => {
   try {
     const state = readState(options.home);

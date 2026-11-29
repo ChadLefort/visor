@@ -21,7 +21,6 @@ const PHASES: Record<CameraState['phase'], string> = {
 const size = ({ width, height }: CameraStats) =>
   width !== undefined && height !== undefined ? `${width} x ${height}` : 'No video yet';
 
-/** The connection, the video's size and frames, and what decodes it, read once a second. */
 const Status = ({ state, stats }: { state: CameraState; stats: CameraStats }) => (
   <div className="camera-status" role="status">
     <p>
@@ -43,7 +42,6 @@ const useCameraStream = (entity: string, embed: boolean) => {
   const [stats, setStats] = useState<CameraStats>({});
   const [stream, setStream] = useState<MediaStream>();
   const [attempt, setAttempt] = useState(0);
-  // Streams only while the page is in sight.
   const visible = usePageVisible();
 
   useEffect(() => {
@@ -67,13 +65,6 @@ const useCameraStream = (entity: string, embed: boolean) => {
   return { state, stats, stream, retry: () => setAttempt((count) => count + 1) };
 };
 
-/**
- * A bare live view of one Home Assistant camera, at `/frame/camera/<entity>`: muted, receive-only
- * WebRTC set up through Visor, with the connection's state over it. Closing it, or the page going
- * out of sight, ends the session. `embed` is for the native frame, which hosts the page in a card
- * or the doorbell's view: only the video, fitted on whatever is behind the page, and a quiet
- * state while it connects.
- */
 export const CameraPage = ({ entity, embed }: { entity: string; embed: boolean }) => {
   const { state, stats, stream, retry } = useCameraStream(entity, embed);
 

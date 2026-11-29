@@ -3,8 +3,6 @@ import ImageIO
 import UniformTypeIdentifiers
 
 extension ImageAttachment {
-  /// The longest side a picture sent with a message keeps. A screenshot stays legible, and a camera
-  /// photo shrinks to a size the agent reads as well.
   public static let longestSide = 2048
 
   /// A picture as a JPEG the server takes, read without decoding it whole: ImageIO draws it no larger

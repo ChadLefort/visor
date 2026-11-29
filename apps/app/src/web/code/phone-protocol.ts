@@ -114,7 +114,6 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
     side: GitSideSchema,
     hunks: z.int(),
   }),
-  /** How many comments the diff's review holds, so the app's Send review button can wait for one. */
   z.object({ type: z.literal('review'), drafts: z.int() }),
   z.object({ type: z.literal('log'), text: z.string() }),
 ]);
@@ -153,7 +152,6 @@ export type PhoneMethod = keyof typeof PhoneInputs;
 
 export type PhoneMethods = Record<PhoneMethod, (input: unknown) => unknown>;
 
-/** What only a diff serves; a commit's serves `showFile` too. */
 export type DiffMethod = 'showFile' | 'scope' | 'sendReview';
 
 export type GitFileMethod = 'side';

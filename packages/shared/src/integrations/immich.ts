@@ -10,7 +10,6 @@ export const ImmichStatusSchema = z.object({
 
 export type ImmichStatus = z.infer<typeof ImmichStatusSchema>;
 
-/** Immich as Connectors shows it: whether an API key is saved, never the key. */
 export const ImmichSettingsViewSchema = z.object({
   url: z.optional(z.string()),
   keySet: z.boolean(),
@@ -19,7 +18,6 @@ export const ImmichSettingsViewSchema = z.object({
 
 export type ImmichSettingsView = z.infer<typeof ImmichSettingsViewSchema>;
 
-/** What Connectors saves. Leaving the key out keeps the saved one; `remove` disconnects Immich. */
 export const ImmichUpdateSchema = z.union([
   z.strictObject({ remove: z.literal(true) }),
   z.strictObject({

@@ -3,16 +3,10 @@ import type { PressEvent } from 'react-aria-components';
 
 import { openIn } from './store';
 
-/** The list a row sits in, so a plain press can leave just that row selected. */
 export const ListContext = createContext<string | undefined>(undefined);
 
-/** The open page's row, by key, for rows that show something about it, like a run under its own. */
 export const OpenRowContext = createContext('');
 
-/**
- * A row's own press, after React Aria has picked it: a plain one opens the row, as a click always
- * has, while Shift and Cmd or Ctrl only change what's picked.
- */
 export const useRowPress = (key: string, open: (key: string) => void) => {
   const list = useContext(ListContext);
 

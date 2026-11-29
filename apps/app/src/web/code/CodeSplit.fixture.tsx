@@ -54,14 +54,12 @@ window.addEventListener('keydown', (event) => {
   if (!event.defaultPrevented && runShortcut(event)) event.preventDefault();
 });
 
-// Tests type once the editor's commands are registered.
 const CommandsReady = () => {
   const ready = useRegisteredCommands().length > 0;
 
   return ready ? <div hidden data-commands-ready /> : null;
 };
 
-// The Code view's own wiring around the panes, without its router or file tree.
 const App = () => {
   const [first, setFirst] = useState<{ file?: string; line?: number }>({ file: 'src/a.ts' });
   const root = useRef<HTMLElement>(null);
@@ -137,7 +135,6 @@ const App = () => {
 const element = document.body.appendChild(document.createElement('main'));
 
 element.style.cssText = 'display:flex;height:100vh';
-// As the Code route does, so comments never wait.
 await preloadEditorHost();
 createRoot(element).render(
   <PreferencesProvider>

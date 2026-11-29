@@ -48,7 +48,6 @@ const openPiForkActions = async ({ config, options, harness, root }: PiForkDepen
   return { actions, storage: artifacts.root };
 };
 
-// A folder that does not exist cannot contain the fork storage.
 const isFolder = (path: string | undefined): path is string => Boolean(path && existsSync(path));
 
 export const createPiFork = (core: PiForkDependencies, lifecycle: ApplicationLifecycle) => {

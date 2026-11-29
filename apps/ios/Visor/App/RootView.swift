@@ -112,7 +112,6 @@ struct AppStack: View {
     .overlay { NewChatComposer() }
     .background(Palette.panelDark.ignoresSafeArea())
     .sheet(isPresented: $app.paletteOpen) { CommandPalette() }
-    // A link that asked for the palette at launch, before the tabs were on screen, opens it now.
     .task {
       guard app.paletteOpen else { return }
 
@@ -199,7 +198,6 @@ private struct AppTabs: View {
         } icon: {
           Image(uiImage: UIImage.mascotTab)
         }
-        // The mascot's button over it is the one VoiceOver reads.
         .accessibilityHidden(true)
       }
     }

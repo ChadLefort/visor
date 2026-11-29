@@ -111,7 +111,6 @@ const openRecentDeploys = async (page: Page, openFixture: OpenFixture) => {
 
     const run = /^\/api\/github\/runs\/owner\/repo\/(\d+)$/.exec(path);
 
-    // The newest run has a job, the next one can't be read, and the oldest has no jobs yet.
     if (run?.[1] === '11')
       return Response.json({ error: 'GitHub didn’t answer.' }, { status: 502 });
 
@@ -157,7 +156,6 @@ const sentDispatches = [
   { ...dispatch, env: 'staging', apps: ['api'] },
 ];
 
-// The plan once it has gone out: run 12 is still going, run 13 has finished.
 const sendDeploy = async (page: Page, openFixture: OpenFixture) => {
   await fakeBackend(page, (request) => {
     const path = new URL(request.url).pathname;
@@ -232,7 +230,6 @@ test('a sent plan follows each run and opens it like the rest of the app', async
     'This went to production.',
     'Database migrations ran up first.',
   ]);
-  // Each row's icon is its run's state, as Recent deploys shows it, not just that it started.
   await expect(rows.nth(0).getByRole('img', { name: 'Running' })).toBeVisible();
   await expect(rows.nth(1).getByRole('img', { name: 'Passed' })).toBeVisible();
 
@@ -289,7 +286,6 @@ for (const width of [390, 1280]) {
       await expect(header.getByRole('link')).toHaveText(['Actions run', 'GitHub']);
       await expect(visor).toHaveAttribute('href', '/github/owner/repo/actions/runs/12');
       await expect(github).toHaveAttribute('href', `${RUN_URL}/12/job/120`);
-      // Nothing follows the steps: the card's header holds the run's links.
       await expect(panel.getByRole('link')).toHaveCount(2);
       expect(
         await panel.evaluate((element) => element.lastElementChild?.classList.contains('job-list')),
@@ -304,7 +300,6 @@ for (const width of [390, 1280]) {
         name && actions && (actions.x >= name.x + name.width || actions.y >= name.y + name.height);
 
       expect(apart).toBe(true);
-      // The closed rows below still end at their buttons.
       expect((await fits()).slice(1)).toEqual([true, true]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,

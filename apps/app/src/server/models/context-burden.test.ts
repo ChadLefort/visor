@@ -69,8 +69,6 @@ it('splits the context into instructions, tools and the conversation, largest fi
 
   expect(burden.parts.map((part) => part.label)).toEqual(['Instructions', 'Tools', 'Conversation']);
 
-  // A section a later message took away is gone, and a tool loaded later is there.
-  // Sections read as the owner knows them, or as their own name in plain words.
   expect(instructions?.items.map((item) => item.label)).toEqual([
     'Base prompt',
     'Global AGENTS.md',

@@ -26,7 +26,6 @@ const colorName = (color: CalendarColor) => color.charAt(0).toUpperCase() + colo
 
 type CalendarStylePickerProps = {
   calendar: CalendarInfo;
-  /** The owner's choice so far, from the Settings draft. */
   style?: CalendarStyle;
   onChange: (style: CalendarStyle) => void;
   disabled: boolean;
@@ -123,10 +122,8 @@ const IconChoice: FC<ChoiceProps> = ({ calendar, style, onChange, disabled, look
   </DialogTrigger>
 );
 
-/** A calendar's color and icon, each a small button that opens its choices, Default first. */
 export const CalendarStylePicker: FC<CalendarStylePickerProps> = (props) => {
   const { calendar, style } = props;
-  // What it shows now, and what Visor would pick without the owner's choice.
   const readable = useReadable();
   const look = calendarLook({ ...calendar, style }, readable);
   const picked = calendarLook({ ...calendar, style: undefined }, readable);

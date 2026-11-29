@@ -15,7 +15,6 @@ export const VimMappingSchema = z.object({
 
 export type VimMapping = z.infer<typeof VimMappingSchema>;
 
-/** Only their shape is checked, so one that no longer parses stays to be seen and removed. */
 export const VimMappingsSchema = z.array(VimMappingSchema).check(z.maxLength(MAX_MAPPINGS));
 
 export const parseVimMappings = (value: unknown): VimMapping[] | undefined => {

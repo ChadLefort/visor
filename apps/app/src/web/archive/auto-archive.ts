@@ -28,11 +28,9 @@ type Reason = { key: string; reason: string };
 
 const SHIPPED = new Set<JiraStage | undefined>(['merged', 'done', 'stopped']);
 
-// Shipped by the board's mapping, or for a status off the board, by Jira counting it as done.
 const shipped = (board: JiraBoard, issue: JiraIssue) =>
   SHIPPED.has(boardStage(board, issue)) || issue.statusCategory === 'done';
 
-// Every Jira ticket a conversation is about: a chat's linked ones, its primary first, or a Jira run's own.
 const jiraKeys = (item: Ticket) =>
   item.source === 'jira' && !item.linkedTicket
     ? [item.key]
@@ -55,7 +53,6 @@ const candidates = (items: readonly Ticket[]) =>
 
 const pullIds = (pulls: GithubPulls | undefined) => new Set((pulls?.authored ?? []).map(pullId));
 
-/** Chats whose pull request has left the open list, which only the merged list can settle. */
 export const pullsToSettle = (items: readonly Ticket[], open: GithubPulls | undefined) => {
   if (!open) return false;
 
@@ -74,10 +71,6 @@ export const archiveCandidates = (dashboard: Dashboard) => {
   return candidates(conversationsOf(dashboard)).filter((item) => !pinned.has(item.key));
 };
 
-/**
- * Conversations whose work shipped, from what Needs you already reads: a Jira ticket the default
- * board maps as merged, done or stopped, or a ticketless chat's merged pull request.
- */
 export const autoArchiveReasons = (
   items: readonly Ticket[],
   {
@@ -113,11 +106,6 @@ const reasonId = ({ key, reason }: Reason) => `${key} ${reason}`;
 
 const NO_ITEMS: Ticket[] = [];
 
-/**
- * Archives conversations whose work shipped, as the GitHub and Jira reads Needs you uses arrive. It
- * reads only the candidates from the dashboard, so its reasons are worked out again only when one
- * of them changes, not on every update.
- */
 export const useAutoArchive = () => {
   const client = useQueryClient();
   const views = useViews();

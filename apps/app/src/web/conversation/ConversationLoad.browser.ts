@@ -21,7 +21,6 @@ const PARTS = [
 
 type Boxes = Record<string, number[][]>;
 
-// Where each part and each of its matches sits, rounded to the pixel.
 const boxes = (page: Page, parts = PARTS): Promise<Boxes> =>
   page.evaluate(
     (selectors) =>
@@ -52,7 +51,6 @@ const expectSameBoxes = (loading: Boxes, loaded: Boxes, parts = PARTS) => {
 
 type OpenOptions = { search?: string };
 
-// Opens the item with its reads held.
 const open = async (page: Page, openFixture: OpenFixture, { search = '' }: OpenOptions) => {
   // The conversation's own read never answers; the fixture's `release` hands the page its data.
   await fakeBackend(page, (request) =>
@@ -84,7 +82,6 @@ for (const item of ['ticket', 'chat'] as const)
 
     const loading = await open(page, openFixture, { search: `?item=${item}` });
 
-    // A ticket's banner and its two folded sections, and a chat's link, are there before they load.
     if (item === 'ticket') {
       expect(loading['.stage-activity']).toHaveLength(1);
       expect(loading['.conversation-progress']).toHaveLength(1);
@@ -148,9 +145,6 @@ test("the owner's messages take their side in the skeleton, as Appearance puts t
   expectSameBoxes(loading, loaded);
 });
 
-// Coming back, the skeleton draws the run as it showed last time on this device: as many links,
-// each as wide, the stage banner and checklist it had or none, and its details' sections, each open
-// and as tall as it was, so even a ticket without a checklist lands without a move.
 for (const [item, search] of [
   ['ticket', '?item=ticket&bare'],
   ['chat', '?item=chat'],
@@ -162,7 +156,6 @@ for (const [item, search] of [
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, openFixture, { search });
     await release(page);
-    // The run keeps its shape once it goes still.
     await expect
       .poll(() => page.evaluate(() => localStorage.getItem('visor:runs:shapes') ?? ''))
       .toContain('"details"');
@@ -195,7 +188,6 @@ test.describe('on a phone', () => {
           search: `?item=${item}${near ? '&near' : ''}`,
         });
 
-        // Resting, the composer is one row, even with a usage warning to show once it opens.
         expect(loading['.composer-wrap']?.[0]?.[3] ?? 0).toBeGreaterThan(40);
         expect(loading['.composer-wrap']?.[0]?.[3] ?? 0).toBeLessThan(60);
 

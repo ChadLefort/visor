@@ -54,10 +54,8 @@ it('folds the runs under their orchestrator in Needs you, open while one waits, 
   const at = names.findIndex((name) => name?.startsWith('Rework the chamber loader'));
 
   expect(names.slice(at + 1, at + 5)).toEqual(RUNS);
-  // Its row says which run needs the owner.
   expect(within(needsYou()).getAllByText('Update the loader tests asks a question').length).toBe(1);
 
-  // No run has a row of its own anywhere else.
   const sidebar = document.querySelector<HTMLElement>(SIDEBAR);
 
   for (const run of ['Update the loader tests', 'Split the loader into modules'])
@@ -128,7 +126,6 @@ it('opens a run on another instance there, and never picks it', async () => {
   });
 
   const remote = await waitFor(() => within(needsYou()).getByRole('row', { name: RUNS[3] }));
-  // It ends with Tower's badge alone, named for a screen reader, which takes no focus of its own.
   const mark = within(remote).getByRole('img', { name: 'On Tower' });
 
   expect(mark.textContent).toBe('T');
@@ -141,14 +138,12 @@ it('opens a run on another instance there, and never picks it', async () => {
     expect(opened).toEqual(['https://tower.example.test/chat/chat-remote-notes']),
   );
 
-  // Cmd or Ctrl picks rows; this one isn't a conversation here, so it stays unpicked.
   await view.user.keyboard(`{${TOGGLE}>}`);
   await view.user.click(remote);
   await view.user.keyboard(`{/${TOGGLE}}`);
   expect(remote.getAttribute('aria-selected')).not.toBe('true');
 });
 
-// The mark just before a row's title, after its status: a provider's, which is an svg, or none.
 const markBeforeTitle = (row: HTMLElement) =>
   row.querySelector('.ticket-summary')?.previousElementSibling?.tagName.toLowerCase();
 
@@ -159,13 +154,11 @@ it("shows each run's provider and where it runs, this instance included, and no 
   const elsewhere = within(needsYou()).getByRole('row', { name: RUNS[2] });
   const remote = within(needsYou()).getByRole('row', { name: RUNS[3] });
 
-  // This instance is linked to Tower and others, so its own runs say they're on it too.
   const mark = await waitFor(() => within(here).getByRole('img', { name: 'On MacBook' }));
 
   expect(here.querySelector('.ticket-summary')?.nextElementSibling).toBe(mark);
   expect(within(remote).getByRole('img', { name: 'On Tower' })).toBeTruthy();
 
-  // The provider's mark sits after the status, where it has one, and a project never shows.
   expect(markBeforeTitle(here)).toBe('svg');
   expect(markBeforeTitle(remote)).toBe('svg');
   expect(markBeforeTitle(elsewhere)).not.toBe('svg');

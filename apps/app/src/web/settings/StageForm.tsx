@@ -44,7 +44,6 @@ type StageFormProps = {
   index: number;
   disabled: boolean;
   onPick: (id: string) => void;
-  /** Leaves out the heading, for a sheet that has the stage's name as its own. */
   inSheet?: boolean;
 };
 
@@ -228,8 +227,6 @@ const StageCommands: FC<StagePartProps> = ({ form, at, index, disabled }) => {
   );
 };
 
-// What the agent is told, in the Markdown editor the other prompts use, so the skill and command
-// names it backticks read as code while it's written.
 const StageInstructions: FC<StagePartProps> = ({ form, at, index, disabled }) => {
   const name = `${stagesBase(at)}[${index}].instructions` as const;
   const error = useFieldError(form, name);

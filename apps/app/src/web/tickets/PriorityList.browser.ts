@@ -8,7 +8,6 @@ const open = async (
   openFixture: (entry: URL, options?: { search?: string }) => Promise<void>,
   search: string,
 ) => {
-  // Asked right before opening something there: GLaDOS doesn't answer.
   await fakeBackend(page, (request) =>
     new URL(request.url).pathname === '/api/instances/status'
       ? Response.json({ online: false })
@@ -159,7 +158,6 @@ test('an orchestrator on another instance folds its runs under its row, and the 
 }) => {
   const asked: string[] = [];
 
-  // Asked right before opening a run there, which isn't answering.
   await fakeBackend(page, (request) => {
     const url = new URL(request.url);
 
@@ -174,7 +172,6 @@ test('an orchestrator on another instance folds its runs under its row, and the 
   const orchestrator = row(page, 'Split this into two conversations');
   const pill = orchestrator.getByRole('button', { name: '3 runs' });
 
-  // Still working itself, it waits on the owner for its run, so it's in Needs you, naming the run.
   await expect(
     page.getByRole('grid', { name: 'Needs you' }).getByRole('row', { name: /^Split this/ }),
   ).toBeVisible();
@@ -186,7 +183,6 @@ test('an orchestrator on another instance folds its runs under its row, and the 
     orchestrator.locator('.row-trailing > :is(.instance-mark, button)').first(),
   ).toHaveAttribute('aria-label', 'On Studio');
 
-  // A run waits on the owner, so the runs show; the one here has no row of its own besides.
   await expect(pill).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('.run-row')).toHaveText([
     /Note from Studio/,
@@ -262,7 +258,6 @@ test("a local task's row shows nothing in the key slot, and its runs on Studio s
   await expect(task).toBeVisible();
   await expect(task).not.toContainText('Local task');
   expect((await parentRow(page, 'Check the staging deploy')).key).toBeNull();
-  // A screen reader still hears what it is.
   await expect(
     page.getByRole('row', { name: /^Local task, Check the staging deploy/ }),
   ).toHaveCount(1);
@@ -319,7 +314,6 @@ test("a narrow ticket on another instance keeps its key and ends with the instan
   expect(sizes.wholeKey).toBe(true);
   expect(sizes.markBeforePill).toBe(true);
   expect(sizes.inside).toBe(true);
-  // With a key and runs too in a narrow row, the mark keeps only its badge so the title stays readable.
   expect(sizes.badgeOnly).toBe(true);
   await expect(ticket.getByRole('img', { name: 'On Studio' })).toHaveAttribute('title', 'Studio');
   expect(sizes.title).toBeGreaterThan(40);

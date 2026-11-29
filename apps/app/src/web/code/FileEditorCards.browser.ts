@@ -54,7 +54,6 @@ const AGENT_COMMENT = {
 const neighbour = (page: Page, axis: 'following' | 'preceding') =>
   page.locator('.file-editor-comment').locator(`xpath=${axis}-sibling::*[1]`);
 
-// Written into a new box and added to the next message.
 const addComment = async (page: Page, typed: string, note: string) => {
   await keys(page, typed);
   await typeInBox(page, note);
@@ -163,7 +162,6 @@ test('j and k move one line at a time past a comment’s card', async ({ page, o
   await addComment(page, 'gCl', 'a card here');
   await expect(chips(page)).toHaveCount(1);
 
-  // The status shows the position again once a move clears the message.
   await keys(page, 'j');
   await expect(status(page)).toContainText('Ln 2');
   await keys(page, 'j');
@@ -325,7 +323,6 @@ test('the agent’s comment shows on its lines, and can be resolved or dismissed
     resolved: false,
     buttons: ['Reply', 'Conversation', 'Resolve', 'Dismiss'],
   });
-  // Under its last line.
   await expect(neighbour(page, 'preceding')).toHaveText('const second = 2;');
 
   await pressBoxButton(page, 'Resolve');

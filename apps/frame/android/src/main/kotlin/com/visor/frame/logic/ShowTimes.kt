@@ -43,7 +43,6 @@ class ShowTimer(private val clock: () -> Long) {
   fun beginAnyway(): ShowTimes = begin() ?: clock().let { ShowTimes(clock, it, it) }
 
   private companion object {
-    /** A tap this old brought no screen of its own: a section's update, say, isn't timed from it. */
     const val TAP_MS = 2_000L
   }
 }

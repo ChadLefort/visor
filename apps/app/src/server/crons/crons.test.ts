@@ -97,7 +97,6 @@ const comeDue = (app: CronApp, clock: { offset: number }, cron: Cron, late = 0) 
   app.harness.resume();
 };
 
-/** The task a cron's next run waits in. */
 const waitingTask = async (app: CronApp, id: string) => {
   const task = (await app.harness.snapshot(CronsDoc, app.root.id, BACKGROUND_CONTEXT))?.crons[id]
     ?.task;
@@ -149,7 +148,6 @@ describe('cron schedule', () => {
     const waiting = await waitingTask(app, cron.id);
     const off = await app.crons.setCronEnabled(cron.id, { enabled: false });
 
-    // The time it was waiting for comes, and the task that waited for it has ended without a run.
     comeDue(app, clock, cron);
     await eventually(async () =>
       (await app.harness.getTask(waiting, BACKGROUND_CONTEXT))?.state.status === 'terminal'
@@ -261,7 +259,6 @@ const answered = (app: CronApp, key: string | undefined) =>
     'Timed out waiting for the cron.',
   );
 
-// A clean run's chat archives once it's done running.
 const archivedRun = (app: CronApp, key: string | undefined) =>
   waitForChat(
     app,
@@ -290,7 +287,6 @@ describe('chats a cron continues', () => {
 
     expect(second).toMatchObject({ status: 'started', chat: first?.chat, manual: true });
 
-    // Its latest run finished clean, so the shared chat archives like a clean run.
     expect((await archivedRun(app, first?.chat)).summary).toStartWith('Morning briefing, ');
     expect(await app.dashboard()).toMatchObject({ chats: [], archivedCount: 1 });
 
@@ -354,7 +350,6 @@ describe('chats a cron continues', () => {
 
     const [first] = (await app.crons.runCron(cron.id)).runs;
 
-    // A clean run archives itself, so the next run starts a new chat.
     await archivedRun(app, first?.chat);
 
     const [second] = (await app.crons.runCron(cron.id)).runs;
@@ -362,7 +357,6 @@ describe('chats a cron continues', () => {
     expect(second?.chat).not.toBe(first?.chat);
     await archivedRun(app, second?.chat);
 
-    // Brought back, it's open again, and a day later the run still goes to it.
     await setArchived(store, { key: second?.chat ?? '', archived: false });
     clock.offset += 24 * HOUR;
 
@@ -606,7 +600,6 @@ describe('cron scripts', () => {
     const started = join(root, 'started');
 
     await mkdir(scripts, { recursive: true });
-    // It runs until switching the cron off stops it.
     await writeFile(join(scripts, 'slow.sh'), `touch "${started}"\nsleep 60\necho "late"\n`);
 
     const cron = await app.crons.createCron(dueSoon(clock, { script: 'slow.sh' }));
@@ -622,7 +615,6 @@ describe('cron scripts', () => {
     if (!task) throw new Error('Missing the cron task.');
 
     await app.crons.setCronEnabled(cron.id, { enabled: false });
-    // Once its run has ended, a chat it started would be there.
     await app.harness.waitForTask(task.record.id, BACKGROUND_CONTEXT);
 
     expect((await app.dashboard()).chats).toEqual([]);
@@ -800,13 +792,10 @@ describe('cron models', () => {
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 
-/** Gets the last cron id the conversation mentions and the chat's first message. */
 type Step = (id: string, asked: string) => ReturnType<typeof fauxToolCall>;
 
-// The cron tools wait to be asked for, so a general chat's agent loads them first.
 const load: Step = () => fauxToolCall('tool_search', { query: 'cron' });
 
-// The agent's turn: the next step, recording each tool result it got back.
 const cronAgent =
   (steps: Step[], projectStep: Step | undefined, results: string[]) =>
   (transcript: TranscriptContext) => {
@@ -832,7 +821,6 @@ const cronAgent =
 
 type ToolApp = Awaited<ReturnType<typeof openFixtureApplication>>;
 
-// Starts a chat and waits for its agent to finish.
 const chatIn = (app: ToolApp) => async (content: string, folder?: string) => {
   const { key } = await app.chats.createChat({ content, mode: 'folder', folder }, OWNER);
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
@@ -842,7 +830,6 @@ const chatIn = (app: ToolApp) => async (content: string, folder?: string) => {
   );
 };
 
-// A general chat whose agent takes each step in turn; a project chat only tries `projectStep`.
 const openToolApp = async (steps: Step[], projectStep?: Step) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-cron-tools-'));
   const { options, faux } = createFixtureModels();
@@ -1044,7 +1031,6 @@ test('a scheduled script holds later ticks while Run now starts independently', 
   try {
     await eventually(() => Bun.file(started).exists(), { interval: 20 });
 
-    // The later tick comes due while the script still runs; the runs below show it was held.
     clock.offset += 6 * MINUTE;
     app.harness.resume();
     expect(await Bun.file(started).text()).toBe('started\n');

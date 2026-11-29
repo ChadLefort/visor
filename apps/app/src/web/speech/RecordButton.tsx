@@ -11,7 +11,6 @@ const LABELS = {
   hearing: 'Hearing your voice message',
 } as const;
 
-/** Records a voice message and sends it as soon as Whisper has heard it, like Discord. */
 export const RecordButton: FC<{ voice: ReturnType<typeof useVoiceInput> }> = ({ voice }) => (
   <IconButton
     label={LABELS[voice.state]}

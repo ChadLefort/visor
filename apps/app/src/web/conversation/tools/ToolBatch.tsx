@@ -20,14 +20,9 @@ type ToolBatchProps = {
   calls: ToolCall[];
   working: boolean;
   stoppedOnFailure: boolean;
-  /** The ticket's stages, which name the stage a stage tool's call is about. */
   stages?: readonly TicketStage[];
 };
 
-/**
- * One unbroken run of tool calls, as a line that opens into its calls. It opens and closes with
- * the work until the owner chooses: pressing it, or opening a call inside, is theirs to undo.
- */
 export const ToolBatch = ({ calls, working, stoppedOnFailure, stages }: ToolBatchProps) => {
   const [choice, setChoice] = useState<boolean>();
   const [readingCall, setReadingCall] = useState(false);

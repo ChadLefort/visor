@@ -27,7 +27,6 @@ import { TicketItem } from './TicketItem';
 type PriorityListProps = {
   needs?: Need[];
   working?: Need[];
-  /** What the owner put aside, for Show dismissed. */
   dismissed?: NeedDismissal[];
   onDismiss?: (item: NeedsYouItem, mode: NeedDismissalMode) => void;
   selected: string;
@@ -42,7 +41,6 @@ type GroupProps = {
   rows: Need[];
   limit?: number;
   fold: Extract<LayoutFold, 'priorityCollapsed' | 'workingCollapsed'>;
-  /** Marks each chat with its project, where chats from every project mix. */
   showProjects?: boolean;
 } & Pick<
   PriorityListProps,
@@ -202,7 +200,6 @@ export const LocalRow: FC<LocalRowProps> = ({
     />
   );
 
-/** When the other instance doesn't answer, the row says so and opens its own conversation here. */
 const PriorityRow: FC<LocalRowProps> = ({ item, onSelect, ...row }) => {
   const { unanswered, open } = useOpenOnInstance();
   const waiting = item.remoteWaiting;

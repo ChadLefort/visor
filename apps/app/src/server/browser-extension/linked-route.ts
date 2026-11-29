@@ -17,7 +17,6 @@ import { deliveryFailure } from './delivery-error';
 import { operationBody } from './route';
 import type { BrowserExtensionService } from './service';
 
-/** The largest body any linked operation takes, which the signature check reads before its route. */
 const BODY_LIMIT = Math.max(
   ...Object.values(EXTENSION_LINK_OPERATIONS).map((operation) => operation.limit),
 );

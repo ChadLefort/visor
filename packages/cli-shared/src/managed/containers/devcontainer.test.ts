@@ -373,7 +373,6 @@ it('does not require a GitHub login for a public install', async () => {
   await expect(containerCommand(provider, workspace, 'prepare', [], run)).resolves.toEqual({
     prepared: true,
   });
-  // No token and no ~/.npmrc: the install still runs, with empty credentials.
   expect(run.mock.calls.find(([, args]) => args.includes('npm ci'))?.[2]?.input).toBe('\n\n');
   restoreEnv(originalEnv);
 });

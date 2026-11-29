@@ -65,7 +65,6 @@ type RenameChatProps = {
   onOpenChange: (open: boolean) => void;
 };
 
-/** A box for the new name right above the title, like the editor's rename box. */
 export const RenameChat: FC<RenameChatProps> = ({ chat, anchorRef, isOpen, onOpenChange }) => (
   <Popover
     className="rename-chat-box"

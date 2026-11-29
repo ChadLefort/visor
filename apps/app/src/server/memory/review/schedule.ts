@@ -22,10 +22,7 @@ const at = (date: CalendarDate, time: string, timeZone: string) => {
     .getTime();
 };
 
-/**
- * When the review runs next after `now`, looking a week ahead; none without days. A time a clock
- * change skips runs just after it.
- */
+/** A time a clock change skips runs just after it. */
 export const nextReview = (now: number, { time, days, timeZone }: When) => {
   const today = toCalendarDate(fromDate(new Date(now), timeZone));
 

@@ -8,7 +8,6 @@ const HEAD = 'const first = 1;\nconst old = "<b>2</b>";\nconst third = 3;\nconst
 
 const CHANGED = { '2': 'changed', '3': 'removed' };
 
-// Each mark beside a line, by the number it's beside.
 const gitMarks = (page: Page) =>
   page.evaluate(() => {
     const numbers = [
@@ -74,7 +73,6 @@ test('Space g h p and Space g d show what HEAD has, as text, and Esc closes it',
   await keys(page, 'j ghp');
   await expect.poll(() => popupText(page)).toBe('const gone = 4;');
 
-  // Anything moving closes it, and a line with no change says so.
   await keys(page, 'gg');
   await expect.poll(() => popupText(page)).toBe('');
   await keys(page, ' gd');
@@ -156,7 +154,6 @@ test('Space g B blames the line HEAD has, and what a commit says stays text', as
   await page.keyboard.press('Escape');
   await expect.poll(() => popupText(page)).toBe('');
 
-  // A line HEAD doesn't have needs no server to know.
   await keys(page, 'ggj gB');
   await expect(status(page)).toContainText('Not committed yet');
   expect(blames).toHaveLength(1);

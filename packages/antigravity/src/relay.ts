@@ -57,7 +57,6 @@ const sentTurns = (messages: readonly Message[]) =>
       if (result?.role !== 'toolResult' || !TurnDetailsSchema.safeParse(result.details).data?.sent)
         return [];
 
-      // A message sent mid-turn sits between the result and the reply that was said after it.
       const next = messages.slice(at + 1).find((item) => item.role !== 'user');
 
       const reply =
@@ -156,7 +155,6 @@ const unsaidTurn = (messages: readonly Message[]) => {
   const at = messages.findLastIndex((message) => message.role !== 'user');
   const result = messages[at];
 
-  // A stopped or failed turn has no reply to say, only what it had put out when it ended.
   return result?.role === 'toolResult' &&
     result.toolName === TOOL_NAMES.antigravity &&
     !result.isError

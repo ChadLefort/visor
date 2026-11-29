@@ -28,14 +28,12 @@ public struct RexSessions: Decodable, Sendable, Equatable {
   }
 
   public struct Pane: Decodable, Sendable, Equatable, Identifiable {
-    /// The pane as Visor's presence and notifications name it.
     public let paneKey: String
     public let id: String
     public let label: String
     public let program: String?
     public let chatHarness: String?
     public let status: RexStatus
-    /// Normalized `[x, y, width, height]` in 0...1 of the window.
     public let rect: [Double]
     public let floating: Bool
 
@@ -368,7 +366,6 @@ public struct RexConnection: TerminalTransport {
     try await client.get("/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/screen")
   }
 
-  /// Answers the prompt `promptId` names; `ok` is false once the pane shows another or none.
   public static func respond(
     _ client: VisorClient, session: String, block: String, promptId: String, action: RexRespondAction
   ) async throws -> RexRespondResult {

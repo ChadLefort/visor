@@ -7,7 +7,6 @@ import './assets/copy-code.css';
 
 type CopyCodeProps = { label: string; code: string; description: string };
 
-/** A code shown once for the owner to paste somewhere else. */
 export const CopyCode: FC<CopyCodeProps> = ({ label, code, description }) => {
   const { copied, copy } = useCopy();
 

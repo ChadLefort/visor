@@ -31,7 +31,6 @@ export const meterTone = (percent: number) => {
 
 const STEPS = [1, 2, 4, 5, 8, 10, 20, 40, 50, 80, 100, 200, 400, 500, 800, 1000];
 
-/** A round top for an axis of bytes, so its labels read like `4 MB/s` and its middle `2 MB/s`. */
 export const niceBytes = (largest: number) => {
   const unit = unitFor(largest);
   const size = 1024 ** unit;

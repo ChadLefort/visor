@@ -13,7 +13,6 @@ type TokenFieldProps = {
   value: TokenDraft;
   onChange: (patch: Partial<TokenDraft>) => void;
   disabled: boolean;
-  /** Whether it offers its own Remove; off when the connector disconnects as a whole. */
   removable?: boolean;
 };
 

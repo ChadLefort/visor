@@ -49,7 +49,6 @@ export type CliCapabilities =
       status: 'ready';
       cli: CliCapabilitiesReply['cli'];
       capabilities: CliCapability[];
-      /** Ids this build doesn't know, from a newer CLI, which Settings lists as they are. */
       others: string[];
     }
   | { status: 'unsupported'; version: number }

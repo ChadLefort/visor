@@ -78,8 +78,6 @@ const FixtureComposer = () => (
   <Composer ticket={ticket} agent={agent} draft={useComposerDraft(ticket)} />
 );
 
-// A project chat as the workspace lays it out: the top bar, then in main-content the run's header
-// with its Jira and pull request chips, the Conversation toolbar row, the transcript and the composer.
 const Fixture = () => {
   useVimNavigation();
 

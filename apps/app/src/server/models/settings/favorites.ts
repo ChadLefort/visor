@@ -9,7 +9,6 @@ import { favorites } from '~/server/database/schema';
 export const FAVORITE_LIMIT = 2048;
 
 export type FavoriteRepository = {
-  /** Every model the owner starred, as `provider/modelId`. */
   read: () => Promise<string[]>;
   set: (reference: string, favorite: boolean) => Promise<string[]>;
 };

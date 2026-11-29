@@ -24,7 +24,6 @@ const tokenColor = (page: Page, token: string) =>
     return color;
   }, token);
 
-// Folders under home to suggest, ~/scan-me holding one repository; ~/notes is no repository.
 const open = async (page: Page, openFixture: OpenFixture, phone: boolean) => {
   const added: string[][] = [];
 
@@ -120,7 +119,6 @@ for (const [width, phone] of [
       const alert = page.getByRole('alert');
 
       await expect(alert).toContainText("isn't a Git repository");
-      // Errors read in the danger color, not a note's muted one.
       await expect(alert).toHaveCSS('color', await tokenColor(page, '--danger'));
       await expect(page.getByRole('searchbox', { name: 'Repository folder' })).toHaveValue(
         '~/notes',

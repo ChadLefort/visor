@@ -427,7 +427,6 @@
 .model-row-text > .badge.model-hidden-tag {
   flex: none;
 }
-/* Compact enough to sit above the search: the title says what, the line under it why. */
 .model-picker-alert {
   display: flex;
   flex: none;
@@ -460,11 +459,9 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
-/* Try it again reads at the alert's size, as it does in Settings' notice. */
 .model-picker-alert .text-button {
   font-size: inherit;
 }
-/* A model's name keeps its words, and its tag goes under it when both don't fit. */
 .model-row-text:has(> :is(.model-unavailable-tag, .model-hidden-tag)) {
   flex-wrap: wrap;
   row-gap: var(--space-1);

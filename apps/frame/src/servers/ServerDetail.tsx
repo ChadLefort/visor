@@ -36,7 +36,6 @@ const line = (values: readonly number[], max: number) => {
 // The two series' colors, which the theme works out (theme/derived.ts).
 const SERIES = { first: 'var(--series-first)', second: 'var(--series-second)' } as const;
 
-/** The last hour of one reading, or two with a legend, on one axis from 0 to `max`. */
 const Chart = ({
   title,
   now,
@@ -191,7 +190,6 @@ const Charts = ({ system }: { system: FrameServer }) => {
   );
 };
 
-/** One server's last hour: its meters now and its CPU, memory, network and disk charts. */
 export const ServerDetail = ({
   id,
   back,

@@ -42,7 +42,6 @@ type CodeSurfaceProps = {
   onSelect: (selection: Selection | null) => void;
 };
 
-// Read-only: no EditProvider, so Pierre only renders and selects lines.
 const CodeSurface: FC<CodeSurfaceProps> = ({
   view,
   path,

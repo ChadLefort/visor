@@ -59,7 +59,6 @@ const historyStates = (user: Awaited<ReturnType<typeof openPage>>['user']) => ({
       ),
     );
   },
-  // Toggles a state from the keyboard; the menu stays open for more.
   choose: async (state: string) => {
     act(() => stateItem(state).focus());
     await user.keyboard(' ');
@@ -84,7 +83,6 @@ it('owner PR history fetches only when chosen, combines, counts and clears state
   await waitRows(['open change 1', 'open change 2', 'open change 3']);
   expect(backend.requests).toEqual(['open']);
 
-  // Each history state is read once chosen, and states of either kind show together.
   await states.open();
   expect(counts()).toEqual([
     { state: 'attention', count: '0' },
@@ -115,12 +113,10 @@ it('owner PR history fetches only when chosen, combines, counts and clears state
   expect(document.querySelector('.panel-muted')?.textContent).toBe(
     'The 50 most recently updated merged and closed pull requests.',
   );
-  // The tabs keep counting open work.
   expect(
     [...document.querySelectorAll('.page-tabs .subtle-count')].map((node) => node.textContent),
   ).toEqual(['2', '1', '3']);
 
-  // Your PRs keeps the history states, and its icons tell merged from closed.
   const yours = document.querySelector<HTMLElement>('.page-tabs a');
 
   if (!yours) throw new Error('The Your PRs tab is missing.');

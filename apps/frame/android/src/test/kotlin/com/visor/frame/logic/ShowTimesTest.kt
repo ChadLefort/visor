@@ -41,13 +41,11 @@ class ShowTimesTest {
   fun timesAShowWithoutATapFromNow() {
     var now = 30_000L
     val timer = ShowTimer { now }
-    // The photos coming back by themselves: no tap, so no click.
     val times = timer.beginAnyway()
     times.name = "idle"
     now += 40
     times.built()
     assertEquals("Shown idle again: click 0, build 40, bind 0, layout 5, draw 10, total 55 ms", times.line(now + 5, now + 15))
-    // A tap's own show still counts from the tap.
     timer.tapped(now - 30)
     assertEquals(30L, timer.beginAnyway().let { it.start - it.tap })
   }

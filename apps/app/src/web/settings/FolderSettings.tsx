@@ -4,7 +4,6 @@ import { FieldError, Label, TextField } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
 
-/** Where the skills Tools, skills and MCP lists are read from, over that list. */
 export const SkillsRootField: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
   <TextField
     className="field"
@@ -24,11 +23,9 @@ export const SkillsRootField: FC<SettingsGroupProps> = ({ value, onChange, disab
 );
 
 type AgentsRootProps = SettingsGroupProps & {
-  /** The field's shape while its page loads, which a settings search waits past. */
   standIn?: boolean;
 };
 
-/** Where the subagents every project gets are read from, with that list. */
 export const AgentsRootField: FC<AgentsRootProps> = ({ value, onChange, disabled, standIn }) => (
   <TextField
     className="field"

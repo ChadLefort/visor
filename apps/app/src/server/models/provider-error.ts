@@ -13,7 +13,6 @@ const parseJson = (text: string): unknown => {
   }
 };
 
-/** A provider's error as its status and own message, or the text as it came when it isn't one. */
 export const readableProviderError = (message: string) => {
   const match = STATUS_AND_BODY.exec(message);
 

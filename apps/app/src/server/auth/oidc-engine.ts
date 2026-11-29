@@ -515,7 +515,6 @@ const runOidcCallback = async (
   const url = new URL(request.url);
   const state: OidcCallbackContext = {};
 
-  // Route Better Auth's internal /api/auth/callback/oidc handler under Visor's callback path.
   const internalUrl = new URL(`/api/auth/callback/${OIDC_PROVIDER_ID}${url.search}`, input.origin);
 
   const rewritten = new Request(internalUrl.toString(), {

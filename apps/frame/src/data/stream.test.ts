@@ -177,7 +177,6 @@ it('marks the data stale and reconnects with backoff when the stream fails', asy
 
   source()?.onerror?.(new Event('error'));
   await settle();
-  // An open resets the backoff.
   expect(fire()).toBe(1000);
 });
 

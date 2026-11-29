@@ -58,7 +58,6 @@ const guided: Ticket = {
   pullRequests: [{ number: pull.number, url: pull.url }],
 };
 
-// The scripted answer: the hot spots, each linking into the diff.
 const answer = [
   `1. [db/migrations/0004_users.sql:30](/github/${pull.repository}/pull/${pull.number}?tab=files&file=db%2Fmigrations%2F0004_users.sql&line=30) adds a column without a default.`,
   `2. [src/a.ts:2](/github/${pull.repository}/pull/${pull.number}?tab=files&file=src%2Fa.ts&line=2) reads it.`,
@@ -75,7 +74,6 @@ const snapshot: ConversationSnapshot = {
 
 type PullChatRequest = { method: string; path: string; body?: Record<string, unknown> };
 
-/** The pull request's backend: Guided review starts a chat once, which then shows the answer. */
 export const pullChatBackend = ({ archived = false } = {}) => {
   const requests: PullChatRequest[] = [];
   let started = false;
@@ -126,7 +124,6 @@ export const pullChatBackend = ({ archived = false } = {}) => {
   return { handleRequest, requests, dashboard };
 };
 
-/** Snapshots stream nowhere here. */
 export class QuietEventSource extends EventTarget {
   static readonly CONNECTING = 0;
   static readonly OPEN = 1;

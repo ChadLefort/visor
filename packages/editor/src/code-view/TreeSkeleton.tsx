@@ -4,7 +4,6 @@ import type { FC } from 'react';
 import { rowsToFill } from './rows-to-fill';
 import './assets/diff.css';
 
-// Pierre's tree row, in pixels.
 const TREE_ROW = 30;
 
 const TREE: readonly (readonly [number, boolean, number])[] = [

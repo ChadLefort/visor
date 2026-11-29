@@ -42,7 +42,6 @@ const brightnessPercent = (value: unknown) => {
 const dimmable = (modes: unknown) =>
   Array.isArray(modes) && modes.some((mode) => typeof mode === 'string' && mode !== 'onoff');
 
-// A cover's fields: a position or tilt only when it both reports it and can be moved to it.
 const coverFields = (id: string, attributes: Record<string, unknown>): Partial<FrameEntity> => ({
   deviceClass: word(attributes.device_class),
   canStop: allows(id, 'stop_cover', attributes),
@@ -64,7 +63,6 @@ const speedCount = (step: unknown) => {
 const direction = (value: unknown) =>
   value === 'forward' || value === 'reverse' ? value : undefined;
 
-// Each only when the fan says it can, so a plain fan is just a switch.
 const fanFields = (id: string, attributes: Record<string, unknown>): Partial<FrameEntity> => {
   const speeds = allows(id, 'set_percentage', attributes);
 
@@ -114,7 +112,6 @@ const climateFields = (
 
 const REPEATS = new Set(['off', 'all', 'one']);
 
-// What a speaker's view may change, each control only when its call is allowed.
 const mediaControls = (id: string, attributes: Record<string, unknown>) =>
   typeof attributes.supported_features === 'number'
     ? MEDIA_CONTROLS.filter(([, service]) => allows(id, service, attributes)).map(
@@ -204,16 +201,11 @@ const kindFields = (
   }
 };
 
-// Unset fields are left out, so the frame's payload stays small and compares cleanly.
 const present = (entity: FrameEntity): FrameEntity =>
   Object.fromEntries(
     Object.entries(entity).filter(([, value]) => value !== undefined),
   ) as FrameEntity;
 
-/**
- * One entity as the frame draws it. `unit` is the home's temperature unit, which climate entities
- * don't carry themselves.
- */
 export const frameEntity = (
   entityId: string,
   entity: LiveEntity,

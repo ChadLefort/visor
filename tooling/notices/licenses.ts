@@ -33,7 +33,6 @@ export type Licensed = {
   name: string;
   version: string;
   license: string;
-  /** What Visor takes it under: the expression, or the permissive side of a choice. */
   chosen: string;
   copyright: string[];
   texts: Text[];

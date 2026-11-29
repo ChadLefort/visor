@@ -163,7 +163,6 @@ test('a quiet conversation sends only tiny keepalives for a fake-clocked minute'
       expect(stream.chunks.pop()).toContain(`"status":"${next}"`);
     }
 
-    // Agent state outside Harness commits still arrives on the periodic refresh.
     stream.state.fast = true;
     await stream.run(5250);
 
@@ -258,7 +257,6 @@ const openStreams = async (keys: string[] = []) => {
     tickets.push(await app.conversations.conversationId(key));
   }
 
-  // A first read creates the board's documents, which is a commit of its own.
   await app.dashboard();
 
   const streams = new Set<() => void>();
@@ -306,7 +304,6 @@ test("the dashboard's stream doesn't reread while nothing is committed, and does
 
   expect(await stream.next()).toStartWith('event: dashboard\n');
 
-  // Short of the refresh that rereads anyway.
   for (let step = 0; step < 6; step++) await tick(750);
 
   expect(readDashboard).toHaveBeenCalledTimes(1);
@@ -339,7 +336,6 @@ test("a conversation's stream rereads only after its own commits", async () => {
   await tick(150);
   expect(await busy.next()).toContain('Busy work');
 
-  // A few ticks of the watched stream pass without a read.
   for (let step = 0; step < 3; step++) await tick(150);
 
   expect(reads('PROJ-1')).toBe(1);
@@ -360,7 +356,6 @@ test('a stream that falls behind gets nothing new until it catches up, and ends 
     jira: { ...dashboard.jira, error: `${revision++}${'é'.repeat(300_000)}` },
   }));
 
-  // Nothing reads it, so its first value stays queued.
   const response = events.dashboard(request());
 
   if (!response.body) throw new Error('Missing event stream.');

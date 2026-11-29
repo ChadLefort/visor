@@ -38,7 +38,6 @@ const usePhoneWidth = () =>
     () => false,
   );
 
-// The picked card's id, kept in the address so a reload keeps it.
 const usePicked = () => {
   // Loose, since the Settings fixture mounts the page at the same path outside the app's routes.
   const search = z.parse(CustomizeHomeSearchSchema, useSearch({ strict: false }));
@@ -60,7 +59,6 @@ const useEditor = () => {
   const { wanted, pick: setPicked } = usePicked();
   const edits = useHomeEdits(saved, { pick: setPicked, newCard: sources.newCard });
   const { cards } = edits;
-  // One Home no longer has is none.
   const picked = cards.find((card) => card.id === wanted)?.id;
 
   const changesTo = (card: PlacedCard): CardChanges => ({
@@ -93,10 +91,6 @@ const useEditor = () => {
 
 export type Editor = ReturnType<typeof useEditor>;
 
-/**
- * Customize Home once its settings are read: the grid with the library and the picked card's
- * panel when there's room for it, else the phone's list of cards in reading order.
- */
 export const HomeEditor: FC = () => {
   const editor = useEditor();
   const phone = usePhoneWidth();

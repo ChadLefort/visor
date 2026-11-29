@@ -59,7 +59,6 @@ export const ChangedFileTree: FC<ChangedFileTreeProps> = ({
     model.setComposition(model.getComposition());
   }, [model, commentCounts]);
 
-  // Keyboard jumps change the file from outside the tree, so its highlight follows.
   useEffect(() => {
     if (model.getSelectedPaths().includes(selected)) return;
 

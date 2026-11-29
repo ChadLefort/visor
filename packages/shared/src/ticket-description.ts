@@ -54,10 +54,6 @@ const adfDocument = (value: unknown): value is AdfNode => {
   return node(value, 0);
 };
 
-/**
- * `mentions` writes each mention as `[@Name](mention:id)`, which keeps who it names for an edit.
- * `media` gives the address of a media node's image; without it, or without one, it's left out.
- */
 export type AdfMarkdownOptions = {
   mentions?: boolean;
   media?: JiraImages;
@@ -261,7 +257,6 @@ const RENDERERS: Partial<Record<string, Render>> = {
   mediaSingle: renderImage,
 };
 
-// Blocks Markdown has no form for still keep their text, a paragraph each.
 const CONTAINERS = new Set(['doc', 'panel', 'tableRow', 'tableCell', 'tableHeader']);
 
 const renderNode = (node: AdfNode, options: AdfMarkdownOptions): string => {

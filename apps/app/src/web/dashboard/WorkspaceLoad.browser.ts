@@ -213,7 +213,6 @@ for (const width of [1280, 390])
       await expect(
         page.locator('.main-content > .active-run [data-conversation-skeleton]'),
       ).toBeVisible();
-      // A phone gives the top bar's place to the run's own heading, from the skeleton on.
       await expect(page.locator('.topbar')).toBeVisible({ visible: width > 760 });
 
       const loading = await boxes(page);

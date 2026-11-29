@@ -96,7 +96,6 @@ type WorkspaceOptions = {
   config: Config;
   settings: () => Promise<SettingsValues>;
   harness: () => Harness;
-  /** The conversation whose board lists every item, to find who holds a worktree. */
   root: () => Conversation;
   cliFor?: (sourceRepo: string) => ManagedCli;
 };

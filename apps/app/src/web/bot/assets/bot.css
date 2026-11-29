@@ -38,7 +38,6 @@
   color: var(--danger);
 }
 
-/* Section tabs share the segmented control's look. */
 .bot-tabs {
   display: flex;
   align-self: flex-start;
@@ -299,7 +298,6 @@
   margin: calc(var(--space-2) * -1) 0 0;
 }
 
-/* One save for every connector, pinned to the bottom like Settings. */
 .connectors-save {
   position: sticky;
   bottom: max(var(--space-4), var(--safe-bottom));
@@ -351,7 +349,6 @@
   overflow-wrap: anywhere;
 }
 
-/* The heartbeat: a status bar with its switch, then its settings and notes, then its checks. */
 .heartbeat-status {
   flex-direction: row;
   align-items: center;
@@ -611,7 +608,6 @@
     align-items: stretch;
   }
 
-  /* New cron sits beside the filters, as a plus, so the first card starts higher. */
   .bot-panel:has(> .filter-bar) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -672,7 +668,6 @@
   }
 }
 
-/* A skeleton's bones for a phone only, like the lines a text wraps onto there, and for wider screens. */
 @media (--wider-than-phone) {
   .bone.bot-phone-line {
     display: none;
@@ -685,7 +680,6 @@
   }
 }
 
-/* Voice: the voice picker and its preview beside it. */
 .voice-option {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

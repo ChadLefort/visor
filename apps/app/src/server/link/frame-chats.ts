@@ -4,12 +4,7 @@ import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import { call, type LinkState, others } from './trade';
 
-/**
- * Chats between linked instances' wall frames: this one answering with a chat as its own frame
- * would show it, and asking another for one of its chats.
- */
 export const createLinkedFrameChats = (state: LinkState) => ({
-  /** A chat for a linked instance's wall frame, or none when this one's wouldn't show it. */
   frameChatFor: async (input: unknown) => {
     const { frameChat } = state.options;
 
@@ -19,7 +14,6 @@ export const createLinkedFrameChats = (state: LinkState) => ({
 
     return { chat: await frameChat(key) };
   },
-  /** A linked instance's chat for this instance's wall frame, as that one's frame shows it. */
   frameChatOn: async (url: string, key: string) => {
     const member =
       state.config &&

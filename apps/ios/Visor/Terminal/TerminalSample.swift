@@ -3,7 +3,6 @@
   import Synchronization
   import VisorKit
 
-  /// Canned output and a local echo, for screenshots of the drawing without a server.
   nonisolated final class SampleTransport: TerminalTransport {
     private let screen = Mutex<AsyncThrowingStream<TerminalOutput, any Error>.Continuation?>(nil)
 

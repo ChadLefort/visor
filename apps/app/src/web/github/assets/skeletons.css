@@ -1,10 +1,8 @@
-/* A log on its way: its lines inset like the log's text. */
 .log-bone {
   display: grid;
   padding-inline: var(--space-5);
 }
 
-/* A pull request's side section as tall as it was last time; its bones never push past that. */
 .aside-bone {
   overflow: hidden;
   align-content: start;

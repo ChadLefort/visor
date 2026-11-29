@@ -192,7 +192,6 @@ const dialog = (page: Page) => page.locator('[role="alertdialog"]');
 const confirmTrash = (page: Page) =>
   dialog(page).getByRole('button', { name: 'Move to Trash', exact: true }).click();
 
-// The keys go to a row of the tree, with nothing picked out.
 const focusRow = async (page: Page, path: string) => {
   await click(page, 'docs/', { modifiers: ['Meta'] });
   await click(page, 'docs/', { modifiers: ['Meta'] });

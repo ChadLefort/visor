@@ -30,7 +30,6 @@ const apiFor = (item: Record<string, unknown>) =>
       doc === ItemDoc && id === 'voice' ? { item } : undefined,
   }) as unknown as ToolExecutionApi;
 
-// The day's voice chat is one of the owner's own chats.
 const voiceChat = apiFor({ kind: 'chat' });
 
 const fixture = async (sources: Partial<CalendarSources> = {}) => {
@@ -95,7 +94,6 @@ test('a todo is marked done by the id the list gives', async () => {
   expect(text(await tool('todo_complete').execute({ id: todo.id }, voiceChat, context))).toBe(
     'Done: Take out the garbage',
   );
-  // Done, it leaves the open list; looked up by its id, it's complete.
   expect(await todos.listTodos()).toEqual([]);
   expect((await todos.findTodos([todo.id])).items[0]?.completedAt).toBeDefined();
   await expect(

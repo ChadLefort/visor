@@ -28,7 +28,6 @@ const countingRestart = (available = true) => {
   return { restart, restarts };
 };
 
-// Backups on `home` behind `restart`, for its profile unless the test names another.
 const backupsApi = (home: string, restart: BackendRestart, profile = '.config/visor') => {
   const app = new Hono<ApiEnv>().onError(failure).route(
     '/api',

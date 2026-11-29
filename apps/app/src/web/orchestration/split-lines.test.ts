@@ -29,7 +29,6 @@ test("an emptied title is refused in the schema's words, and an unset choice goe
   const lines = [{ ...line('a'), project: '/projects/studio', chat: true as const }];
   const cleared = changeLine(lines, 'a', { project: undefined, chat: undefined });
 
-  // Unset, they leave the request as JSON drops them.
   expect(cleared).toEqual([line('a')]);
   expect(JSON.stringify(cleared)).not.toContain('project');
   expect(linesProblem(changeLine(lines, 'a', { title: '  ' }))).toBe('Name this part.');

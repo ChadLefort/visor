@@ -12,7 +12,6 @@ export const OwnerIcon = ({ name, size = 24 }: { name: FrameIconName; size?: num
   <Glyph size={size}>{drawGlyph(FRAME_ICONS[name].node)}</Glyph>
 );
 
-/** A card's icon: the owner's pick when there is one, else the frame's own for its kind. */
 export const CardIcon = ({
   owner,
   name,

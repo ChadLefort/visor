@@ -21,7 +21,6 @@ const PEOPLE = [
   { accountId: 'person-2', name: 'Casey Sample' },
 ];
 
-// The moves the workflow allows from each status.
 const WORKFLOW: Record<string, JiraTransition[]> = {
   'To Do': [
     { id: 'start', name: 'Start', status: 'In Progress', statusCategory: 'indeterminate' },
@@ -42,8 +41,6 @@ const TARGETS = Object.fromEntries(
 
 type Held = { label: string; settle: (outcome: 'ok' | 'fail') => void };
 
-// Jira held open: each change, and each read while `holdReads` is on, waits until the test answers
-// it, so a test can look at the page while Jira is working and answer in whatever order it likes.
 const heldJira = () => {
   const jira = { status: 'To Do', assignee: undefined as string | undefined };
   const held: Held[] = [];
@@ -84,7 +81,6 @@ const heldJira = () => {
     const { pathname } = new URL(request.url);
 
     if (pathname === '/api/jira/issues/board' || pathname === `/api/jira/issues/${KEY}`) {
-      // What Jira had when the read started, however late it's answered.
       const read = { ...issue(), viewer: 'owner', description: '', labels: [], subtasks: [] };
 
       if (state.holdReads) await hold('read');
@@ -103,7 +99,6 @@ const heldJira = () => {
       return write(
         `move ${id}`,
         () => {
-          // Jira takes a move only from the status it starts at.
           if (WORKFLOW[jira.status]?.some((move) => move.id === id))
             jira.status = TARGETS[id] ?? '';
         },
@@ -129,7 +124,6 @@ const heldJira = () => {
     return undefined;
   };
 
-  /** Waits for Jira to be asked `label`, then answers it. */
   const answer = async (label: string, outcome: 'ok' | 'fail' = 'ok') => {
     await waitFor(() => expect(held.map((entry) => entry.label)).toContain(label));
 
@@ -144,7 +138,6 @@ const heldJira = () => {
   return { handleRequest, jira, held, sent, state, answer };
 };
 
-// The issue as its page shows it, beside the owner's tickets in the sidebar.
 const IssueFixture = () => {
   const issue = useQuery(issueOptions(KEY)).data;
 
@@ -177,7 +170,6 @@ const openIssue = async (start: Partial<{ status: string; assignee: string }> = 
 
   await waitFor(() => statusButton());
 
-  // The status as the issue's own pill says it.
   const status = () =>
     statusButton()
       .getAttribute('aria-label')
@@ -188,7 +180,6 @@ const openIssue = async (start: Partial<{ status: string; assignee: string }> = 
       .getAttribute('aria-label')
       ?.match(/^Assignee: (.*)\. Change/)?.[1];
 
-  // The owner's ticket in the sidebar, or nothing once it's no longer theirs.
   const row = () =>
     within(screen.getByRole('navigation', { name: 'My Jira tickets' })).queryByRole('link');
 
@@ -205,7 +196,6 @@ const openIssue = async (start: Partial<{ status: string; assignee: string }> = 
   return { ...view, backend, status, assignee, row, move, assign };
 };
 
-// A refused change says so in an error toast, with Jira's reason under it.
 const refused = (title: string, detail: string) =>
   waitFor(() =>
     expect(Object.values(toastViews.getState())).toContainEqual(
@@ -222,7 +212,6 @@ it('shows a move on the issue and in the sidebar before Jira answers', async () 
   expect(f.status()).toBe('In Progress');
   expect(f.row()?.textContent).toContain('In Progress');
   expect(f.backend.held.map((entry) => entry.label)).toEqual(['move start']);
-  // Nothing waits behind a spinner: the pill stays usable.
   expect(screen.getByRole('button', { name: /^Status: / }).hasAttribute('disabled')).toBe(false);
 
   await f.backend.answer('move start');
@@ -271,11 +260,9 @@ it('keeps quick assignee picks in order, past a read that started before them', 
   await f.assign('Blake Example');
   await f.assign('Casey Sample');
   expect(f.assignee()).toBe('Casey Sample');
-  // Taking it from the owner takes it out of their tickets at once.
   expect(f.row()).toBeNull();
   expect(f.backend.held.map((entry) => entry.label)).toEqual(['assign owner']);
 
-  // A read from before any change lands first, with Jira's old answer.
   f.backend.state.holdReads = true;
   void f.queryClient.refetchQueries({ queryKey: issueOptions(KEY).queryKey });
   await f.backend.answer('read');
@@ -308,7 +295,6 @@ it('a move picked while another is on its way goes by its status if Jira refused
   expect(f.backend.sent).toEqual(['move start']);
 
   await f.backend.answer('move start', 'fail');
-  // Jira is still at To Do, so the second move takes the To Do move that leads to In Review.
   await f.backend.answer('move skip');
   await waitFor(() => expect(f.backend.jira.status).toBe('In Review'));
   expect(f.status()).toBe('In Review');

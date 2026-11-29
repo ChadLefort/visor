@@ -24,6 +24,5 @@ export const METRICS = {
   diffHeaderHeight: LINE_HEIGHT + 3 * 8,
 };
 
-/** Marks Pierre's scrolling container, which does not forward DOM props. */
 export const markCodePreview = (node: HTMLDivElement | null) =>
   node?.setAttribute('data-code-preview', '');

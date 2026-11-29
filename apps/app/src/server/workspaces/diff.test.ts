@@ -31,7 +31,6 @@ const commit = async (cwd: string, file: string) => {
   git(cwd, 'commit', '-q', '-m', file);
 };
 
-// main, then part one, then part two stacked on it, checked out on part two.
 const stackedRepo = async () => {
   const repo = await realpath(await mkdtemp(join(tmpdir(), 'visor-diff-')));
 
@@ -171,7 +170,6 @@ test("another ticket's branch or a folder inside the checkout has no diff", asyn
     reason: 'Check out PROJ-2 or PROJ-2-<description> in the worktree to view its diff.',
   });
 
-  // A chat that takes on stages keeps the branch it made, which the item records.
   expect(
     await readWorkspaceDiff(
       {
@@ -211,7 +209,6 @@ test('a chat in its folder finds the worktree its agent made for the linked tick
   expect(changed(diff)).toEqual(['base.txt']);
 });
 
-// The git commands a diff starts, by their arguments after git's own options.
 const gitSpawns = () => {
   const { spawn } = Bun;
   const started: string[][] = [];
@@ -232,8 +229,6 @@ const gitSpawns = () => {
   };
 };
 
-// One of each kind of file the diff treats on its own: changed, renamed, binary, untracked and
-// Git-ignored, the rename staged and the rest left in the worktree.
 const mixedChanges = async (cwd: string) => {
   await writeFile(join(cwd, '.gitignore'), '*.log\n');
   await writeFile(join(cwd, 'old-name.txt'), 'renamed\n');
@@ -247,7 +242,6 @@ const mixedChanges = async (cwd: string) => {
   await writeFile(join(cwd, 'debug.log'), 'ignored\n');
 };
 
-// What the working diff of `mixedChanges` reads, as it read before it took fewer git commands.
 const MIXED_PATCH = [
   'diff --git a/base.txt b/base.txt',
   'index 9c55835..7663aa7 100644',

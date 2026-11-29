@@ -61,7 +61,6 @@ const JiraLink: React.FC<{ url: string }> = ({ url }) => {
   );
 };
 
-// One pull request is a plain link to its page with where it stands; several get a menu.
 const PullLink: React.FC<{ url: string; label: string }> = ({ url, label }) => {
   const target = pullOf(url);
 
@@ -137,7 +136,6 @@ const RunJiraLink: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
   const links = useQuery(ticketLinksOptions(ticket));
   const jira = links.data?.jira;
 
-  // A Jira ticket's chip is its own key, so it shows while the read says where it opens.
   if (links.isPending && ticket.source === 'jira') return <JiraKeyLink jiraKey={ticket.key} />;
 
   return jira?.state === 'available' ? <JiraLink url={jira.url} /> : null;

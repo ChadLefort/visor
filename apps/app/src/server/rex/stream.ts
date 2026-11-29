@@ -9,7 +9,6 @@ const MessageSchema = z.union([
   z.object({ type: z.literal('child_exited'), exit_code: z.optional(z.nullable(z.int())) }),
 ]);
 
-/** A piece of a Rex terminal's stream, in order. */
 export type RexPart =
   | { type: 'snapshot'; bytes: Uint8Array }
   | { type: 'data'; bytes: Uint8Array }

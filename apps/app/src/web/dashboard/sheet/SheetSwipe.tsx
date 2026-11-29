@@ -24,13 +24,11 @@ type Gesture = {
   y: number;
   at: number;
   onTopbar: boolean;
-  /** Where the touch started, checked for sideways scrollers only once it turns sideways. */
   path: EventTarget[];
   kind?: SheetSide | 'palette' | 'none';
   pulled: number;
 };
 
-// Something already open, like a sheet, the palette or a menu, keeps the page's gestures off.
 const overlayOpen = () => Boolean(document.querySelector('[role="dialog"], .react-aria-Popover'));
 
 const startGesture = (event: TouchEvent): Gesture | undefined => {
@@ -67,7 +65,6 @@ const takeOver = (element: HTMLElement) => {
   delete element.dataset.returning;
 };
 
-// Slides the preview back with the transition its CSS sets while returning, then hides it.
 const returnAndHide = (element: HTMLElement, slideBack: () => void) => {
   const turn = {};
 
@@ -84,7 +81,6 @@ const returnAndHide = (element: HTMLElement, slideBack: () => void) => {
   });
 };
 
-// Draws the sheet being pulled out: a panel the sheet's width, following the finger.
 const showPull = (preview: HTMLDivElement, side: SheetSide, pulled: number) => {
   const width = sheetWidth(window.innerWidth);
 
@@ -142,7 +138,6 @@ const hidePalettePull = (bar: HTMLDivElement, animate: boolean) => {
   returnAndHide(bar, () => drawPalettePull(bar, 0));
 };
 
-// Opens the palette from where the pull left its bar, then forgets that for the next opening.
 const openFromPull = (bar: HTMLDivElement, dy: number) => {
   const root = document.documentElement.style;
   const frame = pullFrame(dy);
@@ -166,7 +161,6 @@ const openFromPull = (bar: HTMLDivElement, dy: number) => {
 
     hidePalettePull(bar, false);
 
-    // The palette drops in from these, so they go once it has settled.
     void (overlay ? settled(overlay) : Promise.resolve()).then(() => {
       for (const name of ['--palette-from-y', '--palette-from-scale', '--palette-from-opacity'])
         root.removeProperty(name);
@@ -201,14 +195,11 @@ const useCloseSheetsBeforeLeaving = () =>
     enableBeforeUnload: false,
   });
 
-// What a touch turns into once it has moved far enough to tell.
 const claimGesture = (gesture: Gesture, dx: number, dy: number) => {
   const kind = classify(dx, dy, gesture.onTopbar);
 
-  // A sideways swipe over code or another sideways scroller scrolls it instead.
   if ((kind === 'left' || kind === 'right') && overSideScroller(gesture.path)) return 'none';
 
-  // Taken by this gesture, so the touch no longer presses what it started on.
   if (kind && kind !== 'none') cancelPress();
 
   return kind;
@@ -233,7 +224,6 @@ const followGesture = (gesture: Gesture, event: TouchEvent, touch: Touch, pulls:
 
   if (gesture.kind !== 'left' && gesture.kind !== 'right') return;
 
-  // Nothing on that side here, like Run details away from a conversation.
   if (!sheetTitle(gesture.kind)) {
     gesture.kind = 'none';
 

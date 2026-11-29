@@ -122,7 +122,6 @@ Object.defineProperty(navigator, 'clipboard', {
 
 type Position = { line: number; ch: number };
 
-// The adapter codemirror-vim hangs on the view, as much of it as the tests read.
 type VimAdapter = {
   state: { vim?: { insertMode: boolean; visualMode: boolean; sel: { head: Position } } };
   indexFromPos: (position: Position) => number;
@@ -141,12 +140,10 @@ const editor = () => {
 const escape = (view: EditorView) =>
   view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
-// The tests' way in: start from some text in normal mode, and read back what Vim did to it.
 Object.assign(window, {
   composerVim: {
     setKeybindings,
     commands: () => available().map((command) => command.label),
-    // What the stash has written so far, which a reload keeps.
     stored: async () => {
       await stashes.rehydrate();
 

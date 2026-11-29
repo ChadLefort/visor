@@ -106,7 +106,6 @@ for (const view of ['conversation', 'pr'] as const) {
       expect(f.writes).toHaveLength(0);
       expect(modal.textContent).toContain('Actions minutes');
 
-      // The title names the job; its button stays short enough for a phone.
       if (mode === 'job') expect(modal.textContent).toContain('Re-run Unit tests?');
 
       await f.user.click(within(modal).getByRole('button', { name: MODES[mode] }));
@@ -139,7 +138,6 @@ for (const view of ['conversation', 'pr'] as const) {
 
     expect(run.getAttribute('href')).toBe('/github/example/fixture/actions/runs/7');
 
-    // The conversation's dialog also links out to GitHub, in a new tab.
     if (view === 'conversation')
       expect(
         screen

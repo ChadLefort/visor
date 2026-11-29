@@ -4,10 +4,6 @@ import { TimeZoneSchema } from './crons';
 import { AgentSettingsSchema } from './types';
 import { withError } from './wire';
 
-/**
- * Entries in MEMORY.md and USER.md are separated by a blank line, so each reads as its own
- * paragraph.
- */
 const BETWEEN_ENTRIES = /\n\s*\n/;
 
 export const entriesOf = (text: string) =>
@@ -41,12 +37,10 @@ export const MemoryChangeSchema = z
   .partial(MemoryFilesSchema)
   .check(z.refine((change) => Object.keys(change).length > 0));
 
-/** The bot's own memories, which chats without a project read. */
 export const BOT_MEMORIES = ['user', 'memory'] as const;
 
 export type BotMemory = (typeof BOT_MEMORIES)[number];
 
-/** The memory every project's conversations read. */
 export const ALL_PROJECTS_MEMORY = 'projects';
 
 /**
@@ -57,10 +51,6 @@ export const MemoryIdSchema = z.string().check(z.minLength(1), z.maxLength(4096)
 
 export const isProjectMemory = (id: string) => id.startsWith('/');
 
-/**
- * What a review made of an entry: it still holds, the project or the owner's instructions
- * contradict it, something else already says it, or nothing could settle it.
- */
 export const MEMORY_VERDICTS = ['current', 'outdated', 'repeated', 'unknown'] as const;
 
 export type MemoryVerdict = (typeof MEMORY_VERDICTS)[number];
@@ -134,10 +124,6 @@ export const defaultMemoryReview = (timeZone: string): MemoryReviewSettings => (
   timeZone,
 });
 
-/**
- * What a review did: `reviewed` at least one memory, `skipped` because automatic runs are held or
- * nothing changed, or `failed`.
- */
 const MemoryReviewRunSchema = z.object({
   at: z.string(),
   outcome: z.enum(['reviewed', 'skipped', 'failed']),
@@ -168,7 +154,6 @@ export const MemoryOverviewSchema = z.object({
 
 export type MemoryOverview = z.infer<typeof MemoryOverviewSchema>;
 
-/** Switches one memory, or memory as a whole when no id is named. */
 export const MemorySwitchSchema = z.strictObject({
   id: z.optional(MemoryIdSchema),
   enabled: z.boolean(),

@@ -38,7 +38,6 @@ export const typedAddress = (value: string) => {
 // One address per page, so `localhost:3000` and `localhost:3000/` are the same visit.
 const normalized = (url: string) => URL.parse(url)?.href ?? url;
 
-/** The pages the pane has shown, newest first, once each. Without storage it lasts for the page. */
 export const addressHistory = (): Visit[] => {
   const seen = new Set<string>();
 
@@ -70,7 +69,6 @@ export const rememberAddress = (address: string, title = '', favicon?: string) =
   browserHistory.setState({ visits: next });
 };
 
-/** Visits whose address or title has the typed text, best first, leaving out the page shown. */
 export const matchingVisits = (visits: Visit[], typed: string, current = '') => {
   const text = typed.trim().toLowerCase();
   const others = visits.filter((visit) => visit.url !== normalized(current));

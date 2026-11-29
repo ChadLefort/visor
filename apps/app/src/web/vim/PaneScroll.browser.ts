@@ -32,7 +32,6 @@ const toggle = (page: Page, name: string) =>
 const mode = (page: Page, value: string) =>
   expect(page.locator('.composer')).toHaveAttribute('data-vim', value);
 
-// Each press of `key` lands on the next of `expected`.
 const steps = async (page: Page, key: string, expected: readonly string[]) => {
   for (const label of expected) {
     await press(page, key);
@@ -40,10 +39,6 @@ const steps = async (page: Page, key: string, expected: readonly string[]) => {
   }
 };
 
-/**
- * Scrolls the transcript up with the wheel, as a reader does, which stops it following new
- * messages, and returns where it rests.
- */
 const readEarlier = async (page: Page) => {
   const start = await timelineTop(page);
 
@@ -215,7 +210,6 @@ test.describe('progress panels', () => {
   test('Ctrl+J from the transcript stops at a folded Checklist and Agents before the composer', async ({
     page,
   }) => {
-    // Unpinned, so the transcript doesn't follow the panels' height as they open.
     const held = await readEarlier(page);
 
     await focus(page, '.timeline');
@@ -230,7 +224,6 @@ test.describe('progress panels', () => {
     await page.keyboard.press('Control+k');
     await toggle(page, 'Checklist');
 
-    // Folded, j and k stay on the toggle.
     await press(page, 'j');
     await press(page, 'k');
     await toggle(page, 'Checklist');
@@ -240,7 +233,6 @@ test.describe('progress panels', () => {
   test('j and k move through an expanded Checklist and Agents, and scroll the progress beside them', async ({
     page,
   }) => {
-    // Unpinned, so the transcript doesn't follow the panels' height as they open.
     const held = await readEarlier(page);
 
     await focus(page, '.timeline');
@@ -268,7 +260,6 @@ test.describe('progress panels', () => {
     await focusedLabel(page, 'Todo 9: pending');
     expect(await timelineTop(page)).toBe(held);
 
-    // Off the rows, like on the Checklist's close button, j scrolls the progress list it's in.
     await page.locator('.conversation-progress').evaluate((element) => {
       element.scrollTop = 0;
     });

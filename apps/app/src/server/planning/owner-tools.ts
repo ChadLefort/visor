@@ -63,7 +63,6 @@ const timeText = (time: EventTime) =>
     ? `${time.start} to ${time.end}${'timeZone' in time ? `, ${time.timeZone}` : ''}`
     : `all day from ${time.startDate} until ${time.endDate} (exclusive)`;
 
-// Every calendar Visor reads, as the frame's Today shows them.
 const eventLines = (sources: CalendarSources) =>
   [
     ...sources.events.map((event) => ({ from: 'Visor', event })),

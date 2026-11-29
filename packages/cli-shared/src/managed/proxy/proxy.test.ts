@@ -7,13 +7,11 @@ import type { ContainerRun } from '../containers/run';
 
 const originalEnv = { ...process.env };
 
-// The proxy check asks Traefik over HTTP; tests answer for it without touching port 80.
 const traefik = {
   unrouted: 0,
   status: 200,
   body: undefined as string | undefined,
   stale: false,
-  // The dashboard address the running proxy answers at; any other gets Traefik's 404.
   dashboard: 'proxy.visor.localhost',
   asked: [] as string[],
 };
@@ -205,7 +203,6 @@ it('creates one shared proxy when two worktrees race, resumes it and never stops
       `${proxyDirectory()}:/etc/traefik/dynamic:ro`,
     ]),
   );
-  // Stacks keep to their own networks, which the proxy joins; it names no shared one.
   expect(create.join(' ')).not.toContain('--providers.docker.network');
   expect(create).toContain('--api.dashboard=true');
 
@@ -364,11 +361,9 @@ it('labels each generated service with its internal port and gives container cal
 
   for (const name of ['app', 'store', 'admin', 'api', 'store-api']) {
     expect(text).toContain(`proj-5011.${name}.example.localhost`);
-    // The workspace's own port 80 forwards to the proxy.
     expect(text).toContain(`proj-5011.${name}.example.localhost:127.0.0.1`);
   }
 
-  // Each stack keeps to its own network, so `firebase` and friends only ever mean its own.
   expect(text).not.toContain('managed-proxy');
   expect(compose.services.workspace).toMatchObject({
     labels: { 'traefik.http.services.one-web-api.loadbalancer.server.port': '8080' },

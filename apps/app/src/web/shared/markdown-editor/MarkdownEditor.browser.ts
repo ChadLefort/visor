@@ -4,14 +4,12 @@ import * as z from 'zod';
 
 // Stays in Chrome: the Markdown editor is CodeMirror, which needs a real browser's layout.
 
-// The write panel's ring, and the color a token resolves to, read the same way.
 const ring = (page: Page) =>
   page.locator('.markdown-editor-panel').evaluate((panel) => {
     const probe = document.body.appendChild(document.createElement('i'));
 
     probe.style.color = 'var(--accent)';
 
-    // The ring is drawn on a layer above the toolbar and the text; transparent means none.
     const layer = getComputedStyle(panel, '::after');
     const color = layer.borderTopColor;
     const style = color === 'rgba(0, 0, 0, 0)' ? 'none' : layer.borderTopStyle;
@@ -42,7 +40,6 @@ const focusText = async (page: Page) => {
   await expect(text(page)).toBeFocused();
 };
 
-// The fixture's hook for setting the text from outside, as a saved draft would.
 const replaceText = (page: Page, markdown: string) =>
   page.evaluate(`window.setMarkdownValue(${JSON.stringify(markdown)})`);
 
@@ -56,7 +53,6 @@ const vimOn = async (page: Page) => {
   await mode(page, 'insert');
 };
 
-// Vim on, typing from the start of `markdown` in normal mode.
 const vimAt = async (page: Page, markdown: string) => {
   await vimOn(page);
   await setValue(page, markdown);
@@ -118,7 +114,6 @@ test('Vim changes words and paragraphs, repeats with dot and undoes with u', asy
   await value(page, 'one TWO\n\nsecond para\nmore\n\nthird para');
 });
 
-// The Write or Preview tab, a Tab in the full box and a plain button in a compact one.
 const view = (page: Page, name: string) =>
   page
     .locator('.markdown-editor-tabs > *')
@@ -156,7 +151,6 @@ for (const compact of [false, true])
     await value(page, 'one two');
   });
 
-// The page's hook for opening the editor again on Preview, as a page does for saved text.
 const openPreviewed = async (page: Page) => {
   await page.evaluate('window.openMarkdownPreviewed()');
   await expect(page.locator('.markdown-editor-preview')).toBeVisible();
@@ -193,7 +187,6 @@ for (const compact of [false, true])
     await openPreviewed(page);
     await tab(page, 'Preview').focus();
 
-    // Shift+Enter isn't the key, so the preview stays.
     await page.keyboard.press('Shift+Enter');
     await expect(page.locator('.markdown-editor-preview')).toBeVisible();
 
@@ -249,7 +242,6 @@ test('a page changing its choice of tab leaves an open editor and its draft alon
 });
 
 test('text already over its limit can be cut down but not grown', async ({ page }) => {
-  // 1,010 characters against the box's 1,000, as a description written elsewhere can be.
   await replaceText(page, `ab\n${'x'.repeat(1007)}`);
   await expect.poll(async () => (await text(page).textContent())?.length).toBe(1009);
   await focusText(page);
@@ -262,7 +254,6 @@ test('text already over its limit can be cut down but not grown', async ({ page 
   const shortened = (await body(page).getAttribute('data-value')) ?? '';
 
   await page.keyboard.type('yyy');
-  // A key after them that does change the text, so the y's were handled and added nothing.
   await page.keyboard.press('Backspace');
   await value(page, shortened.slice(0, -1));
 });
@@ -276,7 +267,6 @@ test('Esc leaves insert mode in the editor, and in normal mode reaches the form'
   await mode(page, 'normal');
   expect(await heard(page)).toEqual([]);
 
-  // Enter moves a line rather than sending a half-written comment.
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
   await expect.poll(() => heard(page)).toEqual(['Escape']);
@@ -304,7 +294,6 @@ test('the toolbar and ⌘B format what’s selected', async ({ page }) => {
   await page.locator('.markdown-toolbar button[aria-label^="Bold"]').click();
   await value(page, '**text**');
 
-  // The placeholder stays selected, so typing replaces it.
   await page.keyboard.type('loud');
   await value(page, '**loud**');
 
@@ -352,7 +341,6 @@ test.describe('pasting', () => {
     await replaceText(page, 'x'.repeat(1000));
     await expect.poll(async () => (await text(page).textContent())?.length).toBe(1000);
     await page.keyboard.insertText('y');
-    // A key after it that does change the text, so the y was handled and added nothing.
     await page.keyboard.press('Backspace');
     await value(page, 'x'.repeat(999));
   });
@@ -362,7 +350,6 @@ test('@ suggests people, and Enter puts the chosen one in', async ({ page }) => 
   await focusText(page);
   await page.keyboard.press('End');
   await page.keyboard.type(' @a');
-  // Ada and Alan alone: the list for @a, not the one @ showed a moment before.
   await expect(page.locator('.mention-option')).toHaveText(['Ada', 'Alan']);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
@@ -407,17 +394,14 @@ test('the bar along its bottom edge drags the editor taller or shorter, and the 
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 60, { steps: 4 });
   await page.mouse.up();
   await expect.poll(height).toBe(own + 108);
-  // The text fills the taller box.
   await expect
     .poll(async () => Math.round((await page.locator('.cm-scroller').boundingBox())?.height ?? 0))
     .toBeGreaterThan(own);
 
-  // It's kept on this device, so the editor opens that tall next time.
   await openFixture(new URL('./MarkdownEditor.fixture.tsx', import.meta.url));
   await expect(text(page)).toBeAttached();
   await expect.poll(height).toBe(own + 108);
 
-  // Shorter than it started, down to a few lines and no further.
   await handle.focus();
 
   for (let press = 0; press < 30; press += 1) await page.keyboard.press('ArrowUp');
@@ -428,10 +412,8 @@ test('the bar along its bottom edge drags the editor taller or shorter, and the 
   await expect.poll(height).toBe(own);
 });
 
-// A Nerd Font icon as a subagent's front matter names one: a code point in the private use area.
 const ICON = '';
 
-// The fonts Chrome drew the text inside `selector` with, by family, and how many glyphs each drew.
 const drawnWith = async (page: Page, selector: string) => {
   const cdp = await page.context().newCDPSession(page);
   const { root } = await cdp.send('DOM.getDocument', { depth: -1 });
@@ -475,7 +457,6 @@ test('a Nerd Font icon draws from the glyphs face, in Write and in Preview, and 
   await expect.poll(() => nerdFace(page)).toBe('loaded');
   await page.evaluate(() => document.fonts.ready);
 
-  // JetBrains Mono draws the words, and the Nerd Font subset the icon.
   const write = await drawnWith(
     page,
     '.markdown-editor .cm-content, .markdown-editor .cm-content *',
@@ -484,7 +465,6 @@ test('a Nerd Font icon draws from the glyphs face, in Write and in Preview, and 
   expect(write.some((font) => font.familyName === 'JetBrains Mono')).toBe(true);
   expect(nerdGlyphs(write)).toBeGreaterThan(0);
 
-  // The icon's line is as tall as a plain one.
   const heights = await page
     .locator('.markdown-editor .cm-line')
     .evaluateAll((lines) => lines.map((line) => Math.round(line.getBoundingClientRect().height)));

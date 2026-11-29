@@ -19,7 +19,6 @@ const PANE_PAGE_REFUSALS = [
 
 const PANE_RELAY_REFUSALS = ['address', 'stale', 'too-large'] as const;
 
-/** Why this computer turned an operation down; nothing in it comes from a page. */
 export const PaneRefusalSchema = z.discriminatedUnion('code', [
   z.object({ code: z.enum(['off', 'pane-missing', 'not-found', 'failed']) }),
   z.object({

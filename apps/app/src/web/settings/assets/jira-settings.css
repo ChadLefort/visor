@@ -67,10 +67,6 @@
   color: var(--muted);
   font-size: var(--text-sm);
 }
-/*
- * A row per key: the key in a column of its own, its project chips after it, its workflow last,
- * and any note under the chips.
- */
 .jira-key-projects {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) max-content;
@@ -105,7 +101,6 @@
   gap: var(--space-2);
   min-width: 0;
 }
-/* A trigger like a field's, though the row isn't one. */
 .jira-key-workflow .select-trigger {
   min-width: 160px;
   min-height: var(--control-height);

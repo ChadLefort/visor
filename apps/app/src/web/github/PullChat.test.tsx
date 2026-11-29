@@ -21,7 +21,6 @@ beforeEach(() => {
   Object.assign(globalThis, { EventSource: QuietEventSource });
 });
 
-// The side chat's store is a plain module one, so each test closes it.
 afterEach(() => {
   closeSideChat();
 
@@ -63,8 +62,6 @@ it('Guided review opens a side chat whose hot spots open the diff, and reopens i
   expect(String(started?.body?.context)).toContain('guided review');
   expect(String(started?.body?.context)).toContain('```diff\ndiff --git a/src/a.ts');
 
-  // A hot spot opens its file and line behind the drawer, in the app rather than a page load, and
-  // the drawer stays for the next question.
   const hotSpot = drawer().querySelector<HTMLAnchorElement>('a[href*="file=src%2Fa.ts"]');
 
   if (!hotSpot) throw new Error('The hot spot link is missing.');
@@ -106,7 +103,6 @@ it('Guided review opens an archived guided review again rather than starting ano
     handleRequest: backend.handleRequest,
   });
 
-  // The archived list has answered before the button is pressed.
   await waitFor(() =>
     expect(
       queryClient

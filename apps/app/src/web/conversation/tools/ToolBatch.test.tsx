@@ -100,7 +100,6 @@ it('keeps the working batch open with its latest calls, and folds it when Visor 
     visible: 0,
   });
 
-  // Pressing it is the owner's choice: everything shows, and it stays through a new state.
   await user.click(toggle());
   await waitFor(() => expect(batch().querySelectorAll('.tool-activity')).toHaveLength(6));
   expect(read()).toMatchObject({ expanded: 'true', visible: 6, earlier: '' });

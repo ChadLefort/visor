@@ -28,10 +28,6 @@ type AvccChunk = {
 
 const AVCC_TAGS = ['description', 'keyframe', 'delta', 'seed'] as const;
 
-/**
- * Splits a byte stream into the records behind each 32-bit length: serve-sim's AVCC records, whose
- * first byte is a tag, or Visor's framing of an emulator's packets.
- */
 export const createFramer = () => {
   let buffer = new Uint8Array(0);
 
@@ -67,7 +63,6 @@ export const avccChunk = (record: Uint8Array): AvccChunk | undefined => {
 
 const hex = (byte = 0) => byte.toString(16).padStart(2, '0');
 
-/** The decoder's codec string from an avcC record or an SPS's profile, constraint and level bytes. */
 export const avcCodec = (bytes: Uint8Array) =>
   `avc1.${hex(bytes[1])}${hex(bytes[2])}${hex(bytes[3])}`;
 
@@ -82,7 +77,6 @@ export const semuPacket = (packet: Uint8Array) => {
   return { data: packet, key: undefined };
 };
 
-/** Whether an Annex B access unit holds an IDR, and its SPS if it carries one. */
 export const scanAccessUnit = (bytes: Uint8Array) => {
   let key = false;
   let sps: Uint8Array | undefined;

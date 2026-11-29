@@ -50,7 +50,6 @@ const test = (name: string, run: (settings: Settings, fixture: Fixture) => Promi
     });
 
     await run(settings, fixture);
-    // None of the section's buttons submit the settings form around it.
     expect(document.querySelector('[aria-label="Settings saves"]')?.textContent).toBe('0');
   });
 

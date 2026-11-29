@@ -11,7 +11,6 @@ import {
 
 // Draws no icon, so cards sharing it don't change which pages Lucide's icons load with.
 
-// A card that's loaded holds a few bones while one source catches up.
 const ALONE_ROWS = 3;
 
 type CardBonesProps = {

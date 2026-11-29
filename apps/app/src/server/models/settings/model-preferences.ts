@@ -27,11 +27,6 @@ export const parseProviderModelsInput = (input: unknown) =>
     'Provide a provider and its chosen model ids, or null for all of its models.',
   );
 
-/**
- * Pi's own `enabledModels` setting as a choice over `models`: every provider among them offers only
- * what the patterns name, resolved by Pi as its `/model` picker does. Without patterns, or when they
- * match nothing, no choice.
- */
 export const chosenByPi = async (
   patterns: readonly string[] | undefined,
   models: readonly Model<Api>[],
@@ -63,10 +58,6 @@ const byProviderAndName = (left: ModelOption, right: ModelOption) =>
   left.provider.localeCompare(right.provider) ||
   (left.name.trim() || left.id).localeCompare(right.name.trim() || right.id);
 
-/**
- * The models a picker offers, favorites first and then by provider, and the ones the owner left
- * out, so the model a chat still uses can show.
- */
 export const pickerCatalog = (
   all: ModelOption[],
   favorites: readonly string[],

@@ -8,7 +8,6 @@ const HOME = { url: 'http://homeassistant.local:8123', token: 'h'.repeat(40) };
 
 const MB = 1024 * 1024;
 
-// A body that never ends, a megabyte a pull, saying how much was read and whether it was cancelled.
 const endless = () => {
   let pulled = 0;
   let cancelled = false;
@@ -72,7 +71,6 @@ test('an answer too big or not JSON is refused, and an error says what Home Assi
     clientOver(() => new Response('Entity not found.', { status: 404 })).state('light.gone'),
   ).rejects.toThrow('Home Assistant answered 404: Entity not found.');
 
-  // An error page that never ends says only its status.
   const page = endless();
 
   await expect(

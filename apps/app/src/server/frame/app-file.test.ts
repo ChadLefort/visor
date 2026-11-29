@@ -30,7 +30,6 @@ describe('the frame app Visor holds', () => {
     expect(await file.held()).toBeUndefined();
     expect(await file.save(body('frame.apk'))).toMatchObject({ versionCode: 7 });
 
-    // Refused: another app, or a sign-out while it arrived. The held one stays, with no leftovers.
     await expect(file.save(body('other.apk'))).rejects.toThrow('com.example.lantern');
     await expect(file.save(body('frame.apk'), undefined, async () => false)).rejects.toThrow(
       'Sign in',

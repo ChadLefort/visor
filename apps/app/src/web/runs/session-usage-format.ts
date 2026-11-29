@@ -10,7 +10,6 @@ export const formatCost = (cost: number) => {
   return `$${cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
-/** How much of what was sent came back from the cache, or nothing to say before anything was sent. */
 export const cacheHitRate = ({ input, cacheRead, cacheWrite }: SessionUsage) => {
   const prompt = input + cacheRead + cacheWrite;
 

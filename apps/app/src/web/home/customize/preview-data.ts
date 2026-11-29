@@ -8,7 +8,6 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const GB = 1024 ** 3;
 
-// A server a sample card shows until Beszel answers.
 const SAMPLE_SERVERS = (now: number): ServersOverview => ({
   connected: true,
   range: '1h',
@@ -59,7 +58,6 @@ const SAMPLE_FORECAST = (now: number): FrameForecast => ({
   })),
 });
 
-// The answers the cards' queries hold, as each endpoint sends them.
 const samples = (now: number) =>
   [
     [['servers', 'overview', '1h'], SAMPLE_SERVERS(now)],
@@ -82,10 +80,6 @@ const previewClient = (app: QueryClient) => {
   return client;
 };
 
-/**
- * The preview's own query cache, so its sample readings never reach Home's: the owner's server and
- * weather where the app has them, and a sample server and forecast where it doesn't yet.
- */
 export const usePreviewClient = () => {
   const app = useQueryClient();
   const [client] = useState(() => previewClient(app));

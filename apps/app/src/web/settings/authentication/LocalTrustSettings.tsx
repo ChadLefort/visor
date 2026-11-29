@@ -9,7 +9,6 @@ import '../assets/checkbox.css';
 
 type LocalTrustSettingsProps = {
   metadata: AuthenticationMetadata | null;
-  /** While the sign-in details are read, when the warning they may bring is a bone. */
   reading?: boolean;
   disabled: boolean;
   pending: boolean;

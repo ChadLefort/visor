@@ -16,22 +16,15 @@ const selectedRows = (list: Element) =>
 
 type ConversationListProps = {
   'aria-label': string;
-  /** The open page's row, which shows apart from the rows picked. */
   selected: string;
   id?: string;
   className?: string;
   hidden?: boolean;
-  /** Rows that open but can't be picked, like another instance's or a pinned project. */
   unselectable?: Iterable<Key>;
   renderEmptyState?: () => ReactNode;
   children: ReactNode;
 };
 
-/**
- * Chats and tickets as React Aria's grid list: a click opens one, Cmd or Ctrl-click, Shift-click
- * and Shift with the arrows pick several, Esc lets them go, and right-clicking them acts on them all.
- * A pick stays within one list, and picking in another lets it go.
- */
 export const ConversationList: FC<ConversationListProps> = ({
   selected,
   unselectable,

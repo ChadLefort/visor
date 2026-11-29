@@ -39,8 +39,6 @@ export const useRememberFolder = (folder: string | undefined) => {
   }, [folder]);
 };
 
-// The folder the owner is in: the Code view's, the open item's worktree or folder, or the project
-// a new chat starts in. Elsewhere, the folder last browsed or the first one.
 export const useCodeFolder = (enabled = true) => {
   const dashboard = useDashboard().data;
   const [view] = useDashboardView();
@@ -51,7 +49,6 @@ export const useCodeFolder = (enabled = true) => {
   const folders = useQuery({ ...codeFoldersOptions, enabled });
   const remembered = useStore(workspace, (state) => state.folder);
 
-  // Development shows the newest ticket until one is chosen.
   const shown = key ?? (view === 'conversation' ? dashboard?.tickets[0]?.key : undefined);
 
   const item = useConversationRow(dashboard, shown);

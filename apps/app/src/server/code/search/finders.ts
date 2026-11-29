@@ -90,11 +90,9 @@ type Indexed = {
   empties?: { at: number; folders: string[] };
   walking?: Promise<string[]>;
   changes: ReturnType<typeof createChangeHub>;
-  /** Settles once its watcher listens, or fails once it has given up on one. */
   watching: () => Promise<void>;
   /** Starts the index over, for when FFF won't scan the one it has. */
   restart: (timeout: number) => Promise<void>;
-  /** Whether it has closed, as it can while a change waits for it to show one. */
   closed: () => boolean;
   close: () => void;
 };
@@ -185,7 +183,6 @@ const openIndex = async (
     },
   };
 
-  // Any change drops the listing, and the next tree or read builds it again.
   const heard = (events: WatchEvent[]) => {
     entry.files = undefined;
     // A change to .gitignore, or a file in a folder that was empty, changes those too.
@@ -221,7 +218,6 @@ const listing = (entry: Indexed) => {
   return entry.files;
 };
 
-// Built again whenever the listing is, which every change drops.
 const isListed = (entry: Indexed, path: string) => {
   const files = listing(entry);
 
@@ -497,7 +493,6 @@ const sameFolder = async (entry: Indexed, folder: string) =>
 export type CodeFinderOptions = {
   limit?: number;
   timing?: WatchTiming;
-  /** FFF's own index unless a test stands one in. */
   open?: OpenCodeIndex;
   now?: () => number;
   /** The project's own linter and formatter unless stood in for. */

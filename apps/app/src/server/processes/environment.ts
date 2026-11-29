@@ -26,6 +26,5 @@ export const BACKEND_ONLY_ENVIRONMENT: Readonly<Record<string, undefined>> = {
   VISOR_CLI_OUT: undefined,
 };
 
-/** A chat's shell: the backend's environment without what only the backend reads. */
 export const chatShell = (cwd: string) =>
   new NodeExecutionEnv({ cwd, shellEnv: BACKEND_ONLY_ENVIRONMENT });

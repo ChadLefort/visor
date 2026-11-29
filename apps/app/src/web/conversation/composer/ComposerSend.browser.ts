@@ -9,7 +9,6 @@ import {
 
 const FIXTURE = new URL('./ComposerSend.fixture.tsx', import.meta.url);
 
-// Holds each send until the test answers it, with the status it gives.
 const heldBackend = async (page: Page) => {
   const sent: string[] = [];
   const answers: ((status: number) => void)[] = [];
@@ -60,7 +59,6 @@ for (const vim of [true, false]) {
       await page.keyboard.press('Enter');
       await expect.poll(() => composer.sent).toEqual(['Force push now']);
       await expect.poll(composer.text).toBe('');
-      // Backspace while a steer is going doesn't bring its text back.
       await page.keyboard.press('Backspace');
       await composer.answer(200);
       await expect(composer.status).toHaveText('success');

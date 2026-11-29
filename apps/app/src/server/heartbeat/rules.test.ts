@@ -32,7 +32,6 @@ test('it may message inside the windows and waits out the gaps', () => {
   );
 });
 
-// 2026-10-20 is a Tuesday.
 test('chosen days skip the rest, and no hours or no days means it never checks', () => {
   const weekdays = { ...hours, days: [1, 2, 3, 4, 5] };
   const friday = new Date('2026-10-23T22:00:00-05:00').getTime();
@@ -61,7 +60,6 @@ test('only news counts, and news is held through the quiet stretch', () => {
 
   expect(held).toMatchObject({ action: 'hold', held: [failing], seen: [failing.id] });
 
-  // Two hours on, what it held goes out together with what's new.
   const later = decide(
     [failing, meeting],
     { seen: held.seen, held: held.held, lastSentAt: now - 30 * MINUTE },
@@ -146,7 +144,6 @@ test('only timed meetings starting soon are news', () => {
     { id: `calendar:work:${at(10)}:Standup`, text: '"Standup" starts in 10 min', urgent: true },
   ]);
 
-  // A meeting at a window's first minute is still news on that first check, a long one isn't.
   const started = calendarSignals(
     [
       { calendar: 'work', summary: 'Standup', start: { dateTime: at(-2) } },

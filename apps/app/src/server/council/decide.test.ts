@@ -35,7 +35,6 @@ const git = (cwd: string, ...args: string[]) => {
   return result.stdout.toString();
 };
 
-// A primary with one commit, and a worker's saved change to it.
 const fixture = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-land-'));
   const patch = join(root, 'worker-1.patch');

@@ -2,7 +2,6 @@ import { useWorkerPool } from '@pierre/diffs/react';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { useEffect } from 'react';
 
-/** Moves Pierre's shared worker to the current theme, which it otherwise keeps from its start. */
 const useWorkerSyntaxTheme = () => {
   const pool = useWorkerPool();
   const { theme } = useSyntaxTheme();

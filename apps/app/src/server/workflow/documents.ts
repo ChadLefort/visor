@@ -38,19 +38,13 @@ export const BoardDoc = defineDoc<Board>({
   initial: () => ({ tickets: {} }),
 });
 
-/** The conversation a board key names; a key like `constructor` names none. */
 export const ticketId = (
   board: { readonly tickets: Readonly<Record<string, ConversationId>> } | undefined,
   key: string,
 ) => (board && Object.hasOwn(board.tickets, key) ? board.tickets[key] : undefined);
 
-/** The stage instruction the workflow hands a ticket's agent, with its stage context. */
 export const WORKFLOW_ENTRY = 'durable.workflow';
 
-/**
- * A message someone sent the conversation, waiting for the next boundary: plain user input, not a
- * stage instruction or a subagent's report. Send outcomes belong to the owner's input.
- */
 export const isOwnerMessage = (item: InboxItem): item is Exclude<InboxItem, { mode: 'write' }> =>
   item.mode !== 'write' && (item.entry === undefined || item.entry.kind === SEND_ENTRY);
 
@@ -66,33 +60,16 @@ export type StoredItem = Omit<Ticket, 'conversationId' | 'pullRequests' | 'stage
   conversationId: ConversationId;
   owner: OwnerPrincipal;
   sourceRepo?: string;
-  /** Sources admitted with this run, independent of schedule edits and bounded run history. */
   planningSources?: PlanningSources;
-  /** A chat a ticket's agent started: it keeps the ticket's hard rules, though not its stages. */
   guarded?: true;
-  /** The push hold the owner's reply lifted, which comes back if they withdraw that reply unread. */
   releasedHold?: NonNullable<Ticket['pushHold']> & { requestId: string };
-  /** A sandboxed cron's chat, or one a sandboxed chat started: its tools work in the sandbox. */
   sandboxed?: true;
-  /** A chat a cron's or the heartbeat's chat started, so its cost is an automatic run's too. */
   unattended?: true;
-  /**
-   * A memory review's chat: its file tools write nothing, and its commands can read these folders,
-   * the project and its worktrees, and change nothing in them.
-   */
   readOnly?: string[];
-  /** The stages the work runs through, in order, set when its first stage reports. */
   stagePlan?: Stage[];
-  /** Every stage the plan was made from, in order, including the ones it left out. */
   stageOutline?: Stage[];
-  /** The code comments the owner's messages carried, which are the ones the agent can resolve. */
   commentIds?: string[];
-  /** Pull requests linked besides the current one, like a part in another repository. */
   linkedPulls?: PullRequest[];
-  /**
-   * The owner has written to it since its stages started, which choices only they make, like its
-   * workflow, wait for. Other senders, like the heartbeat or a report, don't count.
-   */
   ownerReplied?: true;
 };
 
@@ -132,15 +109,12 @@ export const ItemDoc = defineDoc<{ item: StoredItem | null }>({
   },
 });
 
-// The managed worktree and the dev servers it runs, owned by one item.
 export const WorkspaceDoc = defineDoc<{
   mode?: WorkspaceRuntime;
-  /** The proxy name the CLI keeps for the worktree, fixed when it's prepared. */
   host?: string;
   sourceRepo?: string;
   workspace?: string;
   branch?: string;
-  /** Where the branch left the default branch, for the "Against main" diff. */
   baseCommit?: string;
   services?: string[];
 }>({
@@ -173,7 +147,6 @@ export const WorkspaceDoc = defineDoc<{
   },
 });
 
-/** What `found` gives, or nothing when the conversation it looks for is gone; other failures throw. */
 export const unlessGone = <T>(found: Promise<T>) =>
   found.catch((error: unknown) => {
     if (error instanceof RequestError && error.code === 'not-found') return undefined;
@@ -224,7 +197,6 @@ export const ParentDoc = defineDoc<{ owner?: ConversationId }>({
   }),
 });
 
-/** `reminded` is the stage round whose report was last held back for open todos. */
 export const TodosDoc = defineDoc<{
   items: ConversationTodo[];
   reminded?: string;
@@ -252,7 +224,6 @@ export const ArtifactVersionDoc = defineDocFamily<{ content: string }, string>({
   version: 1,
   scope: 'conversation',
   history: 'latest',
-  // Each version is written once.
   checkpointWhen: () => true,
   fork: 'initial',
   initial: (content) => ({ content }),
@@ -269,7 +240,6 @@ export const ArtifactContentDoc = defineDoc<{ content: Record<string, string> }>
 export const readOwner = async (read: DocumentReader, id: ConversationId, context: Context) =>
   (await read.snapshot(ParentDoc, id, context))?.owner ?? id;
 
-/** The conversation that owns `id`, itself or a subagent's parent, and that owner's item. */
 export const readOwnedItem = async (read: DocumentReader, id: ConversationId, context: Context) => {
   const owner = await readOwner(read, id, context);
   const item = (await read.snapshot(ItemDoc, owner, context))?.item ?? undefined;

@@ -42,7 +42,6 @@ extension VisorClient {
     try await send("/api/push/apns/activity-start", ["token": token, "device": device, "environment": environment])
   }
 
-  /// Says which conversation a page shows, or none, and answers how long until it should say so again.
   @discardableResult
   public func present(_ key: String?, page: String) async throws -> Duration {
     nonisolated struct Answer: Decodable { let everyMs: Int }

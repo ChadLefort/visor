@@ -16,7 +16,6 @@ import '@visor/ui/assets/styles/components.css';
 
 import { DeployView } from './DeployView';
 
-// The Deploy tab alone, reading its targets and plans from the test's backend.
 const element = document.getElementById('root');
 
 if (element) {

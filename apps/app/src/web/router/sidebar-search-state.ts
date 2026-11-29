@@ -1,6 +1,5 @@
 import { useRememberedFilter, useRememberedState } from './remembered-search';
 
-// Each scope filters a different dataset, so each keeps its own search.
 type SidebarScope = 'conversations' | 'github' | 'jira' | 'bot';
 
 export const useSidebarSearchState = (scope: SidebarScope) => {

@@ -55,7 +55,6 @@ export const AgentRuntime: FC<{
 
 type AgentSheetProps = {
   ticketKey: string;
-  /** The ticket's stages, which name the one the subagent worked in. */
   stages: readonly TicketStage[];
   agent: StageAgentProgress;
   onClose: () => void;
@@ -94,7 +93,6 @@ const useSteerDraft = (ticketKey: string, agentId: string, running: boolean) => 
   return { steer, content, change, submit };
 };
 
-// A subagent's own conversation, with a composer that steers it while it works.
 export const AgentSheet: FC<AgentSheetProps> = ({ ticketKey, stages, agent: initial, onClose }) => {
   const transcript = useAgentTranscript(ticketKey, initial.id);
   const agent = transcript.data?.agent ?? initial;

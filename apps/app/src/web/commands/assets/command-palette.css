@@ -50,7 +50,6 @@
   font-size: var(--text-lg);
 }
 
-/* The pull-down preview shows the search as text, in the input's place. */
 .command-palette-search > span {
   display: flex;
   align-items: center;
@@ -240,7 +239,6 @@
     min-height: var(--touch-target);
   }
 
-  /* Touch has no keys to show, and tapping a row already opens it. */
   .command-palette-list :is([slot='description'], kbd),
   .command-palette-footer {
     display: none;

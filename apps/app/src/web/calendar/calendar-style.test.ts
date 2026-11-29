@@ -129,14 +129,12 @@ it("never picks a color Visor's own kinds use, so a calendar can't pass for even
 const channels = (hex: string) =>
   [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
 
-// What color-mix(in srgb) draws: `share` of `top` over `bottom`.
 const mix = (bottom: string, top: string, share: number) =>
   `#${channels(bottom)
     .map((value, index) => Math.round(value + ((channels(top)[index] ?? 0) - value) * share))
     .map((value) => value.toString(16).padStart(2, '0'))
     .join('')}`;
 
-// A swatch as the theme draws it; rose mixes red and purple.
 const swatch = (palette: ReturnType<typeof readablePalette>, color: CalendarColor) =>
   color === 'rose' ? mix(palette.purple, palette.red, 0.55) : palette[color];
 
@@ -146,7 +144,6 @@ it("keeps chip text readable on every calendar color's tint in every built-in th
 
     const colors = [
       ...CALENDAR_COLORS.map((color) => swatch(palette, color)),
-      // Google's own colors can be anything, so the extremes too.
       '#ffffff',
       '#000000',
     ];

@@ -57,7 +57,6 @@ export const openDiscord = (
     harness: dependencies.harness,
     root: dependencies.root,
     replyTask: dependencies.replyTask,
-    // A new chat starts on the default model; when that can't run, the owner hears why.
     createChat: async (input) => {
       await dependencies.agent(
         { source: 'discord', label: 'Discord', view: 'models' },

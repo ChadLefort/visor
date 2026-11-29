@@ -13,7 +13,6 @@ it("shrinks the mascot to a round mark whose eye keeps the CLI's accent at every
     const middle = Math.floor(size / 2);
 
     expect(pixels).toHaveLength(size);
-    // The corners are clear, the edges' middles drawn: it's a sphere.
     expect([pixels[0]?.[0], pixels[0]?.at(-1), pixels.at(-1)?.[0], pixels.at(-1)?.at(-1)]).toEqual([
       null,
       null,
@@ -62,7 +61,6 @@ it("scans like the app's loader: left, right, then back to centre", () => {
   expect(path.indexOf(-3)).toBeLessThan(path.indexOf(3));
   expect(path.at(-1)).toBe(0);
   expect(scanEye(SCAN_MS, 16)).toBe(0);
-  // Even the pane loader's smallest size looks both ways.
   expect(
     new Set(Array.from({ length: SCAN_MS / 100 }, (_, step) => scanEye(step * 100, 8))),
   ).toEqual(new Set([-1, 0, 1]));
@@ -75,7 +73,6 @@ it('shows the mark whole, lights the eye with a flicker, then looks around once'
   const lit = (ms: number) => eyeColumns(introPixels(primary, ms, 16)).length > 0;
   const eye = (ms: number) => Math.min(...eyeColumns(introPixels(primary, ms, 16)));
 
-  // No build: every row is there from the first frame.
   expect(rows(0)).toBe(rows(INTRO_MS));
   expect([50, 120, 190, 250, 300, 400].map(lit)).toEqual([false, true, false, true, false, true]);
 

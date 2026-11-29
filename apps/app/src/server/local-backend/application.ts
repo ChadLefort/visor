@@ -191,7 +191,6 @@ const closeFailedStart = async (
   else await profile?.close();
 };
 
-// Stops taking requests once the runtime closes; returns the switch for closing it early.
 const gateRequests = (entry: DesktopServerEntry, state: DesktopState) => {
   const rejectNewRequests = () => {
     state.accepting = false;

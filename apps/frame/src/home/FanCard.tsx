@@ -13,7 +13,6 @@ import { useHomeCall } from './useHomeCall';
 
 import './devices.css';
 
-// A small card's padding, 18 px each side.
 const PADDING = 36;
 
 const FanSpeeds = ({
@@ -41,10 +40,6 @@ const FanSpeeds = ({
   </div>
 );
 
-/**
- * A fan: its speeds by the switch when they fit, else just the switch, and the arrow to its screen
- * when it does more than turn on and off.
- */
 export const FanCard = ({
   entity,
   icon,

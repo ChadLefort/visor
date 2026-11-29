@@ -22,10 +22,7 @@ export const createProfileScripts = (
         googleConfig
           .read()
           .then((login) => (login ? google.token() : undefined))
-          .catch(
-            () =>
-              /* A lapsed Google login must not stop scripts that do not use Google. */ undefined,
-          ),
+          .catch(() => undefined),
       ]);
 
       return {

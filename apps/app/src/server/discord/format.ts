@@ -14,7 +14,6 @@ const LIMIT = 2000;
 /** Discord takes up to ten files a message. */
 const MAX_FILES = 10;
 
-/** A Markdown image of a picture on this machine, which Discord gets as an attached file. */
 const LOCAL_IMAGE = /!\[[^\]]*\]\((?:file:\/\/)?(\/[^)\s]+\.(?:png|jpe?g|gif|webp))\)/gi;
 
 const FENCE = /^\s*(`{3,}|~{3,})(.*)$/;
@@ -63,7 +62,6 @@ const formatLine = (line: string) => {
     );
 };
 
-/** Markdown as Discord renders it; code blocks pass through untouched. */
 export const discordMarkdown = (text: string) => {
   const lines = text.split('\n');
   const out: string[] = [];
@@ -107,8 +105,6 @@ const openFence = (text: string) => {
   return open;
 };
 
-// Splits at paragraph, then line, then word breaks so each piece fits one message. A code block
-// cut in two is closed and reopened, so both halves still render as code.
 export const chunks = (text: string) => {
   const pieces: string[] = [];
   let rest = text.trim();
@@ -131,7 +127,6 @@ export const chunks = (text: string) => {
   return rest ? [...pieces, rest] : pieces;
 };
 
-/** What Discord shows for a finished turn: its last reply, or the error that ended it. */
 export const replyText = (messages: Message[]) => {
   const reply = lastAssistantText(messages);
 
@@ -142,7 +137,6 @@ export const replyText = (messages: Message[]) => {
   return error ? `⚠️ Visor ran into a problem: ${error.text.trim()}` : '';
 };
 
-/** The local pictures the last reply shows, outside code blocks, to attach to it. */
 export const replyImages = (messages: Message[]) => {
   const text = lastAssistantText(messages) ?? '';
   const paths = new Set<string>();
@@ -162,7 +156,6 @@ export const replyImages = (messages: Message[]) => {
   return [...paths].slice(0, MAX_FILES);
 };
 
-/** What each of the turn's voice notes said, in order, to post after the reply. */
 export const voiceNotes = (messages: Message[]) =>
   messages.flatMap((message) => {
     if (

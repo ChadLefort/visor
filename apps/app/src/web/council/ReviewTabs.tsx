@@ -8,7 +8,6 @@ type ReviewTabsProps = {
   children: (text: string) => ReactNode;
 };
 
-/** The reviewers' answers: one alone as it is, several with a tab each. */
 export const ReviewTabs: FC<ReviewTabsProps> = ({ reviews, children }) => {
   const [first] = reviews;
 

@@ -5,7 +5,6 @@ import type * as React from 'react';
 type ActionsRunLinkProps = {
   repository: string;
   runId: number;
-  /** Names where it goes, for a place that also links to GitHub. */
   described?: boolean;
 };
 

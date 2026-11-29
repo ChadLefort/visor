@@ -19,7 +19,6 @@ const logRefreshFailure = (error: unknown) => {
   logger.warning('Camera list refresh failed: {error}', { error });
 };
 
-/** A camera card's camera, and whether its doorbell fills the frame when it rings. */
 type CameraCard = { entity: string; ring: boolean };
 
 type CameraLive = Pick<
@@ -29,7 +28,6 @@ type CameraLive = Pick<
 
 export type CameraEventsOptions = {
   live: CameraLive;
-  /** The cameras the layout's camera cards name. */
   cards: () => Promise<CameraCard[]>;
   now?: () => number;
 };
@@ -66,7 +64,6 @@ const firedAt = (state: string) => {
   return Number.isNaN(time) ? undefined : time;
 };
 
-/** Each camera's doorbell and motion event entities, found on the camera's own device. */
 const eventsByCamera = (live: CameraLive, cameras: readonly string[]) => {
   const registry = live.registry();
   const entities = live.entities();
@@ -95,7 +92,6 @@ const instant = (live: CameraLive, id: string | undefined) => {
   return time === undefined ? undefined : new Date(time).toISOString();
 };
 
-/** Each camera with its name and when it last rang and saw motion, as Home Assistant has them. */
 const readCameras = (
   live: CameraLive,
   cameras: readonly string[],
@@ -204,11 +200,9 @@ const createDoorbells = (
   };
 
   return {
-    /** Knows a doorbell's state without ringing for it. */
     know: (id: string, state: string | undefined) => {
       if (state && !seen.has(id)) seen.set(id, state);
     },
-    /** A doorbell entity's state now: a press, if it's new and fresh. */
     heard: (camera: string, id: string, state: string | undefined) => {
       const before = seen.get(id);
 
@@ -260,7 +254,6 @@ export const createCameraEvents = ({ live, cards, now = Date.now }: CameraEvents
   let watched: string[] = [];
   let events = new Map<string, Partial<Record<Kind, string>>>();
 
-  // Which event entities belong to which camera, read again only when that may have changed.
   const findEvents = () => {
     events = eventsByCamera(live, watched);
 
@@ -299,25 +292,21 @@ export const createCameraEvents = ({ live, cards, now = Date.now }: CameraEvents
   };
 
   return {
-    /** The cameras section: each camera card's camera, named, with its last ring and motion. */
     snapshot: async (): Promise<FrameCameraInfo[]> => {
       await refreshCameras();
 
       return readCameras(live, watched, events, quiet.until);
     },
-    /** Today's rings and motion since `since`, newest first. */
     today: async (camera: string, since: number) => {
       await refreshCameras();
 
       return readToday(live, events.get(camera) ?? {}, since, now());
     },
-    /** Keeps a camera's doorbell from ringing the frames for an hour, or ends that. */
     quiet: (camera: string, on: boolean) => {
       quiet.set(camera, on);
 
       for (const listener of listeners) listener();
     },
-    /** Hears when the cameras section may have changed. */
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       start();
@@ -337,7 +326,6 @@ export const createCameraEvents = ({ live, cards, now = Date.now }: CameraEvents
         settle();
       };
     },
-    /** The camera cards may have changed. */
     refresh: () => {
       void refreshCameras()
         .then(() => {

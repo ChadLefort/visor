@@ -33,7 +33,6 @@ const SECTIONS = [
   ['advanced', 'Advanced'],
 ] as const;
 
-// Tall enough for most sections to show whole.
 test.use({ viewport: { width: 1280, height: 1100 } });
 
 for (const [section, title] of SECTIONS)

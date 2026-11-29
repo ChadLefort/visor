@@ -16,7 +16,6 @@ const CHUNK_ERRORS = [
   'Unable to preload CSS',
 ];
 
-/** Whether the error is a file of the build failing to load, rather than code that threw. */
 export const isChunkLoadError = (error: unknown) =>
   error instanceof Error && CHUNK_ERRORS.some((text) => error.message.includes(text));
 
@@ -37,7 +36,6 @@ const reloadForNewBuild = () => {
   window.location.reload();
 };
 
-/** Reloads the page when one of the build's files fails to load, as Vite reports it. */
 export const watchChunkLoads = () => {
   if (typeof window === 'undefined') return;
 

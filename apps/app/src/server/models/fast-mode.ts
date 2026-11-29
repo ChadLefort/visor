@@ -41,7 +41,6 @@ const FAST_PROVIDERS = ['openai', 'openai-codex'];
 export const supportsFast = (model: Pick<Model<Api>, 'provider' | 'id'>) =>
   FAST_PROVIDERS.includes(model.provider) && FAST_MODELS.has(model.id);
 
-/** Whether a ticket or chat answers in fast mode; its subagents follow it. */
 export const FastDoc = defineDoc<{ on: boolean }>({
   kind: 'durable.fast',
   version: 1,

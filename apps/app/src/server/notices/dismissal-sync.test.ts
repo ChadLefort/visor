@@ -10,10 +10,6 @@ import { createDismissalSync, type DismissalSync } from './dismissal-sync';
 
 type Instance = { url: string; sync: DismissalSync; clock: { now: number } };
 
-/**
- * Linked instances in one process. A trade crosses as JSON, the way the link carries it, and fails
- * while the link between the two is cut.
- */
 const group = (names: string[], start = Date.parse('2026-11-20T15:00:00.000Z')) => {
   const instances = new Map<string, Instance>();
   const state = { linked: true };
@@ -268,7 +264,6 @@ const play = async (net: Group, last: Map<string, boolean>, step: Step) => {
     case 'restore': {
       const { key } = mute(`PROJ-${step.key}`);
 
-      // Restore is only offered where the row is hidden.
       if (!(await held(instance)).includes(key)) return;
 
       await instance.sync.change({ remove: [key] });

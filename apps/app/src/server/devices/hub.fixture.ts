@@ -19,7 +19,6 @@ const { values } = parseArgs({
 const TOKEN = 'fixture-token';
 const requests: { path: string; authorized: boolean; cookie: boolean }[] = [];
 const inputs: (number[] | string)[] = [];
-/** Each H.264 bitrate a stream-settings PATCH set, in order. */
 const bitrates: number[] = [];
 let bitrate = 6_000_000;
 let attached = false;
@@ -60,11 +59,8 @@ const start = async () => {
   return Response.json({ ok: true });
 };
 
-// AVCC records: each one's length, then tag 4 (a JPEG seed) or 1 (a description) and a few bytes
-// standing in for it.
 const avccRecords = new Uint8Array([0, 0, 0, 4, 4, 0xff, 0xd8, 0xff, 0, 0, 0, 2, 1, 0x42]);
 
-// serve-sim's stream settings, of which Visor only changes the H.264 bitrate.
 const streamSettings = async (request: Request) => {
   if (request.method === 'PATCH') {
     bitrate = (await request.json()).h264Bitrate;
@@ -90,10 +86,8 @@ const server = Bun.serve({
     const url = new URL(request.url);
     const authorized = request.headers.get('authorization') === `Bearer ${TOKEN}`;
 
-    // Stands in for a hub that crashed.
     if (url.pathname === '/__exit') setTimeout(() => process.exit(1), 10);
 
-    // Lets a held attach finish.
     if (url.pathname === '/__attached') {
       finishAttach();
 
@@ -122,7 +116,6 @@ const server = Bun.serve({
 
     if (url.pathname.endsWith('/stream-settings')) return streamSettings(request);
 
-    // Like serve-sim's, the MJPEG stream runs until the reader goes away.
     if (url.pathname.endsWith('/stream.mjpeg'))
       return new Response(
         new ReadableStream({

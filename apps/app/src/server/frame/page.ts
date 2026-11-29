@@ -18,14 +18,12 @@ const text = (status: number, body: string) =>
     },
   });
 
-// The file's real path, when it stays inside the frame's build after any symlinks resolve.
 const contained = async (root: string, target: string) => {
   try {
     const [base, real] = await Promise.all([realpath(root), realpath(target)]);
 
     return real.startsWith(`${base}${sep}`) ? real : undefined;
   } catch {
-    // A missing file or build isn't served.
     return undefined;
   }
 };

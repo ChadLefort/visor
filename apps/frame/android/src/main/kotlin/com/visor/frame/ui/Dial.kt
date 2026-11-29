@@ -71,7 +71,6 @@ class DialView(context: Context, private val ui: Ui) : View(context) {
     val y = cy + radius * sin(angle).toFloat()
     paint.style = Paint.Style.FILL
     paint.color = t["text"]
-    // The knob: 8 of the box's 200, ringed 3 in the mode's color.
     canvas.drawCircle(x, y, width * 0.04f, paint)
     paint.style = Paint.Style.STROKE
     paint.strokeWidth = width * 0.015f

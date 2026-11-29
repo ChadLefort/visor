@@ -10,7 +10,6 @@ import { refreshDashboard } from '~/web/data/update-dashboard';
 
 type TicketAction =
   | { action: 'stop' | 'open-browser' | 'stop-browser' | 'remove' }
-  /** The stage shown waiting, so the approval can't start one that came after it. */
   | { action: 'approve'; stage: string }
   | { action: 'send-now'; id: string }
   | { action: 'send-all-now'; ids: string[] }

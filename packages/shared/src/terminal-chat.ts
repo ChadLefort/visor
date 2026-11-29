@@ -14,7 +14,6 @@ export const TerminalChatKeySchema = z.enum(['enter', 'escape', 'ctrl-c', 'down'
 
 export type TerminalChatKey = z.infer<typeof TerminalChatKeySchema>;
 
-/** One write into an agent's terminal; the server turns each into bytes and spaces them out. */
 export const TerminalChatKeyStepSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('paste'), text: z.string().check(z.maxLength(100_000)) }),
   z.strictObject({ kind: z.literal('key'), key: TerminalChatKeySchema }),
@@ -130,7 +129,6 @@ export const DEFAULT_HARNESS_COMMANDS: TerminalChatHarnessCommands = {
   directResume: false,
 };
 
-/** Per-harness slash command capabilities, shared with iOS via `contract.json`. */
 export const TERMINAL_CHAT_COMMANDS: Record<TerminalChatHarness, TerminalChatHarnessCommands> = {
   claude: {
     ...DEFAULT_HARNESS_COMMANDS,
@@ -370,9 +368,7 @@ export const TerminalChatSnapshotSchema = z.strictObject({
   promptId: z.optional(RexPromptIdSchema),
   error: z.optional(z.string()),
   sessionId: z.nullable(z.string()),
-  /** The subagent of the session the transcript is, or null for the session's own. */
   agentId: z.nullable(z.string()),
-  /** The session's subagents, newest first. */
   agents: z.array(TerminalChatAgentSchema),
   model: z.optional(z.string()),
   availableModels: z.optional(z.array(TerminalChatModelSchema)),

@@ -49,7 +49,6 @@ type Options = {
   resolve?: ResolveHost;
 };
 
-/** A linked instance and the key it signs with, which changes should it leave and link again. */
 type Caller = { url: string; signer: string };
 
 type Owner = Caller & { key: string; conversation: string };

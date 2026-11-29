@@ -41,7 +41,6 @@ public struct GitCommitReport: Decodable, Sendable, Hashable {
   public let active: String?
 }
 
-/// A file's diff page: which side it shows, staged or unstaged, and how many hunks are left on it.
 public struct GitFileReport: Decodable, Sendable, Hashable {
   public let path: String
   public let side: String

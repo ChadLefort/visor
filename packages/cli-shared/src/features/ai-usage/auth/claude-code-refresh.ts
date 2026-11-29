@@ -35,7 +35,6 @@ const TokenErrorSchema = z.object({ error: z.string().optional() });
 
 type Credentials = z.infer<typeof CredentialsSchema>;
 
-/** Where Claude Code keeps its login on Linux, and on macOS when it isn't in the Keychain. */
 export const claudeCodeCredentialsPath = () =>
   join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), '.credentials.json');
 

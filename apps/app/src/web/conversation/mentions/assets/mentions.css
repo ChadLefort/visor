@@ -1,4 +1,3 @@
-/* A mention inside text, on a quiet tint; its name sets the baseline, so it sits on the line. */
 .inline-mention {
   display: inline-flex;
   align-items: baseline;
@@ -90,7 +89,6 @@
   outline-offset: 1px;
 }
 
-/* The list scrolls inside the menu's cap, so the hint under it always shows. */
 .slash-menu.mention-menu {
   display: flex;
   flex-direction: column;

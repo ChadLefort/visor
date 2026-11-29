@@ -23,7 +23,6 @@ export const changeBrightness = async (next: FrameBrightness, store: FrameStore 
   }
 };
 
-/** What the quick controls offer for photos: Immich's albums, and the source and order now. */
 export const photoChoices = async () => {
   const response = await request(framePath('photoSource'));
 
@@ -34,7 +33,6 @@ export const photoChoices = async () => {
   return parsed.data;
 };
 
-/** Shows photos from another source or in another order, answering whether Visor took it. */
 export const choosePhotos = async (choice: FramePhotoChoice, store: FrameStore = frameStore) => {
   try {
     await post(framePath('photoSource'), choice);

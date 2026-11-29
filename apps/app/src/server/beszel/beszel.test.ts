@@ -202,7 +202,6 @@ test('a system that goes down or a disk past 90% lands in Needs you until it cle
   expect(needs.map((need) => need.title)).toEqual(["atlas's disk is full", 'Core-Zero is down']);
   expect(needs[1]?.target).toEqual({ kind: 'server', id: hub.system('Core-Zero').id });
 
-  // The same alert next minute is the same need, so a dismissal of it holds.
   await beszel.refresh();
   expect(serverNeeds(beszel.alerts())).toEqual(needs);
 
@@ -412,7 +411,6 @@ test('saving while a read is going answers for the saved token, not the read', a
 
   const reading = beszel.refresh();
 
-  // The read's four lists are all asked for with the old token before the save.
   await eventually(() => held.length === 4, { message: 'The read never reached Beszel.' });
 
   const saving = beszel.save({ url: DEMO_BESZEL.url, token: demoBeszelToken(1_700_000_000) });

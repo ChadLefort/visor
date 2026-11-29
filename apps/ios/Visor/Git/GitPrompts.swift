@@ -2,7 +2,6 @@ import SwiftUI
 import VisorKit
 
 extension View {
-  /// A screen another pushes over leaves them to the one on top, by `isActive`.
   func gitPrompts(_ git: GitModel, client: VisorClient?, isActive: Bool = true) -> some View {
     modifier(GitPrompts(git: git, client: client, isActive: isActive))
   }

@@ -12,7 +12,6 @@ public struct LiveReply: Hashable, Sendable {
 /// typing carries on through the hand-over, and one that arrives whole with nothing streamed before
 /// it types from the start.
 public struct LiveReplies: Equatable, Sendable {
-  /// The first message there when the screen opened; older ones loaded later never type.
   private var first: String?
   private var known: Set<String>
   public private(set) var stored: [String: LiveReply] = [:]

@@ -143,8 +143,6 @@ public enum GitHubHTML {
   }
 }
 
-/// Writes Markdown as tags open and close. A link or a table cell gathers its text in a frame of its
-/// own, so it can be wrapped or placed once it closes.
 private struct Writer {
   enum Kind {
     case root

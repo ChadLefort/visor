@@ -73,7 +73,6 @@ export const ChatItem: FC<ChatItemProps> = ({
       ticket={chat}
       selected={selected}
       onSelect={onSelect}
-      // The row's name, so the project it's marked with is read with it.
       textValue={[chat.summary, project && `in ${project.name}`, runOfLabel(chat)]
         .filter(Boolean)
         .join(', ')}

@@ -49,7 +49,6 @@ export const useConversationsIn = (folder: string) =>
 export const askTarget = (client: QueryClient, folder: string) =>
   conversationsFrom(client, folder)[0];
 
-/** The conversation running in this folder. With more than one, there's no saying which. */
 export const runningIn = (client: QueryClient, folder: string) => {
   const running = conversationsFrom(client, folder).filter(({ status }) => status === 'running');
 

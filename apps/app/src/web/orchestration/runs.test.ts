@@ -28,12 +28,10 @@ test('Needs you says which run waits and how many more do', () => {
       ],
     }),
   ).toBe('Update the loader tests asks a question and 1 more');
-  // A proposal waiting for Start reads as the server asks it, and only on an orchestrator.
   expect(orchestratorReason({ lane: 'split', question: 'Split into 3 conversations?' })).toBe(
     'Split into 3 conversations?',
   );
   expect(orchestratorReason({ question: 'Which light?' })).toBeUndefined();
-  // A chat's runs waiting for Start read the same, though a chat takes no split lane.
   expect(
     orchestratorReason({
       splitProposed: true,

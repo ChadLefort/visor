@@ -72,7 +72,6 @@ const ERRORS = {
     'The connected tab action has an uncertain outcome and may already have changed the page. Inspect the page before considering a retry. Do not retry automatically.',
 } as const;
 
-// The conversation's own item, which scopes the tabs it was granted.
 const connectedItem = async (api: ToolExecutionApi, context: Context) => {
   context.abortSignal?.throwIfAborted();
 
@@ -153,7 +152,6 @@ const execute = async (
   }
 };
 
-/** The tab control opens with the browser extension, after the tools register. */
 export const createConnectedTabExtension = (control: () => ConnectedTabControl) =>
   defineExtension({
     name: 'durable.connected-tabs',

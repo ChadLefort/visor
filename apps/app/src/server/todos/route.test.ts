@@ -47,7 +47,6 @@ it('makes, lists and edits todos behind a session, a trusted origin and strict i
     (await request(`/api/todos/${todo.id}/edit`, cookie, { ...draft, revision: 1 })).status,
   ).toBe(409);
 
-  // An edit sends the whole todo, so what it leaves out is cleared.
   const edited = await request(`/api/todos/${todo.id}/edit`, cookie, { ...draft, revision: 0 });
 
   expect(edited.status).toBe(200);
@@ -129,7 +128,6 @@ it('completing a repeating todo adds its next occurrence, named from its series'
   expect(advanced).not.toHaveProperty('completedAt');
   expect((await todos()).map((todo) => todo.id)).toEqual([nextId, monthly.id]);
 
-  // The next one along keeps the first occurrence's series, and is named from the one before it.
   await request(`/api/todos/${nextId}/complete`, cookie, { revision: 0 });
   expect((await todos()).map((todo) => todo.id)).toContain(
     occurrenceId(nextId, '2099-03-31T13:00:00.000Z'),
@@ -172,7 +170,6 @@ it('a repeating todo moved earlier and completed still goes on to its next date'
 
   expect(thursday?.dueAt).toBe('2099-01-08T09:00:00.000Z');
 
-  // Thursday's occurrence moves to Tuesday, so the date after it is Thursday again.
   const moved = await request(`/api/todos/${thursday?.id}/edit`, cookie, {
     title: thursday?.title,
     notes: thursday?.notes,
@@ -308,7 +305,6 @@ it('lists open todos, pages completed ones newest first, and finds any by id unt
     cursor = page.next;
   }
 
-  // The latest completed first.
   expect(pages).toEqual(done.map((todo) => todo.id).toReversed());
 
   const ids = [open1.id, ...done.map((todo) => todo.id), deleted.id];

@@ -18,7 +18,6 @@
   background: var(--border);
   animation: bone-breathe 1.6s ease-in-out calc(var(--i, 0) * 110ms) infinite both;
 }
-/* A shape with its own size, like an avatar, an icon or a field. */
 .bone[style*='height'] {
   margin-block: 0;
 }
@@ -31,7 +30,6 @@
 .bone-icon {
   border-radius: var(--radius-sm);
 }
-/* An empty field: the dark, outlined box it will be, breathing like the rest. */
 .bone-field {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -53,7 +51,6 @@
   }
 }
 
-/* The generic placeholder, for small spots with no page of their own to copy. */
 .loading {
   display: flex;
   flex-direction: column;
@@ -74,7 +71,6 @@
   min-width: 0;
 }
 
-/* Before the app has a shape: the mascot on the launch image's colour, its eye scanning. */
 :root:has(.full-loading) {
   background: var(--panel);
 }
@@ -98,11 +94,6 @@
     background: var(--sidebar);
   }
 }
-/*
- * Scan: the pupil looks out to the left, across to the right and back to centre inside the lens, a
- * whole mark pixel every tenth of a second so it stays pixel art, then rests. It starts centred,
- * where the launch image draws it.
- */
 .scanning .mascot-pupil {
   animation: mascot-scan 2s step-end infinite;
 }
@@ -153,7 +144,6 @@
   }
 }
 
-/* An opacity pulse, for a mark that celebrates. */
 @keyframes mark-pulse {
   0% {
     opacity: 1;

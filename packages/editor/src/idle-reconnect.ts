@@ -64,11 +64,6 @@ const startConnection = async <M, T>(
   options.attach(modules, client);
 };
 
-/**
- * Holds an editor-attached server that may stop while idle: parks on `wakeOnEdit` and `focusin`
- * after an active session stops, skips parking when startup never became active, and retries when
- * the document becomes visible again.
- */
 export const createIdleReconnect = <M, T>(options: IdleReconnectOptions<M, T>) => {
   const state: State<M> = {
     gone: false,

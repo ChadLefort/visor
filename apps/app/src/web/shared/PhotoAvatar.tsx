@@ -1,6 +1,5 @@
 import { type FC, useState } from 'react';
 
-/** Someone's initials in a photo's place, at the photo's `size` when it's other than 24 px. */
 export const Initials: FC<{ name: string; size?: number }> = ({ name, size }) => (
   <span
     className="avatar-initials"
@@ -16,7 +15,6 @@ export const Initials: FC<{ name: string; size?: number }> = ({ name, size }) =>
   </span>
 );
 
-/** Someone's photo from one of the app's avatar routes, or their initials without one. */
 export const PhotoAvatar: FC<{ name: string; src?: string; size?: number }> = ({
   name,
   src,

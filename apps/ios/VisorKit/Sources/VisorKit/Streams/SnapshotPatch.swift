@@ -5,7 +5,6 @@ public struct StreamSnapshot: Decodable, Sendable {
   public let value: [String: JSONValue]
 }
 
-/// What changed since the last snapshot or patch, as `packages/shared/src/snapshot-patch.ts` sends it.
 public struct SnapshotPatch: Decodable, Sendable {
   public struct TextAppend: Decodable, Sendable {
     public let key: String

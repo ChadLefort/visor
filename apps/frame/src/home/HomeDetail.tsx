@@ -23,10 +23,6 @@ const TITLES: Record<DetailKind, string> = {
   media: 'Speaker',
 };
 
-/**
- * A Home detail screen for one pinned entity, or a note that it's no longer pinned, or a camera
- * card's camera, which isn't pinned as an entity.
- */
 export const HomeDetail = ({
   detail,
   onBack,
@@ -34,7 +30,6 @@ export const HomeDetail = ({
 }: {
   detail: { kind: DetailKind; id: string; steps?: readonly number[] };
   onBack: () => void;
-  /** Opens another entity's screen, as a sensor's room readings do. */
   onOpen: (detail: { kind: DetailKind; id: string }) => void;
 }) => {
   const entity = useFrame('home')?.entities.find(({ id }) => id === detail.id);
@@ -58,7 +53,6 @@ export const HomeDetail = ({
     case 'fan':
       return <FanDetail entity={entity} onBack={onBack} />;
     case 'sensor':
-      // Keyed, so another sensor's screen starts on its own last day.
       return <SensorDetail key={entity.id} entity={entity} onBack={onBack} onOpen={onOpen} />;
     case 'media':
       return <MediaDetail key={entity.id} entity={entity} onBack={onBack} />;

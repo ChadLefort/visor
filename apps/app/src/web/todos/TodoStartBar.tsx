@@ -23,8 +23,6 @@ type Draft = ReturnType<typeof useTodoForm>;
 
 type ChoicesProps = { draft: Draft; title: string };
 
-// The linked instances a todo may run on, none while todo sync is off, and the one chosen when
-// it isn't linked any more, so the select names it and choosing this instance stays possible.
 const useInstanceOptions = (project: string | undefined, chosen: string | undefined) => {
   const sync = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
   const { self, choices } = useInstanceChoices(project);
@@ -49,11 +47,6 @@ const useInstanceOptions = (project: string | undefined, chosen: string | undefi
   };
 };
 
-/**
- * Where a todo may run: this instance or a linked one, while todo sync is on. Once one is chosen
- * the select stays usable, so this instance can always be chosen again, with why the one chosen
- * can't take it.
- */
 const TodoInstancePicker: FC<{ draft: Draft }> = ({ draft: { form, disabled } }) => {
   const values = useSelector(form.store, (state) => state.values);
   const chosen = values.start?.instance;
@@ -86,7 +79,6 @@ const TodoInstancePicker: FC<{ draft: Draft }> = ({ draft: { form, disabled } })
 
 type StartValues = Draft['form']['state']['values'];
 
-// What Start runs with no workflow chosen: a chat, or the workflow of the ticket or project it has.
 const autoWorkflow = (values: StartValues) =>
   !values.ticket && !values.project
     ? { name: 'Chat', chat: true as const }
@@ -94,10 +86,6 @@ const autoWorkflow = (values: StartValues) =>
 
 const DEFAULT_MODEL = 'Default model';
 
-/**
- * How Start runs it, chosen ahead: workflow or chat, model and effort, and which instance. They
- * save with the todo and never start anything.
- */
 const StartChoices: FC<ChoicesProps> = ({ draft, title }) => {
   const { form } = draft;
   const values = useSelector(form.store, (state) => state.values);
@@ -122,15 +110,12 @@ type OtherInstance = { url: string; name: string };
 
 type SentAsWrittenProps = { instance?: OtherInstance };
 
-// The other instance by its badge and full name, as Settings has it there.
 const OtherInstanceName: FC<OtherInstance> = ({ url, name }) => {
   const member = useLinkMember(url);
 
   return <InstanceName name={name} color={member?.color} icon={member?.icon} />;
 };
 
-// Words go word for word when the owner didn't write them here, or always on another instance.
-// Hover or focus explains it, and a press, as on a phone, shows the explanation beside it.
 const SentAsWritten: FC<SentAsWrittenProps> = ({ instance }) => {
   const [open, setOpen] = useState(false);
   const why = instance ? elsewhere(instance.name) : LITERAL;
@@ -154,7 +139,6 @@ const SentAsWritten: FC<SentAsWrittenProps> = ({ instance }) => {
   );
 };
 
-// Another linked instance chosen to run it, by its name.
 const useOtherInstance = (url: string | undefined): OtherInstance | undefined => {
   const link = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
   const name = useInstanceName(url);
@@ -184,7 +168,6 @@ const useSentAsWritten = (draft: Draft, todo: Todo) => {
   return { literal, instance };
 };
 
-// How Start runs it in a few words, for the folded row on a phone.
 const useRunSummary = (draft: Draft) => {
   const values = useSelector(draft.form.store, (state) => state.values);
   const start = values.start ?? {};
@@ -197,10 +180,6 @@ const useRunSummary = (draft: Draft) => {
 
 type StartBarOptions = { draft: Draft; todo: Todo; folded: boolean };
 
-/**
- * How Start runs it, with whether its words go as they are: open in the details' column, or folded
- * to one row on a phone.
- */
 export const TodoStartBar: FC<StartBarOptions> = ({ draft, todo, folded }) => {
   const title = useSelector(draft.form.store, (state) => state.values.title);
   const { literal, instance } = useSentAsWritten(draft, todo);
@@ -235,10 +214,6 @@ export const TodoStartBar: FC<StartBarOptions> = ({ draft, todo, folded }) => {
   );
 };
 
-/**
- * Start, in the footer beside Save, saving what changed first so Start runs what's shown, from the
- * revision what's shown was read at. Where its work stands takes Start's place once it's going.
- */
 export const TodoStartGo: FC<StartBarProps> = ({ draft, todo, onStarted, onSelect }) => {
   const values = useSelector(draft.form.store, (state) => state.values);
   const shown = { ...todo, ...values, start: values.start };

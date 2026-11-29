@@ -6,19 +6,13 @@ const ICONS = 16;
 const DOCK = 4;
 
 type ShellProps = {
-  /** The screen's width over its height. */
   shape: number;
-  /** `empty` draws only the outline, for no device at all. */
   kind?: 'screen' | 'empty';
   status?: string;
   painted?: boolean;
   children: ReactNode;
 };
 
-/**
- * A phone at the size and place its screen takes in the panel, which every state draws in, so the
- * picture lands where its placeholder was.
- */
 export const DeviceShell: FC<ShellProps> = ({
   shape,
   kind = 'screen',
@@ -63,12 +57,10 @@ type MessageProps = {
   icon?: LucideIcon;
   title: string;
   children?: ReactNode;
-  /** Its button, like Boot or Try again. */
   action?: ReactNode;
   tone?: 'danger';
 };
 
-/** What the screen says in place of a picture: a line of status, why, and what to do about it. */
 export const DeviceMessage: FC<MessageProps> = ({ icon: Icon, title, children, action, tone }) => (
   <div className="device-message" role={tone === 'danger' ? 'alert' : 'status'} data-tone={tone}>
     {Icon && <Icon size={24} aria-hidden="true" />}

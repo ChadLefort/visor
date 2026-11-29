@@ -35,8 +35,6 @@ import { useRememberCounts } from './remembered-counts';
 import type { SectionProps } from './sections';
 import './assets/instructions.css';
 
-// Unsaved text by file, kept while the page is open, so a look at another file or project loses
-// nothing and any of them holds the page.
 const useDrafts = (onEditingChange: SectionProps['onEditingChange']) => {
   const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
   const pageGone = useEffectEvent(() => onEditingChange(false));
@@ -155,7 +153,6 @@ const visorFolder = (folders: SubagentFiles['folders'], project: Project | undef
 type NewFileProps = Pick<FilesProps, 'project' | 'subagents' | 'councils'> & {
   kind: 'subagent' | 'council';
   onClose: () => void;
-  /** With its `file` search param. */
   onCreated: (id: string) => void;
 };
 

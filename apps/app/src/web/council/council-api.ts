@@ -14,10 +14,8 @@ import { snapshotKey } from '~/web/data/query-keys';
 
 const CouncilsSchema = z.object({ councils: z.array(CouncilDefinitionSchema) });
 
-/** Every list of councils, which changes once a council file does. */
 export const COUNCILS_KEY = ['councils'] as const;
 
-// A conversation's own list, or before a chat starts, the global councils and its project's.
 const councilsPath = (key?: string, project?: string) =>
   key
     ? `${ticketPath(key)}/councils`
@@ -53,17 +51,14 @@ const useShowCouncil = (key: string) => {
 
 const councilPath = (key: string, rest = '') => `${ticketPath(key)}/council${rest}`;
 
-/** Saves the owner's request and lineup to the proposal they looked at. */
 export const useSaveCouncil = (key: string) =>
   useMutation({
     mutationFn: (edit: EditCouncil) => post(councilPath(key), CouncilSchema, edit),
     onSuccess: useShowCouncil(key),
   });
 
-/** Whether the server refused because the proposal changed since the card read it. */
 export const isStale = (error: unknown) => error instanceof ApiError && error.code === 'stale';
 
-/** Starts what the owner sees; a proposal that changed meanwhile is read afresh. */
 export const useStartCouncil = (key: string) => {
   const client = useQueryClient();
 

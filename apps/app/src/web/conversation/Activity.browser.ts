@@ -10,7 +10,6 @@ const selectScenario = (page: Page, scenario: string) =>
     .getByRole('button', { name: scenario, exact: true })
     .click();
 
-/** Saves the page to ACTIVITY_SCREENSHOT_DIR when that's set, to check the look by eye. */
 const capture = async (page: Page, name: string) => {
   const directory = process.env.ACTIVITY_SCREENSHOT_DIR;
 
@@ -65,7 +64,6 @@ const checkTextOnlyMotion = async (page: Page) => {
   ).toBe(true);
 };
 
-// The color a CSS value computes to, as an element's computed color reads.
 const computedColor = (page: Page, value: string) =>
   page.evaluate((color) => {
     const swatch = document.body.appendChild(document.createElement('span'));

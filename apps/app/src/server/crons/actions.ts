@@ -40,7 +40,6 @@ type CronActionOptions = FeatureContext & {
   owner?: OwnerPrincipal;
   now: () => number;
   chatState: CronTaskDependencies['chatState'];
-  /** What holds automatic runs back: the owner's pause switch and the day's spend cap. */
   gate?: AutomaticRunGate;
 };
 
@@ -187,7 +186,6 @@ const editCron = async (
     if (cron.project !== input.project || Boolean(cron.sandboxed) !== Boolean(input.sandboxed))
       delete cron.last;
 
-    // An edit sends the whole cron, so a field it leaves out was turned off.
     for (const key of Object.keys(CronInputSchema.shape))
       if (!(key in input)) Reflect.deleteProperty(cron, key);
 
@@ -195,7 +193,6 @@ const editCron = async (
   });
 };
 
-// Run now starts a chat, or continues the one the cron reuses, at once and leaves the schedule alone.
 const runCron = async (options: CronActionOptions, id: string, caller?: CronCaller) => {
   const root = options.root();
 

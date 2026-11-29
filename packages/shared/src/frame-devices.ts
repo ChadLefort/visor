@@ -18,7 +18,6 @@ export const FrameSensorDaysSchema = z.enum(['7', '30']);
 
 export type FrameSensorDays = z.infer<typeof FrameSensorDaysSchema>;
 
-/** One sensor's longer range: its unit and `[epochSeconds, value]` points, oldest first. */
 export const FrameSensorHistorySchema = z.object({
   unit: z.optional(z.string().check(z.maxLength(20))),
   points: z

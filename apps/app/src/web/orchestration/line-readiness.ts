@@ -9,7 +9,6 @@ import { repositoryInstancesOptions } from './instances';
 
 export type LineReadiness = { state: 'checking' | 'blocked' | 'clones'; text: string };
 
-/** How the instance `url`, called `name`, stands for a line, from what it answered. */
 const lineReadiness = (
   name: string,
   url: string,

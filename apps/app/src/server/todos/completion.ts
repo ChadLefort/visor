@@ -35,7 +35,6 @@ const nextDueAt = (todo: StoredTodo) => {
  */
 export const occurrenceId = (previous: string, dueAt: string) => {
   const hex = createHash('sha256').update(`${previous}\n${dueAt}`).digest('hex');
-  // Shaped like the random version 4 IDs every todo has.
   const variant = ((Number.parseInt(hex[16] ?? '0', 16) & 0x3) | 0x8).toString(16);
 
   return `todo-${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;

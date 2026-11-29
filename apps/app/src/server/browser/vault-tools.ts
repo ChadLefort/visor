@@ -26,7 +26,6 @@ import {
 import type { PaneRelay } from './relay/client';
 import { credentialsRefused } from './relay/tools';
 
-// Any sign-in key in .env.agent.local, like ADMIN_PASSWORD or MEMBER_USERNAME.
 const CREDENTIAL_KEY = /^[A-Z][A-Z0-9_]*_(?:EMAIL|PASSWORD|USERNAME)$/;
 
 const credential = async ({ config, privateValues }: Scope, key: string) => {
@@ -110,7 +109,6 @@ const vaultOf = ({ config }: Scope) => {
   return config.vault;
 };
 
-// Keeps the newest secrets redacted without letting one-time codes grow the list forever.
 const remember = (privateValues: Set<string>, value: string) => {
   for (const item of [value, encodeURIComponent(value)]) {
     privateValues.delete(item);

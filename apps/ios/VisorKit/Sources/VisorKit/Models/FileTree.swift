@@ -11,7 +11,6 @@ public struct FileTree: Sendable {
       case folder
     }
 
-    /// The file's path, or the last folder's in a shared row, which is what opens and closes.
     public let path: String
     public let name: String
     public let depth: Int
@@ -33,7 +32,6 @@ public struct FileTree: Sendable {
   }
 
   private let roots: [Node]
-  /// Every path a search reads, lowercased, folders with their slash as the web matches them.
   private let searchable: [(text: String, path: String)]
 
   public init(_ tree: CodeTree) {

@@ -1,13 +1,8 @@
-// What a failed GitHub call means for the owner, read from how gh ended or how GitHub answered.
 import { record, text } from '@visor/shared/json-shape';
 
 export type GithubFailureKind =
   'not-found' | 'signed-out' | 'rate-limited' | 'offline' | 'slow' | 'missing' | 'other';
 
-/**
- * A GitHub call that failed, and why. Only `other` keeps a `reason`: GitHub's own short words, with
- * addresses and anything like a token taken out. Its message names only the kind, so logs stay safe.
- */
 export class GithubFailure extends Error {
   constructor(
     readonly kind: GithubFailureKind,
@@ -39,7 +34,6 @@ const TOKEN = /\b(?:gh[opsur]_|github_pat_)\w+/g;
 
 const REASON_LENGTH = 200;
 
-/** GitHub's own reason from what gh printed or an API answer's message, short and safe to show. */
 export const githubReason = (said: string) => {
   const line =
     Bun.stripANSI(said)
@@ -89,7 +83,6 @@ const STATUS_KINDS: Partial<Record<number, GithubFailureKind>> = {
   429: 'rate-limited',
 };
 
-/** Why an API answer failed, from its status, rate limit header and message. */
 export const httpFailure = async (response: Response) => {
   const message = text(record(await response.json().catch(() => undefined)).message);
 
@@ -101,7 +94,6 @@ export const httpFailure = async (response: Response) => {
   return new GithubFailure(kind, kind === 'other' ? githubReason(message) || undefined : undefined);
 };
 
-/** A request that got no answer: too slow, or GitHub couldn't be reached. */
 export const fetchFailure = (error: unknown) =>
   error instanceof GithubFailure
     ? error
@@ -121,13 +113,10 @@ const SAYS: Record<Exclude<GithubFailureKind, 'other'>, (subject: string) => str
 };
 
 export type FailureWording = {
-  /** What the call was after, for not found. */
   subject?: string;
-  /** The owner's own change, rather than a read. */
   change?: boolean;
 };
 
-/** What to tell the owner about a failure. Anything unrecognised shows GitHub's own reason. */
 export const failureMessage = (
   { kind, reason }: GithubFailure,
   { subject = 'pull request', change = false }: FailureWording = {},

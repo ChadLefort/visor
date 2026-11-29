@@ -24,7 +24,6 @@ const patch = ['src/a.ts', 'src/b.ts', 'docs/c.md']
 
 const files = parsePatchFiles(patch, { throwOnError: true }).flatMap((entry) => entry.files);
 
-// Each press adds a comment on docs/c.md, as a new review comment does.
 const Fixture = () => {
   const [counts, setCounts] = useState(new Map<string, number>());
 

@@ -87,7 +87,6 @@ const render = async (dashboard = data) => {
   return html;
 };
 
-// The three places a count shows, read from the page's words rather than its markup.
 const counts = (html: string) => {
   const words = html.replaceAll(/<[^>]+>/g, ' ').replaceAll(/\s+/g, ' ');
   const count = (pattern: RegExp) => Number(pattern.exec(words)?.[1]);
@@ -100,7 +99,6 @@ const counts = (html: string) => {
 };
 
 it('counts the same Needs you in the sidebar, on Home and in the top bar', async () => {
-  // The waiting run, the Jira handoff and the review request.
   expect(counts(await render())).toEqual({ sidebar: 3, home: 3, topbar: 3 });
 });
 
@@ -146,7 +144,6 @@ it('leaves replies that reached the owner on Home Assistant or Discord out of ev
         repliedThere: true,
         question: 'Which room?',
       },
-      // The morning report goes to Discord too, and still counts.
       {
         ...chat,
         key: 'chat-cron',

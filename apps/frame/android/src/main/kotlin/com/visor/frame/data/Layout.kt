@@ -26,11 +26,8 @@ data class Card(
   val title: String? = null,
   val icon: String? = null,
   val steps: List<Int>? = null,
-  /** Vacuum only: show start/pause, stop, dock, and locate buttons instead of routines. */
   val controls: Boolean = false,
-  /** Camera only: fill the frame while its doorbell rings. */
   val ring: Boolean = true,
-  /** Server card's Beszel system id. */
   val system: String? = null,
 ) {
   fun overlaps(other: Card) = x < other.x + other.w && other.x < x + w && y < other.y + other.h && other.y < y + h
@@ -55,7 +52,6 @@ data class Layout(
   val tabs: List<TabLayout> = emptyList(),
   val idle: List<Card> = DEFAULT_IDLE,
   val fill: Boolean = false,
-  /** Seconds from last touch to idle photos; 0 means never. */
   val idleAfter: Int = IdleAfter.DEFAULT,
   val panel: Panel = Panel(),
   val sent: Boolean = false,
@@ -140,7 +136,6 @@ data class Layout(
   }
 }
 
-/** Epoch ms and reading values, oldest first. */
 data class Series(val unit: String?, val points: List<Pair<Long, Double>>)
 
 object History {
@@ -174,7 +169,6 @@ object History {
   }
 }
 
-/** [duration] is in seconds. */
 data class QueueItem(val title: String, val artist: String?, val duration: Double?)
 
 object MediaQueues {

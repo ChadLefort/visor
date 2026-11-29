@@ -68,7 +68,6 @@ test('items planned from the fixed stages keep them as their outline, which show
       'babysit',
     ],
   });
-  // Before the first stage plans it, an item follows the workflow, and so does a general task.
   expect(migrate({ kind: 'coding', stage: 'research' }, 2)).not.toHaveProperty('stageOutline');
   expect(migrate({ kind: 'general', stage: 'research', stagePlan: [] }, 2)).not.toHaveProperty(
     'stageOutline',

@@ -21,7 +21,6 @@ setVimMode(true);
 
 const row = { display: 'flex', gap: 8 } as const;
 
-// A page with no Vim markup but one opt-out: its panes come from its structure.
 const Page = () => {
   useVimNavigation();
 

@@ -37,7 +37,6 @@ test('/btw opens a side chat about the conversation without sending it anything'
     mode: 'folder',
     sideOf: 'chat-parent',
   });
-  // The running conversation gets nothing: no message, no stop.
   expect(
     sent.filter(
       ({ method, path }) => method !== 'GET' && path.startsWith('/api/tickets/chat-parent'),

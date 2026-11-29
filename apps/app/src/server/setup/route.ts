@@ -21,7 +21,6 @@ const attempt = async <T extends object>(c: Context<ApiEnv>, action: () => Promi
   }
 };
 
-/** Setup's tool check, skills and model sign-in, for the signed-in owner. */
 export const createSetupRoutes = (setup: ReturnType<typeof createSetup>) =>
   new Hono<ApiEnv>()
     .basePath('/setup')
@@ -86,7 +85,6 @@ const parseSkillSlashOnly = (input: unknown) =>
 
 type CapabilityActions = {
   read: () => Promise<Capabilities>;
-  /** Writes the skill's own SKILL.md, for every tool that reads the skills folder. */
   setSkillSlashOnly: (name: string, slashOnly: boolean) => Promise<void>;
 };
 

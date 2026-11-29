@@ -9,9 +9,7 @@ import type { SettingsSnapshot, SettingsUpdate, SettingsValues } from '@visor/sh
 
 import type { JiraView } from './board-reads';
 
-// Boards opened on a device beyond this many let the oldest go.
 const MAX_OPENED = 20;
-// How many boards a refresh reads from Jira at once.
 const AT_ONCE = 3;
 
 type BoardSettings = {
@@ -23,7 +21,6 @@ type BoardOptions = { view: () => JiraView; settings: BoardSettings; now?: () =>
 
 type SavedBoards = Pick<SettingsValues, 'jiraBoard' | 'jiraBoards'>;
 
-// Puts the board where it was saved, or with the opened boards when it's new.
 const withBoard = ({ jiraBoard, jiraBoards = [] }: SavedBoards, board: JiraBoard): SavedBoards => {
   if (jiraBoard.id === board.id) return { jiraBoard: board, jiraBoards };
 
@@ -38,8 +35,6 @@ const withBoard = ({ jiraBoard, jiraBoards = [] }: SavedBoards, board: JiraBoard
   };
 };
 
-// The default board changes places with an opened one. A built-in default, not from Jira, goes, and
-// so does the old copy when the board was already the default.
 const withDefault = ({ jiraBoard, jiraBoards = [] }: SavedBoards, board: JiraBoard) => ({
   jiraBoard: board,
   jiraBoards: [
@@ -48,10 +43,6 @@ const withDefault = ({ jiraBoard, jiraBoards = [] }: SavedBoards, board: JiraBoa
   ],
 });
 
-/**
- * The boards the owner can pick, and opening one: Visor reads its columns again and keeps the
- * mapping saved for each status, guessing the rest of a board it hasn't seen.
- */
 export const createJiraBoards = ({ view, settings, now = () => new Date() }: BoardOptions) => {
   let listed: JiraBoardList | undefined;
 

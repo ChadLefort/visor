@@ -238,7 +238,6 @@ struct JiraIssueView: View {
     ToolbarItemGroup(placement: .topBarTrailing) {
       let link = detail?.issue.url.flatMap(URL.init(string:))
 
-      // Handed to the system, so the Jira app takes it when it's installed.
       if let link { Button("Open in Jira", systemImage: "arrow.up.forward.app") { openURL(link) } }
 
       Menu {
@@ -259,7 +258,6 @@ struct JiraIssueView: View {
   private func load() async {
     await issue.load(app.client) { try await $0.jiraIssue(key) }
 
-    // The stage colours come from the board's lanes; without them the issue shows in the default ones.
     if board.boards == nil { await board.loadBoards(app.client) }
   }
 

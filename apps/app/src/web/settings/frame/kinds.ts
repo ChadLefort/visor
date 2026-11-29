@@ -20,7 +20,6 @@ import {
 
 type Kind = FrameEntityOption['kind'];
 
-/** Each kind's name and icon, as Settings, Frame shows it. */
 export const KINDS: Record<Kind, { label: string; icon: LucideIcon }> = {
   light: { label: 'Light', icon: Lightbulb },
   switch: { label: 'Switch', icon: ToggleRight },
@@ -38,7 +37,6 @@ export const KINDS: Record<Kind, { label: string; icon: LucideIcon }> = {
   person: { label: 'Person', icon: User },
 };
 
-/** A state as a short phrase, like On, 72° or Unavailable. */
 export const stateText = ({ state, unit }: Pick<FrameEntityOption, 'state' | 'unit'>) => {
   if (!state) return undefined;
 

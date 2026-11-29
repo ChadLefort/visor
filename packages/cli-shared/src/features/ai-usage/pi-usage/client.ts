@@ -1,14 +1,11 @@
 import type { EventBus } from '@earendil-works/pi-coding-agent';
 
-/** pi-usage's channels: one provider's report, or what it could report, read without a request. */
 export type UsageChannel = 'usage:query:v1' | 'usage:capabilities:v1';
 
-/** The session a request belongs to, which pi-usage answers only for its own. */
 export type UsageScope = { session: unknown; sessionId: string };
 
 export type UsageRequest = UsageScope & { providerId: string; refresh?: boolean };
 
-/** How long pi-usage has to settle a request it took, as its protocol allows. */
 const DEADLINE_MS = 15_000;
 
 const unavailable = (reason: 'cancelled' | 'timeout' | 'no-service' | 'protocol-error') => ({
@@ -31,7 +28,6 @@ export const requestUsage = (
   if (signal.aborted) return Promise.resolve(unavailable('cancelled'));
 
   return new Promise((resolve) => {
-    // Ends the service's own work once this request has its answer, whichever way it ends.
     const controller = new AbortController();
     let open = true;
     let offered = false;

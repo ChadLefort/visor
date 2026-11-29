@@ -23,7 +23,6 @@ type WebPreferences = {
 type WebOptions = {
   /** The owner's environment, read on each call so a restarted backend picks up new keys. */
   env?: () => NodeJS.ProcessEnv;
-  /** The provider choices from Settings; unset ones try each service in turn. */
   preferences?: () => Promise<WebPreferences>;
   fetch?: typeof fetch;
 };
@@ -60,7 +59,6 @@ const dropHidden = (node: Root | Element) => {
   for (const child of node.children) if (child.type === 'element') dropHidden(child);
 };
 
-// An SVG's own `<title>` names the drawing, not the page.
 const findTitle = (node: Nodes): Element | undefined => {
   if (node.type === 'element' && node.tagName === 'title') return node;
 
@@ -99,14 +97,12 @@ export const htmlText = (html: string) => {
 
 const string = (value: unknown) => (typeof value === 'string' ? value : '');
 
-// Firecrawl's snippets can be whole Markdown sections, so each becomes one short line.
 const snippet = (text: string) => {
   const line = plainText(text).replace(/\s+/g, ' ');
 
   return line.length > 300 ? `${line.slice(0, 300)}…` : line;
 };
 
-// What the search services answer; a result without an address is left out.
 const ResultsSchema = z.array(z.unknown()).catch([]);
 
 const ResultSchema = z.object({
@@ -304,7 +300,6 @@ const direct = async (send: Send, url: string, signal?: AbortSignal) => {
   return { ...htmlText(body), source: 'direct fetch' };
 };
 
-// Firecrawl renders JavaScript and returns clean Markdown; a direct fetch is the fallback.
 const read = async (client: WebClient, url: string, signal?: AbortSignal) => {
   const firecrawl = key(client.env(), 'FIRECRAWL_API_KEY');
 

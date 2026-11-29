@@ -78,7 +78,6 @@ it('runs the component tests, and only them, compiled in a lane of their own', a
     expect(compiled?.args).toContain(`./${file}`);
   }
 
-  // With no component tests, there's no lane to run the whole suite unfiltered.
   expect(testLanes(6, []).map(({ name }) => name)).toEqual(['main', 'heavy']);
 });
 
@@ -102,7 +101,6 @@ it('reads --changed with the branch to compare against, main unless one is named
   });
   expect(laneOptions(['--parallel=2', '--changed', 'origin/main'])?.changed).toBe('origin/main');
 
-  // Timings from part of the suite would stand in for the whole of it.
   expect(laneOptions(['--parallel=4', '--changed', '--update-timings'])).toBeUndefined();
   expect(laneOptions(['--parallel=4', '--changed', 'main', 'extra'])).toBeUndefined();
   expect(laneOptions(['--parallel=0', '--changed'])).toBeUndefined();
@@ -123,12 +121,10 @@ it('runs only what a change reaches in every lane, and the repository tests what
 
   for (const lane of [main, components, heavy]) expect(lane?.args).toContain('--changed=main');
 
-  // No import leads to a test that reads the checkout, so they run unfiltered, and only once.
   expect(repository?.args).not.toContain('--changed=main');
   expect(repository?.args).toContain('./tooling/package-boundaries.test.ts');
   expect(main?.args).toContain('--path-ignore-patterns=tooling/package-boundaries.test.ts');
 
-  // A lane given no files would run every test.
   expect(affectedLanes(4, 'main', [], []).map(({ name }) => name)).toEqual(['main', 'heavy']);
 });
 
@@ -281,7 +277,6 @@ it('runs a test that starts code by path when that code, or what it imports, cha
   expect(started(['apps/cli/src/bench.ts'])).toEqual(['apps/cli/src/bench.test.ts']);
   expect(started(['apps/cli/src/store.ts'])).toEqual(NAMING.slice(1));
   expect(started(['README.md', 'apps/cli/src/index.ts'])).toEqual([]);
-  // The script's own folder ends in a slash.
   expect(startedTests(`${folder}/`, NAMING, ['apps/cli/src/daemon.ts'])).toEqual([
     'apps/cli/src/daemon.test.ts',
   ]);
@@ -327,7 +322,6 @@ it('runs the started tests whole, once, in a lane of their own', () => {
     expect(heavy?.args).not.toContain(`./${file}`);
   }
 
-  // A heavy lane left with no files would run every test.
   expect(affectedLanes(4, 'main', [], [], HEAVY_TESTS).map(({ name }) => name)).toEqual([
     'main',
     'started',

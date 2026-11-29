@@ -11,9 +11,7 @@ import { shellWord } from '@visor/shared/shell-quote';
 // the file the shell wrapper (apps/cli/bin/visor-wrapper.sh) made for this one run, for the wrapper to `cd` into.
 
 export type OpenOptions = {
-  /** Typed into the shell tab, such as `visor profile web`. */
   startCommand?: string[];
-  /** The directory the CLI was started from, so Herdr can attach the worktree to that workspace. */
   from?: string;
 };
 
@@ -177,7 +175,6 @@ export const openWorkspace = async (dir: string, options: OpenOptions = {}) => {
 
 let queued: { dir: string; startCommand?: string[] } | null = null;
 
-/** The TUI can't open the workspace while it owns the terminal, so it leaves it for the caller to open after exiting. */
 export const queueWorkspace = (dir: string, startCommand?: string[]) => {
   queued = { dir, startCommand };
 };

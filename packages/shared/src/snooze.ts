@@ -45,7 +45,6 @@ export type ConversationSnooze = {
 
 const KeySchema = z.string().check(z.minLength(1), z.maxLength(300));
 
-/** Until a time; `seconds: null` wakes it now. */
 export const SnoozeRequestSchema = z.union([
   z.object({
     key: KeySchema,

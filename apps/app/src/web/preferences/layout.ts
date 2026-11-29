@@ -20,15 +20,10 @@ const FOLDS = [
 
 export type LayoutFold = (typeof FOLDS)[number];
 
-/** How the dashboard is laid out on this device: what's folded away and how far things were dragged. */
 export type Layout = Record<LayoutFold, boolean> & {
-  /** The projects whose chats are folded away under their row. */
   foldedProjects: Record<string, true>;
-  /** The projects whose chats are open under their card on the Projects page, which starts closed. */
   openProjects: Record<string, true>;
-  /** Whether each orchestrator's runs show under its row, once the owner has said. */
   openRuns: Record<string, boolean>;
-  /** Each sidebar's width, or null while it's at its default. */
   sidebarWidths: Record<SidebarSide, number | null>;
   terminalHeight: number;
   symbolMapWidth: number;
@@ -91,7 +86,6 @@ export const setFold = (fold: LayoutFold, folded: boolean) => {
   layout.setState(change);
 };
 
-/** Opens one project's chats under its card on the Projects page, or closes them. */
 export const setProjectOpen = (path: string, open: boolean) =>
   layout.setState(({ openProjects }) => ({ openProjects: withFold(openProjects, path, open) }));
 
@@ -100,13 +94,11 @@ export const setProjectFolded = (path: string, folded: boolean) =>
     foldedProjects: withFold(foldedProjects, path, folded),
   }));
 
-/** Shows an orchestrator's runs under its row, or folds them away. */
 export const setRunsOpen = (key: string, open: boolean) =>
   layout.setState(({ openRuns }) => ({ openRuns: { ...openRuns, [key]: open } }));
 
 export const setSymbolMapWidth = (symbolMapWidth: number) => layout.setState({ symbolMapWidth });
 
-// Hides the run details column beside the conversation, like the sidebar's collapse.
 export const useDetailsHidden = () => {
   const hidden = useStore(layout, (state) => state.detailsHidden);
 

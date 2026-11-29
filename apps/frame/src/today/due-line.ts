@@ -4,10 +4,6 @@ import { dueInText, fromKey, shortDateText, weekdayText } from '../time/format';
 
 // Kept out of `time/format.ts`, which the idle page loads first, since only Today's todos say it.
 
-/**
- * When a todo is due, under its title: "Overdue", "Today", "Tomorrow" or "Friday" this week,
- * then "Fri, Nov 27 · in 2 weeks".
- */
 export const dueLineText = (due: string | undefined, overdue: boolean, now: Date) => {
   if (overdue || !due) return dueLabel(due, overdue, now.getTime());
 

@@ -76,7 +76,6 @@ class SpinnerView(context: Context, private val ui: Ui) : View(context) {
   }
 }
 
-/** The listening caret, drawn inline after what was heard, on or off without relaying the text. */
 class CaretSpan(private val ui: Ui) : ReplacementSpan() {
   var visible = true
   private val rect = RectF()
@@ -290,7 +289,6 @@ class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private v
       if (phase == Phase.SPEAKING && reply.isNotEmpty()) reveal(t, reduced)
     }
 
-    /** Fades each word of the reply in, in eighths, so the text redraws a few times a word at most. */
     private fun reveal(t: Long, reduced: Boolean) {
       var changed = false
       val alphas = FloatArray(reply.size) { i -> (Motion.word(i, t, reduced) * 8).toInt() / 8f }

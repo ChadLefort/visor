@@ -95,7 +95,6 @@ public struct RunsActivity: Codable, Sendable, Hashable {
   }
 
   public var runs: [Run]
-  /// Every run running and every one waiting on the owner, though `runs` holds at most `maxRuns`.
   public var running: Int
   public var needs: Int
   public var detail: String

@@ -14,9 +14,7 @@ export const githubSidebar = (
   current: GithubPull | undefined,
   query: string,
   filter: readonly string[],
-  /** Pull requests a Needs you row already shows, by `pullId`. */
   covered: ReadonlySet<string> = new Set(),
-  /** The pull request open in the main view. */
   viewing?: string,
 ) => {
   const pulls = uniquePulls([
@@ -29,7 +27,6 @@ export const githubSidebar = (
   const authored = new Set(data?.authored.map(pullId));
   const reviewing = new Set(data?.reviewing.map(pullId));
 
-  // Lists, states and repositories narrow each other, like your PRs that need attention.
   const filters: FilterDef<GithubPull>[] = [
     { id: 'mine', label: 'Your PRs', test: (pull) => authored.has(pullId(pull)) },
     { id: 'review', label: 'Review requests', test: (pull) => reviewing.has(pullId(pull)) },
@@ -49,7 +46,6 @@ export const githubSidebar = (
   const chosen = filter.filter((id) => filters.some((item) => item.id === id));
   const looking = Boolean(query.trim()) || chosen.length > 0;
 
-  // Unsearched, Needs you's rows show their own PRs, though the one open here keeps its place.
   const visible = applyFilter(filters, typed, chosen).filter(
     (pull) => looking || pullId(pull) === viewing || !covered.has(pullId(pull)),
   );

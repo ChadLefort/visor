@@ -93,7 +93,6 @@ object Markdown {
     return count
   }
 
-  /** Requires [prefix] to be lowercase ASCII. */
   private fun startsWithAscii(value: String, prefix: String): Boolean {
     if (value.length < prefix.length) return false
     for (i in prefix.indices) {
@@ -550,7 +549,6 @@ object Markdown {
         val rest = line.substring(indentOf(line) + 1)
         body.add(if (rest.startsWith(" ")) rest.substring(1) else rest)
       } else if (!isBlank(line) && !isBlank(body.lastOrNull() ?: "") && !startsBlock(line, depth)) {
-        // A paragraph's lazy line, without its `>`.
         body.add(line)
       } else {
         break
@@ -683,6 +681,5 @@ object Markdown {
     is MdBlock.Table -> "<table>${describeCells("th", block.head, block.align)}${block.rows.joinToString("") { describeCells("td", it, block.align) }}</table>"
   }
 
-  /** The blocks as compact HTML-like text, for the shared cases. */
   fun describe(blocks: List<MdBlock>): String = blocks.joinToString("") { describeBlock(it) }
 }

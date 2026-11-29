@@ -214,7 +214,6 @@ it('reuses initialized volumes on start after stop and only passes credentials t
   expect(run.mock.calls.filter(([, args]) => args.includes('ci'))).toHaveLength(1);
   expect(run.mock.calls.filter(([, args]) => args.includes('seed'))).toHaveLength(1);
   expect(run.mock.calls.filter(([, args]) => args.includes('up'))).toHaveLength(2);
-  // Install and seed once; the refresh after every bring-up, since the emulator forgets its users.
   expect(run.mock.calls.filter(([, args]) => args.includes('sync-auth'))).toHaveLength(2);
 
   const installs = run.mock.calls.filter(([, , options]) => options?.input);

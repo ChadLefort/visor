@@ -12,7 +12,6 @@ const invalid = (message: string) => new WorkflowControlError('invalid-request',
 
 export type ContextFileReader = (folder: string, path: string) => Promise<CodeFile>;
 
-/** Resolves references on the receiving instance, through its indexed-file read boundary. */
 export const withFolderFileContext = async (
   read: ContextFileReader | undefined,
   folder: string | undefined,

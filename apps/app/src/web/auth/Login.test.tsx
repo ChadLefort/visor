@@ -17,7 +17,6 @@ const SESSION = {
 it('names Visor once, in its typed name, and heads the form with Sign in', () => {
   renderComponent(<Login />);
 
-  // The mark and the key beside the heading are decoration, so nothing reads them as images.
   expect(screen.queryAllByRole('img')).toEqual([]);
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sign in');
   expect(screen.getAllByText('Visor')).toHaveLength(1);

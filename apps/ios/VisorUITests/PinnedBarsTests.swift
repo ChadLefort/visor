@@ -23,7 +23,6 @@ final class PinnedBarsTests: DemoTestCase {
     shot("title-blur-\(name)-rest")
     XCTAssertTrue(readsAtRest(title, above: bar), "\(name)'s title \(title) is blurred or hidden")
 
-    // From the top, since a tab that shortens the list can leave it part scrolled.
     app.swipeDown(velocity: .slow)
 
     let rest = settled(bar)

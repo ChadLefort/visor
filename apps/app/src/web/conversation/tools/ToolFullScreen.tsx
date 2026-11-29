@@ -10,11 +10,9 @@ import '@visor/editor/code-view/assets/diff.css';
 type ToolFullScreenProps = {
   label: string;
   subject: string;
-  /** The same output the row shows, so a running command keeps updating here too. */
   children: ReactNode;
 };
 
-/** Opens a tool call's output in the same window an expanded diff uses. */
 export const ToolFullScreen: FC<ToolFullScreenProps> = ({ label, subject, children }) => {
   const [isOpen, setOpen] = useState(false);
 

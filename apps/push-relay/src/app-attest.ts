@@ -22,7 +22,6 @@ CgYIKoZIzj0EAwMDaAAwZQIwQgFGnByvsiVbpTKwSga0kP0e8EeDS4+sQmTvb7vn
 oyFraWVIyd/dganmrduC1bmTBGwD
 -----END CERTIFICATE-----`;
 
-// The nonce Apple put in the credential certificate, as a DER sequence holding one octet string.
 const NONCE_OID = '1.2.840.113635.100.8.2';
 const NONCE_PREFIX = [0x30, 0x24, 0xa1, 0x22, 0x04, 0x20];
 
@@ -40,7 +39,6 @@ export type AttestationCheck = {
   attestation: Uint8Array;
   keyId: Uint8Array;
   clientDataHash: Uint8Array;
-  /** Team identifier and bundle identifier, as `N4VK8ABGJL.com.visor.ios`. */
   appId: string;
   root: string;
   now: Date;

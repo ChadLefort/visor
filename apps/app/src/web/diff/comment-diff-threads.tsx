@@ -10,7 +10,6 @@ import { AgentCommentCard, SentCommentCard } from '~/web/code/CommentCards';
 import type { DiffThread } from './DiffBrowser';
 import { diffLineText } from './review';
 
-/** The last of these lines the diff shows, which is where the card goes, if it shows any. */
 export const shownLine = (
   file: FileDiffMetadata | undefined,
   side: 'old' | 'new',

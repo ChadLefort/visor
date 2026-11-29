@@ -28,7 +28,6 @@ export const createProfileProjects = ({
   ...feature
 }: FeatureContext & {
   folderRules: () => FolderRules;
-  /** Removes a chat with its browser pane and Chrome context, as the owner's Remove does. */
   removeChat: (key: string) => Promise<void>;
 }) =>
   createProjectActions({

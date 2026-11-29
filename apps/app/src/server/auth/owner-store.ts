@@ -18,7 +18,6 @@ import type { OwnerPrincipal } from './principal';
 
 export type OwnerInput = { username: string; name: string; email: string; password: string };
 
-/** The owner's user row, through the singleton owner record; undefined until setup makes one. */
 export const readOwnerRow = ({ db }: Pick<OwnedStore, 'db'>) =>
   db
     .select({ id: user.id, username: user.username, name: user.name })

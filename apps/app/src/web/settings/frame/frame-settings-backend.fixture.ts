@@ -26,7 +26,6 @@ const card = (id: string, entity: string, x: number, y: number, w: number, h: nu
   h,
 });
 
-/** Settings, Frame as the owner left it: one paired frame, and a Home tab of three devices. */
 export const frameView: FrameSettingsView = {
   devices: [
     {
@@ -219,7 +218,6 @@ const photos: FramePhotos = {
 
 const event = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 
-// A landscape drawn for the idle screen, standing in for a photo from the album.
 const PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800">
 <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
 <stop offset="0" stop-color="#e9a86b"/><stop offset="0.55" stop-color="#7c6f9b"/><stop offset="1" stop-color="#27304a"/>
@@ -228,11 +226,6 @@ const PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800"
 <path d="M0 560 L240 420 L420 520 L660 360 L900 500 L1100 400 L1280 480 L1280 800 L0 800 Z" fill="#1d2436"/>
 </svg>`;
 
-/** The frame's API for Settings and the layout page; saved settings land in `saved`. */
-/**
- * A full Home: room chips on, the thermostat 6 by 9, the light, cover, temperature and
- * humidity at 5 by 2, and the camera 5 by 7.
- */
 export const fullHomeView: FrameSettingsView = {
   ...frameView,
   layout: {
@@ -275,7 +268,6 @@ const system = (id: string, name: string, cpu: number, memory: number, disk: num
   history: EMPTY_HOUR,
 });
 
-// Beszel's systems as the frame's stream sends them.
 const servers: FrameServers = {
   connected: true,
   systems: [system('glados', 'GLaDOS', 18, 61, 47), system('atlas', 'atlas', 34, 72, 81)],
@@ -284,14 +276,8 @@ const servers: FrameServers = {
   ],
 };
 
-/**
- * What the fake backend refuses, which a test changes as it goes: `saves` answers every save,
- * rename, revoke and setup with that error.
- */
-/** A signing certificate's SHA-256, the frame's and the APK's alike unless a test says otherwise. */
 const frameSigner = '430f70e2730376c12640cc5db50c0e199fde7f728f9a35214f17b0a8d722050b';
 
-/** The frame app's APK the fake Visor holds once one is uploaded: newer than the frame's build. */
 export const frameApp: FrameApp = {
   versionCode: 20_100,
   versionName: '2.1.0',
@@ -301,7 +287,6 @@ export const frameApp: FrameApp = {
   uploadedAt: '2026-11-13T17:30:00.000Z',
 };
 
-/** Settings, Frame with an APK held and the frame saying its build: ready to update. */
 export const frameUpdatable: FrameSettingsView = {
   ...frameView,
   app: frameApp,
@@ -315,7 +300,6 @@ export const frameUpdatable: FrameSettingsView = {
 
 export type FrameRefusals = { saves?: string };
 
-/** A setup code the fake backend makes, good for an hour from the test's start. */
 export const frameSetup = {
   setup: 'eyJ2IjoxfQ',
   expiresAt: Date.now() + 60 * 60 * 1000,

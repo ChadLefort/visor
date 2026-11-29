@@ -24,7 +24,6 @@ export const councilFilesApi = hc<CouncilFilesApp>('/api');
 
 const INSTRUCTIONS_KEY = ['instructions'] as const;
 
-/** The AGENTS.md every project gets, or one project's own. */
 export const instructionsOptions = (project?: string) =>
   queryOptions({
     queryKey: [...INSTRUCTIONS_KEY, 'files', project ?? null],
@@ -41,7 +40,6 @@ export const instructionsOptions = (project?: string) =>
         : call(instructionsApi.instructions.$get(undefined, { init: { signal } })),
   });
 
-/** The definitions conversations get, in every project or in one. */
 export const subagentFilesOptions = (project?: string) =>
   queryOptions({
     queryKey: [...INSTRUCTIONS_KEY, 'subagents', project ?? null],
@@ -65,7 +63,6 @@ export const refreshSubagents = (client: QueryClient) =>
     client.invalidateQueries({ queryKey: AGENT_DEFINITIONS_KEY }),
   ]);
 
-/** The councils every project gets, or the ones one project adds. */
 export const councilFilesOptions = (project?: string) =>
   queryOptions({
     queryKey: [...INSTRUCTIONS_KEY, 'councils', project ?? null],
@@ -78,14 +75,12 @@ export const councilFilesOptions = (project?: string) =>
       ),
   });
 
-/** After a council file changes: every project's list, and the `@` menu's councils. */
 export const refreshCouncils = (client: QueryClient) =>
   Promise.all([
     client.invalidateQueries({ queryKey: [...INSTRUCTIONS_KEY, 'councils'] }),
     client.invalidateQueries({ queryKey: COUNCILS_KEY }),
   ]);
 
-/** What's open in the editor, as the page's `file` search param names it. */
 export const subagentFileId = (file: Pick<SubagentFile, 'folder' | 'name'>) =>
   `${file.folder}/${file.name}`;
 
@@ -93,22 +88,17 @@ export const subagentFileId = (file: Pick<SubagentFile, 'folder' | 'name'>) =>
 export const councilFileId = (file: Pick<CouncilFile, 'folder' | 'file'>) =>
   `council/${file.folder}/${file.file}`;
 
-/** Where the page remembers how many rows each list had, for its bones. */
 export const LIST_COUNTS = {
   files: 'instructions:files',
   subagents: 'instructions:subagents',
   councils: 'instructions:councils',
 } as const;
 
-/** Where a file's location keeps its height, for its bones: every project's own files share one. */
 export const locationHeights = (name: string, project: string | undefined) =>
   `settings:instructions:${project ? 'project' : name}`;
 
-/** Every file opened on this page shares the height its editor is dragged to. */
 export const EDITOR_PLACE = 'instructions';
 
-/** A draft's key: unsaved text is kept per file, in each project, while the page is open. */
 export const draftKey = (project: string | undefined, file: string) => `${project ?? ''}\n${file}`;
 
-/** The project a draft's key names, or none for a file every project gets. */
 export const draftProject = (key: string) => key.slice(0, key.indexOf('\n'));

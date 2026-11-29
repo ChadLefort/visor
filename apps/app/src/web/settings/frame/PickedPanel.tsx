@@ -47,16 +47,13 @@ import '../assets/checkbox.css';
 type PanelProps = {
   layout: FrameLayout;
   screen: string;
-  /** The page of the screen shown. */
   page: number;
   onPage: (page: number) => void;
   card?: FrameCard;
   catalog?: FrameEntityCatalog;
-  /** Beszel's systems, which a server card picks from. */
   systems: readonly SystemName[];
   onLayout: (layout: FrameLayout, text: string) => void;
   onPicked: (card: string | undefined) => void;
-  /** A layout to preview while a slider moves, or none once it's let go. */
   onDraft: (layout: FrameLayout | undefined) => void;
 };
 
@@ -103,7 +100,6 @@ const Remove: FC<{ label: string; onPress: () => void; disabled?: boolean }> = (
   </Button>
 );
 
-// What the next size up does, in the board's words.
 const sizeHint = (card: FrameCard, screen: string) => {
   const look = cardLook(card);
 
@@ -141,14 +137,11 @@ const screenTitle = (layout: FrameLayout, screen: string) =>
 
 type TitleProps = {
   card: FrameCard;
-  /** What the card shows without a title: its entity's short name, else its name, or its kind's. */
   named: string;
-  /** Home Assistant's name for its entity. */
   entity: string | undefined;
   onChange: (card: FrameCard, text: string) => void;
 };
 
-// The card's own title, or Home Assistant's full name for it.
 const TitleField: FC<TitleProps> = ({ card, named, entity, onChange }) => {
   const { title: _title, ...untitled } = card;
   const shown = card.title ?? named;
@@ -188,7 +181,6 @@ const TitleField: FC<TitleProps> = ({ card, named, entity, onChange }) => {
 
 type OptionProps = {
   card: FrameCard;
-  /** Its entity's kind, for options only some kinds have. */
   entityKind?: FrameEntityCatalog['entities'][number]['kind'];
   shown: string;
   onChange: (card: FrameCard, text: string) => void;
@@ -199,7 +191,6 @@ const VACUUM_ROW: { id: 'routines' | 'controls'; label: string }[] = [
   { id: 'controls', label: 'Buttons' },
 ];
 
-// A vacuum card's row: its routines, or its start, stop, dock and locate buttons.
 const VacuumRow: FC<Omit<OptionProps, 'entityKind'>> = ({ card, shown, onChange }) => {
   const { controls: _controls, ...withRoutines } = card;
 
@@ -219,8 +210,6 @@ const VacuumRow: FC<Omit<OptionProps, 'entityKind'>> = ({ card, shown, onChange 
   );
 };
 
-// A card's own option: what a weather card shows, whether a camera fills the frame on a ring, or
-// what a vacuum's row holds.
 const CardOption: FC<OptionProps> = ({ card, entityKind, shown, onChange }) => {
   if (entityKind === 'vacuum') return <VacuumRow card={card} shown={shown} onChange={onChange} />;
 
@@ -257,7 +246,6 @@ type SystemProps = {
   onChange: (card: FrameCard, text: string) => void;
 };
 
-// The Beszel system a server card shows.
 const SystemField: FC<SystemProps> = ({ card, systems, onChange }) => (
   <Select
     className="field"
@@ -289,7 +277,6 @@ type SizeProps = {
   onChange: (card: FrameCard, text: string) => void;
 };
 
-// The sizes a card snaps to, where the frame changes what it shows.
 const SizeField: FC<SizeProps> = ({ card, shown, where, onChange }) => {
   const presets = cardPresets(card);
   const preset = presets.find((item) => item.w === card.w && item.h === card.h);
@@ -321,7 +308,6 @@ const SizeField: FC<SizeProps> = ({ card, shown, where, onChange }) => {
   );
 };
 
-// A picked card: its title and icon, size, its own option, and removing it.
 const CardPanel: FC<PanelProps & { card: FrameCard }> = ({
   layout,
   screen,
@@ -417,7 +403,6 @@ const CenterChoice: FC<CenterProps> = ({ layout, tab, onLayout }) => (
   />
 );
 
-// A picked tab: its name and icon, room chips, centering, and removing it.
 const TabPanel: FC<PanelProps> = ({ layout, screen, page, onPage, catalog, onLayout }) => {
   const title = useId();
   const index = layout.tabs.findIndex((tab) => tab.id === screen);
@@ -500,8 +485,6 @@ const lookText = ({ panelOpacity, panelBlur }: Look) =>
       ? `The photo blurs ${panelBlur} px behind the cards.`
       : "The photo doesn't blur behind the cards.";
 
-// The cards' panels over the photos: how see-through, and how far the photo blurs behind them.
-// The preview follows a slider as it moves; the frame once it's let go.
 const PanelLook: FC<Pick<PanelProps, 'layout' | 'onLayout' | 'onDraft'>> = ({
   layout,
   onLayout,
@@ -557,7 +540,6 @@ const PanelLook: FC<Pick<PanelProps, 'layout' | 'onLayout' | 'onDraft'>> = ({
   );
 };
 
-// Photos, with the look of its cards' panels, or Night, which has no settings of its own here.
 const ScreenNote: FC<PanelProps> = ({ screen, layout, onLayout, onDraft }) => {
   const title = useId();
   const night = screen === NIGHT_SCREEN;
@@ -575,7 +557,6 @@ const ScreenNote: FC<PanelProps> = ({ screen, layout, onLayout, onDraft }) => {
   );
 };
 
-/** One panel for whatever is picked: a card, a tab, or Photos or Night. */
 export const PickedPanel: FC<PanelProps> = (props) => {
   if (props.card) return <CardPanel {...props} card={props.card} />;
 

@@ -30,10 +30,8 @@ import type { CSSProperties } from 'react';
 
 import { type GridEditMode, stepBox } from '~/web/shared/grid-edit';
 
-/** Which screen the grid editor shows: a tab by its id, or the cards over the idle photos. */
 export const IDLE_SCREEN = 'idle';
 
-/** The overview's node for night, which has no cards. */
 export const NIGHT_SCREEN = 'night';
 
 export const CARD_LABELS: Record<FrameCardKind, string> = {
@@ -65,7 +63,6 @@ const preset = (
 
 const LIST = preset([4, 3], [5, 6], [6, 9]);
 
-/** The sizes a card can snap to, matching where the frame changes what it shows. */
 export const cardPresets = (card: Pick<FrameCard, 'kind' | 'entity'>): Preset[] => {
   if (card.kind === 'entity') {
     const domain = entityDomain(card.entity ?? '');
@@ -96,7 +93,6 @@ export const cardPresets = (card: Pick<FrameCard, 'kind' | 'entity'>): Preset[] 
   return presets[card.kind];
 };
 
-/** Which of its looks a card takes at its size, as both clients choose it. */
 export type CardLook =
   | 'climate-number'
   | 'climate-row'
@@ -136,10 +132,6 @@ const WEATHER_LOOKS = {
   full: 'weather-details',
 } as const;
 
-/**
- * What the frame draws in a card at its size, by the rules both frames follow: a thermostat is a
- * number when small, a row with minus and plus when wide, a dial when large.
- */
 export const cardLook = ({ kind, entity, w, h }: FrameCard): CardLook => {
   const size = { w, h };
 
@@ -184,7 +176,6 @@ const LOOK_TEXT: Record<CardLook, string | undefined> = {
 
 export const listRows = (h: number) => Math.max(1, Math.floor((h * 80 - 48) / 56));
 
-/** What a card shows at its size in a few words, for its accessible name and the side panel. */
 export const cardVariant = (card: FrameCard) => {
   const look = cardLook(card);
 
@@ -231,7 +222,6 @@ export const removePage = (layout: FrameLayout, screen: string, page: number): F
   ),
 });
 
-/** A tab's pages in a new order, given as their old indexes. */
 export const orderPages = (
   layout: FrameLayout,
   screen: string,
@@ -245,10 +235,6 @@ export const orderPages = (
   ),
 });
 
-/**
- * A card moved to another page of its tab, at the first free spot that fits its size there;
- * undefined when that page has no room.
- */
 export const moveToPage = (
   layout: FrameLayout,
   screen: string,
@@ -271,7 +257,6 @@ export const moveToPage = (
   return withCards(left, screen, [...target, { ...card, ...spot }], to);
 };
 
-/** A card moved or resized by whole cells, kept inside the grid and below a tab's header. */
 export const nudgeCard = (
   card: FrameCard,
   { dx = 0, dy = 0, dw = 0, dh = 0 }: { dx?: number; dy?: number; dw?: number; dh?: number },
@@ -284,7 +269,6 @@ export const nudgeCard = (
     firstRow(idle),
   );
 
-// Every place a card may move to, or every size it may grow or shrink to from its top left.
 const dragOptions = (card: FrameCard, mode: GridEditMode, top: number) => {
   const options: FrameCard[] = [];
 
@@ -392,10 +376,6 @@ export const dropCard = (
     );
 };
 
-/**
- * A new card in the first free spot that fits: at its kind's size, else its smallest preset, else
- * one cell. Undefined when the screen has no room, so adding never makes an overlap.
- */
 export const addCard = (
   cards: readonly FrameCard[],
   { kind, entity, system }: { kind: FrameCardKind; entity?: string; system?: string },
@@ -479,7 +459,6 @@ export const changeCard = (
     page,
   );
 
-/** Where a card sits on a screen drawn at any size, as shares of the 16 by 10 grid. */
 export const cardPlace = ({
   x,
   y,
@@ -510,7 +489,6 @@ export const cardName = (
   return entity?.shortName ?? entity?.name ?? card.entity;
 };
 
-/** A night time like `22:00` as the owner reads it: 10 PM, or 7:30 AM. */
 export const clockLabel = (time: string) => {
   const [hours = 0, minutes = 0] = time.split(':').map(Number);
   const hour = hours % 12 || 12;
@@ -520,7 +498,6 @@ export const clockLabel = (time: string) => {
 
 const CLOCK = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
-/** A moment as the frame's clock shows it: 7:42, without AM or PM. */
 export const clockFace = (at: number) => CLOCK.format(at).replace(/ [AP]M$/, '');
 
 const LONG_DAY = new Intl.DateTimeFormat('en-US', {
@@ -531,16 +508,12 @@ const LONG_DAY = new Intl.DateTimeFormat('en-US', {
 
 const SHORT_DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 
-/** A day as the frame's header says it: Thursday, November 12. */
 export const longDay = (at: number) => LONG_DAY.format(at);
 
-/** A day in a details line: Nov 12. */
 export const shortDay = (at: string) => SHORT_DAY.format(new Date(at));
 
-/** A moment as a list row's time: 7:42 AM. */
 export const rowTime = (at: string) => CLOCK.format(new Date(at));
 
-/** What a screen is called when the frame says it shows it: photos, night or a tab's name. */
 export const showingText = (layout: FrameLayout, screen: string | undefined) => {
   if (!screen || screen === IDLE_SCREEN) return 'photos';
 
@@ -551,13 +524,8 @@ export const showingText = (layout: FrameLayout, screen: string | undefined) => 
 
 export const CARD_DRAG = 'application/x-visor-frame-card';
 
-/** Whether a card can be in a room, as the frame's `cardArea` reads it: a device's or a camera's. */
 export const hasRoom = (card: FrameCard) => card.kind === 'entity' || card.kind === 'camera';
 
-/**
- * The rooms a tab's area chips show, in Home Assistant's order: those its device and camera cards
- * are in, each with the owner's icon, else Home Assistant's.
- */
 export const tabAreas = (
   cards: readonly FrameCard[],
   catalog: FrameEntityCatalog | undefined,
@@ -581,7 +549,6 @@ export const tabAreas = (
     });
 };
 
-/** An idle timeout as Settings names it: 30 s, 1 min, 10 min, or Never. */
 export const idleLabel = (seconds: number) => {
   if (seconds === 0) return 'Never';
 
@@ -596,7 +563,6 @@ export const idleSentence = (seconds: number | undefined) => {
     : `After ${idleLabel(after)} without a touch, the frame goes back to photos.`;
 };
 
-/** The system a new server card shows: the first one the tab doesn't show yet, else the first. */
 export const nextSystem = (systems: readonly SystemName[], placed: readonly FrameCard[]) =>
   (systems.find((system) => !placed.some((card) => card.system === system.id)) ?? systems[0])?.id;
 

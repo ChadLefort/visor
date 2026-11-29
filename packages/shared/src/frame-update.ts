@@ -5,13 +5,10 @@ export const FRAME_APP_PACKAGE = 'com.visor.frame';
 /** The largest APK Visor takes. The frame's is about 2 MB. */
 export const FRAME_APK_MAX_BYTES = 64 * 1024 * 1024;
 
-/** The event on a frame's stream that offers it an update; never a section, so never replayed. */
 export const FRAME_UPDATE_EVENT = 'update';
 
-/** A frame's Android version code, sent with every native request, like `10203`. */
 export const FRAME_BUILD_HEADER = 'x-visor-frame-build';
 
-/** The SHA-256 of the certificate the frame's app is signed with, as 64 hex digits. */
 export const FRAME_SIGNER_HEADER = 'x-visor-frame-signer';
 
 const sha256 = z.string().check(z.regex(/^[0-9a-f]{64}$/));
@@ -24,14 +21,12 @@ export const FrameAppSchema = z.object({
   versionName,
   size: z.int().check(z.minimum(1), z.maximum(FRAME_APK_MAX_BYTES)),
   sha256,
-  /** The SHA-256 of its signing certificate. */
   signer: sha256,
   uploadedAt: instant,
 });
 
 export type FrameApp = z.infer<typeof FrameAppSchema>;
 
-/** What Settings, Frame sends to update one frame. `reinstall` sends the version it already has. */
 export const FrameUpdateSendSchema = z.strictObject({
   reinstall: z.optional(z.boolean()),
 });

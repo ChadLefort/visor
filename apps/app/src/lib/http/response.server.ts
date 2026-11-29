@@ -36,7 +36,6 @@ export const pageHeaders = (
 ) => {
   const headers = new Headers(source);
 
-  // Artifacts are sandboxed pages the app frames, with a stricter policy of their own.
   for (const [name, value] of Object.entries(securityHeaders(nonce, instances, reports)))
     if (name !== 'Content-Security-Policy' || !headers.has(name)) headers.set(name, value);
 
@@ -198,7 +197,6 @@ export const ownStream = (
   const check = setInterval(async () => {
     if (closed) return;
 
-    // An unreadable session closes the stream rather than extending access.
     if (!(await authorized().catch(() => false))) close();
     else if (!closed) beat?.();
   }, heartbeat);

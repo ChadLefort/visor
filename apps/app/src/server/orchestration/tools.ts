@@ -114,7 +114,6 @@ const linesOf = (peers: Peers, args: readonly LineArgs[], used: readonly string[
   );
 };
 
-// The conversation that proposes, once it may: a chat's lines stop after a stage their workflow runs.
 const readyToPropose = async (
   dependencies: OrchestrationToolDependencies,
   api: ToolExecutionApi,
@@ -187,7 +186,6 @@ const createProposeSplitTool = (dependencies: OrchestrationToolDependencies) =>
 
         split.proposal = { lines };
 
-        // A chat's runs stop where their lines say, and the chat stays a chat.
         if (isChat(item)) split.mode = 'chat';
         else delete split.mode;
       }, context);
@@ -199,7 +197,6 @@ const createProposeSplitTool = (dependencies: OrchestrationToolDependencies) =>
     },
   });
 
-// The key of the conversation calling, which keeps the runs.
 const callerKey = async (api: ToolExecutionApi, context: Context) => {
   const item = (await api.snapshot(ItemDoc, api.conversationId, context))?.item;
 
@@ -323,7 +320,6 @@ const createMoveRunTool = (dependencies: OrchestrationToolDependencies) =>
     },
   });
 
-/** The tools that split work or start runs from a chat, and keep track of the runs. */
 export const createOrchestrationTools = (dependencies: OrchestrationToolDependencies) => [
   createProposeSplitTool(dependencies),
   createMoveRunTool(dependencies),

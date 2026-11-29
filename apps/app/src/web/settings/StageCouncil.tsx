@@ -20,7 +20,6 @@ import { allCouncilsOptions } from '~/web/council/council-api';
 import { setStageCouncil, stagesBase, stagesOf, type WorkflowSlot } from './workflow-draft';
 import { type SetStages, useFieldError, type WorkflowForm } from './workflow-form';
 
-// No council: the stage's agent does the work itself.
 const NONE = ':none';
 
 const MODES = { review: 'reviews', changes: 'makes changes' } as const;

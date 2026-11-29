@@ -22,7 +22,6 @@ import { sidebarRouteDashboard } from '~/web/shell/sidebar-routes-data.fixture';
 import { PullPage } from './PullPage';
 import { pullsOptions, searchPullsOptions, ticketPullsOptions } from './queries';
 
-/** The pull request page's route, under the workspace route its page reads its params from. */
 export const pullReadyRoutes = (root: AnyRootRoute) => {
   const workspace = createRoute({
     getParentRoute: () => root,

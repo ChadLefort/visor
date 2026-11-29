@@ -38,12 +38,10 @@ export const ENDPOINT_BUDGETS: Record<string, number> = {
   settings: 3,
 };
 
-/** The line the backend prints once it has timed every request. */
 export const ENDPOINT_TIMINGS_LINE = 'endpoint timings: ';
 
 const TimingsSchema = z.array(z.object({ name: z.string(), ms: z.number() }));
 
-/** The backend's timings as metrics with their budgets; each budget needs a timing, and each timing one. */
 export const endpointMetrics = (output: string): Metric[] => {
   const line = output.split('\n').find((candidate) => candidate.startsWith(ENDPOINT_TIMINGS_LINE));
 
@@ -62,12 +60,6 @@ export const endpointMetrics = (output: string): Metric[] => {
   });
 };
 
-/**
- * Times the requests behind the app's controls and page loads in a fixture backend of the bench's
- * own: a Bun process with a throwaway home and the test suite's guards, so it never reads the
- * owner's profile or starts a real CLI. Requests go straight to the API's handler, with no HTTP or
- * browser between, so the numbers are the backend's own.
- */
 export const measureEndpoints = async (): Promise<Metric[]> => {
   const home = await mkdtemp(join(tmpdir(), 'visor-bench-endpoints-'));
 

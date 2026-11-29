@@ -24,7 +24,6 @@ import {
 
 import { github, invalidatePull, pullHistoryOptions, pullParam } from './queries';
 
-// GitHub's own names for each method.
 const LABELS: Record<GithubMergeMethod, string> = {
   MERGE: 'Create a merge commit',
   SQUASH: 'Squash and merge',
@@ -52,7 +51,6 @@ const waiting = (merge: GithubMerge, pull: GithubPull) => {
 
 type StackPart = GithubStack['pulls'][number];
 
-/** What a merge takes: in a stack, GitHub merges every open pull request below this one with it. */
 const mergeParts = (number: number, stack?: GithubStack): StackPart[] => {
   const place = stack?.pulls.find((part) => part.number === number);
 
@@ -108,8 +106,6 @@ type PullMergeProps = {
   stack?: GithubStack;
 };
 
-// What the owner confirms: the method, whether to skip requirements and the head commit as the
-// dialog opened.
 type Chosen = { method: GithubMergeMethod; head: string; bypass?: boolean };
 
 const usePullMerge = ({ repository, pull, merge }: PullMergeProps, parts: StackPart[]) => {
@@ -242,7 +238,6 @@ const MergeConfirmation: FC<MergeConfirmationProps> = ({
   </ConfirmDialog>
 );
 
-/** Merges the pull request on GitHub, as its own merge button does, after the owner confirms. */
 export const PullMerge: FC<PullMergeProps> = (props) => {
   const { pull, merge, stack } = props;
   const parts = mergeParts(pull.number, stack);

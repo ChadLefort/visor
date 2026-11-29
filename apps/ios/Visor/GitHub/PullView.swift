@@ -362,7 +362,6 @@ struct PullFilesView: View {
   private struct Row {
     enum Content {
       case hunk(String)
-      /// A line, and where it falls among the file's lines, which are colored together.
       case line(PatchFile.Line, Int)
       case thread(GithubThread)
     }

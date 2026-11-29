@@ -41,7 +41,6 @@ export type ShownSize = { width: number; height: number };
 export const decodable = ({ width, height }: ShownSize) =>
   width > 0 && height > 0 && width <= 16384 && height <= 16384 && width * height <= 16_777_216;
 
-/** A JPEG's size from its frame header, without decoding it. Undefined when no header comes before the image data. */
 export const jpegSize = (bytes: Buffer): ShownSize | undefined => {
   let at = 2;
 

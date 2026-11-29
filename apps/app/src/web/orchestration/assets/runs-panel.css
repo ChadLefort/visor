@@ -71,7 +71,6 @@
   white-space: nowrap;
 }
 
-/* A run that moved carries on elsewhere; its row stays, faded, to say where. */
 .run-panel-row[data-state='moved'] {
   opacity: 0.6;
 }

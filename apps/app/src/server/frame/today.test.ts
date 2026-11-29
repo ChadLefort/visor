@@ -455,16 +455,12 @@ describe("the frame's Today", () => {
       { title: 'Relay', detail: expect.stringMatching(/^Lab Mac /), actions: [] },
     ]);
 
-    // Each with the badge of the instance it's on, as Settings colors it; one waiting on a third
-    // instance, with that one's.
     const badge = { name: 'Lab Mac', color: '#1e4d8c', ink: '#ffffff', icon: 'laptop' } as const;
 
     expect(today.working.map((work) => work.instance)).toEqual([badge, undefined, badge]);
     expect(today.needs.map((need) => need.instance)).toEqual([badge, badge]);
     expect(() => FrameTodaySchema.parse(today)).not.toThrow();
 
-    // A chat the other instance says its frame may show opens, by a key naming that instance; a
-    // ticket, and one waiting on a third instance, don't.
     const instances = [instance, other];
     const opens = (chat: string | undefined) => chat && linkedChatOf(chat, instances);
 
@@ -507,7 +503,6 @@ describe("the frame's Today", () => {
       { kind: 'web', label: 'docs.example.com' },
     ]);
 
-    // One the dashboard leaves out, as it does archived ones, is looked up and named, not opened.
     expect(unlistedTodoLinks(board)).toEqual(['chat-gone']);
 
     const archived = [

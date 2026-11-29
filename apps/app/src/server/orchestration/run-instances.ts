@@ -5,14 +5,12 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { repositoryIdentity } from '~/server/chats/repository-identity';
 import type { LinkService } from '~/server/link/service';
 
-/** How long an answer about which instances can take a run stays good. */
 const ANSWER_MS = 10_000;
 
 type Member = { url: string; name: string };
 
 type RunInstance = RunInstances['instances'][number];
 
-/** Asks one instance whether it has a repository or could clone it. */
 type AskRepository = (url: string, repository: string) => Promise<unknown>;
 
 /**
@@ -44,11 +42,6 @@ export const askInstance = async (
   }
 };
 
-/**
- * Which of the other linked instances could take a run in one of the owner's projects: each is
- * asked at once, briefly, and the answers are kept a little while. A project with no origin remote
- * can't be found elsewhere, so every instance answers unknown for it.
- */
 export const createRunInstances = (link: () => LinkService, projects: () => Promise<string[]>) => {
   const answers = new Map<string, { at: number; value: Promise<RunInstance[]> }>();
 

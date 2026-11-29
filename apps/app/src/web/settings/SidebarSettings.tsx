@@ -71,7 +71,6 @@ const DividerRow: FC<DividerRowProps> = ({ disabled, onRemove }) => (
   </>
 );
 
-// The order is edited as a whole and saved with the page; each switch saves the moment it flips.
 const useRailOrder = ({ value, onChange, disabled }: SettingsGroupProps) => {
   const rows = railRows(railOrder(value.sidebarOrder));
   const off = value.sidebarOff ?? [];

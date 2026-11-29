@@ -1,4 +1,3 @@
-// What the seeded Start tests share: their random steps, and how they read what an instance runs.
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Todo } from '@visor/shared/todo-list';
 import { isActiveTicket } from '@visor/shared/types';
@@ -22,7 +21,6 @@ export const random = (seed: number) => {
   };
 };
 
-/** A todo's words as the owner reads them, whatever their spacing. */
 export const words = (todo: Pick<Todo, 'title' | 'notes'>) =>
   `${todo.title.replace(/\s+/g, ' ').trim()}\n${todo.notes.replace(/\s+/g, ' ').trim()}`;
 
@@ -40,7 +38,6 @@ export const goingOn = async (app: Application) => {
   );
 };
 
-/** Every conversation an instance has made, finished or not. */
 export const keysOn = async (app: Application) =>
   Object.keys(
     (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets ?? {},

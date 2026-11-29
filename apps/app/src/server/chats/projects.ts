@@ -32,20 +32,14 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { checkoutOf } from './repository-identity';
 
-/**
- * `refused` and `worktreeRefused` say why the folder rules refuse a stored folder, as startup finds
- * for one stored before the rules. Such a folder is kept, but nothing uses it.
- */
 type ProjectEntry = {
   addedAt: string;
   worktreeFolder?: string;
-  /** The workflow its chats and local tasks follow, by id; unset is the default. */
   workflow?: string;
   refused?: string;
   worktreeRefused?: string;
 } & Partial<ProjectMetadata>;
 
-// The repositories the owner added, which chats, tickets and local tasks work in.
 export const ProjectsDoc = defineDoc<{ projects: Record<string, ProjectEntry> }>({
   kind: 'durable.projects',
   version: 1,
@@ -56,7 +50,6 @@ export const ProjectsDoc = defineDoc<{ projects: Record<string, ProjectEntry> }>
 const storedProjects = async (harness: Harness, root: Conversation, context: Context) =>
   (await harness.snapshot(ProjectsDoc, root.id, context))?.projects ?? {};
 
-/** The folders of the owner's projects that work may happen in, leaving out refused ones. */
 export const projectFolders = async (harness: Harness, root: Conversation, context: Context) =>
   Object.entries(await storedProjects(harness, root, context)).flatMap(([path, entry]) =>
     entry.refused ? [] : [path],
@@ -91,10 +84,6 @@ export const projectWorkflowOf = async (
   return Object.hasOwn(projects, repository) ? projects[repository]?.workflow : undefined;
 };
 
-/**
- * The project a conversation works in, from its repository and the folder it works in: the project
- * that is one of them, or else the one whose folder or worktree folder holds one.
- */
 export const projectHolding = (
   projects: Readonly<Record<string, ProjectEntry>>,
   places: readonly (string | undefined)[],
@@ -115,7 +104,6 @@ export const projectHolding = (
   return usable.find((project) => named.some((place) => holds(project, place)))?.[0];
 };
 
-/** Every stored project folder and its worktree folders, refused or not, where tasks write. */
 export const projectCheckouts = async (harness: Harness, root: Conversation, context: Context) =>
   Object.entries(await storedProjects(harness, root, context)).flatMap(
     ([path, { worktreeFolder }]) => [
@@ -222,7 +210,6 @@ const checkStored = async (feature: FeatureContext, rules: FolderRules) => {
 
   const current = new Map(stored);
 
-  // Most starts find what the last one did, and commit nothing.
   const changed = found.filter(
     ({ path, refused, worktreeRefused }) =>
       current.get(path)?.refused !== refused ||
@@ -319,7 +306,6 @@ export const createProjectActions = (
 
     return { ok: true as const };
   },
-  /** The repositories a folder scan offered; none is added unless all of them can be. */
   addProjects: async ({ paths }: { paths: string[] }) => {
     await include(
       options,
@@ -328,11 +314,6 @@ export const createProjectActions = (
 
     return { ok: true as const };
   },
-  /**
-   * Repositories found without the owner picking each, like those of a profile from before
-   * projects, kept as named so what already refers to them still does. One the rules refuse,
-   * or that's gone, is left out; the rest are added.
-   */
   includeProjects: async (paths: readonly string[]) => {
     const kept = await allowedPaths(paths, options.folderRules());
 
@@ -340,10 +321,6 @@ export const createProjectActions = (
 
     return kept;
   },
-  /**
-   * The repositories directly inside a folder that could be projects, to offer. Nothing
-   * remembers the folder.
-   */
   findRepositories: async ({ folder }: { folder: string }) =>
     offeredRepositories(folder, options.folderRules()),
   editProject: async (input: EditProjectDto) => {

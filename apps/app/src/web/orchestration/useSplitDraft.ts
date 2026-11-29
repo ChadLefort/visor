@@ -11,11 +11,6 @@ const signature = (lines: readonly SplitLine[]) => JSON.stringify(lines);
 
 type Draft = { lines: SplitLine[]; basis: string };
 
-/**
- * The lines the owner is changing, saved a moment after they stop and before Start. Until they
- * change something, once a change is saved, and once the agent proposes again, the card shows the
- * server's lines.
- */
 export const useSplitDraft = (key: string, proposed: SplitLine[]) => {
   const [draft, setDraft] = useState<Draft>();
   const save = useSaveSplit(key);
@@ -25,7 +20,6 @@ export const useSplitDraft = (key: string, proposed: SplitLine[]) => {
   const lines = own ?? proposed;
   const problem = own && linesProblem(own);
 
-  // Saved, the draft is the proposal; changed again meanwhile, it carries on from what was saved.
   const send = (next: SplitLine[]) =>
     save
       .mutateAsync(next)
@@ -50,7 +44,6 @@ export const useSplitDraft = (key: string, proposed: SplitLine[]) => {
     else debouncer.maybeExecute(next);
   };
 
-  // An edit still waiting goes first, then Start sends the lines the owner sees.
   const begin = async () => {
     debouncer.cancel();
 

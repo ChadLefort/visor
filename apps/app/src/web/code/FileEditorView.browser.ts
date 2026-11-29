@@ -68,7 +68,6 @@ test('the fold column sits left of the numbers, keeps focus, and leaves the plus
   await page.locator(FOLD_MARKER).first().click();
   await expect(rows(page).first()).toHaveText('function one() {…}');
 
-  // Still in the file, and the cursor's line is the fold's.
   await keys(page, 'j');
   await expect(status(page)).toContainText('Ln 5');
 
@@ -76,7 +75,6 @@ test('the fold column sits left of the numbers, keeps focus, and leaves the plus
   await expect(rows(page).first()).toHaveText('function one() {');
   expect(await status(page).textContent()).toContain('Ln 5');
 
-  // A click on a number still opens a comment on that line.
   await page.locator('.cm-lineNumbers .cm-gutterElement').getByText('2', { exact: true }).click();
   await typeInBox(page, 'hi');
   await expect(boxLabel(page)).toContainText('src/app.ts:2');
@@ -132,7 +130,6 @@ test('a box being written stays open when its lines fold', async ({ page, openCo
         const top = (element: Element | undefined) =>
           Math.round(element?.getBoundingClientRect().top ?? Number.NaN);
 
-        // The file's own lines, not the comment box's.
         const fileLine = document
           .querySelector('.cm-content')
           ?.querySelectorAll(':scope > .cm-line')[1];
@@ -198,7 +195,6 @@ test('relative numbers count rows to the cursor, while comments use real ones', 
   await ex(page, 'set relativenumber');
   await expect(numbers(page)).toHaveText(['1', '1', '2', '3', '4', '5']);
 
-  // Each number is the count that gets there.
   await keys(page, '3j');
   await expect(status(page)).toContainText('Ln 9');
   await expect(numbers(page)).toHaveText(['3', '2', '1', '9', '1', '2']);

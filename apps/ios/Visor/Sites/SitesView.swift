@@ -176,7 +176,6 @@ struct SiteRow: View {
     }
   }
 
-  // The address only once: an untitled site's row already goes by it.
   private var detail: String {
     let local = URL(string: site.localUrl)?.hostAndPort
 

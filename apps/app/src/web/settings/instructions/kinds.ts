@@ -12,7 +12,6 @@ import {
   subagentFilesApi,
 } from './data';
 
-/** What a subagent's file and a council's share, as the list and the editor show them. */
 export type DefinitionFile = Pick<
   SubagentFile,
   | 'scope'
@@ -27,7 +26,6 @@ export type DefinitionFile = Pick<
   | 'replaces'
 >;
 
-/** How Settings reads and changes one kind of definition file, and what it says about one. */
 export type DefinitionKind<F extends DefinitionFile & { look?: L }, L> = {
   noun: 'subagent' | 'council';
   /** After a mistake: what it stops until it's fixed. */
@@ -39,14 +37,12 @@ export type DefinitionKind<F extends DefinitionFile & { look?: L }, L> = {
   renameNote: string;
   /** Where each of its folders is, as its rows say. */
   folderLabels: Record<DefinitionFile['scope'], Record<SubagentFolderKind, string>>;
-  /** Names the file to the page's `file` search param. */
   fileId: (file: F) => string;
   check: (
     name: string,
     text: string,
     signal: AbortSignal,
   ) => Promise<{ look: L } | { error: string }>;
-  /** A new file in Visor's folder, from a template. */
   create: (project: string | undefined, name: string) => Promise<F>;
   save: (file: F, project: string | undefined, text: string) => Promise<F>;
   rename: (file: F, project: string | undefined, to: string) => Promise<F>;
@@ -54,7 +50,6 @@ export type DefinitionKind<F extends DefinitionFile & { look?: L }, L> = {
   refresh: (client: QueryClient) => Promise<unknown>;
 };
 
-/** Turned off in its front matter, which its row and its editor both say. */
 export const subagentOff = (look: SubagentLook | undefined) => Boolean(look && !look.enabled);
 
 const subagents = subagentFilesApi['subagent-files'];

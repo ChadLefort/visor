@@ -9,10 +9,6 @@ export const FILTER_KINDS = ['event', 'todo', 'snoozed', 'run'] as const;
 
 export type FilterKind = (typeof FILTER_KINDS)[number];
 
-/**
- * What the calendar leaves out on this device: kinds of item, calendars by key, or a whole source by
- * its name as Settings does, and crons by id.
- */
 type CalendarFilter = { kinds: FilterKind[]; calendars: string[]; crons: string[] };
 
 const isFilterKind = (value: unknown): value is FilterKind =>
@@ -35,7 +31,6 @@ export const useHidden = () => {
   return { kinds: new Set<string>(kinds), calendars: new Set(calendars), crons: new Set(crons) };
 };
 
-// Hidden itself, or with its whole source, as Settings reads it.
 const calendarOut = (calendars: ReadonlySet<string>, item: CalendarItem) => {
   if (item.kind === 'home')
     return calendarHidden(calendars, 'home-assistant', item.event.calendar.id);

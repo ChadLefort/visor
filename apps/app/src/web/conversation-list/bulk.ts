@@ -1,6 +1,5 @@
 import { createContext, type MouseEvent } from 'react';
 
-/** Several picked rows right-clicked in one list, with the row the list has open. */
 export type BulkRequest = {
   event: MouseEvent<HTMLElement>;
   keys: readonly string[];

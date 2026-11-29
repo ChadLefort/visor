@@ -31,7 +31,6 @@ const BLAME = {
 type EditorOptions = {
   search?: string;
   head?: string;
-  /** What `.editorconfig` says, answered only once the test calls `releaseEditorConfig`. */
   editorConfig?: object;
   entry?: URL;
 };

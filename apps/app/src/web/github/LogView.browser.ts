@@ -106,7 +106,6 @@ for (const width of [390, 1280]) {
       await holds(page, 'window.logView().state.doc.lines === 3');
       await page.evaluate('window.originalLogView = window.logView()');
 
-      // Selects the middle line as a reader does, dragging from its start to past its end.
       const text = await page
         .locator('.cm-line')
         .nth(1)
@@ -130,7 +129,6 @@ for (const width of [390, 1280]) {
       );
       await frames(page);
       expect(await page.evaluate(() => getSelection()?.toString())).toBe('retained 日本語');
-      // What CodeMirror puts on the clipboard for a copy, read from the event it fills.
       expect(
         await page.evaluate(`(() => {
           const clipboardData = new DataTransfer();

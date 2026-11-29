@@ -68,7 +68,6 @@ const observePaintedPanel = (run: HTMLElement, acknowledge: () => void) => {
   };
 };
 
-/** Mount only in the active owner's conversation, never in a row, prefetch or subagent. */
 export const useConversationSeen = (snapshot: Pick<ConversationSnapshot, 'ticket'> | undefined) => {
   const client = useQueryClient();
   const root = useRef<HTMLElement>(null);

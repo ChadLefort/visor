@@ -23,14 +23,11 @@ const CronEditor = preloadable(() =>
 );
 
 type AgentRowProps = {
-  /** The todo or event a new chat starts linked to. */
   sourceId: string;
   /** What schedules name it by when that isn't `sourceId`: a repeating todo's series. */
   scheduleId?: string;
-  /** What a new schedule starts from: its context, name and time. */
   schedule: Omit<ScheduledAgentDialogProps, 'onClose'>;
   isDisabled?: boolean;
-  /** "Do with an agent", a new chat linked to it; a todo has Start in its place. */
   startsChat?: boolean;
 };
 

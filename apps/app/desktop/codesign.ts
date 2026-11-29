@@ -1,7 +1,6 @@
 import { capture } from '../src/server/processes/capture';
 import { SYSTEM_PATH } from './identity';
 
-/** A certificate's SHA-1 hash and the keychain file that holds its key. */
 export type SigningIdentity = { hash: string; keychain: string };
 
 export type CodesignRun = (args: string[]) => Promise<{ code: number; stderr: string }>;

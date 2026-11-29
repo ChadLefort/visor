@@ -21,8 +21,6 @@ const repositoryLabels = [
   { name: 'needs review' },
 ];
 
-// GitHub's side held open: each read and each change waits until the test answers it, so a test can
-// look at the page while gh is still working and answer in whatever order it likes.
 const heldBackend = (initial: string[]) => {
   const on = new Set(initial);
   const held: { label: string; settle: (outcome: 'ok' | 'fail') => void }[] = [];
@@ -40,7 +38,6 @@ const heldBackend = (initial: string[]) => {
       return Response.json(repositoryLabels);
 
     if (url.pathname === PULL) {
-      // What GitHub had when the read started, however late it's answered.
       const labels = repositoryLabels.filter(({ name }) => on.has(name));
 
       if (state.holdReads) await hold('read');
@@ -75,7 +72,6 @@ const heldBackend = (initial: string[]) => {
   return { handleRequest, state, held, on, answer };
 };
 
-// The labels the pull request has, as the page reads them.
 const LabelledPull = () => {
   const pull = useQuery(pullOptions('owner/repository', 1));
 
@@ -89,10 +85,8 @@ const LabelledPull = () => {
   );
 };
 
-// A row by its label, which reads its description after it.
 const option = (name: string) => screen.getByRole('option', { name: new RegExp(`^${name}`) });
 
-// A refused change says so in an error toast, with the service's reason under it.
 const refused = (title: string, detail: string) =>
   waitFor(() =>
     expect(Object.values(toastViews.getState())).toContainEqual(
@@ -115,7 +109,6 @@ const renderHeld = async (initial: string[]) => {
 
   const isSelected = (name: string) => option(name).getAttribute('aria-selected') === 'true';
 
-  // The labels the page shows beside the pull request, outside the picker.
   const listed = () => {
     const section = screen.getByRole('heading', { name: 'Labels' }).closest('section');
 
@@ -133,7 +126,6 @@ it('puts a label on the moment it is picked, before GitHub answers', async () =>
   expect(isSelected('bug')).toBe(true);
   expect(listed()).toEqual(['bug']);
   expect(backend.held.map((entry) => entry.label)).toEqual(['add bug']);
-  // The search keeps focus and points assistive technology at the row it just picked.
   expect(
     screen.getByRole('searchbox', { name: 'Filter labels' }).getAttribute('aria-activedescendant'),
   ).toBe(option('bug').id);
@@ -204,10 +196,8 @@ it('keeps quick picks in order, past a read of the pull request that started bef
   expect(isSelected('bug')).toBe(false);
   expect(isSelected('docs')).toBe(true);
   expect(listed()).toEqual(['docs']);
-  // One change at a time, in the order picked, so GitHub ends on the last choice.
   expect(backend.held.map((entry) => entry.label)).toEqual(['add bug']);
 
-  // A read from before any change lands first, with GitHub's old answer.
   backend.state.holdReads = true;
   void queryClient.refetchQueries({ queryKey: pullOptions('owner/repository', 1).queryKey });
   await backend.answer('read');

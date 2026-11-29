@@ -53,7 +53,6 @@ export const preloadItem = ({ context, params }: ItemLoad) => {
   return preloadRun();
 };
 
-/** Loads every view the workspace shows itself, so opening one later never waits. */
 export const preloadViews = async () => {
   await Promise.all([preloadRun(), preloadNewChat()]);
 };

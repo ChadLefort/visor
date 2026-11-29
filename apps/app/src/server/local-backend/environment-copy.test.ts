@@ -12,7 +12,6 @@ import {
 } from './environment-copy';
 import { memoryStore } from './environment-copy.fixture';
 
-// What a launch got back, without the raw text it keeps for its save.
 const read = async (...args: Parameters<typeof readEnvironmentCopy>) =>
   (await readEnvironmentCopy(...args)).result;
 
@@ -38,13 +37,11 @@ test('keeps the environment for the next launch, reads it back, and forgets it',
   ).toBeUndefined();
   expect(await read(store, expected)).toEqual({ environment, moving });
   expect(await forgetEnvironmentCopy(store)).toEqual({ forgotten: true });
-  // Only a mark is left, with nothing of the environment in it.
   expect(raw()).toBe(FORGOTTEN);
   expect(await readEnvironmentCopy(store, expected)).toEqual({ text: FORGOTTEN });
   expect(await forgetEnvironmentCopy(undefined)).toEqual({ forgotten: false });
 });
 
-// Signing out or stopping the backend while a launch reads the shell forgets the copy first.
 test('a save over a copy that changed since the launch read it leaves it alone', async () => {
   const { store, raw, writes } = memoryStore();
 
@@ -64,7 +61,6 @@ test("a copy for another account or install isn't used", async () => {
   expect(await read(store, { ...expected, home: '/Users/other' })).toEqual({
     problem: 'invalid',
   });
-  // The app moved, so its tools are somewhere else now.
   expect(
     await read(store, {
       ...expected,
@@ -184,11 +180,9 @@ test("only the app's own backend, run by its own Bun, forgets the copy", async (
   const tools = '/Applications/Visor.app/Contents/Resources/app/bin';
 
   expect(runsAppBun({ tools }, '/Applications/Visor.app/Contents/MacOS/bun')).toBe(true);
-  // A checkout's backend, and a test an agent runs with the app's environment.
   expect(runsAppBun({}, '/Applications/Visor.app/Contents/MacOS/bun')).toBe(false);
   expect(runsAppBun({ tools }, '/Users/owner/.bun/bin/bun')).toBe(false);
 
-  // As signing out and turning the copy off in Settings do.
   const { store, raw, put } = memoryStore();
 
   put('a copy');

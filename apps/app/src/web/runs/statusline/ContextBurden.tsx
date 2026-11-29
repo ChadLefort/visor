@@ -56,7 +56,6 @@ const Part: FC<{ part: BurdenPart; total: number }> = ({ part, total }) => {
   );
 };
 
-/** What takes up the context, as Visor's token burden extension estimates it. */
 export const ContextBurdenList: FC<{ ticketKey: string }> = ({ ticketKey }) => {
   const burden = useQuery({
     queryKey: ['context-burden', ticketKey],

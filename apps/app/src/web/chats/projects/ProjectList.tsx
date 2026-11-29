@@ -36,7 +36,6 @@ type ProjectListProps = {
   selected: string;
   activeProject?: string;
   excluded?: ReadonlySet<string>;
-  /** Orchestrators from other instances, each shown in the project its runs here work in. */
   splits?: ProjectSplit<RemoteItem>[];
   onSelect: (key: string) => void;
 };
@@ -44,17 +43,13 @@ type ProjectListProps = {
 type ProjectRowProps = {
   project: Project;
   onNew: (path: string) => void;
-  /** Left out for a folder that isn't a project: it has no pin or remove, only its chats. */
   onRemove?: (project: Project) => void;
   fold?: { collapsed: boolean; controls: string; onToggle: () => void };
-  /** Its chats that are running, which the banner counts while it's folded and they're out of sight. */
   working?: Ticket[];
 };
 
 type ProjectMenuProps = Pick<ProjectRowProps, 'project' | 'onNew' | 'onRemove'>;
 
-// What a project offers, from its ⋯ button and on right-click. A folder that isn't a project
-// only starts chats.
 const useProjectMenu = ({ project, onNew, onRemove }: ProjectMenuProps): ContextMenuItem[][] => {
   const setPin = useSetPin();
   const edit = useEditProject();
@@ -167,10 +162,6 @@ const WorkingBadge: FC<WorkingBadgeProps> = ({ working: [first, ...rest] }) => {
   );
 };
 
-/**
- * A project's banner. While its chats run, a count of them takes the place of its buttons, which
- * come back on hover, on focus within it, and while its menu is open.
- */
 export const ProjectRow: FC<ProjectRowProps> = ({
   project,
   onNew,
@@ -237,7 +228,6 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
   const chatsId = useId();
   const shown = collapsed ? chats.filter((chat) => chat.key === selected) : chats;
 
-  // A folded project still shows a split whose run here is open, as it does for a chat.
   const shownSplits = collapsed
     ? splits.filter((row) => row.runs?.some((run) => run.instance?.key === selected))
     : splits;
@@ -315,7 +305,6 @@ const useProjectGroups = (
   excluded?: ReadonlySet<string>,
   splits: ProjectSplit<RemoteItem>[] = [],
 ) => {
-  // Pinned projects come first, in the order they were pinned; the rest keep theirs.
   const pins = useDashboardPart((dashboard) => dashboard.pins).data ?? [];
 
   const pinnedOrder = (project: Project) => {

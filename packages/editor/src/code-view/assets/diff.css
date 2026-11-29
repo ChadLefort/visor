@@ -62,7 +62,6 @@
   border-bottom: 1px solid var(--border);
 }
 
-/* As tall as the finder's header. */
 .diff-heading {
   min-height: var(--bar-height);
   padding: var(--space-1) var(--space-4);
@@ -125,7 +124,6 @@
   color: var(--text);
 }
 
-/* The highlight slides between the choices, flat like they are. */
 .diff-layout-buttons [data-selected]:has(> .segment-indicator) {
   background: transparent;
 }
@@ -177,7 +175,6 @@
   --trees-focus-ring-color-override: var(--teal);
   --trees-font-family-override: var(--mono);
   --trees-font-size-override: 14px;
-  /* VS Code Dark Plus git decorations, matching the diff theme. */
   --trees-git-added-color-override: var(--git-added);
   --trees-git-modified-color-override: var(--git-modified);
   --trees-git-deleted-color-override: var(--git-deleted);
@@ -200,7 +197,6 @@
   text-size-adjust: 100%;
 }
 
-/* Match the vscode.nvim overrides while keeping Dark Plus token colors. */
 .diff-preview diffs-container,
 diffs-container.edit-diff {
   background: var(--panel);
@@ -293,7 +289,6 @@ diffs-container.edit-diff {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* On a phone the tree opens in a drawer over the diff, which may itself be a dialog. */
 .diff-tree-drawer {
   z-index: 120;
 }
@@ -312,7 +307,6 @@ diffs-container.edit-diff {
   inset: 0 -3px;
 }
 
-/* As the app's side panels show theirs: a 2px accent line where the border was. */
 .diff-tree-resize::before {
   content: '';
   position: absolute;
@@ -441,12 +435,10 @@ diffs-container.edit-diff {
   }
 }
 
-/* Skeletons for a diff, the file tree and code: the real panes, with bones for names and lines. */
 .diff-skeleton {
   flex: 1;
 }
 
-/* In Pierre's row height, inset and indent. */
 .tree-skeleton {
   flex: 1;
   padding: 6px var(--space-4);
@@ -468,7 +460,6 @@ diffs-container.edit-diff {
   width: 16px;
 }
 
-/* Without the tree, the files take the whole width, as the page that lists them elsewhere does. */
 .diff-skeleton:not([data-tree]) {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -504,7 +495,6 @@ diffs-container.edit-diff {
   font: var(--text-sm) / 1.6 var(--mono);
 }
 
-/* Filling the editor, in CodeMirror's line height, padding and gutter. */
 .code-lines-skeleton[data-fill] {
   flex: 1;
   padding: var(--space-1) 0;
@@ -548,7 +538,6 @@ diffs-container.edit-diff {
   min-width: 0;
 }
 
-/* Phones keep the tree in a drawer, so the skeleton has only the files. */
 @media (--phone) {
   .diff-skeleton {
     grid-template-columns: minmax(0, 1fr);

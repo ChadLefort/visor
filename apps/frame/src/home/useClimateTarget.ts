@@ -3,14 +3,8 @@ import { useEffect, useRef } from 'react';
 
 import { useHeld } from './useHeld';
 
-/** How long the steps wait for another tap before the target goes to Home Assistant. */
 const PAUSE_MS = 600;
 
-/**
- * A thermostat's target as the owner steps it: each tap moves the shown target on from the last,
- * one call goes once the taps pause, and the target goes back to Home Assistant's if it fails or
- * Home Assistant reports another. Three quick taps up from 70 send 73, once.
- */
 export const useClimateTarget = (
   entity: FrameEntity,
   send: (call: FrameHomeCall) => Promise<boolean>,

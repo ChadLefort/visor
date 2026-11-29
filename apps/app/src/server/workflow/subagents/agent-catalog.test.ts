@@ -26,7 +26,6 @@ const temporary = async () => {
 const definition =
   '---\nname: ignored\ndescription: Actual project agent\n---\nInspect source, never grant permissions.';
 
-// The Agents directory setting's folder, beside a profile `agents` folder a test may fill.
 const folders = (agentsRoot: string) => ({ agentsRoot, profileAgents: `${agentsRoot}-profile` });
 
 const writeAgent = async (directory: string, name = 'Explore', content = definition) => {

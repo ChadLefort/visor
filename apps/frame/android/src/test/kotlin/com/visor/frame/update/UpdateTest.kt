@@ -57,7 +57,6 @@ class UpdateTest {
     assertTrue(refusal(push.copy(versionCode = 4), archive.copy(versionCode = 4), running)!!.contains("older"))
     assertTrue(refusal(push.copy(versionCode = 5), archive.copy(versionCode = 5), running)!!.contains("already runs"))
     assertNull(refusal(push.copy(versionCode = 5, reinstall = true), archive.copy(versionCode = 5), running))
-    // A reinstall never makes an older one fine.
     assertTrue(refusal(push.copy(versionCode = 4, reinstall = true), archive.copy(versionCode = 4), running)!!.contains("older"))
   }
 

@@ -21,7 +21,6 @@ private struct BacklogCase: Decodable {
   let board = try #require(JiraBoards(fixture("jira-settings.json")).board(chosen: 0))
   let issues: [JiraIssue] = try fixture("jira-board.json")
 
-  // Done and Won't Do are mapped off the board, so its Done column leaves with them.
   #expect(
     board.shownColumns.map(\.name) == ["Backlog", "To Do", "In Progress", "Code Review", "QA", "Ready to Release"])
   #expect(board.backlogColumn == "Backlog")

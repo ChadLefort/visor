@@ -8,7 +8,6 @@ const loadViews = () => import('./views');
 
 type Views = Awaited<ReturnType<typeof loadViews>>;
 
-/** The live views once loaded, loading them when `wanted`. A failed load tries again next time. */
 export const useCameraViews = (wanted: boolean) => {
   const [views, setViews] = useState<Views>();
 
@@ -21,9 +20,7 @@ export const useCameraViews = (wanted: boolean) => {
       (loaded) => {
         if (live) setViews(loaded);
       },
-      () => {
-        // A dropped link: the next ring or card asks again.
-      },
+      () => {},
     );
 
     return () => {

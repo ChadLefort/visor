@@ -9,12 +9,10 @@ import { useCarryOnRun } from './split-api';
 
 type CarryOnDialogProps = {
   orchestrator: string;
-  /** The run that handed back, while the dialog is open. */
   run?: Run;
   onClose: () => void;
 };
 
-/** Takes a chat's run that handed back on to a later stage of its workflow, its last by default. */
 export const CarryOnDialog: FC<CarryOnDialogProps> = ({ orchestrator, run, onClose }) => {
   const workflows = useRunWorkflows();
   const carry = useCarryOnRun(orchestrator);

@@ -12,8 +12,6 @@ public struct CodeConversation: Codable, Sendable, Hashable, Identifiable {
   }
 }
 
-/// A comment thread in the editor or a diff, as its page reports it (`code/phone-comments.ts`): the
-/// owner's or the agent's, with what's been said under it.
 public struct CodeThread: Decodable, Sendable, Hashable, Identifiable {
   public struct Reply: Decodable, Sendable, Hashable, Identifiable {
     public let id: String
@@ -68,8 +66,6 @@ public struct CodeCommentReport: Decodable, Sendable {
   public let threads: [CodeThread]
 }
 
-/// The page asking the app to write a comment: the lines, and the folder's conversations to send it
-/// to, the one to ask first leading.
 public struct CodeCommentRequest: Decodable, Sendable, Hashable, Identifiable {
   public let draft: CodeCommentDraft
   public let label: String
@@ -83,9 +79,7 @@ public struct CodeCommentDraft: Codable, Sendable, Hashable, Identifiable {
   public let path: String
   public let first: Int
   public let last: Int
-  /// The lines as they read now, empty for the whole file.
   public let text: String
-  /// What's already written, like a question with nowhere to go yet.
   public let note: String
   public let whole: Bool?
   /// On a diff: the comparison it was written in, and that again when it's on the old side.

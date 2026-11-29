@@ -13,7 +13,6 @@ import type { FoldersApp } from '~/server/folders/route';
 
 const folders = hc<FoldersApp>('/api').folders;
 
-/** Folders under home matching what the owner typed, to pick one for a chat to work in. */
 export const folderSuggestionsOptions = (query: string) =>
   queryOptions({
     queryKey: ['folders', 'suggestions', query],
@@ -21,7 +20,6 @@ export const folderSuggestionsOptions = (query: string) =>
     staleTime: 10_000,
   });
 
-/** The real path of a folder the owner chose, or why a chat can't work there. */
 export const checkFolder = (path: string) => call(folders.check.$get({ query: { path } }));
 
 const RECENT = 5;
@@ -30,10 +28,6 @@ type RecentFolders = { paths: string[]; labels: Record<string, string> };
 
 const isString = (value: unknown): value is string => typeof value === 'string';
 
-/**
- * The folders outside projects this device's chats worked in last, newest first, each with its
- * label as the chooser shows it, from `~/` under home.
- */
 export const recentFolders = persistedStore({
   key: 'visor:chats:recent-folders',
   defaults: { paths: [], labels: {} } as RecentFolders,

@@ -211,7 +211,6 @@ const discoverCodex = async (
 ): Promise<TranscriptCandidate[]> => {
   const expectedCwd = cwd ? normalizeCwd(cwd) : undefined;
 
-  // A subagent's thread shows as its session's subagent rather than a session of its own.
   return (await readRollouts(codexRoot(home)))
     .filter(({ candidate, spawn }) => !spawn && (!expectedCwd || candidate.cwd === expectedCwd))
     .map(({ candidate }) => candidate)

@@ -90,7 +90,6 @@ struct ListSwitch<Content: View>: View {
 }
 
 extension View {
-  /// For screens with an inline title (large-title lists use `ListSwitch` so the title doesn't collide).
   func pinnedBar<Bar: View>(_ edge: VerticalEdge, inset: Bool = true, @ViewBuilder _ bar: () -> Bar) -> some View {
     let content = bar()
 

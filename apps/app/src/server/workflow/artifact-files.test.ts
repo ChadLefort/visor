@@ -18,7 +18,6 @@ afterEach(async () => {
 
 const encoded = (text: string) => Buffer.from(text).toString('base64');
 
-// A home with Visor's profile in it, and a page folder with pictures beside the page.
 const fixture = async () => {
   const home = await mkdtemp(join(tmpdir(), 'pi-artifact-files-'));
   const profile = join(home, '.config', 'visor');
@@ -127,7 +126,6 @@ test("a sandboxed chat can't publish a hidden file, as the page or a picture in 
     'private to the app',
   );
 
-  // Everywhere else it's the owner's own machine to read.
   expect((await artifactSource(page, options())).content).toContain(encoded('secret database'));
 });
 

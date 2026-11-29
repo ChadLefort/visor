@@ -10,7 +10,6 @@ const count = (slots: readonly CouncilSlot[], noun: string) => {
   return `${total} ${noun}${total === 1 ? '' : 's'}`;
 };
 
-// Each model the lineup names once, in the order it first comes.
 const models = ({ lineup }: CouncilLook) => [
   ...new Set(
     [...lineup.workers, ...lineup.reviewers, ...(lineup.apply ? [lineup.apply] : [])].flatMap(
@@ -19,10 +18,6 @@ const models = ({ lineup }: CouncilLook) => [
   ),
 ];
 
-/**
- * What Visor reads from a council's text, for its editor's heading: how many workers and reviewers
- * run, copies counted, whether it makes changes, and the models it names.
- */
 export const councilSummary = (scope: CouncilFile['scope'], look: CouncilLook | undefined) =>
   [
     scope === 'project' ? 'Project council' : 'Council for all projects',

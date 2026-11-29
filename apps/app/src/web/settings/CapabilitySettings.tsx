@@ -51,7 +51,6 @@ const KEYS = [
   ['Firecrawl', 'firecrawl'],
 ] as const;
 
-// Whether each key is set, or a bone the width of the word while capabilities load.
 const KeyStatus: FC<{ keys: Capabilities['webKeys'] | undefined }> = ({ keys }) =>
   KEYS.map(([name, id]) => {
     const found = keys && (keys[id] ? 'found' : 'missing');
@@ -71,7 +70,6 @@ type ChoiceProps = {
   choices: [string, string][];
   description: ReactNode;
   disabled: boolean;
-  /** Saves the pick at once, as a switch does; Automatic is `auto`. */
   onPick: (choice: string) => void;
 };
 
@@ -105,8 +103,6 @@ const ProviderChoice: FC<ChoiceProps> = ({
     <Text slot="description">{description}</Text>
   </RadioGroup>
 );
-
-// Each list's rows by group, with what the groups add up to in each row's facts.
 
 const Count: FC<{ tokens: number }> = ({ tokens }) => (
   <span className="mono">{compact(tokens)}</span>
@@ -244,13 +240,10 @@ const serverGroups = (servers: McpServerInfo[], off: readonly string[] = []): Ca
 ];
 
 type CapabilitySectionProps = SettingsGroupProps & {
-  /** Each list's search, menu choices and open row, kept across the tabs. */
   views: ListViews;
-  /** None while they load, when the lists and what they add up to are bones. */
   capabilities: Capabilities | undefined;
 };
 
-// Each switch and provider pick here saves the moment it changes.
 const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilities, views }) => {
   const changes = useSettingChanges();
 

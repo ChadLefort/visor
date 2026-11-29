@@ -9,12 +9,10 @@ import { splitStreaming } from './streaming-markdown';
 import type { LiveReply } from './useLiveReplies';
 import { useRevealedText } from './useRevealedText';
 
-/** How long the cursor takes to go once the whole reply shows, like the greeting's `typed-caret` in typed-text.css. */
 const CURSOR_END_MS = 1200;
 
 type LiveReplyMessageProps = {
   text: string;
-  /** Whether the reply reveals as it arrives; a message that doesn't is only `children`. */
   live?: LiveReply;
   children?: React.ReactNode;
 };

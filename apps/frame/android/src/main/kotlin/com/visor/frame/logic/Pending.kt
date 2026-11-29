@@ -1,6 +1,5 @@
 package com.visor.frame.logic
 
-/** Optimistic Home Assistant values held until HA reports a change, [settleMs] elapses, or the call fails. */
 class Pending(private val settleMs: Long = SETTLE_MS) {
   private class Held<T>(val value: T, val from: T?, val mark: Long, var until: Long)
 

@@ -60,6 +60,5 @@ test('what Pi retries, limits, timeouts and server errors never mark a model', (
 
   // Pi's own classifier says retry, so a subscription word in a server-busy message doesn't count.
   expect(refusalOf(failed('server_busy: subscription checks are slow, try again'))).toBeUndefined();
-  // A response that answered isn't a failure at all.
   expect(refusalOf(fauxAssistantMessage('Done.'))).toBeUndefined();
 });

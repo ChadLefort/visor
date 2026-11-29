@@ -30,7 +30,6 @@ const catalog = (models: ModelOption[], favorites: string[]): ModelCatalog => ({
   preferences: { favorites },
 });
 
-// The chat's star requests, each held until the test answers it.
 const heldStars = () => {
   const bodies: unknown[] = [];
   const counts = { reads: 0 };
@@ -121,7 +120,6 @@ it('stars at once, and once saved writes the favorites into each list by its own
   expect(queryClient.getQueryData<ModelCatalog>(modelCatalogKey('available'))).toEqual(
     catalog([glados], ['aperture/glados']),
   );
-  // A list that doesn't show the model keeps no star for it, and nothing is read again.
   expect(queryClient.getQueryData<ModelCatalog>(modelCatalogKey('PROJ-2'))).toEqual(
     catalog([wheatley], []),
   );

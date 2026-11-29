@@ -5,7 +5,6 @@ import { sourceEventTime } from '~/server/calendar/source-time';
 
 import type { GwsRunner } from './gws';
 
-// Google's answers through gws, read leniently: unknown fields are ignored.
 const CalendarListSchema = z.object({
   items: z.optional(
     z.array(

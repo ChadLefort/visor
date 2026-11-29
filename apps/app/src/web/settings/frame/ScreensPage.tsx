@@ -80,7 +80,6 @@ type CenterProps = {
   onDrop: (kind: string, cell: { x: number; y: number }) => void;
 };
 
-// The picked screen as the frame draws it, at its real size scaled to fit.
 const Center: FC<CenterProps> = (props) => {
   const { view, screen, page, live, picked, onPick, onLayout, onDrop } = props;
   const { layout } = view;
@@ -154,8 +153,6 @@ const Center: FC<CenterProps> = (props) => {
   );
 };
 
-// A room's cards as the frame shows them once its chip is picked: only that room's device and
-// camera cards, in reading order, packed from the top left with no gaps; the first page of them.
 const roomCards = (tab: FrameScreen, area: string, catalog: FrameEntityCatalog | undefined) => {
   const areaOf = (card: FrameCard) =>
     catalog?.entities.find((entity) => entity.id === card.entity)?.area;
@@ -171,13 +168,11 @@ type AddOptions = {
   page: number;
   cards: FrameCard[];
   catalog: FrameEntityCatalog | undefined;
-  /** Beszel's systems, for a server card's system. */
   systems: readonly { id: string; name: string }[];
   onLayout: (layout: FrameLayout, text: string) => void;
   onAdded: (id: string) => void;
 };
 
-// Adds a card to the shown page: where it was dropped when it fits there, else the first free spot.
 const useAddCard = (options: AddOptions) => {
   const { layout, screen, page, cards, catalog, systems, onLayout, onAdded } = options;
 
@@ -185,7 +180,6 @@ const useAddCard = (options: AddOptions) => {
   const tab = layout.tabs.find((item) => item.id === screen);
 
   return (what: { kind: FrameCardKind; entity?: string }, cell?: { x: number; y: number }) => {
-    // A server card shows the first system the tab doesn't show yet.
     const system =
       what.kind === 'server' ? nextSystem(systems, tab ? tabCards(tab) : cards) : undefined;
 
@@ -207,8 +201,6 @@ const useAddCard = (options: AddOptions) => {
 
 type Place = { screen?: string; page?: number; card?: string };
 
-// Where the editor is: the screen, its page and the picked card, kept in the address so a reload
-// stays put. The screen is always one that exists, and the page one the tab has.
 const usePlace = (layout: FrameLayout) => {
   // Loose, since the Settings fixture mounts the editor at the same path outside the app's routes.
   // Parsed again here, because the router keeps a value its schema dropped from the address.
@@ -233,14 +225,12 @@ const usePlace = (layout: FrameLayout) => {
 
   const setPicked = (card: string | undefined) => go({ card });
 
-  // A card on another page of the tab, picked from Devices, shows its page.
   const pick = (id: string) => {
     const at = tab?.pages.findIndex((item) => item.cards.some((card) => card.id === id)) ?? -1;
 
     go({ card: id, ...(at >= 0 ? { page: at || undefined } : {}) });
   };
 
-  // Another screen or page starts with nothing picked.
   const show = (next: string, nextPage = 0) =>
     go({ screen: next, page: nextPage || undefined, card: undefined });
 
@@ -256,7 +246,6 @@ type StripProps = {
   onLayout: (layout: FrameLayout, text: string) => void;
 };
 
-// The screens in order, picking one shows it; a new tab is picked as it's added.
 const Strip: FC<StripProps> = ({ view, place, photo, onLayout }) => {
   const { layout } = view;
   const { screen, page, show } = place;
@@ -284,7 +273,6 @@ const Strip: FC<StripProps> = ({ view, place, photo, onLayout }) => {
 
 const Editor: FC<{ view: FrameSettingsView }> = ({ view }) => {
   const { layout } = view;
-  // A slider's look while it moves, for the preview, before it saves.
   const [draft, setDraft] = useState<FrameLayout>();
   const place = usePlace(layout);
   const { screen, page, setPage, picked, setPicked, tab, pick } = place;
@@ -376,8 +364,4 @@ const Loaded: FC = () => {
   return <ScreensSkeleton bar={<TopBar />} />;
 };
 
-/**
- * Edit screens: the frame's screens in a strip, the picked one drawn as the frame draws it with
- * cards and devices to add beside it, and one panel for whatever is picked. Each change saves.
- */
 export const ScreensPage: FC = () => <AuthGate>{() => <Loaded />}</AuthGate>;

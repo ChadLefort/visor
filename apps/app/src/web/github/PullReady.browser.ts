@@ -235,8 +235,6 @@ test.describe('on a phone', () => {
     await refused(page);
     await expect(page.locator(STATUS)).toBeEnabled();
     await expect(sidebar(page)).toBeEnabled();
-    // The next tap goes through and shows at once again. What follows a success is
-    // PullReady.test.tsx's.
     await press(page, SIDEBAR);
     await expect.poll(() => f.writes.length).toBe(2);
     await expect(page.locator(OPEN_STATUS)).toBeVisible();

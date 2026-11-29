@@ -20,7 +20,6 @@ const SPLIT = {
 
 type List = keyof typeof USUAL;
 
-// The size of each group the list shows, leaving out empty ones, or none for a list without groups.
 const useGroupSizes = (list: List, count: number) => {
   const split = list === 'mcpServers' ? undefined : SPLIT[list];
   const part = useRememberedCount(split?.key ?? list, split?.usual ?? 0);
@@ -32,7 +31,6 @@ const useGroupSizes = (list: List, count: number) => {
   return sizes.filter((size) => size > 0);
 };
 
-// A row's name and description, as long as names and descriptions run.
 const nameChars = (index: number) => 9 + ((index * 7) % 13);
 const detailChars = (index: number) => 18 + ((index * 11) % 26);
 
@@ -80,8 +78,6 @@ const RowBone: FC<BoneProps> = ({ index, heights }) => (
   </div>
 );
 
-// Each group's head and then its rows, flat in the order the tree draws them, so each takes the
-// height its real one had at the same place.
 const shape = (sizes: readonly number[] | undefined, count: number) =>
   (sizes ?? [count])
     .flatMap((size) => [
@@ -90,10 +86,6 @@ const shape = (sizes: readonly number[] | undefined, count: number) =>
     ])
     .map((kind, at) => ({ kind, at }));
 
-/**
- * A capability list while it loads: its filter and menu button, and each group's head and rows as
- * it had them last time, each as tall. With none, the line its empty list says, as a bone.
- */
 export const CapabilityListBones: FC<{ label: string; list: List }> = ({ label, list }) => {
   const count = useRememberedCount(list, USUAL[list]);
   const sizes = useGroupSizes(list, count);

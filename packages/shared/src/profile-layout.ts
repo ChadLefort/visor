@@ -14,7 +14,6 @@ export const STASH = 'stash-';
 
 export const TRIAL = 'trial-';
 
-/** `YYYYMMDD-HHMMSS` in local time, which names backups and what's set aside. */
 export const STAMP_PATTERN = '\\d{8}-\\d{6}';
 
 const two = (value: number) => String(value).padStart(2, '0');

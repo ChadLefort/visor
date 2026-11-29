@@ -6,12 +6,10 @@ import type { FC } from 'react';
 
 type RowMarksProps = {
   item: Ticket;
-  /** The status the row shows, if any; a running one shows the item's working pet. */
   status?: TicketStatus;
   label?: string;
 };
 
-/** A chat or ticket row's provider and status, at the end of its first line. */
 export const RowMarks: FC<RowMarksProps> = ({ item, status, label }) => {
   const pet = useWorkingPet(item.status, item.provider, item.key);
 

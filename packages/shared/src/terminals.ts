@@ -15,10 +15,6 @@ export type TerminalSize = z.infer<typeof TerminalSizeSchema>;
 
 export const TerminalInputSchema = z.object({ data: z.string() });
 
-/**
- * The agent CLIs a terminal can start, the owner's favourite first. `mark` names the provider mark
- * the apps draw for it.
- */
 export const AGENT_CLIS = [
   { id: 'pi', name: 'Pi', command: 'pi', mark: 'pi' },
   { id: 'claude', name: 'Claude Code', command: 'claude', mark: 'claude-code' },
@@ -48,7 +44,6 @@ export const AgentPlaceSchema = z.discriminatedUnion('kind', [
 
 export type AgentPlace = z.infer<typeof AgentPlaceSchema>;
 
-/** A new Visor shell running an agent; `here` is the folder of the shell named by `from`. */
 export const StartAgentSchema = z.object({
   agent: AgentIdSchema,
   place: AgentPlaceSchema,

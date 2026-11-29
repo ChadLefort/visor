@@ -38,8 +38,6 @@ export type LinkedTodoRequest = z.infer<typeof LinkedTodoRequestSchema>;
 
 const InstanceSchema = z.url({ protocol: /^https$/ });
 
-// How a todo's work stands there, or on a third instance it names, or unknown on an instance it
-// asked to start it that doesn't answer it.
 const TodoProgressSchema = z.union([
   z.object({ state: z.literal('not-started') }),
   z.object({
@@ -50,10 +48,6 @@ const TodoProgressSchema = z.union([
   z.object({ state: z.literal('unknown'), on: InstanceSchema }),
 ]);
 
-/**
- * The conversation Start made or found there, how each todo's work stands there by its id, or why
- * it refused, in plain words. A refusal is an answer, so an error means away or too old.
- */
 export const LinkedTodoReplySchema = z.union([
   z.object({ refused: z.string().check(z.maxLength(2000)) }),
   z.object({

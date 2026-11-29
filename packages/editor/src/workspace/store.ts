@@ -18,7 +18,6 @@ export type CodeSplit = {
   file?: string;
   line?: number;
   terminal?: true;
-  /** The first pane's share, in percent. */
   size?: number;
 };
 

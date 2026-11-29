@@ -5,7 +5,6 @@ import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
 const MORE = '[aria-label="More conversation actions"]';
 
-// What the page asked the fake backend for, and the bodies it posted.
 let requests: string[];
 let payloads: unknown[];
 
@@ -362,7 +361,6 @@ test('cancels a chat rename with Escape, a click away, or no change', async ({ p
   expect(titleRequests()).toHaveLength(0);
 });
 
-// Phones keep only the details and More, with no groups left to divide.
 const toolbarGroups = (width: number) => {
   if (width <= 760) return 0;
 

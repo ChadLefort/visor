@@ -46,8 +46,6 @@ type OwnReader = UsageReader & {
   available?: () => boolean;
 };
 
-// The accounts visor reads itself, each with its switch in config.json. Each Anthropic login is its
-// own family: Pi's under Anthropic, and Claude Code's under its own.
 const OWN_READERS: Record<OwnFamily, OwnReader> = {
   anthropic: { load: fetchConfiguredAnthropicUsage, read: fetchReadOnlyAnthropicUsage },
   'claude-code': {
@@ -101,7 +99,6 @@ const copilotReader = (): UsageReader => {
 const piReader = (family: PiUsageFamily) =>
   family === 'github-copilot' ? copilotReader() : piUsageReader(family);
 
-/** Each account family visor reads, in the order the TUI lists them. */
 export const USAGE_READERS: Record<CliUsageFamily, UsageReader> = {
   ...OWN_READERS,
   ...(Object.fromEntries(PI_USAGE_FAMILIES.map((family) => [family, piReader(family)])) as Record<

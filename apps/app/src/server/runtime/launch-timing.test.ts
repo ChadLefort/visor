@@ -32,7 +32,6 @@ test('launch times carry only known steps and plain numbers', () => {
   expect(LaunchTimingSchema.safeParse({ steps: [], path: '/Users/owner' }).success).toBe(false);
 });
 
-// Lined up with the backend's own clock, the launcher's poll and its busy spells show.
 test("the line says how long after the backend's control socket answered the launcher saw it", () => {
   expect(
     launchSummary(
@@ -42,7 +41,6 @@ test("the line says how long after the backend's control socket answered the lau
   ).toBe("backend seen at 2100 ms, seen 60 ms after the backend's control socket answered");
 });
 
-// From the last launch's copy the backend starts at once, and the login shell ends behind it.
 test('a launch from the copy says so, with the login shell read behind the backend', () => {
   expect(
     launchSummary({

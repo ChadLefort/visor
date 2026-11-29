@@ -51,12 +51,10 @@ it('uses the normalized auth endpoint and clears owner-scoped client caches with
   client.setQueryData(['settings'], 'private fixture settings');
   client.setQueryData(['snapshot', 'PROJ-9'], 'fixture execution');
 
-  // What a borrowed browser would otherwise keep: notifications on, and a folder a chat worked in.
   preferences.setState({ notifications: true });
   rememberFolder('/home/owner/notes', '~/notes');
   // Kept by a part of the app this page never opened, so there is no store here to clear it.
   saved.set('visor:browser:history', JSON.stringify({ state: { visited: ['a'] }, version: 1 }));
-  // Written to be used again, so they outlast a sign-out.
   saved.set(
     'visor:comments:snippets',
     JSON.stringify({ state: { snippets: ['Why?'] }, version: 1 }),

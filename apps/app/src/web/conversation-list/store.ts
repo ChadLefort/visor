@@ -1,11 +1,6 @@
 import type { Key, Selection } from 'react-aria-components';
 import { createStore, useStore } from 'zustand';
 
-/**
- * The rows picked in one conversation list. React Aria works out each pick, range and toggle; this
- * keeps only which list holds them, so picking in one list lets go of another's, and whether the
- * pick is just the row a plain press opened.
- */
 export type ListSelection = { list?: string; keys: Selection; opened: boolean };
 
 const EMPTY: Selection = new Set<Key>();

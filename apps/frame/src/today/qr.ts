@@ -22,7 +22,6 @@ const BLOCKS = [
   28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49,
 ];
 
-/** Level M's two format bits. */
 const LEVEL_M = 0;
 
 const MAX_VERSION = 40;
@@ -362,7 +361,6 @@ const applyMask = (grid: Grid, mask: number) => {
         grid.dark[y * grid.size + x] = !grid.dark[y * grid.size + x];
 };
 
-// The penalty rules' weights.
 const N1 = 3;
 const N2 = 3;
 const N3 = 40;

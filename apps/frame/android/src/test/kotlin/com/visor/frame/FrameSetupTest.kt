@@ -8,7 +8,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
-/** Setup code parsing, certificate pinning and the origin lock, ported from the Java kiosk's check. */
 class FrameSetupTest {
   private val pin = "ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12"
   private val pairing = "pairing-code-0123456789"

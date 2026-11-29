@@ -1,4 +1,3 @@
-/* The canvas takes the page's width, with the picked stage's form below it. */
 .stage-pipeline:has(> .stage-canvas-frame) {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -97,7 +96,6 @@
   color: var(--text);
 }
 
-/* A line drawn onto a stage it can't go to shows as refused. */
 .react-flow__connection.invalid .react-flow__connection-path {
   stroke: var(--danger);
   stroke-dasharray: 4 4;
@@ -158,7 +156,6 @@
   color: var(--accent);
 }
 
-/* A lane's name over its first stage, where the rail forks. */
 .stage-node-lane {
   position: absolute;
   bottom: calc(100% + var(--space-1));
@@ -201,12 +198,10 @@
   font: 400 var(--text-xs) / 1.4 var(--mono);
 }
 
-/* Where the worktree starts is a moment in the work, not a rule of the stage. */
 .stage-node-tag[data-kind='worktree'] {
   border-style: dashed;
 }
 
-/* A stage a drawn line can land on, and one it can't. */
 .stage-node[data-landing='allowed'] .stage-node-circle {
   border-color: var(--accent);
   background: var(--accent-soft);
@@ -256,7 +251,6 @@
   pointer-events: none;
 }
 
-/* While a line is drawn, the whole stage takes it, wherever it lands. */
 .stage-node .react-flow__handle.stage-node-drop {
   top: 0;
   left: 0;
@@ -353,7 +347,6 @@
   touch-action: pan-y !important;
 }
 
-/* While the canvas loads: a circle for each stage where the rail starts. */
 .stage-canvas-bones {
   display: flex;
   flex-wrap: wrap;

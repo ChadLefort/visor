@@ -47,10 +47,6 @@ const lines = (full: boolean, on: string | null) =>
         { ...line('tests', 'Update the loader tests'), ...(on ? { instance: on } : {}) },
       ];
 
-/**
- * A split the agent proposed, with two runs already under way when `more` is set, as long as a
- * split gets with `full`, and its last part on the linked instance `on`.
- */
 const split = (more: boolean, full: boolean, on: string | null): Split => ({
   mode: 'orchestrator',
   proposal: { lines: lines(full, on) },
@@ -116,7 +112,6 @@ if (root) {
   });
   setVimMode(search.has('vim'));
 
-  // `linked` has the owner's other instances, and what each has of the project.
   if (search.has('linked')) {
     client.setQueryData(['link'], linkedView);
     client.setQueryData(['link', 'repository', PROJECT], repositoryAnswer);

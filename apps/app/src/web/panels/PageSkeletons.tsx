@@ -26,7 +26,6 @@ export const MenuTriggerBone: FC<{ text: string }> = ({ text }) => (
   </span>
 );
 
-/** A count's pill with a bone for its number, as wide as the count it last had. */
 export const CountBone: FC<{ count?: number }> = ({ count = 0 }) => (
   <span className="subtle-count">
     <TextBone text={String(count)} />
@@ -35,7 +34,6 @@ export const CountBone: FC<{ count?: number }> = ({ count = 0 }) => (
 
 type PageRowsSkeletonProps = {
   label: string;
-  /** Rows in each card, one card per entry, like pull requests grouped by repository. */
   groups?: number[];
 };
 
@@ -62,7 +60,6 @@ const RowSkeleton = ({ index }: { index: number }) => (
   </li>
 );
 
-/** Cards of rows, like GitHub's pull requests: a heading per card, then each row's title and meta. */
 export const PageRowsSkeleton: FC<PageRowsSkeletonProps> = ({ label, groups = [3, 1] }) => (
   <div className="page-skeleton" {...skeleton(label)}>
     {groups.map((rows, group) => (
@@ -84,16 +81,10 @@ export const PageRowsSkeleton: FC<PageRowsSkeletonProps> = ({ label, groups = [3
 );
 
 type DetailHeaderBoneProps = {
-  /** The facts under the title, like a state pill, a branch and a time. */
   meta: ReactNode;
-  /** The header's buttons, as `ButtonBone`s at their own sizes. */
   actions: ReactNode;
 };
 
-/**
- * A pull request's, run's or Jira issue's header: the title, a line on a wide screen and two on a
- * phone, where titles wrap, then its facts, beside its actions.
- */
 export const DetailHeaderBone: FC<DetailHeaderBoneProps> = ({ meta, actions }) => (
   <header className="pull-header">
     <div className="pull-header-text">
@@ -118,15 +109,10 @@ export const IconButtonBone: FC<{ className?: string }> = ({ className }) => {
 };
 
 type FeedCardBoneProps = {
-  /** The heading's content; an avatar and a name by default, like a comment's. */
   heading?: ReactNode;
-  /** Its body's lines, or none for a card that's only its heading, like a review's. */
   lines: number;
-  /** More lines a phone's narrow column wraps the text onto. */
   phoneLines?: number;
-  /** The lines are paragraphs, a heading or a list's items, apart as Markdown sets them. */
   paragraphs?: boolean;
-  /** How tall the card it stands for was last time, when that's known; its lines fit inside. */
   height?: number;
   index: number;
 };
@@ -166,10 +152,6 @@ export const FeedCardBone: FC<FeedCardBoneProps> = ({
   </article>
 );
 
-/**
- * The comment box at the end of the feed, as the editor's stand-in draws it while its code loads:
- * the label and tabs, the toolbar's buttons, the field, then the button to send.
- */
 export const ComposerBone: FC = () => (
   <div className="feed-card feed-composer">
     <div className="markdown-editor" data-markdown-editor>
@@ -198,15 +180,12 @@ export const ComposerBone: FC = () => (
 );
 
 type AsideSectionBoneProps = {
-  /** Its title, which is fixed, so it shows for real. */
   title: string;
-  /** Its heading's buttons, like Edit or Add, each a square at the right edge. */
   actions?: number;
   children: ReactNode;
   index: number;
 };
 
-/** A section of the column beside the feed: its heading, then what it holds. */
 export const AsideSectionBone: FC<AsideSectionBoneProps> = ({
   title,
   actions = 0,

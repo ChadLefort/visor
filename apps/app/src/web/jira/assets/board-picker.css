@@ -97,7 +97,6 @@
 .jira-board-row .badge {
   font-size: var(--text-xs);
 }
-/* Set as default shows on the row the pointer or keyboard is on. */
 .jira-board-set-default {
   font-size: var(--text-xs);
   opacity: 0;
@@ -136,7 +135,6 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  /* The chip and the board's search and refresh share a row while they fit. */
   .app-shell .page-header:has(#jira-title) > .page-actions {
     width: auto;
     margin-left: auto;
@@ -156,7 +154,6 @@
   }
 }
 
-/* Normal mode moves to the boards, so the prompt shows no text cursor. */
 .jira-board-dialog .picker-search[data-vim-mode='normal'] input {
   caret-color: transparent;
 }

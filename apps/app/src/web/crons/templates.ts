@@ -1,6 +1,5 @@
 import type { CronTemplate } from './CronEditor';
 
-/** Starting points for a first cron; each opens the editor filled in. */
 export const CRON_TEMPLATES: CronTemplate[] = [
   {
     name: 'Morning briefing',

@@ -4,7 +4,6 @@ import { useStore } from 'zustand';
 
 export type SentComment = CodeComment & {
   sentTo: string;
-  /** The conversation, whose list says whether it's resolved. */
   sentKey?: string;
   sentAt?: string;
 };

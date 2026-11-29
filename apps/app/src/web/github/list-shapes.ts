@@ -8,7 +8,6 @@ import { COUNTED_TABS, LIST_TABS } from './tabs';
 // skeleton has the same cards, rows, stacks and filters, and the lists land without moving.
 
 const RowShapeSchema = z.object({
-  /** A line of labels under the meta line. */
   labels: z.boolean(),
   /** A review or conflicts badge at the side, which sets the side's height on a phone. */
   badge: z.boolean(),
@@ -18,28 +17,22 @@ const RowShapeSchema = z.object({
 
 const StackShapeSchema = z.object({
   stack: z.array(RowShapeSchema),
-  /** Opened, its parts hang on a timeline; folded, it's one row. */
   open: z.boolean(),
-  /** The timeline ends at the base branch. */
   base: z.boolean(),
 });
 
 const EntryShapeSchema = z.union([RowShapeSchema, StackShapeSchema]);
 
-/** The filter menus beside the tabs that only show once there's something to choose. */
 const FilterSlotSchema = z.enum(['state', 'repo', 'label', 'workflow']);
 
 const ListShapeSchema = z.object({
-  /** One card per repository, each with its rows and stacks. */
   groups: z.array(z.array(EntryShapeSchema)),
   filters: z.array(FilterSlotSchema),
 });
 
 const ListShapesSchema = z.object({
   login: z.nullable(z.string()),
-  /** The tabs' counts of open pull requests. */
   counts: z.partialRecord(z.enum(COUNTED_TABS), z.number()),
-  /** Whether the app's visor offered deploys. */
   deploys: z.nullable(z.boolean()),
   lists: z.partialRecord(z.enum(LIST_TABS), ListShapeSchema),
 });
@@ -87,7 +80,6 @@ const listShapes = persistedStore<ListShapes>({
 
 export const isListTab = (tab: string): tab is ListTab => LIST_TABS.some((item) => item === tab);
 
-/** The lists as this device last saw them. */
 export const useListShapes = () => useStore(listShapes);
 
 type Loaded = {
@@ -98,7 +90,6 @@ type Loaded = {
   list?: ListShape;
 };
 
-/** Keeps what loaded, for the next visit's skeleton; stores only when something changed. */
 export const rememberShapes = ({ tab, login, counts, deploys, list }: Loaded) => {
   const current = listShapes.getState();
 

@@ -21,11 +21,9 @@ import type { Engine } from './engine';
 
 type WorkflowNote = Pick<SendNote, 'workflow' | 'asides'>;
 
-/** The workflow a message names as `@workflow:<id>`, from the owner's workflows. */
 const mentionedWorkflow = (text: string, settings: WorkflowSettings) =>
   messageIntent(text, { instances: [], models: [], workflows: workflowChoices(settings) }).workflow;
 
-// A chat with no project to change can only take stages that change no files.
 const changesNoFiles = (workflow: WorkflowConfig) =>
   enabledStages(workflow).every((stage) => stage.readOnly);
 
@@ -33,10 +31,6 @@ const noted = (choice: WorkflowChoice, outcome: NonNullable<SendNote['workflow']
   workflow: { id: choice.id, name: choice.name, outcome },
 });
 
-/**
- * What a workflow named in a new chat's first message does, decided before the chat exists: a
- * chat in a repository takes its stages, and one without takes only stages that change no files.
- */
 export const newChatWorkflow = (
   text: string,
   settings: WorkflowSettings,
@@ -51,7 +45,6 @@ export const newChatWorkflow = (
   return { choice, ...noted(choice, takes ? 'started' : 'needs-project') };
 };
 
-/** Gives a chat the workflow's stages from its first one. */
 export const startWorkflowStages = (
   engine: Engine,
   settings: WorkflowSettings,
@@ -97,11 +90,6 @@ const moveStaged = async (
   return moved ? { ...noted(choice, 'switched'), asides: [moved] } : noted(choice, 'kept');
 };
 
-/**
- * Acts on the workflow a message names as the owner sends it. Staged work that hasn't planned
- * moves to it, as `choose_workflow` moves it; work past its first stage keeps its own. A chat takes
- * on its stages, or says it needs a project first. Gives what the message's note says about it.
- */
 export const applyWorkflowMention = async (
   dependencies: MentionDependencies,
   key: string,

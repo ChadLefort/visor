@@ -1,17 +1,14 @@
 import type { ElementContent, RootContent } from 'hast';
 import { fromHtmlIsomorphic } from 'hast-util-from-html-isomorphic';
 
-/** A description's format, from where it came from: Google gives HTML, Home Assistant and Visor text. */
 export type RichTextFormat = 'html' | 'text';
 
 export type RichNode = RootContent | ElementContent;
 
 const PROTOCOLS = new Set(['https:', 'http:', 'mailto:']);
 
-/** Kept as themselves. Any other element gives up its tag and attributes and keeps its text. */
 export const KEPT_TAGS = new Set(['p', 'div', 'ul', 'ol', 'li', 'b', 'strong', 'i', 'em']);
 
-/** Code, styles and embedded documents, which have no text worth reading. */
 export const DROPPED_TAGS = new Set([
   'script',
   'style',
@@ -50,7 +47,6 @@ export const textOf = (node: RichNode): string => {
     : '';
 };
 
-/** A link's text or address without its scheme or www, to tell whether it names its own place. */
 const bareAddress = (value: string) =>
   value
     .trim()
@@ -58,11 +54,6 @@ const bareAddress = (value: string) =>
     .replace(/^[a-z]+:(\/\/)?/, '')
     .replace(/^www\./, '');
 
-/**
- * Whether a link's text names where it really goes: the place itself, or the place followed by a
- * path, port, query or fragment. `mybank.com` doesn't name `mybank.co`, and an empty place names
- * nothing.
- */
 export const namesPlace = (text: string, place: string) => {
   const bareText = bareAddress(text);
   const barePlace = bareAddress(place);
@@ -128,7 +119,6 @@ const plainOf = (nodes: RichNode[]): string =>
     })
     .join('');
 
-/** A description as plain text, for a prompt: line breaks, list items and links kept, the rest dropped. */
 export const richTextPlain = (text: string, format: RichTextFormat) => {
   const { html, nodes } = parseRichText(text, format);
 

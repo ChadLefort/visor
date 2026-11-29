@@ -8,11 +8,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Trusting Visor's certificate authority for the keys Visor serves with, with certificates Visor's
- * own authority.ts made (src/test/resources/authorities): its authority, with the name constraints
- * Android 6 parses, and the certificates it and others issue, each for a key of its own.
- */
 class TrustTest {
   private fun pem(name: String) = javaClass.getResource("/authorities/$name.crt")!!.readText()
 

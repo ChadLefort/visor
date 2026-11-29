@@ -45,7 +45,6 @@ test('shows a pick on the page while GitHub works, and takes back a refused one'
   });
   await page.locator('button[aria-label="Request a reviewer"]').click();
 
-  // Answers the change gh is working on, once it's waiting for `login`.
   const answer = async (login: string, outcome: 'ok' | 'fail') => {
     await expect(page.locator('body')).toHaveAttribute('data-reviewer-held', login);
     await page.evaluate((detail) => {

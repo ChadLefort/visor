@@ -21,9 +21,7 @@ export type CalendarBackendOptions = {
   home?: boolean;
   birthdays?: boolean;
   google?: boolean;
-  /** A reminder of each Visor event's own, which the month marks beside its title. */
   reminder?: Reminder;
-  /** Holds the events' read until it settles, to see the calendar while they load. */
   held?: Promise<void>;
 };
 
@@ -74,7 +72,6 @@ const GOOGLE_CALENDARS = {
   errors: [],
 };
 
-// Visor's store of Home Assistant reminders, as the fixture keeps it.
 const saveExternalReminder = async (
   request: Request,
   saved: unknown[],

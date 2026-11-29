@@ -1,9 +1,7 @@
 import { generateRequestDetails, generateVAPIDKeys } from 'web-push';
 
-/** A browser's push subscription: where to post, and the keys only that browser can decrypt with. */
 export type PushSubscription = { endpoint: string; p256dh: string; auth: string };
 
-/** The server's VAPID key pair in base64url; browsers subscribe with the public half. */
 export type VapidKeys = { publicKey: string; privateKey: string };
 
 export type PushResult = 'sent' | 'gone' | 'failed';
@@ -19,7 +17,6 @@ export const createVapidKeys = (): VapidKeys => generateVAPIDKeys();
 const contact = (subject: string) =>
   subject.startsWith('https:') ? subject : 'mailto:pi@localhost';
 
-/** Posts one encrypted message; `gone` means the browser unsubscribed and the endpoint can go. */
 export const sendPush = async (input: {
   subscription: PushSubscription;
   payload: unknown;

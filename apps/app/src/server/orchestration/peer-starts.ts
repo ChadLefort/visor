@@ -17,20 +17,14 @@ export type Peer = { url: string; name: string };
 
 type StartRequest = Extract<LinkedRunRequest, { action: 'start' }>;
 
-/**
- * A run another instance started that can't start within the call: it waits on a clone, or on the
- * branch it carries on from. Kept by the run's key here until it starts, fails or is called off.
- */
 type PendingStart = {
   repository: string;
-  /** The caller's try at starting it, which only that try's own requests answer for. */
   attempt?: string;
   task?: string;
   failed?: string;
   cancelled?: true;
 };
 
-// Whether this try is over before the run starts: stopped, released, or replaced by a newer try.
 const calledOff = (pending: PendingStart | undefined, attempt: string | undefined) =>
   !pending || pending.cancelled || pending.attempt !== attempt;
 
@@ -47,7 +41,6 @@ export type CloneDependencies = PeerRunDependencies & {
   addProject: (path: string) => Promise<unknown>;
 };
 
-/** Starts the run once its checkout and branch are here, and stops one that was called off. */
 type Starter = {
   start: (caller: Peer, request: StartRequest, project?: string) => Promise<LinkedRunReply>;
   stop: (key: string) => Promise<void>;
@@ -88,7 +81,6 @@ type Preparing = {
   cloneOnce: ReturnType<typeof createCloner>;
 };
 
-// The checkout the run works in, cloned when this instance hasn't got it yet.
 const checkout = async ({ dependencies, cloneOnce }: Preparing, identity: string) =>
   (await dependencies.projectFor(identity)) ??
   cloneOnce({
@@ -99,8 +91,6 @@ const checkout = async ({ dependencies, cloneOnce }: Preparing, identity: string
     addProject: dependencies.addProject,
   });
 
-// Gets the run ready and starts it, unless it was called off meanwhile. Answers why it couldn't,
-// or nothing once it started.
 const prepareThenStart = async (preparing: Preparing, { key, caller, request }: StartInput) => {
   const { dependencies, store, starter } = preparing;
   let project: string | undefined;
@@ -139,7 +129,6 @@ const cloneRefusal = async (dependencies: CloneDependencies, repository: string)
   return repositoryAddress(repository) ? undefined : `${repository} isn't an address Visor clones.`;
 };
 
-// How a run waiting to start answers a look: why it failed, stopped, or still getting ready.
 const pendingReply = (key: string, pending: PendingStart): LinkedRunReply => {
   if (pending.failed) return { refused: pending.failed };
 
@@ -190,12 +179,6 @@ const startTask = (preparing: Preparing) =>
     abort: abortTask,
   });
 
-/**
- * Runs other instances start here that wait on something first: a repository this one hasn't got,
- * cloned into the owner's clone folder, or the branch a moved run carries on from. A background
- * task does it, since either outlasts the call that asked, then starts the run unless it was
- * stopped or released meanwhile.
- */
 export const createPeerStarts = (dependencies: CloneDependencies, starter: Starter) => {
   const root = () => dependencies.root();
   const store = startsStore(dependencies);
@@ -204,7 +187,6 @@ export const createPeerStarts = (dependencies: CloneDependencies, starter: Start
 
   return {
     task,
-    /** Starts the work a run waits on, or refuses in plain words when this instance can't. */
     begin: async (
       key: string,
       caller: Peer,
@@ -246,7 +228,6 @@ export const createPeerStarts = (dependencies: CloneDependencies, starter: Start
 
       return reply;
     },
-    /** The answer for a try that already failed or was called off, so it never starts after all. */
     replay: async (key: string, attempt: string | undefined) => {
       const earlier = await read(key);
 
@@ -259,10 +240,6 @@ export const createPeerStarts = (dependencies: CloneDependencies, starter: Start
 
       return pending && pendingReply(key, pending);
     },
-    /**
-     * Calls off a run still waiting to start, stopped or released: it never starts, and answers
-     * as stopped from then on, even to a clone already under way. False when none was waiting.
-     */
     cancel: async (key: string, attempt: string | undefined) => {
       let known = false;
 
@@ -295,7 +272,6 @@ export const createPeerStarts = (dependencies: CloneDependencies, starter: Start
 
 export type PeerStarts = ReturnType<typeof createPeerStarts>;
 
-/** Whether this instance has a checkout of a repository, or could clone one for a run. */
 export const repositoryAnswer = async (dependencies: CloneDependencies, repository: string) => {
   const has = Boolean(await dependencies.projectFor(repository));
   const { cloneFolder } = await dependencies.readSettings();

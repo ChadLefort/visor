@@ -28,7 +28,6 @@ const journalled = async (journal: Journal, from: string, to: string) => {
   journal.moves.push({ from, to });
 };
 
-/** Copies a part's entries from the backup beside the live folder, as `<folder>.restoring`. */
 const stage = async (place: BackupPlace, folder: string, part: BackupPart, aside: string) => {
   const staging = `${part.live}.restoring`;
 
@@ -88,7 +87,6 @@ const heldParts = async (place: BackupPlace, folder: string) => {
   return parts;
 };
 
-/** The bytes the copies a restore stages beside their places would take. */
 export const restoreSize = async (place: BackupPlace, name: string) => {
   const folder = await backupFolder(place.home, name);
 

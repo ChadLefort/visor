@@ -42,7 +42,6 @@ export const HomeShell = () => {
   );
 };
 
-// The new chat page's window layout, so Home gets its real width and scrolls as it does there.
 const Home = () => {
   useWindowLayout('new-chat');
 
@@ -88,7 +87,6 @@ if (element) {
     },
   });
 
-  // Reads the dashboard again, as its stream sends a new one.
   Object.assign(window, {
     refetchDashboard: () => client.invalidateQueries({ queryKey: DASHBOARD_KEY }),
   });

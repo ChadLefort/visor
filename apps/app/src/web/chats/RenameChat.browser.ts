@@ -18,7 +18,6 @@ test('opens the rename box focused on the whole name, just over the row title', 
   await expect(page.locator('.popover.context-menu')).toBeVisible();
   await page.getByRole('menuitem', { name: 'Rename', exact: true }).click();
 
-  // The box opens just over the row's title, on the whole name so typing replaces it.
   const name = page.locator('.rename-chat-box input');
 
   await expect(name).toBeFocused();

@@ -6,7 +6,6 @@ import { measured, type Metric } from './metrics';
 
 const COMMANDS = {
   '--version': { args: ['--version'], input: false },
-  // The managed protocol's quickest request: a JSON list of a repository's services.
   'managed services': { args: ['managed', 'services'], input: true },
 };
 

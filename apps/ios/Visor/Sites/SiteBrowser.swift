@@ -21,7 +21,6 @@ enum SiteLayout: String, CaseIterable, Hashable {
   }
 
   #if DEBUG
-    /// A site that fails in its scripts shows nothing, so the banner reports its uncaught errors.
     static let pageErrors = WKUserScript(
       source: """
         (() => {

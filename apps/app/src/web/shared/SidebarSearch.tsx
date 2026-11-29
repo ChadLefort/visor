@@ -37,7 +37,6 @@ const useSearchExpansion = (query: string, docked: boolean) => {
   };
 
   const toggle = () => {
-    // A phone's bar closes on the button, typed text or not, and opens again over the keyboard.
     if (docked && open) {
       close();
 
@@ -58,7 +57,6 @@ const useSearchExpansion = (query: string, docked: boolean) => {
     if (open) trigger.current?.focus();
   };
 
-  // ⌘F: the field, opened if it's folded away, with its text selected to type over.
   const reveal = () => {
     if (input.current) {
       input.current.focus();
@@ -131,10 +129,6 @@ const SidebarSearchInput: FC<SidebarSearchInputProps> = ({
   </SearchField>
 );
 
-/**
- * A phone's filter field, docked over the keyboard where the thumb is, so the list it narrows stays
- * in view behind it. Done puts the keyboard away and keeps what's typed.
- */
 type FilterBarProps = { host: HTMLElement | null; onDone: () => void; children: React.ReactNode };
 
 const FilterBar: FC<FilterBarProps> = ({ host, onDone, children }) =>
@@ -186,9 +180,7 @@ type SidebarSearchProps = {
   onChange: (value: string) => void;
   onSubmit?: (value: string) => void;
   onClear?: () => void;
-  /** ⌘F's label, for a page whose search this is; it brings the field up. */
   shortcut?: string;
-  /** The field's id, for a page that moves focus to it. */
   inputId?: string;
   children?: React.ReactNode;
 };
@@ -219,7 +211,6 @@ export const SidebarSearch: FC<SidebarSearchProps> = ({
       value={value}
       onSubmit={onSubmit}
       onClear={onClear}
-      // Focused, it stays open even once its text goes, as a page clearing it leaves it.
       onFocus={keepOpen}
       onChange={(query) => {
         keepOpen();
@@ -236,7 +227,6 @@ export const SidebarSearch: FC<SidebarSearchProps> = ({
       aria-label={label}
       data-expanded={shown || undefined}
       data-filtering={search.filtering || undefined}
-      // A phone's bar stays until Done or the button, as tapping the list it narrows leaves it.
       onBlurCapture={search.docked ? undefined : blur}
     >
       <div className="conversation-search-input" id={contentId}>

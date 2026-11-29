@@ -22,7 +22,6 @@ const run: Run = {
   state: 'working',
 };
 
-// The panel over the open conversation's snapshot, which a move's answer updates.
 const Panel: FC = () => {
   const split = useQuery({
     queryKey: KEY,
@@ -122,7 +121,6 @@ it('shows a moved run as moved, with nothing left to do but open it', async () =
 
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(sent).toEqual([{ instance: 'https://tower.example.test' }]);
-  // It ran here, which is linked, so its line names this instance before where it went.
   expect(await screen.findByText('MacBook · Moved to Tower')).toBeTruthy();
 
   const menu = aria.createTester('Menu', {

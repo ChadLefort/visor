@@ -5,19 +5,15 @@ import { TextField } from 'react-aria-components';
 import './assets/planning.css';
 
 type ItemTitleProps = {
-  /** What the dialog edits, like "Todo", which names the field. */
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
   isDisabled?: boolean;
-  /** A new item's dialog opens on its title. */
   isNew?: boolean;
-  /** Before the title, like a todo's checkbox. */
   children?: ReactNode;
 };
 
-/** A todo's or event's title, edited in place at the top of its dialog. */
 export const ItemTitle: FC<ItemTitleProps> = ({
   label,
   value,
@@ -62,7 +58,6 @@ type ItemNotesProps = {
   isDisabled?: boolean;
 };
 
-/** Notes as plain text that grows with what's written. */
 export const ItemNotes: FC<ItemNotesProps> = ({ value, onChange, maxLength, isDisabled }) => (
   <TextField
     className="item-notes"

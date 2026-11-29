@@ -60,7 +60,6 @@ export const createCopilotServer = ({
   let progress: { received: number; total?: number } | undefined;
   let failed: string | undefined;
 
-  // Read as it arrives, so the status can say how far along the download is.
   const readBody = async (response: Response) => {
     const total = Number(response.headers.get('content-length')) || undefined;
     const reader = response.body?.getReader();

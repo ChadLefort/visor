@@ -38,7 +38,6 @@ export const recordsOf = async (app: Application) => {
     .todos;
 };
 
-/** One instance's todos copied to another, as a sync round would, each changed by `change`. */
 export const copy = async (
   from: [Application, string],
   to: [Application, string],
@@ -76,7 +75,6 @@ export const press = (app: Application, todo: Pick<Todo, 'id' | 'revision'>) =>
 
 export const chatsOf = async (app: Application) => (await app.dashboard()).chats ?? [];
 
-/** Turns todo sync on for both, as the owner does in Settings, before any todo is made. */
 export const todoSyncOn = async (tower: Application, mac: Application) => {
   await tower.link.setSync({ todos: true });
   await mac.link.setSync({ todos: true });

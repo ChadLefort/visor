@@ -224,7 +224,6 @@ const tellRemoved = (state: LinkState, current: LinkConfig, removed: Member) =>
     state,
     removed.url,
     LINK_SYNC_PATH,
-    // The group alone: what the rest share is no longer its to have.
     { version: LINK_VERSION, group: current.group.signed },
     { pin: removed.ca },
   ).then(
@@ -272,7 +271,6 @@ const lead = async (state: LinkState, current: LinkConfig, change: Change, asker
     }),
   );
 
-  // A member that asked to leave waits on this answer, and hears it there.
   if (target.url !== asker) await tellRemoved(state, current, target);
 };
 
@@ -382,7 +380,6 @@ const join = (
     )
       throw new WorkflowControlError('unavailable', 'The group it sent didn’t check out.');
 
-    // Keep this instance's own settings wherever the group only has defaults.
     const set = Object.fromEntries(
       Object.entries(remote.shared).filter(([, entry]) => entry?.value !== null),
     );
@@ -440,7 +437,6 @@ const setMaster = async (state: LinkState, url: string | undefined) => {
     const next = member(state, url).url;
     const current = await changeGroup(state, { change: 'lead', url: next });
 
-    // The one that leads now hears it straight away, so it starts trading with everyone.
     if (next !== current.self)
       await trade(state, current, next).catch((error: unknown) => {
         logger.debug('The new link leader could not be notified: {error}', { error });
@@ -476,7 +472,6 @@ const remove = async (state: LinkState, url: string | undefined) => {
       if (state.config) await unlink(state);
     } else await changeGroup(state, { change: 'remove', url: removed });
   });
-  // The rest hear of it now, not at their next round, so the one removed is refused everywhere.
   await tick(state);
 
   return view(state);
@@ -643,7 +638,6 @@ const membership = (state: LinkState) => ({
 });
 
 const peerIdentity = (state: LinkState) => ({
-  /** Where this instance's notices go: the leader, unless this is it, and what signs each. */
   forward: () => {
     const { config } = state;
 
@@ -720,7 +714,6 @@ export const createLinkService = (options: LinkOptions) => {
       onNow.close();
     },
     view: () => view(state),
-    // A round already going may have described this instance before a change.
     trade: async () => {
       await state.round?.catch(() => undefined);
       await tick(state);

@@ -29,7 +29,6 @@ public struct CodeHighlight: Decodable, Sendable, Hashable {
   public let language: String
   public let theme: String
   public let background: String
-  /// The colors the runs name, the theme's foreground first.
   public let colors: [String]
   /// Each line's runs: `[length, color]` or `[length, color, style]`, lengths in UTF-16 units.
   public let lines: [[[Int]]]

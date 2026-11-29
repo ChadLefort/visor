@@ -144,7 +144,6 @@ struct TerminalsView: View {
     }
   }
 
-  /// Keeps `RexLayoutPreview` beside the `NavigationLink` on the right so tapping a pane opens that exact pane.
   private func splitTabRow(
     _ window: RexSessions.Window, number: Int, session: RexSessions.Session, shown: String
   ) -> some View {

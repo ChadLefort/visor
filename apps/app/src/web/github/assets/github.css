@@ -1,4 +1,3 @@
-/* A pull request in its stage's color, the same as its ticket's lane (shared/assets/stage.css). */
 @import '@visor/ui/assets/styles/media.css';
 .pull-state-icon {
   display: inline-flex;
@@ -67,7 +66,6 @@
 .diff-stat-blocks > [data-kind='removed'] {
   background: var(--red);
 }
-/* A long branch wraps, and each line keeps the chip's padding and corners. */
 .branch-chip {
   padding: 1px var(--space-2);
   border-radius: var(--radius-sm);
@@ -92,7 +90,6 @@
   flex: 1;
   min-height: 0;
 }
-/* Full screen covers the whole window, above the sidebar and top bar. */
 .pull-panel-frame[data-expanded] {
   position: fixed;
   inset: 0;
@@ -117,7 +114,6 @@
 .pull-files-hint-short {
   display: none;
 }
-/* On a phone the checks, the job and its log follow each other down the page, which scrolls. */
 @media (--phone) {
   .pull-checks-frame:not([data-expanded]) {
     height: auto;
@@ -153,7 +149,6 @@
     justify-content: flex-end;
   }
 }
-/* One row on a phone: Files, a short hint and full screen. */
 @media (--phone) {
   .pull-files .diff-toolbar {
     flex-wrap: nowrap;
@@ -276,7 +271,6 @@
 .job-card[data-state='failed'] {
   border-color: var(--danger-border);
 }
-/* On a phone the links wrap under the job's name rather than squeezing it. */
 .job-card-heading {
   flex-wrap: wrap;
 }
@@ -352,7 +346,6 @@
   color: var(--muted);
 }
 
-/* The Merge section: where merging stands, then merging as GitHub's own button does. */
 .pull-merge-status > svg {
   flex-shrink: 0;
 }
@@ -390,7 +383,6 @@
   font-size: var(--text-sm);
 }
 
-/* Labels: the name in the app's colors, with the label's own color in its dot. */
 .label-list {
   display: flex;
   flex-wrap: wrap;
@@ -490,12 +482,10 @@
   margin-block: calc(var(--space-2) * -1 - 2px);
   margin-left: auto;
 }
-/* After the time, which already takes the heading's spare room. */
 .feed-card-heading time + .feed-card-action {
   margin-left: 0;
 }
 
-/* Under a thread on the diff, where GitHub puts its own Resolve conversation. */
 .thread-actions {
   display: flex;
   justify-content: flex-end;
@@ -503,12 +493,10 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-/* On a wide screen the tabs stay under the top bar, and take the title along once they're pinned. */
 .pull-tabs-title {
   display: none;
 }
 @media (--wider-than-phone) {
-  /* The pinned tabs' height (one row of underline tabs), so the side column stops under them too. */
   .pull-page {
     --pull-tabs-height: 48px;
   }
@@ -519,7 +507,6 @@
   }
   .pull-tabs {
     position: sticky;
-    /* A small gap under the top bar, so the pinned strip floats as its own rounded bar. */
     top: calc(var(--topbar-height, 0px) + var(--space-2));
     z-index: 10;
     align-items: center;
@@ -528,7 +515,6 @@
     margin-inline: calc(-1 * var(--space-3));
     padding-inline: var(--space-3);
   }
-  /* Pinned, it wears the top bar's fill and blur, so the two read as one header. */
   .pull-tabs[data-stuck] {
     overflow: hidden;
     border-radius: var(--radius-md);
@@ -563,8 +549,6 @@
   width: 100%;
 }
 
-/* A stack folds into one row with the layers mark; opened, its parts hang on a timeline, top
-   first, each with its place in the stack, down to the branch it targets. */
 .pull-stack-heading {
   margin: 0;
   font-size: inherit;
@@ -629,7 +613,6 @@
   align-items: center;
 }
 
-/* The line joins each step to the next, from the top part down to the base. */
 .pull-stack-timeline > li::before {
   content: '';
   position: absolute;
@@ -673,7 +656,6 @@
   margin-bottom: 0;
 }
 
-/* The base's step lines up under the parts' steps, without the padding it has elsewhere. */
 .pull-stack-timeline > .pull-stack-base {
   min-height: 32px;
   padding: 0;
@@ -683,7 +665,6 @@
   justify-self: start;
 }
 
-/* On the GitHub page a stack occupies one row of the card. */
 .page-stack .pull-stack-toggle {
   min-height: 48px;
   padding: var(--space-3) var(--space-4);
@@ -708,7 +689,6 @@
   }
 }
 
-/* On the timeline the step already says where a part sits, so its row drops the 2/3 mark. */
 .pull-stack-timeline .pull-stack {
   display: none;
 }

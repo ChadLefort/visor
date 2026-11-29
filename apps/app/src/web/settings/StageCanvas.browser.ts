@@ -17,7 +17,6 @@ import { LANE_GUTTER, LANE_GUTTER_MIN } from './stage-places';
 
 type Backend = { saved: SettingsSnapshot['settings'][] };
 
-// Opens Workflow stages at `width` × `height` on a backend that keeps what Save sends.
 const openStages = async (
   page: Page,
   openFixture: OpenFixture,
@@ -91,7 +90,6 @@ const center = async (locator: Locator) => {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 
-// Draws a line from a handle onto a stage with the mouse, as the owner does.
 const drawLine = async (page: Page, from: Locator, to: Locator) => {
   const [start, end] = await Promise.all([center(from), center(to)]);
 
@@ -144,11 +142,9 @@ const fittedZoom = async (page: Page) => {
   return viewport(page).evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).a);
 };
 
-// Nothing to save: the save bar shows only once the form has changed.
 const clean = (page: Page) =>
   expect(page.getByRole('region', { name: 'Save workflow' })).toHaveCount(0);
 
-// A token's value as the page's theme resolves it, for comparing with what an element shows.
 const token = (page: Page, name: string, property: 'color' | 'backgroundColor' = 'color') =>
   page.evaluate(
     ([variable, key]) => {
@@ -181,7 +177,6 @@ const extraStages = (count: number): WorkflowConfig => {
   return { ...DEFAULT_WORKFLOW, stages: [...DEFAULT_WORKFLOW.stages, ...extra] };
 };
 
-// How many points along a line fall on a stage's circle, name, tags or lane name, in any stage.
 const crossings = (page: Page, id: string) =>
   canvas(page)
     .locator(`.react-flow__edge[data-id="${id}"] .react-flow__edge-path`)
@@ -210,8 +205,6 @@ const crossings = (page: Page, id: string) =>
       ).length;
     });
 
-// A line's upright runs on screen, and whether any of them passes through a stage's box or its
-// tags, which can be wider than the stage: a straight connector has one, a kinked one more.
 const uprights = (page: Page, id: string) =>
   canvas(page)
     .locator(`.react-flow__edge[data-id="${id}"] .react-flow__edge-path`)
@@ -228,7 +221,6 @@ const uprights = (page: Page, id: string) =>
         path.getPointAtLength((length * at) / 400).matrixTransform(matrix),
       );
 
-      // Runs of points going straight up or down, longer than a corner's curve.
       const runs: { x: number; top: number; bottom: number }[] = [];
       let start = 0;
 
@@ -261,7 +253,6 @@ const uprights = (page: Page, id: string) =>
       };
     });
 
-// Whether any two stages' boxes, or a stage's and Add stage's, overlap on the canvas.
 const overlapping = (page: Page) =>
   canvas(page)
     .locator('.react-flow__node')
@@ -281,8 +272,6 @@ const overlapping = (page: Page) =>
       );
     });
 
-// The default's stages with the split lane, keeping only the `here` stages named, so the lane is
-// longer or shorter than the stages it stands in for, or without the lane's stages named.
 const forkedWorkflow = (
   here: readonly string[],
   dropped: readonly string[] = [],
@@ -328,10 +317,8 @@ for (const [width, height] of [
     await expect(node(page, 'publish').locator('.stage-node-tag')).toHaveText(['Needs PR', 'Jira']);
     await expect(canvas(page).locator('.stage-line-next')).toHaveCount(7);
     await expect(canvas(page).locator('.stage-line-skip')).toHaveCount(1);
-    // Research is picked first, and it has nowhere to go back to.
     await expect(canvas(page).locator('.stage-line-back')).toHaveCount(0);
 
-    // Every stage is fitted in the canvas, and the list waits for a phone.
     for (const id of [...DEFAULT_WORKFLOW.stages.map((stage) => stage.id), ':add'])
       expect(await insideCanvas(page, id)).toBe(true);
 
@@ -377,7 +364,6 @@ test('the canvas comes and goes with room for it, keeping the picked stage and e
 
   await name.fill('Look again');
 
-  // Collapsing the sidebar gives the canvas room, with the same stage picked and the edit kept.
   await page
     .locator('.settings-heading')
     .getByRole('button', { name: /collapse/i })
@@ -387,7 +373,6 @@ test('the canvas comes and goes with room for it, keeping the picked stage and e
   await expect(node(page, 'review').locator('.stage-node-name')).toHaveText('Look again');
   await expect(name).toHaveValue('Look again');
 
-  // Opening it again takes the room back, and the list shows with the same stage picked.
   await page.locator('.settings-nav .sidebar-toggle').click();
   await expect(page.locator('.react-flow')).toHaveCount(0);
   await expect(listItem(page, 'Look again')).toHaveAttribute('aria-current', 'true');
@@ -411,14 +396,12 @@ test('picking a stage shows its form and its arcs back', async ({ page, openFixt
   await canvas(page).getByRole('button', { name: 'Fit to view' }).click();
   await clean(page);
 
-  // Each stage tells a screen reader how to pick it and move it.
   const described = await node(page, 'review').getAttribute('aria-describedby');
 
   await expect(page.locator(`[id="${described}"]`)).toHaveText(
     'Press Enter to pick this stage. Once it is picked, the arrow keys move it.',
   );
 
-  // Enter picks the focused stage too.
   await node(page, 'babysit').focus();
   await page.keyboard.press('Enter');
   await expect(formHeading(page)).toHaveText('Babysit');
@@ -431,7 +414,6 @@ test('a line from the next handle reorders, and one from the back handle adds a 
 }) => {
   const backend = await openStages(page, openFixture);
 
-  // Review becomes implement's next stage.
   await node(page, 'implement').click();
 
   const release = await drawLine(
@@ -461,7 +443,6 @@ test('a line from the next handle reorders, and one from the back handle adds a 
     'Unsaved changes',
   );
 
-  // A read-only stage is refused while drawing, and letting go there changes nothing.
   await node(page, 'babysit').click();
 
   const refused = await drawLine(
@@ -478,7 +459,6 @@ test('a line from the next handle reorders, and one from the back handle adds a 
   await expect(formHeading(page)).toHaveText('Babysit');
   await expect(canvas(page).locator('.stage-line-back')).toHaveCount(4);
 
-  // Reproduce can change files, so it's somewhere babysit can go back to.
   const added = await drawLine(
     page,
     node(page, 'babysit').locator('.stage-node-back'),
@@ -518,7 +498,6 @@ test('Delete removes a focused way back, and the main line stays', async ({
 
   const way = canvas(page).getByRole('group', { name: 'Review can go back to Validate' });
 
-  // Tab reaches the picked stage's ways back straight after it, then the stage after.
   await node(page, 'review').focus();
   await page.keyboard.press('Tab');
   await expect(
@@ -542,7 +521,6 @@ test('Delete removes a focused way back, and the main line stays', async ({
       .getByRole('button', { name: 'Validate', pressed: false }),
   ).toBeVisible();
 
-  // Backspace on a stage deletes nothing.
   await page.keyboard.press('Backspace');
   await expect(canvas(page).locator('.stage-line-next')).toHaveCount(7);
   await expect(node(page, 'review')).toHaveCount(1);
@@ -573,7 +551,6 @@ test('a moved stage keeps its place once saved, and Tidy up puts it back', async
   const validate = saved.find((stage) => stage.id === 'validate')?.position;
   const review = saved.find((stage) => stage.id === 'review')?.position;
 
-  // Every stage keeps the place it's drawn at, the moved one lower than the rest.
   expect(saved.every((stage) => stage.position)).toBe(true);
   expect((validate?.y ?? 0) - (review?.y ?? 0)).toBeGreaterThan(60);
 
@@ -634,7 +611,6 @@ test('Escape on a stage neither picks it nor lets go of the picked one', async (
   await expect(formHeading(page)).toHaveText('Research');
   await expect(node(page, 'branch')).toBeFocused();
 
-  // The picked stage keeps focus, and the arrow keys still move it.
   const before = await center(circle(page, 'research'));
 
   await node(page, 'research').focus();
@@ -678,7 +654,6 @@ test.describe('on a touch screen', () => {
     const scroller = page.locator('.settings-main');
     const spot = await center(circle(page, 'implement'));
 
-    // Over the background, then starting on a stage.
     for (const from of [{ x: spot.x + 52, y: spot.y - 90 }, spot]) {
       const before = await scroller.evaluate((element) => element.scrollTop);
 
@@ -713,8 +688,6 @@ test('Tab reaches the stages with a ring drawn inside, and Vim moves through the
   await page.keyboard.press('Tab');
   await expect(node(page, 'branch')).toBeFocused();
 
-  // With Vim on, j and k step through the stages as rows of the page, Enter picks one, and the
-  // arrow keys stay React Flow's, moving the picked stage.
   await page.evaluate('setVimMode(true)');
   await page.keyboard.press('j');
   await expect(node(page, 'reproduce')).toBeFocused();
@@ -731,7 +704,6 @@ test('Tab reaches the stages with a ring drawn inside, and Vim moves through the
     'Unsaved changes',
   );
 
-  // Ctrl+H leaves the page for the sections, and Ctrl+L comes back to the stage.
   await page.keyboard.press('Control+h');
   await expect(page.locator('.settings-page-body :focus')).toHaveCount(0);
   await page.keyboard.press('Control+l');
@@ -742,7 +714,6 @@ test('the canvas follows a light theme', async ({ page, openFixture }) => {
   await openStages(page, openFixture, { theme: 'github-light' });
   await node(page, 'review').click();
 
-  // The circles, rings and lines are the theme's own tokens.
   await expect(circle(page, 'review')).toHaveCSS(
     'background-color',
     await token(page, '--bg', 'backgroundColor'),
@@ -833,8 +804,6 @@ test('with Orchestrator on, the rail forks after the first stage and rejoins at 
     ['research', 'branch', 'split', 'combine', 'validate'].map((id) => center(circle(page, id))),
   );
 
-  // The lanes start a step after Research, the split lane below the stages it stands in for, and
-  // both come back to Validate's row.
   expect(Math.round(branch.x)).toBe(Math.round(split.x));
   expect(split.y - branch.y).toBeGreaterThan(120);
   expect(Math.round(validate.y)).toBe(Math.round(research.y));
@@ -845,11 +814,9 @@ test('with Orchestrator on, the rail forks after the first stage and rejoins at 
   await expect(node(page, 'validate').locator('.stage-node-circle')).toHaveText('5');
   await expect(node(page, 'run')).toHaveAccessibleName(/^3\. Run, Split it, Starts runs/);
 
-  // Every stage and the lane names fit in the canvas, clear of each other.
   for (const id of ['research', 'implement', 'split', 'combine', 'babysit', ':add'])
     expect(await insideCanvas(page, id)).toBe(true);
 
-  // Do it here keeps one step from Research to Babysit, with Add stage the next step on.
   const top = await Promise.all(
     [
       'research',
@@ -867,17 +834,12 @@ test('with Orchestrator on, the rail forks after the first stage and rejoins at 
   const steps = top.slice(1).map((each, at) => Math.round(each.x - (top[at]?.x ?? 0)));
   const [gutter = 0] = steps;
 
-  // One row at a 1440px window, with one step between stages and a gutter, the same both times,
-  // before the lanes and again before Validate, wide enough for the widest tags either side.
   expect(steps).toEqual([gutter, 104, 104, gutter, 104, 104, 104, 104]);
   expect(gutter).toBeGreaterThanOrEqual(104 + LANE_GUTTER_MIN);
   expect(new Set(top.map((each) => Math.round(each.y)))).toEqual(new Set([Math.round(research.y)]));
-  // The lane's line rises into Validate clear of every name, as does the line down into it.
   expect(await crossings(page, 'next:combine:validate')).toBe(0);
   expect(await crossings(page, 'next:research:split')).toBe(0);
 
-  // Down into the lane and back up are each one straight upright through clear space, and the top
-  // row's own lines either side of the lanes are flat.
   for (const id of ['next:research:split', 'next:combine:validate'])
     expect({ id, ...(await uprights(page, id)) }).toEqual({ id, count: 1, through: false });
 
@@ -893,14 +855,12 @@ test('with Orchestrator on, the rail forks after the first stage and rejoins at 
 
   expect((splitLabel?.y ?? 0) - branchBottom).toBeGreaterThan(0);
 
-  // Validate goes back to Run and Combine, down in the split lane.
   await node(page, 'validate').click();
   await expect(
     canvas(page).getByRole('group', { name: 'Validate can go back to Run' }),
   ).toBeVisible();
   await settingsScreenshot(page, 'canvas-fork');
 
-  // Dragging a split lane stage moves it, not out of the lane, and Tidy up puts it back.
   const start = await center(circle(page, 'run'));
 
   await page.mouse.move(start.x, start.y);
@@ -953,7 +913,6 @@ test('with Orchestrator on, a next line can’t take a stage into the split lane
     'refused',
   );
   await release();
-  // Nothing moved: Review is still the stage after Validate, and the lane as it was.
   await expect(circle(page, 'review')).toHaveText('6');
   await expect(circle(page, 'split')).toHaveText('2');
   await expect(page.getByRole('region', { name: 'Save workflow' })).toHaveCount(0);
@@ -980,8 +939,6 @@ for (const [lane, here, dropped] of [
     const at = (id: string) => places[ids.indexOf(id)] ?? { x: NaN, y: NaN };
     const lastHere = at(here.at(-1) ?? '');
 
-    // The lane hangs below Do it here from Branch's column on, and Validate is the next step
-    // after whichever way through ends later, on Research's row.
     const ends = Math.max(lastHere.x, at(last).x);
 
     for (const id of laneIds) {
@@ -994,7 +951,6 @@ for (const [lane, here, dropped] of [
     expect(Math.round(at('validate').y)).toBe(Math.round(at('research').y));
     expect(await overlapping(page)).toBe(false);
 
-    // No main line, the one back from the lane or one onto the next row, crosses a stage's name.
     const lines = await canvas(page)
       .locator('.react-flow__edge.stage-line-next')
       .evaluateAll((edges) => edges.map((edge) => edge.getAttribute('data-id') ?? ''));

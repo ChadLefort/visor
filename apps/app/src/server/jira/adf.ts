@@ -75,10 +75,8 @@ const paragraph = (children: PhrasingContent[]): AdfNode => ({
   content: children.flatMap((child) => inline(child)),
 });
 
-/** The issue's images as Jira had them, by attachment id, to put back where Markdown names them. */
 export type AdfMedia = ReadonlyMap<string, AdfNode>;
 
-/** A node from a document Jira sent, which only needs its kind to be put back. */
 export const isAdfNode = (value: unknown): value is AdfNode =>
   isRecord(value) && typeof value.type === 'string';
 
@@ -99,8 +97,6 @@ const trimmed = (run: PhrasingContent[]) => {
   return parts;
 };
 
-// Each of the issue's images in a line is that image again, as a block of its own between the text
-// around it. A line left with nothing in it is left out.
 const lines = (children: PhrasingContent[], media: AdfMedia) => {
   const blocks: AdfNode[] = [];
   let run: PhrasingContent[] = [];
@@ -188,8 +184,6 @@ const block = (node: RootContent | Nodes, media: AdfMedia): AdfNode[] => {
   }
 };
 
-// Markdown from the comment or description editor as an Atlassian document, with mentions Jira
-// notifies. An image Jira didn't already have is left out.
 export const markdownToAdf = (markdown: string, media: AdfMedia = new Map()) => {
   const tree = fromMarkdown(markdown, {
     extensions: [gfm()],

@@ -10,10 +10,6 @@ export const rememberOverviewRange = rememberSearch('/servers', ServersSearchSch
 
 type ServerEntered = Parameters<typeof rememberOverviewRange>[0] & { params: { id: string } };
 
-/**
- * A server's page comes back at the range last picked on any server's, one choice for them all,
- * kept apart from the overview's, whose choices differ.
- */
 export const rememberServerRange = ({ search, cause, params }: ServerEntered) => {
   const saved = restoredSearch('/servers/$id', ServersSearchSchema, { search, cause });
 

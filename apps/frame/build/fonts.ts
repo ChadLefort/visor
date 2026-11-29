@@ -24,7 +24,6 @@ export const FRAME_FONTS = [
   { file: 'jetbrains-mono.woff2', weights: '400:500' },
 ] as const;
 
-/** The native app's static cuts, by the weights its screens draw. */
 const ANDROID_FONTS = [
   { file: 'roboto.woff2', name: 'roboto', weights: [300, 400, 500, 600] },
   { file: 'jetbrains-mono.woff2', name: 'jetbrains-mono', weights: [400, 500] },

@@ -48,7 +48,6 @@ export const parseSubagentRemove = (input: unknown) =>
 export const parseSubagentCheck = (input: unknown) =>
   parseRequest(SubagentCheckSchema, input, REQUEST_ERROR);
 
-/** What Visor reads from a definition's text, the way the catalog reads the file. */
 export const checkSubagent = (name: string, text: string): SubagentCheck =>
   checkSize(text, () => {
     try {
@@ -98,9 +97,7 @@ type Place = { project?: string; folder: SubagentFolderKind; name: string };
 
 type SubagentFileSources = {
   settings: () => Promise<Pick<SettingsValues, 'agentsRoot'>>;
-  /** The `agents` folder in Visor's profile. */
   profileAgents: string;
-  /** The owner's project folders, the only ones a project's definitions are edited in. */
   projects: () => Promise<string[]>;
 };
 

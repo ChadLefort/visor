@@ -5,7 +5,6 @@ import Security
 /// notifications. It's kept in the Keychain under the app group, after first unlock and on this
 /// device only, so the notification service can open alerts while the app isn't running.
 public struct SharedPushKey: Sendable {
-  /// The app group, `group.<bundle id>`, which also names the Keychain group the key is kept in.
   public let group: String
 
   private static let service = "visor.shared"

@@ -28,7 +28,6 @@ const folderWith = async (files: Record<string, string>) => {
 
 const ROOT = '/project';
 
-// The nearest folder first, as readEditorConfig hands them over.
 const resolve = (path: string, files: Record<string, string>) =>
   resolveEditorConfig(
     ROOT,

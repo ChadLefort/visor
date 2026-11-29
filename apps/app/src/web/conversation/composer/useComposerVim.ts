@@ -9,14 +9,9 @@ type ComposerVimOptions = {
   field: RefObject<ComposerField | null>;
   onSubmit: () => void;
   onScroll?: (action: ScrollAction) => void;
-  /** Escape in normal mode with nothing half typed, which leaves for the conversation. */
   onLeave: () => void;
 };
 
-/**
- * Vim in the composer, the file editor's own, loaded once it's on. It starts in insert mode, and
- * returns the mode and what's half typed for the toolbar and the leader keys.
- */
 export const useComposerVim = ({
   enabled,
   field,
@@ -40,7 +35,6 @@ export const useComposerVim = ({
       field.current?.focus();
       vim.insert();
     },
-    /** Back to insert mode for the next message. */
     reset: vim.insert,
   };
 };

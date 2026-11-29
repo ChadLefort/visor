@@ -4,12 +4,10 @@ import { join } from 'node:path';
 import { capture } from '~/server/processes/capture';
 import { homeDirectory } from '~/server/runtime/home';
 
-/** Where simulators and emulators run from on this machine, found once per listing. */
 export type DeviceToolchain = {
   /** The Xcode developer folder, even when `xcode-select` points at the Command Line Tools. */
   developerDir?: string;
   xcodeProblem?: string;
-  /** The Android SDK root, with `platform-tools/adb` and `emulator/emulator` in it. */
   sdk?: string;
   androidProblem?: string;
 };
@@ -21,7 +19,6 @@ type Probe = {
   exists?: (path: string) => boolean;
   applications?: () => string[];
   selected?: () => Promise<string | undefined>;
-  /** Whether that Xcode still has to install its first-launch components. */
   needsFirstLaunch?: (developerDir: string) => Promise<boolean>;
 };
 
@@ -52,7 +49,6 @@ const xcodeNeedsFirstLaunch = async (developerDir: string) => {
   return result?.code === 69;
 };
 
-// Xcode.app first, then other copies like Xcode-beta.app, by name.
 const installedXcodes = () => {
   try {
     return readdirSync('/Applications')
@@ -60,8 +56,6 @@ const installedXcodes = () => {
       .sort((a, b) => (a === 'Xcode.app' ? -1 : b === 'Xcode.app' ? 1 : a.localeCompare(b)))
       .map((name) => join('/Applications', name));
   } catch {
-    // No Applications folder to look in, as on Linux.
-
     return [];
   }
 };

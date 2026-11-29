@@ -1,6 +1,5 @@
 import type { LinkView } from '@visor/shared/link';
 
-/** This instance linked with three others: one with the repository, one that clones, one away. */
 export const linkedView: LinkView = {
   linked: true,
   self: 'https://here.example.test',
@@ -14,7 +13,6 @@ export const linkedView: LinkView = {
   sync: { todos: false, calendar: false },
 };
 
-/** What each linked instance has of the project's repository, as the link route answers. */
 export const repositoryAnswer = {
   repository: 'github.com/acme/chambers',
   instances: [
@@ -42,7 +40,6 @@ export const repositoryAnswer = {
   ],
 };
 
-/** Answers the link view and what each instance has of a project's repository. */
 export const answerInstances = (request: Request) => {
   const path = new URL(request.url).pathname;
 

@@ -30,13 +30,8 @@ export type ManagedCli = {
   remove: (workspace: string, signal?: AbortSignal) => Promise<ManagedResult<'remove'>>;
 };
 
-/**
- * How a managed command failed: visor couldn't be run or gave no answer, ran out of time, or
- * answered with a refusal of its own.
- */
 type ManagedFailure = 'unavailable' | 'timeout' | 'refused';
 
-/** A worktree or dev server problem the owner or agent can act on. */
 export class ManagedError extends RequestError {
   constructor(
     message: string,
@@ -93,11 +88,9 @@ const run = async ({ executable, timeout, signal }: Run, command: string, input:
   throw new ManagedError(reply.error ?? `${name} failed.`, 'refused');
 };
 
-// Each command's schemas, typed so one command's request and answer go together.
 const requests: { [C in ManagedCommand]: z.core.$ZodType<ManagedRequest<C>> } = ManagedRequests;
 const results: { [C in ManagedCommand]: z.core.$ZodType<ManagedResult<C>> } = ManagedResults;
 
-// Checks the request before it goes and the answer when it comes back.
 const call = async <C extends ManagedCommand>(
   executable: string,
   command: C,
@@ -132,7 +125,6 @@ export const createManagedCli = (
   remove: (workspace, signal) => call(executable, 'remove', { workspace }, signal, stopTimeout),
 });
 
-// visor picks the provider from the repository each request names, so one CLI serves them all.
 export const managedCli = () => createManagedCli(cliExecutable());
 
 /** The provider visor picks for a repository, which visor decides rather than Visor. */

@@ -3,7 +3,6 @@ import * as z from 'zod/mini';
 import { AgentSettingsSchema } from '../types';
 import { WebUrlSchema, withError } from '../wire';
 
-/** Home Assistant's voice integration posts each spoken request here, signed with its key. */
 export const HOME_ASSISTANT_VOICE_PATH = '/api/home-assistant/voice';
 
 export const HomeAssistantStatusSchema = z.object({
@@ -51,10 +50,6 @@ export const weatherWords = (condition: string) =>
 
 export const HOME_WEATHER_TTL_MS = 10 * 60_000;
 
-/**
- * How Visor themes Home Assistant Voice PE light rings: the ring takes the theme's accent at
- * `brightness` percent, then stays off or glows while idle.
- */
 export const VoicePeRingSchema = z.object({
   enabled: z.boolean(),
   idle: z.enum(['off', 'glow']),
@@ -66,17 +61,14 @@ export type VoicePeRing = z.infer<typeof VoicePeRingSchema>;
 /** Off until the owner turns it on: it changes devices in the home. 66% is the ring's own default. */
 export const VOICE_PE_RING_DEFAULT: VoicePeRing = { enabled: false, idle: 'off', brightness: 66 };
 
-/** Home Assistant as Connectors shows it: whether a token or voice key is saved, never either. */
 export const HomeAssistantSettingsViewSchema = z.object({
   url: z.optional(z.string()),
-  /** What its chats start on; unset means Pi's default model. */
   model: z.optional(AgentSettingsSchema),
   fast: z.boolean(),
   tokenSet: z.boolean(),
   voiceKeySet: z.boolean(),
   voicePe: VoicePeRingSchema,
   status: z.optional(HomeAssistantStatusSchema),
-  /** Where Home Assistant reaches Visor, which needs LAN sharing on. */
   address: z.optional(z.string()),
 });
 
@@ -107,7 +99,6 @@ export const HomeAssistantUpdateSchema = z.strictObject({
 
 export type HomeAssistantUpdate = z.infer<typeof HomeAssistantUpdateSchema>;
 
-/** What Home Assistant sends: what was said, or `check` while pairing to see Visor answers. */
 export const VoiceRequestSchema = z.union([
   z.object({ check: z.literal(true) }),
   z.object({ text: z.string().check(z.maxLength(4096), z.trim(), z.minLength(1)) }),

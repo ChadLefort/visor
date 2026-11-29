@@ -49,7 +49,6 @@ const git = (cwd: string, ...args: string[]) => {
   if (ran.exitCode !== 0) throw new Error(ran.stderr.toString());
 };
 
-// A local bare repository standing for the host, cloned with `origin` set as the host's would be.
 const localHost = async (origin: string) => {
   const folder = await realpath(await mkdtemp(join(tmpdir(), 'visor-clone-')));
   const source = join(folder, 'source');
@@ -69,7 +68,6 @@ const localHost = async (origin: string) => {
   return { folder, cloneFolder: join(folder, 'clones'), clone };
 };
 
-// The temp folder stands for the owner's home, as the application fixture's does.
 const RULES = { home: await realpath(tmpdir()), profile: '/nonexistent-profile' };
 
 const cloneWith =
@@ -115,7 +113,6 @@ test('a folder that was there first, in any case, is never cloned into or remove
   await mkdir(own);
   await Bun.write(join(own, 'notes.txt'), 'mine\n');
 
-  // The clone fails, as Git does when it can't clone, after the folder was made for it.
   const failing: CloneRepository = async (_address, target) => {
     used.push(target);
 

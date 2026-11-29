@@ -94,14 +94,11 @@ test.describe('the board picker', () => {
     await page.locator('.jira-board-chip').click();
     await row(page, 'Gel Kanban').click();
     await expect(page.locator('.jira-board-chip')).toHaveText('Gel Kanban');
-    // The pick read the board; the view doesn't read it again. Jira keeps Gel's backlog, which
-    // starts hidden.
     await expect(page.locator('.board-column h2').first()).toContainText('Selected');
     expect(backend.calls.filter((call) => call === 'POST /api/jira/boards/3/open')).toHaveLength(1);
     await expect(page.locator('.jira-board-popover')).toHaveCount(0);
     await expect(page.locator('.board-column h2').first()).toContainText('Selected');
 
-    // The pick lives on this device, so a reload opens it again.
     await page.reload();
     await expect(page.locator('.jira-board-chip')).toHaveText('Gel Kanban');
     expect(
@@ -172,7 +169,6 @@ test.describe('the board picker with Vim on', () => {
     await expect(prompt).toHaveAttribute('data-vim-mode', 'insert');
     await page.keyboard.press('Control+j');
     await expect(focused).toHaveAttribute('aria-label', /^TEST Sprint board/);
-    // Recent repeats the default, so the second j is past it under its project.
     await page.keyboard.press('j');
     await page.keyboard.press('j');
     await expect(focused).toHaveAttribute('aria-label', 'TEST Bug triage');
@@ -304,7 +300,6 @@ const backlogToggle = (page: Page) =>
 
 const firstColumn = (page: Page) => page.locator('.board-column').first();
 
-// The Sprint board's Backlog column hides until shown, on each device and through a reload.
 test.describe('the backlog', () => {
   test.use({ viewport: { width: 1280, height: 860 } });
 
@@ -338,7 +333,6 @@ test.describe('the backlog', () => {
     await expect(firstColumn(page)).toHaveAttribute('aria-label', 'To Do');
   });
 
-  // Hidden, the backlog isn't on the page, so Vim's panes go from the toolbar to To Do.
   test('with Vim on, Enter toggles it and Ctrl+J lands on the first column shown', async ({
     page,
     openFixture,
@@ -478,7 +472,6 @@ test.describe("the board's columns", () => {
     await expect(qa.locator('.board-card-list')).toHaveCount(1);
     await expect(qa.locator('h2')).toHaveText('QA2');
     await expect(qa.locator('[data-board-card]')).toHaveCount(2);
-    // In QA is the column's first status, so its card says nothing more; QA Passed's names it.
     await expect(boardCard(page, 'TEST-419').locator('.status-label')).toHaveCount(0);
     await expect(boardCard(page, 'TEST-423').locator('.badge.status-label')).toHaveText(
       'QA Passed',
@@ -517,7 +510,6 @@ test.describe("the board's columns", () => {
     await expect
       .poll(() => backend.moves)
       .toEqual([{ key: 'TEST-417', id: transitionTo('QA Passed') }]);
-    // The status a drag never reached never showed, on any column.
     expect(await page.evaluate('zonesSeen()')).not.toContain('Ready for QA');
   });
 
@@ -539,7 +531,6 @@ test.describe("the board's columns", () => {
     });
     await pickUp(page, 'TEST-417');
 
-    // Nothing blocks the drag: until Jira answers, Code Review offers both its statuses.
     await expect(zones(page, 'Code Review')).toHaveText(['Code Review', 'Ready for QA']);
     answer();
     await expect(zones(page, 'Code Review')).toHaveText(['Code Review']);
@@ -672,7 +663,6 @@ const expectSubtaskCards = async (page: Page) => {
   );
 };
 
-// The mark's line stays inside its card, cutting the parent's summary short rather than widening it.
 const markFits = (page: Page, key: string) =>
   boardCard(page, key).evaluate((card) => {
     const line = card.querySelector('.jira-card-parent');
@@ -715,7 +705,6 @@ test.describe('sub-tasks on the board', () => {
     expect(await markFits(page, 'TEST-453')).toEqual({ inside: true, cut: true });
     await shot(page, 'subtasks-desktop');
 
-    // Moved into its parent's column, it folds back into the parent's count until Jira answers.
     await boardCard(page, 'TEST-453').getByRole('button', { name: 'Move TEST-453' }).click();
     await page.getByRole('menuitem', { name: 'Move to Code Review' }).click();
     await expect(boardCard(page, 'TEST-453')).toHaveCount(0);
@@ -725,7 +714,6 @@ test.describe('sub-tasks on the board', () => {
     await expect
       .poll(() => backend.moves)
       .toEqual([{ key: 'TEST-453', id: transitionTo('Code Review') }]);
-    // This Jira kept it where it was, so the board reads it back in In Progress.
     await expect(column(page, 'In Progress').locator('[data-board-card="TEST-453"]')).toHaveCount(
       1,
     );
@@ -888,8 +876,6 @@ test.describe('lanes holding cards of every size on a phone', () => {
   });
 });
 
-// The Sprint board after its team added Design Review and took QA off, without its backlog so the
-// lanes stay small.
 const { '10040': _backlog, ...sprintStages } = DEMO_JIRA_BOARD.stages;
 
 const changedBoard: JiraBoard = {
@@ -1029,7 +1015,6 @@ test.describe('the workflow mapping', () => {
     await expect(page.locator(':focus')).toHaveAccessibleName(/Stopped/);
     await page.keyboard.press('Enter');
     await expect(lane(page, 'stopped')).toContainText("Won't Do");
-    // Split from Done now, so it names its column.
     await expect(card(page, "Won't Do")).toContainText('Done');
     await expect(lane(page, 'stopped')).not.toContainText('Not used');
   });
@@ -1157,7 +1142,6 @@ const boardLayout = (page: Page) =>
 
     return {
       filters: place(document.querySelector('.jira-filters')),
-      // The board fills the window, so a column's height is the fixture page's, not the board's.
       columns: columns.map((column) => place(column)?.slice(0, 3)),
       cards: columns.map((column) => column.querySelectorAll('.board-card-list > *').length),
       rows: columns.map((column) => [...column.querySelectorAll('.board-card-row')].map(place)),

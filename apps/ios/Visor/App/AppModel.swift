@@ -6,7 +6,6 @@ import VisorKit
 
 @Observable
 final class AppModel {
-  /// The one model, which intents from widgets, controls and notifications reach.
   static let shared = AppModel()
 
   let live = LiveDashboard()
@@ -126,8 +125,6 @@ final class AppModel {
 
   var homeClient: VisorClient? { ownVisor ?? client }
 
-  /// This phone's own Visor, which what the system shows outside the app acts on: notifications, the
-  /// Live Activity, widgets and Siri, while a linked one is on screen too.
   func ownClient() throws -> VisorClient {
     guard let homeClient else { throw NotSignedIn() }
 
@@ -433,8 +430,6 @@ final class AppModel {
     path += row.link?.routes ?? []
   }
 
-  /// Opens a linked instance's own row, like its pull request, on that instance, as the web does:
-  /// that instance reads its own GitHub and Jira.
   func openThere(_ routes: [Route], on instance: LinkMember) {
     if ownVisor != nil, instance.url == ownURL {
       switchHome()
@@ -556,7 +551,6 @@ extension AppModel {
   /// Ends the session on `client`'s Visor and clears what this phone kept from it. The server's
   /// sign-out is best effort: a Visor out of reach never keeps the owner signed in here.
   private func leave(_ client: VisorClient?) {
-    // Alerts sealed by the Visor being left no longer open, whether or not it hears the phone go.
     AppGroup.pushKey?.clear()
     Task {
       await Notifications.unregister(from: client)

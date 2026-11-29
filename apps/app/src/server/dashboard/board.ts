@@ -17,20 +17,12 @@ import { BoardDoc, ticketId } from '~/server/workflow/documents';
 
 const context = BACKGROUND_CONTEXT;
 
-/**
- * Tickets as the owner sees them: snoozed and archived marked. Marks a ticket has outgrown, like a
- * snooze or an archive the ticket needs the owner past, are dropped as it reads.
- */
 export const ownerView = async <Item extends TicketState>(
   tx: Tx,
   root: ConversationId,
   tickets: Item[],
 ) => readArchivedTickets(tx, root, await readSnoozedTickets(tx, root, tickets));
 
-/**
- * Which of `keys` are still on the board, archived or not, as last committed. Opening the profile
- * makes its board, so a key it doesn't have is one this profile doesn't know.
- */
 export const existingKeys = async (harness: Harness, root: Conversation, keys: string[]) => {
   const board = await harness.snapshot(BoardDoc, root.id, context);
 
@@ -40,7 +32,6 @@ export const existingKeys = async (harness: Harness, root: Conversation, keys: s
 export const readBoardKeys = async (harness: Harness, root: Conversation) =>
   new Set(Object.keys((await harness.snapshot(BoardDoc, root.id, context))?.tickets ?? {}));
 
-/** Every ticket and chat on the board, archived ones too, its stages named by its workflow. */
 export const readBoard = async (harness: Harness, root: Conversation, workflowOf: WorkflowOf) => {
   const board = await harness.snapshot(BoardDoc, root.id, context);
 
@@ -62,11 +53,6 @@ export type DashboardReuse = {
   archived: ConversationReuse<Ticket>;
 };
 
-/**
- * The board as the dashboard shows it: open tickets and chats, and archived ones only while they
- * run, so a reply that brings one back is seen ending, or while `browsing` says the desktop app has
- * a browser open for one, so its pane and sign-ins stay. The rest are counted.
- */
 export const readDashboardBoard = async (
   harness: Harness,
   root: Conversation,
@@ -123,7 +109,6 @@ export const readDashboardBoard = async (
   }, context);
 };
 
-/** Some conversations as the board reads them, archived and snoozed marked; any that are gone aren't. */
 export const ownerTickets = async ({ root, context }: FeatureContext, keys: string[]) => {
   const conversation = root();
 
@@ -142,10 +127,6 @@ export const ownerTickets = async ({ root, context }: FeatureContext, keys: stri
   }, context);
 };
 
-/**
- * Whether a conversation is still out for the owner or archived, or nothing once it's gone. It
- * reads the way the board does, so a cron run that just finished clean counts as archived.
- */
 export const conversationState = async ({ root, context }: FeatureContext, key: string) => {
   const conversation = root();
 

@@ -46,7 +46,6 @@ it('leaves unknown and inherited names out of the display aliases', () => {
   expect(toolDisplayInfo('mcp__docs__read_file')).toBeUndefined();
 });
 
-// A chat with no project starts runs too, and its general scope leaves out development tools.
 it.each(['propose_split', 'message_run', 'carry_on_run', 'move_run', 'stop_run'])(
   'keeps %s in every chat, one with no project too',
   (name) => {

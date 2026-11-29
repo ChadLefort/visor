@@ -70,7 +70,6 @@ const ProviderModels: FC<ProviderProps> = ({ group, query, choose }) => {
           aria-label={`${group.provider} models in the picker`}
           orientation="horizontal"
           value={narrowed ? 'chosen' : 'all'}
-          // Only chosen starts from what shows now; All models turns every one back on.
           onChange={(mode) =>
             choose(group.provider, mode === 'all' ? null : group.models.map((model) => model.id))
           }
@@ -93,7 +92,6 @@ const ProviderModels: FC<ProviderProps> = ({ group, query, choose }) => {
   );
 };
 
-/** Which models the pickers offer: every model of a provider, or only the ones chosen. */
 export const PickerModels: FC = () => {
   const { visibility, chosen, choose } = usePickerModels();
   const [filter, setFilter] = useState('');
@@ -106,7 +104,6 @@ export const PickerModels: FC = () => {
   );
 
   useRememberCounts(groups && { pickerProviders: groups.length });
-  // Each provider as tall as it shows, for the next visit's bones; only the whole list, unfiltered.
   useRememberHeights('settings:picker-providers', query ? null : list);
 
   return (

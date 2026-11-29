@@ -37,10 +37,6 @@ import { createSplitRoutes } from '~/server/orchestration/route';
 import type { Application } from '~/server/runtime/application.ts';
 import { parseCommentChange } from '~/server/workflow/code-comments';
 
-/**
- * What a conversation's routes reach: it, its models and hand-offs, the chats it started on other
- * instances, Code, other instances, and its split and councils.
- */
 type Conversations = Pick<
   Application,
   'conversations' | 'models' | 'handOffs' | 'remoteChats' | 'code' | 'link' | 'split' | 'council'
@@ -77,7 +73,6 @@ const DiffQuerySchema = z.object({
 const taskBody = <S extends z.core.$ZodType<object>>(schema: S, message: string) =>
   jsonBody(schema, { message, limit: MAX_IMAGE_BODY_BYTES });
 
-/** What a conversation shows: its snapshot and stream, agents, diff and artifacts. */
 const createReadRoutes = (app: Conversations, events: TicketEvents) =>
   new Hono<ApiEnv>()
     .get(TICKET, async (c) => c.json(await app.conversations.snapshot(c.req.param('key'))))
@@ -152,7 +147,6 @@ const sendMessage = async (
 
   if (sent.agent) await app.models.updateSettings(key, sent.agent);
 
-  // A model that can't run says so now, before the message waits on it.
   await app.models.checkConversationModel(key);
 
   const handOffs = sent.handOff
@@ -173,8 +167,6 @@ const sendMessage = async (
     },
   );
 
-  // A workflow or council it names acts as it's sent, and the agent reads what that did beside the
-  // message.
   const workflow = await app.conversations.workflowMention(key, sent.content);
   const council = await app.council.mention(key, sent.content);
 
@@ -247,7 +239,6 @@ const createMessageRoutes = (app: Conversations) =>
 
 const createPendingMessageRoutes = (app: Conversations) =>
   new Hono<ApiEnv>()
-    // Takes back a message the agent hasn't read yet.
     .post(
       `${TICKET}/withdraw`,
       jsonBody(PendingMessageInputSchema, { message: 'Provide the message to withdraw.' }),
@@ -337,7 +328,6 @@ const createWorkflowRoutes = (app: Conversations) =>
       },
     );
 
-/** A conversation's own routes, by its key: what it shows, what's sent to it and its workflow. */
 export const createTicketRoutes = (app: Conversations, events: TicketEvents) =>
   new Hono<ApiEnv>()
     .route('/', createReadRoutes(app, events))

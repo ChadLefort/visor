@@ -24,7 +24,6 @@ export const Icon = ({
 }: {
   name: IconName;
   size?: number;
-  /** Thinner for a large icon, so it keeps the weight of the small ones. */
   strokeWidth?: number;
 }) => (
   <Glyph size={size} strokeWidth={strokeWidth} filled={FILLED.has(name)}>

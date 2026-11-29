@@ -38,13 +38,11 @@ import { isRemote, type Peers, placedOn, startRemote } from './remote-runs';
 import { askInstance } from './run-instances';
 import { branchStem } from './stem';
 
-/** What a run's watcher is started with. */
 export type RunWatchInput = {
   orchestrator: string;
   run: string;
   title: string;
   chat?: true;
-  /** The linked instance it runs on, by its address, when it isn't this one. */
   instance?: string;
 };
 
@@ -53,13 +51,10 @@ export type SplitDependencies = FeatureContext & {
   engine: () => Engine;
   readSettings: () => Promise<SettingsValues>;
   projectFolders: () => Promise<string[]>;
-  /** Refuses, in plain words, a model this instance can't run. */
   checkModel: (model: ModelChoice) => Promise<unknown>;
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
   startChat: StartChat;
-  /** Drops what's kept of the instances' answers about a repository, once Start asked afresh. */
   forgetAnswers?: (repository: string) => void;
-  /** Starts the run's watcher in the commit unless the stored one still goes, and gives its id. */
   watch: (tx: Tx, stored: string | undefined, input: RunWatchInput) => Promise<string | undefined>;
 };
 
@@ -79,7 +74,6 @@ const orchestratorOf = async (dependencies: SplitDependencies, key: string) => {
   return { conversation, item };
 };
 
-/** The split as the owner sees it, or nothing for a conversation that hasn't split. */
 export const readSplit = async (dependencies: SplitDependencies, key: string) => {
   const { conversation } = await orchestratorOf(dependencies, key);
 
@@ -90,7 +84,6 @@ export const readSplit = async (dependencies: SplitDependencies, key: string) =>
   return split ? publicSplit(split) : undefined;
 };
 
-// The owner's lines, checked as the agent's are.
 const checkSplitLines = async (
   dependencies: SplitDependencies,
   item: StoredItem,
@@ -109,7 +102,6 @@ const checkSplitLines = async (
     used,
   );
 
-/** Replaces the lines waiting for Start, checked as the agent's are. */
 export const editSplit = async (dependencies: SplitDependencies, key: string, input: EditSplit) => {
   const { conversation, item } = await orchestratorOf(dependencies, key);
 
@@ -130,7 +122,6 @@ export const editSplit = async (dependencies: SplitDependencies, key: string, in
   return readSplit(dependencies, key);
 };
 
-// What every run of a line is, wherever it runs.
 const lineRun = (
   item: StoredItem,
   line: SplitLine,
@@ -227,7 +218,6 @@ const unready = async (dependencies: SplitDependencies, item: StoredItem, line: 
 
   if (!line.instance || !repository) return undefined;
 
-  // The card reads this answer next, not one kept from before.
   dependencies.forgetAnswers?.(repository);
 
   const member = { url: line.instance, name: peers.other(line.instance)?.name ?? line.instance };
@@ -354,7 +344,6 @@ export const recordLine = async (dependencies: SplitDependencies, key: string, l
   }, dependencies.context);
 };
 
-/** The model a run starts on: its line's, or the one the conversation that split is on now. */
 export const modelOf = async (
   dependencies: SplitDependencies,
   conversation: Conversation,
@@ -447,7 +436,6 @@ const admitChat = async (
   }, dependencies.context);
 };
 
-/** What came of admitting a batch: why runs failed, which instances were away, and remote keys. */
 type Admitted = {
   failed: Record<string, string>;
   away: Record<string, string>;
@@ -475,7 +463,6 @@ const admitOne = async (
   await admitHere(dependencies, conversation, item, run);
 };
 
-/** Starts a run on this instance, carrying on from a branch when it took over a moved one's work. */
 export const admitHere = async (
   dependencies: SplitDependencies,
   conversation: Conversation,
@@ -525,8 +512,6 @@ export const watchInput = (item: StoredItem, run: StoredRun): RunWatchInput => (
   ...(run.instance ? { instance: run.instance.url } : {}),
 });
 
-// The stage that waits for Start is done once runs start: the work moves on to the next one in its
-// plan, which keeps track of them. Gives whether a next stage began.
 const leaveSplitStage = (item: StoredItem, started: number) => {
   const plan = item.stagePlan ?? [];
   const next = plan[plan.indexOf(item.stage) + 1];
@@ -544,7 +529,6 @@ const leaveSplitStage = (item: StoredItem, started: number) => {
   return next !== undefined;
 };
 
-// Notes what admitting found on a run: why it failed, that its instance was away, or its key there.
 const noteAdmitted = (run: StoredRun, admitted: Admitted) => {
   const reason = admitted.failed[run.key] ?? admitted.away[run.key];
 
@@ -558,8 +542,6 @@ const noteAdmitted = (run: StoredRun, admitted: Admitted) => {
   if (remote && run.instance) run.instance = placedOn(run.instance, remote);
 };
 
-// Watches each run that started, notes the rest, and moves the work out of the stage that waits
-// for Start once any run started.
 const settleStart = async (
   dependencies: SplitDependencies,
   conversation: Conversation,
@@ -686,7 +668,6 @@ export const startRecorded = async (dependencies: SplitDependencies, key: string
   return readSplit(dependencies, key);
 };
 
-/** Starts the proposal's runs, the lines the owner saw when `lines` names them. */
 export const startSplit = async (
   dependencies: SplitDependencies,
   key: string,

@@ -139,7 +139,6 @@ test('admitted source context is available on the first turn, private, and indep
   ).toEqual(planningSources);
   expect(await f.calendar.getCalendarEvent(event.id)).toEqual(event);
 
-  // Admitting the same key again reuses the conversation without another turn.
   const again = await f.engine.admit(input, owner);
 
   await conversation.waitForIdle(context);
@@ -405,7 +404,6 @@ test('an admission link runs once in the commit that creates the item, and a ref
   ]);
 });
 
-// What the model was last asked with, as text, and the owner's last message as the transcript has it.
 const lastExchange = async (
   f: Awaited<ReturnType<typeof fixture>>,
   key: string,
@@ -428,7 +426,6 @@ const lastExchange = async (
   };
 };
 
-// A chat whose first turn is done, set to `change` as a later state would leave it.
 const settledChat = async (
   f: Awaited<ReturnType<typeof fixture>>,
   change: (item: StoredItem) => void,
@@ -456,7 +453,6 @@ const settledChat = async (
   await conversation.commit(async (tx) => {
     change(await requireItem(tx, conversation.id));
 
-    // The worktree's dev services, as preparing it records them.
     if (services) (await tx.doc(WorkspaceDoc, conversation.id)).services = services;
   }, context);
 
@@ -490,7 +486,6 @@ test("opening a working conversation brings its worktree's services back, once, 
   expect(starts).toBe(1);
   finish();
 
-  // A stopped conversation, and a worktree with no dev services, start nothing.
   const stopped = await settledChat(
     f,
     (item) => {
@@ -511,7 +506,6 @@ test("opening a working conversation brings its worktree's services back, once, 
 });
 
 test("a reply goes in at once while the worktree's services start again, and tells the agent", async () => {
-  // Services that never finish starting don't hold the reply back.
   const f = await fixture({ startServices: () => new Promise(() => {}) });
 
   const { key, requests } = await settledChat(
@@ -548,7 +542,6 @@ test("a reply after the worktree's services failed to start tells the agent why"
     ['web'],
   );
 
-  // Its page opened first, which started them, and the start failed.
   await f.engine.warmServices(key);
   await Bun.sleep(0);
   await f.engine.message(key, 'Carry on.', 'followUp', 'reply-1');
@@ -585,7 +578,6 @@ test('a reply while a stage waits for approval tells the agent not to start it, 
     asides: ['(Asked Friday.)'],
   });
 
-  // The engine's note follows the sender's own, right after the message.
   expect(await lastExchange(f, key, requests)).toEqual({
     model:
       'What would you change?\n\n(Asked Friday.)\n\n(The implement stage is not approved yet. Answer without starting it.)',

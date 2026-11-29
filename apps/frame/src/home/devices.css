@@ -1,5 +1,3 @@
-/* A cover's, a lock's and a fan's screens. */
-
 /* The window is the cover's slider: a finger sets it directly, so nothing scrolls under it. */
 .cover-window {
   position: relative;
@@ -39,7 +37,6 @@
   fill: var(--border-strong);
 }
 
-/* The blind's bottom rail and its pull, which the finger drags. */
 .cover-rail {
   position: absolute;
   right: 0;
@@ -247,7 +244,6 @@
   flex-grow: 1;
 }
 
-/* A fan card's speeds: 48 px buttons in a row by its switch. */
 .fan-speeds {
   flex: 1 1 auto;
   padding: 0;

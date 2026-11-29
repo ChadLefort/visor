@@ -32,7 +32,6 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-// Discord that records what's sent, and a home whose calendar has a meeting in ten minutes.
 const fakes = () => {
   const sent: { channel: string; text: string }[] = [];
   const discord = { down: false };
@@ -111,7 +110,6 @@ const openHeartbeatApp = async (reply: string, gh?: GhCommand) => {
   return { app, sent, discord };
 };
 
-// All day in UTC, so the first check runs as soon as it's switched on.
 const allDay: HeartbeatSettings = {
   ...defaultHeartbeat('UTC'),
   enabled: true,
@@ -160,7 +158,6 @@ test('the model can stay quiet, and the same news is never news twice', async ()
 
   expect(view.beats[0]?.outcome).toBe('nothing');
   expect(sent).toEqual([]);
-  // Check now took over from the waiting task, and the schedule carries on after it.
   expect(view.revision).toBe(2);
   expect(view.nextAt).toBeDefined();
 });
@@ -202,14 +199,12 @@ test('settings are checked before they are saved', async () => {
     'Provide the heartbeat settings',
   );
 
-  // Only the settings' own fields are kept.
   const saved = await app.heartbeat.save(
     parseHeartbeatInput({ ...allDay, enabled: false, extra: 'x'.repeat(100) }),
   );
 
   expect(Object.keys(saved.settings)).not.toContain('extra');
 
-  // No hours is allowed and never checks, like switching it off; every day is left out.
   const none = await app.heartbeat.save({ ...allDay, windows: [], days: [0, 1, 2, 3, 4, 5, 6] });
 
   expect(none.nextAt).toBeUndefined();
@@ -235,7 +230,6 @@ const pullNode = {
   commits: { nodes: [{ commit: { statusCheckRollup: { state: 'SUCCESS' } } }] },
 };
 
-// gh with one open pull request, whose reviewer left a comment the owner hasn't answered.
 const reviewedGh: GhCommand = async (args) => {
   const query = args.find((arg) => arg.startsWith('query=')) ?? '';
 
@@ -311,7 +305,6 @@ test('review feedback goes to the linked chat, which can’t push until the owne
   expect(asked.at(-1)?.text).toContain('src/helper.ts:3');
   expect(asked.at(-1)?.text).toContain('reviewer: Call it formatDate.');
 
-  // The same feedback isn't handed over twice.
   await app.heartbeat.check();
   await waitForBeat(() => app.heartbeat.view(), 2);
   expect(
@@ -326,7 +319,6 @@ test('review feedback goes to the linked chat, which can’t push until the owne
   );
 });
 
-// The chat moves while the heartbeat reads its pull request, before the handoff.
 const meanwhile = async (change: (app: Application, key: string) => Promise<unknown>) => {
   const moved = { app: undefined as Application | undefined, key: '' };
 
@@ -395,7 +387,6 @@ test('switching the heartbeat off while it reads feedback starts no fix', async 
 
   if (!task) throw new Error('Missing the heartbeat task.');
 
-  // Switched off mid-read, the check carries on to its end, when a fix would have started.
   await app.harness.waitForTask(task, BACKGROUND_CONTEXT);
   expect((await app.heartbeat.view()).settings.enabled).toBe(false);
 

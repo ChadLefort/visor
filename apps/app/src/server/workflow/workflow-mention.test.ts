@@ -97,7 +97,6 @@ test('staged work moves to a workflow the owner names until its first stage repo
   await send(routes, 'PROJ-1', 'Actually @workflow:default.');
   expect((await settle(app, 'PROJ-1')).item?.workflow).toBe('research-only');
 
-  // An id that isn't a workflow stays plain text.
   await app.jira.createTicket({ key: 'PROJ-2', summary: 'Look', description: '' });
   await settle(app, 'PROJ-2');
   await send(routes, 'PROJ-2', 'Use @workflow:nothing-like-it.');

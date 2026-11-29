@@ -24,7 +24,6 @@ const PITCH = {
   height: HOME_ROW + HOME_GAP,
 };
 
-// Rows below the lowest card, to drag or drop a card into.
 const SPARE_ROWS = 3;
 const MIN_ROWS = 12;
 
@@ -58,7 +57,6 @@ type CardProps = {
   sources: HomeSources;
 };
 
-// What a screen reader hears: the card, where it is and how big, and whether Home hides it.
 const cardLabel = ({ card, name, hidden }: Pick<CardProps, 'card' | 'name' | 'hidden'>) =>
   [
     name,
@@ -125,26 +123,16 @@ type GridPreviewProps = {
   hiddenBy: (card: PlacedCard) => ViewId | undefined;
   dashboard: Dashboard;
   onPick: (id: string | undefined) => void;
-  /** A card moved or resized, once let go or stepped by a key. */
   onChange: (card: PlacedCard) => void;
-  /** Focus left a card, so what it was moved to saves now. */
   onRest: () => void;
   onRemove: (id: string) => void;
-  /** A kind from the library dropped on a cell. */
   onDrop: (kind: string, cell: { x: number; y: number }) => void;
 };
 
-/*
- * Home's grid at Home's widest, scaled to fit: the cards as Home draws them, on its 12 columns and
- * 46 px rows. Drag a card to move it and its corner to resize it, by whole cells; arrow keys move
- * the focused card and Shift with them resizes it. The cards in the way move down as it goes, so
- * what shows while dragging is what's saved, and no two cards ever overlap.
- */
 const Grid: FC<GridPreviewProps> = (props) => {
   const { cards, picked, name, hiddenBy, onPick, onRemove, onRest } = props;
   const sources = useHomeSources(props.dashboard);
   const { grid, dragged, handlers, dropProps, isDropTarget } = useHomeGridEdit(props);
-  // The room there is, which Home's grid is scaled down to.
   const [width, measure] = useFrameWidth();
   const scale = Math.min(1, width / WIDTH || 1);
   const shown = dragged ? settle(cards, dragged) : cards;

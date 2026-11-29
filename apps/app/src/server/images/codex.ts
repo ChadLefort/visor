@@ -105,7 +105,6 @@ const readEvent = (data: string, state: StreamState) => {
   }
 };
 
-/** Reads the event stream until the response is complete, holding on to the image it carries. */
 export const readImageStream = async (response: Response) => {
   const state: StreamState = { text: '', done: false };
   const decoder = new TextDecoder();

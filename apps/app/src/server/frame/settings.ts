@@ -68,7 +68,6 @@ const part = <S extends mini.ZodMiniType>(schema: S, value: unknown) => {
   return parsed.data;
 };
 
-// A saved record, with what it leaves out at its default.
 const parseStored = (stored: unknown): FrameSettings => {
   const parsed = StoredSchema.safeParse(stored);
 
@@ -91,7 +90,6 @@ const parseStored = (stored: unknown): FrameSettings => {
   };
 };
 
-/** Applies an update: what it leaves out keeps its value, `source: null` clears the source. */
 const applyFrameSettings = (current: FrameSettings, update: FrameSettingsUpdate): FrameSettings => {
   const source = update.source === undefined ? current.source : (update.source ?? undefined);
 
@@ -143,7 +141,6 @@ export const createFrameSettings = (row: SecretRow) => {
     return cached;
   };
 
-  // Each change in turn, from the settings as the last one left them.
   const change = (update: (current: FrameSettings) => FrameSettingsUpdate) =>
     serialize(key, async () => {
       const current = await read();
@@ -160,13 +157,11 @@ export const createFrameSettings = (row: SecretRow) => {
   return {
     read,
     save: (update: FrameSettingsUpdate) => change(() => update),
-    /** Whether a camera's doorbell fills the frame when it rings, on each of its cards. */
     cameraRing: (camera: string, ring: boolean) =>
       change(({ layout }) => ({ layout: withCameraRing(layout, camera, ring) })),
     /** The entity cards' entities as last read, for Home Assistant's frame snapshot to read synchronously. */
     pinned: () => (cached ? pinnedEntities(cached.layout) : []),
     areaIcons: (): Readonly<Record<string, FrameIconName>> => cached?.layout.areaIcons ?? {},
-    /** The cameras the layout's camera cards name, the only ones a frame may watch. */
     cameras: () =>
       (cached?.layout.tabs ?? []).flatMap((tab) =>
         tabCards(tab).flatMap((card) =>

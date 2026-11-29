@@ -9,7 +9,6 @@ const bindable = (port: number, host: string) =>
     server.listen({ port, host, exclusive: true }, () => server.close(() => resolve(true)));
   });
 
-/** Free on every address, so nothing else on 0.0.0.0 or :: would answer for it. */
 export const isPortFree = async (port: number) => {
   for (const host of ['127.0.0.1', '0.0.0.0', '::1', '::'])
     if (!(await bindable(port, host))) return false;

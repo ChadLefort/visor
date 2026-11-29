@@ -14,12 +14,9 @@ type Draft = ReturnType<typeof useComposerDraft>;
 
 type ReplyChipsProps = { suggestions: Suggestions; draft: Draft };
 
-// Each sends just its own words through the composer, as if typed. They all go as soon as one is
-// picked, and come back only if it fails to send.
 const ReplyChips: React.FC<ReplyChipsProps> = ({ suggestions, draft: { send, authenticated } }) => {
   // One id for the set, so a retried pick is delivered once.
   const [requestId] = useState(() => crypto.randomUUID());
-  // Dismissed for this offer only: the next turn's replies show again.
   const [dismissed, setDismissed] = useState(false);
   const heading = useId();
 
@@ -68,12 +65,10 @@ const ReplyChips: React.FC<ReplyChipsProps> = ({ suggestions, draft: { send, aut
 type SuggestedRepliesProps = {
   activity: Message[];
   status: TicketStatus;
-  /** An open question takes the composer's place, and its answers come first. */
   asking: boolean;
   draft: Draft;
 };
 
-/** The replies the agent offered at the end of its turn, while the composer is empty. */
 export const SuggestedReplies: React.FC<SuggestedRepliesProps> = ({
   activity,
   status,

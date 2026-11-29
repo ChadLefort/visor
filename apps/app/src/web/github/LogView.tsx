@@ -8,7 +8,6 @@ import './assets/skeletons.css';
 
 const LogEditor = lazy(() => loadLogEditor().then((module) => ({ default: module.LogEditor })));
 
-/** The most bones a log's stand-in draws; its box still takes every line's room. */
 const MOST_BONES = 5;
 
 /**
@@ -23,7 +22,6 @@ const LogFallback: React.FC<{ lines: number }> = ({ lines }) => (
   </div>
 );
 
-// A GitHub Actions log: numbered lines, group headings, errors highlighted and timestamps aside.
 export const LogView: React.FC<{ text: string; wrap?: boolean }> = ({ text, wrap }) => {
   if (!text) return <p className="checks-note">The job produced no log output.</p>;
 

@@ -5,7 +5,6 @@ import { finishedAttachment } from './tool-details';
 
 export type ToolCall = { message: Message; liveTool?: LiveTool };
 
-/** Marks a run of tool calls, whose toggle button is its direct child. */
 export const TOOL_BATCH = 'data-tool-batch';
 
 type TimelineItem =
@@ -23,13 +22,11 @@ const liveMessage = (tool: LiveTool): Message => ({
   toolPhase: 'call',
 });
 
-// What's meant to be seen stays in the conversation rather than folding away with the rest.
 export const standsAlone = (message: Message) =>
   toolDisplayInfo(message.toolName ?? '')?.standalone ||
   Boolean(message.images?.length) ||
   finishedAttachment(message);
 
-/** The timeline's messages, with each unbroken run of tool calls gathered into a batch. */
 export const timelineItems = (messages: Message[], tools: LiveTool[]) => {
   const live = new Map(tools.map((tool) => [tool.id, tool]));
   const shown = new Set(messages.map((message) => message.toolCallId));

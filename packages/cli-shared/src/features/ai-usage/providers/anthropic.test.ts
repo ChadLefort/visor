@@ -174,12 +174,10 @@ it("puts extra usage's spend beside its share, in its currency, for Pi's sign-in
       amount: { used: 120, remaining: 380, limit: 500, unit: 'currency', currency: 'USD' },
     });
 
-  // Without a share of its own, the spend against the limit gives it.
   const unshared = await fetchReadOnlyAnthropicUsage(answering({ extra_usage: extra }));
 
   expect(unshared?.limits).toMatchObject([{ kind: 'extra', percentage: 24 }]);
 
-  // An amount Anthropic can't scale is left out rather than guessed.
   const unscaled = await fetchReadOnlyAnthropicUsage(
     answering({ extra_usage: { ...extra, decimal_places: undefined, utilization: 24 } }),
   );

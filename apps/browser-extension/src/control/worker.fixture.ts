@@ -91,10 +91,6 @@ export const controlFixture = ({ now }: { now?: () => number } = {}) => {
   };
 };
 
-/**
- * Runs fake timers on by `ms` once what's already running has settled, so a timer the worker sets
- * as it finishes handling an answer is among them.
- */
 export const advance = async (ms: number) => {
   await nextTurn();
   vi.advanceTimersByTime(ms);

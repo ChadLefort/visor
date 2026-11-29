@@ -105,7 +105,6 @@ test('setup offers Claude Code, Codex and Copilot first, shows a signed-in provi
     'aria-expanded',
     'true',
   );
-  // Each provider Visor offers wears its own mark; DeepSeek, which it doesn't, its initial.
   await expect(page.locator('.provider-mark svg')).toHaveCount(7);
 });
 

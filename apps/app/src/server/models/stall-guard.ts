@@ -50,7 +50,6 @@ const watchBody = (body: ReadableStream<Uint8Array>, quietMs: number) => {
   });
 };
 
-/** A fetch that fails a request once it has gone `quietMs` without a response or a byte of body. */
 export const stallFetch = (base: FetchFunction = fetch, quietMs = QUIET_MS): FetchFunction =>
   Object.assign(
     async (input: Parameters<FetchFunction>[0], init?: RequestInit) => {
@@ -91,7 +90,6 @@ const guarded = (base: FetchFunction = fetch) => {
   return wrapper;
 };
 
-/** Model streams that stall end in a retryable error instead of leaving the conversation waiting. */
 export const guardStalls = (models: Models): Models =>
   new Proxy(models, {
     get: (target, property) =>

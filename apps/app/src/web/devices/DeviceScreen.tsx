@@ -20,7 +20,6 @@ type DeviceScreenProps = {
   send: (input: DeviceInput) => void;
 };
 
-// Where a pointer is on the shown frame, from 0 to 1 each way.
 const pointOn = (event: PointerEvent<HTMLElement>) => {
   const box = event.currentTarget.getBoundingClientRect();
   const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
@@ -39,7 +38,6 @@ type StreamState = {
   status: StreamStatus;
   detail?: string;
   mjpeg?: string;
-  /** A frame showed, so a stream that drops keeps its last picture while it reconnects. */
   painted?: boolean;
 };
 
@@ -68,7 +66,6 @@ const useStream = (device: Device, canvas: RefObject<HTMLCanvasElement | null>) 
   return { ...state, retry: () => setAttempt(attempt + 1) };
 };
 
-// What the screen says until its picture shows, or while it comes back.
 const waitingText = (stream: StreamState, device: Device) => {
   if (stream.painted) return 'Reconnecting…';
 
@@ -103,7 +100,6 @@ const StreamMessage: FC<{ stream: ReturnType<typeof useStream>; device: Device }
   return stream.painted ? message : <ScreenBones>{message}</ScreenBones>;
 };
 
-/** The device's live screen: one control that takes the pointer as touches and keys as typing. */
 export const DeviceScreen: FC<DeviceScreenProps> = ({ device, send }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stream = useStream(device, canvas);

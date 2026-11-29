@@ -59,7 +59,6 @@ export type BeszelOptions = {
   row: SecretRow;
   fetch?: typeof fetch;
   now?: () => number;
-  /** How often Beszel is read; tests pass their own. */
   intervalMs?: number;
 };
 
@@ -67,7 +66,6 @@ type Snapshot = {
   url: string;
   readAt: number;
   systems: ServerSystem[];
-  /** The last hour's 1-minute records, kept so the next read asks only for newer ones. */
   records: StatsRecord[];
   hour: Map<string, ServerSeries>;
   containers: Map<string, ServerContainer[]>;
@@ -93,7 +91,6 @@ const hourSince = (kept: readonly StatsRecord[], now: number) => {
   return Math.max(now - HOUR_READ_MS, newest ? pocketInstant(newest.created) - MINUTE : 0);
 };
 
-// The hour's records with the newer ones read since, each once, oldest first, none past the hour.
 const mergeHour = (kept: readonly StatsRecord[], fresh: readonly StatsRecord[], now: number) => {
   const byKey = new Map(
     [...kept, ...fresh].map((record) => [`${record.system}\n${record.created}`, record]),
@@ -186,7 +183,6 @@ type PollerParts = {
   intervalMs: number;
 };
 
-/** Beszel read every minute and on demand: the last good reading, what's wrong now, and who hears. */
 const createPoller = ({ config, client, now, intervalMs }: PollerParts) => {
   const clock = createAlertClock(now);
   const listeners = new Set<() => void>();
@@ -218,7 +214,6 @@ const createPoller = ({ config, client, now, intervalMs }: PollerParts) => {
     for (const listener of listeners) listener();
   };
 
-  /** Reads Beszel now, sharing a read already going. */
   const refresh = () => {
     running ??= poll().finally(() => {
       running = undefined;
@@ -227,7 +222,6 @@ const createPoller = ({ config, client, now, intervalMs }: PollerParts) => {
     return running;
   };
 
-  /** Forgets what the last hub or user reported. */
   const reset = () => {
     snapshot = undefined;
     clock.clear();
@@ -242,7 +236,6 @@ const createPoller = ({ config, client, now, intervalMs }: PollerParts) => {
     snapshot: () => snapshot,
     error: () => error,
     alerts: () => alerts,
-    /** The first read after startup or a save, so a page opened then doesn't show nothing. */
     current: async () => {
       if (!snapshot && (await client.configured())) await refresh();
 
@@ -277,12 +270,10 @@ type Poller = ReturnType<typeof createPoller>;
 const sparkOf = (series: ServerSeries) =>
   series.at.map((at, index): [number, number] => [at, series.cpu[index] ?? 0]);
 
-/** Ranges past the hour, read from Beszel's longer records and shared for a minute. */
 const createRangeReads = (client: Client, now: () => number) => {
   const cache = createPromiseCache<string, StatsRecord[]>({ ttlMs: MINUTE, maxEntries: 16, now });
 
   return {
-    /** Each system's CPU over the range, as `[epochMs, percent]`. */
     spark: async (range: ServerRange, found: Snapshot) => {
       if (range === '1h') return (id: string) => sparkOf(found.hour.get(id) ?? EMPTY_SERIES);
 
@@ -384,7 +375,6 @@ export const openBeszel = ({
   const ranges = createRangeReads(client, now);
 
   return {
-    /** Starts reading Beszel every minute. */
     start: poller.start,
     refresh: poller.refresh,
     /** Tries Beszel again each time, since it may have come and gone. */
@@ -416,9 +406,7 @@ export const openBeszel = ({
         containers: found.containers.get(id) ?? [],
       };
     },
-    /** What's down or full now, for Needs you. */
     alerts: poller.alerts,
-    /** The frame's server cards, sent again after every read that changes them. */
     frame: { snapshot: () => frameServers(poller), subscribe: poller.subscribe },
     close: poller.close,
   };

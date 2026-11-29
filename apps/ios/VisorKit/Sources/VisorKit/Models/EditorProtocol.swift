@@ -1,7 +1,5 @@
 import Foundation
 
-/// What the editor's or a diff's page tells the app while the app hosts it, by the `type` each
-/// message carries (`code/phone-protocol.ts`, whose fixture the tests decode).
 public enum EditorMessage: Decodable, Sendable {
   case ready
   case selection(Bool)
@@ -13,7 +11,6 @@ public enum EditorMessage: Decodable, Sendable {
   case commit(GitCommitReport)
   case gitFile(GitFileReport)
   case review(drafts: Int)
-  /// The page's errors, which debug builds post for tours to read.
   case log(String)
 
   private enum Keys: String, CodingKey { case type, selected, ids, text, drafts }

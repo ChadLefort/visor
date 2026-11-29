@@ -1,6 +1,5 @@
 import Foundation
 
-/// When an event happens: instants for a timed one, dates with an exclusive end for an all-day one.
 public struct CalendarTime: Decodable, Sendable, Hashable {
   public let kind: String
   public let start: String?
@@ -43,7 +42,6 @@ public struct VisorEvent: Decodable, Sendable, Hashable, Identifiable {
   public let location: String?
   public let time: CalendarTime
   public let links: Links?
-  /// When it reminds the owner, which the phone keeps as Visor set it.
   public let reminder: JSONValue?
   public let revision: Int
 }

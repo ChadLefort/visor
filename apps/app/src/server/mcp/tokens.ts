@@ -84,7 +84,6 @@ export const createMcpTokens = (rows: McpClientRows, now: () => number = Date.no
 
       return token;
     },
-    /** Takes back this one token, and never the newer one its chat has since been handed. */
     closeChat: (token: string) => forget(hash(token)),
     closeChats: () => {
       chats.clear();

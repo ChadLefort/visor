@@ -62,7 +62,6 @@ final class MascotModel {
     talking = Task { await talk(app) }
   }
 
-  /// The Action button or VoiceOver's Talk, asking again while the mascot is open.
   func summoned() {
     guard let app else { return }
 

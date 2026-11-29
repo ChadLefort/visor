@@ -8,7 +8,6 @@ import { linked, type LinkedEnv } from '~/server/link/middleware';
 
 import type { LentPanes } from './host';
 
-/** The largest body any pane operation takes, which the signature check reads before its route. */
 const BODY_LIMIT = Math.max(...Object.values(PANE_OPERATIONS).map((operation) => operation.limit));
 
 export const createPaneLinkedRoutes = (

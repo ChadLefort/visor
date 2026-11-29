@@ -16,7 +16,6 @@ const remembered = createStore<Partial<Record<string, Record<string, unknown>>>>
 
 const keep = (key: string, value: Record<string, unknown>) => remembered.setState({ [key]: value });
 
-/** Forgets every page's search text, as loading the app again does. */
 export const forgetRememberedSearch = () => remembered.setState({}, true);
 
 const own = (search: Record<string, unknown>, keys: readonly string[]) =>
@@ -67,7 +66,6 @@ export const rememberSearch =
       throw redirect({ to, search: (previous) => ({ ...previous, ...saved }), replace: true });
   };
 
-/** Transient search text is retained across navigation, not written to preferences. */
 export const useRememberedState = (key: string, initial: string) => {
   const saved = useStore(remembered, (state) => state[key]?.value);
 

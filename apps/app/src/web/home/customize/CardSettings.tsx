@@ -37,7 +37,6 @@ export type CardChanges = {
   remove: () => void;
 };
 
-// Its presets, and its own size as a fourth while it's none of them.
 const SizeField: FC<{ card: PlacedCard; onChange: CardChanges['size'] }> = ({ card, onChange }) => {
   const preset = presetOf(card);
   const options = preset ? SIZES : [...SIZES, { id: 'custom', label: 'Custom' } as const];
@@ -63,7 +62,6 @@ const SizeField: FC<{ card: PlacedCard; onChange: CardChanges['size'] }> = ({ ca
 
 type System = { id: string; name: string };
 
-// The Beszel system a server card shows; unset is whichever Beszel lists first.
 const SystemField: FC<{
   card: PlacedCard;
   systems: readonly System[];
@@ -103,7 +101,6 @@ const SystemField: FC<{
 
 type CardSettingsProps = {
   card: PlacedCard;
-  /** The view off that hides it from Home. */
   hidden: ViewId | undefined;
   systems: readonly System[];
   changes: CardChanges;

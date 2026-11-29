@@ -45,7 +45,6 @@ export type CliColors = ReturnType<typeof cliColors>;
 
 export type CliColor = keyof CliColors;
 
-/** One Dark, the theme the CLI wears until it hears the owner's, or when Visor isn't running. */
 export const DEFAULT_THEME = BUILT_IN_THEMES[0] as Theme;
 
 const DEFAULT_COLORS = cliColors(DEFAULT_THEME);

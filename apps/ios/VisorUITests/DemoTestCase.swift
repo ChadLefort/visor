@@ -5,7 +5,6 @@ import XCTest
 enum Demo {
   private static let environment = ProcessInfo.processInfo.environment
 
-  /// `bun run dev:demo`, or the Visor `VISOR_SERVER` names.
   static let server = environment["VISOR_SERVER"] ?? "http://127.0.0.1:3142"
   static let writable = environment["VISOR_WRITABLE_DEMO"] == "1"
   /// `VISOR_SLOW_SITES=1` says the demo answers the site list late, with `--slow-sites`.

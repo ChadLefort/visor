@@ -291,7 +291,6 @@ class ContactSheetTest {
     return problems
   }
 
-  /** Binds and lays out twice, as the app does when the card first shows and when its data comes in. */
   private fun settle(view: CardView, grid: CardGrid, height: Int) {
     val now = System.currentTimeMillis()
     repeat(2) {
@@ -384,7 +383,6 @@ class ContactSheetTest {
     if (view.visibility != View.VISIBLE) return
     val left = x + view.left
     val top = y + view.top
-    // The root's own place on the grid doesn't count: the card's coordinates start at its corner.
     val rect = if (ancestors.isEmpty()) Rect(0, 0, view.width, view.height) else Rect(left, top, left + view.width, top + view.height)
     into += Part(view, rect, ancestors)
     if (view is ViewGroup) {

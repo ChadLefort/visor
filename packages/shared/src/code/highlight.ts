@@ -10,11 +10,6 @@ const tooLong = `Send up to ${MAX_HIGHLIGHT_LENGTH} characters to highlight.`;
 
 const theme = z.optional(z.enum(SYNTAX_IDS));
 
-/**
- * Text to color as the app's code view does, for a first paint already in color or a client that
- * can't run Shiki itself. The language comes from `language` when it names one Visor highlights,
- * else from `path`; the theme is the owner's unless one is named.
- */
 export const CodeHighlightInputSchema = z.object({
   text: z.string({ error: tooLong }).check(z.maxLength(MAX_HIGHLIGHT_LENGTH, { error: tooLong })),
   path: z.optional(z.string().check(z.maxLength(4096))),

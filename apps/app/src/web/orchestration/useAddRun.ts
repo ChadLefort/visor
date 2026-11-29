@@ -5,10 +5,6 @@ const ADD_RUN = 'Add a run: ';
 const withAddRun = (content: string) =>
   content.startsWith(ADD_RUN) ? content : `${ADD_RUN}${content}`;
 
-/**
- * Starts the owner's message asking for one more run, in front of whatever they had typed, with
- * the caret after it, since the agent proposes runs and the owner starts them.
- */
 export const useAddRun = (content: string, changeContent: (value: string) => void) => {
   const composer = useMessageQuote()?.composer;
 

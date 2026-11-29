@@ -20,7 +20,6 @@ type SedReader = { script: string; at: number };
 
 const peek = (reader: SedReader) => reader.script[reader.at] ?? '';
 
-// Past a regex or replacement and the delimiter that closes it, escapes included.
 const pastDelimiter = (reader: SedReader, delimiter: string) => {
   while (reader.at < reader.script.length) {
     const char = peek(reader);
@@ -124,8 +123,6 @@ const sedScriptReads = (script: string) => {
   return true;
 };
 
-// sed's scripts: each `-e` and `--expression`, or else its first word that isn't an option.
-// `-l` and `--line-length` take a number.
 const sedScripts = (args: string[]) => {
   const scripts: string[] = [];
   const words: string[] = [];
@@ -206,9 +203,6 @@ const unless =
   (args) =>
     reads(args) ? undefined : reason;
 
-// The first of a tool's options that writes or runs a program, as Visor spells it: a long one by
-// any prefix, a short one alone, bundled or with its value attached. `values` are the short options
-// whose value could hold the letter.
 const writingOption =
   (longs: readonly string[], shorts = '', values = ''): Check =>
   (args) => {
@@ -220,10 +214,6 @@ const writingOption =
     return short ? writesWith(`-${short}`) : undefined;
   };
 
-/**
- * A tool's grammar: its flags, the options that take the next word or an attached value, and the
- * ones whose value can only be attached. With `stops`, its first operand is a command it runs.
- */
 type Grammar = {
   flags?: readonly string[];
   values?: readonly string[];
@@ -500,7 +490,6 @@ const dockerReads = (args: string[]) => {
   return command === 'ps' || (command === 'container' && ['ls', 'list', 'ps'].includes(sub));
 };
 
-// psql's short options that take a value, last in a bundle like `-Atc`, and its long ones.
 const PSQL_SHORT = /^-[a-zA-Z0-9]*?([cdfvLoFRPThpU])([\s\S]*)$/;
 
 const PSQL_LONG = new Set([
@@ -520,7 +509,6 @@ const PSQL_LONG = new Set([
   'username',
 ]);
 
-// psql's options as name and value, its short letters standing for themselves.
 const psqlOptions = (args: string[]) => {
   const options: [string, string][] = [];
 
@@ -543,7 +531,6 @@ const psqlOptions = (args: string[]) => {
   return options;
 };
 
-// A query that only reads: SELECT and its kin with no word that writes, or one describe command.
 const PSQL_DESCRIBE = /^\s*\\(?:d[\w+]*|l\+?)(?:[ \t]+[^\\\n;]*)?$/;
 
 const PSQL_READ = /^\s*(?:select|with|explain|show|table|values)\b/i;
@@ -554,7 +541,6 @@ const PSQL_WRITES =
 const readQuery = (query: string) =>
   PSQL_DESCRIBE.test(query) || (PSQL_READ.test(query) && !PSQL_WRITES.test(query));
 
-// psql given only queries that read, with no script, output file or log to write.
 const psqlReads = (args: string[]) => {
   const options = psqlOptions(args);
 
@@ -638,11 +624,9 @@ const READ_ONLY: Record<string, Check> = {
   which: READS,
 };
 
-// Options that make curl write a file of its own.
 const CURL_WRITES =
   /^-[a-zA-Z]*[oOcDK]|^--(?:output|remote-name|dump-header|cookie-jar|trace|stderr|libcurl|hsts|alt-svc|etag-save|config|create-dirs)/;
 
-// What makes curl send something rather than only fetch.
 const CURL_SENDS = /^-[a-zA-Z]*[XdFTK]|^--(?:request|data|form|json|upload-file|config)/;
 
 // A GET that writes no file. A variable is fine in its URL when it's quoted and doesn't start the
@@ -684,7 +668,6 @@ const printfReason = ({ runtime }: ShellCommand, [first = '']: string[]) => {
   return expands(first) || (runtime && dynamic(first)) ? RUNTIME : undefined;
 };
 
-// Commands whose check needs more than their arguments.
 const COMMAND_CHECKS: Record<
   string,
   (command: ShellCommand, args: string[]) => string | undefined
@@ -721,7 +704,6 @@ const OPTIONS_DECIDE = new Set([
   'xargs',
 ]);
 
-/** A command the read-only check refused, and the end of a sentence saying why. */
 type Refused = { words: readonly string[]; reason: string };
 
 const refusedAs = (words: readonly string[], reason: string | undefined) =>
@@ -755,7 +737,6 @@ const XARGS: Grammar = {
   stops: true,
 };
 
-// What xargs adds to the command it runs, from its input, which could be any words.
 const XARGS_INPUT = '$(xargs input)';
 
 // A command by its own name. env runs its command with the variables it sets, and xargs with the
@@ -822,7 +803,6 @@ const changesCommands = (word: string) => {
 
 const TRUSTED_NAMES = 'only variables with a lowercase letter in their name are trusted';
 
-// A command past its `NAME=value` words.
 const commandRefusal = (command: ShellCommand): Refused | undefined => {
   const start = command.words.findIndex((word) => !ASSIGNMENT.test(word));
   const assignments = command.words.slice(0, start === -1 ? undefined : start);
@@ -927,5 +907,4 @@ export const readOnlyRefusal = (script: string) => {
 
 export const readOnlyCommand = (script: string) => readOnlyRefusal(script) === undefined;
 
-/** Whether one command only reads, as the hook check asks. */
 export const readsOnly = (command: ShellCommand) => commandRefusal(command) === undefined;

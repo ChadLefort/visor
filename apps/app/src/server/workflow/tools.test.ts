@@ -126,7 +126,6 @@ test('a sandboxed chat cannot list or prepare a workspace, which run on the host
 });
 
 test("prepare_workspace waits for a stage that can change files in the item's own workflow", async () => {
-  // A workflow whose first stage can change files, where the default's is read-only.
   const writableResearch: NamedWorkflow = {
     id: 'hands-on',
     name: 'Hands on',
@@ -166,7 +165,6 @@ test("prepare_workspace waits for a stage that can change files in the item's ow
   await expect(prepare()).rejects.toThrow('The worktree is created when');
 });
 
-// Loads choose_project, moves the ticket to `to`, then asks for a folder its key doesn't link.
 const choosingAgent =
   (to: string, unlinked: string, results: string[]) => (transcript: TranscriptContext) => {
     const last = transcript.messages.findLast((message) => message.role !== 'system');
@@ -381,7 +379,6 @@ test.each([
   const results: string[] = [];
 
   cleanup.push(() => rm(root, { recursive: true, force: true }));
-  // Its worktrees go beside it.
   cleanup.push(() => rm(`${root}.worktrees`, { recursive: true, force: true }));
   await Bun.spawn(['git', 'init', '--quiet', root], { env: process.env }).exited;
 
@@ -447,7 +444,6 @@ test.each([
       prepare(runtime === 'host' ? 'container' : 'host'),
       fauxAssistantMessage('Done.'),
     ].map((response) => (transcript: TranscriptContext) => {
-      // Past any section the move to the worktree brought, like the project's instructions.
       const last = transcript.messages.findLast((message) => message.role !== 'system');
 
       if (last?.role === 'toolResult')

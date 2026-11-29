@@ -1,9 +1,5 @@
 import type { Page } from '@playwright/test';
 
-/**
- * The pages a view can load, by path: each runs its script once its view's preload has run. A
- * `sandbox` search parameter serves one sandboxed.
- */
 export type ViewPages = Record<string, string>;
 
 const html = (scripts: string[]) =>
@@ -73,7 +69,6 @@ export const bridgeViews = async (fixture: Page, pages: ViewPages) => {
       return inView(view, page, (shown) => shown.goto(url));
     },
   );
-  // A view whose page never loaded has nothing to run a script in.
   await fixture.exposeBinding('visorRun', (_source, view: number, js: string) => {
     const page = views.get(view);
 

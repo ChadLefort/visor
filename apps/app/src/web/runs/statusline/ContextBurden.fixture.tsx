@@ -14,7 +14,6 @@ import '../assets/statusline.css';
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-// The context popover as the status line opens it, low on the page so it opens upward.
 const Fixture = () => (
   <main style={{ display: 'flex', alignItems: 'flex-end', height: '100dvh', padding: 16 }}>
     <StatusDetails

@@ -124,7 +124,6 @@ it.each([
     content: [{ type: 'text', text: '3 todos for Claude Code' }],
   });
 
-  // A tool's own refusal is a result, not a protocol error.
   expect(await client.callTool({ name: 'cron_delete', arguments: { count: 1 } })).toMatchObject({
     isError: true,
     content: [{ type: 'text', text: 'No such cron.' }],
@@ -271,7 +270,6 @@ it('releases a request answered as a stream once the stream was read, or dropped
   const app = open();
   const token = app.tokens.openChat(7 as ConversationId);
 
-  // A 2025 client's request is answered as an event stream.
   const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
   const read = await post(app, { token, body });
 

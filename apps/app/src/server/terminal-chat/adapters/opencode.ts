@@ -467,7 +467,6 @@ const toSubagent = (
   };
 };
 
-// The database is watched as the session's already.
 const NO_SUBAGENTS: SubagentListing = { agents: [], watchPaths: [] };
 
 const listOpenCodeSubagents = async (

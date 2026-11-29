@@ -142,7 +142,6 @@ const TitleSkeleton = ({ chat }: { chat?: boolean }) => (
 );
 
 type StageSkeletonProps = {
-  /** The banner's and the checklist's heights as the run last showed them: 0 for none. */
   stage?: number;
   progress?: number;
 };
@@ -208,7 +207,6 @@ const FIRST_SECTIONS: DetailsSection[] = [
   { id: 'session', height: 0 },
 ];
 
-/** A summary row's height, under which an open section has nothing but its title. */
 const SUMMARY_HEIGHT = 44;
 
 const linesFor = (height: number) =>

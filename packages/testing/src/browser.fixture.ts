@@ -69,7 +69,6 @@ export const test = base.extend<{
     use,
   ) => {
     if (!extension) {
-      // Playwright gives it the project's options and traces it, as it does its own.
       const context = await browser.newContext();
 
       servers.set(context, fixtureServer);
@@ -157,12 +156,10 @@ export const fakeBackend = async (page: Page, handleRequest: HandleRequest, url 
   });
 };
 
-/** Flushes prior in-flight browser fetches by waiting for a trailing request to reach the fake backend. */
 export const backendCaughtUp = async (page: Page) => {
   await page.evaluate(() => fetch('/api/caught-up').then(() => undefined));
 };
 
-/** Waits for a bottom sheet's enter transition and focus transfer so pointer/key input isn't lost. */
 export const sheetSettled = async (page: Page) => {
   await expect(
     page.locator('.bottom-sheet-overlay[data-expanded]:not([data-entering])'),
@@ -185,7 +182,6 @@ export const sheetAtRest = (page: Page) =>
     )
     .toEqual({ top: true, bottom: 0, expanded: true });
 
-/** Simulates the iOS app resizing its window as the keyboard closes while a bottom sheet opens. */
 export const openAsKeyboardCloses = async (page: Page, open: () => Promise<void>) => {
   const size = page.viewportSize();
 

@@ -14,7 +14,6 @@ const entries = (value: string) => value.split(':');
 const names = (...environments: Environment[]) =>
   [...new Set(environments.flatMap((environment) => Object.keys(environment)))].toSorted();
 
-/** What differs between two runs of the same login shell, read one right after the other. */
 export const volatileParts = (first: Environment, second: Environment): VolatileParts => {
   const parts = new Map<string, number[] | null>();
 
@@ -42,7 +41,6 @@ export const volatileParts = (first: Environment, second: Environment): Volatile
   return parts;
 };
 
-// Equal once the positions that move between runs are set aside.
 const sameValue = (before: string, after: string, moving: readonly number[] | undefined) => {
   if (before === after) return true;
 
@@ -60,10 +58,6 @@ const sameValue = (before: string, after: string, moving: readonly number[] | un
 const LISTED = 24;
 const LISTABLE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 
-/**
- * The variables added, removed or changed between the environment a backend started with and a
- * fresh read of the login shell, by name only, leaving out what the shell changes on every run.
- */
 export const environmentChanges = (
   before: Environment,
   after: Environment,

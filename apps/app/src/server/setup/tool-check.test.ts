@@ -53,7 +53,6 @@ test('each tool is installed or not, signed in where it has a sign-in, with what
     { tool: 'visor', installed: true, version: '/opt/bin/visor 1.2.3' },
   ]);
 
-  // The configured visor runs, and a tool that isn't installed is never asked about its sign-in.
   expect(calls).toContain('/opt/bin/visor --version');
   expect(calls).not.toContain('jira me');
 });
@@ -80,7 +79,6 @@ test('a release offers its visor for Terminal', async () => {
   await writeFile(join(bundled, 'visor'), '');
 
   const run: ToolRunner = async (command) => ({ ok: true, output: `${command} 3.0.0` });
-  // Neither is on the owner's own PATH, so both run from the app.
   const checks = await checkTools({ run, bundled, manifest, ownCli: '' });
 
   expect(checks.find((check) => check.tool === 'visor')).toMatchObject({
@@ -118,7 +116,6 @@ test("runs the owner's VISOR_CLI_PATH visor, and reports one it can't use", asyn
   const visor = async (ownCli: string) =>
     (await checkTools({ run, bundled, manifest, ownCli })).find((check) => check.tool === 'visor');
 
-  // The terminal link would be the bundled copy, which isn't the one Visor runs.
   expect(await visor(own)).toEqual({ tool: 'visor', installed: true, version: `${own} 3.0.0` });
   expect(calls).toContain(own);
   expect(await visor('bin/visor')).toEqual({

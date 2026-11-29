@@ -128,7 +128,6 @@ type PermissionProbes = {
   localNetwork?: () => Promise<boolean | undefined>;
 };
 
-/** What macOS lets the backend do, as far as it can tell; nothing to ask for elsewhere. */
 export const checkPermissions = async ({
   accessibility = hasAccessibility,
   platform = process.platform,

@@ -163,7 +163,6 @@ it('the row opens the editor, and repeat and link edits save without starting wo
   });
   await page.click(await page.menuItem('Link https://github.com/example/repo/pull/42'));
   await screen.findByRole('button', { name: 'Remove link to github.com' });
-  // Esc closes the picker, which stays open while it links, once its search is empty.
   fireEvent.input(screen.getByRole('searchbox', { name: /^Search events/ }), {
     target: { value: '' },
   });
@@ -400,7 +399,6 @@ it('Focus fills the window from the details header and back, Esc closes from it,
   );
 
   await page.click('Focus todo');
-  // The first Esc closes the button's tooltip, as on any icon button.
   await page.user.keyboard('{Escape}');
   await page.user.keyboard('{Escape}');
   await waitFor(() => expect(dialog()).toBeNull());
@@ -571,7 +569,6 @@ it('a schedule made from a repeating todo shows on its next occurrence, its firs
   expect(page.query('.cron-context').textContent).not.toContain('unavailable');
 });
 
-// Completed more than a week ago, the latest first, which the dashboard counts but doesn't carry.
 const olderDone = (count: number): Todo[] =>
   Array.from({ length: count }, (_, index) => ({
     ...todo,
@@ -917,11 +914,8 @@ it('once its work has finished, Start says what a press does now, as the server 
     todos: [
       item('f', { started: [{ key: 'chat-done', at }] }),
       item('g', { ticket: 'TEST-1', started: [{ key: 'TEST-1', at }] }),
-      // A run recorded that the board no longer has: a press starts afresh.
       item('h', { ticket: 'TEST-2', started: [{ key: 'TEST-2', at }] }),
-      // A chat that finished before the ticket was linked: a press starts the ticket.
       item('i', { ticket: 'TEST-3', started: [{ key: 'chat-old', at }] }),
-      // A local task made before runs as it says, whatever project the todo links.
       item('j', { project: '/repos/visor', workflow: task }),
     ],
     dashboard: { projects },
@@ -965,7 +959,6 @@ it('a double press, and a press while Start is going, send one Start from a row'
   const page = await open('', { todos: [chatTodo], startHeld: held.promise });
   const start = await screen.findByRole('button', { name: 'Start chat' });
 
-  // Two presses before the page draws again: only the first one counts.
   act(() => {
     fireEvent.click(start);
     fireEvent.click(start);
@@ -1091,8 +1084,6 @@ it('a refused Start stays in the tab order, described by its reason, and a press
   expect(page.requests).toEqual([]);
 });
 
-// The filters each page remembers, and the hold after a Start, outlast a render, so each test
-// starts without them.
 afterEach(() => {
   filters.setState({ lists: {} });
   expect(startHolder()).toBeUndefined();
@@ -1533,7 +1524,6 @@ it('a ticket chip taken off in capture leaves the new todo unlinked, and nothing
   });
 });
 
-// Stops the clock, so a hold lasts however slow the run is, until the test moves it on.
 const freeze = () => setSystemTime(new Date());
 
 const later = (ms: number) => setSystemTime(new Date(Date.now() + ms));
@@ -1604,12 +1594,9 @@ it('between a Start answering and its chat opening, rows stay put and other Star
     ...backlog,
     work: { ...backlog.work, [item('b').id]: { state: 'not-started' } },
     planningHeld: () => (reads++ ? planning.promise : undefined),
-    // Where the work stands is read again after the Start, and held, so the row shows Start's own
-    // answer meanwhile.
     progressHeld: () => (progressReads++ ? progress.promise : undefined),
   });
 
-  // A planning read on screen, which the write's settling waits for.
   const observer = new QueryObserver(page.queryClient, {
     ...planningOptions('chat-planning'),
     retry: false,

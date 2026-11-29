@@ -23,12 +23,10 @@ const CalendarKindList: FC<{ kinds: FilterKind[] }> = ({ kinds }) => (
 );
 
 type CalendarLegendProps = {
-  /** Home Assistant's and Google's calendars that Settings shows. */
   calendars: CalendarInfo[];
   schedules: Cron[];
 };
 
-// An inline row of kinds where the header has room, and a button that opens the key as a filter.
 export const CalendarLegend: FC<CalendarLegendProps> = ({ calendars, schedules }) => {
   const filter = useHidden();
 

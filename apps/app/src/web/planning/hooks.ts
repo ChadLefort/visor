@@ -8,7 +8,6 @@ import { useTodoLookup } from '~/web/todos/data';
 
 type SourceTitle = { title?: string; error?: string; retry?: () => void };
 
-/** A linked todo's or event's title: todos come with the dashboard, events from the calendar. */
 export const useSourceTitle = (source?: PlanningSource): SourceTitle => {
   const carried = useDashboardPart(({ todos }) => todos ?? []).data;
   // One the dashboard doesn't carry, as one done long ago, is asked about by id.

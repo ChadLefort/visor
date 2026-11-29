@@ -16,7 +16,6 @@ const sphere = () => {
   return { left, top, size: Math.max(Math.max(...xs) - left, Math.max(...ys) - top) + 1 };
 };
 
-/** The sphere's box in the mark's grid, without its empty margin, so a small render fills with it. */
 export const SPHERE = sphere();
 
 export const MASCOT_REACH = 3;
@@ -40,7 +39,6 @@ const LOOK = [0, ...swing(-1), 0, ...swing(1), 0];
 
 export const SCAN = [...LOOK, 0, 0, 0, 0, 0];
 
-/** How long one scan takes; `loading.css`'s `mascot-scan` keyframes play it. */
 export const SCAN_MS = SCAN.length * 100;
 
 const FLICKER = [
@@ -60,7 +58,6 @@ export const INTRO_FADE_MS = 200;
 
 export type IntroFrame = {
   lit: boolean;
-  /** How far the pupil looks to the side, in the 64 pixel mark's pixels. */
   eye: number;
 };
 

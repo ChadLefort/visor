@@ -3,7 +3,6 @@ import type { Ticket } from '@visor/shared/types';
 
 import { startSideChat } from './side-chat';
 
-/** `/btw`: a side question about this conversation, in a side chat, leaving this one alone. */
 export const useBtw = (ticket: Ticket) => {
   const client = useQueryClient();
 

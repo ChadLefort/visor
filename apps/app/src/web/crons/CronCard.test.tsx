@@ -31,8 +31,6 @@ const cron = (name: string, index: number): Cron => ({
 
 type Held = { label: string; settle: (outcome: 'ok' | 'fail') => void };
 
-// The backend held open: each switch, and each dashboard read while `holdReads` is on, waits until
-// the test answers it.
 const heldBackend = () => {
   const crons = [cron('Morning notes', 0), cron('Inbox sweep', 1)];
   const held: Held[] = [];

@@ -15,7 +15,6 @@ const connection = ({ status }: GoogleSettingsView) => {
   return { state: 'on', status: `Signed in as ${status.account ?? 'the agent'}` } as const;
 };
 
-// Google's scope names, shortened to the services they open.
 const facts = ({ status }: GoogleSettingsView) => {
   const services = new Set((status?.scopes ?? []).map((scope) => scope.split('.')[0]));
 

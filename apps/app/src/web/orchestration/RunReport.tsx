@@ -17,13 +17,11 @@ import './assets/run-report.css';
 type RunReportProps = {
   message: Message;
   run: NonNullable<Message['run']>;
-  /** The conversation the report is in, whose split has the run as it stands now. */
   ticketKey?: string;
 };
 
 type CarryOnLinkProps = { ticketKey: string; runKey: string };
 
-// A chat's run that handed back and still stands so carries on from its report too.
 const CarryOnLink: FC<CarryOnLinkProps> = ({ ticketKey, runKey }) => {
   const [carrying, setCarrying] = useState<Run>();
 
@@ -48,10 +46,6 @@ const CarryOnLink: FC<CarryOnLinkProps> = ({ ticketKey, runKey }) => {
   );
 };
 
-/**
- * A run's report in its orchestrator's transcript, under the run's title and the instance it's on
- * when that isn't this one, with the way to it.
- */
 export const RunReport: FC<RunReportProps> = ({ message, run, ticketKey }) => {
   const opener = useOpenRun();
   const { status, label } = runStatus(run);

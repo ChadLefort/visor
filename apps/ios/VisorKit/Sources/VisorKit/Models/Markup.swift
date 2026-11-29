@@ -7,7 +7,6 @@ public enum MarkupTool: String, CaseIterable, Sendable {
   case arrow, rectangle, ellipse, pen, label
 }
 
-/// A mark drawn over a picture, in the picture's own pixels with the origin at its top left.
 public enum MarkupShape: Sendable, Equatable {
   case arrow(from: CGPoint, to: CGPoint)
   case rectangle(CGRect)
@@ -149,7 +148,6 @@ extension ImageAttachment {
     else { return nil }
 
     context.draw(image, in: CGRect(origin: .zero, size: size))
-    // Marks measure from the top left, as the screen does.
     context.translateBy(x: 0, y: size.height)
     context.scaleBy(x: 1, y: -1)
     MarkupStyle.draw(marks, in: context, size: size)

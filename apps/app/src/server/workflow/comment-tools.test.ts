@@ -30,7 +30,6 @@ afterEach(async () => {
 const review = (id: string) =>
   `## Code review\n\n### 1. \`src/app.ts:1\`\n${commentIdLine(id)}\n\nWhy?`;
 
-// A tool call, or the agent finishing its turn.
 type Call = Parameters<typeof fauxToolCall> | 'stop';
 
 const openRepository = async () => {

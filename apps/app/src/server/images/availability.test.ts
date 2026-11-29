@@ -67,13 +67,11 @@ test('a real conversation is only offered the tool once this machine has an imag
   const { faux, options } = createFixtureModels();
   const offers: string[][] = [];
 
-  // Each message has the agent search for the image tool, which waits to be asked for, then stop.
   faux.setResponses(
     Array.from({ length: 8 }, () => (context: Context) => {
       const declared = declaredTools(context);
       const last = context.messages.findLast((message) => message.role !== 'system');
 
-      // Titling a chat is a request of its own, with no tools.
       if (declared.length) offers.push(declared);
 
       return declared.length && last?.role === 'user'
@@ -98,7 +96,6 @@ test('a real conversation is only offered the tool once this machine has an imag
   const owner = { id: 'owner', username: 'owner', name: 'Owner' };
   const chat = await app.chats.createChat({ content: 'First', mode: 'folder' }, owner);
 
-  // Loaded without a sign-in, it still isn't offered.
   await settleChat(app, chat.key);
   expect(offers).toHaveLength(2);
   expect(offers[0]).not.toContain('generate_image');

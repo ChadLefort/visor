@@ -52,10 +52,6 @@ export const startsMappedLeader = (pressed: readonly KeyPress[], target: Element
   return vimMappings().some((mapping) => mapping.mode === mode && mapping.from.startsWith(typed));
 };
 
-/**
- * Space never reaches Vim, since the leader keys take it first, so a mapping that starts with it is
- * checked here and handed over whole. Returns whether it was one.
- */
 export const runMappedLeader = (pressed: readonly KeyPress[], target: EventTarget | undefined) => {
   if (!runInVim || !(target instanceof Element)) return false;
 

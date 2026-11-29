@@ -1,8 +1,5 @@
 import Foundation
 
-/// Jira's rich text, Atlassian Document Format, as Markdown, the way `ticket-description.ts` writes it:
-/// marks, links, mentions, lists, headings, quotes and code. Images and anything Markdown has no form
-/// for keep only their text. `ticket-description.fixtures.json` holds the two to the same cases.
 public enum ADF {
   private struct Node: Decodable {
     struct Mark: Decodable, Equatable {
@@ -134,7 +131,6 @@ public enum ADF {
     return text
   }
 
-  // Jira splits text into runs; neighbours with the same marks read as one run in Markdown.
   private static func merged(_ nodes: [Node]) -> [Node] {
     nodes.reduce(into: [Node]()) { merged, node in
       if let last = merged.last, last.type == "text", node.type == "text", (last.marks ?? []) == (node.marks ?? []) {
@@ -198,7 +194,6 @@ public enum ADF {
     return "\(fence)\(language ?? "")\n\(text)\n\(fence)\n\n"
   }
 
-  // A smart link, which Jira draws as a card with the page's title, keeps just its address.
   private static func card(_ node: Node) -> String {
     guard let url = node.attrs?["url"]?.string else { return "" }
 
@@ -213,7 +208,6 @@ public enum ADF {
     case "rule": return "---\n\n"
     case "codeBlock": return code(node)
     case "bulletList", "orderedList": return list(node)
-    // An empty paragraph only spaces Jira's blocks apart, which Markdown's blank lines already do.
     case "paragraph":
       let text = inline(node)
 

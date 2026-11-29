@@ -49,7 +49,6 @@ editorHost.navigation.connect({
 
 const client = new QueryClient();
 
-// No language server here: one that never answers, so nothing clears what a test marks.
 window.EventSource = class {
   addEventListener() {}
   removeEventListener() {}

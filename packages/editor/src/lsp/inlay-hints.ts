@@ -23,7 +23,7 @@ export const toggleInlayHints = () => {
   return hintsOn();
 };
 
-/** One hint as the server reports it. A `kind` of 2 is a parameter's name, before its argument. */
+/** A `kind` of 2 is a parameter's name, before its argument. */
 export type InlayHint = {
   position: { line: number; character: number };
   label: string | { value: string }[];
@@ -59,7 +59,7 @@ class HintWidget extends WidgetType {
   }
 }
 
-/** Hints as the editor draws them. The server doesn't always list them in order. */
+/** The server doesn't always list them in order. */
 export const hintDecorations = (doc: Text, hints: readonly InlayHint[]) =>
   Decoration.set(
     hints.map((hint) => {

@@ -21,7 +21,6 @@ const TEXTS: Record<string, string> = {
   'src/calls.ts': 'run(first);\n',
 };
 
-// The folder's files, and what the page typed into a terminal.
 const splitBackend = () => {
   const typed: string[] = [];
   const written = new Map<string, unknown>();
@@ -72,7 +71,6 @@ const ready = async (page: Page) => {
   await expect(page.locator('.cm-content:focus')).toHaveCount(1);
 };
 
-// Opens the split at `search`, and gives what was typed into its terminal.
 const test = base.extend<{ openSplit: (search?: string) => Promise<string[]> }>({
   openSplit: async ({ page, openFixture }, use) => {
     await use(async (search = '') => {
@@ -104,7 +102,6 @@ const panes = (page: Page) => page.locator('[data-pane]');
 
 const textOf = (page: Page, name: string) => pane(page, name).locator('.cm-content').innerText();
 
-// Which pane has the keys, going by where the focus really is.
 const focused = (page: Page) =>
   page.evaluate(() => document.activeElement?.closest('[data-pane]')?.getAttribute('data-pane'));
 
@@ -158,7 +155,6 @@ test('Ctrl-H and Ctrl-L, Ctrl-W and its letters, and the leader keys move focus'
   await ctrl(page, 'w');
   await page.keyboard.press('h');
   await expect.poll(() => page.evaluate('window.wentToTree')).toBe(true);
-  // It didn't also move the cursor, as `h` would.
   expect(await pane(page, 'first').locator('.code-status').textContent()).toContain('Col 1');
 });
 
@@ -209,7 +205,6 @@ test('closing: :q takes the pane and keeps the tab, and with no split the tab', 
   expect(await tabs.count()).toBe(2);
   expect(await pane(page, 'first').locator('.code-status-path').textContent()).toBe('src/a.ts');
 
-  // Closing the first leaves the second's file, in the only pane there is.
   await keys(page, ' wv');
   await inPane(page, 'second');
   await ex(page, 'e src/b.ts');
@@ -237,13 +232,11 @@ test('commenting works in either pane, and a shared file’s comment moves once'
   await ex(page, 'vs');
   await inPane(page, 'second');
 
-  // In one pane's box, with both showing the comment once it's added.
   await page.keyboard.press('j');
   await ex(page, 'comment why this?');
   await expect(card('second')).toBeAttached();
   await expect(card('first')).toBeAttached();
 
-  // A line added above in the first pane moves the comment down one, not two.
   await ctrl(page, 'h');
   await inPane(page, 'first');
   await keys(page, 'ggOnew');
@@ -251,7 +244,6 @@ test('commenting works in either pane, and a shared file’s comment moves once'
   await expect(card('first')).toContainText('src/a.ts:3');
   await expect(card('second')).toContainText('src/a.ts:3');
 
-  // The box only opens in the pane that asked, and closing it there isn't the other's problem.
   await keys(page, 'gCC');
   await expect(commentOpen(page, 'first')).toBeAttached();
   expect(await commentOpen(page, 'second').count()).toBe(0);
@@ -388,7 +380,6 @@ test('Space t r types the test under the cursor, quoted, and keeps the keys here
   await ex(page, 'e src/a.test.ts');
   await showsFile(page, 'first', 'src/a.test.ts');
 
-  // Nothing runs until it's asked for.
   expect(typed).toEqual([]);
 
   await keys(page, 'jj');
@@ -399,7 +390,6 @@ test('Space t r types the test under the cursor, quoted, and keeps the keys here
   expect(typed[0]).toBe(`\u0015bun test ./src/a.test.ts -t 'adding it'\\''s right$'\r`);
   expect(await focused(page)).toBe('first');
 
-  // With the terminal open, again goes straight there, and the file's own key runs it all.
   await keys(page, ' tt');
   await expect.poll(() => typed.length).toBe(2);
   expect(typed[1]).toBe('\u0015bun test ./src/a.test.ts\r');

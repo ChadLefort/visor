@@ -331,7 +331,6 @@ export const openMirror = (
     const url = new URL(request.url);
     const [ticket, ...more] = url.searchParams.getAll(SITE_TICKET_PARAM);
 
-    // Each address is good once, so one carrying two was put together from an old one.
     if (more.length) return refused('That address carries more than one ticket.', 400);
 
     if (ticket !== undefined) return signIn(request, url, ticket);

@@ -20,7 +20,6 @@ import tls from 'node:tls';
 
 import { forgetOwnerEnvironment, guardIsolation, realHome as ownerHome } from './isolation';
 
-// The preload installed the guard; this is the same one.
 const isolation = guardIsolation();
 // The guard's own test names the real home to prove what reaches it is refused; nothing is written there.
 const realHome = ownerHome();
@@ -211,8 +210,6 @@ describe('network', () => {
 });
 
 describe("the Playwright runner's home", () => {
-  // A runner that makes the run's home and says where. Mid-run, it stops on SIGINT a moment later,
-  // as Playwright's own handler does; before or after a run, nothing handles SIGINT.
   const startRunner = async (midRun: boolean) => {
     const script = join(folder, 'runner.ts');
     const isolation = JSON.stringify(join(import.meta.dirname, 'isolation.ts'));
@@ -326,7 +323,6 @@ describe("the owner's environment", () => {
     expect(Bun.which('bun', { PATH })).toBe(process.execPath);
   });
 
-  // As the demo does, inheriting them from the Playwright runner.
   test('keeps refusing stand-ins already first on PATH ahead of the rest', () => {
     const refusing = join(folder, '.refusing-bin');
     const env: Record<string, string | undefined> = { PATH: `${refusing}${delimiter}/usr/bin` };
@@ -395,7 +391,6 @@ describe("the owner's environment", () => {
 });
 
 describe('files in the real home', () => {
-  // Nothing by these names is there, so a guard that let them through would fail, not write.
   const missing = () => join(realHome, '.visor-isolation-probe', 'settings.json');
 
   test('refuses reading or writing one through node:fs, by any import', async () => {
@@ -433,7 +428,6 @@ describe('files in the real home', () => {
 describe('Unix sockets', () => {
   const unmade = 'which no test made';
 
-  // A path that was there before the test, as a real service's socket is; nothing listens on it.
   test("refuses one that was there before the test, a real service's", async () => {
     const socket = '/etc/hosts';
 

@@ -21,10 +21,6 @@ const endsWith = (signal: AbortSignal) => {
   return controller.signal;
 };
 
-/**
- * A read from Visor with a timeout, checked against what the contract says it answers. Apart from
- * `api.ts`, which the idle page loads, since only the device screens read this way.
- */
 export const read = async <T>(
   path: string,
   schema: z.ZodMiniType<T>,

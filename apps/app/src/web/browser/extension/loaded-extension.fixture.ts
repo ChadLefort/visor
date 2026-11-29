@@ -44,7 +44,6 @@ const startSource = () => {
 };
 
 export type Loaded = {
-  /** The extension's real backend routes, which the desktop window and the extension both reach. */
   draft: ExtensionDraft;
   id: string;
   source: Page;
@@ -53,12 +52,6 @@ export type Loaded = {
   openPopup: () => Promise<Page>;
 };
 
-/**
- * The browser test for the real extension, built as it ships and loaded in Playwright's Chromium,
- * beside a desktop window (`page`) on the extension's real backend routes. `grantFixtureHost`
- * pregrants loopback, where Visor's fixture backend runs. `loaded` opens the desktop window with a
- * seeded draft, a capture source and the extension's popup on it.
- */
 export const test = base.extend<
   { grantFixtureHost: boolean; loaded: Loaded },
   { extensionBuilds: (grantFixtureHost: boolean) => string; sourceUrl: string }

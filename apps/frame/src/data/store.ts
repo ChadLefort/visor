@@ -30,7 +30,6 @@ export type FrameState = Partial<Sections> & {
   notice?: { text: string; at: number };
   confirm?: PendingConfirm;
   ring?: HeardRing;
-  /** Beszel's servers as Visor sent them, unchecked until a server card reads them (servers/). */
   servers?: string;
   awake?: number;
   nightNow?: boolean;

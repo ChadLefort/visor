@@ -6,24 +6,18 @@ import type { Todo, TodoWork } from '@visor/shared/todo-list';
 
 export const PROGRESS_KEY = ['todo-progress'] as const;
 
-/** The other linked instances' answer, for the todos whose work may be on one of them. */
 export const LINKED_PROGRESS_KEY = [...PROGRESS_KEY, 'linked'] as const;
 
 type Progress = { items: Record<string, TodoWork> };
 
 const NOT_STARTED: TodoWork = { state: 'not-started' };
 
-/**
- * Where a todo's work stands as Start just answered, until the next answer for the list: in the
- * other instances' answer when it went to one of them.
- */
 export const placeProgress = (client: QueryClient, id: string, progress: TodoWork) =>
   client.setQueryData<Progress>(
     'on' in progress && progress.on ? LINKED_PROGRESS_KEY : PROGRESS_KEY,
     (answer) => (answer ? { ...answer, items: { ...answer.items, [id]: progress } } : answer),
   );
 
-/** Reads every todo's work again, here and on the other instances, as after a Start or an edit. */
 export const refreshTodoProgress = (client: QueryClient) =>
   client.invalidateQueries({ queryKey: PROGRESS_KEY });
 

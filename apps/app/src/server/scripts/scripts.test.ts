@@ -89,7 +89,6 @@ test('a script that ignores SIGTERM is killed, and an aborted call never starts 
   expect(Date.now() - started).toBeLessThan(3000);
   await expect(scripts.run('greet.ts', { signal: AbortSignal.abort() })).rejects.toThrow();
 
-  // Aborted while the environment loads: the script still never starts.
   const controller = new AbortController();
 
   const loading = createScripts({
@@ -128,7 +127,6 @@ test('a chat without a project can run the scripts, and a project chat never see
         JSON.stringify(transcript.messages.filter((message) => message.role === 'system')),
       );
 
-      // run_script waits to be asked for, so the agent loads it first.
       if (done === 0)
         return fauxAssistantMessage(fauxToolCall('tool_search', { query: 'run_script' }), {
           stopReason: 'toolUse',

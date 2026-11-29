@@ -17,10 +17,6 @@ type FileTreeDrawerProps = {
   onSelect: (name: string) => void;
 };
 
-/**
- * A phone's file tree: the same tree as beside the diff on a wider screen, in a drawer from the
- * left like Tickets. Picking a file jumps to it and closes the drawer.
- */
 export const FileTreeDrawer: FC<FileTreeDrawerProps> = ({
   files,
   selected,

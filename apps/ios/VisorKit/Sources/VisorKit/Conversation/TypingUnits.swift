@@ -14,8 +14,6 @@ public struct TypingUnit: Hashable, Sendable {
   }
 }
 
-/// How far a reply has got: still `streaming`, `rested` long enough that its last plain word is
-/// taken as whole, or `ended`, when everything left shows.
 public enum TypingProgress: String, Sendable, Decodable {
   case streaming
   case rested
@@ -94,8 +92,6 @@ public enum TypingUnits {
     return split
   }
 
-  /// `text` with the cursor's mark right after its last word, inside whatever block that word is in,
-  /// or nil where a mark would change what the text means, like on a fence or a table divider.
   public static func withCursor(_ text: String) -> String? {
     let ns = text as NSString
     let trailingStart = trailingSpace.first(in: text)?.range.location ?? ns.length

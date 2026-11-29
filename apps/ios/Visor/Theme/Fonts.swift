@@ -2,8 +2,6 @@ import CoreText
 import SwiftUI
 import UIKit
 
-/// JetBrains Mono, the design system's mono face, and the web terminal's Nerd Font glyphs, which ship
-/// with the app as the web's woff2 files.
 enum Fonts {
   static let mono = "JetBrains Mono"
   static let monoFace = "JetBrainsMono-Regular"

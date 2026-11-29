@@ -25,7 +25,6 @@ type CardProps = {
   change: ReturnType<typeof useFrameChange>;
 };
 
-// A screen's thumbnail, opening Edit screens on it.
 const Screen: FC<{ screen: string; name: string; children: ReactNode }> = ({
   screen,
   name,
@@ -37,7 +36,6 @@ const Screen: FC<{ screen: string; name: string; children: ReactNode }> = ({
   </Link>
 );
 
-// Edit screens, then the size of everything and the idle timeout, at the card's foot.
 const ScreensFoot: FC<{ layout: FrameLayout; change: CardProps['change'] }> = ({
   layout,
   change,
@@ -83,7 +81,6 @@ const ScreensFoot: FC<{ layout: FrameLayout; change: CardProps['change'] }> = ({
   </div>
 );
 
-/** Screens: every screen in miniature, Edit screens, and the size of everything on the frame. */
 export const ScreensCard: FC<CardProps> = ({ view, live, change }) => {
   const title = useId();
   const { layout } = view;

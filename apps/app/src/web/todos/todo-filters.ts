@@ -16,7 +16,6 @@ export type TodoFilters = Pick<TodosSearch, 'state' | 'show' | 'q'> & {
   projects: readonly string[];
 };
 
-/** A todo with no project and no ticket, which starts a general chat. */
 export const isGeneral = (todo: Pick<Todo, 'project' | 'ticket'>) => !todo.project && !todo.ticket;
 
 const matchesText = (todo: Filterable, q = '') =>
@@ -45,7 +44,6 @@ export const filterTodos = <T extends Filterable>(
       matchesState(todo, states, filters.state),
   );
 
-/** The todos the search and the project or General pick leave, whatever their state. */
 export const filterByWhat = <T extends Filterable>(
   todos: readonly T[],
   states: States,
@@ -125,13 +123,8 @@ export const groupByProject = <T extends Filterable>(
   ];
 };
 
-/** Whether the answers the filters read have come, as `useStateAnswers` says. */
 export type Answers = { progress: 'ready' | 'failed' | 'waiting'; projects: boolean };
 
-/**
- * Which open todos the filters left when they or the answers they read last changed, and which
- * were on the page then.
- */
 export type Membership = { key: string; kept: ReadonlySet<string>; seen: ReadonlySet<string> };
 
 /**
@@ -163,10 +156,6 @@ export const membership = <T extends Filterable>(
   seen: new Set(open.map((todo) => todo.id)),
 });
 
-/**
- * Membership with the todos new since it was worked out, as one just captured, each in if it
- * matches as it first shows; the same membership when there are none.
- */
 export const admit = <T extends Filterable>(
   members: Membership,
   open: readonly T[],

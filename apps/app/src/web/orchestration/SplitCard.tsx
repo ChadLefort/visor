@@ -20,7 +20,6 @@ type LineRowProps = {
   line: SplitLine;
   number: number;
   orchestrator: Ticket;
-  /** A chat's line, which stops after a stage its card shows. */
   chat: boolean;
   removable: boolean;
   readiness?: LineReadiness;
@@ -30,7 +29,6 @@ type LineRowProps = {
 
 type LineChoicesProps = Pick<LineRowProps, 'line' | 'orchestrator' | 'chat' | 'onChange'>;
 
-// Where the line works. In a chat, another project, workflow or instance stops where it does.
 const LineChoiceChips: FC<LineChoicesProps> = ({ line, orchestrator, chat, onChange }) => {
   const where = (change: Partial<Omit<SplitLine, 'id'>>) =>
     onChange(chat ? { ...change, stopsAfter: undefined } : change);
@@ -99,7 +97,6 @@ const LineRow: FC<LineRowProps> = ({
 
 type AddLineProps = { onAdd: (line: Pick<SplitLine, 'title' | 'brief'>) => void };
 
-// A new part needs a title and a brief before it joins the others.
 const AddLine: FC<AddLineProps> = ({ onAdd }) => {
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
@@ -162,7 +159,6 @@ type HeldStartProps = {
   readiness: Map<string, LineReadiness | undefined>;
 };
 
-// Why Start waits, beside it: a part whose instance can't take it, or one still being asked.
 const HeldStart: FC<HeldStartProps> = ({ lines, readiness }) => {
   const blocked = lines.find((line) => readiness.get(line.id)?.state === 'blocked');
   const checking = lines.find((line) => readiness.get(line.id)?.state === 'checking');
@@ -186,11 +182,6 @@ const HeldStart: FC<HeldStartProps> = ({ lines, readiness }) => {
 const holdsStart = (readiness: Map<string, LineReadiness | undefined>) =>
   [...readiness.values()].some((item) => item?.state === 'blocked' || item?.state === 'checking');
 
-/**
- * The split the agent proposed, above the composer until the owner starts it: one part per run,
- * each one's title, brief, project, workflow and model theirs to change, while they can still
- * reply to ask for another split.
- */
 export const SplitCard: FC<SplitCardProps> = ({ orchestrator, split }) => {
   const heading = useId();
   const proposed = split.proposal?.lines ?? [];

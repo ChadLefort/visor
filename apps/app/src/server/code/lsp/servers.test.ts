@@ -63,7 +63,6 @@ it('finds a server on the owner’s PATH and no further for one that isn’t the
 });
 
 it('says what’s missing and how to get it, for the status line', () => {
-  // The language by name, and every package that would do.
   expect(noServerReason('rust')).toMatch(/Rust.*rust-analyzer/);
   expect(noServerReason('python')).toMatch(/Python.*pyright or basedpyright/);
 });

@@ -6,8 +6,6 @@ import { useStore } from 'zustand';
 
 import { sizeOf } from '~/web/shared/element-size';
 
-// What a run last looked like on this device, so the next visit's skeleton lands the run without moving.
-
 const DETAILS_SECTIONS = [
   'details',
   'planning',
@@ -112,7 +110,6 @@ const measure = (run: HTMLElement, key: string, chat: boolean): RunShape => {
   };
 };
 
-/** How long the run stays still before its shape is kept, so a streaming reply costs a timer. */
 const QUIET_MS = 500;
 
 export const useRememberRunShape = (
@@ -128,7 +125,6 @@ export const useRememberRunShape = (
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const keep = () => {
-      // Still opening: the skeleton's shape isn't the run's.
       if (run.querySelector('[data-conversation-skeleton]')) return;
 
       rememberRun(measure(run, key, chat));

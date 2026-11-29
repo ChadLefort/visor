@@ -12,7 +12,6 @@ type SectionToggleProps = {
   onToggle: () => void;
 };
 
-/** A sidebar section's heading that folds the section away, like Tickets, Pinned and Assigned. */
 export const SectionToggle: FC<SectionToggleProps> = ({
   label,
   count,

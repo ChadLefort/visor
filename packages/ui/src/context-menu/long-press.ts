@@ -3,7 +3,6 @@
 
 const HOLD_MS = 500;
 
-/** How long after letting go a held touch's click still arrives. */
 const CLICK_AFTER_MS = 400;
 
 const SLOP_PX = 10;
@@ -94,7 +93,6 @@ export const listenForLongPress = (document: Document) => {
 
     if (event.pointerType !== 'touch' || !event.isPrimary || !marked) return;
 
-    // What's actually under the finger, like a row in the file tree's shadow root.
     const [pressed] = event.composedPath();
 
     target = pressed instanceof Element ? pressed : marked;

@@ -31,7 +31,6 @@ const enterShell = async (page: Page) => {
 
 const shellCommand = (page: Page) => page.locator('.shell-command');
 
-// The color a CSS value computes to, as an element's computed color reads.
 const computedColor = (page: Page, value: string) =>
   page.evaluate((color) => {
     const probe = document.body.appendChild(document.createElement('i'));
@@ -72,7 +71,6 @@ test.describe('at 1024px', () => {
     await expect(badge(page)).toHaveText('bash');
     await expect(content(page)).toHaveText('printf "$HOME" # hello');
 
-    // Deleting the command keeps the mode; one more Backspace past the start leaves it.
     for (const _ of 'printf "$HOME" # hello') await page.keyboard.press('Backspace');
 
     await expect(content(page)).toHaveText('');

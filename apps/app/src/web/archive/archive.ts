@@ -29,7 +29,6 @@ import { refreshDashboard, updateDashboard } from '~/web/data/update-dashboard';
 
 export const archiveApi = hc<ArchiveApp>('/api').conversations;
 
-/** The sidebar's Archived list, a page at a time. Every archived read sits under `['archived']`. */
 export const ARCHIVED_KEY = ['archived'] as const;
 
 type ArchivedPages = InfiniteData<ArchivedPage, string>;
@@ -70,7 +69,6 @@ export const useArchivedMatches = (filter: { q?: string; linked?: string; limit?
   });
 };
 
-// The archived conversations among `keys` the dashboard doesn't list, a few dozen a request.
 const lookupQueries = (dashboard: Dashboard | undefined, keys: readonly string[]) => {
   const open = new Set(conversationsOf(dashboard).map((item) => item.key));
   const missing = dashboard ? [...new Set(keys)].filter((key) => !open.has(key)).sort() : [];
@@ -85,10 +83,6 @@ const lookupQueries = (dashboard: Dashboard | undefined, keys: readonly string[]
   }));
 };
 
-/**
- * The archived conversations among `keys`, read by name a few dozen at a time, for a page that
- * links to them, like a todo's chats. Keys the dashboard has are left to it.
- */
 export const useArchivedLookup = (dashboard: Dashboard | undefined, keys: readonly string[]) =>
   useQueries({
     queries: lookupQueries(dashboard, keys),
@@ -142,10 +136,6 @@ export const useConversationsWith = (dashboard: Dashboard | undefined, keys: rea
   ...useArchivedLookup(dashboard, keys),
 ];
 
-/**
- * Reads the archived lists again when the dashboard's count of them changes, as when another device
- * archives one or one comes back on its own.
- */
 export const useArchivedRefresh = (count: number | undefined) => {
   const client = useQueryClient();
   const seen = useRef(count);
@@ -158,7 +148,6 @@ export const useArchivedRefresh = (count: number | undefined) => {
   }, [client, count]);
 };
 
-// Every archived row the page has read: the lists' pages, search matches and look-ups by key.
 const archivedRowsOf = (client: QueryClient) =>
   client
     .getQueriesData<ArchivedPages | ArchivedPage>({ queryKey: ARCHIVED_KEY })
@@ -168,16 +157,11 @@ const archivedRowsOf = (client: QueryClient) =>
       return 'pages' in data ? data.pages.flatMap((page) => page.items) : data.items;
     });
 
-/** A conversation the page has read, open or archived, for one the dashboard may not list. */
 export const cachedConversation = (client: QueryClient, key: string) =>
   conversationsOf(client.getQueryData<Dashboard>(DASHBOARD_KEY)).find((item) => item.key === key) ??
   archivedRowsOf(client).find((item) => item.key === key) ??
   client.getQueryData<ConversationSnapshot>(snapshotKey(key))?.ticket;
 
-/**
- * A conversation's row: the dashboard's, or for an open conversation it doesn't list, like an
- * archived one, the ticket its page already read. It reads nothing itself.
- */
 export const useConversationRow = (dashboard: Dashboard | undefined, key: string | undefined) => {
   const listed = conversationsOf(dashboard).find((item) => item.key === key);
 
@@ -193,7 +177,6 @@ export const useConversationRow = (dashboard: Dashboard | undefined, key: string
 const showArchived = ({ archivedAt: _archivedAt, ...item }: Ticket, archivedAt?: string): Ticket =>
   archivedAt ? { ...item, archivedAt } : item;
 
-// The list's first page gains the row, newest first, or every page loses it.
 const intoPages = (pages: ArchivedPages, item: Ticket, archived: boolean): ArchivedPages => {
   const listed = pages.pages.some((page) => page.items.some((row) => row.key === item.key));
   const step = archived === listed ? 0 : archived ? 1 : -1;
@@ -225,7 +208,6 @@ const intoDashboard = (dashboard: Dashboard, item: Ticket, archived: boolean): D
   // tabs keep their pages.
   const shown = archived && !browser ? [] : [browser ? { ...item, browser } : item];
 
-  // A row that stays keeps its place; one that comes back goes first, as the newest.
   const placed = (rows: Ticket[]) =>
     before && shown.length
       ? rows.map((row) => (row.key === item.key ? (shown[0] ?? row) : row))
@@ -239,10 +221,6 @@ const intoDashboard = (dashboard: Dashboard, item: Ticket, archived: boolean): D
   };
 };
 
-/**
- * Moves one conversation the server just archived or brought back between the dashboard and the
- * archived lists, each by its exact key, and marks its open page.
- */
 const moveConversation = (client: QueryClient, item: Ticket) => {
   const archived = isArchived(item);
 

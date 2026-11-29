@@ -5,7 +5,6 @@ type DetailRowProps = {
   icon: LucideIcon;
   label: string;
   tone?: string;
-  /** Colors the icon, like the context gauge's fill. */
   color?: string;
   children: ReactNode;
 };

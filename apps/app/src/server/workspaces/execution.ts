@@ -13,7 +13,6 @@ import { readOwner, WorkspaceDoc } from '~/server/workflow/documents';
 import { shellCommandWords } from '~/server/workflow/shell-execution';
 
 const HOST_TOOLS = new Set(['git', 'gh', 'jira']);
-// Commands that run the same anywhere, like `cd` or the `echo` that feeds managed its JSON.
 const NEUTRAL = new Set(['cd', 'echo', 'printf']);
 
 // git, gh and jira, and Visor's own CLI's managed commands, which reach the container from outside it.

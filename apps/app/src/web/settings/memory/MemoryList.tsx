@@ -57,12 +57,10 @@ const MemoryRow: FC<MemoryRowProps> = ({ memory, onTurn }) => {
 
 type MemoryListProps = {
   memories: readonly MemorySummary[];
-  /** Memory as a whole is off, so the list rests, though it still works. */
   off: boolean;
   onTurn: (id: string, enabled: boolean) => void;
 };
 
-/** Every memory, the bot's and then the projects', each opening its entries. */
 export const MemoryList: FC<MemoryListProps> = ({ memories, off, onTurn }) => (
   <section
     className="settings-section memory-card memory-groups"

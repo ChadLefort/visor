@@ -10,7 +10,6 @@ import { commitWrites } from '@earendil-works/pi-durable/testing';
 
 type Stored = Omit<NonNullable<Awaited<ReturnType<Storage['task']>>>, 'memos'>;
 
-// Rewrites a closed app's task, as a crash would have left it.
 const rewriteTask = async (
   database: string,
   task: TaskId | undefined,
@@ -27,7 +26,6 @@ const rewriteTask = async (
   await storage.close(BACKGROUND_CONTEXT);
 };
 
-// Ends the task the way Pi Durable does once crashes have cut it off too many times.
 export const cutOffTask = (database: string, task: TaskId | undefined) =>
   rewriteTask(database, task, (record) => ({
     type: 'task',

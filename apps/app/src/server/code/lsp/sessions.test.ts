@@ -32,7 +32,6 @@ const folder = async () => {
   return path;
 };
 
-// A server that answers each message with what its environment holds, framed as the real ones do.
 const FAKE = `
   process.stdin.on('data', () => {
     const body = JSON.stringify({ env: Object.keys(process.env), token: process.env.SECRET_TOKEN });
@@ -150,7 +149,6 @@ it('gets real type errors out of TypeScript’s own server', async () => {
     message: (reply) => {
       const parsed = JSON.parse(reply);
 
-      // The server asks the client things too, and waits for an answer before it carries on.
       if (parsed.id !== undefined && parsed.method)
         sessions.write(id, JSON.stringify({ jsonrpc: '2.0', id: parsed.id, result: null }));
       else if (parsed.id !== undefined) replies.set(parsed.id, parsed);

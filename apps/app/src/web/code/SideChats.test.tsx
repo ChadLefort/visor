@@ -51,7 +51,6 @@ it('a closed side chat comes back beside the code from the toolbar', async () =>
     await waitFor(() => expect(document.querySelector('.side-chat')).toBeNull());
   };
 
-  // Archived chats and other folders' don't count, so there's no button and no command.
   expect(button()).toBeNull();
   expect(available().map(({ label }) => label)).not.toContain('Reopen side chat');
 
@@ -60,12 +59,10 @@ it('a closed side chat comes back beside the code from the toolbar', async () =>
   await close();
   expect(available().map(({ label }) => label)).toContain('Reopen side chat');
 
-  // One chat opens straight away.
   await user.click(await screen.findByRole('button', { name: 'Side chats' }));
   await opens('Answering why so slow?');
   await close();
 
-  // Several make a menu, newest first.
   act(backend.addOlderChat);
   await waitFor(() => expect(button()?.getAttribute('aria-haspopup')).not.toBeNull());
 

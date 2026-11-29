@@ -14,7 +14,6 @@ import {
 
 const COLLAPSED = '.settings-nav[data-collapsed]';
 
-// The first toggle on the page, as the Settings nav or the workspace rail has it.
 const sidebarToggle = (page: Page) => page.locator('.sidebar-toggle').first();
 
 const navigate = (page: Page, to: string) => page.evaluate(`router.navigate({ to: '${to}' })`);
@@ -25,7 +24,6 @@ const keybindRows = (page: Page) => page.locator('.keybind-row');
 
 const filterKeys = (page: Page) => page.locator('[aria-label="Filter keys"]');
 
-/** Reloads the page, which waits for the new page's own load event, then for `ready`. */
 const reloadSettings = async (page: Page, ready: string) => {
   await page.reload();
   await expect(page.locator(ready).first()).toBeAttached();
@@ -54,7 +52,6 @@ test('long Settings content scrolls without moving the Mac nav or document', asy
   openFixture,
 }) => {
   await openSettingsLayout(page, openFixture, 'tools', 1920, 1000);
-  // The Tools tab's one long list.
   await expect(page.locator('.capability-tree')).toHaveCount(1);
 
   const navTop = () =>
@@ -183,12 +180,10 @@ test('Settings heading buttons start below the Mac window buttons, expanded or c
   expect(railBack?.left).toBe(railToggle?.left);
   await settingsScreenshot(page, 'after-desktop-rail');
 
-  // A browser has no window buttons to clear.
   await page.evaluate(() => document.documentElement.removeAttribute('data-desktop-frame'));
   expect((await headingBoxes(page))[0]?.top).toBeLessThan(48);
 });
 
-// The window's top left corner: its buttons, the rail and the start of the section beside it.
 const CORNER = { x: 0, y: 0, width: 480, height: 240 };
 
 const showTheme = async (page: Page, theme: string) => {
@@ -209,7 +204,6 @@ test("Settings' rail, expanded or collapsed, leaves the Mac window buttons clear
 }) => {
   const phase = process.env.SETTINGS_SCREENSHOT_PHASE ?? 'after';
 
-  // The Mac app's usual window. Settings leaves the buttons where the window starts them.
   await openSettingsLayout(page, openFixture, 'editor', 1440, 960);
   await drawFrameButtons(page, 'heading');
   expect(await crowdingFrameButtons(page.locator('.settings-page'), 'heading')).toEqual([]);
@@ -217,7 +211,6 @@ test("Settings' rail, expanded or collapsed, leaves the Mac window buttons clear
 
   await sidebarToggle(page).click();
   await expect(page.locator(COLLAPSED)).toBeAttached();
-  // The rail narrows with a short animation.
   await page.waitForFunction(() =>
     document.getAnimations().every((animation) => animation.playState !== 'running'),
   );
@@ -226,7 +219,6 @@ test("Settings' rail, expanded or collapsed, leaves the Mac window buttons clear
   await settingsScreenshot(page, `${phase}-collapsed-light`, CORNER);
   expect(await crowdingFrameButtons(page.locator('.settings-page'), 'heading')).toEqual([]);
 
-  // A browser has no window buttons, so the rail keeps its narrow width.
   await page.evaluate(() => document.documentElement.removeAttribute('data-desktop-frame'));
   expect(await sidebarWidth(page)).toBe(60);
 });
@@ -325,7 +317,6 @@ test('Settings shares sidebar resize, limits, collapse and persisted width', asy
 
   expect(centered).toBe(true);
   await sidebarToggle(page).click();
-  // The Mac app's rail, as wide as its window buttons.
   await expect.poll(() => sidebarWidth(page)).toBe(94);
   await expect(page.locator('.sidebar-resize')).toHaveCSS('display', 'none');
   await page.reload();
@@ -457,7 +448,6 @@ test('Keyboard fills the viewport with one scrolling list and keeps Vim rows', a
   await expectSettingsDocumentStill(page);
 });
 
-// Each section's lists and their rows.
 for (const [section, list, row] of [
   ['tools', '.capability-tree', '[role="row"]'],
   ['projects', '.settings-panel > ul', 'li'],
@@ -526,7 +516,6 @@ test("the corner's tooltips open below the Mac window buttons", async ({ page, o
       .locator('.button-tooltip')
       .evaluate((element) => element.getBoundingClientRect().top);
 
-    // The window buttons take the top 48px.
     expect(tooltip).toBeGreaterThan(y);
     expect(tooltip).toBeGreaterThanOrEqual(48);
   }

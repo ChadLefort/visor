@@ -20,7 +20,6 @@ type SurfaceReply = { asked: string; sent?: string; failed?: true; missed?: true
 
 export type SurfaceReplies = Record<string, SurfaceReply>;
 
-/** Plenty for a few days of conversations; the oldest go first. */
 const KEPT = 200;
 
 const SurfaceRepliesDoc = defineDoc<{ chats: SurfaceReplies }>({
@@ -38,17 +37,12 @@ const recordAsked = ({ root, context }: Store, chat: string, asked: string) =>
     const before = chats[chat];
     const missed = before?.failed === true || before?.missed === true;
 
-    // Last in, so the oldest are pruned first.
     delete chats[chat];
     chats[chat] = { asked, ...(missed ? { missed } : {}) };
 
     for (const key of Object.keys(chats).slice(0, -KEPT)) delete chats[key];
   }, context);
 
-/**
- * Whether the reply to `asked` reached the owner, `sent` when it did. One the owner has asked past
- * since is left to the newer reply.
- */
 export const recordReplied = (
   { root, context }: Store,
   chat: string,
@@ -64,10 +58,6 @@ export const recordReplied = (
     else reply.failed = true;
   }, context);
 
-/**
- * Records that the owner said `asked` to `chat` on its surface, then passes it on with `send`. One
- * that can't be passed on gets no reply there, so it's recorded as failed.
- */
 export const askOnSurface = async <T>(
   store: Store,
   chat: string,
@@ -83,7 +73,6 @@ export const askOnSurface = async <T>(
   });
 };
 
-/** Replies still on their way whose `asked` starts with `prefix`, like voice waits a restart ended. */
 export const failUnsettled = ({ root, context }: Store, prefix: string) =>
   root().commit(async (tx) => {
     const { chats } = await tx.doc(SurfaceRepliesDoc, root().id);
@@ -92,7 +81,6 @@ export const failUnsettled = ({ root, context }: Store, prefix: string) =>
       if (reply.asked.startsWith(prefix) && !reply.sent && !reply.failed) reply.failed = true;
   }, context);
 
-/** The owner has seen the chat in the app, answers they missed elsewhere included. */
 export const clearMissed = async (tx: Tx, root: ConversationId, chat: string) => {
   const reply = (await tx.doc(SurfaceRepliesDoc, root)).chats[chat];
 
@@ -108,7 +96,6 @@ export const readSurfaceReplies = async (
 
 const unheard = (reply: SurfaceReply) => reply.failed === true || reply.missed === true;
 
-/** The chats with a reply to the owner that couldn't reach them where they asked, still unseen. */
 export const undelivered = (replies: SurfaceReplies) =>
   new Set(Object.entries(replies).flatMap(([chat, reply]) => (unheard(reply) ? [chat] : [])));
 

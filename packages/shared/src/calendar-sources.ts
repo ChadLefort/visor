@@ -29,7 +29,6 @@ const EXTERNAL_EVENT = {
   location: z.optional(z.string()),
   description: z.optional(z.string()),
   time: SourceTimeSchema,
-  /** The owner's own reminder for it, kept in Visor. */
   reminder: z.optional(ReminderSchema),
 };
 
@@ -81,7 +80,6 @@ export const CALENDAR_COLORS = [
 
 export type CalendarColor = (typeof CALENDAR_COLORS)[number];
 
-/** The icons a calendar can take; unset is one inferred from its name. */
 export const CALENDAR_ICONS = [
   'calendar',
   'cake',
@@ -136,7 +134,6 @@ export const CalendarListSchema = z.object({
 
 export type CalendarList = z.infer<typeof CalendarListSchema>;
 
-/** A new event for one of the agent's writable Google calendars; its reminder stays in Visor. */
 export const GoogleEventInputSchema = z.strictObject({
   calendar: z.string().check(z.minLength(1), z.maxLength(600)),
   title: z.string().check(z.maxLength(300), z.trim(), z.minLength(1)),
@@ -154,7 +151,6 @@ export const CalendarSourcesSchema = z.object({
   homeError: z.optional(z.string()),
   google: z.optional(z.array(GoogleCalendarEventSchema)),
   googleError: z.optional(z.string()),
-  /** The owner's default reminder, for events without their own. */
   reminder: z.optional(ReminderSchema),
   /**
    * Home Assistant's or Google's first read is still going, so their events aren't in yet: a glance

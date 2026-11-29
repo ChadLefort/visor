@@ -24,7 +24,6 @@ const issue = (key: string, assignee?: ReturnType<typeof user>) => ({
   },
 });
 
-// Answers like Jira's REST API without leaving the process.
 const fake = (
   respond: (path: string, body: unknown) => unknown,
   board: JiraBoard = DEFAULT_JIRA_BOARD,
@@ -171,7 +170,6 @@ test('the board’s sub-tasks come from a query of their own, each with its pare
 
   const subtasks = await panel.subtasks();
 
-  // A search that answers with an issue that isn't a sub-task leaves it to the board.
   expect(subtasks.map((item) => [item.key, item.mine, item.parent?.key])).toEqual([
     ['PROJ-2', true, 'PROJ-1'],
   ]);

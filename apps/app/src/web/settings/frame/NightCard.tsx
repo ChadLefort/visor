@@ -64,7 +64,6 @@ const TimeBox: FC<TimeProps> = ({ label, value, onCommit }) => {
   );
 };
 
-// The dark part of the day, which wraps past midnight when night starts late.
 const Dark: FC<{ night: FrameNight }> = ({ night }) => {
   const start = minutesOf(night.start);
   const end = minutesOf(night.end);
@@ -91,7 +90,6 @@ const Dark: FC<{ night: FrameNight }> = ({ night }) => {
   ));
 };
 
-// The handles read out a clock time, like "10:15 PM", rather than a count of minutes.
 class ClockFormat extends Intl.NumberFormat {
   override format(minutes: number | bigint | string) {
     return clockLabel(timeOf(Number(minutes)));
@@ -107,10 +105,7 @@ type HandleProps = {
   onCommit: (minutes: number) => void;
 };
 
-/**
- * One end of the night: dragged along the band, or moved 15 minutes with the arrow keys. Each end
- * is its own slider over the whole band, since night wraps past midnight and the ends may cross.
- */
+/** Each end is its own slider over the whole band, since night wraps past midnight and the ends may cross. */
 const Handle: FC<HandleProps> = ({ edge, value, onMove, onCommit }) => {
   const label = edge === 'start' ? 'Night starts' : 'Night ends';
   const track = useRef<HTMLDivElement>(null);

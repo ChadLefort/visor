@@ -9,7 +9,6 @@ import { createRoot } from 'react-dom/client';
 
 import { UsageView } from './UsageView';
 
-// The Usage page on its own, reading the test's backend.
 const element = document.getElementById('root');
 
 if (element) {

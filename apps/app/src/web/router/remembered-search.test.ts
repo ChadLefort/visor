@@ -32,7 +32,6 @@ test('coming back to a list with none of its filters brings the last ones back',
 
   const search = (back as { options: { search: (previous: object) => object } }).options.search;
 
-  // The workspace's own params stay as they were.
   expect(search({ sidebar: 'collapsed' })).toEqual({
     sidebar: 'collapsed',
     people: ['owner', ''],
@@ -49,7 +48,6 @@ test('clearing filters on the page sticks, and arriving with filters keeps them'
 
   github({ search: { show: 'draft' }, cause: 'stay' });
   expect(caught(() => github({ search: { show: 'ready' }, cause: 'enter' }))).toBeUndefined();
-  // A preload neither restores nor remembers.
   expect(caught(() => github({ search: {}, cause: 'preload' }))).toBeUndefined();
 
   const back = caught(() => github({ search: {}, cause: 'enter' }));
@@ -65,7 +63,6 @@ test('a page with params keeps one choice for all of them under its pattern', ()
   expect(restoredSearch('/servers/$id', schema, { search: { range: '24h' }, cause: 'stay' })).toBe(
     undefined,
   );
-  // Any server entered without a range gets that one back; one entered with its own keeps it.
   expect(restoredSearch('/servers/$id', schema, { search: {}, cause: 'enter' })).toEqual({
     range: '24h',
   });

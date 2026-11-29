@@ -70,12 +70,10 @@ export const parseAdbDevices = (output: string) =>
     .filter(([serial, state]) => serial?.startsWith('emulator-') && state === 'device')
     .map(([serial]) => serial as string);
 
-/** The AVD a running emulator was started from, from `adb emu avd name`'s first line. */
 export const parseAvdName = (output: string) => lines(output)[0];
 
 export const AVD_PREFIX = 'avd:';
 
-/** Every AVD, as its running emulator's serial when it's up and by name when it's not. */
 export const androidDevices = (avds: string[], running: { serial: string; avd?: string }[]) => {
   const devices: Device[] = running.map(({ serial, avd }) => ({
     id: serial,

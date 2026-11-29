@@ -18,7 +18,6 @@ import { createInstall, type Platform, reachedPackages, type Shipped } from './p
 export type Download = {
   file: string;
   title: string;
-  /** Where the file travels in the download. */
   where: string;
   entries: Entry[];
 };

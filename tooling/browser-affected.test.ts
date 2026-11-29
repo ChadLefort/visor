@@ -61,7 +61,6 @@ it('leaves out a test nothing changed reaches', async () => {
   const root = await repository(FILES);
 
   expect(affectedBrowserTests(root, TESTS, ['README.md', 'server/route.ts'])).toEqual([]);
-  // A type alone changes nothing a page runs.
   expect(affectedBrowserTests(root, TESTS, ['web/shape.ts'])).toEqual([]);
 });
 

@@ -51,7 +51,6 @@ it('asks for suggestions and says what’s in focus only about indexed files', a
       await passed({ ...asking, params: { textDocument: { uri: IGNORED, version: 2 } } }),
     ).toBeUndefined();
 
-    // Nobody else's session takes them.
     expect(
       await createMessageAdapter('standard', '/my repo')(JSON.stringify(asking), listed),
     ).toBeUndefined();

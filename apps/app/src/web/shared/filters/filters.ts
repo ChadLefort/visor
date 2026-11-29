@@ -1,6 +1,5 @@
 import type { ComponentType } from 'react';
 
-/** One way to narrow a list, like "Failed" or "Drafts". */
 export type FilterDef<T, Id extends string = string> = {
   id: Id;
   label: string;
@@ -20,7 +19,6 @@ export const countFilters = <T, Id extends string>(
 ): FilterOption<Id>[] =>
   defs.map(({ test, ...def }) => ({ ...def, count: items.filter(test).length }));
 
-/** The items matching any chosen filter in each group; unknown ones are ignored and none leaves all. */
 export const applyFilter = <T, Id extends string>(
   defs: readonly FilterDef<T, Id>[],
   items: readonly T[],

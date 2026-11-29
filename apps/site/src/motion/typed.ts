@@ -1,4 +1,3 @@
-/** Seconds per character. */
 export const TYPE_STEP = 0.045;
 
 export const typedText = (text: string, elapsed: number) =>

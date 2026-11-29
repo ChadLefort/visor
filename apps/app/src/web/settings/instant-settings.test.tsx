@@ -18,7 +18,6 @@ const capabilities: Capabilities = {
   webKeys: { brave: true, firecrawl: false },
 };
 
-// What each page reads besides settings; anything else under /api/ isn't here.
 const extras = (request: Request) => {
   const { pathname } = new URL(request.url);
 
@@ -37,7 +36,6 @@ type Control = {
   page: string;
   role: 'switch' | 'radio';
   name: RegExp;
-  /** Whether it starts on, or picked, with the fixture's settings. */
   on: boolean;
   failure: string;
 };
@@ -138,7 +136,6 @@ for (const { page, role, name, on, failure } of CONTROLS) {
     settings.hold();
     await view.user.click(control);
 
-    // It shows at once, and the Save bar has nothing to hold.
     expect(control.checked).toBe(!on);
     await waitFor(() => expect(settings.waiting()).toBe(1));
     expect(document.querySelector('.settings-save')).toBeNull();

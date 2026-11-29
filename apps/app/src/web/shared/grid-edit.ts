@@ -1,36 +1,26 @@
 import { type KeyboardEvent, type RefObject, useRef, useState } from 'react';
 import { useDrop, useMove } from 'react-aria';
 
-// Moving and resizing cards on a grid of whole cells, with the pointer, a finger or the arrow keys,
-// for any grid: what the grid is and what a card may be are the caller's.
-
-/** A card's place and size on the grid, in cells. */
 export type GridBox = { x: number; y: number; w: number; h: number };
 
-/** Its columns, and its rows: none when it grows down without end. */
 export type GridShape = { columns: number; rows?: number };
 
 export type GridEditMode = 'move' | 'resize';
 
-/** How far a card moves, or how much it grows, in cells. */
 export type CellDelta = { dx: number; dy: number };
 
-/** One cell on screen, in pixels. */
 export type CellSize = { width: number; height: number };
 
-/** A grid's box on screen divided into its columns and rows, a pixel each when it has no size. */
 export const cellSize = ({ width, height }: CellSize, { columns, rows }: Required<GridShape>) => ({
   width: width / columns || 1,
   height: height / rows || 1,
 });
 
-/** How many cells, fractions included, the pointer has moved `x` and `y` pixels across. */
 export const cellDelta = ({ x, y }: { x: number; y: number }, cell: CellSize): CellDelta => ({
   dx: x / cell.width,
   dy: y / cell.height,
 });
 
-/** The cell under a point measured from the grid's top left. */
 export const cellAt = ({ x, y }: { x: number; y: number }, cell: CellSize) => ({
   x: Math.floor(x / cell.width),
   y: Math.floor(y / cell.height),
@@ -57,7 +47,6 @@ export const stepBox = <Box extends GridBox>(
   };
 };
 
-/** Where a dragged box goes by default: the nearest whole cells, kept to the caller's rules. */
 export const snapBox = <Box extends GridBox>(
   box: Box,
   { dx, dy }: CellDelta,
@@ -74,22 +63,18 @@ type GridMeasure =
 
 type GridEditOptions<Card extends GridBox> = GridMeasure & {
   columns: number;
-  /** A box kept to the grid's own rules, after a key or a drag moved or resized it. */
   clamp: (card: Card) => Card;
   /**
    * Where a dragged card goes from how far the pointer moved in cells, fractions included;
    * `snapBox` by default. The arrow keys always step whole cells through `clamp`.
    */
   place?: (card: Card, delta: CellDelta, mode: GridEditMode) => Card;
-  /** A card moved or resized, when a drag is let go or a key steps it. */
   onChange: (card: Card) => void;
-  /** What a card dragged from elsewhere carries, and where it was dropped, by cell. */
   drop?: { type: string; onDrop: (text: string, cell: { x: number; y: number }) => void };
 };
 
 type Drag<Card> = { card: Card; mode: GridEditMode } & CellDelta;
 
-// The cell's size as the grid draws it now.
 const measureCell = <Card extends GridBox>(
   grid: HTMLElement | null,
   options: GridEditOptions<Card>,
@@ -104,7 +89,6 @@ const measureCell = <Card extends GridBox>(
   );
 };
 
-// A card from elsewhere dropped on the grid, at the cell under the pointer.
 const useGridDrop = <Card extends GridBox>(
   grid: RefObject<HTMLDivElement | null>,
   options: GridEditOptions<Card>,
@@ -143,7 +127,6 @@ export const useGridEdit = <Card extends GridBox>(options: GridEditOptions<Card>
       : snapBox(drag.card, drag, drag.mode, options, clamp));
 
   const handlers = {
-    /** The pointer is `x` and `y` pixels from where the drag started. */
     move: (card: Card, mode: GridEditMode, offset: { x: number; y: number }) =>
       setDrag({ card, mode, ...cellDelta(offset, measureCell(grid.current, options)) }),
     end: () => {

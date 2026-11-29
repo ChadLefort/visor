@@ -28,13 +28,11 @@ export type NeedsDependencies = {
   issues: () => Promise<JiraIssue[]>;
   board: () => Promise<JiraBoard>;
   gh: () => boolean;
-  /** The todos with these ids, done ones included. */
   todos: (ids: string[]) => Promise<Pick<Todo, 'id'>[]>;
   messages: (key: string) => Promise<readonly Message[]>;
   timeZone: () => string;
   self: () => string | undefined;
   now?: () => number;
-  /** How long a request waits on a read before answering with the last one, or as loading. */
   waitMs?: number;
 };
 

@@ -224,7 +224,6 @@ const executeBackendCommand = async (
   dependencies: CliDependencies,
   log: (message: string) => void,
 ) => {
-  // One line of JSON, which the visor CLI reads to wear the owner's theme.
   if (parsed.command === 'appearance') {
     log(
       JSON.stringify(
@@ -237,7 +236,6 @@ const executeBackendCommand = async (
     return;
   }
 
-  // One line of JSON, which the visor CLI reads to show the limits Visor shows.
   if (parsed.command === 'usage') {
     log(JSON.stringify(await client.usage()));
 

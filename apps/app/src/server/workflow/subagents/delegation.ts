@@ -62,8 +62,6 @@ const catalogFor = async (
   };
 };
 
-// The parent's tools, narrowed by the agent's definition, without those only a primary can use and
-// any others `withheld` names.
 export const toolsFor = (
   api: Pick<ToolApi, 'registry'>,
   inherited: AgentState['tools'],
@@ -97,11 +95,7 @@ export type ChildSpec = {
   resolved?: Awaited<ReturnType<typeof resolveAgentModel>>;
   cwd?: string;
   tools?: AgentChange['tools'];
-} & (
-  | { readOnly: boolean }
-  /** Where it works and what it may change there, in place of the primary's shared workspace. */
-  | { place: string }
-);
+} & ({ readOnly: boolean } | { place: string });
 
 const SUBAGENT =
   'You are a subagent: the conversation that delegated to you reads your final answer. Only the primary conversation reports or changes the stage, prepares the workspace and its services, asks the owner and starts chats, so put anything for those in your answer.';

@@ -27,8 +27,6 @@ const chat = (summary: string, index: number) => ({
 
 type Held = { label: string; settle: (outcome: 'ok' | 'fail') => void };
 
-// Visor's backend held open: each link, and each dashboard read while `holdReads` is on, waits until
-// the test answers it, so a test can look at the page meanwhile and answer in any order.
 const heldBackend = (linked: string[]) => {
   const links = new Set(linked);
   const held: Held[] = [];
@@ -52,7 +50,6 @@ const heldBackend = (linked: string[]) => {
     const { pathname } = new URL(request.url);
 
     if (pathname === '/api/dashboard') {
-      // What the backend had when the read started, however late it's answered.
       const answer = current();
 
       if (state.holdReads) await hold('read');
@@ -105,7 +102,6 @@ const renderLinked = async (linked: string[]) => {
 
   const section = () => screen.getByRole('region', { name: 'Linked work' });
 
-  // The chats the panel lists as linked, by title.
   const listed = () => CHATS.filter((summary) => within(section()).queryByText(summary));
 
   const link = async (summary: string) => {
@@ -183,7 +179,6 @@ it('keeps quick links and unlinks in order, past a read that started before them
   expect(f.listed()).toEqual(['Export button']);
   expect(f.backend.held.map((entry) => entry.label)).toEqual(['link Login flow']);
 
-  // A read from before any change lands first, with the backend's old answer.
   f.backend.state.holdReads = true;
   void f.queryClient.refetchQueries({ queryKey: ['dashboard'] });
   await f.backend.answer('read');

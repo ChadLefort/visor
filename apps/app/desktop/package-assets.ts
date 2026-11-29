@@ -97,7 +97,6 @@ type CopyContext = {
   destination: string;
   visited: Set<string>;
   copied: string[];
-  /** node_modules paths of packages that were bundled instead, with their dependencies. */
   bundled: Set<string>;
 };
 

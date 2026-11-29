@@ -14,7 +14,6 @@ const createClock = (every: number): Clock => {
   };
 
   return {
-    // A clock nobody watched since it last moved starts again from now.
     read: () => {
       if (!timer && Date.now() - now >= every) now = Date.now();
 
@@ -36,7 +35,6 @@ const createClock = (every: number): Clock => {
   };
 };
 
-// One timer for each pace, so every reader moves together rather than each on its own interval.
 const clocks = new Map<number, Clock>();
 
 const clockFor = (every: number) => {
@@ -47,12 +45,10 @@ const clockFor = (every: number) => {
   return clock;
 };
 
-/** The time, moving every `every` milliseconds, for what comes and goes with the clock. */
 export const useNow = (every = 30_000) => {
   const { read, subscribe } = clockFor(every);
 
   return useSyncExternalStore(subscribe, read, read);
 };
 
-/** Starts every clock again from the time it's next read, as a page load does. */
 export const forgetClocks = () => clocks.clear();

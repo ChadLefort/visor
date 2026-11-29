@@ -44,7 +44,6 @@ export class ContainerFailure extends ManagedError {
   }
 }
 
-/** Where an install's registry logins live while it runs, in memory, removed when it exits. */
 export const CREDENTIALS_FILE = '/dev/shm/managed-npmrc';
 
 // Token shapes, credential assignments like an npmrc's `_authToken=…`, and `Bearer …` headers.
@@ -67,7 +66,6 @@ export const redact = (text: string, secrets: readonly string[] = []) =>
       (_match, assignment?: string, bearer?: string) => `${assignment ?? bearer ?? ''}[redacted]`,
     );
 
-// The registry logins an install reads from stdin, line by line and past each `=`.
 const inputSecrets = (input = '') => input.split(/[\n=]/).map((part) => part.trim());
 
 const forwardContainerSignals = (child: ReturnType<typeof execa>, options: ContainerRunOptions) => {
@@ -234,10 +232,6 @@ export const installCredentials = async (
   return `${token}\n${logins.join('\n')}\n`;
 };
 
-/**
- * Wraps an install so it reads installCredentials from stdin: the token as NODE_AUTH_TOKEN, and the
- * logins in an npmrc under /dev/shm, which lives in memory and is removed when the install exits.
- */
 export const withCredentials = (install: string[]) => [
   'sh',
   '-ec',

@@ -28,7 +28,6 @@ export const REQUIRED_SECRETS = [
   'VISOR_FRAME_KEYSTORE_PASS',
 ] as const;
 
-/** The frame key's alias and password, which default to frame and the keystore's. */
 export const OPTIONAL_SECRETS = ['VISOR_FRAME_KEY_ALIAS', 'VISOR_FRAME_KEY_PASS'] as const;
 
 type ReleaseSecret = (typeof REQUIRED_SECRETS)[number] | (typeof OPTIONAL_SECRETS)[number];
@@ -136,7 +135,6 @@ const setDeveloperId = async () => {
   const appleId = await ask('Apple ID: ');
   const appPassword = await passwordPrompt('App-specific password: ');
 
-  // Apple checks the account here, before any secret changes.
   run([
     '/usr/bin/xcrun',
     'notarytool',

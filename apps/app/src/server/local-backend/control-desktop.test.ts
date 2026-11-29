@@ -37,7 +37,6 @@ const fixture = async (desktop: Partial<Parameters<typeof startBackendControl>[0
   return client;
 };
 
-// The launcher has no log of its own, so its times go to the backend's.
 it("hands the launcher's times to the backend, and only known steps and numbers", async () => {
   const received: LaunchTiming[] = [];
   const client = await fixture({ launchTiming: (timing) => received.push(timing) });

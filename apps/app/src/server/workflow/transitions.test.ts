@@ -19,7 +19,6 @@ import {
   stageInstructions,
 } from './transitions';
 
-// The default workflow with some stages changed by id.
 const changed = (
   changes: Record<string, Partial<WorkflowStage>>,
   rest: Partial<WorkflowConfig> = {},
@@ -56,7 +55,6 @@ const ticket = (stage: StoredItem['stage'], fields: Partial<StoredItem> = {}) =>
     ...fields,
   }) as StoredItem;
 
-// Read fresh, after a report moved the item on.
 const stageOf = (item: StoredItem) => item.stage;
 const statusOf = (item: StoredItem) => item.status;
 
@@ -112,7 +110,6 @@ test('each stage tells the agent what the workflow says for it', () => {
 
   expect(implement).toStartWith('## Stage: implement\n\nFollow the `house-style` skill.');
   expect(implement).not.toContain(DEFAULT_WORKFLOW.stages[3]?.instructions);
-  // Visor's own rules for a stage stay whatever it's told.
   expect(stageInstructions('research', DEFAULT_WORKFLOW)).toContain('This stage is read-only');
   expect(stageInstructions('implement', changed({ implement: { readOnly: true } }))).toContain(
     'This stage is read-only',
@@ -175,7 +172,6 @@ test('the kickoff lists the stages that run, by id and new name, and the workflo
   expect(prompt).toContain(
     'Only moving a Jira ticket to In Review is allowed from Visor, with no comment or other change.',
   );
-  // Reproduce is off, so there's nothing the first stage may leave out.
   expect(prompt).not.toContain('skipStages');
 });
 
@@ -215,7 +211,6 @@ test('a Jira ticket whose key links several projects hears them, and where it st
   );
   expect(prompt).toContain('load `choose_project` with tool_search');
 
-  // One project leaves nothing to choose.
   expect(
     kickoffPrompt({ ...ticket, projectChoices: ['/dev/site'] }, DEFAULT_WORKFLOW),
   ).not.toContain('choose_project');
@@ -257,7 +252,6 @@ test("a Jira ticket's text is fenced, so a heading it ends with can't pass for t
   expect(kickoffPrompt({ ...jira, source: 'jira' }, DEFAULT_WORKFLOW)).toContain(
     `### Description\n\n\`\`\`\n${description}\n\`\`\`\n\n`,
   );
-  // The owner's own task is the owner speaking, and reads as written.
   expect(kickoffPrompt({ ...jira, source: 'local' }, DEFAULT_WORKFLOW)).toContain(
     `### Description\n\n${description}\n\n`,
   );
@@ -281,7 +275,6 @@ test('the first stage plans the stages the workflow runs and skips the rest', ()
   item.stage = 'validate';
   report(item, workflow);
 
-  // A stage that's off isn't part of the work at all.
   expect(stageOf(item)).toBe('publish');
   expect(item.results.map((result) => result.stage)).toEqual(['research', 'validate']);
 });
@@ -373,7 +366,6 @@ test('a ticket keeps skipping a stage the workflow turns back on midway', () => 
   ).toBeUndefined();
 });
 
-// A pipeline of the owner's own: renamed, reordered, with a stage added and some removed.
 const CUSTOM: WorkflowConfig = {
   ...DEFAULT_WORKFLOW,
   stages: [
@@ -429,7 +421,6 @@ test('a custom pipeline plans, advances, skips, returns and starts a next part b
   report(item, CUSTOM);
   expect(stageOf(item)).toBe('watch');
 
-  // The next part starts at the earliest stage watch can go back to.
   expect(
     returnStageRefusal(item, { stage: 'check', reason: 'x', nextBranch: 'PROJ-1-b' }, CUSTOM),
   ).toBe('A next part starts again at build.');
@@ -502,7 +493,6 @@ test('work in a stage removed from the workflow is read-only and told to report 
 
   report(item, withoutCheck);
   expect(stageOf(item)).toBe('ship');
-  // Nothing to go back to from a stage that's gone.
   expect(
     returnStageRefusal(
       ticket('check', { stagePlan: ['plan', 'build', 'check'], workspace: '/w' }),
@@ -516,11 +506,9 @@ test('a workflow edited before the first stage reports applies to the item', () 
   const item = ticket('plan', { workspace: '/work/PROJ-1' });
   const added = { ...CUSTOM, stages: [stage('intake', { readOnly: true }), ...CUSTOM.stages] };
 
-  // A stage put before the one the work is in doesn't run for it.
   report(item, added);
   expect(item.stagePlan).toEqual(['plan', 'spike', 'build', 'docs', 'check', 'ship', 'watch']);
 
-  // Work in a first stage the workflow no longer runs goes on into every stage it does.
   const moved = ticket('research');
 
   report(moved, { ...CUSTOM, stages: CUSTOM.stages.map((each) => ({ ...each })) });
@@ -577,7 +565,6 @@ test('going back follows the stage’s own rule, and keeps every other refusal',
   ).toBeUndefined();
 });
 
-// The workflows as work follows them with Orchestrator on or off.
 const lookup = (orchestrator: boolean) =>
   workflowLookup({ workflow: DEFAULT_WORKFLOW, orchestrator });
 
@@ -605,7 +592,6 @@ test('a first report with split takes the split lane only when Orchestrator is o
   expect(on.stage).toBe('split');
   expect(result.reply).toContain('propose_split');
 
-  // Without split it goes its own way, past the split lane.
   const here = ticket('research');
 
   report(here, lookup(true)());
@@ -646,7 +632,6 @@ test('the first stage hears it may split only when it can', () => {
   } as const;
 
   expect(kickoffPrompt(item, lookup(true)())).toContain('`split: true`');
-  // It may ask first, by suggesting a split, when the owner hasn't asked for one.
   expect(kickoffPrompt(item, lookup(true)())).toContain('Split this into 3 conversations?');
   expect(kickoffPrompt(item, lookup(false)())).not.toContain('Split this into');
   expect(kickoffPrompt(item, lookup(false)())).not.toContain('`split: true`');

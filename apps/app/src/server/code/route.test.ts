@@ -177,12 +177,10 @@ it('replaces exactly what each file asks, each on its own revision', async () =>
 
   expect(await readFile(on('src/one.ts'), 'utf8')).toBe('const fresh = 1;\n');
   expect(await readFile(on('src/two.ts'), 'utf8')).toBe('const old = 2;\n');
-  // Its line endings and byte order mark stay.
   expect(await readFile(on('src/crlf.ts'), 'utf8')).toBe(
     '\uFEFFconst fresh = 3;\r\nconst other;\r\n',
   );
 
-  // The way back is the same route, from the revision it left.
   const undone = await send([
     {
       path: 'src/one.ts',
@@ -433,11 +431,9 @@ it('serves only listed pictures inside the folder, and nothing in them can run',
     // Git ignores it, and a link can't reach it either.
     'hidden.secret.png',
     'link.png',
-    // Not a picture, whatever else it is.
     'src/app.ts',
     '.env',
     '../../etc/hosts.png',
-    // Over the limit.
     'big.png',
   ])
     expect([path, (await image(path, cookie)).status]).toEqual([path, 400]);
@@ -655,7 +651,6 @@ it('lists a real empty folder, and makes one, for a signed-in owner', async () =
     ['empty', 'src/made'],
   );
 
-  // It moves like anything else, and what's in the way of being listed is still refused.
   const moved = await post('/api/code/move', {
     folder: repository,
     from: 'src/made',
@@ -856,7 +851,6 @@ it('answers what .editorconfig says about a file, and refuses anything else', as
 
   const read = await request(route('&path=src%2Fapp.ts'), cookie);
 
-  // Git-ignored is fine, since it's config, and only what it means comes back.
   expect(read.status).toBe(200);
   expect(await read.json()).toEqual({ indentSize: 3, tabWidth: 3 });
 

@@ -11,7 +11,6 @@ final class TerminalSession {
     case failed(String)
   }
 
-  /// A Rex terminal arrives whole in a snapshot, which replaces this one.
   private(set) var terminal: Terminal
   let transport: any TerminalTransport
   private(set) var status: Status = .connecting
@@ -85,8 +84,6 @@ final class TerminalSession {
     task = nil
   }
 
-  /// Lets go of the stream while the app is away, which gives a Rex pane back to the Mac, and says
-  /// so until `reconnect` picks it up again.
   func pause() {
     stop()
     status = .reconnecting

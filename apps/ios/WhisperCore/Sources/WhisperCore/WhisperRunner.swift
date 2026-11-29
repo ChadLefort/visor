@@ -113,7 +113,6 @@ public actor WhisperRunner {
     return language
   }
 
-  /// Strips Whisper's non-speech markers like `[BLANK_AUDIO]` or `(silence)` and normalizes spacing.
   public static func clean(_ raw: String) -> String {
     let stripped = raw.replacingOccurrences(
       of: #"\[[^\]]*\]|\([^)]*\)"#, with: " ", options: .regularExpression)

@@ -43,7 +43,6 @@ export const defaultCardSize = (kind: FrameCardKind, entity?: string): Size =>
     ? (ENTITY_SIZES[entityDomain(entity ?? '')] ?? { w: 4, h: 2 })
     : KIND_SIZES[kind];
 
-/** The first row cards may use: a tab's row 0 is its header, the idle photos have none. */
 export const firstRow = (idle: boolean) => (idle ? 0 : 1);
 
 export const overlaps = (a: Box, b: Box) =>
@@ -259,10 +258,6 @@ const at = (id: string, x: number, y: number, w: number, h: number): PackBox => 
   h,
 });
 
-/**
- * `packCards`'s cases as data, inputs and the pages they pack into, which the frames' ports check
- * themselves against. Cards here carry only what packing reads.
- */
 export const FRAME_PACK_CASES: readonly { name: string; cards: PackBox[]; pages: PackBox[][] }[] = [
   {
     name: 'a full Home with Office picked packs into row 1 from the left, with no gaps',
@@ -291,10 +286,6 @@ export const FRAME_PACK_CASES: readonly { name: string; cards: PackBox[]; pages:
   },
 ];
 
-/**
- * `centerOffset`'s cases on a tab, below its header row, as data the frames' ports check
- * themselves against.
- */
 export const FRAME_CENTER_CASES: readonly {
   name: string;
   cards: PackBox[];

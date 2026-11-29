@@ -168,7 +168,6 @@ type SettingsNavProps = {
   values?: SettingsValues;
   query: string;
   onQueryChange: (query: string) => void;
-  /** On a phone the results replace the list, since there's no page beside it. */
   results: boolean;
 };
 

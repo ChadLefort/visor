@@ -3,7 +3,6 @@ import { expect, test } from 'bun:test';
 import { encodePng, paint } from './png.fixture';
 import { subjectCenter, subjectFocus } from './subject';
 
-// The same noise each run.
 const noise = (seed: number) => {
   let state = seed;
 

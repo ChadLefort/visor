@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
-// The typed name's letters and its caret, measured against the page.
 const wordmark = (page: Page) =>
   page.locator('.login-name').evaluate((name) => {
     const letters = name.querySelector('.typed-letters')?.getBoundingClientRect();
@@ -29,17 +28,14 @@ for (const width of [390, 1280])
     openFixture,
   }) => {
     await openSignIn(page, openFixture, width);
-    // Typing takes five letters; the caret then blinks on.
     await page.waitForTimeout(5 * 110 + 1000);
 
     const { left, right, page: pageWidth, caret } = await wordmark(page);
 
     expect(caret.display).toBe('inline-block');
     expect(caret.animation).toContain('typed-caret-blink');
-    // Letters and caret make one block, centred to within a pixel.
     expect(Math.abs(left + right - pageWidth)).toBeLessThanOrEqual(2);
 
-    // It blinks: lit and dark within one beat.
     const seen = new Set<string>();
 
     for (let step = 0; step < 6; step++) {

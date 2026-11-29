@@ -8,7 +8,6 @@ import { WorkflowControlError } from '@visor/shared/responses';
 
 import { abbreviateHome, expandHome } from '~/server/files/paths';
 
-/** The machine's own folders, which no chat or project works in, on macOS and Linux. */
 const SYSTEM_FOLDERS = [
   '/System',
   '/Library',
@@ -34,10 +33,6 @@ const SYSTEM_FOLDERS = [
   '/snap',
 ];
 
-/**
- * What a chosen folder is checked against: the owner's home and Visor's profile, and the one folder
- * all choices must be inside, when there is one.
- */
 export type FolderRules = { home: string; profile: string; within?: string | undefined };
 
 const refused = (message: string) => new WorkflowControlError('invalid-request', message);
@@ -99,7 +94,6 @@ const requireWithin = async (path: string, { home, within }: FolderRules) => {
   if (!contains(within, written) && !contains(real, written)) throw refused(outsideOf(real));
 };
 
-/** The real path of an existing folder, typed with `~` for home or as a full path. */
 export const realFolder = async (path: string, rules: FolderRules) => {
   await requireWithin(path, rules);
 
@@ -112,7 +106,6 @@ export const realFolder = async (path: string, rules: FolderRules) => {
   return folder;
 };
 
-/** Reads the rules once, for checking many real paths against them, as a folder scan's results. */
 export const folderRefusals = async (rules: FolderRules) => {
   const real = await realRules(rules);
 
@@ -168,7 +161,6 @@ export const checkOwnerTarget = async (path: string, rules: FolderRules) => {
 
 const SUGGESTIONS = 20;
 
-/** A folder as the owner reads it: under home it starts with `~/`, as suggestions do. */
 export const folderLabel = async (folder: string, rules: FolderRules) =>
   abbreviateHome(folder, (await realRules(rules)).home);
 

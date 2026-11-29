@@ -16,7 +16,6 @@ import {
 import { type InstanceChoice, useInstanceChoices } from './instances';
 import './assets/instances.css';
 
-/** An instance as a list offers it: its badge, its name, and what it can do with the work. */
 export const InstanceOption: FC<{ choice: InstanceChoice }> = ({ choice }) => (
   <>
     <InstanceBadge name={choice.name} color={choice.color} icon={choice.icon} />
@@ -31,15 +30,12 @@ const HERE = 'here';
 
 type InstanceSelectProps = {
   choices: readonly InstanceChoice[];
-  /** The linked instance chosen, by its address; unset is this one. */
   value: string | undefined;
   onChange: (instance: string | undefined) => void;
   isDisabled?: boolean;
-  /** Where the list opens, below the chip unless it says. */
   placement?: PopoverProps['placement'];
 };
 
-/** This instance or a linked one, each with what it can do, those that can't take it disabled. */
 export const InstanceSelect: FC<InstanceSelectProps> = ({
   choices,
   value,
@@ -100,10 +96,6 @@ type InstancePickerProps = {
   onChange: (change: Pick<SplitLine, 'instance'>) => void;
 };
 
-/**
- * Where a line runs: this instance, or one of the owner's linked ones that can take its project.
- * Shown only while this instance is linked. Another instance follows its own workflow there.
- */
 export const InstancePicker: FC<InstancePickerProps> = ({ line, orchestrator, onChange }) => {
   const { choices } = useInstanceChoices(line.project ?? orchestrator.repository);
   const chosen = choices.find((choice) => choice.url === line.instance);

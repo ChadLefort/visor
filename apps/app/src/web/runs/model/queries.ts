@@ -86,7 +86,6 @@ export const useAgentPicks = (key: string) => {
           },
         }),
       ),
-    // The answer is just the chat's new choice, which goes into its snapshot by its own key.
     confirm: async (client, _pick, choice) => {
       const queryKey = snapshotKey(key);
 
@@ -209,7 +208,6 @@ export const useModelFavorites = (
     failed: ({ name, favorite }) =>
       favorite ? `add ${name} to favorites` : `take ${name} out of favorites`,
     retry: true,
-    // The answers already left every list right, so nothing is read again.
     refresh: async () => undefined,
   });
 

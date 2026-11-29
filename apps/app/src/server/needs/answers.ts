@@ -22,7 +22,6 @@ const questionOptions = (input: unknown) =>
       )
     : [];
 
-/** The answers the agent offered at the end of its turn, until the owner sends another message. Picking one sends it as the owner's reply. */
 export const offeredAnswers = (messages: readonly Message[]): string[] => {
   const message = messages.findLast(
     (item) =>

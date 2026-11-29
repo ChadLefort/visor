@@ -28,18 +28,12 @@ import {
   WorkflowNoteSchema,
 } from './types';
 
-/**
- * What Visor did as a message was sent, after the message: the model it switched the conversation to
- * and the chats it started on other instances, then what the message's other mentions name. The
- * conversation's model reads it; the page shows the switch and a card for each chat instead.
- */
 const NOTE = 'Visor did this as the message was sent:';
 // Stored messages from before the rename carry the old wording, so reading still knows it.
 const NOTES = [NOTE, 'Pi did this as the message was sent:'];
 const LINE = /^- \[([\w:.-]+)\] /;
 const SWITCHED = /^- \[switch\] Switched this conversation to (\S+), /;
 
-// What each line Visor writes is about; a hand-off's line leads with its id instead.
 const NOTE_TAGS = [
   'switch',
   'model',
@@ -60,7 +54,6 @@ const switchLine = (agent: AgentSettings) =>
     `Switched this conversation to ${modelReference(agent.provider, agent.modelId, agent.thinkingLevel)}, so this message gets its answer from that model.`,
   );
 
-// The hand-off's id leads its line, for the page to find its card by.
 const handOffLine = ({ id, instance, status, chat, continued, model, error }: HandOff) => {
   const on = model
     ? ` on ${modelReference(model.provider, model.modelId, model.thinkingLevel)}`
@@ -157,15 +150,10 @@ export const SendNoteSchema = z.object({
   agents: z.optional(MessageMentionsSchema.shape.agents),
   definitions: z.optional(MentionAgentDefinitionsSchema),
   delegate: z.optional(DelegationSchema),
-  /** The subagents the message names beside a model, past its lead. */
   pairs: z.optional(z.array(AgentModelSchema)),
   workflow: z.optional(WorkflowNoteSchema),
   council: z.optional(CouncilNoteSchema),
   context: z.optional(z.string()),
-  /**
-   * What Visor tells the model about this message, like a stage that isn't approved yet. The model
-   * reads each right after the message; the page shows only what was sent.
-   */
   asides: z.optional(z.array(z.string())),
 });
 
@@ -185,7 +173,6 @@ export const SendEntrySchema = z.object({
 
 export type SendEntryData = z.infer<typeof SendEntrySchema>;
 
-/** Canonical send data, separate from the instructions projected into the model transcript. */
 export const sendEntry = (text: string, note?: SendNote) => {
   // Pi Durable requires strict JSON: absent optional fields cannot be stored as undefined.
   const stored = JSON.stringify({ messages: [{ text, note }] });
@@ -275,7 +262,6 @@ export const agentMentionNote = (
   };
 };
 
-/** Tolerant read of historical English notes only. New sends store SendEntryData. */
 export const messageSendNote = (
   message: string,
 ): { text: string; ids: string[]; switched?: ModelChoice } => {

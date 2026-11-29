@@ -48,7 +48,6 @@ const answered = (text: string): ChatTurn => ({
   messages: [{ id: 'reply', role: 'assistant', text }],
 });
 
-/** Each memory's answer by id: a turn, or `gone` for a chat that's missing. */
 type Answers = Record<string, ChatTurn | 'gone'>;
 
 const ANSWERS: Answers = {
@@ -60,7 +59,6 @@ const ANSWERS: Answers = {
 
 type Calls = {
   started: { chat: string; memory: string; prompt: string }[];
-  /** Which memory each chat checks, kept across a restart. */
   chats: Map<string, string>;
 };
 

@@ -8,7 +8,6 @@ type Box = number[];
 
 const boxes = (page: Page, selectors: readonly string[]) =>
   page.evaluate((wanted) => {
-    // Tree rows draw in the tree's shadow root, where the skeleton's rows stand for them.
     const rows = (root: Document | ShadowRoot): Element[] =>
       [...root.querySelectorAll('*')].flatMap((element) => [
         ...(element.matches('[data-type="item"], .git-tree-bone') ? [element] : []),

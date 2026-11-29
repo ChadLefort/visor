@@ -9,7 +9,6 @@ export const DiscordStatusSchema = z.object({
 
 export type DiscordStatus = z.infer<typeof DiscordStatusSchema>;
 
-/** Discord as Settings shows it: whether a token is saved, never the token. */
 export const DiscordSettingsViewSchema = z.object({
   tokenSet: z.boolean(),
   allowedUsers: z.array(z.string()),

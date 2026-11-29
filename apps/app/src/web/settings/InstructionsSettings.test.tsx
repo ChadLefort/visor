@@ -47,7 +47,6 @@ const AGENTS: InstructionsFile = {
   text: 'Be brief.',
 };
 
-// Settings with the instructions files and definitions a test gives, for every project or one.
 const render = (
   at: string,
   files: {
@@ -186,7 +185,6 @@ it("a project lists its own definitions over every project's, and opens one with
     "Saving changes the file in your checkout. New worktrees get it once it's committed.",
   ]);
   expect(button('Save Reviewer.md')?.disabled).toBe(true);
-  // A definition every project gets opens where it lives, not under this project.
   expect(
     [...document.querySelectorAll<HTMLAnchorElement>('a.instructions-row')].at(-1)?.search,
   ).toBe('?file=pi%2FReviewer');

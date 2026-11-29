@@ -12,7 +12,6 @@ import { useViewsOff } from '~/web/views/useViews';
 
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
 
-/** A cron that ran today, its chat, and the view that chat opens in. */
 export type FinishedCron = {
   cron: Cron;
   chat: Ticket;
@@ -49,7 +48,6 @@ const finishedCrons = (
     .sort((a, b) => b.at.localeCompare(a.at));
 };
 
-/** What's left of today on the calendar, the next meeting, and the crons that already ran. */
 export const useToday = (dashboard: Dashboard | undefined) => {
   const now = useNow();
   const runs = todayRuns(dashboard, now);

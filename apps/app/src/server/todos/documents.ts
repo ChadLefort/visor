@@ -23,13 +23,11 @@ import { conversationsIn } from './conversations';
 
 export type StoredTodo = Todo & { owner: OwnerPrincipal };
 
-/** What Start did here for a todo, which this instance keeps for itself. */
 type OwnStarts = Pick<Todo, 'started' | 'asked'>;
 
 type TodoList = {
   todos: Record<string, StoredTodo>;
   order: string[];
-  /** What Start did here for todos since deleted, by id, while a copy may bring one back. */
   gone?: Record<string, OwnStarts>;
 };
 
@@ -39,7 +37,6 @@ type TodoList = {
 const MAX_GONE = 200;
 const CHECKED = 5;
 
-// The oldest records' runs, read now, or undefined when they can't be read.
 const finishedAmong = async (
   tx: Tx,
   root: ConversationId,
@@ -99,17 +96,12 @@ export const TodoListDoc = defineDoc<TodoList>({
 
 type StoredTodos = Record<string, StoredTodo>;
 
-/** The series a schedule or link naming `id` follows: its todo's, or `id` once that's gone. */
 export const namedSeries = (todos: StoredTodos, id: string) => {
   const named = Object.hasOwn(todos, id) ? todos[id] : undefined;
 
   return named ? todoSeries(named) : id;
 };
 
-/**
- * What a schedule or link naming a todo means now: that todo while it's open, or else the open
- * occurrence of its series, found even once the occurrence it named is completed or deleted.
- */
 export const todoLinks = (todos: StoredTodos) => {
   const open = new Map<string, StoredTodo>();
 

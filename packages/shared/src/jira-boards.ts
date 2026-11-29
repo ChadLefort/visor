@@ -15,7 +15,6 @@ import {
 export const JiraBoardSummarySchema = z.object({
   id: JiraBoardIdSchema,
   name: z.string(),
-  /** `scrum`, `kanban` or `simple`. */
   type: z.string(),
   project: z.optional(z.object({ key: z.string(), name: z.string() })),
 });
@@ -27,13 +26,11 @@ export const JiraBoardListSchema = z.object({
   /** False when Jira has more boards than one read lists, so finding one searches Jira. */
   complete: z.boolean(),
   readAt: z.string(),
-  /** Saved boards a refresh couldn't read, which keep what was saved. */
   failed: z.optional(z.array(z.string())),
 });
 
 export type JiraBoardList = z.infer<typeof JiraBoardListSchema>;
 
-/** A board as Visor opened it, with the statuses whose stage was only a guess from its category. */
 export const JiraBoardOpenedSchema = z.object({
   board: JiraBoardSchema,
   unsure: z.array(JiraStatusIdSchema),
@@ -41,7 +38,6 @@ export const JiraBoardOpenedSchema = z.object({
 
 export type JiraBoardOpened = z.infer<typeof JiraBoardOpenedSchema>;
 
-/** The site and account Visor reads Jira as, from the jira CLI's login and the API token. */
 export const JiraConnectionSchema = z.object({
   connected: z.boolean(),
   site: z.optional(z.string()),
@@ -63,7 +59,6 @@ export type JiraStatusRead = { id: string; name: string; category?: JiraStatusCa
 export type JiraBoardRead = Omit<JiraBoard, 'columns' | 'stages' | 'id'> & {
   id: number;
   columns: { name: string; statuses: JiraStatusRead[] }[];
-  /** Jira didn't answer whether the board keeps a backlog, so the one saved stands. */
   backlogUnread?: true;
 };
 

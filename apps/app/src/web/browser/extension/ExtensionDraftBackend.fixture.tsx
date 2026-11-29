@@ -48,11 +48,6 @@ export const OWNER_COOKIE = 'fixture-owner=fixture-session';
 const CLIENT_ORIGIN = `chrome-extension://${'a'.repeat(32)}`;
 const BASE = '/api/browser-extension';
 
-/**
- * The extension's real backend routes for a desktop window at `origin`, and the extension's side of
- * them: pairing, then delivering captures to the window's receiver. `until` waits for a check to
- * pass, and `changed` hears pairings change, as the dashboard's stream would tell the window.
- */
 export const extensionDraftBackend = (
   origin: string,
   { until, changed }: { until: (check: () => boolean) => Promise<void>; changed: () => void },

@@ -20,7 +20,6 @@ export const MascotMark = ({
 }: {
   className?: string;
   label?: string;
-  /** Where the pupil looks, in whole mark pixels off centre. */
   look?: { x: number; y: number };
   ref?: Ref<SVGSVGElement>;
   /** Width and height in CSS pixels; a multiple of 64 keeps its pixels whole at 1x (32 at 2x). */

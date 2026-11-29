@@ -17,7 +17,6 @@ export const modelLoginsOptions = queryOptions({
     const before = client.getQueryData<ModelLoginStatus>(MODELS_KEY)?.login;
     const status = await call(setup.models.$get(undefined, { init: { signal } }));
 
-    // A finished sign-in changes which models the pickers offer.
     if (before?.status === 'waiting' && status.login?.status === 'done') {
       void client.invalidateQueries({ queryKey: ['models'] });
     }
@@ -55,7 +54,6 @@ const copilotUsage = hc<ModelsApp>('/api').usage.copilot;
 
 const COPILOT_USAGE_KEY = [...USAGE_KEY, 'copilot'] as const;
 
-/** Where Copilot's usage can come from, read live each time the menu opens. */
 export const useCopilotUsageSources = () =>
   useQuery({
     queryKey: COPILOT_USAGE_KEY,
@@ -63,7 +61,6 @@ export const useCopilotUsageSources = () =>
     staleTime: 0,
   });
 
-/** Reads Copilot's usage from the owner's own seat, or an organization's pool, from now on. */
 export const useChooseCopilotUsage = () => {
   const client = useQueryClient();
 
@@ -75,7 +72,6 @@ export const useChooseCopilotUsage = () => {
         COPILOT_USAGE_KEY,
         (sources) => sources && { ...sources, organization },
       ),
-    // The readings refetch from the new pool too.
     onSettled: () => client.invalidateQueries({ queryKey: USAGE_KEY }),
   });
 };

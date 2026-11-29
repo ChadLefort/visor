@@ -104,7 +104,6 @@ test('gO lists this file’s symbols, filters them and goes to one, as a jump', 
   await page.keyboard.press('Enter');
   await expect(cursorLine(page)).toHaveText(/^const wrong/);
 
-  // Back in the file for Vim's keys, where Ctrl-O returns to where it left from.
   await expect(content(page)).toBeFocused();
   expect(await page.locator('[role="dialog"]').count()).toBe(0);
 
@@ -164,14 +163,12 @@ test('other uses of the symbol light up where the cursor settles, and typing ask
 
   const before = highlights();
 
-  // Into the middle of the same name asks nothing new, and they stay.
   await page.keyboard.press('l');
   await page.clock.runFor(300);
   await backendCaughtUp(page);
   expect(highlights()).toBe(before);
   expect(await uses.count()).toBe(3);
 
-  // Typing drops them at once and asks nothing while it goes on.
   await page.keyboard.press('a');
   await page.keyboard.type('xyz');
   expect(await uses.count()).toBe(0);
@@ -188,7 +185,6 @@ test('a reply about where the cursor was doesn’t land after it moves on', asyn
   const { hold, sent, answerArrives } = await openLsp();
   const moved = Promise.withResolvers<void>();
 
-  // Held until the cursor has moved on.
   hold.method = 'textDocument/documentHighlight';
   hold.until = moved.promise;
 
@@ -198,7 +194,6 @@ test('a reply about where the cursor was doesn’t land after it moves on', asyn
   expect((await cursorLine(page).textContent())?.trim()).toBe('let sum = start;');
   await expect.poll(() => sent).toContain('textDocument/documentHighlight');
 
-  // Off any name, so nothing new is asked, while the reply's still on its way.
   await page.keyboard.press('$');
   await page.keyboard.press('j');
   await page.keyboard.press('0');
@@ -220,7 +215,6 @@ test('Space u h turns inlay hints on and off, and with them off nothing’s aske
   page,
   openLsp,
 }) => {
-  // The page's clock, so the pause before an ask can be run out at once.
   await page.clock.install();
 
   const { sent } = await openLsp();
@@ -263,7 +257,6 @@ test('with editing off nothing starts until asked, then finding your way works',
   page,
   openLsp,
 }) => {
-  // The page's clock, so the pause before anything starts can be run out at once.
   await page.clock.install();
 
   const { sessions } = await openLsp({ readOnly: true });
@@ -349,7 +342,6 @@ test('any other edit ends the offer', async ({ page, openLsp }) => {
   await page.keyboard.press('x');
   await expect(undoButton(page)).toHaveCount(0);
 
-  // Nor is the key on offer now.
   await typeSequence(page, ' cu');
   await page.keyboard.press('Escape');
   await expect(page.locator('.which-key')).toHaveCount(0);
@@ -370,7 +362,6 @@ test('the same file in both panes is one document to the server, and each pane c
 
   expect(asked(sent, 'textDocument/didOpen')).toBe(1);
 
-  // A question from the second pane, about the text the first pane's edit moved.
   await focusPane(page, 0);
   await page.keyboard.type('Oconst added = 1;');
   await page.keyboard.press('Escape');
@@ -380,7 +371,6 @@ test('the same file in both panes is one document to the server, and each pane c
   await focusPane(page, 1);
   await page.keyboard.type('/total');
   await page.keyboard.press('Enter');
-  // K only asks once the search has closed and the cursor's on the name, in the focused pane.
   await expect
     .poll(() =>
       page.evaluate(
@@ -394,7 +384,6 @@ test('the same file in both panes is one document to the server, and each pane c
   await page.keyboard.type('K');
   await expect(page.locator('.cm-tooltip').filter({ hasText: 'total' }).first()).toBeAttached();
 
-  // It only went to the server once, for one document.
   await expect.poll(() => sent).toContain('textDocument/didChange');
   expect(asked(sent, 'textDocument/didOpen')).toBe(1);
 });
@@ -422,7 +411,6 @@ test('a definition that answers after the keys went to the other pane opens noth
   await answered;
   expect(await page.evaluate('window.opened')).toEqual([]);
 
-  // Asked again from where the keys are, it goes.
   await focusPane(page, 1);
   await keys(page, 'gd');
   await expect.poll(() => page.evaluate('window.opened.length')).toBe(1);
@@ -437,10 +425,8 @@ test('Copilot’s suggestion shows while inserting, a word or all of it goes in,
 
   await keys(page, 'Gocon');
   await expect.poll(ghost).toBe('Suggested(1, 2)');
-  // Told to the server a moment after it shows.
   await expect.poll(() => sent).toContain('textDocument/didShowCompletion');
 
-  // Typing along keeps the rest.
   await page.keyboard.type('Sug');
   await expect.poll(ghost).toBe('gested(1, 2)');
 
@@ -453,7 +439,6 @@ test('Copilot’s suggestion shows while inserting, a word or all of it goes in,
   expect(await ghost()).toBe('');
   await expect.poll(() => sent).toContain('workspace/executeCommand');
 
-  // Escape takes a new one away and still leaves insert mode, so x deletes rather than types.
   await page.keyboard.press('Enter');
   await page.keyboard.type('le');
   await expect.poll(ghost).toBe('Suggested(1, 2)');

@@ -24,7 +24,6 @@
   margin-left: auto;
 }
 
-/* The box the other fields have, holding CodeMirror or its stand-in. */
 .code-field-box {
   min-width: 0;
   overflow: hidden;
@@ -55,7 +54,6 @@
   outline-color: var(--warning);
 }
 
-/* Two lines to start, growing with each command up to eight, then it scrolls. */
 .code-field-box .cm-editor {
   min-height: calc(2 * 1.6em + 2 * var(--space-2));
   max-height: calc(8 * 1.6em + 2 * var(--space-2));
@@ -67,7 +65,6 @@
   outline: none;
 }
 
-/* Fills the box, so a click below the last line still lands in the text. */
 .code-field-box .cm-scroller {
   flex: 1;
   min-height: 0;

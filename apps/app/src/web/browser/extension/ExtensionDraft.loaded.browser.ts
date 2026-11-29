@@ -33,7 +33,6 @@ const captureAdded = (popup: Page) =>
 // that second is up, so a capture right after another waits it out.
 const captureQuota = () => new Promise((resolve) => setTimeout(resolve, 550));
 
-// After each test: no request outside the extension's routes, and no Visor tab opened.
 const finished = async (context: BrowserContext, desktop: Page, { sourceUrl }: Loaded) => {
   expect(
     await desktop.evaluate(

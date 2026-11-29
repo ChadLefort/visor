@@ -28,7 +28,6 @@ const insideWorkspace = (path: string) => {
 };
 
 export const ManagedRequests = {
-  // Each request's repository picks visor's provider for it, so one CLI serves every repository.
   provider: z.object({ sourceRepo: absolute }),
   services: z.object({ sourceRepo: absolute }),
   prepare: z.object({

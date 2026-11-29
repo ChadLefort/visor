@@ -9,7 +9,6 @@ import { renderShell, renderShellRuns } from './shell-harness.fixture';
 
 const hex = currentColors();
 
-// These drive the real OpenTUI renderer in a Bun subprocess; Home's data comes from fixtures.
 const TIMEOUT_MS = 30_000;
 
 const MENU_HINT = 'Needs you, worktrees, usage';
@@ -129,7 +128,6 @@ describe('visor shell', () => {
         keys: [{ key: 'RETURN' }],
       });
 
-      // The rail's Home shares a row with Home's first heading, its first Needs you row with Merge PR.
       expect(colorOf(railFocused, 'Needs you', 'Home')).toBe(hex.primary);
       expect(colorOf(railFocused, 'Merge PR', 'visor#88')).not.toBe(hex.primary);
       expect(colorOf(railFocused, 'Merge PR', icons.arrow)).toBe(hex.muted);

@@ -2,7 +2,6 @@ import { delimiter, isAbsolute, join } from 'node:path';
 
 import { homeDirectory } from '~/server/runtime/home';
 
-/** Where the owner's own commands go, and where Visor links the CLIs it carries. */
 export const userBinFolder = (home = homeDirectory()) => join(home, '.local/bin');
 
 /**
@@ -14,7 +13,6 @@ export const installFolders = (home = homeDirectory(), platform = process.platfo
   userBinFolder(home),
   '/opt/homebrew/bin',
   ...(platform === 'linux' ? ['/home/linuxbrew/.linuxbrew/bin'] : []),
-  // Tools a profile expects, like starship on Linux.
   '/usr/local/bin',
 ];
 
@@ -22,7 +20,6 @@ export const installFolders = (home = homeDirectory(), platform = process.platfo
 export const absoluteFolders = (path = process.env.PATH ?? '') =>
   path.split(delimiter).filter((folder) => isAbsolute(folder));
 
-/** The owner's PATH and then the install folders, for `Bun.which` and the commands it finds. */
 export const searchPath = (path?: string) =>
   [...new Set([...absoluteFolders(path), ...installFolders()])].join(delimiter);
 

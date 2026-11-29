@@ -149,8 +149,6 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
 
         const state = stateOf(turn);
 
-        // While it works, wait for it to settle without committing meanwhile, then look again
-        // shortly.
         if (!state) {
           const idle = await waitForIdle(chat, IDLE_POLL_MS, context);
 

@@ -133,7 +133,6 @@ class FrameStream<T>(
     onSection(section, if (read != null) read.value else parse(section, data))
   }
 
-  /** A section read on the stream's thread: its value may be null, for data that didn't parse. */
   private class Read<V>(val value: V)
 
   fun forget(section: Section) {

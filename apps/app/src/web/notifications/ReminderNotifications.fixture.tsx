@@ -10,7 +10,6 @@ import { preferences } from '~/web/preferences/store';
 
 import { useNotifications } from './useNotifications';
 
-// The Mac app's bridge, in front, recording what it's asked to show.
 const shown: unknown[] = [];
 
 document.hasFocus = () => true;
@@ -55,7 +54,6 @@ const planned = (switches: Dashboard['reminderNotices']): Dashboard => ({
   reminderNotices: switches,
 });
 
-// Opening a notice goes nowhere here.
 const stay = () => {};
 
 const Notices = ({ dashboard }: { dashboard: Dashboard }) => {

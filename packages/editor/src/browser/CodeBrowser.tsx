@@ -352,7 +352,6 @@ type CodeBrowserProps = {
   folder: string | undefined;
   folders: UseQueryResult<CodeFolder[]>;
   close: () => void;
-  /** Whether the app's own terminal is docked, which a pane's terminal takes the place of. */
   docked: boolean;
   closeDocked: () => void;
 };

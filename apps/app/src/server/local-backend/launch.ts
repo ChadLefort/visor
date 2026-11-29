@@ -35,7 +35,6 @@ type LaunchDependencies = {
   spawn?: (options: BackendLaunchOptions & { log: number }) => void | Promise<void>;
   timeoutMs?: number;
   onSpawned?: () => void;
-  /** The owner's environment, read while the window opened; the backend then skips its login shell. */
   environment?: Promise<NodeJS.ProcessEnv | undefined>;
   /**
    * The Mac app's launcher, which keeps the backend as its child so macOS judges the backend as the

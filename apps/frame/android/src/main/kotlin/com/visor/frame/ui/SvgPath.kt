@@ -44,7 +44,6 @@ object SvgPath {
           return
         }
         if (!step(command)) return
-        // After a move, further pairs are lines.
         if (command == 'M') command = 'L' else if (command == 'm') command = 'l'
       }
     }

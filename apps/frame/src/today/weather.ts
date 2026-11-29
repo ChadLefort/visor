@@ -11,7 +11,6 @@ export const conditionIcon = (weather: Condition) => frameCondition(weather.cond
 
 export const degrees = (value: number) => `${Math.round(value)}°`;
 
-/** "Partly cloudy, high 54°, low 39°". */
 export const weatherSummary = (weather: Weather) =>
   [
     conditionLabel(weather),
@@ -21,8 +20,4 @@ export const weatherSummary = (weather: Weather) =>
     .filter(Boolean)
     .join(', ');
 
-/**
- * The class that colors a condition's icon from the theme: sunny yellow, rain blue, and so on. A
- * two-tone icon's parts take their own.
- */
 export const conditionTone = (weather: Condition) => `wx-${frameCondition(weather.condition).tone}`;

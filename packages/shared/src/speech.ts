@@ -1,6 +1,5 @@
 import * as z from 'zod/mini';
 
-/** The Piper voices Visor can speak in. */
 export const VoiceIdSchema = z.enum(['glados', 'hal']);
 
 export type VoiceId = z.infer<typeof VoiceIdSchema>;
@@ -20,9 +19,7 @@ export type VoiceInfo = z.infer<typeof VoiceInfoSchema>;
 
 export const SpeechStatusSchema = z.object({
   folder: z.string(),
-  /** Whisper is set up, so recordings and voice messages become text. */
   hearing: z.boolean(),
-  /** Piper is set up, so Visor can read replies aloud. */
   speaking: z.boolean(),
   voice: VoiceIdSchema,
   voices: z.array(VoiceInfoSchema),
@@ -31,7 +28,6 @@ export const SpeechStatusSchema = z.object({
 
 export type SpeechStatus = z.infer<typeof SpeechStatusSchema>;
 
-/** A voice message or a spoken reply: its length and a 256-step waveform, base64. */
 export const VoiceClipSchema = z.object({
   id: z.string(),
   seconds: z.number(),
@@ -44,7 +40,6 @@ export const ListenInputSchema = z.object({ enabled: z.boolean() });
 
 export const VoiceChoiceSchema = z.object({ voice: VoiceIdSchema });
 
-/** A recording from the app, as base64, to hear. */
 export const RecordingSchema = z.object({ data: z.string() });
 
 export const SpokenSchema = z.object({ text: z.string(), voice: z.optional(VoiceIdSchema) });

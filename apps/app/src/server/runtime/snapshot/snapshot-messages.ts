@@ -43,7 +43,6 @@ const assistantMessages = (
         ? [{ id: `${id}:${index}`, role: 'assistant', text: '', thinking: block.thinking.trim() }]
         : [];
 
-    // The turn's own steps stand in for this call, from its result.
     if (block.type === 'toolCall' && block.name === TOOL_NAMES.antigravity) return [];
 
     if (block.type === 'toolCall')

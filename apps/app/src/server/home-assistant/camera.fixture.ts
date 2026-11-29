@@ -96,17 +96,12 @@ export const fakeCameras = ({
 
   return {
     commands,
-    /** The frame's candidates, by Home Assistant's session. */
     candidates,
-    /** Sessions whose subscription ended. */
     closed,
-    /** Sessions still subscribed. */
     open: () => [...offers.values()].map(({ session }) => session),
-    /** Names every open offer's session, for a fake made with `nameLater`. */
     name: () => {
       for (const [id, { session, send }] of offers) named(id, session, send);
     },
-    /** An event on every open offer, as the camera sends one. */
     push: (event: Record<string, unknown>) => {
       for (const [id, { send }] of offers) send({ id, type: 'event', event });
     },

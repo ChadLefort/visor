@@ -12,7 +12,6 @@
   --space-8: 32px;
   --space-10: 40px;
 
-  /* Soft, even corners everywhere: xs for inline bits, up to xl for the composer and dialogs. */
   --radius-xs: 4px;
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -33,8 +32,6 @@
    */
   --overlay-tint: color-mix(in srgb, var(--bg-solid) 12%, transparent);
   --overlay-blur: blur(6px);
-  /* Bars that stay put while the page scrolls under them, like the top bar and a pull request's
-     tabs: the sidebar's tint over the page's own color, and a blur strong enough to hide the text. */
   --pinned-bar: color-mix(in srgb, var(--sidebar-solid) 40%, var(--bg));
   --pinned-blur: blur(18px) saturate(1.2);
 
@@ -47,13 +44,11 @@
   --motion: 180ms;
   --motion-slow: 260ms;
 
-  /* The top bar's height, which every panel's and dialog's top row shares. */
   --bar-height: 52px;
 
   --control-height: 40px;
   /* The smallest a touch target gets: what touch screens raise buttons and rows to. */
   --touch-target: 44px;
-  /* How wide a single-line field gets on a wide screen: numbers, names, then addresses and paths. */
   --field-width-sm: 12rem;
   --field-width-md: 24rem;
   --field-width-lg: 40rem;

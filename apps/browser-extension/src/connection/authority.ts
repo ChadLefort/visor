@@ -34,7 +34,6 @@ export const createAuthority = () => {
     pairing: pairingLease,
     connection: (tabId: number) => tabLease(connections, tabId),
     control: (tabId: number) => tabLease(controls, tabId),
-    // Resolves once every listener has finished tearing down, so callers can wait for storage.
     revokePairing: async () => {
       pairing++;
       await emit({ scope: 'pairing' });

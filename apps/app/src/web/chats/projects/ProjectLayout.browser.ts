@@ -71,11 +71,9 @@ test.describe('on a phone', () => {
 
     if (!row || !button || !chevron) throw new Error('The project banner did not lay out.');
 
-    // The chevron stands clear of the banner's rounded edge, inside its colour.
     expect(chevron.x - row.x).toBeGreaterThanOrEqual(6);
     expect(chevron.y).toBeGreaterThanOrEqual(row.y);
     expect(chevron.y + chevron.height).toBeLessThanOrEqual(row.y + row.height);
-    // Its button reaches the banner's edge and is a full touch target around the chevron.
     expect(button.x - row.x).toBeLessThan(1);
     expect(button.height).toBeGreaterThanOrEqual(44);
     expect(button.width).toBeGreaterThanOrEqual(44);

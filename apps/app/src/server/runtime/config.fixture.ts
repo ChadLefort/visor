@@ -33,7 +33,6 @@ afterAll(() => {
   root = undefined;
 });
 
-/** The settings a test can give as environment variables, over the defaults. */
 export const loadConfig = (env: NodeJS.ProcessEnv = {}): Config => {
   // The other defaults, and much of what an app does once open, still start from the home.
   requireTestHome();
@@ -51,7 +50,6 @@ export const loadConfig = (env: NodeJS.ProcessEnv = {}): Config => {
     agentsRoot: join(fixtureRoot(), 'agents'),
     host,
     origin: env.PUBLIC_ORIGIN ?? `http://127.0.0.1:${defaults.port}`,
-    // The project the fixture board's tickets, PROJ-1 and on, start in.
     ...(env.JIRA_WORKSPACE ? { jiraProjects: { PROJ: [resolve(env.JIRA_WORKSPACE)] } } : {}),
     ...(env.AGENTS_ROOT ? { agentsRoot: resolve(env.AGENTS_ROOT) } : {}),
     ...(env.VISOR_PROVIDER ? { provider: env.VISOR_PROVIDER } : {}),

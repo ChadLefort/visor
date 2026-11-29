@@ -3,7 +3,6 @@ import { expect, test } from '@visor/testing/browser.fixture';
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
-// What the clipboard holds: its image's type and size, read back as the page would paste it.
 const clipboardImage = (page: Page) =>
   page.evaluate(async () => {
     const [item] = await navigator.clipboard.read();

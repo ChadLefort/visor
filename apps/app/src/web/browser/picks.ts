@@ -3,7 +3,6 @@ import { createStore, useStore } from 'zustand';
 
 type Point = { x: number; y: number };
 
-/** A mark drawn on a pick's screenshot, in its CSS pixels. */
 export type Mark = { tool: 'arrow' | 'box' | 'pen'; points: Point[] };
 
 export type PendingPick = { id: string; pick: BrowserPick; marks: Mark[] };
@@ -20,7 +19,6 @@ export const pendingPicks = (ticketKey: string) => picks.getState()[ticketKey] ?
 export const usePendingPicks = (ticketKey: string) =>
   useStore(picks, (state) => state[ticketKey] ?? NONE);
 
-/** Adds a pick; past the limit the oldest makes room. */
 export const addPick = (ticketKey: string, pick: BrowserPick) =>
   publish(ticketKey, [
     ...pendingPicks(ticketKey).slice(-(MAX_PICKS - 1)),

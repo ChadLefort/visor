@@ -48,7 +48,6 @@
   border-color: var(--warning-border);
 }
 
-/* Climate and media: a head with the name, and the controls; in a row when wide, stacked else. */
 .tile.is-split {
   gap: var(--space-3);
 }
@@ -190,8 +189,6 @@
   background: var(--accent);
   color: var(--on-accent);
 }
-
-/* Detail screens */
 
 .detail {
   display: flex;
@@ -580,13 +577,11 @@
   min-height: 0;
 }
 
-/* A short stacked card, like a speaker two rows high, keeps its controls inside. */
 .tile.is-split.is-short {
   gap: var(--space-1);
   padding-block: var(--space-3);
 }
 
-/* A vacuum's screen: the rooms to pick on the left, the robot, routines and settings beside. */
 .vacuum-main {
   display: flex;
   flex: 1 1 0;
@@ -595,7 +590,6 @@
   min-width: 0;
 }
 
-/* The rooms take what the column has left above the routines, so a map fills it. */
 .vacuum-rooms-section {
   display: flex;
   flex: 1 1 auto;
@@ -610,7 +604,6 @@
   font-weight: 600;
 }
 
-/* The heading, and Draw an area or Pick rooms at its right. */
 .vacuum-heading-row {
   display: flex;
   align-items: center;
@@ -835,7 +828,6 @@
   }
 }
 
-/* A vacuum's map: its rooms as panels, walls and furniture as the lines between, names on top. */
 .vacuum-map-place {
   display: flex;
   flex: 1 1 0;
@@ -894,7 +886,6 @@
   color: var(--dim);
 }
 
-/* An area being drawn: the accent's tint, edged in the accent. */
 .map-zone {
   fill: var(--accent);
   fill-opacity: 0.22;
@@ -917,7 +908,6 @@
   transform: translate(-50%, -50%);
 }
 
-/* A wide card's arrow, level with its name and state rather than on the name's line. */
 .card-more.is-inline {
   align-self: center;
   margin: 0 0 0 auto;

@@ -24,7 +24,6 @@ export const NEED_ROW_KINDS = [
   'other',
 ] as const;
 
-/** What each Needs you action's id says to do; a reply's is `reply:` and the answer's place. */
 export const NEED_ACTIONS = {
   approve: 'approve',
   reply: 'reply:',
@@ -74,11 +73,9 @@ export const NeedRowSchema = z.object({
 export type NeedRow = z.infer<typeof NeedRowSchema>;
 
 export const NeedsSchema = z.object({
-  /** What's starting or due, this instance's agents, linked instances' agents, then the rest. */
   rows: z.array(NeedRowSchema),
   dismissed: z.array(NeedDismissalSchema),
   stale: z.array(z.string()),
-  /** Whether a source the rows come from hasn't answered yet, so no rows isn't yet all clear. */
   loading: z.boolean(),
   revision: z.string(),
 });

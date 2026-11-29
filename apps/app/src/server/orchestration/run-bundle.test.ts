@@ -26,8 +26,6 @@ const git = (cwd: string, ...args: string[]) => {
   return ran.stdout.toString().trim();
 };
 
-// A repository with a commit on main, a clone of it as the orchestrator's, and a run's branch with
-// a commit of its own on the first.
 const repositories = async () => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-bundle-'));
   const run = join(folder, 'run');
@@ -53,7 +51,6 @@ const repositories = async () => {
   return { folder, run, home, temp, head: git(run, 'rev-parse', 'PROJ-1-api') };
 };
 
-// The bundle a reply carries, saved where landing reads it.
 const saved = async (folder: string, reply: Response, name = 'run.bundle') => {
   const file = join(folder, name);
 
@@ -71,12 +68,10 @@ test("a run's branch travels as a bundle and lands as a new branch under the orc
   ).toEqual({ landed: 'PROJ-1-proj-1-api' });
   expect(git(home, 'rev-parse', 'PROJ-1-proj-1-api')).toBe(head);
 
-  // The same bundle again, as after a restart, finds its work landed already.
   expect(
     await landBundle({ repository: home, file, branch: 'PROJ-1-api', local: 'PROJ-1-proj-1-api' }),
   ).toEqual({ landed: 'PROJ-1-proj-1-api' });
 
-  // A branch by that name at any other commit is never overwritten.
   git(home, 'branch', '-q', 'PROJ-1-other', 'main');
   expect(
     await landBundle({ repository: home, file, branch: 'PROJ-1-api', local: 'PROJ-1-other' }),
@@ -95,7 +90,6 @@ test('a bundle with another branch, onto the default branch, or with a base miss
     await landBundle({ repository: home, file, branch: 'PROJ-1-api', local: 'main' }),
   ).toMatchObject({ refused: expect.stringContaining('main') });
 
-  // A repository without the base the bundle was cut against asks for the whole history.
   const stranger = join(folder, 'stranger');
 
   Bun.spawnSync(['mkdir', '-p', stranger]);
@@ -154,7 +148,6 @@ test("a bundle Git can't make is an error, never an empty branch", async () => {
   const { run, temp } = await repositories();
   const blob = git(run, 'rev-parse', 'PROJ-1-api:a.txt');
 
-  // The run's commit stands, but a file in it is gone from the object store.
   await rm(join(run, '.git/objects', blob.slice(0, 2), blob.slice(2)));
 
   for (const full of [false, true]) {
@@ -193,7 +186,6 @@ test("an old transfer folder that won't go never stops a branch being sent", asy
   const stale = join(temp, 'visor-run-bundle-old');
   const stuck = join(stale, 'stuck');
 
-  // A folder from a transfer a restart cut short, which can't be removed.
   await mkdir(stuck, { recursive: true });
   await Bun.write(join(stuck, 'run.bundle'), 'partial');
   await chmod(stuck, 0o555);

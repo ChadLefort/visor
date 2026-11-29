@@ -13,7 +13,6 @@ import type { ToolRunner } from '~/server/setup/tool-check';
 
 import { DEMO_MODEL } from './models';
 
-// An account sign-in finishes on its own after a moment, so the flow can be walked without a provider.
 const FINISH_MS = 4000;
 
 const PROVIDERS: Omit<ModelProvider, 'configured'>[] = [

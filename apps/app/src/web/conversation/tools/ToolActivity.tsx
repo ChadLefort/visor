@@ -45,9 +45,7 @@ type ToolActivityProps = {
   images?: ImageAttachment[];
   edit?: Message['toolEdit'];
   onOpen?: () => void;
-  /** One of a folded batch's earlier calls, hidden unless the owner has it open. */
   earlier?: boolean;
-  /** The ticket's stages, which name the stage a stage tool's call is about. */
   stages?: readonly TicketStage[];
 };
 

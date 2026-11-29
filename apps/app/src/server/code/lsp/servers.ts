@@ -36,11 +36,9 @@ const copilot = (binary: string): LanguageServer => ({
 type Installed = {
   name: string;
   install: string;
-  /** What to run, the first one found winning. Never from the page, which only names a language. */
   commands: readonly (readonly [string, ...string[]])[];
   /** Where its own installer puts it, which a shell's PATH doesn't always include. */
   homeBins?: readonly string[];
-  /** Where its toolchain is, when that's been moved from the default. Never anything secret. */
   toolchain?: readonly string[];
   /** Asks it to run before trusting it's there, since rustup leaves a stub for what isn't. */
   check?: readonly string[];

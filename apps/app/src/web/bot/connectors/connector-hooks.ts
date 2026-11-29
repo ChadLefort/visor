@@ -33,7 +33,6 @@ type Connector = keyof Connectors;
 type ConnectorApi<K extends Connector> = {
   read: (signal: AbortSignal) => Promise<Connectors[K]['view']>;
   save: (update: Connectors[K]['update']) => Promise<Connectors[K]['view']>;
-  /** Reads again what shows the saved settings outside the connector. */
   refresh?: (client: QueryClient) => void;
 };
 
@@ -50,7 +49,6 @@ const CONNECTORS: { [K in Connector]: ConnectorApi<K> } = {
   beszel: {
     read: (signal) => call(beszel.$get(undefined, { init: { signal } })),
     save: (update) => call(beszel.$post({ json: update })),
-    // Servers reads the hub that was just saved, or none.
     refresh: (client) => void client.invalidateQueries({ queryKey: ['servers'] }),
   },
   discord: {

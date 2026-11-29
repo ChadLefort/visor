@@ -19,7 +19,6 @@ const refExists = (cwd: string, ref: string) =>
     (result) => result.exitCode === 0,
   );
 
-// The worktree starts from the local default branch; nothing is fetched.
 const defaultBranch = async (sourceRepo: string) => {
   for (const branch of ['main', 'master'])
     if (await refExists(sourceRepo, `refs/heads/${branch}`)) return branch;

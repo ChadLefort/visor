@@ -83,7 +83,6 @@ const Shell = ({ definition, initialView, onExit }: ShellProps) => {
   const railWidth = showRail ? (iconsOnly ? RAIL_ICON_WIDTH : RAIL_WIDTH) : 0;
   const paneGap = showRail ? MARGIN.paneGap : 0;
   const contentWidth = Math.max(1, width - MARGIN.x * 2);
-  // Below the title, its rule and the pane's own top padding.
   const paneHeight = height - 3;
 
   useSelectionClipboard();

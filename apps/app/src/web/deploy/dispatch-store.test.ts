@@ -5,7 +5,6 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { clearDispatch, dispatchState as read, LOST, startDispatch } from './dispatch-store';
 
-// The deploy's stream as the backend sends it: a JSON line for each event the test writes.
 const deployStream = () => {
   const encoder = new TextEncoder();
   let stream: ReadableStreamDefaultController<Uint8Array> | undefined;
@@ -24,7 +23,6 @@ const deployStream = () => {
   };
 };
 
-// What reached the backend, which answers each deploy with `response`.
 const sent: unknown[] = [];
 
 const backend = (response: Response) =>
@@ -80,14 +78,12 @@ test('a deploy goes out once, however quickly the second start comes', async () 
 
   expect(sent).toEqual([selection]);
   expect(settled).toHaveBeenCalledTimes(1);
-  // The plan it went out with stays, so its results show without planning it again.
   expect(read()).toMatchObject({
     plan,
     running: false,
     dispatching: { results: [{ runId: 7 }], done: { dispatched: 1 } },
   });
 
-  // Still locked to what went out, until the owner plans another.
   await startDispatch(selection, plan, settled);
   expect(sent).toHaveLength(1);
   clearDispatch();

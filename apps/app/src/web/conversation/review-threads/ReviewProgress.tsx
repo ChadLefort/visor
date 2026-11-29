@@ -8,7 +8,6 @@ import { ProgressSection } from '../ProgressSection';
 import type { ReviewFile } from './open-threads';
 import './assets/review-threads.css';
 
-/** How many files show before the rest fold under "+N more". */
 const SHOWN = 3;
 
 const FileChip: FC<{ folder: string; review: ReviewFile }> = ({ folder, review }) => (
@@ -26,10 +25,6 @@ const FileChip: FC<{ folder: string; review: ReviewFile }> = ({ folder, review }
 
 type ReviewProgressProps = { folder: string; files: ReviewFile[] };
 
-/**
- * Review threads from the Code view that are still open here, a chip per file that goes back to its
- * lines, so a comment can go back and forth until it's resolved or dismissed.
- */
 export const ReviewProgress: FC<ReviewProgressProps> = ({ folder, files }) => {
   const threads = files.reduce((sum, review) => sum + review.threads, 0);
   const shown = files.slice(0, SHOWN);

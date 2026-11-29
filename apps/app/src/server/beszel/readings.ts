@@ -23,7 +23,6 @@ const HOUR = 60 * 60_000;
 const GIB = 1024 ** 3;
 const MIB = 1024 ** 2;
 
-/** Each range's records: Beszel keeps 1-minute ones for an hour and longer averages for longer. */
 export const RANGE_RECORDS: Record<ServerRange, { type: RecordType; span: number }> = {
   '1h': { type: '1m', span: HOUR },
   '12h': { type: '10m', span: 12 * HOUR },
@@ -32,7 +31,6 @@ export const RANGE_RECORDS: Record<ServerRange, { type: RecordType; span: number
   '30d': { type: '480m', span: 30 * 24 * HOUR },
 };
 
-/** The most points a chart draws; a longer run keeps its newest. */
 const MAX_POINTS = 120;
 
 const tenth = (value: number) => Math.round(value * 10) / 10;
@@ -69,10 +67,6 @@ const diskIoOf = (stats: Stats) =>
 const optional = <K extends string, V>(key: K, value: V | undefined) =>
   (value === undefined ? {} : { [key]: value }) as Partial<Record<K, V>>;
 
-/**
- * A system as Beszel last reported it: its record's own reading, with exact sizes from its latest
- * 1-minute stats and its hardware from its details.
- */
 export const systemOf = (
   record: SystemRecord,
   details: DetailsRecord | undefined,
@@ -117,7 +111,6 @@ export const systemOf = (
   };
 };
 
-/** A system's records as chart series, oldest first, at most `MAX_POINTS` of the newest. */
 export const seriesOf = (records: readonly StatsRecord[]): ServerSeries => {
   const series: ServerSeries = {
     at: [],
@@ -145,7 +138,6 @@ export const seriesOf = (records: readonly StatsRecord[]): ServerSeries => {
   return series;
 };
 
-/** Each system's records, in the order they came. */
 export const bySystem = <T extends { system: string }>(records: readonly T[]) => {
   const grouped = new Map<string, T[]>();
 
@@ -155,7 +147,6 @@ export const bySystem = <T extends { system: string }>(records: readonly T[]) =>
   return grouped;
 };
 
-/** A container reading as the page shows it, busiest first. */
 export const containersOf = (readings: readonly ContainerReading[]): ServerContainer[] =>
   readings
     .map((reading) => {

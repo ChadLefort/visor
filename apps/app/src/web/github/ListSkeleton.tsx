@@ -14,7 +14,6 @@ type RowBoneProps = {
   pull: boolean;
 };
 
-// The meta line: its words as they last read, so it wraps where they will, or the usual widths.
 const MetaBones: FC<{ meta?: string[]; pull: boolean }> = ({ meta, pull }) =>
   meta ? (
     meta.map((text, position) => (

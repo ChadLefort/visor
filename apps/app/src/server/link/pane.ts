@@ -20,7 +20,6 @@ export class PaneRefusedError extends Error {
   }
 }
 
-// A refusal is one short code, so anything longer isn't one.
 const REFUSAL_BYTES = 1024;
 
 // The pane's computer stops an operation at its deadline and answers why, which takes this long

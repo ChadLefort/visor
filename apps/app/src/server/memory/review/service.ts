@@ -76,7 +76,6 @@ const run = async (options: MemoryReviewServiceOptions) => {
   await root.commit(async (tx) => {
     const { review } = await tx.doc(MemoryDoc, root.id);
 
-    // This machine's zone until the owner saves one from their browser.
     review.settings ??= defaultMemoryReview(Intl.DateTimeFormat().resolvedOptions().timeZone);
     review.revision++;
     review.owner = { ...owner };

@@ -14,13 +14,11 @@ import { AttentionRow } from './NeedsYouCard';
 
 const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 
-// Today's runs by the clock, later ones with their day.
 const runLabel = (at: string, now: number) =>
   new Date(at).toDateString() === new Date(now).toDateString()
     ? clock.format(new Date(at))
     : displayTime(at);
 
-// The crons that run next, soonest first, as the frame's Working card lists them.
 const nextCrons = (crons: readonly Cron[] | undefined, now: number) =>
   (crons ?? [])
     .filter((cron) => cron.enabled && cron.nextRunAt && Date.parse(cron.nextRunAt) > now)
@@ -35,7 +33,6 @@ const CronRow: FC<{ cron: Cron; now: number }> = ({ cron, now }) => (
   </li>
 );
 
-/** What agents are working on now, here and on linked instances, then the crons that run next. */
 export const WorkingCard: FC<{ dashboard: Dashboard }> = ({ dashboard }) => {
   const now = useNow();
   // Rows are as tall as a title over its detail, which a chat's row may need.

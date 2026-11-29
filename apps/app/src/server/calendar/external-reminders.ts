@@ -14,12 +14,10 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 
 type StoredExternalReminder = {
   reminder: Reminder;
-  /** The event's start, an instant or an all-day date, so a long-past one can go. */
   at: string;
   owner: OwnerPrincipal;
 };
 
-/** The owner's reminders for Home Assistant and Google events, by the id the calendar read gives each. */
 export const ExternalRemindersDoc = defineDoc<{
   reminders: Record<string, StoredExternalReminder>;
 }>({
@@ -79,11 +77,9 @@ const setReminder = async (
   }, context);
 };
 
-/** Visor's own reminders for other calendars' events, which it can't change, each kept for its owner. */
 export const createExternalReminders = (options: ExternalRemindersOptions) => ({
   read: (owner = options.owner, context = options.context) =>
     readReminders(options, owner, context),
-  /** Sets or, with `null`, clears one event's reminder, and drops ones for long-past events. */
   set: (input: ExternalReminder, owner?: OwnerPrincipal, context = options.context) =>
     setReminder(options, input, owner, context),
 });

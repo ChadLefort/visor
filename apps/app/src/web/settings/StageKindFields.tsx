@@ -31,7 +31,6 @@ const KINDS = [
   { id: 'runs', label: 'Starts runs' },
 ] as const;
 
-// No stage picked to hand back after: runs do the stages the split lane stands in for.
 const NONE = ':none';
 
 type KindFieldsProps = {
@@ -44,8 +43,6 @@ type KindFieldsProps = {
 
 type HandsBackProps = KindFieldsProps & { stages: readonly StageDraft[]; stage: StageDraft };
 
-// Where a run hands its branch back: after any stage outside the split lane, or by default after
-// the last one the lane stands in for.
 const HandsBackAfter: FC<HandsBackProps> = (props) => {
   const { form, setStages, at, index, stages, stage, disabled } = props;
   const error = useFieldError(form, `${stagesBase(at)}[${index}].handsBackAfter`);
@@ -96,10 +93,6 @@ const HandsBackAfter: FC<HandsBackProps> = (props) => {
   );
 };
 
-/**
- * What a split lane stage does, and for the one that starts runs, where a run hands back. Only the
- * split lane's stages have these.
- */
 export const StageKindFields: FC<KindFieldsProps> = (props) => {
   const { form, setStages, at, index, disabled } = props;
   const stages = useSelector(form.store, ({ values }) => stagesOf(values, at));

@@ -40,7 +40,6 @@ test('asks the CLI once per build and reads what it offers', async () => {
     others: [],
   });
 
-  // A rebuilt CLI is asked again.
   const probe = mock(async () => ({ ...reply, capabilities: ['workspaces'] }));
   const counted = createCliCapabilities(() => command, probe);
 
@@ -89,7 +88,6 @@ test('a probe that hangs or never starts is asked again, not remembered as missi
   await rm(hanging);
   expect(await read()).toMatchObject({ status: 'ready', capabilities: ['deploy'] });
 
-  // A probe that throws, like a spawn that failed, is tried again too.
   const flaky = mock<() => Promise<unknown>>()
     .mockRejectedValueOnce(new Error('spawn failed'))
     .mockResolvedValue({ ...reply, capabilities: ['workspaces'] });

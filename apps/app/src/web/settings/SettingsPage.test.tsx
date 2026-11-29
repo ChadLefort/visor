@@ -291,7 +291,6 @@ it('renders real owner metadata, each section on its page, and honest saved vers
   for (const label of ['Fixture Owner', '@fixture-owner', 'Sign out', 'Sign-in'])
     expect(account).toContain(label);
 
-  // Every section is in the nav, and the way back keeps the workspace's layout.
   for (const label of ['Models', 'Workflow', 'Projects', 'Browser extension', 'Advanced'])
     expect(account).toContain(`>${label}</span>`);
 
@@ -301,7 +300,6 @@ it('renders real owner metadata, each section on its page, and honest saved vers
   expect(account).not.toContain('fixture-owner-id');
   expect(account).toContain('type="password" disabled=""');
   expect(account).toContain('backend to apply some saved changes');
-  // Nothing is unsaved yet, so the save bar stays hidden.
   expect(account).not.toContain('Save changes');
 
   const workflow = await renderPage(owner, { section: 'workflow' });

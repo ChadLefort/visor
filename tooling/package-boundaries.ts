@@ -15,7 +15,6 @@ const IMPORT =
   /((?:\bfrom|\bimport)\s+|\bimport\(\s*|\bmock\.module\(\s*|\brequire\(\s*)(['"])([^'"\n]+)\2/g;
 
 const SOURCES = new Bun.Glob('**/*.{ts,tsx}');
-// The site's Astro pages and components import like modules, in their frontmatter.
 const SITE_SOURCES = new Bun.Glob('**/*.{ts,tsx,astro}');
 
 const sourceFiles = (directory: string, glob = SOURCES) => {
@@ -31,7 +30,6 @@ const sourceFiles = (directory: string, glob = SOURCES) => {
     .map((path) => join(directory, path));
 };
 
-/** What a source file imports, each in the spelling it has there. */
 const importsOf = (source: string) =>
   [...source.matchAll(IMPORT)].flatMap((match) => (match[3] ? [match[3]] : []));
 
@@ -53,7 +51,6 @@ const manifestNames = (path: string) => {
 
 const TEST_FILE = /\.(test|stories|fixture|browser)\.tsx?$/;
 
-/** The npm package a bare specifier names; undefined for paths and the runtime's own modules. */
 export const packageOf = (specifier: string) => {
   if (/^(?:\.|\/|~\/)/.test(specifier) || specifier.startsWith('bun:') || isBuiltin(specifier))
     return undefined;
@@ -131,7 +128,6 @@ export const packageViolations = (root: string) => {
 const NODE_ONLY = /\.node\.ts$/;
 const RUNTIME_USE = /\b(?:Buffer|Bun)\./;
 
-/** Shared and brand files outside `*.node.ts` that import Node's modules or use `Buffer` or `Bun`. */
 const sharedRuntimeViolations = (root: string) =>
   ['packages/shared/src', 'packages/brand/src'].flatMap((directory) =>
     sourceFiles(join(root, directory)).flatMap((file) => {
@@ -158,7 +154,6 @@ const SITE_PACKAGES = new Set([
 
 const SITE = 'apps/site';
 
-/** Why a file in `apps/site/` may not import `specifier`, or undefined when it may. */
 export const siteImportViolation = (file: string, specifier: string, declared: Set<string>) => {
   const npm = packageOf(specifier);
 
@@ -201,11 +196,9 @@ const FRAME_PACKAGES = new Set(['@visor/shared', '@visor/brand', '@visor/design-
 
 const FRAME = 'apps/frame';
 
-/** Why a file in `apps/frame/` may not import `specifier`, or undefined when it may. */
 export const frameImportViolation = (file: string, specifier: string) => {
   const npm = packageOf(specifier);
 
-  // The frame naming its own files crosses nothing.
   if (!npm?.startsWith('@visor/') || npm === '@visor/frame' || FRAME_PACKAGES.has(npm))
     return undefined;
 
@@ -241,11 +234,9 @@ const TEST_TOOLING = [
   /^packages\/testing\//,
 ];
 
-/** Whether `file` is test code or test tooling, never something that ships. */
 const testOnly = (file: string) =>
   TEST_ONLY_NAME.test(file) || TEST_TOOLING.some((pattern) => pattern.test(file));
 
-/** `@visor/testing` is for tests alone: no product source imports it, by name or by path. */
 export const harnessViolation = (file: string, specifier: string) => {
   const target = importTarget(file, specifier);
 
@@ -254,7 +245,6 @@ export const harnessViolation = (file: string, specifier: string) => {
     : undefined;
 };
 
-/** Each workspace's folder under the root, by its package name. */
 const WORKSPACES: Record<string, string> = {
   '@visor/app': 'apps/app',
   '@visor/browser-extension': 'apps/browser-extension',
@@ -265,10 +255,8 @@ const WORKSPACES: Record<string, string> = {
   '@visor/cli-shared': 'packages/cli-shared',
 };
 
-/** The workspace folder a repository path sits in, like `apps/cli` or `packages/ui`. */
 const workspaceOf = (path: string) => /^(?:apps|packages)\/[^/]+/.exec(path)?.[0];
 
-/** The repository path an import from `file` points at, when it points into a workspace. */
 const importTarget = (file: string, specifier: string) => {
   if (specifier.startsWith('.')) return join(dirname(file), specifier);
 

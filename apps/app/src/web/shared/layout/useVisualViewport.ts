@@ -41,14 +41,12 @@ const createViewportUpdate = (viewport: VisualViewport, root: HTMLElement) => {
       window.scrollTo({ top: 0, left: window.scrollX, behavior: 'instant' });
     }
 
-    // Once the keyboard has settled at a new height, the field being typed in goes above it.
     if (keyboard && viewport.height !== height) revealTypedField();
 
     height = viewport.height;
   };
 };
 
-// Moving to another field with the keyboard up can step a pinned bar aside under it.
 const revealOnFocus = () => {
   if (document.documentElement.hasAttribute('data-keyboard')) revealTypedField();
 };

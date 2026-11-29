@@ -94,7 +94,6 @@ const framebufferPoint = (x: number, y: number, screen?: Screen) => {
 
 const BUTTONS = { home: 'home', lock: 'lock', 'app-switcher': 'app_switcher' } as const;
 
-/** One input as serve-sim's helper takes it, or nothing for a key the simulator has no usage for. */
 export const iosMessage = (input: DeviceInput, screen?: Screen) => {
   switch (input.type) {
     case 'touch':
@@ -171,7 +170,6 @@ const ScreenSchema = z.object({
   orientation: z.enum(ORIENTATIONS),
 });
 
-/** The screen serve-sim reports when its capture starts and after each rotation. */
 export const parseScreen = (payload: unknown): Screen | undefined => {
   const parsed = ScreenSchema.safeParse(payload);
 

@@ -7,7 +7,6 @@ type ConnectorSectionProps = {
   status: string;
   description: ReactNode;
   facts?: string[];
-  /** Why it isn't connected, in the service's own words. */
   problem?: string;
   children: ReactNode;
 };

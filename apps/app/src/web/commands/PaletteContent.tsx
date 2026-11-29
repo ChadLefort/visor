@@ -50,7 +50,6 @@ const emptyMessage = ({ category, searching, short }: EmptyProps) => {
 type PaletteHeaderProps = {
   focusSearch: boolean;
   category: PaletteCategory;
-  /** Jira and GitHub get a filter where their views are offered. */
   services: { jira: boolean; github: boolean };
   keys: ReturnType<typeof usePickerKeys>;
   onCategory: (category: PaletteCategory) => void;
@@ -69,7 +68,6 @@ const PaletteHeader: FC<PaletteHeaderProps> = ({
     onKeyDownCapture={keys.onKeyDownCapture}
     onFocusCapture={keys.onFocusCapture}
   >
-    {/* The search field and the filters are panes of their own, above the results. */}
     <TextField
       className="command-palette-search field-ring"
       aria-label="Search Visor"

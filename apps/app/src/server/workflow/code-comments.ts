@@ -4,13 +4,11 @@ import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
 import type { StoredItem } from './documents';
 
-// Everything here rides in each snapshot of the dashboard, so all of it stays small.
 export const MAX_AGENT_COMMENTS = 30;
 const MAX_REPLIES = 60;
 const MAX_RESOLVED = 100;
 const MAX_COMMENT_IDS = 200;
 
-/** Notes the comments a message carried, so the agent can resolve those and no others. */
 export const noteSentComments = (item: StoredItem, content: string) => {
   const ids = commentIdsIn(content);
 
@@ -21,13 +19,11 @@ export const noteSentComments = (item: StoredItem, content: string) => {
 const isAgents = (item: StoredItem, id: string) =>
   Boolean(item.agentComments?.some((comment) => comment.id === id));
 
-/** Comments sent to this conversation, or left in it: another's ids mean nothing here. */
 const requireKnown = (item: StoredItem, id: string) => {
   if (!item.commentIds?.includes(id) && !isAgents(item, id))
     throw new Error(`There's no comment ${id} in this conversation.`);
 };
 
-/** Marks a comment dealt with. The same id again only updates its reason, if it gives one. */
 export const resolveComment = (
   item: StoredItem,
   id: string,
@@ -61,7 +57,6 @@ type NewComment = {
   at: string;
 };
 
-/** Leaves a comment, once per id since a tool call can run again after a restart. */
 export const addAgentComment = (item: StoredItem, comment: NewComment) => {
   if (isAgents(item, comment.id)) return;
 
@@ -77,7 +72,6 @@ export const addAgentComment = (item: StoredItem, comment: NewComment) => {
 
 type NewReply = { id: string; to: string; text: string; at: string };
 
-/** Adds to a comment's thread, once per id for the same reason. */
 export const addCommentReply = (item: StoredItem, reply: NewReply) => {
   requireKnown(item, reply.to);
 
@@ -104,7 +98,6 @@ const forget = (item: StoredItem, id: string) => {
     item.commentReplies = item.commentReplies.filter((reply) => reply.to !== id);
 };
 
-/** The owner marks one of the agent's comments resolved, or dismisses it, which makes room. */
 export const changeAgentComment = (item: StoredItem, change: CommentChange, at: string) => {
   if (!isAgents(item, change.id)) throw new WorkflowControlError('stale', 'That comment is gone.');
 

@@ -422,7 +422,6 @@ const assignedRefreshAndStartTests = () => {
     const jira = join(folder, 'jira');
 
     cleanups.push(() => rm(folder, { recursive: true, force: true }));
-    // jira-cli's answer to a query that matches nothing.
     await writeFile(
       jira,
       `#!/bin/sh\nprintf '\\n'\nprintf '\\033[0;31m✗\\033[0m No result found for given query in project "PROJ"\\n' >&2\nexit 1\n`,
@@ -1228,8 +1227,6 @@ const sharedDashboardTests = () => {
 
     const second = streamReader(await request('/api/events', { headers }));
 
-    // The second window has started checking its session; once that's done it asks for the
-    // dashboard the first is still reading.
     await Promise.all(checks);
     await new Promise((resolve) => setTimeout(resolve, 0));
     release();
@@ -1244,8 +1241,6 @@ const sharedDashboardTests = () => {
   });
 };
 
-// Tickets whose first reply is in and whose documents a first read has created, so nothing more
-// commits to them on its own.
 const settledTickets = async (fixture: Fixture, keys: string[]) => {
   const { app } = fixture;
   const ids: Awaited<ReturnType<typeof ticketId>>[] = [];
@@ -1264,7 +1259,6 @@ const settledTickets = async (fixture: Fixture, keys: string[]) => {
 };
 
 const conversationStreamTests = () => {
-  // How often each stream rereads is in `dashboard/events.test.ts`, on fake timers.
   it("answers a missing conversation's stream with 404 without reading it", async () => {
     const { request, login, app } = await start();
     const { cookie } = await login();
@@ -1307,7 +1301,6 @@ const conversationStreamTests = () => {
     control.revoke('pairing', grantId);
     expect(await next(watched)).toBe(notice);
 
-    // The other stream's next event is its own change; a notice would have come first.
     await app.harness.commit(async (tx) => {
       (await tx.doc(TodosDoc, otherId)).items = [
         { id: '1', subject: 'Other work', status: 'pending' },
@@ -1419,7 +1412,6 @@ const rebuiltSnapshotTests = () => {
     const matches = async () => {
       const expected = await app.conversations.snapshot('PROJ-1');
 
-      // Loosely, as JSON leaves out keys set to undefined.
       await eventually(() => Bun.deepEquals(state.value, expected));
     };
 
@@ -1459,7 +1451,6 @@ const rebuiltSnapshotTests = () => {
 };
 
 const streamShutdownTests = () => {
-  // How a stream that falls behind is held back and ended is in `dashboard/events.test.ts`.
   it('closes all streams on shutdown', async () => {
     const { request, login, api } = await start();
     const { cookie } = await login();

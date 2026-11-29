@@ -12,14 +12,12 @@ const CHECKOUT = join(import.meta.dirname, '../../..');
 const DRIVER = join(CHECKOUT, 'apps/cli/src/shell-driver.fixture.tsx');
 const FONTS = join(CHECKOUT, 'packages/ui/src/assets/fonts');
 
-/** The cells Home gets: wide enough for the rail beside the pane, tall enough for its roomy spacing. */
 const COLUMNS = 84;
 const ROWS = 28;
 
 const WIDTH = 800;
 const HEIGHT = 500;
 
-/** The title bar's clock, which the driver reads from the real time. */
 const CLOCK = /\d{1,2}:\d{2} [AP]M/;
 const SHOWN_CLOCK = '9:30 AM';
 
@@ -90,7 +88,6 @@ const renderHome = async () => {
 const escape = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-/** A clock of the same width, so the title bar keeps its place whatever the time was. */
 const fixedClock = (text: string) =>
   text.replace(CLOCK, (clock) => SHOWN_CLOCK.padStart(clock.length));
 

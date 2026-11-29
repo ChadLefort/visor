@@ -32,8 +32,6 @@ const state = (s: string, name: string, a: Record<string, unknown> = {}) => ({
   a: { friendly_name: `Scooter ${name}`, ...a },
 });
 
-// A Roborock called Scooter: its consumables, what's fitted, its errors, Do Not Disturb,
-// its voice and its totals, all on its device, and a disabled sensor that stays out.
 const HOME = {
   devices: [{ id: 'dev-scooter', name: 'Scooter' }],
   entities: [
@@ -93,7 +91,6 @@ const HOME = {
     'time.scooter_do_not_disturb_end': state('08:00:00', 'Do not disturb end'),
     'number.scooter_volume': state('60', 'Volume', { min: 0, max: 100, step: 1 }),
   },
-  // Its week: a clean today with a pause, and one on Tuesday cut short by an error.
   history: {
     [VACUUM]: [
       { s: 'docked', lu: seconds(NOW - 7 * 24 * HOUR) },
@@ -147,7 +144,6 @@ test("a vacuum's upkeep is what its device reports: parts, dock, errors, setting
 
   expect(FrameVacuumUpkeepSchema.parse(upkeep)).toEqual(upkeep);
   expect(upkeep).toEqual({
-    // Hours of a known life make a share of it; a percent sensor is its own.
     parts: [
       {
         id: 'sensor.scooter_main_brush_time_left',
@@ -177,7 +173,6 @@ test("a vacuum's upkeep is what its device reports: parts, dock, errors, setting
         percent: 13,
       },
     ],
-    // Charging isn't the dock's to say.
     dock: [
       { id: 'binary_sensor.scooter_mop_attached', name: 'Mop attached', on: true, problem: false },
       {
@@ -205,7 +200,6 @@ test('a plain vacuum reports no upkeep, and a vacuum not pinned has none to read
     states: { [VACUUM]: state('docked', 'Scooter') },
   });
 
-  // Its history has no cleans in it, so even that list is left out.
   expect(await frame.upkeep(VACUUM)).toEqual({});
   expect(() => frame.upkeep('vacuum.other')).toThrow("That vacuum isn't pinned to the frame.");
   expect(() => frame.upkeep('light.kitchen')).toThrow("That vacuum isn't pinned to the frame.");
@@ -234,7 +228,6 @@ test("Do Not Disturb and the voice are set on the vacuum's own switch and number
     },
   ]);
 
-  // Another switch, another number, a value out of its range or a field it doesn't take is refused.
   for (const data of [
     { part: 'binary_sensor.scooter_mop_attached' },
     { part: 'switch.scooter_do_not_disturb', value: 1 },

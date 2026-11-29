@@ -61,17 +61,12 @@ const FacesSchema = z.array(
   }),
 );
 
-/** One face Immich found: its box in the pixels of the image it was found on. */
 export type ImmichFace = z.infer<typeof FacesSchema>[number];
 
 const AssetSchema = z.object({
   exifInfo: z.object({ orientation: z.string().nullable().optional() }).nullable().optional(),
 });
 
-/**
- * An album photo, its size as shown when Immich knows it, and a hash of its thumbnail that changes
- * when the photo does.
- */
 export type ImmichPhoto = { id: string; width?: number; height?: number; thumbhash?: string };
 
 export class ImmichForbiddenError extends RequestError {
@@ -113,7 +108,6 @@ export const requireImmichId = (id: string) => {
   return id;
 };
 
-// Immich's API with the saved key: each call bounded in size and time, and never redirected.
 const createImmichTransport = (config: () => Promise<ImmichConfig>, fetchImpl: typeof fetch) => {
   const request = async (path: string, signal?: AbortSignal, body?: unknown) => {
     const { url, key } = await config();
@@ -191,7 +185,6 @@ const createImmichTransport = (config: () => Promise<ImmichConfig>, fetchImpl: t
     return photos.slice(0, limit);
   };
 
-  // One of a photo's sizes as Immich made it, at most `limit` bytes.
   const image = async (assetId: string, size: string, limit: number, signal?: AbortSignal) => {
     const path = `/api/assets/${requireImmichId(assetId)}/thumbnail?size=${size}`;
     const answer = await request(path, signal);
@@ -205,7 +198,6 @@ const createImmichTransport = (config: () => Promise<ImmichConfig>, fetchImpl: t
   return { json, search, image };
 };
 
-/** Immich's API, read with the saved key, never reading or waiting longer than each call allows. */
 export const createImmichClient = (
   config: () => Promise<ImmichConfig>,
   fetchImpl: typeof fetch = fetch,
@@ -236,29 +228,22 @@ export const createImmichClient = (
 
       return search({ albumIds: [id], order }, FRAME_LIMITS.photos, signal);
     },
-    /**
-     * The library's newest `FRAME_RECENT_PHOTOS` photos on the timeline, newest first: none that
-     * are archived, hidden, locked or trashed.
-     */
     recent: (signal?: AbortSignal) =>
       search(
         { visibility: 'timeline', withDeleted: false, order: 'desc' },
         FRAME_RECENT_PHOTOS,
         signal,
       ),
-    /** The newest photo on the timeline, if any, to try a permission on. */
     sample: async (signal?: AbortSignal) =>
       (
         await search({ visibility: 'timeline', withDeleted: false, order: 'desc' }, 1, signal, 5)
       )[0],
-    /** The faces Immich found in a photo, which needs the key's `face.read` permission. */
     faces: (assetId: string, signal?: AbortSignal) =>
       json(`/api/faces?id=${requireImmichId(assetId)}`, FacesSchema, FACES_BYTES, signal).catch(
         (error: unknown) => {
           throw error instanceof ImmichForbiddenError ? new ImmichFacesRefusedError() : error;
         },
       ),
-    /** A photo's EXIF orientation, 1 to 8, when it has one. */
     orientation: async (assetId: string, signal?: AbortSignal) => {
       const path = `/api/assets/${requireImmichId(assetId)}`;
       const { exifInfo } = await json(path, AssetSchema, LIST_BYTES, signal);
@@ -268,10 +253,8 @@ export const createImmichClient = (
         ? orientation
         : undefined;
     },
-    /** A photo's `preview` size, about 1440 pixels on its long side. */
     preview: (assetId: string, signal?: AbortSignal) =>
       image(assetId, 'preview', PREVIEW_BYTES, signal),
-    /** A photo's `thumbnail` size, about 250 pixels on its long side. */
     thumbnail: (assetId: string, signal?: AbortSignal) =>
       image(assetId, 'thumbnail', THUMBNAIL_BYTES, signal),
   };

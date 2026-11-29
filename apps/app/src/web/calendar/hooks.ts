@@ -21,7 +21,6 @@ const CALENDAR_SETTINGS = {
   settings: ['eventReminder', 'hiddenCalendars', 'calendarStyles', 'newEventCalendar'],
 } as const;
 
-/** Every calendar's events over a range, kept fresh while something shows them. */
 export const calendarEventsOptions = (range: CalendarRange) =>
   queryOptions({
     queryKey: [...CALENDAR_KEY, range],
@@ -54,7 +53,6 @@ export const useTodoCalendarEvents = (id: string) =>
     enabled: Boolean(id),
   });
 
-/** Every calendar Visor can see, hidden or not, and where new events go. */
 const calendarsOptions = {
   queryKey: [...CALENDAR_KEY, 'calendars'],
   meta: CALENDAR_SETTINGS,
@@ -129,7 +127,6 @@ export const useCalendarAction = () => {
   return { ...mutation, submit: writeAction(mutation.mutateAsync) };
 };
 
-/** Sets a Home Assistant event's reminder, kept in Visor, or with `null` goes back to the default. */
 export const useExternalReminder = () => {
   const client = useQueryClient();
 

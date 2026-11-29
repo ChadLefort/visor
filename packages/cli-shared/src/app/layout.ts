@@ -1,4 +1,3 @@
-/** Below this many columns or rows the rail would squeeze the pane, so the shell turns into a menu. */
 export const COMPACT_WIDTH = 80;
 export const COMPACT_HEIGHT = 20;
 

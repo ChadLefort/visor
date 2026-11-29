@@ -90,12 +90,10 @@ test("a worker's worktree copies HEAD and the primary's uncommitted and untracke
   expect(await readFile(join(path, 'untracked.txt'), 'utf8')).toBe('new\n');
   expect(await readFile(join(path, 'new-dir', 'file.txt'), 'utf8')).toBe('nested\n');
   expect(await readFile(join(path, '.env'), 'utf8')).toBe('SECRET=1\n');
-  // That state is the worker's base commit, on top of the primary's HEAD, with nothing left over.
   expect(git(path, 'rev-parse', 'HEAD')).toBe(base);
   expect(git(path, 'rev-parse', 'HEAD^')).toBe(git(repo, 'rev-parse', 'HEAD'));
   expect(git(path, 'status', '--porcelain')).toBe('');
   expect(git(repo, 'status', '--porcelain')).toContain('?? untracked.txt');
-  // No lockfile, nothing to install.
   expect(await installDependencies(path)).toBe(true);
 });
 
@@ -145,6 +143,5 @@ test("removing a run's worktrees leaves the primary's own", async () => {
   expect(await Bun.file(join(path, 'a.txt')).exists()).toBe(false);
   expect(await Bun.file(join(repo, 'a.txt')).exists()).toBe(true);
   expect(git(repo, 'worktree', 'list', '--porcelain')).not.toContain('repo-council');
-  // Removing them again finds nothing to do.
   await removeRunWorktrees({ primary: repo, patches, members: [{ worktree: path }] });
 });

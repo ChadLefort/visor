@@ -9,7 +9,6 @@ export const BASE_PACE = 16;
 
 export const MAX_PACE = 40;
 
-/** How far behind the stream typing aims to stay, so a burst types out over about this long. */
 const LAG_MS = 1000;
 
 export const DEADLINE_MS = 1500;
@@ -151,7 +150,6 @@ const commonLength = (a: string, b: string) => {
   return index;
 };
 
-/** The same reveal with `text` in place of what it had: what's shown stays, as far as they agree. */
 export const followText = (reveal: Reveal, text: string, ended = false): Reveal => {
   const shown = commonLength(text, reveal.text.slice(0, reveal.shown));
   const units = unitsFor(reveal, text, progressOf(ended));

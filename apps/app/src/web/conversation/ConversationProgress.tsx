@@ -36,7 +36,6 @@ const TodoLabel: React.FC<{ todo: ConversationTodo }> = ({ todo }) => {
   );
 };
 
-// Only a todo with more to say opens; the rest are plain rows.
 const TodoRow: React.FC<{ todo: ConversationTodo }> = ({ todo }) => (
   <li
     className={todo.status === 'in_progress' ? 'progress-todo progress-active' : 'progress-todo'}
@@ -84,7 +83,6 @@ const TodoProgress: React.FC<TodoProgressProps> = ({ todos }) => {
     ...todos.filter((todo) => todo.status === 'pending'),
   ];
 
-  // While work remains, finished todos fold away; once everything is done they're the list.
   const visible = open.length ? open : done;
   const folded = open.length ? done : [];
 
@@ -130,14 +128,11 @@ const TodoProgress: React.FC<TodoProgressProps> = ({ todos }) => {
 
 type ConversationProgressProps = {
   ticketKey: string;
-  /** The ticket's stages, which name the stage each subagent worked in. */
   stages?: readonly TicketStage[];
   todos: ConversationTodo[];
   agents: StageAgentProgress[];
   review?: { folder: string; files: ReviewFile[] };
-  /** The runs an orchestrator started, which come first. */
   runs?: { orchestrator: Pick<Ticket, 'key' | 'repository'>; runs: Run[]; onAddRun: () => void };
-  /** The newest council it ran, whose members show there rather than among the agents. */
   council?: CouncilRun;
 };
 

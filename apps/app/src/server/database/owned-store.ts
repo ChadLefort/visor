@@ -72,10 +72,8 @@ const canonicalProfilePath = async (input: ProfileOwnershipOptions) => {
   return path;
 };
 
-/** How the profile's lock is read: by its own path, and stale once a holder stops refreshing it. */
 const PROFILE_LOCK = { realpath: false, stale: 10_000 } as const;
 
-/** How long a lock outlives the backend that held it, once that backend stops refreshing it. */
 export const PROFILE_LOCK_STALE_MS = PROFILE_LOCK.stale;
 
 export const profileHeld = (database: string) => lockfile.check(database, PROFILE_LOCK);

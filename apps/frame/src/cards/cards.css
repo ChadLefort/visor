@@ -48,7 +48,6 @@
   grid-template-rows: repeat(9, minmax(0, 1fr));
 }
 
-/* A tab without cards, below the header. */
 .screen-empty {
   grid-area: 2 / 1 / -1 / -1;
   align-self: center;
@@ -57,7 +56,6 @@
   font-size: 17px;
 }
 
-/* A clock on a tab, as large as its card. */
 .clock {
   display: flex;
   flex-direction: column;
@@ -79,7 +77,6 @@
   font-size: clamp(16px, min(5cqw, 12cqh), 32px);
 }
 
-/* A small thermostat: the number and what it does. */
 .climate-small {
   align-items: flex-start;
   text-align: left;
@@ -112,7 +109,6 @@
   color: var(--orange);
 }
 
-/* The thermostat's dial, as the owner's Home Assistant card draws it. */
 .climate-dial {
   align-items: stretch;
   /* The small cards' padding, so its header sits where theirs does. */
@@ -128,7 +124,6 @@
   --dial-tone: var(--orange);
 }
 
-/* The dial and its steps, laid out by `dialPlan`: steps in the gap, beside or under the dial. */
 .dial-area {
   display: flex;
   flex: 1 1 auto;
@@ -304,7 +299,6 @@
   white-space: nowrap;
 }
 
-/* A tall light: its name and level beside the brightness bar, or over it when narrow. */
 .light-card {
   align-items: stretch;
   gap: var(--space-3);
@@ -347,7 +341,6 @@
   border-radius: var(--radius-lg);
 }
 
-/* A sensor: its reading, and wide its last day as a line over a flat area. */
 .sensor-card {
   --sensor-tone: var(--accent);
 }
@@ -357,7 +350,6 @@
   gap: var(--space-1);
 }
 
-/* An icon box in a tint, as the light card's is in the light's: a sensor's, a thermostat's mode. */
 .tile-icon.is-tinted {
   position: relative;
   background: none;
@@ -384,7 +376,6 @@
   --tint: var(--sensor-tone);
 }
 
-/* A thermostat's box in its mode's color: cool blue, heat orange; any other mode neutral. */
 .tile-icon.mode-cool {
   --tint: var(--blue);
 }
@@ -393,10 +384,8 @@
   --tint: var(--orange);
 }
 
-/* The range, smaller than the reading, under the header. */
 .sensor-range {
   position: relative;
-  /* Below the reading, which hangs under the header. */
   margin-top: var(--space-3);
   margin-left: calc(48px + var(--space-3));
   color: var(--dim);
@@ -442,15 +431,10 @@
   vector-effect: non-scaling-stroke;
 }
 
-/*
- * The small entity cards, the light's among them: a header with the icon box, the name, the
- * state at the right and a light's chevron; the card's one control under it.
- */
 .small-card,
 .light-slider {
   justify-content: flex-start;
   gap: var(--space-3);
-  /* Every headered card's: 14 px over the header, 12 px under the last row, 18 px each side. */
   padding: 14px 18px var(--space-3);
 }
 
@@ -467,7 +451,6 @@
   height: 48px;
 }
 
-/* The name level with the icon box's top and the status just under it, both inside its 48 px. */
 .card-title-block {
   display: flex;
   flex: 1 1 auto;
@@ -480,7 +463,6 @@
 }
 
 .card-head .tile-name {
-  /* The same on every card, whatever its size. */
   font-size: 18px;
   line-height: 1.2;
   min-width: 0;
@@ -510,14 +492,12 @@
   width: 48px;
   height: 48px;
   align-self: flex-start;
-  /* Its arrow on the name's line at the card's right padding, its 48 px reaching into the padding. */
   margin: -14px -8px 0 auto;
   padding-right: 8px;
   border-radius: var(--radius-sm);
   color: var(--dim);
 }
 
-/* A name with no status line centres on the icon box, its chevron with it. */
 .card-head.is-alone .card-title-block,
 .card-head.is-alone .card-more {
   align-self: center;
@@ -527,7 +507,6 @@
   margin-top: 0;
 }
 
-/* The control row: 48 px right under the header in every small card, as the light's track is. */
 .card-control {
   display: flex;
   flex: none;
@@ -537,7 +516,6 @@
   height: 48px;
 }
 
-/* A toggle or play sits at the right, where the light's level does. */
 .card-control.is-end {
   justify-content: flex-end;
 }
@@ -546,10 +524,6 @@
   flex: 1 1 auto;
 }
 
-/*
- * A cover's up, stop and down: 40 px boxes like the header's icon, its radius and surface, left
- * with it and 10 px apart, each in a 48 px hit area that reaches 4 px past the box.
- */
 .card-control.is-cover {
   gap: 10px;
   height: 40px;
@@ -589,7 +563,6 @@
   font-weight: 500;
 }
 
-/* A routine's button: its icon beside its name. */
 .card-action.has-icon {
   display: inline-flex;
   align-items: center;
@@ -629,7 +602,6 @@
   position: relative;
   display: flex;
   flex: none;
-  /* The bar at the top of its 48 px touch row, 12 px under the header like every control. */
   align-items: flex-start;
   width: 100%;
   height: 48px;

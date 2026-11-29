@@ -32,7 +32,6 @@ const speakerLine = ({ role, text, source, agent, shell }: TranscriptLine) => {
   return role === 'assistant' ? [`Visor: ${text}`] : [];
 };
 
-// Where the first search term appears, for the snippet; the start when none does.
 const firstMatch = (text: string, terms: string[]) => {
   const lower = text.toLowerCase();
   const found = terms.map((term) => lower.indexOf(term)).filter((index) => index >= 0);
@@ -40,7 +39,6 @@ const firstMatch = (text: string, terms: string[]) => {
   return found.length ? Math.min(...found) : 0;
 };
 
-// Plain term matching over each chat's title and latest messages, best matches first.
 export const createChatSearch =
   (harness: () => Harness, root: () => Conversation) =>
   async (query: string, exclude: ConversationId, context: Context, limit = 5) => {

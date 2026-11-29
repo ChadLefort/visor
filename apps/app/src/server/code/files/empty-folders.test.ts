@@ -156,6 +156,5 @@ it('lets other work run while it reads a wide level of folders', async () => {
     entries.mockRestore();
   }
 
-  // Some turns came between reads of the 300, not only before and after all of them.
   expect(seen.some((count) => count > 10 && count < reads - 10)).toBe(true);
 });

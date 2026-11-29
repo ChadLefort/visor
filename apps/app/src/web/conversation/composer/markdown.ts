@@ -20,7 +20,6 @@ import { tags } from '@lezer/highlight';
  * code blocks, quotes, lists and links. The text stays Markdown, since that's what gets sent, and
  * the markers hide until the cursor is inside what they format.
  */
-// Code's colors from the theme's palette, close to Dark Plus in One Dark.
 const DARK_PLUS = HighlightStyle.define([
   { tag: [tags.controlKeyword, tags.moduleKeyword], color: 'var(--purple)' },
   {
@@ -218,7 +217,6 @@ const livePlugin = ViewPlugin.define(
   { decorations: (plugin) => plugin.decorations },
 );
 
-// A backtick typed over selected words makes them inline code, like in Slack.
 const wrapInCode = EditorView.inputHandler.of((view, from, to, text) => {
   if (text !== '`' || from === to) return false;
 
@@ -233,7 +231,6 @@ const wrapInCode = EditorView.inputHandler.of((view, from, to, text) => {
   return true;
 });
 
-/** Markdown with code blocks highlighted in their language, drawn as it'll read once sent. */
 export const composerMarkdown = () => [
   markdown({ base: markdownLanguage, codeLanguages: languages, addKeymap: false }),
   syntaxHighlighting(DARK_PLUS),

@@ -17,7 +17,6 @@ const state = async (page: Page) =>
 
 const loadedAs = (page: Page) => page.locator('output').getAttribute('data-load');
 
-// Opens the page again, as a reload or at `url`, and waits for its fixture to have rendered anew.
 const load = async (page: Page, url?: string) => {
   const previous = await loadedAs(page);
 
@@ -48,7 +47,6 @@ const closeMenu = async (page: Page) => {
   await expect(page.getByRole('menu')).toHaveCount(0);
 };
 
-// Toggles a choice, then closes the menu, which a choice leaves open.
 const choose = async (page: Page, trigger: string, name: string, mobile = false) => {
   await page.locator(trigger).click();
 
@@ -240,7 +238,6 @@ test('with Vim on, the filter field has normal mode, where pane keys leave and a
 
   await filter.click();
   await expect(filter).toHaveAttribute('data-vim', 'insert');
-  // Esc goes to normal mode first, rather than clearing the search.
   await page.keyboard.press('Escape');
   await expect(filter).toHaveAttribute('data-vim', 'normal');
   await expect(filter).toHaveValue('release');

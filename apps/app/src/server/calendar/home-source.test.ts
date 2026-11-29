@@ -4,7 +4,6 @@ import { readHome } from './home-source';
 
 const range = { start: '2026-03-08', end: '2026-03-09', timeZone: 'UTC' };
 
-// One event with an all-day date Visor can't read drops on its own; the calendar still reads.
 test("drops a Home Assistant event with a malformed all-day date, and keeps the calendar's others", async () => {
   const read = await readHome(
     {

@@ -42,7 +42,6 @@ const AREAS = [
   '#composer',
 ];
 
-// How strong an area draws, through every opacity above it.
 const strength = (page: Page, selector: string) =>
   page
     .locator(selector)
@@ -56,7 +55,6 @@ const strength = (page: Page, selector: string) =>
       return value;
     });
 
-// The areas a pane key landed in at full strength, and those around them dimmed.
 const spotlit = async (page: Page, lit: readonly string[], dimmed: readonly string[]) => {
   for (const selector of lit) await expect.poll(() => strength(page, selector)).toBe(1);
 
@@ -69,7 +67,6 @@ const undimmed = (page: Page) => spotlit(page, AREAS, []);
 const outline = (page: Page, selector: string) =>
   page.locator(selector).evaluate((element) => getComputedStyle(element).outlineStyle);
 
-// What has focus draws a ring, unless it's a pane's own view a pane key focused.
 const ringed = (page: Page, ring: boolean) =>
   ring
     ? expect.poll(() => outline(page, ':focus')).not.toBe('none')
@@ -104,7 +101,6 @@ test('Ctrl+K and Ctrl+J step through the stacked areas, into the composer’s no
   await inside(page, '#composer .cm-content');
   await mode(page, 'normal');
 
-  // Normal mode moves on as a Neovim window does; insert mode keeps typing.
   await page.keyboard.press('Control+k');
   await focused(page, 'Agents');
   await page.keyboard.press('Control+j');
@@ -123,7 +119,6 @@ test('h, l, j and k move between a header’s controls, and the top bar’s', as
   await focused(page, 'PR #12');
   await page.keyboard.press('h');
   await focused(page, 'Status');
-  // j and k take the nearest control a row down or up.
   await page.keyboard.press('j');
   await inside(page, 'section[data-vim-pane="run-header"]');
   await page.keyboard.press('k');
@@ -153,7 +148,6 @@ test('the rail and the sidebar’s search row are panes, and Ctrl+L goes back', 
   await focused(page, 'Chat one');
   await page.keyboard.press('Control+k');
   await inside(page, '#instance');
-  // Its search field keeps typing, so l steps past it.
   await control(page, 'Instance').focus();
   await page.keyboard.press('l');
   await focused(page, 'Filter');
@@ -174,7 +168,6 @@ test('an open details panel is a pane, and a closed one is skipped', async ({ pa
 });
 
 test('a pane hidden and shown again is between the panes around it again', async ({ page }) => {
-  // The sidebar's search row and lists, hidden as a collapsed sidebar's are.
   const showLists = (shown: boolean) =>
     page.locator('#instance').evaluate(
       (instance, display) => {
@@ -201,7 +194,6 @@ test('a pane hidden and shown again is between the panes around it again', async
   await page.keyboard.press('Control+h');
   await inside(page, '#rail');
   await showLists(true);
-  // Level with the rail's first control, the search row's.
   await page.keyboard.press('Control+l');
   await focused(page, 'Instance');
 });
@@ -299,7 +291,6 @@ test('the dim can’t outlast the pane it landed in, or Vim mode', async ({ page
   await typeSequence(page, ' wd');
   await spotlit(page, ['#details'], ['#conversation']);
   await expect(dimmedRoot(page)).toHaveCount(1);
-  // Gone as the pane goes, as a route change takes it.
   await page.evaluate(() => document.querySelector('#details')?.remove());
   await undimmed(page);
   await page.keyboard.press('j');
@@ -335,7 +326,6 @@ test('Space w goes to each area, and to each part of the run header’s pane', a
   await mode(page, 'normal');
   await spotlit(page, ['#composer'], ['#conversation', '#agents']);
 
-  // A closed details panel has no key; an open one does.
   await typeSequence(page, ' wd');
   await inside(page, '#composer');
   await openDetails(page);
@@ -362,7 +352,6 @@ test('a pane’s own view draws no ring when a pane key focuses it, and its rows
   await page.keyboard.press('Control+l');
   await expect(timeline(page)).toBeFocused();
   await ringed(page, false);
-  // Still none once you act in it and the dim lifts.
   await page.keyboard.press('j');
   await undimmed(page);
   await ringed(page, false);
@@ -403,7 +392,6 @@ test('the areas around where a pane key lands dim, and another pane key moves th
   await page.keyboard.up('Control');
   await spotlit(page, ['#topbar'], [...RUN_HEADER, '#conversation', '#rail']);
 
-  // An area no Space w key goes to dims the rest just the same.
   await timeline(page).focus();
   await page.keyboard.press('Control+j');
   await spotlit(page, ['#todos'], ['#conversation', '#agents', '#composer', '#topbar']);

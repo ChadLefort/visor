@@ -36,7 +36,6 @@ type SettingsMetadataCache = { settings?: ReturnType<typeof readSettingsModelCat
 type Choice = Pick<ModelVisibility, 'chosen' | 'source'>;
 
 type Catalog = ModelCatalogOptions & {
-  /** Pi's `enabledModels` as a choice, the pickers' start until the owner saves one of their own. */
   startingChoice: () => Promise<ChosenModels | undefined>;
 };
 
@@ -91,7 +90,6 @@ const choiceOf = async ({ chosenModels, startingChoice }: Catalog): Promise<Choi
 
 type FavoriteWording = { notListed: string; unknown: string };
 
-// Turns one model's favorite on or off: one in the catalog, or one that's already a favorite.
 const saveFavorite = async (
   repository: FavoriteRepository,
   input: ModelFavorite,
@@ -198,7 +196,6 @@ const availableCatalog = async (
   };
 };
 
-/** Every model with a working login here and which of them the pickers offer, for Settings. */
 const modelVisibility = async (options: Catalog): Promise<ModelVisibility> => {
   const { state } = options;
 

@@ -8,7 +8,6 @@ import { useReviewDraft } from '~/web/shared/review/draft';
 import '~/web/shared/attachments/assets/file-attachments.css';
 import '~/web/shared/attachments/assets/image-attachments.css';
 
-/** Comments from this ticket's diff, waiting above the composer as part of the next message. */
 export const ReviewChips: FC<{ ticketKey: string }> = ({ ticketKey }) => {
   const review = useReviewDraft(ticketKey);
   const { comments } = review.draft;

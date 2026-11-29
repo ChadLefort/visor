@@ -13,7 +13,6 @@ test.beforeEach(async ({ page, openFixture }) => {
 
 test('headers, navs, sections and footers are panes without marking', async ({ page }) => {
   await page.locator('#header-one').focus();
-  // A found header is a row of controls.
   await page.keyboard.press('l');
   await focused(page, '#header-two');
   await page.keyboard.press('Control+j');
@@ -41,7 +40,6 @@ test('H and L pick the previous and next tab, wrapping', async ({ page }) => {
   await page.keyboard.press('Shift+H');
   await page.keyboard.press('Shift+H');
   await expect(selected).toHaveText('Three');
-  // Focus stays where it was.
   await focused(page, '#left-button');
 });
 

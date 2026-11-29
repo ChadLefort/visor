@@ -10,18 +10,14 @@ import android.widget.TextView
 import com.visor.frame.R
 import kotlin.math.max
 
-/** A line of text's height for its size, in the frame's fonts without their padding. */
 const val LINE = 1.18f
 
-/** How much of the width a big number fills, leaving its last pixels for rounding. */
 const val FILL = 0.94f
 
-/** Marks text as a name (a device, an event, a card's title): the only text a card may cut short. */
 fun <T : TextView> T.name(): T = apply { setTag(R.id.name_text, true) }
 
 val TextView.isName: Boolean get() = getTag(R.id.name_text) == true
 
-/** Marks a row's part as one that steps aside when the row is narrow; the highest priority goes first. */
 fun <T : View> T.optional(priority: Int = 1): T = apply { setTag(R.id.optional, priority) }
 
 fun TextView.sizePx(size: Float) {

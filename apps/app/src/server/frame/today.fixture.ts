@@ -2,7 +2,6 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { Todo } from '@visor/shared/todo-list';
 import type { Ticket } from '@visor/shared/types';
 
-/** Wednesday noon in UTC, which the frame's tests use as their time zone. */
 export const NOW = Date.parse('2026-11-11T12:00:00Z');
 export const CLOCK = { now: NOW, timeZone: 'UTC' };
 

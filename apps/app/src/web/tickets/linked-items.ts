@@ -29,10 +29,6 @@ export const useLinkedItems = () => {
   return priorityItems({ tickets: remoteItems(now) });
 };
 
-/**
- * The linked instances' splits whose runs here work in a project, each with that project, so it
- * shows there with its runs under it.
- */
 export const useLinkedSplits = (chats: readonly Ticket[]) => {
   const now = useAnsweredNow();
 

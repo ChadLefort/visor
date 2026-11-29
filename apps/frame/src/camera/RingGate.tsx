@@ -5,11 +5,7 @@ import { useFrame } from '../data/store';
 import { useCameraViews } from './lazy';
 import { cameraLabel, RING_MS } from './ring';
 
-/**
- * The doorbell takeover: when a camera card's doorbell rings, its live view fills the frame over
- * whatever shows, night included, for a minute or until a tap. A voice satellite in use comes
- * first; the doorbell shows again if it's still ringing when the satellite is done.
- */
+/** A voice satellite in use comes first; the doorbell shows again if it's still ringing when the satellite is done. */
 export const RingGate = () => {
   const ring = useFrame('ring');
   const voice = useFrame('voice');

@@ -50,7 +50,6 @@ test('shows 50 archived rows on a phone that fit its width and scroll to Show mo
   await root.locator('.ticket-heading-toggle', { hasText: 'Archived' }).click();
   await expect(list.getByRole('row')).toHaveCount(50);
 
-  // Every row fits inside the screen, so nothing scrolls sideways.
   const overflow = await list
     .getByRole('row')
     .evaluateAll((rows) => rows.filter((row) => row.getBoundingClientRect().right > 390).length);

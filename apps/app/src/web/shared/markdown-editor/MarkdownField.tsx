@@ -16,15 +16,11 @@ type MarkdownFieldProps = {
   isDisabled?: boolean;
   maxLength: number;
   focusOnMount: boolean;
-  /** The people list while it's open, and its highlighted option. */
   menu?: { id: string; active?: string };
   viewRef: RefObject<EditorView | null>;
-  /** Keys come here before the editor's own; returning true keeps them from it. */
   onKeyDown: (event: KeyboardEvent, view: EditorView) => boolean;
-  /** Pasted or dropped files; returning true keeps them out of the text. */
   onFiles: (files: DataTransfer | null, event: ClipboardEvent | DragEvent) => boolean;
   onUpdate: (view: EditorView) => void;
-  /** Vim, with its own undo, once it's on and loaded. */
   vim?: Extension;
 };
 
@@ -35,7 +31,6 @@ const fieldKeys = (keys: readonly KeyBinding[]): readonly KeyBinding[] => [
     run: (target) => insertNewlineContinueMarkup(target) || insertNewline(target),
     shift: insertNewline,
   },
-  // Mod-Enter saves the form the box is in rather than adding a line.
   ...keys.filter(({ key }) => key !== 'Mod-Enter'),
 ];
 
@@ -52,10 +47,8 @@ const attributesFor = (labelId: string, menu: MarkdownFieldProps['menu']) => ({
     : {}),
 });
 
-/** The Markdown box's text: plain Markdown in CodeMirror, so it has the composer's Vim. */
 export const MarkdownField: FC<MarkdownFieldProps> = (props) => {
   const { value, labelId, placeholder, isDisabled, menu, vim, focusOnMount, viewRef } = props;
-  // Turned off while its host saves, the text loses focus, and takes it back once it's on again.
   const blurredOff = useRef(false);
 
   const host = useTextEditor({
@@ -84,7 +77,6 @@ export const MarkdownField: FC<MarkdownFieldProps> = (props) => {
     if (focusOnMount && viewRef.current) return focusWhenMounted(viewRef.current);
   }, [focusOnMount, viewRef]);
 
-  // Unless focus has gone somewhere else meanwhile.
   useEffect(() => {
     const view = viewRef.current;
 

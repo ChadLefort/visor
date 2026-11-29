@@ -54,8 +54,6 @@ const sourceChip = (source: PlanningSource, title: string | undefined): LinkChip
     ),
 });
 
-// A chip's or a row's id, `ticket:KEY` or `pull:URL`, as what to take off; anything else is the
-// todo or event the chat starts from.
 const removal = (id: string) => {
   const colon = id.indexOf(':');
   const value = id.slice(colon + 1);

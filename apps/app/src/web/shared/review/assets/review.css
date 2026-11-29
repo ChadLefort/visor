@@ -75,7 +75,6 @@
   border-top: 1px solid var(--border-subtle);
   list-style: none;
 }
-/* Each reply wears its speaker's face, like a message in the conversation, a size down. */
 .review-comment-reply {
   display: flex;
   align-items: flex-start;
@@ -111,7 +110,6 @@
   gap: 12px;
   padding: 16px;
 }
-/* Comments are written in the page's face, on a field of their own. */
 .review-comment-editor .markdown-editor-field .cm-editor,
 .diff-review-footer .markdown-editor-field .cm-editor {
   border: 1px solid var(--border);
@@ -128,7 +126,6 @@
   justify-content: flex-end;
 }
 
-/* Small for a comment, growing with what's written. */
 .review-comment-editor .markdown-editor-panel {
   min-height: 0;
 }
@@ -151,7 +148,6 @@
   border-top: 1px solid var(--border);
   background: var(--sidebar);
 }
-/* The overall note adds to the line comments, so it stays short and leaves the diff the room. */
 .diff-review-footer .markdown-editor-panel {
   flex: none;
   min-height: 0;
@@ -195,7 +191,6 @@
   }
 }
 
-/* The comment box's footer: where it goes on the left, what to do with it on the right. */
 .review-comment-target {
   display: flex;
   flex: 1 1 200px;
@@ -211,7 +206,6 @@
   flex-shrink: 0;
 }
 
-/* Too narrow for one row, where it goes takes its own above what to do. */
 @container (max-width: 640px) {
   .review-comment-target {
     flex-basis: 100%;
@@ -226,7 +220,6 @@
   white-space: nowrap;
 }
 
-/* A select the height of the buttons beside it, only as wide as its name. */
 .conversation-select {
   display: block;
   width: fit-content;

@@ -32,8 +32,6 @@ const streamDispatch = (app: Deploys, selection: DeploySelection) => {
         try {
           controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
         } catch {
-          // A disconnected deploy stream stops accepting events.
-
           open = false;
         }
       };
@@ -67,7 +65,6 @@ const streamDispatch = (app: Deploys, selection: DeploySelection) => {
   });
 };
 
-/** Serves deploys through visor when it offers them. */
 export const createDeployRoutes = (app: Deploys) =>
   new Hono<ApiEnv>()
     .onError((error, c) =>

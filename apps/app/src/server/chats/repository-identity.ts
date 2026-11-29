@@ -1,6 +1,5 @@
 import { captureGit } from '~/server/processes/git';
 
-/** A repository as its origin remote names it, the same on every machine, like github.com/owner/site. */
 const remoteIdentity = (url: string) => {
   const match = /^(?:[a-z+]+:\/\/)?(?:[^@/]+@)?([^/:]+)(?::\d+)?[:/](.+?)(?:\.git)?\/?$/i.exec(
     url.trim(),

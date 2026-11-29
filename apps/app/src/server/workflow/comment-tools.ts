@@ -13,7 +13,6 @@ import { hiddenBy, type SandboxRule } from '~/server/sandbox/rules';
 import { addAgentComment, addCommentReply, resolveComment } from './code-comments';
 import { readOwnedItem, requireItem, type StoredItem } from './documents';
 
-// As many lines as a diff comment can cover.
 const MAX_LINES = 100;
 
 // From the call, so running it again after a restart finds what it already left.
@@ -40,7 +39,6 @@ type Args = Static<typeof PARAMETERS>;
 
 type Action = Args['action'];
 
-// What each action takes, so a field meant for another one is refused rather than ignored.
 const FIELDS: Record<Action, ReadonlySet<string>> = {
   create: new Set(['path', 'line', 'endLine', 'text']),
   reply: new Set(['id', 'text']),
@@ -98,7 +96,6 @@ type ActionOptions = {
   api: ToolExecutionApi;
   context: Context;
   owner: ConversationId;
-  /** The owner's item as the tool call started. */
   item: StoredItem | undefined;
 };
 
@@ -165,7 +162,7 @@ const createAction = async (
   return `Left comment ${id} on ${lines.path}:${lines.line}.`;
 };
 
-/** How the agent takes part in code comments. None of it touches a file, so stages don't limit it. */
+/** None of it touches a file, so stages don't limit it. */
 export const createCommentTool = (finders: CodeFinders, rules: readonly SandboxRule[]) =>
   defineTool({
     ...toolRegistration('comment'),

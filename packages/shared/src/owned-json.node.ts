@@ -3,7 +3,6 @@ import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
 
 import { isMissing } from './fs-errors';
 
-/** Up to one byte past `maxBytes` of an open file, so a caller can tell it ran over. */
 const readUpTo = (fd: number, maxBytes: number) => {
   const bytes = Buffer.alloc(maxBytes + 1);
   let size = 0;

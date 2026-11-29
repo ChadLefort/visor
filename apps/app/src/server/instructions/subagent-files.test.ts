@@ -20,7 +20,6 @@ const write = async (directory: string, name: string, text = agent(name)) => {
   await writeFile(join(directory, `${name}.md`), text);
 };
 
-// The Agents directory, the profile's agents folder and one project, all empty to start.
 const fixture = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-subagent-files-'));
   const project = join(root, 'project');
@@ -162,7 +161,6 @@ test('a new definition makes its folder, and never lands on a name already there
   await expect(f.files.rename({ ...place, name: 'Other', to: 'DOCS' })).rejects.toThrow(
     'DOCS is already in that folder.',
   );
-  // Its own name in another case is a rename, not a clash.
   expect(await f.files.rename({ ...place, to: 'DOCS' })).toMatchObject({ name: 'DOCS' });
 });
 
@@ -184,7 +182,6 @@ test('refuses a definition with a mistake, a missing file and a project that is 
   await expect(f.files.save({ ...place, name: 'Gone', text: agent('Gone') })).rejects.toThrow(
     "Gone.md isn't in that folder any more.",
   );
-  // A link that leads out of the definitions is never written through.
   await writeFile(join(f.root, 'notes.txt'), 'Notes');
   await symlink(join(f.root, 'notes.txt'), join(f.pi, 'Link.md'));
   await expect(f.files.save({ ...place, name: 'Link', text: agent('Link') })).rejects.toThrow(

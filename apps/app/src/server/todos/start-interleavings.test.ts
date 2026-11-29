@@ -29,7 +29,6 @@ const SIDES: readonly Side[] = ['tower', 'mac'];
 const ADDRESS: Record<Side, string> = { tower: TOWER, mac: MAC };
 const across = (side: Side): Side => (side === 'tower' ? 'mac' : 'tower');
 
-/** One step of an interleaving; `todo`, `run` and `batch` pick among what exists then. */
 type Step =
   | { do: 'press' | 'double'; on: Side; todo: number; there: boolean }
   | { do: 'lost' | 'delete'; on: Side; todo: number }
@@ -54,23 +53,13 @@ type World = {
   away: Set<Side>;
   held: Record<Side, SyncRecord[][]>;
   last: Partial<Record<Side, Pick<Todo, 'id' | 'revision'>>>;
-  /** The words the owner wrote on each instance, by `side id`. */
   wrote: Map<string, Set<string>>;
   revived: number;
-  /** How often each outcome came up, so a seed that exercises nothing shows. */
   seen: Map<string, number>;
-  /** Moves both instances' clock on, past anything they keep for a few seconds. */
   later: () => void;
-  /**
-   * Every forward a member took, as `from todo member`, as the member saw it: the test's own
-   * record, never the instances' notes, of where a press may have left a run.
-   */
   forwarded: Set<string>;
-  /** Members whose next answer to a forwarded press is lost on the way back. */
   drop: Set<Side>;
-  /** Tower took Mac out of the group. */
   unlinked: boolean;
-  /** Forwarded presses held until both of a double press arrive, so the member takes them at once. */
   together?: (() => void)[];
 };
 
@@ -117,7 +106,6 @@ const WEIGHTS: [number, (pick: (n: number) => number) => Step][] = [
   [3, () => ({ do: 'quiesce' })],
 ];
 
-/** `count` steps from `seed`. */
 const generate = (seed: number, count: number): Step[] => {
   const next = random(seed);
   const pick = (n: number) => Math.floor(next() * n);
@@ -136,7 +124,6 @@ const generate = (seed: number, count: number): Step[] => {
   });
 };
 
-// The open occurrence of the `index`th todo on one instance, if it has one.
 const openCopy = async (world: World, side: Side, index: number) => {
   const series = world.series[index % world.series.length];
   const list = await world.apps[side].todos.listTodos();
@@ -144,7 +131,6 @@ const openCopy = async (world: World, side: Side, index: number) => {
   return list.find((todo) => (todo.series ?? todo.id) === series && !todo.completedAt);
 };
 
-// What an edit sends back: the owner's fields as they are, from the revision shown.
 const editOf = (todo: Todo): TodoEdit => ({
   title: todo.title,
   notes: todo.notes,
@@ -193,7 +179,6 @@ const edit = async (world: World, step: Extract<Step, { do: 'edit' }>, at: numbe
   if (words(after) !== words(todo)) wroteOn(world, step.on, todo.id).add(words(after));
 };
 
-// The owner chooses where it runs, as an edit, then presses Start.
 const pressStart = async (world: World, step: { on: Side; todo: number; there: boolean }) => {
   let todo = await openCopy(world, step.on, step.todo);
 
@@ -213,7 +198,6 @@ const pressStart = async (world: World, step: { on: Side; todo: number; there: b
   return todo;
 };
 
-// Whether `from`'s copy of a todo involves `side`: chosen to run it, or noted as asked to.
 const involves = async (world: World, from: Side, id: string, side: Side) => {
   const [copy] = (await world.apps[from].todos.findTodos([id])).items;
 
@@ -229,7 +213,6 @@ const mustSee = (world: World, from: Side, side: Side, id: string, involved: boo
     !world.unlinked &&
     (!world.away.has(side) || world.forwarded.has(`${from} ${id} ${side}`)));
 
-// The runs of a todo going anywhere a press on `from` must see, before it.
 const goingFor = async (world: World, from: Side, id: string) => {
   const going: Run[] = [];
   const involved = await involves(world, from, id, across(from));
@@ -257,7 +240,6 @@ const startOn = (world: World, side: Side, todo: Pick<Todo, 'id' | 'revision'>) 
     () => count(world, 'refused'),
   );
 
-// One press, or two at once as a double press makes; a press answers its todo and what went before.
 const press = async (world: World, side: Side, todo: Pick<Todo, 'id' | 'revision'>, times = 1) => {
   const before = await goingFor(world, side, todo.id);
 
@@ -272,7 +254,6 @@ const press = async (world: World, side: Side, todo: Pick<Todo, 'id' | 'revision
   return { id: todo.id, before };
 };
 
-// What a member answers a forwarded press is noted as the test sees it, and lost when asked.
 const observe =
   (world: World, side: Side, serve: World['serve'][Side]) => async (request: Request) => {
     const asked = request.url.endsWith(LINK_TODO_PATH)
@@ -294,7 +275,6 @@ const observe =
     return response;
   };
 
-// The first of a double press waits, briefly, for the second, then both go on at once.
 const arriveTogether = (world: World) => {
   const waiting = world.together;
 
@@ -351,7 +331,6 @@ const syncFrom = async (world: World, from: Side) => {
   await copy([world.apps[from], ADDRESS[from]], [world.apps[to], ADDRESS[to]]);
 };
 
-// Every record an instance offers, each with its fields in one order, so two copies compare.
 const readAll = async (world: World, side: Side) =>
   (await (await recordsOf(world.apps[side])).read(ADDRESS[side]))
     .map((record) => JSON.stringify(sorted(record)))
@@ -368,8 +347,6 @@ const sorted = (value: unknown): unknown =>
         )
       : value;
 
-// With both back and no new edits, a sync each way leaves both holding the same records, and
-// syncing again changes nothing.
 const quiesce = async (world: World) => {
   for (const side of SIDES) setReachable(world, side, true);
 
@@ -440,7 +417,6 @@ const deliver = async (world: World, step: Extract<Step, { do: 'deliver' }>) => 
   if (batch) await (await recordsOf(world.apps[to])).write(batch, ADDRESS[to]);
 };
 
-/** Plays one step; a press answers its todo and the runs going for it before. */
 const play = async (world: World, step: Step, at: number) => {
   switch (step.do) {
     case 'press':
@@ -643,7 +619,6 @@ const open = async (): Promise<World> => {
   return world;
 };
 
-/** Plays `steps` on a fresh Tower and Mac, checking every invariant after each one. */
 const playAll = async (label: string, steps: readonly Step[]) => {
   const world = await open();
 
@@ -689,7 +664,6 @@ for (const seed of SEEDS)
 
     console.info(`seed ${seed}:`, Object.fromEntries(seen));
 
-    // The steps reached every outcome: runs on both, answers from both and refusals.
     for (const outcome of [
       'started on tower',
       'started on mac',
@@ -703,7 +677,6 @@ for (const seed of SEEDS)
 test('a run here still answers once a finished one elsewhere is all the other copy names', async () => {
   await playAll('reduced: progress', [
     { do: 'press', on: 'tower', todo: 0, there: false },
-    // Mac can't ask Tower, so its press starts a run of its own.
     { do: 'away', side: 'tower' },
     { do: 'press', on: 'mac', todo: 0, there: false },
     { do: 'back', side: 'tower' },
@@ -728,7 +701,6 @@ test('a start that lost a merge still stops a second run here after a newer copy
 
 test('two forwards of one press at once leave a note that still stops a press while Mac is away', async () => {
   await playAll('reduced: double', [
-    // The first press chooses Mac, which hasn't got that version yet, and refuses.
     { do: 'press', on: 'tower', todo: 0, there: true },
     { do: 'sync', from: 'tower' },
     { do: 'double', on: 'tower', todo: 0, there: true },

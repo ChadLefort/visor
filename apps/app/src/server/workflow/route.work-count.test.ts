@@ -19,7 +19,6 @@ afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
-// Two chats whose transcripts both run past two pages, one three times the other's.
 const openTwoLengths = async () => {
   const counted = await openCountedApplication({ config: loadConfig() });
 
@@ -122,7 +121,6 @@ it('stars a model from a chat without reading its transcript', async () => {
   expect(work.spawned).toEqual([]);
 });
 
-// A model response whose prompt is read back from the cache, or sent again when `missed`.
 const response = (missed: boolean, turn: number) => ({
   role: 'assistant' as const,
   content: [{ type: 'text' as const, text: `Chamber ${turn} is open.` }],
@@ -141,7 +139,6 @@ const response = (missed: boolean, turn: number) => ({
   timestamp: turn,
 });
 
-// Responses that lose the cache every third time, appended to what the chat already has.
 const seedResponses = async ({ app }: CountedApplication, key: string, count: number) => {
   const id = await app.conversations.conversationId(key);
 
@@ -154,7 +151,6 @@ const seedResponses = async ({ app }: CountedApplication, key: string, count: nu
   }, BACKGROUND_CONTEXT);
 };
 
-// Every response in the conversation's history, to count the way a scan of all of it does.
 const allResponses = async (tx: Tx, conversationId: ConversationId) => {
   const usages = [];
   let cursor: Parameters<Tx['scanEntries']>[2];
@@ -196,7 +192,6 @@ it('counts cache misses from where it last stopped, as a scan of the whole histo
     return work;
   };
 
-  // Both read the same once counted, however long each is.
   const readBoth = async () => {
     const short = await read(shorter);
     const long = await read(longer);
@@ -215,7 +210,6 @@ it('counts cache misses from where it last stopped, as a scan of the whole histo
   await seedResponses(counted, longer, 6);
   await readBoth();
 
-  // A compaction summary starts the model's context later; the history before it still counts.
   for (const key of [shorter, longer]) {
     const id = await app.conversations.conversationId(key);
 

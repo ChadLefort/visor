@@ -14,7 +14,6 @@ struct LaunchHandoff: View {
     if shown && !reduceMotion {
       ZStack {
         Color("LaunchBackground")
-        // The launch image's size, so the mark doesn't jump as this takes over from it.
         MascotMark(look: CGPoint(x: eye, y: 0), lit: lit).frame(width: 120)
       }
       .opacity(fading ? 0 : 1)

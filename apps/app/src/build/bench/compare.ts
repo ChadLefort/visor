@@ -16,7 +16,6 @@ export type Change = {
   before?: number;
   after?: number;
   regressed: boolean;
-  /** The budget the metric went past, which fails it whatever the earlier value was. */
   overBudget?: number;
   notComparable?: boolean;
   tolerancePct?: number;

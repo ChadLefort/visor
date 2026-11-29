@@ -263,7 +263,6 @@ test('a grant, revoke or lapse says which conversation changed, and a renewal st
     expect(changes).toHaveLength(3);
     expect(changes.at(-1)).toBe(`${origin} ${key}`);
 
-    // Nothing renews the other lease, so the sweep lets it go on its own.
     time += 2;
     vi.advanceTimersByTime(1000);
     expect(changes).toHaveLength(4);

@@ -11,7 +11,6 @@ import { FrameStage } from './FrameStage';
 import { SCALES } from './layout-editor';
 import { Browser } from './WhereItShows';
 
-// A choice of a few, its options as they'll be with none picked yet.
 const SegmentedBones: FC<{ options: readonly { label: string }[] }> = ({ options }) => (
   <div className="frame-segmented-inline">
     <div className="segmented">
@@ -24,12 +23,10 @@ const SegmentedBones: FC<{ options: readonly { label: string }[] }> = ({ options
   </div>
 );
 
-// A control's place: its box at the app's height, as wide as `width`.
 const ControlBone: FC<{ width: number }> = ({ width }) => (
   <Bone width={width} height="var(--control-height)" className="bone-box" />
 );
 
-// What the wall shows now, the frame at its size, and where it shows with its brightness.
 const NowBones: FC = () => {
   const frames = useRememberedCount('frame:devices', 0);
 
@@ -88,7 +85,6 @@ const NowBones: FC = () => {
   );
 };
 
-// Photos: where they come from, their order and time, and how they fit.
 const PhotosBones: FC = () => (
   <section className="sp-card">
     <h2 className="sp-h2">
@@ -129,7 +125,6 @@ const PhotosBones: FC = () => (
   </section>
 );
 
-// Screens: a thumbnail for each, Edit screens, the size and when it goes back to photos.
 const ScreensBones: FC = () => {
   const tabs = useRememberedCount('frame:tabs', 3);
 
@@ -167,7 +162,6 @@ const ScreensBones: FC = () => {
   );
 };
 
-// Night: its hours, the day as a band with the hours under it, and what it shows.
 const NightBones: FC = () => (
   <section className="sp-card sp-night">
     <h2 className="sp-h2">
@@ -193,7 +187,6 @@ const NightBones: FC = () => (
   </section>
 );
 
-// The frame app: what Visor holds, its button, and a row for each paired frame with its own button.
 const AppBones: FC = () => {
   const frames = useRememberedCount('frame:devices', 0);
 
@@ -242,10 +235,6 @@ const AppBones: FC = () => {
   );
 };
 
-/**
- * Settings, Frame while its settings load: the frame now and where it shows, then Photos, Screens,
- * Night and the frame app, each card in its place with its controls as bones.
- */
 export const FrameBones: FC = () => (
   <div className="settings-bones" {...skeleton('Loading frame settings')}>
     <NowBones />

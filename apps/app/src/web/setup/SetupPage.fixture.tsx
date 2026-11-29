@@ -38,7 +38,6 @@ if (element) {
     owner: { id: 'fixture-owner-id', username: 'fixture-owner', name: 'Fixture Owner' },
   });
 
-  // A project deep in a long path, with worktrees in a folder of its own.
   client.setQueryData<Dashboard>(DASHBOARD_KEY, {
     ...dashboard,
     projects: [

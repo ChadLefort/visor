@@ -23,12 +23,9 @@ const TextSchema = z.string().check(z.maxLength(500));
 export const NeedDismissalInputSchema = z.strictObject({
   key: KeySchema,
   mode: z.enum(NEED_DISMISSAL_MODES),
-  /** The item across its states, like `jira:PROJ-5334`, so a mute goes once the item is gone. */
   subject: KeySchema,
   until: z.optional(InstantSchema),
-  /** The linked instance whose row it hid, by its address: only that one can tell the row is gone. */
   instance: z.optional(z.string().check(z.maxLength(500))),
-  // What the row said, so Show dismissed can list it while it's hidden.
   kind: z.string().check(z.maxLength(40)),
   label: TextSchema,
   title: TextSchema,

@@ -16,7 +16,6 @@ type DescriptionEditorProps = {
   mentions: ComponentProps<typeof LazyMarkdownEditor>['mentions'];
   imagePolicy?: ComponentProps<typeof LazyMarkdownEditor>['imagePolicy'];
   save: (text: string) => Promise<unknown>;
-  /** Shows the saved description before the read that follows it. */
   onSaved: (text: string) => void;
   onDone: () => void;
 };
@@ -34,7 +33,6 @@ const useDescriptionForm = ({
       onSaved(text.trim());
       onDone();
     },
-    // The draft stays in the editor, so Save is there for another go.
     onError: (error) => toast.error("Couldn't save the description", { error }),
   });
 

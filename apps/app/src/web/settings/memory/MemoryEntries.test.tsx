@@ -17,9 +17,7 @@ import { BOT_NOTES, memoryOverview } from './memory.fixture';
 type Sent = { changes: MemoryEntryChange[]; kept: MemoryKeep[]; reads: number };
 
 type Options = {
-  /** A message every change is refused with. */
   refuse?: string;
-  /** Memory as a whole is off. */
   off?: boolean;
   at?: string;
   /** An entry that's gone from the server once the page has read it, as the agent can do. */
@@ -28,7 +26,6 @@ type Options = {
 
 const STALE = 'That entry changed since this page read it.';
 
-// One entry changed as the server does it: found by its text, or refused as stale.
 const changed = (memory: MemorySummary, { entry, text }: MemoryEntryChange) => {
   if (entry === undefined) return [...memory.entries, { text: text ?? '' }];
 
@@ -39,7 +36,6 @@ const changed = (memory: MemorySummary, { entry, text }: MemoryEntryChange) => {
     : memory.entries.map((each) => (each.text === entry ? { text } : each));
 };
 
-// Settings with a memory open, on a backend that keeps what it's sent.
 const open = async (memory: MemorySummary = BOT_NOTES, options: Options = {}) => {
   let overview: MemoryOverview = {
     ...memoryOverview(),

@@ -1,14 +1,9 @@
 import { inflateSync } from 'node:zlib';
 
-/**
- * A decoded image: `width` by `height` pixels, four bytes each, red, green, blue and alpha, row by
- * row from the top left.
- */
 export type Rgba = { width: number; height: number; pixels: Uint8Array };
 
 const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
 
-// Bytes per pixel for 8-bit grayscale, RGB, palette, grayscale with alpha, and RGBA.
 const CHANNELS: Partial<Record<number, number>> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 
 // Vacuum maps are about a thousand pixels a side and photos are shrunk well below it first; a
@@ -17,7 +12,6 @@ const MAX_SIDE = 4096;
 
 type Header = { width: number; height: number; type: number; step: number };
 
-// The neighbour a Paeth-filtered byte was predicted from.
 const paeth = (left: number, up: number, upLeft: number) => {
   const guess = left + up - upLeft;
   const toLeft = Math.abs(guess - left);
@@ -29,7 +23,6 @@ const paeth = (left: number, up: number, upLeft: number) => {
   return toUp <= toUpLeft ? up : upLeft;
 };
 
-// What a row's filter predicted a byte from: none, left, up, their average, or Paeth.
 const predict = (filter: number, left: number, up: number, upLeft: number) => {
   switch (filter) {
     case 0:
@@ -47,8 +40,6 @@ const predict = (filter: number, left: number, up: number, upLeft: number) => {
   }
 };
 
-// Undoes each row's filter: `raw` holds a filter byte before every row, and the rows come back
-// packed without them.
 const unfilter = (raw: Uint8Array, rowBytes: number, height: number, step: number) => {
   const out = new Uint8Array(rowBytes * height);
 
@@ -78,7 +69,6 @@ const readHeader = (body: Uint8Array): Header => {
   const type = body[9];
   const step = CHANNELS[type];
 
-  // Depth, then compression, filter and interlace methods.
   if (body[8] !== 8 || body[10] !== 0 || body[11] !== 0 || body[12] !== 0)
     throw new Error('Only 8-bit, non-interlaced PNGs decode here.');
 
@@ -153,7 +143,6 @@ export const decodePng = (bytes: Uint8Array): Rgba => {
     const length = view.getUint32(at);
     const type = String.fromCharCode(...bytes.subarray(at + 4, at + 8));
 
-    // The chunk's body and its checksum, which isn't checked.
     if (at + 12 + length > bytes.length) throw new Error('That PNG is cut short.');
 
     const body = bytes.subarray(at + 8, at + 8 + length);

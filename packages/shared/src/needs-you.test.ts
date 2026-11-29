@@ -313,8 +313,6 @@ describe("the owner's own PRs", () => {
     expect(rows[0]?.target).toEqual({ kind: 'pull', repository: 'example/storefront', number: 4 });
   });
 
-  // A ticket's PRs merge when its board says so: without Jira they can, and before the board is
-  // read or while the ticket is still in In QA, they can't. Failing checks show either way.
   test("share their ticket's row, and leave merging to the board", () => {
     expect(only([], [pull()])).toMatchObject({
       id: 'pull:PROJ-1:ready-to-merge',
@@ -378,7 +376,6 @@ describe('review requests', () => {
       version: 'review Review PR example/storefront#7',
     });
     expect(items([], [], [requested({ draft: true }), requested({ state: 'merged' })])).toEqual([]);
-    // The PR's one required approval came from someone else.
     expect(items([], [], [requested({ review: 'approved' })])).toEqual([]);
   });
 

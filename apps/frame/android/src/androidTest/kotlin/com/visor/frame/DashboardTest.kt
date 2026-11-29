@@ -70,7 +70,6 @@ class DashboardTest {
     wake()
   }
 
-  /** Waits for the slide to finish coming in, as a swipe before then does nothing. */
   private fun photoIn() = waitFor("the photo in") { Device.views(Device.rootView()).filterIsInstance<PhotosView>().none { it.busy || it.fading } }
 
   @Test

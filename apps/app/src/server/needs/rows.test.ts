@@ -59,7 +59,6 @@ describe('Needs you on the server', () => {
   test("lists what's due, this instance's agents, linked agents, then servers, PRs and Jira", () => {
     expect(ids(input())).toEqual([
       'todo:todo-11111111-1111-4111-8111-111111111111:2026-11-11T11:00:00.000Z',
-      // Longest waiting first; PROJ-2's agent row stands for its Jira handoff.
       'TEST-1',
       'PROJ-2',
       'https://studio.example.test:chat-studio',
@@ -232,7 +231,6 @@ const reviewOnStudio = fromStudio({
   pulls: ['example/api#4'],
 });
 
-// What the iPhone app opens for each kind of row, which its tests read too.
 const PageCasesSchema = z.array(
   z.object({ name: z.string(), row: NeedRowSchema, link: z.nullable(z.string()) }),
 );
@@ -281,10 +279,8 @@ describe("linked instances' own rows", () => {
             target: { kind: 'pull', repository: 'example/storefront', number: 1 },
             pulls: ['example/storefront#1'],
           }),
-          // The same review request from two instances.
           reviewOnStudio,
           { ...reviewOnStudio, instance: { url: 'https://den.example.test', name: 'Den' } },
-          // A ticket whose agent waits here.
           fromStudio({ id: 'jira:PROJ-2:ready-for-qa', key: 'PROJ-2', label: 'PROJ-2' }),
         ],
       }),
@@ -322,7 +318,6 @@ describe('dismissals', () => {
     return { ...needDismissal(row.source.need, 'dismiss', CLOCK), at: LONG_AGO };
   };
 
-  // A todo muted for good, since deleted.
   const mutedTodo: NeedDismissal = {
     key: 'mute:todo:todo-gone',
     mode: 'mute',

@@ -28,7 +28,6 @@ const place = {
 
 export const CouncilSaveSchema = z.strictObject({ ...place, text: DefinitionTextSchema });
 
-/** A new council always goes in Visor's folder, from a template that runs as it is. */
 export const CouncilCreateSchema = z.strictObject({
   project: z.optional(ProjectPathSchema),
   name: NewDefinitionNameSchema,
@@ -57,7 +56,6 @@ export type CouncilFile = Pick<
   error?: string;
 };
 
-/** A folder with more in it than Visor reads, so councils past the limit are left out. */
 type CouncilFolderLimit = SubagentFolder & { problem: string };
 
 export type CouncilFiles = {

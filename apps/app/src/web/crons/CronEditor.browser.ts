@@ -7,6 +7,5 @@ test('the schedule editor is laid out by its own stylesheet', async ({ page, ope
   );
   await openFixture(new URL('./CronEditor.fixture.tsx', import.meta.url));
 
-  // Its fields and its schedule sit side by side.
   await expect(page.locator('.cron-editor .form-modal-body')).toHaveCSS('display', 'grid');
 });

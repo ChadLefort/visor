@@ -65,7 +65,6 @@ export const rotateBackendLog = (
   }
 };
 
-/** Checks the log now and every few minutes while the daemon runs. */
 export const keepBackendLogRotated = (root: string) => {
   const rotate = () => {
     try {

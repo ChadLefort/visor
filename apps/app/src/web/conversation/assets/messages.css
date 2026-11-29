@@ -1,4 +1,3 @@
-/* A conversation's messages: who wrote each and when, the owner's own, notes from Visor, and the welcome. */
 @import '@visor/ui/assets/styles/media.css';
 .message-heading {
   display: flex;

@@ -31,7 +31,6 @@ export const PUSH_GIT_OPTIONS = new Set([
   '--no-optional-locks',
 ]);
 
-// git's own options come before the subcommand, like `git -C repo log`.
 export const gitCommand = (words: string[]) => {
   let at = 1;
   let plain = true;

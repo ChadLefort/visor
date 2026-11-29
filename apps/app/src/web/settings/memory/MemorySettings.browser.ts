@@ -8,7 +8,6 @@ import { memoryOverview } from './memory.fixture';
 
 type Sent = { switches: MemorySwitch[]; reviews: MemoryReviewInput[]; runs: number };
 
-// The overview and what each change does to it, as the server answers.
 const memoryBackend = () => {
   let overview: MemoryOverview = memoryOverview();
   const sent: Sent = { switches: [], reviews: [], runs: 0 };
@@ -21,7 +20,6 @@ const memoryBackend = () => {
     if (pathname === '/api/memory/overview') {
       const answer = overview;
 
-      // A review that's running finishes by the next look.
       overview = { ...overview, review: { ...overview.review, running: false } };
 
       return Response.json(answer);
@@ -164,7 +162,6 @@ test('the review saves with Save, says how it went and runs on demand', async ({
 
   await review.getByRole('button', { name: 'Review now' }).click();
   await expect(review.getByRole('button', { name: 'Reviewing...' })).toBeDisabled();
-  // The overview's next look finds it done.
   await expect(review.getByRole('button', { name: 'Review now' })).toBeEnabled();
   expect(sent.runs).toBe(1);
 });

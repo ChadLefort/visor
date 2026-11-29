@@ -52,10 +52,6 @@ export type RepositoryProvider = (path: string) => Promise<Provider | undefined>
 // The provider command only reads the repository, so a CLI that takes longer isn't going to answer.
 const PROVIDER_TIMEOUT = 10_000;
 
-/**
- * Asks Visor's own CLI which provider serves a repository, remembering each answer until visor is
- * rebuilt or updated. A slow, failed or missing CLI says nothing, and is asked again next time.
- */
 export const createRepositoryProvider = ({
   find = () => cliExecutable(),
   ask = managedProvider,
@@ -80,7 +76,6 @@ export const createRepositoryProvider = ({
     if (known) return known;
 
     const answer = ask(path, current.executable, AbortSignal.timeout(timeout)).catch(() => {
-      // Forgotten, so a CLI that was only slow this time is asked again.
       byPath.delete(path);
 
       return undefined;

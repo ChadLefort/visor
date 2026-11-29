@@ -13,7 +13,6 @@ import { type Picked, removeLabel, removeVerb } from './menu';
 
 type RemoveSelectedProps = {
   items: readonly Picked[];
-  /** The open page's row; removing it goes back to its list, as removing one row does. */
   current: string;
   onClose: () => void;
 };

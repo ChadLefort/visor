@@ -17,7 +17,6 @@ type StartedChatCardProps = { chat: NonNullable<ReturnType<typeof startedChat>> 
 export const StartedChatCard: FC<StartedChatCardProps> = ({ chat }) => {
   const navigate = useNavigate();
   const { instance } = chat;
-  // The badge is the switcher's, with the color and icon set for the instance in Settings.
   const member = useMentionSources().instances.find((item) => item.url === instance?.url);
   const elsewhere = useOpenOnInstance();
 

@@ -64,7 +64,6 @@ test('pins keep the order they were made in, pinning again keeps a place, and re
     { kind: 'item', key: 'PROJ-1' },
   ]);
 
-  // What pinning answers matches the dashboard, so the sidebar never counts a removed chat.
   expect(await setPin(app.pins, { pin: { kind: 'item', key: 'PROJ-1' }, pinned: false })).toEqual([
     { kind: 'item', key: second.key },
   ]);

@@ -41,7 +41,6 @@ const typeName = (type: string) => TYPES[type] ?? type;
 
 type Group = { key: string; name: string; boards: JiraBoardSummary[] };
 
-// Boards under their Jira project, in Jira's order; boards without one come last.
 const groupBoards = (boards: JiraBoardSummary[]) => {
   const groups = new Map<string, Group>();
 
@@ -71,7 +70,6 @@ type BoardRowProps = {
   board: JiraBoardSummary;
   current: boolean;
   isDefault: boolean;
-  /** Recent rows name the project, since they're not under it. */
   project: boolean;
   busy: boolean;
   onDefault: (id: number) => void;
@@ -143,7 +141,6 @@ const useBoardPicker = (onPicked: () => void) => {
   const defaultId = settings?.jiraBoard.id;
   const shown = searched.filter((board) => matches(board, query));
 
-  // Recent picks on this device, then the default, while nothing is searched for.
   const recentBoards = query
     ? []
     : [...new Set([...recent, ...(defaultId ? [defaultId] : [])])]
@@ -198,7 +195,6 @@ const intoBoards = (event: KeyboardEvent<HTMLInputElement>) => {
 
 type BoardSearchProps = { query: string; onChange: (query: string) => void; onClose: () => void };
 
-// A picker's prompt and a pane of its own, as the palette's is, so Ctrl+J goes on to the boards.
 const BoardSearch: FC<BoardSearchProps> = ({ query, onChange, onClose }) => {
   const isMobile = useIsMobile();
   const keys = usePickerKeys({ onClose });
@@ -287,7 +283,6 @@ const BoardList: FC<BoardListProps> = ({ onPicked, onClose }) => {
   );
 };
 
-/** The board's name beside Jira in the header; it opens every board to pick from. */
 export const BoardPicker: FC = () => {
   const board = useJiraBoard();
   const [open, setOpen] = useState(false);

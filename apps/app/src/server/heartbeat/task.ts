@@ -39,10 +39,6 @@ export type HeartbeatDependencies = {
     owner: OwnerPrincipal,
   ) => Promise<unknown>;
   message: (chat: string, content: string, requestId: string) => Promise<unknown>;
-  /**
-   * Gives a conversation its pull request's feedback and holds its pushes for the owner; false when
-   * the conversation is waiting on the owner, so it isn't handed anything yet.
-   */
   handOff: (key: string, content: string, pull: string, requestId: string) => Promise<boolean>;
   readTurn: (chat: string) => Promise<ChatTurn>;
   waitForIdle: IdleChatWait;
@@ -60,9 +56,7 @@ type Reply = {
   phase: 'reply';
   at: number;
   chat: string;
-  /** The chat's last message before the check, so only the check's answer is read. */
   after?: string;
-  /** Held again if it doesn't go out, so a later check tries again. */
   news: Signal[];
   giveUp: number;
 };
@@ -126,7 +120,6 @@ const finish = (
       : { status: 'terminal', outcome: { status: 'completed', result: 'done' } };
   }, context);
 
-// Keeps the news for a later check, as when the day's chat is busy or the check was cut short.
 const holdNews = (
   check: Check,
   { at, seen, news, error }: { at: number; seen: string[]; news: Signal[]; error?: string },
@@ -141,7 +134,6 @@ const holdNews = (
     },
   });
 
-// Asks the day's chat about the news: a follow-up when today's chat is there, otherwise a new one.
 const ask = async (
   { dependencies, runtime, context }: Check,
   {
@@ -177,7 +169,6 @@ const ask = async (
   return { chat, day };
 };
 
-// Remembers what this check saw and waits for the day's chat to answer it.
 const awaitReply = (
   { runtime, context, input }: Check,
   {
@@ -254,11 +245,6 @@ const handOne = async (
     });
 };
 
-/**
- * Hands feedback that's new since the last check to the conversation that owns it, one message
- * per conversation. One it couldn't reach says so in the news instead; one waiting on the owner
- * isn't news yet, so it comes again once that conversation runs.
- */
 const handOff = async (
   task: Check,
   { at, signals, seen }: { at: number; signals: Signal[]; seen: string[] },
@@ -305,7 +291,6 @@ const check = async (task: Check, at: number) => {
 
   const collected = await dependencies.collect(settings, now);
 
-  // Switching the heartbeat or its fixes off while this one collected starts no fixes.
   if ((await read(task))?.revision !== input.revision) return retire(task);
 
   const signals = await handOff(task, { at, signals: collected.signals, seen: state.seen });
@@ -340,7 +325,6 @@ const check = async (task: Check, at: number) => {
   if ((await runtime.memo(`ask:${at}`, claim, context)) !== claim)
     return holdNews(task, { at: now, seen, news, error: 'Visor restarted during the check.' });
 
-  // Saving or Check now while this one collected hands the check to the task that replaced it.
   if ((await read(task))?.revision !== input.revision) return retire(task);
 
   const asked = await ask(task, { state, settings, news, at, turn });
@@ -378,11 +362,6 @@ const outcomeOf = async (
     .catch((error: unknown) => ({ outcome: 'failed' as const, error: errorText(error) }));
 };
 
-/**
- * Waits for the day's chat to answer the check, then sends its message unless it chose quiet. A
- * turn that can't be read for a moment is waited on too. Settings saved meanwhile don't stop the
- * answer, since the news is already marked seen; switching the heartbeat off does.
- */
 const deliver = async (task: Check, checkpoint: Reply) => {
   const { dependencies, runtime, context, input } = task;
 
@@ -395,7 +374,6 @@ const deliver = async (task: Check, checkpoint: Reply) => {
 
   const waiting = !turn || !turnFinished(turn, checkpoint.after);
 
-  // Waits for the chat to settle without committing meanwhile, then looks again shortly.
   if (waiting && runtime.now() < checkpoint.giveUp) {
     const idle = await dependencies.waitForIdle(
       checkpoint.chat,
@@ -426,7 +404,6 @@ const deliver = async (task: Check, checkpoint: Reply) => {
   });
 };
 
-// Sleeps until the check is due; a check that throws is recorded and the schedule carries on.
 const waitAndCheck = async (task: Check, at: number) => {
   const { runtime, context } = task;
 
@@ -441,11 +418,6 @@ const waitAndCheck = async (task: Check, at: number) => {
   }
 };
 
-/**
- * Sleeps until each check is due inside the owner's hours, looks at what changed, and lets the
- * day's chat decide whether it's worth a message. Saving the settings or Check now bumps the
- * revision, which retires this task in favor of a new one.
- */
 export const createHeartbeatTask = (dependencies: HeartbeatDependencies) =>
   defineTask<HeartbeatInput, Checkpoint, string>({
     name: 'durable.heartbeat',

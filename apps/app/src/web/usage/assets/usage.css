@@ -112,7 +112,6 @@
   font: var(--text-sm) var(--mono);
   white-space: nowrap;
 }
-/* What a limit counts, under its bar and in line with it: used of the limit, in its own unit. */
 .usage-card .limits-amount {
   grid-column: 1;
   margin: 0 0 var(--space-2) calc(12rem + var(--space-4));

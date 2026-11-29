@@ -14,7 +14,6 @@ import {
 
 afterEach(() => vi.useRealTimers());
 
-// Two scrolling regions on the page, gone after the test.
 const regions = () => {
   const sidebar = document.createElement('nav');
   const timeline = document.createElement('main');

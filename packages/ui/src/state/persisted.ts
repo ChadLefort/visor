@@ -4,7 +4,6 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import { indexedDbStorage } from './indexeddb';
 
 export type PersistedOptions<T extends object> = {
-  /** `visor:<feature>:<name>`. */
   key: string;
   defaults: T;
   accept: (value: unknown) => value is T;
@@ -189,7 +188,6 @@ export const resetPersistedStores = () => {
   for (const store of stores.values()) store.clear();
 };
 
-/** Inline expression for pre-hydration <head> scripts to read a local store before modules load. */
 export const storedStateScript = (key: string) =>
   `(() => { try { const raw = localStorage.getItem(${JSON.stringify(key)}); return raw && raw.length < 262144 ? JSON.parse(raw)?.state ?? null : null; } catch { return null; } })()`;
 

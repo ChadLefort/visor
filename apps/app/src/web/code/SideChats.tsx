@@ -23,10 +23,6 @@ const sideChatsIn = (items: Ticket[], folder: string) =>
     .filter((item) => isChatKind(item.kind) && !isArchived(item))
     .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
-/**
- * Brings a closed side chat back beside the code: the folder's one chat straight away, or a menu of
- * them when there are several. The button and its command are gone while the folder has none.
- */
 export const SideChats: FC<{ folder: string }> = ({ folder }) => {
   const chats = sideChatsIn(conversationsOf(useDashboard().data), folder);
   const [menuOpen, setMenuOpen] = useState(false);

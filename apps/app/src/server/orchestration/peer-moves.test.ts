@@ -38,7 +38,6 @@ afterEach(async () => {
 
 const HERE = [{ title: 'API part', brief: 'Change the API.' }];
 
-// Gives a run its branch, with a commit of its own, in the checkout it works in.
 const commitOnBranch = async (
   app: Application,
   key: string,
@@ -190,7 +189,6 @@ test('a run here moves to Mac with its branch, and a new run there carries it on
   expect(old).toMatchObject({ state: 'moved', movedTo: { url: MAC } });
   expect(next).toMatchObject({ title: 'API part', instance: { url: MAC } });
 
-  // Mac brings the branch over before it starts the run, after it answered.
   await eventually(async () => (await itemOf(mac, next?.instance?.key ?? '')).item);
   expect(git(there, 'rev-parse', 'PROJ-1-api')).toBe(head);
 
@@ -204,7 +202,6 @@ test('a run here moves to Mac with its branch, and a new run there carries it on
 
   expect(moved.messages[0]?.text).toContain('Carry on from the branch `PROJ-1-api`');
 
-  // The moved run no longer holds the Run stage: only the one that took it over does.
   expect((await tower.conversations.snapshot('PROJ-1')).ticket.stage).toBe('run');
   expect((await itemOf(tower, run.key)).item?.runOf?.state).toBe('moved');
 }, 60_000);
@@ -279,7 +276,6 @@ test('Mac clones a repository it has not got into its clone folder, then starts 
 
   await mkdir(cloneFolder);
 
-  // Mac's host is Tower's checkout, cloned with the origin the real one has.
   const clone: CloneRepository = async (_address, target) => {
     git(folder, 'clone', '-q', home, target);
     git(target, 'remote', 'set-url', 'origin', 'git@github.com:acme/site.git');
@@ -350,7 +346,6 @@ test('a move whose run its instance no longer answers for changes nothing', asyn
   await waitingRun(tower);
   peers.delete(MAC);
 
-  // Mac is away, so the run there can't be asked to wrap up, and the move doesn't begin.
   await expect(tower.split.moveRun('PROJ-1', 'API part', TOWER)).rejects.toThrow("didn't answer");
 
   const [run] = (await tower.split.readSplit('PROJ-1'))?.runs ?? [];
@@ -370,7 +365,6 @@ test('without a clone folder, Mac refuses a run in a repository it has not got',
   expect(run).toMatchObject({ state: 'failed', note: expect.stringContaining('clone folder') });
 }, 30_000);
 
-// A gate a test opens when it is ready.
 const gate = () => {
   let open = () => {};
 
@@ -394,7 +388,6 @@ test('a run moved while working moves only once it has handled the wrap-up', asy
   const run = await waitingRun(tower);
   const turns = gate();
 
-  // The owner's answer starts a turn that stays under way until the gate opens.
   runGate.held = turns.held;
   await tower.conversations.message(run.key, 'Use v2.', 'followUp', 'owner-2', []);
   await eventually(
@@ -453,7 +446,6 @@ test('a branch slow to come keeps the move going rather than losing the run', as
 
   if (!serve) throw new Error('Tower is not open.');
 
-  // Tower holds the branch back, as a large one over a slow link would be.
   peers.set(TOWER, async (request) => {
     if (request.url.endsWith(LINK_RUN_BUNDLE_PATH)) {
       asked = true;
@@ -464,8 +456,6 @@ test('a branch slow to come keeps the move going rather than losing the run', as
   });
   await tower.split.moveRun('PROJ-1', 'API part', MAC);
 
-  // Mac answered the start and asked for the branch; until the new run is under way there, the
-  // old one is still the part's run.
   await eventually(() => asked);
   expect(await runsOf(tower)).toEqual([expect.objectContaining({ key: run.key })]);
   expect((await runsOf(tower))[0]?.state).not.toBe('moved');
@@ -479,7 +469,6 @@ test('a branch slow to come keeps the move going rather than losing the run', as
   expect(git(there, 'rev-parse', 'PROJ-1-api')).toBe(head);
 }, 60_000);
 
-// Mac, set to clone into its clone folder, with a clone that waits until the test lets it go.
 const cloningMac = async (folder: string, home: string) => {
   const cloneFolder = join(folder, 'clones');
   const cloning = gate();
@@ -494,7 +483,6 @@ const cloningMac = async (folder: string, home: string) => {
 
   const mac = await openMac(undefined, { cloneFolder }, { cloneRepository: clone });
 
-  // Done once the clone is a project there and the start that waited on it has finished.
   const cloned = async () => {
     cloning.open();
     await eventually(async () =>
@@ -547,7 +535,6 @@ test('a part of an automatic run counts as one on Mac too', async () => {
   expect((await eventually(async () => (await itemOf(mac, key)).item))?.unattended).toBe(true);
 }, 30_000);
 
-// An instance whose branches can't be fetched: Git fails on its side.
 const breakBundles = (url: string) => {
   const serve = peers.get(url);
 
@@ -570,7 +557,6 @@ test("a branch that can't come home keeps the run where it is, and a later move 
 
   await commitOnBranch(mac, run.instance?.key ?? '', there, 'PROJ-1-api');
 
-  // It settles waiting, so the move fetches its branch rather than the hand-back.
   runGate.askOnMove = true;
 
   const mend = breakBundles(MAC);
@@ -609,10 +595,8 @@ test("a new run that can't get going leaves the old one stopped, with why and wh
   expect(await runsOf(tower)).toHaveLength(1);
   expect(old?.note).toStartWith("It wasn't moved: ");
   expect(old?.note).toContain('Its work is on PROJ-1-api. Write to it to carry on here.');
-  // The new run, whose start failed on Mac, is told to stop there too.
   expect(stops.count).toBeGreaterThan(0);
 
-  // The conversation that split hears it, so nothing is left without anyone knowing.
   await eventually(async () =>
     (await tower.conversations.snapshot('PROJ-1')).messages.some(
       (message) => message.run?.key === run.key && message.run.state === 'stopped',
@@ -629,12 +613,9 @@ test('a run stopped while its new instance clones never brings its branch there'
   await commitOnBranch(tower, run.key, home, 'PROJ-1-moving');
   await tower.split.moveRun('PROJ-1', 'API part', MAC);
 
-  // Once Mac is cloning for the new run, the owner stops the part, whether or not Tower has noted
-  // the new run yet: either way it is called off.
   await eventually(async () => (await readdir(join(folder, 'clones'))).includes('site'));
   await tower.split.stopRun('PROJ-1', 'API part');
 
-  // Tower would refuse the branch now anyway; Mac, told the run stopped, doesn't even ask.
   const serve = peers.get(TOWER);
   let asked = 0;
 
@@ -654,7 +635,6 @@ test('a run stopped while its new instance clones never brings its branch there'
   expect(await runsOf(tower)).toEqual([expect.objectContaining({ state: 'stopped' })]);
 }, 60_000);
 
-// The action a run request to an instance asks for, read without using up the request.
 const actionOf = async (request: Request) => {
   const body: unknown = await request
     .clone()
@@ -671,13 +651,10 @@ test('a message naming a move by its line neither finishes nor holds up a real o
   const run = await waitingRun(tower);
   const key = run.instance?.key ?? '';
 
-  // The owner writes a line like a move's to the run on Mac. It answers with a question, so it
-  // keeps waiting, and its looks carry that line.
   runGate.askOnMove = true;
   await mac.conversations.message(key, 'Note.\nMove: api-part-moved', 'followUp', 'owner-4', []);
   await settle(mac, key);
 
-  // Mac holds the message asking the run to wrap up, while Tower's watcher keeps looking.
   const serve = peers.get(MAC);
   const wrapUp = gate();
   let holding = false;
@@ -700,7 +677,6 @@ test('a message naming a move by its line neither finishes nor holds up a real o
 
   const moving = tower.split.moveRun('PROJ-1', 'API part', TOWER);
 
-  // Two looks after the move began, with the forged line in each: neither finishes it.
   await eventually(() => looks >= 2);
   expect(await runsOf(tower)).toEqual([expect.objectContaining({ key: run.key })]);
 
@@ -729,7 +705,6 @@ test('a carry that asks for the branch before Tower hears the start answered sti
     return towerServe(request);
   });
 
-  // Mac's answer to the start reaches Tower only once Mac has asked Tower for the branch.
   peers.set(MAC, async (request) => {
     const start = (await actionOf(request)) === 'start';
     const response = await macServe(request);
@@ -757,7 +732,6 @@ test('a start Mac does not answer is asked again rather than given up', async ()
 
   if (!serve) throw new Error('Mac is not open.');
 
-  // Mac is busy the first time it's asked to start the new run, as a timed out start would be.
   peers.set(MAC, async (request) => {
     if ((await actionOf(request)) === 'start' && !turnedAway) {
       turnedAway = true;
@@ -796,7 +770,6 @@ test('removing the conversation releases a new run still getting ready on Mac', 
   });
   await cloned();
 
-  // Released before its clone finished: it never asks for its branch, and never starts.
   expect(asked).toBe(0);
   expect(() =>
     git(join(folder, 'clones', 'site'), 'rev-parse', '--verify', 'PROJ-1-moving'),
@@ -848,7 +821,6 @@ test('a part Mac turns away says why, rather than that Mac needs updating', asyn
   });
 }, 60_000);
 
-// Mac with a clone folder and a clone that fails until the owner puts its cause right.
 const fixableMac = async (folder: string, home: string) => {
   const cloneFolder = join(folder, 'clones');
   const state = { fixed: false, tries: 0 };
@@ -887,7 +859,6 @@ test('a part that failed on Mac starts when its ticket is split again after the 
   await tower.split.startSplit('PROJ-1');
   expect((await failedRun(tower))?.note).toBe("Cloning failed: Git couldn't clone it.");
 
-  // The owner signs Git in, and splits the ticket again: the same part, under the same key on Mac.
   state.fixed = true;
   await tower.chats.remove('PROJ-1');
   await tower.jira.createTicket({ key: 'PROJ-1', summary: 'Split it', description: '' });
@@ -908,7 +879,6 @@ test('the same start sent again after it failed says so again, and tries nothing
 
   if (!serve) throw new Error('Mac is not open.');
 
-  // Mac's answer to the first start is lost on the way back, so Tower sends the same start again.
   peers.set(MAC, async (request) => {
     const start = (await actionOf(request)) === 'start';
     const response = await serve(request);
@@ -922,7 +892,6 @@ test('the same start sent again after it failed says so again, and tries nothing
   await tower.split.startSplit('PROJ-1');
   await eventually(() => state.tries === 1);
 
-  // Fixed meanwhile, but this is the same try, which already failed.
   state.fixed = true;
   await eventually(async () => {
     await tower.split.startSplit('PROJ-1');
@@ -933,7 +902,6 @@ test('the same start sent again after it failed says so again, and tries nothing
   expect(state.tries).toBe(1);
 }, 60_000);
 
-// Counts the stops Mac is sent from here on.
 const countStops = () => {
   const serve = peers.get(MAC);
   const stops = { count: 0 };
@@ -966,7 +934,6 @@ test('a run stopped while its new run is on the way to Mac never starts there', 
 
   if (!serve) throw new Error('Mac is not open.');
 
-  // The start is on its way to Mac when the owner stops the run, and arrives after the stop.
   peers.set(MAC, async (request) => {
     if ((await actionOf(request)) !== 'start') return serve(request);
 
@@ -1028,7 +995,6 @@ test('a run on Mac kept from moving still brings its branch home', async () => {
   const run = await waitingRun(tower);
   const head = await commitOnBranch(mac, run.instance?.key ?? '', there, 'PROJ-1-api');
 
-  // Changes it never commits keep it from moving.
   await Bun.write(join(there, 'loose.txt'), 'not committed\n');
   await tower.split.moveRun('PROJ-1', 'API part', TOWER);
   await eventually(async () => (await runsOf(tower))[0]?.note?.includes("didn't commit"));

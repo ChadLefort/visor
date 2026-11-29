@@ -17,7 +17,6 @@
   white-space: nowrap;
 }
 
-/* The name it showed last time, unseen under a bone, so the bone is exactly as wide. */
 .code-folder-name-bone {
   position: relative;
   color: transparent;
@@ -33,7 +32,6 @@
   translate: 0 -50%;
 }
 
-/* Name over detail, beside the shared popover's option layout. */
 .popover .code-folder-option,
 .bottom-sheet-content .code-folder-option {
   flex-direction: column;

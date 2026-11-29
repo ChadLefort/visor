@@ -20,10 +20,6 @@ import { isPinned } from '~/web/pins/hooks';
 
 export type Picked = { ticket: Ticket; pinned: boolean; task?: LocalTask };
 
-/**
- * The selected rows the dashboard or the archived list still has, in the order they were picked.
- * `archived` holds the archived rows the page has read, which the dashboard doesn't list.
- */
 export const pickedItems = (
   dashboard: Dashboard | undefined,
   keys: readonly string[],
@@ -54,11 +50,9 @@ const noun = ({ ticket, task }: Picked) => {
   return task ? 'local tasks' : 'tickets';
 };
 
-/** Local tasks are deleted, as their own menu says; anything else, or a mix, is removed. */
 export const removeVerb = (items: readonly Picked[]) =>
   items.every((item) => item.task) ? 'Delete' : 'Remove';
 
-/** Remove 3 tickets, Delete 2 local tasks, or Remove 4 conversations for a mix. */
 export const removeLabel = (items: readonly Picked[]) => {
   const nouns = new Set(items.map(noun));
   const [only] = nouns;
@@ -79,10 +73,6 @@ type BulkActions = {
   pending: boolean;
 };
 
-/**
- * The menu for several selected rows: only what each row's own menu offers that makes sense for all
- * of them at once. Opening a conversation, Jira or a pull request is for one row.
- */
 export const bulkMenuSections = (
   items: readonly Picked[],
   actions: BulkActions,

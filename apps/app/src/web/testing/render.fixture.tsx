@@ -33,12 +33,10 @@ import { answerNeeds, cachedNeedsSources } from '~/web/tickets/needs-backend.fix
 type RootOptions = NonNullable<Parameters<typeof createRootRoute>[0]>;
 
 type WebRenderOptions = Omit<RenderOptions, 'wrapper'> & {
-  /** What the dashboard query holds, the shared fixture's by default; null leaves it empty. */
   dashboard?: Dashboard | null;
   route?: string;
   validateSearch?: RootOptions['validateSearch'];
   routes?: (root: AnyRootRoute) => AnyRoute[];
-  /** The desktop app's bridge, as its preload adds it, until the test ends; a browser without. */
   desktop?: DesktopBrowserBridge;
 };
 
@@ -52,7 +50,6 @@ const setDesktopBridge = (bridge: DesktopBrowserBridge) => {
   });
 };
 
-// A router per render, so no test sees where another one went.
 const fixtureRouter = (
   ui: ReactElement,
   route: string,

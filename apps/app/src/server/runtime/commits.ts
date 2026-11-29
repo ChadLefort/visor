@@ -6,10 +6,6 @@ import {
   LiveDoc,
 } from '@earendil-works/pi-durable';
 
-/**
- * How many commits the Harness has published, in all and per conversation, so a reader can tell
- * when nothing changed.
- */
 export type CommitCounts = {
   count: number;
   /**
@@ -18,7 +14,6 @@ export type CommitCounts = {
    */
   settled: number;
   conversations: Map<ConversationId, number>;
-  /** Each conversation's `settled` commits, which can change what its model sees. */
   settledConversations: Map<ConversationId, number>;
   /** The conversation each subagent works for, so its usage and progress count there too. */
   owners: Map<ConversationId, ConversationId>;
@@ -76,7 +71,6 @@ const countCommit = (commits: CommitCounts, { changes }: CommitPublication) => {
   }
 };
 
-/** Counts every commit the Harness publishes from now on, until `stop`. */
 export const countCommits = (harness: Harness) => {
   const counts: CommitCounts = {
     count: 0,
@@ -94,17 +88,14 @@ export const countCommits = (harness: Harness) => {
   return { counts, stop: () => observation.detach() };
 };
 
-/** A conversation's commit count, including its subagents'. */
 export const conversationCommits = (commits: CommitCounts, id: ConversationId) =>
   commits.conversations.get(id) ?? 0;
 
-/** What one read of several conversations may reuse from the last, and keeps for the next. */
 export type ConversationReuse<T> = {
   get: (id: ConversationId) => T | undefined;
   set: (id: ConversationId, value: T) => void;
 };
 
-/** A count no conversation has, for a value that has to be read again. */
 const UNCOUNTED = -1;
 
 /**

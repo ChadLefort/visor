@@ -12,7 +12,6 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
     public let label: String
     public let primary: Bool?
     public let answer: String?
-    /// What a dismiss stores, passed back as the server made it.
     public let dismissal: JSONValue?
     /// The stage an approve starts, which the approval names back so a later one isn't started.
     public let stage: String?

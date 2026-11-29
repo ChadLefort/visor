@@ -159,7 +159,6 @@ it('shows seven recent runs and commits since the last ok run', async () => {
   const full = await Bun.file(report.split('Full report: ')[1]).text();
   const range = full.split(`Commits since ${sha.slice(0, 12)}:\n`)[1]?.split('\n\n')[0] ?? '';
 
-  // Newest first, each an abbreviated hash and its subject, and not the ok run's own commit.
   expect(range.split('\n').map((line) => /^[0-9a-f]{7,} (.+)$/.exec(line)?.[1])).toEqual(
     subjects.toReversed(),
   );

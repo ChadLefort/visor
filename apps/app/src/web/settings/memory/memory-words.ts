@@ -12,7 +12,6 @@ const DAY = 86_400_000;
 
 const dayOf = (time: Date) => new Date(time.getFullYear(), time.getMonth(), time.getDate());
 
-/** "today at 03:00", "tomorrow at 03:00" or "on Nov 14 at 03:00", in the browser's time zone. */
 export const whenSaid = (value: string, now: Date) => {
   const time = new Date(value);
 
@@ -54,7 +53,6 @@ const lastRun = ({ runs }: MemoryReviewView, now: Date) => {
   return `${when} ${last.outcome === 'skipped' ? 'was skipped' : 'failed'}.`;
 };
 
-/** The review's last run and its next, in words, each a sentence of its own. */
 export const reviewStatus = (review: MemoryReviewView, now: Date) =>
   [lastRun(review, now), review.nextAt && `Next review ${whenSaid(review.nextAt, now)}.`].filter(
     (line): line is string => Boolean(line),

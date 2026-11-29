@@ -23,7 +23,6 @@ public struct AgentCLI: Decodable, Sendable, Hashable, Identifiable {
     return try await client.get("/api/terminals/agents", as: Listed.self).agents
   }
 
-  /// `from` is the shell whose folder `.here` means.
   public func start(
     _ client: VisorClient, in place: AgentPlace, from: String? = nil
   ) async throws -> (

@@ -14,7 +14,6 @@ import { SetupPage } from './SetupPage';
 
 const owner = { id: 'fixture', name: 'Fixture', username: 'fixture' };
 
-// Setup run again from Settings, so every step is a click away, over the demo's Jira.
 const open = async (backend = jiraBackend({ jiraBoard: DEFAULT_JIRA_BOARD, setupRerun: true })) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -64,7 +63,6 @@ test('connects, picks a board, reviews the guessed mapping and saves it', async 
   await screen.findByText('Connected to Jira');
   await setup.next();
   await waitFor(() => expect(current()).toBe('2Board'));
-  // Continue waits for a board.
   expect(screen.getByRole('button', { name: 'Continue' }).hasAttribute('disabled')).toBe(true);
 
   await setup.user.click(await screen.findByRole('radio', { name: /Gel Kanban/ }));
@@ -80,7 +78,6 @@ test('connects, picks a board, reviews the guessed mapping and saves it', async 
 
   await setup.next();
   await waitFor(() => expect(current()).toBe('4Projects'));
-  // A key with no project yet doesn't hold up Continue.
   expect(keys()).toEqual(['GEL']);
   expect(screen.getByRole('button', { name: 'Continue' }).hasAttribute('disabled')).toBe(false);
 

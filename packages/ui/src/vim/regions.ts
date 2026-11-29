@@ -86,7 +86,6 @@ export const liftPane = (focus?: EventTarget | null) => {
 
 let landing: EventTarget | undefined;
 
-/** Whether this focus comes from a pane key, for a picker's prompt to start in normal mode. */
 export const isPaneLanding = (target: EventTarget) => target === landing;
 
 // A list whose rows only take virtual focus (e.g. palette results) is reached via its controlling

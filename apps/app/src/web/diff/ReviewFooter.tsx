@@ -11,14 +11,12 @@ import { useSendReview } from './send-review';
 type ReviewFooterProps = {
   ticketKey: string;
   review: ReviewDraftState;
-  /** Where sent comments stay, and what they say they were sent to. */
   folder?: string;
   summary: string;
 };
 
 type PendingCommentsProps = { review: ReviewDraftState; isDisabled: boolean };
 
-// Every comment, even one whose lines are gone from the diff, so it never goes unseen.
 const PendingComments: FC<PendingCommentsProps> = ({ review, isDisabled }) => {
   const { comments } = review.draft;
 

@@ -15,7 +15,6 @@ const saving =
     const saved = await settings.read();
 
     await settings.update({ revision: saved.revision, settings: { ...saved.settings, ...change } });
-    // The list hears each save after the one before it.
     await Bun.sleep(0);
   };
 

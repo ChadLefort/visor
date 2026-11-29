@@ -9,7 +9,6 @@ import { review } from '~/web/shared/review/store';
 import { ReviewChips } from './ReviewChips';
 
 test('a pending review chip and its tooltip show the owner note, not the code', () => {
-  // The test setup resets the store after the test.
   review.setState({
     drafts: {
       'PROJ-7': {

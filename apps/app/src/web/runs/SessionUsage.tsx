@@ -118,7 +118,6 @@ const SessionCache: FC<{ usage: Usage; misses?: CacheMisses }> = ({ usage, misse
   </>
 );
 
-// One model's share says nothing the totals don't.
 const SessionModels: FC<{ models: Usage['models'] }> = ({ models }) =>
   models.length > 1 && (
     <ul className="session-models" aria-label="Usage by model">

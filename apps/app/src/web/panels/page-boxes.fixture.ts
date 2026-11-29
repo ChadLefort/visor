@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 
-/** Where every match of each selector sits, as left, top, width and height rounded to the pixel. */
 export const pageBoxes = <Part extends string>(
   page: Page,
   parts: readonly Part[],
@@ -20,10 +19,6 @@ export const pageBoxes = <Part extends string>(
     parts,
   );
 
-/**
- * `actual` with each number within a pixel of `expected`'s taken as equal, the most that rounding
- * a fractional box can turn up, so `toEqual` reports only real moves.
- */
 export const settledOn = (actual: unknown, expected: unknown): unknown => {
   if (typeof actual === 'number' && typeof expected === 'number')
     return Math.abs(actual - expected) <= 1 ? expected : actual;

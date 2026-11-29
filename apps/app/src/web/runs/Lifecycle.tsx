@@ -90,7 +90,6 @@ const LifecycleSteps: React.FC<LifecycleStepsProps> = ({ steps }) => (
 
 type LifecycleProps = { ticket: Ticket };
 
-/** The stages as a list, for the details panel wherever the header's strip isn't showing. */
 export const StageList: React.FC<LifecycleProps> = ({ ticket }) => (
   <section className="stage-list" aria-label="Stage progress">
     <LifecycleSteps steps={lifecycleSteps(ticket)} />

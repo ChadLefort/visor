@@ -112,7 +112,6 @@ const originalSource = (source: string, canonical: string | undefined, originals
   return matches.length === 1 ? matches[0] : undefined;
 };
 
-/** Only explicit canonical URLs, identical URLs, or the same attachment ID can associate an image. */
 export const githubImageSources = (body: string, html: string) => {
   const images = new Map<string, string>();
 

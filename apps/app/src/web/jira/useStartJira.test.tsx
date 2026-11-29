@@ -38,7 +38,6 @@ it('waits on a start already running elsewhere instead of starting the issue twi
   const client = new QueryClient();
   const started: string[] = [];
 
-  // Only a start is expected; its reply names the issue it started.
   spyOn(globalThis, 'fetch').mockImplementation(
     Object.assign(
       async (input: RequestInfo | URL, init?: RequestInit) => {

@@ -13,7 +13,6 @@ type RangePickerProps = {
   onChange: (range: ServerRange) => void;
 };
 
-/** The span the charts cover, as the app's segmented control. */
 export const RangePicker: FC<RangePickerProps> = ({ ranges, value, onChange }) => (
   <RadioGroup
     aria-label="Range"
@@ -35,7 +34,6 @@ export const RangePicker: FC<RangePickerProps> = ({ ranges, value, onChange }) =
   </RadioGroup>
 );
 
-/** Network both ways, as the card's foot and the frame read it. */
 export const NetworkRate: FC<{ network: NonNullable<ServerSystem['network']> }> = ({ network }) => (
   <span className="server-network">
     <span aria-hidden="true">↓</span>

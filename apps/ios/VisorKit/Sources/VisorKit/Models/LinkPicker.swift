@@ -96,7 +96,6 @@ public struct TicketResult: Decodable, Sendable, Hashable {
   public let key: String
   public let summary: String
   public let status: String?
-  /// Jira's own grouping: `new`, `indeterminate` or `done`.
   public let statusCategory: String?
 
   public init(key: String, summary: String = "") {

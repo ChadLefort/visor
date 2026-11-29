@@ -16,7 +16,6 @@ export type NeedsStreamContext = ViewStreams & {
 // About one tick, so every page and phone in one time zone reads once between them.
 const SHARED_READ_MS = 750;
 
-/** Needs you as server-sent events: read again once the dashboard commits, and every few seconds for what comes with the clock. Only a change is sent. */
 const needsEvents = (
   needs: NeedsService,
   { commits, authenticated, finish, ...streams }: NeedsStreamContext,

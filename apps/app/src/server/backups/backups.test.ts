@@ -58,7 +58,6 @@ test('a backup holds the profile but its log, locks and sockets, and only what V
     'prompts',
     'settings.json',
   ]);
-  // A link stays a link, so a backup never copies what it points at.
   expect(await readlink(join(folder, '.pi/agent/prompts'))).toBe('/elsewhere/prompts');
   expect(await readBackups(home.path)).toEqual([
     {

@@ -44,7 +44,6 @@ const at = (date: CalendarDate, time: string, timeZone: string) => {
     .getTime();
 };
 
-/** When the next window opens after `now`, looking a week ahead; none without hours or days. */
 export const nextWindowStart = (now: number, { windows, days, timeZone }: Hours) => {
   const today = toCalendarDate(fromDate(new Date(now), timeZone));
   const sorted = windows.toSorted((a, b) => a.start.localeCompare(b.start));

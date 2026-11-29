@@ -42,7 +42,6 @@ a.header-link:hover {
   min-width: 0;
 }
 
-/* A todo's or event's title, cut short so one long name leaves room for the rest. */
 .header-link-title {
   max-width: 18ch;
   overflow: hidden;
@@ -100,7 +99,6 @@ a.header-link:hover {
   font-size: var(--text-sm);
 }
 
-/* A conversation with several pull requests picks whose checks show, each with its own state. */
 .checks-pulls {
   display: flex;
   flex-wrap: wrap;

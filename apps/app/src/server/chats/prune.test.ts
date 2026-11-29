@@ -31,7 +31,6 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-// The prune logger's warnings and errors, until the test ends.
 const captureLogs = async () => {
   const logging = getConfig();
   const records: LogRecord[] = [];
@@ -74,7 +73,6 @@ const openApp = async () => {
   return app;
 };
 
-// A chat last touched `days` ago, settled, with `change` applied to its item.
 const chat = async (app: Application, days: number, change: Partial<StoredItem> = {}) => {
   const { key } = await app.chats.createChat({ content: 'Hello.', mode: 'folder' }, OWNER);
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
@@ -138,7 +136,6 @@ const prune = (
       remove: async (key) => {
         await app.chats.remove(key);
       },
-      // Left out, it asks Git.
       ...(dirty === undefined ? {} : { uncommitted: async () => dirty }),
       retained: createPlanningContext({
         harness: () => app.harness,
@@ -209,7 +206,6 @@ test('a chat run stays while the conversation that started it does', async () =>
 
   expect(await prune(app)).toEqual([orphan]);
 
-  // Removed from the board, as removing it does.
   await app.root.commit(async (tx) => {
     delete (await tx.doc(BoardDoc, app.root.id)).tickets['PROJ-1'];
   }, BACKGROUND_CONTEXT);
@@ -421,7 +417,6 @@ test("the app's hourly pass closes a pruned chat's browser pane too", async () =
   const clock = { offset: 0 };
   const stopped: string[] = [];
 
-  // The same profile on disk, opened twice, with a pane that records what it closes.
   const open = () =>
     openFixtureApplication({
       config,
@@ -439,7 +434,6 @@ test("the app's hourly pass closes a pruned chat's browser pane too", async () =
 
   await first.close();
 
-  // Reopened past the pruner's next pass, it runs that pass at once.
   clock.offset = 2 * 3_600_000;
 
   const app = await open();
@@ -477,7 +471,6 @@ test("an older profile's pruner task moves off the board once, and a later move 
   });
   expect((await harness.snapshot(BoardDoc, root.id, BACKGROUND_CONTEXT))?.pruner).toBeUndefined();
 
-  // A profile already moved, or one that never had a pruner, keeps the task it has.
   await move();
   expect(await harness.snapshot(ChatPrunerDoc, root.id, BACKGROUND_CONTEXT)).toEqual({
     task: '42',

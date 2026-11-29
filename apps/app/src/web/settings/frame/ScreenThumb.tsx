@@ -10,7 +10,6 @@ type ThumbProps = {
   cards: readonly FrameCard[];
   header: boolean;
   kind: 'photos' | 'night' | 'tab';
-  /** A tab that centers its cards, drawn centered as the frame draws it. */
   center?: boolean;
   photo?: string;
 };
@@ -19,7 +18,6 @@ const HEADER = { x: 0, y: 0, w: 16, h: 1 };
 
 const NightClock: FC = () => <span className="sb-night-clock">{clockFace(useNow())}</span>;
 
-// Thermostats, lights and cameras stand out a little, as they do on the frame.
 const tint = (card: FrameCard) => {
   if (card.kind === 'camera') return 'camera';
 
@@ -28,10 +26,6 @@ const tint = (card: FrameCard) => {
   return domain === 'climate' || domain === 'light' ? domain : undefined;
 };
 
-/**
- * A screen in miniature, as the storyboard draws it: the header row and a box for each card, the
- * idle cards over a photo from the album, or night's dim clock.
- */
 export const ScreenThumb: FC<ThumbProps> = ({ cards, header, kind, center, photo }) => {
   const offset = kind === 'tab' && center ? centerOffset(cards, 1) : { x: 0, y: 0 };
 

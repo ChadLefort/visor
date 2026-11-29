@@ -80,7 +80,6 @@ const BotHeader: FC<{ summary: BotSummary }> = ({ summary }) => (
   </header>
 );
 
-// A count holds a badge's place until it loads, and none shows for nothing.
 const TabCount: FC<{ count: number | undefined }> = ({ count }) => {
   if (count === undefined)
     return (

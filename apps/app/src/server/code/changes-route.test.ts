@@ -23,7 +23,6 @@ afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
-// FFF's index of the folder, with a watcher the test brings up and speaks for.
 const fixture = async ({ up = true, timing }: { up?: boolean; timing?: WatchTiming } = {}) => {
   const repository = await realpath(await mkdtemp(join(tmpdir(), 'visor-code-changes-')));
 
@@ -49,7 +48,6 @@ const fixture = async ({ up = true, timing }: { up?: boolean; timing?: WatchTimi
     codeFinders: { open: indexes.open, ...(timing ? { timing } : {}) },
   });
 
-  // Code watches only the owner's projects and the work in them.
   await app.projects.addProject({ path: repository });
 
   const api = createApiHandler(app, config, owner.auth);
@@ -82,7 +80,6 @@ const fixture = async ({ up = true, timing }: { up?: boolean; timing?: WatchTimi
 
   if (!cookie) throw new Error('Expected an owner session.');
 
-  // What the folder's watcher says about these paths, as FFF's would once they changed on disk.
   const heard = (...events: [WatchEvent['kind'], string][]) =>
     indexes
       .of(repository)
@@ -93,7 +90,6 @@ const fixture = async ({ up = true, timing }: { up?: boolean; timing?: WatchTimi
 
 const decoder = new TextDecoder();
 
-// Reads events until they include this, as a page's stream would.
 const readUntil = async (reader: ReadableStreamDefaultReader<Uint8Array>, wanted: string) => {
   let events = '';
 
@@ -116,8 +112,6 @@ const stream = (response: Response) => {
   return reader;
 };
 
-// The stream answers once the folder's watcher listens, so a change written after it is heard. One
-// that gave up answers with why instead.
 const listening = async (response: Response) => {
   if (response.status !== 200)
     throw new Error(`No watcher: ${response.status} ${await response.text()}`);

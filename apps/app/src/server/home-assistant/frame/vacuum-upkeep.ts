@@ -23,10 +23,6 @@ const LIVES: Record<string, number> = {
 
 const DOMAINS = ['sensor', 'binary_sensor', 'switch', 'number', 'time'];
 
-/**
- * The enabled, shown entities on the vacuum's device that upkeep reads, each with the key it's
- * known by: Home Assistant's translation key, else its entity id's name.
- */
 const upkeepEntities = (vacuumId: string, home: UpkeepHome): Found[] =>
   deviceEntities(home.registry(), vacuumId, DOMAINS).flatMap(({ id, translationKey }) => {
     const entity = home.entities().get(id);
@@ -42,7 +38,6 @@ const label = (found: Found, home: UpkeepHome) => {
 
 const unitOf = (entity: LiveEntity) => text(entity.attributes.unit_of_measurement);
 
-/** A duration in hours, from Home Assistant's own unit for it. */
 const hoursOf = (value: number, unit: string | undefined) => {
   switch (unit) {
     case 'min':
@@ -76,7 +71,6 @@ const kindOf = (key: string): FrameVacuumPart['kind'] => {
 const lifeOf = (key: string) =>
   Object.entries(LIVES).find(([part]) => key.startsWith(part) || key.includes(`_${part}`))?.[1];
 
-// A consumable sensor: how long a brush, filter or the sensors have left, in time or percent.
 const part = (found: Found, home: UpkeepHome): FrameVacuumPart[] => {
   const { id, key, entity } = found;
   const value = number(entity.state);
@@ -115,7 +109,6 @@ const part = (found: Found, home: UpkeepHome): FrameVacuumPart[] => {
 const NOT_DOCK = /charging|cleaning|running/;
 const PROBLEM = /shortage|full|error|dirty|low|blocked|stuck/;
 
-// A binary sensor on the vacuum: its water tank or mop attached, or a dock problem like no water.
 const fact = (found: Found, home: UpkeepHome) => {
   const { id, key, entity } = found;
   const deviceClass = text(entity.attributes.device_class);
@@ -161,7 +154,6 @@ const DND = /do_not_disturb|dnd/;
 
 const clockOf = (state: string) => /^(\d{2}:\d{2})/.exec(state)?.[1];
 
-/** Do Not Disturb, from its switch and, when it has them, its start and end times. */
 export const vacuumQuiet = (vacuumId: string, home: UpkeepHome) => {
   const found = upkeepEntities(vacuumId, home);
   const toggle = found.find(({ id, key }) => domainOf(id) === 'switch' && DND.test(key));
@@ -185,7 +177,6 @@ export const vacuumQuiet = (vacuumId: string, home: UpkeepHome) => {
   };
 };
 
-/** Its voice's volume, from its volume number. */
 export const vacuumVolume = (vacuumId: string, home: UpkeepHome) => {
   const found = upkeepEntities(vacuumId, home).find(
     ({ id, key }) => domainOf(id) === 'number' && key.includes('volume'),
@@ -299,11 +290,6 @@ const readCleans = async (
   return cleansOf(samples, now);
 };
 
-/**
- * A vacuum's upkeep, each part only when its device reports it: its parts from its consumable
- * sensors, what's fitted and the dock's problems, its errors, Do Not Disturb, its voice, its
- * totals, and its last week's cleans from Home Assistant's history, left out when that fails.
- */
 export const readVacuumUpkeep = async (
   vacuumId: string,
   live: Pick<HomeAssistantLive, 'entities' | 'registry' | 'command'>,

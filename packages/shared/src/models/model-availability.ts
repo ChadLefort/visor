@@ -28,7 +28,6 @@ const ModelNameSchema = z.object({ provider: z.string(), modelId: z.string(), na
  * with no `ranOn`, the default couldn't run either and it stopped.
  */
 export const ModelFallbackSchema = z.object({
-  /** What fell back, like `cron:<id>`, `heartbeat` or `discord`. */
   source: z.string(),
   label: z.string(),
   view: z.enum(FALLBACK_VIEWS),

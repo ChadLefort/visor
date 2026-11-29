@@ -1,4 +1,3 @@
-/* The code and the symbols beside it. Whatever holds the editors stays one piece on the left. */
 @import '@visor/ui/assets/styles/media.css';
 .code-main {
   display: flex;
@@ -18,7 +17,6 @@
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  /* It never takes more than its share of a narrow window from the code. */
   width: min(var(--symbol-map-width), 45%);
   min-height: 0;
   background: var(--sidebar);
@@ -171,7 +169,6 @@
   font-size: var(--text-xs);
 }
 
-/* Where the cursor is, in a thin row over the code. */
 .symbol-breadcrumbs {
   display: flex;
   flex-shrink: 0;
@@ -223,7 +220,6 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The path gives way first, since where the cursor is matters more. */
 .breadcrumb-path {
   display: inline-block;
   flex-shrink: 1000;

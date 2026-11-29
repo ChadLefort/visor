@@ -19,7 +19,6 @@ class PhotoOrder(private val random: Random = Random()) {
   private var picked = -1
   private var pickedAfter = -1
 
-  /** A new list or a new order: shuffle starts over with a new deck. */
   fun reset(count: Int, mode: String) {
     this.count = count
     this.mode = if (mode == SHUFFLE || mode == RANDOM) mode else ALBUM
@@ -30,7 +29,6 @@ class PhotoOrder(private val random: Random = Random()) {
     pickedAfter = -1
   }
 
-  /** Where a new list starts: its first photo, the shuffled deck's first, or any. */
   fun first(): Int = when {
     count == 0 -> 0
     mode == SHUFFLE -> deck[0].also { cursor = 0 }
@@ -38,7 +36,6 @@ class PhotoOrder(private val random: Random = Random()) {
     else -> 0
   }
 
-  /** The photo after `current`, without moving on. */
   fun peek(current: Int): Int {
     if (count < 2) return 0
     return when (mode) {
@@ -57,7 +54,6 @@ class PhotoOrder(private val random: Random = Random()) {
     }
   }
 
-  /** The photo after `current`, moving on to it. */
   fun next(current: Int): Int {
     val upcoming = peek(current)
     when (mode) {
@@ -74,7 +70,6 @@ class PhotoOrder(private val random: Random = Random()) {
     return upcoming
   }
 
-  /** Every photo once, in a random order that doesn't start with `last`, so none shows twice running. */
   private fun shuffled(last: Int): IntArray {
     val out = IntArray(count) { it }
     for (i in count - 1 downTo 1) {

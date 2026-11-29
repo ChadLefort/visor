@@ -57,7 +57,6 @@ struct PersonaView: View {
   }
 }
 
-/// One file in a text editor, saved on its own so the others keep what Visor wrote since.
 struct MemoryFileEditor: View {
   @Environment(AppModel.self) private var app
   let file: MemoryFiles.File

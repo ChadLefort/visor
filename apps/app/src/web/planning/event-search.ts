@@ -6,7 +6,6 @@ const pad = (value: number) => String(value).padStart(2, '0');
 // calendar's date library before the page renders.
 const localDay = (at: Date) => `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
 
-/** The calendar's search that opens a linked event on its own day, in the owner's time zone. */
 export const eventSearch = ({
   id,
   start,

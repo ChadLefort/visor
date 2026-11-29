@@ -9,16 +9,13 @@ import type { Ticket } from '@visor/shared/types';
  */
 export type Signal = { id: string; text: string; urgent?: boolean; handoff?: Handoff };
 
-/** Work a signal hands to the conversation that owns it, like review feedback on its PR. */
 export type Handoff = {
   key: string;
-  /** What happened, for the news, like new review comments on the pull request. */
   about: string;
   pull: Pick<GithubPull, 'repository' | 'number' | 'title' | 'url'>;
   part: string;
 };
 
-/** A Home Assistant calendar event; all-day events have a date and no time. */
 export type CalendarEvent = {
   calendar: string;
   summary: string;
@@ -49,7 +46,6 @@ const PULL_STATES: [keyof GithubPull, GithubPull[keyof GithubPull], string][] = 
 
 const pullName = (pull: GithubPull) => `${pull.repository}#${pull.number} "${pull.title}"`;
 
-/** The owner's open pull requests that changed state, and reviews asked of them. */
 export const pullSignals = ({ authored, reviewing }: GithubPulls): Signal[] => [
   ...authored
     .filter((pull) => pull.state === 'open' && !pull.draft)

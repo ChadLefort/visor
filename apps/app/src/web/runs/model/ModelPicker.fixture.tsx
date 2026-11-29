@@ -63,7 +63,6 @@ const catalogs = { large: models, small: models.slice(0, 5), realistic: realisti
 
 const REFUSAL = 'Anthropic refused it (subscription)';
 
-// Claude Opus 5.5, which its provider has refused.
 const opusRefused: ModelMark = {
   provider: 'anthropic',
   modelId: 'claude-opus-5-5',

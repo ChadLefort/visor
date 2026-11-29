@@ -85,8 +85,6 @@ test.describe('at 1280 by 800', () => {
 });
 
 test.describe('at 980px', () => {
-  // Above the phone breakpoint, where the toolbar keeps its Side by side button, which phones
-  // leave out.
   test.use({ viewport: { width: 980, height: 1256 } });
 
   test('diff scroll keys work from its toolbar and preview while leaving other panes alone', async ({

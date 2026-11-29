@@ -21,7 +21,6 @@ import { post, recordEvents } from './server';
 // Five loads keep one slow run from dominating the median.
 const LOAD_RUNS = 5;
 
-// Runs stay sequential so they don't slow each other down.
 const repeat = async <T>(times: number, measureOnce: () => Promise<T>) => {
   const results: T[] = [];
 
@@ -80,7 +79,6 @@ const MetricsSchema = z.object({
   metrics: z.array(z.object({ name: z.string(), value: z.number() })),
 });
 
-/** A page the bench measures, with the DevTools session that reads Chrome's own metrics. */
 type Settled = { page: Page; session: CDPSession; close: () => Promise<void> };
 
 const readProbe = async (page: Page) =>
@@ -119,7 +117,6 @@ const settled = async (page: Page, url: string, timeout: number, quiet = 1000) =
   );
 };
 
-// The bench's one headless Chrome, launched by the first page that needs it.
 let launched: Promise<Browser> | undefined;
 let release: (() => void) | undefined;
 
@@ -132,7 +129,6 @@ export const closeBrowser = async () => {
 };
 
 const benchBrowser = () => {
-  // A signal that stops the run closes it too.
   release = ownCleanup(closeBrowser);
 
   return chromium.launch({ executablePath: chromeExecutable() });
@@ -157,10 +153,6 @@ export const benchContext = async (browser: Browser, options: BrowserContextOpti
 
 type OpenOptions = { loadTimeout?: number; settleTimeout?: number; browser?: Browser };
 
-/**
- * Opens `url` in a fresh context of `browser`, the bench's own Chrome unless a test passes one, and
- * requires a loaded, rendered app with a quiet DOM. `close` closes the context.
- */
 export const openSettled = async (
   url: string,
   { loadTimeout = 60_000, settleTimeout = 30_000, browser }: OpenOptions = {},
@@ -217,7 +209,6 @@ const coldLoad = async (url: string) => {
   }
 };
 
-/** LCP, script time, blocking time, DOM nodes and heap of each page's first load, median of runs. */
 export const measureLoads = async (origin: string): Promise<Metric[]> => {
   const metrics: Metric[] = [];
 
@@ -236,7 +227,6 @@ export const measureLoads = async (origin: string): Promise<Metric[]> => {
   return metrics;
 };
 
-// Each round visits every main page once, through the app's router like a click would.
 const NAVIGATION_ROUNDS = 10;
 
 /**
@@ -306,7 +296,6 @@ const LONG_REPLIES = 3;
 
 type Recorder = ReturnType<typeof recordEvents>;
 
-/** Sends `content` to the chat, waits for its reply to finish streaming, and says how long. */
 const exchange = async (origin: string, key: string, content: string, conversation: Recorder) => {
   const sent = performance.now();
 
@@ -331,7 +320,6 @@ const streamOnce = async (origin: string) => {
   const { page, close } = await openSettled(`${origin}/chat/${key}`);
   const dashboard = recordEvents(origin, dashboardEventsPath());
 
-  // Counts start again from here, past the page's first load and each earlier exchange.
   const restart = async () => {
     await page.evaluate('window.__benchProbe.commits = 0');
     conversation.reset();

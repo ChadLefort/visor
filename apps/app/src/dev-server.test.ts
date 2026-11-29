@@ -31,7 +31,6 @@ const spawnDevServer = ({ home, database, port, origin }: DevServerFixture, init
         `,
     ],
     {
-      // The app's folder, where Vite finds its config, as `bun run dev` runs it.
       cwd: fileURLToPath(new URL('..', import.meta.url)),
       env: {
         HOME: home,

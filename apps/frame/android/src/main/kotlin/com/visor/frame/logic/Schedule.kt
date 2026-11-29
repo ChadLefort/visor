@@ -64,7 +64,6 @@ object Agenda {
     else -> listOf(sunrise to sunset)
   }
 
-  /** Mirrors web `dayLine`. */
   fun dayLine(events: List<Event>, now: Long, sunrise: Long?, sunset: Long?, formats: Formats): DayLine {
     val start = now - now % Instants.MINUTE - (formats.minuteOfDay(now) % 60) * Instants.MINUTE - HOUR
     val end = start + 12 * HOUR

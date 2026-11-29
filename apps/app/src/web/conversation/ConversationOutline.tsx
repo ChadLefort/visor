@@ -7,14 +7,12 @@ import './assets/outline.css';
 type OutlineMarkProps = {
   kind: OutlineItem['kind'] | 'earlier';
   label: string;
-  /** The message it scrolls to. */
   anchor?: string;
   current?: boolean;
   pending?: boolean;
   onPress: () => void;
 };
 
-/** `dismissed` once a tick is pressed: its preview stays away until the pointer leaves. */
 type Preview = 'closed' | 'hover' | 'focus' | 'dismissed';
 
 const nextPreview = (previous: Preview, open: boolean): Preview => {
@@ -65,7 +63,6 @@ type ConversationOutlineProps = {
   anchorPrefix: string;
   active: string;
   onNavigate: (id: string) => void;
-  /** Set while older messages wait to be read: its mark goes to the top and brings them in. */
   earlier?: { loading: boolean; show: () => void };
 };
 

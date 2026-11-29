@@ -1,5 +1,3 @@
-// Plain-text edits for the task description editor. Each returns the new text and selection.
-
 import type { EditorView } from '@codemirror/view';
 
 export type Edit = { text: string; start: number; end: number };
@@ -12,7 +10,6 @@ const lineEnd = (text: string, index: number) => {
   return end < 0 ? text.length : end;
 };
 
-/** Wraps the selection, or a placeholder when nothing is selected, in `before` and `after`. */
 export const wrapSelection = (
   { text, start, end }: Edit,
   before: string,
@@ -41,7 +38,6 @@ export const wrapSelection = (
   };
 };
 
-/** Toggles a prefix such as `- ` or `> ` on every selected line. */
 export const prefixLines = (
   { text, start, end }: Edit,
   prefix: string | ((index: number) => string),
@@ -93,7 +89,6 @@ const changeFor = (before: string, after: string) => {
   return { from, to: before.length - end, insert: after.slice(from, after.length - end) };
 };
 
-/** Puts an edit's text and selection in the editor, as one step to undo. */
 export const applyEdit = (view: EditorView, edit: Edit) => {
   view.dispatch({
     changes: changeFor(view.state.doc.toString(), edit.text),

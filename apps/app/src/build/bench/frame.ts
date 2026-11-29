@@ -5,7 +5,6 @@ import { root } from './build';
 import { type Kind, measured, type Metric } from './metrics';
 import { runChild } from './process';
 
-/** The line the frame's bench prints once it has timed everything. */
 export const FRAME_TIMINGS_LINE = 'frame timings: ';
 
 /**
@@ -29,7 +28,6 @@ export const FRAME_TIMINGS: Record<string, { kind: Kind; budget?: number }> = {
 
 const TimingsSchema = z.array(z.object({ name: z.string(), ms: z.number() }));
 
-/** The frame's timings as metrics; each named timing must be there, and nothing else. */
 export const frameMetrics = (output: string): Metric[] => {
   const line = output.split('\n').find((candidate) => candidate.startsWith(FRAME_TIMINGS_LINE));
 
@@ -50,10 +48,6 @@ export const frameMetrics = (output: string): Metric[] => {
   });
 };
 
-/**
- * The frame's page on the frame's stand-in Visor, in the bench's Chrome: the frame's own bench
- * (`bun run --cwd apps/frame bench`) builds it, drives it and prints its timings.
- */
 export const measureFrame = async (): Promise<Metric[]> => {
   const chrome = chromeExecutable();
 

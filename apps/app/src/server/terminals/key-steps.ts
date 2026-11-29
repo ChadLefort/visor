@@ -16,7 +16,6 @@ const GAP_AFTER_MS = { paste: 150, key: 60 } as const satisfies Record<
   number
 >;
 
-// Pasted text can't end the bracketed paste early or send keys of its own.
 const isControl = (code: number) =>
   (code < 0x20 && code !== 0x09 && code !== 0x0a) || (code >= 0x7f && code <= 0x9f);
 

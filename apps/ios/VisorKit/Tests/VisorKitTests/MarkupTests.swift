@@ -102,7 +102,6 @@ private func redPixels(_ attachment: ImageAttachment) throws -> Set<[Int]> {
 
   #expect(left < 200 && right > 200)
   #expect(top < 100 && bottom > 100)
-  // A T's bar is at its top, so upright it's widest there.
   #expect(topCount > bottomCount)
 
   let edged = try #require(try blank().markedUp([.label("EDGE", at: CGPoint(x: 398, y: 2))]))

@@ -17,7 +17,6 @@ const ROLE_LABELS: Record<StageAgentProgress['role'], string> = {
   implementer: 'Implementer',
 };
 
-/** A defined agent's own name, or the built-in role a delegation without one ran as. */
 export const agentLabel = (agent: Pick<StageAgentProgress, 'agentName' | 'role'>) =>
   agent.agentName ?? ROLE_LABELS[agent.role];
 

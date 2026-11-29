@@ -4,7 +4,6 @@ import { Bench } from 'tinybench';
 
 import { measured, type Metric } from './metrics';
 
-// The repository root: benchmarks sit beside their source in the app and the packages.
 const root = resolve(import.meta.dir, '../../../../..');
 
 type Benchmarks = Record<string, () => unknown>;
@@ -44,11 +43,6 @@ const runRound = async (benchmarks: Benchmarks) => {
   return bench;
 };
 
-/**
- * Runs every `*.bench.ts` beside the code it measures. Each exports `benchmarks`, a record of
- * functions that return what they compute, named `area: what`. One that returns a promise is timed
- * until it settles.
- */
 export const runMicroBenchmarks = async (): Promise<{ metrics: Metric[]; table: string }> => {
   const benchmarks = await loadBenchmarks();
   const rounds: Bench[] = [];
@@ -65,7 +59,6 @@ export const runMicroBenchmarks = async (): Promise<{ metrics: Metric[]; table: 
       return result.latency.p50;
     });
 
-    // tinybench measures milliseconds; microseconds read better at this scale.
     return measured('micro', `micro: ${name}`, Math.min(...p50s) * 1000);
   });
 

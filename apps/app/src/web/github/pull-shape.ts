@@ -15,7 +15,6 @@ export type AsideSection = z.infer<typeof AsideSectionSchema>;
 const PullShapeSchema = z.object({
   pull: z.string(),
   sections: z.optional(z.array(AsideSectionSchema)),
-  /** The feed's cards' heights, the description first, without the reply box. */
   feed: z.optional(z.array(z.number())),
 });
 

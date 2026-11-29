@@ -40,10 +40,6 @@ export const idleSatellite = (live: Pick<HomeAssistantLive, 'entities'>) => {
   return id && entity ? { id, name: entityName(id, entity.attributes) } : undefined;
 };
 
-/**
- * What the home's voice satellites are doing, from Home Assistant's `assist_satellite` states, with
- * the words Visor's voice route last heard and spoke. A new listen clears them.
- */
 const voiceSnapshot = (
   live: HomeAssistantLive,
   exchange: VoiceExchange | undefined,

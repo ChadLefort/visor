@@ -35,14 +35,11 @@ export const SkeletonMore = () => (
 
 type SidebarListSkeletonProps = {
   label: string;
-  /** The list's heading, which is fixed, so it shows for real. Left out inside a list that has one. */
   heading?: string;
   action?: boolean;
-  /** Whether the heading shows its list open; it is while there are rows to show. */
   open?: boolean;
   search?: boolean;
   rows?: number;
-  /** The room the list took when it last showed, which the rows keep to, empty space and all. */
   height?: number;
 };
 

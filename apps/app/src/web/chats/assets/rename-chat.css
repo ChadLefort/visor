@@ -1,4 +1,3 @@
-/* Mirrors the editor's rename box: one input over the title and a hint below it. */
 .rename-chat-box {
   width: clamp(320px, var(--trigger-width), calc(100vw - 32px));
   max-width: calc(100vw - 32px);

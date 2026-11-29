@@ -55,10 +55,6 @@ const replaced = (before: Text, first: number, stop: number, added: readonly str
   return { from: first ? before.line(first).to : 0, to: before.length };
 };
 
-/**
- * The edits from one document to the other, line by line, so a formatter changing a few lines moves
- * the cursor and comments with the code rather than to the end of one big replacement.
- */
 export const lineChanges = (before: Text, after: Text): ChangeSpec[] => {
   const next = lines(after);
   let shift = 0;

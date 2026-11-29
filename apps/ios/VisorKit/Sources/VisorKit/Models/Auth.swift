@@ -149,7 +149,7 @@ extension VisorClient {
     return URL(string: path, relativeTo: server.origin)?.absoluteURL
   }
 
-  /// Probes `GET /api/auth/methods`. Older servers without the route fall back to password-only.
+  /// Older servers without the route fall back to password-only.
   public func authMethods() async throws -> AuthMethods {
     do {
       return try await get(Contract.shared.authEndpoints.authMethods, as: AuthMethods.self)

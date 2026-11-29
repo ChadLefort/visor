@@ -34,7 +34,6 @@ type NamedPlace = {
   lineOnly?: boolean;
 };
 
-// What the protocol's numbers mean, from 1.
 const KINDS = [
   'file',
   'module',

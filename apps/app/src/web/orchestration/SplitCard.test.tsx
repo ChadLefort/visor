@@ -82,7 +82,6 @@ const backend = ({ refuse, stale, initial = proposal }: Options = {}) => {
 
 type Fake = ReturnType<typeof backend>;
 
-// The card as the conversation shows it: over the snapshot its answers and the stream update.
 const Card: FC<{ fake: Fake }> = ({ fake }) => {
   const shown = useQuery({
     queryKey: KEY,
@@ -178,7 +177,6 @@ it('drops a draft the owner left unsaved once the agent proposes again', async (
   const fake = backend();
   const { user, queryClient } = await render(fake);
 
-  // An emptied title can't be saved, so the draft waits.
   await user.clear(firstTitle());
   expect(screen.getByRole('alert').textContent).toContain('Name this part.');
 
@@ -252,7 +250,6 @@ it('in a chat, starts runs that each stop where their line says', async () => {
   ).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Start 2 runs' })).toBeTruthy();
 
-  // Its workflow's default, short of a pull request; a plain chat has none.
   const stops = screen.getByRole('button', { name: /Stops after, for Split the loader/ });
 
   expect(stops.textContent).toContain('Stops after Validate');
@@ -275,7 +272,6 @@ type TowerAnswer = {
   canClone: boolean;
 };
 
-// The linked instances, with Tower answering what the test holds, once `answered` lets it.
 const tower = (answer: TowerAnswer, answered: Promise<void> = Promise.resolve()) => {
   const state = { answer, asked: 0 };
 
@@ -399,7 +395,6 @@ it('reads the instances again at once when Start is refused', async () => {
   instances.state.answer = { online: false, repository: 'unknown', canClone: false };
   await user.click(start());
 
-  // The card says what Start found, without waiting for its next look.
   await waitFor(() => expect(instances.state.asked).toBeGreaterThan(asked));
   await waitFor(() => expect(start().hasAttribute('disabled')).toBe(true));
 });

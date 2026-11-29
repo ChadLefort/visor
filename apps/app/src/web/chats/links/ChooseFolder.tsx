@@ -7,7 +7,6 @@ type ChooseFolderProps = {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   triggerRef: RefObject<HTMLButtonElement | null>;
-  /** Checks the typed or picked path; the popover closes once it's a folder a chat can use. */
   onChoose: (path: string) => Promise<boolean>;
   error?: string;
 };

@@ -63,7 +63,6 @@ class IdleFadeTest {
     val photo = Device.views(idle).filterIsInstance<PhotosView>().any { view ->
       view.visibility == View.VISIBLE && children(view).any { it.visibility == View.VISIBLE }
     }
-    // The clock drawn as part of the idle screen: shown and whole up to it, whatever the screen's own opacity.
     val time = Device.views(idle).firstOrNull { it.contentDescription == "Time" }
     val clock = time != null && generateSequence(time) { it.parent as? View }.takeWhile { it !== idle }.all { it.visibility == View.VISIBLE && it.alpha == 1f }
     return Frame(SystemClock.uptimeMillis(), opacity(dashboardView()), opacity(idle), photo, clock)
@@ -107,7 +106,6 @@ class IdleFadeTest {
   private fun photosOf(vararg ids: String) =
     Fake.push("photos", JSONObject().put("album", "Family").put("seconds", 120).put("photos", JSONArray(ids.map { JSONObject().put("id", it) })))
 
-  /** Lets go of every photo the dashboard holds, as leaving the screen does, so going idle has to load one. */
   private fun dropPhotos() = onMain {
     Device.activity?.nativeFrame?.stop()
     Device.activity?.nativeFrame?.start()
@@ -130,7 +128,6 @@ class IdleFadeTest {
   fun waitsUnderTheDashboardForASlowPhoto() {
     wake()
     dropPhotos()
-    // The fake server delays "slow-" photos to simulate a slow fetch.
     photosOf("slow-${SystemClock.uptimeMillis()}")
     val start = SystemClock.uptimeMillis()
     val frames = sampled("the slow photo whole", { idleWhole() && photoUp() }) { tapDescribed("Back to photos") }
@@ -144,7 +141,6 @@ class IdleFadeTest {
   fun fadesToTheClockWhenNoPhotoCanShow() {
     wake()
     dropPhotos()
-    // The fake server returns 404 for "missing-" photos.
     photosOf("missing-${SystemClock.uptimeMillis()}")
     val start = SystemClock.uptimeMillis()
     val frames = sampled("the clock whole", ::idleWhole) { tapDescribed("Back to photos") }

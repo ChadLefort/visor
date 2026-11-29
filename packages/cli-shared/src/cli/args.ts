@@ -1,7 +1,3 @@
-/**
- * The arguments a command passes on to the tool it runs: everything except the command's own flags and its leading
- * positionals. Anything after `--` passes through untouched.
- */
 export const passthroughArgs = (
   rawArgs: string[],
   own: { values?: string[]; booleans?: string[]; positionals?: number },

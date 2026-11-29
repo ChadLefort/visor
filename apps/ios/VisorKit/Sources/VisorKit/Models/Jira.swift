@@ -32,7 +32,6 @@ public struct JiraIssue: Decodable, Sendable, Hashable, Identifiable {
   public let key: String
   public let summary: String
   public private(set) var status: String
-  /// Jira's id for the status, which a rename leaves alone.
   public private(set) var statusId: String?
   /// Jira's own grouping: `new`, `indeterminate` or `done`.
   public private(set) var statusCategory: String?
@@ -61,7 +60,6 @@ public struct JiraIssue: Decodable, Sendable, Hashable, Identifiable {
   }
 }
 
-/// A comment, in Markdown the server converted from Jira's document format.
 public struct JiraComment: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let author: JiraPerson?
@@ -82,7 +80,6 @@ public struct JiraIssueDetail: Decodable, Sendable, Hashable {
 
   public let issue: JiraIssue
   public let viewer: String
-  /// Markdown converted from the issue's Atlassian document.
   public let description: String
   public let reporter: JiraPerson?
   public let created: String?
@@ -141,7 +138,6 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
     public let stage: String?
   }
 
-  /// Jira's id for the board; the built-in board has none.
   public let id: Int?
   public let name: String
   public let columns: [Column]

@@ -132,7 +132,6 @@ it('reads a provider through pi-usage in a session of its own, never following a
 
   const usage = requests.filter(({ url }) => url.includes('wham/usage'));
 
-  // The session's own model isn't one pi-usage reads, so only the request asked for went out.
   expect(usage).toHaveLength(1);
   expect(usage[0]?.init?.redirect).toBe('error');
   expect(requests.some(({ url }) => url.includes('codex/models'))).toBe(false);

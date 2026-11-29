@@ -21,10 +21,8 @@ type NameModalProps<F> = {
   title: string;
   saveLabel: string;
   initial: string;
-  /** Where the file goes, under the field. */
   note: string;
   save: (name: string) => Promise<F>;
-  /** The lists that change once it's saved. */
   refresh: (client: QueryClient) => Promise<unknown>;
   onSaved: (file: F) => void;
   onClose: () => void;
@@ -98,14 +96,11 @@ type Looked<L> = DefinitionFile & { look?: L };
 type NewDefinitionProps<F extends Looked<L>, L> = {
   kind: DefinitionKind<F, L>;
   project?: string;
-  /** Visor's folder for this scope, where a new file goes. */
   folder: string;
   onClose: () => void;
-  /** With its `file` search param. */
   onCreated: (id: string) => void;
 };
 
-/** Names a new definition, which starts from its kind's template in Visor's folder. */
 export const NewDefinition = <F extends Looked<L>, L>({
   kind,
   project,

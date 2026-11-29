@@ -30,7 +30,6 @@ export const ServerMeter: FC<ServerMeterProps> = ({ label, percent, detail }) =>
   </Meter>
 );
 
-/** A meter while its reading loads: its fixed name, with bones for the bar, the value and the detail. */
 export const ServerMeterSkeleton: FC<{ label: string; detail?: boolean }> = ({ label, detail }) => (
   <span className="server-meter">
     <span className="server-meter-label">{label}</span>

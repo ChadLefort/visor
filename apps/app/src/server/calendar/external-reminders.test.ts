@@ -74,7 +74,6 @@ test('Home Assistant reminders are the owner’s, join the calendar read, and ol
     reminder: '10m',
   });
 
-  // Another owner neither sees nor changes them.
   const stranger = { ...CALENDAR_OWNER, id: 'someone-else' };
 
   expect(await externalReminders.read(stranger)).toEqual({});
@@ -89,7 +88,6 @@ test('Home Assistant reminders are the owner’s, join the calendar read, and ol
     }).set({ id, reminder: 'none', at: '2026-03-08' }),
   ).rejects.toThrow('Sign in');
 
-  // Setting one drops reminders for events more than a few days gone; null goes back to default.
   await externalReminders.set({ id, reminder: null, at: '2026-03-08T15:00:00.000Z' });
   expect(await externalReminders.read()).toEqual({});
   expect(

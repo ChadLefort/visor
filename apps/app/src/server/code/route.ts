@@ -39,7 +39,6 @@ const optionalParam = (name: string, limit: number) => {
   return z.string({ error }).max(limit, { error }).default('');
 };
 
-// Only whether it's there counts.
 const flag = z.union([z.string(), z.array(z.string())]).optional();
 
 const FileQuerySchema = z.object({ folder: param('folder', 4096), path: param('path', 4096) });
@@ -202,7 +201,6 @@ const contentChanges = (code: Code) =>
         return c.json(await code.save(folder, save));
       },
     )
-    // Text the page holds, so it's only ever looked at. Nothing's written.
     .post(
       EDITOR_API_PATHS.lint,
       jsonBody(CodeLintSchema, {
@@ -286,9 +284,6 @@ const entryChanges = (code: Code) =>
       },
     );
 
-// The Code view browses, searches and reads a known folder's indexed files, and what HEAD has for
-// them. The in-app editor saves over them, makes new ones, copies them, and moves or sends to the
-// Trash what's already listed.
 export const createCodeRoutes = (code: Code) =>
   new Hono<ApiEnv>()
     .route('/', contentChanges(code))

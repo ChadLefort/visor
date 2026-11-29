@@ -11,7 +11,6 @@ struct TrustOffer: Identifiable {
   let origin: URL
   let name: String?
   let fingerprint: String?
-  /// Whether it would replace the certificate this phone trusts for its own Visor's address.
   let replaces: Bool
   let source: Source
 

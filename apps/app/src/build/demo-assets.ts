@@ -40,7 +40,6 @@ ${[
   .join('')}
 </main></body></html>`;
 
-// Safari on an iPhone 17 around the page: the status bar, then the page, then the address bar.
 const phone = (page: string) => `<!doctype html><html><head><style>
 body{margin:0;width:393px;height:852px;display:grid;grid-template-rows:54px 1fr 102px;background:#fff;font:600 17px system-ui,-apple-system,sans-serif}
 .status{display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 44px}
@@ -73,7 +72,6 @@ const render = async (
   await page.close();
 };
 
-// The board after TEST-436, with its stylesheet inlined so the frame needs no server.
 const fixedBoard = async () => {
   const repository = await mkdtemp(join(tmpdir(), 'visor-demo-assets-'));
 

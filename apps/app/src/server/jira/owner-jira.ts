@@ -30,7 +30,6 @@ const ownerJiraRest = (location: ReturnType<typeof jiraConfigLocation>) => {
   });
 };
 
-/** The owner's Jira, as the jira CLI's config and `JIRA_API_TOKEN` describe it. */
 export const ownerJira = (): Pick<ApplicationOptions, 'readJiraSite' | 'integrationCommands'> => {
   const location = jiraConfigLocation();
 

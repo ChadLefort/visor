@@ -47,7 +47,6 @@ const appFiles = (app: string, ...path: string[]) => join(app, layout.app, ...pa
 
 const release = stageRelease();
 
-// Found before the long build, so a typo or a missing folder fails in seconds.
 const skills = skillSources(release.skills, REPOSITORY_SKILLS);
 
 const run = async (command: string[], cwd?: string) => {

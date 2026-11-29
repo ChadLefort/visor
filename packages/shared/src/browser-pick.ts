@@ -6,7 +6,6 @@ export const PickedSourceSchema = z.object({
   framework: z.enum(['React', 'Vue', 'Svelte', 'Angular']),
   /** Outermost first, like App › Settings › SaveButton. */
   components: z.array(z.string()),
-  /** A file, with its line when the framework gives one. */
   file: z.optional(z.string()),
 });
 
@@ -30,7 +29,6 @@ export const BrowserPickSchema = z.object({
   image: z.string(),
   /** The screenshot's size in CSS pixels; the image itself may be larger on a dense display. */
   size: z.object({ width: z.number(), height: z.number() }),
-  /** Where the element sits in the screenshot, in CSS pixels. */
   box: z.optional(BoxSchema),
   element: z.optional(PickedElementSchema),
 });
@@ -71,10 +69,6 @@ export const selectorName = (selector: string) =>
 
 const TAG = 'browser-pick';
 
-/**
- * The pick as Visor reads it, beside its screenshot: a tagged block the app turns back into a card.
- * Its screenshot goes with the message as an image.
- */
 export const pickMessage = ({ kind, url, title, element }: BrowserPick) => {
   const body = element
     ? elementLines(element)

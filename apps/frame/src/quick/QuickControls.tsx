@@ -10,7 +10,6 @@ import { Screen } from './Screen';
 
 const MINUTE = 60_000;
 
-/** "Connected to Visor on cake.lan", or that it isn't and when it last heard from Visor. */
 const FrameInfo = () => {
   const connection = useFrame('connection');
   const minute = useMinute();

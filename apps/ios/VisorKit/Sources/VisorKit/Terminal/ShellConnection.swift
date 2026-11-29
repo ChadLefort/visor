@@ -2,7 +2,6 @@ import Foundation
 
 public struct ShellConnection: TerminalTransport {
   public let client: VisorClient
-  /// A conversation's key, or `home`.
   public let id: String
 
   public init(client: VisorClient, id: String) {

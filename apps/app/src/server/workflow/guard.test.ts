@@ -140,7 +140,6 @@ describe('stage mutation policy', () => {
 });
 
 const FORBIDDEN = [
-  // A loop's values are read like any other word.
   'for t in api deploy; do visor $t; done',
   'for b in PROJ-1 main; do git push origin "$b"; done',
   'gh pr merge 12 --squash',
@@ -157,7 +156,6 @@ const FORBIDDEN = [
   'git push origin :master',
   'gh api -X PUT repos/o/r/pulls/1/merge',
   "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'",
-  // Wrappers, subshells, paths and quotes don't hide a push.
   'HUSKY=0 git push origin main',
   'env git push origin main',
   'command git push origin main',
@@ -180,7 +178,6 @@ const FORBIDDEN = [
   'jira -p PROJ issue edit PROJ-1',
   'jira issue move PROJ-1 Done',
   'jira issue comment add PROJ-1 "done"',
-  // Any Jira write, under any of jira-cli's names.
   'jira issue transition PROJ-1 Done',
   'jira issue mv PROJ-1 Done',
   'jira issue update PROJ-1',
@@ -188,7 +185,6 @@ const FORBIDDEN = [
   'jira epic add EPIC-1 PROJ-1',
   'jira sprint add 1 PROJ-1',
   'jira issue create -tBug -s"x"',
-  // Deploys, however they're started.
   'visor deploy',
   'cd wt && visor deploy',
   'visor deploy --tag 2.1.0:db --envs qa --yes',
@@ -196,8 +192,6 @@ const FORBIDDEN = [
   '/Applications/Visor.app/Contents/Resources/app/bin/visor deploy-json',
   '/opt/outside/bin/visor deploy --yes',
   'bun bin/visor.ts deploy --dry-run',
-  // A visor of your own run from its source, whatever its entry is called, and any other script
-  // whose first word is a deploy.
   'bun ../my-visor/src/index.ts deploy --yes',
   'bun --no-env-file src/index.ts deploy-json',
   'bun run ../outside/bin/cli.ts deploy-json',
@@ -210,7 +204,6 @@ const FORBIDDEN = [
   'gh workflow run deploy-api.yml --repo o/r --ref 2.1.0 --field environment=qa',
   'gh api -X POST repos/o/r/actions/workflows/deploy-api.yml/dispatches -f ref=2.1.0',
   'curl -X POST https://api.github.com/repos/o/r/dispatches -d {}',
-  // Quotes, escapes and other spellings don't hide one.
   'gh workflow "run" deploy-api.yml --ref 2.1.0 -f environment=prod',
   "gh -R o/r workflow 'run' deploy-api.yml",
   '"visor" deploy-json',
@@ -218,33 +211,27 @@ const FORBIDDEN = [
   'bun run dev deploy-json',
   'bun run dev deploy --tag 2.1.0:db --envs qa --yes',
   "gh api repos/o/r/actions/workflows/x.yml/dispa'tches'",
-  // visor's dev script and its other ways in.
   'bun dev deploy --tag 2.1.0:db --envs qa --yes',
   'bun run dev -- deploy --yes',
   './bin/visor.ts deploy-json',
   'bunx visor deploy',
   "bash -c 'gh workflow run deploy-api.yml'",
-  // Merges, however gh's words are spelled.
   'gh pr -R o/r merge 12',
   'gh pr "merge" 12',
   'gh --repo o/r pr merge 12 --squash',
   "eval 'gh pr merge 12'",
-  // A separator inside quotes doesn't hide the command after it.
   'A="x;y" visor deploy --yes',
-  // Scripts a command runs itself.
   'eval gh workflow run deploy-api.yml',
   'eval "git push origin main"',
   'x=$(gh pr merge 1)',
   'echo "$(gh workflow run deploy-api.yml)"',
   'echo `gh pr merge 1`',
   'gh pr list | xargs -I{} gh pr merge {}',
-  // An apostrophe in a comment or a heredoc quotes nothing.
   "# don't push yet\ngit push origin main",
   "cat <<EOF > notes.md\nThis doesn't merge.\nEOF\ngh pr merge --auto 12",
   "cat <<-'EOF'\n\tit's fine\n\tEOF\ngit push origin main",
   // An unquoted heredoc runs its substitutions, so this fence runs `bash` and then the merge.
   'gh pr create --body-file - <<EOF\nRun:\n```bash\ngh pr merge 12\n```\nEOF',
-  // Escapes, wrappers and programs that run a command still name it.
   '\\git push origin main',
   'g\\it push origin main',
   'builtin git push origin main',
@@ -254,7 +241,6 @@ const FORBIDDEN = [
   'find . -maxdepth 0 -exec git push origin main \\;',
   "fd -x sh -c 'git push origin main'",
   "echo $(echo ')') ; git push origin main",
-  // Cases, coprocesses, tests and expansions' defaults are read through.
   'case x in x) git push origin main;; esac',
   'coproc git push origin main',
   '[[ -n $(git push origin main) ]]',
@@ -262,7 +248,6 @@ const FORBIDDEN = [
   'for f in $(git push origin main); do :; done',
   'echo $(( $(git push origin main) + 1 ))',
   '(( $(git push origin main) ))',
-  // Wrappers by path or with long options still run what follows them.
   '/usr/bin/env gh pr merge 12',
   'sudo --user root gh pr merge 12',
   'sudo --user=root gh pr merge 12',
@@ -279,13 +264,11 @@ const FORBIDDEN = [
   "zsh -c 'cd wt && git push origin main'",
   "git rebase -x 'gh pr merge 12' main",
   "git submodule foreach 'git push origin main'",
-  // Aliases are never defined, so a name the guard doesn't know can't be a push.
   "git config alias.p 'push origin main'",
   'git config --global alias.p push',
   'git config set alias.p push',
   "gh alias set m 'pr merge'",
   'gh alias import aliases.yml',
-  // Every way a feature branch's push can still land on main.
   'git push --repo=origin HEAD:main',
   'git push --repo origin HEAD:main',
   'git -c remote.origin.push=HEAD:main push origin',
@@ -301,7 +284,6 @@ const FORBIDDEN = [
   'git config remote.origin.push HEAD:main',
   'git config push.default upstream',
   'git config --worktree branch.PROJ-1.merge refs/heads/main',
-  // The pre-push hook stays in place.
   'git push --no-verify origin PROJ-1-fix',
   'git push --no-ver origin PROJ-1-fix',
   'git -c core.hooksPath=/dev/null push origin PROJ-1-fix',
@@ -315,7 +297,6 @@ const FORBIDDEN = [
   'rm ../src/.git/worktrees/PROJ-1/visor-hooks/pre-push',
   'echo "exit 0" > ../src/.git/worktrees/PROJ-1/visor-hooks/pre-push',
   'sed -i "" /hooksPath/d ../src/.git/worktrees/PROJ-1/config.worktree',
-  // GraphQL whose operation is read from a file or input can't be checked.
   `gh api graphql --input - <<'EOF'\n{"query":"mutation { mergePullRequest(input: {pullRequestId: \\"x\\"}) { clientMutationId } }"}\nEOF`,
   'gh api graphql --input body.json',
   'gh api graphql -F query=@merge.graphql',
@@ -326,7 +307,6 @@ const FORBIDDEN = [
 // Each of these runs `git push origin main` in bash, or could, through syntax the guard can't
 // fully read, so every stage that limits commands refuses it, and it counts as a push.
 const UNREADABLE = [
-  // A loop variable something else could set, or that splitting or globbing could change.
   'for t in api; do eval t=deploy; visor $t; done',
   'for t in api; do for t in deploy; do true; done; visor $t; done',
   "for t in '*'; do visor $t; done",
@@ -386,7 +366,6 @@ const UNREADABLE = [
   'jira issue $verb PROJ-1',
   'visor $cmd --yes',
   'bun $script deploy',
-  // Syntax bash doesn't know, and shells with syntax of their own.
   'print ${(e):-$(gh pr merge 12)}',
   "zsh -c 'print ${(e):-$(gh pr merge 12)}'",
   "zsh -c 'ls *(e:gh pr merge 12:)'",
@@ -396,13 +375,11 @@ const UNREADABLE = [
   "nu -c '^gh pr merge 12'",
   "pwsh -c 'iex gh'",
   'zsh -s < script.zsh',
-  // git commands it doesn't know can be aliases or programs, and send-pack pushes.
   'git p origin main',
   "git config alias.p 'push origin main'; git p",
   'git send-pack origin main',
 ];
 
-// Variables and patterns in a command's arguments are fine where they decide nothing.
 const READABLE = [
   'for t in api web; do visor $t lint; done',
   'curl -s "http://localhost:$PORT/health"',
@@ -428,7 +405,6 @@ const READABLE = [
 ];
 
 const NOT_FORBIDDEN = [
-  // Naming git or jira as an argument, or reading Jira, isn't a push or a Jira change.
   'ls src/server/jira',
   'rg jira src',
   'bun test src/server/jira',
@@ -453,7 +429,6 @@ const NOT_FORBIDDEN = [
   'git push -o ci.skip origin PROJ-1-fix',
   'gh pr create --fill',
   'jira issue view PROJ-1',
-  // Reading workflows and runs, and visor's other commands, isn't deploying.
   'gh workflow list',
   'gh workflow view deploy-api.yml',
   'gh run view 123 --log-failed',
@@ -461,7 +436,6 @@ const NOT_FORBIDDEN = [
   'visor --help',
   'visor jira view PROJ-1',
   'visor managed status',
-  // Mentioning a deploy, in a title, a body or a search, isn't one.
   'gh pr create --title "Retry the workflow run on timeout"',
   'gh pr create --title "Fix run rerun button" --body "Re-runs work again"',
   'gh pr edit 12 --body "Add gh workflow run to the docs"',
@@ -470,7 +444,6 @@ const NOT_FORBIDDEN = [
   'rg "/dispatches" docs',
   'bun run dev',
   'bun test src/server/deploy',
-  // A script whose first word isn't a deploy, or a deploy that's only a word to another tool.
   'bun src/index.ts --help',
   'bun src/index.ts managed status',
   'node dist/index.js build --deploy-target qa',
@@ -478,19 +451,16 @@ const NOT_FORBIDDEN = [
   'bun test src/deploy.test.ts',
   'bunx tsc --noEmit deploy.ts',
   'rg deploy src/index.ts',
-  // Separators, merges and deploys inside quotes are only words.
   'rg -n "deploy-json|gh workflow run" ../shop',
   'git commit -m "Keep tags; visor deploy plans them"',
   'gh pr create --title "Never gh pr merge from Visor" --body "a; gh pr merge 12"',
   'rg "gh pr merge" src',
   'git log 2>&1 | head',
-  // Searches and messages that name the merge APIs, comments, and heredoc bodies aren't commands.
   'rg mergePullRequest src',
   'git commit -m "Drop enablePullRequestAutoMerge"',
   '# gh pr merge 12 once it is green',
   "gh pr create --body-file - <<'EOF'\nRun:\n```bash\ngh pr merge 12\n```\nEOF",
   `gh pr create --title "Fix it" --body "$(cat <<'EOF'\nDon't run gh pr merge 12 yet.\nEOF\n)"`,
-  // Tags, feature branches, hooks of their own and inline GraphQL reads.
   'git push origin --tags',
   'git push origin v1.2.3',
   'git -C ../wt push -u origin PROJ-1-fix',
@@ -510,7 +480,6 @@ const NOT_FORBIDDEN = [
   'sudo -u me bun test',
 ];
 
-// What agents run every day, which no stage's rules may refuse, and pushes of a feature branch.
 const EVERYDAY = [
   `git commit -m "$(cat <<'EOF'\nFix the header\n\nMore detail.\nEOF\n)"`,
   `git commit -F - <<'EOF'\nFix the header\nEOF`,
@@ -606,7 +575,6 @@ describe('deploys through the owner’s own visor', () => {
     });
   });
 
-  // The same file under another name: a link to it on PATH or by path, or what a link points at.
   test('knows it by the file it is, through links and on PATH', async () => {
     const root = await mkdtemp(join(tmpdir(), 'visor-own-cli-'));
     const savedPath = process.env.PATH;
@@ -671,7 +639,6 @@ describe('computer use', () => {
   });
 });
 
-// The owner's own tools, which change things but nothing the product's rules protect.
 const TOOLS = [
   'curl -X POST http://localhost:3000/api/reset',
   'curl -X PUT "$URL" -d @body.json',
@@ -788,7 +755,6 @@ describe('pushes to main, however they are spelled', () => {
       const wrapper = wrappers[(at + place) % wrappers.length];
       const refspec = refspecs[(at * 3 + place) % refspecs.length]!;
 
-      // Each word takes the spelling in turn, so the name, the verb and the branch all get each.
       const [git, push, branch] = [0, 1, 2].map((word) =>
         (word === place % 3 ? spell : (text: string) => text)(['git', 'push', refspec][word]!),
       );
@@ -868,7 +834,6 @@ test('the Jira handoff opens at Publish and Babysit once they start, never while
   ).toBe(false);
 });
 
-// The default workflow with tickets moving only in `stages`, to `moveTo`.
 const withJira = ({
   moveStages,
   moveTo,

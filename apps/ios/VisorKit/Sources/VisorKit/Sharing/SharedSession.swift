@@ -5,7 +5,6 @@ import Security
 /// group's defaults, and the session cookie in the Keychain under the app group, which both targets
 /// can read. The password that renews a session stays the app's own.
 public struct SharedSession: Sendable {
-  /// The app group, `group.<bundle id>`, which also names the Keychain group the cookie is kept in.
   public let group: String
 
   private static let serverKey = "sharedServer"

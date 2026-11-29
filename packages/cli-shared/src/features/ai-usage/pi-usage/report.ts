@@ -15,7 +15,6 @@ import type { ProviderResult, UsageLimit } from '../types';
 
 const finite = z.number().refine(Number.isFinite);
 
-// pi-usage's report, as its usage API v1 defines it. Unknown fields are left for newer versions.
 const BucketSchema = z.object({
   label: z.string(),
   groupId: z.string().optional(),
@@ -54,7 +53,6 @@ type Metric = z.infer<typeof MetricSchema>;
 
 type Report = z.infer<typeof ReportSchema>;
 
-/** Why a sign-in couldn't be used: it has to be renewed, or it couldn't be refreshed just now. */
 export type AuthProblem = 'sign-in' | 'transient';
 
 export type PiSignIn = 'oauth' | 'key' | null;

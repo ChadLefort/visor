@@ -18,7 +18,6 @@ import '~/web/runs/assets/toolbar.css';
 
 type PickerItem = { id: string; title: string; detail: string; search: string };
 
-/** An icon in a panel's heading, or a labelled button. */
 type PickerTrigger = 'icon' | 'button';
 
 type SearchPickerProps = {

@@ -19,7 +19,6 @@ const EditProject = lazy(() =>
 
 type WorkspaceContentProps = { workspace: WorkspaceState };
 
-// Nothing is open yet: a new chat, the projects, or a nudge to pick a task.
 const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
   const { dashboard, view, select } = workspace;
   const projectPath = useChatProject();
@@ -77,12 +76,10 @@ const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
   );
 };
 
-// The page on its way while the dashboard loads.
 const WorkspaceLoading = ({ workspace: { view, selected, zen } }: WorkspaceContentProps) => {
   if (selected)
     return <RunSkeleton label={`Opening ${selected}`} chat={view !== 'conversation'} zen={zen} />;
 
-  // Development opens the newest ticket, so it's that run on its way.
   if (view === 'conversation')
     return <RunSkeleton label="Opening the newest ticket" chat={false} zen={zen} />;
 
@@ -93,11 +90,9 @@ export const WorkspaceContent = ({ workspace }: WorkspaceContentProps) => {
   const { dashboard, view, selected, select, zen, setZen, ticketsOpen, setTicketsOpen } = workspace;
   const projectPath = useChatProject();
 
-  // A new chat needs nothing from the dashboard, so it opens straight away.
   if (view === 'chat' && !selected && !projectPath)
     return <NewChat key="chat" onCreated={select} />;
 
-  // Projects draws its own while it loads.
   if (dashboard.isPending && (selected || view !== 'projects'))
     return <WorkspaceLoading workspace={workspace} />;
 

@@ -42,7 +42,6 @@ const reviewView = (state: MemoryState | undefined): MemoryReviewView => ({
 
 const memoriesFor = async (options: MemoryActionOptions) => memoriesOf(await options.projects());
 
-// Everything Settings, Memory shows: the switches, each memory with its entries, and the review.
 const readOverview = async (options: MemoryActionOptions): Promise<MemoryOverview> => {
   const { files } = options;
   const state = await options.harness().snapshot(MemoryDoc, options.root().id, options.context);
@@ -68,7 +67,6 @@ const readOverview = async (options: MemoryActionOptions): Promise<MemoryOvervie
   };
 };
 
-// The persona and the bot's two files as whole texts, which Bot, Persona edits.
 const fileActions = (files: MemoryStore) => ({
   read: async () => ({
     ...(await files.readAll()),
@@ -105,7 +103,6 @@ const changedEntries = (
   if (at === -1)
     throw new WorkflowControlError('stale', 'That entry changed since this page read it.');
 
-  // Rewritten into an entry that's already there, it leaves one copy.
   return next && !entries.some((other, index) => other === next && index !== at)
     ? entries.with(at, next)
     : entries.toSpliced(at, 1);
@@ -151,7 +148,6 @@ export const createMemoryActions = (options: MemoryActionOptions) => {
   return {
     ...fileActions(files),
     overview,
-    /** Switches one memory, or memory as a whole. Off keeps the files. */
     switch: async (input: MemorySwitch) => {
       if (input.id !== undefined) await known(input.id);
 
@@ -159,7 +155,6 @@ export const createMemoryActions = (options: MemoryActionOptions) => {
 
       return overview();
     },
-    /** Adds, rewrites or removes one entry, and forgets the verdict of one that left. */
     changeEntry: async ({ id, ...entryChange }: MemoryEntryChange) => {
       await known(id);
 
@@ -175,7 +170,6 @@ export const createMemoryActions = (options: MemoryActionOptions) => {
 
       return overview();
     },
-    /** The owner's answer to a flag: the entry stays, and reviews pass over it. */
     keep: async (input: MemoryKeep) => {
       await known(input.id);
       await change((state) => keepEntry(state, input));

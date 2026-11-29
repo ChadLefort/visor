@@ -19,7 +19,6 @@ import './assets/needs-you.css';
 
 type CalendarMarkProps = { calendar: { key: string; name: string }; className?: string };
 
-// Another calendar's own icon in its color, as Calendar shows it, so its events don't blur together.
 const CalendarMark: FC<CalendarMarkProps> = ({ calendar, className }) => {
   const info = useCalendars().data?.calendars.find((item) => item.key === calendar.key);
   const look = calendarLook(info ?? calendar, useReadable());
@@ -30,7 +29,6 @@ const CalendarMark: FC<CalendarMarkProps> = ({ calendar, className }) => {
 
 type NeedKindIconProps = { kind: string; source?: string; className?: string };
 
-/** The mark for a kind of row, and an event's source, which is all Show dismissed knows of one. */
 export const NeedKindIcon: FC<NeedKindIconProps> = ({ kind, source, className }) => {
   const props = { size: 15, className, 'aria-hidden': true } as const;
 
@@ -51,7 +49,6 @@ export const NeedKindIcon: FC<NeedKindIconProps> = ({ kind, source, className })
 
 type NeedIconProps = { item: Pick<NeedsYouItem, 'kind' | 'target'>; className?: string };
 
-/** A Needs you row's mark: its calendar, the todo box, Jira, a pull request, a model or a server. */
 export const NeedIcon: FC<NeedIconProps> = ({ item: { kind, target }, className }) => {
   if (target.kind === 'event' && target.calendar)
     return <CalendarMark calendar={target.calendar} className={className} />;

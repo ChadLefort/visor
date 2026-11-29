@@ -272,7 +272,6 @@ test('off during screenshot preparation prevents captureVisibleTab', async () =>
   await f.request(true);
   await stopped.promise;
   await f.arrived('control-revoke');
-  // The fake Chrome answers within microtasks, so a capture that was going to start has by now.
   await nextTurn();
   expect(f.state.screenshotCount).toBe(0);
   expect(f.results).toHaveLength(0);
@@ -323,7 +322,6 @@ test('mutation UUIDs are never replayed after an unknown Chrome response', async
 const renewals = (f: ReturnType<typeof controlFixture>) =>
   f.polls.filter(({ renew }) => renew).length;
 
-// Fake time with a command held in executeScript, as an alert() holds it in a real page.
 const stalled = async () => {
   const f = await fixture();
   const injected = gate();
@@ -345,7 +343,6 @@ const stalled = async () => {
 test('a stalled command keeps control, and a command queued meanwhile still runs', async () => {
   const { f, stall } = await stalled();
 
-  // Fifteen seconds is the whole lease, and outlasts the stalled command's own deadline.
   for (let renewal = 1; renewal <= 3; renewal++) {
     await advance(CONTROL_POLL_MS);
     await f.arrived('control-poll', renewal + 1);
@@ -388,7 +385,6 @@ test('one renewal runs at a time, and renewals stop with control', async () => {
   };
   await advance(CONTROL_POLL_MS);
   await renewing.promise;
-  // Another interval passes with the renewal held, short of the lease running out.
   await advance(CONTROL_POLL_MS + 4000);
 
   const released = Date.now();

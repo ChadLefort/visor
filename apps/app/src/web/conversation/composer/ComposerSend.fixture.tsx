@@ -38,7 +38,6 @@ client.setQueryData(DASHBOARD_KEY, {
   speech: { hearing: false, speaking: false, listen: false, voice: 'glados' },
 });
 
-// Working, so a message sent now steers the turn.
 const ticket: Ticket = {
   key: 'chat-1',
   source: 'local',
@@ -84,7 +83,6 @@ const catalog: ModelCatalog = {
 
 client.setQueryData(modelCatalogKey(ticket.key), catalog);
 
-// The composer's text, without CodeMirror's placeholder.
 Object.assign(window, {
   composerText: () => {
     const element = document.querySelector<HTMLElement>('.composer .cm-editor');

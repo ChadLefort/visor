@@ -51,7 +51,6 @@ const useOnline = (enabled: boolean) =>
     refetchInterval: 30_000,
   });
 
-/** A browser's server list leaves out its own server, so it's added by the name Settings gives it or its host name. */
 const listedChoices = (
   listed: readonly Instance[],
   own:

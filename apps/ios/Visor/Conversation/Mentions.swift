@@ -20,7 +20,6 @@ final class MentionSearch {
   }
 
   private(set) var options: [Option] = []
-  /// The agent definitions, read at the first `@` rather than at every letter after it.
   @ObservationIgnored private var agents: [AgentDefinition]?
 
   static func query(in text: String) -> String? {

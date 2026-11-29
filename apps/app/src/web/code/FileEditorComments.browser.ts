@@ -52,14 +52,12 @@ test('gC opens the box under its lines, and saving leaves a card and a chip', as
 
   await expect(lineBeforeBox(page)).toHaveText('const second = 2;');
   await expect(boxLabel(page)).toContainText('src/app.ts:1-2');
-  // What's typed stays in the box, with Vim and the leader keys out of it.
   expect(await line(page, 0).textContent()).toBe('const first = 1;');
 
   await pressBoxButton(page, 'Add to next message');
   await expect(chips(page)).toHaveText(['app.ts:1-2 · why both of these?']);
   await expect(cards(page).first()).toContainText('why both of these?');
 
-  // Back in the file, its keys work, and the card stays with its line.
   await keys(page, 'ggOabove');
   await page.keyboard.press('Escape');
   await expect(line(page, 0)).toHaveText('above');
@@ -88,7 +86,6 @@ test('the box has Vim keys, and Esc in normal mode closes it and goes back to th
   await page.keyboard.press('Escape');
   await expect(boxMode(page)).toHaveAttribute('data-vim', 'normal');
 
-  // Esc doesn't throw away what's written, and Cancel does.
   await page.keyboard.press('Escape');
   await drawn(page);
   await expect(commentBox(page)).toHaveCount(1);
@@ -271,7 +268,6 @@ test('with two the box picks the first, and sends to the one chosen', async ({
   expect(askedOf).toEqual(['DEMO-2']);
   await expect(status(page)).toContainText('Asked in And the other');
 
-  // The next question goes to the same place.
   await ex(page, 'ask and again?');
   await expect.poll(() => asks.length).toBe(2);
   expect(askedOf[1]).toBe('DEMO-2');
@@ -374,7 +370,6 @@ test('dragging over line numbers comments on those lines', async ({ page, openCo
   await expect(drags).toHaveCount(2);
   await page.mouse.up();
   await expect(boxLabel(page)).toContainText('src/app.ts:1-2');
-  // The lines stay lit while the box is open, as in a diff, and go out when it closes.
   await expect(drags).toHaveCount(2);
   await pressBoxButton(page, 'Cancel');
   await expect(drags).toHaveCount(0);

@@ -80,7 +80,6 @@ class PhotosView(context: Context) : FrameLayout(context) {
       }
     }
 
-  /** Set while a decode writes into the back buffer, which mustn't be freed under it. */
   var busy = false
     private set
   private var freeLater = false

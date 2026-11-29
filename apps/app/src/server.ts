@@ -58,7 +58,6 @@ const respond = async (request: Request, options: EntryOptions) => {
 
   if (rejected) return rejected;
 
-  // Built servers serve the frame's page from beside the app; development serves its checkout's build.
   if (import.meta.env.DEV) {
     const page = await framePageResponse(request, FRAME_PAGE_ROOT);
 

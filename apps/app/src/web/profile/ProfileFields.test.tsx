@@ -57,7 +57,6 @@ it('holds the name still while it saves, so changing it back after can still be 
   const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Name' });
   const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Save name' });
 
-  // Replaces the whole name, as selecting it and typing over it does.
   const type = (text: string) =>
     user.type(input, text, { initialSelectionStart: 0, initialSelectionEnd: input.value.length });
 
@@ -72,7 +71,6 @@ it('holds the name still while it saves, so changing it back after can still be 
     expect(input.value).toBe('Ada');
 
     await type('Grace');
-    // Enter in the field submits it.
     await user.keyboard('{Enter}');
     await waitFor(() => expect(backend.renaming()).toBe(true));
     await waitFor(() => expect(input.readOnly).toBe(true));

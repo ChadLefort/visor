@@ -17,9 +17,7 @@ export class BoundedBodyError extends Error {
 }
 
 export type BoundedBodyOptions = {
-  /** Bytes read before the body is refused. */
   limit: number;
-  /** Milliseconds the whole body may take to arrive. */
   deadline?: number;
   signal?: AbortSignal;
 };

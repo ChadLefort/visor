@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createStore, useStore } from 'zustand';
 
-/** What the page says about its live updates: nothing while they flow, then a word once a drop lasts. */
 export type ConnectionHealth = 'live' | 'reconnecting' | 'offline';
 
 /** Most drops mend within a moment, like a phone waking or changing networks, so they say nothing. */
@@ -11,10 +10,6 @@ const OFFLINE_MS = 30_000;
 
 type Clock = { downSince?: number; visibleSince: number };
 
-/**
- * How a drop reads at `now`: quiet for its first moments, and for the first moments after the app
- * comes back to the screen, when its streams reconnect anyway.
- */
 export const connectionHealth = (
   { downSince, visibleSince }: Clock,
   now: number,
@@ -47,13 +42,11 @@ if (typeof document !== 'undefined')
     if (document.visibilityState === 'visible') clock.setState({ visibleSince: Date.now() });
   });
 
-/** The page's live updates as the owner should hear about them, rechecked while a drop lasts. */
 export const useConnectionHealth = (): ConnectionHealth => {
   const downSince = useStore(clock, (state) => state.downSince);
   const visibleSince = useStore(clock, (state) => state.visibleSince);
   const [now, setNow] = useState(() => Date.now());
 
-  // A drop is looked at again until it's down long enough to say offline.
   useEffect(() => {
     if (downSince === undefined) return;
 

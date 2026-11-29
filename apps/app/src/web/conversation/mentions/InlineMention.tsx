@@ -31,7 +31,6 @@ const MentionFrame: FC<MentionFrameProps> = ({ kind, agent, color, title, mark, 
 
 type InlineMentionProps = { mention: Mention; inMenu?: boolean };
 
-/** A mention chip in text, or its plain identity in the autocomplete menu. */
 export const InlineMention: FC<InlineMentionProps> = ({ mention, inMenu = false }) => {
   const kind = mentionKind(mention);
 
@@ -48,7 +47,6 @@ export const InlineMention: FC<InlineMentionProps> = ({ mention, inMenu = false 
   );
 };
 
-/** The @ menu's row for a subagent's own model, which isn't a mention. */
 export const OwnModelIdentity: FC = () => (
   <MentionFrame kind="own-model" mark={<Cpu size={14} aria-hidden="true" />} name="Its own model" />
 );

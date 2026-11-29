@@ -47,7 +47,6 @@ const page = (title: string, body: string) =>
 const LOGIN =
   '<form method="post" action="/login"><h1>Log on</h1><label>Subject <input name="subject" value="chell"></label><button type="submit">Log on</button></form><p><a href="/observation">Observation deck</a></p>';
 
-// A dark page anyone can see, for how the phone's bar reads over one.
 const OBSERVATION =
   '<style>body{background:#0d1117;color:#e6edf3}header{background:#161b22;border-color:#30363d}a{color:#58a6ff}</style><h1>Observation deck</h1><p>The lights are dimmed for testing.</p>';
 

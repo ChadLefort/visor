@@ -5,16 +5,10 @@ import type { FC } from 'react';
 
 type SaveStateProps = {
   saved: string;
-  /** The changes it reports on, like the frame's or Settings' switches. */
   changes: MutationKey;
-  /** Which of those changes count, when other pages make them too. */
   only?: (change: unknown) => boolean;
 };
 
-/**
- * What a page's header says about its changes under `mutationKey`, or only those `only` keeps:
- * saving, the last failure, or saved.
- */
 const useSaveState = (
   mutationKey: MutationKey,
   savedText: string,
@@ -41,7 +35,6 @@ const useSaveState = (
   return { tone: 'saved' as const, text: savedText };
 };
 
-/** Whether the last change saved, beside the page's title. */
 export const SaveState: FC<SaveStateProps> = ({ saved, changes, only }) => {
   const state = useSaveState(changes, saved, only);
 

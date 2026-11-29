@@ -91,10 +91,6 @@ type Session = { events: EventBus; context: ExtensionContext };
 export type UsageHost = {
   query: (family: PiUsageFamily, signal: AbortSignal) => Promise<ProviderResult | null>;
   signedIn: () => PiUsageFamily[];
-  /**
-   * Pi's Anthropic sign-in, refreshed by Pi when it's about to expire, or what's wrong with it.
-   * An API key has no plan usage, so it reads as none.
-   */
   anthropicToken: () => Promise<{ token: string } | 'sign-in-required' | 'unreachable' | null>;
   close: () => Promise<void>;
 };

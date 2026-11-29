@@ -13,10 +13,6 @@ const visibleTop = (menu: HTMLElement) => {
   return top;
 };
 
-/**
- * Gives a menu that opens upward from the composer the room between the composer and the top of
- * what's visible as `--menu-room`, for its max height, while it's open.
- */
 export const useRoomAbove = <Menu extends HTMLElement>(open: boolean) => {
   const ref = useRef<Menu>(null);
 

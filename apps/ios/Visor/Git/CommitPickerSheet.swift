@@ -65,7 +65,6 @@ struct CommitPickerSheet: View {
 
   private static let screenful = 20
 
-  /// A search's pages can hold none of its matches, so one read may not add a row.
   private func read(rows wanted: Int) async {
     while rows.count < wanted, !git.historyEnded, git.historyProblem == nil, !Task.isCancelled {
       if let found = git.found, rows.count >= found.matches.count { return }

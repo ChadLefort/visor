@@ -39,17 +39,12 @@ const Unarchive: FC<{ item: Ticket }> = ({ item }) => {
 type SectionFold = { collapsed: boolean; listId: string; onToggle: () => void };
 
 type ArchivedListProps = {
-  /** How many there are, from the dashboard, which the heading shows before any is read. */
   count: number;
   fold: SectionFold;
   selected: string;
   onSelect: (key: string) => void;
 };
 
-/**
- * Archived conversations, folded away until opened, then read 50 at a time: Show more after the
- * last row reads the next 50, and goes once there are no more.
- */
 export const ArchivedList: FC<ArchivedListProps> = ({ count, fold, selected, onSelect }) => {
   const { collapsed, listId, onToggle } = fold;
   const list = useInfiniteQuery({ ...archivedListOptions(), enabled: !collapsed && count > 0 });
@@ -98,7 +93,6 @@ export const ArchivedList: FC<ArchivedListProps> = ({ count, fold, selected, onS
         hidden={collapsed}
         selected={selected}
       >
-        {/* The rows wait until it's opened, since the list only grows. */}
         {!collapsed &&
           items.map((item) => (
             <LocalRow

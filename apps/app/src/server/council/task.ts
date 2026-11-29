@@ -30,7 +30,6 @@ import { removeRunWorktrees } from './worktrees';
 const isAuto = (item: StoredItem | undefined) =>
   Boolean(item && hasStages(item) && item.mode === 'auto');
 
-// In Auto, a lineup with an Apply agent carries out the reviewers' plan without waiting.
 const appliesAlone = (run: StoredCouncilRun, item: StoredItem | undefined) =>
   run.mode === 'changes' && Boolean(run.lineup.apply) && isAuto(item);
 

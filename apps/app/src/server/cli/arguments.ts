@@ -3,12 +3,9 @@ import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 type StrictArguments<T extends ParseArgsOptionsConfig> = {
   args: string[];
   options: T;
-  /** The message for a missing, repeated or malformed value. */
   invalid: string;
-  /** The message for an option this command doesn't take. */
   unknown?: string;
   positionals?: boolean;
-  /** The error class the command reports to the owner. */
   error?: new (message: string) => Error;
 };
 

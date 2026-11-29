@@ -22,7 +22,6 @@ it("gives an Antigravity server its toolchain and Google's settings, and none of
 it("keeps what the package's sign-in set for its own server, like its capture helper", () => {
   for (const name of SECRETS) process.env[name] = 'secret';
 
-  // As the package's manual sign-in builds it: the backend's environment with its helper in front.
   const env = agentEnvironment({
     ...process.env,
     BROWSER: '/tmp/capture/capture-browser',

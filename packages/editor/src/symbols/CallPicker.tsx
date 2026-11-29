@@ -13,7 +13,6 @@ import { useListedPlaces } from './useListedPlaces';
 type CallPickerProps = {
   folder: string;
   name: string;
-  /** Tells questions about different functions apart. */
   asked: string;
   find: (direction: CallDirection) => Promise<PlaceRow[]>;
   onOpen: (place: PlaceRow) => void;

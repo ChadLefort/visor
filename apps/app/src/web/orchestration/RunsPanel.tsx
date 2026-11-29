@@ -40,7 +40,6 @@ type RunActions = {
   stop: (run: Run) => void;
 };
 
-// A run that moved is done here, so it only opens.
 const runMenu = (run: Run, { open, carryOn, move, stop }: RunActions): ContextMenuSections => [
   [
     { id: 'open', label: 'Open', icon: ExternalLink, onAction: () => open(run) },
@@ -150,7 +149,6 @@ const useRunActions = (key: string, dialogs: Pick<RunActions, 'carryOn' | 'move'
 type RunsPanelProps = {
   orchestrator: Pick<Ticket, 'key' | 'repository'>;
   runs: readonly Run[];
-  /** Puts "Add a run" in the composer, since the agent proposes runs and the owner starts them. */
   onAddRun: () => void;
 };
 

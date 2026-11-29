@@ -12,7 +12,6 @@ import {
   weekBars,
 } from './forecast';
 
-// Twenty past seven in the morning, local.
 const now = new Date(2026, 10, 11, 7, 20).getTime();
 const forecast = fixtureWeather(now);
 
@@ -53,7 +52,6 @@ it('names the wind on eight points and the UV index with its band', () => {
 it('lays the week on one bar, from its lowest low to its highest high', () => {
   const { rows, now: dot } = weekBars(forecast.daily, 48);
 
-  // 35 to 61 across the week; today runs 39 to 54 and now is 48.
   expect(rows[0]?.left).toBeCloseTo(15.4, 1);
   expect(rows[0]?.width).toBeCloseTo(57.7, 1);
   expect(rows[6]?.left).toBe(0);
@@ -77,7 +75,6 @@ it('reads what Home Assistant gives of the weather now, and leaves out what it d
   expect(readings(undefined)).toEqual([]);
   expect(nowFoot(forecast)).toEqual(['Feels like 44°', 'H 54° · L 39°']);
 
-  // Without the conditions now, the day's range comes from today's forecast.
   expect(nowFoot({ hourly: [], daily: forecast.daily })).toEqual(['H 54° · L 39°']);
 });
 

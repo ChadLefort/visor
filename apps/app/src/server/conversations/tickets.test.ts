@@ -309,7 +309,6 @@ it.each([
   },
 );
 
-// The item's stages as a client shows them, from what's stored and the workflow as it is now.
 it('names a ticket’s stages from its plan, or before it has one, from the workflow', () => {
   const item = (fields: Partial<StoredItem>) =>
     ({ kind: 'coding', stage: 'research', ...fields }) as StoredItem;
@@ -328,7 +327,6 @@ it('names a ticket’s stages from its plan, or before it has one, from the work
   const names = (fields: Partial<StoredItem>, workflow = renamed) =>
     itemStages(item(fields), workflow).map((stage) => stage.name);
 
-  // Before the first stage plans the work, the stages the workflow runs, named as it names them.
   expect(names({})).toEqual([
     'Research',
     'Branch',
@@ -338,7 +336,6 @@ it('names a ticket’s stages from its plan, or before it has one, from the work
     'Code review',
     'Publish',
   ]);
-  // Once planned, the stages it was planned from, babysit too, and one no workflow has any more.
   expect(
     itemStages(
       item({
@@ -357,7 +354,6 @@ it('names a ticket’s stages from its plan, or before it has one, from the work
   expect(names({ kind: 'chat' })).toEqual([]);
 });
 
-// Each item names its stages from the workflow it follows, from one lookup for the whole list.
 it('names each ticket’s stages from its own workflow, and the default’s once its own is gone', async () => {
   const harness = await Harness.open(
     new MemoryStorage(),

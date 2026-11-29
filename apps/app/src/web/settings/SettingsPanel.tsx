@@ -8,7 +8,6 @@ type PanelFilterProps = {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  /** What the empty field says, when it isn't Filter and the label. */
   placeholder?: string;
 };
 

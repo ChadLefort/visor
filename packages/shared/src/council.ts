@@ -33,7 +33,6 @@ const text = (max: number) => z.string().check(z.trim(), z.maxLength(max));
 
 export const CouncilSlotSchema = z.strictObject({
   id: SlotIdSchema,
-  /** A subagent definition by name; unset is a general helper. */
   agent: z.optional(z.string().check(z.minLength(1), z.maxLength(120))),
   /** Unset is the definition's own model, then the conversation's. */
   model: z.optional(ModelChoiceSchema),
@@ -90,7 +89,6 @@ export const COUNCIL_SOURCES = ['visor', 'pi'] as const;
 export const CouncilDefinitionSchema = z.object({
   name: z.string(),
   description: z.optional(z.string()),
-  /** Visor's `councils` folders, or Pi's `prompts` folders. */
   source: z.enum(COUNCIL_SOURCES),
   scope: z.enum(['global', 'project']),
   path: z.string(),
@@ -133,7 +131,6 @@ export type MemberState = (typeof MEMBER_STATES)[number];
 const DiffStatSchema = z.object({ added: z.int(), removed: z.int(), files: z.int() });
 
 export const CouncilMemberSchema = z.object({
-  /** Its subagent record, once started, which opens its sheet. */
   agent: z.optional(z.string()),
   role: z.enum(COUNCIL_ROLES),
   number: z.int(),
@@ -178,7 +175,6 @@ export const COUNCIL_PHASES = [
 
 export type CouncilPhase = (typeof COUNCIL_PHASES)[number];
 
-/** What lands on the conversation's branch: the reviewers' plan, one worker's changes, or nothing. */
 export const COUNCIL_CHOICES = ['plan', 'worker', 'none'] as const;
 
 const DECISION_STATES = ['running', 'done', 'failed'] as const;
@@ -217,7 +213,6 @@ export const CouncilRunSchema = z.object({
   members: z.array(CouncilMemberSchema),
   reviews: z.array(CouncilReviewSchema),
   error: z.optional(z.string()),
-  /** What the commits were when it started: what every worker saw. */
   base: z.optional(z.string()),
   decision: z.optional(CouncilDecisionSchema),
   startedAt: z.number(),
@@ -225,7 +220,6 @@ export const CouncilRunSchema = z.object({
 
 export type CouncilRun = z.infer<typeof CouncilRunSchema>;
 
-/** A conversation's councils: the one waiting for Start, and the ones it ran, newest last. */
 export const CouncilSchema = z.object({
   proposal: z.optional(CouncilProposalSchema),
   runs: z.array(CouncilRunSchema),

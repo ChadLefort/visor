@@ -1,7 +1,6 @@
 .agent-identity {
   color: var(--teal);
 }
-/* Agent frontmatter colors, from the One Dark palette. */
 .agent-identity[data-color='red'] {
   color: var(--red);
 }

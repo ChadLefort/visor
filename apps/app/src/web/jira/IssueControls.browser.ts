@@ -11,7 +11,6 @@ const open = async (page: Page, openFixture: OpenFixture) => {
   });
 };
 
-// Answers the change Jira is working on, once it's waiting for `name`.
 const answer = async (
   page: Page,
   kind: 'status' | 'assignee',

@@ -75,7 +75,6 @@ export const pullOptions = (repository: string, number: number) =>
     refetchInterval: 60_000,
   });
 
-// Found through GitHub search, so it refreshes like the Jira issue it sits beside.
 export const ticketPullsOptions = (ticket: string) =>
   queryOptions({
     queryKey: ['github', 'ticket', ticket],
@@ -124,7 +123,6 @@ export const runOptions = (repository: string, id: number) =>
           { init: { signal } },
         ),
       ),
-    // A run in progress keeps updating its jobs and steps; a finished one can still be re-run.
     refetchInterval: (query) => (query.state.data?.run.state === 'running' ? 10_000 : 60_000),
   });
 

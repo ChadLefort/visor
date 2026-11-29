@@ -26,10 +26,6 @@ const joining = (entity: string, members: string[] | undefined) => {
   return { group_members: members };
 };
 
-/**
- * The data a speaker's view sends with each service beyond play, pause and skip, once `checkCall`
- * has found the speaker says it can. That `join`'s speakers are pinned is the caller's to check.
- */
 export const mediaData = (
   { entity, service, data = {} }: FrameHomeCall,
   attributes: Record<string, unknown>,
@@ -75,16 +71,11 @@ const queueItem = (value: unknown): FrameMediaQueue['items'] => {
   return [{ title, ...(artist ? { artist } : {}), ...(duration ? { duration } : {}) }];
 };
 
-/**
- * What Music Assistant's `get_queue` answers for a speaker, as the frame's queue: the item after
- * the one playing. Other speakers' queues Home Assistant doesn't share, so they answer none.
- */
 export const mediaQueue = (entity: string, response: unknown): FrameMediaQueue => {
   const queue = record(record(record(response).response)[entity]);
 
   return { items: queueItem(queue.next_item) };
 };
 
-/** Whether Music Assistant plays through this speaker, which is the one that shares its queue. */
 export const sharesQueue = (entity: string, registry: Registry) =>
   registry.entities.get(entity)?.platform === 'music_assistant';

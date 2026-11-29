@@ -366,7 +366,6 @@ test("no tool of a chat whose pane is on another computer reaches this computer'
 
   const tools = createBrowserTools({}, resolver, [], fakeDevices().devices);
 
-  // A general chat lists its vault's logins, which reads nothing of a page; a project chat has none.
   for (const [item, local, refusedHere] of [
     [{ kind: 'chat' }, ['vault_logins'], {}],
     [

@@ -36,10 +36,8 @@ type Todo = { id: string; revision: number };
 
 type Endpoint = {
   name: string;
-  /** What the request needs first, outside its timing, like a change for it to find. */
   before?: () => Promise<unknown>;
   run: () => Promise<{ status: number; text: string }>;
-  /** Lets what the request started finish, outside its timing. */
   after?: () => Promise<unknown>;
 };
 
@@ -115,7 +113,6 @@ const endpoints = (
   const rename = post(`/api/tickets/${open}/title`, () => ({ title: `Chamber ${toggle()}` }));
   const stored = { ...todo };
 
-  // Checked off, then put back, so each sample finds a todo to change.
   const checkOff = async () => {
     const answered = await request(
       'POST',

@@ -2,10 +2,8 @@ import * as z from 'zod/mini';
 
 type PlaceDefinition = {
   id: string;
-  /** The top bar's and the Go menu's name for it. */
   title: string;
   railLabel?: string;
-  /** What it holds, as Settings, Sidebar describes it. */
   note: string;
   /** Always on: Settings, Sidebar can move it but not turn it off. */
   locked?: boolean;
@@ -18,7 +16,6 @@ type ViewDefinition = PlaceDefinition & {
   path: `/${string}`;
   action: `mac.go-${string}`;
   keys: readonly string[];
-  /** A page of its own, shown where the conversation would be. */
   panel?: boolean;
   /** Left out of the palette's Go to, like Chat, which New chat already opens. */
   paletteless?: boolean;
@@ -192,7 +189,6 @@ export const isRailEntry = (value: string): value is RailEntry =>
 export const isViewId = (value: string): value is ViewId =>
   z.safeParse(ViewIdSchema, value).success;
 
-/** Reads the dashboard's copy, leaving out what this build doesn't know, so none of it hides the rail. */
 export const sidebarLayout = (value?: {
   order?: readonly string[];
   off?: readonly string[];

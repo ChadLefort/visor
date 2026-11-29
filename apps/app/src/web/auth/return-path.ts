@@ -26,7 +26,6 @@ export const frameReturnPath = (search: string, origin: string) => {
       ? `${url.pathname}${url.search}${url.hash}`
       : undefined;
   } catch {
-    // A value that doesn't parse as a URL goes nowhere.
     return undefined;
   }
 };

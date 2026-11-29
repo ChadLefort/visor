@@ -52,7 +52,6 @@ for (const theme of THEMES)
       await page.goto(
         `${STORYBOOK}/iframe.html?${new URLSearchParams({ id, viewMode: 'story', globals: `theme:${theme}` })}`,
       );
-      // Storybook says so once the story has rendered and its play function has finished.
       await page.waitForFunction(
         `window.__STORYBOOK_ADDONS_CHANNEL__?.last('storyFinished')?.[0]?.storyId === ${JSON.stringify(id)}`,
       );

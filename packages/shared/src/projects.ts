@@ -65,7 +65,6 @@ export type EditProjectDto = z.infer<typeof EditProjectSchema>;
 
 export const ProjectPathSchema = z.strictObject({ path: z.string() });
 
-/** How many repositories one add takes; a folder scan may offer more, to add in turns. */
 export const MAX_PROJECTS_AT_ONCE = 200;
 
 export const ProjectPathsSchema = z.strictObject({

@@ -30,7 +30,6 @@ const MEASURED = {
 
 type Message = { id: number; method: string; params?: Record<string, unknown> };
 
-// A fake page: the picker turns on, a click comes in unless `click` is off, then the details.
 const fakePage = ({ click = true } = {}) => {
   const commands: Message[] = [];
 
@@ -111,7 +110,6 @@ test('leaving before a click turns the picker off and picks nothing', async () =
   const leave = new AbortController();
   const picking = pickElement(page.url, leave.signal);
 
-  // The picker is on and waiting for a click.
   await eventually(() =>
     page.commands.some((command) => command.method === 'Overlay.setInspectMode'),
   );

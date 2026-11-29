@@ -97,7 +97,6 @@
   height: 2px;
 }
 
-/* As Vim dims a window's status line once the cursor's in the other. */
 .code-panes[data-direction] > .code-pane:not([data-active]) .code-status {
   color: var(--dim);
 }
@@ -118,7 +117,6 @@
   min-height: 0;
 }
 
-/* The cursor, line number and command box take the Vim mode's color, as the composer's ring does. */
 .file-editor[data-vim='normal'],
 .file-editor[data-vim='command'] {
   --vim-mode-color: var(--info);
@@ -144,8 +142,6 @@
   font-size: var(--text-sm);
 }
 
-/* Vim's prompt floats near the top of the file, as LazyVim's Noice does, drawn like the command
-   palette's search row, with the mode's color. */
 .file-editor .cm-editor .cm-panels.cm-panels-bottom:has([data-vim-prompt]) {
   position: absolute;
   top: var(--space-8);
@@ -244,12 +240,10 @@
   cursor: auto;
 }
 
-/* Lined up with the code, as a diff's are. */
 .review-line-thread.file-editor-comment {
   padding-inline-start: 6px;
 }
 
-/* Comments on one line are one thread, as in a diff, though each has its own place among the lines. */
 .review-line-thread.file-editor-comment + .file-editor-comment {
   padding-top: 0;
 }
@@ -294,7 +288,6 @@
   color: var(--text);
 }
 
-/* What the other pane's showing. */
 .code-tabs li[data-beside] {
   background: color-mix(in srgb, var(--text) 5%, transparent);
 }
@@ -410,7 +403,6 @@
   outline: none;
 }
 
-/* The whole picture, however big, with no scrolling, and small ones at their own size. */
 .code-image {
   display: flex;
   flex: 1;
@@ -465,7 +457,6 @@
   font: var(--text-xs) var(--mono);
 }
 
-/* Small enough to sit inside the line without crowding what's next to them. */
 .code-status .icon-button {
   min-width: 24px;
   min-height: 24px;
@@ -491,7 +482,6 @@
   white-space: nowrap;
 }
 
-/* What the file is, beside where the cursor is in it. */
 .code-status-facts {
   display: flex;
   flex-shrink: 0;
@@ -504,7 +494,6 @@
   margin-left: 0;
 }
 
-/* A narrow pane keeps the file's name and the cursor, as a phone's status line does. */
 @container (max-width: 760px) {
   .code-status-facts {
     display: none;
@@ -527,8 +516,6 @@
     display: none;
   }
 
-  /* Icons alone keep the buttons on one line; the labels still name them. The folder takes a line
-     of its own below them, where its name has room to read. */
   .code-toolbar {
     gap: var(--space-2);
   }
@@ -557,12 +544,10 @@
     white-space: nowrap;
   }
 
-  /* The diff swaps its tree for a select on phones; here the toggle flips tree and file. */
   .code-toolbar .diff-tree-toggle {
     display: inline-flex;
   }
 
-  /* Phones show the tree or the file, never both. */
   .code-content[data-tree='open'] .diff-file-tree-pane {
     display: flex;
     flex: 1;
@@ -589,7 +574,6 @@
     margin-left: auto;
   }
 
-  /* What's said and where the cursor is, rather than run off the edge. */
   .code-status-total {
     display: none;
   }

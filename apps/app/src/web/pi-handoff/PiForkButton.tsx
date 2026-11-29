@@ -29,9 +29,7 @@ type PiForkPanelProps = {
   copyStatus: 'idle' | 'copied' | 'manual';
   busy: boolean;
   forkAttempted: boolean;
-  /** The request may have reached the server; sending it again returns that session. */
   retryable?: boolean;
-  /** The conversation went on after this session was made. */
   outdated?: boolean;
   canRefresh: boolean;
   error?: string;
@@ -109,7 +107,6 @@ type PiForkCreateProps = Pick<
   'preparation' | 'busy' | 'forkAttempted' | 'retryable' | 'error' | 'onFork'
 >;
 
-// The session is read first, so the button says so until it's ready.
 const createLabel = (preparing: boolean, retryable?: boolean) => {
   if (preparing) return 'Preparing…';
 
@@ -229,7 +226,6 @@ const usePiForkRefresh = (
   });
 };
 
-// Copies the command, falling back to selecting it by hand where the clipboard is refused.
 const useCopyStatus = () => {
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'manual'>('idle');
 
@@ -304,7 +300,6 @@ const usePiForkPanel = (ticketKey: string, isOpen: boolean): PiForkPanelProps =>
 
 type PiForkButtonProps = {
   ticketKey: string;
-  /** What the dialog calls the conversation; a chat's ID means nothing to the owner. */
   label?: string;
   hideTrigger?: boolean;
   isOpen?: boolean;

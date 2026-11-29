@@ -37,7 +37,6 @@ export type PullRequest = z.infer<typeof PullRequestSchema>;
 
 export const StageResultSchema = z.object({
   stage: StageSchema,
-  /** `returned`: the work went back to an earlier stage to run it again. */
   outcome: z.enum(['completed', 'blocked', 'skipped', 'returned']),
   summary: z.string(),
   blockers: z.optional(z.array(z.string())),
@@ -66,7 +65,6 @@ const TicketPhoneSchema = z.object({
   urls: z.array(z.url({ protocol: /^https?$/ })).check(z.minLength(1)),
 });
 
-/** What starts a chat when the owner doesn't, from the app. */
 export const CHAT_ORIGINS = ['cron', 'discord', 'voice', 'heartbeat', 'agent', 'memory'] as const;
 
 export type ChatOrigin = (typeof CHAT_ORIGINS)[number];
@@ -156,7 +154,6 @@ export const RunPeerSchema = z.object({
   url: z.string(),
   name: z.string(),
   key: z.optional(z.string()),
-  /** The run's page on that instance, which differs for a chat and a ticket. */
   path: z.optional(z.string()),
 });
 
@@ -199,7 +196,6 @@ export const TicketSchema = z.object({
   mode: WorkflowModeSchema,
   status: TicketStatusSchema,
   stage: StageSchema,
-  /** The workflow its stages come from, by id; unset is the default. */
   workflow: z.optional(z.string()),
   /**
    * The stages its work runs through, in order, with their names: the plan once its first stage
@@ -249,7 +245,6 @@ export const TicketSchema = z.object({
     z.array(z.object({ key: z.string(), summary: z.optional(z.string()) })),
   ),
   workspaceMode: z.optional(z.enum(['folder', 'worktree'])),
-  /** A chat working in a folder the owner chose that isn't a git repository, so it has no worktrees. */
   plainFolder: z.optional(z.literal(true)),
   browser: z.optional(
     z.object({
@@ -266,7 +261,6 @@ export const TicketSchema = z.object({
   resolvedComments: z.optional(z.array(ResolvedCommentSchema)),
   agentComments: z.optional(z.array(AgentCommentSchema)),
   commentReplies: z.optional(z.array(CommentReplySchema)),
-  /** Left out for a chat the owner started in the app. */
   origin: z.optional(z.enum(CHAT_ORIGINS)),
   provider: z.optional(z.string()),
   linkedFrom: z.optional(LinkedFromSchema),
@@ -285,13 +279,10 @@ export const TicketSchema = z.object({
        * that conversation's page there.
        */
       instance: z.optional(z.extend(LinkedPeerSchema, { path: z.optional(z.string()) })),
-      /** Where it stands as a run, kept in step with the conversation that started it. */
       state: z.optional(z.enum(RUN_STATES)),
     }),
   ),
-  /** Its runs on other linked instances, which no list here has as tickets of their own. */
   runs: z.optional(z.array(RunRowSchema)),
-  /** Its runs that wait on the owner, which it stands in for wherever work that needs them shows. */
   runsWaiting: z.optional(
     z.array(
       z.object({
@@ -313,10 +304,6 @@ export const TicketSchema = z.object({
 
 export type Ticket = z.infer<typeof TicketSchema>;
 
-/**
- * Where the owner holds conversations with Visor away from the app: a Home Assistant speaker and
- * the Discord bot. A reply to what they said there reaches them there.
- */
 export const CONVERSATION_SURFACES = ['voice', 'discord'] as const satisfies readonly ChatOrigin[];
 
 /**
@@ -446,7 +433,6 @@ export const canReturnStage = (item: Status) => item.status !== 'stopped';
 export const isActiveTicket = (item: Status) =>
   item.status !== 'completed' && item.status !== 'stopped';
 
-/** Display context stored beside workflow input, independent of the model's instructions. */
 export const WorkflowContextSchema = z.object({
   stage: StageSchema,
   ticket: z.optional(z.object({ key: z.string(), summary: z.string(), description: z.string() })),
@@ -483,7 +469,6 @@ export const ModelOptionSchema = z.object({
 
 export type ModelOption = z.infer<typeof ModelOptionSchema>;
 
-/** `fast` asks for the model's fast mode where it has one; leaving it out keeps the current choice. */
 export const AgentSettingsSchema = z.object({
   provider: z.string().check(z.minLength(1), z.maxLength(100)),
   modelId: z.string().check(z.minLength(1), z.maxLength(200)),
@@ -559,19 +544,16 @@ export const MessageSchema = z.object({
   toolCallId: z.optional(z.string()),
   toolPhase: z.optional(z.enum(['call', 'result'])),
   toolArguments: z.optional(z.string()),
-  /** A finished edit as the tool recorded it: the file's real patch and where it first changed. */
   toolEdit: z.optional(z.object({ patch: z.string(), line: z.optional(z.number()) })),
   /** `workflow`: the app's stage instructions. `agent`: a background subagent's report. */
   source: z.optional(z.enum(['workflow', 'agent'])),
   workflow: z.optional(WorkflowContextSchema),
   agent: z.optional(z.string()),
-  /** The linked instance's address, for a report from a chat there rather than a subagent. */
   instance: z.optional(z.string()),
   run: z.optional(RunRowSchema),
   council: z.optional(CouncilReportSchema),
   error: z.optional(z.boolean()),
   images: z.optional(ImageAttachmentsSchema),
-  /** What the model thought at this point of its turn, as a message of its own with no `text`. */
   thinking: z.optional(z.string()),
 });
 
@@ -630,7 +612,6 @@ export const ProjectSchema = z.object({
   color: z.optional(ProjectColorSchema),
   icon: z.optional(ProjectIconSchema),
   worktreeFolder: z.optional(z.string()),
-  /** The workflow its chats and local tasks follow, by id; unset is the default. */
   workflow: z.optional(z.string()),
   worktreeFolderRefused: z.optional(z.string()),
 });
@@ -649,7 +630,6 @@ export const RefusedProjectSchema = z.object({
 
 export type RefusedProject = z.infer<typeof RefusedProjectSchema>;
 
-/** The comparisons a diff offers by name: `branch` against main, `base` against the branch this one builds on. */
 export type NamedDiffScope = 'working' | 'branch' | 'base';
 
 export type DiffScope = NamedDiffScope | `commit:${string}`;

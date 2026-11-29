@@ -132,7 +132,6 @@ export const NewChatSchema = z
     fileMentions: z.optional(FileMentionsSchema),
     folder: z.optional(z.string()),
     mode: z.enum(['folder', 'worktree']),
-    /** One of the project's worktrees, already made, which the chat works in rather than a new one. */
     worktree: z.optional(z.string().check(z.maxLength(4096))),
     agent: z.optional(
       withError(AgentSettingsSchema, 'Provide provider, modelId, and a supported thinkingLevel.'),
@@ -141,7 +140,6 @@ export const NewChatSchema = z
     handOff: z.optional(HandOffInputSchema),
     mentions: z.optional(MessageMentionsSchema),
     planningSource: z.optional(PlanningSourceSchema),
-    /** Background Visor reads with the first message and the page doesn't show. */
     context: z.optional(ContentSchema),
     sideOf: z.optional(z.string().check(z.maxLength(200), z.refine(isTaskKey))),
   })
@@ -160,7 +158,6 @@ type StartedChat = {
   continued?: true;
 };
 
-/** What `start_chat` answers, which the transcript turns into a card that opens the chat. */
 export const startedChatText = ({ key, summary, instance, continued }: StartedChat) =>
   instance
     ? `${continued ? 'Continued' : 'Started'} the chat "${summary}" (${key}) on ${instance.name}: ${instance.url}/chat/${key}. Its answer comes back here as a report when it finishes.`
@@ -218,7 +215,6 @@ export const parseChatLink = (link?: string): ChatLink | undefined => {
     : undefined;
 };
 
-/** The owner's Remove: with `runs`, a split's runs go with the conversation that started them. */
 export const RemoveConversationSchema = z.strictObject({
   runs: z.optional(z.boolean()),
   /** The runs the owner was shown, by key: Remove refuses when they've changed since. */
@@ -236,9 +232,7 @@ export const RemovableRunsSchema = z.object({
     z.object({
       key: z.string(),
       title: z.string(),
-      /** Still working or waiting on the owner, so removing it stops that. */
       live: z.boolean(),
-      /** The other instance it's on, by name. */
       instance: z.optional(z.string()),
     }),
   ),
@@ -246,5 +240,4 @@ export const RemovableRunsSchema = z.object({
 
 export type RemovableRuns = z.infer<typeof RemovableRunsSchema>;
 
-/** What Remove answers: the runs that stayed where they are, each in a sentence. */
 export const RemovedSchema = z.object({ ok: z.literal(true), stayed: z.array(z.string()) });

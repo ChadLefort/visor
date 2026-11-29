@@ -42,21 +42,17 @@ export const trackScrollActivity = (root: Document, idleMs = 700) => {
 // but React Aria presses whatever a touch lifts over. Those touches end their press here instead,
 // so stopping or nudging the sidebar doesn't open the chat under the finger.
 
-/** A list that scrolled this recently is still moving under the finger. */
 const MOVING_MS = 150;
 
-/** How far a finger may slide and still tap. */
 const SLOP_PX = 10;
 
 /** A scroll this long after a touch is its coasting; later ones are the page's own, like a follow. */
 const COAST_MS = 3000;
 
-/** How long after letting go the touch's click still arrives. */
 const CLICK_AFTER_MS = 400;
 
 type Point = { id: number; x: number; y: number };
 
-/** What the guard knows, with times in milliseconds. */
 export type TapState = {
   scrolled: WeakMap<Element, number>;
   touchedAt: number;
@@ -70,10 +66,8 @@ export const tapState = (): TapState => ({
   swallowUntil: 0,
 });
 
-// Scrolls the app makes itself, like a conversation following its reply, which no finger moved.
 const appScrolls = new WeakMap<Element, number>();
 
-/** Notes a scroll the app is about to make, so the tap guard doesn't take it for the owner's. */
 export const markAppScroll = (element: Element) => appScrolls.set(element, performance.now());
 
 const scrolledByApp = (element: Element, now: number) =>
@@ -83,7 +77,6 @@ export const noteScroll = (state: TapState, element: Element, now: number) => {
   if (state.touch || now - state.touchedAt < COAST_MS) state.scrolled.set(element, now);
 };
 
-/** A touch on `path` (the target and its ancestors) taps only if none of them is moving. */
 export const touchDown = (state: TapState, point: Point, path: Element[], now: number) => {
   const moving = path.some(
     (element) => now - (state.scrolled.get(element) ?? -Infinity) < MOVING_MS,
@@ -96,7 +89,6 @@ export const touchMove = ({ touch }: TapState, { id, x, y }: Point) => {
   if (touch?.id === id && Math.hypot(x - touch.x, y - touch.y) > SLOP_PX) touch.tap = false;
 };
 
-/** Whether the lifted touch was a tap; false means its press should end without acting. */
 export const touchUp = (state: TapState, id: number, now: number) => {
   const tap = state.touch?.id !== id || state.touch.tap;
 
@@ -193,5 +185,4 @@ const touchListeners = (root: Document, state: TapState): Listeners => ({
   click: (event) => swallowClick(state, event),
 });
 
-/** Keeps touches that catch or slide along a scrolling list from pressing what's under them. */
 export const guardTouchTaps = (root: Document) => listen(root, touchListeners(root, tapState()));

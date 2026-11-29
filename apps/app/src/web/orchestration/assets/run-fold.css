@@ -25,7 +25,6 @@
   white-space: nowrap;
 }
 
-/* The provider's mark keeps its size while the title gives way. */
 .ticket-item.run-row > svg {
   flex: none;
 }
@@ -87,7 +86,6 @@
   }
 }
 
-/* A run elsewhere takes no pick, but presses like any row. */
 .sidebar .conversation-list .ticket-item.run-row-remote {
   cursor: pointer;
 }

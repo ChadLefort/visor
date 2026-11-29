@@ -63,7 +63,6 @@ const event: CalendarEvent = {
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
-// An all-day event the day after tomorrow, which the picker dates as it dates timed ones.
 const offsiteDay = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
 
 const offsite: CalendarEvent = {
@@ -111,7 +110,6 @@ type Posted = { path: string; body: unknown };
 
 const linksChat = (body: unknown) => JSON.stringify(body).includes(`"conversationKeys":["${KEY}"]`);
 
-// The chat's todos and events once a todo or event edit has linked it or taken it off.
 const replanned = (current: LinkedPlanning, path: string, body: unknown): LinkedPlanning => {
   const id = path.split('/')[3];
 
@@ -132,7 +130,6 @@ const replanned = (current: LinkedPlanning, path: string, body: unknown): Linked
   return current;
 };
 
-// What the chat's header reads besides its todos and events, which follow what's written.
 const routes = () => ({
   [`/api/tickets/${KEY}/links`]: {
     ticketId: KEY,
@@ -154,14 +151,12 @@ const routes = () => ({
   },
 });
 
-// The header over the chat as the dashboard holds it, as the page shows it from its snapshot.
 const ChatHeader = () => {
   const ticket = useDashboardPart(({ chats }) => chats?.find((item) => item.key === KEY)).data;
 
   return ticket ? <TicketLinks ticket={ticket} /> : null;
 };
 
-// The linked todo, completed long ago, which the dashboard no longer carries.
 const doneLongAgo = {
   ...todo(TODO, 'Plan the release', [KEY]),
   completedAt: '2026-01-02T00:00:00.000Z',
@@ -232,7 +227,6 @@ it('links and unlinks anything from + Link, grouped, with what is linked checked
     await screen.findByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
   );
 
-  // Four kinds don't fit a phone's prompt, so it says only Search; the title names them.
   expect(
     (
       await screen.findByRole('searchbox', {
@@ -266,7 +260,6 @@ it('links and unlinks anything from + Link, grouped, with what is linked checked
     expect(linked.textContent).toContain('Linked');
   }
 
-  // Each pick links or unlinks in place, and the menu stays open for the next.
   await page.user.click(within(menu).getByRole('menuitemcheckbox', { name: /bookshop#1335/ }));
   await page.user.click(within(menu).getByRole('menuitemcheckbox', { name: /PROJ-5340/ }));
   await page.user.click(within(menu).getByRole('menuitemcheckbox', { name: /PROJ-5334/ }));
@@ -287,7 +280,6 @@ it('links and unlinks anything from + Link, grouped, with what is linked checked
 it('shows every ticket the chat links, its primary first, and keeps a todo linked elsewhere', async () => {
   const page = await openHeader({
     ticket: { ...chat, linkedTickets: [{ key: 'PROJ-5340' }] },
-    // Linked through an event rather than naming this chat, so it can't come off here.
     planning: {
       todos: [{ id: OTHER_TODO, title: 'Write release notes', completed: false }],
       events: [],
@@ -311,7 +303,6 @@ it('shows every ticket the chat links, its primary first, and keeps a todo linke
   expect(kept.getAttribute('aria-checked')).toBe('true');
   expect(kept.getAttribute('aria-disabled')).toBe('true');
 
-  // Taking the primary off makes the next one the primary at once.
   await page.user.keyboard('{Escape}');
   await page.user.click(
     screen.getByRole('button', { name: 'Remove link to Jira ticket PROJ-5334' }),

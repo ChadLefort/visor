@@ -3,25 +3,18 @@ import { hasFields, isBoolean, isRecordOf, persistedStore } from '@visor/ui/stat
 import { useEffect } from 'react';
 import { useStore } from 'zustand';
 
-/** Needs you as it last settled: the rows it showed before Show more, and the buttons under them. */
 export type NeedsShape = { rows: number; more: boolean; dismissed: boolean };
 
-/** One of the lists under Needs you as it last showed: its heading, then the room its rows took. */
 export type SectionShape = {
-  /** Its heading, or empty for anything above the first one. */
   heading: string;
-  /** Buttons beside the heading, like Recent's new chat, which make it taller. */
   action: boolean;
   open: boolean;
   rows: number;
-  /** The room under the heading, in CSS pixels. */
   height: number;
 };
 
-/** What the shell held when it last had everything, so its skeleton takes the same room. */
 type SidebarShape = {
   needs: NeedsShape;
-  /** Each view's lists under Needs you, by the view's id. */
   lists: Record<string, SectionShape[]>;
   /** Whether the top bar's project opened a menu of the others, which there are two or more for. */
   projectMenu: boolean;
@@ -72,7 +65,6 @@ export const useListsShape = (view: string): SectionShape[] | undefined =>
 
 export const useProjectMenuShape = () => useStore(shape, (state) => state.projectMenu);
 
-/** Remembers whether the top bar's project opens a menu, once the dashboard has named it. */
 export const useRememberProjectMenu = (menu: boolean | undefined) => {
   useEffect(() => {
     if (menu !== undefined && shape.getState().projectMenu !== menu)
@@ -80,7 +72,6 @@ export const useRememberProjectMenu = (menu: boolean | undefined) => {
   }, [menu]);
 };
 
-/** Remembers how Needs you settled, once every read it lists from has answered. */
 export const useRememberNeeds = (settled: NeedsShape | undefined) => {
   const rows = settled?.rows;
   const more = settled?.more;
@@ -124,10 +115,8 @@ const headed = (element: Element): SectionShape => {
   };
 };
 
-// A list's rows, and a project's in Projects, but not the chats listed inside a project's row.
 const ROW = '[role="row"], .project-row';
 
-/** The lists' sections as they lie in `content`, each heading with the room and rows under it. */
 const readSections = (content: Element) => {
   const sections: SectionShape[] = [];
 
@@ -181,10 +170,6 @@ const sameSections = (a: SectionShape[] | undefined, b: SectionShape[]) =>
     ),
   );
 
-/**
- * Remembers the view's lists from `content`, the lists' scrolling box, whenever they change while
- * it's given: only once the dashboard has landed, and only while it's in sight.
- */
 export const useRememberLists = (
   content: HTMLElement | null,
   view: string,

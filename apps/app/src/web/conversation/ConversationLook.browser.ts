@@ -73,7 +73,6 @@ const replyPlace = (page: Page) =>
     return { avatar: place('.agent-avatar'), heading: place('.message-heading') };
   });
 
-// The label and its dot, with no pet even on a model that has one: pets keep to the lists.
 test('a thinking model shows a quiet label that the reply takes the place of', async ({
   page,
   openFixture,

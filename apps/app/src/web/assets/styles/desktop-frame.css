@@ -7,7 +7,6 @@
   /* The buttons and their 20px inset, as FRAME_BUTTONS in src/desktop/interactions.ts puts them. */
   --frame-buttons: 94px;
 
-  /* How far the buttons reach into a row that covers the whole window. */
   --frame-left: var(--frame-buttons);
 
   /* How tall a row covering the top of the window is, so the buttons sit centred in it: in the
@@ -111,7 +110,6 @@
   padding-left: var(--frame-left);
 }
 
-/* A todo in Focus covers the window: its header's column starts after the buttons when it's near. */
 @media (--wider-than-phone) {
   :root[data-desktop-frame] .item-modal.todo-modal-focus .form-modal-header {
     align-items: center;
@@ -128,7 +126,6 @@
   }
 }
 
-/* The frame's screen editor covers the window: its bar starts after the buttons. */
 :root[data-desktop-frame] .se-bar {
   min-height: 68px;
   padding-left: calc(var(--frame-buttons) + var(--space-2));
@@ -264,7 +261,6 @@
 
   :root[data-desktop-frame][data-frame-buttons='rail'] .side-sheet-left .side-sheet-close {
     position: absolute;
-    /* 8px down the window, as the button it replaces, less the sheet's top border. */
     top: 7px;
     left: 12px;
     width: 36px;

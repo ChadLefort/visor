@@ -8,7 +8,6 @@ const linkedWork = (page: Page) =>
     .getByRole('region', { name: 'Linked work' })
     .filter({ has: page.getByText('Conversation 0') });
 
-// Answers the link the backend is saving, once it's waiting for `name`.
 const answer = async (page: Page, name: string, outcome: 'ok' | 'fail') => {
   await expect(page.locator('body')).toHaveAttribute('data-link-held', name);
   await page.evaluate((detail) => {
@@ -25,7 +24,6 @@ test('a chat shows as linked at once, and a removal the backend refuses comes ba
     document.body.dataset.holdLink = 'true';
   });
 
-  // The issue's panel, which already lists the chat linked to it.
   const panel = linkedWork(page);
 
   await panel.getByRole('button', { name: 'Link a chat' }).click();
@@ -33,7 +31,6 @@ test('a chat shows as linked at once, and a removal the backend refuses comes ba
   await page.keyboard.insertText('Conversation 7');
   await page.getByRole('menuitemcheckbox').filter({ hasText: 'Conversation 7' }).first().click();
   await expect(panel.getByRole('button', { name: 'Remove link to Conversation 7' })).toBeVisible();
-  // The picker stays open to link more: with its search empty, Esc closes it.
   await page.getByRole('searchbox').fill('');
   await page.keyboard.press('Escape');
   await expect(page.locator('.link-picker-popover')).toHaveCount(0);

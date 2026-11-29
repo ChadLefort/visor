@@ -48,7 +48,6 @@ export const memoryStorage = () => {
 
 let reloads = 0;
 
-/** Re-imports a module with a cache-busting query against fresh localStorage entries. */
 export const reloadWith = async <T>(
   entries: Record<string, string>,
   load: (query: string) => Promise<T>,

@@ -5,7 +5,6 @@ import { focusMarkdownEditor } from '~/web/shared/markdown-editor/focus-markdown
 export const withQuote = (body: string, quote: string) =>
   body.trim() ? `${body.trimEnd()}\n\n${quote}` : quote;
 
-// A quote goes to the end of the reply, which then takes the focus with the cursor after it.
 export const useReplyBox = () => {
   const [body, setBody] = useState('');
   const form = useRef<HTMLFormElement>(null);

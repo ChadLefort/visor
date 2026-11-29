@@ -2,7 +2,6 @@ import { type ImmichSettingsView, ImmichUpdateSchema } from '@visor/shared/integ
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 import * as z from 'zod/mini';
 
-// The other connectors, none of them set up.
 const UNSET: Record<string, unknown> = {
   '/api/beszel': { tokenSet: false },
   '/api/discord': { tokenSet: false, allowedUsers: [] },
@@ -20,8 +19,6 @@ const UNSET: Record<string, unknown> = {
 const KEY = 'immich-api-key-0123456789abcdef';
 const URL_SAVED = 'http://immich.local:2283';
 
-// Immich as Visor would answer it: a key it takes, and the albums it then sees. It keeps every body
-// the page sent, read as Visor reads it.
 const immichBackend = () => {
   let view: ImmichSettingsView = { keySet: false };
   const sent: unknown[] = [];
@@ -66,14 +63,12 @@ test('Immich connects with an API key it never shows again, and disconnects', as
   await key.fill(` ${KEY} `);
   await page.getByRole('button', { name: 'Save changes' }).click();
 
-  // Both go in trimmed, and the key isn't shown again.
   await expect(immich.getByText('Connected', { exact: true })).toBeVisible();
   await expect(immich.getByText('3 albums')).toBeVisible();
   await expect(key).toHaveValue('');
   await expect(key).toHaveAttribute('placeholder', 'Saved. Paste a new one to replace it.');
   expect(backend.sent).toEqual([{ url: URL_SAVED, key: KEY }]);
 
-  // A new address alone keeps the saved key.
   await immich.getByRole('textbox', { name: 'Address' }).fill('http://photos.local:2283');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect.poll(() => backend.sent.at(-1)).toEqual({ url: 'http://photos.local:2283' });

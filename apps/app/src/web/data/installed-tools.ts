@@ -13,8 +13,4 @@ export const installedToolsOptions = queryOptions({
   staleTime: 5 * 60_000,
 });
 
-/**
- * Which CLIs the views need are installed: GitHub needs gh, and a sandboxed cron needs the machine's
- * sandbox. Unknown while the backend answers, so nothing appears and then vanishes.
- */
 export const useInstalledTools = () => useQuery(installedToolsOptions).data;

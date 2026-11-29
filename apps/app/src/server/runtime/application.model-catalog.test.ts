@@ -113,14 +113,12 @@ it('discovers only on explicit settings catalog reads without models and keeps f
       favorite: false,
     });
     expect((await app.models.modelsForSettings()).preferences?.favorites).toEqual([]);
-    // Only startup's model load, which failed.
     expect(createRuntime).toHaveBeenCalledTimes(1);
     expect(readGlobalSettings).not.toHaveBeenCalled();
     expect(readSettingsCatalog).toHaveBeenCalledTimes(1);
 
     const state = await app.harness.inspect(BACKGROUND_CONTEXT);
 
-    // Only the chat cleanup, which runs no model, is scheduled, and nothing was submitted.
     expect(state.tasks.map((task) => task.record.kind)).toEqual(['durable.chat-prune']);
     expect(state.submissions).toEqual([]);
   } finally {
@@ -185,7 +183,6 @@ const openDefaultsApp = async (enabledModels?: string[]) => {
   const first = fauxProvider({ provider: 'first', models: [{ id: 'a', reasoning: true }] });
   const second = fauxProvider({ provider: 'second', models: [{ id: 'b', reasoning: false }] });
 
-  // Known, but not signed in here.
   const third = fauxProvider({ provider: 'third', models: [{ id: 'c' }, { id: 'd' }] });
 
   models.setProvider(first.provider);

@@ -10,10 +10,8 @@ import { useAreaName } from './useAreaName';
 import { useClimateTarget } from './useClimateTarget';
 import { useHomeCall } from './useHomeCall';
 
-// The side panel's width inside its padding, for laying out its choices.
 const CHOICE_WIDTH = 376;
 
-/** The big target with its steps, ahead of Home Assistant while the owner taps. */
 const Target = ({
   entity,
   send,
@@ -83,7 +81,6 @@ const Stats = ({ entity }: { entity: FrameEntity }) => {
   );
 };
 
-/** The thermostat: its target, modes, fan, presets and readings. */
 export const ClimateDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: () => void }) => {
   const { send } = useHomeCall(entity);
   const area = useAreaName(entity.area);

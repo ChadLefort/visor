@@ -3,11 +3,6 @@ import { useState } from 'react';
 
 type ChatHistory = Pick<TerminalChatSnapshot, 'sessionId' | 'agentId' | 'messages'>;
 
-/**
- * Joins a snapshot's window onto what the chat shows. The server sends only the latest messages,
- * so each new one pushes the oldest out of its window; those stay shown, up to `max`, until the
- * agent's session or the subagent shown changes, or a window no longer meets them.
- */
 export const joinChatHistory = (
   shown: ChatHistory,
   next: ChatHistory,

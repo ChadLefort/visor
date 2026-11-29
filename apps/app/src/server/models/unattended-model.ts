@@ -15,13 +15,8 @@ import type { ModelAvailabilityStore } from './model-availability';
 
 type ModelRef = { provider: string; modelId: string };
 
-/** Something that runs on its own, as its fallback names it. */
 export type FallbackSource = Pick<ModelFallback, 'source' | 'label' | 'view'>;
 
-/**
- * The model an unattended run starts on: its own while it can run, else the owner's default, with a
- * note for the transcript saying why. With no model of its own it checks the default can run.
- */
 export type UnattendedAgent = (
   source: FallbackSource,
   model: AgentSettings | undefined,
@@ -120,7 +115,6 @@ type Resolution = {
   fast: boolean;
 };
 
-// The default model runs instead, or, when it can't either, the run stops and says why.
 const runOnDefault = async ({
   state,
   availability,

@@ -11,7 +11,6 @@ const GUIDANCE = [
   'A single shell command, edit or report stays a direct call.',
 ].join('\n');
 
-/** Nudges the agent toward one code mode script over many separate calls while code mode is on. */
 export const codemodeGuidanceExtension = defineExtension({
   name: 'durable.codemode-guidance',
   sections: [

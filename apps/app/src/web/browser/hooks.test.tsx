@@ -39,10 +39,6 @@ const Sync = () => {
 
 type Answer = 'exists' | 'gone' | 'never' | 'fails';
 
-/**
- * The desktop sync, with the chat's own sign-ins on this device. The archived list never has it,
- * as when it's open now; only the board says whether it still exists.
- */
 const renderSync = async (answer: Answer) => {
   const cleared: string[] = [];
   const asked: string[][] = [];
@@ -90,7 +86,6 @@ const settled = async (queryClient: ReturnType<typeof testQueryClient>) => {
 it("keeps the sign-ins of a chat a stale dashboard doesn't list, while the board still has it", async () => {
   const { cleared, asked, queryClient } = await renderSync('exists');
 
-  // As on waking: the dashboard from before the Mac slept, archived then, brought back since.
   act(() => {
     queryClient.setQueryData<Dashboard>(DASHBOARD_KEY, (stale) => stale && { ...stale, chats: [] });
   });
@@ -112,7 +107,6 @@ it('clears nothing while the board has not answered, or when asking fails', asyn
 
     await waitFor(() => expect(asked.length).toBeGreaterThan(0));
 
-    // The failure has landed, so the sync has had its chance to act on it.
     if (answer === 'fails')
       await waitFor(() =>
         expect(

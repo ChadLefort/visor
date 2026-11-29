@@ -108,7 +108,6 @@ const UnknownChip: FC<{ on: string }> = ({ on }) => {
   );
 };
 
-// Start's place while where its work stands hasn't been answered: its size, with nothing to press.
 const StartWaiting: FC<{ label: string; prominent?: boolean }> = ({ label, prominent }) => (
   <span
     className={`button ${prominent ? 'button-approve' : ''} todo-start todo-start-waiting`}
@@ -155,7 +154,6 @@ const OpenRowStart: FC<RowStartProps> = ({ todo, state, conversations, onSelect 
   const plan = useStartPlan(todo, state?.finished);
   const start = useStartPress(todo, onSelect);
 
-  // Another press holds every Start, so this one waits as it does before its state is known.
   const held = useHeldByOther(todo.id);
 
   return (

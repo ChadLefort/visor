@@ -122,7 +122,6 @@ test("work moves to another workflow on the owner's word alone, until its first 
 
   await conversation?.waitForIdle(BACKGROUND_CONTEXT);
 
-  // The kickoff and the ticket's own text aren't the owner's word, so the work stays where it began.
   expect(heard[0]).toContain('Spike (`quick-try`)');
   expect(results[0]).toContain('Ask them which workflow to use');
   expect(await progress(app)).toEqual({ workflow: undefined, stage: 'research', results: [] });

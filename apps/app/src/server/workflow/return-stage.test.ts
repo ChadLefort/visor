@@ -36,7 +36,6 @@ const said = (message: Transcript['messages'][number] | undefined) => {
 
 const PR = { number: 12, url: 'https://github.com/example/site/pull/12' };
 
-// The agent goes back once it hears "Go back", then waits; tool replies come back here.
 const openApp = async (args: Parameters<typeof fauxToolCall>[1], tool = 'return_to_stage') => {
   const root = await mkdtemp(join(tmpdir(), 'visor-return-'));
   const { options, faux } = createFixtureModels();
@@ -83,7 +82,6 @@ const conversation = async (app: Application, key: string) => {
   return found;
 };
 
-// A ticket placed at a later stage, with the worktree and pull request earlier stages left.
 const ticketAt = async (app: Application, root: string, change: Partial<StoredItem>) => {
   await app.jira.createTicket({ key: 'PROJ-1', summary: 'Ticket PROJ-1', description: 'Do it.' });
 
@@ -121,7 +119,6 @@ test('a finished part starts the next on a stacked branch, after the owner appro
 
   const ticket = await goBack(app);
 
-  // Preparing the workspace again keeps the new branch.
   expect((await app.harness.snapshot(WorkspaceDoc, found.id, BACKGROUND_CONTEXT))?.branch).toBe(
     'PROJ-1-part-two',
   );
@@ -139,7 +136,6 @@ test('a finished part starts the next on a stacked branch, after the owner appro
     part: { branch: 'PROJ-1-part-one', pullRequest: PR },
   });
 
-  // The call ends the turn, so its reply is read from the transcript.
   const reply = (await app.conversations.snapshot('PROJ-1')).messages.findLast(
     (message) => message.toolName === 'return_to_stage' && message.toolPhase === 'result',
   )?.text;

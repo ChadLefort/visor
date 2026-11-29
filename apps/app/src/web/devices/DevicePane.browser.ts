@@ -9,7 +9,6 @@ import { devicesBackend, phone, tools, UDID } from './devices-backend.fixture';
 
 type Setup = Parameters<typeof devicesBackend>[0] & {
   noWebCodecs?: boolean;
-  /** The panel's stored state, as an earlier session left it. */
   stored?: object;
 };
 
@@ -47,7 +46,6 @@ const open = async (
 const shell = (page: Page) => page.locator('.device-shell');
 const screen = (page: Page) => page.locator('canvas.device-screen');
 
-// Clicks the screen at a fraction of its width and height, as a tap there.
 const tap = async (page: Page, target: Locator, x: number, y: number) => {
   const box = await target.boundingBox();
 
@@ -79,7 +77,6 @@ test('plays the stream and sends taps, keys and Home as typed input', async ({
   await expect(shell(page)).toHaveAttribute('data-status', 'streaming');
   await expect(screen(page)).toHaveJSProperty('width', 64);
   await tap(page, screen(page), 0.5, 0.25);
-  // Only the key going down, so the screen sends no key up.
   await page.keyboard.down('h');
   await page.locator('[aria-label="Home"]').click();
   await expect.poll(() => events(backend.posted).length).toBeGreaterThanOrEqual(4);
@@ -148,7 +145,6 @@ test('loads the screen in the box its picture takes, so nothing moves when it sh
     await open(page, openFixture, {
       list: LIST,
       videoHeld,
-      // The 4x8 seed's shape, as the screen last showed.
       stored: { shapes: { [UDID]: 0.5 } },
     });
     await expect(shell(page)).toContainText('Connecting to Visor iPhone 17');
@@ -208,7 +204,6 @@ test('resizes by drag and arrow keys, keeps the width and still taps where the p
   await expect.poll(paneWidth).toBe(496);
   expect(await storedWidth(page)).toBe(496);
 
-  // The screen keeps the 4x8 frame's shape at the new size, and a tap reads off that box.
   expect(
     await screen(page).evaluate((element) => {
       const { width, height } = element.getBoundingClientRect();

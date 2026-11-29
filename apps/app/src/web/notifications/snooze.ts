@@ -35,10 +35,6 @@ export const useSnoozeConversation = () => {
   });
 };
 
-/**
- * Snoozes or wakes several conversations at once. A failure reads the dashboard again, since the
- * others may have landed.
- */
 export const useSnoozeConversations = () => {
   const client = useQueryClient();
 

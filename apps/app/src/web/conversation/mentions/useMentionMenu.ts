@@ -61,7 +61,6 @@ const useMentionSearch = (folder: string | undefined, query: string | undefined,
   const result = useQuery({
     ...codeSearchOptions(folder ?? '', 'files', query ?? ''),
     enabled: open && settled === search,
-    // Never select results for a previous query, even within the same folder.
     placeholderData: undefined,
   });
 

@@ -127,14 +127,12 @@ const git = (args: string[]) => {
 
 const readResult = async (path: string) => ResultSchema.parse(await Bun.file(path).json());
 
-/** Result files, oldest first; their names are `<sha>-<time>.json`. */
 const resultFiles = async (sha?: string) =>
   (await readdir(RESULTS).catch(() => []))
     .filter((file) => file.endsWith('.json') && (!sha || file.startsWith(sha.slice(0, 12))))
     .toSorted((a, b) => a.slice(13).localeCompare(b.slice(13)))
     .map((file) => join(RESULTS, file));
 
-/** The baseline, a result file, or the newest result at a Git ref of the same app, iPhone or not. */
 const comparisonTarget = async (target: string, ios: boolean) => {
   if (await Bun.file(target).exists())
     return { label: basename(target, '.json'), result: await readResult(target) };
@@ -209,13 +207,10 @@ const measure = async (
   const asked = new Set(groups);
   const wants = (...names: Group[]) => names.some((name) => asked.has(name));
 
-  // Microbenchmarks run first, on an otherwise quiet machine.
   if (wants('micro')) metrics.push(...(await step('micro', runMicroBenchmarks)).metrics);
 
-  // The API's own cost, in a fixture backend of the bench's own, needs no build either.
   if (wants('endpoints')) metrics.push(...(await step('endpoints', measureEndpoints)));
 
-  // The frame's page builds and serves itself, with no app build or demo.
   if (wants('frame')) metrics.push(...(await step('frame', measureFrame)));
 
   if (!wants('bundle', 'visor', 'backend', 'server', 'loads', 'shift', 'stream', 'idle', 'ios'))
@@ -231,10 +226,8 @@ const measure = async (
 
   if (wants('bundle')) metrics.push(...(await step('bundle', measureBundle)));
 
-  // visor needs no demo, and its startup moves more with one running.
   if (wants('visor')) metrics.push(...(await step('visor', measureVisor)));
 
-  // The backend's start, before the demo's own backend runs beside it.
   if (wants('backend')) metrics.push(...(await step('backend', measureBackend)));
 
   const demo = wants('server', 'loads', 'shift', 'stream', 'idle')
@@ -260,7 +253,6 @@ const measure = async (
     if (demo && wants('shift', 'stream', 'idle'))
       await step('demo settling', () => settle(demo.origin));
 
-    // Before streaming, whose chats would add rows to the sidebar between runs.
     if (demo && wants('shift'))
       metrics.push(...(await step('shift', () => measureShift(demo.origin))));
 

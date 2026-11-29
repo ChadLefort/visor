@@ -25,10 +25,6 @@ const readToken = async () => {
   return token;
 };
 
-/**
- * REST reads with the token of the owner's `gh` login, kept in memory only. A rejected token is
- * read again once, so `gh auth refresh` takes effect without a restart.
- */
 export const createGithubFetch = (token: () => Promise<string> = readToken): GithubFetch => {
   const current = memoPromise(token);
 

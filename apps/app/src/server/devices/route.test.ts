@@ -76,7 +76,6 @@ const mount = async ({
     };
   };
 
-  // Stands in for `xcode-select`, which finding the toolchain starts.
   const probes = { count: 0 };
 
   const devices = createDevices({
@@ -326,7 +325,6 @@ test('asks for a fresh keyframe once each viewer gets video, one bitrate nudge a
     return recorded.bitrates?.length === 4 ? recorded : undefined;
   });
 
-  // Each up one and back, never restoring the other's raised bitrate.
   expect(seen.bitrates).toEqual([6_000_001, 6_000_000, 6_000_001, 6_000_000]);
 });
 
@@ -429,8 +427,6 @@ test('streams an emulator through the socket Visor holds, each packet behind its
 const starts = (recorded: HubRecord) =>
   recorded.requests.filter((entry) => entry.path === '/vendor/serve-sim/grid/api/start').length;
 
-// Waits for the hub to be attaching, then for `asked` simctl listings, the screen's own refresh
-// before it attaches, and lets the attach finish.
 const finishAttach = async (record: string, commands: string[][], asked: number) => {
   const { origin } = await eventually(async () => {
     const recorded = await hubRecord(record);

@@ -9,7 +9,6 @@ final class RexWorkspace {
   private(set) var block: String
   var failure: String?
   var switching = false
-  /// Each pane's screen as the grid last read it, which a card shows until it reads it again.
   @ObservationIgnored var screens: [String: Terminal] = [:]
   private(set) var acting: RexAction?
   @ObservationIgnored weak var host: TerminalHost?
@@ -136,7 +135,6 @@ final class RexList {
   private(set) var sessions: RexSessions?
   private(set) var failure: String?
   private var statuses: [String: RexStatus] = [:]
-  /// Last pane viewed on the phone per window, cleared if Rex moves focus elsewhere on the Mac.
   private var recent: [String: String] = [:]
   @ObservationIgnored private var pendingActiveBlock: String?
   @ObservationIgnored private var lastFocused: [String: String] = [:]
@@ -180,10 +178,8 @@ final class RexList {
     let stream = RexConnection.statusStream(client)
 
     stream.start(
-      // Changes made while the stream was down only show in a fresh read.
       onOpen: { [weak self] in await self?.load(client) },
       handle: { [weak self] event in
-        // A pane that starts or leaves an agent CLI gains or loses its chat view, which a read shows.
         if event.kind == .program {
           await self?.load(client)
 

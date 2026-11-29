@@ -24,10 +24,6 @@ type RunFold = ReturnType<typeof useRunFold>;
 
 type RunsPillProps = { fold: RunFold; lead?: ReactNode; children?: ReactNode };
 
-/**
- * The orchestrator row's end: how many runs it has, which shows or folds them, after `lead`, like
- * the mark of the instance the row is on.
- */
 export const RunsPill: FC<RunsPillProps> = ({ fold, lead, children }) => {
   const { count } = fold;
 
@@ -53,15 +49,12 @@ type Orchestrator = Pick<Ticket, 'summary'>;
 
 type RunProviderProps = {
   provider?: string;
-  /** Whether its status shows the provider's working pet, which stands in for the mark. */
   pet?: boolean;
 };
 
-// A run's provider, after its status where an ordinary row has it.
 const RunProvider: FC<RunProviderProps> = ({ provider, pet }) =>
   provider && !pet && <ProviderIcon provider={provider} size={14} />;
 
-// Where a run works, at its row's end: its instance, or this one while it's linked to others.
 const RunPlaceMark: FC<{ instance?: { url: string; name: string } }> = ({ instance }) => {
   const place = useRunPlace(instance);
 
@@ -75,7 +68,6 @@ type RunRowProps = {
   onSelect: (key: string) => void;
 };
 
-// A real row of the list, right after its orchestrator's, so the arrows, j and k walk through it.
 const RunRow: FC<RunRowProps> = ({ run, orchestrator, open, onSelect }) => {
   const press = useRowPress(run.key, onSelect);
   const prefetch = usePrefetchSnapshot(run.key);

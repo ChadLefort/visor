@@ -204,7 +204,6 @@ struct SiteWebView: UIViewRepresentable {
     }
   }
 
-  /// Sites keep their sign-ins across launches, apart from Visor's own hosted pages.
   private static let storage = WKWebsiteDataStore(
     forIdentifier: UUID(
       uuid: (0x56, 0x49, 0x53, 0x4F, 0x52, 0x2D, 0x53, 0x49, 0x54, 0x45, 0x53, 0x2D, 0x57, 0x45, 0x42, 0x31)))

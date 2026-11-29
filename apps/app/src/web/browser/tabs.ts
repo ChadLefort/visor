@@ -31,10 +31,6 @@ export const sendFrameMessage = async (
     )
   ).reply;
 
-/**
- * Tells the backend about a tab the app just opened, then loads its first page. A tab the backend
- * turns down frees its view.
- */
 export const registerDesktopTab = async (key: string, tab: string, url?: string) => {
   try {
     await changeDesktopTab(key, { action: 'add', tab });

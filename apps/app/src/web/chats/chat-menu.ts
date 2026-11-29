@@ -3,7 +3,6 @@ import { Pencil, Trash2 } from 'lucide-react';
 
 import type { useConversationRowActions } from '~/web/conversation-actions/useConversationRowActions';
 
-/** A chat row's menu. Rows that show the chat's own title also rename it. */
 export const chatMenu = (
   actions: ReturnType<typeof useConversationRowActions>,
   onRename?: () => void,

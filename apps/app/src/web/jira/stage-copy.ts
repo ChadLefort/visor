@@ -2,13 +2,11 @@ import type { JiraMapping } from '@visor/shared/jira-panel';
 
 type StageCopy = {
   name: string;
-  /** What it means to Visor, in six words or fewer. */
   meaning: string;
   /** A board can do without it, so an empty one reads as not used. */
   optional?: boolean;
 };
 
-/** What each place on the board means to Visor, in the order a ticket moves through them. */
 export const STAGE_COPY: Record<JiraMapping, StageCopy> = {
   new: { name: 'To do', meaning: 'Not started yet' },
   building: { name: 'Building', meaning: 'The agent starts work here' },

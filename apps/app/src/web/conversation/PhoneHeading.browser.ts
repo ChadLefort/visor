@@ -22,7 +22,6 @@ const open = async (page: Page, openFixture: OpenFixture) => {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 };
 
-// Scrolls the transcript as a finger or a wheel does, and waits for it to stop.
 const wheel = async (page: Page, by: number) => {
   const ended = scrollEnd(timeline(page));
 
@@ -31,7 +30,6 @@ const wheel = async (page: Page, by: number) => {
   await ended;
 };
 
-// The bar's bottom edge, against the top of the panel it sits in.
 const shownBy = async (page: Page) => {
   const [bar, box] = await Promise.all([heading(page).boundingBox(), panel(page).boundingBox()]);
 
@@ -47,7 +45,6 @@ test('a slim bar names the chat, with what else has news, and opens the navigati
   await expect(title(page)).toHaveAttribute('aria-haspopup', 'dialog');
   await expect(heading(page).locator('.run-title-meta')).toContainText('2 unseen');
 
-  // The whole title takes the tap, its second line too.
   const block = heading(page).locator('.run-title[data-switch]');
 
   for (const target of [block, page.getByRole('button', { name: 'Open navigation' })])
@@ -70,7 +67,6 @@ test('the bar slides away as the transcript scrolls down, and back on the way up
   await open(page, openFixture);
   await expect.poll(() => shownBy(page)).toBe(52);
 
-  // What the app scrolls itself, like following a reply, leaves it be.
   await timeline(page).evaluate((view) => {
     view.scrollTop -= 400;
   });
@@ -87,10 +83,8 @@ test('the bar slides away as the transcript scrolls down, and back on the way up
   await wheel(page, 300);
   await expect(panel(page)).toHaveAttribute('data-heading-hidden');
   await expect.poll(() => shownBy(page)).toBeLessThanOrEqual(0);
-  // The transcript keeps its size, so hiding the bar moves nothing in it.
   expect(await timeline(page).boundingBox()).toEqual(before);
 
-  // Focus in it, from the keyboard or Vim, brings it back while it's there.
   await title(page).focus();
   await expect.poll(() => shownBy(page)).toBe(52);
   await timeline(page).focus();
@@ -105,7 +99,6 @@ test('the bar slides away as the transcript scrolls down, and back on the way up
   await wheel(page, -100_000);
   await expect(panel(page)).not.toHaveAttribute('data-heading-hidden');
 
-  // At the top the first message sits under the bar, not behind it.
   const [first, bar] = await Promise.all([
     page.getByText('Question 1?', { exact: true }).boundingBox(),
     heading(page).boundingBox(),

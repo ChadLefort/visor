@@ -67,7 +67,6 @@ it('still offers the other models when the default model is missing', async () =
   );
 });
 
-// Pi's models load after the backend listens, so everything that reads them waits until they have.
 it("loads Pi's models behind ready, and readers wait for them", async () => {
   const fixture = createFixtureModels();
   const config = loadConfig();

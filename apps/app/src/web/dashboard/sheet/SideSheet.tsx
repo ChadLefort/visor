@@ -12,7 +12,6 @@ import { swipeToClose } from './sheet-close';
 import { openReporter, registerSheet, trackOpenSheet } from './sheet-registry';
 import '../assets/mobile.css';
 
-// The menu's three lines, which fold into an X as the navigation slides in and back as it leaves.
 const MenuClose: FC = () => (
   <svg
     className="menu-close"
@@ -44,7 +43,6 @@ const SideSheetHeading: FC<SideSheetHeadingProps> = ({ title, focusClose, quiet 
       <Button
         className="side-sheet-close"
         slot="close"
-        // Meant: on desktop the dialog's first focus goes to its close button.
         autoFocus={focusClose}
         aria-label={`Close ${title.toLowerCase()}`}
       >
@@ -75,17 +73,14 @@ const openSetter =
     report?.(open);
   };
 
-// Whether the sheet is open, and every way it closes: a swipe, navigating, or another sheet opening.
 const useSheetOpen = ({ side, title, isOpen, onOpenChange, isMobile }: SheetOpenOptions) => {
   const router = useRouter();
   const [localOpen, setLocalOpen] = useState(false);
-  // Where a swipe let go of it, so it slides on from there instead of from off screen.
   const [from, setFrom] = useState<number>();
 
   const report = openReporter(isOpen, onOpenChange);
   const setOpen = openSetter(setLocalOpen, report);
 
-  // A swipe on the page opens it on phones.
   useEffect(() => {
     if (!isMobile) return;
 
@@ -109,7 +104,6 @@ const useSheetOpen = ({ side, title, isOpen, onOpenChange, isMobile }: SheetOpen
     [router, report],
   );
 
-  // Known as open while it is, so navigating from a phone can close it first.
   const shown = isOpen ?? localOpen;
 
   useEffect(() => {
@@ -131,7 +125,6 @@ const useSheetOpen = ({ side, title, isOpen, onOpenChange, isMobile }: SheetOpen
 };
 
 type SheetTriggerProps = Pick<SideSheetProps, 'title' | 'icon'> & {
-  /** While its sheet is open or sliding away, which may draw its own button in this one's place. */
   covered: boolean;
   onOpen: () => void;
 };

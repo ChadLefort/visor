@@ -3,7 +3,6 @@ import { join } from 'node:path';
 
 import { build } from 'vite';
 
-/** The frame's budgets: initial JS and all CSS, gzipped, in bytes. */
 export const BUDGETS = { initialJs: 100 * 1024, css: 15 * 1024 } as const;
 
 const gzipSize = async (path: string) =>
@@ -35,10 +34,6 @@ export const buildFrame = async (outDir: string) => {
   }
 };
 
-/**
- * What a build weighs: the scripts and stylesheets `index.html` loads before anything else, the
- * lazy chunks, and every stylesheet, each gzipped.
- */
 export const measureBuild = async (outDir: string) => {
   const html = await Bun.file(join(outDir, 'index.html')).text();
 

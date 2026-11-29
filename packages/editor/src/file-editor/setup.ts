@@ -49,7 +49,6 @@ import { cursorPlace } from './status';
 import { followViewPreference, viewPreference } from './view-preferences';
 import './assets/dialogs.css';
 
-// The bars draw with the finder's fields and toggles.
 import '../finder/assets/finder.css';
 import '../finder/assets/replace.css';
 
@@ -121,9 +120,7 @@ const editorTheme = EditorView.theme({
   },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '23px', overflow: 'auto' },
-  // Room for the plus beside the number, which reaches a little past the gutter.
   '.cm-gutter.cm-lineNumbers': { overflow: 'visible' },
-  // A finger starting on a number drags over the lines rather than scrolling them.
   '.cm-lineNumbers .cm-gutterElement': {
     position: 'relative',
     padding: '0 16px 0 5px',
@@ -221,12 +218,10 @@ const editorTheme = EditorView.theme({
 
 export type JumpDirection = 'back' | 'forward';
 
-/** What each open view does. Per view, since the state and its extensions outlive any one of them. */
 export const viewHandlers = new WeakMap<
   EditorView,
   {
     update: (update: ViewUpdate) => void;
-    /** Opens a comment on these lines, counting from one. */
     comment: (first: number, last: number) => void;
     walk: (direction: JumpDirection) => void;
     openThreads: (ids: readonly string[]) => void;
@@ -246,7 +241,6 @@ const reportUpdates = EditorView.updateListener.of((update) =>
   viewHandlers.get(update.view)?.update(update),
 );
 
-// Go to line opens Visor's bar in place of CodeMirror's dialog, on the same key.
 const SHARED_KEYS = [
   ...historyKeymap,
   ...searchKeymap.filter(({ run }) => run !== gotoLine),
@@ -423,7 +417,6 @@ export const editingMode = (vim: boolean) => [
   historyCompartment.reconfigure(editingHistory(vim)),
 ];
 
-/** Starts undo over, which taking the history out and putting it back in does. */
 export const resetHistory = (view: EditorView, vim: boolean) => {
   view.dispatch({ effects: historyCompartment.reconfigure([]) });
   view.dispatch({ effects: historyCompartment.reconfigure(editingHistory(vim)) });
@@ -471,7 +464,6 @@ export const fileEditorState = ({
       threadGutter((view, ids) => viewHandlers.get(view)?.openThreads(ids)),
       editorTheme,
       reportUpdates,
-      // Where a pane key into the code lands, as on the file itself rather than its tabs.
       EditorView.contentAttributes.of({
         'aria-label': `Contents of ${path}`,
         [VIM_ATTRIBUTE.paneFocus]: '',
@@ -482,7 +474,6 @@ export const fileEditorState = ({
 /** Indenting and bracket matching for the file's language. Shiki alone does its colors. */
 export const loadLanguage = async (view: EditorView, path: string) => {
   const description = LanguageDescription.matchFilename(languages, path);
-  // Without it the file still edits and colors; it only loses smart indenting and bracket matching.
   const support = await description?.load().catch(() => undefined);
 
   if (support && view.dom.isConnected)

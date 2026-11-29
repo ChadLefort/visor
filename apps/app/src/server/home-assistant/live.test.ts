@@ -25,7 +25,6 @@ const KITCHEN = {
   ],
   devices: [{ id: 'dev-ceiling', area_id: 'kitchen' }],
   entities: [
-    // The light has no area of its own, so it takes its device's.
     { entity_id: 'light.ceiling', device_id: 'dev-ceiling', area_id: null },
     { entity_id: 'lock.front', area_id: 'hall', device_id: null },
   ],

@@ -181,11 +181,8 @@ export type LinkSearchProps = {
   linked: Linked;
   onLink: (choice: LinkChoice) => void;
   onUnlink: (choice: LinkChoice) => void;
-  /** Kinds the place holds one of, so picking another replaces it, as a radio would. */
   single?: readonly LinkKind[];
-  /** What's linked in a way this place can't take off, like a todo linked through its event. */
   locked?: Linked;
-  /** Kinds that can take no more links, so only their linked rows can be picked. */
   full?: readonly LinkKind[];
 };
 

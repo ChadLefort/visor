@@ -13,7 +13,6 @@ test('opens the menu from the keyboard in Vim mode and picks from it', async ({
   const count = page.locator('.sidebar-priority .ticket-heading .subtle-count');
   const before = Number(await count.textContent());
 
-  // j and k reach Needs you rows like any other; the menu key opens the focused row's menu.
   await row('Water the plants').focus();
   await page.keyboard.press('j');
   await expect(row('Approve implementation')).toBeFocused();
@@ -24,7 +23,6 @@ test('opens the menu from the keyboard in Vim mode and picks from it', async ({
   const items = page.locator('[role="menu"][aria-label="Actions"] [role="menuitem"]');
 
   await expect(items).toHaveCount(2);
-  // The menu takes focus, so arrows and Enter pick from it.
   await expect(items.filter({ hasText: /^Dismiss$/ })).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(items.filter({ hasText: "Don't suggest this" })).toBeFocused();

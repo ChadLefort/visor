@@ -78,9 +78,7 @@ type RuntimeState = {
 
 type RestartState = {
   enabled: boolean;
-  /** Set once a restart starts closing, so the runtime's end doesn't end the process. */
   replacing: boolean;
-  /** LAN sharing to turn back on in the replacement process, as `SharingOptions` JSON. */
   sharing?: string;
   ended: { promise: Promise<void>; resolve: () => void };
 };

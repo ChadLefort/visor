@@ -14,32 +14,21 @@ import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 
 const KEPT_RUNS = 12;
 
-/** What a review made of one entry. `kept` is the owner's answer to a flag. */
 export type StoredVerdict = { verdict: MemoryVerdict; reason?: string; at: string; kept?: true };
 
-/**
- * The memory switches, what reviews found and the review's own schedule. The entries themselves
- * stay in their Markdown files.
- */
 export type MemoryState = {
   off?: true;
   disabled: string[];
-  /** Project chats from before projects had memory have been given it. */
   projectChats?: true;
-  /** The latest verdict for each entry, by memory id and then the entry's hash. */
   verdicts: Record<string, Record<string, StoredVerdict>>;
   review: {
     settings?: MemoryReviewSettings;
     revision: number;
     owner?: OwnerPrincipal;
-    /** The background task that waits for the next review, while it's on. */
     task?: TaskId;
     nextAt?: number;
-    /** The revision of the review that's checking entries now. */
     running?: number;
-    /** Each memory's entries and code as last reviewed, so one that hasn't changed is passed over. */
     seen: Record<string, string>;
-    /** Newest first. */
     runs: MemoryReviewRun[];
   };
 };
@@ -51,7 +40,6 @@ export const MemoryDoc = defineDoc<MemoryState>({
   initial: () => ({ disabled: [], verdicts: {}, review: { revision: 0, seen: {}, runs: [] } }),
 });
 
-/** Names an entry by its text, so a verdict follows the entry and an edit starts it over. */
 export const entryHash = (text: string) =>
   createHash('sha256').update(text.trim()).digest('hex').slice(0, 16);
 
@@ -72,7 +60,6 @@ export const verdictOf = (
   return verdicts && Object.hasOwn(verdicts, hash) ? verdicts[hash] : undefined;
 };
 
-/** An entry a review called outdated that the owner hasn't kept, which prompts mark. */
 export const possiblyOutdated = (
   state: Pick<MemoryState, 'verdicts'> | undefined,
   id: string,
@@ -113,7 +100,6 @@ export const forgetVerdicts = (state: MemoryState, id: string, entries: readonly
   if (!Object.keys(verdicts).length) delete state.verdicts[id];
 };
 
-/** Records a review's verdicts for a memory's entries, keeping the owner's answer to an old flag. */
 export const recordVerdicts = (
   state: MemoryState,
   id: string,

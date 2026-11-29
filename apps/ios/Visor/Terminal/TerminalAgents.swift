@@ -44,7 +44,6 @@ struct AgentMark: View {
     ProviderMark(provider: agent.mark, size: size)
   }
 
-  /// The mark as a picture, for a menu's item, which draws only images.
   static func image(_ agent: AgentCLI) -> Image {
     let renderer = ImageRenderer(content: AgentMark(agent: agent, size: 20))
 

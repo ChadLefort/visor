@@ -14,7 +14,6 @@ afterEach(async () => {
   }
 });
 
-// A home with a homelab, a plain notes folder, secrets, Visor's profile and a few links.
 const ownerHome = async () => {
   const home = await realpath(await mkdtemp(join(tmpdir(), 'visor-owner-home-')));
   const rules = { home, profile: join(home, '.config', 'visor') };
@@ -37,7 +36,6 @@ test('lets the owner choose a repository or a plain folder in their home, by its
 
   expect(await checkOwnerFolder(join(home, 'homelab'), rules)).toBe(join(home, 'homelab'));
   expect(await checkOwnerFolder('~/notes', rules)).toBe(join(home, 'notes'));
-  // A link to an allowed folder is that folder.
   expect(await checkOwnerFolder('~/lab', rules)).toBe(join(home, 'homelab'));
 });
 
@@ -70,7 +68,6 @@ test.each([
   await expect(checkOwnerFolder(path, rules)).rejects.toThrow(reason);
 });
 
-// A chat's folder and a project's follow the same rules, so the refusal fits either.
 test.each(['~', '~/.ssh', '~/.config/visor', '/etc'])(
   'refuses %s in words that fit a chat or a project',
   async (path) => {

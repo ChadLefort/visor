@@ -24,7 +24,6 @@ setVimMode(true);
 
 type RowsProps = { id: string; label: string; rows: string[]; hidden?: boolean };
 
-// Like the sidebar's conversation lists: picking with the arrows, so j and k must only move focus.
 const Rows: FC<RowsProps> = ({ id, label, rows, hidden }) => (
   <GridList
     id={id}

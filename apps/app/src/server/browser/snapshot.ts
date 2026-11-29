@@ -12,7 +12,6 @@ export type Numbering = {
   loaderId: string;
   counter: { next: number };
   byBackend: Map<number, string>;
-  /** The last snapshot's lines and which view they show, for `changes`. */
   lines?: string[];
   view?: string;
 };
@@ -21,7 +20,6 @@ export type Snapshot = { lines: string[]; handles: Map<string, number>; truncate
 
 export const MAX_LINES = 400;
 
-// What one text line and the whole snapshot may hold, however the page splits its text.
 const MAX_TEXT = 300;
 const MAX_CHARS = 60_000;
 
@@ -48,8 +46,6 @@ const INTERACTIVE = new Set([
   'treeitem',
 ]);
 
-// Unnamed elements that still give a page its shape. Other unnamed wrappers are left out and
-// their children move up a level.
 const STRUCTURE = new Set([
   'alertdialog',
   'article',
@@ -77,10 +73,8 @@ const STRUCTURE = new Set([
   'tree',
 ]);
 
-// Rows and cells take clicks often enough to number, as React tables and lists do.
 const CLICKABLE = new Set(['cell', 'gridcell', 'row', 'listitem', 'image', 'heading']);
 
-// Containers named after their own text, which their children then say again.
 const CONTAINERS = new Set(['cell', 'gridcell', 'row', 'listitem']);
 
 const STATES = ['checked', 'pressed', 'expanded', 'selected', 'disabled', 'required'] as const;
@@ -139,7 +133,6 @@ const refFor = (numbering: Numbering, backend: number) => {
 
 type Visit = { id: string; depth: number; parentName: string };
 
-// A link's or button's own text is already in its name.
 const alreadySaid = (parentName: string, text: string) => parentName.includes(text);
 
 type Options = { interactive?: boolean; within?: string };
@@ -147,7 +140,6 @@ type Options = { interactive?: boolean; within?: string };
 const nameOf = (ax: AxNode, role: string, byId: Map<string, AxNode>, scrub: Scrub) => {
   const raw = valueOf(ax.name);
 
-  // Layout tables and containers named after their own contents would say it all twice.
   if (typeof raw !== 'string' || role.startsWith('Layout')) return '';
 
   if (
@@ -211,7 +203,6 @@ const startingPoints = (byId: Map<string, AxNode>, numbering: Numbering, within?
   return [...byId.keys()].filter((id) => !children.has(id));
 };
 
-/** The lines so far, kept within a snapshot's bounds. */
 class Writer {
   readonly lines: string[] = [];
   readonly handles = new Map<string, number>();
@@ -220,7 +211,6 @@ class Writer {
   // The text line just written, which text split across inline elements joins up to a line's worth.
   #text: { depth: number; value: string } | undefined;
 
-  /** Writes a line, or says the snapshot is full. */
   add(depth: number, line: string, handle?: readonly [string, number]) {
     const indented = '  '.repeat(depth) + line;
 
@@ -232,7 +222,6 @@ class Writer {
 
     this.#text = undefined;
 
-    // Only what the agent was shown can be clicked.
     if (handle) this.handles.set(handle[0], handle[1]);
 
     this.lines.push(indented);
@@ -269,7 +258,6 @@ type Walk = {
   out: Writer;
 };
 
-/** Writes one node's line, if it has one, and says whether it did. */
 const writeNode = (
   { scrub, numbering, interactive, out }: Walk,
   ax: AxNode,

@@ -14,7 +14,6 @@ const build = resolve('apps/app/e2e/.build');
 export default defineConfig({
   ...shared,
   testDir: 'apps/app/e2e',
-  // One demo serves every test.
   workers: 1,
   timeout: 60_000,
   expect: {

@@ -9,7 +9,6 @@ import { BoardDoc } from '~/server/workflow/documents';
 import { calendarRangeInstants } from './actions';
 import { CALENDAR_OWNER, calendarDraft, openCalendarFixture } from './calendar.fixture';
 
-// A well-formed id that no todo has.
 const MISSING_TODO = 'todo-00000000-0000-4000-8000-000000000000';
 const CHAT_KEY = 'chat-00000000-0000-4000-8000-000000000000';
 

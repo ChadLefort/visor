@@ -83,7 +83,6 @@ test('keeps configured shortcuts and Vim result navigation, and opens the key gu
   await expect(page.locator('main > button')).toBeFocused();
 });
 
-// Clicked where it shows, so nothing on top of the row can take the click.
 test('opens a result row clicked with the mouse', async ({ page }) => {
   await open(page);
   await page.keyboard.insertText('Projects');

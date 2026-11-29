@@ -6,12 +6,9 @@ import type { Engine } from '~/server/workflow/engine';
 
 type DailyChat = {
   key: string;
-  /** What starts it, like Home Assistant, before the day's date in its title. */
   name: string;
-  /** The owner's day, like 2026-10-24. */
   day: string;
   description: string;
-  /** What the model reads with the first message and the chat doesn't show. */
   sendNote?: SendNote;
   agent: AgentSettings;
   origin: ChatOrigin;

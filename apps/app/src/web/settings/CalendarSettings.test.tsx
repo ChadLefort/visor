@@ -75,7 +75,6 @@ test('each Show switch saves as it flips, and a source off keeps its calendarsâ€
   await user.click(calendarSwitch('Cave'));
   await waitFor(() => expect(hidden()).toBeUndefined());
 
-  // Home Assistant off: its rows stay, switched off for now, and come back as they were.
   const homeAssistant = () => screen.getByRole('switch', { name: 'Show Home Assistant calendars' });
 
   await user.click(calendarSwitch('Family'));
@@ -143,7 +142,6 @@ test('each other calendar takes its own color and icon, and Default hands them b
     'Color for Cave: Default',
     'Icon for Cave: Default',
   ]);
-  // Family's own icon comes from its name.
   expect(
     document.querySelector('button[aria-label^="Icon for Family"] svg.lucide-users'),
   ).not.toBeNull();

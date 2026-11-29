@@ -3,11 +3,8 @@ import { Image } from 'astro:assets';
 import { Play } from 'lucide-react';
 
 interface Props {
-  /** The band's anchor, and the start of its heading's id. */
   id: string;
-  /** The band's heading, read out but not shown: the thumbnails carry the words. */
   title: string;
-  /** The videos, side by side: where each is on YouTube, what its link says to a screen reader, and its thumbnail. */
   videos: { href: string; label: string; thumbnail: ImageMetadata }[];
 }
 

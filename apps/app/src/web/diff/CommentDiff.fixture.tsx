@@ -51,7 +51,6 @@ markSent(
   '/repo',
   [
     sentComment('sent', 3),
-    // A comparison of its own, so this diff has no place for it.
     sentComment('old-elsewhere', 2, 'branch'),
     sentComment('old-here', 2, 'working'),
   ],

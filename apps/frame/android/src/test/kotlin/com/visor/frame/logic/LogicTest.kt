@@ -19,7 +19,6 @@ import org.junit.Test
 class LogicTest {
   private val zone = TimeZone.getTimeZone("America/New_York")
   private val formats = Formats(Locale.US, zone, is24 = false)
-  /** Thursday, November 12, 2026, 7:42 AM in New York. */
   private val now = Instants.parse("2026-11-12T07:42:00", zone) ?: 0
   private fun at(hours: Double) = now + (hours * Instants.HOUR).toLong()
 
@@ -66,7 +65,6 @@ class LogicTest {
     assertEquals("Today", formats.due("2026-11-12", false, now))
     assertEquals("Tomorrow", formats.due("2026-11-13", false, now))
     assertEquals("Mon", formats.due("2026-11-16", false, now))
-    // A weekday through six days out, then the date; nothing for an undated to-do.
     assertEquals("Wed", formats.due("2026-11-18", false, now))
     assertEquals("Nov 19", formats.due("2026-11-19", false, now))
     assertEquals("Nov 30", formats.due("2026-11-30", false, now))
@@ -135,7 +133,6 @@ class LogicTest {
     )
     val (next, after, allDay) = Agenda.nextUp(events, now)
     assertEquals(listOf("soon", "later", "all"), listOf(next?.id, after?.id) + allDay.map { it.id })
-    // 6 AM to 6 PM, now at 7:42; the sun set at 5 PM and rose at 6:45.
     val line = Agenda.dayLine(events, now, Instants.parse("2026-11-13T06:45:00", zone), Instants.parse("2026-11-12T17:00:00", zone), formats)
     assertEquals(1.7f / 12, line.now, 0.001f)
     assertEquals(listOf("done", "soon", "later"), line.blocks.map { it.id })

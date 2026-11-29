@@ -44,11 +44,6 @@ const shorten = (text: string, limit: number) => {
 
 type DigestMessage = { index: number; role: 'User' | 'Assistant'; text: string };
 
-/**
- * A short digest of the conversation, at most 8000 characters: the owner's latest message first in
- * the budget, then the newest messages before it, shown in their order. Pi's
- * `buildCompactReviewContext`, over the messages Visor shows.
- */
 export const compactDigest = (messages: readonly Message[], limit = DIGEST_LIMIT) => {
   const said: DigestMessage[] = messages.flatMap((message, index) =>
     (message.role === 'user' || message.role === 'assistant') && message.text.trim()
@@ -89,7 +84,6 @@ export const compactDigest = (messages: readonly Message[], limit = DIGEST_LIMIT
     .join('\n\n');
 };
 
-/** The council file's body with the owner's request for `$@`, or after it when it has none. */
 export const sharedTask = (body: string, request: string) =>
   body.includes('$@')
     ? body.replaceAll('$@', request).trim()
@@ -116,20 +110,16 @@ export const workerAssignment = (
     .filter(Boolean)
     .join('\n\n');
 
-/** A worker's place in a council that makes changes, in place of the shared workspace's. */
 export const workerPlace = (worktree: string) =>
   `You work alone in your own worktree, ${worktree}: a copy of the primary's work with its uncommitted changes. Make the change there and leave it uncommitted. Other workers have their own copies; you never see them. Run the checks that cover your change.`;
 
-/** A worker as the reviewers and Apply read it: its answer, and its saved changes when it made some. */
 export type WorkerOutput = StoredMember & { patchText?: string };
 
 const PATCH_LIMIT = 40_000;
 
-/** "+42 -8, 3 files", as the Council panel shows a worker's changes. */
 const diffStat = ({ added, removed, files }: NonNullable<StoredMember['diff']>) =>
   `+${added} -${removed}, ${files} ${files === 1 ? 'file' : 'files'}`;
 
-// Pi's worktree change summary for one worker: its stat, its patch cut to fit, and where to read more.
 const worktreeChanges = (worker: WorkerOutput) => {
   if (!worker.diff || !worker.worktree) return '';
 
@@ -199,7 +189,6 @@ const reviewerPreamble = (task: string, workers: readonly WorkerOutput[], digest
   ].join('\n');
 };
 
-/** A reviewer reads every worker's answer, then Pi's reviewer task and its slot's focus. */
 export const reviewerAssignment = (
   input: { task: string; request: string; digest?: string },
   members: readonly WorkerOutput[],
@@ -247,7 +236,6 @@ const applierPreamble = (
   ].join('\n');
 };
 
-/** Apply reads every worker's changes and the reviewers' findings, then Pi's applier task. */
 export const applierAssignment = (
   input: { task: string; request: string },
   members: readonly WorkerOutput[],

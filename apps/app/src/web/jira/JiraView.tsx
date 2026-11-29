@@ -121,7 +121,6 @@ const useMoveIssue = () => {
     onMutate: ({ issue, status }) => {
       // The board's sub-tasks sit under its key, so a sub-task's card moves too.
       client.setQueriesData<JiraIssue[]>({ queryKey: options.queryKey }, (issues) =>
-        // Until Jira answers, the card goes by its new status's name.
         issues?.map(({ statusId, ...item }) =>
           item.key === issue.key
             ? { ...item, status }
@@ -182,7 +181,6 @@ const filterBoard = (issues: JiraIssue[], { assignees, types, filter }: BoardFil
         .includes(filter.toLowerCase()),
   );
 
-// Every filter lives in the address, replaced as it changes, so it's still set after an issue.
 const useJiraSearch = () => {
   const search = useSearch({ from: ROUTE });
   const navigate = useNavigate({ from: '/jira/' });
@@ -485,8 +483,7 @@ const JiraTabs: FC<{ tab: JiraViewState['tab'] }> = ({ tab }) => (
   </PageTabs>
 );
 
-// Shows or hides the board's backlog on this device, saying how many it holds while hidden. A board
-// that snaps to its columns would keep the one it was on, so a shown backlog scrolls into view.
+// A board that snaps to its columns would keep the one it was on, so a shown backlog scrolls into view.
 type BacklogToggleProps = {
   backlog: Backlog;
   reading?: BoardShape;

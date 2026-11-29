@@ -13,7 +13,6 @@ import {
   withQuickColors,
 } from './highlight';
 
-// A small TypeScript file, as the phone sends a pull request's lines.
 const SOURCE = "import { readCart } from './cart';\n\nexport const limit = 20;";
 
 const onDisk: CodeFile = { path: 'src/cart.ts', size: SOURCE.length, text: SOURCE, revision: 'r1' };
@@ -82,7 +81,6 @@ test('answers 304 when the client already has the same text in the same theme', 
 });
 
 test('a file comes with its colors in the theme it names, laid over its own text', async () => {
-  // Opened before, so its colors are kept and it can't miss the wait.
   await highlightCode(highlightTarget({ text: SOURCE, path: onDisk.path, theme: 'one-dark-pro' }));
 
   const file = await withQuickColors(onDisk, 'one-dark-pro');
@@ -141,7 +139,6 @@ test('refuses text past the limit and themes Visor has no colors for', async () 
 
   expect(long.status).toBe(400);
   expect(theme.status).toBe(400);
-  // The answer names the problem, not the text it was sent.
   expect(await long.text()).not.toContain('aaaa');
 });
 

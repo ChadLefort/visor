@@ -65,7 +65,6 @@ describe('copySetupFiles', () => {
       await mkdir(join(dstDir, 'apps', 'client'), { recursive: true });
       await writeFile(join(dstDir, 'apps', 'client', 'CLAUDE.md'), '# Nested Claude guidance\n');
       await writeFile(join(srcRepo, 'AGENTS.md'), '# Agents\n');
-      // The repository tracks its editor settings, so the new checkout already has them.
       await mkdir(join(srcRepo, '.vscode'), { recursive: true });
       await mkdir(join(dstDir, '.vscode'), { recursive: true });
       await writeFile(join(dstDir, '.vscode', 'settings.json'), '{"own":true}\n');

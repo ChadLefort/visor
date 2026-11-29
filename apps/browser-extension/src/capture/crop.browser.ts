@@ -37,7 +37,6 @@ const expectedPixels = (x: number, y: number, width: number, height: number) =>
     return [px, py, px + py, 255];
   }).flat();
 
-// The bounds maths is in crop.test.ts; this proves Chrome's canvas crops and encodes those pixels.
 test('element capture crops high-DPI pixels outward and preserves metadata with translated CSS bounds', async ({
   page,
 }) => {

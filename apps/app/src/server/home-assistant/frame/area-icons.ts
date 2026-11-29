@@ -82,7 +82,6 @@ const MDI: Record<string, FrameIconName> = {
   'home-city': 'house',
 };
 
-/** Home Assistant's area icon, like `mdi:sofa`, as the nearest shared frame icon; none if none fits. */
 export const mdiIcon = (icon: unknown): FrameIconName | undefined => {
   if (typeof icon !== 'string' || !icon.startsWith('mdi:')) return undefined;
 
@@ -91,7 +90,6 @@ export const mdiIcon = (icon: unknown): FrameIconName | undefined => {
   return MDI[name] ?? MDI[name.replace(/-(outline|variant|box|circle)+$/, '')];
 };
 
-/** An area chip's icon: the owner's pick, else Home Assistant's mapped, else none. */
 export const areaIcon = (
   picked: FrameIconName | undefined,
   homeAssistant: unknown,

@@ -10,7 +10,6 @@ test('a theme sets every palette variable, its color scheme and shadows that sui
   const css = themeCss(light);
 
   expect(css.startsWith(':root{')).toBe(true);
-  // Each palette color, and the text color on the accent.
   expect(
     css.replace(/--terminal-[a-z-]+:#[0-9a-f]{6};/g, '').match(/--[a-z-]+:#[0-9a-f]{6}/g),
   ).toHaveLength(PALETTE_KEYS.length + 1);

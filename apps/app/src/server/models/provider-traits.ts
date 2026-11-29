@@ -9,7 +9,6 @@ type ProviderTraits = {
    * and it keeps and summarizes its own conversation.
    */
   turnTool?: ToolName;
-  /** What signing out takes beyond the login Pi saved. */
   signOut?: () => Promise<void>;
 };
 

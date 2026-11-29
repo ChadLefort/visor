@@ -44,8 +44,6 @@ const itemFor = async (dependencies: TicketCiContext, key: string, context: Cont
   return { owner, item };
 };
 
-// What GitHub says a pull request's head is, for one the worktree doesn't hold: an earlier part,
-// or one in another repository.
 const githubHead = async (
   dependencies: TicketCiContext,
   env: ReturnType<TicketCiContext['createEnv']>,
@@ -108,8 +106,6 @@ const localHead = async (
 
 type Item = Awaited<ReturnType<typeof itemFor>>['item'];
 
-// A chat that never moved into a worktree reads checks where its diff comes from: the worktree its
-// agent made for the linked ticket, or else the folder it works in.
 const checkoutOf = async (item: Item) =>
   item.workspace ??
   (isChat(item) && item.sourceRepo

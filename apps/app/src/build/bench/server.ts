@@ -4,7 +4,6 @@ import * as z from 'zod/mini';
 import { PAGES } from './build';
 import { measured, median, type Metric, percentile } from './metrics';
 
-/** What the app's own pages send, so the API's Origin checks pass. */
 const pageHeaders = (origin: string) => ({ origin, 'sec-fetch-site': 'same-origin' });
 
 export const post = async (origin: string, path: string, body: unknown): Promise<unknown> => {
@@ -37,7 +36,6 @@ const NO_EVENTS = { events: 0, patches: 0, bytes: 0, refreshes: 0, refreshBytes:
 // `sizes` holds each event's size but the pings', like each whole dashboard sent.
 type Counts = typeof NO_EVENTS & { lastAt: number; sizes: number[] };
 
-// One event, as its block of lines with the blank line that ends it.
 const count = (counts: Counts, block: string) => {
   const bytes = Buffer.byteLength(block);
 
@@ -57,10 +55,6 @@ const count = (counts: Counts, block: string) => {
   }
 };
 
-/**
- * Counts one SSE stream's events and bytes as the server sends them, and apart from them the
- * conversation's timed agent refreshes, which idle traffic covers.
- */
 export const recordEvents = (origin: string, path: string) => {
   const abort = new AbortController();
   const counts: Counts = { ...NO_EVENTS, lastAt: 0, sizes: [] };
@@ -92,7 +86,6 @@ export const recordEvents = (origin: string, path: string) => {
   return {
     counts,
     reset: () => Object.assign(counts, NO_EVENTS, { sizes: [] }),
-    /** Waits for an event after `since`, then for `calm` milliseconds with none. */
     quiet: async (since: number, calm = 1000, timeout = 90_000) => {
       const deadline = performance.now() + timeout;
 
@@ -109,7 +102,6 @@ export const recordEvents = (origin: string, path: string) => {
   };
 };
 
-// Times `path` alone, request after request, to the first byte and to the whole body.
 const timeRequests = async (origin: string, path: string, count: number) => {
   const firstByte: number[] = [];
   const whole: number[] = [];
@@ -137,9 +129,6 @@ const ROUNDS = 3;
 
 type Timings = Awaited<ReturnType<typeof timeRequests>>;
 
-/**
- * Times each path in `ROUNDS` rounds and pools the samples, so recurring stalls count.
- */
 const timeRounds = async <Path extends string>(origin: string, paths: Path[], count: number) => {
   const rounds = new Map<Path, Timings[]>(paths.map((path) => [path, []]));
 
@@ -156,7 +145,6 @@ const timeRounds = async <Path extends string>(origin: string, paths: Path[], co
   };
 };
 
-/** p50 and p90 of the reads every open page makes. */
 export const measureServer = async (origin: string): Promise<Metric[]> => {
   const day = (offset: number) =>
     new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
@@ -213,7 +201,6 @@ export const measureRender = async (origin: string): Promise<Metric[]> => {
   ]);
 };
 
-/** Waits out the burst of updates while the demo seeds its tickets and chats. */
 export const seeded = async (origin: string) => {
   const dashboard = recordEvents(origin, '/api/events');
 
@@ -229,7 +216,6 @@ const DashboardSchema = z.object({
   chats: z.array(z.object({ status: z.string() })),
 });
 
-/** Waits, up to a limit, until nothing in the demo is running, like its minute-long chat. */
 export const settle = async (origin: string) => {
   const deadline = performance.now() + 180_000;
 
@@ -250,7 +236,6 @@ export const settle = async (origin: string) => {
 
 const IDLE_MS = 20_000;
 
-/** Stream traffic per minute with nothing happening: the dashboard and an open conversation. */
 export const measureIdle = async (origin: string): Promise<Metric[]> => {
   const streams = {
     dashboard: recordEvents(origin, '/api/events'),

@@ -20,13 +20,11 @@ const CACHE_BYTES = 400 * 1024 * 1024;
 /** A photo's address never changes what it shows, so the frame's WebView keeps it for good. */
 export const PHOTO_CACHE_CONTROL = 'max-age=31536000, immutable';
 
-/** Strong, and keyed by the asset and the box it was made to fit, so no older size is reused. */
 export const photoTag = (assetId: string) => `"${assetId}-${SIZE}-q${QUALITY}"`;
 
 const SUFFIX = `-${SIZE}.jpg`;
 const fileName = (assetId: string) => `${assetId}${SUFFIX}`;
 
-/** A preview shrunk to fit inside the frame's screen as a JPEG; smaller photos keep their size. */
 const framePhoto = (preview: Uint8Array) =>
   new Bun.Image(preview, { maxPixels: MAX_PIXELS })
     .resize(PHOTO_BOX.width, PHOTO_BOX.height, { fit: 'inside', withoutEnlargement: true })
@@ -41,7 +39,6 @@ type PhotoCacheOptions = {
   maxBytes?: number;
 };
 
-// A photo made for an older size, which no request names any more.
 const stale = (name: string) => name.endsWith('.jpg') && !name.endsWith(SUFFIX);
 
 // Photos made at an older size first, then oldest first until the folder fits, never the photo
@@ -72,10 +69,6 @@ const prune = async (folder: string, maxBytes: number, keep: string) => {
   }
 };
 
-/**
- * Frame-sized photos on disk under the profile, made once from Immich's preview and capped at
- * `maxBytes`, dropping the least recently shown first.
- */
 export const createPhotoCache = ({
   folder,
   preview,
@@ -133,7 +126,6 @@ export const createPhotoCache = ({
 
   return {
     read,
-    /** The photo as the frame loads it: a 304 when it already holds this one. */
     response: async (assetId: string, signal?: AbortSignal, ifNoneMatch?: string | null) => {
       const headers = {
         etag: photoTag(assetId),
@@ -147,7 +139,6 @@ export const createPhotoCache = ({
 
       return new Response(bytes, { headers: { ...headers, 'content-type': 'image/jpeg' } });
     },
-    /** A new server or none: its photos go too. */
     clear: () => rm(folder, { recursive: true, force: true }),
   };
 };

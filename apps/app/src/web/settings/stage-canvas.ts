@@ -22,10 +22,6 @@ import {
   stageTags,
 } from './workflow-draft';
 
-/**
- * The handles on a stage: `next` and `back` start the owner's connections, `drop` covers the stage
- * while one is drawn so it can land anywhere on it, and the rest only anchor the lines.
- */
 export const HANDLE = {
   next: 'next',
   back: 'back',
@@ -40,9 +36,7 @@ export type StageNodeData = {
   number: number;
   tags: StageTag[];
   off: boolean;
-  /** Whether any earlier stage can change files, so it has somewhere to go back to. */
   canGoBack: boolean;
-  /** The name of the way through the fork this stage starts, shown over it. */
   lane?: string;
 };
 
@@ -57,15 +51,12 @@ const VIM_ROW: Record<string, string> = { 'data-vim-item': '' };
 
 type NodeOptions = {
   places: ReadonlyMap<string, XYPosition>;
-  /** Whether the owner can change the workflow, so stages move and connect. */
   editable: boolean;
   onAdd: () => void;
 };
 
-// What the two ways through a split lane's fork are called.
 const LANE_NAMES = { here: 'Do it here', split: 'Split it' } as const;
 
-// The lane each stage is in, by name, and the first stage of each lane, which shows it.
 const laneNames = (stages: readonly StageDraft[]) => {
   const lanes = stageLanes(stages);
 
@@ -75,7 +66,6 @@ const laneNames = (stages: readonly StageDraft[]) => {
   }));
 };
 
-/** A node for each stage in order, with its number, name and tags, then the Add stage circle. */
 export const canvasNodes = (
   stages: readonly StageDraft[],
   picked: string | undefined,
@@ -138,16 +128,10 @@ export type LineKind = 'next' | 'skip' | 'back';
 export type LineData = {
   kind: LineKind;
   lift: number;
-  /** A main line on a forked rail, which crosses onto the next row just above that row. */
   forked?: boolean;
-  /**
-   * Where a line into or out of the split lane runs up or down, in canvas units: midway between
-   * the stages either side of it, so it runs straight through the space between them.
-   */
   rise?: number;
 };
 
-/** What a line's way round depends on. */
 export type LineWay = Pick<LineData, 'forked' | 'rise'>;
 
 export type CanvasEdge = Edge<LineData, 'line'>;
@@ -173,11 +157,6 @@ const pairs = (indexes: readonly (number | undefined)[]) =>
     return from === undefined || to === undefined ? [] : [[from, to] as const];
   });
 
-/**
- * Which stage follows which, by their places in the workflow: each the next in order, or with a
- * split lane, the first stage on into both lanes, each lane in order, and both into the stage
- * they rejoin at.
- */
 export const stageLinks = (stages: readonly StageDraft[]) => {
   const fork = stageFork(stages);
 
@@ -195,11 +174,8 @@ export const stageLinks = (stages: readonly StageDraft[]) => {
   ];
 };
 
-// The main line from each stage to the one that follows it.
 type Places = ReadonlyMap<string, XYPosition>;
 
-// Midway between the right of the furthest of `before` and the left of `after`, where a line into
-// or out of the split lane runs up or down.
 const between = (
   places: Places,
   before: readonly (StageDraft | undefined)[],
@@ -216,8 +192,6 @@ const between = (
   return rights.length && left !== undefined ? (Math.max(...rights) + left) / 2 : undefined;
 };
 
-// Where the lines into and out of the split lane run up or down: down between the first stage and
-// the lane's, and up between the last stages of both lanes and the stage they rejoin at.
 const rises = (stages: readonly StageDraft[], places: Places) => {
   const fork = stageFork(stages);
 
@@ -261,7 +235,6 @@ const nextLines = (stages: readonly StageDraft[], places: Places) => {
   });
 };
 
-// An arc over each stage the first stage can leave out, from the stage before it to the one after.
 const skipLines = (stages: readonly StageDraft[]) => {
   const links = stageLinks(stages);
 
@@ -281,7 +254,6 @@ const skipLines = (stages: readonly StageDraft[]) => {
   });
 };
 
-// Arcs from the picked stage back to each stage it can go back to, the further back the higher.
 const backLines = (
   stages: readonly StageDraft[],
   picked: string | undefined,
@@ -312,10 +284,6 @@ const backLines = (
   });
 };
 
-/**
- * The lines between the stages: the main line through them in order, an arc over each stage that
- * can be left out, and the picked stage's arcs back to where it can go back to.
- */
 export const canvasEdges = (
   stages: readonly StageDraft[],
   picked: string | undefined,
@@ -327,11 +295,6 @@ export const canvasEdges = (
   ...backLines(stages, picked, editable),
 ];
 
-/**
- * Where Tab goes next on the canvas when it moves onto or off a way back: the stages in order,
- * with the picked stage's ways back straight after it, then Add stage. Nothing when the browser's
- * own order already does it.
- */
 export const tabStop = (
   stages: readonly StageDraft[],
   picked: string | undefined,
@@ -351,10 +314,6 @@ export const tabStop = (
 
 type Dimensions = { width: number; height: number };
 
-/**
- * What React Flow says happened to the nodes: the sizes it measured, the stage picked, where
- * stages are while dragged, and where a drag or an arrow key left them.
- */
 export const readNodeChanges = (changes: readonly NodeChange<CanvasNode>[]) => {
   const sizes = new Map<string, Dimensions>();
   const moving = new Map<string, XYPosition>();
@@ -386,7 +345,6 @@ const placedNext = (stages: readonly StageDraft[], from: number, target: string)
     : placeAfter(stages, target, source);
 };
 
-// From the back handle, an earlier stage that can change files becomes one it can go back to.
 const wentBack = (stages: readonly StageDraft[], from: number, target: string) => {
   const stage = stages[from];
 
@@ -397,12 +355,6 @@ const wentBack = (stages: readonly StageDraft[], from: number, target: string) =
     : undefined;
 };
 
-/**
- * The stages once a connection the owner drew is made, or nothing when it isn't allowed. From the
- * next handle, the stage it lands on moves to straight after; there's one next stage, never a
- * branch. From the back handle, an earlier stage that can change files becomes one it can go back
- * to.
- */
 export const connectedStages = (
   stages: readonly StageDraft[],
   { source, sourceHandle, target }: Drawn,
@@ -417,24 +369,19 @@ export const connectedStages = (
   return sourceHandle === HANDLE.back ? wentBack(stages, from, target) : undefined;
 };
 
-/** The stages without a line the owner removed, which only a way back can be. */
 export const withoutLine = (stages: readonly StageDraft[], edge: CanvasEdge) =>
   edge.data?.kind === 'back' ? setReturn(stages, edge.source, edge.target, false) : undefined;
 
 type Ends = { sourceX: number; sourceY: number; targetX: number; targetY: number };
 
-// The gap a line leaves before the circle it leaves and the one it points at.
 const GAP = { start: 10, end: 7, head: 8 };
 
 // How far above the row it goes on to a line crosses back over, on a forked rail: below the split
 // lane's names and tags rather than through them.
 const WRAP_ABOVE = 96;
 
-// The most a main line runs on out of a circle, or before one, ahead of turning.
 const RUN = 16;
 
-// Where a main line on a forked rail turns: up or down at its rise, running out of and into the
-// circles no further than the rise leaves room for, when there's room at all; else as any other.
 const turns = ({ sourceX, sourceY, targetX, targetY }: Ends, { forked, rise }: LineWay) => {
   const room =
     rise === undefined
@@ -446,12 +393,6 @@ const turns = ({ sourceX, sourceY, targetX, targetY }: Ends, { forked, rise }: L
   return forked && targetY > sourceY && targetX < sourceX ? { centerY: targetY - WRAP_ABOVE } : {};
 };
 
-/**
- * A line's path and its arrowhead, in canvas units. The main line runs out of the right of one
- * circle into the left of the next, stepping round when the next is elsewhere, and a line into or
- * out of the split lane runs up or down at its rise; arcs
- * rise from the top of one circle and come down onto the top of another.
- */
 export const linePath = (kind: LineKind, ends: Ends, lift: number, lane: LineWay = {}) => {
   const { sourceX, sourceY, targetX, targetY } = ends;
 

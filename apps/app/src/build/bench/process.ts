@@ -1,4 +1,3 @@
-// What a run must stop or close before it exits: its children, and anything else it owns.
 const owned = new Set<() => Promise<void>>();
 
 // Each owned child starts detached, so its descendants share a private process group.
@@ -33,10 +32,6 @@ export const ownChild = (child: Bun.Subprocess, grace = 15_000) => {
   return stop;
 };
 
-/**
- * Runs `command` as an owned child and answers what it printed once it exits, stopping its process
- * group either way. A failed exit throws with the end of its output, naming it `name`.
- */
 export const runChild = async (
   name: string,
   command: string[],
@@ -60,7 +55,6 @@ export const runChild = async (
   }
 };
 
-/** Has `close` run with the owned children's cleanup, until the returned function lets it go. */
 export const ownCleanup = (close: () => Promise<void>) => {
   owned.add(close);
 

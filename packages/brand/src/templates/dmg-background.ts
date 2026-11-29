@@ -9,10 +9,6 @@ import { FONT_FACE } from './fonts';
  */
 export const DMG_BACKGROUND = { width: 2560, height: 1600 };
 
-/**
- * Finder's window at the background's top left, and the centres dmg-settings.py gives Visor.app and
- * Applications in it, which the tiles sit under.
- */
 export const DMG_WINDOW = { width: 640, height: 400, icons: [170, 470], iconY: 200 };
 
 const TILE = 164;

@@ -12,7 +12,6 @@ import { bearerToken, type McpTokens } from './tokens';
 type Access = {
   origin: string;
   tokens: Pick<McpTokens, 'identify'>;
-  /** What releases a request, which the API leaves to the route for a response that streams. */
   finish?: (request: Request) => (() => void) | undefined;
 };
 

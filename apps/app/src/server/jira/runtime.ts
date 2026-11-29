@@ -22,15 +22,10 @@ const logger = getLogger(['visor', 'jira', 'runtime']);
 
 const context = BACKGROUND_CONTEXT;
 
-/**
- * What a ticket starts with beyond Jira's details: a link its new conversation records as it's
- * made, and the model and workflow chosen for it.
- */
 type TicketStart = {
   link?: AdmissionLink;
   agent?: AgentSettings;
   workflow?: string;
-  /** Another linked instance asked for it: it runs with that instance's runs' limits. */
   peer?: true;
 };
 

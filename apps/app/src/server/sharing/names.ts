@@ -14,14 +14,9 @@ import type { Mdns } from './mdns';
 
 const SUGGESTIONS = 5;
 
-/** The short network name an instance starts with: its own name's, else the machine's. */
 export const defaultShortName = (instanceName: string | undefined) =>
   shortNameFrom(instanceName ?? '') || shortNameFrom(localLabel(machineName())) || 'home';
 
-/**
- * Whether a network name is free, asking the network who answers for it. This machine's own
- * answer, from its own advertisement, doesn't count.
- */
 export const createNameCheck = (
   mdns: Pick<Mdns, 'resolve'>,
   ownAddress: () => string | undefined,

@@ -11,7 +11,6 @@ const mapped = (page: Page, ...vimMappings: object[]) =>
 
 test('gC and gs still go to the agent, not to the file', async ({ page, openCode }) => {
   await openCode();
-  // A language loads after the file opens, and with it what its comments look like.
   await expect(page.locator('.cm-content').first()).toHaveAttribute('data-language', /./);
   await keys(page, 'gCC');
   await expect(page.locator('.file-editor-comment .cm-content')).toBeAttached();

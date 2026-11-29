@@ -4,7 +4,6 @@ import type { StoredItem } from './documents';
 
 type Tickets = Pick<StoredItem, 'linkedTicket' | 'linkedTickets'>;
 
-/** Changes an item's Jira tickets in place, as `relinkedTickets` reads the change. */
 export const relinkTickets = (
   item: Tickets,
   links: Pick<ItemLinks, 'linkedTicket' | 'linkedTickets' | 'unlinkTicket'>,

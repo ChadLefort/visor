@@ -4,8 +4,6 @@ import { Suspense } from 'react';
 import { CodeFieldLabel, type CodeFieldProps } from './code-field-parts';
 import './assets/code-field.css';
 
-// The field brings CodeMirror and the syntax colors, so it loads when it first shows rather than
-// with the page around it.
 const Field = preloadable(() => import('./CodeField').then((module) => module.CodeField));
 
 // The field's own shape while its code loads, a number for each line beside the text, so nothing
@@ -32,7 +30,6 @@ const FieldStandIn = ({ label, language, value, placeholder, isInvalid }: CodeFi
   );
 };
 
-/** A few lines of code, colored as the code view colors them, loaded on first show. */
 export const LazyCodeField = (props: CodeFieldProps) => (
   <Suspense fallback={<FieldStandIn {...props} />}>
     <Field {...props} />

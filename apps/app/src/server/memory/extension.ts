@@ -25,7 +25,6 @@ import type { MemoryStore } from './files';
 type MemoryExtensionOptions = {
   files: MemoryStore;
   search: ChatSearch;
-  /** The conversation that holds the memory switches and the owner's projects. */
   root: () => ConversationId;
 };
 
@@ -50,7 +49,6 @@ const placeOf = async (
 
 const FILES = ['user', 'memory', 'project', 'projects'] as const;
 
-// The memory a tool call names, which has to be one of the conversation's own.
 const memoryId = (place: Place, file: (typeof FILES)[number]) => {
   const personal = file === 'user' || file === 'memory';
 
@@ -200,12 +198,10 @@ const createSearchTool = (search: ChatSearch) =>
     },
   });
 
-/** What a prompt says of an entry a review called outdated: these words and nothing the review wrote. */
 const OUTDATED = '(A review flagged this as possibly outdated. Check before relying on it.)';
 
 type Block = { files: MemoryStore; state: MemoryState | undefined; id: string; title: string };
 
-// A memory as its entries, with its size against its limit so the agent knows when to merge.
 const memoryBlock = async ({ files, state, id, title }: Block) => {
   const entries = entriesOf(await files.read(id));
 
@@ -216,7 +212,6 @@ const memoryBlock = async ({ files, state, id, title }: Block) => {
   return `${title} (${usage(files, id, joinEntries(entries))}):\n${joinEntries(shown) || '(empty)'}`;
 };
 
-// The memories that are switched on, as one section, or none when they're all off.
 const memorySection = async (
   { files }: Pick<MemoryExtensionOptions, 'files'>,
   state: MemoryState | undefined,
@@ -245,14 +240,12 @@ export const createMemoryExtension = (options: MemoryExtensionOptions) => {
     name: 'durable.memory',
     sections: [
       personalSection('persona', async () => (await files.read('soul')) || undefined),
-      // Read each turn, so what the agent saves shows up in the next reply.
       personalSection('memory', async (input, context) =>
         memorySection(options, await input.read.snapshot(MemoryDoc, root(), context), PERSONAL, [
           { id: 'user', title: 'About the owner, USER.md' },
           { id: 'memory', title: 'Your notes, MEMORY.md' },
         ]),
       ),
-      // A project's conversations, its tickets and their subagents read its memory the same way.
       section('project_memory', async (input, context) => {
         const place = await placeOf(input.read, input.conversationId, root(), context);
 

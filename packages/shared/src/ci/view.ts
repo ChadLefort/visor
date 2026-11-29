@@ -136,7 +136,6 @@ const LOG_COMMON = {
   link: ExternalLinkSchema,
 };
 
-/** The most of a job's log either checks view gets; a longer log keeps its end. */
 export const CI_LOG_MAX_BYTES = 8 * 1024 * 1024;
 
 // Byte-order marks stay: like gh's, they start each step's section in the log.
@@ -241,7 +240,6 @@ export const ciLogViewSchema = (
     ),
   );
 
-// A ticket links to its own Jira page; a chat links to whichever ticket its agent linked.
 const jiraPathMatches = (ticketId: string, path: string) =>
   CHAT_ID.test(ticketId)
     ? JIRA_BROWSE_PATH.exec(path)?.[0] === path

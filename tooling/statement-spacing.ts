@@ -167,7 +167,6 @@ const SPACED_FOLDERS = [
   'tooling',
 ];
 
-// Hand-written tooling in folders named like build output.
 const TOOLING_FOLDERS = ['apps/app/src/build', 'apps/frame/build'];
 
 export const collectSpacingFiles = async (root: string) => {

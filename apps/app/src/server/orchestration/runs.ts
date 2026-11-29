@@ -21,8 +21,6 @@ const notARun = (name: string, runs: readonly StoredRun[]) =>
       : "This conversation hasn't started any runs.",
   );
 
-// A run by its key or its title, as the agent or the owner names it; by title, the one that carries
-// the part on, not one that moved away.
 export const findRun = (runs: readonly StoredRun[], name: string) => {
   const wanted = name.trim().toLowerCase();
 
@@ -121,7 +119,6 @@ const restWatcher = async (dependencies: SplitDependencies, run: StoredRun) => {
 
 const markWorking = (dependencies: SplitDependencies, conversation: Conversation, run: StoredRun) =>
   changeRun(dependencies, conversation, run.key, (stored) => {
-    // A run that moved meanwhile stays moved.
     if (stored.state === 'moved') return;
 
     stored.state = 'working';
@@ -158,7 +155,6 @@ const sendHere = async (
     );
 };
 
-// A run on another instance hears it there, which reopens it as it would here.
 const sendThere = async (
   dependencies: SplitDependencies,
   key: string,
@@ -262,10 +258,6 @@ export const dropMove = async (
     });
 };
 
-/**
- * Stops the new run a move started, wherever it is, as when the move ends without it or it
- * answers after the move ended. Says so when its instance didn't answer, since it may start yet.
- */
 export const stopReplacement = async (
   dependencies: SplitDependencies,
   key: string,
@@ -278,7 +270,6 @@ export const stopReplacement = async (
     : undefined;
 };
 
-/** Stops a run here so it reads as stopped, until the owner writes to it there. */
 export const stopHere = async (
   dependencies: Pick<SplitDependencies, 'engine' | 'context'>,
   key: string,
@@ -317,17 +308,12 @@ const stopWhereItRuns = async (dependencies: SplitDependencies, key: string, run
     .then((found) => found.id)
     .catch(() => undefined);
 
-  // Gone already is stopped enough.
   if (id && (await dependencies.harness().snapshot(ItemDoc, id, dependencies.context))?.item)
     await stopHere(dependencies, run.key);
 
   return undefined;
 };
 
-/**
- * Stops a run and keeps it stopped: its watcher ends at its next look. It counts as stopped here
- * even when the instance it runs on didn't answer, so the stage that started it isn't held.
- */
 export const stopRun = async (dependencies: SplitDependencies, key: string, name: string) => {
   const { conversation, run } = await requireRun(dependencies, key, name);
 

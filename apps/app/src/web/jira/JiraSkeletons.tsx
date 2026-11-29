@@ -9,10 +9,8 @@ import '~/web/panels/assets/panels.css';
 import './assets/jira.css';
 import './assets/skeletons.css';
 
-/** A board's columns, by title, with what each heading shows before its count. */
 type SkeletonColumn = { title: string; heading: ReactNode };
 
-/** A card's bone, as tall as the card was last time when that's known. */
 const JiraCardSkeleton = ({ index, height }: { index: number; height?: number }) => (
   <div className="board-card-row" style={wave(index)}>
     <div className="board-card jira-card" style={height ? { blockSize: height } : undefined}>
@@ -37,14 +35,9 @@ const JiraCardSkeleton = ({ index, height }: { index: number; height?: number })
 
 type JiraBoardSkeletonProps = {
   columns: SkeletonColumn[];
-  /** The board as it last loaded here, for how many cards each column had. */
   shape?: BoardShape;
 };
 
-/**
- * The board's columns are fixed, so they show for real around the bones of its cards: as many in
- * each as it held last time, each as tall, or two before it has loaded here.
- */
 export const JiraBoardSkeleton: FC<JiraBoardSkeletonProps> = ({ columns, shape }) => (
   <div className="board-columns jira-board" {...skeleton('Reading Jira')}>
     {columns.map(({ title, heading }, position) => {
@@ -71,7 +64,6 @@ export const JiraBoardSkeleton: FC<JiraBoardSkeletonProps> = ({ columns, shape }
   </div>
 );
 
-/** The type menu and the people on the board, before the board says who and what they are. */
 export const BoardFilterBones: FC<{ shape: BoardShape }> = ({ shape }) => (
   <>
     {shape.types && <MenuTriggerBone text="All types" />}
@@ -92,17 +84,14 @@ export const BoardFilterBones: FC<{ shape: BoardShape }> = ({ shape }) => (
   </>
 );
 
-/** The backlog's count while the board is read, as wide as the one it had last time. */
 export const BacklogCountBone: FC<{ count: number }> = ({ count }) => (
   <span className="filter-chip-count">
     <TextBone text={String(count)} />
   </span>
 );
 
-// The usual search: a few issues across a couple of statuses.
 const RESULTS = 3;
 
-/** Search results on their way: the status menu, then the card of issue rows. */
 export const SearchSkeleton: FC = () => (
   <div className="page-skeleton" {...skeleton('Searching Jira')}>
     <MenuTriggerBone text="Status" />

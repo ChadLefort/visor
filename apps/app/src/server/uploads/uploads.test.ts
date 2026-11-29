@@ -19,7 +19,6 @@ const open = async () => {
 
   folders.push(folder);
 
-  // Laid out like a profile, whose files sit in its uploads folder.
   return createUploads(join(folder, 'uploads'));
 };
 

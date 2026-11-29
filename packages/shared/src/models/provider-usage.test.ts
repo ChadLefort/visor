@@ -238,7 +238,6 @@ it("leaves a limit's wording out of it: only what a limit says it covers scopes 
     { ...limit('Everything else', 100), windowMinutes: 10_080, covers: ['claude', 'gpt'] },
   ]);
 
-  // No limit says it covers Gemini, whatever one is called, so the fullest stands.
   expect(providerUsageSnapshot(worded, 'gemini-3.1-pro').primary).toMatchObject({
     label: 'Everything else',
   });

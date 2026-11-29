@@ -6,10 +6,8 @@ export const finishedAttachment = (message: Message) =>
   message.toolPhase === 'result' &&
   !message.error;
 
-/** A row's subject split around the part worth scanning for. */
 export type SubjectParts = { lead: string; strong: string; rest: string };
 
-// The program, past any variables set in front of it.
 export const commandParts = (command: string): SubjectParts => {
   const match = /^((?:\w+=\S*\s+)*)(\S+)(.*)$/su.exec(command);
 
@@ -50,10 +48,8 @@ export const splitDiagnostics = (text: string) => {
   };
 };
 
-// Lines tools add after the real error, like the exit code or how much output was cut.
 const TRAILER = /^(?:command exited with code \d+|\[.*\])$/i;
 
-/** The end of a failed call's output is usually the error; its start rarely is. */
 export const failureLine = (text: string) =>
   text
     .slice(-2_000)
@@ -81,7 +77,6 @@ const countChange = ({ before, after }: LineChange) => {
   return { added: added.length - start - end, removed: removed.length - start - end };
 };
 
-/** Lines an edit changed, leaving out the unchanged lines it matched around them. */
 export const editStats = (changes: LineChange[]) => {
   const counts = changes.map(countChange);
 
@@ -104,7 +99,6 @@ const fieldText = (value: unknown) => {
 
 export type InputField = { name: string; value: string };
 
-/** What a call was asked to do, as labelled values rather than its JSON. */
 export const inputFields = (fields: Record<string, unknown>, subject: string): InputField[] =>
   Object.entries(fields).flatMap(([name, value]) => {
     if (value === null || value === undefined || value === '' || value === subject) return [];

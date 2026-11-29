@@ -30,7 +30,6 @@ import { Conversation } from './Conversation';
 
 const base = activitySnapshot('waiting', '');
 
-/** The session, settings and models the conversation reads, beside the dashboard. */
 export const seedSuggestedReplies = (client: QueryClient) => {
   client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
   client.setQueryData(SETTINGS_KEY, settingsFixture);
@@ -69,10 +68,6 @@ const initial = (legacy: boolean): ConversationSnapshot => ({
   ],
 });
 
-/**
- * The backend takes the message and the next snapshot carries it, with Visor working on a reply.
- * `sent` holds what reached it.
- */
 export const suggestedRepliesBackend = (hold = false) => {
   const sent: string[] = [];
   const held: (() => void)[] = [];

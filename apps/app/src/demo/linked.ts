@@ -95,9 +95,7 @@ const handOff = async (request: Request, origin: string) => {
         Origin: origin,
       },
       body,
-    }).catch(() => {
-      // The demo may be stopping.
-    });
+    }).catch(() => {});
   }, REPORT_DELAY);
 
   return Response.json(chat);

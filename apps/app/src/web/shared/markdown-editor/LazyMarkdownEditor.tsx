@@ -21,17 +21,14 @@ type StandInPanelProps = Pick<MarkdownEditorProps, 'value' | 'placeholder'> & {
   previewing: boolean;
 };
 
-// The panel under the tabs: the preview's box, or the toolbar over the text.
 const StandInPanel = ({ value, placeholder, canAttach, previewing }: StandInPanelProps) =>
   previewing ? (
-    // The preview's own box, its text unformatted until the renderer arrives.
     <div className="markdown-editor-panel markdown-editor-preview" data-markdown-editor-panel>
       {value}
     </div>
   ) : (
     <div className="markdown-editor-panel" data-markdown-editor-panel>
       <ToolbarBones canAttach={canAttach} />
-      {/* CodeMirror's own shape, so the editor's styles size it the same. */}
       <div className="markdown-editor-field">
         <div className="cm-editor">
           <div className="cm-scroller">

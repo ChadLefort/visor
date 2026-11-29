@@ -14,17 +14,14 @@ import { cliExecutable } from '~/server/cli/executable';
 
 export class DeployError extends Error {}
 
-/** Sends one request to `visor deploy-json` and hands over each JSON line it answers with. */
 export type DeployJson = (
   request: DeployJsonRequest,
   onLine: (line: unknown) => void,
   signal?: AbortSignal,
 ) => Promise<void>;
 
-// Each answer is a line of JSON; more than this is never a deploy.
 const LINE_LIMIT = 256 * 1024;
 
-// A machine interface must answer with JSON.
 const parseLine = (line: string, command: string) => {
   try {
     return JSON.parse(line) as unknown;
@@ -36,7 +33,6 @@ const parseLine = (line: string, command: string) => {
   }
 };
 
-// How long visor has to stop after SIGTERM before it's killed.
 const KILL_GRACE = 5000;
 
 const readLines = async (
@@ -152,10 +148,6 @@ const eventOf = (value: unknown): DeployEvent | undefined => {
 export const DEPLOY_BUSY =
   'A deploy is already going out, from this page or another. Recent deploys shows it once it’s done.';
 
-/**
- * Deploys through visor, which owns the targets, plans them and starts their workflows as the owner.
- * `available` is whether the CLI offers them.
- */
 export const createDeploy = (run: DeployJson, available: () => Promise<boolean>) => {
   // One deploy at a time for the whole backend, so a reload or a second device can't send the
   // same plan again while visor is still starting its workflows.
@@ -184,10 +176,6 @@ export const createDeploy = (run: DeployJson, available: () => Promise<boolean>)
 
       return plan;
     },
-    /**
-     * Starts every workflow in the plan, in visor's order, telling `onEvent` about each. It isn't tied
-     * to the request, so a page that closes midway doesn't leave half a deploy.
-     */
     dispatch: async (selection: DeploySelection, onEvent: (event: DeployEvent) => void) => {
       if (dispatching) throw new DeployError(DEPLOY_BUSY);
 

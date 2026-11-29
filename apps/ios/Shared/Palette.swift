@@ -61,7 +61,6 @@ enum Palette {
 
   static var glass: Glass { .regular.tint(panel.opacity(0.45)) }
 
-  /// The model provider's mark, Anthropic's clay, in every theme.
   static let clay = Color(hex: 0xD97757)
 }
 

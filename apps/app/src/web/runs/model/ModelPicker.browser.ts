@@ -94,7 +94,6 @@ const chooseProvider = (page: Page, provider: string) =>
     .filter({ hasText: new RegExp(`^${provider}$`) })
     .click();
 
-// A long provider name scrolls the chips sideways rather than widening the picker.
 const checkProviderChips = async (page: Page, width: number) => {
   await chooseProvider(page, 'provider-with-an-extraordinarily-long-name');
   await status(page, '15 of 180');
@@ -163,7 +162,6 @@ const checkGeometry = async (page: Page) => {
 // Pinned or not, a provider's title stays solid and leaves the list's right edge to the scroll bar,
 // which a phone draws over the list rather than beside it.
 const checkTitlesClearScrollBar = async (page: Page) => {
-  // Part way into the second section, so its title is the one pinned at the top.
   await page.locator('.model-list').evaluate((list) => {
     const section = list.querySelectorAll('.model-section')[1];
 
@@ -177,7 +175,6 @@ const checkTitlesClearScrollBar = async (page: Page) => {
       page.locator('.model-list').evaluate((list) => {
         const box = list.getBoundingClientRect();
         const edge = box.left + list.clientLeft + list.clientWidth;
-        // As wide as base.css draws the scroll bar.
         const bar = 6;
         const titles = [...list.querySelectorAll('.model-section-title')];
 
@@ -213,7 +210,6 @@ const checkSelectionAndDismissal = async (page: Page, beforeSelection: string) =
   await status(page, '180 of 180');
   await search(page, 'model-178');
   await expect(firstRow(page)).toContainText('model-178');
-  // The star shows while the server is asked, and goes back with a toast when it refuses.
   await page.locator('[aria-label^="Add Model 178"]').click();
   await expect(page.locator('[aria-label^="Remove Model 178"]')).toHaveAttribute(
     'aria-pressed',
@@ -284,7 +280,6 @@ const checkCatalog = async (page: Page, width: number, name: string, count: stri
 
 test.use({ reducedMotion: 'reduce' });
 
-// The favorite requests the page sent, which the fake backend refuses once the test answers.
 let requests: unknown[];
 let answerFavorite: () => void;
 
@@ -391,7 +386,6 @@ test('a refused model keeps its name beside its tag and a finger-sized Try it ag
   expect(await name.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });
 
-// The thinking menu opens as a sheet on a phone and gives focus back when it closes.
 test('the thinking menu opens as a phone sheet and gives focus back', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
 

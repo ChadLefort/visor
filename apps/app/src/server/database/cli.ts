@@ -84,7 +84,6 @@ const journalTags = async () => {
   });
 };
 
-/** The module that imports each migration as text, so a bundle carries them. */
 export const embeddedSource = (tags: string[]) => {
   const name = (tag: string) => `migration${tag.slice(0, 4)}`;
 

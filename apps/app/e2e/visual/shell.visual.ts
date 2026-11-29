@@ -43,7 +43,6 @@ test('the sidebar collapsed', async ({ page }) => {
   try {
     await capture(page, 'one-dark-sidebar-collapsed.png');
   } finally {
-    // The sidebar remembers, for every page after.
     await page.getByRole('button', { name: 'Show sidebar' }).click();
   }
 });
@@ -88,10 +87,6 @@ test('an error state', async ({ page }) => {
 
 const WHEATLEY = 'https://wheatley.aperture.example';
 
-/**
- * The Mac app's window, which the page knows by the bridge its preload adds: no title bar, so the
- * page makes room for its window buttons, and the instances it can switch between.
- */
 test.describe('in the Mac app', () => {
   test.beforeEach(({ page }) =>
     page.addInitScript((WHEATLEY) => {

@@ -97,7 +97,6 @@ final class TerminalChatModel {
     connect(keepStatus: true)
   }
 
-  /// Updates the displayed model chip immediately while `/model` takes effect in the terminal.
   func noteModelSwitch(_ modelId: String) {
     let trimmed = modelId.trimmingCharacters(in: .whitespacesAndNewlines)
 

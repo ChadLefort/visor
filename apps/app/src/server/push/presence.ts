@@ -4,7 +4,6 @@ import { PRESENCE_EVERY_MS, type PushPresence } from '@visor/shared/push';
 const FRESH_MS = PRESENCE_EVERY_MS * 2 + 5_000;
 const MAX_PAGES = 32;
 
-/** The open pages' last reports: which conversations are in view, and whether the desktop's in front. */
 export const createPresence = (now = () => Date.now()) => {
   const pages = new Map<string, { at: number; report: PushPresence }>();
 

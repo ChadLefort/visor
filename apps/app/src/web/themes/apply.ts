@@ -23,7 +23,6 @@ import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 const api = hc<AppearanceApp>('/api');
 
-/** Draws the page and its code in a theme. `preview` leaves the device's cached theme alone. */
 export const drawTheme = (theme: Theme, preview = false) => {
   const css = themeCss(theme);
 
@@ -55,10 +54,6 @@ export const useThemeSync = () => {
   }, [signature]);
 };
 
-/**
- * Saves a change to the owner's appearance; every device on this instance follows. Changes run one
- * at a time, each on what the one before saved.
- */
 export const useSaveAppearance = () => {
   const client = useQueryClient();
 

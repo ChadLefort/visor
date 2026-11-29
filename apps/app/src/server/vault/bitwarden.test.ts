@@ -19,7 +19,6 @@ const NOTES = '1c9a9a8f-8a54-4e6d-8c2e-1b2c3d4e5f60';
 const LOCAL = '2daaab90-9b65-4f7e-9d3f-2c3d4e5f6071';
 const FORUM = '3ebbbca1-ac76-4a8f-ae4a-3d4e5f607182';
 
-// Speaks just enough of the CLI: its state and a log of each call live in its data folder.
 const FAKE_BW = `
 const fs = require('node:fs');
 const path = require('node:path');

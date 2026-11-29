@@ -56,7 +56,6 @@ export const fetchImage = async (
   return readImageResponse(response);
 };
 
-/** Follows redirects itself, so `vet` sees every address before it's asked; a refused one ends it. */
 export const fetchVetted = async (
   url: string,
   vet: (url: string) => Promise<string | undefined> | string | undefined,

@@ -1,5 +1,3 @@
-// Projects Electrobun's SDK into .hutch/devkit, which the desktop typecheck reads. It reuses the
-// stage cache, so a prepared release never downloads twice.
 import { join, resolve } from 'node:path';
 
 import { hutchHome } from './stage-cache';

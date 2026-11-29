@@ -107,7 +107,6 @@ const signedBy = async (
 ) => {
   if (!ask) throw new WorkflowControlError('unavailable', "This instance can't reach the holder.");
 
-  // The key this server already serves with, so a frame that pinned it still reaches this one.
   const privateKey = await certificates.serverKey();
   const expected = authority()?.certificate;
 

@@ -1,4 +1,3 @@
-// The gh and git commands the server runs for CI and pull requests, and the rules they share.
 import { realpath } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 
@@ -13,16 +12,12 @@ import { gitCommand, gitEnvironment } from '~/server/processes/git';
 import { ghFailure, startFailure } from './failures';
 import { boundJobLog } from './rest';
 
-/** gh never prompts or pages when the server runs it. */
 const GH_ENVIRONMENT = { GH_PROMPT_DISABLED: '1', GH_PAGER: '', PAGER: '' } as const;
 
-/** The most stderr a gh or git command may print before its read fails, and the stdout kept by default. */
 export const COMMAND_OUTPUT_LIMIT = 16_000;
 
-/** How long one CI view, jobs or log read may take from request to answer. */
 export const CI_READ_DEADLINE_MS = 45_000;
 
-/** Runs one command in a conversation's environment; tests and the demo pass their own. */
 export type CommandRunner = (
   env: ExecutionEnv,
   argv: readonly string[],
@@ -33,7 +28,6 @@ export type CommandRunner = (
 export const runInEnvironment: CommandRunner = (env, argv, options, context) =>
   env.exec(argv, options, context);
 
-/** A command that ran but couldn't be read; `cause` says why, `message` is safe to show. */
 class CommandError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
@@ -81,7 +75,6 @@ export const ghAt =
 
 export const runGh = ghAt('gh');
 
-/** gh's options with its environment, so it never waits on a prompt or a pager. */
 export const withGhEnvironment = (
   argv: readonly string[],
   options: ShellExecOptions,
@@ -98,15 +91,11 @@ export type BoundedRun = {
   cwd: string;
   context: Context;
   run?: CommandRunner;
-  /** Seconds. */
   timeout?: number;
-  /** The whole environment, in place of Visor's own. */
   environment?: Record<string, string>;
-  /** The most stdout kept; the start is dropped past it and `truncated` is set. */
   limit?: number;
 };
 
-/** Runs a command and keeps the end of its stdout, up to `limit`. */
 export const runBounded = async (
   env: ExecutionEnv,
   argv: readonly string[],
@@ -119,7 +108,6 @@ export const runBounded = async (
     limit = COMMAND_OUTPUT_LIMIT,
   }: BoundedRun,
 ) => {
-  // A run stopped before this one began starts nothing.
   context.abortSignal?.throwIfAborted();
 
   let stdout = '';
@@ -163,10 +151,6 @@ const checkoutGit =
     return result.stdout.trim();
   };
 
-/**
- * The checkout at `cwd`: its root, which must be `cwd` itself, the branch it's on and its HEAD
- * commit. `git` keeps running in that root.
- */
 const readCheckout = async (
   env: ExecutionEnv,
   cwd: string,
@@ -193,7 +177,6 @@ const readCheckout = async (
 
 export type Checkout = Awaited<ReturnType<typeof readCheckout>>;
 
-/** A task's checkout, on the task's own branch; a chat works on whatever branch it chose. */
 export const readTaskCheckout = async (
   env: ExecutionEnv,
   cwd: string,
@@ -217,5 +200,4 @@ const stripLogControls = (value: string) =>
     character === '\n' || character === '\t' || character === '﻿' ? character : '',
   );
 
-/** A job log as the views show it: no colors or control characters, and its end when too long. */
 export const cleanJobLog = (log: string) => boundJobLog(stripLogControls(log));

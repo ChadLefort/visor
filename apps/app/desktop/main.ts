@@ -27,7 +27,6 @@ clock.mark('app code');
 const root = (async () =>
   sharedProfilePaths((await demoHome()) ?? (await resolveOwnerHome())).root)();
 
-// Awaited by both steps; a failure is reported through them.
 void root.catch(() => {});
 
 const resourcesPath = desktopResourcesPath(import.meta.dir);
@@ -35,7 +34,6 @@ const resourcesPath = desktopResourcesPath(import.meta.dir);
 // Checked while the window's setup is read, since the backend's spawn waits on it.
 const runtimeChecked = verifyBundledRuntime(resourcesPath).then(() => clock.mark('runtime check'));
 
-// Awaited before the backend starts; a failure is reported there.
 void runtimeChecked.catch(() => {});
 
 const store = launcherStore(
@@ -99,7 +97,6 @@ const startApplication = async (
 
   if (setup.running) launching();
 
-  // Awaited when the backend spawns; one that fails leaves the login shell to its first process.
   const environment = readEnvironment(setup.running, launching);
 
   void environment.catch(() => {});
@@ -143,7 +140,6 @@ const started = await startDesktop({
   onLaunchShown: () => clock.mark('first frame'),
   onPageLoaded: (application) => {
     clock.mark('page loaded');
-    // Once the login shell read behind the backend has answered too, so the line says how it went.
     void environmentSettled
       .then(() => application.reportLaunch?.(clock.timing()))
       .catch(() => {

@@ -7,7 +7,6 @@ export const MAX_IMAGE_LENGTH = 2_000_000;
 /** Request bodies that may carry images get this limit instead of the usual 64 KB. */
 export const MAX_IMAGE_BODY_BYTES = MAX_IMAGES * MAX_IMAGE_LENGTH + 100_000;
 
-/** A pasted or attached image, base64 encoded without a data URL prefix. */
 export const ImageAttachmentSchema = z.strictObject({
   mimeType: z.enum(IMAGE_TYPES),
   data: z

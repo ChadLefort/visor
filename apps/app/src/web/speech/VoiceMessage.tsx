@@ -9,7 +9,6 @@ import { VoicePlayer } from './VoicePlayer';
 
 const BARS = 48;
 
-// The player's outline while the audio loads or Visor's voice is being made.
 const VoicePlaceholder: FC<{ label: string }> = ({ label }) => (
   <div className="voice-player" data-loading role="status" aria-label={label}>
     <span className="voice-play" aria-hidden="true" />
@@ -41,7 +40,6 @@ const VoiceClip: FC<{ clip: string }> = ({ clip }) => {
   return <VoicePlaceholder label="Loading voice message" />;
 };
 
-/** A recording sent from the app or Discord, or a note Visor said, with its words under it. */
 export const VoiceMessage: FC<{ clip: string; words: string }> = ({ clip, words }) => (
   <div className="voice-message">
     <VoiceClip clip={clip} />
@@ -49,7 +47,6 @@ export const VoiceMessage: FC<{ clip: string; words: string }> = ({ clip, words 
   </div>
 );
 
-/** Visor's reply in its voice, made the first time it's asked for. */
 export const SpokenReply: FC<{ text: string }> = ({ text }) => {
   const spoken = useSpokenClip(text);
 

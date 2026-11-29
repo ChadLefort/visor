@@ -90,7 +90,6 @@ it('reuses a value until its conversation commits or it gets old', async () => {
   await note('changed');
   expect(reads().get(id)).toBeUndefined();
 
-  // A commit while a read is under way makes the next read look again.
   const during = reads();
 
   await note('during');
@@ -118,7 +117,6 @@ it('counts only what it kept up front, so anything new set after a commit is rea
 
   expect(during.get(conversation.id)).toBe('kept');
   await note('during');
-  // A commit landed since this read began, and nothing says this one's count from before it.
   during.set(fresh, 'new');
 
   const next = reads();
@@ -136,7 +134,6 @@ it('drops what two reads in a row left alone, and shares the rest with a read un
 
   reads().set(conversation.id, 'kept');
 
-  // A second read starting before the first asks still reuses what the reads before kept.
   const first = reads();
   const second = reads();
 

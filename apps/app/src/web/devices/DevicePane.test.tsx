@@ -46,7 +46,6 @@ test('says in a toast when input fails, and closes it once later input goes thro
 
   await page.user.click(home);
   await waitFor(() => expect(failed()?.textContent).toContain('could not do that'));
-  // The screen stays as it was; only the toast says so.
   expect(stage()).not.toContain('could not do that');
   await page.user.click(home);
   await waitFor(() => expect(failed()).toBeNull());

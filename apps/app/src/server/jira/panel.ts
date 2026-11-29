@@ -27,7 +27,6 @@ import { readImageResponse } from '~/server/images/remote-image';
 import { markdownToAdf } from './adf';
 import { descriptionEdit, descriptionMedia } from './description';
 
-/** Calls Jira's REST API v3, or with `api: 'agile'` its boards API, as the owner and returns the JSON. */
 export type JiraRest = {
   request: (
     path: string,
@@ -40,7 +39,6 @@ export type JiraRest = {
   ) => Promise<unknown>;
   site: () => Promise<string | undefined>;
   avatar: (url: string, signal?: AbortSignal) => Promise<JiraImage>;
-  /** An attachment's bytes, when it's a raster image. */
   attachment: (id: string, signal?: AbortSignal) => Promise<JiraImage>;
 };
 
@@ -49,7 +47,6 @@ type JiraImage = { body: ArrayBuffer; type: string };
 // Jira errors can carry request details, so callers only learn that the call failed.
 export class JiraError extends Error {}
 
-/** Jira answered that what was asked for isn't there, or the owner can't see it. */
 export class JiraNotFound extends JiraError {}
 
 /**
@@ -132,7 +129,6 @@ const request = async (
   return text ? (JSON.parse(text) as unknown) : {};
 };
 
-// Jira's own words from an error answer: its messages, then each field's, a few short lines at most.
 const refusalReasons = (body: string) => {
   if (body.length > MAX_REFUSAL) return [];
 
@@ -179,15 +175,11 @@ const avatar = async (
     signal: AbortSignal.any([AbortSignal.timeout(10_000), ...(signal ? [signal] : [])]),
     // Only the Jira site gets the owner's credentials.
     headers: target.host === new URL(server).host ? { Authorization: authorization } : {},
-  }).catch(
-    () =>
-      /* The bounded avatar reader below turns a failed fetch into a Jira read failure. */ undefined,
-  );
+  }).catch(() => undefined);
 
   return rasterImage(response, MAX_AVATAR);
 };
 
-// Only a raster image, read up to `max` bytes; anything else is a failed read.
 const rasterImage = async (response: Response | undefined, max: number): Promise<JiraImage> => {
   const image = await readImageResponse(response, max);
 
@@ -213,10 +205,7 @@ const attachment = async (
     redirect: 'error',
     signal: AbortSignal.any([AbortSignal.timeout(30_000), ...(signal ? [signal] : [])]),
     headers: { Authorization: authorization },
-  }).catch(
-    () =>
-      /* The bounded image reader below turns a failed fetch into a Jira read failure. */ undefined,
-  );
+  }).catch(() => undefined);
 
   return rasterImage(response, MAX_ATTACHMENT);
 };
@@ -232,7 +221,6 @@ export const createJiraRest = (options: JiraRestOptions): JiraRest => {
   };
 };
 
-// A sub-task's parent, and an issue's sub-tasks to count on its card.
 const FIELDS = [
   'summary',
   'status',
@@ -244,7 +232,6 @@ const FIELDS = [
   'subtasks',
 ];
 
-// The description and the attachments its images name, which reading and saving it both need.
 const DESCRIPTION_FIELDS = ['description', 'attachment'];
 
 const DETAIL_FIELDS = [...FIELDS, 'reporter', 'labels', ...DESCRIPTION_FIELDS, 'comment'].join(',');
@@ -255,7 +242,6 @@ const issueDescription = (issue: unknown) => {
   return { description: fields.description, images: jiraImages(fields.attachment) };
 };
 
-/** The board with Jira's id `id`, from settings, or the default board. */
 export type ReadJiraBoard = (id?: number) => Promise<JiraBoard>;
 
 type PanelContext = {
@@ -285,7 +271,6 @@ const searchPages = async (
   let token = '';
 
   do {
-    // Each page needs the token from the one before.
     const value = record(
       await rest.request('/search/jql', {
         method: 'POST',
@@ -319,7 +304,6 @@ const myself = (panel: PanelContext, signal?: AbortSignal) =>
 
 type BoardSearch = (board: JiraBoard) => Promise<JiraIssue[]>;
 
-// A configured board's issues, with the owner's marked so the view can filter to them.
 const readBoardIssues = (
   panel: PanelContext,
   find: BoardSearch,
@@ -408,7 +392,6 @@ const readIssue = (panel: PanelContext, key: string, signal?: AbortSignal) =>
     };
   });
 
-// People who can work on the issue, for @mentions in the comment editor.
 const readUsers = (rest: JiraRest, key: string, query: string, signal?: AbortSignal) =>
   read(async () =>
     list(
@@ -472,7 +455,6 @@ const describe = async (rest: JiraRest, key: string, { body, base }: JiraDescrip
   }
 };
 
-// The statuses the issue's workflow can move to from where it is.
 const readTransitions = (rest: JiraRest, key: string, signal?: AbortSignal) =>
   read(async () =>
     list(record(await rest.request(`/issue/${key}/transitions`, { signal })).transitions).flatMap(

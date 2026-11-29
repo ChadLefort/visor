@@ -18,7 +18,6 @@ export const calendarDraft = {
   time: { kind: 'all-day', startDate: '2026-03-08', endDate: '2026-03-09' },
 } satisfies CalendarEventInput;
 
-/** Visor's own events as a calendar read returns them. */
 export const fixtureEvents = (): CalendarEvent[] => [
   {
     ...calendarDraft,

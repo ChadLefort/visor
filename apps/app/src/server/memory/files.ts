@@ -19,7 +19,6 @@ import { writeFileAtomic } from '~/server/files/write-atomic';
 /** The memory files cap what goes into every prompt, the same budget Hermes uses. */
 export const MEMORY_LIMITS = { memory: 2200, user: 1375, soul: 8000 } as const;
 
-/** A project's own memory and the one every project reads load together, each within this. */
 const PROJECT_MEMORY_LIMIT = 2200;
 
 export const parseMemoryChange = (input: unknown) =>
@@ -47,10 +46,6 @@ const projectFolder = (project: string) => {
   return `${name}-${createHash('sha256').update(project).digest('hex').slice(0, 8)}`;
 };
 
-/**
- * Where a memory is kept: the persona and the bot's two files at the top of the folder,
- * PROJECTS.md for what every project reads, and each project's own under `projects`.
- */
 const placeOf = (folder: string, id: string): Place => {
   if (isFile(id))
     return { path: join(folder, NAMES[id]), limit: MEMORY_LIMITS[id], name: NAMES[id] };

@@ -46,7 +46,6 @@ export const SessionSchema = z.object({
   authenticated: z.boolean(),
   requiresAuth: z.boolean(),
   owner: z.optional(z.nullable(OwnerSchema)),
-  /** `SERVER_API_LEVEL`, which `GET /api/session` sends. */
   api: z.optional(z.number()),
 });
 

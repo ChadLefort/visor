@@ -1,13 +1,10 @@
 import { decodePng, type Rgba } from '~/server/images/png';
 
-/** The long side a photo is shrunk to before its subject is looked for. */
 const SIDE = 64;
 const MAX_PIXELS = 64_000_000;
 
-/** How wide the border is that shows the background, as a share of the short side. */
 const BORDER = 0.06;
 
-/** A color is the background's when at least this share of the border has it. */
 const COMMON = 0.05;
 
 /** How far past either of two background colors a blend of them may ring when shrunk. */
@@ -36,7 +33,6 @@ type Color = [red: number, green: number, blue: number];
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
 
-// The value `share` of the way up the sorted values.
 const rank = (values: number[], share: number) =>
   values.toSorted((a, b) => a - b)[Math.floor((values.length - 1) * share)] ?? 0;
 
@@ -51,7 +47,6 @@ const colorAt = ({ pixels }: Rgba, at: number): Color => [
   pixels[at * 4 + 2],
 ];
 
-// The pixels of the picture's border, a ring `BORDER` of its short side wide.
 const ringOf = ({ width, height }: Rgba) => {
   const ring = Math.max(1, Math.round(Math.min(width, height) * BORDER));
 
@@ -117,7 +112,6 @@ const distance = (color: Color, background: Color[]) => {
   return least;
 };
 
-// Each pixel's lightness, saturation and how sharply its lightness changes, from 0 to 1.
 const tones = (image: Rgba) => {
   const { width, height } = image;
   const count = width * height;
@@ -168,9 +162,6 @@ const eroded = (values: Float32Array, width: number) => {
   });
 };
 
-// Three cues to where a subject is, each scaled 0 to 1 and each measured against the border: how
-// far each pixel's color is from the background's, and how much sharper and more saturated it is
-// than most of the border.
 const cues = (image: Rgba) => {
   const count = image.width * image.height;
   const ring = ringOf(image);
@@ -224,7 +215,6 @@ export const subjectCenter = (image: Rgba) => {
   let squareX = 0;
   let squareY = 0;
 
-  // Only what stands out above the picture's average counts, by how far.
   for (let at = 0; at < score.length; at++) {
     const weight = score[at] - mean;
 
@@ -253,10 +243,6 @@ export const subjectCenter = (image: Rgba) => {
   return { focus: [round(x), round(y)] as [x: number, y: number], spread: round(deviation / EVEN) };
 };
 
-/**
- * The center of a photo's subject, as `[x, y]` shares of it as shown, when one stands out clearly;
- * undefined when it doesn't. Reads any image `Bun.Image` decodes, shrunk to `SIDE` pixels.
- */
 export const subjectFocus = async (image: Uint8Array) => {
   const png = await new Bun.Image(image, { maxPixels: MAX_PIXELS })
     .resize(SIDE, SIDE, { fit: 'inside', withoutEnlargement: true })

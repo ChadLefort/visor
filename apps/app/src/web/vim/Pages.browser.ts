@@ -14,7 +14,6 @@ import { memoryJira } from '~/server/jira/boards.fixture';
 import { createJiraRoutes } from '~/server/jira/route';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
-// The demo's Jira and GitHub answers through the real routes; nothing reaches either service.
 const github = createGithubPanel(
   demoGh,
   createDemoGithub({ ...DEMO_CI_JOBS, ...DEMO_GITHUB_JOBS }),
@@ -121,7 +120,6 @@ test('the Jira board’s header, toolbar and columns are panes, and cards open',
   await page.keyboard.press('k');
   await expect(page.locator(':focus')).toHaveText(first);
 
-  // Ctrl+L and Ctrl+H step between columns, scrolling the board sideways to the ones off screen.
   for (const column of ['In Progress', 'Code Review', 'QA', 'Ready to Release']) {
     await ctrl(page, 'l');
     await focusInside(page, `.board-column[aria-label="${column}"]`);
@@ -168,7 +166,6 @@ test('the Jira issue’s header, feed, comment box and details are panes', async
   await focusInside(page, '.feed-composer');
   await ctrl(page, 'k');
   await focusInside(page, '.feed');
-  // Moves go by what's on screen, so the header is above the feed once it's in view.
   await page.locator('#main-content').evaluate((main) => {
     main.scrollTop = 0;
   });

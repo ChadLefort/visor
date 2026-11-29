@@ -1,5 +1,3 @@
-// What subagent and council files share as Settings lists and edits them. Each kind finds its own
-// files; these act on one once it has.
 import {
   lstat,
   mkdir,
@@ -23,16 +21,13 @@ import { canWrite } from './instructions';
 const TOO_LARGE = "It's over 64 KB, more than a definition can hold.";
 const NOT_MARKDOWN = 'Its link leads to something other than a .md file.';
 
-/** What `check` reads from a definition's text, once it's small enough for the catalog to read. */
 export const checkSize = <C>(text: string, check: (text: string) => C): C | { error: string } =>
   Buffer.byteLength(text) > DEFINITION_FILE_LIMIT ? { error: TOO_LARGE } : check(text);
 
-/** Refuses text Visor can't read, for the mistake the editor shows. */
 export const requireReadable = (checked: { look: unknown } | { error: string }) => {
   if ('error' in checked) throw new RequestError('invalid-request', checked.error);
 };
 
-/** A file's text and what `check` makes of it, or why the catalog can't read the file at all. */
 export const readContent = async <C extends object>(path: string, check: (text: string) => C) => {
   try {
     const real = await realpath(path);
@@ -100,7 +95,6 @@ export const requireFile = async (path: string, name: string) => {
     throw new RequestError('invalid-request', NOT_MARKDOWN);
 };
 
-/** A new file in its folder, unless one there already has its name in any case. */
 export const createFile = async (directory: string, name: string, text: string) => {
   await mkdir(directory, { recursive: true });
 

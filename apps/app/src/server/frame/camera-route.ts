@@ -30,7 +30,6 @@ export type FrameCameraView = {
   change: (entity: string, change: FrameCameraChange) => Promise<void>;
 };
 
-/** Each session belongs to the frame that started it. `hooks` ties an event stream to that frame's pairing. */
 export const createFrameCameraRoutes = (
   cameras: FrameCameras,
   view: FrameCameraView,

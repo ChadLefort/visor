@@ -4,7 +4,6 @@ import { type KeyMatch, REX_ACTIONS } from './actions';
 
 const PREFIX = 'ctrl+b';
 
-/** The owner's bindings, as `client.keymap` reads them from their config. */
 export const KeymapSchema = z.object({
   bindings: z.nullable(
     z.array(
@@ -49,7 +48,6 @@ const shown = (bindings: Binding[]) => {
   return pool.toSorted((a, b) => line(b) - line(a))[0]?.keys;
 };
 
-/** The owner's keys for each phone action, and their popups with theirs, from the keymap. */
 export const ownerKeys = (keymap: z.infer<typeof KeymapSchema>) => {
   const bindings = (keymap.bindings ?? []).filter((binding) => !binding.mode);
   const keys: Record<string, string[]> = {};

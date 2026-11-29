@@ -39,9 +39,7 @@ export type NeedsInput = {
   jira: boolean;
   issues?: JiraIssue[];
   board: JiraBoard;
-  /** Other linked instances' own rows, each with the instance that listed it. */
   shared?: NeedsYouItem[];
-  /** The keys of linked instances' dismissals that hide one of their own rows now. */
   hiding?: string[];
 };
 
@@ -61,10 +59,6 @@ const ownNeeds = (input: OwnInput, shown: ReadonlySet<string>) => [
   ...needsYouItems({ ...needSources(input), shown }),
 ];
 
-/**
- * This instance's own rows for its linked instances, after its dismissals, with the keys of those
- * dismissals that hide one of them, so no instance takes a row they hide for one that's gone.
- */
 export const sharedNeeds = (input: OwnInput) => {
   const { dashboard, clock } = input;
   const shown = new Set(priorityItems(dashboard, clock.now).waiting.map(({ key }) => key));
@@ -138,10 +132,8 @@ export const unlistedDismissedTodos = (dashboard: Dashboard) => {
 };
 
 type DismissalsInput = NeedsInput & {
-  /** Whether every source the rail offers, and every linked instance's, has answered. */
   loaded: boolean;
   self?: string;
-  /** The dismissed todos `unlistedDismissedTodos` named, or undefined until they're looked up. */
   todos?: Pick<Todo, 'id'>[];
 };
 
@@ -230,7 +222,6 @@ const agentActions = (ticket: Ticket, answers: string[], max: number): Action[] 
   return [SNOOZE];
 };
 
-// One waiting on another instance already names it.
 const linkedDetail = (item: RemoteItem) =>
   item.remoteWaiting ? waitingWords(item) : `${linkedPlace(item).name} · ${waitingWords(item)}`;
 
@@ -286,7 +277,6 @@ export const needViews = (input: NeedsInput, answers: (ticket: Ticket) => string
     return { entry, offered, view: needView(entry, offered, max) };
   });
 
-// Long enough for a sentence, short enough for a row on a phone.
 const TEXT_MAX = 200;
 
 const rowId = (source: NeedEntry) => {

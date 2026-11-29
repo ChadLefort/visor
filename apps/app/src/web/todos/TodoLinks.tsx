@@ -39,7 +39,6 @@ const eventDay = (event: CalendarEvent) =>
     ? event.time.startDate
     : toCalendarDate(fromDate(new Date(event.time.start), getLocalTimeZone())).toString();
 
-/** Links an event to the todo, or takes it off, on the event, which is where it's kept. */
 const useEventLink = (todo: Todo | undefined) => {
   const client = useQueryClient();
 
@@ -100,7 +99,6 @@ const useLinkChips = ({ draft, todo, onOpen }: TodoLinksProps) => {
   return { chips, values, keys, urls, events };
 };
 
-/** One ticket and one project say what Start runs, and a new pick replaces them. Events save on the event at once; the rest saves with the todo. */
 export const TodoLinks: FC<TodoLinksProps> = (props) => {
   const { draft, todo } = props;
   const { form, disabled, conversations } = draft;

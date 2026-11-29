@@ -20,17 +20,12 @@ export const runsUnder = (items: readonly Listed[], shown: ReadonlySet<string>) 
     ),
   );
 
-// The list each sidebar view shows besides Needs you, Working, Pinned and Snoozed.
 const OWN_LISTS: Partial<Record<ViewId, (dashboard: Dashboard) => readonly Ticket[]>> = {
   chat: (dashboard) => (dashboard.chats ?? []).filter((chat) => !chat.repository),
   projects: (dashboard) => (dashboard.chats ?? []).filter((chat) => chat.repository),
   conversation: (dashboard) => dashboard.tickets,
 };
 
-/**
- * The conversations a view's sidebar gives a row: those `shown` above its own list, and that list's,
- * so a run folds only under a row that's really there.
- */
 export const sidebarRows = (dashboard: Dashboard, view: ViewId | undefined, shown: string[]) => {
   const own = (view && OWN_LISTS[view]?.(dashboard)) ?? [];
 
@@ -41,7 +36,6 @@ export const sidebarRows = (dashboard: Dashboard, view: ViewId | undefined, show
   );
 };
 
-/** An orchestrator's row from another linked instance, with the runs it names. */
 export type LinkedOrchestratorRow = {
   key: string;
   instance: { url: string };
@@ -50,7 +44,6 @@ export type LinkedOrchestratorRow = {
 
 type ListedLinked = Record<'waiting' | 'working' | 'snoozed', readonly LinkedOrchestratorRow[]>;
 
-/** Every linked row the sidebar shows, each of which folds its runs: snoozed ones included. */
 export const linkedRows = ({ waiting, working, snoozed }: ListedLinked) => [
   ...waiting,
   ...working,
@@ -80,16 +73,11 @@ export const runsUnderLinked = (
     ),
   );
 
-/** An orchestrator from another instance, in the project its runs here work in. */
 export type ProjectSplit<T extends LinkedOrchestratorRow = LinkedOrchestratorRow> = {
   row: T;
   repository: string;
 };
 
-/**
- * The orchestrators from other instances whose runs here work in a project, each with that project,
- * so its row shows there with the runs under it, as it does on its own instance.
- */
 export const projectSplits = <T extends LinkedOrchestratorRow>(
   splits: readonly T[],
   chats: readonly Ticket[],
@@ -107,7 +95,6 @@ export const projectSplits = <T extends LinkedOrchestratorRow>(
     return run?.repository ? [{ row, repository: run.repository }] : [];
   });
 
-/** The dashboard's chats that show rows of their own, for a page that lists them all. */
 export const chatsWithoutRuns = (dashboard: Dashboard | undefined) => {
   const chats = dashboard?.chats ?? [];
 
@@ -119,16 +106,11 @@ export const chatsWithoutRuns = (dashboard: Dashboard | undefined) => {
   return chats.filter((chat) => !folded.has(chat.key));
 };
 
-/** An orchestrator's runs that fold under its row, the first started first. */
 export const runsOf = (dashboard: Dashboard, key: string): Ticket[] =>
   conversationsOf(dashboard)
     .filter((item) => item.runOf?.key === key && !isArchived(item))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
-/**
- * Search results with each run a search found swapped for its orchestrator, once, since a run
- * shows only under it.
- */
 export const withOrchestrators = (found: readonly Ticket[], all: readonly Ticket[]) => {
   const byKey = new Map(all.filter((item) => !isArchived(item)).map((item) => [item.key, item]));
 
@@ -142,18 +124,11 @@ export const withOrchestrators = (found: readonly Ticket[], all: readonly Ticket
 };
 
 type FoldState = {
-  /** What the owner last chose for this orchestrator's runs, if they chose. */
   chosen?: boolean;
-  /** Whether a run waits on the owner. */
   waiting: boolean;
   runs: readonly Pick<Ticket, 'key'>[];
-  /** The open conversation, by key. */
   open: string;
 };
 
-/**
- * Whether an orchestrator's runs show under it: as the owner last left them, else unfolded while
- * one needs the owner or is the open conversation.
- */
 export const runsUnfolded = ({ chosen, waiting, runs, open }: FoldState) =>
   chosen ?? (waiting || runs.some((run) => run.key === open));

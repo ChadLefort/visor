@@ -39,7 +39,6 @@ const tools = (page: Page) => page.getByRole('treegrid', { name: 'Tools' });
 const row = (page: Page, name: string) => tools(page).locator(`[role="row"][data-name="${name}"]`);
 const detail = (page: Page) => page.locator('section.capability-detail');
 
-// The focused row's name, or a group head's title.
 const focusedRow = (page: Page) =>
   page.evaluate(
     () =>
@@ -61,13 +60,11 @@ test.describe('on a wide screen', () => {
     await expect(row(page, 'cron_list')).toBeVisible();
     await row(page, 'memory').focus();
 
-    // Down from the last row of one group reaches the next group's head, then its first row.
     await page.keyboard.press('ArrowDown');
     await expect.poll(() => focusedRow(page)).toBe('Loaded on demand');
     await page.keyboard.press('ArrowDown');
     await expect.poll(() => focusedRow(page)).toBe('screen_open');
 
-    // Enter opens it; Escape closes it and leaves focus on the row.
     await page.keyboard.press('Enter');
     await expect(detail(page).getByRole('heading', { name: 'screen_open' })).toBeVisible();
     await expect(detail(page)).toContainText('On demand, once an agent asks for it');
@@ -75,20 +72,17 @@ test.describe('on a wide screen', () => {
     await expect(detail(page)).toHaveCount(0);
     await expect.poll(() => focusedRow(page)).toBe('screen_open');
 
-    // Right reaches the row's switch, whose Space switches it without opening the row.
     await page.keyboard.press('ArrowRight');
     await expect(row(page, 'screen_open').getByRole('switch')).toBeFocused();
     await page.keyboard.press(' ');
     await expect(row(page, 'screen_open').getByRole('switch')).not.toBeChecked();
     await expect(detail(page)).toHaveCount(0);
 
-    // Space on a row opens it too, and the list narrows beside the panel.
     await row(page, 'read').focus();
     await page.keyboard.press(' ');
     await expect(detail(page).getByRole('heading', { name: 'read' })).toBeVisible();
     await expect(row(page, 'read').locator('.capability-row-brief')).toBeHidden();
 
-    // Left on a group head folds it.
     await row(page, 'bash').focus();
     await page.keyboard.press('ArrowUp');
     await expect.poll(() => focusedRow(page)).toBe('Sent with every chat');
@@ -127,7 +121,6 @@ test.describe('on a wide screen', () => {
     await page.keyboard.press('Enter');
     await expect(detail(page).getByRole('heading', { name: 'screen_open' })).toBeVisible();
 
-    // The panel is a pane beside the list.
     await page.keyboard.press('Control+l');
     await expect
       .poll(() =>
@@ -157,15 +150,12 @@ test.describe('on a wide screen', () => {
   });
 });
 
-// The on demand tools last, where Visor's own are and where their bones put their group.
 const onDemandLast: Capabilities = {
   ...capabilitiesFixture,
   tools: capabilitiesFixture.tools.toSorted((a, b) => Number(a.deferred) - Number(b.deferred)),
   mcpServers: [],
 };
 
-// Each tab's list while it loads: a head for each group and a bone for each row, or a line where
-// no MCP servers will say so.
 for (const [part, bones, loaded] of [
   ['', '[aria-label="Reading tools"] .capability-tree > *', 'Sent with every chat'],
   ['?part=skills', '[aria-label="Reading skills"] .capability-tree > *', 'Bundled with Visor'],
@@ -194,7 +184,6 @@ for (const [part, bones, loaded] of [
     await expect(page.locator(bones)).toHaveCount(
       part === '' ? 8 : part === '?part=skills' ? 6 : 1,
     );
-    // Only the tab's own part shows.
     await expect(page.locator('.settings-group .settings-section')).toHaveCount(1);
 
     const rows = page.locator('.capability-tree > *');
@@ -212,7 +201,6 @@ for (const [part, bones, loaded] of [
     ).toEqual(tops);
   });
 
-// Every tool Visor lists, as many as the owner has, so the rows are as long as his.
 const visorTools: Capabilities = {
   ...capabilitiesFixture,
   tools: Object.entries(TOOL_CATALOG)
@@ -226,7 +214,6 @@ const visorTools: Capabilities = {
     })),
 };
 
-// What a phone shows: how far the page runs sideways, and the controls under 44px tall.
 const phoneLayout = (page: Page) =>
   page.evaluate(() => {
     const targets = [
@@ -266,7 +253,6 @@ test.describe('on a phone', () => {
     await expect(tools(page).locator('.capability-row')).toHaveCount(visorTools.tools.length);
     await page.evaluate(() => document.fonts.ready);
 
-    // The menu is an icon button with a name, and opens as a sheet.
     const sheet = page.getByRole('dialog', { name: 'Show' });
 
     const choose = async (from: string, choice: string) => {
@@ -302,7 +288,6 @@ test.describe('on a phone', () => {
       expect(layout.narrow, `${width}px`).toEqual([]);
     }
 
-    // Tapping the switch saves without opening that row; tapping the open row again closes it.
     await row(page, 'read').locator('.capability-row-switch').tap();
     await expect(row(page, 'read').getByRole('switch')).not.toBeChecked();
     await expect(row(page, 'read').locator('.capability-inline-detail')).toHaveCount(0);
@@ -337,8 +322,6 @@ test('each tab shows only its part, with the folders under all three, and the ad
   expect(await shownLists(page)).toEqual(['Skills']);
   expect(await address(page)).toBe('?part=skills');
 
-  // Where skills are read from heads the Skills card, over the list it fills; agents' folder is on
-  // Instructions and subagents.
   const skills = page.locator('[data-setting-id="disabledSkills"]');
 
   await expect(skills.getByRole('textbox', { name: 'Skills directory' })).toBeVisible();
@@ -356,7 +339,6 @@ test('each tab shows only its part, with the folders under all three, and the ad
   await expect(page.getByRole('treegrid', { name: 'MCP servers' })).toBeVisible();
   expect(await shownLists(page)).toEqual(['MCP servers']);
 
-  // Back goes to the tab before, and a link to a tab, as a reload or a shared one opens, shows it.
   await page.evaluate('router.history.back()');
   await expect(page.getByRole('treegrid', { name: 'Skills' })).toBeVisible();
   await openSettings(page, openFixture, '/settings/tools?part=mcp', (request) =>
@@ -367,7 +349,6 @@ test('each tab shows only its part, with the folders under all three, and the ad
   await expect(page.getByRole('treegrid', { name: 'MCP servers' })).toBeVisible();
   await expect(tab(page, 'MCP')).toHaveAttribute('aria-current', 'page');
 
-  // With Vim, L and H pick the next and previous tab.
   await page.evaluate('setVimMode(true)');
   await tab(page, 'MCP').focus();
   await page.keyboard.press('Shift+H');

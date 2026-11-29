@@ -1,5 +1,3 @@
-// Each worker of a council that makes changes edits a worktree of its own, a copy of the
-// conversation's work with its uncommitted changes, and its changes are measured from there.
 import { constants, copyFile, cp, mkdir, rm, stat } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, normalize } from 'node:path';
 
@@ -46,7 +44,6 @@ export const workerPath = (folder: string, primary: string, run: string, number:
 
 const DIFF = ['diff', '--no-ext-diff', '--no-textconv', '--no-color', '--binary'];
 
-// The primary's uncommitted changes to tracked files, then its untracked files that aren't ignored.
 const carryWork = async (primary: string, path: string, scratch: string) => {
   const patch = join(scratch, `${basename(path)}.base.patch`);
 
@@ -72,7 +69,6 @@ const inside = (file: string) => {
   return !isAbsolute(path) && !path.startsWith('..');
 };
 
-// The project's local setup files, like .env, that a worktree doesn't come with. Never overwrites.
 const copySetupFiles = async (from: string, to: string, files: readonly string[]) => {
   for (const file of files.filter(inside)) {
     if (!(await exists(join(from, file)))) continue;
@@ -97,11 +93,6 @@ export type WorkerWorktree = {
   passes: string;
 };
 
-/**
- * Makes a worker's worktree from the primary's HEAD and its uncommitted work, commits that state
- * there as the base its changes are measured from, and gives that commit. Nothing is pushed, and
- * the worktree stays detached.
- */
 export const createWorkerWorktree = async (worktree: WorkerWorktree) => {
   const { primary, path } = worktree;
 
@@ -175,10 +166,6 @@ export const measureWorker = async (
   };
 };
 
-/**
- * Lands a worker's saved changes in the primary's worktree, uncommitted, or says why they don't
- * apply. A patch that doesn't apply changes nothing.
- */
 export const applyPatch = async (primary: string, patch: string) => {
   const result = await captureGit(['-C', primary, 'apply', '--whitespace=nowarn', patch], {
     timeout: GIT_TIMEOUT,

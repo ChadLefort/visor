@@ -116,7 +116,6 @@ export const managedClient = ({
   docker?: ManagedDocker;
 }) => ({
   docker,
-  /** Whether the provider for `repo` brings its own container, so visor's generic one never stands in. */
   ownContainer: async (repo: string) => {
     try {
       return typeof (await select(repo)).container === 'function';

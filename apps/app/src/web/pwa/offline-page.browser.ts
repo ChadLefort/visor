@@ -5,14 +5,11 @@ import { expect, test as base } from '@visor/testing/browser.fixture';
 import { serviceWorker } from './documents';
 import { pwaResponse } from './routes.server';
 
-// As the app's persisted stores keep a value.
 const kept = (state: object) => JSON.stringify({ state, version: 1 });
 
 const save = (page: Page, value: string) =>
   page.evaluate(([key, saved]) => localStorage.setItem(key, saved), [RECOVERY_KEY, value] as const);
 
-// This instance, which serves the service worker and a page that registers it until it's taken
-// offline, and another that answers with its real public icon, the one the page loads to probe it.
 const instances = () => {
   const state = { offline: false, peerOffline: false };
 

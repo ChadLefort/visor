@@ -28,10 +28,6 @@ import {
 // render, so it never sees what a save starts the form over from; the form's state does.
 const edited = ({ state }: { state: { isDefaultValue: boolean } }) => !state.isDefaultValue;
 
-/**
- * The workflows' own form, which saves apart from the rest of the page: the default's stages and
- * rules, and every workflow beside it, saved together.
- */
 export const useWorkflowForm = ({ snapshot, value, onEditingChange }: SectionProps) => {
   const save = useSaveSettings();
 
@@ -50,7 +46,6 @@ export const useWorkflowForm = ({ snapshot, value, onEditingChange }: SectionPro
 
       const saved = await save.mutateAsync(
         { revision: snapshot.revision, settings: withWorkflows(snapshot.settings, parsed.data) },
-        // The draft stays in the form, so Save workflow is there for another go.
         { onError: (error) => toast.error("Couldn't save the workflow", { error }) },
       );
 
@@ -67,7 +62,6 @@ export const useWorkflowForm = ({ snapshot, value, onEditingChange }: SectionPro
   // Saving writes every setting, so it waits while the page has other unsaved changes.
   const pageDraft = JSON.stringify(value) !== JSON.stringify(snapshot.settings);
 
-  // A filled workflow shows as a saved one does, with or without the split lane.
   const shown = (stages: WorkflowStage[]) =>
     stagesDraft(effectiveStages(stages, snapshot.settings));
 
@@ -97,7 +91,6 @@ export const useWorkflowForm = ({ snapshot, value, onEditingChange }: SectionPro
     onEditingChange(edited(form));
   };
 
-  // Adding, renaming, copying or removing a workflow beside the default.
   const setWorkflows = (workflows: NamedWorkflowDraft[]) => {
     form.setFieldValue('workflows', workflows);
     onEditingChange(edited(form));
@@ -110,9 +103,7 @@ export type WorkflowFormState = ReturnType<typeof useWorkflowForm>;
 
 export type WorkflowForm = WorkflowFormState['form'];
 
-/** Changes the shown workflow's stages as a whole. */
 export type SetStages = (stages: StageDraft[]) => void;
 
-/** What's wrong with one field, shown under it, while the notice by Save names the first problem. */
 export const useFieldError = (form: WorkflowForm, name: string) =>
   useSelector(form.store, ({ values }) => workflowFieldError(values, name));

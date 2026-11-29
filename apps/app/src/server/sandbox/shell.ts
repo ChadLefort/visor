@@ -15,7 +15,6 @@ export type Sandbox =
   | {
       kind: 'bwrap';
       binary: string;
-      /** What keeps a command to its own processes, where this machine needs and can do that. */
       alone?: readonly string[];
     }
   | {

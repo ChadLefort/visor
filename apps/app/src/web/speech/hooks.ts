@@ -9,7 +9,6 @@ import { refreshDashboard } from '~/web/data/update-dashboard';
 
 const speech = hc<SpeechApp>('/api').speech;
 
-/** Whether this machine can hear recordings and read replies aloud. */
 export const useSpeechReady = () => useDashboardPart((dashboard) => dashboard.speech).data;
 
 const SPEECH_KEY = ['speech'] as const;
@@ -20,7 +19,6 @@ export const useSpeech = () =>
     queryFn: ({ signal }) => call(speech.$get(undefined, { init: { signal } })),
   });
 
-/** Turns Listen on or off for every conversation that `/voice` hasn't changed. */
 export const useSaveListen = () => {
   const client = useQueryClient();
 
@@ -30,7 +28,6 @@ export const useSaveListen = () => {
   });
 };
 
-/** Chooses the voice every reply, voice note and Discord answer speaks in. */
 export const useSaveVoice = () => {
   const client = useQueryClient();
 

@@ -39,13 +39,11 @@ client.setQueryData(DASHBOARD_KEY, {
   ],
 });
 
-// `?vim` turns on Vim navigation, mounted as the app's root mounts it.
 if (new URLSearchParams(location.search).has('vim')) setVimMode(true);
 
 const Fixture = () => {
   const [linked, setLinked] = useState<Linked>({ project: ['/repos/site'] });
 
-  // A todo holds one ticket and one project, which a new pick replaces.
   const toggle = (choice: LinkChoice, set: boolean) => {
     const value = linkedValue(choice);
     const one = choice.kind === 'ticket' || choice.kind === 'project';

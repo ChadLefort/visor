@@ -171,7 +171,6 @@ export const lspExtension = (
 export const removeLanguageFeatures = (view: EditorView, removed: StateEffect<unknown>) =>
   view.dispatch(setDiagnostics(view.state, []), { effects: removed });
 
-/** Tells a server that wants to know a file was saved, since Rust's only runs `cargo check` then. */
 export const tellServerSaved = (view: EditorView) => {
   const plugin = LSPPlugin.get(view);
   const sync = plugin?.client.serverCapabilities?.textDocumentSync;

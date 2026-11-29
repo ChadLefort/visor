@@ -13,7 +13,6 @@ import { createJiraRest, JiraError, JiraNotFound, type JiraRest } from './panel'
 
 const SITE = 'https://jira.aperture.example';
 
-// Aperture's demo Jira, with the TEST Sprint board saved as the default.
 const aperture = (jiraBoard = DEMO_JIRA_BOARD) =>
   memoryJira(demoJiraRest, { ...settingsFixture.settings, jiraBoard });
 
@@ -272,7 +271,6 @@ test('opening a new board guesses its mapping and saves it with the opened board
 
   expect(saved.jiraBoard).toEqual(DEMO_JIRA_BOARD);
   expect(saved.jiraBoards).toEqual([opened.board]);
-  // Opening it again changes nothing.
   await boards.open(3);
   expect((await settings.snapshot()).revision).toBe(2);
 });

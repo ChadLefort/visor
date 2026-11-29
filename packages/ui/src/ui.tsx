@@ -47,10 +47,6 @@ export const StatusIcon = ({ status, label, pet }: StatusIconProps) => {
   );
 };
 
-/**
- * The generic placeholder, for small spots like a list in a dialog. Pages draw their own skeleton
- * from their real layout instead.
- */
 export const Loading = ({ label, rows = 4 }: { label: string; rows?: number }) => (
   <div className="loading" {...skeleton(label)}>
     {range(rows).map((index) => (
@@ -78,11 +74,6 @@ const keepTime = (screen: HTMLDivElement | null) => {
   for (const animation of screen.getAnimations({ subtree: true })) animation.startTime = startedAt;
 };
 
-/**
- * The first load, before there's a workspace to shape anything after. The mascot sits where the
- * iPhone's launch image leaves it, at the same size, then its eye scans left and right. A `quiet`
- * one, for a switch to another instance, leaves the mascot out.
- */
 export const StartupLoading = ({ label, quiet }: { label: string; quiet?: boolean }) => (
   <div ref={keepTime} className="full-loading" role="status" aria-label={label}>
     {!quiet && <MascotMark className="startup-mark scanning" size={STARTUP_MARK_SIZE} />}

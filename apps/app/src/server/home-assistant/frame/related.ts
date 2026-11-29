@@ -13,7 +13,6 @@ export type RelatedHome = {
 
 const MEMBERS = 12;
 
-// A switch's power sensor: a sensor on its device that Home Assistant classes as power.
 const powerSensor = (switchId: string, home: RelatedHome) =>
   deviceEntities(home.registry(), switchId, ['sensor'])
     .map(({ id }) => id)
@@ -33,14 +32,9 @@ const tracker = (entity: LiveEntity) => {
   return typeof source === 'string' && source ? source : undefined;
 };
 
-/**
- * The other entities a card reads beside its own, which its snapshot follows too: a switch's power
- * sensor, a scene's entities, a person's tracker.
- */
 export const relatedIds = (entityId: string, home: RelatedHome): string[] => {
   const kind = kindOf(entityId);
 
-  // Every change asks, so only the kinds with related entities read anything.
   if (kind !== 'switch' && kind !== 'scene' && kind !== 'person') return [];
 
   const entity = home.entities().get(entityId);
@@ -54,7 +48,6 @@ export const relatedIds = (entityId: string, home: RelatedHome): string[] => {
   return id ? [id] : [];
 };
 
-/** What those related entities add to a card: its power, its scene's entities, its phone's battery. */
 export const relatedFields = (
   entityId: string,
   entity: LiveEntity,

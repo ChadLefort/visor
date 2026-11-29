@@ -8,7 +8,6 @@ export const OPTIONAL_TOOLS: Partial<Record<SetupTool, string>> = {
 
 const toolReady = (check: ToolCheck) => check.installed && check.signedIn !== false;
 
-/** The tools Visor needs and how many of them are ready, leaving the optional ones out. */
 export const neededTools = (checks: readonly ToolCheck[]) => {
   const needed = checks.filter((check) => !OPTIONAL_TOOLS[check.tool]);
 

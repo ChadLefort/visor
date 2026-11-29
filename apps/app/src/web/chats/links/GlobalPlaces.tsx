@@ -23,7 +23,6 @@ const FolderRow: FC<FolderRowProps> = ({ path, label, isSelected }) => (
 
 type GlobalPlacesProps = { place: Place; onChange: (place: Place) => void; onChoose: () => void };
 
-// No folder, the folders chats here worked in lately, or another one the owner chooses.
 export const GlobalPlaces: FC<GlobalPlacesProps> = ({ place, onChange, onChoose }) => {
   const recent = useStore(recentFolders);
   const chosen = place.kind === 'chosen' ? place : undefined;

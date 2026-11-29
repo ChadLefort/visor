@@ -7,13 +7,8 @@ import { heightOf, useRememberedHeights } from '~/web/shared/remembered-heights'
 import { useRememberedCount } from './remembered-counts';
 import { InlineBone } from './SettingsBones';
 
-// Anthropic, OpenAI and GitHub Copilot, the sign-ins setup offers first.
 const USUAL_PROVIDERS = 3;
 
-/**
- * The providers while their models load: the filter, and each provider as it showed last time, or
- * on All models with its one line, as a new install shows them.
- */
 export const PickerModelsBones: FC = () => {
   const count = useRememberedCount('pickerProviders', USUAL_PROVIDERS);
   const heights = useRememberedHeights('settings:picker-providers');

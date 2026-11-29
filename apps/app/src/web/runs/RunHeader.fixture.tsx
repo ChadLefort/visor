@@ -10,7 +10,6 @@ import '@visor/ui/assets/styles/components.css';
 
 import { RunHeader, RunTitle } from './RunHeader';
 
-/** A chat GLaDOS asked for, with a long title of its own. */
 const linkedChat: Ticket = {
   ...generalTicket,
   key: 'chat-release',
@@ -28,7 +27,6 @@ const linkedChat: Ticket = {
 
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
-// The header as the desktop shows it, and the title a phone's conversation heading shows instead.
 const Fixture = () => (
   <main style={{ width: 'min(900px, 100%)' }}>
     <section className="active-run" aria-label="Desktop header">

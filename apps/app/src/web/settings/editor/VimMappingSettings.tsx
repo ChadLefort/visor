@@ -68,7 +68,6 @@ const MappingRow: FC<RowProps> = ({ mapping, onRemove }) => {
 
 type AddProps = { onAdd: (mapping: VimMapping) => void };
 
-// A mapping that would take a leader key waits for a second press, with what it'd take showing.
 const useMappingForm = ({ onAdd }: AddProps) => {
   const [mode, setMode] = useState<VimMappingMode>('normal');
   const [from, setFrom] = useState('');
@@ -185,7 +184,6 @@ const AddMapping: FC<AddProps> = (props) => {
   );
 };
 
-/** The owner's own Vim keys, saved with the rest of their keys rather than on this device. */
 export const VimMappingSettings: FC = () => {
   const saved =
     parseKeybindings(useDashboardPart((dashboard) => dashboard.keybindings).data)?.vimMappings ??

@@ -63,7 +63,6 @@ type SourceCheckboxProps = {
   onChange: (on: boolean) => void;
 };
 
-// A source's own checkbox shows or hides all its calendars, and is mixed while some are hidden.
 const SourceCheckbox: FC<SourceCheckboxProps> = ({ title, shown, total, onChange }) => (
   <Checkbox
     className="settings-checkbox calendar-filter-source"
@@ -168,7 +167,6 @@ const SchedulesGroup: FC<{ schedules: Cron[] }> = ({ schedules }) => {
 
 type CalendarFilterPanelProps = { calendars: CalendarInfo[]; schedules: Cron[]; hidden: number };
 
-/** Every kind, calendar and cron in range with a checkbox, so the key doubles as the filter. */
 export const CalendarFilterPanel: FC<CalendarFilterPanelProps> = ({
   calendars,
   schedules,

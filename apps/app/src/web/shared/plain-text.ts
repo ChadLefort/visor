@@ -1,4 +1,3 @@
-// One-line previews drop code blocks and markdown markers instead of showing them raw.
 export const plainText = (markdown: string) =>
   markdown
     .replace(/```[\s\S]*?(```|$)/g, ' ')

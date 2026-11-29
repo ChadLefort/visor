@@ -38,7 +38,6 @@ type EditorTabProps = {
   title?: string;
   folder?: string;
   active: boolean;
-  /** Showing in the other pane, with a split. */
   beside?: boolean;
   dirty: boolean;
   onOpen: () => void;

@@ -9,8 +9,6 @@ type Self = Pick<LinkMember, 'url' | 'name'>;
 
 type RunRow = NonNullable<Ticket['runs']>[number];
 
-// An orchestrator's runs as another instance folds them under its row: those here with this
-// instance and their page on it, then those on other instances as it keeps them.
 const runRows = (dashboard: Dashboard, orchestrator: Ticket, self: Self | undefined): RunRow[] => {
   const here = conversationsOf(dashboard).filter(
     (run) => run.runOf?.key === orchestrator.key && !run.runOf.instance && !run.archivedAt,
@@ -36,7 +34,6 @@ const runRows = (dashboard: Dashboard, orchestrator: Ticket, self: Self | undefi
   return [...local, ...(orchestrator.runs ?? [])];
 };
 
-// One of this instance's conversations as another linked instance's sidebar shows it.
 const linkedItem = (dashboard: Dashboard, item: Ticket, self: Self | undefined): LinkedItem => {
   const runs = runRows(dashboard, item, self);
 

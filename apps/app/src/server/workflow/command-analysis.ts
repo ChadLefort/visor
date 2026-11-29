@@ -81,7 +81,6 @@ const VISOR_ENTRIES = ['visor', 'visor.ts', 'visor/src/index.ts', 'apps/cli/src/
 const sameName = (a: string, b: string) =>
   process.platform === 'darwin' ? a.toLowerCase() === b.toLowerCase() : a === b;
 
-/** The file a path or link leads to; undefined when there's none, so the guard never throws. */
 const realFile = (path: string) => {
   try {
     return realpathSync(path);
@@ -90,7 +89,6 @@ const realFile = (path: string) => {
   }
 };
 
-/** The file a command runs: its path, or the first match on PATH, as the shell finds it. */
 const commandFile = (name: string) =>
   name.includes('/')
     ? realFile(expandHome(name))
@@ -181,7 +179,6 @@ export const apiCalls = (script: string) =>
  */
 export type RerunTarget = { run?: string; job?: string; repo?: string; unknown?: true };
 
-/** Every run or job the command re-runs, by `gh run rerun` or straight at the API. */
 export const rerunTargets = (script: string): RerunTarget[] => {
   const fromGh = invocations(script, 'gh').flatMap(([, ...args]): RerunTarget[] => {
     const words = plainWords(args, new Set([...GH_VALUES, '--job', '-j']));
@@ -234,8 +231,6 @@ const movedTo = (dir: string | undefined, name: string, args: string[]) => {
 const movesFolder = (wrappers: string[]) =>
   wrappers.some((word) => /^-[a-zA-Z]*[CD]/.test(word) || has([word], '--chdir'));
 
-// Every push and the folder it runs in: the agent's, moved by each `cd` before the push and by
-// git's own `-C`.
 export const scriptPushes = (script: string, cwd: string) => {
   let dir: string | undefined = cwd;
   const pushes: ScriptPush[] = [];
@@ -312,7 +307,6 @@ const bunUnreadable = (args: string[]) => {
   return dynamic(entry) || (VISOR_SCRIPT.test(entry) && dynamic(sub)) ? ARGS_UNKNOWN : undefined;
 };
 
-// The words that decide whether a tool merges, deploys, pushes or changes Jira, which have to be read.
 const TOOL_CHECKS: Record<string, (args: string[]) => string | undefined> = {
   git: gitUnreadable,
   gh: (args) => {
@@ -417,7 +411,6 @@ const jiraChanges = (command: JiraCommand) =>
 export const jiraWrites = (script: string) =>
   invocations(script, 'jira').map(jiraCommand).filter(jiraChanges);
 
-// gh stack's commands that push the stack's branches.
 const STACK_PUSHES = new Set(['push', 'submit', 'sync']);
 
 /**

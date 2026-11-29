@@ -3,7 +3,6 @@ import { lstatSync } from 'node:fs';
 import { withJsonFileLock, writeJsonFile } from '@visor/cli-shared/utils/json-file';
 import type { z } from 'zod';
 
-/** One refresh of a credential file at a time: shared within this process, locked across others. */
 export const createFileRefresher = <T>() => {
   const running = new Map<string, Promise<T | null>>();
 
@@ -20,7 +19,6 @@ export const createFileRefresher = <T>() => {
   };
 };
 
-/** Replaces a CLI's credential file atomically, keeping its mode, and never through a second link. */
 export const replaceCredentialFile = (path: string, data: Record<string, unknown>) => {
   const stat = lstatSync(path);
 

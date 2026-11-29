@@ -18,7 +18,6 @@ export const isLanAddress = (address: string) => {
   return isIPv4(address) && first !== 0 && first !== 127 && first < 224;
 };
 
-/** Where a profile keeps the certificate and key LAN sharing serves. */
 export const sharingTlsFiles = (root: string) => {
   const folder = join(root, 'credentials/tls');
 

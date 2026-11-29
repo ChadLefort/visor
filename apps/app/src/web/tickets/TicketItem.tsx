@@ -16,15 +16,11 @@ type TicketItemProps = {
   ticket: Ticket;
   selected: boolean;
   onSelect: (key: string) => void;
-  /** Shown above the row's own lines, like a search result's project. */
   lead?: ReactNode;
-  /** A control at the row's end, like Snoozed's Unsnooze. */
   trailing?: ReactNode;
-  /** A line under the row's own, like why what it opens didn't open. */
   notice?: ReactNode;
 };
 
-// What a ticket that split its work waits on, else its stage.
 const stageLabel = (ticket: Ticket) =>
   orchestratorReason(ticket) ??
   (ticket.unseenCompletion ? 'Finished' : stageNameOf(ticket, ticket.stage));

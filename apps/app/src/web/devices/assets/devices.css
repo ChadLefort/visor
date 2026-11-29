@@ -126,7 +126,6 @@
   background: var(--panel);
 }
 
-/* An island, four rows of app icons and a dock, sized off the phone's width. */
 .device-bones {
   position: absolute;
   inset: 0;

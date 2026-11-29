@@ -58,7 +58,6 @@ export const ChoiceChip: FC<ChoiceChipProps> = ({ label, icon, choices, value, o
 
 type LineChoiceProps = {
   line: SplitLine;
-  /** The conversation that splits, whose project, workflow and model a line keeps unless it says. */
   orchestrator: Ticket;
   onChange: (change: Partial<Omit<SplitLine, 'id'>>) => void;
 };
@@ -93,7 +92,6 @@ const CHAT = 'chat';
 type WorkflowChoiceProps = {
   line: Pick<SplitLine, 'chat' | 'workflow'>;
   onChange: (change: Pick<SplitLine, 'chat' | 'workflow'>) => void;
-  /** What unset runs, the project's workflow unless it says; one that's a chat leaves Chat out. */
   auto?: { name: string; chat?: true };
 };
 
@@ -140,7 +138,6 @@ const modelChoice = (settings: ModelChoice) => ({
 type ModelChoiceProps = {
   line: Pick<SplitLine, 'title' | 'model'>;
   onChange: (change: Pick<SplitLine, 'model'>) => void;
-  /** What unset starts on, this conversation's model unless it says. */
   placeholder?: string;
 };
 

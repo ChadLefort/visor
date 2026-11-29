@@ -65,7 +65,6 @@ export const capture = async (page: Page, name: string, mask: Locator[] = []) =>
   });
 };
 
-/** Only `part` of the page, for a menu, sheet or dialog the page's masks behind it would cover. */
 export const capturePart = async (part: Locator, name: string, mask: Locator[] = []) => {
   await expect(part).toBeVisible();
   await settled(part);

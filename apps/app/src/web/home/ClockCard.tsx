@@ -10,7 +10,6 @@ const MINUTE = 60_000;
 const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 const day = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
-// The time and the day as this browser writes them; Visor renders only in the browser.
 const clockText = (at: Date) => ({ time: time.format(at), day: day.format(at) });
 
 export const ClockCard: FC = () => {

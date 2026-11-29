@@ -59,7 +59,6 @@ const dropFallbacks = (state: AvailabilityState, test: (fallback: ModelFallback)
     if (test(fallback)) delete state.fallbacks[source];
 };
 
-// A fallback for the same model, reason and outcome keeps the time it began.
 const sameFallback = (a: ModelFallback | undefined, b: ModelFallback) =>
   Boolean(
     a &&
@@ -69,7 +68,6 @@ const sameFallback = (a: ModelFallback | undefined, b: ModelFallback) =>
     a.ranOn?.modelId === b.ranOn?.modelId,
   );
 
-/** The refused marks, and every fallback that's been recorded. */
 export const readModelAvailability = async (store: FeatureContext): Promise<ModelAvailability> => {
   const state = await readState(store);
 
@@ -96,7 +94,6 @@ export const liveFallbacks = (
 
 export const createModelAvailability = (store: FeatureContext) => ({
   read: () => readState(store),
-  /** Marks a model unavailable, keeping when it began while the kind and reason stay the same. */
   mark: (mark: ModelMark) =>
     change(
       store,
@@ -120,7 +117,6 @@ export const createModelAvailability = (store: FeatureContext) => ({
         dropFallbacks(state, (fallback) => sameModel(fallback.model, model));
       },
     ),
-  /** The owner signed in to the provider again, so its refusals may be over. */
   clearProvider: (provider: string) => {
     const refused = (mark: ModelMark) => mark.provider === provider && mark.kind === 'refused';
     const from = (fallback: ModelFallback) => fallback.model.provider === provider;
@@ -145,7 +141,6 @@ export const createModelAvailability = (store: FeatureContext) => ({
         fallbacks[fallback.source] = structuredClone(fallback);
       },
     ),
-  /** Sources that are gone, or name another model now, need nothing from the owner. */
   forget: (sources: readonly string[]) =>
     change(
       store,
@@ -154,7 +149,6 @@ export const createModelAvailability = (store: FeatureContext) => ({
         for (const source of sources) delete fallbacks[source];
       },
     ),
-  /** The source ran on its own model, so it needs nothing from the owner. */
   ranOnOwn: (source: string) =>
     change(
       store,
@@ -169,7 +163,6 @@ export type ModelAvailabilityStore = ReturnType<typeof createModelAvailability>;
 
 const answered = new Set<AssistantMessage['stopReason']>(['stop', 'length', 'toolUse']);
 
-/** What one finished response says about its model: refused, working, or nothing either way. */
 export const noteResponse = async (store: ModelAvailabilityStore, message: AssistantMessage) => {
   const model = { provider: message.provider, modelId: message.model };
 

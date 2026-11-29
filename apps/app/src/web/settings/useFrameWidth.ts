@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-/** The width the canvas has to lay the rail out in, read before the first paint and on resizes. */
 export const useFrameWidth = () => {
   const frame = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);

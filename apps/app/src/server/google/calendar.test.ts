@@ -3,7 +3,6 @@ import { expect, test } from 'bun:test';
 import { createGoogleCalendar } from './calendar';
 import type { GwsRunner } from './gws';
 
-// gws as a stub: answers by command, recording every call's arguments.
 const stubGws = (answers: Record<string, unknown>) => {
   const calls: string[][] = [];
 

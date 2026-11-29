@@ -40,10 +40,6 @@ export const extensionDraftDesktop = () =>
 const SIGNED_IN = { authenticated: true, owner: { id: 'fixture-owner' } };
 const SIGNED_OUT = { authenticated: false, owner: null };
 
-/**
- * The window's cache: everything but the extension's own reads is seeded rather than fetched.
- * Signed out, the dashboard isn't seeded and fetches when asked, as in the app.
- */
 export const extensionDraftClient = (signedOut: boolean) => {
   const client = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false, staleTime: Infinity } },
@@ -82,10 +78,6 @@ export const pairingsChanged = (client: QueryClient) =>
     .cancelQueries({ queryKey: EXTENSION_PAIRINGS_KEY })
     .then(() => client.invalidateQueries({ queryKey: EXTENSION_PAIRINGS_KEY }));
 
-/**
- * The requests the window makes that the extension's backend doesn't answer. Messages it sends
- * wait for `completeSend`, so a test can act while one is in flight.
- */
 export const extensionDraftRequests = () => {
   const requests: string[] = [];
   const sends: unknown[] = [];
@@ -185,7 +177,6 @@ const WorkspaceFixture = () => {
   );
 };
 
-/** A desktop window: the receiver every page mounts, and a workspace unless it's signed out. */
 export const ExtensionDraftWindow = ({ signedOut }: { signedOut: boolean }) => {
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -215,7 +206,6 @@ export const ExtensionDraftWindow = ({ signedOut }: { signedOut: boolean }) => {
   );
 };
 
-/** The workspace, a conversation's page and Settings, under `root`. */
 export const extensionDraftRoutes = (root: AnyRootRoute) => [
   createRoute({ getParentRoute: () => root, path: '/', component: WorkspaceFixture }),
   createRoute({ getParentRoute: () => root, path: '/chat/$key', component: WorkspaceFixture }),
@@ -226,7 +216,6 @@ export const extensionDraftRoutes = (root: AnyRootRoute) => [
   }),
 ];
 
-// The Chrome page, which its Chrome tests read and drive through `window.extensionDraft`.
 const startPage = async (root: HTMLElement) => {
   const search = new URLSearchParams(location.search);
   const signedOut = search.has('signedOut');

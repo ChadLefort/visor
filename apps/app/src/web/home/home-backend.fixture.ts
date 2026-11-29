@@ -127,7 +127,6 @@ const digestCron = (now: number) => ({
 
 const GLADOS = { url: 'https://glados.example.test', name: 'GLaDOS' };
 
-/** What GLaDOS, a linked instance that doesn't answer when opened, has waiting on the owner. */
 const linkedNow: LinkedNow = [
   {
     instance: GLADOS,
@@ -232,7 +231,6 @@ const forecastFixture = (now: number): FrameForecast => ({
   })),
 });
 
-/** Six tickets, a briefing, a meeting in an hour and two todos. */
 export const homeBackend = ({
   homeAssistant = false,
   weather = true,
@@ -251,28 +249,18 @@ export const homeBackend = ({
   wordy = false,
 }: {
   homeAssistant?: boolean;
-  /** Home Assistant has a weather entity to read. */
   weather?: boolean;
   todos?: boolean;
   held?: Promise<void>;
-  /** Holds the linked instances' answer, which is then GLaDOS's items, or none without `linked`. */
   linkedHeld?: Promise<void>;
   extra?: Todo[];
-  /** No tickets, events or todos but `extra`, so nothing else needs the owner. */
   quiet?: boolean;
-  /** GLaDOS's items waiting on the owner beside this instance's. */
   linked?: boolean;
-  /** The other calendars' first read is still going, as a glance that stopped waiting says. */
   reading?: boolean;
-  /** Home's cards as saved in Customize Home; the default three without. */
   cards?: HomeCard[];
-  /** A chat working now, beside the waiting tickets. */
   working?: boolean;
-  /** A second cron, the evening digest, whose chat finished half an hour ago. */
   digest?: boolean;
-  /** Views turned off in Settings, Sidebar. */
   off?: ViewId[];
-  /** What Beszel has, or that it isn't set up. */
   servers?: ServersOverview;
   wordy?: boolean;
 } = {}) => {
@@ -309,7 +297,6 @@ export const homeBackend = ({
     current = { ...current, todos };
   };
 
-  /** The other calendars' read finishes, with the meeting in an hour, quiet or not. */
   const finishReading = () => {
     current = {
       ...current,
@@ -335,7 +322,6 @@ export const homeBackend = ({
       return Response.json(linked ? linkedNow : []);
     }
 
-    // Asked right before opening something there: no linked instance answers.
     if (linked && path === '/api/instances/status') return Response.json({ online: false });
 
     if (path === '/api/needs/dismissals') {
@@ -387,7 +373,6 @@ export const homeBackend = ({
       return Response.json(done);
     }
 
-    // Needs you waits on the linked instances as the page's own read of them does.
     const needs = await answerNeeds(request, async () => {
       await linkedHeld;
 

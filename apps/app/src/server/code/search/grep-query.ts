@@ -36,7 +36,6 @@ const pathConstraints = (paths: string) => {
   return [`{${either}}`, ...unwanted];
 };
 
-/** What FFF is asked: paths lead the query, which is how it takes them. */
 export const grepRequest = (
   query: string,
   mode: GrepMode,

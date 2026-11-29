@@ -22,7 +22,6 @@ afterEach(async () => {
   );
 });
 
-// A chat folder with a file, a folder and a hidden folder beside them.
 const setup = async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'file-tools-')));
 
@@ -35,7 +34,6 @@ const setup = async () => {
   const rules: SandboxRule[] = [{ path: join(root, 'secret'), access: 'hidden' }];
   const tools = createSandboxedCodingTools({ rules, sandbox: null }).tools ?? [];
 
-  // The error a file tool throws, sandboxed unless the chat says otherwise.
   const failure = async (name: string, args: Record<string, unknown>, sandboxed = true) => {
     const api = {
       env: new NodeExecutionEnv({ cwd: root }),
@@ -202,7 +200,6 @@ test("a council's worker writes only in its own worktree, not in the conversatio
   expect(await write('worker', join(worktree, 'a.txt'))).not.toBe(ownOnly);
   expect(await write('worker', join(primary, 'a.txt'))).toBe(ownOnly);
   expect(await write('worker', '/visor-elsewhere/a.txt')).toBe(ownOnly);
-  // Another conversation, like a reviewer, keeps to the conversation's worktree.
   expect(await write('someone-else', join(worktree, 'a.txt'))).toBe(primaryOnly);
   expect(await write('someone-else', join(primary, 'a.txt'))).not.toBe(primaryOnly);
 });

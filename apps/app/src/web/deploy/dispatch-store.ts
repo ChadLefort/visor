@@ -12,14 +12,8 @@ import { dispatchDeploy } from './queries';
 
 export type Dispatching = { results: DeployResult[]; done?: DeployDone; error?: string };
 
-/**
- * The deploy that went out from this page, kept outside the Deploy tab, so leaving it mid-deploy
- * loses nothing and coming back shows the same deploy, locked, until the owner plans another.
- */
 type DispatchState = {
-  /** What was sent; set from the moment it goes until the owner plans another. */
   selection?: DeploySelection;
-  /** The plan it went out with, so its results show without planning it again. */
   plan?: DeployPlan;
   dispatching?: Dispatching;
   running: boolean;
@@ -47,10 +41,6 @@ const withEvent = (current: Dispatching | undefined, event: DeployEvent): Dispat
 const failed = (error: string) =>
   store.setState(({ dispatching }) => ({ dispatching: { results: [], ...dispatching, error } }));
 
-/**
- * Sends the deploy once: a second call does nothing until the owner plans another, however
- * quickly it comes. `onSettled` runs when it ends, whether or not the tab is still open.
- */
 export const startDispatch = async (
   selection: DeploySelection,
   plan: DeployPlan,

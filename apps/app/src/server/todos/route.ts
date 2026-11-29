@@ -36,8 +36,6 @@ const revision = parsedBody<TodoRevision>(parseTodoRevision);
 
 const createTodoStartRoutes = (app: TodoStartActions) =>
   new Hono<ApiEnv>()
-    // Answers the todo and the conversation its work is in, new or already going, and the linked
-    // instance it's on when it isn't this one.
     .post('/:id/start', todo, parsedBody(parseTodoStart), signedIn, async (c) =>
       c.json(
         await app.startTodo(c.req.valid('param').id, c.req.valid('json'), c.var, requestContext(c)),
@@ -46,7 +44,6 @@ const createTodoStartRoutes = (app: TodoStartActions) =>
     .get('/progress', signedIn, async (c) =>
       c.json(await app.todosProgress(c.var.session.owner, requestContext(c))),
     )
-    // The todos whose work may be on another linked instance, as those instances answer.
     .get('/progress/linked', signedIn, async (c) =>
       c.json(await app.linkedProgress(c.var.session.owner, requestContext(c))),
     )
@@ -59,7 +56,6 @@ const createTodoStartRoutes = (app: TodoStartActions) =>
 export const createTodoRoutes = (app: TodoActions & TodoStartActions) =>
   new Hono<ApiEnv>()
     .basePath('/todos')
-    // The two reads that take a query come before the rule that every other takes none.
     .get('/done', queryOf(TodoDoneQuerySchema), signedIn, async (c) =>
       c.json(await app.listDoneTodos(c.req.valid('query'), c.var.session.owner, requestContext(c))),
     )

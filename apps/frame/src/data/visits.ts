@@ -1,6 +1,5 @@
 import { type FrameStore, store as frameStore } from './store';
 
-// Counts the times the dashboard went back to photos, so an answer to a call made before can tell.
 let visits = 0;
 
 export const visit = () => visits;

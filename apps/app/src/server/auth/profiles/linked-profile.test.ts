@@ -51,7 +51,6 @@ it('signs the owner in once with a linked claim, and only with a password set', 
   expect(again.headers.getSetCookie()).toEqual([]);
   expect((await handleLinkedSignIn(open(f.origin, 'not-a-claim'), f.auth)).status).toBe(303);
 
-  // It lands on the page asked for, but only one of this app's own.
   const landing = (next: string) =>
     handleLinkedSignIn(
       new Request(

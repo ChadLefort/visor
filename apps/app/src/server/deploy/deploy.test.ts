@@ -15,7 +15,6 @@ const dispatch = {
   command: 'gh …',
 };
 
-// A CLI that offers deploys, answering through `run`.
 const deployThrough = (run: DeployJson) => createDeploy(run, async () => true);
 
 const answering =

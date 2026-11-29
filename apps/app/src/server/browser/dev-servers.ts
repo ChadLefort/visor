@@ -1,7 +1,3 @@
-// What the browser pane's start page offers: web servers listening on this machine, like a
-// project's dev server, found from the owner's listening ports and the managed proxy's routes, and
-// checked over HTTP.
-
 import { PROXY_DASHBOARD_HOST, proxyRouteService } from '@visor/shared/managed-services';
 import { isVisorPage, VISOR_TITLE } from '@visor/shared/sites';
 import { decodeHTML, decodeHTMLAttribute } from 'entities';
@@ -49,7 +45,6 @@ export const listeningPorts = (output: string): Listening[] => {
 
     const port = line.startsWith('n') ? Number(/:(\d+)$/.exec(line)?.[1]) : Number.NaN;
 
-    // Loopback or every interface; one bound to another address isn't local.
     const address = /^n(\*|127\.0\.0\.1|\[::1\]|\[::\]|localhost):/.exec(line)?.[1];
     const local = address !== undefined;
 
@@ -84,7 +79,6 @@ export const pageTitle = (html: string) => {
 
 type IconLink = { href: string; type: string; sizes: string };
 
-// Sharpest first: a vector icon, then the largest of the sizes listed.
 const iconScore = (link: IconLink) => {
   if (/svg/i.test(link.type) || /\.svg(?:$|\?)/i.test(link.href)) return Infinity;
 
@@ -111,8 +105,6 @@ export const iconAddress = (html: string, page: string) => {
   try {
     return new URL(href ?? '/favicon.ico', page).href;
   } catch {
-    // A malformed page icon falls back to the site's conventional favicon.
-
     return new URL('/favicon.ico', page).href;
   }
 };
@@ -163,8 +155,6 @@ const isVisor = async (
 
     return VisorManifestSchema.safeParse(await response.json()).success;
   } catch {
-    // One that won't say is treated as anyone's.
-
     return false;
   }
 };
@@ -193,8 +183,6 @@ export const probePort = async (
 
     return { port, command, ...page };
   } catch {
-    // Only responding local web servers belong in discovery results.
-
     return undefined;
   }
 };
@@ -231,13 +219,10 @@ export const proxyDashboard = async (
       command: 'traefik',
     };
   } catch {
-    // Nothing on port 80, or something that isn't the proxy, has no dashboard to offer.
-
     return undefined;
   }
 };
 
-// The part of Traefik's `/api/rawdata` that says which names it routes, and where to.
 const ProxyDataSchema = z.object({
   routers: z.optional(
     z.record(
@@ -296,7 +281,6 @@ export const proxyRoutes = (data: unknown): ProxyRoute[] => {
   )) {
     const host = HOST_RULE.exec(rule)?.[1];
 
-    // Traefik's own services, like the dashboard's `api@internal`, aren't workspaces.
     if (!host || status !== 'enabled' || service.endsWith('@internal') || routes.has(host))
       continue;
 
@@ -315,19 +299,12 @@ const readRoutes = async (signal: AbortSignal) => {
 
     return proxyRoutes(response.ok ? await response.json() : undefined);
   } catch {
-    // Without the proxy there are no routes to list.
-
     return [];
   }
 };
 
-/** What Traefik answers for a route whose server is stopped or isn't answering. */
 const UNREACHED = new Set([502, 503, 504]);
 
-/**
- * A proxied name whose server answers, page or not: the proxy routes it, so it's a workspace's
- * service. The site list leaves out the ones its workspace names as APIs.
- */
 export const probeRoute = async (
   { host, service }: ProxyRoute,
   signal: AbortSignal,
@@ -348,8 +325,6 @@ export const probeRoute = async (
 
     return { port: 80, command: 'traefik', ...(service ? { service } : {}), ...page };
   } catch {
-    // A proxy that stopped since it listed the route has nothing to offer for it.
-
     return undefined;
   }
 };
@@ -376,17 +351,8 @@ const runLsof = async (signal: AbortSignal) => {
 const found = (servers: (DevServer | undefined)[]) =>
   servers.filter((server): server is DevServer => server !== undefined);
 
-/**
- * The owner's local web servers: the proxy's names first, in name order, then the rest by port, so
- * the list holds still between looks. Without the proxy or `lsof`, that part has none to show.
- */
 export const listDevServers = async (signal: AbortSignal): Promise<DevServer[]> => {
-  const [output, routes] = await Promise.all([
-    runLsof(signal).catch(
-      () => /* Without lsof there are no verified local listeners to advertise. */ '',
-    ),
-    readRoutes(signal),
-  ]);
+  const [output, routes] = await Promise.all([runLsof(signal).catch(() => ''), readRoutes(signal)]);
 
   const ports = listeningPorts(output).slice(0, MAX_SERVERS);
 
@@ -396,7 +362,6 @@ export const listDevServers = async (signal: AbortSignal): Promise<DevServer[]> 
     Promise.all(ports.map((port) => probePort(port, signal))),
   ]);
 
-  // A server the proxy reaches is listed under its proxy name, not again under its port.
   const behind = new Set(
     routes.flatMap(({ port }, index) => (port && proxied[index] ? [port] : [])),
   );

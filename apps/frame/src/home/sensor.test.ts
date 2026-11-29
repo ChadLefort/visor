@@ -43,7 +43,6 @@ describe("a sensor's low, high and average", () => {
 describe("a sensor's graph", () => {
   test('spans round numbers past its readings, with a grid line each step', () => {
     expect(sensorScale(DAY)).toEqual({ low: 68, high: 74, ticks: [68, 70, 72, 74] });
-    // A flat reading still gets a band.
     expect(
       sensorScale([
         [0, 50],

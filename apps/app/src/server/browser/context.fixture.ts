@@ -14,7 +14,6 @@ export const stopFakeChromes = async () => {
   for (const server of servers.splice(0)) await server.stop(true);
 };
 
-// A Chrome that answers the Target commands the context opens and closes pages with.
 export const fakeChrome = () => {
   const state = {
     contexts: new Set<string>(),
@@ -86,7 +85,6 @@ export const fakeChrome = () => {
   return { state, server, endpoint: `http://127.0.0.1:${server.port}` };
 };
 
-// One conversation's browser record, committed one change at a time as Pi Durable does.
 export const fakeApi = () => {
   const doc: { context?: Place } = {};
   let line = Promise.resolve();

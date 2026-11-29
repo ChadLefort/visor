@@ -63,7 +63,6 @@ const detailOf = (ticket: Ticket) =>
 
 const HIDDEN: ReadonlySet<ChatOrigin> = new Set(LIVE_ACTIVITY_HIDDEN_ORIGINS);
 
-// A split's runs show under the conversation that started them.
 const shows = (ticket: Ticket, now: number) =>
   !(isChat(ticket) && ticket.origin && HIDDEN.has(ticket.origin)) &&
   !ticket.runOf &&
@@ -102,7 +101,6 @@ const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
 type ContentInput = {
   conversations: Ticket[];
   previous: LiveActivityContent | undefined;
-  /** When a run began, in seconds, for one the activity doesn't show yet. */
   startedAt: (key: string) => number;
   now: number;
 };
@@ -196,7 +194,6 @@ const endMessage = (content: LiveActivityContent, now: number) =>
     'dismissal-date': seconds(now) + (content.runs.length ? LIVE_ACTIVITY_DISMISS_S : 0),
   });
 
-/** The push that starts a phone's activity, whose attributes `VisorActivityAttributes` decodes. */
 export const startMessage = (content: LiveActivityContent, now: number) => {
   const lead = content.runs.find((run) => needsOwner(run.status)) ?? content.runs[0];
 
@@ -225,13 +222,11 @@ type SyncInput = {
 type Sync = {
   conversations: Ticket[];
   sent: Map<string, LiveActivityContent>;
-  /** The content a start push sent each phone, until its activity's token arrives. */
   pending: Map<string, LiveActivityContent>;
   startedAt: (key: string) => number;
 };
 
 const updateActivity = async (activity: ApnsStartToken, input: SyncInput, sync: Sync) => {
-  // A token that's new here shows what its start push sent, so a run waiting on the owner stays.
   const previous = sync.sent.get(activity.token) ?? sync.pending.get(activity.device);
 
   const content = activityContent({

@@ -91,7 +91,6 @@ it('lists and reads only indexed files, and reports matches by character', async
   expect(match?.text.slice(...(match.ranges[0] ?? [0, 0]))).toBe('naïve');
   expect(found.stoppedEarly).toBe(false);
 
-  // A search that stops before the last file says so.
   expect(await finders.grep(root, 'export', 'plain', 1)).toMatchObject({ stoppedEarly: true });
 });
 
@@ -153,7 +152,6 @@ it('narrows a grep by case and whole words, as FFF and its regex can', async () 
   expect(await marked('alpha', { wholeWord: true })).toEqual(['alpha', 'Alpha']);
   expect(await marked('alpha', { wholeWord: true, matchCase: true })).toEqual(['alpha']);
 
-  // Whole word in plain mode is still plain: a dot only matches a dot.
   expect(await marked('a.b', { wholeWord: true })).toEqual(['a.b']);
   expect(await marked('a.b', { wholeWord: true }, 'regex')).toEqual(['a.b', 'axb']);
   expect(await marked('alpha|axb', { wholeWord: true }, 'regex')).toEqual([
@@ -451,7 +449,6 @@ it('a save whose file changes while formatting stops rather than overwriting it'
   const formatting = Promise.withResolvers<void>();
   const formatted = Promise.withResolvers<void>();
 
-  // A formatter held until the agent's write below has landed.
   const saving = writeCodeFile(
     root,
     { path, text: 'mine\n', revision, format: true },
@@ -628,7 +625,6 @@ it('never refuses a watcher while the first scan is still running', async () => 
 
   const { ready } = watchIndex(finder, '/fixture/repo', () => {}, { retry: 1, tries: 2 });
 
-  // Far past its two tries, but none of them count while the scan runs.
   await eventually(() => state.asked > 20);
   state.scanning = false;
   state.up = true;
@@ -663,7 +659,6 @@ it('starts afresh on the next ask once it gave up on a watcher', async () => {
   indexes.letUp();
   expect(await finders.changes(root)).toBeFunction();
 
-  // Those have gone, and the next ask got one of its own, which is the only one left open.
   const fresh = await finders.finder(root);
 
   expect(gaveUp).toContain(refused);
@@ -684,7 +679,6 @@ it('lets two asks wait on one slow watcher and answers both from the same index'
   const finder = await finders.finder(root);
   const asks = [finders.changes(root), finders.changes(root)];
 
-  // They've tried the watcher while it was down, so both are waiting on it.
   await eventually(() => indexes.of(root).refused > 0);
   indexes.letUp();
   expect(await Promise.all(asks)).toEqual([expect.any(Function), expect.any(Function)]);

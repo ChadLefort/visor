@@ -4,7 +4,6 @@ import { offeredByVisor, TOOL_NAMES } from '@visor/shared/tool-catalog';
 
 type Family = (name: string) => boolean;
 
-// Tools that only work together load together, so one search never leaves out half of them.
 const FAMILIES: readonly Family[] = [
   (name) => name.startsWith('screen_'),
   // Signing in with the vault fills a page's field, so it comes with the vault's own tools too.
@@ -13,11 +12,6 @@ const FAMILIES: readonly Family[] = [
   (name) => name.startsWith('connected_tab_'),
 ];
 
-/**
- * What a search loads, from its ranked matches and the tools still to load: a family whose tools
- * matched twice, or that matched every tool it has left, loads whole; a family's single stray match
- * stays out, so a screen search doesn't bring the connected-tab tools, and the other way round.
- */
 export const withFamilies = (matches: readonly string[], deferred: readonly string[]) => {
   const loading = FAMILIES.filter((family) => {
     const hits = matches.filter(family).length;
@@ -36,7 +30,6 @@ export const withFamilies = (matches: readonly string[], deferred: readonly stri
     }),
   );
 
-  // Strays only: the best of them still answers the search.
   return loaded.size || !matches[0] ? [...loaded] : [matches[0]];
 };
 
@@ -79,7 +72,6 @@ const answer = (loaded: readonly string[], agent: Agent) => {
 
 const search = createToolSearchTool();
 
-// Pi Durable's search ranks the matches; Visor adds their families and says what is now loaded.
 export const toolSearchTool = defineTool({
   ...search,
   async execute(args, api, context) {

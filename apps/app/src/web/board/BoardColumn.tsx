@@ -28,7 +28,6 @@ export const BoardColumns: FC<BoardColumnsProps> = ({ className, ref, children }
 
 type BoardColumnProps = {
   label: string;
-  /** The heading's content before its count, like a status dot and the column's name. */
   heading: ReactNode;
   count: number;
   className?: string;
@@ -63,7 +62,6 @@ type BoardCardListProps<Card extends object> = {
   dragAndDropHooks: DragAndDropHooks;
   empty: string;
   onOpen: (id: string) => void;
-  /** What `children` reads besides the card, so a card redraws when it changes. */
   dependencies: readonly unknown[];
   children: (card: Card) => ReactNode;
 };
@@ -105,18 +103,14 @@ export const BoardCardList = <Card extends object>({
 );
 
 type BoardMoveControlsProps = {
-  /** What the card is called in the controls' labels, like its title or issue key. */
   name: string;
   pending: boolean;
   moves: { id: string; label: string; isDisabled?: boolean }[];
   onMove: (id: Key) => void;
-  /** Called as the Move menu opens and closes, for moves read only once it's wanted. */
   onOpenChange?: (open: boolean) => void;
-  /** What the Move menu says while it has no moves. */
   empty?: string;
 };
 
-// A card's drag handle and Move menu, which shows on hover or focus.
 export const BoardMoveControls: FC<BoardMoveControlsProps> = ({
   name,
   pending,

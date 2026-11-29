@@ -115,10 +115,6 @@ const alarmData = (data: Data, attributes: Record<string, unknown>) => {
   return data.code === undefined ? {} : { code: data.code };
 };
 
-/**
- * Refuses a request its entity's domain doesn't take, one carrying data its service doesn't use,
- * and one the entity doesn't say it can do.
- */
 export const checkCall = (
   { entity, service, data = {} }: FrameHomeCall,
   attributes: Record<string, unknown>,
@@ -156,7 +152,6 @@ const serviceData = (call: FrameHomeCall, data: Data, attributes: Record<string,
   }
 };
 
-/** The Home Assistant call a frame's request becomes, once `checkCall` has let it through. */
 export const homeServiceCall = (
   call: FrameHomeCall,
   attributes: Record<string, unknown>,
@@ -240,7 +235,6 @@ export const createConfirmations = (ttlMs = 30_000, now: () => number = Date.now
         ...prompt(call.service, name, entity.attributes.device_class),
       };
     },
-    /** Spends the call's token; throws unless it was issued for exactly this call and is still good. */
     spend: (call: FrameHomeCall) => {
       const token = call.confirm ?? '';
       const found = pending.get(token);

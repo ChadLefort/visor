@@ -251,7 +251,6 @@ it('restores from the freedesktop Trash, only to where it came from', async () =
   expect(name).toBe('app.ts');
   expect(await gone(join(root, 'src/app.ts'))).toBe(true);
 
-  // Another path, or a name that climbs out of the Trash, isn't this.
   await expect(restoreCodeEntry(root, 'src/other.ts', 'app.ts', dataHome)).rejects.toThrow(
     'no longer in the Trash',
   );
@@ -269,7 +268,6 @@ it('restores from the freedesktop Trash, only to where it came from', async () =
   expect(await readFile(join(root, 'src/app.ts'), 'utf8')).toBe('app\n');
   expect(await gone(join(dataHome, 'Trash/info/app.ts.trashinfo'))).toBe(true);
 
-  // It's gone from the Trash now, so a second try has nothing to put back.
   await expect(restoreCodeEntry(root, 'src/app.ts', 'app.ts', dataHome)).rejects.toThrow(
     'no longer in the Trash',
   );

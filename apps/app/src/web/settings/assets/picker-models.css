@@ -1,4 +1,3 @@
-/* Models in the picker: a provider per block, its choice in its head, and its switches under it. */
 .picker-provider + .picker-provider {
   border-top: 1px solid var(--border-subtle);
 }
@@ -12,7 +11,6 @@
   padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
 }
 
-/* One line tall, name or bone, so its head is as tall loading as loaded. */
 .picker-provider-name {
   display: flex;
   align-items: center;
@@ -52,7 +50,6 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-/* On a phone the choice takes a row of its own, so the head is as tall however long the name. */
 @media (max-width: 600px) {
   .picker-provider-head {
     display: grid;
@@ -67,7 +64,6 @@
 }
 
 @media (min-width: 1280px) {
-  /* A provider's name shares a centered row with its count and choice, so nothing goes under it. */
   .settings-section-page .settings-page-body .picker-provider-name {
     margin: 0;
   }

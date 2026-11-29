@@ -13,7 +13,6 @@ import { createRoot } from 'react-dom/client';
 import { CalendarSettings } from './CalendarSettings';
 import { settingsFixture } from './fixtures.test-utils';
 
-/** The Calendars section on a Settings draft, which tells `onValue` each time it changes. */
 export const CalendarSettingsFixture = ({
   onValue,
 }: {

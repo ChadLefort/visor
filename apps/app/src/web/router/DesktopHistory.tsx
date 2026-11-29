@@ -23,7 +23,6 @@ const showSwipe = (element: HTMLDivElement | null, swipe: Swipe | undefined) => 
 const swipeHistory = (history: RouterHistory, arrow: RefObject<HTMLDivElement | null>) => {
   let swipe: Swipe | undefined;
 
-  // The gesture ends, momentum included, once the trackpad goes quiet.
   const quiet = new Debouncer(
     () => {
       swipe = undefined;
@@ -33,7 +32,6 @@ const swipeHistory = (history: RouterHistory, arrow: RefObject<HTMLDivElement | 
   );
 
   const onWheel = (event: WheelEvent) => {
-    // A pinch arrives as a wheel event with Control held.
     if (event.ctrlKey) return;
 
     // A swipe back with nowhere to go is left alone, arrow included. The window's history counts

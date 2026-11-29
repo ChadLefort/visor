@@ -9,7 +9,6 @@ import { switchInstance } from '~/web/instances/useInstances';
 import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
 import { useSelectedTicket } from '~/web/router/workspace-state';
 
-/** Beside the title of a conversation that split its work into runs. */
 export const OrchestratorBadge: FC = () => (
   <span className="badge badge-accent orchestrator-badge">
     <GitFork size={13} aria-hidden="true" />

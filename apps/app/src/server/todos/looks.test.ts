@@ -14,7 +14,6 @@ const ID = 'todo-12345678-1234-4234-8234-123456789abc';
 const todo = (asked?: string[]) =>
   ({ id: ID, title: 'Tidy', notes: '', ...(asked ? { asked } : {}) }) as Todo;
 
-// A, linked with B and C, each answering as `answers` says; one that throws doesn't answer.
 const peersOf = (
   answers: Record<string, (request: LinkedTodoRequest) => unknown>,
   members = [B, C],
@@ -67,7 +66,6 @@ it("one instance's word that a third it asked doesn't answer stops a press here 
     "C doesn't answer",
   );
 
-  // Asked for another, an instance looks at those it asked alone, so no look asks onward.
   const { peers: own, asked } = peersOf({ [B]: idle });
 
   expect(await createLooks(own, createForwards()).asked([todo([B, C])])).toEqual({
@@ -111,7 +109,6 @@ it('looks wait briefly, go in parts past a thousand, and skip one that just fail
   await looks.progress(many);
   expect(asked.filter(({ url }) => url === B).map(({ ms }) => ms)).toEqual([1500, 1500, 1500]);
 
-  // C failed a moment ago, so the screens don't wait on it again until a while has passed.
   asked.length = 0;
   now += 6000;
   await looks.progress([todo()]);
@@ -135,7 +132,6 @@ it("a run on a third instance passes on as that instance's, never as not started
   const { peers } = peersOf({ [B]: () => ({ progress: { [ID]: going } }), [C]: idle });
 
   expect((await createLooks(peers, createForwards()).going(todo())).work).toEqual(going);
-  // What an instance answers a look with: a third instance's word wins over none here.
   expect(preferred({ state: 'not-started' }, going)).toEqual(going);
   expect(preferred({ state: 'finished', key: 'chat-2' }, going)).toEqual(going);
   expect(preferred({ state: 'finished', key: 'chat-2' }, { state: 'not-started' })).toEqual({
@@ -144,7 +140,6 @@ it("a run on a third instance passes on as that instance's, never as not started
   });
 });
 
-// A todo's note here, and B's answers to forwarded presses, each held until the test says.
 const forwarding = () => {
   const notes = new Set<string>();
   const replies: ((answer: unknown) => void)[] = [];
@@ -175,14 +170,12 @@ it('a refusal keeps the note when another press to the same instance relies on i
 
   await eventually(() => replies.length === 2, { message: 'Both presses should reach B.' });
 
-  // B takes the second, then turns down the first, which made the note.
   replies[1]?.({ key: 'chat-12345678-1234-4234-8234-123456789abc' });
   await second;
   replies[0]?.({ refused: 'It has another version of this todo.' });
   await expect(first).rejects.toThrow('B: It has another version of this todo.');
   expect(notes).toEqual(new Set([B]));
 
-  // A press alone that B turns down takes back the note it made.
   notes.clear();
 
   const alone = press();

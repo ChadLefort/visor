@@ -32,14 +32,12 @@ export const TodoStartInputSchema = z.strictObject({
 
 export type TodoStartInput = z.infer<typeof TodoStartInputSchema>;
 
-/** Moves a todo in the list, before another one or to the end. */
 export const TodoMoveSchema = z.strictObject({
   beforeId: z.nullable(z.string().check(z.regex(TODO_ID))),
 });
 
 export type TodoMove = z.infer<typeof TodoMoveSchema>;
 
-/** A page of completed todos, the latest completed first; `cursor` is the last page's `next`. */
 export const TodoDoneQuerySchema = z.object({
   limit: z._default(z.coerce.number().check(z.int(), z.minimum(1), z.maximum(200)), TODO_PAGE),
   cursor: z.optional(z.string().check(z.maxLength(200))),

@@ -47,7 +47,6 @@ it('puts both ports in one group, each named for search and screen readers, with
   );
   expect(group.querySelector('.range-field-to')?.textContent).toBe('to');
   expect(group.querySelector('.range-field-summary')?.textContent).toBe('1,000 ports');
-  // The count is part of what each field says.
   expect(last.getAttribute('aria-describedby')).toContain(
     group.querySelector('.range-field-summary')?.id ?? 'no summary',
   );
@@ -70,7 +69,6 @@ it('asks for both ends once one is set, and marks the missing one', () => {
   );
   expect(last.getAttribute('aria-invalid')).toBe('true');
   expect(first.hasAttribute('aria-invalid')).toBe(false);
-  // An empty box shows its end of the default range.
   expect(last.getAttribute('placeholder')).toBe('45999');
 });
 

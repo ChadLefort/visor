@@ -81,7 +81,6 @@ for (const [width, height] of [
 
       expect(scrolls).toEqual({ x: false, y: false });
 
-      // A tap still lands where it shows.
       await page.getByRole('button', { name: 'Show today' }).tap();
       await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
     });

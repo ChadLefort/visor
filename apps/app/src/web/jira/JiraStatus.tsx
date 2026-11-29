@@ -8,7 +8,6 @@ import { useJiraBoard } from './useJiraBoard';
 
 type JiraStatusProps = { status: string; category?: JiraStatusCategory };
 
-// The status's lane mark, beside a name that already says the status.
 export const JiraStatusDot: FC<JiraStatusProps> = ({ status, category }) => {
   const stage = statusStage(status, useJiraBoard(), category);
 

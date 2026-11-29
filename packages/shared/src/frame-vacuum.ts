@@ -41,7 +41,6 @@ export const FrameVacuumUpkeepSchema = z.object({
   parts: z.optional(z.array(FrameVacuumPartSchema).check(z.maxLength(12))),
   dock: z.optional(z.array(FrameVacuumFactSchema).check(z.maxLength(8))),
   errors: z.optional(z.array(text).check(z.maxLength(4))),
-  /** Do Not Disturb: its switch, whether it's on, and its hours when the vacuum reports them. */
   quiet: z.optional(
     z.object({ id, on: z.boolean(), from: z.optional(clock), to: z.optional(clock) }),
   ),
@@ -56,7 +55,6 @@ export const FrameVacuumUpkeepSchema = z.object({
       areaUnit: z.optional(z.string().check(z.maxLength(20))),
     }),
   ),
-  /** Its last cleans in the past week, newest first. */
   cleans: z.optional(z.array(FrameVacuumCleanSchema).check(z.maxLength(10))),
 });
 
@@ -89,7 +87,6 @@ export const FrameVacuumMapSchema = z.object({
     )
     .check(z.maxLength(52)),
   robot: z.optional(MapPointSchema),
-  /** Whether a rectangle drawn on it can be cleaned, as Roborock's zoned cleaning does. */
   zones: z.optional(z.boolean()),
 });
 

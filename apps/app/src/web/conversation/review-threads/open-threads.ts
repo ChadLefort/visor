@@ -1,6 +1,5 @@
 import type { AgentCard, CommentThread, SentCard } from '@visor/editor/host';
 
-/** A file with review threads still open in this conversation, and the line to go back to. */
 export type ReviewFile = { file: string; line: number; threads: number; at: string };
 
 type OpenThread = { file: string; line: number; at: string };
@@ -8,10 +7,6 @@ type OpenThread = { file: string; line: number; at: string };
 const latest = (started: string | undefined, thread: CommentThread) =>
   thread.replies.reduce((at, reply) => (reply.at > at ? reply.at : at), started ?? '');
 
-/**
- * The files whose review threads, either side's, are still open in this conversation, one each,
- * newest activity first. Each goes back to the line of its newest thread.
- */
 export const reviewFiles = (
   key: string,
   { sent, agent }: { sent: SentCard[]; agent: AgentCard[] },

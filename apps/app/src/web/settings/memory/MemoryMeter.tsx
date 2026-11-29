@@ -3,7 +3,6 @@ import { Meter } from 'react-aria-components';
 
 type MemoryMeterProps = { name: string; used: number; limit: number };
 
-/** How full a memory is against its limit, turning to the warning color as it nears it. */
 export const MemoryMeter: FC<MemoryMeterProps> = ({ name, used, limit }) => (
   <Meter className="memory-meter" value={used} maxValue={limit} aria-label={`${name} size`}>
     {({ percentage }) => (

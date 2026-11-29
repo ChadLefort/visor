@@ -5,10 +5,8 @@ import { contains } from '@visor/shared/paths.node';
 import { checkInside } from '@visor/shared/profile-files.node';
 import { PI_AGENT, VISOR_PROFILE } from '@visor/shared/profile-layout';
 
-/** Where a backup's two parts live now: Visor's profile, and Pi's agent folder. */
 export type BackupSources = { home: string; agent: string };
 
-/** One part of a backup: where it lives, where a backup keeps it, and which entries it holds. */
 export type BackupPart = { live: string; at: string; holds: (entry: string) => boolean };
 
 /** From Pi's folder only what Visor reads; its sessions, packages and caches stay out. */
@@ -49,11 +47,9 @@ export const backupParts = (sources: BackupSources): BackupPart[] => {
   ];
 };
 
-/** The entries of `folder` a part holds, by name; none when it isn't there. */
 export const entriesOf = async (folder: string, part: BackupPart) =>
   (await readdir(folder).catch((): string[] => [])).filter(part.holds).sort();
 
-/** Bytes under `path`, links counted as themselves. */
 export const sizeOf = async (path: string): Promise<number> => {
   const info = await lstat(path);
 
@@ -64,7 +60,6 @@ export const sizeOf = async (path: string): Promise<number> => {
   return info.size + sizes.reduce((total, next) => total + next, 0);
 };
 
-/** The bytes a copy of each part's entries from `folderOf(part)` would take. */
 export const copySize = async (parts: BackupPart[], folderOf: (part: BackupPart) => string) => {
   let total = 0;
 

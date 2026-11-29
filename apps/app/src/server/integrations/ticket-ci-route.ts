@@ -88,7 +88,6 @@ const readQuery = (params: URLSearchParams, ci: boolean): CiQuery => {
   return { pull, refresh: refresh === '1' };
 };
 
-// Reads one CI view, checking the session before and after it so a sign-out meanwhile wins.
 const observe = async (
   request: Request,
   authorized: () => Promise<boolean>,
@@ -148,7 +147,6 @@ const checkWire = (read: string, schema: z.core.$ZodType, body: unknown) => {
   logger.warn('A ticket CI {read} answer fails its wire schema: {issues}', { read, issues });
 };
 
-/** A conversation's links and CI: its checks, a run's jobs and a job's log. */
 export const createTicketCiRoutes = (readers: Pick<TicketCiReaders, 'ci' | 'links'>) => {
   const answer = async (
     c: RouteContext<ApiEnv>,

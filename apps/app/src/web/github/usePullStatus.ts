@@ -103,7 +103,6 @@ export const usePullStatus = (repository: string, number: number) => {
   });
 
   return {
-    /** The pull request as it shows: what GitHub last reported, with changes on their way. */
     show: (detail: GithubPullDetail) => pending.reduce(applyStatus, detail),
     change: (action: PullStatusAction) => push({ repository, number, action }),
   };

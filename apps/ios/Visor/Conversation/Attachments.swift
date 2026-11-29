@@ -140,7 +140,6 @@ struct AttachmentTray: View {
 
   let items: [AttachmentThumb]
   let remove: (Int) -> Void
-  /// Swaps the photo at an index for the one marked up from it; without it, photos don't open.
   var markUp: ((Int, ImageAttachment) -> Void)?
   var onDismiss: (() -> Void)?
   @State private var marking: Marking?

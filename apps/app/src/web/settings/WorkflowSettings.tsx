@@ -76,7 +76,6 @@ export const WorkflowSettings: FC<SettingsGroupProps> = ({ value, onChange, disa
         Visor never merges a pull request or pushes the default branch. In Jira it only moves
         tickets where your stages allow.
       </p>
-      {/* A pick of two, which saves the moment it's made, like the switches. */}
       <DefaultModeField
         value={value}
         onChange={({ workflowDefaultMode: mode }) => {
@@ -110,7 +109,6 @@ export const WorkflowSettings: FC<SettingsGroupProps> = ({ value, onChange, disa
   );
 };
 
-// Scheduled crons and heartbeat checks skip while paused or over the cap; Run now still runs.
 const PauseSwitch: FC<SwitchProps> = ({ value, disabled }) => {
   const changes = useSettingChanges();
 
@@ -186,7 +184,6 @@ const RetentionField: FC<RetentionFieldProps> = ({ name, label, description, ...
   />
 );
 
-// Old chats are removed a while after their last message; tickets and local tasks never are.
 const ChatCleanupFields: FC<SettingsGroupProps> = (group) => (
   <div className="settings-row">
     <RetentionField

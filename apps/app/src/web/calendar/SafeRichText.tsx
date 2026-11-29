@@ -28,7 +28,6 @@ const decoded = (value: string) => {
 
 type SafeLinkProps = { url: URL; text: string; children?: ReactNode };
 
-// The real host shows beside text that names something else, and the full address in a tooltip.
 const SafeLink: FC<SafeLinkProps> = ({ url, text, children }) => {
   const place = url.protocol === 'mailto:' ? decoded(url.pathname) || url.href : url.host;
 
@@ -90,10 +89,6 @@ type SafeRichTextProps = {
   className?: string;
 };
 
-/**
- * A description from somewhere else, with its links. Only an allowlist of tags comes back as React
- * elements; it's never set as HTML.
- */
 export const SafeRichText: FC<SafeRichTextProps> = ({ text, format, className }) => {
   const { html, nodes } = parseRichText(text, format);
 

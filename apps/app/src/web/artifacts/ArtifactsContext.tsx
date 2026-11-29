@@ -11,7 +11,6 @@ type Artifacts = { artifacts: ArtifactSummary[]; open: (id: string) => void };
 
 const ArtifactsContext = createContext<Artifacts | undefined>(undefined);
 
-/** The conversation's artifacts and its full-screen viewer, for cards in the chat and details. */
 export const ArtifactsProvider: React.FC<{
   ticketKey: string;
   artifacts: ArtifactSummary[];

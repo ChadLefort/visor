@@ -23,13 +23,10 @@ type LevelProps = {
   value: number;
   range: { min: number; max: number };
   disabled?: boolean;
-  /** While it's dragged. */
   onMove: (value: number) => void;
-  /** Once it's let go or stepped, with the value to save. */
   onCommit: (value: number) => void;
 };
 
-// A backlight level in percent, its label beside the track and its value after it.
 const Level: FC<LevelProps> = ({ label, value, range, disabled = false, onMove, onCommit }) => (
   <Slider
     className="sp-level"
@@ -61,14 +58,9 @@ type CardProps = {
   change: ReturnType<typeof useFrameChange>;
 };
 
-/**
- * Brightness: the frame's backlight by day, or its own system brightness, and on the night clock.
- * Each level saves once it's let go, and every frame follows.
- */
 export const BrightnessCard: FC<CardProps> = ({ view, change }) => {
   const title = useId();
   const [moving, setMoving] = useState<FrameBrightness>();
-  // The day level to go back to when the frame's own brightness is turned off again.
   const [lastDay, setLastDay] = useState(view.brightness.day ?? DAY.start);
   const brightness = moving ?? view.brightness;
   const own = brightness.day === undefined;

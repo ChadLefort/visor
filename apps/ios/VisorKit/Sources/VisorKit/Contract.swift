@@ -1,6 +1,5 @@
 import Foundation
 
-/// Shared values generated into `contract.json` by `tooling/ios-contract.ts`.
 struct Contract: Decodable, Sendable {
   let tools: [String: ToolInfo]
   let renamed: [String: String]
@@ -39,7 +38,6 @@ struct Contract: Decodable, Sendable {
   let oidcPresetIds: [String]
   let mobileOidcErrorCodes: MobileOidcErrorCodes
   let authEndpoints: AuthEndpoints
-  /// The `SERVER_API_LEVEL` this app was built against, the oldest server it reads.
   let serverApiLevel: Int
   let loopbackHosts: [String]
   let checkStates: [String: GithubCheckState.Words]
@@ -235,8 +233,6 @@ public struct MascotIntro: Decodable, Sendable {
   public static var fade: Double { Double(Contract.shared.intro.fadeMs) / 1000 }
 }
 
-/// One tone of the mascot mark: its colour, or none for the eye, which glows in the accent,
-/// and its runs of pixels as [x, y, width] in a 64 pixel grid.
 public struct MascotLayer: Decodable, Sendable {
   public let tone: String
   public let color: String?

@@ -7,7 +7,6 @@ import {
 import { drawGlyph } from './draw-glyph';
 import { Glyph } from './Glyph';
 
-/** A weather icon, for the photos' weather line, without the rest of the frame's icons. */
 export const WeatherIcon = ({
   name,
   size = 24,

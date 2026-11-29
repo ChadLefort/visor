@@ -46,11 +46,9 @@ export const issue = (fields: Partial<JiraIssue> = {}): JiraIssue => ({
   ...fields,
 });
 
-/** A dashboard whose rail offers Jira, since its token is set. */
 export const jiraDashboard: typeof dashboard = (overrides = {}) =>
   dashboard({ jira: { enabled: true, baseline: false, panel: true }, ...overrides });
 
-/** Every source Needs you reads, answering at once with nothing, unless the test says otherwise. */
 export const needsDependencies = (
   overrides: Partial<NeedsDependencies> = {},
 ): NeedsDependencies => ({

@@ -241,7 +241,6 @@ class WebFrame(
     }
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-      // A refused certificate already said why.
       if (!request.isForMainFrame || failed) return
       Log.w(MainActivity.TAG, "Frame page failed to load (${error.errorCode})")
       loadFailed("Can't reach Visor", "Check that Visor is running and the frame is on Wi-Fi.")
@@ -316,10 +315,6 @@ class WebFrame(
       WebStorage.getInstance().deleteAllData()
     }
 
-    /**
-     * Copies the WebView's frame cookie into the native cookie jar: when the owner leaves the web
-     * version, and once after an update from the WebView-only kiosk, so neither needs pairing again.
-     */
     fun importCookie(origin: String, cookies: FrameCookies) {
       val url = "$origin${FrameWire.API_PATH}/".toHttpUrlOrNull() ?: return
       val header = CookieManager.getInstance().getCookie(url.toString()) ?: return

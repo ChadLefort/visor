@@ -15,7 +15,6 @@ type AppearanceState = {
   initialBarrier?: Promise<void>;
 };
 
-// The appearance the page loads first and saves widths to, holding answers at the test's barriers.
 const appearanceBackend = () => {
   const state: AppearanceState = {
     appearance: DEFAULT_APPEARANCE,
@@ -106,7 +105,6 @@ const resizeControls = (page: Page, state: AppearanceState) => {
     await waitSaved(page);
   };
 
-  // Drags a divider by `delta` with the mouse; it saves once, when the drag ends.
   const drag = async (side: Side, delta: number, sheet = false) => {
     await waitSaved(page);
 
@@ -135,7 +133,6 @@ const resizeControls = (page: Page, state: AppearanceState) => {
 
     await refresh.click();
     await expect(refresh).not.toHaveAttribute('data-refreshes', before ?? '');
-    // The widths take the refreshed appearance on the frames after.
     await page.evaluate(
       () =>
         new Promise<void>((resolve) =>
@@ -147,10 +144,6 @@ const resizeControls = (page: Page, state: AppearanceState) => {
   return { resetAndSave, drag, refreshAppearance };
 };
 
-/**
- * The browser test for the sidebars' dividers: each opens the page at 1440px on an appearance
- * backend, with `resize` holding its state and the drags and refreshes that use it.
- */
 export const test = base.extend<{
   resize: { state: AppearanceState } & ReturnType<typeof resizeControls>;
 }>({

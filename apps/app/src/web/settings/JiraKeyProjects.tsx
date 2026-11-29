@@ -28,7 +28,6 @@ import type { SettingsGroupProps } from './draft';
 
 type Links = NonNullable<SettingsGroupProps['value']['jiraProjects']>;
 
-// A key left with no projects goes from the setting rather than staying as an empty list.
 const relinked = (links: Links, key: string, paths: string[]): Links => {
   const { [key]: _replaced, ...rest } = links;
 
@@ -37,7 +36,6 @@ const relinked = (links: Links, key: string, paths: string[]): Links => {
 
 type Workflows = NonNullable<SettingsGroupProps['value']['jiraWorkflows']>;
 
-// A key on the default goes from the setting rather than naming it.
 const rekeyed = (workflows: Workflows, key: string, id: string): Workflows => {
   const { [key]: _replaced, ...rest } = workflows;
 
@@ -144,7 +142,6 @@ const KeyProjects: FC<KeyProjectsProps> = ({
   );
 };
 
-// What a key's row says under its chips: nothing while its tickets can start in every project.
 const keyNote = (linked: string[], projects: Project[] | undefined) => {
   if (!projects) return undefined;
 
@@ -167,13 +164,7 @@ const keyNote = (linked: string[], projects: Project[] | undefined) => {
 
 type JiraKeyProjectsProps = SettingsGroupProps & { keys: string[] };
 
-/**
- * The project keys Visor links, each with the projects its tickets work in and the workflow they
- * follow. A ticket starts in its key's first project, and its agent moves it to another when the
- * work belongs there.
- */
 export const JiraKeyProjects: FC<JiraKeyProjectsProps> = ({ keys, value, onChange, disabled }) => {
-  // None while the dashboard loads, when no key says it's missing a project.
   const projects = useDashboardPart((dashboard) => dashboard.projects).data;
   const links = value.jiraProjects ?? {};
   const workflows = value.jiraWorkflows ?? {};

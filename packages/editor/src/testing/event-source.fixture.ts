@@ -26,7 +26,6 @@ export class FakeEventSource {
   }
 }
 
-/** Drains chained microtask continuations (cached dynamic imports, ready/finally hooks). */
 export const flushMicrotasks = async (turns = 10) => {
   for (let turn = 0; turn < turns; turn += 1) await Promise.resolve();
 };

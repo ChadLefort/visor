@@ -204,7 +204,6 @@ const CONFIG_GUARDED =
 const GRAPHQL_UNREAD =
   'Visor can’t check a GraphQL operation read from a file or input, so it wasn’t sent. Pass the query inline, like `-f query=…`.';
 
-// git config's options that take a value, before its key.
 const CONFIG_VALUES = new Set(['-f', '--file', '--blob', '-t', '--type', '--default', '--comment']);
 
 // Keys that change where a push goes: push.default, a remote's push refspecs and a branch's
@@ -219,7 +218,6 @@ const gitConfigProblem = (words: string[]) => {
 
   const keys = plainWords(args, CONFIG_VALUES);
 
-  // Reading a setting changes nothing.
   if (
     has(args, '--get', '--get-all', '--get-regexp', '--list') ||
     ['get', 'list'].includes(keys[0] ?? '')
@@ -245,7 +243,6 @@ const HOOK_CONFIG = /^(?:core\.hookspath$|extensions\.|include\.|includeif\.)/i;
 
 const CONFIG_EDITS = new Set(['edit', 'rename-section', 'remove-section']);
 
-// Visor's hook folder and the worktree config pointing at it, named by a command that changes files.
 const HOOK_FILES = new RegExp(`${PUSH_HOOKS}|config\\.worktree`);
 
 const hookProblem = (script: string) => {
@@ -325,7 +322,6 @@ const lookedUpBlock = async (command: string, cwd?: string) =>
 export const SANDBOXED_TABS =
   'Sandboxed runs cannot access connected user tabs, including inspection.';
 
-/** Whether the item's edits stay in its worktree: every staged item, and a chat once it's guarded. */
 export const keepsToWorktree = (item: Pick<Ticket, 'kind'> & { guarded?: boolean }) =>
   hasStages(item) || (isChat(item) && item.guarded === true);
 
@@ -352,7 +348,6 @@ const toolEffect = (call: ToolHookCall) => {
     info?.role === 'edit' ||
     (call.name === TOOL_NAMES.screen_screenshot && call.arguments.path !== undefined);
 
-  // Which command, if any, made a read-only check count the call as a change, and why.
   const refused = command === undefined ? undefined : readOnlyRefusal(command);
 
   const mutating = editing || refused !== undefined || (connectedTab && !info?.readOnly);

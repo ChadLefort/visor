@@ -17,7 +17,6 @@ import * as z from 'zod/mini';
 
 import { keepOpen } from '~/web/data/event-stream';
 
-/** What the frame shows now, from its own stream, for the editor's previews. */
 export type FrameLive = {
   today?: FrameToday;
   home?: FrameHome;
@@ -54,10 +53,6 @@ const read = (section: Section, data: string) => {
   }
 };
 
-/**
- * The frame's stream while the layout editor is open, read with the owner's session, so previews
- * show the real thermostat, graphs, events and todos. It closes when the editor does.
- */
 export const useFrameStream = () => {
   const [live, setLive] = useState<FrameLive>({});
 
@@ -82,7 +77,6 @@ export const useFrameStream = () => {
   return live;
 };
 
-/** The album's first photo, which previews of the idle screen draw behind its cards. */
 export const firstPhoto = (live: FrameLive) => {
   const [first] = live.photos?.photos ?? [];
 

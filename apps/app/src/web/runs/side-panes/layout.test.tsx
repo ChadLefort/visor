@@ -13,7 +13,6 @@ import { useRunSpace, useSidePanes } from './layout';
 
 afterEach(() => toastQueue.clear());
 
-// A run whose workspace can go, as it does when the run falls back to its skeleton or an error.
 const Run = () => {
   const [shown, setShown] = useState(true);
   const { observe, workspace } = useRunSpace();
@@ -83,7 +82,6 @@ const renderGlobe = async (
     handleRequest,
   });
 
-  // The host's answer lands.
   await act(async () => {});
 
   return { ...page, switched, globe: screen.getByRole('button', { name: 'Open browser' }) };

@@ -283,7 +283,6 @@ const writeReadyDaemon = async (options: Awaited<ReturnType<typeof fixture>>, re
   );
 };
 
-// An untrusted PATH, and no $USER or $LOGNAME, as when the Mac app starts the backend.
 const withUntrustedPath = async (run: () => Promise<unknown>) => {
   const inherited = {
     PATH: process.env.PATH,
@@ -317,7 +316,6 @@ test('detached daemon receives no inherited secrets or dotenv, and argv preserve
   await mkdir(runtimeDirectory);
   await symlink(process.execPath, executable);
 
-  // A fixture account, as the OS directory would answer without $USER.
   const owner = { username: 'owner', home: options.root };
   const ownerHome = owner.home;
 
@@ -360,7 +358,6 @@ test('detached daemon receives no inherited secrets or dotenv, and argv preserve
   expect(result.env.DURABLE_DAEMON_DOTENV).toBeUndefined();
   expect(result.env.BUN_OPTIONS).toBeUndefined();
   expect(result.env.JIRA_API_TOKEN).toBeUndefined();
-  // From the account, so a launch without $USER still names it.
   expect(result.env.USER).toBe(owner.username);
 });
 
@@ -410,7 +407,6 @@ test('launch environment carries the account and language a login would, and not
   });
 });
 
-// The launcher reads the owner's login shell while its window opens, so the backend skips its own.
 test('a backend started with the environment the launcher read skips its login shell', async () => {
   const options = await fixture();
   const ready = join(options.root, 'ready.json');
@@ -463,7 +459,6 @@ test("a login shell the launcher couldn't read is left to the backend's first pr
   expect(result.env.HOME).toBe(options.root);
 });
 
-// The Mac app's launcher keeps the backend, so macOS judges it as the app after the window quits.
 test('a keeper is started with the daemon’s command and environment, and runs it itself', async () => {
   const options = await fixture();
   const ready = join(options.root, 'ready.txt');
@@ -492,7 +487,6 @@ test('a keeper is started with the daemon’s command and environment, and runs 
   expect(args.slice(4)).toEqual(['--root', options.root, '--resources', options.resourcesPath]);
 });
 
-// The same login shell the backend's first process runs, with the same environment going in.
 test("the launcher reads the owner's environment as the backend's first process would", async () => {
   const options = await fixture();
   const shell = join(options.root, 'shell');

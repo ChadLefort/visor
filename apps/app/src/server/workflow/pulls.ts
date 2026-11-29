@@ -4,10 +4,6 @@ import type { StoredItem } from './documents';
 
 type Pulls = Pick<StoredItem, 'pullRequest' | 'linkedPulls' | 'results'>;
 
-/**
- * Every pull request a conversation is about, in order and once each: the stacked parts it
- * finished, the ones linked besides, then the one it's on now.
- */
 export const pullRequestsOf = (item: Pulls): PullRequest[] => {
   const seen = new Set<string>();
   const pulls: PullRequest[] = [];
@@ -35,10 +31,6 @@ const withoutLinked = (item: Pulls, url: string) => {
   else delete item.linkedPulls;
 };
 
-/**
- * The agent opened or found `pull`, so the work is on it now; the one it was on stays listed, as
- * when a backend and a front-end part each get their own.
- */
 export const switchPull = (item: Pulls, pull: PullRequest) => {
   const before = item.pullRequest;
 

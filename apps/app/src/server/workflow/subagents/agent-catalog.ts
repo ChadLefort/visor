@@ -160,7 +160,6 @@ const readDirectory = async (directory: string): Promise<AgentDefinition[] | und
   return definitions;
 };
 
-/** The owner's global folders: the Agents directory setting and `agents` in Visor's profile. */
 export type GlobalAgentFolders = { agentsRoot: string; profileAgents: string };
 
 /**

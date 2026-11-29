@@ -39,7 +39,6 @@ import Testing
   #expect(try demoTicket(["status": "waiting", "question": "Which branch?"]).activityDetail == "Which branch?")
 }
 
-/// A case `apps/app/src/server/push/activities.test.ts` runs too.
 private struct RunsCase: Decodable, Sendable, CustomTestStringConvertible {
   let name: String
   let now: String

@@ -15,7 +15,6 @@ const failure = (problem: ShellProblem = 'failed') =>
     { problem },
   );
 
-/** The reason a read of the login shell failed, when it's one of ours. */
 export const shellProblem = (error: unknown): ShellProblem =>
   (error instanceof Error &&
     'problem' in error &&
@@ -209,7 +208,6 @@ const watchEnvironmentShell = (
   );
 };
 
-// The launcher hands the backend the account's login shell as SHELL; zsh is macOS's default.
 const loginShell = ({ SHELL }: NodeJS.ProcessEnv) =>
   SHELL && isAbsolute(SHELL) && !/\p{Cc}/u.test(SHELL) ? SHELL : '/bin/zsh';
 
@@ -237,7 +235,6 @@ export const loadOwnerEnvironment = async (
   });
 };
 
-/** Replaces this process with `command`, which learns how long the login shell took. */
 export const enterOwnerEnvironment = async (
   command: (shellMs: number) => string[],
   options?: EnvironmentOptions,

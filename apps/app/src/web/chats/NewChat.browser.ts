@@ -14,7 +14,6 @@ import { fixtureEvent } from '~/web/calendar/event.fixture';
 // Stays in a browser: phone safe areas, sheets, touch, geometry, animations and typing in
 // CodeMirror.
 
-/** Saves the page to NEW_CHAT_SCREENSHOT_DIR when that's set, to check the look by eye. */
 const screenshot = async (page: Page, name: string) => {
   const directory = process.env.NEW_CHAT_SCREENSHOT_DIR;
 
@@ -344,7 +343,6 @@ test('shows the todo or event a chat starts from in the Link row, sends it, and 
   await fakeNewChatBackend(page, async (request) => {
     const path = new URL(request.url).pathname;
 
-    // Todos come with the dashboard; an event's title comes from the calendar.
     if (path === `/api/calendar/event-${id}`)
       return Response.json({ ...fixtureEvent, id: `event-${id}`, title: 'Plan the release' });
 
@@ -561,7 +559,6 @@ const watchPupil = () => {
   }).observe(document, { subtree: true, attributeFilter: ['transform'], attributeOldValue: true });
 };
 
-// The looks so far, from the `from`th on, with where it looks now last.
 const looks = (page: Page, from = 0) =>
   page.evaluate(
     (start) => [
@@ -714,7 +711,6 @@ const PULL = {
   updatedAt: '2026-11-10T10:00:00.000Z',
 };
 
-// A project's new chat whose owner's pull requests wait until the test lets GitHub answer.
 const fakeProjectChat = async (page: Page) => {
   const posted: unknown[] = [];
   let answer = () => {};

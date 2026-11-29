@@ -17,12 +17,10 @@ import { browserTimeZone } from '~/web/shared/time-zone';
 
 export type NeedsSources = {
   dashboard: Dashboard;
-  /** While pending, the answer says it's still loading, as the server's does. */
   linked?: LinkedNeedsNow | Promise<LinkedNeedsNow>;
   pulls?: GithubPulls;
   issues?: JiraIssue[];
   board?: JiraBoard;
-  /** The todos `/api/todos/lookup` finds, done ones included. */
   todos?: Pick<Todo, 'id'>[];
 };
 

@@ -2,12 +2,10 @@ import type { FrameVacuumMap } from '@visor/shared/frame-vacuum';
 
 import type { Rgba } from '~/server/images/png';
 
-/** A room as Roborock's map gives it: its number, name and bounds in the vacuum's millimetres. */
 type MapRoom = { number: number; name: string; x0: number; y0: number; x1: number; y1: number };
 
 type Point = { x: number; y: number };
 
-/** What Home Assistant's map image reports beside its picture. */
 export type MapAttributes = {
   rooms?: Record<string, MapRoom>;
   calibration_points?: { vacuum: Point; map: Point }[];
@@ -44,7 +42,6 @@ const WALL = -3;
 /** Room cells by letter: 52 rooms at most, as many as Roborock maps. */
 const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-/** The map's grid at most this many cells across or down. */
 const CELLS = 220;
 
 type Placed = MapRoom & {
@@ -52,7 +49,6 @@ type Placed = MapRoom & {
   box: { left: number; top: number; right: number; bottom: number };
 };
 
-// The first calibration point, and millimetres to pixels from the spans to the other two.
 const calibration = (points: NonNullable<MapAttributes['calibration_points']>) => {
   const [origin, across, down] = points;
 
@@ -91,7 +87,6 @@ const fromPixels = (points: NonNullable<MapAttributes['calibration_points']>) =>
   });
 };
 
-/** A drawn map, and where a point on it is in the vacuum's own millimetres. */
 export type DrawnMap = { map: FrameVacuumMap; toVacuum: (x: number, y: number) => Point };
 
 const placeRooms = (attributes: MapAttributes) => {
@@ -194,7 +189,6 @@ const fillFloor = (labels: Int16Array, width: number, height: number) => {
   }
 };
 
-// Each cell is what most of its pixels are; floor left unknown counts as wall.
 const toCells = (labels: Int16Array, width: number, height: number, size: number) => {
   const columns = Math.ceil(width / size);
   const rows = Math.ceil(height / size);
@@ -279,7 +273,6 @@ const cropOf = (cells: Int16Array, columns: number, rows: number) => {
   return right < 0 ? undefined : { left, top, right, bottom };
 };
 
-// A room's name goes at its cell nearest the middle of all of its cells.
 const labelSpot = (cells: Int16Array, columns: number, index: number) => {
   const own: Point[] = [];
 
@@ -301,15 +294,9 @@ const labelSpot = (cells: Int16Array, columns: number, index: number) => {
   );
 };
 
-/**
- * A vacuum's map, drawn from its map image: every pixel as the room it's in, a wall, or outside,
- * in a grid of at most 220 cells across, cropped to the home. Its rooms carry the Home Assistant
- * area they're mapped to, when they are, so picking one picks that area to clean.
- */
 export const vacuumMap = (
   image: Rgba,
   attributes: MapAttributes,
-  /** Home Assistant's area for each room number. */
   areas: ReadonlyMap<number, string>,
   version: string,
 ): DrawnMap | undefined => {

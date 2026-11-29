@@ -42,10 +42,6 @@ export type ProfileInput = {
   url: string;
 };
 
-/**
- * An iOS configuration profile with Visor's authority, which the owner still has to install and
- * turn on full trust for in Settings, and a home screen web clip that opens Visor full screen.
- */
 export const mobileconfig = ({ der, fingerprint, label, url }: ProfileInput) => {
   const id = plainFingerprint(fingerprint).slice(0, 16);
 

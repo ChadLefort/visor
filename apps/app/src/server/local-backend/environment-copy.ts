@@ -11,7 +11,6 @@ import type { VolatileParts } from './environment-changes';
 
 const logger = getLogger(['visor', 'backend', 'environment']);
 
-/** Where the copy is kept: one item, which `set` replaces. */
 export type SecretStore = {
   get: () => Promise<string | null>;
   set: (value: string) => Promise<void>;
@@ -72,7 +71,6 @@ export const keychain = (platform = process.platform): SecretStore | undefined =
       }
     : undefined;
 
-/** The backend's environment as it was at the last launch, and which of its parts move between runs. */
 export type SavedEnvironment = { environment: NodeJS.ProcessEnv; moving: VolatileParts };
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -107,7 +105,6 @@ const toEnvironment = (pairs: [string, string][]) => {
   return environment;
 };
 
-/** Why the copy wasn't used or kept: a short code, never a value. */
 export type CopyProblem = {
   problem: 'unreadable' | 'invalid' | 'not saved' | 'too large';
   code?: string;
@@ -155,13 +152,8 @@ const inTime = async <T>(call: Promise<T>, timeoutMs = ANSWER_MS) => {
   }
 };
 
-/** The item as it is now, as text, which a save later checks is still there. */
 export type CopyRead = { text: string | null | undefined; result?: SavedEnvironment | CopyProblem };
 
-/**
- * The copy from the last launch when it's for this account and this install: the same home, and
- * the same values for what Visor itself hands the backend, like where the app's tools are.
- */
 export const readEnvironmentCopy = async (
   store: SecretStore,
   expected: { home: string; values: Record<string, string> },
@@ -230,10 +222,6 @@ export const saveEnvironmentCopy = async (
   }
 };
 
-/**
- * Forgets the copy, as signing out and stopping or restarting the backend do, leaving only the
- * mark. A failure only leaves the copy there, for Keychain Access to remove.
- */
 export const forgetEnvironmentCopy = async (
   store: SecretStore | undefined,
 ): Promise<{ forgotten: boolean; code?: string }> => {

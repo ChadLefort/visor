@@ -11,14 +11,12 @@ import '~/web/settings/assets/checkbox.css';
 
 type CombineDialogProps = {
   orchestrator: string;
-  /** The runs whose branches can stack, while the dialog is open. */
   runs?: readonly Run[];
   onClose: () => void;
 };
 
 type StopChoiceProps = { project?: string; value?: string; onChange: (stage: string) => void };
 
-// Where the combined run stops, on its project's workflow, that workflow's default unless chosen.
 const StopChoice: FC<StopChoiceProps> = ({ project, value, onChange }) => {
   const workflows = useRunWorkflows();
 
@@ -40,10 +38,6 @@ const StopChoice: FC<StopChoiceProps> = ({ project, value, onChange }) => {
   );
 };
 
-/**
- * Starts one more run of the chat that stacks the branches of the runs the owner ticks, in their
- * order, then goes on through its project's workflow to where it stops.
- */
 export const CombineDialog: FC<CombineDialogProps> = ({ orchestrator, runs, onClose }) => {
   const combine = useCombineRuns(orchestrator);
   const [unticked, setUnticked] = useState<readonly string[]>([]);

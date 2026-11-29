@@ -17,7 +17,6 @@ type RunsChoiceProps = {
   onChange: (selected: boolean) => void;
 };
 
-// Whether the runs go with it, what that does to them, and what happens to them otherwise.
 const RunsChoice: FC<RunsChoiceProps> = ({ runs, selected, onChange }) => {
   const choice = runsChoice(runs);
 
@@ -64,7 +63,6 @@ export const RemoveWithRuns: FC<RemoveWithRunsProps> = ({
       pendingLabel="Removing..."
       pending={remove.isPending}
       error={remove.error ?? removable.error}
-      // It names what it takes before it takes anything.
       confirmDisabled={!removable.data}
       onConfirm={() =>
         remove.mutate(

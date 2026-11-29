@@ -45,7 +45,6 @@ const namedStages = (ids: readonly string[], workflow: WorkflowConfig): TicketSt
 export const itemStages = (item: StoredItem, workflow: WorkflowConfig): TicketStage[] => {
   const kind = TICKET_KINDS[item.kind].stages;
 
-  // Work on the split lane runs through every stage of it, whatever its kind.
   const ids =
     kind === 'all' || item.lane
       ? (item.stageOutline ??
@@ -59,7 +58,6 @@ export const itemStages = (item: StoredItem, workflow: WorkflowConfig): TicketSt
 };
 
 const publicTicket = (stored: StoredItem, id: ConversationId): TicketState | undefined => {
-  // Parsing strips private keys at every depth and detaches the commit's nested draft objects.
   const result = TicketSchema.safeParse({
     ...stored,
     stages: [],
@@ -205,7 +203,6 @@ export const readTicket = async (
   return { ...ticket, stages: itemStages(item, itemWorkflow(workflowOf, item)) };
 };
 
-/** Several tickets' states. Board entries from before the current item format are skipped. */
 export const readTicketStates = async (tx: Tx, entries: Record<string, ConversationId>) => {
   const tickets: TicketState[] = [];
 

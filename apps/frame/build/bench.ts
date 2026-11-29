@@ -31,8 +31,6 @@ type Recorded = {
   long: number[];
 };
 
-// Records when the idle screen first shows its clock and a photo, long tasks, and a tap and the
-// dashboard's first paint after it.
 const instrument = (page: Page) =>
   page.addInitScript(() => {
     const marks: Record<string, number> = {};
@@ -103,9 +101,7 @@ const taskMs = async (session: CDPSession) => {
   return (metrics.find(({ name }) => name === 'TaskDuration')?.value ?? 0) * 1000;
 };
 
-/** One morning: the paint after the 3 AM reload, a tap to Today, the tabs and an update. */
 const morning = async (page: Page, frame: FrameServer) => {
-  // Paired once, so the timed load is the one the frame makes every morning.
   await page.goto(`${frame.url}#pair=${FIXTURE_CODE}`);
   await photoShown(page);
   await instrument(page);
@@ -159,11 +155,9 @@ const morning = async (page: Page, frame: FrameServer) => {
   };
 };
 
-/** The main thread an idle page spends while the hidden dashboard follows updates and the minute. */
 const idle = async (page: Page, frame: FrameServer) => {
   // At the start of a minute, with photos that never swap, so only what's measured runs.
   await page.clock.install({ time: new Date('2026-11-11T12:00:01Z') });
-  // The needs card over the photos, so each update has something to show.
   frame.push('layout', {
     ...DEFAULT_FRAME_LAYOUT,
     idle: [...DEFAULT_FRAME_LAYOUT.idle, { id: 'needs', kind: 'needs', x: 11, y: 0, w: 5, h: 1 }],
@@ -240,7 +234,6 @@ const browser = await chromium.launch({ executablePath });
 try {
   await buildFrame(dist);
 
-  // Each run in a fresh context and stand-in Visor, as a frame's morning reload is.
   const measure = async <T>(run: (page: Page, frame: FrameServer) => Promise<T>) => {
     const frame = startFrameServer({ dist, paired: false, timeZone: 'UTC' });
     const context = await browser.newContext({ ...SCREEN, timezoneId: 'UTC' });

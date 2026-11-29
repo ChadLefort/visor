@@ -23,23 +23,18 @@ import { nextReview } from './schedule';
 
 const POLL_MS = 1000;
 
-/** How long a review waits on the chat checking one memory before passing over it. */
 const REPLY_WAIT_MS = 10 * 60_000;
 
-/** One memory to check: its entries as sent, and a stamp of entries and code for telling change. */
 export type ReviewMemory = {
   id: string;
   name: string;
-  /** The project's folder, for a project's own memory. */
   project?: string;
   entries: string[];
   stamp: string;
 };
 
 export type MemoryReviewDependencies = {
-  /** The memories that are on and hold entries the owner hasn't kept, as they stand now. */
   memories: () => Promise<ReviewMemory[]>;
-  /** Starts the chat that checks one memory under `chat`, on the review's model. */
   startChat: (
     chat: string,
     memory: ReviewMemory,
@@ -49,7 +44,6 @@ export type MemoryReviewDependencies = {
   ) => Promise<unknown>;
   readTurn: (chat: string) => Promise<ChatTurn>;
   waitForIdle: IdleChatWait;
-  /** Why a scheduled review skips now: automatic runs are paused or over the day's spend cap. */
   gate: AutomaticRunGate;
 };
 
@@ -59,10 +53,8 @@ export type MemoryReviewDependencies = {
  */
 type ReviewInput = { revision: number; at: number; force?: boolean };
 
-/** The memory whose chat is checking it, with its entries as sent, which its verdicts number. */
 type Pending = ReviewMemory & { chat: string; giveUp: number };
 
-/** What the review has done so far. */
 type Tally = Pick<MemoryReviewRun, 'checked' | 'flagged' | 'error'> & {
   chats: { memory: string; chat: string }[];
 };
@@ -101,7 +93,6 @@ const current = (review: MemoryState['review'] | undefined, input: ReviewInput) 
     ? review.settings
     : undefined;
 
-// Ends a task that a save or Review now replaced, which is no longer the one running.
 const retire = ({ runtime, context, input }: Run) =>
   runtime.commit(async (tx) => {
     const { review } = await tx.doc(MemoryDoc, runtime.conversationId);
@@ -111,10 +102,6 @@ const retire = ({ runtime, context, input }: Run) =>
     return { status: 'terminal', outcome: { status: 'completed', result: 'replaced' } };
   }, context);
 
-/**
- * Records the run and sleeps until the next review. A task that saving or Review now replaced
- * still records what it did, but leaves the schedule to the new one.
- */
 const finish = ({ runtime, context, input }: Run, run: MemoryReviewRun) =>
   runtime.commit(async (tx) => {
     const state = await tx.doc(MemoryDoc, runtime.conversationId);
@@ -142,7 +129,6 @@ const skipped = (at: number, error: string): MemoryReviewRun => ({
   error,
 });
 
-// Marks the review running and hands the memories to the review phase, unless it was replaced.
 const begin = (
   { runtime, context, input }: Run,
   { at, queue }: { at: number; queue: ReviewMemory[] },
@@ -172,14 +158,12 @@ const check = async (run: Run, at: number) => {
 
   const now = runtime.now();
   const force = input.force === true && at === input.at;
-  // Review now runs anyway, like a cron's Run now.
   const skip = force ? undefined : await dependencies.gate('a memory review');
 
   if (skip) return finish(run, skipped(now, skip));
 
   const memories = await dependencies.memories();
   const seen = state?.review.seen ?? {};
-  // Review now checks everything again; a scheduled review only what changed since.
   const queue = force ? memories : memories.filter((memory) => seen[memory.id] !== memory.stamp);
 
   if (!queue.length) return finish(run, skipped(now, NOTHING_CHANGED));
@@ -187,7 +171,6 @@ const check = async (run: Run, at: number) => {
   return begin(run, { at: now, queue });
 };
 
-// Records the run once every memory has had its turn.
 const endRun = (run: Run, { at, tally }: Review, error = tally.error) =>
   finish(run, {
     at: iso(at),
@@ -198,7 +181,6 @@ const endRun = (run: Run, { at, tally }: Review, error = tally.error) =>
     ...(error ? { error } : {}),
   });
 
-// Moves on to the next memory, leaving this one to be checked again next time.
 const passOver = (
   { runtime, context }: Run,
   { pending: _pending, ...review }: Review,
@@ -256,7 +238,6 @@ const startNext = async (run: Run, review: Review) => {
   return runtime.sleepUntil(runtime.now() + POLL_MS, { ...review, queue, tally, pending }, context);
 };
 
-// The chat as it stands: `gone` when it's missing, nothing when it can't be read for a moment.
 const turnOf = async (dependencies: MemoryReviewDependencies, chat: string) => {
   try {
     return await dependencies.readTurn(chat);
@@ -295,7 +276,6 @@ const record = (
     return { status: 'running', checkpoint: { ...review, tally } };
   }, context);
 
-/** Waits for the chat to answer, then records its verdicts or passes over the memory. */
 const collect = async (run: Run, review: Review & { pending: Pending }) => {
   const { dependencies, runtime, context } = run;
   const { pending } = review;
@@ -328,7 +308,6 @@ const collect = async (run: Run, review: Review & { pending: Pending }) => {
   return record(run, review, verdicts);
 };
 
-// One memory at a time; anything that throws ends the run with what it had so far.
 const reviewNext = async (run: Run, review: Review) => {
   try {
     await (review.pending
@@ -341,7 +320,6 @@ const reviewNext = async (run: Run, review: Review) => {
   }
 };
 
-// Sleeps until the review is due; a review that throws is recorded and the schedule carries on.
 const waitAndCheck = async (run: Run, at: number) => {
   const { runtime, context } = run;
 
@@ -362,11 +340,6 @@ const waitAndCheck = async (run: Run, at: number) => {
   }
 };
 
-/**
- * Sleeps until each review is due, then starts one chat per memory that changed, which checks each
- * entry and answers with a verdict for it. The review never edits entries. Saving the settings or
- * Review now bumps the revision, which retires this task in favor of a new one.
- */
 export const createMemoryReviewTask = (dependencies: MemoryReviewDependencies) =>
   defineTask<ReviewInput, Checkpoint, string>({
     name: 'durable.memory-review',

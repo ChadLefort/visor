@@ -8,7 +8,6 @@ import { createAgentLauncher } from './agents';
 import { createTerminalRoutes } from './route';
 import type { Terminals } from './sessions';
 
-// A stand-in for the shells, which records what a route opened and typed instead of running them.
 const shells = () => {
   const opened: { id: string; folder: string }[] = [];
   const typed: string[] = [];

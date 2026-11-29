@@ -4,10 +4,6 @@ import { Hono } from 'hono';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import type { CliInUse } from '~/server/cli/executable';
 
-/**
- * What the app's tools offer the views: gh, what visor can do, and the machine's sandbox. `visor`
- * says which visor Visor runs and what it answered, for Settings.
- */
 export type InstalledTools = {
   gh: boolean;
   cli: CliCapability[];

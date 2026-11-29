@@ -42,7 +42,6 @@ test('reads the ICE servers and data channel, and lets the connection go after',
   expect(
     home.received.find((message) => message.type === 'camera/webrtc/get_client_config'),
   ).toMatchObject({ entity_id: 'camera.front_door' });
-  // Nothing holds Home Assistant open once it answered.
   await eventually(() => home.open() === 0);
 });
 

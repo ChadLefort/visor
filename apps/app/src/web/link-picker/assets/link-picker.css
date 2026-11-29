@@ -6,7 +6,6 @@
   overflow: hidden;
 }
 
-/* The search stays at the top, and the list scrolls under it. */
 .link-picker-popover > .picker-dialog {
   display: flex;
   flex-direction: column;
@@ -40,7 +39,6 @@
   color: var(--text);
 }
 
-/* The key, the title taking what's left, then where it stands or that it's linked already. */
 .link-picker-row {
   display: flex;
   align-items: center;

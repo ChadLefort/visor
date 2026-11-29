@@ -4,7 +4,6 @@ import type { useTerminalLayout } from '~/web/router/workspace-state';
 
 type TerminalLayout = ReturnType<typeof useTerminalLayout>;
 
-/** A layout toggle as its command, its toolbar button and its menu item all show it. */
 export type LayoutToggle = { label: string; icon: LucideIcon; on: boolean; toggle: () => void };
 
 export const terminalToggle = ([terminal, setTerminal]: TerminalLayout): LayoutToggle => ({

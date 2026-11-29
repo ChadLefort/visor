@@ -295,7 +295,6 @@ class NativeFrame(
     }
     store.subscribe(Key.THEME) {
       ui.applyTheme(root, Tokens.of(store.theme))
-      // Colors chosen while rendering (a lock's warning, a lit bulb, the voice at night) come back.
       renderAll()
       if (showingActive) renderActive()
       voice.repaint()
@@ -306,7 +305,6 @@ class NativeFrame(
     store.subscribe(Key.SERVERS) { renderCards() }
     store.subscribe(Key.LAYOUT) {
       relayout()
-      // The docked voice panel follows the cards' opacity.
       voice.repaint()
     }
     store.subscribe(Key.CONNECTION) {
@@ -330,7 +328,6 @@ class NativeFrame(
       return
     }
     store.set(Store.keyOf(section), parsed)
-    // The quick controls show their own choice at once, and go back to Visor's if it's refused.
     if (section == Section.BRIGHTNESS) store.streamedBrightness = store.brightness
   }
 
@@ -443,7 +440,6 @@ class NativeFrame(
   private fun relayout() {
     val now = System.currentTimeMillis()
     val layout = store.layout
-    // A new `idleAfter` counts at once, from now.
     touched()
     val scaled = ui.scaled(layout.scale)
     if (scaled.scale != screensUi.scale) {
@@ -554,7 +550,6 @@ class NativeFrame(
     if (!showingActive) return
     val times = timer.beginAnyway()
     showingActive = false
-    // Said once the photos are back, after the screen settles.
     main.post(::reportShowing)
     cancelIdle()
     actions?.leaveDashboard()
@@ -596,7 +591,6 @@ class NativeFrame(
     dashboard?.let {
       it.animate().cancel()
       it.alpha = 1f
-      // Under the photos, which sit under the dashboard otherwise.
       it.translationZ = -1f
     }
     photos.animate().cancel()
@@ -763,7 +757,6 @@ class NativeFrame(
     val current = store.voice
     val shown = current != null && gate.shown(current, now)
     voice.show(if (shown) current else null, showingActive, idle.dark && !showingActive, gate.phaseStart)
-    // Off screen, no loop: start() shows it again.
     if (!started) voice.stop()
     idle.widgetsAside(shown && !showingActive, voice.overPhotos)
     main.removeCallbacks(lingerEnd)
@@ -808,7 +801,6 @@ class NativeFrame(
     private const val PAIRED = -1
     private const val NO_ANSWER = 0
 
-    /** The dashboard is built this long after the first photo, off the cold start's path. */
     private const val ACTIVE_BUILD_MS = 2_000L
   }
 }

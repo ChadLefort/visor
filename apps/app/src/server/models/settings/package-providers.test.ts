@@ -87,7 +87,6 @@ it('loads the provider a package adds once Pi lists it, without a restart', asyn
 
   expect(await loadPackageProviders(agentDir)).toEqual([]);
 
-  // `pi install` installs the package, then lists it in Pi's settings.
   const provider = await piPackage(
     agentDir,
     'subscription',

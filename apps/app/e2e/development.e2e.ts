@@ -25,7 +25,6 @@ test('a finished ticket opens from Development with every stage done', async ({ 
   await expect(
     page.getByRole('region', { name: 'Development lifecycle' }).getByRole('listitem'),
   ).toHaveText(
-    // TEST-429 is a copy change, so it skipped Reproduce.
     STAGES.map(
       (stage) => new RegExp(`^${stage}\\s*${stage === 'Reproduce' ? 'Skipped' : 'Completed'}`),
     ),
@@ -48,7 +47,6 @@ test('a manual ticket waits at each stage until the owner starts it', async ({ p
   await page.getByRole('button', { name: 'Start Branch' }).click();
 
   await expect(stage('Branch')).toContainText('Completed');
-  // TEST-436 has nothing to reproduce, so Implement is next.
   await expect(stage('Reproduce')).toContainText('Skipped');
   await expect(stage('Implement')).toContainText('Needs approval');
 });

@@ -104,7 +104,6 @@ const handedOff = (
   },
 });
 
-/** What a conversation is asked to do with its pull request's feedback. */
 export const feedbackPrompt = (pull: Handoff['pull'], parts: string[]) =>
   [
     `New feedback on your pull request ${pullName(pull)} (${pull.url}), from the heartbeat.`,
@@ -146,7 +145,6 @@ const stackNote = (pull: GithubPull, earlier: boolean, branch?: string) =>
     ? `${pullName(pull)} is an earlier part of your stack${branch ? `, on branch ${branch}` : ''}. Fix it on that branch, not the one you are on: check it out with the \`gh-stack\` skill, commit the fix there and restack, then go back to your current branch.`
     : `${pullName(pull)} is the part you are on.`;
 
-// A pull request linked besides the one being worked on can be in another repository entirely.
 const otherNote = (pull: GithubPull) =>
   `${pullName(pull)} is linked to this conversation but isn't the one you're on, and may be in another repository (${pull.repository}). Fix it on its own branch if your worktree holds that repository; if it doesn't, tell me what it needs instead.`;
 

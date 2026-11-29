@@ -1,6 +1,5 @@
 import { run } from './tools';
 
-/** The steps in a waveform, as Discord draws a voice message. */
 const STEPS = 256;
 
 /** 16-bit PCM WAV, as ffmpeg writes it: its length and a 256-step loudness curve. */
@@ -44,7 +43,6 @@ export const wavShape = (wav: Uint8Array) => {
   throw new Error('That audio has no samples.');
 };
 
-/** Any audio ffmpeg reads, as the 16 kHz mono WAV Whisper wants. */
 export const toWav = (ffmpeg: string, input: string, output: string, signal?: AbortSignal) =>
   run(
     [ffmpeg, '-v', 'error', '-i', input, '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', output],

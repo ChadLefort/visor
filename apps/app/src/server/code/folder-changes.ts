@@ -18,7 +18,6 @@ const createChangeBatch = (root: string) => {
   const take = (known: ReadonlySet<string>, now: ReadonlySet<string>): CodeChanges => {
     const paths: CodeChanges = {
       changed: [...changed].filter((path) => now.has(path)),
-      // Gone by now, so it's the listing from before that says it was one of ours.
       removed: [...removed].filter((path) => known.has(path) && !now.has(path)),
     };
 
@@ -47,7 +46,6 @@ const createChangeBatch = (root: string) => {
   return { note: noteOne, take };
 };
 
-/** Gathers one folder's watcher events for whoever's listening, and does nothing when nobody is. */
 export const createChangeHub = (root: string, listed: () => readonly string[]) => {
   const listeners = new Set<ChangeListener>();
   const batch = createChangeBatch(root);

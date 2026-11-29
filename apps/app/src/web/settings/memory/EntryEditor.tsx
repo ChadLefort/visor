@@ -13,9 +13,7 @@ type EntryEditorProps = {
   initial: string;
   label: string;
   limit: number;
-  /** The memory's entries with this one as typed, to check against its limit. */
   entriesWith: (text: string) => string[];
-  /** Saves the cleaned text. A refusal keeps the editor open for another go. */
   onSave: (text: string) => Promise<unknown>;
   onDone: (saved?: string) => void;
   onEditingChange: (on: boolean) => void;
@@ -56,7 +54,6 @@ export const EntryEditor: FC<EntryEditorProps> = ({
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
   const saving = useSelector(form.store, (state) => state.isSubmitting);
 
-  // Only what the owner can fix shows; an untouched or unchanged entry just can't save yet.
   const shown = dirty ? problem(text) : undefined;
   const error = shown === UNCHANGED ? undefined : shown;
 

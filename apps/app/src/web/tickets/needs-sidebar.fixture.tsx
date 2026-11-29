@@ -29,25 +29,18 @@ import { todo } from '~/web/todos/todo.fixture';
 
 type Options = {
   archived?: boolean;
-  /** This many archived chats instead, for Show more. */
   manyArchived?: number;
-  /** Show more's reads fail while this says so. */
   moreFails?: () => boolean;
   calendar?: boolean;
-  /** A dismissal of a PR that has since gone. */
   stale?: boolean;
   dismissFails?: boolean;
-  /** A second overdue todo with the first one's title, so two rows read the same. */
   twinTodos?: boolean;
-  /** Removing a dismissal fails, as Undo does when the server is away. */
   undoFails?: boolean;
   /** Reads of the dashboard never answer, so only a write's own answer can change the page. */
   holdReads?: boolean;
-  /** A muted todo the dashboard doesn't carry: done long ago, or deleted. */
   mutedTodo?: 'done' | 'deleted';
 };
 
-/** A todo muted in Needs you a while ago, which the dashboard no longer carries. */
 export const mutedTodo = {
   ...todo,
   id: 'todo-99999999-9999-4999-8999-999999999999',
@@ -65,7 +58,6 @@ const todoMute = {
   at: new Date(Date.now() - 2 * 60 * 60_000).toISOString(),
 };
 
-// The overdue todo twice, so two rows read the same.
 const calendar = ({ twinTodos }: Options) => {
   const fixture = sidebarCalendar(Date.now());
   const [todo] = fixture.todos ?? [];
@@ -104,10 +96,6 @@ const routes = (root: AnyRootRoute) =>
     (path) => createRoute({ getParentRoute: () => root, path, component: () => null }),
   );
 
-/**
- * The desktop sidebar with the handoff sources, as `SidebarRoutes.fixture.tsx` shows it in Chrome,
- * with a backend that keeps dismissals and records archive requests.
- */
 export const renderNeedsSidebar = async (options: Options = {}) => {
   const archivedChats = options.manyArchived
     ? manyArchivedChats(sidebarArchivedChat, options.manyArchived)
@@ -137,7 +125,6 @@ export const renderNeedsSidebar = async (options: Options = {}) => {
   queryClient.setQueryData(['instances', 'now'], sidebarLinkedItems);
   queryClient.setQueryData([...boardIssuesOptions().queryKey], sidebarHandoffIssues);
   queryClient.setQueryData(['github', 'pulls'], sidebarHandoffPulls);
-  // A board with QA lanes, so the merge and QA handoffs show.
   queryClient.setQueryData(SETTINGS_KEY, deliverySettingsFixture);
 
   const handleRequest = async (request: Request) => {

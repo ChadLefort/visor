@@ -58,7 +58,6 @@ export const commandPaletteDashboard: Dashboard = {
   projects: [{ path: '/workspace/pi', name: 'Visor project' }],
 };
 
-/** A client holding the dashboard and what Jira and GitHub answer, which never goes stale. */
 export const commandPaletteClient = () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },

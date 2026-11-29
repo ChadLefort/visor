@@ -24,7 +24,6 @@ afterEach(async () => {
   mock.restore();
 });
 
-// This instance, Mac, follows Tower in a group that syncs todos but not the calendar.
 const following = () => {
   const self = 'https://pi-mac.example.test';
 
@@ -56,7 +55,6 @@ test('the dashboard says which synced reminders this instance holds, and that th
     await rm(root, { recursive: true, force: true });
   });
 
-  // The leader never answers, so the first round with it fails.
   const switches = await eventually(
     async () => {
       const { reminderNotices } = await app.dashboard();

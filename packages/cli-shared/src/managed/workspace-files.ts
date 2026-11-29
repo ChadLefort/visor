@@ -2,7 +2,6 @@ import { join } from 'node:path';
 
 import { gitDir } from './git-dir';
 
-/** The files visor keeps in a worktree's Git folder, as docs/internal/managed-protocol.md lists them. */
 export const workspaceFilesIn = (directory: string) => ({
   directory,
   state: join(directory, 'managed.json'),

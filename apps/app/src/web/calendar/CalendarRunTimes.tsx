@@ -7,7 +7,6 @@ import { clockTime } from './calendar-items';
 
 type CalendarRunTimesProps = { times: string[]; timeZone: string };
 
-/** The times of a day's collapsed runs, folded away until asked for. */
 export const CalendarRunTimes: FC<CalendarRunTimesProps> = ({ times, timeZone }) => (
   <Disclosure className="calendar-run-times">
     <Button slot="trigger" className="button button-quiet">

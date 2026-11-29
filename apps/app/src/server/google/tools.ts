@@ -33,11 +33,8 @@ const clipped = (output: string) =>
     ? `${output.slice(0, OUTPUT_LIMIT)}\n…cut at ${OUTPUT_LIMIT} characters. Narrow the request with params like maxResults or fields.`
     : output;
 
-/** Runs gws as the agent's Google account. */
 type GoogleToolOptions = { gws: GwsRunner };
 
-// What a sandboxed chat keeps: its mail, calendar, tasks and contacts, which is what a job that
-// reads other people's words is usually for.
 const WITHOUT_FILES = new Set(['gmail', 'calendar', 'tasks', 'people']);
 
 // Words that hand gws a file to read or a place to write one: its upload and output flags, and
@@ -63,7 +60,6 @@ const withoutFiles = (words: string[]) => {
     : undefined;
 };
 
-// Runs in the chat's own folder, so relative paths for uploads and downloads land there.
 const run = async (
   options: GoogleToolOptions,
   args: string[],

@@ -27,10 +27,6 @@ const MENU_ACTIONS = keyActions().filter((action) => definition(action).group ==
 const menuKeys = () =>
   Object.fromEntries(MENU_ACTIONS.map((action) => [action, keysFor(action)[0] ?? '']));
 
-/**
- * Keeps the keymap on the owner's saved keys, and the Mac app's menus with it. An empty key turns a
- * menu item's shortcut off.
- */
 export const useKeymapSync = () => {
   useMenuViews();
 
@@ -40,7 +36,6 @@ export const useKeymapSync = () => {
   const vim = dashboard?.vim;
   const loaded = Boolean(dashboard);
 
-  // Vim mode follows the owner's choice from any device, once the dashboard has loaded.
   useEffect(() => {
     if (loaded) followVimPreference(vim);
   }, [loaded, vim]);

@@ -1,9 +1,5 @@
 const HTML_COMMENT_PATTERN = /<!--[\s\S]*?-->/g;
 
-/**
- * Matches HTML tags like <tag>, <tag attr="..">, </tag> but not bare `<3` or `a < b`.
- * Tags must start with a letter after the `<` or `</`.
- */
 const HTML_TAG_PATTERN = /<\/?[a-zA-Z][^>]*>/g;
 
 /**
@@ -13,13 +9,6 @@ const HTML_TAG_PATTERN = /<\/?[a-zA-Z][^>]*>/g;
  */
 const CODE_SPLIT_PATTERN = /(```[\s\S]*?```|`[^`\n]*`)/;
 
-/**
- * Strips HTML tags and HTML comments from markdown content while preserving
- * fenced/inline code blocks. Useful when rendering GitHub-flavored markdown in
- * contexts that can't display raw HTML (e.g. opentui's `<markdown>` component,
- * which passes HTML through as text). Also drops the sticky-comment metadata
- * blocks that GitHub bots leave behind.
- */
 export const stripHtml = (content: string): string => {
   if (!content) return content;
 

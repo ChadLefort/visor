@@ -14,7 +14,6 @@ const rows = () =>
     .queryAllByRole('listitem')
     .map((item) => item.querySelector('[aria-label]')?.getAttribute('aria-label'));
 
-// The checklist starts folded under its heading.
 const openChecklist = async (user: { click: (element: Element) => Promise<void> }) => {
   const toggle = screen.getByRole('button', { name: /^Checklist/ });
 
@@ -49,7 +48,6 @@ it('counts what is done and folds it away while work remains', async () => {
 
   expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('Checklist · 1 of 3 done');
   await openChecklist(user);
-  // What's under way comes first.
   expect(rows()).toEqual([
     'Implement compact rows: in progress',
     'Validate isolated fixtures: pending',

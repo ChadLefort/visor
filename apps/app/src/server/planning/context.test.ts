@@ -271,7 +271,6 @@ test('a chat started from a todo or event links as it is admitted, without start
   expect(await app.crons.listCrons()).toEqual([]);
   expect((await app.dashboard()).chats).toHaveLength(2);
 
-  // Linked by the first chat, then unlinked.
   await app.todos.deleteTodo(todo.id, { revision: todo.revision + 2 });
   await expect(
     app.chats.createChat({

@@ -3,7 +3,6 @@ import { existsSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 
 import lockfile from 'proper-lockfile';
 
-/** Writes through a temporary file and a rename, so readers never see a half-written file. */
 export const writeJsonFile = (
   path: string,
   data: Record<string, unknown>,
@@ -33,7 +32,6 @@ export const writeJsonFile = (
  */
 export const HELD_LOCK = { stale: 30_000, update: 10_000 } as const;
 
-/** Waits up to about a minute for another visor to finish with a machine-wide lock. */
 export const SHARED_LOCK_RETRIES = { retries: 60, minTimeout: 100, maxTimeout: 1000 } as const;
 
 export const withJsonFileLock = async <T>(

@@ -19,7 +19,6 @@ import {
 import { settingsFixture } from './fixtures.test-utils';
 import { renderSettings } from './settings-page.fixture';
 
-// The default workflow with some stages changed by id.
 const changed = (changes: Record<string, Partial<WorkflowStage>>): WorkflowConfig => ({
   ...DEFAULT_WORKFLOW,
   stages: DEFAULT_WORKFLOW.stages.map((stage) => ({ ...stage, ...changes[stage.id] })),
@@ -30,7 +29,6 @@ const instructionsOf = (id: string) =>
 
 const slot = (id: string) => ({ id, count: 1 });
 
-// Every project's councils, which a stage names one of.
 const COUNCILS: CouncilDefinition[] = [
   {
     name: 'co-review',
@@ -114,7 +112,6 @@ const press = async (page: Page, text: string, scope?: string) => {
   await page.user.click(found);
 };
 
-// Save sits in a bar that shows once there's something to save; absent or off, it can't save.
 const canSave = () => button('Save workflow')?.disabled === false;
 
 const STAGE_FORM = '[data-setting-id="stages.stage"]';
@@ -131,7 +128,6 @@ const pickStage = async (page: Page, name: string) => {
   );
 };
 
-// A field in the picked stage's form, by its label.
 const fieldNamed = (label: string) => {
   const field = [...document.querySelectorAll('[data-setting-id="stages.stage"] .field')].find(
     (each) => each.querySelector('label')?.textContent === label,
@@ -182,7 +178,6 @@ const commandsEditor = () =>
 
 const commandsField = () => document.querySelector('[data-setting-id="stages.commands"]');
 
-// The statuses' chips, by what they read and whether they're picked.
 const statusChips = () =>
   [...document.querySelectorAll('[data-setting-id="stages.jira"] [aria-pressed]')].map((each) => ({
     name: each.textContent,
@@ -222,7 +217,6 @@ it('lists the default stages with their rules, and opens on the first', async ()
   expect(page.byText('[data-setting-id="stages.stage"]', 'Research').textContent).toContain(
     'Every task starts here.',
   );
-  // Nothing to save yet, so the save bar waits for an edit.
   expect(button('Save workflow')).toBeUndefined();
 });
 
@@ -232,7 +226,6 @@ it('saves a changed stage, its commands and its rules', async () => {
   await pickStage(page, 'Review');
 
   await tell('Ask the `house-review` agent.');
-  // A line for each command; an empty line between them isn't one.
   write(await commandsEditor(), 'bun run check\n  \nbun test\nbun run lint # fast');
   await page.user.click(rule(page, 'Wait for approval in Auto'));
   await page.user.click(rule(page, 'Jira tickets can move here'));
@@ -292,8 +285,6 @@ it('adds, duplicates, moves and removes stages, keeping where they go back to', 
     'publish',
     'babysit',
   ]);
-  // The new stage keeps the id it got when added, whatever it's renamed; review no longer comes
-  // after validate.
   expect(workflow?.stages.at(-1)?.id).toMatch(/^stage-[a-z0-9]{8}$/);
   expect(workflow?.stages.at(-1)?.name).toBe('Announce');
   expect(workflow?.stages[4]?.returnsTo).toEqual(['implement']);
@@ -571,7 +562,6 @@ it('adds statuses by name, as the board spells them, once whatever the case', as
   await addStatus(page, 'blocked{Enter}');
   await addStatus(page, 'Deployed{Enter}');
 
-  // Enter adds the status rather than saving the workflow.
   expect(page.saved).toHaveLength(0);
   await press(page, 'Save workflow');
   await waitFor(() => expect(savedMoveTo(page)).toEqual(['In QA', 'Blocked', 'Deployed']));
@@ -590,7 +580,6 @@ it('with no board from Jira, the statuses are only the ones added by name', asyn
   await waitFor(() => expect(savedMoveTo(page)).toEqual(['Done']));
 });
 
-// A workflow of the owner's own beside the default: its stages after Research.
 const hotfix: NamedWorkflow = {
   id: 'hotfix',
   name: 'Hotfix',
@@ -630,7 +619,6 @@ it('shows each workflow’s stages, the default first, and Research only’s own
   expect(await told()).toBe(RESEARCH_ONLY_WORKFLOW.stages[0]?.instructions);
   expect(button('Use the default workflow')).toBeUndefined();
 
-  // Its own reset takes back an edit to its stages.
   await tell('Only read.');
   await waitFor(() => expect(canSave()).toBe(true));
   await press(page, 'Use the shipped Research only');
@@ -650,7 +638,6 @@ it('saves the default alone until a workflow beside it changes', async () => {
   await tell('Ask the `house-review` agent.');
   await press(page, 'Save workflow');
   await waitFor(() => expect(page.saved).toHaveLength(1));
-  // Untouched, the shipped workflows go on following what Visor ships.
   expect(page.saved[0]).not.toHaveProperty('workflows');
 
   await pickWorkflow(page, 'Research only');
@@ -686,7 +673,6 @@ it('adds, renames, copies and removes workflows, and saves them all with Save wo
 
   await press(page, 'New workflow');
   await waitFor(() => expect(tab('New workflow').getAttribute('aria-selected')).toBe('true'));
-  // A new workflow starts as a copy of the default's stages.
   expect(listed()).toEqual(DEFAULT_WORKFLOW.stages.map((stage) => stage.name));
 
   await renameTo(page, 'Hotfix');
@@ -705,7 +691,6 @@ it('adds, renames, copies and removes workflows, and saves them all with Save wo
 
   await press(page, 'Save workflow');
   await waitFor(() => expect(page.saved).toHaveLength(1));
-  // Renamed, it keeps the id its first name gave it.
   expect(savedNames(page)?.map(({ name }) => name)).toEqual(['Research only', 'Hotfix']);
   expect(savedNames(page)?.[1]?.id).toMatch(/^new-workflow-[a-z0-9]{8}$/);
   expect(page.saved[0]?.workflows?.[1]?.stages).toEqual(DEFAULT_WORKFLOW.stages);
@@ -786,7 +771,6 @@ it('says under the workflows when copies of the default grow too long to save to
   expect(canSave()).toBe(false);
 });
 
-// A lane of the rail, by its label, as the stages' names in it.
 const lane = (label: string) =>
   [...screen.getByRole('list', { name: label }).querySelectorAll('.stage-list-name')].map(
     (each) => each.textContent,
@@ -822,7 +806,6 @@ it('edits what a split lane stage does and where its runs hand back, and keeps i
     'implement',
   );
 
-  // Doing the work itself leaves the lane without runs, which it says on the lane's first stage.
   await view.user.click(form.getByRole('radio', { name: 'The work itself' }));
   await waitFor(() =>
     expect(view.element('.settings-save .notice-error').textContent).toContain(

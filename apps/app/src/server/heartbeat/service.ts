@@ -28,7 +28,6 @@ const checkedModel = async (options: HeartbeatServiceOptions, settings: Heartbea
   return { ...settings, model: await checkChosenModel(options.checkModel, settings.model) };
 };
 
-// Switching it on checks right away inside the hours, so the first check shows it's working.
 const firstCheck = (now: number, settings: HeartbeatSettings) =>
   currentWindow(now, settings) ? now : nextWindowStart(now, settings);
 
@@ -56,10 +55,6 @@ const save = async (options: HeartbeatServiceOptions, input: HeartbeatInput) => 
   }, options.context);
 };
 
-/**
- * One check now, outside the hours and the quiet stretch, to see what it would say. Its revision
- * retires the waiting task, so the two never check at once, and the schedule carries on after it.
- */
 const check = async (options: HeartbeatServiceOptions) => {
   const owner = ownerOf(options, OWNER_REQUIRED);
   const root = options.root();
@@ -82,8 +77,6 @@ const check = async (options: HeartbeatServiceOptions) => {
   }, options.context);
 };
 
-// A restart schedules the heartbeat again when Pi Durable ended its task for being cut off, from
-// the check it was waiting for, or the next one if that's gone by.
 const revive = async (options: HeartbeatServiceOptions) => {
   const root = options.root();
 

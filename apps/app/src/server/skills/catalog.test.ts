@@ -65,7 +65,6 @@ it('lists the skills folder in name order with manual-only skills marked', async
       path: join(root, 'bug-hunter/SKILL.md'),
       manualOnly: true,
       bundled: false,
-      // Kept out of the list, so it costs nothing.
       tokens: 0,
     },
     expect.objectContaining({ name: 'docs-cli', manualOnly: false }),
@@ -110,14 +109,12 @@ it("sets and clears a skill's slash-only field in its own file, and leaves the r
   expect(readSkills(root).find((skill) => skill.name === 'docs-cli')?.disableModelInvocation).toBe(
     true,
   );
-  // Setting it again doesn't write the field twice.
   await setSkillSlashOnly(root, 'docs-cli', true);
   expect((await readFile(file, 'utf8')).match(/disable-model-invocation/gu)).toHaveLength(1);
 
   await setSkillSlashOnly(root, 'docs-cli', false);
   expect(await readFile(file, 'utf8')).toBe(before);
 
-  // bug-hunter's file sets the field itself; clearing it offers the skill to agents.
   await setSkillSlashOnly(root, 'bug-hunter', false);
   expect(await render(root, [], ['read'])).toContain('<name>bug-hunter</name>');
 

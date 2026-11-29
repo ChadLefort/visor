@@ -88,7 +88,6 @@ const inputCodeFor = ({ name, fields, writing, path }: InputCodeOptions) => {
   return undefined;
 };
 
-// A failure's own line, or what a stage reported; anything else stays quiet until it's opened.
 const toolNote = (name: string, fields: Fields, text: string, error: boolean) => {
   if (error) return short(failureLine(text));
 
@@ -167,7 +166,6 @@ export const toolPresentation = (
   error = false,
   edit?: Message['toolEdit'],
   yaml?: Yaml,
-  /** Folded, a call shows only its heading, which reads its output just for a failure or a skill. */
   expanded = true,
   stages: readonly TicketStage[] = [],
 ) => {
@@ -194,7 +192,6 @@ export const toolPresentation = (
     skill?.name ?? mcp?.tool ?? command?.text ?? toolSubject(name, fields, stages),
   );
 
-  // These show what they were asked in their own way, so only the rest list their input.
   const showsInput =
     terminal || reading || writing || editing || skill || name === TOOL_NAMES.codemode;
 

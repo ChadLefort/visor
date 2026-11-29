@@ -34,7 +34,6 @@ const MAX_FRAME_URL = 4096;
 
 const literal = (value: string) => JSON.stringify(value);
 
-// Answers a page's window.close() and window.open(), and posts its messages to the pane.
 const PAGE_BRIDGE = `
   if (window !== window.top) return;
   const send = window.__electrobunSendToHost;
@@ -150,7 +149,6 @@ const PAGE_BRIDGE = `
   const opener = { linked: false, closed: false, window: null };
 `;
 
-/** A frame of the opener, where it was, or was going, when the opener called `window.open`. */
 export type OpenerFrame = { href: string; origin: string } | null;
 
 // A popup's page gets a window.opener, its own top, with the opener's frames. A frame of another
@@ -214,7 +212,6 @@ const openerScript = (entries: readonly OpenerFrame[]) => `
   });
 `;
 
-// What the pane calls in a page: confirming a message, delivering one, and closing a window.
 const PANE_API = `
   Object.defineProperty(window, '__visorPopups', {
     value: Object.freeze({
@@ -238,7 +235,6 @@ export const viewPreload = (frames?: readonly OpenerFrame[]) =>
 
 const Id = z.string().check(z.regex(/^[0-9a-f]{32}$/));
 
-// A message a page relays, with the origin its document reports, which the pane confirms.
 const relayed = {
   doc: Id,
   origin: z.string(),
@@ -363,6 +359,5 @@ export const popupClosedScript = (handle: string) =>
 
 export const OPENER_CLOSED_SCRIPT = 'window.__visorPopups?.openerClosed()';
 
-/** Hands a frame's answer to the port its sender gave, or lets the port go when there is none. */
 export const frameReplyScript = (message: FrameMessage, reply: unknown) =>
   `window.__visorPopups?.frameReply(${literal(message.reply)}, ${json(reply)}, ${literal(message.origin)})`;

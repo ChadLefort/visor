@@ -48,10 +48,6 @@ const Cards: FC<{ view: FrameSettingsView }> = ({ view }) => {
   );
 };
 
-/**
- * Settings, Frame: what the wall shows now, where the frame shows and its brightness, then Photos,
- * Screens, Night and the frame's app. Every choice saves as it's made, with Undo, and the frame follows at once.
- */
 export const FrameSettings: FC = () => {
   const { settings, view } = useShownFrame();
 

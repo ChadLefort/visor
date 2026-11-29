@@ -45,7 +45,6 @@ self.addEventListener('push', (event) => {
     data: { url: text(data.url) }
   }));
 });
-// Links open app pages only: this instance's, or another instance's over HTTPS.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const value = event.notification.data?.url;

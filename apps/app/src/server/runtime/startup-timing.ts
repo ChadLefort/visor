@@ -2,10 +2,8 @@ import { getLogger } from '@logtape/logtape';
 
 const logger = getLogger(['visor', 'runtime']);
 
-/** A backend start's steps, in order; each one's time runs from the end of the step before. */
 type Step = 'daemon code' | 'server bundle' | 'profile' | 'app' | 'listening' | 'control socket';
 
-/** Parts timed inside a step, or before the exec, shown beside the step they belong to. */
 type Part =
   | 'login shell'
   | 'migrations'
@@ -40,18 +38,14 @@ const PARTS_OF: Partial<Record<Step | 'before exec' | 'process start', Part[]>> 
     'revive',
     'api',
   ],
-  // What's left of the step once these are counted is other work the event loop ran meanwhile.
   'control socket': ['owner check', 'sharing', 'control files'],
 };
 
 export type StartupTiming = {
   steps: [Step, number][];
   parts: Partial<Record<Part, number>>;
-  /** How long the process that read the owner's environment ran before it replaced itself. */
   beforeExec?: number;
-  /** Or, started by the launcher with its environment, from its spawn to this process's start. */
   spawned?: number;
-  /** Which build is starting, like `0.1.0 (abc123def)`, so a log always says what wrote it. */
   build?: string;
   logged: boolean;
 };
@@ -67,15 +61,12 @@ const timing: StartupTiming = (globalThis.__visorStartupTiming ??= {
   logged: false,
 });
 
-/** Which build is starting, for the start's line. */
 export const noteStartupBuild = (build: string) => {
   timing.build ??= build;
 };
 
-/** Which build this process started as, once the daemon noted it. */
 export const startupBuild = () => timing.build;
 
-/** Marks the end of a step; only a start's first mark of each counts. */
 export const markStartup = (step: Step) => {
   if (!timing.logged && !timing.steps.some(([name]) => name === step))
     timing.steps.push([step, performance.now()]);
@@ -111,13 +102,8 @@ export const timeStartupAsync = async <T>(part: Part, run: () => Promise<T>): Pr
 export const readyFlagWithTiming = (flag: string, shellMs: number) =>
   `${flag}=${Math.round(performance.now())}:${Math.round(shellMs)}`;
 
-/**
- * The ready flag as the launcher passes it, with when it spawned the backend, as `<flag>=at<epoch
- * ms>`, so the log can say how long the process took to start.
- */
 export const readyFlagSpawnedAt = (flag: string, at = Date.now()) => `${flag}=at${Math.trunc(at)}`;
 
-/** Whether `argument` is the ready flag, with the times it carries when they're well formed. */
 export const parseReadyFlag = (flag: string, argument: string | undefined) => {
   if (argument === flag) return { ready: true };
 
@@ -132,7 +118,6 @@ export const parseReadyFlag = (flag: string, argument: string | undefined) => {
   return spawnedAt ? { ready: true, spawnedAt: Number(spawnedAt[1]) } : { ready: true };
 };
 
-/** Whether `argument` is the ready flag, keeping the times it carries for the start's log. */
 export const takeReadyFlag = (flag: string, argument: string | undefined) => {
   const { ready, beforeExec, shellMs, spawnedAt } = parseReadyFlag(flag, argument);
 
@@ -160,7 +145,6 @@ const describe = (
   return `${name} ${Math.round(ms)} ms${parts.length ? ` (${parts.join(', ')})` : ''}`;
 };
 
-/** The start's total and each step's time, in milliseconds from process start. */
 export const startupSummary = (recorded: StartupTiming) => {
   const before = recorded.beforeExec ?? recorded.spawned ?? 0;
   let previous = 0;
@@ -186,14 +170,12 @@ export const startupSummary = (recorded: StartupTiming) => {
   };
 };
 
-/** When this start's control socket answered, in milliseconds since the epoch. */
 export const controlSocketReadyAt = () => {
   const ready = timing.steps.find(([name]) => name === 'control socket')?.[1];
 
   return ready === undefined ? undefined : performance.timeOrigin + ready;
 };
 
-/** Logs the start's steps once, from process start, before the exec too when the daemon had one. */
 export const logStartupTiming = () => {
   if (timing.logged) return;
 

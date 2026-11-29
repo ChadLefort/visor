@@ -13,7 +13,6 @@ import { type DeviceToolchain, findToolchain } from './toolchain';
 const logger = getLogger(['visor', 'devices']);
 
 const BOOT_TIMEOUT = 180_000;
-/** How long one listing answers the devices views polling, so a window and a phone share it. */
 const LIST_REUSE_MS = 3_000;
 /** serve-sim's AVCC tag for its JPEG seed, which comes before the H.264. */
 const SEED_TAG = 4;
@@ -56,7 +55,6 @@ const attachHelper = async (hub: Hub, device: Device) => {
     await hubJson(hub, '/vendor/serve-sim/grid/api/start', { udid: device.id });
 };
 
-// Stops waiting when `signal` aborts, leaving `work` to finish for whoever asks next.
 const until = <T>(work: Promise<T>, signal?: AbortSignal) => {
   if (!signal) return work;
 
@@ -251,7 +249,6 @@ const releasing = (body: ReadableStream<Uint8Array>, release: () => void) => {
   });
 };
 
-// serve-sim's H.264 or MJPEG for a simulator, through the hub with Visor's token.
 const iosVideo = async (
   { attach, requestKeyframe }: { attach: Attach; requestKeyframe: RequestKeyframe },
   hub: Hub,
@@ -291,7 +288,6 @@ const iosVideo = async (
   };
 };
 
-/** Each device's socket to the hub, opened on its first input or Android stream. */
 const createSessions = (hub: HubSupervisor) => {
   const sessions = new Map<string, Promise<DeviceSession>>();
 
@@ -329,15 +325,10 @@ const createSessions = (hub: HubSupervisor) => {
   };
 };
 
-/**
- * The devices and the tools they run with, one listing answering the views polling close together.
- * The hub's state is read fresh each time, as it costs nothing.
- */
 const createListing = (
   catalog: ReturnType<typeof createDeviceCatalog>,
   hub: Pick<HubSupervisor, 'running'>,
 ) => {
-  // The list is read again after LIST_REUSE_MS, or at once once a boot or shutdown has run.
   const listing = memoPromise(() => catalog.list(), { ttlMs: LIST_REUSE_MS });
 
   return {
@@ -354,7 +345,6 @@ const createListing = (
         },
       };
     },
-    /** Runs an action that changes the devices, so the next list reads them again. */
     changing: async <T>(action: () => Promise<T>) => {
       try {
         return await action();
@@ -400,7 +390,6 @@ export const createDevices = ({
 
   return {
     list,
-    /** Boots a device and attaches its stream; an emulator comes back under its new serial. */
     boot: (id: string) =>
       changing(async () => {
         const device = await catalog.find(id);

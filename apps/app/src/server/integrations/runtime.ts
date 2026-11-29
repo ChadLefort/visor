@@ -30,7 +30,6 @@ export const createIntegrations = (
 ) => {
   const cliCapabilities = options.cliCapabilities ?? createCliCapabilities();
   const visorInUse = options.cliInUse ?? (() => cliInUse());
-  // One REST client as the owner's gh login, for job logs on the GitHub page and ticket checks.
   const githubFetch = options.integrationCommands?.github ?? createGithubFetch();
 
   const github = createGithubPanel(
@@ -45,7 +44,6 @@ export const createIntegrations = (
   // A fixture command stands in for its CLI, so the demo shows every view on any machine.
   const ghInstalled = () => Boolean(commands?.gh ?? which('gh'));
 
-  // What visor offers, as its capabilities probe says; a fixture deploy offers deploys.
   const offeredBy = (offered: CliCapabilities) =>
     CLI_CAPABILITIES.filter(
       (capability) =>
@@ -62,7 +60,6 @@ export const createIntegrations = (
 
   return {
     githubFetch,
-    // Which provider visor picks for each repository, for Settings and where Jira tickets start.
     repositoryProvider: options.repositoryProvider ?? createRepositoryProvider(),
     jiraBoard,
     ghInstalled,

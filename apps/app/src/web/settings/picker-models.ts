@@ -13,19 +13,16 @@ const models = hc<ModelsApp>('/api');
 
 const VISIBILITY_KEY = ['model-visibility'] as const;
 
-/** Every model with a working login here and which of them the pickers offer. */
 const modelVisibilityOptions = queryOptions({
   queryKey: VISIBILITY_KEY,
   queryFn: ({ signal }) => call(models['model-visibility'].$get(undefined, { init: { signal } })),
   staleTime: 60_000,
 });
 
-/** One provider's models in the pickers: all of them (null), or only the chosen ids. */
 const ChoiceSchema = z.object({ provider: z.string(), chosen: z.nullable(z.array(z.string())) });
 
 type Choice = z.infer<typeof ChoiceSchema>;
 
-/** The choice with these changes laid over it, each one provider's whole choice. */
 const applyChoices = (chosen: ChosenModels, changes: readonly Choice[]) =>
   changes.reduce<ChosenModels>((next, change) => {
     const { [change.provider]: _replaced, ...rest } = next;
@@ -36,12 +33,10 @@ const applyChoices = (chosen: ChosenModels, changes: readonly Choice[]) =>
 export type ProviderGroup = {
   provider: string;
   models: ModelOption[];
-  /** The ids the pickers offer when the owner narrowed it; none when it offers them all. */
   chosen?: readonly string[];
   shown: number;
 };
 
-/** The models by provider, in the order they came, each with what the pickers offer from it. */
 export const providerGroups = (all: readonly ModelOption[], chosen: ChosenModels) => {
   const groups = new Map<string, ProviderGroup>();
 
@@ -63,19 +58,13 @@ export const providerGroups = (all: readonly ModelOption[], chosen: ChosenModels
   return [...groups.values()];
 };
 
-/** The ids `group` offers once `id` is switched on or off, in the order its models come. */
 export const toggled = (group: ProviderGroup, id: string, on: boolean) =>
   group.models
     .map((model) => model.id)
     .filter((each) => (each === id ? on : (group.chosen ?? []).includes(each)));
 
-// The pickers' lists come from the same choice, so they're read again once it lands.
 const refreshPickers = (client: QueryClient) => client.invalidateQueries({ queryKey: ['models'] });
 
-/**
- * Settings' choice of which models the pickers offer, with changes still on their way laid over
- * it. Each change is one provider's whole choice.
- */
 export const usePickerModels = () => {
   const visibility = useQuery(modelVisibilityOptions);
 

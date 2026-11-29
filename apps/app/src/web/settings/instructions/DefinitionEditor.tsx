@@ -21,7 +21,6 @@ const CHECK_WAIT = 300;
 
 type Looked<L> = DefinitionFile & { look?: L };
 
-// What Visor reads from unsaved text, asked once typing pauses; saved text was read with the file.
 const useCheck = <F extends Looked<L>, L>(
   kind: DefinitionKind<F, L>,
   file: F,
@@ -191,17 +190,12 @@ export type DefinitionEditorProps<F extends Looked<L>, L> = {
   kind: DefinitionKind<F, L>;
   file: F;
   project?: Project;
-  /** Its unsaved text, kept above so it outlives a look at another file. */
   draft: string | undefined;
   onDraft: (text: string | undefined) => void;
-  /** After a rename, or a delete, which leaves nothing to show. */
   onMoved: (file?: F) => void;
-  /** Just made with New, so its template opens on Write. */
   isNew: boolean;
-  /** After its text is saved, when it's no longer new. */
   onSaved: () => void;
   heading: (look: L | undefined, file: F) => DefinitionHeading;
-  /** Turned off in its front matter, so conversations aren't offered it. */
   off?: (look: L | undefined) => boolean;
 };
 
@@ -226,7 +220,6 @@ export const DefinitionEditor = <F extends Looked<L>, L>({
   });
 
   const text = draft ?? file.text;
-  // A saved definition opens on Preview; a new one, or unsaved text, on Write.
   const [preview] = useState(() => !isNew && draft === undefined && Boolean(file.text.trim()));
   const { glyph, color, summary } = heading(look, file);
 

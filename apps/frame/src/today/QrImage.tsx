@@ -16,7 +16,6 @@ const IMAGE: CSSProperties = {
   shapeRendering: 'crispEdges',
 };
 
-/** The dark modules as one path, a rectangle per run along each row, offset by the quiet zone. */
 const pathOf = ({ size, dark }: QrCode) => {
   let path = '';
 
@@ -37,7 +36,6 @@ const pathOf = ({ size, dark }: QrCode) => {
   return path;
 };
 
-/** A QR code, square, with its quiet zone. */
 export const QrImage = ({ code }: { code: QrCode }) => {
   const span = code.size + QUIET_ZONE * 2;
 

@@ -24,7 +24,6 @@ const writeDismissals = (json: NeedDismissalsRequest) => call(api.needs.dismissa
 const showDismissals = (client: QueryClient, needDismissals: NeedDismissal[]) =>
   updateDashboard(client, (dashboard) => ({ ...dashboard, needDismissals }));
 
-/** Adds and removes dismissals on every device; the rows they hide leave at once. */
 export const useWriteDismissals = () => {
   const client = useQueryClient();
 
@@ -46,7 +45,6 @@ const undoDismissal = (client: QueryClient, key: string) => {
   );
 };
 
-// A dismissal that didn't save says so on its row's toast, and Try again writes it once more.
 const dismissFailed =
   (
     client: QueryClient,
@@ -102,10 +100,6 @@ export const useDismissNeed = () => {
 const PRUNE_DELAY_MS = 2000;
 const MAX_REMOVALS = 1000;
 
-/**
- * Removes `stale`, the dismissals that no longer hide anything, once it holds still, so a row that
- * left and comes back saying the same shows again. Each key goes once while its write is out.
- */
 export const usePruneDismissals = (stale: readonly string[]) => {
   const { mutate } = useWriteDismissals();
   const sent = useRef(new Set<string>());
@@ -156,7 +150,6 @@ export const needMenu = (
 
 const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 
-/** How Show dismissed says a dismissal lasts. */
 export const dismissalText = ({ mode, until }: NeedDismissal) => {
   if (mode === 'mute') return 'Not suggesting';
 

@@ -36,7 +36,6 @@ class Trust(private val pin: String?, private val trusted: Trusted) {
   private fun signed(der: ByteArray?): Boolean {
     if (der == null || der.isEmpty() || trusted.authorities.isEmpty()) return false
     val leaf = certificate(der) ?: return false
-    // A server certificate only: an authority itself never stands in for Visor.
     if (leaf.basicConstraints != -1) return false
     if (trusted.keys != null && Pin.fingerprint(leaf.publicKey.encoded) !in trusted.keys) return false
     return trusted.authorities.any { it.subjectX500Principal == leaf.issuerX500Principal && verifies(leaf, it) }

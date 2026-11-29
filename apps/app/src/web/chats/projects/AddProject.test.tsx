@@ -18,8 +18,6 @@ const FOUND = [
   site,
 ];
 
-// A backend that finds repositories in ~/development, by default two and one already a project,
-// and records adds.
 const backend = (found = FOUND) => {
   const added: string[][] = [];
 
@@ -133,7 +131,6 @@ it('checks only as many repositories as one add takes, and says so', async () =>
   );
   expect(screen.getByRole('status').textContent).toContain(`up to ${MAX_PROJECTS_AT_ONCE}`);
 
-  // One more checked is more than an add takes.
   await page.user.click(found.at(-1) as HTMLElement);
   expect(
     screen.getByRole('button', { name: `Add ${MAX_PROJECTS_AT_ONCE + 1} projects` }),

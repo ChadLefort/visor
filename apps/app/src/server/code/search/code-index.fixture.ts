@@ -4,17 +4,12 @@ import { FileFinder, type WatchBatchCallback, type WatchEvent } from '@ff-labs/f
 
 import { type CodeIndex, type OpenCodeIndex, rescan } from './code-index';
 
-/** One folder's index, with a watcher that comes up when the test says and hears what it sends. */
 type FakeIndex = {
   root: string;
   index: CodeIndex;
-  /** Whether its watcher is up, so subscribing works. */
   up: boolean;
-  /** How many subscriptions it turned down while it was down. */
   refused: number;
-  /** Who's subscribed now. */
   listeners: Set<WatchBatchCallback>;
-  /** Scans, as FFF's watcher would before saying, then tells everyone subscribed. */
   send: (events: WatchEvent[]) => Promise<void>;
 };
 
@@ -96,7 +91,6 @@ export const fakeCodeIndexes = ({ up = true } = {}) => {
   return {
     open,
     opened,
-    /** The index opened last for this folder, which is of its real path. */
     of: (folder: string) => {
       const root = realpathSync(folder);
       const found = opened.findLast((fake) => fake.root === root);

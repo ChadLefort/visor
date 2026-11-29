@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The chat's messages, apart from the composer so typing a draft never lays them out again.
 struct TerminalChatTranscript: View {
   let model: TerminalChatModel
   let program: String?
@@ -171,7 +170,6 @@ struct TerminalChatTranscript: View {
 private struct TerminalChatPlace: Equatable {
   private(set) var atLatest = true
   private(set) var nearStart = false
-  /// A page landing changes it, so one that leaves the reader still near the start asks for the next.
   private var contentHeight: CGFloat = 0
 
   init() {}
@@ -282,7 +280,6 @@ private struct EarlierPageKeeper: UIViewRepresentable {
 
       keeping = false
 
-      // At the very end, the scroll view's own anchor keeps the reader there.
       let end = old + scroll.adjustedContentInset.bottom - scroll.bounds.height
 
       guard scroll.contentOffset.y < end - 1 else { return }

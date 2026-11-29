@@ -18,10 +18,6 @@ type Entry = {
 // state lives on globalThis, so the production server bundle serves the demo's own runtime.
 export default async () => ({});
 
-/**
- * Serves the production build the way `serve.ts` does, on the demo's port. The bench's build, or
- * the one `DEMO_PRODUCTION_BUILD` names, like the end-to-end run's.
- */
 export const createServer = async () => {
   const build = process.env.DEMO_PRODUCTION_BUILD ?? BUILD;
   const { default: entry }: { default: Entry } = await import(join(build, 'server/server.js'));

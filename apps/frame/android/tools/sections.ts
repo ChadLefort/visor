@@ -8,10 +8,8 @@ import { join } from 'node:path';
  */
 if (process.env.TZ !== 'UTC') throw new Error('Run tools/sections.ts with TZ=UTC.');
 
-/** The instant every fixture is built around: Thursday, November 12, 2026, 3 PM UTC. */
 const NOW = Date.UTC(2026, 10, 12, 15);
 
-// Fixtures that read the clock themselves read this instant too.
 setSystemTime(NOW);
 
 const { fixtureChat, fixtureSections, fixtureTheme } =

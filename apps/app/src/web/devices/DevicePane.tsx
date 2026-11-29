@@ -81,7 +81,6 @@ const DevicePicker: FC<{ devices: Device[]; selected: Device }> = ({ devices, se
   </Select>
 );
 
-// iOS simulators first, the one last shown, else the first that's on, else the first.
 const pick = (devices: Device[], remembered?: string) =>
   devices.find((device) => device.id === remembered) ??
   devices.find((device) => device.booted) ??
@@ -134,7 +133,6 @@ const BootPrompt: FC<{ device: Device }> = ({ device }) => {
   const boot = useDeviceAction('boot');
   const shape = useScreenShape(device);
 
-  // Booting draws the home screen's bones, which the screen's own loading carries on.
   if (boot.isPending)
     return (
       <DeviceShell shape={shape}>
@@ -195,7 +193,6 @@ const useSender = (device?: Device) => {
     setSender({ id: device.id, send: createInputSender(device.id, report), closeAll });
   }
 
-  // The toasts belong to the device the pane shows; they go with it.
   useEffect(() => sender.closeAll, [sender]);
 
   return sender.send ?? (() => {});
@@ -253,7 +250,6 @@ const DeviceBody: FC<BodyProps> = ({ devices, device, send }) => {
   return <DeviceScreen key={device.id} device={device} send={send} />;
 };
 
-/** A conversation's simulator or emulator, beside it like the browser pane. */
 export const DevicePane: FC<{ ticketKey: string }> = ({ ticketKey }) => {
   const heading = useId();
   const devices = useQuery(devicesQuery);

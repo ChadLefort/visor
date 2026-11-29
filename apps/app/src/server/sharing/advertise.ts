@@ -1,6 +1,5 @@
 import type { Advert, Mdns } from './mdns';
 
-/** The TXT keys every Visor advertises, at this version of the protocol. */
 export const ADVERT_VERSION = '1';
 
 type Publisher = { kill: () => void };
@@ -15,11 +14,6 @@ const spawnPublisher: Spawn = (command) =>
     env: { PATH: '/usr/bin:/bin', LC_ALL: 'C' },
   });
 
-/**
- * Keeps this instance advertised as `update` last described it, replacing the publishers when
- * that changes and stopping them when there's nothing to advertise. Publishers a backend that died
- * left behind go before the first is started.
- */
 export const createAdvertiser = (
   mdns: Pick<Mdns, 'advertCommands' | 'stopStaleAdverts'>,
   spawn: Spawn = spawnPublisher,

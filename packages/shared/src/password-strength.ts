@@ -215,11 +215,6 @@ const distinctWordCount = (value: string) =>
       .filter((part) => part.length >= 2),
   ).size;
 
-/**
- * Advisory NIST SP 800-63B password strength scorer (0-4). Scores length, uniqueness, and
- * multi-word passphrases without rewarding character-class checklists, while flagging common
- * breached words, trivial suffixes, repetitions, sequences, and owner identity terms.
- */
 export const scorePassword = (
   password: string,
   disallow: readonly string[] = [],

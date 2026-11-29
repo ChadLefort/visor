@@ -7,7 +7,6 @@ import { PI_AGENT } from '@visor/shared/profile-layout';
 
 import type { BackupPlace } from './backups';
 
-/** A pretend home under the system's temporary folder, removed by `using`'s end. */
 export const temporaryHome = async () => {
   const path = await realpath(await mkdtemp(join(tmpdir(), 'visor-backups-')));
 

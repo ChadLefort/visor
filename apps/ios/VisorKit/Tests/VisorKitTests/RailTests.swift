@@ -8,7 +8,6 @@ private struct RailCase: Decodable {
   let off: [String]
   let gh: Bool
   let jira: Bool
-  /// The groups with the phone's own places, which the web leaves out.
   let phone: [[String]]
 }
 

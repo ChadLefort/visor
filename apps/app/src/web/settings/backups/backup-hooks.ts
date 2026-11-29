@@ -38,7 +38,6 @@ export const useDeleteBackup = () =>
 
 type Ask = { bootId: string; restore?: string };
 
-/** Asks for a backup, or a restore, which Visor makes as it restarts. */
 export const useAskRestart = () => {
   const client = useQueryClient();
 
@@ -61,7 +60,6 @@ export const useAskRestart = () => {
   });
 };
 
-/** Waits for the start after `bootId`, then reads everything again, as a restore changes it all. */
 export const useReconnect = () => {
   const client = useQueryClient();
 

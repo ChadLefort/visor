@@ -131,7 +131,6 @@ const openApp = async (route: Route) => {
   };
 };
 
-// The scope a conversation runs with: which extensions and tools it has.
 const scope = async (app: Application, id: ConversationId) => {
   const agent = await app.harness.snapshot(AgentDoc, id, BACKGROUND_CONTEXT);
 
@@ -153,7 +152,6 @@ const subagentConversation = async (app: Application, key: string) => {
 const reports = async (app: Application, key: string) =>
   (await app.conversations.snapshot(key)).messages.filter((message) => message.source === 'agent');
 
-// A primary that hands the review to a background reviewer and reports once the review is in.
 const waitingPrimary =
   (replies: string[], review: ReturnType<typeof gate>): Parameters<typeof openApp>[0] =>
   (transcript, options) => {
@@ -184,7 +182,6 @@ const removedTools = (tools: Awaited<ReturnType<typeof scope>>['tools']) =>
 
 const primaryOnly = Object.keys(PRIMARY_ONLY);
 
-// A subagent gets its parent's scope, less the tools only a primary uses.
 const expectInheritedScope = async (
   app: Application,
   child: ConversationId,
@@ -198,7 +195,6 @@ const expectInheritedScope = async (
   );
 };
 
-// A background subagent gets its parent's scope too, though another task owns it.
 const expectParentScope = async (app: Application) => {
   const parent = await ticketId(app);
 
@@ -256,7 +252,6 @@ test('a background subagent works while its stage waits, and its report finishes
     expect.objectContaining({ background: true, status: 'reported', summary: 'Looks good to me.' }),
   ]);
   expect(snapshot.agents?.[0]).not.toHaveProperty('call');
-  // The browser takes the snapshot with the report in it.
   expect(z.validate(ConversationSnapshotSchema, await Response.json(snapshot).json())).toBe(true);
   await expectParentScope(app());
 });
@@ -285,7 +280,6 @@ test('a background report still arrives, once, after a restart while the subagen
     async () => (await app().conversations.snapshot(chat.key)).agents?.[0]?.status === 'running',
     { message: 'Timed out waiting for the reviewer to start.' },
   );
-  // A chat's turn ends with its primary's, so Discord and voice post the reply meanwhile.
   await eventually(
     async () =>
       (await app().conversations.snapshot(chat.key)).messages.at(-1)?.text ===
@@ -302,7 +296,6 @@ test('a background report still arrives, once, after a restart while the subagen
     async () => (await app().conversations.snapshot(chat.key)).messages.at(-1)?.text === 'Thanks.',
     { message: 'Timed out waiting for the answer to the report.' },
   );
-  // The reporter has finished, so no other report can come, and the turn that read it has too.
   await eventually(
     async () =>
       !(await app().harness.inspect(BACKGROUND_CONTEXT)).tasks.some(
@@ -333,7 +326,6 @@ test('a report that came in while the primary worked holds the stage until it is
 
     if (last?.role === 'toolResult') replies.push(said(last));
 
-    // Still busy when the report comes in, then tries to finish without reading it.
     if (last?.role === 'toolResult' && last.toolName === 'delegate')
       return primary.reviewer(options?.signal).then(() => report);
 
@@ -355,7 +347,6 @@ test('a report that came in while the primary worked holds the stage until it is
     { message: 'Timed out waiting for the reviewer to start.' },
   );
   review.open();
-  // Posted while the primary works, so it waits in the inbox; it isn't one of the owner's messages.
   await eventually(
     async () => (await app().conversations.snapshot('PROJ-1')).agents?.[0]?.status === 'reported',
     { message: 'Timed out waiting for the queued report.' },
@@ -380,7 +371,6 @@ test('a report waiting when the owner stops the item is still there for their re
 
     const last = transcript.messages.at(-1);
 
-    // Busy when the report comes in, until the owner stops it.
     if (last?.role === 'toolResult' && last.toolName === 'delegate')
       return primary.reviewer(options?.signal).then(() => reply('Still going.'));
 
@@ -538,7 +528,6 @@ test('stopping the item stops its background subagent, and nothing reports after
 
   const child = await subagentConversation(app(), chat.key);
 
-  // Stop reaches the subagent itself, not only the task waiting on it.
   await eventually(
     async () =>
       (await app().conversations.snapshot(chat.key)).agents?.[0]?.status === 'blocked' &&
@@ -555,7 +544,6 @@ test('stopping the item stops its background subagent, and nothing reports after
   ).not.toContainEqual(expect.objectContaining({ text: 'Looks good to me.' }));
 });
 
-// A ticket that delegates to a subagent which works until Stop aborts it.
 const openDelegationApp = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-delegation-'));
   const { options, faux } = createFixtureModels();
@@ -613,7 +601,6 @@ test('a subagent stopped mid-assignment stops showing as running', async () => {
     ['running'],
   );
 
-  // The subagent gets its parent's scope: a ticket's never loads the bot's extensions.
   const parent = await ticketId(app);
 
   if (!parent) throw new Error('Missing the ticket.');
@@ -638,7 +625,6 @@ test('a subagent stopped mid-assignment stops showing as running', async () => {
   expect((await app.conversations.snapshot('PROJ-1')).agents?.map((agent) => agent.status)).toEqual(
     ['blocked'],
   );
-  // Its record still says `running`, yet its sheet and steering follow the stopped task.
   expect((await app.conversations.agentTranscript('PROJ-1', record.id)).agent.status).toBe(
     'blocked',
   );
@@ -819,7 +805,6 @@ test.each([
 
     expect(results).toHaveLength(1);
 
-    // A chat has no stages, so its subagents say none; a ticket's say the stage it was in.
     const agents = (await app().conversations.snapshot(item.key)).agents ?? [];
 
     expect(agents[0]?.stage).toBe(stage === 'chat' ? undefined : stage);
@@ -937,7 +922,6 @@ test('a pending background assignment from the old ownership layout still report
 
 type Reply = ReturnType<typeof reply>;
 
-// The tools a request offers, as its system messages declare them.
 const offeredTools = (transcript: Transcript) => {
   const names = new Set<string>();
 
@@ -959,17 +943,11 @@ type SubagentRoute = (
 const isReport = (message: Transcript['messages'][number] | undefined) =>
   message?.role === 'user' && said(message).includes('background assignment');
 
-/**
- * What the primary and its subagent each read of a delegated assignment, and the tools each one's
- * first request offered. The subagent replies with `subagent`; in the background, the primary waits
- * for the report.
- */
 const delegatedTurn = async (subagent: SubagentRoute, background = false) => {
   const heard = { subagent: [] as string[], primary: [] as string[] };
   const offered: { subagent?: string[]; primary?: string[] } = {};
 
   const { app } = await openApp((transcript, options) => {
-    // A change of tools adds a system message after the last result.
     const last = transcript.messages.findLast((message) => message.role !== 'system');
     const result = last?.role === 'toolResult' ? said(last) : undefined;
     const who = isReviewer(transcript) ? 'subagent' : 'primary';
@@ -1013,11 +991,9 @@ const subagentDo = async <T>(
   act: (child: ConversationId) => Promise<T>,
 ): Promise<T> => act(await subagentConversation(app, 'PROJ-1'));
 
-// A subagent that calls a primary's tool though it isn't offered one, and what it reads back.
 const primaryOnlyCall = (tool: string, input: Parameters<typeof fauxToolCall>[1]) =>
   delegatedTurn(async (last, app) => {
     if (last?.role === 'user') {
-      // From its next request it has them back, as a subagent made before they were left out does.
       await subagentDo(app, (child) =>
         app.harness.commit((tx) => configure(tx, child, { tools: null }), BACKGROUND_CONTEXT),
       );
@@ -1052,7 +1028,6 @@ test.each([
   const { heard } = await primaryOnlyCall(tool, input);
 
   expect(heard.subagent[1]).toContain(PRIMARY_ONLY[tool]);
-  // It answers in text, so its primary reads that rather than why it stopped.
   expect(heard.primary).toEqual(['Reviewed.']);
 });
 
@@ -1060,11 +1035,9 @@ test.each([
 test('the primary hears why a subagent stopped after three refused commands', async () => {
   const { heard } = await delegatedTurn(() => call('bash', { command: 'touch notes.txt' }));
 
-  // The third refusal ends the subagent's turn, so it reads two of them and never answers.
   expect(heard.subagent).toHaveLength(2);
   expect(heard.primary[0]).toContain('bash calls were refused 3 times in a row');
   expect(heard.primary[0]).toContain('read-only');
-  // The rule it quotes names the command that broke it.
   expect(heard.primary[0]).toContain('Visor refused `touch`');
 });
 
@@ -1080,7 +1053,6 @@ test('the primary hears that its subagent was stopped, with what it said before'
       signal?.addEventListener('abort', () => reject(new Error('Aborted.')), { once: true });
     });
 
-    // Its own run is stopped, not its primary's.
     void subagentDo(app, async (child) =>
       (await app.harness.conversation(child, BACKGROUND_CONTEXT))?.abort(BACKGROUND_CONTEXT),
     );
@@ -1160,6 +1132,5 @@ test("a subagent's checklist leaves its primary's items in place", async () => {
 
   expect(todos?.map((todo) => todo.id)).toEqual(['mine']);
   expect(own?.items.map((todo) => todo.id)).toEqual(['theirs']);
-  // The subagent's open item is its own, so it doesn't hold the primary's report.
   expect(replies.some((text) => text.includes('Not recorded yet'))).toBe(false);
 });

@@ -49,19 +49,14 @@ type OrchestrationOptions = {
     link: () => LinkService;
     removeChat: (key: string) => Promise<unknown>;
   };
-  /** Who runs other instances start here work for. */
   owner?: OwnerPrincipal;
   modelState: ApplicationModelState;
   readSettings: ReadSettings;
   startChat: StartChat;
-  /** How long a run's watcher waits between looks, which tests shorten. */
   pollMs?: number;
-  /** How long a move waits on an instance that doesn't answer at all, which tests shorten. */
   moveWaitMs?: number;
-  /** What a folder the owner chooses is checked against, a clone folder included. */
   folderRules: () => FolderRules;
   clone: CloneRepository;
-  /** Where a run's branch is written while it travels between instances. */
   temp: string;
 };
 
@@ -91,7 +86,6 @@ const runReader =
     );
   };
 
-// Tells a run here where it stands as a run, for its own row in the lists.
 const runStateNoter =
   (late: OrchestrationOptions['late']) => async (key: string, state: RunState) => {
     const conversation = await late.engine().conversationFor(key);
@@ -103,7 +97,6 @@ const runStateNoter =
     }, context);
   };
 
-// Where a branch from another instance lands, and how this one fetches it.
 const landingOf = ({ late, temp }: OrchestrationOptions): LandingDependencies => ({
   temp,
   harness: late.harness,
@@ -113,7 +106,6 @@ const landingOf = ({ late, temp }: OrchestrationOptions): LandingDependencies =>
   fetchBundle: (url, request, dest) => late.link().fetchRunBundle(url, request, dest),
 });
 
-// This instance as its linked group names it, when it is linked.
 const selfOf = (link: () => LinkService) => () => {
   const view = link().view();
   const self = view.linked ? view.members.find((member) => member.url === view.self) : undefined;
@@ -153,7 +145,6 @@ const createWatcher = (
   });
 };
 
-// Runs other linked instances start here, cloning a repository first when the owner allows it.
 const createReceiver = (options: OrchestrationOptions, dependencies: SplitDependencies) => {
   const { late, owner, folderRules, clone, temp } = options;
   const projects = createProjectActions({ ...late, removeChats: async () => {}, folderRules });
@@ -173,11 +164,6 @@ const createReceiver = (options: OrchestrationOptions, dependencies: SplitDepend
   });
 };
 
-/**
- * Splitting work into runs: the tools the splitting conversation uses, the owner's Start, edits,
- * Stop and moves, the watcher that brings each run's reports back, and the runs other instances
- * start here.
- */
 const splitActions = (dependencies: SplitDependencies, moving: MoveDependencies) => ({
   readSplit: (key: string) => readSplit(dependencies, key),
   editSplit: (key: string, input: EditSplit) => editSplit(dependencies, key, input),

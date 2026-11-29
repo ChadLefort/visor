@@ -2,10 +2,7 @@ import { runDurableCli } from '@visor/cli-shared/utils/durable-cli';
 
 type Forwarded = { description: string; run: (args: string[]) => Promise<number> };
 
-/**
- * Commands visor hands to another program with their arguments untouched, so its own parser never
- * reads them. The dispatcher runs them from here and the help lists them from here.
- */
+/** Commands visor hands to another program with their arguments untouched, so its own parser never reads them. */
 export const FORWARDED_COMMANDS: Record<string, Forwarded> = {
   durable: {
     description: "The Visor backend's own commands: start, stop, status, share, instances and more",

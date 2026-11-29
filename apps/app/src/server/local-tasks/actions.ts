@@ -48,7 +48,6 @@ const update = async <T>(
     return change(task);
   }, context);
 
-// Whether an item runs under this key, as a started task does.
 const exists = async (options: LocalTaskActionOptions, key: string, context: Context) => {
   const harness = options.harness();
 
@@ -99,13 +98,8 @@ const taskWorkflow = async (
   });
 };
 
-/**
- * What a task starts with beyond itself: the model and workflow chosen for it, and `peer` when
- * another linked instance asked for it, which runs it with the limits that instance's runs have.
- */
 export type TaskStart = { agent?: AgentSettings; workflow?: string; peer?: true };
 
-/** The limits work another linked instance asked for runs under, as its split's runs do. */
 export const peerLimits = (start: { peer?: true }) =>
   start.peer ? { guarded: true as const, origin: 'agent' as const } : {};
 

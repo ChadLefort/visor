@@ -13,7 +13,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Covers, locks and fans as the web frame's `home/devices.test.ts` reads them. */
 class DevicesTest {
   private val fan = Entity("fan.bedroom", EntityKind.FAN, "Bedroom fan", null, "on", false, percentage = 50.0, speeds = 4, oscillating = true, direction = "forward")
   private val plainFan = Entity("fan.plain", EntityKind.FAN, "Plain", null, "on", false)
@@ -84,7 +83,6 @@ class DevicesTest {
     assertNull(fan.direction)
     assertEquals(82.0, lock.battery)
     assertEquals(false, lock.doorOpen)
-    // Each call carries only its own value.
     val data = { call: HomeCall -> VisorApi.homeCallJson(call).getJSONObject("data").toString() }
     assertEquals("""{"position":70}""", data(HomeCall("cover.b", "set_cover_position", position = 70.0)))
     assertEquals("""{"oscillating":false}""", data(HomeCall("fan.c", "oscillate", oscillating = false)))

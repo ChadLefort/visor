@@ -10,7 +10,6 @@ import { type ApiEnv, jsonBody, queryOf } from '~/lib/http/middleware.server';
 
 import type { SharingService } from './service';
 
-/** The owner's side of sharing on the home network, from Settings, Instances. */
 export const createSharingRoutes = (sharing: SharingService) =>
   new Hono<ApiEnv>()
     .get('/sharing', async (c) => c.json(await sharing.view()))

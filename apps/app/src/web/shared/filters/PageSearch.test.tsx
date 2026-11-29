@@ -12,7 +12,6 @@ import { pageSearchClient, PageSearchFixture, pageSearchRoutes } from './PageSea
 // The desktop page, as the fixture page shows it at 1280px. Phone widths, the sheets, and how the
 // field opens stay in PageSearch.browser.ts.
 
-// The app's shortcuts, like ⌘F for the page's search, as the fixture page dispatches them.
 const shortcuts = (event: KeyboardEvent) => {
   if (runShortcut(event)) event.preventDefault();
 };
@@ -84,7 +83,6 @@ const openSearch = async (route: string, stack?: string) => {
     });
   };
 
-  // A choice leaves the filter menu open, so Escape puts it away.
   const closeMenu = async () => {
     await view.user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
@@ -189,7 +187,6 @@ it('Jira search keeps the submitted query and status until Enter or clear', asyn
   await page.toggleStatus('In Progress');
   await waitFor(() => expect(search().status).toBe('In Progress'));
   await waitFor(() => expect(rows()).toHaveLength(1));
-  // Another status widens the results, with the menu still open.
   expect(screen.getByRole('menu')).toBeDefined();
   await page.toggleStatus('In Review');
   await waitFor(() => expect(search().status).toEqual(['In Progress', 'In Review']));
@@ -246,7 +243,6 @@ const expectJiraQuery = async (
   expect(input().dataset.searchInstance).toBe('original');
 };
 
-// Marks the field, so a remount shows as the mark gone.
 const openMarkedSearch = async (route: string) => {
   const page = await openSearch(route);
 

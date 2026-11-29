@@ -78,7 +78,6 @@
   background: var(--sidebar);
   outline: none;
 }
-/* Without its list, the artifact takes the width. */
 .artifact-dialog-full {
   grid-template-columns: minmax(0, 1fr);
 }

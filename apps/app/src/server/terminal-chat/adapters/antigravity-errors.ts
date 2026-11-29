@@ -122,7 +122,6 @@ type ErrorStepRow = {
 export const antigravityConversationDbPath = (antigravityDir: string, sessionId: string) =>
   join(antigravityDir, 'conversations', `${sessionId}.db`);
 
-/** Reads `ERROR_MESSAGE` steps omitted from Antigravity's JSONL transcript from its SQLite DB. */
 export const readAntigravityConversationErrors = (
   antigravityDir: string,
   sessionId: string,

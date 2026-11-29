@@ -20,7 +20,6 @@ const readAsDataUrl = (blob: Blob) =>
     reader.readAsDataURL(blob);
   });
 
-/** The owner's photo as a data URL, or null before they add one. */
 export const useOwnerPhoto = () =>
   useQuery({
     queryKey: PHOTO_KEY,
@@ -45,7 +44,6 @@ export const ownerInitials = (name: string | undefined) =>
     .map((part) => [...part][0]?.toUpperCase())
     .join('');
 
-/** The signed-in owner's name, for the conversation and their avatar. */
 export const useOwnerName = () => useSession().data?.owner?.name;
 
 // The middle square of the picture, small enough to send and sharp enough for an avatar.
@@ -110,7 +108,6 @@ export const useRenameOwner = () => {
   });
 };
 
-/** Waits for the name and photo saves under way, and says whether they all went through. */
 export const profileSaved = (client: QueryClient) => {
   const cache = client.getMutationCache();
   const pending = cache.findAll({ mutationKey: PROFILE_SAVE_KEY, status: 'pending' });

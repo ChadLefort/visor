@@ -27,7 +27,6 @@ import { Conversation } from '../Conversation';
 
 const base = activitySnapshot('completed', new Date().toISOString());
 
-/** The settings and models the conversation reads, beside the dashboard. */
 export const seedToolBatch = (client: QueryClient) => {
   client.setQueryData(SETTINGS_KEY, settingsFixture);
   client.setQueryData(modelCatalogKey(base.ticket.key), {
@@ -119,7 +118,6 @@ const SCENARIOS = {
 
 type Scenario = keyof typeof SCENARIOS;
 
-/** A conversation with one run of tool calls, and a button for each state of the turn. */
 export const ToolBatchFixture = () => {
   const [scenario, setScenario] = useState<Scenario>('working');
   const { messages, partial, status } = SCENARIOS[scenario];
@@ -138,7 +136,6 @@ export const ToolBatchFixture = () => {
           </Button>
         ))}
       </nav>
-      {/* What the app shell does on a desktop: the timeline scrolls, not the page. */}
       <style>{`
         .conversation-panel { flex: 1; min-height: 0; }
         .timeline-region { flex: 1; min-height: 0; }
@@ -163,7 +160,6 @@ export const ToolBatchFixture = () => {
 const root = document.getElementById('root');
 
 if (root) {
-  // The desktop app's bridge, so the editor button shows.
   window.visorEditor = {
     home: '/home/pi',
     origins: [],

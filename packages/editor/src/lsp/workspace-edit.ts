@@ -14,7 +14,6 @@ const editsByUri = ({ changes, documentChanges }: WorkspaceEdit) => {
   const byUri = new Map<string, TextEdit[]>();
 
   for (const { kind, textDocument, edits } of documentChanges) {
-    // Making, moving or deleting a file, which half of an edit can't leave out.
     if (kind || !textDocument || !edits) return undefined;
 
     byUri.set(textDocument.uri, [...(byUri.get(textDocument.uri) ?? []), ...edits]);

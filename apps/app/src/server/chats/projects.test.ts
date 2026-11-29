@@ -62,7 +62,6 @@ it('persists display metadata without changing the repository, conversation or p
     expect(await app.projects.projectIcon('/not-a-project')).toBeUndefined();
 
     const valid = { path: root, name: 'Website', color: 'blue', icon: 'auto' } as const;
-    // What the route does with a body.
     const edit = async (input: unknown) => app.projects.editProject(parseEditProject(input));
 
     for (const input of [
@@ -125,12 +124,10 @@ it('adds any repository folder, typed or picked, and every repository a folder o
       { path: join(folder, 'site'), name: 'site' },
     ]);
 
-    // A repository picked as the folder to look in is offered itself.
     expect(await app.projects.findRepositories({ folder: join(folder, 'site') })).toEqual([
       { path: join(folder, 'site'), name: 'site' },
     ]);
 
-    // None is added unless all of them can be.
     await expect(
       app.projects.addProjects({ paths: [join(folder, 'docs'), join(folder, 'notes')] }),
     ).rejects.toThrow("isn't a Git repository");
@@ -242,7 +239,6 @@ it("refuses a project where settings, secrets or Visor's own data live, even thr
     await expect(app.projects.addProjects({ paths: [site, work] })).rejects.toThrow('holds it');
     expect(await paths()).toEqual([]);
 
-    // A scan offers only what could be added.
     expect(await app.projects.findRepositories({ folder: '~' })).toEqual([
       { path: site, name: 'site' },
     ]);
@@ -290,13 +286,11 @@ it('links Jira keys only to projects, and starts their tickets only in a project
     await save({ jiraProjects: { PROJ: [site] } });
     expect((await app.settings.read()).jiraProjects).toEqual({ PROJ: [site] });
 
-    // A removed project takes PROJ's tickets with it, until another is linked.
     await app.projects.removeProject({ path: site });
     await expect(
       app.jira.createTicket({ key: 'PROJ-1', summary: 'Fix it', description: '' }),
     ).rejects.toThrow('Link a project to PROJ in Settings under Jira');
 
-    // A save that leaves the old links as they were still goes through.
     await save({ workflowDefaultMode: 'auto' });
   } finally {
     await app.close();
@@ -341,7 +335,6 @@ it('keeps a stored project or worktree folder the rules refuse, but uses neither
       { path: dotfiles, name: '.dotfiles', reason: expect.stringContaining('Hidden folders') },
     ]);
 
-    // Nothing works there: not a local task, a Jira choice or the Code view.
     const tidy = await storeLocalTask(app, { title: 'Tidy', body: '', repository: dotfiles });
 
     await expect(app.localTasks.startLocalTask(tidy.id, { revision: 0 })).rejects.toThrow(
@@ -357,12 +350,10 @@ it('keeps a stored project or worktree folder the rules refuse, but uses neither
       }),
     ).rejects.toThrow('Link only your projects');
     expect((await app.code.folders()).map(({ path }) => path)).not.toContain(dotfiles);
-    // A refused folder of its own gives way to the one beside the project.
     expect(await worktreeFolderOf(app.harness, app.root, BACKGROUND_CONTEXT, site)).toBe(
       `${site}.worktrees`,
     );
 
-    // The owner decides: removing it is still there, and nothing was removed for them.
     await app.projects.removeProject({ path: dotfiles });
     expect((await app.dashboard()).refusedProjects).toEqual([]);
   } finally {

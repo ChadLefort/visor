@@ -14,13 +14,11 @@ export default defineConfig({
   redirects: { '/docs/connect/frame': '/docs/frame/overview/' },
   integrations: [
     react({ compiler: { target: '19', reportDiagnostics: true } }),
-    // Its pages live under src/content/docs/docs/, so they're served at /docs/.
     starlight({
       title: 'Visor docs',
       description:
         'Install Visor, connect your models and tools, and walk tickets from research to a green pull request.',
       favicon: '/favicon.svg',
-      // The site's own 404 page, src/pages/404.astro, answers for the docs too.
       disable404Route: true,
       customCss: ['./src/docs/docs.css'],
       components: {

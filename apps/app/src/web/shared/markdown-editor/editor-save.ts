@@ -8,26 +8,18 @@ import type { KeyboardEvent } from 'react';
  * It's the host's Save button as it reads now, so focus mode can show it without leaving.
  */
 export type EditorSave = {
-  /** The host's save: its form's submit, with the form's checks and errors. */
   run: () => void;
-  /** Saving now. */
   pending: boolean;
-  /** Whether Save can be pressed now: there's something to save and nothing in the way. */
   canSave: boolean;
-  /** What the host says about the last save, like "Saved". */
   status?: string;
-  /** Why the save failed, or what's wrong elsewhere in the form, while the editor fills the window. */
   error?: string;
 };
 
 type DraftSave = {
   form: DraftForm;
   pending: boolean;
-  /** What the form allows, before `pending` turns it off. */
   canSave: boolean;
-  /** The save's own failure, shown before `problem`. */
   error?: unknown;
-  /** Why the draft can't save yet. */
   problem?: string;
 };
 

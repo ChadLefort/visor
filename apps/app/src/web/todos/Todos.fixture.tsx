@@ -29,14 +29,9 @@ import { createRoot } from 'react-dom/client';
 import { rememberTodoFilters, TodosSearchSchema } from './todos-search';
 import { TodosPage } from './TodosPage';
 
-/**
- * The app shell around the page, naming where the router is. With `frame` it has the workspace's
- * sidebar on a wide screen and its top bar, whose controls sit past the page's narrow column.
- */
 export const TodosShell = ({ frame = false }: { frame?: boolean }) => {
   const location = useLocation();
 
-  // The theme the dashboard names, as the app draws it, for a page seen in a light theme.
   useThemeSync();
 
   const isMobile = useIsMobile();
@@ -50,7 +45,6 @@ export const TodosShell = ({ frame = false }: { frame?: boolean }) => {
       <VimKeys />
       {frame && !isMobile && (
         <aside aria-label="Sidebar" style={{ width: 280, padding: 16 }}>
-          {/* Below the top bar, as the sidebar's lists are. */}
           <nav aria-label="Workspace views" style={{ marginTop: 80 }}>
             <Link to="/development">Development</Link>
           </nav>
@@ -76,7 +70,6 @@ export const TodosShell = ({ frame = false }: { frame?: boolean }) => {
   );
 };
 
-/** The todos page under the workspace, beside a destination for anywhere else it links. */
 export const todosRoutes = (root: AnyRootRoute) => {
   const workspace = createRoute({ getParentRoute: () => root, id: '_workspace' });
 
@@ -105,7 +98,6 @@ if (element) {
   viewport.name = 'viewport';
   viewport.content = 'width=device-width, initial-scale=1';
   document.head.append(viewport);
-  // The app's shortcuts, like ⌘F for the search, as the command palette runs them.
   document.addEventListener('keydown', (event) => {
     if (!event.defaultPrevented && runShortcut(event)) event.preventDefault();
   });

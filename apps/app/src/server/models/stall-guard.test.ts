@@ -12,7 +12,6 @@ const encoder = new TextEncoder();
 const asFetch = (call: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) =>
   Object.assign(call, { preconnect: fetch.preconnect }) satisfies FetchFunction;
 
-// A response whose body sends `chunks` and then, unless `end`, goes quiet for good.
 const respond = (chunks: string[], end: boolean) =>
   asFetch(
     async () =>

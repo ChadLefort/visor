@@ -18,9 +18,7 @@ export const VIM_ATTRIBUTE = {
   jump: 'data-vim-jump',
   landed: 'data-vim-landed',
   window: 'data-vim-window',
-  /** On the root while a pane has landed, so the dim's rule is skipped the rest of the time. */
   dimmed: 'data-vim-dimmed',
-  /** Suppresses the focus ring on a pane's own view while it holds pane-key focus. */
   quiet: 'data-vim-quiet',
   fileEditor: 'data-file-editor',
   composer: 'data-composer',
@@ -36,7 +34,6 @@ export const VIM_SELECTOR = {
   scope: `[${VIM_ATTRIBUTE.scope}]:not(${SCOPE_OFF})`,
 };
 
-// Widgets already move with arrow keys, Home and End.
 export const COLLECTION = ['listbox', 'menu', 'tree', 'grid', 'treegrid', 'tablist', 'radiogroup']
   .map((role) => `[role="${role}"]`)
   .join(',');

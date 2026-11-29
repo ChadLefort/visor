@@ -14,7 +14,6 @@ import { useState } from 'react';
 
 const SWATCHES = ['primary', 'blue', 'success', 'warn', 'error', 'purple'] as const;
 
-// The pane's rows besides the list: the title, the note, the keys, their gaps and the scroll marks.
 const PICKER_CHROME = 9;
 
 const ThemeLabel = ({ theme, chosen, lit }: { theme: Theme; chosen: boolean; lit: boolean }) => {

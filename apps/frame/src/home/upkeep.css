@@ -1,8 +1,3 @@
-/*
- * A vacuum's upkeep: its parts, the dock and its errors on the left; its settings and history on
- * the right. Each is a panel of its own on the page, its rows split by hairlines.
- */
-
 .vacuum-upkeep-open {
   padding: 0 var(--space-5);
 }

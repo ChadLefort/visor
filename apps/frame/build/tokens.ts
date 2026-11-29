@@ -3,7 +3,6 @@ import tokens from '@visor/design-system/tokens.json' with { type: 'json' };
 import { derivedTokens } from '../src/theme/derived.ts';
 import { scaledLength } from './scale.ts';
 
-/** The theme the frame draws before the stream names one: Visor's default, One Dark. */
 const DEFAULT_THEME = 'one-dark';
 
 type Value = string | Record<string, string>;
@@ -66,11 +65,6 @@ const lengths = (group: { tokens: { name: string; value: Value }[] }) =>
 
 const quoted = (family: string) => family.replaceAll('"', "'");
 
-/**
- * The frame's `:root` defaults: One Dark's colors and what the frame works out from them, spacing,
- * radii and sizes following `--scale`, and font stacks. The stream's theme section replaces the
- * colors once it arrives, and its layout the scale.
- */
 export const frameTokensCss = () => {
   const colors = colorTokens();
 

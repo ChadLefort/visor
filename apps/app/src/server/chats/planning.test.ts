@@ -84,7 +84,6 @@ test('a source chat links as it is admitted, recorded only on its todo or event'
 
     const input = f.admit.mock.calls.at(-1)?.[0];
 
-    // Unlinking from the todo or event then unlinks the chat; nothing else remembers it.
     expect(input).toMatchObject({ key: chat.key });
     expect(input).not.toHaveProperty('planningSources');
     expect(input?.description).toBe('Discuss this source.');
@@ -184,7 +183,6 @@ test('malformed, foreign, unwired and sandboxed requests never create a chat or 
   );
   expect(() => parseNewChat({ ...input, content: '' })).toThrow();
   expect((await f.links(source)).conversationKeys).toEqual([]);
-  // Only the foreign owner's request got as far as admission, whose commit refused the link.
   expect(f.admit).toHaveBeenCalledTimes(1);
   expect(
     (await f.harness.snapshot(BoardDoc, f.root.id, BACKGROUND_CONTEXT))?.tickets ?? {},

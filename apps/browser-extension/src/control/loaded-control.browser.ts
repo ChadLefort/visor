@@ -2,7 +2,6 @@ import type { ExtensionControlOutput } from '@visor/shared/browser-extension-con
 
 import { expect, test } from './loaded-control.fixture';
 
-// The page the extension controls lays out at 800 × 600, as its screenshot test expects.
 test.use({ viewport: { width: 800, height: 600 } });
 
 const node = (output: ExtensionControlOutput, label: string) => {

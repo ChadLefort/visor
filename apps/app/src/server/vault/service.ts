@@ -45,7 +45,6 @@ export const createVaultService = ({ config, vault }: VaultServiceOptions) => {
 
       return view();
     },
-    /** Signs in again with the new settings and waits for the result, so the owner sees it. */
     save: async (input: VaultUpdate) => {
       await config.write(applyVaultUpdate(await config.read(), input));
       await vault.reset();

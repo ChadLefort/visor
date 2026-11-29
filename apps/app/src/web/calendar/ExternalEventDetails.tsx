@@ -42,7 +42,6 @@ type Source = 'home-assistant' | 'google';
 // Google descriptions are HTML; Home Assistant's are plain text.
 const descriptionFormat = (source: Source) => (source === 'google' ? 'html' : 'text');
 
-// What a chat about the event starts with; the owner reads and sends it.
 const eventPrompt = (event: ExternalEvent, when: string | undefined, source: Source) =>
   [
     `Help me with this event from my ${event.calendar.name} calendar:`,
@@ -142,7 +141,6 @@ type ExternalEventDetailsProps = {
   onClose: () => void;
 };
 
-/** A Home Assistant or Google event, read-only: its own calendar is where it changes. */
 export const ExternalEventDetails: FC<ExternalEventDetailsProps> = ({
   event,
   source,

@@ -5,7 +5,6 @@ import { createJiraView } from './board-reads';
 import { createJiraBoards } from './boards';
 import type { JiraRest } from './panel';
 
-/** Settings kept in memory, which board picks save into as the app's settings file would. */
 export const memorySettings = (settings: SettingsValues) => {
   let saved: SettingsSnapshot = {
     revision: 1,
@@ -27,7 +26,6 @@ export const memorySettings = (settings: SettingsValues) => {
   };
 };
 
-/** A Jira view and its board picker over in-memory settings, as the app wires them. */
 export const memoryJira = (rest: JiraRest, values: SettingsValues) => {
   const settings = memorySettings(values);
 

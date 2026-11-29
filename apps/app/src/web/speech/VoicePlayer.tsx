@@ -12,7 +12,6 @@ const BARS = 48;
 /** The clip playing, which another pauses as it starts, so two never talk over each other. */
 const nowPlaying = createStore<{ audio?: HTMLAudioElement }>()(() => ({}));
 
-// Discord-style bars: the 256-step waveform squeezed to fit, loudest bar at full height.
 const barsOf = (waveform: string) => {
   const steps = [...atob(waveform)].map((char) => char.charCodeAt(0));
 
@@ -37,7 +36,6 @@ const clock = (seconds: number) => {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 };
 
-// Ten times a second is smooth enough for a playhead over a few seconds of bars.
 const PLAYHEAD_MS = 100;
 
 const usePlayhead = (audio: RefObject<HTMLAudioElement | null>, playing: boolean) => {
@@ -103,7 +101,6 @@ const usePlayback = () => {
 
       setPosition(seconds);
     },
-    /** The system's media keys or another clip can pause it too. */
     paused: () => setPlaying(false),
     ended: () => {
       setPlaying(false);
@@ -160,11 +157,9 @@ const VoiceWave: FC<VoiceWaveProps> = ({ clip, label, position, onChange }) => {
 type VoicePlayerProps = {
   clip: VoiceClip;
   label: string;
-  /** Plays once loaded, for a preview someone just asked to hear. */
   autoPlay?: boolean;
 };
 
-/** A voice message the way Discord draws one: play, the waveform with a moving playhead, time. */
 export const VoicePlayer: FC<VoicePlayerProps> = ({ clip, label, autoPlay }) => {
   const [audio, playback] = usePlayback();
 

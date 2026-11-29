@@ -85,14 +85,12 @@ const SCREENS =
 const CONNECTED =
   'The connected_tab_ tools are only for a tab the user connected through the Chrome extension, and load with their own search.';
 
-// The browser's tools load on demand, so every chat that has them hears about them here.
 export const browserSection = section('browser', async (input) =>
   hasCodemode(input)
     ? `${SCREENS} Call them from codemode scripts, as tools.screen_snapshot() and the like, so one script opens or navigates, snapshots, clicks or types and snapshots again. screen_screenshot, which shows you a screen, is yours: one tool_search for "screen tools" loads it, callable from your next response. ${CONNECTED}`
     : `${SCREENS} They start unloaded: one tool_search for "screen tools" loads every one of them, and you call them from your next response. screen_screenshot shows you these screens. ${CONNECTED}`,
 );
 
-// The vault's tools load on demand, so general chats, which have them, hear about them here.
 export const vaultSection = personalSection('vault', async (input) =>
   hasCodemode(input)
     ? 'Sign in to sites with your Vaultwarden logins: vault_logins and vault_save_login, which one tool_search for "vault" loads, callable from your next response, and screen_fill_login, called from codemode scripts. Never type a password with agent-desktop; sign in through these instead.'

@@ -23,7 +23,6 @@ const sha256Of = async (path: string) => {
   return hasher.digest('hex');
 };
 
-/** What Visor sends frames, read from the file itself: refused unless it's the frame's app. */
 const factsOf = async (path: string, sha256: string, size: number, at: Date): Promise<FrameApp> => {
   const facts = await readApk(apkFile(path));
 
@@ -40,14 +39,6 @@ const factsOf = async (path: string, sha256: string, size: number, at: Date): Pr
   };
 };
 
-/**
- * The frame app's APK that Visor holds to send to frames, one file in the profile's `frame-app`
- * folder that the next one replaces. Its version and signer are read from the file whenever it
- * changes, so nothing beside it can disagree with it.
- *
- * `save` takes any stream of an APK's bytes: the owner's upload today, and a release's APK fetched
- * from GitHub could go through it the same way once there is a public release.
- */
 export const createFrameAppFile = (folder: string) => {
   const path = join(folder, APK);
   let known: { key: string; app: FrameApp } | undefined;
@@ -77,11 +68,6 @@ export const createFrameAppFile = (folder: string) => {
   return {
     path,
     held,
-    /**
-     * Streams an APK to disk beside the held one, up to `FRAME_APK_MAX_BYTES`, then puts it in its
-     * place only if it's the frame's app and whoever sent it is still `authorized`. A refused or
-     * broken upload leaves the held one as it was.
-     */
     save: async (
       body: ReadableStream<Uint8Array> | null,
       signal?: AbortSignal,
@@ -115,7 +101,6 @@ export const createFrameAppFile = (folder: string) => {
 
         const app = await factsOf(part, hasher.digest('hex'), size, new Date());
 
-        // A sign-out while it arrived wins: the held APK stays.
         if (!(await authorized().catch(() => false)))
           throw new RequestError('authentication-required', 'Sign in before managing the frame.');
 

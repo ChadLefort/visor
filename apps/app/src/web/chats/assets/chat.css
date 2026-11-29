@@ -16,7 +16,6 @@
 :root[data-layout='new-chat'] .workspace-main > .topbar {
   flex-shrink: 0;
 }
-/* Customize Home sits in the page's own corner, however wide the window is. */
 :root[data-layout='new-chat'] .main-content {
   position: relative;
   display: flex;
@@ -26,7 +25,6 @@
   min-height: 0;
   padding-bottom: max(var(--space-6), var(--safe-bottom));
 }
-/* Home's cards get the room of a large screen; the composer keeps a comfortable line length. */
 .new-chat {
   display: flex;
   flex: 1;
@@ -52,7 +50,6 @@
   min-height: 0;
   padding-block: var(--space-6);
   overflow-y: auto;
-  /* What scrolls past its edges fades out rather than cutting off against the chat box. */
   mask-image: linear-gradient(
     transparent,
     #000 var(--space-6),
@@ -61,7 +58,6 @@
   );
   text-align: center;
 }
-/* The greeting types out (shared/TypedText), shrinking to stay on one line. */
 .new-chat-splash h1 {
   margin: var(--space-2) 0 0;
   font-size: min(
@@ -85,7 +81,6 @@
   max-width: 100%;
   margin-top: var(--space-2);
 }
-/* An icon, drawn or a site's favicon, centred beside the path with room to breathe. */
 .new-chat-project {
   display: flex;
   align-items: center;
@@ -135,7 +130,6 @@
   color: var(--muted);
   font-size: var(--text-sm);
 }
-/* The chat count opens the project's chats under the card, as a sidebar section's heading does. */
 .project-card-toggle {
   display: inline-flex;
   align-items: center;
@@ -163,7 +157,6 @@
 .project-card-toggle[aria-expanded='true'] svg {
   transform: rotate(90deg);
 }
-/* A project without chats keeps the toggle's touch height, so every card is as tall as its bone. */
 @media (pointer: coarse) {
   .project-card-toggle,
   .project-card-row > div > span {
@@ -234,7 +227,6 @@
 .project-group[data-active] .project-row {
   color: var(--accent);
 }
-/* The project's name folds its chats away; its click area reaches the row's edge. */
 .project-toggle {
   flex: 1;
   min-width: 0;
@@ -353,20 +345,16 @@
   }
 }
 @media (--phone) {
-  /* With the keyboard up there's only room for the greeting. */
   :root[data-keyboard] .new-chat-mark {
     display: none;
   }
-  /* The composer's chips take the room the greeting's padding had. */
   :root[data-keyboard] .new-chat-splash {
     padding-block: var(--space-2);
   }
-  /* The new chat keeps its own room at the bottom, so the page adds none. */
   :root[data-layout='new-chat'] .main-content {
     padding-bottom: 0;
     overflow: hidden;
   }
-  /* It fits the screen, and its greeting scrolls itself if it can't, so nothing else scrolls. */
   :root[data-layout='new-chat'],
   :root[data-layout='new-chat'] body {
     overflow: hidden;
@@ -381,7 +369,6 @@
     padding: var(--space-4) var(--space-4) max(var(--space-4), var(--safe-bottom));
   }
 }
-/* While the chat is made, the first message and the turn starting sit above the box, as in the chat. */
 .new-chat-starting {
   display: flex;
   flex: 1;

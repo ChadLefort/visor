@@ -40,10 +40,6 @@ const runCommand = (id: string, command: TodoCommand): Promise<Todo> => {
   }
 };
 
-/**
- * Writes a todo back whole, from the revision shown, with a chat linked to it or taken off. What
- * the server keeps for itself stays out, so every field the owner sets goes back as it was.
- */
 export const linkTodoChat = (todo: Todo, key: string, set: boolean): Promise<Todo> => {
   const {
     id,
@@ -127,10 +123,6 @@ export const useDeleteTodo = (id: string, onDeleted?: (id: string) => void) => {
   };
 };
 
-/**
- * Starts a todo from the revision shown: its ticket, project or chat at once. Where its work stands
- * shows as the answer says, then is read again with the list.
- */
 export const useStartTodoWorkflow = (id: string) => {
   const client = useQueryClient();
   const settled = useSettled();

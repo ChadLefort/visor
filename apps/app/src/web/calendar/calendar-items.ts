@@ -35,7 +35,6 @@ export type CalendarItem =
       day: string;
       at?: string;
       event: CalendarEvent;
-      /** The event's own reminder, when it isn't the default. */
       reminder?: Reminder;
     }
   | {
@@ -67,7 +66,6 @@ export type CalendarItem =
       day: string;
       at: string;
       cron: Cron;
-      /** Every run that day, when there are too many for a row each. */
       times?: string[];
     };
 
@@ -309,7 +307,6 @@ export const calendarItems = (
 export const selectedDate = (value: string | undefined, fallback: CalendarDate) =>
   (value && tryParse(() => parseDate(value))) || fallback;
 
-// An event that started on an earlier day.
 const continues = (item: CalendarItem, timeZone: string) =>
   Boolean(item.at && isEventItem(item) && instantDay(item.at, timeZone) < item.day);
 
@@ -327,10 +324,6 @@ export const itemTime = (item: CalendarItem, timeZone: string) => {
 export const runsLabel = (cron: Cron, times: string[]) =>
   `${cron.schedule.kind === 'interval' ? `${describeSchedule(cron.schedule)}, ` : ''}${times.length} runs`;
 
-/**
- * A month cell's short time, like 1p or 9:30a, so the title keeps the room; none for all-day or
- * continuing items.
- */
 export const chipTime = (item: CalendarItem, timeZone: string) => {
   if (!item.at || continues(item, timeZone)) return undefined;
 

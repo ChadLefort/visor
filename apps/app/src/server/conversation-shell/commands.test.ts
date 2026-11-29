@@ -82,7 +82,6 @@ const fixture = async (persistent = false) => {
   return { app, root, models, id, conversation: conversation!, request, cookie, open, executable };
 };
 
-// A running command's output streams beside its message, which shows it as it started.
 const shell = async (app: Application, requestId: string) => {
   const snapshot = await app.conversations.snapshot('PROJ-1');
   const message = snapshot.messages.find((item) => item.shell?.requestId === requestId);
@@ -113,7 +112,6 @@ const gate = (root: string, name: string) => {
   return {
     read: `read _ < ${name}`,
     open: () => writeFile(path, 'go\n'),
-    /** Fails if anything still waits at the gate, as a command that outlived a stop would. */
     abandoned: async () => {
       const opened = await open(path, constants.O_WRONLY | constants.O_NONBLOCK).catch(
         (error: NodeJS.ErrnoException) => {
@@ -177,7 +175,6 @@ test('owner shell requires auth, validates input, runs in the conversation cwd a
 
 type Frame = { event: string; data: Record<string, unknown>; running: boolean };
 
-// The conversation's stream as a viewer rebuilds it: each frame, and each shell command it showed.
 const watchEvents = async (f: Awaited<ReturnType<typeof fixture>>) => {
   const controller = new AbortController();
   const response = await f.request('tickets/PROJ-1/events', undefined, f.cookie, controller.signal);
@@ -311,7 +308,6 @@ test('a running command above newer messages streams only its output, not the tr
 
   expect(first?.event).toBe('snapshot');
   expect(whileRunning.length).toBeGreaterThan(0);
-  // Each tick sends the new output alone; the messages above and below it stay as they were.
   expect(whileRunning.every((frame) => frame.event === 'patch' && !frame.data.append)).toBe(true);
   expect(held?.shells).toBeUndefined();
   expect(

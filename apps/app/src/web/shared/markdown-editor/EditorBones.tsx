@@ -6,11 +6,9 @@ type EditorBarBonesProps = {
   label: ReactNode;
   previewing: boolean;
   focusMode?: boolean;
-  /** Write and Preview, or bones for them where the page around is bones too. */
   tabs?: readonly [ReactNode, ReactNode];
 };
 
-/** The editor's bar while it loads, as `EditorBar` draws it: the label, the tabs and Focus's place. */
 export const EditorBarBones: FC<EditorBarBonesProps> = ({
   label,
   previewing,
@@ -35,7 +33,6 @@ export const EditorBarBones: FC<EditorBarBonesProps> = ({
   </div>
 );
 
-/** A blank square the size of each formatting button, and one for attaching images. */
 export const ToolbarBones: FC<{ canAttach?: boolean }> = ({ canAttach = false }) => (
   <div className="markdown-toolbar">
     {Array.from({ length: FORMATS.length + (canAttach ? 1 : 0) }, (_, index) => (

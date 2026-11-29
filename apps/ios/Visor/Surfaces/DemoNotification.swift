@@ -5,8 +5,6 @@
   import VisorKit
 
   extension DemoMode {
-    /// The chat whose reply notice arrives once the app is in the background, as the notification
-    /// service passes one on after opening it, for tapping as the owner would: `-VisorNotifyDemo TEST-428`.
     static var replyNotice: String? { UserDefaults.standard.string(forKey: "VisorNotifyDemo") }
 
     static func sendReplyNotice(_ key: String) {

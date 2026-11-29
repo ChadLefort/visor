@@ -100,9 +100,7 @@ const systemOf = ({ data, error }: Overview, id: string | undefined) => {
 };
 
 type ServerCardProps = {
-  /** The Beszel system's id; unset, the first Beszel lists. */
   system?: string;
-  /** Its name and icon, from Home's own chunk, so this one imports no icons. */
   info: HomeCardInfo;
 };
 

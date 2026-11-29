@@ -66,11 +66,9 @@ export type DeployAppKind = z.infer<typeof DeployAppKindSchema>;
 export const DeployOptionsSchema = z.object({
   repo: z.string(),
   apps: z.array(z.string()),
-  /** In the order to show them, the most important first. */
   envs: z.array(z.string()),
   tags: z.array(z.string()),
   production: z._default(z.array(z.string()), []),
-  /** What each app is, where visor says; an app it leaves out shows no icon. */
   kinds: z._default(z.record(z.string(), DeployAppKindSchema), {}),
 });
 
@@ -123,7 +121,6 @@ export const DeployEventSchema = z.discriminatedUnion('type', [
 
 export type DeployEvent = z.infer<typeof DeployEventSchema>;
 
-/** A deploy visor started and remembers, newest first. */
 export const DeployRunSchema = z.object({
   ...DISPATCH_FIELDS,
   runId: z.number(),

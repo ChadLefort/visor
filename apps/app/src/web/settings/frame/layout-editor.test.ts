@@ -53,7 +53,6 @@ describe('the grid editor', () => {
       w: 6,
       h: 4,
     });
-    // Today is full: nothing fits, so nothing is added over the others.
     expect(addCard(today, { kind: 'needs' }, false)).toBeUndefined();
 
     const crowded = [
@@ -63,7 +62,6 @@ describe('the grid editor', () => {
 
     expect(addCard(crowded, { kind: 'needs' }, false)).toBeUndefined();
 
-    // Too little room for its own size or its smallest preset, so one cell where that fits.
     expect(addCard([card({ id: 'big', w: 16, h: 7 })], { kind: 'needs' }, false)).toMatchObject({
       x: 0,
       y: 8,
@@ -165,7 +163,6 @@ describe('dragCard', () => {
   test('on a centered page, lands where the block draws it nearest the pointer', () => {
     // Three rows down is past the stage: row 8, where the block moves up to fill the grid, is nearest.
     expect(dragCard(home, desk, { dx: 0, dy: 3 }, 'move', centered)).toMatchObject({ x: 6, y: 8 });
-    // A cell right doesn't change the block's bounds, so it's a cell right.
     expect(dragCard(home, desk, { dx: 1, dy: 0 }, 'move', centered)).toMatchObject({ x: 7, y: 5 });
     // Its corner three rows down: 5 tall reaches the grid's bottom, drawn there.
     expect(dragCard(home, desk, { dx: 0, dy: 3 }, 'resize', centered)).toMatchObject({

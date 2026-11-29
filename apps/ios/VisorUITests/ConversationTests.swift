@@ -109,7 +109,6 @@ final class ConversationTests: DemoTestCase {
 
     let send = app.buttons["Send"]
 
-    // A reply another test started in this demo shows Stop until it's done.
     XCTAssertTrue(send.waitForExistence(timeout: 60))
     send.tap()
     XCTAssertTrue(app.buttons["Open build.log"].waitForExistence(timeout: 10))
@@ -152,8 +151,6 @@ final class ConversationTests: DemoTestCase {
     app.buttons["Unpin"].firstMatch.tap()
   }
 
-  /// A Live Activity's Reply opens the conversation with its composer ready, since an intent there
-  /// can't take text.
   func testReplyOpensTheComposer() {
     app.launchArguments += ["-VisorOpen", "visor://reply/TEST-428"]
     launchPastIconNote()
@@ -164,8 +161,6 @@ final class ConversationTests: DemoTestCase {
     shot("island-reply-composer")
   }
 
-  /// A chat with a picture and attached files, and a reply with headings, lists and a picture on the
-  /// Mac: `VISOR_MEDIA_CHAT` and `VISOR_BRIEFING_CHAT` name them.
   func testMedia() throws {
     let environment = ProcessInfo.processInfo.environment
 

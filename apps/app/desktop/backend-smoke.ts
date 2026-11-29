@@ -97,7 +97,6 @@ export const smokeTestBackend = async (app: string, deadlineMs = DEADLINE_MS) =>
 
   const cleanUp = async () => {
     stop.abort();
-    // A backend that failed to start says so in the result; this only waits for it to be gone.
     await run?.catch(() => undefined);
     await rm(scratch, { recursive: true, force: true });
   };

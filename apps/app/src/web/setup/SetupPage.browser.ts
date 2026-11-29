@@ -13,14 +13,12 @@ const snapshot: SettingsSnapshot = {
   restartRequired: false,
 };
 
-// A rerun has reached every step, so the step list opens any of them; then the window narrows.
 const openStep = async (page: Page, openFixture: OpenFixture, title: string) => {
   await fakeBackend(page, (request) => {
     const { pathname } = new URL(request.url);
 
     if (pathname === '/api/settings') return Response.json(snapshot);
 
-    // gh signed in, so the GitHub step shows its choice.
     if (pathname === '/api/setup/tools')
       return Response.json([{ tool: 'gh', installed: true, signedIn: true }]);
 
@@ -118,7 +116,6 @@ test("in the desktop app's window, Jira's mapping lanes fit their statuses and R
       ? Response.json(snapshot)
       : jira.handleRequest(request),
   );
-  // The Mac app's window opens at 1440 by 960.
   await page.setViewportSize({ width: 1440, height: 960 });
   await openFixture(new URL('./SetupPage.fixture.tsx', import.meta.url));
   await page.locator('.setup-steps button').filter({ hasText: 'Jira' }).click();

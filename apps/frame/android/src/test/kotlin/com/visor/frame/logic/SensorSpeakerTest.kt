@@ -20,7 +20,6 @@ class SensorSpeakerTest {
     set(2026, Calendar.NOVEMBER, day, hour, minute)
   }.timeInMillis
 
-  // 7:42 PM, with readings back to 8 PM yesterday.
   private val now = at(19, 42)
   private val day = listOf(at(20, day = 11) to 68.5, at(0, 20) to 69.0, at(6) to 70.4, at(10, 40) to 73.2, at(19, 30) to 70.3)
 
@@ -30,7 +29,6 @@ class SensorSpeakerTest {
     assertEquals(listOf("Low today", "High today", "Average"), stats?.map { it.label })
     assertEquals(listOf(69.0, 73.2, 70.3), stats?.map { it.value })
     assertEquals(listOf("at 12:20 AM", "at 10:40 AM", "24 hours"), stats?.map { it.note })
-    // Over a week, the range's, with their dates.
     val week = SensorView.stats(day, SensorRange.WEEK, now, formats)
     assertEquals(listOf("Low", "High", "Average"), week?.map { it.label })
     assertEquals(listOf("Nov 11", "Nov 12", "7 days"), week?.map { it.note })
@@ -43,7 +41,6 @@ class SensorSpeakerTest {
     assertEquals(listOf(68.0, 70.0, 72.0, 74.0), domain.ticks)
     assertEquals(24 * Instants.HOUR, domain.end - domain.start)
     assertEquals(1f to 0f, SensorView.at(domain.end to 74.0, domain))
-    // A flat reading draws across a band around it.
     assertEquals(listOf(49.0, 50.0, 51.0), SensorView.domain(listOf(0L to 50.0, 1L to 50.0), SensorRange.DAY, now).ticks)
   }
 

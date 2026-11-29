@@ -7,7 +7,6 @@ import { which } from '~/server/setup/search-path';
 
 const TIMEOUT_MS = 120_000;
 
-/** The external tools speech runs, found on the path or where Homebrew and uv install them. */
 export type Tools = { ffmpeg: string; whisper: string; piper: string };
 
 export const findTools = (): Partial<Tools> => ({
@@ -22,7 +21,6 @@ export const TOOL_HINTS = {
   piper: 'piper (uv tool install piper-tts)',
 } as const;
 
-/** Runs a tool to completion and returns what it printed, or throws its last error line. */
 export const run = async (command: string[], input?: string, signal?: AbortSignal) => {
   const { code, stdout, stderr } = await capture(command, { input, signal, timeout: TIMEOUT_MS });
 
@@ -31,7 +29,6 @@ export const run = async (command: string[], input?: string, signal?: AbortSigna
   return stdout;
 };
 
-/** A scratch folder for one piece of work, removed once it's done. */
 export const scratch = async <T>(work: (dir: string) => Promise<T>) => {
   const dir = await mkdtemp(join(tmpdir(), 'visor-speech-'));
 

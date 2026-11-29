@@ -10,8 +10,6 @@
   --panel-dark: var(--panel-dark-solid);
 }
 
-/* Toasts sit under the pinned top bar, or the row that takes its place, and clear of it. Phones show
-   them at the foot instead. */
 @media (--wider-than-phone) {
   :root {
     --toast-inset-top: calc(var(--bar-height) + var(--space-4));
@@ -181,7 +179,6 @@
   text-transform: capitalize;
 }
 
-/* A chat's line about another instance quotes its name and a chat's title as they are. */
 .ticket-item-stage.chat-linked-detail {
   text-transform: none;
 }
@@ -269,7 +266,6 @@
   color: var(--teal);
 }
 
-/* Phones only: there the top bar has no room, so a lasting drop floats over the page instead. */
 .connection-pill {
   display: none;
 }
@@ -432,7 +428,6 @@ button.summary-badge[data-pressed] {
   border-radius: var(--radius-sm);
 }
 
-/* Both avatars share the tile's corner and border, so the photo and the mark read as one size. */
 .agent-avatar {
   display: grid;
   place-items: center;
@@ -441,7 +436,6 @@ button.summary-badge[data-pressed] {
   color: var(--text);
 }
 
-/* The mark fills the tile about as much as it does the app icon, so the sphere reads at a glance. */
 .agent-avatar > svg {
   width: 84%;
   height: auto;
@@ -462,7 +456,6 @@ button.summary-badge[data-pressed] {
   object-fit: cover;
 }
 
-/* Until the owner adds a photo, their initials fill the tile. */
 .user-initials {
   display: grid;
   place-items: center;
@@ -747,7 +740,6 @@ button.summary-badge[data-pressed] {
   }
 }
 
-/* The ticket list folds away from its heading, and stays as the owner left it. */
 .ticket-heading-toggle {
   display: flex;
   align-items: center;
@@ -776,7 +768,6 @@ button.summary-badge[data-pressed] {
   transform: rotate(90deg);
 }
 
-/* Sizes for the shell, conversation and sign-in page at each window width. */
 .brand {
   font-size: 22px;
   gap: 13px;
@@ -847,7 +838,6 @@ button.summary-badge[data-pressed] {
   min-height: 450px;
   padding: 25px 24px;
 }
-/* The message list scrolls inside its panel, so its ring draws inside. */
 .timeline:focus-visible {
   outline-offset: -2px;
 }

@@ -12,7 +12,6 @@ test('a two-finger swipe goes back past a full page load, like switching instanc
     styles: false,
   });
   await expect(page.locator('main')).toBeAttached();
-  // A full load, as an instance switch does, so the router starts counting again.
   await page.evaluate(() => location.assign('/?from=second'));
   await page.waitForURL('/?from=second');
   await expect(page.locator('main')).toBeAttached();

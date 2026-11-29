@@ -55,7 +55,6 @@ export const parseCouncilCheck = (input: unknown) =>
 
 const KEEP_BEST_OF_N = 'Keep the bestOfN block, or this stops being a council.';
 
-/** A new council's text: two reviews of the changes and a third that checks them, as it is. */
 export const COUNCIL_TEMPLATE = `---
 description: Two independent reviews of the changes, checked by a third.
 bestOfN:
@@ -71,7 +70,6 @@ bestOfN:
 Review the changes for this request: $@
 `;
 
-/** What Visor reads from a council's text, the way the catalog reads the file. */
 export const checkCouncil = (name: string, text: string): CouncilCheck =>
   checkSize(text, () => {
     const parsed = parsePrompt(text);
@@ -131,9 +129,7 @@ const readFolder = async (folder: CouncilFolder) => {
 type Place = { project?: string; folder: SubagentFolder['folder']; file: string };
 
 type CouncilFileSources = {
-  /** Pi's prompts folder and the `councils` folder in Visor's profile. */
   folders: CouncilFolders;
-  /** The owner's project folders, the only ones a project's councils are edited in. */
   projects: () => Promise<string[]>;
 };
 

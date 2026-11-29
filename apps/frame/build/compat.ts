@@ -25,9 +25,7 @@ const CSS_FEATURES: [RegExp, string][] = [
 const AT_BLOCKS =
   /@(?:media|supports|container|font-face|keyframes|-webkit-keyframes|page|layer)\b/;
 
-/** Whether a stylesheet nests a style rule inside another one, which Chrome 106 drops. */
 const nests = (css: string) => {
-  // Each open block: true for an at-rule that may hold rules, false for a style rule.
   const open: boolean[] = [];
   let start = 0;
 

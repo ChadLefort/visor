@@ -92,7 +92,6 @@ const buttonRows = (buttons: DiscordButton[]) =>
     ),
   );
 
-// Every button turns off once the question is answered; the pressed one stays marked.
 const settledRows = (interaction: ButtonInteraction, chosen: boolean) =>
   interaction.message.components.flatMap((row) =>
     row.type === ComponentType.ActionRow
@@ -151,7 +150,6 @@ const inbound = async (client: Client, message: Message): Promise<DiscordInbound
   };
 };
 
-// An attachment that wouldn't download still gets an answer where Visor was talked to.
 const failedDownload = async (client: Client, message: Message, error: unknown) => {
   if (message.channel.type !== ChannelType.DM && !message.mentions.users.has(client.user?.id ?? ''))
     return;
@@ -263,7 +261,6 @@ const openThread = async (client: Client, channelId: string, name: string, messa
   return (await channel.threads.create({ name })).id;
 };
 
-// The bot as the owner's Discord connection: DMs, server channels it can read, and threads.
 export const createDiscordClient = (
   token: string,
   rules: readonly SandboxRule[] = [],

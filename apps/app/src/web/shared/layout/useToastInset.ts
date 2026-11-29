@@ -2,14 +2,8 @@ import { PHONE_QUERY } from '@visor/ui/breakpoints';
 import { toastQueue } from '@visor/ui/toast';
 import { useEffect } from 'react';
 
-/** How near the foot a bar's bottom has to be to count, past a sticky bar's own gap. */
 const NEAR_FOOT = 48;
 
-/**
- * How far above the foot of what the keyboard leaves the pinned bars showing there reach. A bar
- * up the page, like a save bar at the end of a short form, or one behind the keyboard, doesn't
- * count.
- */
 const reach = (bars: Iterable<Element>) => {
   const foot = window.visualViewport?.height ?? window.innerHeight;
   let inset = 0;
@@ -24,8 +18,6 @@ const reach = (bars: Iterable<Element>) => {
   return Math.ceil(inset);
 };
 
-// Follows the bars as they come and go, grow, step aside for the keyboard or scroll, a frame at a
-// time.
 const followBars = (root: HTMLElement) => {
   const observed = new Set<Element>();
   let frame = 0;

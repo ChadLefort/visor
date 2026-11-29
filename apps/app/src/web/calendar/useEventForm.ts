@@ -10,9 +10,7 @@ export type EventFormOptions = {
   date: string;
   timeZone: string;
   event?: CalendarEvent;
-  /** The owner's default reminder, which the Remind me chip shows while the event has none. */
   reminder: Reminder;
-  /** Where a new event goes unless the owner picks another calendar. */
   calendar?: string;
   onClose: () => void;
 };

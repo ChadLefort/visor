@@ -28,7 +28,6 @@ const ProjectMenu: FC<ProjectSwitcherProps> = ({ project, projects, onSwitch }) 
   </Menu>
 );
 
-/** The top bar's project, which opens another project's new chat. */
 export const ProjectSwitcher: FC<ProjectSwitcherProps> = ({ project, projects, onSwitch }) => {
   const name = (
     <>

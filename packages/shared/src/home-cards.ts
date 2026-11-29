@@ -46,15 +46,12 @@ const span = (max: number) => z.int().check(z.minimum(1), z.maximum(max));
 export const HomeCardSchema = z.looseObject({
   id: z.string().check(z.regex(/^[\w-]{1,40}$/)),
   kind: HomeCardKindSchema,
-  /** Columns of three it spans on a wide screen before it has a box. Unset means one. */
   width: z.optional(HomeCardWidthSchema),
-  /** Its box on the grid, all four or none; a card without one is packed by `placeHomeCards`. */
   x: z.optional(cell(HOME_GRID.columns - 1)),
   y: z.optional(cell(HOME_GRID.rows - 1)),
   w: z.optional(span(HOME_GRID.columns)),
   h: z.optional(span(HOME_GRID.cardRows)),
   system: z.optional(z.string().check(z.minLength(1), z.maxLength(64))),
-  /** A weather card's; unset means `now`. */
   shows: z.optional(HomeWeatherShowsSchema),
 });
 
@@ -82,10 +79,6 @@ export const DEFAULT_HOME_CARDS: HomeCard[] = [
   { id: 'todos', kind: 'todos' },
 ];
 
-/**
- * The cards of a stored or sent list, each id once, so a card from a newer build or a
- * broken one doesn't cost the rest.
- */
 export const storedHomeCards = (list: readonly unknown[]): HomeCard[] => {
   const ids = new Set<string>();
 

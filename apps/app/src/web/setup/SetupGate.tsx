@@ -13,8 +13,6 @@ const SetupPage = preloadable(() => import('./SetupPage').then((module) => modul
 // as a scan finishes, its eye resting at centre, once at least one whole scan has played.
 const introEnd = (now: number) => Math.max(1, Math.ceil(now / SCAN_MS)) * SCAN_MS;
 
-// A fresh install opens on the Visor mark playing through, as the app starts, before setup's first
-// step. A rerun from Settings, or reduced motion, goes straight to setup.
 const playsIntro = (rerun: boolean) =>
   !rerun && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -44,7 +42,6 @@ type SetupGateProps = {
   pending?: ReactNode;
 };
 
-/** Shows setup instead of the workspace until a fresh install's owner finishes it. */
 export const SetupGate: FC<SetupGateProps> = ({ children, pending }) => {
   const settings = useSettings();
   const intro = useIntro(settings.data ? settings.data.settings.setupRerun === true : undefined);

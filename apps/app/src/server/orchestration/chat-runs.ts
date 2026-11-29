@@ -32,7 +32,6 @@ export const stopsAfterOf = (
   return line.stopsAfter ?? defaultStopsAfter(workflow);
 };
 
-/** The stages a chat's run does: its workflow's own, from the first through the one it stops after. */
 export const chatRunPlan = (workflow: WorkflowConfig, stopsAfter: string) => {
   const ids = stopStages(workflow).map((stage) => stage.id);
 
@@ -42,7 +41,6 @@ export const chatRunPlan = (workflow: WorkflowConfig, stopsAfter: string) => {
 export const runPublishes = (workflow: WorkflowConfig, run: Pick<StoredRun, 'stopsAfter'>) =>
   Boolean(run.stopsAfter && opensPullRequest(workflow, run.stopsAfter));
 
-/** What the agent of a chat hears once the owner started runs from it. */
 export const chatStartedMessage = (titles: readonly string[], failed: readonly string[]) =>
   [
     `The owner started ${titles.map((title) => `"${title}"`).join(', ')}, each a run in a conversation of its own. This chat stays a chat.`,

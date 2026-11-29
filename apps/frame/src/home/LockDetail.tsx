@@ -9,7 +9,6 @@ import { useHomeCall } from './useHomeCall';
 
 import './devices.css';
 
-// The ring's tone: settled when locked, a warning while open, danger when it jammed.
 const toneOf = (state: string) =>
   state === 'locked'
     ? 'is-locked'

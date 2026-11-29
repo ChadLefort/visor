@@ -129,7 +129,6 @@ const vaultUpdate = (draft: VaultDraft) => {
 const googleUpdate = (draft: GoogleDraft) =>
   draft.remove ? ({ remove: true } as const) : { credentials: draft.credentials.trim() };
 
-// A hub's address with its secret as the service takes it, or the order to disconnect.
 const hubUpdate = <Secret extends object>(
   draft: HubDraft,
   secretOf: (secret: string) => Secret,
@@ -176,8 +175,6 @@ const useSaveChanges = (saved: Saved) => {
   };
 };
 
-// One draft for every connector, saved together like Settings; only what changed is sent. Each
-// connector is one field, so the form knows which of them differ from what's saved.
 export const useConnectorsDraft = (current: Saved) => {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string>();
@@ -206,7 +203,6 @@ export const useConnectorsDraft = (current: Saved) => {
         setError(errorText(failure));
       }
 
-      // What saved becomes the baseline, and the rest keeps what was typed.
       formApi.reset({ ...baseline, ...settled });
 
       for (const key of KEYS) if (!settled[key]) formApi.setFieldValue(key, value[key]);

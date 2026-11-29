@@ -78,7 +78,6 @@ test('bad objects, unknown entries and repeats are dropped, the first for an ent
     { entry: 2, verdict: 'current', reason: 'Nothing says.' },
   ]);
 
-  // A reason that isn't text loses the reason, not the verdict.
   expect(parseVerdicts(reply, 2)).toEqual([
     { entry: 1, verdict: 'current' },
     { entry: 2, verdict: 'unknown' },

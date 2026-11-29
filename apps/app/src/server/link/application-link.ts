@@ -84,7 +84,6 @@ const appFields = (input: ApplicationLinkInput): Partial<Record<Field, FieldStor
         });
       },
     },
-    // The Mac app reads it when its window opens.
     windowLook: {
       read: async () => unlessDefault(await readWindowLook(input.folder), DEFAULT_WINDOW_LOOK),
       write: async (value) => {

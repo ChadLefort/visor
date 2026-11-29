@@ -178,7 +178,6 @@
   opacity: 0.45;
 }
 
-/* Listening: the pupil looks about, the halo follows the voice, the bars meter it. */
 .is-listening .voice-halo {
   animation:
     voice-halo-rise 0.18s ease-out,
@@ -201,7 +200,6 @@
   animation: voice-blink 1s steps(1, end) infinite;
 }
 
-/* Thinking: the loader's scan. */
 .is-thinking .voice-halo {
   animation: voice-halo-think 1.6s ease-in-out infinite alternate;
 }
@@ -214,7 +212,6 @@
   animation: voice-spin 1s linear infinite;
 }
 
-/* Speaking: the halo and the bars follow the reply, and its words come up once. */
 .is-speaking .voice-halo {
   animation: voice-halo-speak 1.1s ease-in-out infinite;
 }
@@ -247,7 +244,6 @@
   }
 }
 
-/* The wake: the halo rises once as the satellite starts listening. */
 @keyframes voice-halo-rise {
   from {
     opacity: 0;

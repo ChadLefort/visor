@@ -84,7 +84,6 @@ const useLinkChange = <T>(path: string, schema: z.core.$ZodType<T>) => {
   });
 };
 
-/** A one-time code for another instance to join this one's group, which starts here if none. */
 export const useInviteLink = () => useLinkChange('/api/link/invite', CodeSchema);
 
 export const useJoinLink = () => useLinkChange('/api/link/join', LinkViewSchema);
@@ -102,10 +101,6 @@ const SYNC_NAMES: Record<SyncChange['key'], string> = {
   calendar: 'calendar sync',
 };
 
-/**
- * The group's todo and calendar sync as they show, with a switch flipped a moment ago laid over
- * what the group last said, and `set` to flip one, which flips back with a toast if refused.
- */
 export const useLinkSync = (reported: LinkSync) => {
   const { pending, push } = useOptimisticChanges({
     mutationKey: ['link', 'sync'],

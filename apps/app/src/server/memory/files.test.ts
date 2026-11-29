@@ -110,7 +110,6 @@ test("every project's memory has its own file, apart from the bot's and the shar
     'Never push the default branch.\n',
   );
 
-  // Two projects of one name stay apart, each in a folder named for it.
   const kept = await readdir(join(folder, 'projects'));
 
   expect(kept).toHaveLength(2);

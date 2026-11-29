@@ -71,10 +71,6 @@ type MarkdownEditorProps = {
    * focused contenteditable on commit, stopping page updates.
    */
   compact?: boolean;
-  /**
-   * Where the editor is, for the height the owner drags it to. Editors that share a place share
-   * the height, like each file opened in one page. Its label by default.
-   */
   resizeKey?: string;
   save?: EditorSave;
   focusMode?: boolean;
@@ -436,8 +432,6 @@ const MarkdownPreview: FC<MarkdownPreviewProps> = ({ value, imagePolicy }) => (
   </TabPanel>
 );
 
-// Tabs put a template in the page, which crashes React inside the editor's contentEditable, so a
-// comment among a file's lines uses toggle buttons that look the same.
 const PlainTabs: FC<{
   label: string;
   previewing: boolean;
@@ -635,7 +629,6 @@ const EditorLayout: FC<EditorLayoutProps> = ({
   defaultPreview,
   ...bar
 }) => {
-  // The field's toolbar and tabs are part of it, not panes of their own.
   const vimAttributes = {
     [VIM.editor]: bar.mode,
     [VIM.pending]: pending || undefined,

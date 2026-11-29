@@ -38,7 +38,6 @@
   background: none;
   min-width: 0;
   width: 100%;
-  /* Every search field types at one size, the sidebar's. */
   font-size: var(--text-md);
   line-height: 1.5;
 }
@@ -47,7 +46,6 @@
   color: var(--dim);
 }
 
-/* A search field in a row of filters, instead of over a list. */
 .search-field.search-field-inline {
   flex: 0 1 auto;
   width: 400px;

@@ -13,10 +13,6 @@ const saveName = (save: EditorSave) => {
   return key ? `${name} (${key})` : name;
 };
 
-/**
- * The host's Save, mirrored in focus mode's bar as an icon like the code editor's toolbar buttons,
- * with a dot for unsaved changes as a file's tab has, and what the host said about the last save.
- */
 export const FocusSave: FC<{ save: EditorSave }> = ({ save }) => {
   useKeybindings();
 
@@ -38,6 +34,5 @@ export const FocusSave: FC<{ save: EditorSave }> = ({ save }) => {
   );
 };
 
-/** Why the last save failed, under focus mode's bar, so the owner sees it without leaving. */
 export const FocusSaveError: FC<{ save: EditorSave | undefined }> = ({ save }) =>
   save?.error ? <ErrorNotice>{save.error}</ErrorNotice> : null;

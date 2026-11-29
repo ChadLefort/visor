@@ -7,7 +7,6 @@ import type { Project, Ticket } from '@visor/shared/types';
 
 type CodeItem = Pick<Ticket, 'key' | 'workspace' | 'repository' | 'branch'>;
 
-/** Every folder the Code view may read: worktrees first, then projects and item repositories. */
 export const codeFolders = (items: CodeItem[], projects: Project[]): CodeFolder[] => {
   const folders = new Map<string, CodeFolder>();
 
@@ -85,7 +84,6 @@ export const codeFolderCheck = (
 
       if (!reused || (await folderIdentity(folder)) === list.get(folder)) return true;
 
-      // Renamed away and replaced since it was allowed, so it's asked about afresh.
       if (known === reused) known = undefined;
 
       return (await folders()).has(folder);

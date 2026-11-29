@@ -74,19 +74,12 @@ const mjpegStream = () =>
 
 type Backend = {
   list: DeviceList;
-  /** The stream sends its JPEG seed and no video. */
   seedOnly?: boolean;
   videoError?: string;
   inputFailures?: number;
-  /** The video answers once this settles. */
   videoHeld?: Promise<void>;
 };
 
-/**
- * The devices backend: it lists `list`, boots, streams the screen as serve-sim does unless told to
- * fail, and takes input, failing the first `inputFailures`. It records what was posted and each
- * video request.
- */
 export const devicesBackend = ({
   list,
   seedOnly,

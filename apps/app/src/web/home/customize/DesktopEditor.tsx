@@ -11,7 +11,6 @@ const GridPreview = lazy(() =>
   import('./GridPreview').then((module) => ({ default: module.GridPreview })),
 );
 
-// The picked card's settings, or what picking one does.
 const PickedPanel: FC<{ editor: Editor }> = ({ editor }) => {
   const title = useId();
   const card = editor.cards.find((item) => item.id === editor.picked);
@@ -36,10 +35,6 @@ const PickedPanel: FC<{ editor: Editor }> = ({ editor }) => {
   );
 };
 
-/**
- * Customize Home with room for the grid: the library, Home's grid to arrange the cards on, and the
- * picked card's panel.
- */
 export const DesktopEditor: FC<{ editor: Editor }> = ({ editor }) => {
   const { cards, dashboard, edits } = editor;
 

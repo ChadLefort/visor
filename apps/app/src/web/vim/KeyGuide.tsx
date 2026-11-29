@@ -86,7 +86,6 @@ const GroupKeys: FC<ReturnType<typeof keyGroups>[number]> = ({ group, rows }) =>
 
 type KeyGuideProps = { isOpen: boolean; onOpenChange: (open: boolean) => void };
 
-/** Every key the owner has, by where it works, as Space ? shows it. */
 export const KeyGuide: FC<KeyGuideProps> = ({ isOpen, onOpenChange }) => {
   useKeybindings();
 

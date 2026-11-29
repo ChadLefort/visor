@@ -234,7 +234,6 @@ test('an orchestrator carries its runs, each with the instance it lives on, its 
   ]);
   expect(sent.find((item) => item.key === 'chat-here')?.runs).toBeUndefined();
 
-  // A list from a newer instance this one can't read folds nothing, and keeps the row.
   const newer = { ...sent[0], runs: [{ key: 'x', title: 'X', state: 'paused' }] };
 
   expect(LinkedItemsSchema.parse({ items: [newer] }).items[0]).toMatchObject({ key: newer.key });

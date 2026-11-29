@@ -28,7 +28,6 @@ export const isThisComputer = (hostname: string) => {
   );
 };
 
-/** This computer, or an address on a private network: unique local and link-local IPv6 included. */
 export const isPrivateHost = (hostname: string) => {
   const host = hostname.replace(/\.$/, '');
 

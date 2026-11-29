@@ -65,7 +65,6 @@ const EVENT = {
   updatedAt: '2026-11-01T00:00:00.000Z',
 };
 
-// The chat's links and event, the board, the owner's pull requests and the searches, keeping what's posted.
 const fakeChat = async (page: Page) => {
   const posted: unknown[] = [];
 
@@ -115,7 +114,6 @@ const fakeChat = async (page: Page) => {
 
 const header = (page: Page) => page.getByRole('navigation', { name: 'Chat links' });
 
-// The picker's rows, all checkboxes for a chat, which holds several of each kind.
 const rows = (within: Locator) => within.locator('[role^="menuitem"]');
 
 test('searches tickets and pull requests from + Link, grouped, with what is linked checked', async ({
@@ -137,7 +135,6 @@ test('searches tickets and pull requests from + Link, grouped, with what is link
 
   await expect(dialog.getByRole('searchbox')).toBeFocused();
 
-  // It opens under the button, its right edge on the button's.
   const [box, button] = await Promise.all([dialog.boundingBox(), add.boundingBox()]);
 
   expect(box && button && box.y >= button.y + button.height).toBe(true);
@@ -160,7 +157,6 @@ test('searches tickets and pull requests from + Link, grouped, with what is link
     'Draft',
   );
 
-  // The first row takes the keys, linked or not; the next one down links, and the menu stays.
   await expect(dialog.getByRole('searchbox')).toHaveAttribute(
     'aria-activedescendant',
     (await linked.getAttribute('id')) ?? '',
@@ -170,8 +166,6 @@ test('searches tickets and pull requests from + Link, grouped, with what is link
   await expect
     .poll(() => posted)
     .toEqual([{ linkedTickets: [{ key: 'PROJ-5340', summary: 'Filter settings by section' }] }]);
-  // This header shows a fixed chat, so what's linked shows from the dashboard elsewhere, as
-  // ChatLinks.test.tsx checks; here the picker just stays open for the next pick.
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
@@ -263,7 +257,6 @@ test('with Vim on, l reaches + Link along the header, the picker links with keys
     name: 'Search todos, events, tickets and pull requests',
   });
 
-  // Letters Vim moves by are typed into the search, as in other pickers' prompts.
   await expect(search).toBeFocused();
   await page.keyboard.type('jk');
   await expect(search).toHaveValue('jk');

@@ -13,7 +13,6 @@ afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
-// The revisions, restart flag and stale writes are file-settings.test.ts's, on the same repository.
 it('keeps each setting it was given, and nothing of sign-in beside them', async () => {
   const fixture = await createAuthFixture();
 

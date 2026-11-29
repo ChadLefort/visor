@@ -14,7 +14,6 @@ const keep = async (page: Page, name: string) => {
   if (folder) await page.screenshot({ path: join(folder, `${name}.png`) });
 };
 
-// A Servers tab like the owner's canvas: three systems across, two under, and the busiest containers.
 const SERVERS_TAB = {
   id: 'servers',
   title: 'Servers',
@@ -63,7 +62,6 @@ test('a server card opens its last hour, and back comes to the tab', async ({
 
   await expect(page.getByRole('region', { name: 'Now' })).toContainText('Disk81%205 of 254 GB');
 
-  // Two series get a legend; the network's names both.
   await expect(page.getByRole('region', { name: 'Network' }).locator('.sv-legend')).toContainText(
     'Received',
   );

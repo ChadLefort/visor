@@ -44,7 +44,6 @@ public struct SpeechActivity: Sendable {
     max(Self.minThreshold, noiseFloor * Self.floorMultiplier)
   }
 
-  /// Feeds a normalized mic RMS level (`0...1`) at `elapsed` seconds since capture started.
   public mutating func feed(level: Float, at elapsed: TimeInterval) -> Outcome {
     let seeded: Bool
 

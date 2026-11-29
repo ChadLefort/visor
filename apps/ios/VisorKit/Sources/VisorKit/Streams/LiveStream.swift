@@ -16,7 +16,6 @@ public enum StreamStatus: Sendable, Equatable {
 
 public struct StreamTrouble: Sendable, Equatable {
   public let problem: VisorError
-  /// When it tries again, or nil while it's trying.
   public let retry: Date?
   public let heard: Date?
 

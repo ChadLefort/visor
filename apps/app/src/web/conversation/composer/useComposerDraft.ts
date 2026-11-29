@@ -38,22 +38,14 @@ export type Message = {
   content: string;
   requestId: string;
   images: ImageAttachment[];
-  /** Saved files, listed after the text. */
   files?: UploadedFile[];
   fileMentions?: FileMention[];
-  /** Picked out of the browser pane: each sends its screenshot and its details. */
   picks?: PendingPick[];
-  /** From the Code view: each follows the text with where it came from. */
   snippets?: CodeComment[];
-  /** Comments from the diff, which make this a review with the text as its note. */
   review?: { note: string; comments: CodeComment[] };
-  /** The model a mention picked, which the conversation switches to first. */
   agent?: AgentSettings;
-  /** The linked instances it mentions, which Visor hands it to as it's sent. */
   handOff?: HandOffInput;
-  /** Models and subagents it names in passing, for the agent. */
   mentions?: MessageMentions;
-  /** What the box held as it sent, which comes back if the send fails. */
   draft?: Stash;
 };
 
@@ -79,7 +71,6 @@ export const stashes = persistedStore<Stashes>({
     hasFields<Stashes>(value, { drafts: (field) => isRecordOf(field, isStash) }),
 });
 
-// A conversation's stash, and everyone else's without it.
 const takeStash = (ticketKey: string) => {
   const { drafts } = latest(stashes);
 
@@ -89,7 +80,6 @@ const takeStash = (ticketKey: string) => {
   };
 };
 
-// Each pick's screenshot, outlined and marked up, joins the images; its details follow the text.
 const withPicks = async ({
   content,
   images,
@@ -245,7 +235,6 @@ export const useComposerDraft = (ticket: Ticket) => {
     },
   });
 
-  // A message sent from the box brings the stash back, beside anything added while it sent.
   const unstash = () => {
     const { parked, others } = takeStash(ticketKey);
 
@@ -262,7 +251,6 @@ export const useComposerDraft = (ticket: Ticket) => {
   const deliver = (text: string, intent: Pick<Message, 'agent' | 'handOff' | 'mentions'> = {}) => {
     const picks = pendingPicks(ticketKey);
     const { snippets, review } = waitingFeedback(folder, ticketKey);
-    // A file goes only while its chip is still in the text, so the text has something in it.
     const mentioned = mentionedFiles(text, fileMentions);
     const attached = images.length + files.length;
 
@@ -320,7 +308,6 @@ export const useComposerDraft = (ticket: Ticket) => {
     requestId.current = undefined;
   };
 
-  // Swaps the draft and the stash, so it parks a draft, brings one back, or trades them.
   const stash = () => {
     const { parked, others } = takeStash(ticketKey);
     const empty = !content.trim() && !images.length && !files.length;

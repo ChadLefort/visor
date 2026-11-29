@@ -20,14 +20,9 @@ const LABEL = `${BUNDLE_ID}.backend`;
 
 const DESKTOP_PLATFORMS = new Set(['darwin', 'linux']);
 
-/** Whether the Mac's login agent started this backend: launchd names its job in XPC_SERVICE_NAME. */
 export const startedByLoginAgent = (environment: NodeJS.ProcessEnv = process.env) =>
   environment.XPC_SERVICE_NAME === LABEL;
 
-/**
- * Has launchd stop the login agent's backend, which drains it as any stop does, and start it again
- * as a fresh process. Called from that backend, it ends this process.
- */
 export const restartLoginAgent = async () => {
   const { ok, stderr } = await capture(
     ['/bin/launchctl', 'kickstart', '-k', `gui/${process.getuid?.()}/${LABEL}`],
@@ -117,7 +112,6 @@ const unitValue = (text: string) => {
   return text.replaceAll('%', '%%');
 };
 
-// A quoted value, as Environment takes one.
 const unitQuoted = (text: string) =>
   `"${unitValue(text).replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
 
@@ -187,7 +181,6 @@ const agentFormat = (platform: string, systemctl: Systemctl): AgentFormat =>
         contents: loginAgentPlist,
       };
 
-// A container's backend runs on software the computer's own systemd can't see.
 const inContainer = () => existsSync('/run/.containerenv') || existsSync('/.dockerenv');
 
 const exists = (path: string) =>
@@ -259,7 +252,6 @@ export const createLoginAgent = ({
 
       if (enabled) {
         await writeAgent(format, owner, launch);
-        // A service systemd wouldn't take must not read as on.
         await format.enable?.().catch(async (error: unknown) => {
           await rm(format.path(owner), { force: true });
           throw error;
@@ -271,7 +263,6 @@ export const createLoginAgent = ({
 
       return status();
     },
-    /** Points an enabled agent at this backend's paths, which an app update can move. */
     refresh: async () => {
       const launch = usable();
 

@@ -147,7 +147,6 @@ it('adds a stage at the end under a free name, and it saves', () => {
   const first = addStage(draft().stages);
   const second = addStage(first.stages);
 
-  // A stage removed and saved can't come back under its old id for work still planned with it.
   expect(first.id).toMatch(/^stage-[a-z0-9]{8}$/);
   expect(second.id).not.toBe(first.id);
   expect(second.stages.at(-1)?.name).toBe('New stage 2');
@@ -171,7 +170,6 @@ it('moves a stage, dropping where stages went back to that is no longer earlier'
   expect(back(stages, 'validate')).toEqual(['implement']);
   expect(parseWorkflowDraft({ ...draft(), stages }).success).toBe(true);
 
-  // Past either end it stays where it is.
   expect(ids(moveStage(draft().stages, 'research', -1))).toEqual(ids(draft().stages));
   expect(ids(moveStage(draft().stages, 'babysit', 1))).toEqual(ids(draft().stages));
 });
@@ -188,7 +186,6 @@ it('duplicates a stage after itself, under a name and id of its own', () => {
   expect(duplicateStage(copied.stages, 'review').stages[6]?.name).toBe('Review copy 2');
   expect(parseWorkflowDraft({ ...draft(), stages: copied.stages }).success).toBe(true);
 
-  // A copy doesn't take the original's place on the canvas, so it never sits on top of it.
   const placed = placeStages(draft().stages, new Map([['review', { x: 40, y: 80 }]]));
 
   expect(duplicateStage(placed, 'review').stages[6]?.position).toBeUndefined();
@@ -198,7 +195,6 @@ it('puts a stage straight after another, as the canvas draws a next line to it',
   const later = placeAfter(draft().stages, 'review', 'implement');
 
   expect(ids(later).slice(3, 6)).toEqual(['implement', 'review', 'validate']);
-  // Validate now runs after review, so review can't go back to it.
   expect(back(later, 'review')).toEqual(['implement']);
   expect(parseWorkflowDraft({ ...draft(), stages: later }).success).toBe(true);
 
@@ -213,7 +209,6 @@ it('adds and removes where a stage goes back to, only to earlier stages that cha
 
   expect(back(added, 'validate')).toEqual(['reproduce', 'implement']);
   expect(back(setReturn(added, 'validate', 'implement', false), 'validate')).toEqual(['reproduce']);
-  // Read-only and later stages aren't somewhere it can go back to.
   expect(back(setReturn(draft().stages, 'validate', 'branch', true), 'validate')).toEqual([
     'implement',
   ]);
@@ -278,7 +273,6 @@ it('tags each stage with its rules, and the first that can change files with the
   expect(setStageCouncil(council, 'validate', undefined)[4]).not.toHaveProperty('council');
 });
 
-// The draft with a workflow of the owner's own beside the default, named Hotfix.
 const withHotfix = () => {
   const added = addWorkflow(draft());
 
@@ -297,7 +291,6 @@ it('makes a workflow id from its name and a random part, never one taken', () =>
   expect(workflowId('Hotfix', ['hotfix-k3f9q2ab'], () => parts.shift() ?? '')).toBe(
     'hotfix-m7x1z0cd',
   );
-  // A name with no letters to start an id still gets one, and a long one fits the limit.
   expect(workflowId('2025 ✨', [])).toMatch(/^workflow-[a-z0-9]{8}$/);
   expect(workflowId('x'.repeat(60), [])).toHaveLength(40);
   expect(workflowId('Hotfix', [])).not.toBe(workflowId('Hotfix', []));
@@ -325,7 +318,6 @@ it('adds a workflow with the default’s stages, and copies one under a free nam
 
 it('never gives a new workflow the id of one removed, even under the same name', () => {
   const made = addWorkflow(draft());
-  // Removed and saved, then made again under the same name.
   const again = addWorkflow(draft());
 
   expect(again.workflows.at(-1)?.name).toBe(made.workflows.at(-1)?.name);
@@ -336,7 +328,6 @@ it('never gives a new workflow the id of one removed, even under the same name',
 it('refuses a name another workflow or the default has, whichever comes first', () => {
   const { workflows } = withHotfix();
 
-  // Research only is first, so the clash is found at Hotfix's place, not the one being renamed.
   expect(renameProblem(workflows, 0, 'hotfix')).toBe('Another workflow has this name.');
   expect(renameProblem(workflows, 1, 'DEFAULT')).toBe('Another workflow has this name.');
   expect(renameProblem(workflows, 1, '  ')).toBe('Name the workflow.');
@@ -409,7 +400,6 @@ it('leaves the workflows beside the default unset until they change, so the ship
     'research-only',
     'hotfix',
   ]);
-  // Once the owner has their own, they stay theirs, even when they match the shipped ones again.
   expect(
     withWorkflows({ ...settings, workflows: [RESEARCH_ONLY_WORKFLOW] }, saving(draft())).workflows,
   ).toEqual([RESEARCH_ONLY_WORKFLOW]);
@@ -419,21 +409,18 @@ it('sends a Jira key whose workflow is removed back to the default, and keeps th
   const before = withWorkflows(settingsFixture.settings, saving(withHotfix()));
   const settings = { ...before, jiraWorkflows: { TEST: 'hotfix', OPS: 'research-only' } };
 
-  // The draft without Hotfix, as Remove leaves it.
   expect(withWorkflows(settings, saving(draft())).jiraWorkflows).toEqual({
     OPS: 'research-only',
   });
   expect(withWorkflows(settings, saving({ ...draft(), workflows: [] }))).not.toHaveProperty(
     'jiraWorkflows',
   );
-  // Nothing removed leaves the setting as it was.
   expect(withWorkflows(settings, saving(withHotfix())).jiraWorkflows).toBe(settings.jiraWorkflows);
   expect(withWorkflows(settingsFixture.settings, saving(draft()))).not.toHaveProperty(
     'jiraWorkflows',
   );
 });
 
-// The default's stages with Visor's split lane, as Settings shows them with Orchestrator on.
 const forked = () => workflowDraft({ workflow: DEFAULT_WORKFLOW, orchestrator: true });
 const named = (stages: readonly StageDraft[], id: string) => stages.find((s) => s.id === id);
 
@@ -450,11 +437,9 @@ it('keeps the split lane together: its stages move only inside it, others past a
   const { stages } = forked();
 
   expect(ids(moveStage(stages, 'run', 1)).slice(4, 7)).toEqual(['split', 'combine', 'run']);
-  // A lane stage stops at the lane's ends.
   expect(canMove(stages, 'split', -1)).toBe(false);
   expect(canMove(stages, 'combine', 1)).toBe(false);
   expect(ids(moveStage(stages, 'combine', 1))).toEqual(ids(stages));
-  // Implement moves later past the whole lane, and validate earlier past it, never into it.
   expect(ids(moveStage(stages, 'implement', 1)).slice(3, 7)).toEqual([
     'split',
     'run',
@@ -468,7 +453,6 @@ it('keeps the split lane together: its stages move only inside it, others past a
     'run',
     'combine',
   ]);
-  // Drawing the next line can't take a stage into the lane or one out of it.
   expect(ids(placeAfter(stages, 'review', 'split'))).toEqual(ids(stages));
   expect(ids(placeAfter(stages, 'combine', 'implement'))).toEqual(ids(stages));
   expect(ids(placeAfter(stages, 'review', 'combine')).slice(6, 8)).toEqual(['combine', 'review']);
@@ -481,7 +465,6 @@ it('keeps the split lane’s stages: none is removed or copied', () => {
   expect(ids(removeStage(stages, 'run'))).toEqual(ids(stages));
   expect(ids(duplicateStage(stages, 'split').stages)).toEqual(ids(stages));
 
-  // Removing the stage a run hands back after leaves it handing back by default.
   const removed = removeStage(stages, 'validate');
 
   expect(named(stages, 'run')?.handsBackAfter).toBe('validate');
@@ -501,12 +484,10 @@ it('changes what a lane stage does, and only one that starts runs hands back', (
 
   expect(named(work, 'run')).not.toHaveProperty('kind');
   expect(named(work, 'run')).not.toHaveProperty('handsBackAfter');
-  // A lane without its runs stage says so on the lane.
   expect(workflowFieldError({ ...forked(), stages: work }, 'stages[4].lane')).toBe(
     'The split lane needs a stage that waits for Start and one that starts runs.',
   );
 
-  // Only the work runs a council, so waiting for Start or starting runs drops one.
   const reviewed = setStageCouncil(stages, 'run', 'co-review');
 
   expect(named(setStageKind(reviewed, 'run', undefined), 'run')?.council).toBe('co-review');
@@ -523,11 +504,9 @@ it('tags what lane stages do, can go back to the read-only Run, and finds each l
 
   expect(tags(4)).toEqual(['Waits for Start', 'Read-only']);
   expect(tags(5)).toContain('Starts runs');
-  // Reproduce makes the worktree working here, Combine when split.
   expect(tags(2)).toContain('Worktree');
   expect(tags(6)).toContain('Worktree');
   expect(ids(returnChoices(stages, 7))).toContain('run');
-  // A rule change keeps Validate's ways back to Run and Combine.
   expect(back(setStageRule(stages, 'review', 'skippable', true), 'validate')).toEqual([
     'implement',
     'run',
@@ -541,7 +520,6 @@ it('with Orchestrator on, an untouched workflow beside the default stays the shi
   const saved = withWorkflows(settings, saving(edited));
 
   expect(saved).not.toHaveProperty('workflows');
-  // Saving writes what shows: Visor's lane becomes the default's own.
   expect(ids(saved.workflow.stages)).toEqual(ids(forked().stages));
 });
 
@@ -557,7 +535,6 @@ it('with Orchestrator off, saving keeps a split lane the owner has, and checks i
   expect(saved.workflow.stages).toEqual(lane);
   expect(savingProblem({ ...off, draft: true }, settings)).toBeUndefined();
 
-  // A stage named as one of the hidden lane's is fine to see, but not to save beside it.
   const clash = off.stages.map((stage) =>
     stage.id === 'review' ? { ...stage, name: 'Run' } : stage,
   );

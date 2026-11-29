@@ -24,7 +24,6 @@ export const updateConversation = (
   });
 
 type Refresh = {
-  /** The conversation the write changed, read again too unless its own stream brings the change. */
   conversation?: string;
   /**
    * The dashboard's stream brings the change, so it's read again only while that stream is down.

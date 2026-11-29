@@ -29,7 +29,6 @@
   background: var(--green);
 }
 
-/* One that answers but has a problem is as red as one that doesn't. */
 .instance-status[data-state='offline'],
 .instance-status[data-state='problem'] {
   background: var(--danger);
@@ -39,7 +38,6 @@
   color: var(--muted);
 }
 
-/* A tight row's mark: it keeps its width, and the row's title gives way before it. */
 .instance-mark {
   display: inline-flex;
   flex: none;

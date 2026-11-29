@@ -38,11 +38,9 @@ export const useSetPins = () => {
   });
 };
 
-/** The chats and tickets in Pinned, which their own lists leave out so each shows once. */
 export const pinnedKeys = (pins: readonly Pin[] | undefined) =>
   new Set((pins ?? []).flatMap((pin) => (pin.kind === 'item' ? [pin.key] : [])));
 
-/** What an empty list says: nothing matches, the rest are pinned above, or there's nothing yet. */
 export const emptyListText = (noun: string, filtered: boolean, pinned: number) => {
   if (filtered) return `No matching ${noun}.`;
 

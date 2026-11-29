@@ -32,8 +32,6 @@ const signedIn = (usage: ProviderUsageSnapshot) => usage.reason !== 'account-not
 
 const firstRead = (usage: ProviderUsageSnapshot) => usage.state === 'loading' && !usage.account;
 
-// Providers without a signed-in account stay hidden, including while they refresh, and so do
-// first reads that have nothing to show yet.
 const shown = (usage: ProviderUsageSnapshot) => signedIn(usage) && !firstRead(usage);
 
 const WindowBone = ({ index }: { index: number }) => (
@@ -64,8 +62,6 @@ const isCardShape = (value: unknown): value is CardShape =>
     banked: isBoolean,
   });
 
-// Each provider's card as it last showed on this device: its windows, and the banked resets line
-// under them when the account had some. Before it has shown here, the usual two accounts.
 const usageShape = persistedStore<{ cards: CardShape[] }>({
   key: 'visor:usage:shape',
   defaults: {
@@ -80,7 +76,6 @@ const usageShape = persistedStore<{ cards: CardShape[] }>({
     }),
 });
 
-/** Keeps the cards' shapes once the usage has been read, for the next visit's skeleton. */
 const useRememberCards = (providers: ProviderUsageSnapshot[], reading: boolean) => {
   const shape = reading
     ? undefined
@@ -217,7 +212,6 @@ const useProviderUsage = () => {
 
   const coming = usage.data?.filter((item) => signedIn(item) && firstRead(item)).length ?? 0;
 
-  // From the limits in the provider's own order, which the ring rule reads, not the cards' order.
   const watched = limitToWatch(visible, successLimits);
 
   return { usage, providers, watched, reading, coming, refresh };

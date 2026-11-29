@@ -18,7 +18,6 @@ const groupOf = (item: MentionItem) =>
 const detail = (item: MentionItem) =>
   item.kind === 'own-model' ? item.model : mentionKind(item).detail(item);
 
-// Instances with the chats this conversation started there say so.
 const groupLabel = (
   group: MenuGroup,
   label: string,
@@ -53,7 +52,6 @@ const status = (menu: Menu) => {
   return 'No instances, subagents, models or indexed files match.';
 };
 
-// What a row names: its mention, or a subagent's own model, which isn't one.
 const MenuIdentity: FC<{ item: MentionItem }> = ({ item }) =>
   item.kind === 'own-model' ? <OwnModelIdentity /> : <InlineMention mention={item} inMenu />;
 

@@ -361,14 +361,12 @@
   }
 }
 
-/* Phones have no room for it, and Visor compacts on its own as the window fills. */
 @media (--phone) {
   .runtime-context {
     display: none;
   }
 }
 
-/* Narrow composers keep it to one line: the state's dot, the model and the limits. */
 @container (max-width: 640px) {
   .runtime-statusline,
   .runtime-group {

@@ -47,7 +47,6 @@ type ReadableOptions = {
 
 type SandboxOptions = {
   rules: readonly SandboxRule[];
-  /** This machine's sandbox, found once at startup; `null` means none, so commands refuse to run. */
   sandbox: Sandbox | null;
   prepareWorkspace?: (
     execution: BashExecution,
@@ -65,10 +64,6 @@ export type ShellPreparationApi = Pick<
   'snapshot' | 'snapshotAsOf' | 'conversationId'
 >;
 
-/**
- * Whether the conversation works in the sandbox: a sandboxed cron's chat, one it started, and their
- * subagents. Everything else is plain Pi.
- */
 export const sandboxedConversation = async (api: ShellPreparationApi, context: Context) =>
   (await readOwnedItem(api, api.conversationId, context)).item?.sandboxed === true;
 

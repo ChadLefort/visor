@@ -10,16 +10,13 @@ import type { MissingSource } from './card-sources';
 import { HOME_CARD_DRAG } from './home-edit';
 
 type CardLibraryProps = {
-  /** What a kind's card reads that isn't set up, if anything. */
   missing: (kind: HomeCardKind) => MissingSource | undefined;
   onAdd: (kind: HomeCardKind) => void;
-  /** On a phone, which adds with a tap and drags nothing. */
   phone?: boolean;
 };
 
 const KINDS = HOME_CARD_KINDS.map((kind) => ({ id: kind, ...HOME_CARD_INFO[kind] }));
 
-// A kind whose source isn't set up: its name, what it needs, and where to set that up.
 const Unavailable: FC<{ kinds: { id: HomeCardKind; title: string; source: MissingSource }[] }> = ({
   kinds,
 }) => (
@@ -35,10 +32,6 @@ const Unavailable: FC<{ kinds: { id: HomeCardKind; title: string; source: Missin
   </ul>
 );
 
-/**
- * Every kind of card Home can show. Drag one onto Home, or press it to put it in the first free
- * spot; a kind may show more than once. Kinds whose data isn't set up say what they need instead.
- */
 export const CardLibrary: FC<CardLibraryProps> = ({ missing, onAdd, phone = false }) => {
   const ready = KINDS.filter(({ id }) => !missing(id));
 

@@ -1,4 +1,3 @@
-/* What the model is doing, a size up from the heading's other notes so it reads at a glance. */
 .message-heading > .working-label {
   position: relative;
   font-size: var(--text-sm);

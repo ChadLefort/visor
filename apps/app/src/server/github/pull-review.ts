@@ -6,7 +6,6 @@ import { captureGit } from '~/server/processes/git';
 import type { createGithubPanel } from './panel';
 
 const HOT_SPOTS = 12;
-// The diff the agent reads with the ranking, leaving the context room for the description.
 const PATCH_LIMIT = 10_000;
 
 // What a reviewer can't skim: changes to stored data and what other code relies on, then the rest.
@@ -51,10 +50,6 @@ const score = (file: FileStat, commits: number) =>
   Math.min(commits, 10) * 5 +
   Math.min(file.additions + file.deletions, 400) / 10;
 
-/**
- * The files worth a human look, riskiest first: migrations, schema and public API, then the ones
- * that keep changing, then the biggest. Lockfiles and generated files are left to the agent.
- */
 const rankHotSpots = (files: FileStat[], churn: Map<string, number>): GithubHotSpot[] =>
   files
     .filter((file) => !SCANNABLE.test(file.path))
@@ -100,7 +95,6 @@ const readChurn = async (folder: string | undefined, paths: string[], signal?: A
   return counts;
 };
 
-// The project with the pull request's repository, when there's just one, as chats pick it.
 const checkout = async (projects: () => Promise<Project[]>, repository: string) => {
   const name = repository.split('/')[1];
   const [project, ...others] = (await projects()).filter((item) => item.name === name);

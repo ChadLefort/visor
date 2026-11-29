@@ -78,7 +78,6 @@ struct EditorWebView: UIViewRepresentable {
     }
   }
 
-  /// A fixed identifier, so each launch opens the same store.
   @MainActor private static let storage = WKWebsiteDataStore(
     forIdentifier: UUID(
       uuid: (0x56, 0x49, 0x53, 0x4F, 0x52, 0x2D, 0x48, 0x4F, 0x53, 0x54, 0x45, 0x44, 0x50, 0x41, 0x47, 0x45)))

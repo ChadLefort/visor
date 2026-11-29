@@ -15,7 +15,6 @@ export const AUTHORITY_PATH = '/phone/ca.der';
 export type PhonePage = {
   platform: 'ios' | 'android';
   name: string;
-  /** Where Visor opens once the phone trusts it. */
   url: string;
   code: string;
   /** The authority's SHA-256 as lowercase hex, for the iPhone app to check what it pins. */
@@ -71,7 +70,6 @@ const open=document.getElementById('open');
 const check=()=>{const img=new Image();img.onload=()=>{for(const s of steps)s.dataset.done='';open.removeAttribute('aria-disabled');document.getElementById('trusted').hidden=false;clearInterval(timer);};img.src=${JSON.stringify(url + APP_ICON)}+'?t='+Date.now();};
 const timer=setInterval(check,3000);check();`;
 
-/** The page the Add a phone QR opens, over plain HTTP since the phone doesn't trust HTTPS yet. */
 export const phonePage = (page: PhonePage) => {
   const ios = page.platform === 'ios';
 

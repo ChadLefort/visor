@@ -2,7 +2,6 @@ import { expect, it } from 'bun:test';
 
 import { type Swipe, SWIPE_DISTANCE, swipeProgress, swipeStep } from './swipe';
 
-// Feeds a gesture's wheel events and returns where it went, if anywhere.
 const run = (events: [number, number][], scrollsTowards = false) => {
   let swipe: Swipe | undefined;
   const went: string[] = [];

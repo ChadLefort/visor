@@ -11,17 +11,13 @@ import { bearerMatches, createBearerKey } from '~/server/auth/key-hash';
 import { localDay } from '~/server/chats/day-chats';
 import type { SecretRow } from '~/server/database/secret-rows';
 
-/** A ticket, task or chat by its state; an archived one is left out of the counts. */
 type StateItem = Pick<Ticket, 'kind' | 'status' | 'archivedAt'>;
 
-/** A conversation on the board by when it started, archived or not. */
 type StartedItem = Pick<Ticket, 'kind' | 'createdAt'>;
 
 type HomepageOptions = {
   row: SecretRow;
-  /** The tickets, tasks and chats as the dashboard reads them, which may leave archived ones out. */
   items: () => Promise<StateItem[]>;
-  /** Every conversation on the board, read without its runs or transcript, for today's chats. */
   started: () => Promise<StartedItem[]>;
   now?: () => Date;
 };
@@ -52,7 +48,6 @@ export const homepageStatus = (
   };
 };
 
-/** Homepage reads Visor's numbers with a key the owner makes here; a new key replaces the old one. */
 export const createHomepageService = ({
   row,
   items,
@@ -72,7 +67,6 @@ export const createHomepageService = ({
 
     return { keySet: false };
   },
-  /** Undefined when the key is wrong, so the route answers 401 without saying more. */
   status: async (authorization: string | null) => {
     if (!bearerMatches(authorization, await keyHash(row))) return undefined;
 

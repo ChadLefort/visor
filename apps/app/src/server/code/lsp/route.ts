@@ -17,7 +17,6 @@ type Code = ReturnType<typeof createCodeView>;
 // A whole file at a time, as a save does, with room for what JSON escapes.
 const MAX_MESSAGE_BYTES = 6 * 1024 * 1024;
 
-/** Replies a slow client hasn't read yet; past this the stream ends and the client starts over. */
 const MAX_BACKLOG_BYTES = 8 * 1024 * 1024;
 
 const invalid = (message: string) => new WorkflowControlError('invalid-request', message);

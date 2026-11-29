@@ -305,7 +305,6 @@ test('Edit screens picks a tab, edits a card and reorders the tabs', async ({
   await iconDialog.getByRole('combobox').fill('sofa');
   await page.getByRole('option', { name: 'Living room, sofa, couch' }).click();
   await expect.poll(() => lastLayout(saved)?.areaIcons).toEqual({ home: 'sofa' });
-  // Escape closes the picker once it shows the pick; before, it only takes back what was typed.
   await expect(iconDialog.getByRole('button', { name: 'Remove icon' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(iconDialog).toBeHidden();
@@ -367,7 +366,6 @@ for (const size of [
     ]);
 
     expect(where?.x ?? 0).toBeGreaterThan((wall?.x ?? 0) + (wall?.width ?? 0));
-    // The wall takes the larger share of the row, and the list beside it keeps room to read.
     expect(wall?.width ?? 0).toBeGreaterThan(where?.width ?? 0);
     expect(where?.width ?? 0).toBeGreaterThanOrEqual(380);
 
@@ -511,7 +509,6 @@ test("centers a tab's cards in the preview, and drags still land on their cells"
   const cell = { width: (area?.width ?? 0) / 16, height: (area?.height ?? 0) / 10 };
   const [x, y] = [await left(thermostat), await top(thermostat)];
 
-  // Home's cards span every column and rows 1 to 7 of 1 to 9: they move down a row.
   await centerHome(page, saved);
   await expect.poll(() => top(thermostat)).toBeCloseTo(y + cell.height, 0);
   expect(await left(thermostat)).toBeCloseTo(x, 0);
@@ -520,7 +517,6 @@ test("centers a tab's cards in the preview, and drags still land on their cells"
 
   expect(await thumb.evaluate((element) => (element as HTMLElement).style.top)).toBe('20%');
 
-  // The lights a column left leave one free: the block moves half a column right.
   await grid.getByRole('button', { name: /^Office lights/ }).focus();
   await page.keyboard.press('ArrowLeft');
   await expect(
@@ -543,7 +539,6 @@ test("centers a tab's cards in the preview, and drags still land on their cells"
   expect(await left(moved)).toBeCloseTo(start.x - 20 + cell.width, 0);
   expect(await left(thermostat)).toBeCloseTo(x + cell.width / 2, 0);
 
-  // Saved where it was dragged to, in its stored cells; centering is only how it's drawn.
   await expect
     .poll(() => {
       const card = savedCard(saved, 'desk');
@@ -568,8 +563,6 @@ test('on a centered tab, a drag or a drop lands where it was let go', async ({
 
   await centerHome(page, saved);
 
-  // Study desk three rows down, past the stage: the block moves up to fill the grid as it goes,
-  // and the desk stays where it showed when let go, on the bottom rows.
   const desk = grid.getByRole('button', { name: /^Study desk/ });
   const from = (await desk.boundingBox()) ?? area;
   const start = { x: from.x + 20, y: from.y + 20 };
@@ -586,8 +579,6 @@ test('on a centered tab, a drag or a drop lands where it was let go', async ({
   expect((await desk.boundingBox())?.y).toBeCloseTo(dropped.y, 0);
   expect(dropped.y + dropped.height).toBeLessThanOrEqual(area.y + area.height + 1);
 
-  // A clock from the library dropped on the empty cell drawn at column 7, row 5 shows there once
-  // the block centers around it, within the half cell centering can move it.
   await page.getByRole('row', { name: /^Clock/ }).dragTo(grid, {
     targetPosition: { x: cell.width * 6.5, y: cell.height * 4.5 },
   });
@@ -674,7 +665,6 @@ test('room chips are offered only on a tab with devices or cameras, or chips on'
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
   await expect(chips).toHaveCount(0);
 
-  // Home's devices give them a use, so turning them off there leaves the choice to turn back on.
   await tab(page, 'Home').click();
   await page.locator('.se-check', { hasText: 'Show rooms as chips' }).click();
   await expect(chips).not.toBeChecked();
@@ -731,7 +721,6 @@ const outside = (page: Page) =>
       );
   });
 
-// A finger pressing on `from`, moving by `dx` and letting go, as Chromium sends real touches.
 const touchDrag = async (page: Page, from: { x: number; y: number }, dx: number) => {
   const cdp = await page.context().newCDPSession(page);
   const point = (x: number) => [{ x, y: from.y }];
@@ -823,8 +812,6 @@ test('adds a page to a full Home, moves a card to it, and saves', async ({ page,
   await page.getByRole('row', { name: /^Clock/ }).click();
   await expect(grid.getByRole('button', { name: /^Clock/ })).toBeVisible();
 
-  // Picking Office shows only its devices and cameras, packed as the frame does: from the top
-  // left, with no gaps. The clock, the thermostat and the camera hide.
   await page.locator('.se-center').getByRole('radio', { name: 'Office', exact: true }).click();
   await expect(grid.getByRole('button')).toHaveCount(4);
   await expect(grid.getByRole('button', { name: /^Clock/ })).toHaveCount(0);

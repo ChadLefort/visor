@@ -7,19 +7,15 @@ export const DEFAULT_APPLICATIONS = '/Applications';
 
 export const PROFILE_DATABASE = 'state.sqlite';
 
-/** Paths inside the app's resources, the `app` folder `bundleLayout` names. */
 export const DESKTOP_RUNTIME = {
   daemon: 'server/shared-backend.js',
   cli: 'server/backend-cli.js',
   ssr: 'server/server.js',
   client: 'client',
   frame: 'frame',
-  /** The CLIs built into the app, `visor` among them. */
   tools: 'bin',
-  /** The bundled visor that `bin/visor` starts with the app's runtime. */
   visorBundle: 'visor-cli',
   skills: 'skills',
-  /** What the build says about itself; see `app-manifest`. */
   manifest: 'app.json',
   helpers: {
     notifier: 'notifier',
@@ -31,10 +27,8 @@ export const DESKTOP_RUNTIME = {
   ownerEnvironmentReady: '--owner-environment-ready',
 } as const;
 
-/** The platforms the desktop app builds for, named as Electrobun names its artifacts. */
 export type DesktopPlatform = 'macos-arm64' | 'linux-x64';
 
-/** The platform this build runs on, since Electrobun only builds for its own host. */
 export const desktopPlatform = (): DesktopPlatform => {
   if (process.platform === 'darwin' && process.arch === 'arm64') return 'macos-arm64';
 
@@ -48,12 +42,10 @@ const layout = (bundle: string, binaries: string, resources: string, archive: st
   archive,
   binaries,
   resources,
-  /** The app's own files, where `DESKTOP_RUNTIME` paths start. */
   app: `${resources}/app`,
   bun: `${binaries}/bun`,
 });
 
-/** Where Electrobun puts the app and its parts, relative to the folder the archive unpacks into. */
 export const bundleLayout = (platform: DesktopPlatform) =>
   platform === 'macos-arm64'
     ? layout(

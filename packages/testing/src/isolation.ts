@@ -28,7 +28,6 @@ import { fileURLToPath } from 'node:url';
  * environment and refusing stand-ins it inherits; product code doesn't use it.
  */
 
-/** Tools a test may only reach through a stand-in of its own, by what each would touch. */
 const REAL_TOOLS: Record<string, string> = {
   gh: 'GitHub',
   jira: 'Jira',

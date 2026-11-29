@@ -332,7 +332,6 @@
   }
 }
 
-/* A job's steps, each with its own log, like GitHub's job view. */
 .step-log {
   flex: 1;
   min-height: 0;

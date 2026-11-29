@@ -9,10 +9,8 @@ import './assets/checks.css';
 import './assets/github.css';
 import './assets/skeletons.css';
 
-/** The usual length of a failed step's log as it opens, at its end. */
 const LOG_LINES = 5;
 
-/** A step's log on its way, in the log's own box, as many lines long as one usually opens to. */
 export const LogBone: FC<{ label?: string }> = ({ label }) => (
   <div className="checks-log log-bone" {...(label ? skeleton(label) : {})}>
     <Lines count={LOG_LINES} />
@@ -25,7 +23,6 @@ type JobShape = {
   link: boolean;
 };
 
-// The usual run: a job that failed on its last step, and a passing one.
 const JOBS: JobShape[] = [
   { steps: 3, failed: true, link: true },
   { steps: 1, failed: false, link: false },
@@ -80,10 +77,6 @@ const JobBone: FC<{ job: JobShape; index: number }> = ({ job, index }) => (
   </section>
 );
 
-/**
- * An Actions run as it opens: the header with its state, workflow, branch, event and time, then
- * its jobs' cards with their steps, and the failed step's log open where it will load.
- */
 export const RunSkeleton: FC = () => (
   <div className="page-skeleton" {...skeleton('Reading the run')}>
     <DetailHeaderBone

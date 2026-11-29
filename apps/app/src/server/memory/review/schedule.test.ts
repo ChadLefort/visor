@@ -4,7 +4,6 @@ import { nextReview } from './schedule';
 
 const utc = (iso: string) => Date.parse(iso);
 
-// Monday 16 November 2026.
 const MONDAY_NOON = utc('2026-11-16T12:00:00Z');
 
 test('the next review is today’s time while it’s still ahead, otherwise tomorrow’s', () => {
@@ -30,11 +29,9 @@ test('the time is read in the settings’ zone', () => {
 });
 
 test('only the allowed days count, from Sunday', () => {
-  // Wednesday and Saturday.
   expect(nextReview(MONDAY_NOON, { time: '03:00', days: [3, 6], timeZone: 'UTC' })).toBe(
     utc('2026-11-18T03:00:00Z'),
   );
-  // Only Monday, whose time has passed, waits a week.
   expect(nextReview(MONDAY_NOON, { time: '03:00', days: [1], timeZone: 'UTC' })).toBe(
     utc('2026-11-23T03:00:00Z'),
   );

@@ -65,7 +65,6 @@ object Dial {
   const val START = 135f
   const val SWEEP = 270f
 
-  /** The ring's width, a share of the dial's diameter. */
   const val STROKE = 0.06f
 
   enum class Steps { GAP, SIDES, BELOW }
@@ -73,7 +72,6 @@ object Dial {
   /** The dial's box is this tall for its width (the web's 200 by 181 view box). */
   const val RATIO = 181f / 200f
 
-  /** The ring's radius, a share of the diameter, round the box's top centre at half the width. */
   const val RING = 0.4f
 
   /** A dial card's parts in px at scale 1, as the web's `DIAL_PARTS`. */
@@ -87,7 +85,6 @@ object Dial {
   const val STEP_GAP = 16f
   private const val CLEAR = 8f
 
-  // The open gap at the bottom between the arc's round ends, a share of the diameter.
   private val GAP_WIDTH = (2 * 80 * Math.sqrt(0.5).toFloat() - 12) / 200f
 
   data class Plan(val diameter: Float, val steps: Steps, val footer: Boolean)
@@ -144,7 +141,6 @@ object Dial {
   fun valueAt(x: Float, y: Float, cx: Float, cy: Float, range: Pair<Double, Double>, step: Double): Double {
     val angle = (Math.toDegrees(atan2((y - cy).toDouble(), (x - cx).toDouble())) + 360) % 360
     var along = (angle - START + 360) % 360
-    // Points in the open bottom gap clamp to the nearer end of the arc.
     if (along > SWEEP) along = if (along > SWEEP + (360 - SWEEP) / 2) 0.0 else SWEEP.toDouble()
     val raw = range.first + along / SWEEP * (range.second - range.first)
     return ((raw / step).roundToInt() * step).coerceIn(range.first, range.second)

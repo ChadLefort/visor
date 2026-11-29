@@ -15,11 +15,9 @@ import { ProgressBar } from './ProgressBar';
 import { providerStyle } from './provider-style';
 import { getVisibleUsageLimits, resetLabel, usageNotes } from './usage-limits';
 
-// Each row: the window's icon and name, its bar and percent, and when it resets, two apart.
 const GAP = 2;
 const ICON = 2;
 const PERCENT = 5;
-// Rows sit under the provider's name, past its icon.
 const INDENT = 3;
 const MIN_BAR = 10;
 const MAX_BAR = 48;
@@ -42,7 +40,6 @@ export const usageColumns = (results: ProviderResult[], paneWidth: number, showM
 
 export type UsageColumns = ReturnType<typeof usageColumns>;
 
-// As the app's Usage page marks them.
 const WINDOW_ICONS = {
   clock: icons.clock,
   calendar: icons.calendar,

@@ -21,7 +21,6 @@
 .run-toolbar-layout:empty {
   display: none;
 }
-/* The browser and device panes sit apart from the tools before them. */
 .run-toolbar-previews {
   display: flex;
   align-items: center;
@@ -199,7 +198,6 @@
   overflow-wrap: anywhere;
 }
 @media (--phone) {
-  /* Everything but the details and the menu goes into the menu, leaving the title room. */
   .run-toolbar .run-toolbar-desktop,
   .run-toolbar-tools {
     display: none;
@@ -219,7 +217,6 @@
   }
 }
 
-/* A project's row keeps its check beside the name, in a menu and in a sheet. */
 .run-actions-menu.project-menu [role='menuitem'],
 .bottom-sheet-content .run-actions-menu.project-menu [role='menuitem'] {
   grid-template-columns: 20px minmax(0, 1fr) auto;

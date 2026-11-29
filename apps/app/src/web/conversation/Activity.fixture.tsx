@@ -35,7 +35,6 @@ import { Conversation } from './Conversation';
 
 const initial = activitySnapshot('thinking', new Date(Date.now() - 2000).toISOString());
 
-/** The settings and models the conversation reads, beside the dashboard. */
 export const seedActivity = (client: QueryClient) => {
   client.setQueryData(SETTINGS_KEY, settingsFixture);
   client.setQueryData(modelCatalogKey(initial.ticket.key), {
@@ -44,7 +43,6 @@ export const seedActivity = (client: QueryClient) => {
   });
 };
 
-/** A conversation and its sidebar rows, with a button for each activity scenario. */
 export const ActivityFixture = () => {
   const [scenario, setScenario] = useState<ActivityScenario>('thinking');
   const snapshot = activitySnapshot(scenario, initial.responseActivity?.since ?? '');

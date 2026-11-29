@@ -7,11 +7,9 @@ import { SCRIPT_TIMEOUT_MINUTES } from '@visor/shared/crons';
 
 import { killWithGrace, signalGroup } from '~/lib/process-termination.server';
 
-/** Each stream keeps this much, so a chatty script can't flood the prompt. */
 const OUTPUT_LIMIT = 64_000;
 const TIMEOUT_MS = SCRIPT_TIMEOUT_MINUTES * 60_000;
 
-/** How long a stopped script gets before SIGKILL, and then before its output is let go. */
 const KILL_GRACE_MS = 5_000;
 const NAME = /^[\w-][\w.-]{0,199}$/;
 
@@ -167,7 +165,6 @@ export const createScripts = (options: {
     VISOR_SCRIPTS: folder,
   });
 
-  /** `env` adds to what every script gets, like the time a cron run was due. */
   const run = async (
     name: string,
     {

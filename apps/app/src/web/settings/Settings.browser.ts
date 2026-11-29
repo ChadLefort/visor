@@ -124,7 +124,6 @@ const pathname = (page: Page) => page.evaluate('router.state.location.pathname')
 // Where Settings goes and what it saves is in Settings.test.tsx; these need Chrome's layout, drag,
 // scrolling or a clock.
 
-// Tall enough that the Sidebar page's whole list is there to drag across.
 test.use({ viewport: { width: 1280, height: 1400 } });
 
 test.describe('on a phone', () => {
@@ -338,7 +337,6 @@ test('a Sidebar switch takes its view off the rail before the save answers, with
   await expect.poll(() => settings.waiting()).toBe(1);
   await expect(page.locator('.settings-save')).toHaveCount(0);
 
-  // The save is still waiting, and the rail has already let the view go.
   await page.evaluate(`router.navigate({ to: '/chat' })`);
   await expect(page.locator('.workspace-views button').first()).toBeAttached();
   expect(await railLabels(page)).not.toContain('Calendar');
@@ -498,7 +496,6 @@ test('scrolls to a setting with no control, then leaves focus alone', async ({
     .locator('[data-setting-id="fixture.plain"]')
     .evaluate((plain) => plain.insertAdjacentHTML('beforeend', '<button>Arrived later</button>'));
   await expect(page.getByRole('button', { name: 'Arrived later' })).toBeAttached();
-  // Past anything that might still be looking for a control to focus.
   await page.clock.runFor(6000);
   await expect(search).toBeFocused();
 });
@@ -550,7 +547,6 @@ test('Instances divides its sync switches into rows, as the other sections do', 
 
 type Handle = (request: Request) => Promise<Response | undefined> | Response | undefined;
 
-// Settings in the Mac app's frame, in `theme`, with `handle` answering before the settings server.
 const openThemed = async (
   page: Page,
   openFixture: OpenFixture,
@@ -580,7 +576,6 @@ const LIGHT = 'github-light';
 const portsCard = (page: Page) =>
   page.locator('.settings-section', { has: page.getByRole('group', { name: 'Port range' }) });
 
-// Both ports sit in one group on one line, close together, and the count follows what's typed.
 const expectPortRange = async (page: Page) => {
   const group = page.getByRole('group', { name: 'Port range' });
   const first = group.getByRole('textbox', { name: 'First port' });
@@ -637,7 +632,6 @@ test.describe('ports on a phone', () => {
   });
 });
 
-// Each key's center and left edge, its project chips' row beside it, and its workflow's picker.
 const keyRows = (page: Page) =>
   page.locator('.jira-key-projects > li').evaluateAll((rows) =>
     rows.map((row) => {
@@ -682,7 +676,6 @@ test("Jira keys line up in a column beside their projects, and a key's menu link
     expect(key?.left).toBe(first?.key?.left);
     expect(chips?.left).toBe(first?.chips?.left);
     expect(Math.abs((key?.center ?? 0) - (chips?.center ?? 0))).toBeLessThanOrEqual(0.5);
-    // Each key's workflow sits in a column of its own after the chips.
     expect(workflow?.left).toBe(first?.workflow?.left);
     expect(workflow?.left).toBeGreaterThan(chips?.left ?? Infinity);
   }
@@ -698,7 +691,6 @@ test("Jira keys line up in a column beside their projects, and a key's menu link
   await expect(gel.getByRole('button', { name: 'Remove link to Visor project' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
 
-  // On a phone each key heads its own chips, which start where it does.
   await page.setViewportSize({ width: 390, height: 900 });
 
   const width = await page.evaluate(() => innerWidth);
@@ -706,7 +698,6 @@ test("Jira keys line up in a column beside their projects, and a key's menu link
   for (const { key, chips, workflow } of await keyRows(page)) {
     expect(chips?.left).toBe(key?.left);
     expect(chips?.center).toBeGreaterThan(key?.center ?? Infinity);
-    // Its workflow comes under its chips, inside the page, with room for a finger.
     expect(workflow?.left).toBeGreaterThanOrEqual(key?.left ?? Infinity);
     expect(workflow?.top).toBeGreaterThan(chips?.center ?? Infinity);
     expect(workflow?.right).toBeLessThanOrEqual(width);
@@ -717,7 +708,6 @@ test("Jira keys line up in a column beside their projects, and a key's menu link
 const LONG_BOARD =
   'Platform reliability, incident follow-up and on-call handover board for every team across the whole quarter';
 
-// The demo's boards, the second with a name too long for any trigger.
 const jiraWithLongBoard = () => {
   const jira = jiraBackend({ jiraBoard: DEMO_JIRA_BOARD });
 
@@ -735,7 +725,6 @@ const jiraWithLongBoard = () => {
   };
 };
 
-// Each board's key is its own element at the row's end, uncut, and the keys share one right edge.
 const expectKeysAligned = async (page: Page) => {
   const keys = page.locator('[role="option"] .option-detail');
 
@@ -760,7 +749,6 @@ const openBoardMenu = async (page: Page) => {
   await trigger.click();
   await expectKeysAligned(page);
 
-  // A long name ends in an ellipsis in the trigger, and its key still shows in full.
   await page.getByRole('option', { name: new RegExp(LONG_BOARD) }).click();
 
   const key = trigger.locator('.option-detail');
@@ -830,7 +818,6 @@ const openCli = async (page: Page, openFixture: OpenFixture, visor: unknown) => 
   await cliPanel(page).scrollIntoViewIfNeeded();
 };
 
-// The offers sit close under the text, and nothing reaches past the panel.
 const expectCliFits = async (page: Page) => {
   const [panel, about, offers] = await Promise.all([
     cliPanel(page).boundingBox(),

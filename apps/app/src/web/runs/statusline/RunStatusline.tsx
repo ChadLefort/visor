@@ -114,7 +114,6 @@ type WorkspaceGroupProps = {
 };
 
 const WorkspaceGroup = ({ ticket, path, branch }: WorkspaceGroupProps) => {
-  // A quiet chat is idle, not waiting on the owner like a ticket.
   const state = isIdleChat(ticket) ? 'idle' : ticket.status;
 
   return (

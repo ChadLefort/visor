@@ -11,7 +11,6 @@ const matching = (pattern: RegExp) => z.string().check(z.regex(pattern));
 
 export const GithubSearchSchema = searchSchema({
   tab: param(z.enum(ADDRESSED_TABS)),
-  /** The chosen states; the view ignores ones its tab doesn't have. */
   show: listParam(matching(/^[a-z]{1,20}$/)),
   repo: listParam(matching(GITHUB_REPOSITORY)),
   workflow: listParam(matching(/^.{1,200}$/)),

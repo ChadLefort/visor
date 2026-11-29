@@ -29,7 +29,6 @@ export const worktreePull = (pulls: GithubPull[], project: string, branch: strin
       pull.repository.split('/').at(-1) === repositoryName(project),
   );
 
-// What a link from elsewhere, like a todo's "Do with an agent" or a deep link, starts the chat with.
 const seeded = (link?: string): NonNullable<ChatLink['links']> & { source?: PlanningSource } => {
   const parsed = parseChatLink(link);
 
@@ -67,7 +66,6 @@ const seededPulls = (link: string | undefined) => {
   return pull ? [pull] : [];
 };
 
-// The worktree's ticket first, as it names the branch, in place of the one the last worktree named.
 const withWorktreeTicket = (tickets: DraftTicket[], key: string | undefined): DraftTicket[] => {
   const picked = tickets.filter((ticket) => !ticket.fromWorktree && ticket.key !== key);
 
@@ -75,7 +73,6 @@ const withWorktreeTicket = (tickets: DraftTicket[], key: string | undefined): Dr
 };
 
 const useLinkDetails = (tickets: DraftTicket[], urls: string[]) => {
-  // Each is asked for once it's linked, as the page's other reads wait to be.
   const issues = useQueries({
     queries: tickets.map(({ key }) => ({ ...issueOptions(key), enabled: true })),
   });
@@ -160,7 +157,6 @@ const useDraftLinks = (link: string | undefined) => {
 export const useNewChatLinks = (project: Project | undefined, link: string | undefined) => {
   const [place, setPlace] = useState<Place>({ kind: 'folder' });
   const draft = useDraftLinks(link);
-  // The worktree branch whose pull request is still to be found, until it's found or removed.
   const [awaiting, setAwaiting] = useState<string>();
   const mine = useQuery({ ...pullsOptions, enabled: Boolean(awaiting) });
 
@@ -169,7 +165,6 @@ export const useNewChatLinks = (project: Project | undefined, link: string | und
       ? worktreePull(mine.data?.authored ?? [], project.path, awaiting)
       : undefined;
 
-  // The worktree's pull request first, as it's the one the work is on.
   const urls = [...(found ? [found.url] : []), ...draft.picked.filter((url) => url !== found?.url)];
   const details = useLinkDetails(draft.tickets, urls);
 

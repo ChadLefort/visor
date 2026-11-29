@@ -16,7 +16,6 @@ import { useVimNavigation } from './useVimNavigation';
 
 setVimMode(true);
 
-// A test switches Vim off partway through with this.
 Object.assign(window, { setVimMode });
 
 const Details = () => {
@@ -33,7 +32,6 @@ const Details = () => {
   );
 };
 
-// The Space w keys the app's areas register, apart from the details panel's.
 const usePaneJumps = () => ({
   rail: usePaneJump({ leader: 'leader.go-rail', icon: Square }),
   sidebar: usePaneJump({ leader: 'leader.go-sidebar', icon: Square }),
@@ -44,8 +42,6 @@ const usePaneJumps = () => ({
   composer: usePaneJump({ leader: 'leader.go-composer', icon: Square }),
 });
 
-// The app's frame as panes see it: the rail, the sidebar's search row and lists, the top bar, and a
-// conversation's header rows, transcript, Todos, Agents, composer and details panel.
 const App = () => {
   const [details, setDetails] = useState(false);
   const [message, setMessage] = useState('');
@@ -81,7 +77,6 @@ const App = () => {
             <input aria-label="Search chats" />
             <Button>Filter</Button>
           </div>
-          {/* The lists run the sidebar's height, as they do in the app. */}
           <div {...{ [VIM.pane]: 'sidebar-lists' }} {...jumps.sidebar} style={{ flex: 1 }}>
             <nav {...{ [VIM.list]: true }} aria-label="Chats">
               <Button {...{ [VIM.item]: true }} aria-current="page">

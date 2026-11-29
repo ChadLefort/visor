@@ -88,7 +88,6 @@ export const SkeletonCard: FC<SkeletonCardProps> = ({ card }) => {
 
 type HomeSkeletonProps = { cards: readonly Card[]; hidden: readonly Card[] };
 
-// A summary line's bones, each shorter than the one before, as balanced words wrap.
 const SUMMARY_BONES = ['15em', '11em', '9em'] as const satisfies { length: typeof MOST_LINES };
 
 export const SummaryBones: FC = () => {

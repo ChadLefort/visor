@@ -123,7 +123,6 @@ export type CommentDraft = {
   path: string;
   first: number;
   last: number;
-  /** The lines as they read now, empty for the whole file. */
   text: string;
   note: string;
   whole?: true;

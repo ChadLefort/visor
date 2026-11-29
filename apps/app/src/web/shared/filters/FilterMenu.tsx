@@ -6,7 +6,6 @@ import { Header, Menu, MenuItem, MenuSection, MenuTrigger, Text } from 'react-ar
 
 import type { FilterOption } from './filters';
 
-/** A filter option; one without a count shows none, like a list not read yet. */
 export type MenuOption<Id extends string = string> = Omit<FilterOption<Id>, 'count'> & {
   count?: number;
 };
@@ -23,11 +22,8 @@ export const ClearFilters: FC<ClearFiltersProps> = ({ active, onClear }) =>
 const selectedSummary = (labels: readonly string[]) =>
   labels.length > 2 ? `${labels.length} selected` : labels.join(', ');
 
-/** How a trigger with text looks and says what's chosen, unless its page gives its own. */
 type TriggerLook = {
-  /** The trigger's classes, in place of the quiet button. */
   triggerClassName?: string;
-  /** What the trigger says for the chosen options' labels. */
   summary?: (labels: readonly string[]) => string;
 };
 
@@ -74,7 +70,6 @@ const FilterTrigger: FC<FilterTriggerProps> = ({
 
 type FilterOptionContentProps = { option: MenuOption; selected: boolean };
 
-/** An option's icon, label, count and check, as every filter menu draws it. */
 export const FilterOptionContent: FC<FilterOptionContentProps> = ({
   option: { label, icon: Icon, count },
   selected,
@@ -102,7 +97,6 @@ type FilterOptionsProps<Id extends string> = {
   onChange: (value: Id[]) => void;
 };
 
-// Choices toggle with the menu left open, so several can be picked in one go.
 const FilterOptions = <Id extends string>({
   label,
   options,

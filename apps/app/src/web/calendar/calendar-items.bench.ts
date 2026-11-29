@@ -9,7 +9,6 @@ const START = Date.parse('2026-11-01T00:00:00.000Z');
 const at = (hours: number) => new Date(START + hours * HOUR).toISOString();
 const uuid = (index: number) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
 
-// A month view's six weeks of Visor's, Home Assistant's and Google's events, merged into day items.
 const piEvent = (index: number): CalendarEvent => ({
   id: `event-${uuid(index)}`,
   title: `Meeting ${index}`,

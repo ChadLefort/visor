@@ -5,7 +5,6 @@ import * as z from 'zod/mini';
 
 const RecordSchema = z.object({ visorBuild: BuildVersionSchema });
 
-/** The short commit of the checkout holding `folder`, or undefined when git can't say. */
 const checkoutCommit = async (folder: string) => {
   try {
     const git = Bun.spawn(['git', '-C', folder, 'rev-parse', '--short=9', 'HEAD'], {

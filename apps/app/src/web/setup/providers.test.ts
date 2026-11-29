@@ -17,13 +17,11 @@ const copilot = provider('github-copilot', true, 'gpt-6.1-sol');
 const openai = provider('openai', true, 'gpt-6.1-sol');
 
 test('the default model follows the first sign-in, and leaves one that works or came from elsewhere', () => {
-  // Nothing chosen yet: the first provider signed in, on its model.
   expect(implicitModel({}, { providers: [anthropic, copilot] })).toEqual({
     provider: 'github-copilot',
     model: 'gpt-6.1-sol',
   });
 
-  // Claude was the default but isn't signed in.
   expect(
     implicitModel(
       { provider: 'anthropic', model: 'claude-opus-5-5' },
@@ -31,7 +29,6 @@ test('the default model follows the first sign-in, and leaves one that works or 
     ),
   ).toEqual({ provider: 'github-copilot', model: 'gpt-6.1-sol' });
 
-  // A signed-in default stays, even on a model setup wouldn't pick.
   expect(
     implicitModel(
       { provider: 'github-copilot', model: 'claude-sonnet-5-5' },
@@ -58,7 +55,6 @@ test('the default model follows the first sign-in, and leaves one that works or 
     ),
   ).toEqual({});
 
-  // With no sign-in there's nothing to pick.
   expect(implicitModel({}, { providers: [anthropic] })).toEqual({});
   expect(implicitModel({})).toEqual({});
 });
@@ -68,7 +64,6 @@ test("the Pi terminal app's default comes before the first sign-in", () => {
 
   expect(implicitModel({}, { providers: [copilot, openai], piDefault })).toEqual(piDefault);
 
-  // One chosen here, and signed in, still stays.
   expect(
     implicitModel(
       { provider: 'github-copilot', model: 'gpt-6.1-sol' },

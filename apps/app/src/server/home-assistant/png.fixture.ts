@@ -11,7 +11,6 @@ const chunk = (type: string, data: Uint8Array) => {
   return out;
 };
 
-/** An RGBA PNG of `width` by `height`, its pixel at x and y the color `paint` gives it. */
 export const encodePng = (
   width: number,
   height: number,

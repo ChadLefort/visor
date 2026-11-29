@@ -81,7 +81,6 @@ const memories = (now: Date): MemorySummary[] => [
   },
 ];
 
-/** Five memories, two of them with flagged entries, after a review that ran today at 03:00. */
 export const memoryOverview = (now = new Date()): MemoryOverview => ({
   enabled: true,
   folder: FOLDER,

@@ -2,10 +2,6 @@ import type { FrameHomeCall } from '@visor/shared/frame';
 
 import { Icon } from '../ui/Icon';
 
-/**
- * A speaker's play or pause button, which shows the state it asks for at once. Cards draw it
- * round; the speaker's detail draws it larger.
- */
 export const PlayPause = ({
   id,
   playing,

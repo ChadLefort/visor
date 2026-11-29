@@ -44,7 +44,6 @@ object Fake {
   fun app(): String? = JSONObject(call("/app")).optString("app").takeIf { it.isNotEmpty() && it != "null" }
   fun build(): Pair<String?, String?> = JSONObject(call("/app")).let { it.optString("build").takeIf { b -> b.isNotEmpty() && b != "null" } to it.optString("signer").takeIf { s -> s.isNotEmpty() && s != "null" } }
 
-  /** [file] is `"frame"`, `"other"`, or `"self"` (this debug APK). */
   fun update(file: String, versionCode: Int, reinstall: Boolean = false, sha256: String? = null) = call(
     "/update",
     JSONObject().put("file", file).put("versionCode", versionCode).put("versionName", "9.$versionCode").put("reinstall", reinstall)

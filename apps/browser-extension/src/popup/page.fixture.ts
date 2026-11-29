@@ -119,7 +119,6 @@ const fakeChrome = (options: PopupOptions) => `
   });
 `;
 
-/** The popup's size as Chrome shows it, at a Retina display's scale. */
 export const POPUP_VIEW = { viewport: { width: 400, height: 600 }, deviceScaleFactor: 2 };
 
 export const test = base.extend<

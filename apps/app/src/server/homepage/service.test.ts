@@ -91,7 +91,6 @@ it("leaves archived work out of what's working and needing the owner, but not ou
   const archivedAt = today;
   const open = [{ kind: 'chat', status: 'waiting', createdAt: today }] as const;
 
-  // Archived ones may be in the dashboard's list or not; they count the same either way.
   const archived = [
     { kind: 'coding', status: 'approval', createdAt: today, archivedAt },
     { kind: 'chat', status: 'running', createdAt: today, archivedAt },

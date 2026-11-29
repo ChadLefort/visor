@@ -13,7 +13,6 @@ type Service = FrameHomeCall['service'];
 
 type Field = keyof NonNullable<FrameHomeCall['data']>;
 
-/** A service a frame may call: the data fields it takes, and the feature bit it needs, if any. */
 type Call = { takes?: readonly Field[]; feature?: number };
 
 /**
@@ -24,10 +23,8 @@ type Call = { takes?: readonly Field[]; feature?: number };
 type Domain = {
   kind: FrameEntityOption['kind'];
   calls: Partial<Record<Service, Call>>;
-  /** Whether a change to it, but for `unconfirmed`, waits for the owner to agree. */
   sensitive?: (attributes: Record<string, unknown>) => boolean;
   unconfirmed?: readonly Service[];
-  /** Whether its sheet says how long it's been as it is. */
   timed?: boolean;
 };
 
@@ -35,7 +32,6 @@ const TOGGLES: Partial<Record<Service, Call>> = { turn_on: {}, turn_off: {}, tog
 
 const SENSITIVE_COVERS = new Set(['garage', 'gate', 'door']);
 
-/** The alarm service each way to arm calls. */
 export const ARM_MODES = [
   ['home', 'alarm_arm_home'],
   ['away', 'alarm_arm_away'],
@@ -43,7 +39,6 @@ export const ARM_MODES = [
   ['vacation', 'alarm_arm_vacation'],
 ] as const satisfies readonly (readonly [FrameArmMode, Service])[];
 
-/** The media service each of a speaker's controls calls. */
 export const MEDIA_CONTROLS = [
   ['seek', 'media_seek'],
   ['volume', 'volume_set'],
@@ -52,7 +47,6 @@ export const MEDIA_CONTROLS = [
   ['group', 'join'],
 ] as const satisfies readonly (readonly [FrameMediaControl, Service])[];
 
-// Home Assistant's feature bits are each domain's own; these are the ones the frame's calls need.
 const DOMAINS: Partial<Record<string, Domain>> = {
   light: { kind: 'light', calls: { ...TOGGLES, turn_on: { takes: ['brightness', 'colorTemp'] } } },
   switch: { kind: 'switch', calls: TOGGLES, timed: true },
@@ -91,7 +85,6 @@ const DOMAINS: Partial<Record<string, Domain>> = {
       set_cover_position: { takes: ['position'], feature: 4 },
       set_cover_tilt_position: { takes: ['position'], feature: 128 },
     },
-    // Covers that let people in: garages, gates and doors.
     sensitive: (attributes) => SENSITIVE_COVERS.has(String(attributes.device_class)),
     unconfirmed: ['stop_cover'],
     timed: true,
@@ -147,14 +140,11 @@ const DOMAINS: Partial<Record<string, Domain>> = {
     timed: true,
   },
   person: { kind: 'person', calls: {}, timed: true },
-  // Not a Home tile, but a camera card shows one.
   camera: { kind: 'camera', calls: {} },
 };
 
-/** What the picker offers an entity as, or undefined for a domain the frame can't show. */
 export const optionKindOf = (entityId: string) => DOMAINS[domainOf(entityId)]?.kind;
 
-/** What a Home tile draws an entity as, or undefined for a domain it can't show. */
 export const kindOf = (entityId: string): FrameEntity['kind'] | undefined => {
   const kind = optionKindOf(entityId);
 
@@ -164,18 +154,15 @@ export const kindOf = (entityId: string): FrameEntity['kind'] | undefined => {
 const supports = ({ supported_features: features }: Record<string, unknown>, bit: number) =>
   typeof features === 'number' && (features & bit) !== 0;
 
-/** The call's place in the table, when the entity's domain takes `service` at all. */
 export const callOf = (entityId: string, service: Service) =>
   DOMAINS[domainOf(entityId)]?.calls[service];
 
-/** Whether a frame may call `service` on the entity: its domain takes it, and it says it can. */
 export const allows = (entityId: string, service: Service, attributes: Record<string, unknown>) => {
   const call = callOf(entityId, service);
 
   return call !== undefined && (call.feature === undefined || supports(attributes, call.feature));
 };
 
-/** Locks, alarms and covers that let people in: changing them asks first. */
 export const isSensitive = (entityId: string, attributes: Record<string, unknown>) =>
   DOMAINS[domainOf(entityId)]?.sensitive?.(attributes) ?? false;
 
@@ -187,5 +174,4 @@ export const needsConfirm = (
 ) =>
   isSensitive(entityId, attributes) && !DOMAINS[domainOf(entityId)]?.unconfirmed?.includes(service);
 
-/** Whether the entity's sheet says how long it's been as it is. */
 export const isTimed = (entityId: string) => DOMAINS[domainOf(entityId)]?.timed === true;

@@ -106,7 +106,6 @@ p {
   overflow: hidden;
 }
 
-/* Laid out but neither painted, touched nor read out while the photos show. */
 .active-host.is-hidden {
   visibility: hidden;
 }
@@ -309,7 +308,6 @@ p {
   color: var(--wx-alert);
 }
 
-/* A weather icon's parts, each in its own color: a sun and its cloud, a cloud and its rain. */
 .icon-sun {
   stroke: var(--wx-sun);
 }
@@ -330,7 +328,6 @@ p {
   stroke: var(--wx-bolt);
 }
 
-/* The frame's 16 by 10 grid of 80 px cells, over the whole stage: a tab's, or the idle photos'. */
 .frame-grid {
   position: absolute;
   top: 0;

@@ -29,7 +29,6 @@ export type TodoRowsContext = {
   onMove: (id: string, beforeId: string | null) => void;
   onOpen: (id: string) => void;
   onSelect: (key: string) => void;
-  /** Says what a row's checkbox did, on the page, since the row may move away. */
   onStatus: (message: string) => void;
   open?: string;
 };
@@ -37,7 +36,6 @@ export type TodoRowsContext = {
 type TodoRowsProps = TodoRowsContext & {
   label: string;
   todos: Todo[];
-  /** Rows the owner can drag into another order; completed ones stay latest first. */
   sortable?: boolean;
 };
 

@@ -9,10 +9,8 @@ import './assets/command-palette.css';
 
 const TOUCH_OPEN = 'visor:palette-touch';
 
-/** Opens the palette from a touch, like the phone's pull-down or its top bar button. */
 export const openCommandPalette = () => window.dispatchEvent(new Event(TOUCH_OPEN));
 
-// One listener runs every registered shortcut, including the palette's own.
 const useShortcuts = (
   open: boolean,
   setOpen: (open: boolean) => void,

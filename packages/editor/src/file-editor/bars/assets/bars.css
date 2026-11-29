@@ -1,4 +1,3 @@
-/* The code finder's field rows, sized for a bar over the code instead of a dialog. */
 .file-bar {
   border-bottom: 1px solid var(--border-subtle);
 }

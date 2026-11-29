@@ -18,22 +18,14 @@ type ConversationRowProps = {
   textValue: string;
   className?: string;
   style?: CSSProperties;
-  /** Marks a row that shows a status line, which compact cards keep room for. */
   details?: boolean;
   menu: (actions: ReturnType<typeof useConversationRowActions>) => ContextMenuSections;
-  /** Shown above the row's own lines, like a search result's project. */
   lead?: ReactNode;
-  /** A control at the row's end, like Snoozed's Unsnooze. */
   trailing?: ReactNode;
-  /** A line under the row's own, like why what it opens didn't open. */
   notice?: ReactNode;
   children: ReactNode;
 };
 
-/**
- * A ticket or chat in a sidebar list, with the press, menu and dialogs every such row shares. One
- * that split its work has its runs' rows after its own, which its pill folds away.
- */
 export const ConversationRow: FC<ConversationRowProps> = ({
   ticket,
   selected,

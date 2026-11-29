@@ -30,7 +30,6 @@ const ChipText: FC<{ chip: StatusChip; marked: boolean; isSelected: boolean }> =
 
 type AddStatusProps = { disabled: boolean; onAdd: (typed: string) => void };
 
-// Enter or a comma turns what's typed into a chip; what follows the last comma stays to finish.
 const AddStatus: FC<AddStatusProps> = ({ disabled, onAdd }) => {
   const [typed, setTyped] = useState('');
 
@@ -61,10 +60,6 @@ const AddStatus: FC<AddStatusProps> = ({ disabled, onAdd }) => {
   );
 };
 
-/**
- * The statuses agents may move a ticket to, as chips: the board's to pick from, and any saved or
- * typed by name that the board doesn't have, marked as such. None picked allows any status.
- */
 export const MoveToStatuses: FC<MoveToStatusesProps> = ({ form, board, disabled }) => {
   const error = useFieldError(form, 'moveTo');
   const statuses = boardStatusNames(board);

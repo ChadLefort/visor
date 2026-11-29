@@ -357,7 +357,6 @@ export const PullPage: FC = () => {
       {detail.error && <QueryErrorNotice query={detail} />}
       {data && (
         <>
-          {/* The diff follows the pull request's last update, so reading the details again is enough. */}
           <PullHeader
             data={data}
             status={status}

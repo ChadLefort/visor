@@ -30,7 +30,6 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
   public let error: Bool?
   public let images: [ImageAttachment]?
   public let shell: ShellCommand?
-  /// What the model thought at this point of its turn, as a message of its own with no `text`.
   public let thinking: String?
 
   public struct ShellCommand: Decodable, Sendable, Hashable {
@@ -80,7 +79,6 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
 
   public var isInstructions: Bool { source == "workflow" }
 
-  /// A background subagent's report.
   public var isReport: Bool { source == "agent" }
 
   public var isToolCall: Bool { toolPhase == "call" }
@@ -201,7 +199,6 @@ public struct StageAgent: Decodable, Sendable, Hashable, Identifiable {
   public var blocked: Bool { status == "blocked" }
 }
 
-/// Where a run is, as `RUN_STATES` in `packages/shared/src/types.ts` names it.
 public enum RunState: OpenEnum, Sendable, Hashable {
   case working, waiting, handedBack, stopped, failed, moved
   case other(String)

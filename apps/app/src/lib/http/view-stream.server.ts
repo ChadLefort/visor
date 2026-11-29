@@ -68,7 +68,6 @@ const enqueue = (pump: StreamPump, data: string) => {
   const chunk = encoder.encode(data);
   const queued = MAX_STREAM_BYTES - (pump.controller.desiredSize ?? MAX_STREAM_BYTES);
 
-  // The watermark bounds backlog, not a single complete snapshot.
   if (queued > 0 && queued + chunk.byteLength > MAX_STREAM_BYTES) {
     if (cleanupStream(pump))
       pump.controller.error(new Error('Stream consumer is too slow. Reconnect to recover.'));
@@ -176,7 +175,6 @@ const sendUpdate = async (pump: StreamPump) => {
 
   if (!update) return heartbeat(pump);
 
-  // A session can expire or be revoked while the view is being read.
   if (!(await sessionValid(pump, true))) return pump.close();
 
   enqueue(pump, `event: ${update.event ?? event}\ndata: ${update.data}\n\n`);
@@ -259,7 +257,6 @@ const createPump = (
   return pump;
 };
 
-/** The open streams, which close together, and the reads still running, which shutdown waits for. */
 export type ViewStreams = Pick<StreamSource, 'streams' | 'reads'>;
 
 export const viewStream = (

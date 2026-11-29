@@ -17,11 +17,9 @@ export type FakeHomeOptions = {
   entities?: Registry;
   devices?: Registry;
   unit?: string;
-  /** Ignores pings, like a connection that died without closing. */
   silent?: boolean;
   /** Each weather forecast, as `weather/subscribe_forecast` and `weather.get_forecasts` give it. */
   forecasts?: Partial<Record<FakeForecastType, Record<string, unknown>[]>>;
-  /** Refuses `weather/subscribe_forecast`, like a Home Assistant without it. */
   noForecastSubscribe?: boolean;
   /**
    * Answers more commands, before the fake's own: true when it took the message. `send` writes to
@@ -56,7 +54,6 @@ type Message = {
 
 type Forecasts = ReturnType<typeof createForecasts>;
 
-// Weather forecasts both ways Home Assistant offers them: followed, or asked for once.
 const createForecasts = (options: FakeHomeOptions) => {
   const forecasts = structuredClone(options.forecasts ?? {});
   let followers = new Map<number, { socket: ServerWebSocket<unknown>; type: FakeForecastType }>();
@@ -81,7 +78,6 @@ const createForecasts = (options: FakeHomeOptions) => {
       return true;
     },
     unsubscribe: (id: number | undefined) => followers.delete(id ?? -1),
-    /** `weather.get_forecasts` with `return_response`, keyed by the entity asked about. */
     response: (message: Message) => ({
       context: { id: 'fake' },
       response: {
@@ -90,7 +86,6 @@ const createForecasts = (options: FakeHomeOptions) => {
         },
       },
     }),
-    /** A new forecast, sent to whoever follows that type. */
     push: (type: FakeForecastType, forecast: Record<string, unknown>[]) => {
       forecasts[type] = forecast;
 
@@ -106,7 +101,6 @@ const createForecasts = (options: FakeHomeOptions) => {
   };
 };
 
-// The weather commands, answered when the message is one; `false` when it isn't.
 const handleWeather = (
   forecasts: Forecasts,
   socket: ServerWebSocket<unknown>,
@@ -132,10 +126,6 @@ const handleWeather = (
   return asksForecast;
 };
 
-/**
- * Answers like Home Assistant's websocket API on a local port: authentication, `get_config`, the
- * three registries, `subscribe_events` and `subscribe_entities`. Nothing leaves this machine.
- */
 export const startFakeHome = (options: FakeHomeOptions = {}) => {
   const states = structuredClone(options.states ?? {});
   const sockets = new Set<ServerWebSocket<unknown>>();
@@ -150,7 +140,6 @@ export const startFakeHome = (options: FakeHomeOptions = {}) => {
   const result = (socket: ServerWebSocket<unknown>, id: number | undefined, value: unknown) =>
     send(socket, { id, type: 'result', success: true, result: value });
 
-  // Only the ids asked about, as the recorder answers.
   const only = (rows: Record<string, unknown> | undefined, ids: string[] = []) =>
     Object.fromEntries(ids.flatMap((id) => (rows?.[id] ? [[id, rows[id]]] : [])));
 
@@ -222,7 +211,6 @@ export const startFakeHome = (options: FakeHomeOptions = {}) => {
     },
   });
 
-  // Sends an entity event to every follower, applying it to the fake's own states as well.
   const push = (event: {
     a?: Record<string, FakeState>;
     c?: Record<string, unknown>;
@@ -239,18 +227,14 @@ export const startFakeHome = (options: FakeHomeOptions = {}) => {
     connections: () => connections,
     open: () => sockets.size,
     push,
-    /** A new forecast for every follower of that type, and for whoever asks after. */
     forecast: forecasts.push,
-    /** How many forecast subscriptions are open. */
     forecastFollowers: forecasts.followers,
-    /** A state change, as Home Assistant sends one: the new state and when it changed. */
     change: (
       id: string,
       state: string,
       attributes: Record<string, unknown> = {},
       lc = Date.now() / 1000,
     ) => push({ c: { [id]: { '+': { s: state, a: attributes, lc } } } }),
-    /** Every connection drops, as when Home Assistant restarts. */
     drop: () => {
       for (const socket of sockets) socket.close();
 
@@ -320,7 +304,6 @@ export const startStalledHome = ({ admit = false } = {}) => {
           `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`,
         );
 
-        // Lets Visor in without waiting for its token, then never says another word.
         if (admit)
           socket.write(
             Buffer.concat([textFrame({ type: 'auth_required' }), textFrame({ type: 'auth_ok' })]),

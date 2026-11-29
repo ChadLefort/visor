@@ -24,7 +24,6 @@ export const cliBuildEnvironment = (env: Record<string, string | undefined>) => 
   return rest;
 };
 
-/** The production client and server, as `bun run build` makes them, then visor beside them. */
 export const buildApp = async () => {
   await run([
     process.execPath,
@@ -54,7 +53,6 @@ const ManifestSchema = z.record(
   }),
 );
 
-/** The main pages, each with the route files whose code it needs before it renders. */
 export const PAGES = {
   '/chat': { url: '/chat', routes: ['_workspace.tsx', '_workspace.chat.index.tsx'] },
   '/development/$key': {
@@ -76,7 +74,6 @@ type Manifest = z.infer<typeof ManifestSchema>;
 
 type Sizes = Map<string, number>;
 
-// Every chunk the keys import statically, themselves included.
 const closure = (manifest: Manifest, keys: string[]) => {
   const seen = new Set<string>();
   const pending = [...keys];
@@ -141,7 +138,6 @@ const largestChunks = (manifest: Manifest, sizes: Sizes) => {
     });
 };
 
-/** First-load bytes per page from the static import graph, the largest chunks, and totals. */
 export const measureBundle = async (): Promise<Metric[]> => {
   const client = join(BUILD, 'client');
   const manifest = ManifestSchema.parse(await Bun.file(join(client, '.vite/manifest.json')).json());

@@ -24,7 +24,6 @@ type TodoEditorProps = {
 export const TodoEditor: FC<TodoEditorProps> = ({ todo, onClose, onSelect }) => {
   const draft = useTodoForm(todo, onClose);
   const [status, setStatus] = useState('');
-  // Focus fills the window for writing, as an expanded diff does, and opens at the default size.
   const [focus, setFocus] = useState(false);
   const saveLabel = todo ? 'Save' : 'Add todo';
   const mobile = useIsMobile();

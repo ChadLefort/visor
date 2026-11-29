@@ -19,7 +19,6 @@ const focusRow = (page: Page, text: string) =>
     .filter({ hasText: new RegExp(`^${text}$`) })
     .focus();
 
-// Each press of `key` lands on the next of `expected`.
 const steps = async (page: Page, key: string, expected: readonly string[]) => {
   for (const text of expected) {
     await press(page, key);
@@ -64,7 +63,6 @@ test('j and k cross lists, Show more and folded sections in both directions', as
     'Needs you',
   ]);
 
-  // Stepping moves focus without picking rows, as the grids' own arrow keys would.
   await expect(page.locator('[aria-selected=true]')).toHaveCount(0);
 });
 

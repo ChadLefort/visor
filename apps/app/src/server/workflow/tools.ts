@@ -249,7 +249,6 @@ export const tidyUpTool = defineTool({
   execute: async (args, api, context) => {
     const owner = await readOwner(api, api.conversationId, context);
 
-    // A subagent's panels are its primary's, so it leaves them alone.
     if (owner !== api.conversationId) throw new Error(PRIMARY_ONLY.tidy_up);
 
     const cleared = await api.commit(async (tx) => {
@@ -437,10 +436,6 @@ const prepareWorkspaceTool = (
     },
   });
 
-/**
- * A Jira ticket whose key links several projects starts in the first, and its agent moves it to
- * the one the work belongs in, as the owner can, until its worktree exists.
- */
 const chooseProjectTool = (readSettings: ReadSettings, projectFolders: () => Promise<string[]>) =>
   defineTool({
     ...toolRegistration('choose_project'),
@@ -480,7 +475,6 @@ const chooseProjectTool = (readSettings: ReadSettings, projectFolders: () => Pro
     },
   });
 
-/** `executable` is a test's stand-in for Visor's own CLI. */
 export const createWorkspaceTools = (
   workspaces: () => Workspaces,
   readSettings: ReadSettings,

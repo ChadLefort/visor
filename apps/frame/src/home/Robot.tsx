@@ -9,7 +9,6 @@ const LIGHT: Record<VacuumPhase, string> = {
   needs: 'var(--danger, var(--warning))',
 };
 
-// The side brush's three bristles, spinning while it cleans.
 const Brush = ({ spinning }: { spinning: boolean }) => (
   <g transform="translate(-62 -60)">
     <g className={spinning ? 'robot-spin' : undefined}>
@@ -29,7 +28,6 @@ const Brush = ({ spinning }: { spinning: boolean }) => (
   </g>
 );
 
-// Seen from above, front up: the bumper, the lidar turret and the status light.
 const Body = ({ phase, mini }: { phase: VacuumPhase; mini: boolean }) => (
   <>
     <circle
@@ -149,12 +147,6 @@ const Scene = ({ phase, mini }: { phase: VacuumPhase; mini: boolean }) => {
   }
 };
 
-/**
- * The vacuum from above, drawn by what it's doing: cleaning, its side brush spins, its lidar sweeps
- * and the floor slides under it; docked, its light breathes; heading home, it rolls to the dock; in
- * trouble, a ring pulses. A mini one, in an icon box, is lighter and has no floor. Nothing moves
- * for people who ask for less motion.
- */
 export const Robot = ({
   phase,
   size,

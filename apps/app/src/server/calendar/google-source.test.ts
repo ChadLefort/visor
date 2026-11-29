@@ -29,7 +29,6 @@ const googleEvent = (calendar: GoogleCalendar, title: string): GoogleCalendarEve
   time: { kind: 'timed', start: '2026-03-08T15:00:00.000Z', end: '2026-03-08T16:00:00.000Z' },
 });
 
-// Google through a stub: two calendars, the owner's failing on request, and what's inserted.
 const fakeGoogle = (failing: string[] = []) => {
   const asked: string[] = [];
   const inserted: GoogleEventInput[] = [];

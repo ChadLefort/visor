@@ -25,7 +25,6 @@ class CameraTest {
     host.lifecycle.ring("camera.door")
     assertEquals(Placement(null, "camera.door"), host.placed.last())
 
-    // The doorbell gives the frame back to the card still showing.
     host.lifecycle.ring(null)
     assertEquals(Placement("garage card", "camera.garage"), host.placed.last())
     host.lifecycle.hide("garage card")
@@ -43,7 +42,6 @@ class CameraTest {
     assertEquals(10_000L, host.scheduler.delayed.single().second)
     assertEquals(0, host.destroyed)
 
-    // Back within the ten seconds: the same view, nothing destroyed.
     host.lifecycle.show("card", "camera.door")
     assertTrue(host.scheduler.delayed.isEmpty())
     host.scheduler.fire()
@@ -66,7 +64,6 @@ class CameraTest {
     assertNull(host.placed.last())
     assertEquals(1, host.destroyed)
     assertTrue(host.scheduler.delayed.isEmpty())
-    // A card hidden later changes nothing more.
     host.lifecycle.hide("card")
     assertEquals(1, host.destroyed)
   }
@@ -80,7 +77,6 @@ class CameraTest {
     assertEquals("camera.door", gate.showing(1_000L, voiceActive = false))
     assertEquals(61_000L, gate.endsAt(1_000L))
 
-    // A voice satellite in use comes first; the doorbell is back after it, within its minute.
     assertNull(gate.showing(20_000L, voiceActive = true))
     assertEquals("camera.door", gate.showing(30_000L, voiceActive = false))
     assertNull(gate.showing(61_000L, voiceActive = false))
@@ -90,7 +86,6 @@ class CameraTest {
     gate.dismiss()
     assertNull(gate.showing(71_000L, voiceActive = false))
     assertNull(gate.endsAt(71_000L))
-    // A new press shows even after the last one was tapped away.
     gate.heard("camera.door", 90_000L)
     assertEquals("camera.door", gate.showing(90_000L, voiceActive = false))
   }

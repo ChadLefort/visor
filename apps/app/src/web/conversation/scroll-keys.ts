@@ -3,7 +3,6 @@ import { createKeyReader } from '@visor/ui/keys/keymap';
 import { vimKeyOwner } from '@visor/ui/vim/dom';
 import { isEditable } from '@visor/ui/vim/keys';
 
-/** Steps to the next or previous message (or diff file), or to the next or previous turn. */
 export type JumpAction = 'next-item' | 'previous-item' | 'next-section' | 'previous-section';
 
 export type ScrollAction =
@@ -37,7 +36,6 @@ const ACTIONS = Object.keys(SCROLL_KEYS) as (keyof typeof SCROLL_KEYS)[];
 export const isJump = (action: ScrollAction): action is JumpAction =>
   action.startsWith('next-') || action.startsWith('previous-');
 
-/** How far to scroll so the next or previous item starts at the top of the scroller. */
 export const stepOffset = (scroller: Element, items: Element[], forward: boolean) => {
   const top = scroller.getBoundingClientRect().top;
   const offsets = items.map((item) => item.getBoundingClientRect().top - top);
@@ -45,8 +43,6 @@ export const stepOffset = (scroller: Element, items: Element[], forward: boolean
   return forward ? offsets.find((offset) => offset > 4) : offsets.findLast((offset) => offset < -4);
 };
 
-// Vim-style scrolling, as the keymap binds it: Ctrl+D/U/F/B/E/Y, j, k, gg, G, { and }, [[ and ]] by
-// default.
 export const createScrollKeys = () => {
   const read = createKeyReader(ACTIONS);
 

@@ -190,7 +190,6 @@ class HomeLayoutTest {
           listOf("thermostat", "temperature").associateWith { id ->
             val card = Device.views(Device.rootView()).first { it.isShown && (it.getTag(com.visor.frame.R.id.grid_card) as? Card)?.id == id }
             val box = (views(card).first { it.getTag(com.visor.frame.R.id.card_header) == true } as ViewGroup).getChildAt(0).screen()
-            // Inside the fill, clear of the corners and the glyph.
             shot.getPixel(box.centerX(), box.top + 6)
           }
         }
@@ -222,7 +221,6 @@ class HomeLayoutTest {
     return Rect(Math.round(all.left), Math.round(all.top), Math.round(all.right), Math.round(all.bottom))
   }
 
-  /** Checks thermostat dial measurements against the web baseline (within 3 px for font-engine differences). */
   private fun dial(card: View, headerBottom: Int, factor: Float, lines: MutableList<String>, problems: MutableList<String>) {
     val dial = views(card).filterIsInstance<com.visor.frame.ui.DialView>().first { it.isShown }
     val d = dial.screen()

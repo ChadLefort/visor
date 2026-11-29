@@ -14,10 +14,6 @@ const GLYPHS: Partial<Record<InstanceIcon, FrameInstance['icon']>> = {
   cloud: 'cloud',
 };
 
-/**
- * A linked instance as the frame's badge shows it, as the app's: its color and icon from Settings,
- * or its letter on the color its name gives once it's no longer linked.
- */
 export const badgeOf = (
   instance: string,
   agent: string | undefined,

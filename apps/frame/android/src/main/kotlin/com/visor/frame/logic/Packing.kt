@@ -25,7 +25,6 @@ object Packing {
     return pages
   }
 
-  /** The first free spot, top to bottom and left to right, where a card `w` by `h` fits beside the others. */
   private fun spot(placed: List<Card>, w: Int, h: Int, columns: Int, rows: Int, top: Int): Pair<Int, Int>? {
     for (y in top..top + rows - h) {
       for (x in 0..columns - w) {
@@ -36,6 +35,5 @@ object Packing {
     return null
   }
 
-  /** A tab's cards in reading order: page by page, then top to bottom, then left to right. */
   fun readingOrder(pages: List<List<Card>>): List<Card> = pages.flatMap { page -> page.sortedWith(compareBy({ it.y }, { it.x })) }
 }

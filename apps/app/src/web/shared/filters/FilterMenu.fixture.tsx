@@ -22,7 +22,6 @@ const OPTIONS = [
 
 const loaded = crypto.randomUUID();
 
-/** Every kind of filter menu, with what they've chosen in a hidden output. */
 export const FilterMenuFixture = () => {
   const [query, setQuery] = useState('release');
   const [state, setState] = useRememberedFilter('fixture:state');

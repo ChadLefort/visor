@@ -14,7 +14,6 @@ const chunk = (type: string, data: Uint8Array) => {
   return out;
 };
 
-// A PNG of `rows`, each a filter byte and then the row's bytes, of the given color type.
 const png = (
   width: number,
   height: number,
@@ -99,14 +98,12 @@ test("refuses what isn't a PNG it can read", () => {
   expect(() => decodePng(new Uint8Array([1, 2, 3]))).toThrow("isn't a PNG");
   expect(() => decodePng(image.subarray(0, 30))).toThrow('cut short');
 
-  // A 16-bit depth.
   const deep = image.slice();
 
   deep[24] = 16;
   expect(() => decodePng(deep)).toThrow('Only 8-bit');
 
   expect(() => decodePng(png(1, 1, 2, [[9, 1, 2, 3]]))).toThrow("isn't one PNG has");
-  // Rows short of what the header says.
   expect(() => decodePng(png(2, 1, 2, [[0, 1, 2, 3]]))).toThrow('cut short');
 });
 

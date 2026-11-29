@@ -51,11 +51,6 @@ const LookSlider: FC<LookSliderProps> = ({
   </Slider>
 );
 
-/**
- * The Mac app window's see-through look, like Ghostty's background-opacity and
- * background-blur-radius. It applies as the sliders move and the app keeps it, apart from the
- * Settings draft; only this Mac's own page shows it.
- */
 export const WindowSettings: FC = () => {
   const look = useWindowLook();
   const canChange = useCanChangeWindowLook();

@@ -10,10 +10,6 @@ const SignedInKeymapSync: FC = () => {
   return null;
 };
 
-/**
- * The owner's keys, Vim mode and the Mac app's menus follow the dashboard on every page once
- * signed in, Settings included.
- */
 export const KeymapSync: FC = () => {
   const session = useSession().data;
 

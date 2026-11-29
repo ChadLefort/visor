@@ -16,7 +16,6 @@ import { isNewOwnerPassword } from './authentication';
 
 type PasswordSetupProps = {
   metadata: AuthenticationMetadata | null;
-  /** While the sign-in details are read, when whether it can be set yet is a bone. */
   reading?: boolean;
   disallow?: readonly string[];
   disabled: boolean;

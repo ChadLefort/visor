@@ -44,7 +44,6 @@ it('the agent moving to a new pull request keeps the one it was on listed', () =
   expect(item.pullRequest).toEqual(pull('site', 2));
   expect(item.linkedPulls).toEqual([pull('site', 1)]);
 
-  // Back to one already linked: it's current again and no longer listed twice.
   switchPull(item, pull('site', 1));
   expect(item.pullRequest).toEqual(pull('site', 1));
   expect(item.linkedPulls).toEqual([pull('site', 2)]);

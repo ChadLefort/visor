@@ -1,19 +1,12 @@
 import { chatHarnessForProgram, chatHarnessInfo } from '@visor/shared/terminal-chat';
 import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
 
-/** How long output must pause before a look, so it sees the program once it has started or quit. */
 const SETTLE_MS = 300;
 
-/**
- * How long after a trigger each burst of output gets a look of its own, for a program slow to start
- * or quit, like an agent that prints its goodbye and then saves its session.
- */
 const FOLLOW_MS = 2_000;
 
-/** Output after this long without any may come from a program that started or ended on its own. */
 const QUIET_MS = 2_000;
 
-/** Enter, and Ctrl-C and Ctrl-D, which end most programs without one. */
 const ENDS_COMMAND = ['\r', '\n', '\u0003', '\u0004'];
 
 const NO_HARNESS: TerminalChatStatus = { harness: null };

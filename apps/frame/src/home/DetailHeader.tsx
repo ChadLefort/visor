@@ -12,9 +12,7 @@ export const DetailHeader = ({
 }: {
   title: string;
   subtitle?: string;
-  /** What stands before the title, like the badge of the instance a chat is on. */
   mark?: ReactNode;
-  /** What the back button says, for a screen that doesn't go back to Home. */
   back?: string;
   onBack: () => void;
   children?: ReactNode;

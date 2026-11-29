@@ -101,7 +101,6 @@ type StackCatalog = {
   stacks?: { trunk?: { branch?: unknown }; branches?: { branch?: unknown }[] }[];
 };
 
-// The branch below this one in its `gh stack`, or the stack's trunk for the bottom one.
 const stackBase = async (git: Git, branch: string) => {
   try {
     const common = (await git(['rev-parse', '--path-format=absolute', '--git-common-dir'])).trim();
@@ -122,8 +121,6 @@ const stackBase = async (git: Git, branch: string) => {
   return undefined;
 };
 
-// What the branch builds on: its stack parent, the part this ticket finished before it, or the
-// base gh recorded for its pull request.
 const baseBranch = async (git: Git, branch: string, ticket: TicketState) => {
   const [stacked, recorded] = await Promise.all([
     stackBase(git, branch),
@@ -299,10 +296,6 @@ const failureReason = (error: unknown) => {
   return 'WORKSPACE is unavailable. Check that the configured checkout still exists.';
 };
 
-/**
- * A worktree of the repository on the linked ticket's branch (`PROJ-1` or `PROJ-1-<description>`), for
- * a chat whose agent made one without `prepare_workspace`. The newest wins when there are several.
- */
 export const linkedWorktree = async (repository: string, key: string) => {
   if (!isTaskKey(key)) return undefined;
 
@@ -319,13 +312,10 @@ export const linkedWorktree = async (repository: string, key: string) => {
 
     return worktrees.at(-1);
   } catch {
-    // No verifiable linked worktree means the chat uses its own checkout.
-
     return undefined;
   }
 };
 
-/** Where a chat outside a worktree works: its linked ticket's worktree, or else its repository. */
 export const chatCheckout = async (repository: string, linkedTicket?: { key: string }) =>
   (linkedTicket && (await linkedWorktree(repository, linkedTicket.key))) || repository;
 

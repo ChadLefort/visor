@@ -6,7 +6,6 @@ const FIXTURE = new URL('./ContextBurden.fixture.tsx', import.meta.url);
 // A Mac's overlay scrollbar takes no room and draws over what's under it, up to about this wide.
 const OVERLAY_SCROLLBAR = 15;
 
-// Enough instruction parts that every one of them scrolls, each with a three-digit count.
 const items = Array.from({ length: 30 }, (_, index) => ({
   label: `Section ${index + 1}`,
   tokens: 999 - index * 20,
@@ -71,7 +70,6 @@ test('every count stays clear of the list’s scrollbar, and the last part shows
   for (const right of layout.counts) {
     expect(right).toBeLessThanOrEqual(layout.clear);
     expect(right).toBeLessThanOrEqual(layout.content);
-    // Right-aligned with each other, and with the sections' sizes above and below.
     expect(right).toBeCloseTo(layout.counts[0] ?? 0, 0);
   }
 

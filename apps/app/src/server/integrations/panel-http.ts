@@ -28,7 +28,6 @@ export const search = queryOf(
   }),
 );
 
-// A Jira key, for the issue itself or the pull requests that name it.
 export const ticket = paramOf(z.object({ key: z.string().regex(JIRA_KEY) }));
 
 export const ok = { ok: true } as const;

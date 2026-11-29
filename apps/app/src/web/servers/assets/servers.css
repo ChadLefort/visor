@@ -227,7 +227,6 @@
   font-size: var(--text-sm);
   list-style: none;
 }
-/* A chart's reading or legend while it loads, centred on the title's line. */
 .server-chart-header > .bone {
   align-self: center;
 }
@@ -291,7 +290,6 @@
   text-align: right;
 }
 
-/* Phones give the main content no padding of their own. */
 @media (max-width: 640px) {
   .servers-view {
     padding-inline: var(--space-4);

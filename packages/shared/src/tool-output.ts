@@ -1,4 +1,3 @@
-/** A tool's reply as text: the transcript keeps it as its content blocks, JSON encoded. */
 export const toolOutputText = (output: string) => {
   try {
     const blocks: unknown = JSON.parse(output);

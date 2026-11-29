@@ -5,11 +5,9 @@ import { FRAME_LIGHT_STEPS as DEFAULT_STEPS } from '@visor/shared/frame';
 import { activeStep, dragLevel, tapLevel } from './brightness';
 
 it('sets exactly a step tapped near its mark, else the level under the finger', () => {
-  // A 300 px track: the 30 mark is at 90 px.
   expect(tapLevel(90, 300, DEFAULT_STEPS)).toBe(30);
   expect(tapLevel(110, 300, DEFAULT_STEPS)).toBe(30);
   expect(tapLevel(70, 300, DEFAULT_STEPS)).toBe(30);
-  // 25 px off: the finger's own level.
   expect(tapLevel(115, 300, DEFAULT_STEPS)).toBe(38);
   // Past either end stays within 0 to 100, and the 100 mark takes the end.
   expect(tapLevel(-20, 300, DEFAULT_STEPS)).toBe(0);

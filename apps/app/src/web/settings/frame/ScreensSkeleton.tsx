@@ -3,7 +3,6 @@ import type { FC, ReactNode } from 'react';
 
 import { FrameStage } from './FrameStage';
 
-// A screen in the strip: its thumbnail and its name under it.
 const ShotBone: FC<{ index: number }> = ({ index }) => (
   <span className="se-shot" style={wave(index)}>
     <span className="sb-thumb" />
@@ -13,8 +12,6 @@ const ShotBone: FC<{ index: number }> = ({ index }) => (
   </span>
 );
 
-// The strip as the usual frame has it: Photos, three tabs and Add a tab, when it goes back to
-// photos, and Night at its hours.
 const StripBones: FC = () => (
   <section className="se-strip" {...skeleton("Loading the frame's screens")}>
     <ShotBone index={0} />
@@ -38,7 +35,6 @@ const StripBones: FC = () => (
   </section>
 );
 
-// What can be added: the Cards and Devices switch, then a row for each kind of card.
 const AddBones: FC = () => (
   <aside className="se-panel se-add-panel" aria-hidden="true">
     <div className="frame-segmented-inline">
@@ -95,8 +91,6 @@ const FieldBone: FC<{ label: number; button?: boolean; children?: ReactNode }> =
   </div>
 );
 
-// The picked tab's panel: its name, the Name and Icon fields, Center the cards, its pages and
-// Remove this tab.
 const PickedBones: FC = () => (
   <aside className="se-panel se-picked" aria-hidden="true">
     <h2>
@@ -133,10 +127,6 @@ const PickedBones: FC = () => (
   </aside>
 );
 
-/**
- * Edit screens while the frame's settings load: the bar as it will be, the strip of screens, the
- * cards to add, the frame at its size and the picked tab's panel, in their places.
- */
 export const ScreensSkeleton: FC<{ bar: ReactNode }> = ({ bar }) => (
   <div className="se-page">
     {bar}

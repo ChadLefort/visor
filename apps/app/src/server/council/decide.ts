@@ -1,5 +1,3 @@
-// What lands once a council that makes changes finishes: the reviewers' plan, carried out by an
-// Apply agent, one worker's changes as they are, or nothing.
 import type { Context } from '@earendil-works/chord/context';
 import type { Task } from '@earendil-works/pi-durable';
 import { APPLY_SLOT, type ApplyCouncil } from '@visor/shared/council';
@@ -23,7 +21,6 @@ import { applyPatch, removeRunWorktrees } from './worktrees';
 
 const FINISHING = { status: 'running', checkpoint: { phase: 'finish' } } as const;
 
-// Changes the run, and with `end`, ends the task in the same commit.
 const commitRun = (
   runtime: Runtime,
   runId: string,
@@ -64,10 +61,6 @@ const landedText = (run: StoredCouncilRun, answer?: string) => {
     : `The owner applied none of the ${council} council's changes. Carry on.\n\nNothing was applied.`;
 };
 
-/**
- * Closes a run once its pick landed: done, a message to the conversation saying what landed, and
- * its workers' worktrees gone. Apply that ended without an answer sends the run back to `decide`.
- */
 export const finish = async (runtime: Runtime, runId: string, context: Context) => {
   await settleRole(runtime, runId, 'apply', context);
 
@@ -109,7 +102,6 @@ export const finish = async (runtime: Runtime, runId: string, context: Context) 
   );
 };
 
-// Apply works in the primary's worktree on the reviewers' plan; an earlier one that failed goes.
 const startApply = async (
   dependencies: CouncilDependencies,
   runtime: Runtime,

@@ -79,7 +79,6 @@ export const ModelCatalogSchema = z
      */
     runnable: z.optional(z.array(z.string())),
     preferences: z.optional(ModelPickerPreferencesSchema),
-    /** The models the owner left out of the pickers, so one a chat still uses can show. */
     hidden: z.optional(z.array(ModelOptionSchema)),
     workspace: z.object({
       path: z.nullable(z.string()),
@@ -102,10 +101,6 @@ export type ModelCatalog = z.infer<typeof ModelCatalogSchema>;
 export const ModelVisibilitySchema = z.object({
   models: z.array(ModelOptionSchema),
   chosen: ChosenModelsSchema,
-  /**
-   * Where `chosen` comes from: the owner's choice in Visor, Pi's `enabledModels` until there is
-   * one, or neither, which offers every model.
-   */
   source: z.enum(['visor', 'pi', 'none']),
 });
 
@@ -133,7 +128,6 @@ export const ConversationSnapshotSchema = z.object({
   partialThinking: z.optional(z.string()),
   tools: z.array(LiveToolSchema),
   permission: z.optional(PermissionRequestSchema),
-  /** Owner shell commands still running, by message id, while their messages show them as started. */
   shells: z.optional(z.record(z.string(), ShellCommandSchema)),
   pending: z.array(PendingMessageSchema),
   usage: SessionUsageSchema,
@@ -149,7 +143,6 @@ export const ConversationMessageSchema = z
     content: ContentSchema,
     images: z.optional(ImageAttachmentsSchema),
     fileMentions: z.optional(FileMentionsSchema),
-    /** The model a mention in the message picked, which the conversation switches to first. */
     agent: z.optional(AgentSettingsSchema),
     handOff: z.optional(HandOffInputSchema),
     mentions: z.optional(MessageMentionsSchema),

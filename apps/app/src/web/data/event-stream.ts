@@ -161,7 +161,6 @@ const checkedPatch = (
 
     if (parsed && !parsed.success) return undefined;
 
-    // Like a whole parse, a key the schema doesn't know is left out.
     if (parsed?.data === undefined) delete next[key];
     else next[key] = parsed.data;
   }

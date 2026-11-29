@@ -49,7 +49,6 @@ const waitingOn = (board: JiraBoard, issue: JiraIssue) => {
 const COMPLETED = new Set<WorkStage>(END_STAGES);
 
 type JiraSidebarListProps = {
-  /** Needs you's Jira handoffs and reviews, which My tickets leaves to it until a search. */
   handoffs: NeedsYouItem[];
   onNavigate?: () => void;
 };

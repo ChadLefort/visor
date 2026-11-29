@@ -1,7 +1,3 @@
-// The pages the shift group measures, the parts of each it follows from the loading state to the
-// loaded one, and how much layout shift each may show.
-
-/** A part's selector, or the skeleton's and the content's when the content replaces a bone. */
 export type Part = string | { loading: string; loaded: string };
 
 export type Size = {
@@ -33,22 +29,15 @@ type DemoKeys = { chats: { key: string }[]; projects?: { path: string }[] };
 type PageDefinition = Omit<ShiftPage, 'budget'>;
 
 export type ShiftPage = {
-  /** Its name in the bench's metrics, the report and the screenshots' names. */
   name: string;
-  /** Its path, or how to find one in the demo's dashboard for a key the demo makes up. */
   path: string | ((dashboard: DemoKeys) => string | undefined);
-  /** The reads held back to show the loading state, by path; every API read by default. */
   hold?: RegExp;
-  /** Shown once the page's loading state is up; the app's shell by default. */
   ready?: string;
   parts: Record<string, Part>;
-  /** The rows the skeleton draws and the rows the content has, counted in each state. */
   rows?: { loading: string; loaded: string };
-  /** The most layout shift the page may show on each visit at each size, whatever the baseline holds. */
   budget: Record<Visit, Budget>;
 };
 
-/** Each of the first `count` children of `root` as a part, so a skeleton's blocks pair with the content's. */
 const blocks = (root: string, count: number) =>
   Object.fromEntries(
     Array.from({ length: count }, (_, index) => [
@@ -62,7 +51,6 @@ const nth = (name: string, selector: string, count: number) =>
     Array.from({ length: count }, (_, index) => [`${name} ${index + 1}`, `${selector}@${index}`]),
   );
 
-// Each of the first three columns' first card, which its bone stands in for.
 const BOARD_CARDS = Object.fromEntries(
   [1, 2, 3].map((column) => [
     `card ${column}`,
@@ -72,7 +60,6 @@ const BOARD_CARDS = Object.fromEntries(
 
 const same = (selector: string) => ({ loading: selector, loaded: selector });
 
-// The workspace around every view: the rail, the top bar and the sidebar.
 const SHELL = {
   rail: 'nav.workspace-views',
   'rail last': 'nav.workspace-views > :last-child',
@@ -349,7 +336,6 @@ const PAGES: PageDefinition[] = [
   {
     name: 'frame screens',
     path: '/settings/frame/screens',
-    // A page of its own, without the settings around it.
     ready: '.se-page',
     parts: {
       'top bar': '.se-bar',

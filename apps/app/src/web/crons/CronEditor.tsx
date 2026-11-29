@@ -62,7 +62,6 @@ const RUNS_CHOICES = [
 
 type RunsChoice = (typeof RUNS_CHOICES)[number]['value'];
 
-/** Everything the editor changes, with the schedule as its fields hold it. */
 type CronDraft = Pick<CronInput, 'name' | 'prompt' | 'project' | 'enabled' | 'script' | 'model'> & {
   scriptTimeoutMinutes: number;
   discord: DiscordTarget;
@@ -183,7 +182,6 @@ const useCronForm = (
 
   const pending = useSelector(form.store, (state) => state.isSubmitting);
   const canSave = useSelector(form.store, (state) => state.canSubmit);
-  // What keeps the draft from saving, for the prompt's focus mode, where the other fields are hidden.
   const problem = useSelector(form.store, (state) => draftProblem(state, state.errors[0]));
   const saving = draftSave({ form, pending, canSave, error: actions.error, problem });
 

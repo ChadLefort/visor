@@ -60,14 +60,12 @@ import './assets/deploy.css';
 
 type Group = { id: number; tag: string; apps: string[] };
 
-// What visor says each app is: a database, an API or a client.
 const APP_KINDS = {
   database: { icon: Database, label: 'Database' },
   api: { icon: Server, label: 'API' },
   client: { icon: MonitorSmartphone, label: 'Client' },
 } as const satisfies Record<DeployAppKind, unknown>;
 
-/** What visor says about its targets beyond the names: which apps are what, which places are production. */
 type Targets = Pick<DeployOptions, 'kinds' | 'production'>;
 
 const AppIcon: FC<{ targets: Targets; app?: string }> = ({ targets, app }) => {
@@ -191,7 +189,6 @@ const TagMenuItem: FC<TagMenuItemProps> = ({ item, value, newest }) => (
   </MenuItem>
 );
 
-// The newest tags to search, or any other typed in; visor checks it's a real tag name.
 const TagPicker: FC<TagPickerProps> = ({ tags, value, isDisabled, onChange }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -247,7 +244,6 @@ const TagPicker: FC<TagPickerProps> = ({ tags, value, isDisabled, onChange }) =>
 type ReleaseProps = {
   group: Group;
   options: DeployOptions;
-  /** Apps another tag already deploys, which this one can't. */
   taken: Set<string>;
   form: DeployForm;
   isDisabled: boolean;
@@ -363,7 +359,6 @@ const runPath = (url: string | undefined, fallback: string) => {
   return { owner: found?.[1] ?? owner, repo: found?.[2] ?? repo };
 };
 
-// The run's own state once GitHub has it, from the query Recent deploys reads for the same run.
 const RunStatus: FC<{ repository: string; runId: number; result: DeployResult }> = ({
   repository,
   runId,
@@ -458,7 +453,6 @@ const DispatchList: FC<DispatchListProps> = ({ dispatches, dispatching, running,
 
 type ConfirmProps = {
   repo: string;
-  /** While the deploy starts, so the button can't be pressed again on the way out. */
   starting: boolean;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -469,7 +463,6 @@ type ConfirmProps = {
   onConfirm: () => void;
 };
 
-// Production waits for the owner to say so in as many words.
 const ConfirmDeploy: FC<ConfirmProps> = ({
   repo,
   starting,
@@ -515,7 +508,6 @@ const ConfirmDeploy: FC<ConfirmProps> = ({
   );
 };
 
-// Before the deploy goes out these warn; once it has, they say what it did.
 const PlanWarnings: FC<{ production: boolean; migrations: boolean; sent: boolean }> = ({
   production,
   migrations,
@@ -570,7 +562,6 @@ const Summary: FC<{ dispatching: Dispatching; onAgain: () => void }> = ({
 type PlanHeadingProps = {
   count?: number;
   planning: boolean;
-  /** Whether the plan on screen is current, so Deploy starts what it shows. */
   ready: boolean;
   running: boolean;
   finished: boolean;
@@ -650,7 +641,6 @@ const Plan: FC<PlanProps> = ({ options, form, sent, dispatching, running, onDepl
 
 type RunStateProps = { repository: string; runId: number; detail: UseQueryResult<GithubRunDetail> };
 
-// What an open row holds: the run's jobs, or until there are some, why not and the way to the run.
 const RunState: FC<RunStateProps> = ({ repository, runId, detail }) => {
   if (detail.data?.jobs.length)
     return (
@@ -705,7 +695,6 @@ const RecentRun: FC<{ run: DeployRun; options: DeployOptions }> = ({ run, option
   );
 };
 
-// The deploys visor started, newest first; each opens on its jobs, steps and logs as they go.
 const RecentDeploys: FC<{ options: DeployOptions }> = ({ options }) => {
   const runs = useQuery(deployRunsOptions);
 

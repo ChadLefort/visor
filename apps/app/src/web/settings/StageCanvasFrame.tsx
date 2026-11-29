@@ -7,11 +7,8 @@ import { ADD_NODE, canvasHeight, stagePlaces } from './stage-places';
 import type { StageDraft } from './workflow-draft';
 import './assets/stage-canvas.css';
 
-// The canvas's frame, bar and legend, apart from React Flow, so its place is kept while that loads.
-
 type CanvasBarProps = {
   hintId?: string;
-  /** Left out while the canvas loads, when neither button does anything yet. */
   onTidy?: () => void;
   onFit?: () => void;
   tidyDisabled?: boolean;
@@ -66,14 +63,9 @@ export const CanvasLegend: FC = () => (
 
 type StageCanvasSkeletonProps = {
   stages: readonly StageDraft[];
-  /** The frame's width, which places the stages as the canvas will. */
   width: number;
 };
 
-/**
- * The canvas's place while React Flow loads, at the height the stages will take, with a circle for
- * each where the rail starts.
- */
 export const StageCanvasSkeleton: FC<StageCanvasSkeletonProps> = ({ stages, width }) => {
   const places = stagePlaces(stages, width);
 

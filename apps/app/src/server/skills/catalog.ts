@@ -13,7 +13,6 @@ import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 
-/** The skills in the owner's skills folder, one per name, in name order. */
 export const readSkills = (root: string): Skill[] => {
   const skills = new Map<string, Skill>();
 
@@ -41,7 +40,6 @@ export const expandSkillCommand = (text: string, root: string) => {
   return request ? `${block}\n\n${request}` : block;
 };
 
-// What one more skill adds to the list, without the list's own heading.
 const listedTokens = (skill: Skill) =>
   skill.disableModelInvocation
     ? 0

@@ -5,17 +5,14 @@ import { Label, Text, TextField } from 'react-aria-components';
 import { ConnectorSection } from './ConnectorSection';
 import { TokenField } from './TokenField';
 
-/** A hub's address and its write-only secret: empty keeps the saved one; `remove` disconnects. */
 export type HubDraft = { url: string; secret: string; remove: boolean };
 
 type HubConnectorProps = {
   name: string;
   icon: ReactNode;
   description: ReactNode;
-  /** The saved address, if any, which offers Disconnect. */
   url: string | undefined;
   secretSet: boolean;
-  /** What Visor last read from it, if it's set up. */
   status: { connected: boolean; error?: string | undefined } | undefined;
   facts: string[];
   placeholder: string;
@@ -34,7 +31,6 @@ const connection = (secretSet: boolean, status: HubConnectorProps['status']) => 
   return { state: 'on', status: 'Connected' } as const;
 };
 
-/** A service Visor reads at an address with a key, like Immich or Beszel. */
 export const HubConnector: FC<HubConnectorProps> = (props) => {
   const { name, value, onChange, disabled } = props;
 

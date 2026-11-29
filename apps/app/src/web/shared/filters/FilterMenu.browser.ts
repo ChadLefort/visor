@@ -9,7 +9,6 @@ test.beforeEach(async ({ page, openFixture }) => {
   await expect(page.locator('output')).toBeAttached();
 });
 
-// A sheet that has finished entering.
 const SHEET = '.bottom-sheet-overlay[data-expanded]:not([data-entering])';
 const SIDEBAR = '.conversation-filter-trigger';
 const CHIPS = 'button[aria-label^="Show crons"]';
@@ -60,7 +59,6 @@ const toggleSidebar = async (page: Page) => {
   await option(page, 'Needs attention').click();
   await until(page, { ...empty, state: ['discord'] });
 
-  // Space and Enter both toggle, and neither closes the menu.
   await option(page, 'Working').focus();
   await page.keyboard.press(' ');
   await until(page, { ...empty, state: ['working', 'discord'] });
@@ -97,7 +95,6 @@ const summarizeChips = async (page: Page) => {
     'aria-label',
     'Show crons: Needs attention, Working, Discord',
   );
-  // The chips' clear leaves the sidebar's choices and the search alone.
   await clear(page, CHIPS);
   await until(page, empty);
 };
@@ -112,8 +109,6 @@ test('toggles several filters with the sheet left open, summarizes and clears th
   await summarizeChips(page);
 });
 
-// The sheet fits the screen and scrolls itself, and each row lines up with the title and keeps its
-// count clear of the label and check.
 const fitsTheScreen = (content: Locator) =>
   content.evaluate((element) => {
     const bounds = element.getBoundingClientRect();

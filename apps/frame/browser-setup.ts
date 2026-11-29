@@ -4,7 +4,6 @@ import { join } from 'node:path';
 
 import { buildFrame } from './build/bundle';
 
-/** Where the run's build of the frame is, for the frame's browser tests. */
 export const FRAME_BUILD_ENV = 'VISOR_FRAME_BUILD';
 
 /**

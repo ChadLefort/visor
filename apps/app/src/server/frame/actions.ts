@@ -95,10 +95,6 @@ const askingConversation = (dashboard: Dashboard, id: string) => {
   return conversationsOf(dashboard).find((ticket) => ticket.key === key && ticket.question);
 };
 
-/**
- * What a frame may do: check a todo off or back on, and take one of the actions a need offered.
- * Each reads Visor fresh first, so a need that changed since the frame drew it answers 409.
- */
 export const createFrameActions = (context: ActionContext) => ({
   todo: async (id: string, done: boolean) => setTodo(context, await context.dashboard(), id, done),
   need: async (id: string, action: string) => {

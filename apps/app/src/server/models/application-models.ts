@@ -21,7 +21,6 @@ import type { Config } from '~/server/runtime/config';
 import type { NativeToolsGate } from '~/server/sandbox/native-tools';
 
 const logger = getLogger(['visor', 'models']);
-// Beside the backend's startup line, which has the same category.
 const timingLogger = getLogger(['visor', 'runtime']);
 
 const defaultModel = ({ globalDefaults }: ApplicationModels, saved: SettingsValues) => {
@@ -272,9 +271,7 @@ export const createApplicationModelState = (
   };
 
   return {
-    /** Settles once Pi's models have loaded, whether or not they could, without asking for them. */
     ready,
-    /** Asks for Pi's models now and settles once they have loaded. */
     whenLoaded,
     reload,
     runtimeModels,

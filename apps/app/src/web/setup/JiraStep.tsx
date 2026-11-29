@@ -124,10 +124,6 @@ const KeyProjects: FC<StepProps> = ({ value, onChange, disabled }) => (
   </div>
 );
 
-/**
- * Setup's optional Jira step: connect, pick a board, review the guessed mapping, link the projects
- * its tickets work in, done.
- */
 export const JiraStep: FC<JiraStepProps> = (props) => {
   const { jira, value, onChange, disabled } = props;
 
