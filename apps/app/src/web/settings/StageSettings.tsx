@@ -12,16 +12,9 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { draftProblem, onDraftSubmit } from '@visor/ui/form';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { FileDown, FileUp, RotateCcw } from 'lucide-react';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import type { ComponentProps, FC } from 'react';
-import {
-  FileTrigger,
-  Form,
-  SwitchButton,
-  SwitchField,
-  TabPanel,
-  Tabs,
-} from 'react-aria-components';
+import { Form, SwitchButton, SwitchField, TabPanel, Tabs } from 'react-aria-components';
 
 import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
 import { draftSave } from '~/web/shared/markdown-editor/editor-save';
@@ -106,6 +99,7 @@ type FileActionsProps = Omit<ResetProps, 'onReset'> & { form: WorkflowForm };
 const FileActions: FC<FileActionsProps> = ({ form, ...reset }) => {
   const { fill, at, disabled } = reset;
   const [problem, setProblem] = useState<string>();
+  const picker = useRef<HTMLInputElement>(null);
 
   const pick = async (files: FileList | null) => {
     const file = files?.[0];
@@ -131,15 +125,26 @@ const FileActions: FC<FileActionsProps> = ({ form, ...reset }) => {
       data-vim-controls
     >
       <div className="settings-actions">
-        <FileTrigger
-          acceptedFileTypes={['application/json', '.json']}
-          onSelect={(files) => void pick(files)}
+        {/* oxlint-disable-next-line visor/comments */}
+        {/* Not a FileTrigger: Tabs renders this again in a hidden pass, where its PressResponder warns. */}
+        <input
+          ref={picker}
+          type="file"
+          hidden
+          accept="application/json,.json"
+          onChange={(event) => {
+            void pick(event.currentTarget.files);
+            event.currentTarget.value = '';
+          }}
+        />
+        <Button
+          className="button button-quiet"
+          isDisabled={disabled}
+          onPress={() => picker.current?.click()}
         >
-          <Button className="button button-quiet" isDisabled={disabled}>
-            <FileUp size={16} aria-hidden="true" />
-            Import workflow file
-          </Button>
-        </FileTrigger>
+          <FileUp size={16} aria-hidden="true" />
+          Import workflow file
+        </Button>
         <Button
           className="button button-quiet"
           onPress={() => download(workflowFile(form.state.values, at))}
