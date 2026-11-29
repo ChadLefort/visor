@@ -1,3 +1,5 @@
+// oxlint-disable-next-line visor/comments
+// What Bun says when a certificate doesn't check out, as opposed to nothing answering.
 const CERTIFICATE_ERRORS = new Set([
   'CERT_HAS_EXPIRED',
   'CERT_NOT_YET_VALID',

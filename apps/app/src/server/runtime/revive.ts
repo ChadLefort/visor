@@ -13,6 +13,8 @@ const cutOff = (task: Awaited<ReturnType<Tx['task']>>) => {
     : false;
 };
 
+// oxlint-disable-next-line visor/comments
+// Pi Durable ends a task cut off too many times in a row, and nothing else would restart it.
 export const reviveCutOff = async (
   tx: Tx,
   task: TaskId | undefined,

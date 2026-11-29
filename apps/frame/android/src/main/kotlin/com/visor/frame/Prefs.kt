@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import com.visor.frame.net.FrameCookies
 import com.visor.frame.net.TextStore
 
+// oxlint-disable-next-line visor/comments
+// Never backed up (the manifest says so) and never logged.
 class Prefs(context: Context) {
   private val prefs: SharedPreferences = context.getSharedPreferences(NAME, Context.MODE_PRIVATE)
 

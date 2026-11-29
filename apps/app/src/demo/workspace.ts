@@ -18,6 +18,8 @@ export const shareChamberMockup = async (conversations: Application['conversatio
   );
 
 const gitWith = async (cwd: string, env: Record<string, string>, ...args: string[]) => {
+  // oxlint-disable-next-line visor/comments
+  // Bun.spawn otherwise passes the environment Bun started with, not the demo's HOME and Git setup.
   const child = Bun.spawn(['git', ...args], {
     cwd,
     env: { ...process.env, ...env },

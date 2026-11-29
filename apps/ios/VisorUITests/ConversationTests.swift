@@ -151,6 +151,8 @@ final class ConversationTests: DemoTestCase {
     app.buttons["Unpin"].firstMatch.tap()
   }
 
+  // oxlint-disable-next-line visor/comments
+  // A Live Activity's Reply opens the composer, since an intent there can't take text.
   func testReplyOpensTheComposer() {
     app.launchArguments += ["-VisorOpen", "visor://reply/TEST-428"]
     launchPastIconNote()

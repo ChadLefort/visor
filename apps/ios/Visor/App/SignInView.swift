@@ -464,6 +464,8 @@ private final class OidcWebSession: NSObject, ASWebAuthenticationPresentationCon
       }
 
       authSession.presentationContextProvider = self
+      // oxlint-disable-next-line visor/comments
+      // A shared Safari session lets IdP passkeys and existing logins work.
       authSession.prefersEphemeralWebBrowserSession = false
       session = authSession
 

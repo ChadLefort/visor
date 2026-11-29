@@ -29,6 +29,8 @@ export const DESKTOP_RUNTIME = {
 
 export type DesktopPlatform = 'macos-arm64' | 'linux-x64';
 
+// oxlint-disable-next-line visor/comments
+// Electrobun only builds for its own host.
 export const desktopPlatform = (): DesktopPlatform => {
   if (process.platform === 'darwin' && process.arch === 'arm64') return 'macos-arm64';
 

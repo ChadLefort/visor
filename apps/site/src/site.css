@@ -380,6 +380,8 @@ a.button-quiet:hover {
   position: relative;
   margin-top: 192px;
   --slot: calc(100% / 8);
+  /* oxlint-disable-next-line visor/comments */
+  /* About two-thirds of a stage dot, as in the tour video. */
   --rider-gap: 32px;
 }
 

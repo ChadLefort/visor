@@ -78,5 +78,7 @@ export const mediaQueue = (entity: string, response: unknown): FrameMediaQueue =
   return { items: queueItem(queue.next_item) };
 };
 
+// oxlint-disable-next-line visor/comments
+// Home Assistant doesn't share other speakers' queues, only Music Assistant's.
 export const sharesQueue = (entity: string, registry: Registry) =>
   registry.entities.get(entity)?.platform === 'music_assistant';

@@ -94,6 +94,8 @@ it('names the waiting run in the start alert, or else the first', () => {
 
   expect(startMessage(content, at(one.now)).payload).toEqual({
     aps: {
+      // oxlint-disable-next-line visor/comments
+      // APNs takes a start only with a timestamp in seconds and the attributes, empty or not.
       timestamp: Math.floor(at(one.now) / 1000),
       attributes: {},
       event: 'start',
