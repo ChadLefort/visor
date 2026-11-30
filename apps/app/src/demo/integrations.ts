@@ -630,10 +630,10 @@ const ISSUES = [
   issue('TEST-442', 'Archive chamber results older than a year', 'Solutioning', 'rick'),
   issue('TEST-445', 'Translate the safety briefing into Portuguese', 'Solutioning'),
   issue('TEST-450', 'Export chamber results as a spreadsheet', 'Code Review', 'cave'),
-  issue('TEST-428', 'Fix the login redirect loop', 'To Do', 'chell'),
+  issue('TEST-428', 'Fix the login redirect loop', 'Triage', 'chell'),
   issue('TEST-429', 'Update the footer year', 'Code Review', 'chell'),
-  issue('TEST-431', 'Add a greeting banner to the home page', 'To Do', 'chell'),
-  issue('TEST-433', 'Check the sign-in page copy', 'To Do', 'chell'),
+  issue('TEST-431', 'Add a greeting banner to the home page', 'Blocked', 'chell'),
+  issue('TEST-433', 'Check the sign-in page copy', 'Blocked', 'chell'),
   ...EXPORT_SUBTASKS,
 ];
 
