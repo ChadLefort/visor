@@ -54,7 +54,7 @@ struct SharedItems {
         {
           shared.content.add(text: text)
         } else if shared.files.count < limits.files {
-          switch await file(provider, into: folder, limit: limits.fileBytes) {
+          switch await file(provider, into: folder) {
           case .success(let file): shared.files.append(file)
           case .failure(let problem): shared.skipped.append(problem.message)
           }
@@ -95,7 +95,7 @@ struct SharedItems {
   }
 
   private nonisolated static func file(
-    _ provider: NSItemProvider, into folder: URL, limit: Int
+    _ provider: NSItemProvider, into folder: URL
   ) async -> Result<
     SharedFile, Problem
   > {
@@ -107,12 +107,6 @@ struct SharedItems {
 
         let name = url.lastPathComponent
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-
-        guard size <= limit else {
-          return done.resume(
-            returning: .failure(Problem(message: UploadedFile.tooLarge(name))))
-        }
-
         let copy = folder.appending(path: UUID().uuidString)
 
         do {

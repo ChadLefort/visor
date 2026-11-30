@@ -432,4 +432,28 @@ private func seenJSON() throws -> [String: JSONValue] {
       try await stubbed("https://visor.example.com").signIn(username: "owner", password: "wrong")
     }
   }
+
+  @Test func anUploadSendsTheFileItselfWithItsNameInTheQuery() async throws {
+    StubProtocol.handler = nil
+    StubProtocol.answer = (
+      200, [:], #"{"id":"0123456789abcdef0123456789abcdef","name":"a & b+c.mov","size":3,"path":"/x"}"#
+    )
+
+    let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mov")
+
+    try Data("abc".utf8).write(to: file)
+
+    defer { try? FileManager.default.removeItem(at: file) }
+
+    _ = try await stubbed("https://visor.example.com").upload(file, name: "a & b+c.mov", terminal: true)
+
+    let url = try #require(StubProtocol.seen?.url)
+
+    #expect(url.path == "/api/uploads")
+    #expect(
+      URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems == [
+        URLQueryItem(name: "name", value: "a & b+c.mov"), URLQueryItem(name: "terminal", value: "1"),
+      ])
+    #expect(StubProtocol.seen?.value(forHTTPHeaderField: "Content-Type") == "application/octet-stream")
+  }
 }

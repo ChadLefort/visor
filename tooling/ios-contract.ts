@@ -135,7 +135,7 @@ import {
   SSE_STALE_MS,
 } from '@visor/shared/transport';
 import { WorkspaceRuntimeSchema } from '@visor/shared/types';
-import { MAX_UPLOAD_BYTES, MAX_UPLOADS } from '@visor/shared/uploads';
+import { MAX_UPLOADS } from '@visor/shared/uploads';
 import { DEFAULT_RAIL, DIVIDER, PLACES } from '@visor/shared/views';
 import { WORKING_SHIMMER } from '@visor/shared/working-shimmer';
 import { PROVIDER_MARKS } from '@visor/ui/BrandIcons';
@@ -236,7 +236,6 @@ const limits = () => ({
     images: MAX_IMAGES,
     imageLength: MAX_IMAGE_LENGTH,
     files: MAX_UPLOADS,
-    fileBytes: MAX_UPLOAD_BYTES,
   },
 });
 

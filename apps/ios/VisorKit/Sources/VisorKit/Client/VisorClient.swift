@@ -237,7 +237,9 @@ public final class VisorClient: Sendable {
   }
 
   public func post<T: Decodable>(_ path: String, bodyFile: URL, as type: T.Type = T.self) async throws -> T {
-    let request = try request(path, method: "POST")
+    var request = try request(path, method: "POST")
+
+    request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
     let (data, response) = try await reaching { try await session.upload(for: request, fromFile: bodyFile) }
 
     return try Self.decoder.decode(type, from: try checked(data, response).0)

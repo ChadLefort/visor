@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { MAX_UPLOAD_BYTES, withFiles } from '@visor/shared/uploads';
+import { withFiles } from '@visor/shared/uploads';
 
 import { createUploadRoutes } from './route';
 import { createUploads, removeMessageUploads } from './uploads';
@@ -22,11 +22,9 @@ const open = async () => {
   return createUploads(join(folder, 'uploads'));
 };
 
-const encoded = (text: string) => Buffer.from(text).toString('base64');
-
 test('a file is kept under its own id with a plain name, and goes with its conversation', async () => {
   const uploads = await open();
-  const saved = await uploads.save({ name: '../../etc/passwd', data: encoded('hello') });
+  const saved = await uploads.save({ name: '../../etc/passwd', body: 'hello' });
 
   expect(saved.name).toBe('passwd');
   expect(saved.size).toBe(5);
@@ -44,10 +42,10 @@ test('a file is kept under its own id with a plain name, and goes with its conve
 
 test("a terminal's uploads sit apart, add up, and clear without touching a conversation's", async () => {
   const uploads = await open();
-  const chat = await uploads.save({ name: 'notes.txt', data: encoded('hello') });
+  const chat = await uploads.save({ name: 'notes.txt', body: 'hello' });
 
-  await uploads.save({ name: 'photo-1.jpg', data: encoded('12345678'), terminal: true });
-  await uploads.save({ name: 'video-1.mp4', data: encoded('123'), terminal: true });
+  await uploads.save({ name: 'photo-1.jpg', body: '12345678', terminal: true });
+  await uploads.save({ name: 'video-1.mp4', body: '123', terminal: true });
 
   const routes = createUploadRoutes(uploads);
 
@@ -57,19 +55,29 @@ test("a terminal's uploads sit apart, add up, and clear without touching a conve
   expect(uploads.file(chat.id)).toBe(chat.path);
 });
 
-test('an empty or oversized file is refused', async () => {
+test('a file of any size streams in as the request body, and an empty one is refused', async () => {
   const uploads = await open();
+  const routes = createUploadRoutes(uploads);
+  const bytes = new Uint8Array(30 * 1024 * 1024).fill(7);
 
-  await expect(uploads.save({ name: 'a', data: '' })).rejects.toThrow('25 MB');
-  await expect(
-    uploads.save({ name: 'a', data: Buffer.alloc(MAX_UPLOAD_BYTES + 1).toString('base64') }),
-  ).rejects.toThrow('25 MB');
+  const sent = await routes.request('/uploads?name=clip.mov&terminal=1', {
+    method: 'POST',
+    body: bytes,
+  });
+
+  const saved = (await sent.json()) as { id: string; size: number; path: string };
+
+  expect(saved.size).toBe(bytes.length);
+  expect(new Uint8Array(await Bun.file(saved.path).arrayBuffer())).toEqual(bytes);
+  expect(await uploads.terminalUsage()).toEqual({ files: 1, bytes: bytes.length });
+
+  await expect(uploads.save({ name: 'a', body: '' })).rejects.toThrow('That file is empty.');
 });
 
 test('a PDF shows as itself, while a page is sandboxed so it never runs as the app', async () => {
   const uploads = await open();
-  const pdf = await uploads.save({ name: 'report.pdf', data: encoded('%PDF-1.4') });
-  const page = await uploads.save({ name: 'page.html', data: encoded('<script>1</script>') });
+  const pdf = await uploads.save({ name: 'report.pdf', body: '%PDF-1.4' });
+  const page = await uploads.save({ name: 'page.html', body: '<script>1</script>' });
 
   const routes = createUploadRoutes(uploads);
   const get = (id: string) => routes.request(`/uploads/${id}`);

@@ -3,7 +3,7 @@ import type { ImageAttachment } from '@visor/shared/images/attachments';
 
 const MAX_SIDE = 1600;
 
-export const base64 = (blob: Blob) =>
+const base64 = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
 

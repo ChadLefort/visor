@@ -67,37 +67,6 @@ public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
     return Listed(id: id, name: file, size: size, path: path)
   }
 
-  public static func tooLarge(_ name: String) -> String {
-    "\(name) is over \(formatSize(Double(AttachmentLimits.server.fileBytes)))."
-  }
-
-  /// Writes the body `POST /api/uploads` takes, `{"name": …, "data": <base64>}`, to a file a piece
-  /// at a time, so a large file never sits in memory whole, or twice over as base64.
-  static func writeUploadBody(name: String, contents: URL, terminal: Bool = false, to body: URL) throws {
-    guard FileManager.default.createFile(atPath: body.path(), contents: nil) else {
-      throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: body.path()])
-    }
-
-    let input = try FileHandle(forReadingFrom: contents)
-    let output = try FileHandle(forWritingTo: body)
-
-    defer {
-      try? input.close()
-      try? output.close()
-    }
-
-    let quoted = String(decoding: try JSONEncoder().encode(name), as: UTF8.self)
-
-    try output.write(contentsOf: Data(#"{"name":\#(quoted),\#(terminal ? #""terminal":true,"# : "")"data":""#.utf8))
-
-    // A multiple of three bytes, so each piece's base64 joins the next without padding between.
-    while let piece = try input.read(upToCount: 3 * 256 * 1024), !piece.isEmpty {
-      try output.write(contentsOf: piece.base64EncodedData())
-    }
-
-    try output.write(contentsOf: Data(#""}"#.utf8))
-  }
-
   private static func isSize(_ size: String) -> Bool {
     let pieces = size.split(separator: " ")
 
@@ -113,13 +82,10 @@ public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
 extension VisorClient {
   /// A terminal's upload belongs to no conversation, so Visor keeps it apart for Settings to clear.
   public func upload(_ file: URL, name: String, terminal: Bool = false) async throws -> UploadedFile {
-    let body = FileManager.default.temporaryDirectory.appending(path: "upload-\(UUID().uuidString).json")
+    let plain = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+    let encoded = name.addingPercentEncoding(withAllowedCharacters: plain) ?? "file"
 
-    defer { try? FileManager.default.removeItem(at: body) }
-
-    try UploadedFile.writeUploadBody(name: name, contents: file, terminal: terminal, to: body)
-
-    return try await post("/api/uploads", bodyFile: body)
+    return try await post("/api/uploads?name=\(encoded)\(terminal ? "&terminal=1" : "")", bodyFile: file)
   }
 
   public func terminalUploads() async throws -> TerminalUploads { try await get("/api/uploads/terminal") }

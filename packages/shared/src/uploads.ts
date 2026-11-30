@@ -1,9 +1,6 @@
 import * as z from 'zod/mini';
 
 export const MAX_UPLOADS = 10;
-export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
-/** Upload bodies carry the file as base64, a third larger, plus its name. */
-export const MAX_UPLOAD_BODY_BYTES = Math.ceil((MAX_UPLOAD_BYTES * 4) / 3) + 4096;
 
 export const UploadedFileSchema = z.object({
   id: z.string(),
@@ -14,21 +11,19 @@ export const UploadedFileSchema = z.object({
 
 export type UploadedFile = z.infer<typeof UploadedFileSchema>;
 
+// oxlint-disable-next-line visor/comments
 /**
- * A file to keep, its bytes as base64. A terminal's upload belongs to no conversation, so it's kept
- * apart, where Settings can clear it.
+ * A file to keep arrives as the request's body, its name in the query. A terminal's upload belongs to
+ * no conversation, so it's kept apart, where Settings can clear it.
  */
-export const UploadSchema = z.object({
+export const UploadQuerySchema = z.object({
   name: z.string(),
-  data: z.string(),
-  terminal: z.optional(z.boolean()),
+  terminal: z.optional(z.literal('1')),
 });
 
 export const TerminalUploadsSchema = z.object({ files: z.int(), bytes: z.int() });
 
 export type TerminalUploads = z.infer<typeof TerminalUploadsSchema>;
-
-export type Upload = z.infer<typeof UploadSchema>;
 
 // Not formatBytes: the size is written into the message, in the shape FILE_LINE reads back.
 export const formatSize = (bytes: number) => {

@@ -5155,8 +5155,7 @@
     "attachments": {
       "images": 6,
       "imageLength": 2000000,
-      "files": 10,
-      "fileBytes": 26214400
+      "files": 10
     }
   },
   "heartbeat": {

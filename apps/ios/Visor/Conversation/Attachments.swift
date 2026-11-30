@@ -336,27 +336,6 @@ enum Uploads {
       defer { if access { url.stopAccessingSecurityScopedResource() } }
 
       let name = url.lastPathComponent
-      let size: Int
-
-      do {
-        guard let bytes = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize else {
-          app.failure = "Couldn't read the size of \(name)."
-
-          continue
-        }
-
-        size = bytes
-      } catch {
-        app.failure = "Couldn't read \(name). \(error.localizedDescription)"
-
-        continue
-      }
-
-      guard size <= AttachmentLimits.server.fileBytes else {
-        app.failure = UploadedFile.tooLarge(name)
-
-        continue
-      }
 
       if let file = await app.attempt("Couldn't upload \(name)", on: client, { try await $0.upload(url, name: name) }) {
         sent.append(file)

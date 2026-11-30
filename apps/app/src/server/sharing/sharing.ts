@@ -59,6 +59,7 @@ type ListenerOptions = {
   port: number;
   tls: { cert: string; key: string };
   idleTimeout?: number;
+  maxRequestBodySize?: number;
   fetch: (
     request: Request,
     server?: { requestIP?: (request: Request) => { address: string } | null },
@@ -631,6 +632,9 @@ const listenForSharing = (
   (deps.listen ?? ((listenerOptions) => Bun.serve(listenerOptions)))({
     ...options,
     idleTimeout: IDLE_SECONDS,
+    // oxlint-disable-next-line visor/comments
+    // Bun refuses a body over 128 MB by default, and an upload of any size passes through here.
+    maxRequestBodySize: Number.MAX_SAFE_INTEGER,
     fetch: async (request, server) =>
       session.state === 'advertising'
         ? handle(request, server?.requestIP?.(request)?.address ?? UNKNOWN_CLIENT)

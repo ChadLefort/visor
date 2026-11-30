@@ -109,35 +109,6 @@ import UniformTypeIdentifiers
   #expect(!body.contains("urls") && !body.contains("project"))
 }
 
-@Test func anUploadBodyIsTheJSONTheRouteTakes() throws {
-  let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-
-  try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-
-  defer { try? FileManager.default.removeItem(at: folder) }
-
-  // Larger than one piece and not a multiple of three, so the pieces have to join.
-  let bytes = Data((0..<(800 * 1024 + 1)).map { UInt8($0 % 251) })
-  let contents = folder.appending(path: "in.bin")
-  let body = folder.appending(path: "body.json")
-
-  try bytes.write(to: contents)
-  try UploadedFile.writeUploadBody(name: #"a "quoted" name.bin"#, contents: contents, to: body)
-
-  let decoded = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: body))
-
-  #expect(decoded["name"] == #"a "quoted" name.bin"#)
-  #expect(decoded["data"].flatMap { Data(base64Encoded: $0) } == bytes)
-
-  struct Marked: Decodable {
-    let terminal: Bool?
-    let data: String
-  }
-
-  try UploadedFile.writeUploadBody(name: "photo-1.jpg", contents: contents, terminal: true, to: body)
-  #expect(try JSONDecoder().decode(Marked.self, from: Data(contentsOf: body)).terminal == true)
-}
-
 @Test func aLargePictureShrinksToFitTheServer() throws {
   let large = try #require(picture(width: 4000, height: 3000))
   let attachment = try #require(ImageAttachment.shrunk(large))

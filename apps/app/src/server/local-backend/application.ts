@@ -51,6 +51,7 @@ type DesktopListenerOptions = {
   hostname: string;
   port: number;
   idleTimeout: 0;
+  maxRequestBodySize: number;
   fetch: (
     request: Request,
     server: { requestIP: (request: Request) => { address: string } | null },
@@ -99,6 +100,10 @@ const listenerOptions = ({
     hostname: config.host,
     port: config.port,
     idleTimeout: 0,
+    // oxlint-disable-next-line visor/comments
+    // Bun refuses a body over 128 MB by default. Uploads stream to disk at any size, and JSON
+    // routes read their bodies up to their own limits.
+    maxRequestBodySize: Number.MAX_SAFE_INTEGER,
     async fetch(request, server) {
       if (!state.accepting) {
         return new Response('Visor is shutting down.', {

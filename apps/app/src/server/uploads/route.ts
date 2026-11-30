@@ -1,13 +1,12 @@
 import { basename } from 'node:path';
 
-import { MAX_UPLOAD_BODY_BYTES, UPLOAD_ID, UploadSchema } from '@visor/shared/uploads';
+import { UPLOAD_ID, UploadQuerySchema } from '@visor/shared/uploads';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { jsonBody, paramOf } from '~/lib/http/middleware.server';
+import { paramOf, queryOf } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 
-import { UPLOAD_ERROR } from './uploads';
 import type { Uploads } from './uploads';
 
 // Types a browser shows without running anything, like its PDF viewer or its player, which a
@@ -36,11 +35,11 @@ const upload = paramOf(z.object({ id: z.string().regex(UPLOAD_ID) }));
 export const createUploadRoutes = (uploads: Uploads) =>
   new Hono<ApiEnv>()
     .basePath('/uploads')
-    .post(
-      '/',
-      jsonBody(UploadSchema, { message: UPLOAD_ERROR, limit: MAX_UPLOAD_BODY_BYTES }),
-      async (c) => c.json(await uploads.save(c.req.valid('json'))),
-    )
+    .post('/', queryOf(UploadQuerySchema), async (c) => {
+      const { name, terminal } = c.req.valid('query');
+
+      return c.json(await uploads.save({ name, body: c.req.raw.body, terminal: terminal === '1' }));
+    })
     .get('/terminal', async (c) => c.json(await uploads.terminalUsage()))
     .post('/terminal/clear', async (c) => {
       await uploads.clearTerminals();

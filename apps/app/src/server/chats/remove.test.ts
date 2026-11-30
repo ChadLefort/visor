@@ -41,7 +41,7 @@ const chatWithFile = async () => {
 
   const file = await uploads.save({
     name: 'notes.txt',
-    data: Buffer.from('hi').toString('base64'),
+    body: 'hi',
   });
 
   const chat = await app.chats.createChat(

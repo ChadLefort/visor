@@ -4,10 +4,10 @@ import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 import { WorkflowControlError } from '@visor/shared/responses';
-import { MAX_UPLOAD_BYTES, messageFiles, UPLOAD_ID } from '@visor/shared/uploads';
-import type { TerminalUploads, Upload, UploadedFile } from '@visor/shared/uploads';
+import { messageFiles, UPLOAD_ID } from '@visor/shared/uploads';
+import type { TerminalUploads, UploadedFile } from '@visor/shared/uploads';
 
-export const UPLOAD_ERROR = 'Attach a file up to 25 MB.';
+type Upload = { name: string; body: BodyInit | null; terminal?: boolean };
 
 const safeName = (name: string) => {
   const plain = basename(name.replaceAll('\\', '/'))
@@ -22,20 +22,25 @@ export const createUploads = (folder: string) => {
   const terminals = join(folder, 'terminal');
 
   return {
-    save: async ({ name, data, terminal }: Upload): Promise<UploadedFile> => {
-      const bytes = Buffer.from(data, 'base64');
-
-      if (!bytes.length || bytes.length > MAX_UPLOAD_BYTES) {
-        throw new WorkflowControlError('invalid-request', UPLOAD_ERROR);
-      }
-
+    save: async ({ name, body, terminal }: Upload): Promise<UploadedFile> => {
       const id = randomUUID().replaceAll('-', '');
       const path = join(terminal ? terminals : folder, id, safeName(name));
 
       await mkdir(dirname(path), { recursive: true });
-      await Bun.write(path, bytes);
 
-      return { id, name: basename(path), size: bytes.length, path };
+      const size = await Bun.write(path, new Response(body)).catch(async (error: unknown) => {
+        await rm(dirname(path), { recursive: true, force: true });
+
+        throw error;
+      });
+
+      if (!size) {
+        await rm(dirname(path), { recursive: true, force: true });
+
+        throw new WorkflowControlError('invalid-request', 'That file is empty.');
+      }
+
+      return { id, name: basename(path), size, path };
     },
     file: (id: string) => {
       if (!UPLOAD_ID.test(id)) return undefined;

@@ -265,7 +265,7 @@ private struct TerminalAttachmentPickers: ViewModifier {
             }
           case .video(let url):
             Task {
-              guard let attachment = await TerminalAttachment.video(url, app: app) else { return }
+              let attachment = await TerminalAttachment.video(url)
 
               append([attachment], for: targetKey)
             }
@@ -377,22 +377,13 @@ struct TerminalAttachment: Identifiable {
         continue
       }
 
-      if let video = await video(movie.url, app: app) { loaded.append(video) }
+      loaded.append(await video(movie.url))
     }
 
     return loaded
   }
 
-  static func video(_ url: URL, app: AppModel) async -> TerminalAttachment? {
-    let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-
-    guard bytes <= AttachmentLimits.server.fileBytes else {
-      PickedMovie.discard(url)
-      app.failure = UploadedFile.tooLarge(url.lastPathComponent)
-
-      return nil
-    }
-
+  static func video(_ url: URL) async -> TerminalAttachment {
     let preview = await VideoPreview.load(url)
 
     return TerminalAttachment(video: url, duration: preview.duration, frame: preview.frame)
