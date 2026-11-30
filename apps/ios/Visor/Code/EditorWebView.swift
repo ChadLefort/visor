@@ -13,6 +13,19 @@ extension WKSecurityOrigin {
   }
 }
 
+struct EditorPage: View {
+  let url: URL
+  let client: VisorClient
+  let editor: EditorBridge
+
+  var body: some View {
+    EditorWebView(url: url, client: client, editor: editor)
+      .overlay {
+        if !editor.ready && editor.problem == nil { MascotLoading(size: 120).ignoresSafeArea() }
+      }
+  }
+}
+
 struct EditorWebView: UIViewRepresentable {
   let url: URL
   let client: VisorClient
@@ -40,10 +53,6 @@ struct EditorWebView: UIViewRepresentable {
       }
 
       return .cancel
-    }
-
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-      UIView.animate(withDuration: 0.2) { webView.alpha = 1 }
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {

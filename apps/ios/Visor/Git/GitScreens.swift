@@ -166,7 +166,7 @@ struct HostedGitPage: View {
   var body: some View {
     Group {
       if let url {
-        EditorWebView(url: url, client: client, editor: page).ignoresSafeArea(edges: .bottom)
+        EditorPage(url: url, client: client, editor: page).ignoresSafeArea(edges: .bottom)
       } else {
         ContentUnavailableView("Not connected", systemImage: "network.slash")
       }

@@ -16,7 +16,7 @@ struct EditorScreen: View {
   var body: some View {
     Group {
       if let client = app.client, let url = url(client) {
-        EditorWebView(url: url, client: client, editor: editor).ignoresSafeArea(edges: .bottom)
+        EditorPage(url: url, client: client, editor: editor).ignoresSafeArea(edges: .bottom)
       } else {
         ContentUnavailableView("Not connected", systemImage: "network.slash")
       }

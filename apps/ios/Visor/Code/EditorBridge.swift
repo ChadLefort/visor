@@ -47,7 +47,9 @@ final class EditorBridge {
 
   func receive(_ message: EditorMessage) {
     switch message {
-    case .ready: ready = true
+    case .ready:
+      ready = true
+      UIView.animate(withDuration: 0.2) { self.web?.alpha = 1 }
     case .selection(let selected): self.selected = selected
     case .comments(let report): received(report)
     case .compose(let request): composing = request

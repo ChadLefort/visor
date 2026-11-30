@@ -141,7 +141,7 @@ struct ConversationPanelScreen: View {
   private var changes: some View {
     Group {
       if let client = model.client, let url = url(client) {
-        EditorWebView(url: url, client: client, editor: diff).ignoresSafeArea(edges: .bottom)
+        EditorPage(url: url, client: client, editor: diff).ignoresSafeArea(edges: .bottom)
       } else {
         ContentUnavailableView("Not connected", systemImage: "network.slash")
       }
