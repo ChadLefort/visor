@@ -10,107 +10,345 @@ struct CalendarRead {
 struct CalendarPage: View {
   let scope: CalendarScope
   let period: DateInterval
-  let read: CalendarRead?
-  let loading: Bool
-  let problems: [String]
+  let events: [Occurrence]
   let focus: Date
-  let pick: (Date) -> Void
+  let loading: Bool
   let open: (Occurrence) -> Void
+  let pick: (Date, CalendarScope?) -> Void
 
   var body: some View {
-    let agenda = read?.agenda ?? []
-
-    List {
-      if scope == .month {
-        Section { MonthGrid(month: period, agenda: agenda, focus: focus, pick: pick) }
-          .listRowBackground(Color.clear)
-          .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
-      }
-
-      ForEach(problems, id: \.self) { problem in
-        Label(problem, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Palette.yellow)
-          .listRowBackground(Palette.panel)
-      }
-
-      ForEach(Array(days.enumerated()), id: \.element) { index, day in
-        DaySection(day: day, events: agenda.filter { $0.on(day) }, ghost: loading ? index : nil, open: open)
-      }
+    switch scope {
+    case .year: YearGrid(year: period, events: events, pick: pick)
+    case .month: MonthGrid(month: period, events: events, focus: focus, pick: pick)
+    case .week: WeekTimeline(week: period, events: events, open: open, pick: pick)
+    case .day: DayTimeline(day: period.start, events: events, open: open)
     }
-    .listScreen()
   }
-
-  private var days: [Date] { scope == .month ? [focus] : CalendarScope.days(in: period) }
 }
 
-private struct DaySection: View {
-  let day: Date
+private func isToday(_ day: Date) -> Bool { Calendar.current.isDateInToday(day) }
+
+private struct YearGrid: View {
+  let year: DateInterval
   let events: [Occurrence]
-  let ghost: Int?
-  let open: (Occurrence) -> Void
+  let pick: (Date, CalendarScope?) -> Void
 
   var body: some View {
-    Section {
-      if let ghost, let event = GhostSamples.events.first {
-        EventRow(event: event)
-          .ghostRow(ghost, label: "Loading the calendar")
-      } else if events.isEmpty {
-        Text("Nothing on").font(.subheadline).foregroundStyle(Palette.dim)
-      } else {
-        ForEach(events) { event in
+    let busy = Set(
+      events.flatMap { event in
+        CalendarScope.days(in: DateInterval(start: event.start, end: max(event.end, event.start)))
+      })
+
+    ScrollView {
+      LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: 3), spacing: 18) {
+        ForEach(CalendarScope.months(in: year), id: \.start) { month in
           Button {
-            open(event)
+            let today = Calendar.current.startOfDay(for: .now)
+
+            pick(month.contains(today) ? today : month.start, .month)
           } label: {
-            EventRow(event: event)
+            MiniMonth(month: month, busy: busy)
           }
+          .buttonStyle(.plain)
+          .accessibilityLabel(month.start.formatted(.dateTime.month(.wide).year()))
         }
       }
-    } header: {
-      Text(DayHeading.of(day)).foregroundStyle(Calendar.current.isDateInToday(day) ? Palette.accent : Palette.muted)
+      .padding(16)
     }
-    .listRowBackground(Palette.panel)
   }
 }
 
-private struct MonthGrid: View {
+private struct MiniMonth: View {
   let month: DateInterval
-  let agenda: [Occurrence]
-  let focus: Date
-  let pick: (Date) -> Void
+  let busy: Set<Date>
 
   var body: some View {
-    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 4) {
-      ForEach(Array(CalendarScope.weekdays().enumerated()), id: \.offset) { _, weekday in
-        Text(weekday).font(.caption2).foregroundStyle(Palette.dim).accessibilityHidden(true)
-      }
+    let current = month.contains(.now)
 
-      ForEach(CalendarScope.grid(month), id: \.self) { day in
-        cell(day)
+    VStack(alignment: .leading, spacing: 6) {
+      Text(month.start.formatted(.dateTime.month(.abbreviated)))
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(current ? Palette.accent : Palette.text)
+
+      LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 2) {
+        ForEach(CalendarScope.grid(month), id: \.self) { day in
+          let inside = month.contains(day)
+          let today = inside && isToday(day)
+
+          Text(inside ? day.formatted(.dateTime.day()) : "")
+            .font(.mono(9, weight: today || busy.contains(day) ? .bold : .regular))
+            .foregroundStyle(today ? Palette.onAccent : busy.contains(day) ? Palette.text : Palette.dim)
+            .frame(maxWidth: .infinity, minHeight: 14)
+            .background(today ? Palette.accent : .clear, in: .capsule)
+        }
       }
     }
+    .contentShape(.rect)
+  }
+}
+
+struct MonthGrid: View {
+  static let height: CGFloat = 330
+
+  let month: DateInterval
+  let events: [Occurrence]
+  let focus: Date
+  let pick: (Date, CalendarScope?) -> Void
+
+  var body: some View {
+    VStack(spacing: 4) {
+      HStack(spacing: 0) {
+        ForEach(Array(CalendarScope.weekdays().enumerated()), id: \.offset) { _, weekday in
+          Text(weekday).font(.caption2).foregroundStyle(Palette.dim).frame(maxWidth: .infinity)
+        }
+      }
+      .accessibilityHidden(true)
+
+      LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 4) {
+        ForEach(CalendarScope.grid(month), id: \.self) { day in cell(day) }
+      }
+
+      Spacer(minLength: 0)
+    }
+    .padding(.horizontal, 8)
+    .padding(.top, 4)
   }
 
   private func cell(_ day: Date) -> some View {
     let chosen = Calendar.current.isDate(day, inSameDayAs: focus)
-    let today = Calendar.current.isDateInToday(day)
-    let busy = agenda.contains { $0.on(day) }
-    let ink = month.start <= day && day < month.end ? Palette.text : Palette.dim
+    let today = isToday(day)
+    let tints = Array(Set(events.filter { $0.on(day) }.map(EventRow.tint))).prefix(3)
+    let ink = month.contains(day) ? Palette.text : Palette.dim
 
     return Button {
-      pick(day)
+      pick(day, chosen ? .day : nil)
     } label: {
       VStack(spacing: 3) {
         Text(day.formatted(.dateTime.day())).font(.mono(16, weight: chosen || today ? .bold : .regular))
           .foregroundStyle(chosen ? Palette.onAccent : today ? Palette.accent : ink)
           .frame(width: 36, height: 36)
           .background(chosen ? Palette.accent : .clear, in: .circle)
-        Circle().fill(busy ? Palette.accent : .clear).frame(width: 5, height: 5)
+
+        HStack(spacing: 3) {
+          ForEach(Array(tints.enumerated()), id: \.offset) { _, tint in
+            Circle().fill(tint).frame(width: 5, height: 5)
+          }
+        }
+        .frame(height: 5)
       }
       .frame(maxWidth: .infinity)
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
-    .accessibilityValue(busy ? "Has events" : "")
+    .accessibilityValue(tints.isEmpty ? "" : "Has events")
+    .accessibilityHint(chosen ? "Opens the day" : "")
     .accessibilityAddTraits(chosen ? .isSelected : [])
+  }
+}
+
+private struct WeekTimeline: View {
+  let week: DateInterval
+  let events: [Occurrence]
+  let open: (Occurrence) -> Void
+  let pick: (Date, CalendarScope?) -> Void
+
+  var body: some View {
+    let days = CalendarScope.days(in: week)
+
+    VStack(spacing: 0) {
+      HStack(spacing: 0) {
+        Color.clear.frame(width: Timeline.gutter, height: 1)
+
+        ForEach(days, id: \.self) { day in
+          Button {
+            pick(day, .day)
+          } label: {
+            VStack(spacing: 2) {
+              Text(day.formatted(.dateTime.weekday(.narrow))).font(.caption2).foregroundStyle(Palette.dim)
+              Text(day.formatted(.dateTime.day())).font(.mono(14, weight: isToday(day) ? .bold : .regular))
+                .foregroundStyle(isToday(day) ? Palette.onAccent : Palette.text)
+                .frame(width: 30, height: 30)
+                .background(isToday(day) ? Palette.accent : .clear, in: .circle)
+            }
+            .frame(maxWidth: .infinity)
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
+        }
+      }
+
+      AllDayRow(days: days, events: events, open: open)
+
+      Timeline(days: days, events: events, hour: 44, compact: true, open: open)
+    }
+    .padding(.horizontal, 8)
+  }
+}
+
+private struct DayTimeline: View {
+  let day: Date
+  let events: [Occurrence]
+  let open: (Occurrence) -> Void
+
+  var body: some View {
+    VStack(spacing: 0) {
+      AllDayRow(days: [day], events: events, open: open)
+      Timeline(days: [day], events: events, hour: 56, compact: false, open: open)
+    }
+    .padding(.horizontal, 12)
+  }
+}
+
+private struct AllDayRow: View {
+  let days: [Date]
+  let events: [Occurrence]
+  let open: (Occurrence) -> Void
+
+  var body: some View {
+    let all = days.map { day in events.filter { $0.allDay && $0.on(day) } }
+
+    if all.contains(where: { !$0.isEmpty }) {
+      HStack(alignment: .top, spacing: 2) {
+        Color.clear.frame(width: Timeline.gutter, height: 1)
+
+        ForEach(Array(all.enumerated()), id: \.offset) { _, dayEvents in
+          VStack(spacing: 2) {
+            ForEach(dayEvents.prefix(days.count == 1 ? 4 : 2)) { event in
+              Button {
+                open(event)
+              } label: {
+                Text(event.title).font(.caption2.weight(.semibold)).lineLimit(1)
+                  .foregroundStyle(Palette.bg)
+                  .padding(.horizontal, 6)
+                  .padding(.vertical, 3)
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                  .background(EventRow.tint(event), in: .rect(cornerRadius: 6))
+              }
+              .buttonStyle(.plain)
+              .accessibilityLabel("\(event.title), all day")
+            }
+          }
+          .frame(maxWidth: .infinity)
+        }
+      }
+      .padding(.vertical, 6)
+    }
+  }
+}
+
+private struct Timeline: View {
+  static let gutter: CGFloat = 40
+
+  let days: [Date]
+  let events: [Occurrence]
+  let hour: CGFloat
+  let compact: Bool
+  let open: (Occurrence) -> Void
+
+  var body: some View {
+    ScrollView {
+      GeometryReader { geometry in
+        let column = (geometry.size.width - Self.gutter) / CGFloat(days.count)
+
+        ZStack(alignment: .topLeading) {
+          ForEach(0..<24, id: \.self) { hour in
+            Rectangle().fill(Palette.borderSubtle).frame(height: 1)
+              .offset(x: Self.gutter, y: CGFloat(hour) * self.hour)
+              .frame(width: geometry.size.width - Self.gutter)
+
+            Text(Self.label(hour)).font(.mono(10)).foregroundStyle(Palette.dim)
+              .frame(width: Self.gutter - 6, alignment: .trailing)
+              .offset(y: CGFloat(hour) * self.hour - 6)
+              .opacity(hour == 0 ? 0 : 1)
+          }
+
+          ForEach(Array(days.enumerated()), id: \.offset) { index, day in
+            let placed = blocks(on: day)
+
+            ForEach(placed, id: \.event.id) { block in
+              let width = column / CGFloat(block.of)
+
+              Button {
+                open(block.event)
+              } label: {
+                EventBlock(event: block.event, compact: compact)
+              }
+              .buttonStyle(.plain)
+              .frame(width: max(width - 2, 4), height: max(block.height, 22))
+              .offset(x: Self.gutter + CGFloat(index) * column + CGFloat(block.lane) * width + 1, y: block.top)
+            }
+
+            if isToday(day) {
+              Rectangle().fill(Palette.red).frame(width: column, height: 2)
+                .offset(x: Self.gutter + CGFloat(index) * column, y: Self.offset(of: .now, from: day, hour: hour))
+                .accessibilityHidden(true)
+            }
+          }
+        }
+      }
+      .frame(height: hour * 24)
+    }
+    .defaultScrollAnchor(UnitPoint(x: 0, y: 7.5 / 24))
+  }
+
+  private struct Block {
+    let event: Occurrence
+    let top: CGFloat
+    let height: CGFloat
+    let lane: Int
+    let of: Int
+  }
+
+  private func blocks(on day: Date) -> [Block] {
+    let end = Calendar.current.date(byAdding: .day, value: 1, to: day) ?? day
+    let timed = events.filter { !$0.allDay && $0.start < end && $0.end > day }
+    let spans = timed.map { DateInterval(start: max($0.start, day), end: max(min($0.end, end), max($0.start, day))) }
+    let lanes = CalendarScope.lanes(spans)
+
+    return timed.indices.map { index in
+      let top = Self.offset(of: spans[index].start, from: day, hour: hour)
+      let bottom = Self.offset(of: spans[index].end, from: day, hour: hour)
+
+      return Block(event: timed[index], top: top, height: bottom - top, lane: lanes[index].lane, of: lanes[index].of)
+    }
+  }
+
+  private static func offset(of date: Date, from day: Date, hour: CGFloat) -> CGFloat {
+    CGFloat(date.timeIntervalSince(day) / 3600) * hour
+  }
+
+  private static func label(_ hour: Int) -> String {
+    let twelve = hour % 12 == 0 ? 12 : hour % 12
+
+    return "\(twelve)\(hour < 12 ? "a" : "p")"
+  }
+}
+
+private struct EventBlock: View {
+  let event: Occurrence
+  let compact: Bool
+
+  var body: some View {
+    let tint = EventRow.tint(event)
+
+    VStack(alignment: .leading, spacing: 1) {
+      Text(event.title).font(compact ? .caption2.weight(.semibold) : .subheadline.weight(.semibold))
+        .foregroundStyle(Palette.text)
+
+      if !compact {
+        Text([event.startTime, event.location].compactMap { $0 }.joined(separator: " · "))
+          .font(.caption).foregroundStyle(Palette.muted)
+      }
+    }
+    .lineLimit(compact ? 3 : 2)
+    .padding(.horizontal, compact ? 3 : 8)
+    .padding(.vertical, 3)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .background(tint.opacity(0.2), in: .rect(cornerRadius: compact ? 5 : 8))
+    .overlay(alignment: .leading) { Rectangle().fill(tint).frame(width: 3) }
+    .clipShape(.rect(cornerRadius: compact ? 5 : 8))
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(event.title), \(event.startTime)")
   }
 }

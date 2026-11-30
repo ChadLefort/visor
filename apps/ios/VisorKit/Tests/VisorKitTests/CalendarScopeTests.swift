@@ -86,7 +86,7 @@ private func day(_ year: Int, _ month: Int, _ day: Int, in calendar: Calendar) t
   for scope in CalendarScope.allCases {
     let window = scope.window(around: today, calendar: calendar)
 
-    for offset in -1...1 {
+    for offset in scope == .year ? 0...0 : -1...1 {
       let page = scope.period(offset, from: today, calendar: calendar)
 
       #expect(window.start <= page.start && page.end <= window.end, "\(scope) page \(offset)")
@@ -94,4 +94,46 @@ private func day(_ year: Int, _ month: Int, _ day: Int, in calendar: Calendar) t
 
     #expect(window.duration <= 366 * 86_400)
   }
+}
+
+@Test func zoomingStepsThroughEveryLevelAndStopsAtTheEnds() {
+  #expect(CalendarScope.year.zoomedIn == .month)
+  #expect(CalendarScope.month.zoomedIn == .week)
+  #expect(CalendarScope.week.zoomedIn == .day)
+  #expect(CalendarScope.day.zoomedIn == nil)
+  #expect(CalendarScope.day.zoomedOut == .week)
+  #expect(CalendarScope.year.zoomedOut == nil)
+}
+
+@Test func headingsNameThePeriodAndPutTheYearUnderIt() throws {
+  let calendar = gregorian(firstWeekday: 1)
+  let today = try day(2026, 11, 29, in: calendar)
+
+  #expect(
+    CalendarScope.year.heading(
+      CalendarScope.year.period(from: today, calendar: calendar), now: today, calendar: calendar)
+      == CalendarHeading(title: "2026", subtitle: nil))
+  #expect(
+    CalendarScope.month.heading(
+      CalendarScope.month.period(from: today, calendar: calendar), now: today, calendar: calendar
+    ).title == "November")
+  #expect(
+    CalendarScope.day.heading(CalendarScope.day.period(from: today, calendar: calendar), now: today, calendar: calendar)
+      .subtitle?.hasPrefix("Today") == true)
+  #expect(
+    CalendarScope.months(in: CalendarScope.year.period(from: today, calendar: calendar), calendar: calendar).count == 12
+  )
+}
+
+@Test func overlappingEventsSitSideBySideAndOthersTakeTheWholeWidth() throws {
+  let calendar = gregorian(firstWeekday: 1)
+  let start = try day(2026, 11, 29, in: calendar)
+  let hour = { (from: Double, to: Double) in
+    DateInterval(start: start.addingTimeInterval(from * 3600), end: start.addingTimeInterval(to * 3600))
+  }
+
+  let placed = CalendarScope.lanes([hour(9, 10), hour(9.5, 11), hour(10, 10.5), hour(12, 13)])
+
+  #expect(placed.map(\.lane) == [0, 1, 0, 0])
+  #expect(placed.map(\.of) == [2, 2, 2, 1])
 }

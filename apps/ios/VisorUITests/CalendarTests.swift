@@ -1,33 +1,67 @@
 import XCTest
 
 final class CalendarTests: DemoTestCase {
+  // oxlint-disable-next-line visor/comments
+  // A pinch over the whole screen would land a finger on the tab bar, so it goes over something on screen.
+  private func pinch(_ scale: CGFloat) {
+    let today = app.buttons.matching(
+      NSPredicate(format: "label == %@", Date.now.formatted(date: .complete, time: .omitted)))
+    let hour = app.staticTexts.matching(NSPredicate(format: "label IN %@", ["9a", "10a", "11a", "12p", "1p", "2p"]))
+    let event = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Chamber review'"))
+    let target = (today.allElementsBoundByIndex + event.allElementsBoundByIndex + hour.allElementsBoundByIndex)
+      .first(where: onScreen)
+
+    target?.pinch(withScale: scale, velocity: scale < 1 ? -3 : 3)
+  }
+
+  private func onScreen(_ element: XCUIElement) -> Bool {
+    let frame = element.frame
+
+    return element.exists && !frame.isEmpty && app.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+      && element.isHittable
+  }
+
   func testCalendar() throws {
     visit("visor://calendar")
 
     let event = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Chamber review'")).firstMatch
+    let period = app.buttons["calendar-period"]
+    let month = app.buttons[Date.now.formatted(.dateTime.month(.wide).year())]
+    let today = app.buttons.matching(
+      NSPredicate(format: "label == %@", Date.now.formatted(date: .complete, time: .omitted)))
 
-    XCTAssertTrue(app.buttons["Week"].waitForExistence(timeout: 15))
-    app.buttons["Week"].tap()
+    XCTAssertTrue(period.waitForExistence(timeout: 15))
     XCTAssertTrue(event.waitForExistence(timeout: 15))
-    shot("calendar-week")
-    app.buttons["Month"].tap()
-    XCTAssertTrue(event.waitForExistence(timeout: 10), "The month doesn't list today's events")
-    shot("calendar-month")
-    app.buttons["Day"].tap()
-    XCTAssertTrue(event.waitForExistence(timeout: 10), "The day doesn't list today's events")
 
-    let period = app.staticTexts["calendar-period"]
-    let today = period.label
+    for _ in 0..<3 where !month.exists {
+      pinch(0.4)
+      _ = month.waitForExistence(timeout: 2)
+    }
+
+    XCTAssertTrue(month.exists, "Pinching in never reached the year")
+    shot("calendar-year")
+    month.tap()
+    XCTAssertTrue(event.waitForExistence(timeout: 15), "The month doesn't list today's events")
+    shot("calendar-month")
+    let shownToday = { today.allElementsBoundByIndex.first(where: self.onScreen) }
+
+    shownToday()?.tap()
+    shownToday()?.tap()
+    wait(for: [expectation(for: NSPredicate(format: "label CONTAINS 'Today'"), evaluatedWith: period)], timeout: 5)
+    XCTAssertTrue(event.waitForExistence(timeout: 10), "The day doesn't show today's events")
+    shot("calendar-day")
+    pinch(0.4)
+    XCTAssertTrue(period.label.contains(" to "), "Pinching in on a day didn't open its week")
+    XCTAssertTrue(event.waitForExistence(timeout: 10), "The week doesn't show today's events")
+    shot("calendar-week")
+
+    let shown = period.label
 
     app.swipeRight()
-    wait(for: [expectation(for: NSPredicate(format: "label != %@", today), evaluatedWith: period)], timeout: 5)
-    XCTAssertTrue(app.navigationBars["Calendar"].exists, "Swiping back a day left the calendar")
-    app.swipeLeft()
-    wait(for: [expectation(for: NSPredicate(format: "label == %@", today), evaluatedWith: period)], timeout: 5)
-    app.swipeLeft()
-    wait(for: [expectation(for: NSPredicate(format: "label != %@", today), evaluatedWith: period)], timeout: 5)
-    app.buttons["Today"].tap()
-    wait(for: [expectation(for: NSPredicate(format: "label == %@", today), evaluatedWith: period)], timeout: 5)
+    wait(for: [expectation(for: NSPredicate(format: "label != %@", shown), evaluatedWith: period)], timeout: 5)
+    XCTAssertTrue(app.navigationBars["Calendar"].exists, "Swiping back a week left the calendar")
+    period.tap()
+    wait(for: [expectation(for: NSPredicate(format: "label == %@", shown), evaluatedWith: period)], timeout: 5)
     event.tap()
     XCTAssertTrue(app.navigationBars["Event"].waitForExistence(timeout: 5))
     shot("calendar-event")
@@ -53,7 +87,7 @@ final class CalendarTests: DemoTestCase {
     app.buttons["Save"].firstMatch.tap()
     XCTAssertTrue(
       app.buttons.matching(NSPredicate(format: "label CONTAINS 'Turret calibration'")).firstMatch.waitForExistence(
-        timeout: 10), "The agenda doesn't show the new event")
+        timeout: 10), "The calendar doesn't show the new event")
     shot("calendar-saved")
   }
 }

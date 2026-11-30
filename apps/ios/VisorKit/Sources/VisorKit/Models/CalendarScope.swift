@@ -1,13 +1,37 @@
 import Foundation
 
+public struct CalendarHeading: Equatable, Sendable {
+  public let title: String
+  public let subtitle: String?
+}
+
 public enum CalendarScope: String, CaseIterable, Sendable {
-  case day, week, month
+  case day, week, month, year
+
+  public var zoomedIn: CalendarScope? {
+    switch self {
+    case .day: nil
+    case .week: .day
+    case .month: .week
+    case .year: .month
+    }
+  }
+
+  public var zoomedOut: CalendarScope? {
+    switch self {
+    case .day: .week
+    case .week: .month
+    case .month: .year
+    case .year: nil
+    }
+  }
 
   private var component: Calendar.Component {
     switch self {
     case .day: .day
     case .week: .weekOfYear
     case .month: .month
+    case .year: .year
     }
   }
 
@@ -25,27 +49,49 @@ public enum CalendarScope: String, CaseIterable, Sendable {
     return calendar.dateComponents([component], from: start, to: end).value(for: component) ?? 0
   }
 
+  // oxlint-disable-next-line visor/comments
+  // The server reads at most 366 days at once, so a year is read on its own and the rest as three months, which
+  // a day, week or month page and its neighbours all share.
   public func window(around date: Date, calendar: Calendar = .current) -> DateInterval {
-    let unit: CalendarScope = self == .day ? .week : .month
-    let start = unit.period(-1, from: date, calendar: calendar).start
-    let end = unit.period(1, from: date, calendar: calendar).end
+    if self == .year { return period(from: date, calendar: calendar) }
+
+    let start = Self.month.period(-1, from: date, calendar: calendar).start
+    let end = Self.month.period(1, from: date, calendar: calendar).end
 
     return DateInterval(start: start, end: end)
   }
 
-  public func title(_ period: DateInterval, now: Date = .now, calendar: Calendar = .current) -> String {
+  public func heading(_ period: DateInterval, now: Date = .now, calendar: Calendar = .current) -> CalendarHeading {
+    let format = { (style: Date.FormatStyle, date: Date) in
+      var style = style
+
+      style.calendar = calendar
+      style.timeZone = calendar.timeZone
+
+      return date.formatted(style)
+    }
+
     let thisYear = calendar.isDate(period.start, equalTo: now, toGranularity: .year)
-    let day: Date.FormatStyle = thisYear ? .dateTime.month().day() : .dateTime.month().day().year()
+    let year = format(.dateTime.year(), period.start)
+    let date: Date.FormatStyle = thisYear ? .dateTime.month().day() : .dateTime.month().day().year()
 
     switch self {
     case .day:
-      return period.start.formatted(thisYear ? .dateTime.weekday(.wide).month().day() : .dateTime.month().day().year())
+      let day = format(date, period.start)
+
+      return CalendarHeading(
+        title: format(.dateTime.weekday(.wide), period.start),
+        subtitle: calendar.isDate(period.start, inSameDayAs: now) ? "Today, \(day)" : day)
     case .week:
       let last = calendar.date(byAdding: .day, value: -1, to: period.end) ?? period.start
 
-      return "\(period.start.formatted(day)) to \(last.formatted(day))"
+      return CalendarHeading(
+        title: "\(format(.dateTime.month().day(), period.start)) to \(format(.dateTime.month().day(), last))",
+        subtitle: year)
     case .month:
-      return period.start.formatted(.dateTime.month(.wide).year())
+      return CalendarHeading(title: format(.dateTime.month(.wide), period.start), subtitle: year)
+    case .year:
+      return CalendarHeading(title: year, subtitle: nil)
     }
   }
 
@@ -72,11 +118,47 @@ public enum CalendarScope: String, CaseIterable, Sendable {
     return days(in: DateInterval(start: start, end: end), calendar: calendar)
   }
 
+  public static func months(in year: DateInterval, calendar: Calendar = .current) -> [DateInterval] {
+    (0..<12).map { Self.month.period($0, from: year.start, calendar: calendar) }
+  }
+
   public static func weekdays(calendar: Calendar = .current) -> [String] {
     let symbols = calendar.veryShortStandaloneWeekdaySymbols
     let first = calendar.firstWeekday - 1
 
     return Array(symbols[first...] + symbols[..<first])
+  }
+
+  public static func lanes(_ spans: [DateInterval]) -> [(lane: Int, of: Int)] {
+    var placed = Array(repeating: (lane: 0, of: 1), count: spans.count)
+    var group: [Int] = []
+    var ends: [Date] = []
+    var groupEnd = Date.distantPast
+
+    func close() {
+      for index in group { placed[index].of = ends.count }
+
+      group = []
+      ends = []
+    }
+
+    for index in spans.indices.sorted(by: { spans[$0].start < spans[$1].start }) {
+      let span = spans[index]
+
+      if span.start >= groupEnd { close() }
+
+      let lane = ends.firstIndex { $0 <= span.start } ?? ends.count
+
+      if lane == ends.count { ends.append(span.end) } else { ends[lane] = span.end }
+
+      placed[index].lane = lane
+      group.append(index)
+      groupEnd = max(groupEnd, span.end)
+    }
+
+    close()
+
+    return placed
   }
 
   private static func interval(of component: Calendar.Component, for date: Date, calendar: Calendar) -> DateInterval {
