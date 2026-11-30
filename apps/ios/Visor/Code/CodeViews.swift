@@ -25,7 +25,6 @@ struct CodeView: View {
     }
     .listScreen()
     .navigationTitle("Code")
-    .toolbarTitleDisplayMode(.large)
     .paletteButton()
     .overlay {
       if folders.value?.isEmpty == true {
@@ -107,28 +106,7 @@ private struct FolderFiles: View {
       }
     }
     .listScreen()
-    .safeAreaInset(edge: .top, spacing: 0) {
-      HStack(spacing: 8) {
-        Image(systemName: "magnifyingglass").foregroundStyle(Palette.dim)
-
-        TextField("Files", text: $browsing.query)
-          .textInputAutocapitalization(.never)
-          .autocorrectionDisabled()
-          .submitLabel(.search)
-          .font(.subheadline)
-          .accessibilityIdentifier("file-search")
-
-        if !browsing.query.isEmpty {
-          Button("Clear", systemImage: "xmark.circle.fill") { browsing.query = "" }
-            .labelStyle(.iconOnly)
-            .foregroundStyle(Palette.dim)
-        }
-      }
-      .frame(minHeight: 44)
-      .padding(.horizontal, 16)
-      .padding(.bottom, 6)
-      .background(Palette.panel)
-    }
+    .searchBar { SearchField("Files", text: $browsing.query, identifier: "file-search") }
     .onChange(of: browsing.open) { OpenFolders.keep(browsing.open, for: folder.path) }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {

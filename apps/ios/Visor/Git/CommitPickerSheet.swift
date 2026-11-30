@@ -46,11 +46,7 @@ struct CommitPickerSheet: View {
       .listScreen()
       .navigationTitle("Against a commit")
       .navigationBarTitleDisplayMode(.inline)
-      .searchable(
-        text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search by SHA, message or author"
-      )
-      .textInputAutocapitalization(.never)
-      .autocorrectionDisabled()
+      .searchBar { SearchField("Search by SHA, message or author", text: $text) }
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .overlay { placeholder }
       .task(id: text) {

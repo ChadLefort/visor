@@ -172,7 +172,7 @@ final class GitTests: DemoTestCase {
 
     XCTAssertTrue(commits.firstMatch.waitForExistence(timeout: 15), "History lists no commits")
 
-    let search = app.textFields["git-history-search"]
+    let search = app.searchFields["git-history-search"]
 
     search.tap()
     search.typeText("Doug\n")

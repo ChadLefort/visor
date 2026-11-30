@@ -18,10 +18,6 @@ enum Fonts {
   static func styleTitles() {
     let bar = UINavigationBar.appearance()
 
-    if let large = UIFont(name: monoFace, size: 32)?.withWeight(.semibold) {
-      bar.largeTitleTextAttributes = [.font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: large)]
-    }
-
     if let inline = UIFont(name: monoFace, size: 17)?.withWeight(.semibold) {
       bar.titleTextAttributes = [.font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: inline)]
     }

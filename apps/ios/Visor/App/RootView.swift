@@ -172,6 +172,7 @@ private struct AppTabs: View {
               if place == .home { HomeView() } else { RouteScreen(route: place.path[0]) }
             }
             .routes()
+            .toolbarTitleDisplayMode(.inline)
             // From the path, so a screen however it opens, from a notification or the Live Activity too,
             // hides the bar. On the root, since on the stack it overrides a folder's diff hiding it.
             .toolbarVisibility(barHidden(place) ? .hidden : .automatic, for: .tabBar)
@@ -540,7 +541,7 @@ extension View {
   func failureAlert() -> some View { modifier(FailureAlert()) }
 
   func routes() -> some View {
-    navigationDestination(for: Route.self) { RouteScreen(route: $0) }
+    navigationDestination(for: Route.self) { RouteScreen(route: $0).toolbarTitleDisplayMode(.inline) }
   }
 }
 

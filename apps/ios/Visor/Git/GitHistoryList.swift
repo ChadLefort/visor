@@ -36,15 +36,10 @@ struct GitHistoryList: View {
     }
     .listScreen()
     // Pinned above the list, since stepping through matches scrolls it.
-    .safeAreaInset(edge: .top, spacing: 0) {
-      VStack(alignment: .leading, spacing: 6) {
-        GitHistorySearch(git: git, client: client)
+    .searchBar {
+      GitHistorySearch(git: git, client: client)
 
-        if git.filters.isNarrowed { GitFilterChips(git: git, client: client) }
-      }
-      .padding(.horizontal, 16)
-      .padding(.bottom, 6)
-      .background(Palette.panel)
+      if git.filters.isNarrowed { GitFilterChips(git: git, client: client) }
     }
     .overlay {
       if git.history.isEmpty {

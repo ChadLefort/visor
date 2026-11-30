@@ -64,7 +64,6 @@ struct NavigationSettingsView: View {
     .environment(\.editMode, .constant(.active))
     .listScreen()
     .navigationTitle("Navigation")
-    .toolbarTitleDisplayMode(.large)
   }
 
   private var listed: [Place] {

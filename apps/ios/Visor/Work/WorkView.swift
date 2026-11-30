@@ -19,13 +19,6 @@ struct WorkView: View {
     let order = stageOrder(tickets)
 
     List {
-      ListSwitch {
-        Picker("Show", selection: $filter) {
-          ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-        }
-        .pickerStyle(.segmented)
-      }
-
       if app.dashboard == nil {
         ForEach(0..<2, id: \.self) { stage in
           Section {
@@ -59,7 +52,12 @@ struct WorkView: View {
     .navigationLinkIndicatorVisibility(.hidden)
     .listScreen()
     .navigationTitle("Work")
-    .toolbarTitleDisplayMode(.large)
+    .pinnedBar(.top) {
+      Picker("Show", selection: $filter) {
+        ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+      }
+      .pickerStyle(.segmented)
+    }
     .paletteButton()
     .refreshable { await app.refresh() }
     .overlay {

@@ -76,19 +76,6 @@ struct Wordmark: View {
 /// A switch over a large-title list, like Work's filter, as the list's first row: it moves with the
 /// title when the list is pulled to refresh, and scrolls away under the bar with it. A pinned bar
 /// stays put while a large title moves, so the title would land under it.
-struct ListSwitch<Content: View>: View {
-  @ViewBuilder let content: Content
-
-  var body: some View {
-    Section {
-      content
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets())
-        .listRowSeparator(.hidden)
-    }
-  }
-}
-
 extension View {
   func pinnedBar<Bar: View>(_ edge: VerticalEdge, inset: Bool = true, @ViewBuilder _ bar: () -> Bar) -> some View {
     let content = bar()

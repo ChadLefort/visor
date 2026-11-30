@@ -98,8 +98,7 @@ struct ChatsView: View {
     .refreshable { await app.refresh() }
     .navigationTitle("Chats")
     .paletteButton()
-    .toolbarTitleDisplayMode(.large)
-    .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic))
+    .searchBar { SearchField("Search chats", text: $query) }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button("New chat", systemImage: "square.and.pencil") {

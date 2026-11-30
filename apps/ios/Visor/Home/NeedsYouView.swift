@@ -39,7 +39,6 @@ struct NeedsYouView: View {
     .listScreen()
     .navigationTitle("Needs you")
     .paletteButton()
-    .toolbarTitleDisplayMode(.large)
     .refreshable { await app.refresh() }
     .overlay {
       if let problem = app.live.needsProblem {

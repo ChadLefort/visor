@@ -35,7 +35,7 @@ struct ChangedFilesSheet<File: ChangedFile>: View {
       .navigationTitle("Files")
       .navigationSubtitle("\(files.count) changed")
       .navigationBarTitleDisplayMode(.inline)
-      .searchable(text: $browsing.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Files")
+      .searchBar { SearchField("Files", text: $browsing.query) }
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .overlay {
         if rows.isEmpty, browsing.searching { ContentUnavailableView.search(text: browsing.query) }

@@ -103,7 +103,6 @@ struct TerminalSettingsView: View {
     }
     .listScreen()
     .navigationTitle("Terminal")
-    .toolbarTitleDisplayMode(.large)
   }
 
   // A Visor without the count leaves it blank rather than raising an error over a settings page.

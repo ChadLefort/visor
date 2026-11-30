@@ -13,7 +13,7 @@ struct SettingsView: View {
       if shows("Account") {
         Section {
           NavigationLink {
-            AccountView()
+            AccountView().toolbarTitleDisplayMode(.inline)
           } label: {
             HStack(spacing: 14) {
               AccountAvatar(owner: app.owner, size: 48)
@@ -76,10 +76,9 @@ struct SettingsView: View {
     .navigationLinkIndicatorVisibility(.visible)
     .listScreen()
     .navigationTitle("Settings")
-    .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search settings")
+    .searchBar { SearchField("Search settings", text: $query) }
     .overlay { if nothingFound { ContentUnavailableView.search(text: query) } }
     .paletteButton()
-    .toolbarTitleDisplayMode(.large)
     .task {
       async let settings: Void = store.load(app.client)
       async let speech: Void = voices.load(app.client) { try await $0.voices() }
@@ -227,7 +226,11 @@ struct SettingsView: View {
           if let page = row.page {
             Link(destination: page) { label(row) }.foregroundStyle(Palette.text)
           } else {
-            NavigationLink(destination: row.destination) { label(row) }
+            NavigationLink {
+              row.destination().toolbarTitleDisplayMode(.inline)
+            } label: {
+              label(row)
+            }
           }
         }
       }

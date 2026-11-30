@@ -32,7 +32,6 @@ struct TodosView: View {
     }
     .listScreen()
     .navigationTitle("Todos")
-    .toolbarTitleDisplayMode(.large)
     .paletteButton()
     .scrollDismissesKeyboard(.immediately)
     .refreshable { await app.refresh() }

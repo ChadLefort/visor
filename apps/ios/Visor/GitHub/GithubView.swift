@@ -16,14 +16,6 @@ struct GithubView: View {
 
   var body: some View {
     List {
-      ListSwitch {
-        Picker("List", selection: $tab) {
-          ForEach(Tab.allCases, id: \.self) { tab in Text(label(tab)).tag(tab) }
-        }
-        .pickerStyle(.segmented)
-        .accessibilityIdentifier("github-tabs")
-      }
-
       if tab == .actions ? runsRead.loading : pullsRead.loading {
         Section {
           RepositoryHeading(name: "visor/app", count: 5).ghost()
@@ -64,11 +56,17 @@ struct GithubView: View {
     }
     .listScreen()
     .navigationTitle("GitHub")
-    .toolbarTitleDisplayMode(.large)
-    .searchable(
-      text: $filter, placement: .navigationBarDrawer(displayMode: .always),
-      prompt: tab == .actions ? "Filter runs" : "Filter pull requests"
-    )
+    .pinnedBar(.top) {
+      VStack(spacing: 6) {
+        Picker("List", selection: $tab) {
+          ForEach(Tab.allCases, id: \.self) { tab in Text(label(tab)).tag(tab) }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("github-tabs")
+
+        SearchField(tab == .actions ? "Filter runs" : "Filter pull requests", text: $filter)
+      }
+    }
     .paletteButton()
     .overlay { overlay }
     .refreshable { await load() }

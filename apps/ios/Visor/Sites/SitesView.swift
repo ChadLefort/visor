@@ -40,7 +40,6 @@ struct SitesView: View {
     }
     .listScreen()
     .navigationTitle("Browser")
-    .toolbarTitleDisplayMode(.large)
     .overlay {
       if app.sites.read.value != nil, app.sites.running.isEmpty, app.sites.stopped.isEmpty {
         ContentUnavailableView(

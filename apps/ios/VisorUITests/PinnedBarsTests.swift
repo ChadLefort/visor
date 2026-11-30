@@ -18,34 +18,6 @@ final class PinnedBarsTests: DemoTestCase {
     XCTAssertTrue(bar.frame.minY > 0 && bar.frame.maxY < app.frame.maxY, "\(name)'s bar scrolled away")
   }
 
-  private func movesWithList(_ bar: XCUIElement, _ name: String, title: String) {
-    XCTAssertTrue(bar.waitForExistence(timeout: 20), "\(name) has no switch")
-    shot("title-blur-\(name)-rest")
-    XCTAssertTrue(readsAtRest(title, above: bar), "\(name)'s title \(title) is blurred or hidden")
-
-    app.swipeDown(velocity: .slow)
-
-    let rest = settled(bar)
-
-    app.swipeUp(velocity: .slow)
-    shot("title-blur-\(name)-scrolled")
-    XCTAssertTrue(
-      !bar.exists || bar.frame.minY < rest - 1, "\(name)'s switch stayed pinned at \(bar.frame.minY) (rest \(rest))")
-  }
-
-  private func settled(_ element: XCUIElement) -> CGFloat {
-    var last = element.frame.minY
-
-    _ = waitUntil {
-      let now = element.frame.minY
-      defer { last = now }
-
-      return now == last
-    }
-
-    return last
-  }
-
   private func readsAtRest(_ title: String, above bar: XCUIElement) -> Bool {
     let text = app.navigationBars[title].staticTexts[title]
 
@@ -152,7 +124,7 @@ final class PinnedBarsTests: DemoTestCase {
   func testWork() {
     eachTheme { arguments, theme in
       visit("visor://work", arguments)
-      movesWithList(app.segmentedControls.firstMatch, "work-\(theme)", title: "Work")
+      scrolledUnder(app.segmentedControls.firstMatch, "work-\(theme)", title: "Work")
     }
   }
 
@@ -165,7 +137,7 @@ final class PinnedBarsTests: DemoTestCase {
       XCTAssertTrue(server.waitForExistence(timeout: 20))
       server.tap()
       XCTAssertTrue(waitUntil { self.app.navigationBars.firstMatch.identifier != "Servers" })
-      movesWithList(
+      scrolledUnder(
         app.segmentedControls.firstMatch, "servers-\(theme)", title: app.navigationBars.firstMatch.identifier)
     }
   }
@@ -180,7 +152,7 @@ final class PinnedBarsTests: DemoTestCase {
       XCTAssertTrue(reviews.waitForExistence(timeout: 20))
       reviews.tap()
       XCTAssertTrue(waitUntil(reviews, "isSelected == true"), "The tabs don't take a tap")
-      movesWithList(reviews, "github-\(theme)", title: "GitHub")
+      scrolledUnder(reviews, "github-\(theme)", title: "GitHub")
     }
   }
 }

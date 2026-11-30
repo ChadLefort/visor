@@ -101,7 +101,6 @@ struct HomeView: View {
         .sharedBackgroundVisibility(.hidden)
       }
     }
-    .toolbarTitleDisplayMode(.inline)
     .paletteButton()
   }
 

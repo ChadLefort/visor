@@ -8,16 +8,7 @@ struct GitHistorySearch: View {
   @State private var pickingAuthors = false
 
   var body: some View {
-    HStack(spacing: 8) {
-      Image(systemName: "magnifyingglass").foregroundStyle(Palette.dim)
-
-      TextField("Search by SHA, message or author", text: $text)
-        .textInputAutocapitalization(.never)
-        .autocorrectionDisabled()
-        .submitLabel(.search)
-        .font(.subheadline)
-        .accessibilityIdentifier("git-history-search")
-
+    SearchField("Search by SHA, message or author", text: $text, identifier: "git-history-search") {
       if let found = git.found {
         Text(found.total == 0 ? "No matches" : "\(git.matchIndex + 1) of \(found.total)")
           .font(.caption.monospacedDigit())
@@ -122,7 +113,7 @@ struct GitAuthorsSheet: View {
         }
         .onAppear { if author == authors.last { Task { await more() } } }
       }
-      .searchable(text: $query, prompt: "Search authors")
+      .searchBar { SearchField("Search authors", text: $query) }
       .task(id: query) {
         try? await Task.sleep(for: .milliseconds(200))
 

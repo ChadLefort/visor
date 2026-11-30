@@ -45,9 +45,7 @@ struct LinkPicker: View {
       }
       // Clear, so the sheet's glass shows as other sheets' does.
       .scrollContentBackground(.hidden)
-      .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: offer.prompt)
-      .textInputAutocapitalization(.never)
-      .autocorrectionDisabled()
+      .searchBar { SearchField(offer.prompt, text: $query) }
       .navigationTitle("Link")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

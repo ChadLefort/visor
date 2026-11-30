@@ -8,7 +8,7 @@ struct ConnectorsView: View {
     List {
       Section {
         NavigationLink {
-          HomeAssistantView()
+          HomeAssistantView().toolbarTitleDisplayMode(.inline)
         } label: {
           LabeledContent("Home Assistant", value: ConnectorState.text(app.dashboard?.homeAssistant?.connected))
         }

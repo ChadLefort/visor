@@ -81,7 +81,6 @@ struct CustomizeHomeView: View {
     .environment(\.editMode, .constant(.active))
     .listScreen()
     .navigationTitle("Customize Home")
-    .toolbarTitleDisplayMode(.large)
     .task { await app.homeSources.loadServers() }
   }
 

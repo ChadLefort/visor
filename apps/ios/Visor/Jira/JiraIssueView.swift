@@ -330,7 +330,7 @@ struct JiraAssigneeSheet: View {
       .scrollContentBackground(.hidden)
       .navigationTitle("Assign \(key)")
       .navigationBarTitleDisplayMode(.inline)
-      .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search people")
+      .searchBar { SearchField("Search people", text: $query) }
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .overlay {
         if people?.isEmpty == true, !query.isEmpty {
