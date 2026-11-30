@@ -232,9 +232,6 @@ const opening: Interaction = {
 
 const SECTIONS = ['/settings/keyboard', '/settings/notifications'];
 
-// oxlint-disable-next-line visor/comments
-// In the bench's Chrome a mouse click on a Settings section sometimes leaves the page where it is, and Enter never has, so these go by keyboard.
-
 const switching: Interaction = {
   name: 'switching a settings section',
   start: async () => ({
@@ -242,12 +239,7 @@ const switching: Interaction = {
     round: (page, index) => {
       const href = SECTIONS[index % SECTIONS.length];
 
-      return timed(page, `Opening ${href}`, async () => {
-        await page.evaluate(`document.querySelector('.settings-nav a[href="${href}"]').focus()`);
-        await page.keyboard.press('Enter');
-        await until(page, `location.pathname === ${JSON.stringify(href)}`, `Opening ${href}`);
-        await settled(page, href, 30_000, 250);
-      });
+      return visit(page, href, `.settings-nav a[href="${href}"]`);
     },
   }),
 };

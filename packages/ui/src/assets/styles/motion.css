@@ -189,6 +189,16 @@
   view-transition-name: page;
 }
 
+/* oxlint-disable-next-line visor/comments */
+/* Chrome sends every click to <html> while the root takes part in a transition, so clicks during a page fade would do nothing. */
+:root:active-view-transition-type(page) {
+  view-transition-name: none;
+}
+
+:root:active-view-transition-type(page)::view-transition {
+  pointer-events: none;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
