@@ -281,14 +281,47 @@ struct PullFilesView: View {
   let repository: String
   let number: Int
   @State private var diff = Resource<Diff>()
-  @State private var showing: String?
+  @State private var onScreen: Set<String> = []
+  @State private var picked: String?
   @State private var picking = false
   @State private var colors: [String: CodeHighlight] = [:]
 
   var body: some View {
+    ScrollViewReader { proxy in
+      diffList
+        .sheet(isPresented: $picking) {
+          ChangedFilesSheet(files: files ?? [], current: current) { path in
+            picked = path
+            proxy.scrollTo(path, anchor: .topLeading)
+          }
+        }
+    }
+    .screenBackground()
+    .navigationTitle("Files")
+    .navigationSubtitle(files.map { "\($0.count) changed" } ?? "")
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      if files?.isEmpty == false {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("Files", systemImage: "list.bullet.indent") { picking = true }
+        }
+      }
+    }
+    .overlay {
+      if files == nil {
+        ResourceStatus(resource: diff, failure: "Can't read the diff")
+      } else if files?.isEmpty == true {
+        ContentUnavailableView(
+          "No changes", systemImage: "doc", description: Text("This pull request has no text changes to show."))
+      }
+    }
+    .task { await load() }
+  }
+
+  private var diffList: some View {
     ScrollView([.vertical, .horizontal]) {
       LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
-        if let file {
+        ForEach(files ?? [], id: \.path) { file in
           Section {
             ForEach(rows(file), id: \.id) { row in
               switch row.content {
@@ -307,39 +340,22 @@ struct PullFilesView: View {
             }
           } header: {
             fileHeader(file)
+              .onAppear { onScreen.insert(file.path) }
+              .onDisappear { onScreen.remove(file.path) }
+              .task { await color(file) }
           }
         }
       }
       .padding(.bottom, 24)
     }
-    .id(file?.path)
-    .screenBackground()
-    .navigationTitle("Files")
-    .navigationSubtitle(files.map { "\($0.count) changed" } ?? "")
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      if files?.isEmpty == false {
-        ToolbarItem(placement: .topBarTrailing) {
-          Button("Files", systemImage: "list.bullet.indent") { picking = true }
-        }
-      }
+    .onScrollPhaseChange { _, phase in
+      if phase == .interacting { picked = nil }
     }
-    .sheet(isPresented: $picking) {
-      ChangedFilesSheet(files: files ?? [], current: file?.path) { showing = $0 }
-    }
-    .overlay {
-      if files == nil {
-        ResourceStatus(resource: diff, failure: "Can't read the diff")
-      } else if files?.isEmpty == true {
-        ContentUnavailableView(
-          "No changes", systemImage: "doc", description: Text("This pull request has no text changes to show."))
-      }
-    }
-    .task { await load() }
-    .task(id: file?.path) { if let file { await color(file) } }
   }
 
-  private var file: PatchFile? { files?.first { $0.path == showing } ?? files?.first }
+  // oxlint-disable-next-line visor/comments
+  // A section's header stays pinned while any of its lines show, so the first header on screen is the file being read.
+  private var current: String? { picked ?? files?.first { onScreen.contains($0.path) }?.path }
 
   private func fileHeader(_ file: PatchFile) -> some View {
     HStack(spacing: 8) {
