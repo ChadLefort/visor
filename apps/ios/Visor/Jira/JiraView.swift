@@ -21,7 +21,6 @@ struct JiraView: View {
 
   var body: some View {
     content
-      .animation(.easeOut(duration: 0.25), value: board != nil && issues != nil)
       .screenBackground()
       .pageTitle("Jira", subtitle: board?.name ?? " ")
       .searchInBar("Filter, or search Jira", text: $filter)
@@ -52,9 +51,9 @@ struct JiraView: View {
     if searching || results != nil {
       List { searchSection }.scrollContentBackground(.hidden)
     } else if let board, issues != nil {
-      columns(board).transition(.opacity)
+      columns(board).transition(.opacity.animation(.easeOut(duration: 0.25)))
     } else if reading.problem == nil {
-      GhostBoard().transition(.opacity)
+      GhostBoard().transition(.opacity.animation(.easeOut(duration: 0.25)))
     } else {
       Color.clear
     }
