@@ -10,7 +10,6 @@ import { scopeLabels } from '~/web/diff/scopes';
 import { useWorkspaceDiff } from '~/web/diff/useWorkspaceDiff';
 
 import { ScopeChanges } from './ChangesTab';
-import type { GitSide } from './git-api';
 import type { GitView } from './git-views';
 import { GitEmpty } from './GitEmpty';
 import { GitPanel, GitTab } from './GitPanel';
@@ -84,7 +83,7 @@ type ChatGitTabProps = ChatGitPanelProps & {
 
 const forChat = ({ ticketKey, scope, onScope, onOpen, showing }: ChatGitPanelProps) => ({
   target: { key: ticketKey },
-  onOpenFile: (path: string, side: GitSide) => onOpen({ kind: 'change', side, path }),
+  onOpenFile: (path: string) => onOpen({ kind: 'diff', scope: 'working', file: path }),
   onOpenCommit: (row: GitGraphRow) => onOpen({ kind: 'commit', id: row.id }),
   selectedCommit: showing?.kind === 'commit' ? showing.id : undefined,
   changesBar: <ScopePicker ticketKey={ticketKey} scope={scope} onScope={onScope} />,
