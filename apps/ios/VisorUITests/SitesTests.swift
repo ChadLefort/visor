@@ -41,9 +41,12 @@ final class SitesTests: DemoTestCase {
     XCTAssertTrue(site.waitForExistence(timeout: 20))
 
     let local = try XCTUnwrap(site.label.firstMatch(of: /localhost:\d+/)).output
-    let field = app.textFields["Address"]
 
-    field.tap()
+    app.buttons["New page"].tap()
+
+    let field = app.textFields["site-address"]
+
+    XCTAssertTrue(field.waitForExistence(timeout: 5))
     field.typeText("\(local)/login\n")
 
     let logOn = page.buttons["Log on"]

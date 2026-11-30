@@ -3,26 +3,11 @@ import VisorKit
 
 struct SitesView: View {
   @Environment(AppModel.self) private var app
-  @State private var typed = ""
-  @State private var unreadable = false
   @State private var clearing = false
   @State private var retrying = false
 
   var body: some View {
     List {
-      Section {
-        TextField("Address", text: $typed)
-          .keyboardType(.URL)
-          .textContentType(.URL)
-          .textInputAutocapitalization(.never)
-          .autocorrectionDisabled()
-          .submitLabel(.go)
-          .onSubmit(openTyped)
-      } footer: {
-        if unreadable { Text("That isn't a web address.").foregroundStyle(Palette.red) }
-      }
-      .listRowBackground(Palette.panel)
-
       if app.sites.read.loading {
         SitesGhost()
       } else {
@@ -45,7 +30,7 @@ struct SitesView: View {
         ContentUnavailableView(
           "No sites running", systemImage: "globe",
           description: Text(
-            "Dev servers Visor finds on its computer show here. Type an address to open any other site."))
+            "Dev servers Visor finds on its computer show here. Tap + to open any other site."))
       }
     }
     .task { await app.sites.load(app.client) }
@@ -112,18 +97,6 @@ struct SitesView: View {
       }
     }
     .listRowBackground(Palette.panel)
-  }
-
-  private func openTyped() {
-    guard let site = Site.typed(typed) else {
-      unreadable = true
-
-      return
-    }
-
-    unreadable = false
-    typed = ""
-    app.path.append(.site(site, .phone))
   }
 }
 

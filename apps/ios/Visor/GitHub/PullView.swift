@@ -8,19 +8,12 @@ struct PullView: View {
   let number: Int
   @State private var pull = Resource<GithubPullDetail>()
   @State private var toggled: Set<Int> = []
+  @State private var showsChecks = false
 
   var body: some View {
     List {
       if let detail {
         header(detail)
-
-        if let stack = detail.stack { stackSection(stack) }
-
-        if !detail.reviewers.isEmpty { reviewers(detail) }
-
-        LinkedChats(target: .pull(url: detail.pull.url))
-
-        checks(detail)
 
         Section {
           NavigationLink(value: Route.pullFiles(repository, number)) {
@@ -33,8 +26,14 @@ struct PullView: View {
             .font(.mono(14))
           }
           .accessibilityIdentifier("pull-files")
+
+          checks(detail)
         }
         .listRowBackground(Palette.panel)
+
+        if !detail.reviewers.isEmpty { reviewers(detail) }
+
+        if let stack = detail.stack { stackSection(stack) }
 
         Section("Description") {
           if detail.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -46,6 +45,8 @@ struct PullView: View {
         .listRowBackground(Palette.panel)
 
         if !detail.comments.isEmpty { comments(detail.comments) }
+
+        LinkedChats(target: .pull(url: detail.pull.url))
       } else if pull.loading {
         GhostSections(label: "Loading the pull request", rows: [2, 3, 1])
       }
@@ -183,41 +184,55 @@ struct PullView: View {
     }
   }
 
+  @ViewBuilder
   private func checks(_ detail: GithubPullDetail) -> some View {
-    let passed = detail.checks.count { $0.state == .passed }
-
-    return Section {
-      if detail.checks.isEmpty {
-        Text("No checks reported for the latest commit.").foregroundStyle(Palette.dim)
-      }
-
-      ForEach(GithubCheck.byWorkflow(detail.checks), id: \.workflow) { group in
-        ForEach(group.checks) { check in
-          if let run = check.runId {
-            NavigationLink(value: Route.run(repository, run)) { checkRow(check, workflow: group.workflow) }
-          } else if let link = check.url.flatMap(URL.init(string:)) {
-            Button {
-              openURL(link)
-            } label: {
-              HStack {
-                checkRow(check, workflow: group.workflow)
-                Spacer()
-                Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(Palette.dim)
+    if detail.checks.isEmpty {
+      Label("No checks on the latest commit", systemImage: "checkmark.circle").foregroundStyle(Palette.dim)
+    } else {
+      DisclosureGroup(isExpanded: $showsChecks) {
+        ForEach(GithubCheck.byWorkflow(detail.checks), id: \.workflow) { group in
+          ForEach(group.checks) { check in
+            if let run = check.runId {
+              NavigationLink(value: Route.run(repository, run)) { checkRow(check, workflow: group.workflow) }
+            } else if let link = check.url.flatMap(URL.init(string:)) {
+              Button {
+                openURL(link)
+              } label: {
+                HStack {
+                  checkRow(check, workflow: group.workflow)
+                  Spacer()
+                  Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(Palette.dim)
+                }
               }
+            } else {
+              checkRow(check, workflow: group.workflow)
             }
-          } else {
-            checkRow(check, workflow: group.workflow)
           }
         }
+      } label: {
+        checksSummary(detail.checks)
       }
-    } header: {
-      HStack {
-        Text("Checks")
-        Spacer()
-        Text("\(passed) of \(detail.checks.count) passed").font(.mono(12)).textCase(nil)
-      }
+      .accessibilityIdentifier("pull-checks")
     }
-    .listRowBackground(Palette.panel)
+  }
+
+  private func checksSummary(_ checks: [GithubCheck]) -> some View {
+    let failed = checks.count { $0.state == .failed }
+    let running = checks.count { $0.state == .running }
+    let passed = checks.count { $0.state == .passed }
+    let parts = [
+      failed > 0 ? "\(failed) failed" : nil, running > 0 ? "\(running) running" : nil,
+      passed > 0 ? "\(passed) passed" : nil,
+    ].compactMap(\.self)
+    let overall: GithubCheckState = failed > 0 ? .failed : running > 0 ? .running : .passed
+
+    return HStack(spacing: 10) {
+      CheckMark(state: overall)
+      Text("Checks").font(.mono(14)).foregroundStyle(Palette.text)
+      Spacer()
+      Text(parts.isEmpty ? "\(checks.count) skipped" : parts.joined(separator: " · "))
+        .font(.mono(12)).foregroundStyle(failed > 0 ? Palette.red : Palette.dim)
+    }
   }
 
   private func checkRow(_ check: GithubCheck, workflow: String) -> some View {
