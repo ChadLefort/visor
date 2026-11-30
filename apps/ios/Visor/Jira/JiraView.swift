@@ -21,9 +21,9 @@ struct JiraView: View {
 
   var body: some View {
     content
-      .animation(.easeOut(duration: 0.25), value: issues == nil)
+      .animation(.easeOut(duration: 0.25), value: board != nil && issues != nil)
       .screenBackground()
-      .pageTitle("Jira", subtitle: board?.name ?? "")
+      .pageTitle("Jira", subtitle: board?.name ?? " ")
       .searchInBar("Filter, or search Jira", text: $filter)
       .onSubmit { Task { await search() } }
       .onChange(of: filter) { if filter.isEmpty { results = nil } }
@@ -335,35 +335,58 @@ private struct GhostBoard: View {
     GeometryReader { geometry in
       HStack(alignment: .top, spacing: 12) {
         ForEach(0..<2, id: \.self) { column in
-          VStack(alignment: .leading, spacing: 8) {
-            Text(GhostSamples.line(column)).font(.headline).lineLimit(1)
-              .frame(maxWidth: 120, alignment: .leading)
-              .padding(.horizontal, 14)
-              .padding(.vertical, 12)
-              .ghost(column * 5)
-
-            ForEach(0..<4, id: \.self) { card in
-              VStack(alignment: .leading, spacing: 8) {
-                Text("AP-0000").font(.mono(12))
-                Text(GhostSamples.line(column * 4 + card)).lineLimit(2)
-                Text(GhostSamples.line(card + 5)).font(.caption).lineLimit(1)
-              }
-              .padding(12)
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .background(Palette.panel, in: .rect(cornerRadius: 12))
-              .padding(.horizontal, 10)
-              .ghost(column * 5 + card + 1, label: column == 0 && card == 0 ? "Loading the board" : nil)
+          VStack(spacing: 0) {
+            HStack(spacing: 8) {
+              Circle().fill(Palette.dim).frame(width: 8, height: 8)
+              Text(GhostSamples.line(column)).font(.headline).lineLimit(1).frame(maxWidth: 110, alignment: .leading)
+              Spacer(minLength: 0)
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .ghost(column * 5)
+
+            VStack(spacing: 8) {
+              ForEach(0..<4, id: \.self) { card in
+                GhostCard(index: column * 4 + card)
+                  .ghost(column * 5 + card + 1, label: column == 0 && card == 0 ? "Loading the board" : nil)
+              }
+            }
+            .padding(.horizontal, 10)
 
             Spacer(minLength: 0)
           }
-          .frame(width: BoardScroll.width(geometry.size.width))
+          .frame(width: BoardScroll.width(geometry.size.width - 32))
           .frame(maxHeight: .infinity)
           .background(Palette.panelDark, in: .rect(cornerRadius: 14))
+          .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.borderSubtle) }
         }
       }
       .padding(.horizontal, 16)
       .padding(.vertical, 8)
     }
+  }
+}
+
+private struct GhostCard: View {
+  let index: Int
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text("AP-0000").font(.mono(12, weight: .medium))
+      Text(GhostSamples.line(index) + " " + GhostSamples.line(index + 2)).font(.subheadline.weight(.medium))
+        .lineLimit(2)
+
+      HStack(spacing: 6) {
+        Circle().fill(Palette.border).frame(width: 20, height: 20)
+        Text(GhostSamples.line(index + 4)).lineLimit(1)
+        Spacer(minLength: 4)
+        Text("Story · Medium").lineLimit(1)
+      }
+      .font(.caption)
+    }
+    .padding(12)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(Palette.panel, in: .rect(cornerRadius: 10))
+    .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.border) }
   }
 }
