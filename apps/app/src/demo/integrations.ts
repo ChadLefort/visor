@@ -136,6 +136,24 @@ const ENDED = [
   },
 ];
 
+const openedByAgent = (number: number, title: string, branch: string) => ({
+  ...pull(number, title, { checks: 'FAILURE' }),
+  headRefName: branch,
+});
+
+const OPENED_BY_AGENTS = [
+  openedByAgent(128, 'Fix the login redirect loop', 'TEST-428-fix-login-redirect-loop'),
+  openedByAgent(131, 'Add a greeting banner to the home page', 'TEST-431-add-greeting-banner'),
+  openedByAgent(132, 'Update the footer year', 'TEST-429-update-footer-year'),
+  openedByAgent(133, 'Check the sign-in page copy', 'TEST-433-fix-sign-in-copy'),
+  openedByAgent(
+    135,
+    'Make the chamber board readable on phones',
+    'TEST-436-chamber-board-on-phones',
+  ),
+  openedByAgent(137, 'Fix the login redirect loop', 'fix-login-redirect-loop'),
+];
+
 const stackDetail = (node: ReturnType<typeof pull>) =>
   STACK.includes(node.number)
     ? {
@@ -378,8 +396,10 @@ const runDetail = (id: number) => {
   return { ...run, ...JOBS };
 };
 
+const LISTED_PULLS = [...AUTHORED, ...REVIEWING, ...ENDED];
+
 const findPull = (number: number) =>
-  [...AUTHORED, ...REVIEWING, ...ENDED].find((item) => item.number === number);
+  [...LISTED_PULLS, ...OPENED_BY_AGENTS].find((item) => item.number === number);
 
 const LabelsBodySchema = z.object({ labels: z.array(z.unknown()) });
 
@@ -476,9 +496,7 @@ const demoGraphql = (args: string[]) => {
     return JSON.stringify({
       data: {
         search: {
-          nodes: [...AUTHORED, ...REVIEWING, ...ENDED].filter((node) =>
-            node.headRefName.startsWith(`${ticket}-`),
-          ),
+          nodes: LISTED_PULLS.filter((node) => node.headRefName.startsWith(`${ticket}-`)),
         },
       },
     });
@@ -612,6 +630,10 @@ const ISSUES = [
   issue('TEST-442', 'Archive chamber results older than a year', 'Solutioning', 'rick'),
   issue('TEST-445', 'Translate the safety briefing into Portuguese', 'Solutioning'),
   issue('TEST-450', 'Export chamber results as a spreadsheet', 'Code Review', 'cave'),
+  issue('TEST-428', 'Fix the login redirect loop', 'To Do', 'chell'),
+  issue('TEST-429', 'Update the footer year', 'Code Review', 'chell'),
+  issue('TEST-431', 'Add a greeting banner to the home page', 'To Do', 'chell'),
+  issue('TEST-433', 'Check the sign-in page copy', 'To Do', 'chell'),
   ...EXPORT_SUBTASKS,
 ];
 

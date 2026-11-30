@@ -11,11 +11,13 @@ import {
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod';
 
+import { createGithubPanel } from '~/server/github/panel';
 import { createJiraWatcher, JiraDoc } from '~/server/jira/jira';
 import { createJiraPanel } from '~/server/jira/panel';
 
-import { demoJiraReader, demoJiraRest } from './integrations';
+import { demoGh, demoJiraReader, demoJiraRest } from './integrations';
 import { DEMO_JIRA_BOARD } from './jira-boards';
+import { demoScenarios } from './script';
 
 const TransitionsSchema = z.object({
   transitions: z.array(z.object({ id: z.string(), to: z.object({ name: z.string() }) })),
@@ -104,4 +106,30 @@ it("suggests TEST-436 in the Link picker's first eight board tickets", async () 
     'TEST-426',
     'TEST-436',
   ]);
+});
+
+it('has the Jira issue for every scripted ticket and the pull request each one opens', async () => {
+  const jira = createJiraPanel(demoJiraRest, async () => DEMO_JIRA_BOARD);
+  const github = createGithubPanel(demoGh);
+  const scenarios = demoScenarios('http://site.test');
+
+  const opened = scenarios.flatMap(({ steps }) =>
+    (steps?.publish ?? []).flatMap(({ call }) => {
+      const { target } = z.object({ target: z.string() }).parse(call([]).arguments);
+
+      return /\/pull\/(\d+)$/.exec(target)?.[1] ?? [];
+    }),
+  );
+
+  expect(opened.length).toBeGreaterThan(0);
+
+  for (const { key, summary } of scenarios) {
+    expect((await jira.issue(key)).summary).toBe(summary);
+  }
+
+  for (const number of opened) {
+    expect((await github.readPull('aperture/test-chambers', Number(number))).pull.number).toBe(
+      Number(number),
+    );
+  }
 });
