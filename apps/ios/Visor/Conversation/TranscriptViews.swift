@@ -555,6 +555,17 @@ struct TranscriptGhost: View {
   }
 }
 
+struct PendingText: View {
+  let text: String
+
+  var body: some View {
+    MessageWithFiles(text: text)
+      .foregroundStyle(Palette.muted)
+      .padding(.horizontal, 14).padding(.vertical, 10)
+      .background(Palette.panel.opacity(0.6), in: .rect(cornerRadius: 18))
+  }
+}
+
 struct PendingBubble: View {
   let pending: PendingMessage
   let sendNow: () -> Void
@@ -562,10 +573,7 @@ struct PendingBubble: View {
 
   var body: some View {
     VStack(alignment: .trailing, spacing: 6) {
-      MessageWithFiles(text: pending.text)
-        .foregroundStyle(Palette.muted)
-        .padding(.horizontal, 14).padding(.vertical, 10)
-        .background(Palette.panel.opacity(0.6), in: .rect(cornerRadius: 18))
+      PendingText(text: pending.text)
         .contextMenu {
           Button("Send now", systemImage: "paperplane", action: sendNow)
           Button("Withdraw", systemImage: "arrow.uturn.backward", action: withdraw)

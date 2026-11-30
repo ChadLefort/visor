@@ -38,8 +38,8 @@ public struct ShellConnection: TerminalTransport {
     try await client.send(path("input"), ["data": text])
   }
 
-  public func keys(_ steps: [TerminalChatKeyStep]) async throws {
-    try await client.send(path("keys"), TerminalKeySteps(steps: steps))
+  public func keys(_ steps: [TerminalChatKeyStep], message: TerminalChatSent?) async throws {
+    try await client.send(path("keys"), TerminalKeySteps(steps: steps, message: message))
   }
 
   public func resize(_ size: TerminalSize) async throws {

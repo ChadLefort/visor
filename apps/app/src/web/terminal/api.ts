@@ -4,7 +4,11 @@ import {
   resumePickerCommand,
   resumeSessionCommand,
 } from '@visor/shared/terminal-chat';
-import type { TerminalChatHarness, TerminalChatKeyStep } from '@visor/shared/terminal-chat';
+import type {
+  TerminalChatHarness,
+  TerminalChatKeyStep,
+  TerminalChatSent,
+} from '@visor/shared/terminal-chat';
 import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
@@ -18,7 +22,8 @@ export const shellRoutes = (id: string) => {
   return {
     open: (size: { cols: number; rows: number }) => routes.open.$post({ param, json: size }),
     input: (data: string) => routes.input.$post({ param, json: { data } }),
-    keys: (steps: TerminalChatKeyStep[]) => routes.keys.$post({ param, json: { steps } }),
+    keys: (steps: TerminalChatKeyStep[], message?: TerminalChatSent) =>
+      routes.keys.$post({ param, json: { steps, message } }),
     resize: (size: { cols: number; rows: number }) => routes.resize.$post({ param, json: size }),
     close: () => routes.close.$post({ param }),
   };
@@ -45,15 +50,24 @@ export const terminalChatEventsUrl = (id: string, options?: TerminalChatStreamOp
   return query ? `${base}?${query}` : base;
 };
 
-export const sendTerminalKeySteps = async (id: string, steps: TerminalChatKeyStep[]) => {
-  await call(shellRoutes(id).keys(steps));
+export const sendTerminalKeySteps = async (
+  id: string,
+  steps: TerminalChatKeyStep[],
+  message?: TerminalChatSent,
+) => {
+  await call(shellRoutes(id).keys(steps, message));
 };
 
+const promptSteps = (text: string): TerminalChatKeyStep[] => [
+  { kind: 'paste', text },
+  { kind: 'key', key: 'enter' },
+];
+
 export const sendTerminalPrompt = (id: string, text: string) =>
-  sendTerminalKeySteps(id, [
-    { kind: 'paste', text },
-    { kind: 'key', key: 'enter' },
-  ]);
+  sendTerminalKeySteps(id, promptSteps(text));
+
+export const sendTerminalMessage = (id: string, text: string) =>
+  sendTerminalKeySteps(id, promptSteps(text), { text, images: 0 });
 
 export const sendTerminalModelSwitch = (
   id: string,

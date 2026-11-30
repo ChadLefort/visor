@@ -19,7 +19,7 @@ struct TerminalChatTranscript: View {
     let lastId = model.items.last?.id ?? ""
     let working = model.snapshot?.status == .working && !hasRunningTool
 
-    return "\(model.items.count):\(lastId):\(working)"
+    return "\(model.items.count):\(lastId):\(working):\(model.snapshot?.waiting.count ?? 0)"
   }
 
   var body: some View {
@@ -148,6 +148,15 @@ struct TerminalChatTranscript: View {
         ThinkingRow(assistantName: assistantName, detail: snapshot.thinking) {
           RexProgramMark(program: program, size: 18)
         }
+      }
+
+      ForEach(snapshot.waiting) { queued in
+        VStack(alignment: .trailing, spacing: 6) {
+          PendingText(text: queued.shownText)
+          Text("Queued").font(.caption).foregroundStyle(Palette.dim)
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .accessibilityElement(children: .combine)
       }
     }
   }

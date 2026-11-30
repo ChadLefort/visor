@@ -428,6 +428,59 @@ test("shows a background task's end as a note with its summary, not as the owner
   );
 });
 
+test('shows what the owner sends mid-turn, and task reports that land then as notes', () => {
+  const raw = jsonl(
+    {
+      uuid: 'a1',
+      type: 'attachment',
+      attachment: {
+        type: 'queued_command',
+        prompt: 'Also deploy afterwards',
+        commandMode: 'prompt',
+        origin: { kind: 'human' },
+      },
+    },
+    {
+      uuid: 'a2',
+      type: 'attachment',
+      attachment: {
+        type: 'queued_command',
+        prompt: [
+          { type: 'text', text: "[Image #2] I don't think we should show this" },
+          {
+            type: 'image',
+            source: { type: 'base64', media_type: 'image/png', data: 'iVBORw0KGgo=' },
+          },
+        ],
+        origin: { kind: 'human' },
+      },
+    },
+    {
+      uuid: 'a3',
+      type: 'attachment',
+      attachment: {
+        type: 'queued_command',
+        prompt:
+          '<task-notification>\n<summary>Agent "Zod rewrite" finished</summary>\n</task-notification>',
+        origin: { kind: 'task-notification' },
+      },
+    },
+    { uuid: 'a4', type: 'attachment', attachment: { type: 'edited_text_file', filename: 'a.ts' } },
+  );
+
+  expect(
+    parseClaudeTranscript(raw, 60).messages.map(({ role, text, images }) => ({
+      role,
+      text,
+      images: images?.length ?? 0,
+    })),
+  ).toEqual([
+    { role: 'user', text: 'Also deploy afterwards', images: 0 },
+    { role: 'user', text: "[Image #2] I don't think we should show this", images: 1 },
+    { role: 'system', text: 'Agent "Zod rewrite" finished', images: 0 },
+  ]);
+});
+
 test('keeps pasted text but drops the tags Claude Code wraps it in', () => {
   const raw = jsonl({
     uuid: 'u1',

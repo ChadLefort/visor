@@ -156,12 +156,12 @@ final class TerminalSession {
   }
 
   @discardableResult
-  func send(steps: [TerminalChatKeyStep]) async -> Bool {
+  func send(steps: [TerminalChatKeyStep], message: TerminalChatSent? = nil) async -> Bool {
     problem = nil
     await input.flushed()
 
     do {
-      try await transport.keys(steps)
+      try await transport.keys(steps, message: message)
 
       return true
     } catch {

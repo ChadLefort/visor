@@ -23,8 +23,20 @@ export const TerminalChatKeyStepSchema = z.discriminatedUnion('kind', [
 
 export type TerminalChatKeyStep = z.infer<typeof TerminalChatKeyStepSchema>;
 
+export const TerminalChatSentSchema = z.strictObject({
+  text: z.string().check(z.maxLength(100_000)),
+  images: z.int().check(z.minimum(0), z.maximum(512)),
+});
+
+export type TerminalChatSent = z.infer<typeof TerminalChatSentSchema>;
+
+export const TerminalChatQueuedSchema = z.extend(TerminalChatSentSchema, { id: z.string() });
+
+export type TerminalChatQueued = z.infer<typeof TerminalChatQueuedSchema>;
+
 export const TerminalChatKeyStepsSchema = z.strictObject({
   steps: z.array(TerminalChatKeyStepSchema).check(z.minLength(1), z.maxLength(512)),
+  message: z.optional(TerminalChatSentSchema),
 });
 
 export const TerminalChatModelSchema = z.strictObject({
@@ -383,6 +395,7 @@ export const TerminalChatSnapshotSchema = z.strictObject({
   thinkingLevel: z.optional(ThinkingLevelSchema),
   question: z.optional(TerminalChatQuestionSchema),
   messages: z.array(MessageSchema),
+  queued: z.array(TerminalChatQueuedSchema),
   tools: z.array(LiveToolSchema),
   hasEarlier: z.boolean(),
   candidates: z.array(TerminalChatSessionSchema),

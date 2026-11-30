@@ -53,6 +53,7 @@ import { loadYaml } from './messages/skill-presentation';
 import { ThinkingTrace } from './messages/ThinkingTrace';
 import { useLiveReplies } from './messages/useLiveReplies';
 import { conversationOutline, OUTLINE_ANCHOR } from './outline';
+import { pendingText } from './pending-text';
 import { PermissionPrompt } from './PermissionPrompt';
 import {
   conversationMessages,
@@ -513,14 +514,6 @@ type PendingMessagesProps = {
   agents: StageAgentProgress[];
   action: ReturnType<typeof useTicketAction>;
   withdraw: ReturnType<typeof useWithdrawMessage>;
-};
-
-const pendingText = ({ text, images }: PendingMessage) => {
-  if (text.trim()) {
-    return text;
-  }
-
-  return images === 1 ? '1 image' : `${images} images`;
 };
 
 const PendingMessages = ({ pending, agents, action, withdraw }: PendingMessagesProps) => {

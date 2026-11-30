@@ -65,6 +65,11 @@ const ClaudeEntrySchema = z.object({
   content: LooseTextSchema,
   error: z.optional(z.unknown()),
   origin: looseRecord({ kind: LooseTextSchema }),
+  attachment: looseRecord({
+    type: LooseTextSchema,
+    prompt: z.optional(z.unknown()),
+    origin: looseRecord({ kind: LooseTextSchema }),
+  }),
   message: looseRecord({
     content: z.optional(z.unknown()),
     model: LooseTextSchema,
@@ -276,6 +281,24 @@ const handleClaudeUser = (entry: ClaudeEntry, id: string, state: TranscriptParse
   recordClaudeToolResults(content, id, state);
 };
 
+// oxlint-disable-next-line visor/comments
+// Claude Code records what reaches it mid-turn as a `queued_command` attachment, not a user entry.
+const handleClaudeAttachment = (entry: ClaudeEntry, id: string, state: TranscriptParseState) => {
+  const { attachment } = entry;
+
+  if (attachment.type !== 'queued_command') return;
+
+  handleClaudeUser(
+    {
+      ...entry,
+      origin: attachment.origin,
+      message: { ...entry.message, content: attachment.prompt },
+    },
+    id,
+    state,
+  );
+};
+
 const handleClaudeAssistant = (entry: ClaudeEntry, id: string, state: TranscriptParseState) => {
   const msg = entry.message;
 
@@ -336,6 +359,7 @@ export const parseClaudeTranscript = (
     const id = entry.uuid || `claude-${index}`;
 
     if (entry.type === 'user') handleClaudeUser(entry, id, state);
+    else if (entry.type === 'attachment') handleClaudeAttachment(entry, id, state);
     else if (entry.type === 'assistant') handleClaudeAssistant(entry, id, state);
     else if (entry.type === 'system') handleClaudeSystem(entry, id, state);
   });

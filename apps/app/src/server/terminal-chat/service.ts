@@ -15,6 +15,8 @@ import type {
   TerminalChatAgent,
   TerminalChatHarness,
   TerminalChatModel,
+  TerminalChatQueued,
+  TerminalChatSent,
   TerminalChatSession,
   TerminalChatSnapshot,
   TerminalChatState,
@@ -37,6 +39,8 @@ import { contextWindowOf, createTerminalModelCatalog } from './models';
 import type { TerminalModelCatalog, TerminalModelCatalogOptions } from './models';
 import { clampMessageLimit } from './normalize';
 import { readPromptId } from './prompt';
+import { createQueuedPrompts } from './queued';
+import type { QueuedPrompts } from './queued';
 import { assertSafeTranscriptFile, DEFAULT_MAX_BYTES, readBoundedTail, readRange } from './safe-fs';
 import { agentStatus, shownTranscript } from './subagents';
 import { watchTranscript } from './watcher';
@@ -136,6 +140,7 @@ const unsupportedSnapshot = (program: string, status?: RexStatus): TerminalChatS
   agentId: null,
   agents: [],
   messages: [],
+  queued: [],
   tools: [],
   hasEarlier: false,
   candidates: [],
@@ -196,6 +201,7 @@ type SnapshotFields = {
   agentId: string | null;
   agents: TerminalChatAgent[];
   parsed: ParsedTranscript;
+  queued: TerminalChatQueued[];
   availableModels: TerminalChatModel[];
   context?: ContextSnapshot;
   providerUsage?: ProviderUsageSnapshot;
@@ -240,6 +246,7 @@ const buildSnapshot = (fields: SnapshotFields, revision: number): TerminalChatSn
     ...(fields.parsed.thinkingLevel ? { thinkingLevel: fields.parsed.thinkingLevel } : {}),
     ...(fields.parsed.question ? { question: fields.parsed.question } : {}),
     messages: fields.parsed.messages,
+    queued: fields.queued,
     tools: fields.parsed.tools,
     hasEarlier: fields.parsed.hasEarlier,
     candidates: fields.candidates,
@@ -260,6 +267,7 @@ type FollowerContext = {
   matcher: ReturnType<typeof createSessionMatcher>;
   modelCatalog: TerminalModelCatalog;
   imageLoader: LocalImageLoader;
+  queued: QueuedPrompts;
   providerUsage?: ProviderUsageReader;
   home: () => string;
   debounceMs: number;
@@ -297,6 +305,7 @@ const createEmitter = (
           agentId: null,
           agents: [],
           parsed: emptyTranscript(),
+          queued: [],
           availableModels: [],
           candidates: [],
           state: 'waiting',
@@ -426,6 +435,7 @@ const emitWaitingSnapshot = async (
     agentId: null,
     agents: [],
     parsed: withScreenQuestion(state, model ? { ...enriched, model } : enriched, prompt.question),
+    queued: context.queued.observe(context.target.paneKey, null, []),
     availableModels,
     providerUsage,
     candidates: toSessionList(candidates),
@@ -529,6 +539,9 @@ const emitSelectedSnapshot = async (
     parsed: agent
       ? { ...parsed, question: undefined }
       : withScreenQuestion(state, parsed, prompt?.question),
+    queued: agent
+      ? []
+      : context.queued.observe(context.target.paneKey, selected.id, parsed.messages),
     availableModels,
     context: buildContext(context.harness, parsed),
     providerUsage,
@@ -647,6 +660,10 @@ const startPaneFollower = (context: FollowerContext) => {
     if (!closed) void refresh();
   });
 
+  const stopQueued = context.queued.follow(target.paneKey, () => {
+    if (!closed) void refresh();
+  });
+
   matcher.retain(target.paneKey);
   void refresh();
 
@@ -654,6 +671,7 @@ const startPaneFollower = (context: FollowerContext) => {
     closed = true;
     clearTimeout(reread);
     stopStatus?.();
+    stopQueued();
     activeWatcher?.close();
     matcher.release(target.paneKey);
   };
@@ -759,6 +777,7 @@ export const createTerminalChatService = ({
   const matcher = createSessionMatcher({ openFiles });
   const modelCatalog = createTerminalModelCatalog(models);
   const imageLoader = createLocalImageLoader();
+  const queued = createQueuedPrompts();
 
   const followPane = (
     target: FollowPaneTarget,
@@ -779,6 +798,7 @@ export const createTerminalChatService = ({
       matcher,
       modelCatalog,
       imageLoader,
+      queued,
       providerUsage,
       home,
       debounceMs,
@@ -789,7 +809,23 @@ export const createTerminalChatService = ({
 
   const peekPane = (target: PeekPaneTarget) => peekTranscript(matcher, home(), target);
 
-  return { followPane, peekPane };
+  const typeMessage = async (
+    paneKey: string,
+    message: TerminalChatSent | undefined,
+    type: () => Promise<unknown>,
+  ) => {
+    const withdraw = message && queued.queue(paneKey, message);
+
+    try {
+      await type();
+    } catch (error) {
+      withdraw?.();
+
+      throw error;
+    }
+  };
+
+  return { followPane, peekPane, typeMessage };
 };
 
 export type TerminalChatService = ReturnType<typeof createTerminalChatService>;

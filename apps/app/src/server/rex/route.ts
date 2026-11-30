@@ -276,9 +276,12 @@ const createBlockRoutes = (
       jsonBody(TerminalChatKeyStepsSchema, { message: "Those aren't keys to type." }),
       (c) => {
         const { session, block } = c.req.param();
+        const { steps, message } = c.req.valid('json');
 
         return handleRexInput(c, () =>
-          writeKeySteps((data) => rex.write(session, block, data), c.req.valid('json').steps),
+          terminalChat.typeMessage(rexPaneKey(session, block), message, () =>
+            writeKeySteps((data) => rex.write(session, block, data), steps),
+          ),
         );
       },
     )

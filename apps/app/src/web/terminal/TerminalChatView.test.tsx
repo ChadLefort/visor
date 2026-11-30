@@ -99,6 +99,7 @@ const claudeSnapshot = (overrides: Partial<TerminalChatSnapshot> = {}): Terminal
     { id: 'u1', role: 'user', text: 'Check the build' },
     { id: 'a1', role: 'assistant', text: 'Running tests now.' },
   ],
+  queued: [],
   tools: [
     {
       id: 'tool-1',
@@ -124,10 +125,12 @@ const jsonResponse = (data: unknown) =>
     headers: { 'Content-Type': 'application/json' },
   });
 
-const recordKeys = async (request: Request, inputs: string[]) => {
-  const { steps } = TerminalChatKeyStepsSchema.parse(await request.json());
+const recordKeys = async (request: Request, inputs: string[], sent: string[] = []) => {
+  const { steps, message } = TerminalChatKeyStepsSchema.parse(await request.json());
 
   for (const step of steps) inputs.push(step.kind === 'paste' ? `paste:${step.text}` : step.key);
+
+  if (message) sent.push(message.text);
 
   return jsonResponse({ ok: true });
 };
@@ -160,6 +163,7 @@ test('hides the harness toggle button for a plain shell, which the page never po
 
 test('toggles into chat view, streams messages and tools, sends prompts, and switches back', async () => {
   const inputs: string[] = [];
+  const sent: string[] = [];
 
   const view = await renderWebComponent(
     <TerminalPanel
@@ -175,7 +179,7 @@ test('toggles into chat view, streams messages and tools, sends prompts, and swi
         const url = new URL(request.url);
 
         if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST') {
-          return recordKeys(request, inputs);
+          return recordKeys(request, inputs, sent);
         }
       },
     },
@@ -236,12 +240,26 @@ test('toggles into chat view, streams messages and tools, sends prompts, and swi
   await view.user.click(screen.getByRole('button', { name: 'Send message' }));
 
   await waitFor(() => expect(inputs).toEqual(['paste:Fix the failing test', 'enter']));
+  expect(sent).toEqual(['Fix the failing test']);
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        queued: [{ id: 'queued-1', text: 'Fix the failing test', images: 0 }],
+        revision: 3,
+      }),
+    );
+  });
+
+  const waiting = await screen.findByRole('region', { name: 'Messages waiting for Claude Code' });
+
+  expect(waiting.textContent).toContain('Fix the failing test');
 
   const openBeforeSwitch = latestStream();
 
   act(() => {
     openBeforeSwitch?.pushSnapshot(
-      claudeSnapshot({ messages: [], tools: [], state: 'unsupported', revision: 3 }),
+      claudeSnapshot({ messages: [], tools: [], state: 'unsupported', revision: 4 }),
     );
   });
 

@@ -232,11 +232,11 @@ test('types key steps into a pane, refusing raw bytes', async () => {
   await using rex = await rexFixture();
   const app = routes(rex.socket);
 
-  const keys = (steps: object[]) =>
+  const keys = (steps: object[], message?: object) =>
     app.request(`/api/rex/blocks/${rex.session}/${rex.block}/keys`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ steps }),
+      body: JSON.stringify({ steps, message }),
     });
 
   const typed = await keys([
@@ -246,6 +246,12 @@ test('types key steps into a pane, refusing raw bytes', async () => {
 
   expect(await typed.json()).toEqual({ ok: true });
   expect(rex.written).toEqual(['\u001b[200~/model opus\u001b[201~', '\r']);
+
+  const sent = await keys([{ kind: 'paste', text: 'Ship it' }], { text: 'Ship it', images: 0 });
+
+  expect(await sent.json()).toEqual({ ok: true });
+  expect(rex.written.at(-1)).toBe('\u001b[200~Ship it\u001b[201~');
+  expect((await keys([{ kind: 'paste', text: 'Ship it' }], { text: 'Ship it' })).status).toBe(400);
   expect((await keys([{ kind: 'raw', data: '\u0003' }])).status).toBe(400);
   expect((await keys([])).status).toBe(400);
 });

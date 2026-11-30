@@ -14,6 +14,33 @@ import Testing
   #expect(sent == expected)
 }
 
+@Test func sendsAMessageForTheChatToShowOnlyWithWhatTheOwnerWrote() throws {
+  let encode = { (body: TerminalKeySteps) throws -> JSONValue in
+    try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(body))
+  }
+  let expect = { (json: String) throws -> JSONValue in try JSONDecoder().decode(JSONValue.self, from: Data(json.utf8)) }
+
+  #expect(
+    try encode(TerminalKeySteps(steps: [.key(.enter)], message: TerminalChatSent(text: "Ship it", images: 1)))
+      == expect(#"{"steps":[{"kind":"key","key":"enter"}],"message":{"text":"Ship it","images":1}}"#))
+  #expect(
+    try encode(TerminalKeySteps(steps: [.key(.enter)], message: nil))
+      == expect(#"{"steps":[{"kind":"key","key":"enter"}]}"#))
+}
+
+@Test func readsWhatWaitsForTheAgent() throws {
+  let snapshot = try JSONDecoder().decode(
+    TerminalChatSnapshot.self,
+    from: Data(
+      """
+      {"harness":"claude","mark":"claude-code","name":"Claude Code","interrupt":"escape","sessionId":"s1",
+       "messages":[],"queued":[{"id":"queued-1","text":"Deploy too","images":0},{"id":"queued-2","text":"","images":2}],
+       "tools":[],"hasEarlier":false,"candidates":[],"state":"ready","revision":1}
+      """.utf8))
+
+  #expect(snapshot.waiting.map(\.shownText) == ["Deploy too", "2 images"])
+}
+
 @Test func exposesContractDefaults() {
   #expect(TerminalChatSnapshot.compactCommand == "/compact")
   #expect(TerminalChatSnapshot.supportedHarnessNames.contains("Claude Code"))

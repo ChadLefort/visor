@@ -39,6 +39,7 @@ import '~/web/conversation/assets/outline.css';
 import '~/web/runs/assets/statusline.css';
 
 import {
+  sendTerminalMessage,
   sendTerminalModelSwitch,
   sendTerminalOpenModelPicker,
   sendTerminalOpenResume,
@@ -49,6 +50,7 @@ import type { ActiveTerminalChatHarness } from './api';
 import { earlierChatLimit, useChatHistory } from './chat-history';
 import { TerminalAgentSwitcher } from './TerminalAgentSwitcher';
 import { TerminalChatQuestionPrompt } from './TerminalChatQuestionPrompt';
+import { TerminalChatQueued } from './TerminalChatQueued';
 import { TerminalSessionPicker } from './TerminalSessionPicker';
 import { useTerminalChatStream } from './useTerminalChat';
 
@@ -451,7 +453,7 @@ const useChatComposer = (terminalId: string, commands: SlashCommand[], onSent: (
   // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- The terminal's chat and harness streams push what typing changes.
   const send = useMutation({
     retry: false,
-    mutationFn: (text: string) => sendTerminalPrompt(terminalId, text),
+    mutationFn: (text: string) => sendTerminalMessage(terminalId, text),
     onSuccess: onSent,
     onError: (_error, sent) => {
       setDraft((current) => (current ? current : sent));
@@ -486,6 +488,7 @@ type ChatFooterProps = {
   terminalId: string;
   name: string;
   question?: TerminalChatSnapshot['question'];
+  queued: TerminalChatSnapshot['queued'];
   readOnly: boolean;
   commands: SlashCommand[];
   showJumpToLatest: boolean;
@@ -498,6 +501,7 @@ const ChatFooter: FC<ChatFooterProps> = ({
   terminalId,
   name,
   question,
+  queued,
   readOnly,
   commands,
   showJumpToLatest,
@@ -526,6 +530,7 @@ const ChatFooter: FC<ChatFooterProps> = ({
           </Button>
         </div>
       )}
+      {queued.length > 0 && !question && <TerminalChatQueued queued={queued} name={name} />}
       {question && (
         <TerminalChatQuestionPrompt
           key={question.id}
@@ -766,6 +771,7 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
         terminalId={terminalId}
         name={name}
         question={snapshot?.question}
+        queued={snapshot?.queued ?? []}
         readOnly={Boolean(snapshot?.agentId)}
         commands={actions.commands}
         showJumpToLatest={!atBottom && hasTranscriptContent(snapshot)}

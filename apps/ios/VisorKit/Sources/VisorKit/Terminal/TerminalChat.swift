@@ -77,6 +77,28 @@ public struct TerminalChatQuestionAnswer: Hashable, Sendable {
   }
 }
 
+public struct TerminalChatSent: Equatable, Sendable, Encodable {
+  public let text: String
+  public let images: Int
+
+  public init(text: String, images: Int) {
+    self.text = text
+    self.images = images
+  }
+}
+
+public struct TerminalChatQueued: Identifiable, Hashable, Decodable, Sendable {
+  public let id: String
+  public let text: String
+  public let images: Int
+
+  public var shownText: String {
+    guard text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return text }
+
+    return images == 1 ? "1 image" : "\(images) images"
+  }
+}
+
 public enum TerminalChatKeyStep: Equatable, Sendable, Encodable {
   case paste(String)
   case key(TerminalChatKey)
@@ -228,6 +250,7 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let thinkingLevel: String?
   public let question: TerminalChatQuestion?
   public let messages: [Message]
+  public let queued: [TerminalChatQueued]?
   public let tools: [LiveTool]
   public let hasEarlier: Bool
   public let candidates: [TerminalChatSession]
@@ -237,6 +260,8 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public var models: [TerminalChatModel] { availableModels ?? [] }
 
   public var subagents: [TerminalChatAgent] { agents ?? [] }
+
+  public var waiting: [TerminalChatQueued] { queued ?? [] }
 
   public var contextPercent: Double? {
     guard let tokens = context?.tokens, let window = context?.window, window > 0 else { return nil }
@@ -267,7 +292,8 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
       harness: harness, mark: mark, name: name, interrupt: interrupt, status: status, promptId: promptId,
       error: error, sessionId: sessionId, agentId: agentId, agents: agents,
       model: nextModel, availableModels: availableModels, context: context, providerUsage: providerUsage,
-      thinking: thinking, thinkingLevel: thinkingLevel, question: question, messages: messages, tools: tools,
+      thinking: thinking, thinkingLevel: thinkingLevel, question: question, messages: messages, queued: queued,
+      tools: tools,
       hasEarlier: hasEarlier,
       candidates: candidates, state: state, revision: revision)
   }

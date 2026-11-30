@@ -1,11 +1,12 @@
 import { expect, test } from 'bun:test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { TerminalChatSnapshot } from '@visor/shared/terminal-chat';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { encodePathSegment } from './normalize';
 import { createTerminalChatService } from './service';
 
 const menu = (question: string, options: readonly string[]) =>
@@ -84,5 +85,137 @@ test('says the transcript could not be read instead of going quiet', async () =>
     });
   } finally {
     stop();
+  }
+});
+
+const line = (entry: object) => `${JSON.stringify(entry)}\n`;
+
+const cwd = '/work/visor';
+
+const follow = (home: string, program: string) => {
+  const service = createTerminalChatService({
+    home: () => home,
+    openFiles: async () => [],
+    debounceMs: 5,
+    pollMs: 20,
+  });
+
+  const snapshots: TerminalChatSnapshot[] = [];
+
+  const stop = service.followPane(
+    { paneKey: 'rex:session:block', program, cwd, status: () => 'working' },
+    (snapshot) => snapshots.push(snapshot),
+  );
+
+  const queued = () => snapshots.at(-1)?.queued.map(({ text }) => text);
+
+  const send = (text: string) =>
+    service.typeMessage('rex:session:block', { text, images: 0 }, async () => {});
+
+  return { service, snapshots, stop, queued, send };
+};
+
+const claudeFolder = (home: string) => join(home, '.claude', 'projects', encodePathSegment(cwd));
+
+const harnesses = [
+  {
+    program: 'claude',
+    folder: claudeFolder,
+    started: line({
+      uuid: 'u1',
+      type: 'user',
+      cwd,
+      message: { role: 'user', content: 'Check the build' },
+    }),
+    takes: (text: string) =>
+      line({
+        uuid: 'a1',
+        type: 'attachment',
+        attachment: { type: 'queued_command', prompt: text, origin: { kind: 'human' } },
+      }),
+  },
+  {
+    program: 'pi',
+    folder: (home: string) =>
+      join(home, '.pi', 'agent', 'sessions', `--${encodePathSegment(cwd).replace(/^-/, '')}--`),
+    started:
+      line({ type: 'session', id: 'pi-sess-1', cwd }) +
+      line({
+        type: 'message',
+        id: 'e1',
+        parentId: null,
+        message: { role: 'user', content: [{ type: 'text', text: 'Check the build' }] },
+      }),
+    takes: (text: string) =>
+      line({
+        type: 'message',
+        id: 'e2',
+        parentId: 'e1',
+        message: { role: 'user', content: [{ type: 'text', text }] },
+      }),
+  },
+];
+
+test.each(harnesses)(
+  'shows a message sent from the $program chat as queued until the agent takes it',
+  async ({ program, folder, started, takes }) => {
+    const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+    const transcript = join(folder(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
+
+    mkdirSync(folder(home), { recursive: true });
+    writeFileSync(transcript, started);
+
+    const { service, snapshots, stop, queued, send } = follow(home, program);
+
+    try {
+      await eventually(() => snapshots.at(-1)?.state === 'ready');
+      await send('Also deploy afterwards');
+      await send('And tell me when');
+      await eventually(() => queued()?.join('|') === 'Also deploy afterwards|And tell me when');
+
+      appendFileSync(transcript, takes('And tell me when'));
+
+      await eventually(() => queued()?.join('|') === 'Also deploy afterwards');
+
+      await expect(
+        service.typeMessage('rex:session:block', { text: 'Lost', images: 0 }, async () => {
+          throw new Error('The pane closed.');
+        }),
+      ).rejects.toThrow('The pane closed.');
+
+      await eventually(() => queued()?.join('|') === 'Also deploy afterwards');
+    } finally {
+      stop();
+      rmSync(home, { recursive: true, force: true });
+    }
+  },
+);
+
+test("keeps the first message to a new session queued until that session's transcript has it", async () => {
+  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+
+  mkdirSync(claudeFolder(home), { recursive: true });
+
+  const { snapshots, stop, queued, send } = follow(home, 'claude');
+
+  try {
+    await eventually(() => snapshots.at(-1)?.state === 'waiting');
+    await send('Start the build');
+    await eventually(() => queued()?.join('|') === 'Start the build');
+
+    writeFileSync(
+      join(claudeFolder(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl'),
+      line({
+        uuid: 'u1',
+        type: 'user',
+        cwd,
+        message: { role: 'user', content: 'Start the build' },
+      }),
+    );
+
+    await eventually(() => snapshots.at(-1)?.state === 'ready' && queued()?.length === 0);
+  } finally {
+    stop();
+    rmSync(home, { recursive: true, force: true });
   }
 });

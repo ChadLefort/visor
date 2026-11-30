@@ -134,7 +134,7 @@ struct TerminalChatView: View {
     }
 
     Task {
-      if await TerminalPromptSender.send(text: command, attachments: [], to: host.session, app: app) {
+      if await typeCommand(command) {
         model.noteModelSwitch(modelId)
       }
     }
@@ -144,7 +144,7 @@ struct TerminalChatView: View {
     switch TerminalChatSnapshot.thinkingCommand(harness: model.snapshot?.harness, argument: argument) {
     case .command(let command)?:
       Task {
-        _ = await TerminalPromptSender.send(text: command, attachments: [], to: host.session, app: app)
+        _ = await typeCommand(command)
       }
 
       if argument.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { onOpenTerminal() }
@@ -157,7 +157,7 @@ struct TerminalChatView: View {
     let command = TerminalChatSnapshot.modelPickerCommand(harness: model.snapshot?.harness)
 
     Task {
-      _ = await TerminalPromptSender.send(text: command, attachments: [], to: host.session, app: app)
+      _ = await typeCommand(command)
     }
 
     onOpenTerminal()
@@ -177,7 +177,7 @@ struct TerminalChatView: View {
     model.selectSession(sessionId)
 
     Task {
-      _ = await TerminalPromptSender.send(text: command, attachments: [], to: host.session, app: app)
+      _ = await typeCommand(command)
     }
   }
 
@@ -185,7 +185,7 @@ struct TerminalChatView: View {
     let command = TerminalChatSnapshot.resumePickerCommand(harness: model.snapshot?.harness)
 
     Task {
-      _ = await TerminalPromptSender.send(text: command, attachments: [], to: host.session, app: app)
+      _ = await typeCommand(command)
     }
 
     onOpenTerminal()
@@ -197,8 +197,12 @@ struct TerminalChatView: View {
     let command = trimmed.isEmpty ? base : "\(base) \(trimmed)"
 
     Task {
-      _ = await TerminalPromptSender.send(text: command, attachments: [], to: host.session, app: app)
+      _ = await typeCommand(command)
     }
+  }
+
+  private func typeCommand(_ command: String) async -> Bool {
+    await host.session.send(steps: [.paste(command), .key(.enter)])
   }
 
   private func answerQuestion(_ question: TerminalChatQuestion, answers: [TerminalChatQuestionAnswer]) {

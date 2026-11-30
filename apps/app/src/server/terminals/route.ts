@@ -191,8 +191,11 @@ export const createTerminalRoutes = (
       jsonBody(TerminalChatKeyStepsSchema, { message: "Those aren't keys to type." }),
       async (c) => {
         const id = c.req.param('id');
+        const { steps, message } = c.req.valid('json');
 
-        await writeKeySteps((data) => terminals.write(id, data), c.req.valid('json').steps);
+        await terminalChat.typeMessage(`terminal:${id}`, message, () =>
+          writeKeySteps((data) => terminals.write(id, data), steps),
+        );
 
         return c.json({ ok: true });
       },

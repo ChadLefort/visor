@@ -225,7 +225,8 @@ enum TerminalPromptSender {
 
     steps.append(.key(.enter))
 
-    guard await session.send(steps: steps) else { return false }
+    guard await session.send(steps: steps, message: TerminalChatSent(text: message, images: attachments.count))
+    else { return false }
 
     for attachment in attachments { attachment.discard() }
 

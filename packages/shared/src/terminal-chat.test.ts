@@ -88,6 +88,7 @@ describe('schemas', () => {
       model: 'claude-sonnet-4-5',
       thinking: 'Checking files',
       messages: [{ id: 'm1', role: 'user', text: 'hello' }],
+      queued: [{ id: 'queued-1', text: 'and the docs', images: 0 }],
       tools: [{ id: 't1', name: 'read', arguments: '{"path":"a.ts"}', output: '' }],
       hasEarlier: false,
       candidates: [candidate],

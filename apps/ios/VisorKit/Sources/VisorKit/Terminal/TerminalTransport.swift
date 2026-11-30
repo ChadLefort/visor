@@ -24,7 +24,7 @@ public protocol TerminalTransport: Sendable {
 
   func input(_ text: String) async throws
 
-  func keys(_ steps: [TerminalChatKeyStep]) async throws
+  func keys(_ steps: [TerminalChatKeyStep], message: TerminalChatSent?) async throws
 
   /// Asks for the terminal at the phone's size, once `connect`'s stream has said something: a Rex
   /// pane fits only the stream the phone has open.
@@ -33,6 +33,7 @@ public protocol TerminalTransport: Sendable {
 
 struct TerminalKeySteps: Encodable {
   let steps: [TerminalChatKeyStep]
+  let message: TerminalChatSent?
 }
 
 public struct TerminalSize: Encodable, Equatable, Sendable {

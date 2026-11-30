@@ -195,7 +195,7 @@ The built-in terminal runs Ghostty's emulator with your login shell, including y
 
 ### Chat view for agent CLIs
 
-When the terminal runs Claude Code, Codex, Pi, OpenCode or Antigravity, its agent icon flips the terminal into a chat view of that agent's own session: your messages, its replies, its tool calls, and its thinking in faint text above the reply. Thinking shows whenever the agent writes it to its transcript, which its own settings decide, whatever **Show thinking** says. Long thinking folds to its first lines until you open it.
+When the terminal runs Claude Code, Codex, Pi, OpenCode or Antigravity, its agent icon flips the terminal into a chat view of that agent's own session: your messages, its replies, its tool calls, and its thinking in faint text above the reply. A message you send from the chat view shows as queued until it appears in the agent's transcript, which for a busy agent can be a while. Thinking shows whenever the agent writes it to its transcript, which its own settings decide, whatever **Show thinking** says. Long thinking folds to its first lines until you open it.
 
 The thinking level and `/thinking` set how hard the agent thinks with its own command. On the web it's the **Thinking level** chip; on the iPhone it's the **Thinking** row at the top of the model chip's sheet, as in Visor's own chats:
 
