@@ -182,8 +182,6 @@ export const useToolbarVisibility = (ref: RefObject<HTMLDivElement | null>) => {
 
     if (conversation) observer.observe(conversation);
 
-    update();
-
     return () => observer.disconnect();
   }, [ref]);
 
