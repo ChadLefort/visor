@@ -5,6 +5,7 @@ enum AppPreferences {
   static let iconFollowsTheme = "iconFollowsTheme"
   static let jiraBoard = "jiraBoard"
   static let jiraBacklog = "jiraBacklog"
+  static let calendarScope = "calendarScope"
   static let tabPlaces = "tabPlaces"
   static let slideOutOrder = "slideOutOrder"
   static let pushDevice = "apnsDevice"

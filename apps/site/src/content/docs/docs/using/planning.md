@@ -43,6 +43,8 @@ Calendar combines:
 
 Desktop offers Month, Week, and Agenda views with a toggleable day panel on Month and Week; phones offer a 7-day agenda and Month grid. Times display in your browser's time zone, while timed event details also note the saved zone. Use arrow keys and Tab or Enter to navigate days and entries.
 
+The Visor iPhone app shows a Day, Week or Month calendar and remembers your choice. Swipe sideways or use the arrows to move a day, week or month at a time, **Today** to come back, and tap a day in the month to see its events below.
+
 ## Link context
 
 Events link todos, chats, and web URLs; todos also link Jira tickets, projects, and events. All linking uses the shared **+ Link** picker, also shown in a running chat's header and **Todos and events** panel. Start work from an event with **Do with an agent**, or from a todo with [Start](#start-a-todo).

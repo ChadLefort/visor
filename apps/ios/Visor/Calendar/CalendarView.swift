@@ -3,114 +3,144 @@ import VisorKit
 
 struct CalendarView: View {
   @Environment(AppModel.self) private var app
-  @State private var reading = Resource<(agenda: [Occurrence], problems: [String])>()
+  @AppStorage(AppPreferences.calendarScope) private var scope = CalendarScope.week
+  @State private var reading = Resource<CalendarRead>()
+  @State private var page: Int? = 0
   @State private var selected = Calendar.current.startOfDay(for: .now)
   @State private var showing: Occurrence?
   @State private var creating = false
 
-  private static let days = 14
+  private static let pages = -1000...1000
 
   var body: some View {
-    ScrollViewReader { proxy in
-      List {
-        Section { weekStrip(proxy) }
-          .listRowBackground(Color.clear)
-          .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+    VStack(spacing: 0) {
+      CalendarBar(
+        scope: $scope, title: scope.title(shown), showsToday: page == 0 && isToday(selected),
+        step: step, today: showToday
+      )
+      .padding(.horizontal, 16)
+      .padding(.vertical, 6)
 
-        ForEach(problems, id: \.self) { problem in
-          Label(problem, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Palette.yellow)
-            .listRowBackground(Palette.panel)
-        }
-
-        ForEach(days, id: \.self) { day in
-          let events = agenda.filter { $0.on(day) }
-
-          Section {
-            if reading.loading, let index = days.firstIndex(of: day), let event = GhostSamples.events.first {
-              EventRow(event: event)
-                .ghostRow(index, label: "Loading the calendar")
-            } else if events.isEmpty {
-              Text("Nothing on").font(.subheadline).foregroundStyle(Palette.dim)
-            } else {
-              ForEach(events) { event in
-                Button {
-                  showing = event
-                } label: {
-                  EventRow(event: event)
-                }
-              }
-            }
-          } header: {
-            Text(DayHeading.of(day)).foregroundStyle(
-              Calendar.current.isDateInToday(day) ? Palette.accent : Palette.muted)
-          }
-          .id(day)
-          .listRowBackground(Palette.panel)
-        }
-      }
-      .listScreen()
+      pager
     }
+    .screenBackground()
     .navigationTitle("Calendar")
-    .toolbarTitleDisplayMode(.large)
+    .toolbarTitleDisplayMode(.inline)
     .paletteButton()
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button("New event", systemImage: "plus") { creating = true }
       }
     }
-    .task { await load() }
-    .refreshable { await load() }
+    .task(id: scope.window(around: shown.start)) { await load() }
+    .onChange(of: page) { selected = focus(in: shown) }
+    .onChange(of: scope) { page = scope.offset(from: today, to: selected) }
     .sheet(item: $showing) { EventSheet(event: $0) { Task { await load() } }.failureAlert() }
     .sheet(isPresented: $creating) {
       EventEditor(event: nil, day: selected) { Task { await load() } }.failureAlert()
     }
   }
 
-  private var agenda: [Occurrence] { reading.value?.agenda ?? [] }
+  private var pager: some View {
+    ScrollView(.horizontal) {
+      LazyHStack(spacing: 0) {
+        ForEach(Self.pages, id: \.self) { offset in
+          let period = period(offset)
+
+          CalendarPage(
+            scope: scope, period: period, read: reading.value, loading: !covers(period) && reading.problem == nil,
+            problems: problems, focus: focus(in: period), pick: pick
+          ) { showing = $0 }
+          .refreshable { await load() }
+          .containerRelativeFrame([.horizontal, .vertical])
+        }
+      }
+      .scrollTargetLayout()
+    }
+    .scrollTargetBehavior(.paging)
+    .scrollPosition(id: $page)
+    .scrollIndicators(.hidden)
+  }
+
+  private var today: Date { Calendar.current.startOfDay(for: .now) }
+
+  private var shown: DateInterval { period(page ?? 0) }
 
   private var problems: [String] { reading.problem.map { [$0] } ?? reading.value?.problems ?? [] }
 
-  private var days: [Date] {
-    let today = Calendar.current.startOfDay(for: .now)
+  private func period(_ offset: Int) -> DateInterval { scope.period(offset, from: today) }
 
-    return (0..<Self.days).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: today) }
+  private func isToday(_ day: Date) -> Bool { Calendar.current.isDate(day, inSameDayAs: today) }
+
+  private func covers(_ period: DateInterval) -> Bool {
+    reading.value.map { $0.window.start <= period.start && period.end <= $0.window.end } ?? false
   }
 
-  private func weekStrip(_ proxy: ScrollViewProxy) -> some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      HStack(spacing: 6) {
-        ForEach(days, id: \.self) { day in
-          let chosen = Calendar.current.isDate(day, inSameDayAs: selected)
+  private func focus(in period: DateInterval) -> Date {
+    let within = { (day: Date) in period.start <= day && day < period.end }
 
-          Button {
-            selected = day
-            withAnimation(.snappy) { proxy.scrollTo(day, anchor: .top) }
-          } label: {
-            VStack(spacing: 4) {
-              Text(day.formatted(.dateTime.weekday(.narrow))).font(.caption2).foregroundStyle(Palette.dim)
-              Text(day.formatted(.dateTime.day())).font(.mono(17, weight: chosen ? .bold : .regular))
-                .foregroundStyle(chosen ? Palette.onAccent : Palette.text)
-                .frame(width: 36, height: 36)
-                .background(chosen ? Palette.accent : .clear, in: .circle)
-              Circle().fill(agenda.contains { $0.on(day) } ? Palette.accent : .clear).frame(width: 5, height: 5)
-            }
-            .frame(width: 44)
-          }
-          .buttonStyle(.plain)
-        }
-      }
-      .padding(.horizontal, 16)
-    }
+    return within(selected) ? selected : within(today) ? today : period.start
+  }
+
+  private func pick(_ day: Date) {
+    selected = day
+
+    let target = scope.offset(from: today, to: day)
+
+    if target != page { withAnimation(.snappy) { page = target } }
+  }
+
+  private func step(_ by: Int) {
+    let next = min(max((page ?? 0) + by, Self.pages.lowerBound), Self.pages.upperBound)
+
+    withAnimation(.snappy) { page = next }
+  }
+
+  private func showToday() {
+    selected = today
+    withAnimation(.snappy) { page = 0 }
   }
 
   private func load() async {
-    let start = days.first ?? .now
-    let end = Calendar.current.date(byAdding: .day, value: Self.days, to: start) ?? .now
+    let window = scope.window(around: shown.start)
 
     await reading.load(app.client) { client in
-      let sources = try await client.calendar(from: start, to: end)
+      let sources = try await client.calendar(from: window.start, to: window.end)
 
-      return (Occurrence.all(sources), [sources.homeError, sources.googleError].compactMap { $0 })
+      return CalendarRead(
+        window: window, agenda: Occurrence.all(sources),
+        problems: [sources.homeError, sources.googleError].compactMap { $0 })
+    }
+  }
+}
+
+private struct CalendarBar: View {
+  @Binding var scope: CalendarScope
+  let title: String
+  let showsToday: Bool
+  let step: (Int) -> Void
+  let today: () -> Void
+
+  var body: some View {
+    VStack(spacing: 8) {
+      Picker("Show", selection: $scope) {
+        ForEach(CalendarScope.allCases, id: \.self) { scope in
+          Text(scope.rawValue.capitalized).tag(scope)
+        }
+      }
+      .pickerStyle(.segmented)
+
+      HStack(spacing: 4) {
+        Button("Previous", systemImage: "chevron.left") { step(-1) }
+        Text(title).font(.headline).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.8)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .accessibilityAddTraits(.isHeader)
+          .accessibilityIdentifier("calendar-period")
+        Button("Next", systemImage: "chevron.right") { step(1) }
+        Button("Today") { today() }.disabled(showsToday).padding(.leading, 8)
+      }
+      .labelStyle(.iconOnly)
+      .buttonStyle(.borderless)
     }
   }
 }
