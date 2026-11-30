@@ -266,3 +266,60 @@ test('clears a message a working subagent took, which the main transcript never 
     rmSync(home, { recursive: true, force: true });
   }
 });
+
+test('shows the thinking a working Claude Code pane has on screen until its transcript writes it', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+  const transcript = join(claudeFolder(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
+  const thought = 'Two commits are in, and the bench work is still uncommitted.';
+
+  mkdirSync(claudeFolder(home), { recursive: true });
+  writeFileSync(transcript, harnesses[0]?.started ?? '');
+
+  const service = createTerminalChatService({
+    home: () => home,
+    openFiles: async () => [],
+    debounceMs: 5,
+    pollMs: 20,
+  });
+
+  const snapshots: TerminalChatSnapshot[] = [];
+
+  const thoughts = () =>
+    snapshots
+      .at(-1)
+      ?.messages.filter((message) => message.thinking)
+      .map(({ thinking }) => thinking);
+
+  const stop = service.followPane(
+    {
+      paneKey: 'rex:session:block',
+      program: 'claude',
+      cwd,
+      status: () => 'working',
+      readScreen: () => `⏺ ${thought} · summary\n\n* Stewing…`,
+    },
+    (snapshot) => snapshots.push(snapshot),
+  );
+
+  try {
+    await eventually(() => thoughts()?.join('|') === thought);
+
+    appendFileSync(
+      transcript,
+      line({
+        uuid: 'a1',
+        type: 'assistant',
+        message: { role: 'assistant', content: [{ type: 'thinking', thinking: `${thought}\n\n` }] },
+      }),
+    );
+
+    await eventually(
+      () => snapshots.at(-1)?.messages.some(({ id }) => id.startsWith('a1')) === true,
+    );
+
+    expect(thoughts()).toEqual([thought]);
+  } finally {
+    stop();
+    rmSync(home, { recursive: true, force: true });
+  }
+});

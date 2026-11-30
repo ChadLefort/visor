@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { dirname } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
@@ -346,6 +347,24 @@ const blockedPrompt = async (
   return { promptId, question };
 };
 
+const withScreenThought = <T extends ParsedTranscript>(
+  parsed: T,
+  thought: string | undefined,
+): T => {
+  const written = (text: string) => text.replaceAll(/\s+/g, ' ').includes(thought ?? '');
+
+  const shown = parsed.messages.some(({ thinking }) => thinking && written(thinking));
+
+  if (!thought || shown) return parsed;
+
+  const id = `screen-thought-${createHash('sha256').update(thought).digest('hex').slice(0, 16)}`;
+
+  return {
+    ...parsed,
+    messages: [...parsed.messages, { id, role: 'assistant', text: '', thinking: thought }],
+  };
+};
+
 const withScreenQuestion = <T extends ParsedTranscript>(
   state: PaneRefreshState,
   parsed: T,
@@ -367,6 +386,7 @@ type PaneRefreshState = {
   scheduleRefresh: () => void;
   /** Keeps reading a blocked pane's screen once it shows a question: nothing else says when it moves on. */
   followScreen: (asked: boolean) => void;
+  screenThought: () => string | undefined;
 };
 
 const providerOf = (model?: string) => parseModelReferenceParts(model)?.provider;
@@ -580,7 +600,11 @@ const emitSelectedSnapshot = async (
     agents: shown.agents,
     parsed: agent
       ? { ...parsed, question: undefined }
-      : withScreenQuestion(state, parsed, prompt?.question),
+      : withScreenQuestion(
+          state,
+          withScreenThought(parsed, state.screenThought()),
+          prompt?.question,
+        ),
     queued,
     availableModels,
     context: buildContext(context.harness, parsed),
@@ -631,6 +655,44 @@ const refreshPane = async (state: PaneRefreshState) => {
   );
 };
 
+// oxlint-disable-next-line visor/comments
+// A working pane's transcript can sit unwritten for as long as a tool call runs, so its screen is read meanwhile.
+const createThoughtReader = (context: FollowerContext, onChange: () => void) => {
+  let thought: string | undefined;
+  let timer: ReturnType<typeof setInterval> | undefined;
+
+  const read = async () => {
+    const screen = await Promise.resolve()
+      .then(() => context.target.readScreen?.())
+      .catch(() => undefined);
+
+    const next = screen ? context.adapter.screenThought?.(screen) : undefined;
+
+    if (next === thought) return;
+
+    thought = next;
+    onChange();
+  };
+
+  const stop = () => {
+    clearInterval(timer);
+    timer = undefined;
+    thought = undefined;
+  };
+
+  const follow = (status: RexStatus | undefined) => {
+    if (status !== 'working' || !context.adapter.screenThought || !context.target.readScreen) {
+      stop();
+
+      return;
+    }
+
+    timer ??= setInterval(() => void read(), context.pollMs);
+  };
+
+  return { current: () => thought, follow, stop };
+};
+
 const startPaneFollower = (context: FollowerContext) => {
   const { target, matcher, debounceMs, pollMs, onSnapshot } = context;
   const limit = clampMessageLimit(target.limit);
@@ -673,6 +735,7 @@ const startPaneFollower = (context: FollowerContext) => {
         getStatus: () => status,
         rebindWatcher,
         scheduleRefresh: () => void refresh(),
+        screenThought: thoughts.current,
         followScreen: (asked) => {
           screenAsked = (screenAsked || asked) && status === 'blocked';
 
@@ -693,8 +756,13 @@ const startPaneFollower = (context: FollowerContext) => {
       }),
     );
 
+  const thoughts = createThoughtReader(context, () => {
+    if (!closed) void refresh();
+  });
+
   const stopStatus = target.subscribeStatus?.((nextStatus) => {
     status = nextStatus;
+    thoughts.follow(status);
 
     // A blocked pane's prompt id comes from its transcript or screen, so the status alone won't do.
     if (!closed) void refresh();
@@ -705,11 +773,13 @@ const startPaneFollower = (context: FollowerContext) => {
   });
 
   matcher.retain(target.paneKey);
+  thoughts.follow(status);
   void refresh();
 
   return () => {
     closed = true;
     clearTimeout(reread);
+    thoughts.stop();
     stopStatus?.();
     stopQueued();
     activeWatcher?.close();

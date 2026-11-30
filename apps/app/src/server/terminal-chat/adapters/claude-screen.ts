@@ -87,13 +87,14 @@ const tabs = (lines: readonly string[], above: number) => {
   return undefined;
 };
 
-export const claudeScreenQuestion = (screen: string): TerminalChatQuestion | undefined => {
-  const lines = Bun.stripANSI(
-    screen.replace(CURSOR_FORWARD, (_move, count) => ' '.repeat(Number(count || 1))),
-  )
+const screenLines = (screen: string) =>
+  Bun.stripANSI(screen.replace(CURSOR_FORWARD, (_move, count) => ' '.repeat(Number(count || 1))))
     .split('\n')
     .slice(-SCREEN_LINES)
     .map((line) => line.trimEnd());
+
+export const claudeScreenQuestion = (screen: string): TerminalChatQuestion | undefined => {
+  const lines = screenLines(screen);
 
   const typed = lines.findLastIndex((line) => TYPE_SOMETHING.test(OPTION.exec(line)?.[3] ?? ''));
   const typedLine = lines[typed];
@@ -139,4 +140,28 @@ export const claudeScreenQuestion = (screen: string): TerminalChatQuestion | und
       },
     ],
   };
+};
+
+// oxlint-disable-next-line visor/comments
+// Claude Code draws a turn's thinking as `⏺ … · summary` as it comes, but writes it to the transcript only once the tool call after it ends.
+const THOUGHT_START = /^\s*[⏺●]\s+/;
+const THOUGHT_END = /\s*·\s*summary$/;
+const THOUGHT_LINES = 40;
+
+export const claudeScreenThought = (screen: string) => {
+  const lines = screenLines(screen);
+  const end = lines.findLastIndex((line) => THOUGHT_END.test(line));
+  const start = lines.slice(0, end + 1).findLastIndex((line) => THOUGHT_START.test(line));
+
+  if (end < 0 || start < 0 || end - start > THOUGHT_LINES) return undefined;
+
+  const thought = lines
+    .slice(start, end + 1)
+    .join(' ')
+    .replace(THOUGHT_START, '')
+    .replace(THOUGHT_END, '')
+    .replaceAll(/\s+/g, ' ')
+    .trim();
+
+  return thought || undefined;
 };

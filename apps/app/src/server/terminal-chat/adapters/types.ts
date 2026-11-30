@@ -58,6 +58,7 @@ type TranscriptAdapterBase = {
     context: TranscriptEnrichContext,
   ) => Promise<ParsedTranscript>;
   screenQuestion?: (screen: string) => TerminalChatQuestion | undefined;
+  screenThought?: (screen: string) => string | undefined;
   subagents?: (session: TranscriptCandidate, home: string) => Promise<SubagentListing>;
   /** The session a running CLI process is in, for a harness that records it per process. */
   processSession?: (pid: number, home: string) => Promise<string | undefined>;

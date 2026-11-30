@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { claudeScreenQuestion } from './claude-screen';
+import { claudeScreenQuestion, claudeScreenThought } from './claude-screen';
 
 // Shapes copied from Claude Code's menu as a narrow Rex pane draws it.
 const firstTab = [
@@ -133,5 +133,30 @@ describe('claudeScreenQuestion', () => {
     ].join('\n');
 
     expect(claudeScreenQuestion(review)).toBeUndefined();
+  });
+});
+
+describe('claudeScreenThought', () => {
+  test('reads the latest thinking summary, wrapped or not', () => {
+    const screen = [
+      '⏺ An earlier thought. · summary',
+      '',
+      '⏺ Bash(git status --short)',
+      '  ⎿  M apps/app/src/build/bench/browser.ts',
+      '',
+      '● Two accessibility commits are in, and the timing bench work is',
+      '  still uncommitted, so I will check nothing unfinished goes out on the',
+      'next push. · summary',
+      '',
+      '* Stewing… (1h 31m 55s)',
+    ].join('\n');
+
+    expect(claudeScreenThought(screen)).toBe(
+      'Two accessibility commits are in, and the timing bench work is still uncommitted, so I will check nothing unfinished goes out on the next push.',
+    );
+  });
+
+  test('finds nothing on a screen without one', () => {
+    expect(claudeScreenThought('⏺ Bash(ls)\n  ⎿  README.md\n> ')).toBeUndefined();
   });
 });
