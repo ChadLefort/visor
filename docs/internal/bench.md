@@ -90,7 +90,7 @@ Lighthouse and `load` measure only first loads. The `interactions` group ([`inte
 - It sends real input in the bench's private Chrome at 1440x900 and reads Chrome's Event Timing entries (`durationThreshold` 16, grouped by `interactionId`), as Interaction to Next Paint does. An input Chrome counted without an entry was under 16 ms and counts as 16. One Chrome didn't count fails the run.
 - `interaction: <input>` is the 98th percentile of each input's interactions over five rounds, from the input to the next paint. `<input> processing` is the same for the time its event handlers ran.
 - The inputs are opening the command palette on TEST-436, switching a Settings section by keyboard, opening a conversation from the `/chat` list, checking off a todo, typing a 33-character line in a new chat, and sending a message there. Each typed character is an interaction of its own.
-- Chrome rounds durations to 8 ms, and a headless frame is about 16 ms, so most inputs read 24 to 40 ms on a quiet Mac. A rise of a frame or two is noise.
+- Chrome rounds durations to 8 ms and a headless frame is about 16 ms, so a rise of a frame or two is noise.
 
 ## Lighthouse
 
