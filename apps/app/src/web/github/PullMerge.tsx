@@ -192,6 +192,15 @@ type MergeConfirmationProps = Pick<PullMergeProps, 'pull' | 'merge' | 'stack'> &
   onClose: () => void;
 };
 
+const mergeWarning = (merge: MergeConfirmationProps['merge'], chosen: Chosen) =>
+  [
+    merge.head !== chosen.head &&
+      'A new commit came in while this was open. Close this and look at it first.',
+    merge.status === 'unstable' && 'Some checks are failing, though none are required.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
 const MergeConfirmation: FC<MergeConfirmationProps> = ({
   pull,
   merge,
@@ -201,47 +210,52 @@ const MergeConfirmation: FC<MergeConfirmationProps> = ({
   ready,
   send,
   onClose,
-}) => (
-  <ConfirmDialog
-    isOpen
-    onOpenChange={(open) => {
-      if (!open) onClose();
-    }}
-    title={
-      parts.length > 1 && stack
-        ? `${LABELS[chosen.method]} ${parts.length} pull requests into ${stack.base}?`
-        : `${LABELS[chosen.method]} #${pull.number} into ${pull.base}?`
-    }
-    confirmLabel="Merge"
-    pendingLabel="Merging…"
-    pending={send.isPending}
-    error={send.error}
-    // A push, or a new requirement, while it's open needs another look before merging.
-    confirmDisabled={!ready || merge.head !== chosen.head}
-    onConfirm={() => send.mutate(chosen)}
-  >
-    {parts.length > 1 && (
-      <ol className="pull-merge-parts">
-        {parts.map((part) => (
-          <li key={part.number}>
-            #{part.number} {part.title}
-          </li>
-        ))}
-      </ol>
-    )}
-    <div className="notice notice-warning" role="note">
-      <TriangleAlert size={17} aria-hidden="true" />
-      <div>
-        {merge.head === chosen.head
-          ? parts.length > 1
-            ? 'GitHub merges them from the bottom up, for everyone. Any failing rule stops it.'
-            : 'This merges it on GitHub for everyone.'
-          : 'A new commit came in while this was open. Close this and look at it first.'}
-        {merge.status === 'unstable' ? ' Some checks are failing, though none are required.' : ''}
-      </div>
-    </div>
-  </ConfirmDialog>
-);
+}) => {
+  const warning = mergeWarning(merge, chosen);
+
+  return (
+    <ConfirmDialog
+      isOpen
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={
+        parts.length > 1 && stack
+          ? `${LABELS[chosen.method]} ${parts.length} pull requests into ${stack.base}?`
+          : `${LABELS[chosen.method]} #${pull.number} into ${pull.base}?`
+      }
+      confirmLabel="Merge"
+      pendingLabel="Merging…"
+      tone={chosen.bypass ? 'stop' : 'primary'}
+      pending={send.isPending}
+      error={send.error}
+      // A push, or a new requirement, while it's open needs another look before merging.
+      confirmDisabled={!ready || merge.head !== chosen.head}
+      onConfirm={() => send.mutate(chosen)}
+    >
+      {parts.length > 1 && (
+        <>
+          <ol className="pull-merge-parts">
+            {parts.map((part) => (
+              <li key={part.number}>
+                #{part.number} {part.title}
+              </li>
+            ))}
+          </ol>
+          <p className="panel-muted">
+            GitHub merges them from the bottom up and stops at the first one a rule blocks.
+          </p>
+        </>
+      )}
+      {warning && (
+        <div className="notice notice-warning" role="note">
+          <TriangleAlert size={17} aria-hidden="true" />
+          <div>{warning}</div>
+        </div>
+      )}
+    </ConfirmDialog>
+  );
+};
 
 export const PullMerge: FC<PullMergeProps> = (props) => {
   const { pull, merge, stack } = props;
