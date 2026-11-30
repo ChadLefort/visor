@@ -170,10 +170,16 @@ const resultFiles = async (sha?: string) =>
     .toSorted((a, b) => a.slice(13).localeCompare(b.slice(13)))
     .map((file) => join(RESULTS, file));
 
+const isLighthouse = (result: Result) =>
+  result.metrics.every((metric) => inGroup(metric, 'lighthouse'));
+
 const covers = (result: Result, only: readonly Group[] = []) =>
   only.every((group) => result.metrics.some((metric) => inGroup(metric, group)));
 
-const comparisonTarget = async (target: string, ios: boolean, only?: readonly Group[]) => {
+const comparisonTarget = async (
+  target: string,
+  { ios, lighthouse, only }: { ios: boolean; lighthouse: boolean; only?: readonly Group[] },
+) => {
   if (await Bun.file(target).exists()) {
     return { label: basename(target, '.json'), result: await readResult(target) };
   }
@@ -185,7 +191,8 @@ const comparisonTarget = async (target: string, ios: boolean, only?: readonly Gr
   }
 
   const result = (await Promise.all((await resultFiles(sha)).map(readResult))).findLast(
-    (candidate) => isIos(candidate) === ios && covers(candidate, only),
+    (candidate) =>
+      isIos(candidate) === ios && isLighthouse(candidate) === lighthouse && covers(candidate, only),
   );
 
   if (!result) {
@@ -534,7 +541,7 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
 
   try {
     if (flags.compare !== undefined) {
-      target = await comparisonTarget(flags.compare, flags.ios, flags.only);
+      target = await comparisonTarget(flags.compare, flags);
     }
 
     measuring = true;
@@ -628,7 +635,7 @@ const writeBaseline = async (
     }
 
     if (lighthouse) {
-      return result.metrics.every((metric) => inGroup(metric, 'lighthouse'));
+      return isLighthouse(result);
     }
 
     return !result.focused && !isIos(result);
