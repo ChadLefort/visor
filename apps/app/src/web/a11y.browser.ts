@@ -108,6 +108,17 @@ const openAssignee = async (page: Page, openFixture: OpenFixture) => {
   await expect(page.getByRole('menu', { name: 'Assignee' })).toBeVisible();
 };
 
+const openBoardSelect = async (page: Page, openFixture: OpenFixture) => {
+  await openSettings(
+    page,
+    openFixture,
+    '/settings/jira',
+    jiraBackend({ jiraBoard: DEMO_JIRA_BOARD }).handleRequest,
+  );
+  await page.locator('[data-setting-id="jira.defaultBoard"] .select-trigger').click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+};
+
 test.use({ reducedMotion: 'reduce' });
 
 test.describe('no serious or critical WCAG problems', () => {
@@ -160,14 +171,7 @@ test.describe('no serious or critical WCAG problems', () => {
   });
 
   test('in Settings with a Select open', async ({ page, openFixture }) => {
-    await openSettings(
-      page,
-      openFixture,
-      '/settings/jira',
-      jiraBackend({ jiraBoard: DEMO_JIRA_BOARD }).handleRequest,
-    );
-    await page.locator('[data-setting-id="jira.defaultBoard"] .select-trigger').click();
-    await expect(page.getByRole('listbox')).toBeVisible();
+    await openBoardSelect(page, openFixture);
     expect(await violations(page)).toEqual([]);
   });
 
@@ -188,20 +192,18 @@ test.describe('no serious or critical WCAG problems', () => {
 });
 
 const contrastByTheme = async (page: Page) => {
-  const style = await page.evaluateHandle(() => {
-    const element = document.createElement('style');
+  const sheet = await page.evaluateHandle(() => {
+    const themed = new CSSStyleSheet();
 
-    document.head.append(element);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, themed];
 
-    return element;
+    return themed;
   });
 
   const found: Record<string, string[]> = {};
 
   for (const theme of BUILT_IN_THEMES) {
-    await style.evaluate((element, css) => {
-      element.textContent = css;
-    }, themeCss(theme));
+    await sheet.evaluate((themed, css) => themed.replaceSync(css), themeCss(theme));
     await expect
       .poll(() =>
         page.evaluate(() =>
@@ -226,6 +228,12 @@ test.describe('readable text in every built-in theme', () => {
 
   test('in Todos', async ({ page, openFixture }) => {
     await openTodos(page, openFixture);
+    expect(await contrastByTheme(page)).toEqual({});
+  });
+
+  test('in an open Select', async ({ page, openFixture }) => {
+    await openBoardSelect(page, openFixture);
+    await expect(page.locator('[role="option"][data-focused]')).toHaveCount(1);
     expect(await contrastByTheme(page)).toEqual({});
   });
 });

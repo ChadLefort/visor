@@ -366,6 +366,10 @@
   color: var(--accent);
 }
 
+.popover [data-selected][data-focused] {
+  color: var(--accent-hover);
+}
+
 .popover [data-disabled] {
   color: var(--dim);
   cursor: not-allowed;
