@@ -1090,13 +1090,15 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     resolveOwner: async (key) => (await engine.conversationFor(key)).id,
   });
 
-  const projects = createProfileProjects({
-    ...late,
-    removeChat: async (key) => {
-      await core.removeChat(key);
-    },
-    folderRules: ownerFolderRules(options),
-  });
+  const projects = createProjectActionsView(
+    createProfileProjects({
+      ...late,
+      removeChat: async (key) => {
+        await core.removeChat(key);
+      },
+      folderRules: ownerFolderRules(options),
+    }),
+  );
 
   const lifecycle: ApplicationLifecycle = {};
   const commits = countCommits(harness);
@@ -1441,7 +1443,7 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
       }),
     },
     planning: { ...core.planningActions, readPlanning: core.planning.read },
-    projects: createProjectActionsView(projects),
+    projects,
     folders: { rules: folderRules },
     chats: {
       remove: core.removeChat,

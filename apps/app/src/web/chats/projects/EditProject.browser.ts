@@ -20,8 +20,6 @@ const projectServer = (path = '/repos/site') => {
       return Response.json({ ...dashboard, projects: [state.project] });
     }
 
-    if (pathname === '/api/projects/icon') return new Response(null, { status: 404 });
-
     if (pathname === '/api/settings') return Response.json(settingsFixture);
 
     if (pathname !== '/api/projects/edit') return;

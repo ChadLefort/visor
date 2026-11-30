@@ -11,6 +11,11 @@ import { createProjectIcons } from './project-icon';
 export const createProjectActionsView = (projects: ProjectActions) => {
   const projectIcons = createProjectIcons();
 
+  const readIcon = (path: string) =>
+    projectIcons(path).catch(
+      () => /* The project still opens when its optional icon cannot be read. */ undefined,
+    );
+
   return {
     ...projects,
     projectIcon: async (path: string) => {
@@ -18,12 +23,21 @@ export const createProjectActionsView = (projects: ProjectActions) => {
         return undefined;
       }
 
-      return projectIcons(path).catch(
-        () => /* The project still opens when its optional icon cannot be read. */ undefined,
-      );
+      return readIcon(path);
     },
+    readProjectsWithIcons: async () =>
+      Promise.all(
+        (await projects.readProjects()).map(async (project) => {
+          const version =
+            project.icon === 'auto' ? (await readIcon(project.path))?.version : undefined;
+
+          return version ? { ...project, iconVersion: version } : project;
+        }),
+      ),
   };
 };
+
+export type ProjectActionsView = ReturnType<typeof createProjectActionsView>;
 
 export const createProfileProjects = ({
   removeChat,

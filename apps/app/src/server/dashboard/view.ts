@@ -15,7 +15,7 @@ import type { ChatPanes } from '~/server/browser/panes';
 import { memoPromise } from '~/server/cache/promises';
 import { aroundToday } from '~/server/calendar/sources';
 import type { CalendarSourcesReader } from '~/server/calendar/sources';
-import type { ProjectActions } from '~/server/chats/projects';
+import type { ProjectActionsView } from '~/server/chats/project-runtime';
 import { readSurfaceReplies, withSurfaceReply } from '~/server/chats/surface-replies';
 import type { CronActions } from '~/server/crons/actions';
 import { readDashboardBoard } from '~/server/dashboard/board';
@@ -231,9 +231,11 @@ const shownRows = (
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
+type DashboardProjects = Pick<ProjectActionsView, 'readProjectsWithIcons' | 'readRefusedProjects'>;
+
 const readDashboard = async (
   core: DashboardSources,
-  projects: ProjectActions,
+  projects: DashboardProjects,
   { reuse, follows = false, held, refreshBrowsers }: DashboardReads,
 ): Promise<Dashboard> => {
   const { harness, root } = core;
@@ -254,7 +256,7 @@ const readDashboard = async (
   ] = await Promise.all([
     readBoardRows(core, reuse),
     readDashboardPreferences(core),
-    Promise.all([projects.readProjects(), projects.readRefusedProjects()]),
+    Promise.all([projects.readProjectsWithIcons(), projects.readRefusedProjects()]),
     readLocalTasks(harness, root),
     harness
       .snapshot(TodoListDoc, root.id, context)
@@ -317,7 +319,7 @@ const BROWSER_REFRESH_MS = 2000;
 
 export const createDashboardReader = (
   core: DashboardSources,
-  projects: ProjectActions,
+  projects: DashboardProjects,
   commits: CommitCounts,
   link: () => Pick<DashboardReads, 'follows' | 'held'>,
 ) => {

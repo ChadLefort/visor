@@ -8,16 +8,16 @@ import '../assets/project.css';
 
 const ICONS = { folder: FolderGit2, code: Code2, globe: Globe, terminal: Terminal, book: BookOpen };
 
-type AutoProjectIconProps = { path: string; size: number };
+type AutoProjectIconProps = { path: string; version: string; size: number };
 
-const AutoProjectIcon: FC<AutoProjectIconProps> = ({ path, size }) => {
+const AutoProjectIcon: FC<AutoProjectIconProps> = ({ path, version, size }) => {
   const [failed, setFailed] = useState(false);
 
   if (failed) return <FolderGit2 size={size} aria-hidden="true" />;
 
   return (
     <img
-      src={`/api/projects/icon?project=${encodeURIComponent(path)}`}
+      src={`/api/projects/icon?${new URLSearchParams({ project: path, v: version })}`}
       width={size}
       height={size}
       alt=""
@@ -34,8 +34,13 @@ export const ProjectIcon: FC<ProjectIconProps> = ({ project, size = 16 }) => {
 
   return (
     <span className="project-icon" style={projectStyle(project)} aria-hidden="true">
-      {icon === 'auto' ? (
-        <AutoProjectIcon key={project.path} path={project.path} size={size} />
+      {icon === 'auto' && project.iconVersion ? (
+        <AutoProjectIcon
+          key={`${project.path}:${project.iconVersion}`}
+          path={project.path}
+          version={project.iconVersion}
+          size={size}
+        />
       ) : (
         <Icon size={size} />
       )}

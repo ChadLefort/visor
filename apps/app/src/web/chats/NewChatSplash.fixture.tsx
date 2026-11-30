@@ -20,6 +20,7 @@ if (root) {
         path: '/Users/chell/development/aperture/chamber-tests',
         name: 'chamber-tests',
         icon,
+        iconVersion: 'fixture',
       }}
     />,
   );

@@ -164,8 +164,14 @@ const iconFiles = async (folder: string) => {
     .map((path) => ({ path }));
 };
 
+const readVersionedIcon = async (folder: string) => {
+  const icon = await readProjectIcon(folder, await iconFiles(folder));
+
+  return icon && { ...icon, version: Bun.hash(icon.bytes).toString(36) };
+};
+
 export const createProjectIcons = (limit = ICON_LIMIT) => {
-  const icons = new LRUCache<string, ReturnType<typeof readProjectIcon>>({
+  const icons = new LRUCache<string, ReturnType<typeof readVersionedIcon>>({
     max: limit,
     ttl: ICON_MS,
   });
@@ -175,7 +181,7 @@ export const createProjectIcons = (limit = ICON_LIMIT) => {
 
     if (cached) return cached;
 
-    const icon = iconFiles(folder).then((files) => readProjectIcon(folder, files));
+    const icon = readVersionedIcon(folder);
 
     icons.set(folder, icon);
 

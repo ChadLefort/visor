@@ -88,6 +88,43 @@ it('persists display metadata without changing the repository, conversation or p
   }
 });
 
+it("dashboard projects carry their favicon's version only when they have one and show it", async () => {
+  const folder = await realpath(await mkdtemp(join(tmpdir(), 'pi-project-icon-version-')));
+  const [site, docs] = [join(folder, 'site'), join(folder, 'docs')];
+
+  await Promise.all([site, docs].map((root) => Bun.spawn(['git', 'init', '--quiet', root]).exited));
+  await mkdir(join(site, 'public'));
+  await writeFile(
+    join(site, 'public', 'favicon.png'),
+    Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aM9sAAAAASUVORK5CYII=',
+      'base64',
+    ),
+  );
+
+  const config = { ...loadConfig({}), database: join(folder, 'profile', 'state.sqlite') };
+  const app = await openFixtureApplication({ config, modelOptions: createFixtureModels().options });
+
+  const versionOf = async (path: string) =>
+    (await app.dashboard()).projects?.find((project) => project.path === path)?.iconVersion;
+
+  try {
+    await app.projects.addProjects({ paths: [site, docs] });
+
+    const version = await versionOf(site);
+
+    expect(version).toBeString();
+    expect(await versionOf(docs)).toBeUndefined();
+    expect((await app.projects.projectIcon(site))?.version).toBe(version);
+
+    await app.projects.editProject({ path: site, name: 'site', color: 'default', icon: 'globe' });
+    expect(await versionOf(site)).toBeUndefined();
+  } finally {
+    await app.close();
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+
 it('adds any repository folder, typed or picked, and every repository a folder offers', async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'pi-projects-anywhere-')));
   const elsewhere = join(root, 'deep', 'nested', 'api');

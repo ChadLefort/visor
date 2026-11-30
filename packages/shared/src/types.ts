@@ -611,6 +611,7 @@ export const ProjectSchema = z.object({
   name: z.string(),
   color: z.optional(ProjectColorSchema),
   icon: z.optional(ProjectIconSchema),
+  iconVersion: z.optional(z.string()),
   worktreeFolder: z.optional(z.string()),
   workflow: z.optional(z.string()),
   worktreeFolderRefused: z.optional(z.string()),
