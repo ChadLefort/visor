@@ -285,13 +285,33 @@ it('keeps iPhone runs out of full runs and their baselines, and in a baseline of
   expect(compared.stdout).not.toContain('Warning: platform');
 });
 
-it('runs the iPhone group only on its own, and a device only for it', async () => {
+it('keeps Lighthouse runs out of full runs and in a baseline of their own', async () => {
+  const { directory } = await runFixture(['bench', '--only', 'lighthouse']);
+  const web = await runCli(directory, ['baseline', '--runs', '1']);
+
+  expect(web.code).toBe(2);
+  expect(web.stderr).toContain('No full runs yet');
+  expect((await runCli(directory, ['baseline', '--only', 'lighthouse', '--runs', '1'])).code).toBe(
+    0,
+  );
+  expect(await Bun.file(join(directory, 'perf/baseline-lighthouse.json')).json()).toMatchObject({
+    metrics: [{ name: 'lighthouse: / desktop accessibility', value: 0.9 }],
+  });
+
+  const compared = await runCli(directory, ['--only', 'lighthouse', '--compare']);
+
+  expect(compared.code).toBe(0);
+  expect(compared.stdout).toContain('baseline-lighthouse');
+});
+
+it('runs the iPhone and Lighthouse groups only on their own, and a device only for the phone', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'bench-cli-'));
 
   directories.push(directory);
 
   for (const [args, message] of [
     [['--only', 'ios,bundle'], 'The ios group runs on its own.'],
+    [['--only', 'bundle,lighthouse'], 'The lighthouse group runs on its own.'],
     [['--only', 'bundle', '--device', '00008150-000204403C78401C'], '--device needs --only ios.'],
   ] as const) {
     const { stderr, code } = await runCli(directory, [...args]);

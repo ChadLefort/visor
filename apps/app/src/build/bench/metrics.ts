@@ -16,6 +16,7 @@ export const GROUPS = {
   stream: ['stream: '],
   idle: ['idle: '],
   ios: ['ios: '],
+  lighthouse: ['lighthouse: '],
 } as const;
 
 export type Group = keyof typeof GROUPS;
@@ -69,7 +70,13 @@ const KINDS = {
   'ios memory': { unit: 'B', relative: 0.1, absolute: 4 * 1024 * 1024 },
   // Any change to the app's code moves its size a little.
   'ios size': { unit: 'B', relative: 0.01, absolute: 64 * 1024 },
-} as const satisfies Record<string, { unit: Unit; relative: number; absolute: number }>;
+  'lighthouse score': { unit: 'score', relative: 0, absolute: 0.055, higherIsBetter: true },
+  'lighthouse timing': { unit: 'ms', relative: 0.2, absolute: 100 },
+  'lighthouse blocking': { unit: 'ms', relative: 0.3, absolute: 50 },
+} as const satisfies Record<
+  string,
+  { unit: Unit; relative: number; absolute: number; higherIsBetter?: true }
+>;
 
 export type Kind = keyof typeof KINDS;
 
@@ -137,6 +144,12 @@ export const measured = (kind: Kind, name: string, value: number, budget?: numbe
 
 export const allowance = (kind: Kind, earlier: number) =>
   Math.max(KINDS[kind].relative * Math.abs(earlier), KINDS[kind].absolute);
+
+export const worsening = (kind: Kind, before: number, after: number) =>
+  'higherIsBetter' in KINDS[kind] ? before - after : after - before;
+
+export const inGroup = (metric: Metric, group: Group) =>
+  GROUPS[group].some((prefix) => metric.name.startsWith(prefix));
 
 export const median = (values: number[]) => percentile(values, 0.5);
 

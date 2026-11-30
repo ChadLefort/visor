@@ -3,8 +3,9 @@ import {
   assertMeasurementContract,
   environmentDifferences,
   formatValue,
-  GROUPS,
+  inGroup,
   table,
+  worsening,
 } from './metrics';
 import type { Group, Metric, Result } from './metrics';
 
@@ -43,7 +44,7 @@ const changeOf = (before: Metric | undefined, after: Metric): Change => {
     };
   }
 
-  const worse = after.value - before.value;
+  const worse = worsening(after.kind, before.value, after.value);
 
   return {
     name: after.name,
@@ -72,9 +73,6 @@ export const compareResults = (
 ): Change[] => {
   assertMeasurementContract(before);
   assertMeasurementContract(after);
-
-  const inGroup = (metric: Metric, group: Group) =>
-    GROUPS[group].some((prefix) => metric.name.startsWith(prefix));
 
   for (const group of only ?? []) {
     if (!before.metrics.some((metric) => inGroup(metric, group))) {

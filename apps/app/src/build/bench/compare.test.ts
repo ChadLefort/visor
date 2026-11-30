@@ -50,6 +50,13 @@ it('allows timings 20% or their floor, whichever is larger', () => {
 
 it('never calls an improvement a regression', () => {
   expect(regressed('lcp', 600, 100)).toBe(false);
+  expect(regressed('lighthouse score', 0.8, 1)).toBe(false);
+});
+
+it('regresses a Lighthouse score that drops more than five points', () => {
+  expect(regressed('lighthouse score', 0.9, 0.85)).toBe(false);
+  expect(regressed('lighthouse score', 0.95, 0.9)).toBe(false);
+  expect(regressed('lighthouse score', 0.9, 0.84)).toBe(true);
 });
 
 it('fails a metric past its budget, whatever it was before', () => {

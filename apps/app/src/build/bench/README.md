@@ -12,6 +12,7 @@ bun run bench --only bundle       # selected groups
 bun run bench --compare           # against apps/app/perf/baseline.json
 bun run bench:report              # trends from the recorded history
 bun run bench:shift               # each page's loading and loaded screenshots and layout shift
+bun run bench --only lighthouse   # Lighthouse scores and HTML reports for the main pages
 bun run bench:git <empty folder>  # builds a 100,000-commit repository and times the Git panel on it
 ```
 

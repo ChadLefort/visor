@@ -16,11 +16,13 @@ import { measureFrame } from './frame';
 import { DEFAULT_HISTORY, formatHistory, recordResult } from './history';
 import type { RunStatus } from './history';
 import { buildIos, measureIos } from './ios';
+import { measureLighthouse } from './lighthouse';
 import {
   assertMeasurementContract,
   CONTRACT_VERSION,
   formatValue,
   GROUPS,
+  inGroup,
   measured,
   ResultSchema,
   table,
@@ -35,22 +37,27 @@ import { measureVisor } from './visor';
 
 const GROUP_NAMES = objectKeys(GROUPS);
 
-// The iPhone's group needs Xcode and a simulator and takes about 20 minutes, so only `--only ios`
-// runs it, and on its own, since its results describe the phone rather than this machine.
-const DEFAULT_GROUPS = GROUP_NAMES.filter((group) => group !== 'ios');
+// oxlint-disable-next-line visor/comments
+// The iPhone's group needs Xcode and a simulator and takes about 20 minutes, and Lighthouse's about
+// 8, so each runs only when asked, on its own, against a baseline of its own.
+const SOLO_GROUPS: readonly Group[] = ['ios', 'lighthouse'];
+
+const DEFAULT_GROUPS = GROUP_NAMES.filter((group) => !SOLO_GROUPS.includes(group));
 
 const USAGE = `Usage:
   bun run bench [--only ${DEFAULT_GROUPS.join(',')}] [--compare [ref|file]] [--no-fail]
                 [--record] [--history file] [--baseline file]
   bun run bench --only ios [--device udid] [--compare [ref|file]] [--no-fail] [--record]
+  bun run bench --only lighthouse [--compare [ref|file]] [--no-fail] [--record]
   bun run bench:micro
-  bun run bench:baseline [--only ios [--device udid]] [--runs N] [--baseline file]
+  bun run bench:baseline [--only ios [--device udid] | --only lighthouse] [--runs N] [--baseline file]
   bun run bench:report [--only ios] [--last N] [--history file]`;
 
 const RESULTS = join(root, 'perf/results');
 export const BASELINE = join(root, 'perf/baseline.json');
 const IOS_BASELINE = join(root, 'perf/baseline-ios.json');
 const IOS_DEVICE_BASELINE = join(root, 'perf/baseline-ios-device.json');
+const LIGHTHOUSE_BASELINE = join(root, 'perf/baseline-lighthouse.json');
 
 const fail = (message: string): never => {
   throw new Error(`${message}\n\n${USAGE}`);
@@ -120,20 +127,30 @@ const parseFlags = (args: string[]) => {
     }
   }
 
-  const ios = flags.only?.includes('ios') ?? false;
+  const solo = SOLO_GROUPS.find((group) => flags.only?.includes(group));
 
-  if (ios && flags.only?.length !== 1) {
-    fail('The ios group runs on its own.');
+  if (solo && flags.only?.length !== 1) {
+    fail(`The ${solo} group runs on its own.`);
   }
+
+  const ios = solo === 'ios';
+  const lighthouse = solo === 'lighthouse';
 
   if (flags.device !== undefined && !ios) {
     fail('--device needs --only ios.');
   }
 
   const iosBaseline = flags.device === undefined ? IOS_BASELINE : IOS_DEVICE_BASELINE;
-  const baseline = flags.baseline ?? (ios ? iosBaseline : BASELINE);
+  const soloBaseline = lighthouse ? LIGHTHOUSE_BASELINE : BASELINE;
+  const baseline = flags.baseline ?? (ios ? iosBaseline : soloBaseline);
 
-  return { ...flags, ios, baseline, compare: flags.compare === '' ? baseline : flags.compare };
+  return {
+    ...flags,
+    ios,
+    lighthouse,
+    baseline,
+    compare: flags.compare === '' ? baseline : flags.compare,
+  };
 };
 
 /** Whether a result measured the iPhone app, whose runs compare only with each other. */
@@ -153,7 +170,10 @@ const resultFiles = async (sha?: string) =>
     .toSorted((a, b) => a.slice(13).localeCompare(b.slice(13)))
     .map((file) => join(RESULTS, file));
 
-const comparisonTarget = async (target: string, ios: boolean) => {
+const covers = (result: Result, only: readonly Group[] = []) =>
+  only.every((group) => result.metrics.some((metric) => inGroup(metric, group)));
+
+const comparisonTarget = async (target: string, ios: boolean, only?: readonly Group[]) => {
   if (await Bun.file(target).exists()) {
     return { label: basename(target, '.json'), result: await readResult(target) };
   }
@@ -165,12 +185,12 @@ const comparisonTarget = async (target: string, ios: boolean) => {
   }
 
   const result = (await Promise.all((await resultFiles(sha)).map(readResult))).findLast(
-    (candidate) => isIos(candidate) === ios,
+    (candidate) => isIos(candidate) === ios && covers(candidate, only),
   );
 
   if (!result) {
     throw new Error(
-      `perf/results has no run of ${target}. Run bun run bench${ios ? ' --only ios' : ''} there first.`,
+      `perf/results has no run of ${target}${only ? ` with ${only.join(',')}` : ''}. Run bun run bench${only ? ` --only ${only.join(',')}` : ''} there first.`,
     );
   }
 
@@ -214,8 +234,9 @@ const measureDemoGroups = async (
   wants: (...names: Group[]) => boolean,
   step: Step,
   demoLog: string[],
+  reports: { path: string; progress: (message: string) => void },
 ) => {
-  const demo = wants('server', 'loads', 'shift', 'stream', 'idle')
+  const demo = wants('server', 'loads', 'shift', 'stream', 'idle', 'lighthouse')
     ? await step('demo start', () => startDemo(demoLog))
     : undefined;
 
@@ -241,8 +262,16 @@ const measureDemoGroups = async (
 
     // A chat that finishes mid-stream would add its own updates to the streaming numbers, and a
     // reply still arriving would move its conversation while the shift group watches it.
-    if (demo && wants('shift', 'stream', 'idle')) {
+    if (demo && wants('shift', 'stream', 'idle', 'lighthouse')) {
       await step('demo settling', () => settle(demo.origin));
+    }
+
+    if (demo && wants('lighthouse')) {
+      metrics.push(
+        ...(await step('lighthouse', () =>
+          measureLighthouse(demo.origin, reports.path, reports.progress),
+        )),
+      );
     }
 
     if (demo && wants('shift')) {
@@ -299,7 +328,20 @@ const measure = async (
     metrics.push(...(await step('frame', measureFrame)));
   }
 
-  if (!wants('bundle', 'visor', 'backend', 'server', 'loads', 'shift', 'stream', 'idle', 'ios')) {
+  if (
+    !wants(
+      'bundle',
+      'visor',
+      'backend',
+      'server',
+      'loads',
+      'shift',
+      'stream',
+      'idle',
+      'ios',
+      'lighthouse',
+    )
+  ) {
     return;
   }
 
@@ -327,7 +369,10 @@ const measure = async (
     metrics.push(...(await step('backend', measureBackend)));
   }
 
-  await measureDemoGroups(metrics, wants, step, demoLog);
+  await measureDemoGroups(metrics, wants, step, demoLog, {
+    path: join(RESULTS, 'lighthouse', runName(result)),
+    progress,
+  });
 
   return;
 };
@@ -382,6 +427,8 @@ const settleAfterBuild = async (load: LoadWatch) => {
 
   load.rebase();
 };
+
+const runName = ({ sha, date }: Result) => `${sha.slice(0, 12)}-${date.replaceAll(/[:.]/g, '-')}`;
 
 const describeRun = (
   metrics: Metric[],
@@ -487,7 +534,7 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
 
   try {
     if (flags.compare !== undefined) {
-      target = await comparisonTarget(flags.compare, flags.ios);
+      target = await comparisonTarget(flags.compare, flags.ios, flags.only);
     }
 
     measuring = true;
@@ -548,10 +595,7 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
   outcome.warnings.push(...conditionWarnings(result));
 
   if (result.metrics.length) {
-    const path = join(
-      RESULTS,
-      `${result.sha.slice(0, 12)}-${result.date.replaceAll(/[:.]/g, '-')}.json`,
-    );
+    const path = join(RESULTS, `${runName(result)}.json`);
 
     await mkdir(RESULTS, { recursive: true });
     await Bun.write(path, `${JSON.stringify(result, null, 2)}\n`);
@@ -571,20 +615,28 @@ const writeBaseline = async (
   runs: number,
   baseline: string,
   ios: boolean,
+  lighthouse: boolean,
   device: string | undefined,
 ) => {
   const all = await Promise.all((await resultFiles()).map(readResult));
   // A simulator's runs and a phone's never make one baseline.
   const platform = iosPlatform(device);
 
-  const full = all.filter((result) =>
-    ios ? result.machine.platform === platform : !result.focused && !isIos(result),
-  );
+  const full = all.filter((result) => {
+    if (ios) {
+      return result.machine.platform === platform;
+    }
 
-  const kind = ios ? 'iPhone' : 'full';
+    if (lighthouse) {
+      return result.metrics.every((metric) => inGroup(metric, 'lighthouse'));
+    }
 
-  const latest =
-    full.at(-1) ?? fail(`No ${kind} runs yet. Run bun run bench${ios ? ' --only ios' : ''} first.`);
+    return !result.focused && !isIos(result);
+  });
+
+  const kind = ios ? 'iPhone' : lighthouse ? 'Lighthouse' : 'full';
+  const only = ios ? ' --only ios' : lighthouse ? ' --only lighthouse' : '';
+  const latest = full.at(-1) ?? fail(`No ${kind} runs yet. Run bun run bench${only} first.`);
 
   const { sha } = latest;
   const results = full.filter((result) => result.sha === sha).slice(-runs);
@@ -621,9 +673,9 @@ if (import.meta.main) {
 
       console.log((await runMicroBenchmarks()).table);
     } else if (command === 'baseline') {
-      const { runs, baseline, ios, device } = parseFlags(rest);
+      const { runs, baseline, ios, lighthouse, device } = parseFlags(rest);
 
-      await writeBaseline(runs, baseline, ios, device);
+      await writeBaseline(runs, baseline, ios, lighthouse, device);
     } else if (command === 'report') {
       const flags = parseFlags(rest);
 

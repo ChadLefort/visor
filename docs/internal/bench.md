@@ -5,7 +5,7 @@ The bench measures a production build of this checkout on fixture workloads. Run
 - Builds go into ignored `apps/app/perf/build/` (never `dist/` or tracked paths), and results go to ignored `apps/app/perf/results/<sha>-<time>.json`.
 - The demo runs on a free loopback port (never 3141 or 3142), uses no paid models or installed app, and stops all child processes and its private Chrome on exit.
 - Browser groups require Chrome (`CHROME_BIN` on Linux).
-- A full run takes about 3 minutes, plus about 2.5 minutes for `shift`.
+- A full run takes about 3 minutes, plus about 2.5 minutes for `shift`. `lighthouse` takes about 8 minutes, so it's left out of full runs; see [Lighthouse](#lighthouse).
 
 ## Commands
 
@@ -21,8 +21,9 @@ The bench measures a production build of this checkout on fixture workloads. Run
 | `bun run bench:report [--last N] [--history <file>]`           | Prints trends for the last N recorded runs (default 10)                                                                               |
 | `bun run bench:nightly [--baseline <file>] [--history <file>]` | Full compare and record with compact output for a Visor cron                                                                          |
 | `bun run bench:shift`                                          | Layout shift pages with screenshots; see [Layout shift](#layout-shift)                                                                |
+| `bun run bench --only lighthouse`                              | Lighthouse scores and metrics with HTML reports; see [Lighthouse](#lighthouse)                                                        |
 
-Groups are `micro,endpoints,frame,bundle,visor,backend,server,loads,shift,stream,idle`. `server` also writes `render` metrics. The `ios` group runs only on its own; see [iPhone](#iphone). `bun run bench --only endpoints` skips the build and takes about 15 seconds.
+Groups are `micro,endpoints,frame,bundle,visor,backend,server,loads,shift,stream,idle`. `server` also writes `render` metrics. The `ios` and `lighthouse` groups run only on their own; see [iPhone](#iphone) and [Lighthouse](#lighthouse). `bun run bench --only endpoints` skips the build and takes about 15 seconds.
 
 ## Gotchas
 
@@ -36,7 +37,7 @@ Groups are `micro,endpoints,frame,bundle,visor,backend,server,loads,shift,stream
 
 ## Metrics
 
-Every metric is lower-is-better. Pages are `/chat`, `/development/$key` (TEST-436), `/calendar`, `/settings`, and `/code`. Check load and environment warnings before blaming code for timing or heap spikes.
+Every metric is lower-is-better except Lighthouse scores. Pages are `/chat`, `/development/$key` (TEST-436), `/calendar`, `/settings`, and `/code`. Check load and environment warnings before blaming code for timing or heap spikes.
 
 | Metric                                                                                                                                                            | Measures, and what makes it worse                                                                              |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -64,8 +65,10 @@ Every metric is lower-is-better. Pages are `/chat`, `/development/$key` (TEST-43
 | `stream: long reply bytes`, `patches`, `react commits`, `commits/s`                                                                                               | Six fixed 5 KB replies; oversized patches or lost batching                                                     |
 | `stream: demo rss after streaming`                                                                                                                                | Retained stream buffers or per-conversation state                                                              |
 | `idle: dashboard bytes/min`, `conversation bytes/min`                                                                                                             | 20 quiet seconds after first snapshot; extra heartbeats or refreshes                                           |
+| `lighthouse: <page> <form factor> performance`, `accessibility`, `best practices`                                                                                 | Lighthouse category scores from 0 to 1, higher is better; a drop of more than 5 points regresses               |
+| `lighthouse: <page> <form factor> fcp`, `lcp`, `speed index`, `tti`, `tbt`, `cls`                                                                                 | Lighthouse's simulated load metrics; see [Lighthouse](#lighthouse)                                             |
 
-Tolerances live in `KINDS` in [`metrics.ts`](../../apps/app/src/build/bench/metrics.ts). A metric regresses past the larger of its relative allowance and absolute floor (1 KB bundles, 2.5% DOM nodes, 10% stream bytes/heap/RSS, 15% commits, 20% timings).
+Tolerances live in `KINDS` in [`metrics.ts`](../../apps/app/src/build/bench/metrics.ts). A metric regresses past the larger of its relative allowance and absolute floor (1 KB bundles, 2.5% DOM nodes, 10% stream bytes/heap/RSS, 15% commits, 20% timings, 30% or 50 ms Lighthouse blocking time).
 
 Endpoint and frame timings also fail against hard ceilings in `ENDPOINT_BUDGETS` ([`endpoints.ts`](../../apps/app/src/build/bench/endpoints.ts)) and [`frame.ts`](../../apps/app/src/build/bench/frame.ts), regardless of baseline. Raise a budget only for necessary work.
 
@@ -78,6 +81,15 @@ The `shift` group loads each page in [`shift-pages.ts`](../../apps/app/src/build
 - `parts moved` counts named regions shifting or resizing >1 px or appearing late; any increase regresses, catching wrong-sized skeletons Chrome scores as 0.
 - Return visits should move nothing. Lower a page's budget in the same commit that fixes its shift.
 - `bun run bench:shift` writes screenshots, `shift.md`, and `shift.json` to ignored `apps/app/perf/shift/` (or `--out <dir>`, ~7 min total). Narrow with `--pages jira,github`, `--sizes phone`, `--visits return`, or `--origin <url>`.
+
+## Lighthouse
+
+`bun run bench --only lighthouse` runs [Lighthouse](https://github.com/GoogleChrome/lighthouse)'s Node API on the production demo, in a private headless Chrome on the demo's clock ([`lighthouse.ts`](../../apps/app/src/build/bench/lighthouse.ts)). It audits `/chat`, `/development/$key` (TEST-436), `/todos` and `/settings` at Lighthouse's `desktop` and `mobile` form factors, with the performance, accessibility and best-practices categories. A run takes about 8 minutes, so it runs only on its own.
+
+- Each value is the median of 3 Lighthouse runs. Timings use Lighthouse's simulated throttling, so mobile reads several times slower than desktop. `tti` is Lighthouse's Time to Interactive, `tbt` its Total Blocking Time and `cls` its Cumulative Layout Shift.
+- The demo trusts loopback requests, so Lighthouse audits the signed-in app. A run fails when Lighthouse lands outside the page it opened, reports a runtime error, or gives no score.
+- Each page's last HTML report goes to ignored `apps/app/perf/results/lighthouse/<sha>-<time>/`, and the bench prints its path along with the scored accessibility and best-practices audits it fails.
+- Its baseline is `apps/app/perf/baseline-lighthouse.json` (`bun run bench:baseline --only lighthouse`), which `bun run bench --only lighthouse --compare` uses by default. `--compare <ref>` takes the newest Lighthouse run at that ref.
 
 ## iPhone
 

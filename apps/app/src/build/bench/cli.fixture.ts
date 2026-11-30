@@ -39,6 +39,11 @@ await mock.module('./browser', () => ({
   measureStreaming: async () => [],
 }));
 await mock.module('./shift', () => ({ measureShift: async () => [] }));
+await mock.module('./lighthouse', () => ({
+  measureLighthouse: async () => [
+    measured('lighthouse score', 'lighthouse: / desktop accessibility', 0.9),
+  ],
+}));
 await mock.module('./ios', () => ({
   buildIos: async () => {},
   measureIos: async () => ({
