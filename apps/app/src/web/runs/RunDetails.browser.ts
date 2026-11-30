@@ -206,7 +206,7 @@ const openPhoneFromHeader = async (page: Page) => {
   await expect(menu.locator('[href="http://10.0.1.2:3100"]')).toContainText(
     'store-client on phone',
   );
-  await menu.locator('[aria-label="Open on phone: web"]').click();
+  await menu.locator('[aria-label="Open web on phone"]').click();
   await expect(page.locator('.context-property a[href="http://10.0.1.2:3101"]')).toBeAttached();
 };
 
