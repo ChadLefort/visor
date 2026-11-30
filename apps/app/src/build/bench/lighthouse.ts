@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { objectKeys } from '@visor/shared/object-keys';
 import { chromeExecutable } from '@visor/testing/chrome';
+import type { Config } from 'lighthouse';
 import { chromium } from 'playwright';
 import * as z from 'zod/mini';
 
@@ -20,9 +21,18 @@ const LIGHTHOUSE_PAGES = {
   '/settings': '/settings',
 };
 
-const FORM_FACTORS = ['desktop', 'mobile'] as const;
+const FORM_FACTORS = ['desktop', 'phone'] as const;
 
 type FormFactor = (typeof FORM_FACTORS)[number];
+
+// oxlint-disable-next-line visor/comments
+// Lighthouse's own mobile run is a budget Android phone on slow 4G: 150 ms round trips, 1.6 Mbps
+// and a CPU four times slower than this Mac. Phones reach Visor over home Wi-Fi, so the phone run
+// keeps Lighthouse's phone screen with Wi-Fi's round trips and a CPU half as fast.
+const PHONE_ON_WIFI: Config = {
+  extends: 'lighthouse:default',
+  settings: { throttling: { rttMs: 5, throughputKbps: 100_000, cpuSlowdownMultiplier: 2 } },
+};
 
 const CATEGORIES = {
   performance: 'performance',
@@ -196,7 +206,7 @@ export const measureLighthouse = async (
               logLevel: 'error',
               onlyCategories: Object.keys(CATEGORIES),
             },
-            formFactor === 'desktop' ? desktopConfig : undefined,
+            formFactor === 'desktop' ? desktopConfig : PHONE_ON_WIFI,
           );
 
           if (!runner) throw new Error(`Lighthouse returned nothing for ${label}.`);

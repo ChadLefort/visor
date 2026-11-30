@@ -30,7 +30,7 @@ const run = (performance: number, lcp: number): LighthouseResult => ({
 });
 
 it('records the median of each score and metric across runs', () => {
-  const metrics = lighthouseMetrics('/todos mobile', [
+  const metrics = lighthouseMetrics('/todos phone', [
     run(0.6, 3000),
     run(0.9, 9000),
     run(0.7, 4000),
@@ -38,14 +38,14 @@ it('records the median of each score and metric across runs', () => {
 
   const byName = new Map(metrics.map((metric) => [metric.name, metric]));
 
-  expect(byName.get('lighthouse: /todos mobile performance')).toMatchObject({
+  expect(byName.get('lighthouse: /todos phone performance')).toMatchObject({
     value: 0.7,
     unit: 'score',
   });
-  expect(byName.get('lighthouse: /todos mobile lcp')).toMatchObject({ value: 4000, unit: 'ms' });
-  expect(byName.get('lighthouse: /todos mobile best practices')?.value).toBe(0.96);
-  expect(byName.get('lighthouse: /todos mobile cls')?.value).toBe(0.02);
-  expect(byName.has('lighthouse: /todos mobile tbt')).toBe(true);
+  expect(byName.get('lighthouse: /todos phone lcp')).toMatchObject({ value: 4000, unit: 'ms' });
+  expect(byName.get('lighthouse: /todos phone best practices')?.value).toBe(0.96);
+  expect(byName.get('lighthouse: /todos phone cls')?.value).toBe(0.02);
+  expect(byName.has('lighthouse: /todos phone tbt')).toBe(true);
 });
 
 it('fails a run without a category score or metric', () => {
