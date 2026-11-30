@@ -22,7 +22,7 @@ type DiffProps = { view: EditDiffView; html: string | undefined };
 const Diff: FC<DiffProps> = ({ view, html }) =>
   view.kind === 'patch' ? (
     <PatchDiff
-      className="edit-diff"
+      className="edit-diff themed-diff"
       patch={view.patch}
       options={view.options}
       prerenderedHTML={html}
@@ -30,7 +30,7 @@ const Diff: FC<DiffProps> = ({ view, html }) =>
     />
   ) : (
     <MultiFileDiff
-      className="edit-diff"
+      className="edit-diff themed-diff"
       oldFile={view.oldFile}
       newFile={view.newFile}
       options={view.options}

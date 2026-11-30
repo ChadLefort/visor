@@ -198,7 +198,7 @@
 }
 
 .diff-preview diffs-container,
-diffs-container.edit-diff {
+diffs-container.themed-diff {
   background: var(--panel);
   --diffs-dark-bg: var(--panel);
   --diffs-bg: var(--panel);

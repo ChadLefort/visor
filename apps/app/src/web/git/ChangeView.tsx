@@ -205,7 +205,9 @@ export const ChangeView: FC<ChangeViewProps> = ({ target, path, side, onSide, ho
                 run={actions.run}
                 conflicted={conflicted}
               />
-              {patches[index] && <PatchDiff patch={patches[index]} options={options} />}
+              {patches[index] && (
+                <PatchDiff className="themed-diff" patch={patches[index]} options={options} />
+              )}
             </div>
           ))}
         </WorkerPoolContextProvider>

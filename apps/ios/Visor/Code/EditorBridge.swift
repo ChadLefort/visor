@@ -34,7 +34,7 @@ final class EditorBridge {
     self.web = web
     web.editor = self
 
-    let request = URLRequest(url: url)
+    let request = URLRequest(url: url.appending(queryItems: [.init(name: "theme", value: ThemeStore.shared.theme.id)]))
 
     guard let cookie = client.webCookie(for: url) else {
       web.load(request)

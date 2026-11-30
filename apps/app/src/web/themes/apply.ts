@@ -7,7 +7,7 @@ import { themeCache, themeSheet } from '@visor/ui/themes/cache';
 import { themeCss } from '@visor/ui/themes/css';
 import { setSyntaxTheme } from '@visor/ui/themes/syntax';
 import { hc } from 'hono/client';
-import { useLayoutEffect } from 'react';
+import { createContext, use, useLayoutEffect } from 'react';
 
 import type { AppearanceApp } from '~/server/appearance/route';
 import { useDashboardPart } from '~/web/data/dashboard';
@@ -39,9 +39,17 @@ export const drawTheme = (theme: Theme, preview = false) => {
 export const useAppearance = (): Appearance | undefined =>
   parseAppearance(useDashboardPart(({ appearance }) => appearance).data);
 
+// oxlint-disable-next-line visor/comments
+/** The iPhone app can draw in a theme of its own, which the pages it hosts take up over Visor's. */
+export const ThemeChoice = createContext<string | undefined>(undefined);
+
 export const useThemeSync = () => {
   const appearance = useAppearance();
-  const signature = appearance ? JSON.stringify(appearance) : '';
+  const chosen = use(ThemeChoice);
+
+  const signature = appearance
+    ? JSON.stringify({ ...appearance, theme: chosen ?? appearance.theme })
+    : '';
 
   useLayoutEffect(() => {
     const parsed = signature ? parseAppearance(JSON.parse(signature)) : undefined;

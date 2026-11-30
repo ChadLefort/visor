@@ -17,7 +17,7 @@ import { useTabFocus } from '@visor/ui/tab-focus';
 import { themeScript } from '@visor/ui/themes/cache';
 import { Toasts } from '@visor/ui/Toasts';
 import { TooltipInset } from '@visor/ui/tooltip-inset';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { ExtensionReceiver } from '~/web/browser/extension/ExtensionReceiver';
 import { CommandPalette } from '~/web/commands/CommandPalette';
@@ -43,6 +43,7 @@ import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { useScrollActivity } from '~/web/shared/layout/useScrollActivity';
 import { useToastInset } from '~/web/shared/layout/useToastInset';
 import { useVisualViewport } from '~/web/shared/layout/useVisualViewport';
+import { ThemeChoice } from '~/web/themes/apply';
 import { AppKeys } from '~/web/vim/LeaderKeys';
 import { useWindowLookSync } from '~/web/window-look/useWindowLook';
 import '~/web/assets/styles/react-aria.css';
@@ -82,7 +83,11 @@ const RootPage = () => {
   const desktop = Boolean(useDesktopBridge());
 
   const { queryClient } = Route.useRouteContext();
-  const phone = usePhoneHost(Route.useSearch().phone === true);
+  const search = Route.useSearch();
+  const phone = usePhoneHost(search.phone === true);
+  // oxlint-disable-next-line visor/comments
+  // Moving around the Code view drops the address's theme too, so the first one stays.
+  const [theme] = useState(search.theme);
 
   return (
     <html lang="en" data-phone-host={phone ? '' : undefined}>
@@ -101,7 +106,9 @@ const RootPage = () => {
               <InstanceLinks>
                 <BulkActions>
                   <PhoneHostContext value={phone}>
-                    <Outlet />
+                    <ThemeChoice value={theme}>
+                      <Outlet />
+                    </ThemeChoice>
                   </PhoneHostContext>
                 </BulkActions>
               </InstanceLinks>

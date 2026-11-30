@@ -15,8 +15,15 @@ export type PhoneWindow = {
   document?: Document;
 };
 
-/** The iPhone app opens the editor with `?phone=true`, so its first paint already leaves out what the app's bar replaces. */
-export const PhoneHostSearchSchema = searchSchema({ phone: param(z.literal(true)) });
+// oxlint-disable-next-line visor/comments
+/**
+ * The iPhone app opens the editor with `?phone=true`, so its first paint already leaves out what the app's bar
+ * replaces, and `theme` for the theme it draws in.
+ */
+export const PhoneHostSearchSchema = searchSchema({
+  phone: param(z.literal(true)),
+  theme: param(z.string()),
+});
 
 /** The app adds its handler before the page loads, so anything told reaches it. */
 export const createPhoneHost = (win: PhoneWindow) => {
