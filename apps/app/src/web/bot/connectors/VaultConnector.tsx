@@ -6,6 +6,7 @@ import { Label, Text, TextField } from 'react-aria-components';
 
 import type { VaultDraft } from './connectors-draft';
 import { ConnectorSection } from './ConnectorSection';
+import type { ConnectorForm } from './ConnectorSection';
 import { TokenField } from './TokenField';
 
 // Until the key and password are both saved there's nothing to unlock, as with a missing token.
@@ -29,9 +30,15 @@ type VaultConnectorProps = {
   value: VaultDraft;
   onChange: (patch: Partial<VaultDraft>) => void;
   disabled: boolean;
+  form: ConnectorForm;
 };
 
-const VaultCredentials: FC<VaultConnectorProps> = ({ saved, value, onChange, disabled }) => (
+const VaultCredentials: FC<Omit<VaultConnectorProps, 'form'>> = ({
+  saved,
+  value,
+  onChange,
+  disabled,
+}) => (
   <>
     <TokenField
       label="Client secret"
@@ -58,8 +65,15 @@ const VaultCredentials: FC<VaultConnectorProps> = ({ saved, value, onChange, dis
   </>
 );
 
-export const VaultConnector: FC<VaultConnectorProps> = ({ saved, value, onChange, disabled }) => (
+export const VaultConnector: FC<VaultConnectorProps> = ({
+  saved,
+  value,
+  onChange,
+  disabled,
+  form,
+}) => (
   <ConnectorSection
+    form={form}
     name="Vaultwarden"
     icon={<VaultwardenIcon size={20} colored />}
     {...connection(saved)}

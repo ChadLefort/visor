@@ -6,6 +6,7 @@ import { Label, Text, TextField } from 'react-aria-components';
 
 import type { GoogleDraft } from './connectors-draft';
 import { ConnectorSection } from './ConnectorSection';
+import type { ConnectorForm } from './ConnectorSection';
 
 const connection = ({ status }: GoogleSettingsView) => {
   if (!status) return { state: 'off', status: 'Not set up' } as const;
@@ -32,10 +33,18 @@ type GoogleConnectorProps = {
   value: GoogleDraft;
   onChange: (patch: Partial<GoogleDraft>) => void;
   disabled: boolean;
+  form: ConnectorForm;
 };
 
-export const GoogleConnector: FC<GoogleConnectorProps> = ({ saved, value, onChange, disabled }) => (
+export const GoogleConnector: FC<GoogleConnectorProps> = ({
+  saved,
+  value,
+  onChange,
+  disabled,
+  form,
+}) => (
   <ConnectorSection
+    form={form}
     name="Google"
     icon={<GoogleIcon size={20} colored />}
     {...connection(saved)}

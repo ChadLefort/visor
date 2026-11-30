@@ -6,6 +6,7 @@ import { Label, Text, TextField } from 'react-aria-components';
 
 import type { DiscordDraft } from './connectors-draft';
 import { ConnectorSection } from './ConnectorSection';
+import type { ConnectorForm } from './ConnectorSection';
 import { TokenField } from './TokenField';
 
 const connection = ({ tokenSet, status }: DiscordSettingsView) => {
@@ -34,6 +35,7 @@ type DiscordConnectorProps = {
   value: DiscordDraft;
   onChange: (patch: Partial<DiscordDraft>) => void;
   disabled: boolean;
+  form: ConnectorForm;
 };
 
 export const DiscordConnector: FC<DiscordConnectorProps> = ({
@@ -41,8 +43,10 @@ export const DiscordConnector: FC<DiscordConnectorProps> = ({
   value,
   onChange,
   disabled,
+  form,
 }) => (
   <ConnectorSection
+    form={form}
     name="Discord"
     icon={<DiscordIcon size={20} colored />}
     {...connection(saved)}

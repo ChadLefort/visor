@@ -84,7 +84,7 @@ test('Beszel connects in Connectors with an API token it never shows again, and 
   backend.close();
 });
 
-test("a token Beszel won't take says so in place, and keeps what was typed", async ({
+test("Enter saves, and a token Beszel won't take says so in place, keeping what was typed", async ({
   page,
   openFixture,
 }) => {
@@ -97,7 +97,7 @@ test("a token Beszel won't take says so in place, and keeps what was typed", asy
 
   await beszel.getByRole('textbox', { name: 'Address' }).fill(DEMO_BESZEL.url);
   await beszel.getByLabel('API token', { exact: true }).fill('not.a-token');
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  await beszel.getByLabel('API token', { exact: true }).press('Enter');
 
   await expect(beszel.getByText("Can't reach it")).toBeVisible();
   await expect(beszel.getByText(/Beszel didn’t take the API token/)).toBeVisible();

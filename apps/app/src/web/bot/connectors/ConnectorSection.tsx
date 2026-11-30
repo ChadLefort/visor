@@ -1,5 +1,9 @@
+import type { onDraftSubmit } from '@visor/ui/form';
 import { useId } from 'react';
 import type { FC, ReactNode } from 'react';
+import { Form } from 'react-aria-components';
+
+export type ConnectorForm = { onSubmit: ReturnType<typeof onDraftSubmit>; canSave: boolean };
 
 type ConnectorSectionProps = {
   name: string;
@@ -9,6 +13,7 @@ type ConnectorSectionProps = {
   description: ReactNode;
   facts?: string[];
   problem?: string;
+  form?: ConnectorForm;
   children: ReactNode;
 };
 
@@ -20,6 +25,7 @@ export const ConnectorSection: FC<ConnectorSectionProps> = ({
   description,
   facts = [],
   problem,
+  form,
   children,
 }) => {
   const title = useId();
@@ -45,7 +51,16 @@ export const ConnectorSection: FC<ConnectorSectionProps> = ({
           ))}
         </ul>
       )}
-      <div className="connector-fields">{children}</div>
+      {form ? (
+        <Form className="connector-fields" onSubmit={form.onSubmit}>
+          {children}
+          {/* oxlint-disable-next-line visor/comments */}
+          {/* A form with several fields submits on Enter only through a submit button. */}
+          <button type="submit" hidden disabled={!form.canSave} />
+        </Form>
+      ) : (
+        <div className="connector-fields">{children}</div>
+      )}
     </section>
   );
 };

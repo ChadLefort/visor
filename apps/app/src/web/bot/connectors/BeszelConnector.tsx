@@ -3,6 +3,7 @@ import type { BeszelSettingsView } from '@visor/shared/integrations/beszel';
 import { BeszelIcon } from '@visor/ui/BrandIcons';
 import type { FC } from 'react';
 
+import type { ConnectorForm } from './ConnectorSection';
 import { HubConnector } from './HubConnector';
 import type { HubDraft } from './HubConnector';
 
@@ -21,9 +22,16 @@ type BeszelConnectorProps = {
   value: HubDraft;
   onChange: (patch: Partial<HubDraft>) => void;
   disabled: boolean;
+  form: ConnectorForm;
 };
 
-export const BeszelConnector: FC<BeszelConnectorProps> = ({ saved, value, onChange, disabled }) => (
+export const BeszelConnector: FC<BeszelConnectorProps> = ({
+  saved,
+  value,
+  onChange,
+  disabled,
+  form,
+}) => (
   <HubConnector
     name="Beszel"
     icon={<BeszelIcon size={20} colored />}
@@ -44,5 +52,6 @@ export const BeszelConnector: FC<BeszelConnectorProps> = ({ saved, value, onChan
     value={value}
     onChange={onChange}
     disabled={disabled}
+    form={form}
   />
 );

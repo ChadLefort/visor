@@ -2,6 +2,7 @@ import type { ImmichSettingsView } from '@visor/shared/integrations/immich';
 import { ImmichIcon } from '@visor/ui/BrandIcons';
 import type { FC } from 'react';
 
+import type { ConnectorForm } from './ConnectorSection';
 import { HubConnector } from './HubConnector';
 import type { HubDraft } from './HubConnector';
 
@@ -15,9 +16,16 @@ type ImmichConnectorProps = {
   value: HubDraft;
   onChange: (patch: Partial<HubDraft>) => void;
   disabled: boolean;
+  form: ConnectorForm;
 };
 
-export const ImmichConnector: FC<ImmichConnectorProps> = ({ saved, value, onChange, disabled }) => (
+export const ImmichConnector: FC<ImmichConnectorProps> = ({
+  saved,
+  value,
+  onChange,
+  disabled,
+  form,
+}) => (
   <HubConnector
     name="Immich"
     icon={<ImmichIcon size={20} colored />}
@@ -32,5 +40,6 @@ export const ImmichConnector: FC<ImmichConnectorProps> = ({ saved, value, onChan
     value={value}
     onChange={onChange}
     disabled={disabled}
+    form={form}
   />
 );

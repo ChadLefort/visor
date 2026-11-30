@@ -3,6 +3,7 @@ import type { FC, ReactNode } from 'react';
 import { Label, Text, TextField } from 'react-aria-components';
 
 import { ConnectorSection } from './ConnectorSection';
+import type { ConnectorForm } from './ConnectorSection';
 import { TokenField } from './TokenField';
 
 export type HubDraft = { url: string; secret: string; remove: boolean };
@@ -21,6 +22,7 @@ type HubConnectorProps = {
   value: HubDraft;
   onChange: (patch: Partial<HubDraft>) => void;
   disabled: boolean;
+  form: ConnectorForm;
 };
 
 const connection = (secretSet: boolean, status: HubConnectorProps['status']) => {
@@ -42,6 +44,7 @@ export const HubConnector: FC<HubConnectorProps> = (props) => {
       facts={props.facts}
       problem={props.status?.error}
       description={props.description}
+      form={props.form}
     >
       <TextField
         className="field field-mono"

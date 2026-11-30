@@ -11,6 +11,7 @@ import { CopyCode } from '~/web/shared/CopyCode';
 import { VoiceModel } from '../VoiceModel';
 import type { HomeDraft } from './connectors-draft';
 import { ConnectorSection } from './ConnectorSection';
+import type { ConnectorForm } from './ConnectorSection';
 import { useRemoveVoiceKey, useVoiceSetup } from './home-assistant-hooks';
 import { TokenField } from './TokenField';
 import { VoicePeRingSettings } from './VoicePeRingSettings';
@@ -129,6 +130,7 @@ type HomeAssistantConnectorProps = {
   value: HomeDraft;
   onChange: (patch: Partial<HomeDraft>) => void;
   disabled: boolean;
+  form: ConnectorForm;
 };
 
 export const HomeAssistantConnector: FC<HomeAssistantConnectorProps> = ({
@@ -136,8 +138,10 @@ export const HomeAssistantConnector: FC<HomeAssistantConnectorProps> = ({
   value,
   onChange,
   disabled,
+  form,
 }) => (
   <ConnectorSection
+    form={form}
     name="Home Assistant"
     icon={<HomeAssistantIcon size={20} colored />}
     {...connection(saved)}

@@ -20,7 +20,6 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Form } from 'react-aria-components';
 
 import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
 import {
@@ -39,6 +38,35 @@ import { useHomepage } from './homepage-hooks';
 import { HomepageConnector } from './HomepageConnector';
 import { ImmichConnector } from './ImmichConnector';
 import { VaultConnector } from './VaultConnector';
+
+type ConnectorsSaveBarProps = { draft: ReturnType<typeof useConnectorsDraft> };
+
+const ConnectorsSaveBar: FC<ConnectorsSaveBarProps> = ({ draft }) => (
+  <div className="connectors-save" role="region" aria-label="Save connectors" {...PINNED_BAR}>
+    <span className="connectors-save-status" role="status">
+      {draft.saving && 'Connecting…'}
+      {!draft.saving && draft.dirty && 'Unsaved changes'}
+      {!draft.saving && !draft.dirty && draft.saved && 'Saved and reconnected.'}
+    </span>
+    {draft.error && <ErrorNotice>{draft.error}</ErrorNotice>}
+    <div className="connectors-actions">
+      <Button
+        className="button button-quiet"
+        onPress={draft.discard}
+        isDisabled={draft.saving || !draft.dirty}
+      >
+        Discard
+      </Button>
+      <Button
+        className="button button-primary"
+        onPress={draft.save}
+        isDisabled={draft.saving || !draft.dirty}
+      >
+        {draft.saving ? 'Saving...' : 'Save changes'}
+      </Button>
+    </div>
+  </div>
+);
 
 type ConnectorsFormProps = {
   beszel: BeszelSettingsView;
@@ -61,32 +89,37 @@ const ConnectorsForm: FC<ConnectorsFormProps> = ({
 }) => {
   const draft = useConnectorsDraft({ beszel, discord, home, vault, google, immich });
   const showBar = draft.dirty || draft.saving || draft.saved || Boolean(draft.error);
+  const form = { onSubmit: draft.submit, canSave: draft.dirty && !draft.saving };
 
   return (
-    <Form className="connectors" onSubmit={draft.submit}>
+    <div className="connectors">
       <BeszelConnector
         saved={beszel}
         value={draft.value.beszel}
         onChange={draft.changeBeszel}
         disabled={draft.saving}
+        form={form}
       />
       <DiscordConnector
         saved={discord}
         value={draft.value.discord}
         onChange={draft.changeDiscord}
         disabled={draft.saving}
+        form={form}
       />
       <GoogleConnector
         saved={google}
         value={draft.value.google}
         onChange={draft.changeGoogle}
         disabled={draft.saving}
+        form={form}
       />
       <HomeAssistantConnector
         saved={home}
         value={draft.value.home}
         onChange={draft.changeHome}
         disabled={draft.saving}
+        form={form}
       />
       <HomepageConnector saved={homepage} />
       <ImmichConnector
@@ -94,40 +127,17 @@ const ConnectorsForm: FC<ConnectorsFormProps> = ({
         value={draft.value.immich}
         onChange={draft.changeImmich}
         disabled={draft.saving}
+        form={form}
       />
       <VaultConnector
         saved={vault}
         value={draft.value.vault}
         onChange={draft.changeVault}
         disabled={draft.saving}
+        form={form}
       />
-      {showBar && (
-        <div className="connectors-save" role="region" aria-label="Save connectors" {...PINNED_BAR}>
-          <span className="connectors-save-status" role="status">
-            {draft.saving && 'Connecting…'}
-            {!draft.saving && draft.dirty && 'Unsaved changes'}
-            {!draft.saving && !draft.dirty && draft.saved && 'Saved and reconnected.'}
-          </span>
-          {draft.error && <ErrorNotice>{draft.error}</ErrorNotice>}
-          <div className="connectors-actions">
-            <Button
-              className="button button-quiet"
-              onPress={draft.discard}
-              isDisabled={draft.saving || !draft.dirty}
-            >
-              Discard
-            </Button>
-            <Button
-              className="button button-primary"
-              type="submit"
-              isDisabled={draft.saving || !draft.dirty}
-            >
-              {draft.saving ? 'Saving...' : 'Save changes'}
-            </Button>
-          </div>
-        </div>
-      )}
-    </Form>
+      {showBar && <ConnectorsSaveBar draft={draft} />}
+    </div>
   );
 };
 
