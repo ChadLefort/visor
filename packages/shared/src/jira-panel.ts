@@ -142,8 +142,10 @@ const boardStatusJql = (board: JiraBoard) =>
   `${jiraProjectJql(board)} AND status IN (${statusTerms(board, boardLanes(board))})`;
 
 // Like the execution board's own filter: epics and sub-tasks aren't cards. Sub-tasks are read apart.
-export const jiraBoardJql = (board: JiraBoard) =>
-  `${boardStatusJql(board)} AND issuetype != Epic AND issuetype NOT IN subTaskIssueTypes() ORDER BY rank`;
+export const jiraBoardFilterJql = (board: JiraBoard) =>
+  `${boardStatusJql(board)} AND issuetype != Epic AND issuetype NOT IN subTaskIssueTypes()`;
+
+export const jiraBoardJql = (board: JiraBoard) => `${jiraBoardFilterJql(board)} ORDER BY rank`;
 
 export const jiraBoardSubtasksJql = (board: JiraBoard) =>
   `${boardStatusJql(board)} AND issuetype IN subTaskIssueTypes() ORDER BY rank`;
