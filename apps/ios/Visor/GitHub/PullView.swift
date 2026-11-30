@@ -283,12 +283,13 @@ struct PullFilesView: View {
   @State private var diff = Resource<Diff>()
   @State private var onScreen: Set<String> = []
   @State private var picked: String?
+  @State private var folded: Set<String> = []
   @State private var picking = false
   @State private var colors: [String: CodeHighlight] = [:]
 
   var body: some View {
     ScrollViewReader { proxy in
-      diffList
+      diffList(proxy)
         .sheet(isPresented: $picking) {
           ChangedFilesSheet(files: files ?? [], current: current) { path in
             picked = path
@@ -318,31 +319,39 @@ struct PullFilesView: View {
     .task { await load() }
   }
 
-  private var diffList: some View {
+  private func diffList(_ proxy: ScrollViewProxy) -> some View {
     ScrollView([.vertical, .horizontal]) {
       LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
         ForEach(files ?? [], id: \.path) { file in
           Section {
-            ForEach(rows(file), id: \.id) { row in
-              switch row.content {
-              case .hunk(let header):
-                Text(header).font(.mono(12)).foregroundStyle(Palette.cyan)
-                  .padding(.horizontal, 12).padding(.vertical, 4)
-                  .frame(maxWidth: .infinity, alignment: .leading)
-                  .background(Palette.blue.opacity(0.08))
-              case .line(let line, let index):
-                CodeLine(
-                  number: line.new, text: line.text, kind: line.kind,
-                  highlighted: colors[file.path]?.attributed(line: index, text: line.text))
-              case .thread(let thread):
-                ThreadCard(thread: thread, images: .github(repository: repository, number: number))
+            if !folded.contains(file.path) {
+              ForEach(rows(file), id: \.id) { row in
+                switch row.content {
+                case .hunk(let header):
+                  Text(header).font(.mono(12)).foregroundStyle(Palette.cyan)
+                    .padding(.horizontal, 12).padding(.vertical, 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Palette.blue.opacity(0.08))
+                case .line(let line, let index):
+                  CodeLine(
+                    number: line.new, text: line.text, kind: line.kind,
+                    highlighted: colors[file.path]?.attributed(line: index, text: line.text))
+                case .thread(let thread):
+                  ThreadCard(thread: thread, images: .github(repository: repository, number: number))
+                }
               }
             }
           } header: {
-            fileHeader(file)
-              .onAppear { onScreen.insert(file.path) }
-              .onDisappear { onScreen.remove(file.path) }
-              .task { await color(file) }
+            fileHeader(file) {
+              withAnimation(.snappy) {
+                if folded.remove(file.path) == nil { folded.insert(file.path) }
+              }
+
+              proxy.scrollTo(file.path, anchor: .topLeading)
+            }
+            .onAppear { onScreen.insert(file.path) }
+            .onDisappear { onScreen.remove(file.path) }
+            .task { await color(file) }
           }
         }
       }
@@ -357,22 +366,33 @@ struct PullFilesView: View {
   // A section's header stays pinned while any of its lines show, so the first header on screen is the file being read.
   private var current: String? { picked ?? files?.first { onScreen.contains($0.path) }?.path }
 
-  private func fileHeader(_ file: PatchFile) -> some View {
-    HStack(spacing: 8) {
-      FileTypeIcon(path: file.path, size: 16)
-      VStack(alignment: .leading, spacing: 1) {
-        Text(file.path).font(.mono(13, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
-        if let previous = file.from { Text("from \(previous)").font(.caption).foregroundStyle(Palette.dim) }
+  private func fileHeader(_ file: PatchFile, toggle: @escaping () -> Void) -> some View {
+    let open = !folded.contains(file.path)
+
+    return Button(action: toggle) {
+      HStack(spacing: 8) {
+        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.dim)
+          .rotationEffect(.degrees(open ? 90 : 0))
+        FileTypeIcon(path: file.path, size: 16)
+        VStack(alignment: .leading, spacing: 1) {
+          Text(file.path).font(.mono(13, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
+          if let previous = file.from { Text("from \(previous)").font(.caption).foregroundStyle(Palette.dim) }
+        }
+        Spacer(minLength: 12)
+        Text("+\(file.added)").foregroundStyle(Palette.green)
+        Text("−\(file.removed)").foregroundStyle(Palette.red)
       }
-      Spacer(minLength: 12)
-      Text("+\(file.added)").foregroundStyle(Palette.green)
-      Text("−\(file.removed)").foregroundStyle(Palette.red)
+      .font(.mono(12))
+      .padding(.horizontal, 12)
+      .padding(.vertical, 10)
+      .containerRelativeFrame(.horizontal, alignment: .leading)
+      .background(Palette.panel)
+      .contentShape(.rect)
     }
-    .font(.mono(12))
-    .padding(.horizontal, 12)
-    .padding(.vertical, 10)
-    .containerRelativeFrame(.horizontal, alignment: .leading)
-    .background(Palette.panel)
+    .buttonStyle(.plain)
+    .accessibilityLabel(file.path)
+    .accessibilityValue(open ? "Shown" : "Folded")
+    .accessibilityHint(open ? "Folds this file" : "Shows this file")
   }
 
   private struct Row {
