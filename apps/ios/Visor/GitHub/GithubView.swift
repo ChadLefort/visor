@@ -5,18 +5,20 @@ struct GithubView: View {
   @Environment(AppModel.self) private var app
   @State private var tab = Tab.mine
   @State private var pullsRead = Resource<GithubPulls>()
+  @State private var everyRead = Resource<[GithubPull]>()
   @State private var runsRead = Resource<[GithubRun]>()
   @State private var filter = ""
 
   enum Tab: String, CaseIterable {
     case mine = "Your PRs"
     case review = "Reviews"
+    case all = "All"
     case actions = "Actions"
   }
 
   var body: some View {
     List {
-      if tab == .actions ? runsRead.loading : pullsRead.loading {
+      if tab == .actions ? runsRead.loading : tab == .all ? everyRead.loading : pullsRead.loading {
         Section {
           RepositoryHeading(name: "visor/app", count: 5).ghost()
 
@@ -74,12 +76,18 @@ struct GithubView: View {
     switch tab {
     case .mine: pulls.map { "\(tab.rawValue) \($0.authored.count)" } ?? tab.rawValue
     case .review: pulls.map { "\(tab.rawValue) \($0.reviewing.count)" } ?? tab.rawValue
+    case .all: every.map { "\(tab.rawValue) \($0.count)" } ?? tab.rawValue
     case .actions: tab.rawValue
     }
   }
 
   private var shownPulls: [GithubPull] {
-    let source = (tab == .review ? pulls?.reviewing : pulls?.authored) ?? []
+    let source =
+      switch tab {
+      case .review: pulls?.reviewing ?? []
+      case .all: every ?? []
+      default: pulls?.authored ?? []
+      }
     let typed = filter.trimmingCharacters(in: .whitespaces)
 
     return typed.isEmpty
@@ -113,16 +121,26 @@ struct GithubView: View {
   }
 
   private var pulls: GithubPulls? { pullsRead.value }
+
+  private var every: [GithubPull]? {
+    guard let found = everyRead.value, let pulls else { return nil }
+
+    var seen = Set<String>()
+
+    return (found + pulls.authored + pulls.reviewing).filter { seen.insert($0.id).inserted }
+  }
   private var runs: [GithubRun]? { runsRead.value }
 
   @ViewBuilder
   private var overlay: some View {
-    let loaded = tab == .actions ? runs != nil : pulls != nil
+    let loaded = tab == .actions ? runs != nil : tab == .all ? every != nil : pulls != nil
     let empty = tab == .actions ? shownRuns.isEmpty : shownPulls.isEmpty
 
     if !loaded {
       if tab == .actions {
         ResourceStatus(resource: runsRead, failure: "Can't read GitHub", ghosted: true)
+      } else if tab == .all, pulls != nil {
+        ResourceStatus(resource: everyRead, failure: "Can't read GitHub", ghosted: true)
       } else {
         ResourceStatus(resource: pullsRead, failure: "Can't read GitHub", ghosted: true)
       }
@@ -140,7 +158,10 @@ struct GithubView: View {
   }
 
   private func load() async {
-    await pullsRead.load(app.client) { try await $0.githubPulls() }
+    async let own: Void = pullsRead.load(app.client) { try await $0.githubPulls() }
+    async let every: Void = everyRead.load(app.client) { try await $0.everyGithubPull() }
+
+    _ = await (own, every)
 
     if tab == .actions { await loadRuns() }
   }

@@ -1385,6 +1385,25 @@ test("a pull request search looks in the owner's account and organizations", asy
   await expect(panel.searchPulls('a'.repeat(201))).rejects.toThrow('up to 200 characters');
 });
 
+test("every pull request in the owner's account and organizations comes from one search per state", async () => {
+  const { calls, panel } = fake((args) =>
+    query(args).includes('organizations')
+      ? { data: { viewer: { login: 'owner', organizations: { nodes: [{ login: 'acme' }] } } } }
+      : requested([node(1), node(2)]),
+  );
+
+  expect((await panel.readEveryPull('open')).map((pull) => pull.number)).toEqual([1, 2]);
+  expect(calls.at(-1)).toContain(
+    'q=is:open is:pr archived:false sort:updated-desc user:owner org:acme',
+  );
+  expect(query(calls.at(-1) ?? [])).toContain('first: 100');
+
+  await panel.readEveryPull('closed');
+  expect(calls.at(-1)).toContain(
+    'q=is:closed is:unmerged is:pr archived:false sort:updated-desc user:owner org:acme',
+  );
+});
+
 test('labels go on and come off through the API, a name with spaces escaped in the path', async () => {
   const calls: { args: string[]; input?: string }[] = [];
 

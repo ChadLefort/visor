@@ -309,6 +309,8 @@ extension VisorClient {
 
   public func githubPulls() async throws -> GithubPulls { try await get("/api/github/pulls") }
 
+  public func everyGithubPull() async throws -> [GithubPull] { try await get("/api/github/pulls/all") }
+
   public func githubRuns() async throws -> [GithubRun] { try await get("/api/github/runs") }
 
   public func pull(_ repository: String, _ number: Int) async throws -> GithubPullDetail {

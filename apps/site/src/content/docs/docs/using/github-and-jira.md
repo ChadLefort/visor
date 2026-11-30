@@ -17,7 +17,7 @@ List and sidebar filters persist in origin-scoped browser storage and do not syn
 
 ![The GitHub page's Your PRs list, grouped by repository, with a stack of three pull requests showing review state, checks and labels](../../../../assets/screenshots/github.webp)
 
-GitHub uses your `gh` login from [Connect GitHub](/docs/connect/github/) to list open PRs, review requests, and Actions runs you triggered. Settings, GitHub scopes lists to all accounts, your account, or organizations. This setting is instance-local and does not restrict Visor's own `gh` calls.
+GitHub uses your `gh` login from [Connect GitHub](/docs/connect/github/) to list your open PRs, review requests, every PR in your account and organizations (All PRs, the 100 most recently updated, drafts and approved ones included), and Actions runs you triggered. Settings, GitHub scopes lists to all accounts, your account, or organizations. This setting is instance-local and does not restrict Visor's own `gh` calls.
 
 | List            | Filters                                                                                     |
 | --------------- | ------------------------------------------------------------------------------------------- |

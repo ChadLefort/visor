@@ -73,6 +73,10 @@ const listsBackend = (pulls: GithubPulls, held?: Promise<void>) => async (reques
 
   if (pathname === '/api/github/pulls') return Response.json(pulls);
 
+  if (pathname === '/api/github/pulls/all') {
+    return Response.json([...pulls.authored, ...pulls.reviewing]);
+  }
+
   if (pathname === '/api/github/runs') return Response.json(pulls.authored.length ? RUNS : []);
 
   return Response.json({ error: 'No live services in this fixture.' }, { status: 404 });

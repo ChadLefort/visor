@@ -490,7 +490,16 @@ const demoGraphql = (args: string[]) => {
     return JSON.stringify({ data: { search: { nodes: REVIEWING } } });
   }
 
-  const ticket = /^q="([^"]+)"/.exec(args.find((arg) => arg.startsWith('q=')) ?? '')?.[1];
+  const searched = args.find((arg) => arg.startsWith('q=')) ?? '';
+  const every = /^q=is:(open|closed|merged)/.exec(searched)?.[1]?.toUpperCase();
+
+  if (every) {
+    return JSON.stringify({
+      data: { search: { nodes: LISTED_PULLS.filter((node) => node.state === every) } },
+    });
+  }
+
+  const ticket = /^q="([^"]+)"/.exec(searched)?.[1];
 
   if (ticket) {
     return JSON.stringify({

@@ -45,7 +45,7 @@ import { FIRST_SHAPES, isListTab, rememberShapes, useListShapes } from './list-s
 import type { EntryShape, FilterSlot, ListShape, RowShape } from './list-shapes';
 import { FilterBone, ListSkeleton } from './ListSkeleton';
 import { LabelPill, PullStateIcon, ReviewBadge, StackPlace } from './parts';
-import { pullHistoryOptions, pullsOptions, runsOptions } from './queries';
+import { everyPullOptions, pullHistoryOptions, pullsOptions, runsOptions } from './queries';
 import { StackGroup } from './StackGroup';
 import { stackEntries } from './stacks';
 import { COUNTED_TABS, GITHUB_TABS } from './tabs';
@@ -389,8 +389,11 @@ const narrow = <T extends Narrowable>(
 const combined = (data: GithubPulls | undefined) =>
   uniquePulls([...(data?.authored ?? []), ...(data?.reviewing ?? [])]);
 
-const tabCounts = (open: GithubPulls | undefined): Partial<Record<GithubTab, number>> => ({
-  all: open ? combined(open).length : undefined,
+const tabCounts = (
+  open: GithubPulls | undefined,
+  every: GithubPull[] | undefined,
+): Partial<Record<GithubTab, number>> => ({
+  all: open && every ? uniquePulls([...every, ...combined(open)]).length : undefined,
   mine: open?.authored.length,
   review: open?.reviewing.length,
 });
@@ -409,23 +412,43 @@ const usePullLists = (tab: GithubTab, show: readonly string[]) => {
   const history = ownerView ? show.filter(isPullHistory) : [];
   const merged = useQuery({ ...pullHistoryOptions('merged'), enabled: history.includes('merged') });
   const closed = useQuery({ ...pullHistoryOptions('closed'), enabled: history.includes('closed') });
+  const everyOpen = useQuery(everyPullOptions('open'));
+  const everyHistory = tab === 'all' ? history : [];
+
+  const everyMerged = useQuery({
+    ...everyPullOptions('merged'),
+    enabled: everyHistory.includes('merged'),
+  });
+
+  const everyClosed = useQuery({
+    ...everyPullOptions('closed'),
+    enabled: everyHistory.includes('closed'),
+  });
+
   const read = [open, ...history.map((state) => ({ merged, closed })[state])];
+
+  const everyRead = [
+    everyOpen,
+    ...everyHistory.map((state) => ({ merged: everyMerged, closed: everyClosed })[state]),
+  ];
+
+  const every = everyRead.flatMap((query) => query.data ?? []);
   const authored = uniquePulls(read.flatMap((query) => query.data?.authored ?? []));
-  const all = uniquePulls(read.flatMap((query) => combined(query.data)));
+  const all = uniquePulls([...every, ...read.flatMap((query) => combined(query.data))]);
   const source = tab === 'all' ? all : tab === 'review' ? open.data?.reviewing : authored;
 
   return {
     login: open.data?.login,
-    reading: open.isPending,
-    pulls: together(read),
+    reading: open.isPending || (tab === 'all' && everyOpen.isPending),
+    pulls: together(tab === 'all' ? [...read, ...everyRead] : read),
     source,
     ownerView,
     history,
     fetched: { merged: Boolean(merged.data), closed: Boolean(closed.data) },
-    counts: tabCounts(open.data),
+    counts: tabCounts(open.data, everyOpen.data),
     states: uniquePulls([
       ...(open.data?.authored ?? []),
-      ...(tab === 'all' ? (open.data?.reviewing ?? []) : []),
+      ...(tab === 'all' ? [...(open.data?.reviewing ?? []), ...every] : []),
       ...(merged.data?.authored ?? []),
       ...(closed.data?.authored ?? []),
     ]),

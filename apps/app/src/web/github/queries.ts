@@ -39,6 +39,16 @@ export const pullHistoryOptions = (state: 'merged' | 'closed') =>
     meta: { links: true },
   });
 
+export const everyPullOptions = (state: 'open' | 'merged' | 'closed') =>
+  queryOptions({
+    queryKey: ['github', 'every-pull', state],
+    queryFn: ({ signal }) =>
+      call(github.pulls.all.$get({ query: { state } }, { init: { signal } })),
+    staleTime: state === 'open' ? 30_000 : 10 * 60_000,
+    refetchInterval: state === 'open' ? 60_000 : false,
+    meta: { links: true },
+  });
+
 // The command palette's search, which keeps the last answer on screen while the next one runs.
 export const searchPullsOptions = (query: string) =>
   queryOptions({

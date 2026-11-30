@@ -496,6 +496,16 @@ const readReviewRequests = async (command: GhCommand, signal?: AbortSignal) => {
 
 const SEARCH_ATTEMPTS = 3;
 
+// oxlint-disable-next-line visor/comments
+// Search's own state words; `is:closed` alone would take merged ones too.
+const STATE_SEARCH: Record<GithubPullsQuery['state'], string> = {
+  open: 'is:open',
+  closed: 'is:closed is:unmerged',
+  merged: 'is:merged',
+};
+
+const EVERY_PULL_LIMIT = 100;
+
 // Pull requests that name a Jira ticket in their title or branch, in the owner's account and
 // organizations. Search also matches the key in a description that mentions another ticket's
 // pull request, so the results are narrowed to the ones named after it.
@@ -516,6 +526,7 @@ const searchPulls = async (
   query: string,
   owners: { login: string; organizations: string[] },
   signal?: AbortSignal,
+  first = 20,
 ) => {
   const scope = [`user:${owners.login}`, ...owners.organizations.map((name) => `org:${name}`)];
 
@@ -523,7 +534,7 @@ const searchPulls = async (
     command,
     SearchSchema,
     `query($q: String!) {
-        search(query: $q, type: ISSUE, first: 20) {
+        search(query: $q, type: ISSUE, first: ${first}) {
           nodes { ... on PullRequest { ${PULL_FIELDS} } }
         }
       }`,
@@ -1231,6 +1242,21 @@ export const createGithubPanel = (
   const ownPulls = (state: GithubPullsQuery['state']) =>
     authoredReads.read(state, () => readAuthored(command, state));
 
+  const everyReads = createPromiseCache<GithubPullsQuery['state'], GithubPull[]>({
+    ttlMs: AUTHORED_FRESH,
+    maxEntries: 3,
+  });
+
+  const everyPull = async (state: GithubPullsQuery['state'] = 'open') => {
+    const [account, current] = await Promise.all([accounts(), scope()]);
+
+    const found = await everyReads.read(state, () =>
+      searchPulls(command, STATE_SEARCH[state], account, undefined, EVERY_PULL_LIMIT),
+    );
+
+    return found.filter((pull) => shows(current, account.login, pull.repository));
+  };
+
   // Search sometimes answers with nothing and doesn't say so. Empty is the usual answer, so it's
   // only asked again when the last answer had review requests.
   let hadRequests = false;
@@ -1295,10 +1321,12 @@ export const createGithubPanel = (
   const wrote = <T>(repository: string, use: () => Promise<T>) =>
     shown(repository, use).finally(() => {
       authoredReads.clear();
+      everyReads.clear();
     });
 
   return {
     readPulls: visiblePulls,
+    readEveryPull: everyPull,
     readPull: (repository: string, number: number, signal?: AbortSignal) =>
       shown(repository, async () => (await readPull(command, repository, number, signal)).detail),
     readImage: (repository: string, number: number, source: string, signal: AbortSignal) =>

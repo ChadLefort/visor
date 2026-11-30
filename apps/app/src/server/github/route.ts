@@ -107,10 +107,26 @@ const listedPulls = async (
   return { ...pulls, authored: pulls.authored.map(mark), reviewing: pulls.reviewing.map(mark) };
 };
 
+const everyPull = async (
+  github: Panels['github'],
+  linkedPulls: LinkedPulls,
+  signal: AbortSignal,
+  state: GithubPullsQuery['state'],
+): Promise<GithubPull[]> => {
+  const [pulls, linked] = await Promise.all([github.readEveryPull(state), linkedPulls()]);
+
+  signal.throwIfAborted();
+
+  return pulls.map((pull) => ({ ...pull, linked: linked.has(pull.url) }));
+};
+
 const createGithubReadRoutes = ({ github, pullReview }: Panels, linkedPulls: LinkedPulls) =>
   new Hono<ApiEnv>()
     .get('/github/pulls', queryOf(GithubPullsQuerySchema), async (c) =>
       c.json(await listedPulls(github, linkedPulls, c.req.raw.signal, c.req.valid('query').state)),
+    )
+    .get('/github/pulls/all', queryOf(GithubPullsQuerySchema), async (c) =>
+      c.json(await everyPull(github, linkedPulls, c.req.raw.signal, c.req.valid('query').state)),
     )
     .get('/github/pulls/search', search, async (c) =>
       c.json(await github.searchPulls(c.req.valid('query').q, c.req.raw.signal)),
