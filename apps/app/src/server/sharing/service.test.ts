@@ -13,16 +13,21 @@ import type { SharingOptions, SharingStatus } from './sharing-runtime';
 
 const fakeControl = () => {
   let current: SharingOptions | undefined;
+  let failed = false;
   const shared: SharingOptions[] = [];
 
   const status = (): SharingStatus =>
     current
-      ? { state: 'advertising', url: `https://${current.hostname ?? 'visor.local'}:3141` }
+      ? {
+          state: failed ? 'failed' : 'advertising',
+          url: `https://${current.hostname ?? 'visor.local'}:3141`,
+        }
       : { state: 'off' };
 
   const control: SharingControl = {
     share: async (options) => {
       current = options;
+      failed = false;
       shared.push(options);
 
       return status();
@@ -36,7 +41,13 @@ const fakeControl = () => {
     options: () => current,
   };
 
-  return { control, shared };
+  return {
+    control,
+    shared,
+    fail: () => {
+      failed = true;
+    },
+  };
 };
 
 const fixture = ({
@@ -486,6 +497,19 @@ test('a new LAN address shares again there', async () => {
     address: '192.168.4.7',
     hostname: 'visor-lab-mac.local',
   });
+  service.close();
+});
+
+test('sharing that stopped on its own shares again', async () => {
+  const control = fakeControl();
+  const { service } = fixture({ control });
+
+  await service.setEnabled(true);
+  control.fail();
+  await service.resume();
+
+  expect(control.shared).toHaveLength(2);
+  expect((await service.view()).state).toBe('advertising');
   service.close();
 });
 

@@ -470,13 +470,15 @@ type PublisherWatch = {
   service: boolean;
   address: boolean;
   ready: () => void;
-  failed: () => void;
+  failed: (reason: string) => void;
 };
 
 // Another Mac sharing on the network already holds "Visor", so Bonjour names this one
 // "Visor (2)". The hostname record is what has to be ours.
 const SERVICE_REGISTERED =
   /Got a reply for service Visor(?: \(\d+\))?\._https\._tcp\.local\.: Name now registered and active/;
+
+const PUBLISHER_COMPLAINT = /error|failed|in use|removed/i;
 
 const noteRegistrations = (lines: string[], watch: PublisherWatch) => {
   for (const line of lines) {
@@ -507,8 +509,16 @@ const monitorPublisher = async (stream: ReadableStream<Uint8Array>, watch: Publi
 
       pending += decoder.decode(value, { stream: true });
 
-      if (pending.length > 16_384 || /error|failed|in use|removed/i.test(pending)) {
-        watch.failed();
+      if (pending.length > 16_384) {
+        watch.failed('printed more than a publisher should');
+
+        return;
+      }
+
+      const complaint = pending.split('\n').find((line) => PUBLISHER_COMPLAINT.test(line));
+
+      if (complaint) {
+        watch.failed(`printed "${complaint.trim().slice(0, 200)}"`);
 
         return;
       }
@@ -519,7 +529,7 @@ const monitorPublisher = async (stream: ReadableStream<Uint8Array>, watch: Publi
       noteRegistrations(lines, watch);
     }
   } catch {
-    watch.failed();
+    watch.failed('output could not be read');
   } finally {
     reader.releaseLock();
   }
@@ -539,11 +549,12 @@ const watchPublisher = (
     fail = reject;
   });
 
-  const failed = () => {
+  const failed = (reason: string) => {
     if (session.state === 'failed' || session.state === 'closed') {
       return;
     }
 
+    logger.warning('LAN sharing stopped because the mDNS publisher {reason}.', { reason });
     session.state = 'failed';
     fail(new Error('The owned mDNS publisher failed or stopped.'));
     session.rollback = close();
@@ -563,11 +574,14 @@ const watchPublisher = (
 
   void monitorPublisher(child.stdout, watch);
   void monitorPublisher(child.stderr, watch);
-  void child.exited.then(() => {
-    if (!session.closing) {
-      failed();
-    }
-  }, failed);
+  void child.exited.then(
+    (code) => {
+      if (!session.closing) {
+        failed(`exited with code ${code}`);
+      }
+    },
+    () => failed('could not be watched'),
+  );
 
   return { readiness, failed };
 };
@@ -580,7 +594,7 @@ const awaitPublisher = async (
   timeoutMs: number,
 ) => {
   const { readiness, failed } = watchPublisher(session, child, hostname, close);
-  const timeout = setTimeout(failed, timeoutMs);
+  const timeout = setTimeout(() => failed(`did not register within ${timeoutMs} ms`), timeoutMs);
 
   try {
     await readiness;

@@ -169,6 +169,49 @@ test('failed cleanup retains the resource, including failed startup cleanup hand
   await g.runtime.close();
 });
 
+test('sharing again replaces a resource that failed, unless it cannot close', async () => {
+  let state: 'advertising' | 'failed' = 'advertising';
+  let starts = 0;
+  let closes = 0;
+  let failClose = false;
+
+  const f = fixture(async () => {
+    starts++;
+    state = 'advertising';
+
+    return {
+      url,
+      fingerprint: 'AA:BB',
+      status: () => state,
+      siteHost: () => ({ address: '192.168.1.20', hostname: 'visor.local' }),
+      close: async () => {
+        closes++;
+
+        if (failClose) throw new Error('fixture cleanup failed');
+      },
+    };
+  });
+
+  f.password();
+  await f.runtime.share(options);
+  state = 'failed';
+  expect(await f.runtime.share(options)).toEqual({ state: 'advertising', url });
+  expect([starts, closes]).toEqual([2, 1]);
+
+  state = 'failed';
+  expect(await f.runtime.share({ ...options, address: '10.0.1.11' })).toEqual({
+    state: 'advertising',
+    url,
+  });
+  expect(f.runtime.options()?.address).toBe('10.0.1.11');
+
+  state = 'failed';
+  failClose = true;
+  await expect(f.runtime.share(options)).rejects.toThrow('cleanup failed');
+  expect(f.runtime.status()).toEqual({ state: 'failed', url });
+  expect(starts).toBe(3);
+});
+
 test('wire sharing options and status reject authority, callbacks, unsafe paths and URLs', () => {
   expect(parseSharingOptions(options).hostname).toBe('visor.local');
 

@@ -118,6 +118,8 @@ const startSharing = async (
 ) => {
   if (state.stopping) throw new Error('Backend is shutting down.');
 
+  if (state.resource?.status() === 'failed') await stopSharing(state);
+
   if (state.resource && Bun.deepEquals(state.options, validated)) return runtimeStatus(state);
 
   if (state.resource) {

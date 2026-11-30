@@ -340,18 +340,23 @@ const keepLinkedAddress = async (parts: Parts) => {
   return parts.prefs.save({ ownAddress: linked });
 };
 
+const keepSharing = async (parts: Parts, saved: Prefs, current: SharingOptions) => {
+  const address = await parts.listener.address().catch(() => undefined);
+
+  if (address && address !== current.address) {
+    logger.info('The LAN address changed; sharing again there.');
+    await parts.start(saved, address).catch(warn('Sharing at the new address'));
+  } else if (parts.listener.status().state === 'failed') {
+    logger.info('LAN sharing stopped; sharing again.');
+    await parts.start(saved, current.address).catch(warn('Sharing again'));
+  }
+};
+
 const sync = async (parts: Parts) => {
   const saved = await keepLinkedAddress(parts);
   const current = parts.listener.current();
 
-  if (saved.enabled === true && current) {
-    const address = await parts.listener.address().catch(() => undefined);
-
-    if (address && address !== current.address) {
-      logger.info('The LAN address changed; sharing again there.');
-      await parts.start(saved, address).catch(warn('Sharing at the new address'));
-    }
-  }
+  if (saved.enabled === true && current) await keepSharing(parts, saved, current);
 
   const advert = await advertFor(parts, saved);
 
