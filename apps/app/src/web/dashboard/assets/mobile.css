@@ -364,8 +364,7 @@
   }
 
   /* iOS paints the status bar with the page background, so it matches the header below it. */
-  :root:has(.app-shell),
-  :root:has(.instance-frame) {
+  :root:has(.app-shell) {
     background: var(--sidebar);
   }
 

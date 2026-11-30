@@ -81,10 +81,10 @@
   }
 
   /* oxlint-disable-next-line visor/comments */
-  /* An app reopened on another instance has the frame at its top from the first paint, and iOS
-     takes the page's background then, the launch colour, rather than the frame's. */
-  :root:has(.instance-frame) {
-    background: var(--sidebar-solid);
+  /* iOS paints the status bar with the page background. An app reopened on another instance still
+     has its loading screen under the frame, so the class twice outweighs that screen's colour. */
+  :root:has(.instance-frame.instance-frame) {
+    background: var(--sidebar);
   }
 }
 
