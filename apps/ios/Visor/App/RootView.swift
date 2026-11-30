@@ -110,15 +110,13 @@ struct AppStack: View {
     .ignoresSafeArea()
     // Outside what ignores the safe area, so it stays above the keyboard.
     .overlay { NewChatComposer() }
-    .background(Palette.panelDark.ignoresSafeArea())
-    .sheet(isPresented: $app.paletteOpen) { CommandPalette() }
-    .task {
-      guard app.paletteOpen else { return }
-
-      app.paletteOpen = false
-      try? await Task.sleep(for: .milliseconds(400))
-      app.paletteOpen = true
+    .overlay {
+      ZStack {
+        if app.paletteOpen { CommandPalette() }
+      }
+      .animation(.spring(response: 0.34, dampingFraction: 0.82), value: app.paletteOpen)
     }
+    .background(Palette.panelDark.ignoresSafeArea())
     .background {
       Button("Open the palette") { app.paletteOpen = true }
         .keyboardShortcut("k", modifiers: .command)
@@ -203,6 +201,7 @@ private struct AppTabs: View {
       }
     }
     .tint(Palette.accent)
+    .background { TabBarPull { app.paletteOpen = true } }
     .overlay(alignment: .bottomTrailing) {
       if !barHidden(app.shownTab) {
         MascotButton()

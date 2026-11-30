@@ -3,62 +3,54 @@ import VisorKit
 
 struct CommandPalette: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.dismiss) private var dismiss
   @State private var query = ""
-  @State private var scope = Scope.all
   @State private var archived = Resource<[Ticket]>()
-
-  enum Scope: String, CaseIterable {
-    case all = "All"
-    case chats = "Chats"
-    case tickets = "Tickets"
-    case actions = "Actions"
-  }
+  @FocusState private var typing: Bool
 
   struct Entry: Identifiable {
     let id: String
     let label: String
     var detail: String?
-    let symbol: String
-    var mark: String?
     var matched = false
     var instance: LinkMember?
     let run: () -> Void
   }
 
   var body: some View {
-    NavigationStack {
-      List {
-        ForEach(sections, id: \.title) { section in
-          Section(section.title) {
-            ForEach(section.entries) { entry in
-              Button {
-                dismiss()
-                entry.run()
-              } label: {
-                row(entry)
-              }
-            }
-          }
-          .listRowBackground(Palette.panel)
+    let sections = sections
+    let first = sections.first?.entries.first
+
+    ZStack(alignment: .top) {
+      Color.black.opacity(0.45)
+        .ignoresSafeArea()
+        .onTapGesture { close() }
+        .accessibilityLabel("Close Go to")
+        .accessibilityAddTraits(.isButton)
+        .transition(.opacity)
+
+      VStack(spacing: 0) {
+        field(first)
+
+        Rectangle().fill(Palette.borderSubtle).frame(height: 1)
+
+        ViewThatFits(in: .vertical) {
+          list(sections, first: first)
+          ScrollView { list(sections, first: first) }.scrollDismissesKeyboard(.interactively)
         }
       }
-      .scrollContentBackground(.hidden)
-      .navigationTitle("Go to")
-      .navigationBarTitleDisplayMode(.inline)
-      .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search or jump to")
-      .searchScopes($scope, activation: .onSearchPresentation) {
-        ForEach(Scope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-      }
-      .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
-      .overlay {
-        if sections.isEmpty {
-          ContentUnavailableView.search(text: query)
-        }
-      }
+      .background(Palette.panel, in: .rect(cornerRadius: 28))
+      .overlay { RoundedRectangle(cornerRadius: 28).strokeBorder(Palette.border) }
+      .padding(.horizontal, 12)
+      .padding(.top, 8)
+      .padding(.bottom, 32)
+      .transition(.move(edge: .top).combined(with: .opacity))
     }
-    .presentationDetents([.large])
-    .presentationDragIndicator(.visible)
+    .onAppear { typing = true }
+    .onKeyPress(.escape) {
+      close()
+
+      return .handled
+    }
     .task(id: query) {
       let typed = query.trimmingCharacters(in: .whitespaces)
 
@@ -68,13 +60,70 @@ struct CommandPalette: View {
     }
   }
 
-  private func row(_ entry: Entry) -> some View {
-    HStack(spacing: 12) {
-      if let instance = entry.instance {
-        InstanceBadge(instance: instance)
-      } else {
-        PlaceGlyph(symbol: entry.symbol, mark: entry.mark)
+  private func field(_ first: Entry?) -> some View {
+    HStack(spacing: 10) {
+      Image(systemName: "command").foregroundStyle(Palette.accent).accessibilityHidden(true)
+
+      TextField("Go to a page, chat or ticket", text: $query)
+        .focused($typing)
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+        .submitLabel(.go)
+        .onSubmit { if let first { run(first) } }
+        .foregroundStyle(Palette.text)
+        .accessibilityAddTraits(.isSearchField)
+        .accessibilityIdentifier("palette-field")
+
+      if !query.isEmpty {
+        Button("Clear", systemImage: "xmark.circle.fill") { query = "" }
+          .labelStyle(.iconOnly)
+          .buttonStyle(.plain)
+          .foregroundStyle(Palette.dim)
       }
+
+      Button("Close", systemImage: "xmark") { close() }
+        .labelStyle(.iconOnly)
+        .font(.body.weight(.semibold))
+        .foregroundStyle(Palette.text)
+        .frame(width: 36, height: 36)
+        .background(Palette.panelLight, in: .circle)
+        .accessibilityIdentifier("palette-close")
+    }
+    .padding(.leading, 16)
+    .padding(.trailing, 9)
+    .frame(height: 54)
+  }
+
+  private func list(_ sections: [(title: String, entries: [Entry])], first: Entry?) -> some View {
+    LazyVStack(alignment: .leading, spacing: 0) {
+      if sections.isEmpty {
+        Text("Nothing matches \(query)").font(.subheadline).foregroundStyle(Palette.dim)
+          .padding(16)
+      }
+
+      ForEach(sections, id: \.title) { section in
+        Text(section.title).font(.footnote.weight(.semibold)).foregroundStyle(Palette.muted)
+          .padding(.horizontal, 16)
+          .padding(.top, 12)
+          .padding(.bottom, 4)
+          .accessibilityAddTraits(.isHeader)
+
+        ForEach(section.entries) { entry in
+          Button {
+            run(entry)
+          } label: {
+            row(entry, highlighted: entry.id == first?.id)
+          }
+          .buttonStyle(.plain)
+        }
+      }
+    }
+    .padding(.bottom, 8)
+  }
+
+  private func row(_ entry: Entry, highlighted: Bool) -> some View {
+    HStack(spacing: 12) {
+      if let instance = entry.instance { InstanceBadge(instance: instance, size: 22) }
 
       Text(lit(entry.label)).foregroundStyle(Palette.text).lineLimit(1)
 
@@ -84,30 +133,38 @@ struct CommandPalette: View {
         Text(detail).font(.mono(12)).foregroundStyle(Palette.dim).lineLimit(1)
       }
     }
+    .padding(.horizontal, 16)
+    .frame(minHeight: 46)
+    .background(highlighted ? Palette.panelLight : .clear)
+    .contentShape(.rect)
   }
+
+  private func run(_ entry: Entry) {
+    close()
+    entry.run()
+  }
+
+  private func close() { app.paletteOpen = false }
 
   // MARK: Sections
 
   private var sections: [(title: String, entries: [Entry])] {
     let typed = !query.trimmingCharacters(in: .whitespaces).isEmpty
-    let all: [(String, Scope, [Entry])] =
+    let all: [(String, [Entry])] =
       typed
       ? [
-        ("Chats", .chats, chats), ("Tickets", .tickets, tickets), ("Linked", .all, linked),
-        ("Archived", .all, archivedEntries), ("Projects", .actions, projects), ("Actions", .actions, actions),
-        ("Go to", .actions, places),
+        ("Chats", chats), ("Tickets", tickets), ("Linked", linked), ("Archived", archivedEntries),
+        ("Projects", projects), ("Actions", actions), ("Go to", places),
       ]
       : [
-        ("Recent chats", .chats, Array(chats.prefix(3))), ("Actions", .actions, actions), ("Go to", .actions, places),
-        ("Tickets", .tickets, tickets), ("Projects", .actions, projects),
+        ("Recent chats", Array(chats.prefix(3))), ("Actions", actions), ("Go to", places), ("Tickets", tickets),
+        ("Projects", projects),
       ]
 
-    return all.compactMap { title, kind, entries in
+    return all.compactMap { title, entries in
       let shown = entries.filter { matches($0) }
 
-      guard !shown.isEmpty, scope == .all || kind == scope || (kind == .all && scope != .actions) else { return nil }
-
-      return (title, shown)
+      return shown.isEmpty ? nil : (title, shown)
     }
   }
 
@@ -117,7 +174,7 @@ struct CommandPalette: View {
 
   private var chats: [Entry] {
     open.filter(\.isChat).map { chat in
-      Entry(id: "chat:\(chat.key)", label: chat.summary, detail: "Chat", symbol: "bubble.left") {
+      Entry(id: "chat:\(chat.key)", label: chat.summary, detail: "Chat") {
         app.show([.conversation(chat.key)])
       }
     }
@@ -126,7 +183,7 @@ struct CommandPalette: View {
   private var tickets: [Entry] {
     open.filter { !$0.isChat }.map { ticket in
       Entry(
-        id: "ticket:\(ticket.key)", label: ticket.summary, detail: ticket.shownKey, symbol: "ticket"
+        id: "ticket:\(ticket.key)", label: ticket.summary, detail: ticket.shownKey
       ) {
         app.show([.conversation(ticket.key)])
       }
@@ -138,7 +195,7 @@ struct CommandPalette: View {
       now.items.map { item in
         Entry(
           id: "linked:\(now.instance.url):\(item.key)", label: item.summary, detail: now.instance.name,
-          symbol: "desktopcomputer", instance: now.instance
+          instance: now.instance
         ) {
           app.show([])
           app.openLinked(item, on: now.instance)
@@ -150,7 +207,7 @@ struct CommandPalette: View {
   private var archivedEntries: [Entry] {
     (archived.problem == nil ? archived.value ?? [] : []).map { item in
       Entry(
-        id: "archived:\(item.key)", label: item.summary, detail: item.shownKey ?? "Archived", symbol: "archivebox",
+        id: "archived:\(item.key)", label: item.summary, detail: item.shownKey ?? "Archived",
         matched: true
       ) {
         app.show([.conversation(item.key)])
@@ -161,7 +218,7 @@ struct CommandPalette: View {
   private var projects: [Entry] {
     (app.dashboard?.projects ?? []).map { project in
       Entry(
-        id: "project:\(project.path)", label: "New chat in \(project.name)", detail: "Project", symbol: "folder"
+        id: "project:\(project.path)", label: "New chat in \(project.name)", detail: "Project"
       ) {
         app.compose = NewChatRequest(folder: project)
       }
@@ -170,38 +227,37 @@ struct CommandPalette: View {
 
   private var actions: [Entry] {
     [
-      Entry(id: "new-chat", label: "New chat", symbol: "square.and.pencil") {
+      Entry(id: "new-chat", label: "New chat") {
         app.compose = NewChatRequest()
       },
-      Entry(id: "ask-visor", label: "Ask Visor", detail: "Voice", symbol: "waveform") {
+      Entry(id: "ask-visor", label: "Ask Visor", detail: "Voice") {
         app.openMascot()
       },
     ]
       + (app.reachable(.sites)
-        ? [Entry(id: "new-page", label: "New page", detail: "Browser", symbol: "plus") { app.openNewPage() }] : [])
+        ? [Entry(id: "new-page", label: "New page", detail: "Browser") { app.openNewPage() }] : [])
   }
 
   private var places: [Entry] {
     var entries = Place.allCases.filter(app.reachable).map { place in
       Entry(
-        id: place.rawValue, label: place.title, detail: detail(place), symbol: place.symbol,
-        mark: place.mark
+        id: place.rawValue, label: place.title, detail: detail(place)
       ) {
         app.show(place.path)
       }
     }
 
     entries += [
-      Entry(id: "archived", label: "Archived", symbol: "archivebox") {
+      Entry(id: "archived", label: "Archived") {
         app.show([.chats, .archived])
       },
-      Entry(id: "settings", label: "Settings", symbol: "gearshape") { app.show([.settings]) },
+      Entry(id: "settings", label: "Settings") { app.show([.settings]) },
     ]
 
     for instance in app.group.link?.others ?? [] {
       entries.append(
         Entry(
-          id: "instance:\(instance.url)", label: instance.name, detail: "Linked", symbol: "desktopcomputer",
+          id: "instance:\(instance.url)", label: instance.name, detail: "Linked",
           instance: instance
         ) {
           Task { await app.switchTo(instance) }

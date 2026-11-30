@@ -88,18 +88,16 @@ struct TerminalChatTranscript: View {
 
       if next.nearStart { model.loadEarlier() }
     }
-    .pinnedBar(.top, inset: false) {
-      VStack(spacing: 6) {
-        if let snapshot = model.snapshot, !snapshot.subagents.isEmpty {
-          TerminalAgentSwitcher(agents: snapshot.subagents, shownId: snapshot.agentId, onSelect: model.selectAgent)
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .padding(.horizontal, 12)
-            .padding(.top, 4)
-        }
-
-        ConnectionBanner(trouble: model.status.trouble) { model.reconnect() }
+    .overlay(alignment: .topTrailing) {
+      if let snapshot = model.snapshot, !snapshot.subagents.isEmpty {
+        TerminalAgentSwitcher(agents: snapshot.subagents, shownId: snapshot.agentId, onSelect: model.selectAgent)
+          .padding(.trailing, 12)
+          .padding(.top, 8)
+          .opacity(userScrolling ? 0 : 1)
+          .animation(.easeOut(duration: 0.18), value: userScrolling)
       }
     }
+    .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: model.status.trouble) { model.reconnect() } }
   }
 
   @ViewBuilder

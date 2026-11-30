@@ -24,11 +24,10 @@ struct JiraView: View {
       .screenBackground()
       .navigationTitle("Jira")
       .navigationSubtitle(board?.name ?? "")
-      .searchBar { SearchField("Filter, or search Jira", text: $filter) }
+      .searchInBar("Filter, or search Jira", text: $filter)
       .onSubmit { Task { await search() } }
       .onChange(of: filter) { if filter.isEmpty { results = nil } }
       .toolbar { ToolbarItem(placement: .topBarTrailing) { filters } }
-      .paletteButton()
       .overlay { overlay }
       .task(id: model.choice) { await load() }
       .sheet(item: $moving) { issue in

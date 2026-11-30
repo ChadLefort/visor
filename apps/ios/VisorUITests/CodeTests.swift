@@ -124,6 +124,7 @@ final class CodeTests: DemoTestCase {
 
     let search = app.searchFields["file-search"]
 
+    app.buttons["search-open"].firstMatch.tap()
     XCTAssertTrue(search.waitForExistence(timeout: 5))
     search.tap()
     search.typeText("chamb")

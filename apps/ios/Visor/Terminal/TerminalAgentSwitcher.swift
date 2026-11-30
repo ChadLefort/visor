@@ -10,6 +10,7 @@ struct TerminalAgentSwitcher: View {
 
   var body: some View {
     let label = agents.first { $0.id == shownId }?.name ?? Self.session
+    let running = agents.contains { $0.state == .running }
 
     Menu {
       row(id: nil, title: Self.session, detail: Self.summary(agents))
@@ -20,15 +21,17 @@ struct TerminalAgentSwitcher: View {
         }
       }
     } label: {
-      HStack(spacing: 6) {
+      HStack(spacing: 5) {
         Image(systemName: "point.3.connected.trianglepath.dotted")
-        Text(label).lineLimit(1)
+          .foregroundStyle(running ? Palette.accent : Palette.text)
+        Text(shownId == nil ? "Main" : label).lineLimit(1).frame(maxWidth: 140)
+        Text("+\(agents.count)").foregroundStyle(Palette.dim)
         Image(systemName: "chevron.down").font(.caption2.weight(.bold))
       }
-      .font(.footnote.weight(.semibold))
+      .font(.caption.weight(.semibold))
       .foregroundStyle(Palette.text)
-      .padding(.horizontal, 12)
-      .frame(height: 34)
+      .padding(.horizontal, 11)
+      .frame(height: 32)
       .glassEffect(Palette.glass.interactive(), in: .capsule)
     }
     .accessibilityLabel("Agent: \(label)")

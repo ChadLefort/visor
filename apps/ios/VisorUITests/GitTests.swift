@@ -165,6 +165,8 @@ final class GitTests: DemoTestCase {
 
     let search = app.searchFields["git-history-search"]
 
+    app.buttons["search-open"].firstMatch.tap()
+    XCTAssertTrue(search.waitForExistence(timeout: 5))
     search.tap()
     search.typeText("Doug\n")
     XCTAssertTrue(

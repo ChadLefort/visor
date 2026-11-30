@@ -11,7 +11,7 @@ private struct PaletteButton: ViewModifier {
     content.toolbar {
       ToolbarSpacer(.fixed, placement: .topBarTrailing)
       ToolbarItem(placement: .topBarTrailing) {
-        Button("Go to", systemImage: "magnifyingglass") { app.paletteOpen = true }
+        Button("Go to", systemImage: "command") { app.paletteOpen = true }
           .accessibilityIdentifier("palette")
       }
     }

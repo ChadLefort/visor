@@ -57,17 +57,13 @@ struct GithubView: View {
     .listScreen()
     .navigationTitle("GitHub")
     .pinnedBar(.top) {
-      VStack(spacing: 12) {
-        Picker("List", selection: $tab) {
-          ForEach(Tab.allCases, id: \.self) { tab in Text(label(tab)).tag(tab) }
-        }
-        .pickerStyle(.segmented)
-        .accessibilityIdentifier("github-tabs")
-
-        SearchField(tab == .actions ? "Filter runs" : "Filter pull requests", text: $filter)
+      Picker("List", selection: $tab) {
+        ForEach(Tab.allCases, id: \.self) { tab in Text(label(tab)).tag(tab) }
       }
+      .pickerStyle(.segmented)
+      .accessibilityIdentifier("github-tabs")
     }
-    .paletteButton()
+    .searchInBar(tab == .actions ? "Filter runs" : "Filter pull requests", text: $filter)
     .overlay { overlay }
     .refreshable { await load() }
     .task { await load() }

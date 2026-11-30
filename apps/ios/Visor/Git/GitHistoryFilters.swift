@@ -4,7 +4,7 @@ import VisorKit
 struct GitHistorySearch: View {
   let git: GitModel
   let client: VisorClient?
-  @State private var text = ""
+  @Binding var text: String
   @State private var pickingAuthors = false
 
   var body: some View {

@@ -132,20 +132,3 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     return Rail.shown(view, off: dashboard?.sidebar?.off ?? [], gh: gh, jira: dashboard?.jira?.panel == true)
   }
 }
-
-struct PlaceGlyph: View {
-  let symbol: String
-  var mark: String?
-
-  var body: some View {
-    Group {
-      if let mark {
-        Image(mark).renderingMode(.template).resizable().scaledToFit().frame(width: 17, height: 17)
-      } else {
-        Image(systemName: symbol).font(.system(size: 16, weight: .medium))
-      }
-    }
-    .foregroundStyle(Palette.muted)
-    .frame(width: 26, height: 26)
-  }
-}

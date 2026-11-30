@@ -104,7 +104,7 @@ final class NavigationTests: DemoTestCase {
 
     app.buttons["palette"].firstMatch.tap()
 
-    let newChat = app.collectionViews.buttons
+    let newChat = app.buttons
       .matching(NSPredicate(format: "label BEGINSWITH 'New chat' AND NOT (label CONTAINS ' in ')")).firstMatch
 
     XCTAssertTrue(newChat.waitForExistence(timeout: 5))

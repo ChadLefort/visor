@@ -6,6 +6,7 @@ struct GitHistoryList: View {
   let client: VisorClient?
   var compare: ((GitGraphRow) -> Void)?
   let open: (GitGraphRow) -> Void
+  @State private var query = ""
 
   var body: some View {
     ScrollViewReader { reader in
@@ -35,12 +36,13 @@ struct GitHistoryList: View {
       }
     }
     .listScreen()
-    // Pinned above the list, since stepping through matches scrolls it.
-    .searchBar {
-      GitHistorySearch(git: git, client: client)
-
-      if git.filters.isNarrowed { GitFilterChips(git: git, client: client) }
+    .pinnedBar(.top, inset: false) {
+      if git.filters.isNarrowed {
+        GitFilterChips(git: git, client: client).padding(.horizontal, 16).padding(.vertical, 6)
+      }
     }
+    .searchInBar(text: $query) { GitHistorySearch(git: git, client: client, text: $query) }
+    .onChange(of: query) { if query.isEmpty { Task { await git.search("", client) } } }
     .overlay {
       if git.history.isEmpty {
         if let problem = git.historyProblem {

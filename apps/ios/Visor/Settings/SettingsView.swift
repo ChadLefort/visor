@@ -76,9 +76,8 @@ struct SettingsView: View {
     .navigationLinkIndicatorVisibility(.visible)
     .listScreen()
     .navigationTitle("Settings")
-    .searchBar { SearchField("Search settings", text: $query) }
+    .searchInBar("Search settings", text: $query)
     .overlay { if nothingFound { ContentUnavailableView.search(text: query) } }
-    .paletteButton()
     .task {
       async let settings: Void = store.load(app.client)
       async let speech: Void = voices.load(app.client) { try await $0.voices() }

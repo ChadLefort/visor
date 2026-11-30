@@ -242,7 +242,7 @@ private struct TerminalContent: View {
 
   private var menu: some View {
     Menu("Terminal", systemImage: "ellipsis") {
-      Button("Go to", systemImage: "magnifyingglass") { app.paletteOpen = true }
+      Button("Go to", systemImage: "command") { app.paletteOpen = true }
         .accessibilityIdentifier("palette")
 
       Button("Larger text", systemImage: "textformat.size.larger") {

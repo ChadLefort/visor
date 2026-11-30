@@ -106,7 +106,7 @@ private struct FolderFiles: View {
       }
     }
     .listScreen()
-    .searchBar { SearchField("Files", text: $browsing.query, identifier: "file-search") }
+    .searchInBar("Files", text: $browsing.query, identifier: "file-search")
     .onChange(of: browsing.open) { OpenFolders.keep(browsing.open, for: folder.path) }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
