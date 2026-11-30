@@ -38,6 +38,7 @@ final class AppModel {
   var paths: [Place: [Route]] = [:]
   var sidebarOpen = false
   var paletteOpen = false
+  var palettePull: CGFloat = 0
   var compose: NewChatRequest?
   let homeEye = MascotEye()
   var mascot: MascotRequest?

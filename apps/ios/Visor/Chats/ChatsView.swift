@@ -96,7 +96,7 @@ struct ChatsView: View {
     .navigationLinkIndicatorVisibility(.hidden)
     .listScreen()
     .refreshable { await app.refresh() }
-    .navigationTitle("Chats")
+    .pageTitle("Chats")
     .searchInBar("Search chats", text: $query)
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
@@ -161,7 +161,7 @@ struct ArchivedView: View {
         }
     }
     .listScreen()
-    .navigationTitle("Archived")
+    .pageTitle("Archived")
     .overlay { ResourceStatus(resource: archived, failure: "Couldn't load", ghosted: true) }
     .task { await archived.load(app.client) { try await $0.archived() } }
   }

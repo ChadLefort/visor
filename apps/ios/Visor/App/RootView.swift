@@ -112,7 +112,13 @@ struct AppStack: View {
     .overlay { NewChatComposer() }
     .overlay {
       ZStack {
-        if app.paletteOpen { CommandPalette() }
+        PaletteGlow(pull: app.palettePull, open: app.paletteOpen)
+
+        if app.paletteOpen {
+          CommandPalette()
+        } else if app.palettePull > 0 {
+          PalettePullBar(pull: app.palettePull)
+        }
       }
       .animation(.spring(response: 0.34, dampingFraction: 0.82), value: app.paletteOpen)
     }
@@ -171,6 +177,7 @@ private struct AppTabs: View {
             }
             .routes()
             .toolbarTitleDisplayMode(.inline)
+            .scrollEdgeEffectStyle(.hard, for: .top)
             // From the path, so a screen however it opens, from a notification or the Live Activity too,
             // hides the bar. On the root, since on the stack it overrides a folder's diff hiding it.
             .toolbarVisibility(barHidden(place) ? .hidden : .automatic, for: .tabBar)
@@ -201,7 +208,17 @@ private struct AppTabs: View {
       }
     }
     .tint(Palette.accent)
-    .background { TabBarPull { app.paletteOpen = true } }
+    .background {
+      TitleBarPull(
+        pulling: { app.palettePull = $0 },
+        pulled: { open in
+          withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) {
+            app.paletteOpen = open
+            app.palettePull = 0
+          }
+        },
+        tab: app.shownTab)
+    }
     .overlay(alignment: .bottomTrailing) {
       if !barHidden(app.shownTab) {
         MascotButton()
@@ -280,6 +297,19 @@ struct Sidebar: View {
       HStack(spacing: 12) {
         MascotMark().frame(width: 34)
         Wordmark(size: 22)
+
+        Spacer(minLength: 8)
+
+        Button("Go to", systemImage: "command") {
+          app.sidebarOpen = false
+          app.paletteOpen = true
+        }
+        .labelStyle(.iconOnly)
+        .font(.body.weight(.semibold))
+        .foregroundStyle(Palette.accent)
+        .frame(width: 40, height: 40)
+        .glassEffect(Palette.glass.interactive(), in: .circle)
+        .accessibilityIdentifier("palette")
       }
       .padding(.horizontal, 20)
       .padding(.top, 2)
@@ -540,7 +570,9 @@ extension View {
   func failureAlert() -> some View { modifier(FailureAlert()) }
 
   func routes() -> some View {
-    navigationDestination(for: Route.self) { RouteScreen(route: $0).toolbarTitleDisplayMode(.inline) }
+    navigationDestination(for: Route.self) {
+      RouteScreen(route: $0).toolbarTitleDisplayMode(.inline).scrollEdgeEffectStyle(.hard, for: .top)
+    }
   }
 }
 

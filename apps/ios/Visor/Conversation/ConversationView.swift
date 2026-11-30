@@ -196,7 +196,6 @@ struct ConversationView: View {
       atLatest = isNear
     }
     .navigationBarTitleDisplayMode(.inline)
-    .paletteButton()
     .toolbar {
       ToolbarItem(placement: .principal) {
         Button {

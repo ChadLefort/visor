@@ -21,7 +21,7 @@ struct HomeAssistantView: View {
       }
     }
     .listScreen()
-    .navigationTitle("Home Assistant")
+    .pageTitle("Home Assistant")
     .overlay { ResourceStatus(resource: read, failure: "Couldn't load", ghosted: true) }
     .disabled(busy)
     .pinnedBar(.bottom, inset: false) {

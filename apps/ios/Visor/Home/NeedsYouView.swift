@@ -37,8 +37,7 @@ struct NeedsYouView: View {
     }
     .navigationLinkIndicatorVisibility(.hidden)
     .listScreen()
-    .navigationTitle("Needs you")
-    .paletteButton()
+    .pageTitle("Needs you")
     .refreshable { await app.refresh() }
     .overlay {
       if let problem = app.live.needsProblem {

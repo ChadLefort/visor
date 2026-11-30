@@ -28,7 +28,7 @@ struct PersonaView: View {
       .listRowBackground(Palette.panel)
     }
     .listScreen()
-    .navigationTitle("Persona")
+    .pageTitle("Persona")
     .overlay { ResourceStatus(resource: files, failure: "Couldn't load", ghosted: true) }
     .task { await load() }
     .refreshable { await load() }

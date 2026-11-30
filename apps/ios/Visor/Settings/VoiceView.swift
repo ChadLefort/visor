@@ -96,7 +96,7 @@ struct VoiceView: View {
       .listRowBackground(Palette.panel)
     }
     .listScreen()
-    .navigationTitle("Voice")
+    .pageTitle("Voice")
     .animation(.snappy, value: speech.engine)
     .animation(.snappy, value: dictation.phase)
     .dictationFailureAlert(dictation)

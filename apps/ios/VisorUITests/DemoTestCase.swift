@@ -107,6 +107,14 @@ class DemoTestCase: XCTestCase {
     button.tap()
   }
 
+  func pullForGoTo() {
+    let bar = app.navigationBars.firstMatch
+    let start = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+
+    XCTAssertTrue(bar.waitForExistence(timeout: 15))
+    start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 140)))
+  }
+
   func labelled(_ prefix: String) -> XCUIElement {
     app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
   }

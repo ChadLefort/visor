@@ -55,7 +55,7 @@ struct GithubView: View {
       }
     }
     .listScreen()
-    .navigationTitle("GitHub")
+    .pageTitle("GitHub")
     .pinnedBar(.top) {
       Picker("List", selection: $tab) {
         ForEach(Tab.allCases, id: \.self) { tab in Text(label(tab)).tag(tab) }

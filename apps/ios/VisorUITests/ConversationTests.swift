@@ -84,10 +84,7 @@ final class ConversationTests: DemoTestCase {
   func testSearch() {
     app.launch()
 
-    let goTo = app.buttons["palette"].firstMatch
-
-    XCTAssertTrue(goTo.waitForExistence(timeout: 15))
-    goTo.tap()
+    pullForGoTo()
     XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
     shot("tour-palette")
     app.searchFields.firstMatch.tap()

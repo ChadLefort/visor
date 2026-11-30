@@ -101,8 +101,16 @@ extension View {
 }
 
 private struct ListScreen: ViewModifier {
+  @State private var atTop = true
+
   func body(content: Content) -> some View {
     content
+      .onScrollGeometryChange(for: Bool.self) {
+        $0.contentOffset.y + $0.contentInsets.top < 1
+      } action: {
+        atTop = $1
+      }
+      .scrollEdgeEffectHidden(atTop, for: .top)
       .scrollContentBackground(.hidden)
       .listSectionSpacing(.compact)
       .contentMargins(.top, 8, for: .scrollContent)

@@ -102,7 +102,7 @@ final class NavigationTests: DemoTestCase {
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
     XCTAssertTrue(app.buttons["Send"].waitForNonExistence(timeout: 5))
 
-    app.buttons["palette"].firstMatch.tap()
+    pullForGoTo()
 
     let newChat = app.buttons
       .matching(NSPredicate(format: "label BEGINSWITH 'New chat' AND NOT (label CONTAINS ' in ')")).firstMatch
@@ -121,6 +121,7 @@ final class NavigationTests: DemoTestCase {
     XCTAssertTrue(app.buttons["place-todos"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["place-todos"].isHittable)
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+    XCTAssertTrue(waitUntil(app.buttons["place-todos"], "isHittable == false"), "The slide-out didn't close")
     app.tabBars.buttons["Home"].tap()
   }
 

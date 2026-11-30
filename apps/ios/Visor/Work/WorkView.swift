@@ -51,14 +51,13 @@ struct WorkView: View {
     }
     .navigationLinkIndicatorVisibility(.hidden)
     .listScreen()
-    .navigationTitle("Work")
+    .pageTitle("Work")
     .pinnedBar(.top) {
       Picker("Show", selection: $filter) {
         ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
       }
       .pickerStyle(.segmented)
     }
-    .paletteButton()
     .refreshable { await app.refresh() }
     .overlay {
       if tickets.isEmpty, app.dashboard != nil {

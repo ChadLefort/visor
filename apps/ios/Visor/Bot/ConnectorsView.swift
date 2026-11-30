@@ -20,7 +20,7 @@ struct ConnectorsView: View {
       DiscordSection(status: app.dashboard?.discord)
     }
     .listScreen()
-    .navigationTitle("Connectors")
+    .pageTitle("Connectors")
   }
 }
 

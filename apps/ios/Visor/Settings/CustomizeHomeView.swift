@@ -80,7 +80,7 @@ struct CustomizeHomeView: View {
     }
     .environment(\.editMode, .constant(.active))
     .listScreen()
-    .navigationTitle("Customize Home")
+    .pageTitle("Customize Home")
     .task { await app.homeSources.loadServers() }
   }
 

@@ -55,7 +55,7 @@ struct ErrorReportsView: View {
       .listRowBackground(Palette.panel)
     }
     .listScreen()
-    .navigationTitle("Error reports")
+    .pageTitle("Error reports")
     .task {
       await store.load(app.client)
       await status.load(app.client) { try await $0.errorReports() }

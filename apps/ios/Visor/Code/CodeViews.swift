@@ -24,8 +24,7 @@ struct CodeView: View {
       .listRowBackground(Palette.panel)
     }
     .listScreen()
-    .navigationTitle("Code")
-    .paletteButton()
+    .pageTitle("Code")
     .overlay {
       if folders.value?.isEmpty == true {
         ContentUnavailableView(
@@ -43,6 +42,8 @@ struct FolderView: View {
   let folder: CodeFolder
   @State private var mode = GitMode.files
   @State private var git: GitModel
+  @State private var fileQuery = ""
+  @State private var historyQuery = ""
 
   init(folder: CodeFolder) {
     self.folder = folder
@@ -52,15 +53,21 @@ struct FolderView: View {
   var body: some View {
     Group {
       switch mode {
-      case .files: FolderFiles(folder: folder)
+      case .files: FolderFiles(folder: folder, query: fileQuery)
       case .changes: GitChangesList(git: git, client: app.client) { git.opening = .file($0.path, staged: $1) }
-      case .history: GitHistoryList(git: git, client: app.client) { git.opening = .commit($0) }
+      case .history: GitHistoryList(git: git, client: app.client, query: historyQuery) { git.opening = .commit($0) }
       }
     }
-    .navigationTitle(folder.name)
-    .navigationSubtitle(folder.detail ?? "")
+    .pageTitle(folder.name, subtitle: folder.detail ?? "")
     .navigationBarTitleDisplayMode(.inline)
     .pinnedBar(.top) { GitModePicker(mode: $mode, git: git) }
+    .searchInBar(text: mode == .files ? $fileQuery : $historyQuery, enabled: mode != .changes) {
+      if mode == .files {
+        SearchField("Files", text: $fileQuery, identifier: "file-search")
+      } else {
+        GitHistorySearch(git: git, client: app.client, text: $historyQuery)
+      }
+    }
     .pinnedBar(.bottom, inset: false) {
       if mode == .changes {
         GitActionBar {
@@ -90,6 +97,7 @@ struct FolderView: View {
 private struct FolderFiles: View {
   @Environment(AppModel.self) private var app
   let folder: CodeFolder
+  let query: String
   @State private var tree = Resource<CodeTree>()
   @State private var layout: FileTree?
   @State private var browsing = FileTree.Browsing()
@@ -106,7 +114,7 @@ private struct FolderFiles: View {
       }
     }
     .listScreen()
-    .searchInBar("Files", text: $browsing.query, identifier: "file-search")
+    .onChange(of: query, initial: true) { browsing.query = query }
     .onChange(of: browsing.open) { OpenFolders.keep(browsing.open, for: folder.path) }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {

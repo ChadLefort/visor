@@ -48,14 +48,13 @@ struct CalendarView: View {
       )
     }
     .screenBackground()
-    .navigationTitle("Calendar")
+    .pageTitle("Calendar")
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) { filter }
       ToolbarItem(placement: .topBarTrailing) {
         Button("New event", systemImage: "plus") { creating = true }
       }
     }
-    .paletteButton()
     .task { await load() }
     .onChange(of: hiddenNames) { days = CalendarDays(events) }
     .onChange(of: page) {

@@ -31,8 +31,7 @@ struct TodosView: View {
       section("Done", groups.completed)
     }
     .listScreen()
-    .navigationTitle("Todos")
-    .paletteButton()
+    .pageTitle("Todos")
     .scrollDismissesKeyboard(.immediately)
     .refreshable { await app.refresh() }
     .sensoryFeedback(.success, trigger: completed)

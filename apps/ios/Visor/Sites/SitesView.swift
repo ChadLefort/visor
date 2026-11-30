@@ -39,7 +39,7 @@ struct SitesView: View {
       }
     }
     .listScreen()
-    .navigationTitle("Browser")
+    .pageTitle("Browser")
     .overlay {
       if app.sites.read.value != nil, app.sites.running.isEmpty, app.sites.stopped.isEmpty {
         ContentUnavailableView(
@@ -50,7 +50,6 @@ struct SitesView: View {
     }
     .task { await app.sites.load(app.client) }
     .refreshable { await app.sites.load(app.client) }
-    .paletteButton()
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button("New page", systemImage: "plus") { app.openNewPage() }.tint(Palette.text)

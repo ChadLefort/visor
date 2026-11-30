@@ -102,7 +102,7 @@ struct TerminalSettingsView: View {
       Text("Agents can't open the paths they were given for these files.")
     }
     .listScreen()
-    .navigationTitle("Terminal")
+    .pageTitle("Terminal")
   }
 
   // A Visor without the count leaves it blank rather than raising an error over a settings page.

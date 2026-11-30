@@ -75,7 +75,7 @@ struct SettingsView: View {
     }
     .navigationLinkIndicatorVisibility(.visible)
     .listScreen()
-    .navigationTitle("Settings")
+    .pageTitle("Settings")
     .searchInBar("Search settings", text: $query)
     .overlay { if nothingFound { ContentUnavailableView.search(text: query) } }
     .task {
@@ -297,7 +297,7 @@ struct AccountView: View {
       .listRowBackground(Palette.panel)
     }
     .listScreen()
-    .navigationTitle("Account")
+    .pageTitle("Account")
   }
 }
 
@@ -338,7 +338,7 @@ struct ActionButtonView: View {
       .listRowBackground(Palette.panel)
     }
     .listScreen()
-    .navigationTitle("Action button")
+    .pageTitle("Action button")
   }
 
   private func control(_ title: String, _ detail: String, mark: Bool = false, symbol: String = "") -> some View {
@@ -389,7 +389,7 @@ struct NotificationsView: View {
       }
     }
     .listScreen()
-    .navigationTitle("Notifications")
+    .pageTitle("Notifications")
     .task {
       status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
 
@@ -437,7 +437,7 @@ struct ModelsView: View {
       .listRowBackground(Palette.panel)
     }
     .listScreen()
-    .navigationTitle("Models")
+    .pageTitle("Models")
   }
 }
 
@@ -511,7 +511,7 @@ struct WorkflowView: View {
       .listRowBackground(Palette.panel)
     }
     .listScreen()
-    .navigationTitle("Workflow")
+    .pageTitle("Workflow")
     .pinnedBar(.bottom, inset: false) {
       if !store.pending.isEmpty {
         SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.client) }
@@ -574,7 +574,7 @@ struct ProjectsView: View {
       .listRowBackground(Palette.panel)
     }
     .listScreen()
-    .navigationTitle("Projects")
+    .pageTitle("Projects")
   }
 }
 
@@ -607,7 +607,7 @@ struct AppearanceView: View {
       .listRowBackground(Palette.panel)
     }
     .listScreen()
-    .navigationTitle("Appearance")
+    .pageTitle("Appearance")
     .onChange(of: override) { Appearance.update(app.dashboard) }
     .onChange(of: iconFollows) { Appearance.updateIcon(ThemeStore.shared.theme) }
   }

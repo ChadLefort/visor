@@ -21,6 +21,7 @@ struct ConversationPanelScreen: View {
   @AppStorage(ConversationTab.storageKey) private var stored = ConversationTab.details.rawValue
   @State private var diff: EditorBridge
   @State private var git: GitModel
+  @State private var historyQuery = ""
   @State private var picking = false
   @State private var comparing = false
   @State private var sending = false
@@ -46,12 +47,13 @@ struct ConversationPanelScreen: View {
         if let ticket = model.ticket { TicketDetailsView(ticket: ticket) } else { ProgressView() }
       case .changes: changes
       case .history:
-        GitHistoryList(git: git, client: model.client, compare: compareWithWorkingTree) { git.opening = .commit($0) }
+        GitHistoryList(git: git, client: model.client, compare: compareWithWorkingTree, query: historyQuery) {
+          git.opening = .commit($0)
+        }
       }
     }
     .screenBackground()
-    .navigationTitle(tab.title)
-    .navigationSubtitle(model.ticket?.summary ?? "")
+    .pageTitle(tab.title, subtitle: model.ticket?.summary ?? "")
     .navigationBarTitleDisplayMode(.inline)
     .pinnedBar(.top) {
       if coding {
@@ -75,6 +77,9 @@ struct ConversationPanelScreen: View {
             .padding(.bottom, 6)
         }
       }
+    }
+    .searchInBar(text: $historyQuery, enabled: tab == .history) {
+      GitHistorySearch(git: git, client: model.client, text: $historyQuery)
     }
     .onChange(of: git.asked) {
       guard git.asked != nil else { return }

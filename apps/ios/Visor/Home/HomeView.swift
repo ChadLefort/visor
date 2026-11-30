@@ -101,7 +101,6 @@ struct HomeView: View {
         .sharedBackgroundVisibility(.hidden)
       }
     }
-    .paletteButton()
   }
 
   private var greeting: some View {

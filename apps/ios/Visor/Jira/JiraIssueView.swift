@@ -38,7 +38,7 @@ struct JiraIssueView: View {
       }
     }
     .listScreen()
-    .navigationTitle(detail.map { "\(key) \($0.issue.summary)" } ?? key)
+    .pageTitle(detail.map { "\(key) \($0.issue.summary)" } ?? key)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { toolbar }
     .overlay { ResourceStatus(resource: issue, failure: "Can't read \(key)") }

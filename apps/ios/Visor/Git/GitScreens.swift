@@ -43,8 +43,7 @@ struct GitFileScreen: View {
 
   var body: some View {
     HostedGitPage(page: page, client: client, url: url, failure: "Can't show the diff")
-      .navigationTitle((path as NSString).lastPathComponent)
-      .navigationSubtitle(subtitle)
+      .pageTitle((path as NSString).lastPathComponent, subtitle: subtitle)
       .pinnedBar(.top) {
         Picker("Side", selection: $side) {
           Text("Unstaged").tag("unstaged")
@@ -113,8 +112,7 @@ struct GitCommitScreen: View {
       url: git.target.page("/git/commit", on: client, [URLQueryItem(name: "id", value: commit.id)]),
       failure: "Can't show the commit"
     )
-    .navigationTitle(commit.short)
-    .navigationSubtitle(files.isEmpty ? commit.subject : GitCommitScreen.counts(files))
+    .pageTitle(commit.short, subtitle: files.isEmpty ? commit.subject : GitCommitScreen.counts(files))
     .sheet(isPresented: $picking) {
       ChangedFilesSheet(files: files, current: page.commit?.active, pick: page.showFile)
     }

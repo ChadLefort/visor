@@ -5,8 +5,8 @@ struct GitHistoryList: View {
   let git: GitModel
   let client: VisorClient?
   var compare: ((GitGraphRow) -> Void)?
+  let query: String
   let open: (GitGraphRow) -> Void
-  @State private var query = ""
 
   var body: some View {
     ScrollViewReader { reader in
@@ -41,7 +41,6 @@ struct GitHistoryList: View {
         GitFilterChips(git: git, client: client).padding(.horizontal, 16).padding(.vertical, 6)
       }
     }
-    .searchInBar(text: $query) { GitHistorySearch(git: git, client: client, text: $query) }
     .onChange(of: query) { if query.isEmpty { Task { await git.search("", client) } } }
     .overlay {
       if git.history.isEmpty {

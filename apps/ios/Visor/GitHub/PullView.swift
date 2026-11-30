@@ -51,7 +51,7 @@ struct PullView: View {
       }
     }
     .listScreen()
-    .navigationTitle(detail.map { "\(number.issueReference) \($0.pull.title)" } ?? number.issueReference)
+    .pageTitle(detail.map { "\(number.issueReference) \($0.pull.title)" } ?? number.issueReference)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {

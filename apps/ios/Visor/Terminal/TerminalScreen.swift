@@ -173,11 +173,11 @@ private struct TerminalContent: View {
     .navigationBarBackButtonHidden(choosing)
     .toolbar {
       if let workspace, choosing {
-        ToolbarItem(placement: .topBarLeading) {
+        ToolbarItem(placement: .principal) {
           Button("Close the tabs", systemImage: "xmark") { workspace.switching = false }
         }
       }
-      ToolbarItem(placement: .principal) { heading }
+      ToolbarItem(placement: .topBarLeading) { heading }
       if let pane = currentPane, !choosing, pane.chatHarness != nil {
         ToolbarItem(placement: .topBarTrailing) {
           Button {
@@ -242,9 +242,6 @@ private struct TerminalContent: View {
 
   private var menu: some View {
     Menu("Terminal", systemImage: "ellipsis") {
-      Button("Go to", systemImage: "command") { app.paletteOpen = true }
-        .accessibilityIdentifier("palette")
-
       Button("Larger text", systemImage: "textformat.size.larger") {
         fontSize = min(fontSize + 1, TerminalSettings.fontSizes.upperBound)
       }

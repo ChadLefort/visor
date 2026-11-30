@@ -22,7 +22,7 @@ struct CronsView: View {
       .listRowBackground(Palette.panel)
     }
     .listScreen()
-    .navigationTitle("Crons")
+    .pageTitle("Crons")
     .overlay {
       if crons.isEmpty {
         ContentUnavailableView(

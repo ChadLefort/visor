@@ -30,7 +30,7 @@ struct ServersView: View {
       }
     }
     .listScreen()
-    .navigationTitle("Servers")
+    .pageTitle("Servers")
     .toolbar {
       if let url = app.homeSources.servers?.url.flatMap(URL.init(string:)) {
         ToolbarItem(placement: .topBarTrailing) {
@@ -41,7 +41,6 @@ struct ServersView: View {
     .overlay { ResourceStatus(resource: app.homeSources.serversRead, failure: "Can't read the servers", ghosted: true) }
     .task { await app.homeSources.followServers() }
     .refreshable { await app.homeSources.loadServers() }
-    .paletteButton()
   }
 
   private func row(_ system: ServersOverview.System) -> some View {
@@ -138,7 +137,7 @@ struct ServerDetailView: View {
       }
     }
     .listScreen()
-    .navigationTitle(name)
+    .pageTitle(name)
     .pinnedBar(.top) {
       Picker("Range", selection: $range) {
         ForEach(ServerRanges.all, id: \.self) { Text($0).tag($0) }

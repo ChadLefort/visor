@@ -76,12 +76,20 @@ extension View {
     return pinnedBar(.top) { VStack(alignment: .leading, spacing: 6) { content } }
   }
 
-  func searchInBar(_ prompt: String, text: Binding<String>, identifier: String = "search") -> some View {
-    searchInBar(text: text) { SearchField(prompt, text: text, identifier: identifier) }
+  func searchInBar(
+    _ prompt: String, text: Binding<String>, identifier: String = "search", enabled: Bool = true
+  )
+    -> some View
+  {
+    searchInBar(text: text, enabled: enabled) { SearchField(prompt, text: text, identifier: identifier) }
   }
 
-  func searchInBar<Field: View>(text: Binding<String>, @ViewBuilder field: @escaping () -> Field) -> some View {
-    modifier(SearchInBar(text: text, field: field))
+  func searchInBar<Field: View>(
+    text: Binding<String>, enabled: Bool = true, @ViewBuilder field: @escaping () -> Field
+  )
+    -> some View
+  {
+    modifier(SearchInBar(text: text, enabled: enabled, field: field))
   }
 }
 
@@ -90,28 +98,23 @@ extension EnvironmentValues {
 }
 
 private struct SearchInBar<Field: View>: ViewModifier {
-  @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   @Environment(\.isPresented) private var pushed
   @Binding var text: String
+  let enabled: Bool
   let field: () -> Field
   @State private var open = false
 
   func body(content: Content) -> some View {
-    let shown = open || !text.isEmpty
+    let shown = enabled && (open || !text.isEmpty)
 
     content
       .toolbarVisibility(shown ? .hidden : .automatic, for: .navigationBar)
       .toolbar {
-        if !shown {
-          ToolbarSpacer(.fixed, placement: .topBarTrailing)
+        if enabled, !shown {
           ToolbarItem(placement: .topBarTrailing) {
             Button("Search", systemImage: "magnifyingglass") { open = true }
               .accessibilityIdentifier("search-open")
-          }
-          ToolbarItem(placement: .topBarTrailing) {
-            Button("Go to", systemImage: "command") { app.paletteOpen = true }
-              .accessibilityIdentifier("palette")
           }
         }
       }

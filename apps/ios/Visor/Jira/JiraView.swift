@@ -22,8 +22,7 @@ struct JiraView: View {
   var body: some View {
     content
       .screenBackground()
-      .navigationTitle("Jira")
-      .navigationSubtitle(board?.name ?? "")
+      .pageTitle("Jira", subtitle: board?.name ?? "")
       .searchInBar("Filter, or search Jira", text: $filter)
       .onSubmit { Task { await search() } }
       .onChange(of: filter) { if filter.isEmpty { results = nil } }

@@ -58,7 +58,7 @@ struct EditorScreen: View {
       }
     }
     .animation(.snappy, value: editor.selected)
-    .navigationTitle(title)
+    .pageTitle(title)
     .navigationBarTitleDisplayMode(.inline)
     .toolbarTitleMenu {
       if editor.ready && !editor.tabs.isEmpty { OpenFilesMenu(editor: editor) }

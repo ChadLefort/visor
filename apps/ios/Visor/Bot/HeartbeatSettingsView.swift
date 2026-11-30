@@ -18,7 +18,7 @@ struct HeartbeatSettingsView: View {
       }
     }
     .listScreen()
-    .navigationTitle("Heartbeat")
+    .pageTitle("Heartbeat")
     .overlay { ResourceStatus(resource: store.read, failure: "Couldn't load", ghosted: true) }
     .disabled(store.busy)
     .pinnedBar(.bottom, inset: false) {
