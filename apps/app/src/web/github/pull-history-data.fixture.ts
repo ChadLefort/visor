@@ -52,6 +52,12 @@ export const pullHistoryBackend = () => {
       return Response.json(DATA[state]);
     }
 
+    if (url.pathname === '/api/github/pulls/all') {
+      const listed = DATA[url.searchParams.get('state') ?? 'open'];
+
+      return Response.json([...(listed?.authored ?? []), ...(listed?.reviewing ?? [])]);
+    }
+
     return Response.json({ error: 'No live services in this fixture.' }, { status: 404 });
   };
 

@@ -23,7 +23,7 @@ import { DashboardSearchSchema } from '~/web/router/search';
 
 import { GithubSearchSchema } from './filters';
 import { GithubView } from './GithubView';
-import { pullsOptions } from './queries';
+import { everyPullOptions, pullsOptions } from './queries';
 
 export const pullHistoryClient = (cli: CliCapability[] = []) => {
   const client = new QueryClient({
@@ -31,6 +31,7 @@ export const pullHistoryClient = (cli: CliCapability[] = []) => {
   });
 
   client.setQueryDefaults(pullsOptions.queryKey, { enabled: true });
+  client.setQueryDefaults(everyPullOptions('open').queryKey, { enabled: true });
   client.setQueryData(DASHBOARD_KEY, dashboard);
   client.setQueryData(['tools'], { gh: true, cli, sandbox: false });
 
