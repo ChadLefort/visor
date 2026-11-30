@@ -308,7 +308,7 @@ test.describe('on a phone, while the model and limits load', () => {
       await expect(page.locator('.composer-skeleton-status')).toHaveCount(0);
       await expect(page.locator('.runtime-usage-ring')).toHaveAttribute(
         'aria-label',
-        near ? /usage \d+%/ : 'Usage unavailable',
+        near ? /usage \d+%/ : 'Usage unavailable, n/a',
       );
       expect(await composerBox(page)).toEqual(loading);
     });

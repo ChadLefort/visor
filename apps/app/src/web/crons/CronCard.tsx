@@ -42,7 +42,7 @@ const RunRow: FC<RunRowProps> = ({ run }) => {
       {chat && (
         <Button
           className="button button-quiet cron-run-chat"
-          aria-label={`Open the chat from ${displayTime(run.at)}`}
+          aria-label={`Open chat from ${displayTime(run.at)}`}
           onPress={() => select(chat)}
         >
           Open chat

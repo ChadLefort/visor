@@ -139,7 +139,7 @@ const Member: FC<MemberProps> = ({
           className="button button-quiet"
           isDisabled={busy || !canRestart}
           onPress={onRestart}
-          aria-label={`Restart ${member.name} backend`}
+          aria-label={`Restart backend on ${member.name}`}
         >
           Restart backend
         </Button>

@@ -213,7 +213,9 @@ const LimitsSummary: React.FC<LimitsSummaryProps> = ({ usage, peakIndex, stale }
   if (!meters.length) {
     return (
       <>
-        <span className="limits-summary">{limitsLabel(usage)}</span>
+        <span className="limits-summary" aria-hidden="true">
+          {limitsLabel(usage)}
+        </span>
         <span className="limits-summary-compact" aria-hidden="true">
           {usage?.state === 'loading' ? '…' : usage?.state === 'ready' ? 'Limits' : 'n/a'}
         </span>
@@ -263,7 +265,8 @@ export const AccountLimits: React.FC<AccountLimitsProps> = ({ usage }) => {
       style={{ color: stale ? 'var(--muted)' : usageColor(peak) }}
     >
       <DialogTrigger>
-        <Button className="runtime-control" aria-label={`Provider account limits: ${summary}`}>
+        <Button className="runtime-control">
+          <span className="sr-only">{`Provider account limits: ${summary}`}</span>
           {!meters.length && <CalendarDays size={15} />}
           <LimitsSummary usage={usage} peakIndex={peakIndex} stale={stale} />
           <ChevronDown size={14} />

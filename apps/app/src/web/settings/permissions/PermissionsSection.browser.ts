@@ -209,7 +209,7 @@ test('confirms linked restarts, skips offline members and restarts this backend 
   await open(page, openFixture);
   await expect(body(page)).toContainText('Restart all backends');
   await expect(body(page)).not.toHaveAttribute('data-restarted');
-  await button(page, 'Restart Tower backend').click();
+  await button(page, 'Restart backend on Tower').click();
   await expect(body(page)).toContainText('Restart Tower?');
   await expect(body(page)).not.toHaveAttribute('data-restarted');
   await button(page, 'Cancel', '[role=alertdialog]').click();

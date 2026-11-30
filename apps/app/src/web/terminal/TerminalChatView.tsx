@@ -226,7 +226,7 @@ const TerminalThinking: FC<TerminalThinkingProps> = ({
     <div className="runtime-segment runtime-thinking">
       <Button
         className="runtime-control"
-        aria-label={`Thinking level: open ${thinking.command} in terminal`}
+        aria-label={`Thinking level${level ? ` ${level}` : ''}: open ${thinking.command} in terminal`}
         isDisabled={isDisabled}
         onPress={() => onThinking('')}
       >

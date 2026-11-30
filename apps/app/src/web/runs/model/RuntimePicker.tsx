@@ -71,6 +71,7 @@ export const RuntimePicker = ({
   onChange,
 }: RuntimePickerProps) => {
   const [open, setOpen] = useState(false);
+  const shown = options.find((option) => option.id === value)?.label || displayValue;
   const trigger = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
 
@@ -87,11 +88,11 @@ export const RuntimePicker = ({
           <Button
             ref={trigger}
             className="runtime-control"
-            aria-label={`${label} (applies to next request)`}
+            aria-label={`${label} (applies to next request): ${shown}`}
             isDisabled={isDisabled}
           >
             {icon}
-            <span>{options.find((option) => option.id === value)?.label || displayValue}</span>
+            <span>{shown}</span>
             <ChevronDown size={14} />
           </Button>
           <ResponsivePopover

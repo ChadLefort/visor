@@ -79,7 +79,7 @@ export const ContextRing = ({ ticketKey, context, ...open }: ContextRingProps) =
   return (
     <RingPill
       className="runtime-context-ring"
-      label={percent === null ? 'Context unknown' : `Context ${Math.round(percent)}% used`}
+      label={percent === null ? 'Context unknown, n/a' : `Context ${Math.round(percent)}% used`}
       title="Context"
       percent={percent}
       color={contextColor(percent)}
@@ -103,7 +103,7 @@ export const UsageRing = ({ usage }: UsageRingProps) => {
       label={
         primary
           ? `${windowLabel(primary.label)} usage ${Math.round(primary.percentage)}%`
-          : 'Usage unavailable'
+          : 'Usage unavailable, n/a'
       }
       title="Account limits"
       percent={percent}

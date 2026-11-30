@@ -775,22 +775,26 @@ const ShellModeControls: FC<{ shell?: ShellMode }> = ({ shell }) => {
 
 type VimToggleProps = { enabled: boolean; vim: ComposerState['vim'] };
 
-const VimToggle = ({ enabled, vim }: VimToggleProps) => (
-  <TooltipTrigger>
-    <ToggleButton
-      className="vim-toggle"
-      isSelected={enabled}
-      onChange={setVimPreference}
-      aria-label="Vim mode"
-    >
-      {vim.mode ? VIM_LABELS[vim.mode] : 'VIM'}
-      {vim.pending && <span className="vim-pending">{vim.pending}</span>}
-    </ToggleButton>
-    <Tooltip placement="top">
-      {enabled ? 'Vim mode on. Esc for normal mode' : 'Turn on Vim mode'}
-    </Tooltip>
-  </TooltipTrigger>
-);
+const VimToggle = ({ enabled, vim }: VimToggleProps) => {
+  const shown = vim.mode ? VIM_LABELS[vim.mode] : 'VIM';
+
+  return (
+    <TooltipTrigger>
+      <ToggleButton
+        className="vim-toggle"
+        isSelected={enabled}
+        onChange={setVimPreference}
+        aria-label={`Vim mode: ${shown}`}
+      >
+        {shown}
+        {vim.pending && <span className="vim-pending">{vim.pending}</span>}
+      </ToggleButton>
+      <Tooltip placement="top">
+        {enabled ? 'Vim mode on. Esc for normal mode' : 'Turn on Vim mode'}
+      </Tooltip>
+    </TooltipTrigger>
+  );
+};
 
 type StopButtonProps = { working: Working };
 

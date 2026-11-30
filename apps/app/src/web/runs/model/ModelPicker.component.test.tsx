@@ -109,7 +109,10 @@ it('narrows the models by favorites, provider and search together', async () => 
 
 it('chooses a thinking level from its menu by keyboard, skipping one it lacks', async () => {
   const f = openFixture();
-  const thinking = screen.getByRole('button', { name: 'Thinking (applies to next request)' });
+
+  const thinking = screen.getByRole('button', {
+    name: 'Thinking (applies to next request): Custom level',
+  });
 
   act(() => thinking.focus());
   expect(document.activeElement?.textContent).toBe('Custom level');

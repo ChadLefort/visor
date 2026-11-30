@@ -38,7 +38,10 @@ const FileView: FC<{ file: FileChip & { id: string } }> = ({ file }) => {
 // Pressing a file shows it in the app, since a new window would replace the desktop app's view.
 const FilePreview: FC<{ file: FileChip & { id: string } }> = ({ file }) => (
   <DialogTrigger>
-    <Button className="image-chip-open file-chip-open" aria-label={`Preview ${file.name}`}>
+    <Button
+      className="image-chip-open file-chip-open"
+      aria-label={`Preview ${file.name}, ${file.size}`}
+    >
       <File size={16} aria-hidden="true" />
       <span>{file.name}</span>
       <span className="file-chip-size">{file.size}</span>

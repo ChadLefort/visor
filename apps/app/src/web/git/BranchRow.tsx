@@ -69,7 +69,7 @@ export const BranchRow: FC<BranchRowProps> = ({ status, run }) => {
 
   return (
     <DialogTrigger>
-      <Button className="git-branch-row" aria-label={`${name}, where it stands`}>
+      <Button className="git-branch-row">
         <GitBranch size={15} aria-hidden="true" />
         <span className="mono git-branch-name">{name}</span>
         {status.upstream && <Distance distance={status.upstream} />}

@@ -142,7 +142,7 @@ test("restarting a member's backend names it with its badge in the dialog", asyn
     },
   });
 
-  const restart = await screen.findByRole('button', { name: 'Restart Tower backend' });
+  const restart = await screen.findByRole('button', { name: 'Restart backend on Tower' });
 
   await waitFor(() => expect(restart.hasAttribute('disabled')).toBe(false));
   await user.click(restart);

@@ -143,7 +143,7 @@ const TicketPhone: React.FC<TicketDetailsProps> = ({ ticket }) => {
           <span>{service}</span>
           <Button
             className="button button-small"
-            aria-label={`Open ${service} on phone`}
+            aria-label={`Open on phone: ${service}`}
             isDisabled={change.isPending}
             onPress={() => open(service)}
           >

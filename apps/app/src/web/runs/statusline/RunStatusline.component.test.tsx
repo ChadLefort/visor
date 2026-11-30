@@ -93,7 +93,7 @@ const renderStatusline = () => {
   });
 
   const thinking = () =>
-    screen.getByRole('button', { name: 'Thinking level (applies to next request)' });
+    screen.getByRole('button', { name: /^Thinking level \(applies to next request\)/ });
 
   const pick = async (level: string) => {
     act(() => thinking().focus());

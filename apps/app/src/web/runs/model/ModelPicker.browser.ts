@@ -392,7 +392,7 @@ test('a refused model keeps its name beside its tag and a finger-sized Try it ag
 test('the thinking menu opens as a phone sheet and gives focus back', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
 
-  const thinking = page.locator('[aria-label="Thinking (applies to next request)"]');
+  const thinking = page.locator('[aria-label^="Thinking (applies to next request)"]');
 
   await thinking.focus();
   await page.keyboard.press('Enter');

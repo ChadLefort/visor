@@ -181,10 +181,10 @@ test('header and details expose resources at desktop and phone widths, and lock 
 });
 
 const openPhoneFromDetails = async (page: Page) => {
-  const storeClient = page.locator('button[aria-label="Open store-client on phone"]');
+  const storeClient = page.locator('button[aria-label="Open on phone: store-client"]');
 
   await expect(storeClient).toBeVisible();
-  await expect(page.locator('[aria-label="Open store-api on phone"]')).toHaveCount(0);
+  await expect(page.locator('[aria-label="Open on phone: store-api"]')).toHaveCount(0);
   await storeClient.click();
 
   const failed = page.getByRole('alertdialog', { name: "Couldn't open store-client on the phone" });
@@ -206,7 +206,7 @@ const openPhoneFromHeader = async (page: Page) => {
   await expect(menu.locator('[href="http://10.0.1.2:3100"]')).toContainText(
     'store-client on phone',
   );
-  await menu.locator('[aria-label="Open web on phone"]').click();
+  await menu.locator('[aria-label="Open on phone: web"]').click();
   await expect(page.locator('.context-property a[href="http://10.0.1.2:3101"]')).toBeAttached();
 };
 

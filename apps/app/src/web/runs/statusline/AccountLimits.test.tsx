@@ -218,7 +218,9 @@ it('shows each window as a rounded percentage, without combining them or inventi
 
   const trigger = limits(single);
 
-  expect(trigger).toContain('aria-label="Provider account limits: Weekly: 25% used"');
+  expect(trigger).toContain(
+    '<span class="sr-only">Provider account limits: Weekly: 25% used</span>',
+  );
   expect(trigger).toContain('>25%</span>');
   expect(trigger).not.toContain('1 account');
   expect(trigger).not.toContain('↻ Oct');
@@ -348,7 +350,7 @@ it('shows unavailable, loading and failed states without implying zero quota', (
 
   const trigger = limits({ ...usage, account: unreported });
 
-  expect(trigger).toContain('aria-label="Provider account limits: Limits · stale"');
+  expect(trigger).toContain('<span class="sr-only">Provider account limits: Limits · stale</span>');
 });
 
 it('shows the 5-hour and weekly windows with extra usage in the status line', () => {
