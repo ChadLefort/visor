@@ -496,8 +496,6 @@ const readReviewRequests = async (command: GhCommand, signal?: AbortSignal) => {
 
 const SEARCH_ATTEMPTS = 3;
 
-// oxlint-disable-next-line visor/comments
-// Search's own state words; `is:closed` alone would take merged ones too.
 const STATE_SEARCH: Record<GithubPullsQuery['state'], string> = {
   open: 'is:open',
   closed: 'is:closed is:unmerged',
@@ -818,8 +816,6 @@ const ViewedFilesSchema = lenient({
 
 const VIEWED_PAGES = 30;
 
-// oxlint-disable-next-line visor/comments
-// What the owner marked Viewed on GitHub; GitHub clears a mark itself once the file changes again.
 const readViewedFiles = async (
   command: GhCommand,
   repository: string,

@@ -11,9 +11,7 @@ extension View {
               Text(title).font(.mono(17, weight: .semibold)).foregroundStyle(Palette.text)
 
               // oxlint-disable-next-line visor/comments
-              // The bar sizes the item before a late subtitle (a board name) arrives during a push and centers
-              // the wider text on that stale width, over the back button. Taking no width of its own, the
-              // subtitle draws from the leading edge and the item stays the title's width.
+              // The bar keeps the width it measured before a late subtitle, so this one takes none of its own.
               if let subtitle, !subtitle.isEmpty {
                 CappedWidth(most: 210) { Text(subtitle).font(.caption).foregroundStyle(Palette.dim) }
                   .frame(width: 0, alignment: .leading)

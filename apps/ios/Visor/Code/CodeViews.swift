@@ -365,8 +365,7 @@ struct CodeLine: View {
   var highlighted: AttributedString?
 
   // oxlint-disable-next-line visor/comments
-  // A lazy stack is only as wide as the rows it has drawn, so a long line further down would be cut off. This is
-  // the widest line's own width, the mono face scaled as SwiftUI scales a custom font, tabs taken as eight spaces.
+  // A lazy stack is only as wide as the rows it has drawn, so it's sized to the widest line up front.
   static func width(_ lines: [String]) -> CGFloat {
     let face = UIFont(name: Fonts.monoFace, size: 13) ?? .monospacedSystemFont(ofSize: 13, weight: .regular)
     let font = UIFontMetrics(forTextStyle: .body).scaledFont(for: face)
