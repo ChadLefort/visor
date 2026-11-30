@@ -130,6 +130,7 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@better-auth/utils": "0.5.1",
     "@codemirror/lint": "6.9.8",
     "@codemirror/lsp-client": "6.3.0",

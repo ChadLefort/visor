@@ -407,6 +407,10 @@
   margin-inline-start: var(--space-4);
 }
 
+.popover [role='option'][data-focused] > .option-detail {
+  color: var(--muted);
+}
+
 .option-detail {
   flex-shrink: 0;
   color: var(--dim);

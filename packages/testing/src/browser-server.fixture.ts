@@ -7,7 +7,7 @@ import type { Built } from './browser-builds.fixture';
 
 export const pageHtml = ({ script, styles }: Built, withStyles: boolean) =>
   [
-    '<!doctype html><html lang="en"><head><meta charset="utf-8">',
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Fixture</title>',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     ...(withStyles ? styles : []).map((style) => `<link rel="stylesheet" href="/build/${style}">`),
     `</head><body><div id="root"></div><script type="module" src="/build/${script}"></script>`,
