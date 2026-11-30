@@ -45,6 +45,7 @@ final class CodeTests: DemoTestCase {
 
     XCTAssertTrue(git.waitForExistence(timeout: 15))
     git.tap()
+    show("Changes", in: "conversation-panel-tab")
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The diff never said it's hosted")
     shot("changes-diff")
 

@@ -98,6 +98,16 @@ extension View {
   }
 
   func listScreen() -> some View {
-    scrollContentBackground(.hidden).screenBackground()
+    modifier(ListScreen())
+  }
+}
+
+private struct ListScreen: ViewModifier {
+  func body(content: Content) -> some View {
+    content
+      .scrollContentBackground(.hidden)
+      .listSectionSpacing(.compact)
+      .contentMargins(.top, 8, for: .scrollContent)
+      .screenBackground()
   }
 }

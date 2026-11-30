@@ -3,30 +3,53 @@ import VisorKit
 
 struct CalendarView: View {
   @Environment(AppModel.self) private var app
-  @AppStorage(AppPreferences.calendarScope) private var scope = CalendarScope.month
+  @AppStorage(AppPreferences.calendarScope) private var savedScope = CalendarScope.month
+  // oxlint-disable-next-line visor/comments
+  // A change to an AppStorage value lands outside withAnimation's transaction, so the zoom runs on a copy.
+  @State private var scope =
+    UserDefaults.standard.string(forKey: AppPreferences.calendarScope).flatMap(CalendarScope.init) ?? .month
   @AppStorage(AppPreferences.calendarHidden) private var hiddenNames = ""
   @State private var reading = Resource<CalendarRead>()
+  @State private var days = CalendarDays()
   @State private var page: Int? = 0
   @State private var selected = Calendar.current.startOfDay(for: .now)
   @State private var showing: Occurrence?
   @State private var creating = false
+  @GestureState(resetTransaction: Transaction(animation: Self.zooming)) private var pinch: CGFloat = 1
+  @State private var anchor = UnitPoint.center
+  @State private var inward = true
+  @State private var size = CGSize(width: 400, height: 800)
 
   private static let pages = -1000...1000
+  private static let zooming = Animation.spring(response: 0.42, dampingFraction: 0.86)
 
   var body: some View {
     VStack(spacing: 0) {
-      pager
-        .frame(height: scope == .month ? MonthGrid.height : nil)
-        .id(scope)
-        .transition(.opacity.combined(with: .scale(0.94)))
+      header
 
-      if scope == .month { agenda }
+      ZStack {
+        VStack(spacing: 0) {
+          pager
+            .frame(height: scope == .month ? MonthGrid.height(shown) : nil)
+            .animation(.snappy, value: MonthGrid.height(shown))
+
+          if scope == .month { agenda }
+        }
+        .id(scope)
+        .transition(zoomTransition)
+      }
+      .scaleEffect(stretch, anchor: anchor)
+      .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
+      .simultaneousGesture(
+        MagnifyGesture()
+          .updating($pinch) { value, pinch, _ in pinch = value.magnification }
+          .onChanged { value in if pinch == 1 { anchor = value.startAnchor } }
+          .onEnded { zoom($0.magnification) }
+      )
     }
     .screenBackground()
-    .simultaneousGesture(MagnifyGesture().onEnded { zoom($0.magnification) })
     .navigationTitle("Calendar")
     .toolbar {
-      ToolbarItem(placement: .principal) { title }
       ToolbarItem(placement: .topBarTrailing) { filter }
       ToolbarItem(placement: .topBarTrailing) {
         Button("New event", systemImage: "plus") { creating = true }
@@ -34,12 +57,13 @@ struct CalendarView: View {
     }
     .paletteButton()
     .task { await load() }
+    .onChange(of: hiddenNames) { days = CalendarDays(events) }
     .onChange(of: page) {
       selected = focus(in: shown)
       readIfNeeded()
     }
     .onChange(of: scope) {
-      page = scope.offset(from: today, to: selected)
+      savedScope = scope
       readIfNeeded()
     }
     .sheet(item: $showing) { EventSheet(event: $0) { Task { await load() } }.failureAlert() }
@@ -55,9 +79,10 @@ struct CalendarView: View {
           let period = period(offset)
 
           CalendarPage(
-            scope: scope, period: period, events: events, focus: focus(in: period), loading: loading,
+            scope: scope, period: period, events: days, focus: focus(in: period), loading: loading,
             open: { showing = $0 }, pick: pick
           )
+          .equatable()
           .containerRelativeFrame([.horizontal, .vertical])
         }
       }
@@ -69,7 +94,7 @@ struct CalendarView: View {
   }
 
   private var agenda: some View {
-    let day = events.filter { $0.on(selected) }
+    let day = days.on(selected)
 
     return List {
       ForEach(problems, id: \.self) { problem in
@@ -100,23 +125,42 @@ struct CalendarView: View {
     .refreshable { await load() }
   }
 
-  private var title: some View {
+  private var header: some View {
     let heading = scope.heading(shown)
 
-    return Button(action: showToday) {
-      VStack(spacing: 0) {
-        Text(heading.title).font(.mono(17, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+    return HStack(alignment: .firstTextBaseline, spacing: 8) {
+      HStack(alignment: .firstTextBaseline, spacing: 8) {
+        Text(heading.title).font(.title2.weight(.bold)).foregroundStyle(Palette.text)
 
         if let subtitle = heading.subtitle {
-          Text(subtitle).font(.caption).foregroundStyle(Palette.dim).lineLimit(1)
+          Text(subtitle).font(.title3).foregroundStyle(Palette.dim)
         }
       }
+      .lineLimit(1)
+      .minimumScaleFactor(0.8)
       .contentTransition(.numericText())
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(.isHeader)
+      .accessibilityIdentifier("calendar-period")
+
+      Spacer(minLength: 8)
+
+      if !shown.holds(.now) {
+        Button(action: showToday) {
+          Text("Today").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .glassEffect(Palette.glass.interactive(), in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("calendar-today")
+        .transition(.opacity.combined(with: .scale(0.9)))
+      }
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel([heading.title, heading.subtitle].compactMap { $0 }.joined(separator: ", "))
-    .accessibilityHint("Goes to today")
-    .accessibilityIdentifier("calendar-period")
+    .animation(.snappy, value: heading)
+    .padding(.horizontal, 20)
+    .padding(.top, 10)
+    .padding(.bottom, 6)
   }
 
   private var filter: some View {
@@ -175,9 +219,22 @@ struct CalendarView: View {
   }
 
   private func focus(in period: DateInterval) -> Date {
-    let within = { (day: Date) in period.start <= day && day < period.end }
+    period.holds(selected) ? selected : period.holds(today) ? today : period.start
+  }
 
-    return within(selected) ? selected : within(today) ? today : period.start
+  // oxlint-disable-next-line visor/comments
+  // The page follows the fingers, with little give when there's no level further that way.
+  private var stretch: CGFloat {
+    let next = pinch > 1 ? scope.zoomedIn : scope.zoomedOut
+
+    return pow(pinch, next == nil ? 0.06 : 0.3)
+  }
+
+  private var zoomTransition: AnyTransition {
+    let small = AnyTransition.scale(scale: 0.6, anchor: anchor).combined(with: .opacity)
+    let large = AnyTransition.scale(scale: 1.5, anchor: anchor).combined(with: .opacity)
+
+    return inward ? .asymmetric(insertion: small, removal: large) : .asymmetric(insertion: large, removal: small)
   }
 
   private func pick(_ day: Date, zoomTo next: CalendarScope?) {
@@ -185,13 +242,43 @@ struct CalendarView: View {
 
     guard let next else { return }
 
-    withAnimation(.snappy) { scope = next }
+    anchor = spot(of: day)
+    go(to: next)
   }
 
   private func zoom(_ magnification: CGFloat) {
     let next = magnification < 0.8 ? scope.zoomedOut : magnification > 1.25 ? scope.zoomedIn : nil
 
-    if let next { withAnimation(.snappy) { scope = next } }
+    if let next { go(to: next) }
+  }
+
+  private func go(to next: CalendarScope) {
+    inward = next == scope.zoomedIn
+    withAnimation(Self.zooming) {
+      scope = next
+      page = next.offset(from: today, to: selected)
+    }
+  }
+
+  // oxlint-disable-next-line visor/comments
+  // Roughly where a tapped month or day sits on screen, so the next level grows out of it.
+  private func spot(of day: Date) -> UnitPoint {
+    let calendar = Calendar.current
+
+    switch scope {
+    case .year:
+      let index = calendar.component(.month, from: day) - 1
+
+      return UnitPoint(x: (CGFloat(index % 3) + 0.5) / 3, y: (CGFloat(index / 3) + 0.5) / 4 * 0.8)
+    case .month:
+      let index = CalendarScope.grid(shown).firstIndex { calendar.isDate($0, inSameDayAs: day) } ?? 0
+
+      return UnitPoint(x: (CGFloat(index % 7) + 0.5) / 7, y: (22 + (CGFloat(index / 7) + 0.5) * 48) / size.height)
+    case .week, .day:
+      let index = CalendarScope.days(in: shown).firstIndex { calendar.isDate($0, inSameDayAs: day) } ?? 0
+
+      return UnitPoint(x: (CGFloat(index) + 0.5) / 7, y: 0.05)
+    }
   }
 
   private func showToday() {
@@ -215,6 +302,7 @@ struct CalendarView: View {
         window: window, agenda: Occurrence.all(sources),
         problems: [sources.homeError, sources.googleError].compactMap { $0 })
     }
+    days = CalendarDays(events)
   }
 }
 

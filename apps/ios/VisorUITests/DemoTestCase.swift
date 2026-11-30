@@ -98,6 +98,15 @@ class DemoTestCase: XCTestCase {
     return hittable(element, timeout: 2)
   }
 
+  func show(_ segment: String, in picker: String = "git-mode") {
+    let button = app.segmentedControls[picker].buttons.matching(
+      NSPredicate(format: "label BEGINSWITH %@", segment)
+    ).firstMatch
+
+    XCTAssertTrue(button.waitForExistence(timeout: 10))
+    button.tap()
+  }
+
   func labelled(_ prefix: String) -> XCUIElement {
     app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
   }

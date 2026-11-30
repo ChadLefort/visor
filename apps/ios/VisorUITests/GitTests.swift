@@ -10,15 +10,6 @@ final class GitTests: DemoTestCase {
     folder.tap()
   }
 
-  private func show(_ segment: String, in picker: String = "git-mode") {
-    let button = app.segmentedControls[picker].buttons.matching(
-      NSPredicate(format: "label BEGINSWITH %@", segment)
-    ).firstMatch
-
-    XCTAssertTrue(button.waitForExistence(timeout: 10))
-    button.tap()
-  }
-
   private func rows(_ side: String) -> XCUIElementQuery {
     app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "\(side):"))
   }
@@ -257,6 +248,7 @@ final class GitTests: DemoTestCase {
 
     XCTAssertTrue(git.waitForExistence(timeout: 15))
     git.tap()
+    show("Changes", in: "conversation-panel-tab")
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60))
     XCTAssertTrue(app.buttons["Send review to Visor"].waitForExistence(timeout: 5))
     shot("git-ios-chat-changes")
@@ -292,6 +284,7 @@ final class GitTests: DemoTestCase {
     app.launch()
 
     app.buttons["Git"].firstMatch.tap()
+    show("Changes", in: "conversation-panel-tab")
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60))
     app.buttons["More"].firstMatch.tap()
 

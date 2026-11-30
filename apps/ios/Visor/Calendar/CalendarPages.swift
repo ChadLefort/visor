@@ -7,14 +7,22 @@ struct CalendarRead {
   let problems: [String]
 }
 
-struct CalendarPage: View {
+struct CalendarPage: View, Equatable {
   let scope: CalendarScope
   let period: DateInterval
-  let events: [Occurrence]
+  let events: CalendarDays
   let focus: Date
   let loading: Bool
   let open: (Occurrence) -> Void
   let pick: (Date, CalendarScope?) -> Void
+
+  // oxlint-disable-next-line visor/comments
+  // Pages skip the closures, which change with every redraw of the calendar, so a swipe redraws only the pages it changes.
+  static func == (lhs: CalendarPage, rhs: CalendarPage) -> Bool {
+    (lhs.scope, lhs.period, lhs.events, lhs.focus, lhs.loading) == (
+      rhs.scope, rhs.period, rhs.events, rhs.focus, rhs.loading
+    )
+  }
 
   var body: some View {
     switch scope {
@@ -30,14 +38,11 @@ private func isToday(_ day: Date) -> Bool { Calendar.current.isDateInToday(day) 
 
 private struct YearGrid: View {
   let year: DateInterval
-  let events: [Occurrence]
+  let events: CalendarDays
   let pick: (Date, CalendarScope?) -> Void
 
   var body: some View {
-    let busy = Set(
-      events.flatMap { event in
-        CalendarScope.days(in: DateInterval(start: event.start, end: max(event.end, event.start)))
-      })
+    let busy = events.busy
 
     ScrollView {
       LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: 3), spacing: 18) {
@@ -63,7 +68,7 @@ private struct MiniMonth: View {
   let busy: Set<Date>
 
   var body: some View {
-    let current = month.contains(.now)
+    let current = month.holds(.now)
 
     VStack(alignment: .leading, spacing: 6) {
       Text(month.start.formatted(.dateTime.month(.abbreviated)))
@@ -72,13 +77,13 @@ private struct MiniMonth: View {
 
       LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 2) {
         ForEach(CalendarScope.grid(month), id: \.self) { day in
-          let inside = month.contains(day)
+          let inside = month.holds(day)
           let today = inside && isToday(day)
 
           Text(inside ? day.formatted(.dateTime.day()) : "")
-            .font(.mono(9, weight: today || busy.contains(day) ? .bold : .regular))
+            .font(.mono(10, weight: today || busy.contains(day) ? .bold : .regular))
             .foregroundStyle(today ? Palette.onAccent : busy.contains(day) ? Palette.text : Palette.dim)
-            .frame(maxWidth: .infinity, minHeight: 14)
+            .frame(maxWidth: .infinity, minHeight: 15)
             .background(today ? Palette.accent : .clear, in: .capsule)
         }
       }
@@ -88,10 +93,10 @@ private struct MiniMonth: View {
 }
 
 struct MonthGrid: View {
-  static let height: CGFloat = 330
+  static func height(_ month: DateInterval) -> CGFloat { 26 + CGFloat(CalendarScope.rows(month)) * 48 }
 
   let month: DateInterval
-  let events: [Occurrence]
+  let events: CalendarDays
   let focus: Date
   let pick: (Date, CalendarScope?) -> Void
 
@@ -107,18 +112,19 @@ struct MonthGrid: View {
       LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 4) {
         ForEach(CalendarScope.grid(month), id: \.self) { day in cell(day) }
       }
-
-      Spacer(minLength: 0)
     }
     .padding(.horizontal, 8)
     .padding(.top, 4)
+    .padding(.bottom, 8)
+    .frame(maxHeight: .infinity, alignment: .top)
   }
 
   private func cell(_ day: Date) -> some View {
     let chosen = Calendar.current.isDate(day, inSameDayAs: focus)
     let today = isToday(day)
-    let tints = Array(Set(events.filter { $0.on(day) }.map(EventRow.tint))).prefix(3)
-    let ink = month.contains(day) ? Palette.text : Palette.dim
+    let tints = events.on(day).map(EventRow.tint).reduce(into: [Color]()) { if !$0.contains($1) { $0.append($1) } }
+      .prefix(3)
+    let ink = month.holds(day) ? Palette.text : Palette.dim
 
     return Button {
       pick(day, chosen ? .day : nil)
@@ -149,7 +155,7 @@ struct MonthGrid: View {
 
 private struct WeekTimeline: View {
   let week: DateInterval
-  let events: [Occurrence]
+  let events: CalendarDays
   let open: (Occurrence) -> Void
   let pick: (Date, CalendarScope?) -> Void
 
@@ -177,6 +183,7 @@ private struct WeekTimeline: View {
           .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
         }
       }
+      .padding(.top, 2)
 
       AllDayRow(days: days, events: events, open: open)
 
@@ -188,7 +195,7 @@ private struct WeekTimeline: View {
 
 private struct DayTimeline: View {
   let day: Date
-  let events: [Occurrence]
+  let events: CalendarDays
   let open: (Occurrence) -> Void
 
   var body: some View {
@@ -202,11 +209,11 @@ private struct DayTimeline: View {
 
 private struct AllDayRow: View {
   let days: [Date]
-  let events: [Occurrence]
+  let events: CalendarDays
   let open: (Occurrence) -> Void
 
   var body: some View {
-    let all = days.map { day in events.filter { $0.allDay && $0.on(day) } }
+    let all = days.map { events.on($0).filter(\.allDay) }
 
     if all.contains(where: { !$0.isEmpty }) {
       HStack(alignment: .top, spacing: 2) {
@@ -241,10 +248,11 @@ private struct Timeline: View {
   static let gutter: CGFloat = 40
 
   let days: [Date]
-  let events: [Occurrence]
+  let events: CalendarDays
   let hour: CGFloat
   let compact: Bool
   let open: (Occurrence) -> Void
+  @State private var position = ScrollPosition()
 
   var body: some View {
     ScrollView {
@@ -275,13 +283,19 @@ private struct Timeline: View {
                 EventBlock(event: block.event, compact: compact)
               }
               .buttonStyle(.plain)
-              .frame(width: max(width - 2, 4), height: max(block.height, 22))
+              .frame(width: max(width - 2, 4), height: max(block.height - 2, 20))
               .offset(x: Self.gutter + CGFloat(index) * column + CGFloat(block.lane) * width + 1, y: block.top)
             }
 
             if isToday(day) {
+              let now = Self.offset(of: .now, from: day, hour: hour)
+              let left = Self.gutter + CGFloat(index) * column
+
               Rectangle().fill(Palette.red).frame(width: column, height: 2)
-                .offset(x: Self.gutter + CGFloat(index) * column, y: Self.offset(of: .now, from: day, hour: hour))
+                .offset(x: left, y: now - 1)
+                .accessibilityHidden(true)
+              Circle().fill(Palette.red).frame(width: 8, height: 8)
+                .offset(x: left - 4, y: now - 4)
                 .accessibilityHidden(true)
             }
           }
@@ -289,7 +303,22 @@ private struct Timeline: View {
       }
       .frame(height: hour * 24)
     }
-    .defaultScrollAnchor(UnitPoint(x: 0, y: 7.5 / 24))
+    .scrollPosition($position)
+    .onAppear { position.scrollTo(y: CGFloat(firstHour) * hour - 10) }
+  }
+
+  private var firstHour: Int {
+    let calendar = Calendar.current
+
+    if days.contains(where: isToday) { return max(calendar.component(.hour, from: .now) - 1, 0) }
+
+    let starts = days.flatMap { events.on($0) }.filter { !$0.allDay }
+      .map { event in
+        days.contains { calendar.isDate($0, inSameDayAs: event.start) }
+          ? calendar.component(.hour, from: event.start) : 0
+      }
+
+    return min(starts.min() ?? 8, 8)
   }
 
   private struct Block {
@@ -302,7 +331,7 @@ private struct Timeline: View {
 
   private func blocks(on day: Date) -> [Block] {
     let end = Calendar.current.date(byAdding: .day, value: 1, to: day) ?? day
-    let timed = events.filter { !$0.allDay && $0.start < end && $0.end > day }
+    let timed = events.on(day).filter { !$0.allDay }
     let spans = timed.map { DateInterval(start: max($0.start, day), end: max(min($0.end, end), max($0.start, day))) }
     let lanes = CalendarScope.lanes(spans)
 
@@ -332,14 +361,22 @@ private struct EventBlock: View {
   var body: some View {
     let tint = EventRow.tint(event)
 
-    VStack(alignment: .leading, spacing: 1) {
-      Text(event.title).font(compact ? .caption2.weight(.semibold) : .subheadline.weight(.semibold))
-        .foregroundStyle(Palette.text)
+    ViewThatFits(in: .vertical) {
+      VStack(alignment: .leading, spacing: 1) {
+        title
 
-      if !compact {
-        Text([event.startTime, event.location].compactMap { $0 }.joined(separator: " · "))
-          .font(.caption).foregroundStyle(Palette.muted)
+        if !compact { detail }
       }
+
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 6) {
+          title.fixedSize()
+          if !compact { detail.fixedSize() }
+        }
+
+        title
+      }
+      .lineLimit(1)
     }
     .lineLimit(compact ? 3 : 2)
     .padding(.horizontal, compact ? 3 : 8)
@@ -350,5 +387,15 @@ private struct EventBlock: View {
     .clipShape(.rect(cornerRadius: compact ? 5 : 8))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("\(event.title), \(event.startTime)")
+  }
+
+  private var title: some View {
+    Text(event.title).font(compact ? .caption2.weight(.semibold) : .subheadline.weight(.semibold))
+      .foregroundStyle(Palette.text)
+  }
+
+  private var detail: some View {
+    Text([event.startTime, event.location].compactMap { $0 }.joined(separator: " · "))
+      .font(.caption).foregroundStyle(Palette.muted)
   }
 }

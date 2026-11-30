@@ -84,10 +84,11 @@ public enum CalendarScope: String, CaseIterable, Sendable {
         subtitle: calendar.isDate(period.start, inSameDayAs: now) ? "Today, \(day)" : day)
     case .week:
       let last = calendar.date(byAdding: .day, value: -1, to: period.end) ?? period.start
+      let end = format(
+        calendar.isDate(period.start, equalTo: last, toGranularity: .month) ? .dateTime.day() : .dateTime.month().day(),
+        last)
 
-      return CalendarHeading(
-        title: "\(format(.dateTime.month().day(), period.start)) to \(format(.dateTime.month().day(), last))",
-        subtitle: year)
+      return CalendarHeading(title: "\(format(.dateTime.month().day(), period.start)) to \(end)", subtitle: year)
     case .month:
       return CalendarHeading(title: format(.dateTime.month(.wide), period.start), subtitle: year)
     case .year:
@@ -161,7 +162,17 @@ public enum CalendarScope: String, CaseIterable, Sendable {
     return placed
   }
 
+  public static func rows(_ month: DateInterval, calendar: Calendar = .current) -> Int {
+    grid(month, calendar: calendar).count / 7
+  }
+
   private static func interval(of component: Calendar.Component, for date: Date, calendar: Calendar) -> DateInterval {
     calendar.dateInterval(of: component, for: date) ?? DateInterval(start: calendar.startOfDay(for: date), duration: 0)
   }
+}
+
+extension DateInterval {
+  // oxlint-disable-next-line visor/comments
+  /// `contains` counts the end too, which is the first moment of the next period.
+  public func holds(_ date: Date) -> Bool { start <= date && date < end }
 }

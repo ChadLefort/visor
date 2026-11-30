@@ -22,10 +22,10 @@ final class CalendarTests: DemoTestCase {
   }
 
   func testCalendar() throws {
-    visit("visor://calendar")
+    visit("visor://calendar", ["-calendarScope", "month"])
 
     let event = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Chamber review'")).firstMatch
-    let period = app.buttons["calendar-period"]
+    let period = app.descendants(matching: .any)["calendar-period"].firstMatch
     let month = app.buttons[Date.now.formatted(.dateTime.month(.wide).year())]
     let today = app.buttons.matching(
       NSPredicate(format: "label == %@", Date.now.formatted(date: .complete, time: .omitted)))
@@ -60,7 +60,7 @@ final class CalendarTests: DemoTestCase {
     app.swipeRight()
     wait(for: [expectation(for: NSPredicate(format: "label != %@", shown), evaluatedWith: period)], timeout: 5)
     XCTAssertTrue(app.navigationBars["Calendar"].exists, "Swiping back a week left the calendar")
-    period.tap()
+    app.buttons["calendar-today"].tap()
     wait(for: [expectation(for: NSPredicate(format: "label == %@", shown), evaluatedWith: period)], timeout: 5)
     event.tap()
     XCTAssertTrue(app.navigationBars["Event"].waitForExistence(timeout: 5))

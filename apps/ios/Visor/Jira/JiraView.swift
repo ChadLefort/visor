@@ -72,9 +72,8 @@ struct JiraView: View {
             onDrop: { keys in drop(keys, on: item.name, cards: cards, board: board) },
             onRefresh: { await load() }
           )
-          .containerRelativeFrame([.horizontal, .vertical]) { length, axis in
-            axis == .horizontal ? BoardScroll.width(length) : length
-          }
+          .containerRelativeFrame(.horizontal) { length, _ in BoardScroll.width(length) }
+          .frame(maxHeight: .infinity)
         }
       }
       .scrollTargetLayout()

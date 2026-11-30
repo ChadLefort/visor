@@ -72,6 +72,9 @@ private func day(_ year: Int, _ month: Int, _ day: Int, in calendar: Calendar) t
   #expect(grid.first == november.start)
   #expect(grid.last == (try day(2026, 12, 5, in: calendar)))
   #expect(grid.count == 35)
+  #expect(CalendarScope.rows(november, calendar: calendar) == 5)
+  #expect(!november.holds(try day(2026, 12, 1, in: calendar)))
+  #expect(november.holds(november.start))
 
   let mondays = CalendarScope.grid(november, calendar: gregorian(firstWeekday: 2))
 
@@ -121,6 +124,15 @@ private func day(_ year: Int, _ month: Int, _ day: Int, in calendar: Calendar) t
     CalendarScope.day.heading(CalendarScope.day.period(from: today, calendar: calendar), now: today, calendar: calendar)
       .subtitle?.hasPrefix("Today") == true)
   #expect(
+    CalendarScope.week.heading(
+      CalendarScope.week.period(from: today, calendar: calendar), now: today, calendar: calendar)
+      == CalendarHeading(title: "Nov 29 to Dec 5", subtitle: "2026"))
+  #expect(
+    CalendarScope.week.heading(
+      CalendarScope.week.period(from: try day(2025, 11, 12, in: calendar), calendar: calendar), now: today,
+      calendar: calendar
+    ).title == "Nov 9 to 15")
+  #expect(
     CalendarScope.months(in: CalendarScope.year.period(from: today, calendar: calendar), calendar: calendar).count == 12
   )
 }
@@ -136,4 +148,21 @@ private func day(_ year: Int, _ month: Int, _ day: Int, in calendar: Calendar) t
 
   #expect(placed.map(\.lane) == [0, 1, 0, 0])
   #expect(placed.map(\.of) == [2, 2, 2, 1])
+}
+
+@Test func eachDayHoldsTheEventsThatTouchIt() throws {
+  let calendar = gregorian(firstWeekday: 1)
+  let home = { (id: String, start: String, end: String) in
+    #"{"id":"\#(id)","calendar":{"id":"c","name":"Home"},"title":"\#(id)","time":{"kind":"timed","start":"\#(start)","end":"\#(end)"}}"#
+  }
+  let json =
+    #"{"events":[],"home":[\#(home("Overnight", "2026-11-20T22:00:00.000Z", "2026-11-22T02:00:00.000Z")),\#(home("Late", "2026-11-23T23:00:00.000Z", "2026-11-24T00:00:00.000Z"))],"reminder":"10m"}"#
+  let days = CalendarDays(
+    Occurrence.all(try JSONDecoder().decode(CalendarSources.self, from: Data(json.utf8))), calendar: calendar)
+
+  #expect(days.on(try day(2026, 11, 21, in: calendar)).map(\.title) == ["Overnight"])
+  #expect(days.on(try day(2026, 11, 22, in: calendar).addingTimeInterval(3600)).map(\.title) == ["Overnight"])
+  #expect(days.on(try day(2026, 11, 23, in: calendar)).map(\.title) == ["Late"])
+  #expect(days.on(try day(2026, 11, 24, in: calendar)).isEmpty)
+  #expect(days.busy.count == 4)
 }
