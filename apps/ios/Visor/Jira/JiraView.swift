@@ -21,6 +21,7 @@ struct JiraView: View {
 
   var body: some View {
     content
+      .animation(.easeOut(duration: 0.25), value: issues == nil)
       .screenBackground()
       .pageTitle("Jira", subtitle: board?.name ?? "")
       .searchInBar("Filter, or search Jira", text: $filter)
@@ -51,7 +52,9 @@ struct JiraView: View {
     if searching || results != nil {
       List { searchSection }.scrollContentBackground(.hidden)
     } else if let board, issues != nil {
-      columns(board)
+      columns(board).transition(.opacity)
+    } else if reading.problem == nil {
+      GhostBoard().transition(.opacity)
     } else {
       Color.clear
     }
@@ -218,7 +221,7 @@ struct JiraView: View {
   @ViewBuilder
   private var overlay: some View {
     if issues == nil {
-      ResourceStatus(resource: reading, failure: "Can't read Jira")
+      ResourceStatus(resource: reading, failure: "Can't read Jira", ghosted: true)
     } else if let board, results == nil, !searching,
       shownColumns(board, cards: cards(board)).allSatisfy(\.issues.isEmpty)
     {
@@ -325,4 +328,42 @@ private struct BoardScroll: Equatable {
 
   var nearestIndex: Int { max(0, Int(((offset + inset) / pitch).rounded())) }
   var nearest: CGFloat { start(of: nearestIndex) }
+}
+
+private struct GhostBoard: View {
+  var body: some View {
+    GeometryReader { geometry in
+      HStack(alignment: .top, spacing: 12) {
+        ForEach(0..<2, id: \.self) { column in
+          VStack(alignment: .leading, spacing: 8) {
+            Text(GhostSamples.line(column)).font(.headline).lineLimit(1)
+              .frame(maxWidth: 120, alignment: .leading)
+              .padding(.horizontal, 14)
+              .padding(.vertical, 12)
+              .ghost(column * 5)
+
+            ForEach(0..<4, id: \.self) { card in
+              VStack(alignment: .leading, spacing: 8) {
+                Text("AP-0000").font(.mono(12))
+                Text(GhostSamples.line(column * 4 + card)).lineLimit(2)
+                Text(GhostSamples.line(card + 5)).font(.caption).lineLimit(1)
+              }
+              .padding(12)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .background(Palette.panel, in: .rect(cornerRadius: 12))
+              .padding(.horizontal, 10)
+              .ghost(column * 5 + card + 1, label: column == 0 && card == 0 ? "Loading the board" : nil)
+            }
+
+            Spacer(minLength: 0)
+          }
+          .frame(width: BoardScroll.width(geometry.size.width))
+          .frame(maxHeight: .infinity)
+          .background(Palette.panelDark, in: .rect(cornerRadius: 14))
+        }
+      }
+      .padding(.horizontal, 16)
+      .padding(.vertical, 8)
+    }
+  }
 }

@@ -35,13 +35,16 @@ struct JiraIssueView: View {
         LinkedChats(target: .ticket(key: key, summary: detail.issue.summary))
 
         comments(detail)
+      } else if issue.problem == nil {
+        GhostSections(label: "Loading \(key)", rows: [1, 4, 3])
       }
     }
+    .animation(.easeOut(duration: 0.25), value: detail == nil)
     .listScreen()
     .pageTitle(detail.map { "\(key) \($0.issue.summary)" } ?? key)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { toolbar }
-    .overlay { ResourceStatus(resource: issue, failure: "Can't read \(key)") }
+    .overlay { ResourceStatus(resource: issue, failure: "Can't read \(key)", ghosted: true) }
     .refreshable { await load() }
     .task { await load() }
     .sheet(isPresented: $moving) {
