@@ -317,6 +317,21 @@ extension VisorClient {
     try await get(Self.repositoryPath("pulls", repository, "/\(number)"))
   }
 
+  public func viewedFiles(_ repository: String, _ number: Int) async throws -> Set<String> {
+    nonisolated struct Viewed: Decodable { let paths: [String] }
+
+    return Set(try await get(Self.repositoryPath("pulls", repository, "/\(number)/viewed"), as: Viewed.self).paths)
+  }
+
+  public func markViewed(_ repository: String, _ number: Int, path: String, viewed: Bool) async throws {
+    nonisolated struct Mark: Encodable {
+      let path: String
+      let viewed: Bool
+    }
+
+    try await send(Self.repositoryPath("pulls", repository, "/\(number)/viewed"), Mark(path: path, viewed: viewed))
+  }
+
   public func pullDiff(_ repository: String, _ number: Int) async throws -> [PatchFile] {
     nonisolated struct Diff: Decodable { let patch: String }
 

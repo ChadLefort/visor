@@ -302,6 +302,7 @@ struct PullFilesView: View {
   @State private var picking = false
   @State private var colors: [String: CodeHighlight] = [:]
   @State private var across: CGFloat = 0
+  @State private var viewed: Set<String> = []
 
   var body: some View {
     ScrollViewReader { proxy in
@@ -315,7 +316,9 @@ struct PullFilesView: View {
     }
     .screenBackground()
     .navigationTitle("Files")
-    .navigationSubtitle(files.map { "\($0.count) changed" } ?? "")
+    .navigationSubtitle(
+      files.map { viewed.isEmpty ? "\($0.count) changed" : "\(viewed.count) of \($0.count) viewed" } ?? ""
+    )
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       if files?.isEmpty == false {
@@ -392,31 +395,68 @@ struct PullFilesView: View {
 
   private func fileHeader(_ file: PatchFile, toggle: @escaping () -> Void) -> some View {
     let open = !folded.contains(file.path)
+    let seen = viewed.contains(file.path)
 
-    return Button(action: toggle) {
-      HStack(spacing: 8) {
-        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.dim)
-          .rotationEffect(.degrees(open ? 90 : 0))
-        FileTypeIcon(path: file.path, size: 16)
-        VStack(alignment: .leading, spacing: 1) {
-          Text(file.path).font(.mono(13, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
-          if let previous = file.from { Text("from \(previous)").font(.caption).foregroundStyle(Palette.dim) }
+    return HStack(spacing: 8) {
+      Button(action: toggle) {
+        HStack(spacing: 8) {
+          Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.dim)
+            .rotationEffect(.degrees(open ? 90 : 0))
+          FileTypeIcon(path: file.path, size: 16)
+          VStack(alignment: .leading, spacing: 1) {
+            Text(file.path).font(.mono(13, weight: .medium)).foregroundStyle(seen ? Palette.muted : Palette.text)
+              .lineLimit(1)
+            if let previous = file.from { Text("from \(previous)").font(.caption).foregroundStyle(Palette.dim) }
+          }
+          Spacer(minLength: 12)
+          Text("+\(file.added)").foregroundStyle(Palette.green)
+          Text("−\(file.removed)").foregroundStyle(Palette.red)
         }
-        Spacer(minLength: 12)
-        Text("+\(file.added)").foregroundStyle(Palette.green)
-        Text("−\(file.removed)").foregroundStyle(Palette.red)
+        .contentShape(.rect)
       }
-      .font(.mono(12))
-      .padding(.horizontal, 12)
-      .padding(.vertical, 10)
-      .containerRelativeFrame(.horizontal, alignment: .leading)
-      .background(Palette.panel)
-      .contentShape(.rect)
+      .buttonStyle(.plain)
+      .accessibilityLabel(file.path)
+      .accessibilityValue(open ? "Shown" : "Folded")
+      .accessibilityHint(open ? "Folds this file" : "Shows this file")
+
+      Button {
+        mark(file.path, viewed: !seen)
+      } label: {
+        Image(systemName: seen ? "checkmark.square.fill" : "square").font(.body)
+          .foregroundStyle(seen ? Palette.accent : Palette.dim)
+          .frame(width: 32, height: 32)
+          .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("Viewed \(file.path)")
+      .accessibilityAddTraits(seen ? .isSelected : [])
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel(file.path)
-    .accessibilityValue(open ? "Shown" : "Folded")
-    .accessibilityHint(open ? "Folds this file" : "Shows this file")
+    .font(.mono(12))
+    .padding(.leading, 12)
+    .padding(.trailing, 6)
+    .padding(.vertical, 6)
+    .containerRelativeFrame(.horizontal, alignment: .leading)
+    .background(Palette.panel)
+  }
+
+  private func mark(_ path: String, viewed on: Bool) {
+    withAnimation(.snappy) {
+      if on {
+        viewed.insert(path)
+        folded.insert(path)
+      } else {
+        viewed.remove(path)
+        folded.remove(path)
+      }
+    }
+
+    Task {
+      let marked: Void? = await app.attempt("Couldn't mark \(path) \(on ? "viewed" : "not viewed")") {
+        try await $0.markViewed(repository, number, path: path, viewed: on)
+      }
+
+      if marked == nil { if on { viewed.remove(path) } else { viewed.insert(path) } }
+    }
   }
 
   private struct Row {
@@ -464,6 +504,8 @@ struct PullFilesView: View {
   private var threads: [GithubThread] { diff.value?.threads ?? [] }
 
   private func load() async {
+    async let marks = app.client.map { client in Task { try? await client.viewedFiles(repository, number) } }
+
     await diff.load(app.client) { client in
       async let patch = client.pullDiff(repository, number)
       async let detail = client.pull(repository, number)
@@ -472,6 +514,11 @@ struct PullFilesView: View {
       let lines = files.flatMap { $0.hunks.flatMap { $0.lines.filter { $0.kind != .note }.map(\.text) } }
 
       return Diff(files: files, threads: (try? await detail)?.threads ?? [], width: CodeLine.width(lines))
+    }
+
+    if let seen = await marks?.value {
+      viewed = seen
+      folded.formUnion(seen)
     }
   }
 

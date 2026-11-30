@@ -170,6 +170,8 @@ const stackDetail = (node: ReturnType<typeof pull>) =>
 
 const resolvedThreads = new Set<string>();
 
+const viewedFiles = new Set<string>();
+
 const reviewThreadsDetail = (number: number) => ({
   nodes: [
     {
@@ -433,9 +435,48 @@ const editDescription = (path = '', body?: string) => {
   if (edited?.[1] && description !== undefined) descriptions.set(Number(edited[1]), description);
 };
 
+const demoViewed = (query: string, args: string[]) => {
+  if (query.includes('viewerViewedState')) {
+    const pull = Number(args.find((arg) => arg.startsWith('number='))?.slice(7));
+
+    return JSON.stringify({
+      data: {
+        repository: {
+          pullRequest: {
+            id: `demo-pull-${pull}`,
+            files: {
+              nodes: [...viewedFiles]
+                .filter((key) => key.startsWith(`${pull}:`))
+                .map((key) => ({
+                  path: key.slice(key.indexOf(':') + 1),
+                  viewerViewedState: 'VIEWED',
+                })),
+              pageInfo: { hasNextPage: false },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  const marking = query.includes('FileAsViewed');
+  const pull = /^id=demo-pull-(\d+)$/.exec(args.find((arg) => arg.startsWith('id=')) ?? '')?.[1];
+  const path = args.find((arg) => arg.startsWith('path='))?.slice(5);
+
+  if (!marking || !pull || !path) return undefined;
+
+  if (query.includes('unmarkFileAsViewed')) viewedFiles.delete(`${pull}:${path}`);
+  else viewedFiles.add(`${pull}:${path}`);
+
+  return JSON.stringify({ data: {} });
+};
+
 const demoGraphql = (args: string[]) => {
   const query = args.find((arg) => arg.startsWith('query=')) ?? '';
   const number = args.find((arg) => arg.startsWith('number='));
+  const viewed = demoViewed(query, args);
+
+  if (viewed) return viewed;
 
   if (query.includes('assignableUsers')) {
     return JSON.stringify({

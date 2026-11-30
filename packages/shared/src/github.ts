@@ -386,6 +386,15 @@ export const GithubThreadResolveSchema = z.object({
     .check(z.regex(/^[\w-]{1,100}$/, { error: 'Pick a thread.' })),
 });
 
+export const GithubViewedInputSchema = z.object({
+  path: z
+    .string({ error: 'Pick a file.' })
+    .check(z.minLength(1, { error: 'Pick a file.' }), z.maxLength(1000, { error: 'Pick a file.' })),
+  viewed: z.boolean({ error: 'Say whether the file is viewed.' }),
+});
+
+export type GithubViewedFiles = { paths: string[] };
+
 /** A GitHub user or organization login, which goes into a request as it is. */
 export const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 

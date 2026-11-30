@@ -804,6 +804,82 @@ const readRun = async (
   };
 };
 
+const ViewedFilesSchema = lenient({
+  repository: lenient({
+    pullRequest: lenient({
+      id: LooseTextSchema,
+      files: lenient({
+        nodes: looseList(lenient({ path: LooseTextSchema, viewerViewedState: LooseTextSchema })),
+        pageInfo: lenient({ hasNextPage: Flag, endCursor: Filled }),
+      }),
+    }),
+  }),
+});
+
+const VIEWED_PAGES = 30;
+
+// oxlint-disable-next-line visor/comments
+// What the owner marked Viewed on GitHub; GitHub clears a mark itself once the file changes again.
+const readViewedFiles = async (
+  command: GhCommand,
+  repository: string,
+  number: number,
+  signal?: AbortSignal,
+) => {
+  const { owner, name } = splitRepository(repository);
+  const paths: string[] = [];
+  let id = '';
+  let after: string | undefined;
+
+  for (let page = 0; page < VIEWED_PAGES; page += 1) {
+    const data = await graphql(
+      command,
+      ViewedFilesSchema,
+      `query ($owner: String!, $name: String!, $number: Int!${after ? ', $after: String!' : ''}) {
+        repository(owner: $owner, name: $name) {
+          pullRequest(number: $number) {
+            id
+            files(first: 100${after ? ', after: $after' : ''}) {
+              nodes { path viewerViewedState }
+              pageInfo { hasNextPage endCursor }
+            }
+          }
+        }
+      }`,
+      { owner, name, number, ...(after ? { after } : {}) },
+      signal,
+    );
+
+    const { pullRequest } = data.repository;
+
+    id = pullRequest.id;
+    paths.push(
+      ...pullRequest.files.nodes
+        .filter((file) => file.viewerViewedState === 'VIEWED')
+        .map((file) => file.path),
+    );
+    after = pullRequest.files.pageInfo.hasNextPage
+      ? pullRequest.files.pageInfo.endCursor
+      : undefined;
+
+    if (!after) break;
+  }
+
+  return { id, paths };
+};
+
+const markViewed = (command: GhCommand, id: string, path: string, viewed: boolean) =>
+  write(command, [
+    'api',
+    'graphql',
+    '-f',
+    `query=mutation ($id: ID!, $path: String!) { ${viewed ? 'markFileAsViewed' : 'unmarkFileAsViewed'}(input: { pullRequestId: $id, path: $path }) { clientMutationId } }`,
+    '-f',
+    `id=${id}`,
+    '-f',
+    `path=${path}`,
+  ]);
+
 const readPullDiff = async (
   command: GhCommand,
   repository: string,
@@ -1348,6 +1424,18 @@ export const createGithubPanel = (
           imageSources.get(`${repository}#${number}`)?.get(original) ?? (await resolve());
 
         return target ? fetchGithubImage(target, signal, fetch, resolve) : undefined;
+      }),
+    readViewedFiles: (repository: string, number: number, signal?: AbortSignal) =>
+      shown(repository, async () => ({
+        paths: (await readViewedFiles(command, repository, number, signal)).paths,
+      })),
+    setViewedFile: (repository: string, number: number, path: string, viewed: boolean) =>
+      shown(repository, async () => {
+        const { id } = await readViewedFiles(command, repository, number);
+
+        if (!id) throw new GithubError(GITHUB_READ_FAILED);
+
+        await markViewed(command, id, path, viewed);
       }),
     readPullDiff: (repository: string, number: number, signal?: AbortSignal) =>
       shown(repository, () => readPullDiff(command, repository, number, signal)),

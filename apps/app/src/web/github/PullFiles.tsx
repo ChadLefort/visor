@@ -17,6 +17,7 @@ import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
 import { Avatar } from './parts';
 import type { PullChat } from './pull-chat';
 import { usePullSendNow } from './pull-send';
+import { usePullViewed } from './pull-viewed';
 
 type ThreadCommentsProps = {
   thread: GithubThread;
@@ -119,6 +120,7 @@ export const PullFiles: FC<PullFilesProps> = ({
   onNavigate,
 }) => {
   const sending = usePullSendNow(pull);
+  const viewed = usePullViewed(pull);
 
   return (
     <div
@@ -138,6 +140,7 @@ export const PullFiles: FC<PullFilesProps> = ({
           ready={query.isSuccess}
           threads={diffThreads(threads, pull, onResolve)}
           sendNow={sending.sendNow}
+          viewed={viewed}
           toolbar={<PullFilesHint />}
           trailing={toolbar}
           notices={

@@ -7,8 +7,20 @@ const test = base.extend<{ requests: string[] }>({
   requests: [
     async ({ page, openFixture }, use) => {
       const requests: string[] = [];
+      const viewed = new Set<string>();
 
-      await fakeBackend(page, (request) => {
+      await fakeBackend(page, async (request) => {
+        if (new URL(request.url).pathname.endsWith('/viewed')) {
+          if (request.method === 'GET') return Response.json({ paths: [...viewed] });
+
+          const { path, viewed: on } = (await request.json()) as { path: string; viewed: boolean };
+
+          if (on) viewed.add(path);
+          else viewed.delete(path);
+
+          return Response.json({ ok: true });
+        }
+
         requests.push(request.url);
 
         // No route answers here; an empty object would read as a real, empty answer.

@@ -1404,6 +1404,46 @@ test("every pull request in the owner's account and organizations comes from one
   );
 });
 
+test('Viewed marks come from GitHub page by page and are set on the pull request by its id', async () => {
+  const pages = [
+    {
+      id: 'PR_1',
+      files: {
+        nodes: [
+          { path: 'a.ts', viewerViewedState: 'VIEWED' },
+          { path: 'b.ts', viewerViewedState: 'DISMISSED' },
+        ],
+        pageInfo: { hasNextPage: true, endCursor: 'next' },
+      },
+    },
+    {
+      id: 'PR_1',
+      files: {
+        nodes: [{ path: 'c.ts', viewerViewedState: 'VIEWED' }],
+        pageInfo: { hasNextPage: false },
+      },
+    },
+  ];
+
+  let page = 0;
+
+  const { calls, panel } = fake((args) =>
+    query(args).includes('viewerViewedState')
+      ? { data: { repository: { pullRequest: pages[page++ % 2] } } }
+      : { data: {} },
+  );
+
+  expect(await panel.readViewedFiles('example/site', 4)).toEqual({ paths: ['a.ts', 'c.ts'] });
+  expect(calls[1]).toContain('after=next');
+
+  await panel.setViewedFile('example/site', 4, 'b.ts', true);
+  expect(query(calls.at(-1) ?? [])).toContain('markFileAsViewed');
+  expect(calls.at(-1)).toEqual(expect.arrayContaining(['id=PR_1', 'path=b.ts']));
+
+  await panel.setViewedFile('example/site', 4, 'a.ts', false);
+  expect(query(calls.at(-1) ?? [])).toContain('unmarkFileAsViewed');
+});
+
 test('labels go on and come off through the API, a name with spaces escaped in the path', async () => {
   const calls: { args: string[]; input?: string }[] = [];
 

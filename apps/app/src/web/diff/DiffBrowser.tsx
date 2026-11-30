@@ -135,6 +135,12 @@ type DiffBrowserProps = {
   fullScreen?: boolean;
   surface?: DiffSurface;
   outsideTree?: OutsideTree;
+  viewed?: ViewedMarks;
+};
+
+export type ViewedMarks = {
+  has: (name: string) => boolean;
+  set: (name: string, viewed: boolean) => void;
 };
 
 export type OutsideTree = {
@@ -182,11 +188,12 @@ const countComments = (comments: CodeComment[], scope: DiffScope, threads: DiffT
   return commentCounts;
 };
 
-const useFileFolding = (firstFile: string | undefined) => {
+const useFileFolding = (firstFile: string | undefined, marks: ViewedMarks | undefined) => {
   const [viewed, setViewed] = useState(() => new Set(readViewed()));
   const [folded, setFolded] = useState(() => new Map<string, boolean>());
 
-  const isViewed = (file: FileDiffMetadata) => viewed.has(fileFingerprint(file));
+  const isViewed = (file: FileDiffMetadata) =>
+    marks ? marks.has(file.name) : viewed.has(fileFingerprint(file));
 
   const isCollapsed = (file: FileDiffMetadata) =>
     folded.get(file.name) ?? (file.name !== firstFile && (isViewed(file) || isTestFile(file.name)));
@@ -195,6 +202,10 @@ const useFileFolding = (firstFile: string | undefined) => {
     setFolded((current) => new Map(current).set(name, collapsed));
 
   const markViewed = (file: FileDiffMetadata, value: boolean) => {
+    fold(file.name, value);
+
+    if (marks) return marks.set(file.name, value);
+
     const next = new Set(viewed);
     const fingerprint = fileFingerprint(file);
 
@@ -204,7 +215,6 @@ const useFileFolding = (firstFile: string | undefined) => {
 
     setViewed(next);
     saveViewed(next);
-    fold(file.name, value);
   };
 
   return { isViewed, isCollapsed, fold, markViewed };
@@ -359,10 +369,35 @@ export const DiffBrowser: FC<DiffBrowserProps> = (props) => (
   </WorkerPoolContextProvider>
 );
 
-const DiffPanes: FC<DiffBrowserProps> = ({
+const showing = (ready: boolean, selected: boolean, drawable: boolean, pending: boolean) => ({
+  skeleton: pending || (ready && selected && !drawable),
+  diff: ready && selected && drawable,
+  empty: ready && !selected,
+});
+
+const useDiffPicks = ({
   files,
   firstFile,
   firstLine,
+  viewed,
+  surface,
+  threads,
+  outsideTree,
+}: Pick<
+  DiffBrowserProps,
+  'files' | 'firstFile' | 'firstLine' | 'viewed' | 'surface' | 'outsideTree'
+> & { threads: DiffThread[] }) => {
+  const folding = useFileFolding(firstFile, viewed);
+  const jump = useFileJump(files, folding.fold, { firstFile, firstLine });
+
+  useSurfacePicks(surface, threads, jump.selected?.name, jump.jumpTo);
+  useOutsidePicks(outsideTree, jump.selected?.name, jump.jumpTo);
+
+  return { folding, ...jump };
+};
+
+const DiffPanes: FC<DiffBrowserProps> = ({
+  files,
   folder,
   scope,
   review,
@@ -379,23 +414,18 @@ const DiffPanes: FC<DiffBrowserProps> = ({
   fullScreen = false,
   surface,
   outsideTree,
+  ...arriving
 }) => {
   const [layout, setLayout] = useState<Layout>('unified');
   const tree = useDiffTree();
 
   useTreeCommand(fullScreen, tree);
 
-  const folding = useFileFolding(firstFile);
-
-  const { view, drawable, selected, jumpTo } = useFileJump(files, folding.fold, {
-    firstFile,
-    firstLine,
-  });
-
-  useSurfacePicks(surface, threads, selected?.name, jumpTo);
-  useOutsidePicks(outsideTree, selected?.name, jumpTo);
+  const picks = useDiffPicks({ ...arriving, files, surface, threads, outsideTree });
+  const { folding, view, drawable, selected, jumpTo } = picks;
 
   const treeControl = outsideTree ?? { shown: tree.desktopVisible, toggle: tree.toggle };
+  const shown = showing(ready, Boolean(selected), drawable, pending);
 
   return (
     <div data-diff-browser style={{ display: 'contents' }}>
@@ -415,9 +445,9 @@ const DiffPanes: FC<DiffBrowserProps> = ({
       )}
       <div style={{ display: 'contents', '--diff-tree-width': `${tree.width}px` } as CSSProperties}>
         {notices}
-        {(pending || (ready && selected && !drawable)) && skeleton}
+        {shown.skeleton && skeleton}
       </div>
-      {ready && selected && drawable && (
+      {shown.diff && selected && (
         <DiffContent
           view={view}
           files={files}
@@ -440,7 +470,7 @@ const DiffPanes: FC<DiffBrowserProps> = ({
           onSelect={jumpTo}
         />
       )}
-      {ready && !selected && empty}
+      {shown.empty && empty}
     </div>
   );
 };

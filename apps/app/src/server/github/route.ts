@@ -8,6 +8,7 @@ import {
   GithubReviewerChangeSchema,
   GithubReviewInputSchema,
   GithubThreadResolveSchema,
+  GithubViewedInputSchema,
 } from '@visor/shared/github';
 import type { GithubPull, GithubPulls, GithubPullsQuery } from '@visor/shared/github';
 import { Hono } from 'hono';
@@ -141,6 +142,11 @@ const createGithubReadRoutes = ({ github, pullReview }: Panels, linkedPulls: Lin
 
       return c.json(await github.readPullDiff(repository, number, c.req.raw.signal));
     })
+    .get(`${PULL}/viewed`, pull, async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      return c.json(await github.readViewedFiles(repository, number, c.req.raw.signal));
+    })
     .get(`${PULL}/review`, pull, async (c) => {
       const { repository, number } = c.req.valid('param');
 
@@ -186,6 +192,14 @@ const createGithubWriteRoutes = ({ github }: Panels) =>
       const { repository, number } = c.req.valid('param');
 
       await github.review(repository, number, c.req.valid('json'));
+
+      return c.json(ok);
+    })
+    .post(`${PULL}/viewed`, pull, jsonBody(GithubViewedInputSchema), async (c) => {
+      const { repository, number } = c.req.valid('param');
+      const { path, viewed } = c.req.valid('json');
+
+      await github.setViewedFile(repository, number, path, viewed);
 
       return c.json(ok);
     })
