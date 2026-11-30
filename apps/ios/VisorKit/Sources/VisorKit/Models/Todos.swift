@@ -64,7 +64,9 @@ extension VisorClient {
     "/api/todos/\(escape(todo.id))/\(action)"
   }
 
-  public func addTodo(_ title: String) async throws { try await send("/api/todos", ["title": title, "notes": ""]) }
+  public func addTodo(_ title: String, notes: String, links: TodoLinks) async throws {
+    try await send("/api/todos", links.created(title: title, notes: notes))
+  }
 
   public func toggle(_ todo: OwnerTodo) async throws {
     try await send(Self.todoPath(todo, todo.done ? "reopen" : "complete"), ["revision": todo.revision])

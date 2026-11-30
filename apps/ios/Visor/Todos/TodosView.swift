@@ -3,10 +3,9 @@ import VisorKit
 
 struct TodosView: View {
   @Environment(AppModel.self) private var app
-  @State private var capture = ""
   @State private var editing: OwnerTodo?
   @State private var completed = 0
-  @FocusState private var capturing: Bool
+  @State private var adding = false
 
   var body: some View {
     let groups = TodoGroups(app.dashboard?.todos ?? [])
@@ -38,11 +37,16 @@ struct TodosView: View {
     .overlay {
       if app.dashboard?.todos?.isEmpty ?? false {
         ContentUnavailableView(
-          "No todos", systemImage: "checkmark.circle", description: Text("Add one below, or ask Visor to."))
+          "No todos", systemImage: "checkmark.circle", description: Text("Tap + to add one, or ask Visor to."))
       }
     }
-    // 21 points in from each side lines the field up with the floating tab bar and the mascot button.
-    .pinnedBar(.bottom, inset: false) { captureField.padding(.horizontal, 21).padding(.bottom, 6) }
+    .toolbar {
+      ToolbarItem(placement: .topBarTrailing) {
+        Button("Add a todo", systemImage: "plus") { adding = true }.tint(Palette.text)
+      }
+    }
+    .toolbarVisibility(adding ? .hidden : .automatic, for: .tabBar)
+    .overlay { TodoComposer(shown: $adding) }
     .sheet(item: $editing) { TodoEditor(todo: $0).failureAlert() }
   }
 
@@ -72,34 +76,6 @@ struct TodosView: View {
       }
       .listRowBackground(Palette.panel)
     }
-  }
-
-  private var captureField: some View {
-    HStack(spacing: 8) {
-      Image(systemName: "plus.circle").foregroundStyle(Palette.green).font(.title3)
-
-      TextField("Add a todo", text: $capture, prompt: Text("Add a todo").foregroundStyle(Palette.dim))
-        .focused($capturing)
-        .submitLabel(.done)
-        .onSubmit(add)
-
-      if !capture.isEmpty {
-        SendButton(enabled: true, action: add)
-      }
-    }
-    .padding(.leading, 16)
-    .padding(.trailing, 6)
-    .frame(minHeight: 48)
-    .glassEffect(Palette.glass.interactive(), in: .capsule)
-  }
-
-  private func add() {
-    let title = capture.trimmingCharacters(in: .whitespacesAndNewlines)
-
-    guard !title.isEmpty else { return }
-
-    app.perform("Couldn't add the todo") { try await $0.addTodo(title) }
-    capture = ""
   }
 }
 

@@ -13,6 +13,20 @@ public struct TodoLinks: Sendable, Hashable {
     self.urls = urls
   }
 
+  public func created(title: String, notes: String) -> [String: JSONValue] {
+    var body: [String: JSONValue] = ["title": .string(title), "notes": .string(notes)]
+
+    if !conversationKeys.isEmpty { body["conversationKeys"] = .array(conversationKeys.map(JSONValue.string)) }
+
+    if !urls.isEmpty { body["urls"] = .array(urls.map(JSONValue.string)) }
+
+    if let ticket { body["ticket"] = .string(ticket) }
+
+    if let project { body["project"] = .string(project) }
+
+    return body
+  }
+
   public static func with(_ list: [String], _ value: String, set: Bool) -> [String] {
     set ? (list.contains(value) ? list : list + [value]) : list.filter { $0 != value }
   }
