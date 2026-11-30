@@ -3,6 +3,7 @@ import { KeyHint } from '@visor/cli-shared/components/KeyHint';
 import { SelectMenu } from '@visor/cli-shared/components/SelectMenu';
 import { paint, useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import { Fragment } from 'react';
 
 import type { NavigationRestore } from '../types/common';
 import type { View } from '../types/view';
@@ -11,7 +12,7 @@ import { RAIL_ICON_WIDTH, RAIL_WIDTH } from './layout';
 import type { sectionEntries } from './sections';
 
 type RailProps = {
-  sections: Section[];
+  groups: Section[][];
   selected: string;
   focused: boolean;
   iconsOnly: boolean;
@@ -59,7 +60,13 @@ const RailRow = ({
   );
 };
 
-export const Rail = ({ sections, selected, focused, iconsOnly }: RailProps) => {
+const RailRule = () => {
+  const hex = useHex();
+
+  return <box flexShrink={0} height={1} marginLeft={2} border={['top']} borderColor={hex.border} />;
+};
+
+export const Rail = ({ groups, selected, focused, iconsOnly }: RailProps) => {
   const hex = useHex();
 
   return (
@@ -68,18 +75,25 @@ export const Rail = ({ sections, selected, focused, iconsOnly }: RailProps) => {
       flexShrink={0}
       width={iconsOnly ? RAIL_ICON_WIDTH : RAIL_WIDTH}
       paddingTop={1}
-      paddingRight={1}
+      paddingRight={2}
       border={['right']}
       borderColor={hex.border}
     >
-      {sections.map((section) => (
-        <RailRow
-          key={section.id}
-          section={section}
-          selected={section.id === selected}
-          focused={focused}
-          iconsOnly={iconsOnly}
-        />
+      {groups.map((group, index) => (
+        <Fragment key={group.map(({ id }) => id).join()}>
+          {index > 0 && <RailRule />}
+          <box flexDirection="column" flexShrink={0} gap={1}>
+            {group.map((section) => (
+              <RailRow
+                key={section.id}
+                section={section}
+                selected={section.id === selected}
+                focused={focused}
+                iconsOnly={iconsOnly}
+              />
+            ))}
+          </box>
+        </Fragment>
       ))}
     </box>
   );

@@ -97,7 +97,7 @@ const Shell = ({ definition, initialView, onExit }: ShellProps) => {
       <box flexDirection="row" flexGrow={1} flexShrink={1}>
         {showRail ? (
           <Rail
-            sections={shell.sections}
+            groups={shell.groups}
             selected={shell.section.id}
             focused={!shell.paneFocused}
             iconsOnly={iconsOnly}

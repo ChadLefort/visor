@@ -148,7 +148,8 @@ const useShellKeys = ({ sections, section, railless, select, exit, leader }: She
 };
 
 export const useShell = ({ definition, initialView, exit }: UseShellOptions) => {
-  const sections = [homeSection, ...definition.sections];
+  const groups = [[homeSection], ...definition.sections];
+  const sections = groups.flat();
   const railless = Boolean(initialView);
   const start = initialView ?? rootView(homeSection);
   const views = useSectionViews(sections, definition.views, start, railless, exit);
@@ -170,6 +171,7 @@ export const useShell = ({ definition, initialView, exit }: UseShellOptions) => 
   useShellKeys({ sections, section, railless, select: views.select, exit, leader: leader.onKey });
 
   return {
+    groups,
     sections,
     section,
     currentView,

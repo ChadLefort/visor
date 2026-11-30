@@ -13,7 +13,7 @@ import type { SequenceBuffer } from '@visor/cli-shared/utils/keybind-sequences';
 
 import { definition } from '~/definition';
 
-const TREE = leaderTree(definition.views, [homeSection, ...definition.sections]);
+const TREE = leaderTree(definition.views, [homeSection, ...definition.sections.flat()]);
 const getCompletions = (prefix: string) => completionsIn(TREE, prefix);
 const getGroupTitle = (prefix: string) => groupTitleIn(TREE, prefix);
 

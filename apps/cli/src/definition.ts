@@ -4,10 +4,9 @@ import { sharedViews } from '@visor/cli-shared/app/views';
 
 export const definition: AppDefinition = {
   sections: [
-    sharedSections.github,
-    sharedSections.worktrees,
-    sharedSections.usage,
-    sharedSections.tools,
+    [sharedSections.github],
+    [sharedSections.worktrees],
+    [sharedSections.usage, sharedSections.tools],
   ],
   views: sharedViews,
   worktree: { label: 'Worktree' },

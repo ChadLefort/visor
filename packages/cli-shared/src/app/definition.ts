@@ -44,7 +44,7 @@ export type Section = {
 export type AppDefinition = {
   /** What Status checks and Fresh or a new worktree rebuilds in a workspace. */
   maintenance?: (workspace: string) => Promise<ManagedProvider['maintenance']>;
-  sections: Section[];
+  sections: Section[][];
   views: ViewTable;
   /** A fixed repository skips the GitHub repository picker. */
   githubRepo?: string;
