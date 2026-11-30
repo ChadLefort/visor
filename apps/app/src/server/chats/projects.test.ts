@@ -88,7 +88,7 @@ it('persists display metadata without changing the repository, conversation or p
   }
 });
 
-it("dashboard projects carry their favicon's version only when they have one and show it", async () => {
+it("dashboard projects carry their favicon's version only when they have one", async () => {
   const folder = await realpath(await mkdtemp(join(tmpdir(), 'pi-project-icon-version-')));
   const [site, docs] = [join(folder, 'site'), join(folder, 'docs')];
 
@@ -118,7 +118,7 @@ it("dashboard projects carry their favicon's version only when they have one and
     expect((await app.projects.projectIcon(site))?.version).toBe(version);
 
     await app.projects.editProject({ path: site, name: 'site', color: 'default', icon: 'globe' });
-    expect(await versionOf(site)).toBeUndefined();
+    expect(await versionOf(site)).toBe(version);
   } finally {
     await app.close();
     await rm(folder, { recursive: true, force: true });

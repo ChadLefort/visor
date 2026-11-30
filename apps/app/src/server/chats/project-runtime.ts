@@ -28,8 +28,7 @@ export const createProjectActionsView = (projects: ProjectActions) => {
     readProjectsWithIcons: async () =>
       Promise.all(
         (await projects.readProjects()).map(async (project) => {
-          const version =
-            project.icon === 'auto' ? (await readIcon(project.path))?.version : undefined;
+          const version = (await readIcon(project.path))?.version;
 
           return version ? { ...project, iconVersion: version } : project;
         }),
