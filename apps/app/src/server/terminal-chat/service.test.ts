@@ -219,3 +219,50 @@ test("keeps the first message to a new session queued until that session's trans
     rmSync(home, { recursive: true, force: true });
   }
 });
+
+test('clears a message a working subagent took, which the main transcript never shows', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+  const session = 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1';
+  const agents = join(claudeFolder(home), session, 'subagents');
+  const agent = join(agents, 'agent-a1.jsonl');
+
+  const sidechain = (uuid: string, content: string, extra: object = {}) =>
+    line({
+      uuid,
+      type: 'user',
+      isSidechain: true,
+      agentId: 'a1',
+      message: { role: 'user', content },
+      ...extra,
+    });
+
+  mkdirSync(agents, { recursive: true });
+  writeFileSync(join(claudeFolder(home), `${session}.jsonl`), harnesses[0]?.started ?? '');
+  writeFileSync(
+    join(agents, 'agent-a1.meta.json'),
+    JSON.stringify({ agentType: 'Explore', description: 'Measure the pages' }),
+  );
+  writeFileSync(agent, sidechain('t1', 'Measure the pages'));
+
+  const { snapshots, stop, queued, send } = follow(home, 'claude');
+
+  try {
+    await eventually(() => snapshots.at(-1)?.state === 'ready');
+    await send('Is Lighthouse enough?');
+    await eventually(() => queued()?.join('|') === 'Is Lighthouse enough?');
+
+    appendFileSync(
+      agent,
+      sidechain(
+        'm1',
+        'The user sent a new message while you were working:\nIs Lighthouse enough?\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.',
+        { isMeta: true, origin: { kind: 'human' } },
+      ),
+    );
+
+    await eventually(() => queued()?.length === 0);
+  } finally {
+    stop();
+    rmSync(home, { recursive: true, force: true });
+  }
+});

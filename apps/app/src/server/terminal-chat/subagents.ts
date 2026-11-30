@@ -28,6 +28,7 @@ export const shownTranscript = async (
     transcript: agent ?? session,
     agent,
     agents: listing.agents.toSorted((a, b) => startedAt(b) - startedAt(a)).map(toChatAgent),
+    subagents: listing.agents,
     watchPaths: listing.watchPaths,
   };
 };

@@ -7,6 +7,7 @@ type QueuedPane = {
   last?: string;
   seen: Set<string>;
   prompts: TerminalChatQueued[];
+  since?: number;
 };
 
 const flat = (text: string) => text.replaceAll(/\s+/g, ' ').trim();
@@ -26,6 +27,12 @@ const take = (prompts: TerminalChatQueued[], landed: Message) => {
   return prompts.filter((_, index) => index !== (match === -1 ? 0 : match));
 };
 
+const takeSame = (prompts: TerminalChatQueued[], landed: Message) => {
+  const match = prompts.findIndex((prompt) => flat(prompt.text) === flat(landed.text));
+
+  return match === -1 ? prompts : prompts.toSpliced(match, 1);
+};
+
 // oxlint-disable-next-line visor/comments
 // Harnesses queue what arrives mid-turn and most write nothing of it until they take it.
 export const createQueuedPrompts = () => {
@@ -34,6 +41,15 @@ export const createQueuedPrompts = () => {
 
   const changed = (pane: QueuedPane) => {
     for (const listener of pane.listeners) listener();
+  };
+
+  const settle = (pane: QueuedPane, prompts: TerminalChatQueued[]) => {
+    if (prompts.length !== pane.prompts.length) {
+      pane.prompts = prompts;
+      changed(pane);
+    }
+
+    return pane.prompts;
   };
 
   const follow = (paneKey: string, onChange: () => void) => {
@@ -57,6 +73,8 @@ export const createQueuedPrompts = () => {
     sent += 1;
 
     const prompt = { id: `queued-${sent}`, ...message };
+
+    if (pane.prompts.length === 0) pane.since = Date.now();
 
     pane.prompts = [...pane.prompts, prompt];
     changed(pane);
@@ -96,17 +114,37 @@ export const createQueuedPrompts = () => {
 
     pane.last = messages.at(-1)?.id ?? pane.last;
 
-    const prompts = landed.reduce(take, pane.prompts);
-
-    if (prompts.length !== pane.prompts.length) {
-      pane.prompts = prompts;
-      changed(pane);
-    }
-
-    return pane.prompts;
+    return settle(pane, landed.reduce(take, pane.prompts));
   };
 
-  return { follow, queue, observe };
+  // oxlint-disable-next-line visor/comments
+  // A subagent can take a message too, when the agent's own screen shows it, and its transcript
+  // holds its task and others' messages besides, so only the same text counts.
+  const observeAgents = (
+    paneKey: string,
+    sessionId: string,
+    messages: readonly Message[],
+  ): TerminalChatQueued[] => {
+    const pane = panes.get(paneKey);
+
+    if (pane?.sessionId !== sessionId) return [];
+
+    const landed = messages.filter(
+      (message) => message.role === 'user' && !pane.seen.has(message.id),
+    );
+
+    for (const { id } of landed) pane.seen.add(id);
+
+    return settle(pane, landed.reduce(takeSame, pane.prompts));
+  };
+
+  const waitingSince = (paneKey: string) => {
+    const pane = panes.get(paneKey);
+
+    return pane?.prompts.length ? pane.since : undefined;
+  };
+
+  return { follow, queue, observe, observeAgents, waitingSince };
 };
 
 export type QueuedPrompts = ReturnType<typeof createQueuedPrompts>;

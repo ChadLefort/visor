@@ -634,4 +634,28 @@ describe('Claude Code subagents', () => {
     ]);
     expect(parseClaudeTranscript(raw, 60).messages).toEqual([]);
   });
+
+  test('shows what the owner sends a working subagent as their own message', () => {
+    const wrapped = (origin: string) => ({
+      ...sidechain(
+        'a1',
+        `m-${origin}`,
+        'user',
+        'The user sent a new message while you were working:\nIs Lighthouse enough?\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.',
+      ),
+      isMeta: true,
+      origin: { kind: origin },
+    });
+
+    const raw = jsonl(
+      sidechain('a1', 'u1', 'user', 'Find the routes'),
+      wrapped('human'),
+      wrapped('coordinator'),
+    );
+
+    expect(parseClaudeTranscript(raw, 60, 'a1').messages.map(({ text }) => text)).toEqual([
+      'Find the routes',
+      'Is Lighthouse enough?',
+    ]);
+  });
 });

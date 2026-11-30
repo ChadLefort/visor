@@ -76,6 +76,45 @@ test('keeps what waits while the chat reopens, and drops it when the pane change
   expect(queued.observe(pane, 's2', [user('v1', 'Another session')])).toEqual([]);
 });
 
+test('clears a message a subagent took only when its text is the same', () => {
+  const { queued, shown } = watched();
+
+  const agents = (messages: Message[]) =>
+    queued.observeAgents(pane, 's1', messages).map(({ text }) => text);
+
+  shown([user('u1', 'Check the build')]);
+  queued.queue(pane, { text: 'Is Lighthouse enough?', images: 0 });
+  queued.queue(pane, { text: 'Also deploy', images: 0 });
+
+  expect(agents([user('t1', 'Find the routes'), user('t2', 'Also deploy now')])).toEqual([
+    'Is Lighthouse enough?',
+    'Also deploy',
+  ]);
+  expect(agents([user('t1', 'Find the routes'), user('t3', 'Is  Lighthouse\nenough?')])).toEqual([
+    'Also deploy',
+  ]);
+  expect(queued.observeAgents(pane, 's2', [user('t4', 'Also deploy')])).toEqual([]);
+  expect(shown([user('u1', 'Check the build')])).toEqual(['Also deploy']);
+});
+
+test('says since when a message waits, so only subagents written since need reading', () => {
+  const { queued, shown } = watched();
+
+  shown([user('u1', 'Check the build')]);
+
+  expect(queued.waitingSince(pane)).toBeUndefined();
+
+  const before = Date.now();
+
+  queued.queue(pane, { text: 'Also deploy', images: 0 });
+
+  expect(queued.waitingSince(pane)).toBeGreaterThanOrEqual(before);
+
+  shown([user('u1', 'Check the build'), user('u2', 'Also deploy')]);
+
+  expect(queued.waitingSince(pane)).toBeUndefined();
+});
+
 test("doesn't queue for a pane no chat view has read yet", () => {
   const queued = createQueuedPrompts();
 

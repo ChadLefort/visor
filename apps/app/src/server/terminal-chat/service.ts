@@ -30,7 +30,12 @@ import { claudeAdapter } from './adapters/claude';
 import { codexAdapter } from './adapters/codex';
 import { opencodeAdapter } from './adapters/opencode';
 import { piAdapter } from './adapters/pi';
-import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from './adapters/types';
+import type {
+  ParsedTranscript,
+  TranscriptAdapter,
+  TranscriptCandidate,
+  TranscriptSubagent,
+} from './adapters/types';
 import { createLocalImageLoader } from './images';
 import type { LocalImageLoader } from './images';
 import { createSessionMatcher } from './match';
@@ -477,6 +482,25 @@ const readTranscript = async (
     : base;
 };
 
+const readAgentMessages = async (
+  context: FollowerContext,
+  home: string,
+  agents: readonly TranscriptSubagent[],
+  limit: number,
+) => {
+  const read = async (agent: TranscriptSubagent) => {
+    const parsed = context.adapter.readSession
+      ? await context.adapter.readSession(agent.id, home, limit)
+      : context.adapter.parse((await readBoundedTail(agent.filePath)).text, limit, agent.id);
+
+    return parsed.messages;
+  };
+
+  // oxlint-disable-next-line visor/comments
+  // A subagent's transcript can go away between listing it and reading it.
+  return (await Promise.all(agents.map((agent) => read(agent).catch(() => [])))).flat();
+};
+
 const emitSelectedSnapshot = async (
   state: PaneRefreshState,
   currentHome: string,
@@ -496,15 +520,25 @@ const emitSelectedSnapshot = async (
   );
 
   const { transcript, agent } = shown;
+  const since = context.queued.waitingSince(context.target.paneKey);
+
+  const touched =
+    since === undefined
+      ? []
+      : shown.subagents.filter((other) => other.id !== agent?.id && other.updatedAt >= since);
 
   if (isClosed()) return;
 
   rebindWatcher(dirname(transcript.filePath), transcript.filePath, [
     ...(context.adapter.extraWatchPaths?.(transcript.id, currentHome) ?? []),
     ...shown.watchPaths,
+    ...touched.map(({ filePath }) => filePath),
   ]);
 
-  const enriched = await readTranscript(state, currentHome, root, transcript, agent?.id);
+  const [enriched, elsewhere] = await Promise.all([
+    readTranscript(state, currentHome, root, transcript, agent?.id),
+    readAgentMessages(context, currentHome, touched, state.limit),
+  ]);
 
   if (!enriched || isClosed()) return;
 
@@ -529,6 +563,14 @@ const emitSelectedSnapshot = async (
 
   if (isClosed()) return;
 
+  if (!agent) context.queued.observe(context.target.paneKey, selected.id, parsed.messages);
+
+  const queued = context.queued.observeAgents(
+    context.target.paneKey,
+    selected.id,
+    agent ? [...parsed.messages, ...elsewhere] : elsewhere,
+  );
+
   emitter.emit({
     harness: context.harness,
     status: agent ? agentStatus(agent.state) : getStatus(),
@@ -539,9 +581,7 @@ const emitSelectedSnapshot = async (
     parsed: agent
       ? { ...parsed, question: undefined }
       : withScreenQuestion(state, parsed, prompt?.question),
-    queued: agent
-      ? []
-      : context.queued.observe(context.target.paneKey, selected.id, parsed.messages),
+    queued,
     availableModels,
     context: buildContext(context.harness, parsed),
     providerUsage,

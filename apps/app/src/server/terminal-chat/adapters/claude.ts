@@ -224,6 +224,34 @@ const recordClaudeToolResults = (content: unknown[], id: string, state: Transcri
   });
 };
 
+const MID_TURN_START = 'The user sent a new message while you were working:\n';
+
+const MID_TURN_END = '\n\nThis is how Claude Code surfaces messages';
+
+// oxlint-disable-next-line visor/comments
+// A running subagent gets what the owner sends it as a meta entry that wraps the message.
+const unwrapMidTurn = (entry: ClaudeEntry): ClaudeEntry => {
+  const { content } = entry.message;
+
+  if (
+    !entry.isMeta ||
+    entry.origin.kind !== 'human' ||
+    typeof content !== 'string' ||
+    !content.startsWith(MID_TURN_START)
+  ) {
+    return entry;
+  }
+
+  const body = content.slice(MID_TURN_START.length);
+  const end = body.lastIndexOf(MID_TURN_END);
+
+  return {
+    ...entry,
+    isMeta: false,
+    message: { ...entry.message, content: end === -1 ? body : body.slice(0, end) },
+  };
+};
+
 const handleClaudeUser = (entry: ClaudeEntry, id: string, state: TranscriptParseState) => {
   const { content } = entry.message;
 
@@ -358,7 +386,7 @@ export const parseClaudeTranscript = (
 
     const id = entry.uuid || `claude-${index}`;
 
-    if (entry.type === 'user') handleClaudeUser(entry, id, state);
+    if (entry.type === 'user') handleClaudeUser(unwrapMidTurn(entry), id, state);
     else if (entry.type === 'attachment') handleClaudeAttachment(entry, id, state);
     else if (entry.type === 'assistant') handleClaudeAssistant(entry, id, state);
     else if (entry.type === 'system') handleClaudeSystem(entry, id, state);
