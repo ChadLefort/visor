@@ -73,9 +73,6 @@ struct Wordmark: View {
   }
 }
 
-/// A switch over a large-title list, like Work's filter, as the list's first row: it moves with the
-/// title when the list is pulled to refresh, and scrolls away under the bar with it. A pinned bar
-/// stays put while a large title moves, so the title would land under it.
 extension View {
   func pinnedBar<Bar: View>(_ edge: VerticalEdge, inset: Bool = true, @ViewBuilder _ bar: () -> Bar) -> some View {
     let content = bar()
@@ -89,8 +86,9 @@ extension View {
         content
       }
     }
-    // The soft edge: a hard one on top would cover the navigation bar's large title and blur it.
-    .scrollEdgeEffectStyle(.soft, for: edge == .top ? .top : .bottom)
+    // oxlint-disable-next-line visor/comments
+    // A soft top edge only fades, so rows show through between a bar's controls; a hard one frosts behind them all.
+    .scrollEdgeEffectStyle(edge == .top ? .hard : .soft, for: edge == .top ? .top : .bottom)
   }
 
   func screenBackground() -> some View {

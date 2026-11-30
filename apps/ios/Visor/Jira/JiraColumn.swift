@@ -45,6 +45,7 @@ struct JiraColumn: View {
         .padding(.horizontal, 10)
         .padding(.bottom, 12)
       }
+      .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 14, bottomTrailingRadius: 14))
       .refreshable { await onRefresh() }
     }
     .background(targeted && !refuses ? Palette.active : Palette.panelDark, in: .rect(cornerRadius: 14))

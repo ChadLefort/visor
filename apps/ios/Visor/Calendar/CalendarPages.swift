@@ -164,7 +164,7 @@ private struct WeekTimeline: View {
 
     VStack(spacing: 0) {
       HStack(spacing: 0) {
-        Color.clear.frame(width: Timeline.gutter, height: 1)
+        Color.clear.frame(width: Timeline.gutter(compact: true), height: 1)
 
         ForEach(days, id: \.self) { day in
           Button {
@@ -215,9 +215,14 @@ private struct AllDayRow: View {
   var body: some View {
     let all = days.map { events.on($0).filter(\.allDay) }
 
+    let compact = days.count > 1
+
     if all.contains(where: { !$0.isEmpty }) {
       HStack(alignment: .top, spacing: 2) {
-        Color.clear.frame(width: Timeline.gutter, height: 1)
+        Text(compact ? "" : "all-day").font(.mono(9)).foregroundStyle(Palette.dim).lineLimit(1)
+          .frame(width: Timeline.gutter(compact: compact) - 5, alignment: .trailing)
+          .padding(.top, 3)
+          .padding(.trailing, 3)
 
         ForEach(Array(all.enumerated()), id: \.offset) { _, dayEvents in
           VStack(spacing: 2) {
@@ -225,12 +230,13 @@ private struct AllDayRow: View {
               Button {
                 open(event)
               } label: {
-                Text(event.title).font(.caption2.weight(.semibold)).lineLimit(1)
+                Text(event.title).font(compact ? .system(size: 10, weight: .semibold) : .caption.weight(.semibold))
+                  .lineLimit(1)
                   .foregroundStyle(Palette.bg)
-                  .padding(.horizontal, 6)
-                  .padding(.vertical, 3)
+                  .padding(.horizontal, compact ? 4 : 8)
+                  .padding(.vertical, compact ? 2 : 4)
                   .frame(maxWidth: .infinity, alignment: .leading)
-                  .background(EventRow.tint(event), in: .rect(cornerRadius: 6))
+                  .background(EventRow.tint(event), in: .rect(cornerRadius: compact ? 4 : 6))
               }
               .buttonStyle(.plain)
               .accessibilityLabel("\(event.title), all day")
@@ -245,7 +251,7 @@ private struct AllDayRow: View {
 }
 
 private struct Timeline: View {
-  static let gutter: CGFloat = 40
+  static func gutter(compact: Bool) -> CGFloat { compact ? 28 : 40 }
 
   let days: [Date]
   let events: CalendarDays
@@ -257,16 +263,29 @@ private struct Timeline: View {
   var body: some View {
     ScrollView {
       GeometryReader { geometry in
-        let column = (geometry.size.width - Self.gutter) / CGFloat(days.count)
+        let gutter = Self.gutter(compact: compact)
+        let column = (geometry.size.width - gutter) / CGFloat(days.count)
 
         ZStack(alignment: .topLeading) {
+          ForEach(Array(days.enumerated()), id: \.offset) { index, day in
+            if isToday(day), days.count > 1 {
+              Rectangle().fill(Palette.accent.opacity(0.06)).frame(width: column, height: hour * 24)
+                .offset(x: gutter + CGFloat(index) * column)
+            }
+
+            if index > 0 {
+              Rectangle().fill(Palette.borderSubtle.opacity(0.6)).frame(width: 1, height: hour * 24)
+                .offset(x: gutter + CGFloat(index) * column)
+            }
+          }
+
           ForEach(0..<24, id: \.self) { hour in
             Rectangle().fill(Palette.borderSubtle).frame(height: 1)
-              .offset(x: Self.gutter, y: CGFloat(hour) * self.hour)
-              .frame(width: geometry.size.width - Self.gutter)
+              .offset(x: gutter, y: CGFloat(hour) * self.hour)
+              .frame(width: geometry.size.width - gutter)
 
-            Text(Self.label(hour)).font(.mono(10)).foregroundStyle(Palette.dim)
-              .frame(width: Self.gutter - 6, alignment: .trailing)
+            Text(Self.label(hour)).font(.mono(compact ? 9 : 10)).foregroundStyle(Palette.dim)
+              .frame(width: gutter - 5, height: 12, alignment: .trailing)
               .offset(y: CGFloat(hour) * self.hour - 6)
               .opacity(hour == 0 ? 0 : 1)
           }
@@ -275,7 +294,10 @@ private struct Timeline: View {
             let placed = blocks(on: day)
 
             ForEach(placed, id: \.event.id) { block in
-              let width = column / CGFloat(block.of)
+              // oxlint-disable-next-line visor/comments
+              // A week's columns are too narrow to split, so overlapping events stack, each indented a little.
+              let indent = compact ? CGFloat(block.lane) * 8 : 0
+              let width = compact ? column - indent : column / CGFloat(block.of)
 
               Button {
                 open(block.event)
@@ -284,12 +306,14 @@ private struct Timeline: View {
               }
               .buttonStyle(.plain)
               .frame(width: max(width - 2, 4), height: max(block.height - 2, 20))
-              .offset(x: Self.gutter + CGFloat(index) * column + CGFloat(block.lane) * width + 1, y: block.top)
+              .offset(
+                x: gutter + CGFloat(index) * column + (compact ? indent : CGFloat(block.lane) * width) + 1, y: block.top
+              )
             }
 
             if isToday(day) {
               let now = Self.offset(of: .now, from: day, hour: hour)
-              let left = Self.gutter + CGFloat(index) * column
+              let left = gutter + CGFloat(index) * column
 
               Rectangle().fill(Palette.red).frame(width: column, height: 2)
                 .offset(x: left, y: now - 1)
@@ -361,36 +385,46 @@ private struct EventBlock: View {
   var body: some View {
     let tint = EventRow.tint(event)
 
-    ViewThatFits(in: .vertical) {
-      VStack(alignment: .leading, spacing: 1) {
-        title
+    Group {
+      if compact {
+        title.lineLimit(nil)
+      } else {
+        ViewThatFits(in: .vertical) {
+          VStack(alignment: .leading, spacing: 1) {
+            title
+            detail
+          }
+          .lineLimit(2)
 
-        if !compact { detail }
-      }
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+              title.fixedSize()
+              detail.fixedSize()
+            }
 
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: 6) {
-          title.fixedSize()
-          if !compact { detail.fixedSize() }
+            title
+          }
+          .lineLimit(1)
         }
-
-        title
       }
-      .lineLimit(1)
     }
-    .lineLimit(compact ? 3 : 2)
-    .padding(.horizontal, compact ? 3 : 8)
-    .padding(.vertical, 3)
+    .padding(.leading, compact ? 5 : 9)
+    .padding(.trailing, compact ? 2 : 6)
+    .padding(.vertical, compact ? 2 : 3)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background(tint.opacity(0.2), in: .rect(cornerRadius: compact ? 5 : 8))
-    .overlay(alignment: .leading) { Rectangle().fill(tint).frame(width: 3) }
-    .clipShape(.rect(cornerRadius: compact ? 5 : 8))
+    .background(tint.opacity(0.24), in: .rect(cornerRadius: compact ? 4 : 8))
+    .background(Palette.bg, in: .rect(cornerRadius: compact ? 4 : 8))
+    .overlay {
+      RoundedRectangle(cornerRadius: compact ? 4 : 8).strokeBorder(Palette.bg, lineWidth: compact ? 1 : 0)
+    }
+    .overlay(alignment: .leading) { Rectangle().fill(tint).frame(width: compact ? 2 : 3) }
+    .clipShape(.rect(cornerRadius: compact ? 4 : 8))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("\(event.title), \(event.startTime)")
   }
 
   private var title: some View {
-    Text(event.title).font(compact ? .caption2.weight(.semibold) : .subheadline.weight(.semibold))
+    Text(event.title).font(compact ? .system(size: 11, weight: .semibold) : .subheadline.weight(.semibold))
       .foregroundStyle(Palette.text)
   }
 
