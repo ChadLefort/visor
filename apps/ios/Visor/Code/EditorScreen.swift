@@ -58,11 +58,8 @@ struct EditorScreen: View {
       }
     }
     .animation(.snappy, value: editor.selected)
-    .pageTitle(title)
+    .pageTitle(title, menu: editor.ready && !editor.tabs.isEmpty ? OpenFilesMenu(editor: editor) : nil)
     .navigationBarTitleDisplayMode(.inline)
-    .toolbarTitleMenu {
-      if editor.ready && !editor.tabs.isEmpty { OpenFilesMenu(editor: editor) }
-    }
     .commentSheets(editor)
     .toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {
