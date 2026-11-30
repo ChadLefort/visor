@@ -24,7 +24,7 @@ struct TerminalAgentSwitcher: View {
       HStack(spacing: 5) {
         Image(systemName: "point.3.connected.trianglepath.dotted")
           .foregroundStyle(running ? Palette.accent : Palette.text)
-        Text(shownId == nil ? "Main" : label).lineLimit(1).frame(maxWidth: 140)
+        Text(shownId == nil ? "Main" : label).lineLimit(1)
         Text("+\(agents.count)").foregroundStyle(Palette.dim)
         Image(systemName: "chevron.down").font(.caption2.weight(.bold))
       }

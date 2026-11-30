@@ -159,7 +159,6 @@ struct AttachmentTray: View {
         }
       }
     }
-    .scrollClipDisabled()
     .padding(.top, 2)
     .fullScreenCover(item: $marking, onDismiss: onDismiss) { marking in
       ImageMarkupView(attachment: marking.image) { markUp?(marking.index, $0) }

@@ -63,6 +63,7 @@ struct AppStack: View {
       let shown = max(0, min(width, (app.sidebarOpen ? width : 0) + drag))
 
       let corner = 32 * min(1, shown / 60)
+      let behind = app.paletteOpen ? 1 : min(app.palettePull, 1)
 
       ZStack(alignment: .leading) {
         Sidebar()
@@ -83,6 +84,8 @@ struct AppStack: View {
 
         AppTabs()
           .background(Palette.bg.ignoresSafeArea())
+          .blur(radius: 10 * behind)
+          .scaleEffect(1 - 0.05 * behind)
           .overlay {
             Color.black.opacity(0.3 * shown / width)
               .ignoresSafeArea()
@@ -112,8 +115,6 @@ struct AppStack: View {
     .overlay { NewChatComposer() }
     .overlay {
       ZStack {
-        PaletteGlow(pull: app.palettePull, open: app.paletteOpen)
-
         if app.paletteOpen {
           CommandPalette()
         } else if app.palettePull > 0 {
@@ -177,7 +178,6 @@ private struct AppTabs: View {
             }
             .routes()
             .toolbarTitleDisplayMode(.inline)
-            .scrollEdgeEffectStyle(.hard, for: .top)
             // From the path, so a screen however it opens, from a notification or the Live Activity too,
             // hides the bar. On the root, since on the stack it overrides a folder's diff hiding it.
             .toolbarVisibility(barHidden(place) ? .hidden : .automatic, for: .tabBar)
@@ -362,7 +362,11 @@ struct Sidebar: View {
           }
 
           Spacer()
-          Image(systemName: "gearshape").foregroundStyle(Palette.dim)
+          Image(systemName: "gearshape")
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Palette.accent)
+            .frame(width: 40, height: 40)
+            .glassEffect(Palette.glass, in: .circle)
         }
         .foregroundStyle(Palette.text)
         .padding(.horizontal, 20)
@@ -571,7 +575,7 @@ extension View {
 
   func routes() -> some View {
     navigationDestination(for: Route.self) {
-      RouteScreen(route: $0).toolbarTitleDisplayMode(.inline).scrollEdgeEffectStyle(.hard, for: .top)
+      RouteScreen(route: $0).toolbarTitleDisplayMode(.inline)
     }
   }
 }

@@ -21,7 +21,7 @@ struct CommandPalette: View {
     let first = sections.first?.entries.first
 
     ZStack(alignment: .top) {
-      Color.black.opacity(0.45)
+      Color.black.opacity(0.25)
         .ignoresSafeArea()
         .onTapGesture { close() }
         .accessibilityLabel("Close Go to")
@@ -43,7 +43,7 @@ struct CommandPalette: View {
       .padding(.horizontal, 12)
       .padding(.top, 8)
       .padding(.bottom, 32)
-      .transition(.move(edge: .top).combined(with: .opacity))
+      .transition(.scale(scale: 0.92, anchor: .top).combined(with: .opacity))
     }
     .onAppear { typing = true }
     .onKeyPress(.escape) {

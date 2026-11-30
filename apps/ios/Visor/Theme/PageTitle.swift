@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 extension View {
   func pageTitle(_ title: String, subtitle: String? = nil) -> some View {
@@ -7,15 +6,16 @@ extension View {
       .toolbar(removing: .title)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
-          VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.mono(17, weight: .semibold)).foregroundStyle(Palette.text)
+          CappedWidth(most: 210) {
+            VStack(alignment: .leading, spacing: 0) {
+              Text(title).font(.mono(17, weight: .semibold)).foregroundStyle(Palette.text)
 
-            if let subtitle, !subtitle.isEmpty {
-              Text(subtitle).font(.caption).foregroundStyle(Palette.dim)
+              if let subtitle, !subtitle.isEmpty {
+                Text(subtitle).font(.caption).foregroundStyle(Palette.dim)
+              }
             }
+            .lineLimit(1)
           }
-          .lineLimit(1)
-          .frame(width: PageTitleWidth.of(title, subtitle), alignment: .leading)
           .accessibilityElement(children: .combine)
           .accessibilityAddTraits(.isHeader)
         }
@@ -25,20 +25,20 @@ extension View {
 }
 
 // oxlint-disable-next-line visor/comments
-// A leading toolbar item gets only the width it asks for, and a Text in one asks for almost none, so the
-// title measures itself, up to what leaves room for the bar's buttons.
-private enum PageTitleWidth {
-  static let most: CGFloat = 220
+// A leading toolbar item gets only the width it's proposed, which leaves a Text a few letters, so this takes
+// the title's own width, up to a cap that leaves the bar's buttons room, and truncates past it.
+private struct CappedWidth: Layout {
+  let most: CGFloat
 
-  static func of(_ title: String, _ subtitle: String?) -> CGFloat {
-    let mono = UIFont(name: Fonts.monoFace, size: 17) ?? .systemFont(ofSize: 17, weight: .semibold)
-    let titleFont = UIFontMetrics(forTextStyle: .headline).scaledFont(for: mono)
-    let captionFont = UIFont.preferredFont(forTextStyle: .caption1)
-    let widths = [
-      (title as NSString).size(withAttributes: [.font: titleFont]).width,
-      ((subtitle ?? "") as NSString).size(withAttributes: [.font: captionFont]).width,
-    ]
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    guard let child = subviews.first else { return .zero }
 
-    return min((widths.max() ?? 0).rounded(.up) + 4, most)
+    let width = min(child.sizeThatFits(.unspecified).width, most)
+
+    return child.sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
   }
 }

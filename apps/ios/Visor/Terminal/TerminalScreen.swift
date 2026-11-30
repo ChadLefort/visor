@@ -173,11 +173,11 @@ private struct TerminalContent: View {
     .navigationBarBackButtonHidden(choosing)
     .toolbar {
       if let workspace, choosing {
-        ToolbarItem(placement: .principal) {
+        ToolbarItem(placement: .topBarLeading) {
           Button("Close the tabs", systemImage: "xmark") { workspace.switching = false }
         }
       }
-      ToolbarItem(placement: .topBarLeading) { heading }
+      ToolbarItem(placement: .principal) { heading }
       if let pane = currentPane, !choosing, pane.chatHarness != nil {
         ToolbarItem(placement: .topBarTrailing) {
           Button {
