@@ -36,6 +36,7 @@ struct TerminalsView: View {
     .sensoryFeedback(.success, trigger: drag.drops)
     .navigationTitle("Terminals")
     .toolbar { ToolbarItem(placement: .topBarTrailing) { NewTerminalMenu() } }
+    .paletteButton()
     .task {
       guard let client = app.client else { return }
 

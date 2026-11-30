@@ -242,6 +242,9 @@ private struct TerminalContent: View {
 
   private var menu: some View {
     Menu("Terminal", systemImage: "ellipsis") {
+      Button("Go to", systemImage: "magnifyingglass") { app.paletteOpen = true }
+        .accessibilityIdentifier("palette")
+
       Button("Larger text", systemImage: "textformat.size.larger") {
         fontSize = min(fontSize + 1, TerminalSettings.fontSizes.upperBound)
       }
