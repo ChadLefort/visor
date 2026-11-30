@@ -48,14 +48,18 @@ struct GhostSections: View {
   }
 }
 
+// oxlint-disable-next-line visor/comments
+// SwiftUI can draw text off the main thread, where the theme store can't be read, so the color comes in.
 private struct Bones: TextRenderer {
+  let color: Color
+
   func draw(layout: Text.Layout, in context: inout GraphicsContext) {
     for line in layout {
       let bounds = line.typographicBounds.rect
       let height = (bounds.height * 0.55).rounded()
       let bone = CGRect(x: bounds.minX, y: bounds.midY - height / 2, width: bounds.width, height: height)
 
-      context.fill(Capsule().path(in: bone), with: .color(Palette.border))
+      context.fill(Capsule().path(in: bone), with: .color(color))
     }
   }
 }
@@ -69,7 +73,7 @@ private struct Ghost: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .textRenderer(Bones())
+      .textRenderer(Bones(color: Palette.border))
       .saturation(0)
       .opacity(still || bright ? 1 : 0.45)
       .opacity(shown ? 1 : 0)
