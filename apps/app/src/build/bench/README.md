@@ -1,6 +1,6 @@
 # Performance bench
 
-Measures Visor's bundle size, server, page loads, streaming, and idle cost against fixture workloads, and compares runs.
+Measures Visor's bundle size, server, page loads, streaming, idle cost and input responsiveness against fixture workloads, and compares runs.
 
 ## Run
 

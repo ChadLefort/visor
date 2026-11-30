@@ -233,7 +233,7 @@ const opening: Interaction = {
 const SECTIONS = ['/settings/keyboard', '/settings/notifications'];
 
 // oxlint-disable-next-line visor/comments
-// A mouse click on a section the page opened a moment before sometimes leaves Settings where it is, so these go by keyboard.
+// In the bench's Chrome a mouse click on a Settings section sometimes leaves the page where it is, and Enter never has, so these go by keyboard.
 
 const switching: Interaction = {
   name: 'switching a settings section',
