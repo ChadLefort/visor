@@ -5,16 +5,18 @@ extension View {
     navigationTitle(title)
       .toolbar(removing: .title)
       .toolbar {
-        // oxlint-disable-next-line visor/comments
-        // The bar can keep a leading item's first width when its text changes during a push, like a board name
-        // arriving, which leaves the wider line hanging off it. A new id makes it a new item, measured again.
-        ToolbarItem(id: "title \(title) \(subtitle ?? "")", placement: .topBarLeading) {
+        ToolbarItem(placement: .topBarLeading) {
           CappedWidth(most: 210) {
             VStack(alignment: .leading, spacing: 0) {
               Text(title).font(.mono(17, weight: .semibold)).foregroundStyle(Palette.text)
 
+              // oxlint-disable-next-line visor/comments
+              // The bar sizes the item before a late subtitle (a board name) arrives during a push and centers
+              // the wider text on that stale width, over the back button. Taking no width of its own, the
+              // subtitle draws from the leading edge and the item stays the title's width.
               if let subtitle, !subtitle.isEmpty {
-                Text(subtitle).font(.caption).foregroundStyle(Palette.dim)
+                CappedWidth(most: 210) { Text(subtitle).font(.caption).foregroundStyle(Palette.dim) }
+                  .frame(width: 0, alignment: .leading)
               }
             }
             .lineLimit(1)
