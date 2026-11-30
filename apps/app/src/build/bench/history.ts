@@ -17,6 +17,8 @@ export const metricGroup = (name: string) => {
 
   if (prefix === 'load') return 'loads';
 
+  if (prefix === 'interaction') return 'interactions';
+
   return prefix === 'endpoint' ? 'endpoints' : prefix;
 };
 

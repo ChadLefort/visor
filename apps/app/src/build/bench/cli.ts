@@ -15,6 +15,7 @@ import { measureEndpoints } from './endpoints';
 import { measureFrame } from './frame';
 import { DEFAULT_HISTORY, formatHistory, recordResult } from './history';
 import type { RunStatus } from './history';
+import { measureInteractions } from './interactions';
 import { buildIos, measureIos } from './ios';
 import { measureLighthouse } from './lighthouse';
 import {
@@ -243,7 +244,7 @@ const measureDemoGroups = async (
   demoLog: string[],
   reports: { path: string; progress: (message: string) => void },
 ) => {
-  const demo = wants('server', 'loads', 'shift', 'stream', 'idle', 'lighthouse')
+  const demo = wants('server', 'loads', 'shift', 'stream', 'idle', 'interactions', 'lighthouse')
     ? await step('demo start', () => startDemo(demoLog))
     : undefined;
 
@@ -269,7 +270,7 @@ const measureDemoGroups = async (
 
     // A chat that finishes mid-stream would add its own updates to the streaming numbers, and a
     // reply still arriving would move its conversation while the shift group watches it.
-    if (demo && wants('shift', 'stream', 'idle', 'lighthouse')) {
+    if (demo && wants('shift', 'stream', 'idle', 'interactions', 'lighthouse')) {
       await step('demo settling', () => settle(demo.origin));
     }
 
@@ -294,6 +295,10 @@ const measureDemoGroups = async (
 
     if (demo && wants('idle')) {
       metrics.push(...(await step('idle', () => measureIdle(demo.origin))));
+    }
+
+    if (demo && wants('interactions')) {
+      metrics.push(...(await step('interactions', () => measureInteractions(demo.origin))));
     }
   } finally {
     await closeBrowser();
@@ -345,6 +350,7 @@ const measure = async (
       'shift',
       'stream',
       'idle',
+      'interactions',
       'ios',
       'lighthouse',
     )

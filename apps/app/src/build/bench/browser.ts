@@ -37,6 +37,23 @@ const medians = async <T extends Record<string, number>>(
 // DevTools hook, production builds included, so a stand-in hook counts them.
 const PROBE = `(() => {
   const probe = (window.__benchProbe = { lcp: 0, blocking: 0, lastMutation: 0, commits: 0 });
+  const events = [];
+  const keep = (entry) => {
+    if (entry.interactionId) {
+      events.push({
+        id: entry.interactionId,
+        duration: entry.duration,
+        processingStart: entry.processingStart,
+        processingEnd: entry.processingEnd,
+      });
+    }
+  };
+  const timing = new PerformanceObserver((list) => list.getEntries().forEach(keep));
+  timing.observe({ type: 'event', durationThreshold: 16, buffered: true });
+  probe.drainEvents = () => {
+    timing.takeRecords().forEach(keep);
+    return events.splice(0);
+  };
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) probe.blocking += Math.max(0, entry.duration - 50);
   }).observe({ type: 'longtask', buffered: true });
@@ -87,7 +104,7 @@ const chromeMetrics = async (session: CDPSession) => {
 
 const APP_SELECTOR = '.app-shell, .settings-page';
 
-const settled = async (page: Page, url: string, timeout: number, quiet = 1000) => {
+export const settled = async (page: Page, url: string, timeout: number, quiet = 1000) => {
   const deadline = performance.now() + timeout;
   let rendered = false;
 

@@ -17,6 +17,7 @@ export const GROUPS = {
   idle: ['idle: '],
   ios: ['ios: '],
   lighthouse: ['lighthouse: '],
+  interactions: ['interaction: '],
 } as const;
 
 export type Group = keyof typeof GROUPS;
@@ -73,6 +74,9 @@ const KINDS = {
   'lighthouse score': { unit: 'score', relative: 0, absolute: 0.055, higherIsBetter: true },
   'lighthouse timing': { unit: 'ms', relative: 0.2, absolute: 100 },
   'lighthouse blocking': { unit: 'ms', relative: 0.3, absolute: 50 },
+  // oxlint-disable-next-line visor/comments
+  // Chrome rounds Event Timing durations to 8 ms, and a busy frame moves one by a frame or two.
+  interaction: { unit: 'ms', relative: 0.25, absolute: 24 },
 } as const satisfies Record<
   string,
   { unit: Unit; relative: number; absolute: number; higherIsBetter?: true }
