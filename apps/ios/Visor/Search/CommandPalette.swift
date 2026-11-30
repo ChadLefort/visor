@@ -43,7 +43,7 @@ struct CommandPalette: View {
       .padding(.horizontal, 12)
       .padding(.top, 8)
       .padding(.bottom, 32)
-      .transition(.scale(scale: 0.92, anchor: .top).combined(with: .opacity))
+      .transition(.modifier(active: IslandBubble(grown: false), identity: IslandBubble(grown: true)))
     }
     .onAppear { typing = true }
     .onKeyPress(.escape) {

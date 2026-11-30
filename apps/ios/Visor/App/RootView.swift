@@ -121,7 +121,7 @@ struct AppStack: View {
           PalettePullBar(pull: app.palettePull)
         }
       }
-      .animation(.spring(response: 0.34, dampingFraction: 0.82), value: app.paletteOpen)
+      .animation(.spring(duration: 0.5, bounce: 0.38), value: app.paletteOpen)
     }
     .background(Palette.panelDark.ignoresSafeArea())
     .background {
