@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAppConfig } from '@visor/cli-shared/app/context';
-import { Spinner } from '@visor/cli-shared/components/Spinner';
+import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { getWorktreePaths, listWorktrees } from '@visor/cli-shared/features/worktrees/git';
 
 import { WorktreeRemoveFlow } from './WorktreeRemoveFlow';
@@ -22,7 +22,7 @@ export const WorktreeRemove = ({ onBack }: WorktreeRemoveProps) => {
   });
 
   return loading ? (
-    <Spinner label="Loading worktrees..." />
+    <PaneLoader label="Loading worktrees..." />
   ) : (
     <WorktreeRemoveFlow
       repo={repo}

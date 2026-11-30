@@ -1,4 +1,4 @@
-import { Spinner } from '@visor/cli-shared/components/Spinner';
+import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import {
   branchExists,
   createBranch,
@@ -60,5 +60,5 @@ export const CreateBranchStep = ({
     void runCreateBranchStep({ repo, branchName, baseRef, onCreated: created, onError: failed });
   }, [repo, branchName, baseRef]);
 
-  return <Spinner label={`Creating branch "${branchName}"...`} />;
+  return <PaneLoader label={`Creating branch "${branchName}"...`} />;
 };

@@ -23,7 +23,7 @@ export const renderApp = async (
 
   if (splash) prefetchHome(definition, managed);
 
-  await new Promise<void>((resolve) => {
+  return new Promise<ExitOptions['run']>((resolve) => {
     const exit = async (options?: ExitOptions) => {
       if (exited) return;
 
@@ -33,7 +33,7 @@ export const renderApp = async (
       root.unmount();
       renderer.destroy();
       await renderer.closed;
-      resolve();
+      resolve(options?.run);
 
       if (options?.force) process.exit(0);
     };

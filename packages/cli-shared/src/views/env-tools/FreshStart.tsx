@@ -1,5 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { Spinner } from '@visor/cli-shared/components/Spinner';
+import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { freshWorkspace } from '@visor/cli-shared/features/env-tools/fresh';
 import type { FreshProgress } from '@visor/cli-shared/features/env-tools/fresh';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -81,5 +81,5 @@ export const FreshStart = ({ onBack }: FreshStartProps) => {
     return <FreshStartResult logs={logs} error={error} />;
   }
 
-  return <Spinner label={`${icons.package} ${LABELS[step]}`} />;
+  return <PaneLoader label={`${icons.package} ${LABELS[step]}`} />;
 };

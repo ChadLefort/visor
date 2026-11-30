@@ -2,8 +2,8 @@ import { basename } from 'node:path';
 
 import { TextAttributes } from '@opentui/core';
 import { Confirm } from '@visor/cli-shared/components/Confirm';
+import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { SelectMenu } from '@visor/cli-shared/components/SelectMenu';
-import { Spinner } from '@visor/cli-shared/components/Spinner';
 import { SuccessMessage } from '@visor/cli-shared/components/SuccessMessage';
 import type { DevWorktree } from '@visor/cli-shared/features/dev-containers/dev-containers';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
@@ -346,7 +346,7 @@ export const DevContainers = ({ onBack, onNavigate }: DevContainersProps) => {
 
   switch (state.step) {
     case 'loading':
-      return <Spinner label="Checking Docker and worktrees..." />;
+      return <PaneLoader label="Checking Docker and worktrees..." />;
     case 'no-docker':
       return (
         <LoadFailed

@@ -1,6 +1,6 @@
 import { ErrorMessage } from '@visor/cli-shared/components/ErrorMessage';
 import { KeyHint } from '@visor/cli-shared/components/KeyHint';
-import { Spinner } from '@visor/cli-shared/components/Spinner';
+import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { SuccessMessage } from '@visor/cli-shared/components/SuccessMessage';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
 
@@ -30,7 +30,7 @@ const TerminalState = ({
 };
 
 export const PackageUpgradeLoadingDetail = ({ packageName }: { packageName?: string }) => (
-  <Spinner label={`Fetching details for ${packageName}...`} />
+  <PaneLoader label={`Fetching details for ${packageName}...`} />
 );
 
 export const PackageUpgradeResult = ({

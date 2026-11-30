@@ -1,4 +1,4 @@
-import { Spinner } from '@visor/cli-shared/components/Spinner';
+import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import type { Worktree } from '@visor/cli-shared/types/common';
 import { useWorktreeRemoveController } from '@visor/cli-shared/views/worktrees/useWorktreeRemoveController';
 import type { ReactNode } from 'react';
@@ -71,7 +71,7 @@ const confirmRemoveStep: WorktreeRemoveStepRenderer = ({ selected, onBack, contr
 );
 
 const removingStep: WorktreeRemoveStepRenderer = ({ selected }) => (
-  <Spinner label={`Removing worktree '${selected.name}'...`} />
+  <PaneLoader label={`Removing worktree '${selected.name}'...`} />
 );
 
 const confirmDeleteBranchStep: WorktreeRemoveStepRenderer = ({ selected, controller }) => (

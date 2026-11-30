@@ -1,4 +1,4 @@
-import { Spinner } from '@visor/cli-shared/components/Spinner';
+import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { executeWorktreeCreate } from '@visor/cli-shared/features/worktrees/git';
 import type { Result } from '@visor/cli-shared/types/result';
 import { useEffect, useEffectEvent, useState } from 'react';
@@ -52,8 +52,8 @@ export const CreateWorktreeStep = ({
   }, [name, repo, scope, selectedRef, worktreesRoot]);
 
   if (phase === 'installing') {
-    return <Spinner label="Installing node modules..." />;
+    return <PaneLoader label="Installing node modules..." />;
   }
 
-  return <Spinner label={`Creating worktree "${name}"...`} />;
+  return <PaneLoader label={`Creating worktree "${name}"...`} />;
 };

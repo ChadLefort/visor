@@ -398,15 +398,18 @@ const commandContext = <Config extends CliConfig>(
     openView: async (initialView) => {
       const { renderApp } = await import('@visor/cli-shared/app/render');
 
-      await renderApp(
+      const run = await renderApp(
         definition,
         context.config(),
         managedClient({ select: selectProvider(options.providers) }),
         initialView,
       );
+
+      const code = run ? await run() : 0;
+
       await openQueuedWorkspace(from);
 
-      return exitWith(0);
+      return exitWith(code);
     },
   };
 

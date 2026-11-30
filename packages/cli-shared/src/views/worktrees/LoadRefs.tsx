@@ -1,4 +1,4 @@
-import { Spinner } from '@visor/cli-shared/components/Spinner';
+import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { listRefs } from '@visor/cli-shared/features/worktrees/git';
 import { useEffect, useEffectEvent } from 'react';
 
@@ -19,5 +19,5 @@ export const LoadRefs = ({ repo, scope, onLoaded, onError }: LoadRefsProps) => {
     void listRefs(repo, scope).then(finish);
   }, [repo, scope]);
 
-  return <Spinner label={`Loading ${scope} branches...`} />;
+  return <PaneLoader label={`Loading ${scope} branches...`} />;
 };

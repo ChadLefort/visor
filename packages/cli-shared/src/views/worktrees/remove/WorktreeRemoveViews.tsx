@@ -8,7 +8,7 @@ import { FocusableCard } from '@visor/cli-shared/components/FocusableCard';
 import { FuzzySelect } from '@visor/cli-shared/components/FuzzySelect';
 import { Header } from '@visor/cli-shared/components/Header';
 import { KeyHint } from '@visor/cli-shared/components/KeyHint';
-import { Spinner } from '@visor/cli-shared/components/Spinner';
+import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { SuccessMessage } from '@visor/cli-shared/components/SuccessMessage';
 import type { BranchPull } from '@visor/cli-shared/features/github/api';
 import { githubMergeColor } from '@visor/cli-shared/features/github/presenters';
@@ -164,7 +164,7 @@ export const CheckChanges = ({
     void hasUncommittedChanges(path).then(finish);
   }, [path]);
 
-  return <Spinner label="Checking for uncommitted changes..." />;
+  return <PaneLoader label="Checking for uncommitted changes..." />;
 };
 
 export const WorktreeForceRemoveConfirm = ({

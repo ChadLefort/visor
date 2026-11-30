@@ -35,7 +35,6 @@ export const RoutedMenu = ({
       items={items}
       onSelect={handleSelect}
       initialRestore={initialRestore}
-      spaced
     />
   );
 };

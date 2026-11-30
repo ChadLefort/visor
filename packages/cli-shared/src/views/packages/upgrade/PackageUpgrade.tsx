@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ErrorMessage } from '@visor/cli-shared/components/ErrorMessage';
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
-import { Spinner } from '@visor/cli-shared/components/Spinner';
 import { getInstalledPackages, getOutdatedPackages } from '@visor/cli-shared/features/packages/api';
 
 import { usePackageUpgradeController } from './controller';
@@ -108,7 +107,9 @@ const renderPackageUpgradeFinalStep = ({
   }
 
   if (step === 'running') {
-    return <Spinner label={`Installing ${state.selectedPkg?.name}@${state.selectedVersion}...`} />;
+    return (
+      <PaneLoader label={`Installing ${state.selectedPkg?.name}@${state.selectedVersion}...`} />
+    );
   }
 
   return <PackageUpgradeResult state={state} onBack={onBack} />;

@@ -23,7 +23,6 @@ type SelectMenuProps = {
   onBack?: () => void;
   visibleCount?: number;
   initialRestore?: NavigationRestore;
-  spaced?: boolean;
 };
 
 const SelectMenuItemIcon = ({ item, isFocused }: { item: SelectMenuItem; isFocused: boolean }) => {
@@ -77,7 +76,6 @@ export const SelectMenu = ({
   onBack,
   visibleCount = Infinity,
   initialRestore,
-  spaced = false,
 }: SelectMenuProps) => {
   const hex = useHex();
 
@@ -115,7 +113,7 @@ export const SelectMenu = ({
   });
 
   return (
-    <box flexDirection="column" gap={spaced ? 1 : 0}>
+    <box flexDirection="column">
       {showScrollUp && <text fg={hex.muted}> {`${icons.scrollUp} more`}</text>}
       {visibleItems.map((item, index) => (
         <SelectMenuRow

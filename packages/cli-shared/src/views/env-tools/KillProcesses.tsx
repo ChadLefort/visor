@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ErrorMessage } from '@visor/cli-shared/components/ErrorMessage';
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
-import { Spinner } from '@visor/cli-shared/components/Spinner';
 import { getRunningProcesses } from '@visor/cli-shared/utils/process';
 
 import {
@@ -52,7 +51,7 @@ export const KillProcesses = ({ onBack }: KillProcessesProps) => {
     );
   }
 
-  if (step === 'killing') return <Spinner label={`Killing process ${selectedPid}...`} />;
+  if (step === 'killing') return <PaneLoader label={`Killing process ${selectedPid}...`} />;
 
   return <KillProcessesResult selectedPid={selectedPid} result={result} />;
 };
