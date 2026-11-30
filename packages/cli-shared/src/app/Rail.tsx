@@ -175,6 +175,7 @@ export const SectionEntries = ({
         value: String(index),
       }))}
       initialRestore={initialRestore}
+      spaced
       onBack={onBack}
       onSelect={(value, restore) => {
         const entry = entries[Number(value)];

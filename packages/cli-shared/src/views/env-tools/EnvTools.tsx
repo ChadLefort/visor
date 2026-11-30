@@ -27,6 +27,7 @@ export const EnvTools = ({ onNavigate, onBack, initialRestore }: EnvToolsProps) 
           value: view.name,
         }))}
         initialRestore={initialRestore}
+        spaced
         onSelect={(value, restore) => {
           const tool = tools.find((entry) => entry.view.name === value);
 
