@@ -2,6 +2,7 @@ import { TextAttributes } from '@opentui/core';
 import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { Confirm } from '@visor/cli-shared/components/Confirm';
+import { EmptyState } from '@visor/cli-shared/components/EmptyState';
 import { ErrorMessage } from '@visor/cli-shared/components/ErrorMessage';
 import { FocusableCard } from '@visor/cli-shared/components/FocusableCard';
 import { FuzzySelect } from '@visor/cli-shared/components/FuzzySelect';
@@ -119,7 +120,7 @@ export const WorktreeListStep = ({
     return (
       <box flexDirection="column" gap={1}>
         <Header icon={icons.worktree} title={title} />
-        <text fg={hex.secondary}>No managed worktrees found in {worktreesRoot}</text>
+        <EmptyState label={`No managed worktrees found in ${worktreesRoot}`} onBack={onBack} />
       </box>
     );
   }
