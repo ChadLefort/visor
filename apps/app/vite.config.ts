@@ -243,7 +243,7 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
   return {
     envDir: false,
     plugins: [
-      tanstackStart({ server: { build: { inlineCss: true } } }),
+      tanstackStart(),
       react({ compiler: reactCompilerOptions }),
       diffJavaScriptHighlighter(),
       diffWorkerSingleCopy(),
