@@ -2,7 +2,13 @@ import { expect, it } from 'bun:test';
 
 import { INTRO_MS, SCAN_MS } from '@visor/brand/intro';
 import { currentColors } from '@visor/cli-shared/theme/colors';
-import { halfBlocks, introPixels, markPixels, scanEye } from '@visor/cli-shared/theme/logo';
+import {
+  halfBlocks,
+  introPixels,
+  markPixels,
+  markSize,
+  scanEye,
+} from '@visor/cli-shared/theme/logo';
 
 const { primary } = currentColors();
 const accent = [1, 3, 5].map((at) => Number.parseInt(primary.slice(at, at + 2), 16));
@@ -83,4 +89,12 @@ it('shows the mark whole, lights the eye with a flicker, then looks around once'
   expect(Math.max(...path)).toBeGreaterThan(centre);
   expect(path.indexOf(Math.min(...path))).toBeLessThan(path.indexOf(Math.max(...path)));
   expect(introPixels(primary, INTRO_MS, 16)).toEqual(markPixels(primary, 16));
+});
+
+it('draws the largest mark that fits with room around it, and falls back smaller', () => {
+  expect(markSize(120, 40)).toBe(40);
+  expect(markSize(80, 24)).toBe(40);
+  expect(markSize(80, 23)).toBe(32);
+  expect(markSize(30, 12)).toBe(16);
+  expect(markSize(12, 6)).toBe(8);
 });

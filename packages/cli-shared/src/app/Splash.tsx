@@ -3,15 +3,8 @@ import { INTRO_MS } from '@visor/brand/intro';
 import { Logo } from '@visor/cli-shared/components/Logo';
 import { useExit } from '@visor/cli-shared/hooks/useExit';
 import { useHex } from '@visor/cli-shared/theme/colors';
-import { FRAME_MS, introPixels } from '@visor/cli-shared/theme/logo';
+import { FRAME_MS, introPixels, markSize } from '@visor/cli-shared/theme/logo';
 import { useEffect, useState } from 'react';
-
-// As many pixels across as fit with room around it, fewer in a small terminal. Past 40 each pixel
-// covers less than one and a quarter of the mark's, too few to smooth its dithered shading.
-const SIZES = [40, 32, 24, 16];
-
-export const splashSize = (width: number, height: number) =>
-  SIZES.find((size) => size <= width - 8 && size / 2 <= height - 4) ?? 8;
 
 type SplashProps = {
   onDone: () => void;
@@ -44,7 +37,7 @@ export const Splash = ({ onDone }: SplashProps) => {
 
   return (
     <box width="100%" height="100%" alignItems="center" justifyContent="center">
-      <Logo pixels={introPixels(hex.primary, elapsed, splashSize(width, height))} />
+      <Logo pixels={introPixels(hex.primary, elapsed, markSize(width, height))} />
     </box>
   );
 };

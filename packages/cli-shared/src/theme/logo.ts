@@ -73,6 +73,13 @@ export const halfBlocks = (pixels: Pixel[][]): HalfBlock[][] =>
 
 export const FRAME_MS = 16;
 
+// As many pixels across as fit with room around it, fewer in a small terminal. Past 40 each pixel
+// covers less than one and a quarter of the mark's, too few to smooth its dithered shading.
+const SIZES = [40, 32, 24, 16];
+
+export const markSize = (width: number, height: number) =>
+  SIZES.find((size) => size <= width - 8 && size / 2 <= height - 4) ?? 8;
+
 // The app's loader and launch intro move the eye in mark pixels across a 64 pixel grid; the CLI
 // scales those moves to its own pixels, a whole one at a time and at least one so the eye still looks.
 const eyeReach = (size: number, per16: number) => Math.max(1, Math.floor((size * per16) / 16));
