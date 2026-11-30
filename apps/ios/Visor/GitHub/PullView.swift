@@ -286,6 +286,7 @@ struct PullFilesView: View {
   @State private var folded: Set<String> = []
   @State private var picking = false
   @State private var colors: [String: CodeHighlight] = [:]
+  @State private var across: CGFloat = 0
 
   var body: some View {
     ScrollViewReader { proxy in
@@ -338,6 +339,7 @@ struct PullFilesView: View {
                     highlighted: colors[file.path]?.attributed(line: index, text: line.text))
                 case .thread(let thread):
                   ThreadCard(thread: thread, images: .github(repository: repository, number: number))
+                    .offset(x: across)
                 }
               }
             }
@@ -349,13 +351,20 @@ struct PullFilesView: View {
 
               proxy.scrollTo(file.path, anchor: .topLeading)
             }
+            .offset(x: across)
             .onAppear { onScreen.insert(file.path) }
             .onDisappear { onScreen.remove(file.path) }
             .task { await color(file) }
           }
         }
       }
+      .frame(minWidth: diff.value?.width ?? 0, alignment: .leading)
       .padding(.bottom, 24)
+    }
+    .onScrollGeometryChange(for: CGFloat.self) {
+      max($0.contentOffset.x + $0.contentInsets.leading, 0)
+    } action: {
+      across = $1
     }
     .onScrollPhaseChange { _, phase in
       if phase == .interacting { picked = nil }
@@ -433,6 +442,7 @@ struct PullFilesView: View {
   private struct Diff {
     let files: [PatchFile]
     let threads: [GithubThread]
+    let width: CGFloat
   }
 
   private var files: [PatchFile]? { diff.value?.files }
@@ -444,7 +454,9 @@ struct PullFilesView: View {
       async let detail = client.pull(repository, number)
       let files = try await patch
 
-      return Diff(files: files, threads: (try? await detail)?.threads ?? [])
+      let lines = files.flatMap { $0.hunks.flatMap { $0.lines.filter { $0.kind != .note }.map(\.text) } }
+
+      return Diff(files: files, threads: (try? await detail)?.threads ?? [], width: CodeLine.width(lines))
     }
   }
 

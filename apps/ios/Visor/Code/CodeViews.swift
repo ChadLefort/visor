@@ -236,18 +236,22 @@ struct FileView: View {
   }
 
   private var reader: some View {
-    ScrollView([.vertical, .horizontal]) {
+    let lines = text?.components(separatedBy: "\n") ?? []
+    let changes = showsChanges ? diff : nil
+
+    return ScrollView([.vertical, .horizontal]) {
       LazyVStack(alignment: .leading, spacing: 0) {
-        if showsChanges, let diff {
-          ForEach(diff) { line in
+        if let changes {
+          ForEach(changes) { line in
             CodeLine(number: line.number, text: line.text, kind: line.kind)
           }
-        } else if let text {
-          ForEach(Array(text.components(separatedBy: "\n").enumerated()), id: \.offset) { index, line in
+        } else {
+          ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
             CodeLine(number: index + 1, text: line, kind: .context)
           }
         }
       }
+      .frame(minWidth: CodeLine.width(changes?.map(\.text) ?? lines), alignment: .leading)
       .padding(.vertical, 12)
       // The lazy stack keeps rows it already drew, so the file and its diff each get their own.
       .id(showsChanges && diff != nil)
@@ -359,6 +363,19 @@ struct CodeLine: View {
   let text: String
   let kind: PatchFile.Line.Kind
   var highlighted: AttributedString?
+
+  // oxlint-disable-next-line visor/comments
+  // A lazy stack is only as wide as the rows it has drawn, so a long line further down would be cut off. This is
+  // the widest line's own width, the mono face scaled as SwiftUI scales a custom font, tabs taken as eight spaces.
+  static func width(_ lines: [String]) -> CGFloat {
+    let face = UIFont(name: Fonts.monoFace, size: 13) ?? .monospacedSystemFont(ofSize: 13, weight: .regular)
+    let font = UIFontMetrics(forTextStyle: .body).scaledFont(for: face)
+    let widest = lines.sorted { $0.count > $1.count }.prefix(20).map { line in
+      (line.replacingOccurrences(of: "\t", with: "        ") as NSString).size(withAttributes: [.font: font]).width
+    }
+
+    return 38 + 10 + 10 * 2 + 16 + (widest.max() ?? 0).rounded(.up)
+  }
 
   var body: some View {
     HStack(alignment: .top, spacing: 10) {

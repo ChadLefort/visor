@@ -5,7 +5,10 @@ extension View {
     navigationTitle(title)
       .toolbar(removing: .title)
       .toolbar {
-        ToolbarItem(placement: .topBarLeading) {
+        // oxlint-disable-next-line visor/comments
+        // The bar can keep a leading item's first width when its text changes during a push, like a board name
+        // arriving, which leaves the wider line hanging off it. A new id makes it a new item, measured again.
+        ToolbarItem(id: "title \(title) \(subtitle ?? "")", placement: .topBarLeading) {
           CappedWidth(most: 210) {
             VStack(alignment: .leading, spacing: 0) {
               Text(title).font(.mono(17, weight: .semibold)).foregroundStyle(Palette.text)
