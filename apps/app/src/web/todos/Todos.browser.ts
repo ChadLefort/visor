@@ -176,6 +176,7 @@ for (const [width, isMobile] of [
       page,
       openFixture,
     }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.addInitScript(() =>
         localStorage.setItem(
           'visor:markdown-editor:layout',
