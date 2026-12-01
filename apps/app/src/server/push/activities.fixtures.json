@@ -59,7 +59,7 @@
     }
   },
   {
-    "name": "heartbeat and memory chats, a split's runs, archived and snoozed tickets don't show",
+    "name": "heartbeat, memory and voice chats, a split's runs, archived and snoozed tickets don't show",
     "now": "2026-11-20T12:00:00.000Z",
     "tickets": [
       {
@@ -93,6 +93,22 @@
         "updatedAt": "2026-11-20T11:00:00.000Z",
         "results": [],
         "origin": "heartbeat"
+      },
+      {
+        "key": "chat-voice",
+        "source": "local",
+        "kind": "chat",
+        "summary": "Chat chat-voice",
+        "description": "",
+        "conversationId": "c-chat-voice",
+        "mode": "manual",
+        "status": "running",
+        "stage": "research",
+        "stages": [],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": [],
+        "origin": "voice"
       },
       {
         "key": "TEST-2",

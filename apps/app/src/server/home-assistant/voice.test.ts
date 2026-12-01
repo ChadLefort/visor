@@ -250,3 +250,36 @@ test('voice releases its commit listener when reading the turn fails', async () 
     await f.close();
   }
 });
+
+test('a spoken request quiets its chat until a typed one comes', async () => {
+  const sent: unknown[][] = [];
+  const f = await fixture(async () => finished, 50, undefined, sent);
+
+  try {
+    await f.voice.ask({ text: 'Turn on the lights', spoken: true });
+
+    const chat = String(sent[0]?.[1]);
+
+    expect(await f.voice.spokenChats()).toEqual(new Set([chat]));
+
+    await f.voice.ask({ text: 'Turn them off' });
+
+    expect(sent[1]?.[1]).toBe(chat);
+    expect(await f.voice.spokenChats()).toEqual(new Set());
+  } finally {
+    await f.close();
+  }
+});
+
+test("a spoken request into a chat the frame follows leaves that chat's notifications alone", async () => {
+  const f = await fixture(async () => finished, 50);
+
+  try {
+    f.voice.follow('chat-frame');
+    await f.voice.ask({ text: 'Also check the porch', spoken: true });
+
+    expect(await f.voice.spokenChats()).toEqual(new Set());
+  } finally {
+    await f.close();
+  }
+});

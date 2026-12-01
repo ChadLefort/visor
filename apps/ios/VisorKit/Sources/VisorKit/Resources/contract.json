@@ -6827,7 +6827,8 @@
     },
     "hiddenOrigins": [
       "heartbeat",
-      "memory"
+      "memory",
+      "voice"
     ]
   },
   "badgeInk": {

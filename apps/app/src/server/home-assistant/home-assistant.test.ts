@@ -315,7 +315,27 @@ describe('home assistant chats', () => {
       listen: false,
     });
     expect(await app.homeAssistant.ask({ check: true })).toBeUndefined();
-    expect((await app.dashboard()).chats).toHaveLength(1);
+
+    const chats = (await app.dashboard()).chats ?? [];
+
+    expect(chats).toHaveLength(1);
+    expect(await app.homeAssistant.spokenChats()).toEqual(new Set(chats.map(({ key }) => key)));
+  });
+
+  test('a satellite-heard request quiets the day chat on the phone, a typed one does not', async () => {
+    const { app } = await openHomeApp();
+    const key = keyOf((await app.homeAssistant.createVoiceSetup()).setupCode);
+
+    await app.homeAssistant.voice(`Bearer ${key}`, { text: 'How warm is it?', spoken: true });
+
+    const chats = (await app.dashboard()).chats ?? [];
+
+    expect(chats).toHaveLength(1);
+    expect(await app.homeAssistant.spokenChats()).toEqual(new Set(chats.map(({ key }) => key)));
+
+    await app.homeAssistant.voice(`Bearer ${key}`, { text: 'How warm is it?' });
+
+    expect(await app.homeAssistant.spokenChats()).toEqual(new Set());
   });
 
   test("two of the day's first requests at once share one chat", async () => {

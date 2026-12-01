@@ -101,5 +101,8 @@ export type HomeAssistantUpdate = z.infer<typeof HomeAssistantUpdateSchema>;
 
 export const VoiceRequestSchema = z.union([
   z.object({ check: z.literal(true) }),
-  z.object({ text: z.string().check(z.maxLength(4096), z.trim(), z.minLength(1)) }),
+  z.object({
+    text: z.string().check(z.maxLength(4096), z.trim(), z.minLength(1)),
+    spoken: z.optional(z.boolean()),
+  }),
 ]);

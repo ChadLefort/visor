@@ -158,6 +158,7 @@ export const openHomeAssistant = (
       await voicePe.refresh();
     },
     weather,
+    spokenChats: voice.spokenChats,
     forecast: forecast.read,
     frame: frame.sources(voice),
     save: async (input: HomeAssistantUpdate) => {

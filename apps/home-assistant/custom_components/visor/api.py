@@ -93,8 +93,8 @@ class Visor:
         """Make sure Visor is reachable and still knows the key."""
         await self._post(hass, {"check": True})
 
-    async def ask(self, hass: HomeAssistant, text: str) -> tuple[str, bool]:
+    async def ask(self, hass: HomeAssistant, text: str, spoken: bool) -> tuple[str, bool]:
         """Send what was said; returns the reply to speak and whether to keep listening."""
-        reply = await self._post(hass, {"text": text})
+        reply = await self._post(hass, {"text": text, "spoken": spoken})
 
         return str(reply.get("speech") or ""), bool(reply.get("listen"))

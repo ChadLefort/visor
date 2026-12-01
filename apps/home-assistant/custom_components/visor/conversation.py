@@ -55,7 +55,10 @@ class VisorAgent(conversation.ConversationEntity):
         listen = False
 
         try:
-            speech, listen = await self._visor.ask(self.hass, user_input.text)
+            # A satellite heard it and speaks the reply; Assist typed in the app or a dashboard has none.
+            speech, listen = await self._visor.ask(
+                self.hass, user_input.text, user_input.satellite_id is not None
+            )
         except InvalidKey:
             speech = "Visor doesn't know this Home Assistant anymore. Make a new setup code."
         except CannotConnect as error:

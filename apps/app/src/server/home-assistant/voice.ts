@@ -14,7 +14,7 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 import { spokenQuestion, spokenReply } from './speech';
 
 /** Each day's voice requests share one chat, so "turn them off" knows what "them" is. */
-const VoiceDoc = defineDoc<{ days: Record<string, string> }>({
+const VoiceDoc = defineDoc<{ days: Record<string, string>; spoken?: string[] }>({
   kind: 'durable.voice',
   version: 1,
   ...LATEST_DOC_OPTIONS,
@@ -41,7 +41,7 @@ const STILL_ON_IT_THERE: VoiceReply = {
 
 const FOLLOW_MS = 60_000;
 
-export type VoiceRequest = { text: string };
+export type VoiceRequest = { text: string; spoken?: boolean };
 
 type VoiceReply = { speech: string; listen: boolean };
 
@@ -85,6 +85,20 @@ const withAskedTime = (text: string, at: number, timeZone: string): HeardRequest
 const linkDay = (options: Pick<VoiceOptions, 'root' | 'context'>, day: string, chat: string) =>
   options.root().commit(async (tx) => {
     linkDayChat((await tx.doc(VoiceDoc, options.root().id)).days, day, chat);
+  }, options.context);
+
+const SPOKEN_KEPT = 100;
+
+const markSpoken = (
+  options: Pick<VoiceOptions, 'root' | 'context'>,
+  chat: string,
+  spoken: boolean,
+) =>
+  options.root().commit(async (tx) => {
+    const doc = await tx.doc(VoiceDoc, options.root().id);
+    const others = (doc.spoken ?? []).filter((key) => key !== chat);
+
+    doc.spoken = spoken ? [...others, chat].slice(-SPOKEN_KEPT) : others;
   }, options.context);
 
 const voiceReply = (turn: ChatTurn, after: string | undefined): VoiceReply => {
@@ -253,7 +267,7 @@ export const createVoice = (options: VoiceOptions) => {
     return sendToDayChat(options, localDay(now(), options.timeZone), request, asked);
   };
 
-  const ask = async ({ text }: VoiceRequest) => {
+  const ask = async ({ text, spoken = false }: VoiceRequest) => {
     options.onExchange?.({ heard: text });
 
     const asked = `${VOICE_ASK}${randomUUID()}`;
@@ -264,6 +278,9 @@ export const createVoice = (options: VoiceOptions) => {
     });
 
     const dispatched = await sent;
+
+    if (!dispatched.followed) await markSpoken(options, dispatched.chat, spoken);
+
     const answer = await awaitVoiceReply(options, now, dispatched, asked);
 
     if (dispatched.followed && answer.listen) followLease.set(dispatched.chat);
@@ -277,6 +294,10 @@ export const createVoice = (options: VoiceOptions) => {
     ask,
     follow: followLease.follow,
     today: () => readDayChat(options, localDay(now())),
+    spokenChats: async (): Promise<ReadonlySet<string>> =>
+      new Set(
+        (await options.harness().snapshot(VoiceDoc, options.root().id, options.context))?.spoken,
+      ),
   };
 };
 

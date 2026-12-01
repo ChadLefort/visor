@@ -281,8 +281,8 @@ export const ApnsToggleSchema = z.strictObject({
 
 export const LIVE_ACTIVITY_DISMISS_S = 15 * 60;
 
-/** The heartbeat and memory run chats of their own in the background, which the owner never waits on. */
 export const LIVE_ACTIVITY_HIDDEN_ORIGINS = [
   'heartbeat',
   'memory',
+  'voice',
 ] as const satisfies readonly ChatOrigin[];

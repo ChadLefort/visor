@@ -884,6 +884,9 @@ const createPairingParts = (
     notify: announce,
   });
 
+const quietChats = async (core: ApplicationCore) =>
+  new Set([...(await core.discord.chats()), ...(await core.homeAssistant.spokenChats())]);
+
 const resolveApnsRelayUrl = (configured?: string) =>
   (configured ?? process.env.VISOR_APNS_RELAY_URL ?? DEFAULT_APNS_RELAY_URL).trim() || undefined;
 
@@ -959,7 +962,7 @@ const createInstanceServices = (
     row: core.secrets('push'),
     dashboard,
     commits: () => commits.settled,
-    quietChats: () => core.discord.chats(),
+    quietChats: () => quietChats(core),
     externalCalendars: core.calendarSources.external,
     instances: async () => (await core.readSettings()).instances ?? [],
     link: { forward: link.forward, held: link.heldReminders },

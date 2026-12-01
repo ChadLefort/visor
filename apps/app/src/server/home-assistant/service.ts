@@ -159,7 +159,7 @@ export const createHomeAssistantService = (options: ServiceOptions) => {
     ask: async (input: unknown) => {
       const request = parseVoiceRequest(input);
 
-      return request && options.voice.ask(request);
+      return request && options.voice.ask({ ...request, spoken: true });
     },
   };
 };

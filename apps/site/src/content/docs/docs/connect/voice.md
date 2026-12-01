@@ -39,7 +39,7 @@ Anyone able to talk or type to that assistant gets an ordinary, unsandboxed Viso
 3. In Home Assistant, open Settings, Devices & services, **Add integration**, choose **Visor** and paste the code.
 4. Under Settings, Voice assistants, set Visor as the assistant's conversation agent.
 
-Each day's requests share one chat preloaded with Home Assistant, todos, calendar and the request timestamp. When Visor asks a follow-up question, the assistant keeps listening without needing the wake word again. For faster replies, set the voice model's thinking to Off under Bot, Connectors, Home Assistant.
+Each day's requests share one chat preloaded with Home Assistant, todos, calendar and the request timestamp. When Visor asks a follow-up question, the assistant keeps listening without needing the wake word again. Voice chats never start a Live Activity. A reply that comes too late to be spoken, or never reaches the assistant, notifies you for typed Assist requests but stays quiet for requests spoken to a voice satellite or the iPhone. For faster replies, set the voice model's thinking to Off under Bot, Connectors, Home Assistant.
 
 Use **New setup code** to rotate the key or **Turn off voice** to remove it.
 
