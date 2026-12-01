@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 
+import handles from './mention-handles.fixtures.json';
 import {
   conversationToken,
   councilToken,
@@ -53,6 +54,10 @@ const named = (text: string) =>
     }[mention.kind](),
     ...(mention.kind === 'model' && mention.thinkingLevel ? { level: mention.thinkingLevel } : {}),
   }));
+
+test.each(handles)('shared fixture: "$name" goes by @$handle', ({ name, handle }) => {
+  expect(instanceHandle(name)).toBe(handle);
+});
 
 test('instances go by their name as a handle, and models by provider, id and level', () => {
   expect(instanceHandle(' iMac ')).toBe('imac');

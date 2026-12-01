@@ -18,6 +18,7 @@ struct NewChatComposer: View {
   @State private var picking = false
   @State private var sending = false
   @State private var dictation = Dictation()
+  @State private var mentions = MentionSearch()
 
   var body: some View {
     // Always here, though empty while it's put away, so the draft and the sheets outlive it.
@@ -29,10 +30,14 @@ struct NewChatComposer: View {
           .accessibilityHidden(true)
           .transition(.opacity)
 
-        ComposerCard(
-          text: $text, focused: $focused, placeholder: "Ask Visor anything", dictation: dictation,
-          canSend: canSend, attach: { attaching = true }, tray: tray, chips: chips, send: send
-        )
+        VStack(spacing: 8) {
+          menus
+
+          ComposerCard(
+            text: $text, focused: $focused, placeholder: "Ask Visor anything", dictation: dictation,
+            canSend: canSend, attach: { attaching = true }, tray: tray, chips: chips, send: send
+          )
+        }
         .disabled(sending)
         .environment(\.composerCaret, app.homeEye)
         // The tab bar's edges, measured on an iPhone 17.
@@ -78,7 +83,40 @@ struct NewChatComposer: View {
       .failureAlert()
     }
     .onChange(of: app.compose, initial: true) { _, request in take(request) }
+    .task(id: MentionSearch.query(in: text)) {
+      if let query = MentionSearch.query(in: text) {
+        await mentions.search(query, app: app, client: app.client, folder: folder?.path, ticket: nil)
+      }
+    }
     .onDisappear { dictation.cancel() }
+  }
+
+  @ViewBuilder
+  private var menus: some View {
+    if let matches = SlashCommands.matching(text, in: commands), !matches.isEmpty {
+      SlashPanel(commands: matches) { command in
+        if command.argument == nil {
+          command.run("")
+          text = ""
+        } else {
+          text = "/\(command.name) "
+        }
+      }
+    } else if let query = MentionSearch.query(in: text) {
+      MentionPanel(search: mentions) { token in
+        text = MentionSearch.replacing(query: query, in: text, with: token)
+      }
+    }
+  }
+
+  private var commands: [SlashCommand] {
+    SlashCommands.newChat(
+      model: current, thinking: thinking, app: app,
+      setModel: { picked in
+        model = picked
+        thinking = picked.settings(thinking: thinking)?.thinkingLevel ?? thinking
+      },
+      setThinking: { thinking = $0 })
   }
 
   private var chips: some View {
@@ -179,6 +217,12 @@ struct NewChatComposer: View {
     guard canSend else { return }
 
     if dictation.active { dictation.cancel() }
+
+    if SlashCommands.run(content, in: commands) {
+      text = ""
+
+      return
+    }
 
     sending = true
 

@@ -20,6 +20,7 @@
   "packages/shared/src/images/github-images.fixtures.json",
   "packages/shared/src/jira-backlog.fixtures.json",
   "packages/shared/src/jira-reachable.fixtures.json",
+  "packages/shared/src/mention-handles.fixtures.json",
   "packages/shared/src/models/model-reference.fixtures.json",
   "packages/shared/src/models/model-settings.fixtures.json",
   "packages/shared/src/planning-links.fixtures.json",

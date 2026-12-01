@@ -89,6 +89,7 @@ struct TerminalChatView: View {
           dictation: dictation, canSend: draft.canSend, working: working, attach: { draft.attaching = true },
           tray: draft.tray(), chips: composerChips, send: send, stop: { model.interrupt(session: host.session) }
         )
+        .terminalMenus(text: $draft.text, commands: commands, pane: workspace)
         .padding(.horizontal, 12)
         .padding(.bottom, 6)
       }
@@ -232,12 +233,20 @@ struct TerminalChatView: View {
     }
   }
 
+  private var commands: [SlashCommand] {
+    let harness = model.snapshot?.harness
+    let agent = SlashCommands.agent(
+      harness: harness, type: { command in Task { _ = await typeCommand(command) } }, show: onOpenTerminal)
+    let thinks =
+      TerminalChatSnapshot.thinkingLevels(harness: harness) != nil && !agent.contains { $0.name == "thinking" }
+
+    return (thinks ? [SlashCommand("thinking", run: setThinking)] : []) + agent
+  }
+
   private func send() {
     let typed = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
 
-    if TerminalChatSnapshot.thinkingLevels(harness: model.snapshot?.harness) != nil,
-      SlashCommands.run(typed, in: [SlashCommand("thinking", run: setThinking)])
-    {
+    if SlashCommands.run(typed, in: commands) {
       draft.text = ""
 
       return

@@ -15,6 +15,7 @@ import { jsonBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json, ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
+import type { KnownFolder } from '~/server/code/folders';
 import { homeDirectory } from '~/server/runtime/home';
 import { createTerminalChatService, parseChatStreamQuery } from '~/server/terminal-chat/service';
 import type { TerminalChatService, TerminalChatStreamQuery } from '~/server/terminal-chat/service';
@@ -133,6 +134,7 @@ export const createTerminalRoutes = (
   terminals: Terminals,
   hooks: (c: Context<ApiEnv>) => StreamHooks,
   terminalChat: TerminalChatService = createTerminalChatService(),
+  known: KnownFolder = async () => false,
 ) =>
   new Hono<ApiEnv>()
     .basePath('/terminals')
@@ -170,6 +172,12 @@ export const createTerminalRoutes = (
         },
         hooks(c),
       );
+    })
+    .get('/:id/folder', async (c) => {
+      const id = c.req.param('id');
+      const cwd = (await terminals.foreground(id))?.cwd ?? terminals.folder(id);
+
+      return c.json({ folder: cwd && (await known(cwd)) ? cwd : null });
     })
     .get('/:id/events', (c) => terminalEvents(terminals, c.req.raw, c.req.param('id'), hooks(c)))
     .post('/:id/close', (c) => {

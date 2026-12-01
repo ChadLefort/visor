@@ -4,6 +4,12 @@ import { ContextSnapshotSchema } from './conversation';
 import { ProviderUsageSnapshotSchema } from './models/provider-usage';
 import { RexStatusSchema } from './rex';
 import { RexPromptIdSchema } from './rex-prompt';
+import {
+  CLAUDE_COMMANDS,
+  CODEX_COMMANDS,
+  OPENCODE_COMMANDS,
+  PI_COMMANDS,
+} from './terminal-agent-commands';
 import { TerminalChatInterruptSchema } from './terminal-harness';
 import type { TerminalChatInterrupt } from './terminal-harness';
 import { AGENT_CLIS, CHAT_HARNESS_IDS, ChatHarnessSchema } from './terminals';
@@ -124,6 +130,13 @@ export const TERMINAL_CHAT_LIMITS = {
 
 export const COMPACT_COMMAND = '/compact';
 
+export type AgentCommand = {
+  name: string;
+  description: string;
+  argument?: string;
+  showsInTerminal?: true;
+};
+
 export type TerminalChatHarnessCommands = {
   interrupt: TerminalChatInterrupt;
   modelPicker: string;
@@ -135,6 +148,7 @@ export type TerminalChatHarnessCommands = {
    * no levels it only opens the agent's own picker. Left out where the agent has no such command.
    */
   thinking?: { command: string; levels: readonly ThinkingLevel[] };
+  menu: readonly AgentCommand[];
 };
 
 export const DEFAULT_HARNESS_COMMANDS: TerminalChatHarnessCommands = {
@@ -143,17 +157,20 @@ export const DEFAULT_HARNESS_COMMANDS: TerminalChatHarnessCommands = {
   directModelSwitch: true,
   resumePicker: '/resume',
   directResume: false,
+  menu: [],
 };
 
 export const TERMINAL_CHAT_COMMANDS: Record<TerminalChatHarness, TerminalChatHarnessCommands> = {
   claude: {
     ...DEFAULT_HARNESS_COMMANDS,
     directResume: true,
+    menu: CLAUDE_COMMANDS,
     // Claude Code also keeps the level as the default for its new sessions.
     thinking: { command: '/effort', levels: ['low', 'medium', 'high', 'xhigh', 'max'] },
   },
   pi: {
     ...DEFAULT_HARNESS_COMMANDS,
+    menu: PI_COMMANDS,
     thinking: {
       command: '/thinking',
       levels: ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
@@ -163,6 +180,7 @@ export const TERMINAL_CHAT_COMMANDS: Record<TerminalChatHarness, TerminalChatHar
   codex: {
     ...DEFAULT_HARNESS_COMMANDS,
     interrupt: 'ctrl-c',
+    menu: CODEX_COMMANDS,
     thinking: { command: '/model', levels: [] },
   },
   antigravity: { ...DEFAULT_HARNESS_COMMANDS },
@@ -171,6 +189,7 @@ export const TERMINAL_CHAT_COMMANDS: Record<TerminalChatHarness, TerminalChatHar
     ...DEFAULT_HARNESS_COMMANDS,
     modelPicker: '/models',
     directModelSwitch: false,
+    menu: OPENCODE_COMMANDS,
     thinking: { command: '/variants', levels: [] },
   },
 };

@@ -49,6 +49,8 @@ const readIdentities = async (paths: string[]) =>
  * add or remove one, after `maxAgeMs` for what lives outside the Harness, like a folder renamed on
  * disk, at once after `forget`, or when a folder allowed before is no longer what it was.
  */
+export type KnownFolder = (folder: string) => Promise<boolean>;
+
 export const codeFolderCheck = (
   read: () => Promise<string[]>,
   version: () => number,

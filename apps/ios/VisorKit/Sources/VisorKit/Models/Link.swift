@@ -52,6 +52,18 @@ public struct LinkedItem: Decodable, Sendable, Hashable, Identifiable {
   public var isChat: Bool { kind == "chat" }
 }
 
+public struct RemoteChat: Decodable, Sendable, Hashable {
+  public struct Instance: Decodable, Sendable, Hashable {
+    public let url: String
+    public let name: String
+  }
+
+  public let instance: Instance
+  public let key: String
+  public let summary: String
+  public let number: Int
+}
+
 public struct LinkedNow: Decodable, Sendable, Hashable, Identifiable {
   public let instance: LinkMember
   public let items: [LinkedItem]
@@ -64,6 +76,10 @@ extension VisorClient {
   public func link() async throws -> LinkView { try await get("/api/link") }
 
   public func linkedNow() async throws -> [LinkedNow] { try await get("/api/link/now") }
+
+  public func remoteChats(_ key: String) async throws -> [RemoteChat] {
+    try await get(Self.conversationPath(key, "remote-chats"))
+  }
 
   public func linkSignIn(to instance: LinkMember) async throws -> URL? {
     nonisolated struct Claim: Decodable { let url: String }

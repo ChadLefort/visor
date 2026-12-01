@@ -8,6 +8,7 @@ final class MentionSearch {
       case file = "Files"
       case agent = "Agents"
       case conversation = "Conversations"
+      case instance = "Instances"
       case model = "Models"
     }
 
@@ -21,6 +22,7 @@ final class MentionSearch {
 
   private(set) var options: [Option] = []
   @ObservationIgnored private var agents: [AgentDefinition]?
+  @ObservationIgnored private var remote: [RemoteChat]?
 
   static func query(in text: String) -> String? {
     guard let word = text.split(omittingEmptySubsequences: false, whereSeparator: \.isWhitespace).last,
@@ -34,7 +36,7 @@ final class MentionSearch {
     String(text.dropLast(query.count + 1)) + "@" + token + " "
   }
 
-  func search(_ query: String, app: AppModel, client: VisorClient?, ticket: Ticket?) async {
+  func search(_ query: String, app: AppModel, client: VisorClient?, folder: String?, ticket: String?) async {
     try? await Task.sleep(for: SearchRules.mentionPause)
 
     guard !Task.isCancelled else { return }
@@ -43,7 +45,7 @@ final class MentionSearch {
     let matches = { (text: String) in lowered.isEmpty || text.lowercased().contains(lowered) }
     var found: [Option] = []
 
-    if let folder = ticket?.workspace ?? ticket?.repository, !query.isEmpty, let client {
+    if let folder, !query.isEmpty, let client {
       let files = (try? await client.searchCode(query, in: folder)) ?? []
 
       found += files.prefix(4).map { Option(kind: .file, token: $0, label: $0) }
@@ -53,14 +55,16 @@ final class MentionSearch {
 
     if let agents {
       found += agents.filter { matches($0.name) }.prefix(3).map {
-        Option(kind: .agent, token: $0.name, label: "@" + $0.name, detail: $0.description)
+        Option(kind: .agent, token: MentionHandle.of($0.name), label: "@" + $0.name, detail: $0.description)
       }
     }
 
     found += (app.dashboard?.conversations ?? [])
-      .filter { $0.key != ticket?.key && (matches($0.summary) || matches($0.key)) }
+      .filter { $0.key != ticket && (matches($0.summary) || matches($0.key)) }
       .prefix(3)
       .map { Option(kind: .conversation, token: $0.key, label: $0.shownKey ?? "", detail: $0.summary) }
+
+    found += await instances(matches, app: app, client: client, ticket: ticket)
 
     found += app.catalog.models.filter { matches($0.name) }.prefix(3).map {
       Option(kind: .model, token: $0.reference, label: "@" + $0.shortName, detail: "Ask \($0.shortName) this once")
@@ -69,6 +73,42 @@ final class MentionSearch {
     guard !Task.isCancelled else { return }
 
     options = found
+  }
+
+  func files(_ query: String, client: VisorClient?, folder: String) async {
+    try? await Task.sleep(for: SearchRules.mentionPause)
+
+    guard !Task.isCancelled, !query.isEmpty, let client else { return }
+
+    let found = (try? await client.searchCode(query, in: folder)) ?? []
+
+    guard !Task.isCancelled else { return }
+
+    options = found.prefix(8).map { Option(kind: .file, token: $0, label: $0) }
+  }
+
+  private func instances(
+    _ matches: (String) -> Bool, app: AppModel, client: VisorClient?, ticket: String?
+  ) async -> [Option] {
+    let others = app.group.link?.others ?? []
+
+    guard !others.isEmpty else { return [] }
+
+    if remote == nil, let ticket, let client { remote = try? await client.remoteChats(ticket) }
+
+    let linked = others.filter { matches($0.name) }.prefix(3).map {
+      Option(
+        kind: .instance, token: MentionHandle.of($0.name), label: "@" + MentionHandle.of($0.name),
+        detail: URL(string: $0.url)?.host() ?? $0.url)
+    }
+
+    let chats = (remote ?? []).filter { matches($0.summary) || matches($0.instance.name) }.prefix(3).map {
+      let token = "\(MentionHandle.of($0.instance.name)):\($0.number)"
+
+      return Option(kind: .instance, token: token, label: "@" + token, detail: $0.summary)
+    }
+
+    return Array(linked) + Array(chats)
   }
 }
 
@@ -81,7 +121,7 @@ struct MentionPanel: View {
 
     ScrollView {
       VStack(alignment: .leading, spacing: 4) {
-        ForEach([MentionSearch.Option.Kind.file, .agent, .conversation, .model], id: \.self) { kind in
+        ForEach([MentionSearch.Option.Kind.file, .agent, .conversation, .instance, .model], id: \.self) { kind in
           if let options = groups[kind] {
             Text(kind.rawValue).font(.caption.weight(.semibold)).foregroundStyle(Palette.dim).padding(.horizontal, 12)
               .padding(.top, 6)
@@ -120,6 +160,7 @@ struct MentionPanel: View {
     case .file: "doc"
     case .agent: "person.crop.circle.badge.checkmark"
     case .conversation: "bubble.left"
+    case .instance: "desktopcomputer"
     case .model: "asterisk"
     }
   }

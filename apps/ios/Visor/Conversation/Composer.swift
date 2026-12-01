@@ -71,7 +71,9 @@ struct Composer: View {
     .onDisappear { dictation.cancel() }
     .task(id: MentionSearch.query(in: text)) {
       if let query = MentionSearch.query(in: text) {
-        await mentions.search(query, app: app, client: model.client, ticket: model.ticket)
+        await mentions.search(
+          query, app: app, client: model.client, folder: model.ticket?.workspace ?? model.ticket?.repository,
+          ticket: model.ticket?.key)
       }
     }
   }

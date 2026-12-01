@@ -137,6 +137,14 @@ struct TerminalChatCommands: Decodable, Sendable {
   let resumePicker: String
   let directResume: Bool
   let thinking: Thinking?
+  let menu: [AgentCommand]
+}
+
+public struct AgentCommand: Decodable, Sendable {
+  public let name: String
+  public let description: String
+  public let argument: String?
+  public let showsInTerminal: Bool?
 }
 
 public struct TerminalChatLimits: Decodable, Sendable {

@@ -366,6 +366,15 @@ public struct RexConnection: TerminalTransport {
     try await client.get("/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/screen")
   }
 
+  public static func folder(_ client: VisorClient, session: String, block: String) async throws -> String? {
+    nonisolated struct Found: Decodable { let folder: String? }
+
+    let found: Found = try await client.get(
+      "/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/folder")
+
+    return found.folder
+  }
+
   public static func respond(
     _ client: VisorClient, session: String, block: String, promptId: String, action: RexRespondAction
   ) async throws -> RexRespondResult {

@@ -24,6 +24,7 @@ import { jsonBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
+import type { KnownFolder } from '~/server/code/folders';
 import { createTerminalChatService, parseChatStreamQuery } from '~/server/terminal-chat/service';
 import type { TerminalChatService, TerminalChatStreamQuery } from '~/server/terminal-chat/service';
 import type { AgentLaunch, AgentLauncher } from '~/server/terminals/agents';
@@ -224,10 +225,21 @@ const handleRexInput = async (c: Context<ApiEnv>, typing: () => Promise<unknown>
   return c.json({ ok: true });
 };
 
+const handleRexFolder = async (c: Context<ApiEnv>, rex: RexBridge, known: KnownFolder) => {
+  try {
+    const { cwd } = await rex.paneInfo(c.req.param('session') ?? '', c.req.param('block') ?? '');
+
+    return c.json({ folder: cwd && (await known(cwd)) ? cwd : null });
+  } catch (error) {
+    return rexFailed(c, error);
+  }
+};
+
 const createBlockRoutes = (
   rex: RexBridge,
   hooks: (c: Context<ApiEnv>) => StreamHooks,
   terminalChat: TerminalChatService,
+  known: KnownFolder,
 ) =>
   new Hono<ApiEnv>()
     .use('/:session/:block/*', async (c, next) => {
@@ -256,6 +268,7 @@ const createBlockRoutes = (
         hooks,
       ),
     )
+    .get('/:session/:block/folder', (c) => handleRexFolder(c, rex, known))
     .get('/:session/:block/screen', async (c) => {
       try {
         return c.json(await rex.screen(c.req.param('session'), c.req.param('block')));
@@ -312,6 +325,7 @@ export const createRexRoutes = (
   hooks: (c: Context<ApiEnv>) => StreamHooks,
   agents: AgentLauncher,
   terminalChat: TerminalChatService = createTerminalChatService(),
+  known: KnownFolder = async () => false,
 ) =>
   new Hono<ApiEnv>()
     .basePath('/rex')
@@ -334,4 +348,4 @@ export const createRexRoutes = (
       jsonBody(RexActionSchema, { message: "That isn't a Rex action." }),
       (c) => act(c, { rex, agents }, c.req.param('session'), c.req.valid('json')),
     )
-    .route('/blocks', createBlockRoutes(rex, hooks, terminalChat));
+    .route('/blocks', createBlockRoutes(rex, hooks, terminalChat, known));

@@ -98,6 +98,7 @@ final class TerminalDraftState {
 struct TerminalComposer: View {
   @Environment(AppModel.self) private var app
   let host: TerminalHost
+  let harness: String?
   @State private var draft = TerminalDraftState()
   var focused: FocusState<Bool>.Binding
 
@@ -120,6 +121,7 @@ struct TerminalComposer: View {
       dictation: host.keyboard.dictation, canSend: draft.canSend, attach: { draft.attaching = true },
       tray: draft.tray(onDismiss: refocus), showDictationAlert: false, send: send
     )
+    .terminalMenus(text: $draft.text, commands: commands, pane: pane)
     .padding(.horizontal, 8)
     .padding(.bottom, 4)
     .terminalDrafts(key: draftKey, draft: draft)
@@ -137,7 +139,23 @@ struct TerminalComposer: View {
     host.showKeyboard()
   }
 
+  private var pane: RexWorkspace? {
+    if case .rex(let workspace) = host.place { workspace } else { nil }
+  }
+
+  private var commands: [SlashCommand] {
+    SlashCommands.agent(harness: harness) { command in
+      Task { _ = await host.session.send(steps: [.paste(command), .key(.enter)]) }
+    }
+  }
+
   private func send() {
+    if SlashCommands.run(draft.text.trimmingCharacters(in: .whitespacesAndNewlines), in: commands) {
+      draft.text = ""
+
+      return
+    }
+
     draft.send(key: draftKey, dictation: host.keyboard.dictation, to: host.session, app: app)
   }
 }

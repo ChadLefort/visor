@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query';
 import {
   modelPickerCommand,
   modelSwitchCommand,
@@ -26,10 +27,18 @@ export const shellRoutes = (id: string) => {
       routes.keys.$post({ param, json: { steps, message } }),
     resize: (size: { cols: number; rows: number }) => routes.resize.$post({ param, json: size }),
     close: () => routes.close.$post({ param }),
+    folder: () => routes.folder.$get({ param }),
   };
 };
 
 export type ShellRoutes = ReturnType<typeof shellRoutes>;
+
+export const terminalFolderOptions = (id: string) =>
+  queryOptions({
+    queryKey: ['terminal-folder', id],
+    queryFn: async () => (await call(shellRoutes(id).folder())).folder ?? undefined,
+    staleTime: 30_000,
+  });
 
 export type ActiveTerminalChatHarness = Exclude<TerminalChatStatus, { harness: null }>;
 

@@ -48,34 +48,9 @@ enum SlashCommands {
       .init("compact") { text in model.compact(text) },
     ]
 
-    let thinking = SlashCommandWords.of("thinking")
-
     commands.append(
-      .init(
-        name: "thinking", argument: thinking?.argument,
-        description: "\(thinking?.description ?? "") (now \(agent.thinkingLevel.rawValue))"
-      ) { text in
-        switch ThinkingCommand(text, levels: agent.model.thinkingLevels) {
-        case .toggle: showThinking(nil, app: app)
-        case .show(let on): showThinking(on, app: app)
-        case .level(let level): model.choose(thinking: level)
-        case .unknown(let message): app.failure = message
-        }
-      })
-
-    if app.catalog.models.count > 1 {
-      commands.append(
-        .init(name: "model", argument: "<model>", description: "Switch the model (now \(agent.model.shortName))") {
-          text in
-          let typed = text.lowercased()
-          let exact = app.catalog.models.first { $0.id.lowercased() == typed || $0.name.lowercased() == typed }
-          let found =
-            exact
-            ?? app.catalog.models.first { $0.name.lowercased().contains(typed) || $0.id.lowercased().contains(typed) }
-
-          if let found, !typed.isEmpty { model.choose(model: found) }
-        })
-    }
+      thinking(levels: agent.model.thinkingLevels, now: agent.thinkingLevel, app: app) { model.choose(thinking: $0) })
+    commands += self.model(now: agent.model.shortName, app: app) { model.choose(model: $0) }
 
     if agent.model.fast == true {
       commands.append(
@@ -96,6 +71,65 @@ enum SlashCommands {
       })
 
     return commands
+  }
+
+  @MainActor
+  static func newChat(
+    model: ModelOption?, thinking now: ThinkingLevel, app: AppModel, setModel: @escaping (ModelOption) -> Void,
+    setThinking: @escaping (ThinkingLevel) -> Void
+  ) -> [SlashCommand] {
+    [thinking(levels: model?.thinkingLevels ?? [], now: now, app: app, set: setThinking)]
+      + self.model(now: model?.shortName, app: app, set: setModel)
+  }
+
+  static func agent(
+    harness: String?, type: @escaping (String) -> Void, show: @escaping () -> Void = {}
+  )
+    -> [SlashCommand]
+  {
+    TerminalChatSnapshot.agentCommands(harness: harness).map { command in
+      SlashCommand(name: command.name, argument: command.argument, description: command.description) { given in
+        type(given.isEmpty ? "/\(command.name)" : "/\(command.name) \(given)")
+
+        if command.showsInTerminal == true, given.isEmpty { show() }
+      }
+    }
+  }
+
+  @MainActor
+  private static func thinking(
+    levels: [ThinkingLevel], now: ThinkingLevel, app: AppModel, set: @escaping (ThinkingLevel) -> Void
+  ) -> SlashCommand {
+    let words = SlashCommandWords.of("thinking")
+
+    return .init(
+      name: "thinking", argument: words?.argument, description: "\(words?.description ?? "") (now \(now.rawValue))"
+    ) { text in
+      switch ThinkingCommand(text, levels: levels) {
+      case .toggle: showThinking(nil, app: app)
+      case .show(let on): showThinking(on, app: app)
+      case .level(let level): set(level)
+      case .unknown(let message): app.failure = message
+      }
+    }
+  }
+
+  @MainActor
+  private static func model(now: String?, app: AppModel, set: @escaping (ModelOption) -> Void) -> [SlashCommand] {
+    guard app.catalog.models.count > 1 else { return [] }
+
+    return [
+      .init(name: "model", argument: "<model>", description: "Switch the model" + (now.map { " (now \($0))" } ?? "")) {
+        text in
+        let typed = text.lowercased()
+        let exact = app.catalog.models.first { $0.id.lowercased() == typed || $0.name.lowercased() == typed }
+        let found =
+          exact
+          ?? app.catalog.models.first { $0.name.lowercased().contains(typed) || $0.id.lowercased().contains(typed) }
+
+        if let found, !typed.isEmpty { set(found) }
+      }
+    ]
   }
 
   @MainActor

@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type { ContextSnapshot } from '@visor/shared/conversation';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
 import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
@@ -11,6 +11,7 @@ import {
   terminalThinkingCommand,
 } from '@visor/shared/terminal-chat';
 import type {
+  AgentCommand,
   TerminalChatHarness,
   TerminalChatModel,
   TerminalChatSnapshot,
@@ -25,8 +26,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { FC, ReactNode, RefObject, SyntheticEvent } from 'react';
 
 import { ComposerForm } from '~/web/conversation/composer/ComposerForm';
-import { parseCommand } from '~/web/conversation/composer/slash-commands';
 import type { SlashCommand } from '~/web/conversation/composer/slash-commands';
+import { useScopedFileMentions } from '~/web/conversation/file-mentions/useScopedFileMentions';
 import { MessageItem } from '~/web/conversation/messages/MessageItem';
 import { TimelineItems } from '~/web/conversation/TimelineItems';
 import { ModelPicker } from '~/web/runs/model/ModelPicker';
@@ -45,6 +46,7 @@ import {
   sendTerminalOpenResume,
   sendTerminalPrompt,
   sendTerminalResumeSession,
+  terminalFolderOptions,
 } from './api';
 import type { ActiveTerminalChatHarness } from './api';
 import { earlierChatLimit, useChatHistory } from './chat-history';
@@ -447,7 +449,7 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
   );
 };
 
-const useChatComposer = (terminalId: string, commands: SlashCommand[], onSent: () => void) => {
+const useChatComposer = (terminalId: string, onSent: () => void) => {
   const [draft, setDraft] = useState('');
 
   // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- The terminal's chat and harness streams push what typing changes.
@@ -466,11 +468,7 @@ const useChatComposer = (terminalId: string, commands: SlashCommand[], onSent: (
     if (!text || send.isPending) return;
 
     setDraft('');
-
-    const typed = parseCommand(commands, text);
-
-    if (typed) typed.command.run(typed.argument);
-    else send.mutate(text);
+    send.mutate(text);
   };
 
   const sendVoice = (spoken: string) => {
@@ -509,11 +507,9 @@ const ChatFooter: FC<ChatFooterProps> = ({
   statusline,
   onSent,
 }) => {
-  const { draft, setDraft, send, submitPrompt, sendVoice } = useChatComposer(
-    terminalId,
-    commands,
-    onSent,
-  );
+  const { draft, setDraft, send, submitPrompt, sendVoice } = useChatComposer(terminalId, onSent);
+  const folder = useQuery(terminalFolderOptions(terminalId)).data;
+  const fileMentions = useScopedFileMentions(folder);
 
   const onSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -550,6 +546,8 @@ const ChatFooter: FC<ChatFooterProps> = ({
           error={send.error}
           label={`Message ${name}`}
           placeholder={`Message ${name}...`}
+          commands={commands}
+          fileMentions={folder ? fileMentions : undefined}
           onVoice={sendVoice}
         >
           {statusline}
@@ -558,6 +556,23 @@ const ChatFooter: FC<ChatFooterProps> = ({
     </div>
   );
 };
+
+const agentCommand = (
+  { name, description, argument, showsInTerminal }: AgentCommand,
+  terminalId: string,
+  onSwitchToTerminal: () => void,
+): SlashCommand => ({
+  name,
+  description,
+  ...(argument ? { argument } : {}),
+  run: (given) => {
+    void sendTerminalPrompt(terminalId, given ? `/${name} ${given}` : `/${name}`).catch(
+      (error: unknown) => toast.error(`Couldn't send /${name}`, { error }),
+    );
+
+    if (showsInTerminal && !given) onSwitchToTerminal();
+  },
+});
 
 type PendingModel = {
   target: string;
@@ -617,9 +632,14 @@ const useTerminalChatActions = (
     if (!argument.trim()) onSwitchToTerminal();
   };
 
-  const commands: SlashCommand[] = TERMINAL_CHAT_COMMANDS[activeHarness].thinking
-    ? [{ name: 'thinking', description: SLASH_COMMANDS.thinking.description, run: thinking }]
-    : [];
+  const { menu, thinking: thinks } = TERMINAL_CHAT_COMMANDS[activeHarness];
+
+  const commands: SlashCommand[] = [
+    ...(thinks && !menu.some((command) => command.name === 'thinking')
+      ? [{ name: 'thinking', description: SLASH_COMMANDS.thinking.description, run: thinking }]
+      : []),
+    ...menu.map((command) => agentCommand(command, terminalId, onSwitchToTerminal)),
+  ];
 
   const selectModel = (modelId: string) => {
     if (!modelSwitchCommand(modelId, activeHarness)) {

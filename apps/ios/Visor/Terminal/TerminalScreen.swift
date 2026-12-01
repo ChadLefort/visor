@@ -88,7 +88,7 @@ private struct TerminalContent: View {
 
           Group {
             if keyboard.composing {
-              TerminalComposer(host: host, focused: $composerFocused)
+              TerminalComposer(host: host, harness: currentPane?.chatHarness, focused: $composerFocused)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             } else {
               TerminalBar(host: host, showsPad: $showsPad)

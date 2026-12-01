@@ -4956,6 +4956,166 @@
         "directModelSwitch": true,
         "resumePicker": "/resume",
         "directResume": true,
+        "menu": [
+          {
+            "name": "clear",
+            "description": "Start a new conversation with empty context"
+          },
+          {
+            "name": "compact",
+            "argument": "[instructions]",
+            "description": "Summarize the conversation to free context"
+          },
+          {
+            "name": "resume",
+            "argument": "[session]",
+            "description": "Resume a conversation",
+            "showsInTerminal": true
+          },
+          {
+            "name": "model",
+            "argument": "[model]",
+            "description": "Switch the model",
+            "showsInTerminal": true
+          },
+          {
+            "name": "effort",
+            "argument": "[level]",
+            "description": "Set the effort level",
+            "showsInTerminal": true
+          },
+          {
+            "name": "fast",
+            "argument": "[on|off]",
+            "description": "Toggle fast mode"
+          },
+          {
+            "name": "plan",
+            "argument": "[description]",
+            "description": "Enter plan mode"
+          },
+          {
+            "name": "btw",
+            "argument": "<question>",
+            "description": "Ask a side question without adding it to the conversation"
+          },
+          {
+            "name": "goal",
+            "argument": "[condition|clear]",
+            "description": "Keep working across turns until a condition is met"
+          },
+          {
+            "name": "rewind",
+            "description": "Rewind the conversation and code",
+            "showsInTerminal": true
+          },
+          {
+            "name": "branch",
+            "argument": "[name]",
+            "description": "Branch the conversation to try another direction"
+          },
+          {
+            "name": "fork",
+            "argument": "[prompt]",
+            "description": "Copy the conversation into a new background session"
+          },
+          {
+            "name": "rename",
+            "argument": "[name]",
+            "description": "Rename the session"
+          },
+          {
+            "name": "recap",
+            "description": "Summarize the session in a line"
+          },
+          {
+            "name": "diff",
+            "description": "Review working tree changes",
+            "showsInTerminal": true
+          },
+          {
+            "name": "context",
+            "description": "Show context usage",
+            "showsInTerminal": true
+          },
+          {
+            "name": "usage",
+            "description": "Show session cost, plan limits and activity",
+            "showsInTerminal": true
+          },
+          {
+            "name": "tasks",
+            "description": "View and manage background work",
+            "showsInTerminal": true
+          },
+          {
+            "name": "init",
+            "description": "Initialize the project with a CLAUDE.md"
+          },
+          {
+            "name": "memory",
+            "description": "Edit CLAUDE.md files and auto memory",
+            "showsInTerminal": true
+          },
+          {
+            "name": "security-review",
+            "description": "Check the branch's changes for security problems"
+          },
+          {
+            "name": "add-dir",
+            "argument": "<path>",
+            "description": "Add a working directory"
+          },
+          {
+            "name": "mcp",
+            "description": "Manage MCP servers",
+            "showsInTerminal": true
+          },
+          {
+            "name": "skills",
+            "description": "List available skills",
+            "showsInTerminal": true
+          },
+          {
+            "name": "agents",
+            "description": "Create or manage subagents"
+          },
+          {
+            "name": "permissions",
+            "description": "Manage allow, ask and deny rules",
+            "showsInTerminal": true
+          },
+          {
+            "name": "config",
+            "description": "Open settings",
+            "showsInTerminal": true
+          },
+          {
+            "name": "status",
+            "description": "Show version, model and account",
+            "showsInTerminal": true
+          },
+          {
+            "name": "export",
+            "argument": "[filename]",
+            "description": "Export the conversation as text",
+            "showsInTerminal": true
+          },
+          {
+            "name": "copy",
+            "description": "Copy the last response",
+            "showsInTerminal": true
+          },
+          {
+            "name": "help",
+            "description": "Show help and every command",
+            "showsInTerminal": true
+          },
+          {
+            "name": "exit",
+            "description": "Exit Claude Code"
+          }
+        ],
         "thinking": {
           "command": "/effort",
           "levels": [
@@ -4973,6 +5133,84 @@
         "directModelSwitch": true,
         "resumePicker": "/resume",
         "directResume": false,
+        "menu": [
+          {
+            "name": "new",
+            "description": "Start a new session"
+          },
+          {
+            "name": "compact",
+            "description": "Compact the session context"
+          },
+          {
+            "name": "resume",
+            "description": "Resume another session",
+            "showsInTerminal": true
+          },
+          {
+            "name": "model",
+            "argument": "[provider/model]",
+            "description": "Select the model",
+            "showsInTerminal": true
+          },
+          {
+            "name": "thinking",
+            "argument": "[level]",
+            "description": "Set the thinking level",
+            "showsInTerminal": true
+          },
+          {
+            "name": "tree",
+            "description": "Navigate the session tree",
+            "showsInTerminal": true
+          },
+          {
+            "name": "fork",
+            "description": "Fork from a previous message",
+            "showsInTerminal": true
+          },
+          {
+            "name": "clone",
+            "description": "Duplicate the session at this point"
+          },
+          {
+            "name": "name",
+            "argument": "<name>",
+            "description": "Set the session name"
+          },
+          {
+            "name": "session",
+            "description": "Show session info and stats",
+            "showsInTerminal": true
+          },
+          {
+            "name": "copy",
+            "description": "Copy the last agent message"
+          },
+          {
+            "name": "export",
+            "argument": "[path]",
+            "description": "Export the session"
+          },
+          {
+            "name": "reload",
+            "description": "Reload keybindings, extensions, skills, prompts and context files"
+          },
+          {
+            "name": "settings",
+            "description": "Open settings",
+            "showsInTerminal": true
+          },
+          {
+            "name": "hotkeys",
+            "description": "Show every keyboard shortcut",
+            "showsInTerminal": true
+          },
+          {
+            "name": "quit",
+            "description": "Quit Pi"
+          }
+        ],
         "thinking": {
           "command": "/thinking",
           "levels": [
@@ -4992,6 +5230,127 @@
         "directModelSwitch": true,
         "resumePicker": "/resume",
         "directResume": false,
+        "menu": [
+          {
+            "name": "new",
+            "argument": "[name]",
+            "description": "Start a new chat during a conversation"
+          },
+          {
+            "name": "clear",
+            "description": "Clear the terminal and start a new chat"
+          },
+          {
+            "name": "compact",
+            "description": "Summarize the conversation to prevent hitting the context limit"
+          },
+          {
+            "name": "resume",
+            "description": "Resume a saved chat",
+            "showsInTerminal": true
+          },
+          {
+            "name": "model",
+            "argument": "[model]",
+            "description": "Choose the model and reasoning effort",
+            "showsInTerminal": true
+          },
+          {
+            "name": "fast",
+            "description": "Toggle the fast service tier"
+          },
+          {
+            "name": "plan",
+            "argument": "[prompt]",
+            "description": "Switch to Plan mode"
+          },
+          {
+            "name": "btw",
+            "argument": "[prompt]",
+            "description": "Start a side conversation"
+          },
+          {
+            "name": "goal",
+            "argument": "<objective>",
+            "description": "Set or view the goal for a long-running task"
+          },
+          {
+            "name": "review",
+            "description": "Review my current changes and find issues"
+          },
+          {
+            "name": "diff",
+            "description": "Show the git diff, including untracked files",
+            "showsInTerminal": true
+          },
+          {
+            "name": "fork",
+            "description": "Fork the current chat"
+          },
+          {
+            "name": "rename",
+            "argument": "[name]",
+            "description": "Rename the current chat"
+          },
+          {
+            "name": "recap",
+            "description": "Summarize the current conversation"
+          },
+          {
+            "name": "init",
+            "description": "Create an AGENTS.md file with instructions for Codex"
+          },
+          {
+            "name": "mention",
+            "argument": "<path>",
+            "description": "Mention a file"
+          },
+          {
+            "name": "permissions",
+            "description": "Choose what Codex is allowed to do",
+            "showsInTerminal": true
+          },
+          {
+            "name": "skills",
+            "description": "Use skills to improve how Codex does specific tasks",
+            "showsInTerminal": true
+          },
+          {
+            "name": "mcp",
+            "description": "List MCP tools",
+            "showsInTerminal": true
+          },
+          {
+            "name": "status",
+            "description": "Show session configuration and token usage",
+            "showsInTerminal": true
+          },
+          {
+            "name": "usage",
+            "description": "View account usage",
+            "showsInTerminal": true
+          },
+          {
+            "name": "ps",
+            "description": "List background terminals",
+            "showsInTerminal": true
+          },
+          {
+            "name": "copy",
+            "description": "Copy the last response",
+            "showsInTerminal": true
+          },
+          {
+            "name": "export",
+            "argument": "[file]",
+            "description": "Export the conversation as Markdown",
+            "showsInTerminal": true
+          },
+          {
+            "name": "quit",
+            "description": "Exit Codex"
+          }
+        ],
         "thinking": {
           "command": "/model",
           "levels": []
@@ -5002,7 +5361,8 @@
         "modelPicker": "/model",
         "directModelSwitch": true,
         "resumePicker": "/resume",
-        "directResume": false
+        "directResume": false,
+        "menu": []
       },
       "opencode": {
         "interrupt": "escape",
@@ -5010,6 +5370,41 @@
         "directModelSwitch": false,
         "resumePicker": "/resume",
         "directResume": false,
+        "menu": [
+          {
+            "name": "new",
+            "description": "Start a new session"
+          },
+          {
+            "name": "sessions",
+            "description": "Go back to another session",
+            "showsInTerminal": true
+          },
+          {
+            "name": "models",
+            "description": "Choose a model",
+            "showsInTerminal": true
+          },
+          {
+            "name": "agents",
+            "description": "Choose an agent",
+            "showsInTerminal": true
+          },
+          {
+            "name": "undo",
+            "description": "Undo the last message and what followed it"
+          },
+          {
+            "name": "redo",
+            "description": "Redo what was undone"
+          },
+          {
+            "name": "btw",
+            "argument": "<question>",
+            "description": "Ask a quick side question",
+            "showsInTerminal": true
+          }
+        ],
         "thinking": {
           "command": "/variants",
           "levels": []
@@ -5021,7 +5416,8 @@
       "modelPicker": "/model",
       "directModelSwitch": true,
       "resumePicker": "/resume",
-      "directResume": false
+      "directResume": false,
+      "menu": []
     },
     "chatCompactCommand": "/compact",
     "chatLimits": {
