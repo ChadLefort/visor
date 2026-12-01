@@ -67,6 +67,26 @@ test("reads the Sprint board's sub-tasks apart from its issues, each naming its 
   ]);
 });
 
+test('suggests your tickets in the lanes being worked before the backlog', async () => {
+  const app = routes();
+
+  const issues = (await (await get(app, '/jira/issues/suggestions')).json()) as {
+    key: string;
+    status: string;
+    mine: boolean;
+  }[];
+
+  expect(issues.map(({ key, status, mine }) => [key, status, mine])).toEqual([
+    ['TEST-412', 'Code Review', true],
+    ['TEST-415', 'In Progress', true],
+    ['TEST-426', 'To Do', true],
+    ['TEST-436', 'In Progress', true],
+    ['TEST-440', 'Solutioning', false],
+    ['TEST-442', 'Solutioning', false],
+    ['TEST-445', 'Solutioning', false],
+  ]);
+});
+
 test('a board id that is no number is refused', async () => {
   const app = routes();
 

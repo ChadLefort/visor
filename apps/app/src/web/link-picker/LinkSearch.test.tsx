@@ -61,7 +61,7 @@ const openPicker = async (offer: LinkOffer, { linked = {}, ...options }: PickerO
 
         asked.push(pathname);
 
-        if (pathname === '/api/jira/issues/board') {
+        if (pathname === '/api/jira/issues/suggestions') {
           return Response.json([
             {
               key: 'PROJ-5334',
@@ -127,7 +127,7 @@ it("offers a todo's kinds: tickets and projects, but no pull requests or anythin
 
   await page.user.click(within(menu).getByRole('menuitemcheckbox', { name: 'visor' }));
   expect(page.chosen).toEqual([{ kind: 'project', path: '/repos/visor', name: 'visor' }]);
-  expect(page.asked).toContain('/api/jira/issues/board');
+  expect(page.asked).toContain('/api/jira/issues/suggestions');
   expect(page.asked.some((path) => path.startsWith('/api/github'))).toBe(false);
 });
 

@@ -90,6 +90,9 @@ export const createJiraRoutes = (panels: Panels, wrote: () => void) => {
     .get('/jira/issues/board/subtasks', boardQuery, async (c) =>
       c.json(await jira().subtasks(c.req.valid('query').board, c.req.raw.signal)),
     )
+    .get('/jira/issues/suggestions', boardQuery, async (c) =>
+      c.json(await jira().suggestions(c.req.valid('query').board, c.req.raw.signal)),
+    )
     .get('/jira/issues/search', search, async (c) =>
       c.json(await jira().search(c.req.valid('query').q, c.req.raw.signal)),
     )

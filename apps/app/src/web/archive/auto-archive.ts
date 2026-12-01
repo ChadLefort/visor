@@ -5,7 +5,7 @@ import { conversationsOf } from '@visor/shared/dashboard';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { PULL_REQUEST_URL, pullId } from '@visor/shared/github';
 import type { GithubPulls } from '@visor/shared/github';
-import { boardStage } from '@visor/shared/jira-panel';
+import { boardStage, JIRA_END_STAGES } from '@visor/shared/jira-panel';
 import type { JiraBoard, JiraIssue, JiraStage } from '@visor/shared/jira-panel';
 import { isChat, waitsOnOwner } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
@@ -25,7 +25,7 @@ import { archiveApi } from './archive';
 
 type Reason = { key: string; reason: string };
 
-const SHIPPED = new Set<JiraStage | undefined>(['merged', 'done', 'stopped']);
+const SHIPPED = new Set<JiraStage | undefined>(JIRA_END_STAGES);
 
 const shipped = (board: JiraBoard, issue: JiraIssue) =>
   SHIPPED.has(boardStage(board, issue)) || issue.statusCategory === 'done';

@@ -30,7 +30,7 @@ public enum LinkSearch {
   }
 
   public static func ticketsPath(_ term: String) -> String {
-    term.isEmpty ? "/api/jira/issues/board" : VisorClient.path("/api/jira/issues/search", ["q": term])
+    term.isEmpty ? "/api/jira/issues/suggestions" : VisorClient.path("/api/jira/issues/search", ["q": term])
   }
 
   public static func pulls(_ term: String) -> PullSource {

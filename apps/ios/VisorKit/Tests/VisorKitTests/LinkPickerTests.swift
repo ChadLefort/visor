@@ -109,7 +109,7 @@ private let site = LinkChoice.project(Project(path: "/repos/site"))
 @Test func searchesOnlyOnceAFewLettersAreTyped() {
   #expect(LinkSearch.term(" a ").isEmpty)
   #expect(LinkSearch.term(" cart ") == "cart")
-  #expect(LinkSearch.ticketsPath("") == "/api/jira/issues/board")
+  #expect(LinkSearch.ticketsPath("") == "/api/jira/issues/suggestions")
   #expect(LinkSearch.ticketsPath("saved carts") == "/api/jira/issues/search?q=saved%20carts")
 }
 

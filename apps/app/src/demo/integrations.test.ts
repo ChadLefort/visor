@@ -92,22 +92,6 @@ it("starts one of Chell's tickets moved to In Progress on the next poll", async 
   expect(admitted).toEqual(['TEST-426']);
 });
 
-it("suggests TEST-436 in the Link picker's first eight board tickets", async () => {
-  const board = await createJiraPanel(demoJiraRest, async () => DEMO_JIRA_BOARD).board();
-
-  // Matches `SUGGESTED` in `@visor/shared/search`.
-  expect(board.slice(0, 8).map(({ key }) => key)).toEqual([
-    'TEST-412',
-    'TEST-415',
-    'TEST-417',
-    'TEST-419',
-    'TEST-421',
-    'TEST-424',
-    'TEST-426',
-    'TEST-436',
-  ]);
-});
-
 it('has the Jira issue for every scripted ticket and the pull request each one opens', async () => {
   const jira = createJiraPanel(demoJiraRest, async () => DEMO_JIRA_BOARD);
   const github = createGithubPanel(demoGh);

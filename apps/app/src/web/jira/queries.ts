@@ -49,6 +49,19 @@ export const boardSubtasksOptions = (board?: number | null) =>
     refetchInterval: 120_000,
   });
 
+export const suggestionsOptions = (board?: number | null) =>
+  queryOptions({
+    queryKey: [...boardIssuesOptions(board).queryKey, 'suggestions'],
+    queryFn: ({ signal }) =>
+      call(
+        issues.suggestions.$get(
+          { query: board === null || board === undefined ? {} : { board: String(board) } },
+          { init: { signal } },
+        ),
+      ),
+    staleTime: 60_000,
+  });
+
 export const searchOptions = (query: string) =>
   queryOptions({
     queryKey: ['jira', 'search', query],

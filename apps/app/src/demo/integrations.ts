@@ -670,7 +670,6 @@ const ISSUES = [
   issue('TEST-424', 'Export order history as CSV', 'Ready to Release', 'cave'),
   issue('TEST-426', 'Cake countdown on the rewards page is off by one', 'To Do', 'chell'),
   issue('TEST-436', 'Make the chamber board readable on phones', 'In Progress', 'chell'),
-  // After the eight the Link picker suggests, yet still the card in QA's QA Passed lane.
   issue('TEST-423', 'Remove the legacy checkout feature flag', 'QA Passed', 'doug'),
   issue('GEL-77', 'Keep the cart when the app goes offline', 'Selected for Development', 'cave'),
   issue('GEL-81', 'Show order status in a push notification', 'In Review', 'caroline'),
@@ -748,11 +747,13 @@ const boardIssues = (jql: string) => {
   const wanted = new Set(terms);
   const status = ({ fields }: DemoIssue) => fields.status;
   const typed = typeFilter(jql);
+  const assigned = jql.includes('assignee = currentUser()');
 
   return ISSUES.filter(
     (item) =>
       keys.includes(item.key.split('-')[0] ?? '') &&
       typed(item) &&
+      (!assigned || item.fields.assignee?.accountId === 'demo-chell') &&
       (!wanted.size || wanted.has(status(item).name) || wanted.has(status(item).id ?? '')),
   ).map(answer);
 };
@@ -864,13 +865,7 @@ export const demoJiraRest: JiraRest = {
   },
 };
 
-const DemoSearchSchema = z.object({
-  issues: z.array(
-    z.looseObject({
-      fields: z.looseObject({ assignee: z.nullable(z.object({ accountId: z.string() })) }),
-    }),
-  ),
-});
+const DemoSearchSchema = z.object({ issues: z.array(z.unknown()) });
 
 export const demoJiraReader: JiraReader = async (signal) => {
   const jql = jiraInProgressJql(DEMO_JIRA_BOARD);
@@ -881,7 +876,5 @@ export const demoJiraReader: JiraReader = async (signal) => {
     await demoJiraRest.request('/search/jql', { method: 'POST', body: { jql }, signal }),
   );
 
-  return parseJiraIssues(
-    JSON.stringify(issues.filter(({ fields }) => fields.assignee?.accountId === 'demo-chell')),
-  );
+  return parseJiraIssues(JSON.stringify(issues));
 };

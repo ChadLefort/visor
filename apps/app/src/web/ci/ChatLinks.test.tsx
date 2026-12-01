@@ -143,7 +143,7 @@ const routes = () => ({
   },
   [`/api/calendar/${EVENT}`]: event,
   '/api/calendar/sources': { events: [event, offsite], home: [] },
-  '/api/jira/issues/board': [
+  '/api/jira/issues/suggestions': [
     issue('PROJ-5334', 'Settings page update', 'In Review'),
     issue('PROJ-5340', 'Filter settings by section', 'To Do'),
   ],

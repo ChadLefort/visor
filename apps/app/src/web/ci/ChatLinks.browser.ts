@@ -98,7 +98,7 @@ const fakeChat = async (page: Page) => {
 
     if (path === '/api/github/pulls/acme/bookshop/1329') return Response.json({ pull: PULLS[0] });
 
-    if (path === '/api/jira/issues/board') return Response.json(TICKETS.slice(0, 2));
+    if (path === '/api/jira/issues/suggestions') return Response.json(TICKETS.slice(0, 2));
 
     if (path === '/api/github/pulls') {
       return Response.json({ login: 'owner', authored: PULLS.slice(0, 2), reviewing: [] });

@@ -13,6 +13,8 @@ export const JIRA_STAGES = [
 
 export type JiraStage = (typeof JIRA_STAGES)[number];
 
+export const JIRA_END_STAGES = ['merged', 'done', 'stopped'] as const satisfies JiraStage[];
+
 export const JiraProjectKeySchema = z.string().check(z.regex(/^[A-Z][A-Z0-9]{0,9}$/));
 
 // Quoted into JQL, so no quotes, backslashes or control characters.
@@ -138,17 +140,19 @@ export const jiraProjectJql = ({ projectKeys }: JiraBoard) =>
     ? `project = ${projectKeys[0]}`
     : `project IN (${projectKeys.join(', ')})`;
 
-const boardStatusJql = (board: JiraBoard) =>
-  `${jiraProjectJql(board)} AND status IN (${statusTerms(board, boardLanes(board))})`;
+const statusJql = (board: JiraBoard, lanes: JiraLane[]) =>
+  `${jiraProjectJql(board)} AND status IN (${statusTerms(board, lanes)})`;
 
 // Like the execution board's own filter: epics and sub-tasks aren't cards. Sub-tasks are read apart.
-export const jiraBoardFilterJql = (board: JiraBoard) =>
-  `${boardStatusJql(board)} AND issuetype != Epic AND issuetype NOT IN subTaskIssueTypes()`;
+export const jiraCardsJql = (board: JiraBoard, lanes: JiraLane[]) =>
+  `${statusJql(board, lanes)} AND issuetype != Epic AND issuetype NOT IN subTaskIssueTypes()`;
+
+export const jiraBoardFilterJql = (board: JiraBoard) => jiraCardsJql(board, boardLanes(board));
 
 export const jiraBoardJql = (board: JiraBoard) => `${jiraBoardFilterJql(board)} ORDER BY rank`;
 
 export const jiraBoardSubtasksJql = (board: JiraBoard) =>
-  `${boardStatusJql(board)} AND issuetype IN subTaskIssueTypes() ORDER BY rank`;
+  `${statusJql(board, boardLanes(board))} AND issuetype IN subTaskIssueTypes() ORDER BY rank`;
 
 type BoardPlace = { status: string; statusId?: string };
 

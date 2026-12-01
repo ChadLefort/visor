@@ -2,12 +2,15 @@ import * as z from 'zod/mini';
 
 import {
   boardColumns,
+  boardLanes,
+  JIRA_END_STAGES,
   JIRA_STAGES,
   JiraBoardIdSchema,
   JiraBoardSchema,
+  jiraCardsJql,
   JiraStatusIdSchema,
 } from './jira-panel';
-import type { JiraBoard, JiraMapping, JiraStage, JiraStatusCategory } from './jira-panel';
+import type { JiraBoard, JiraLane, JiraMapping, JiraStage, JiraStatusCategory } from './jira-panel';
 
 export const JiraBoardSummarySchema = z.object({
   id: JiraBoardIdSchema,
@@ -187,6 +190,27 @@ export const boardBacklog = (board: JiraBoard) => {
     allNew(board, first) && board.columns.slice(1).some((column) => allNew(board, column));
 
   return named || waiting ? first.name : undefined;
+};
+
+const FINISHED = new Set<JiraStage>(JIRA_END_STAGES);
+
+const MINE = ' AND assignee = currentUser()';
+
+export const jiraLinkSuggestionsJql = (board: JiraBoard) => {
+  const backlog = boardBacklog(board);
+  const lanes = boardLanes(board);
+  const waiting = (lane: JiraLane) => lane.column === backlog;
+  const finished = (lane: JiraLane) => !waiting(lane) && lane.stage && FINISHED.has(lane.stage);
+
+  const tiers: [JiraLane[], string][] = [
+    [lanes.filter((lane) => !waiting(lane) && !finished(lane)), MINE],
+    [lanes.filter(waiting), ''],
+    [lanes.filter(finished), MINE],
+  ];
+
+  return tiers.flatMap(([held, who]) =>
+    held.length ? [`${jiraCardsJql(board, held)}${who} ORDER BY rank`] : [],
+  );
 };
 
 export type BoardWarning =

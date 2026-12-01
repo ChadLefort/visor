@@ -1,7 +1,14 @@
 import { expect, test } from 'bun:test';
 
 import backlogs from './jira-backlog.fixtures.json';
-import { boardBacklog, boardWarnings, guessStage, reconcileBoard, savedBoard } from './jira-boards';
+import {
+  boardBacklog,
+  boardWarnings,
+  guessStage,
+  jiraLinkSuggestionsJql,
+  reconcileBoard,
+  savedBoard,
+} from './jira-boards';
 import type { JiraBoardRead } from './jira-boards';
 import { DEFAULT_JIRA_BOARD, JiraBoardSchema } from './jira-panel';
 import type { JiraBoard, JiraMapping } from './jira-panel';
@@ -250,4 +257,33 @@ test('a board with neither has no backlog, nor one whose backlog is all it shows
   });
 
   expect(boardBacklog(alone)).toBeUndefined();
+});
+
+test('link suggestions are your working cards, then the backlog, then your finished cards', () => {
+  const cards = 'AND issuetype != Epic AND issuetype NOT IN subTaskIssueTypes()';
+
+  const board: JiraBoard = {
+    id: 9,
+    name: 'Execution',
+    projectKeys: ['TEST'],
+    columns: [
+      { name: 'Backlog', statuses: [{ id: '1', name: 'Backlog' }] },
+      { name: 'On Deck', statuses: [{ id: '2', name: 'On Deck' }] },
+      { name: 'Developing', statuses: [{ id: '3', name: 'Developing' }] },
+      { name: 'Deploy', statuses: [{ id: '4', name: 'Ready to Deploy' }] },
+      { name: 'Done', statuses: [{ id: '5', name: 'Done' }] },
+    ],
+    stages: { 1: 'new', 2: 'new', 3: 'building', 4: 'merged', 5: 'done' },
+  };
+
+  expect(jiraLinkSuggestionsJql(board)).toEqual([
+    `project = TEST AND status IN (2, 3) ${cards} AND assignee = currentUser() ORDER BY rank`,
+    `project = TEST AND status IN (1) ${cards} ORDER BY rank`,
+    `project = TEST AND status IN (4, 5) ${cards} AND assignee = currentUser() ORDER BY rank`,
+  ]);
+
+  expect(jiraLinkSuggestionsJql(DEFAULT_JIRA_BOARD)).toEqual([
+    `project = PROJ AND status IN ("To Do", "In Progress", "In Review") ${cards} AND assignee = currentUser() ORDER BY rank`,
+    `project = PROJ AND status IN ("Done") ${cards} AND assignee = currentUser() ORDER BY rank`,
+  ]);
 });

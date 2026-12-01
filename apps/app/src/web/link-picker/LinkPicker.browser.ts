@@ -16,7 +16,7 @@ const fakeLinks = async (page: Page, more = 0) => {
 
     asked.push(path);
 
-    if (path === '/api/jira/issues/board') {
+    if (path === '/api/jira/issues/suggestions') {
       return Response.json([
         {
           key: 'PROJ-5334',

@@ -382,7 +382,7 @@ it("starts linked to several tickets and pull requests, the worktree's own first
   };
 
   const page = await openProject((path) =>
-    path === '/api/jira/issues/board'
+    path === '/api/jira/issues/suggestions'
       ? Response.json([
           {
             key: 'PROJ-5340',
@@ -432,9 +432,9 @@ it("starts linked to several tickets and pull requests, the worktree's own first
   ]);
 });
 
-it('links a ticket picked from + Link, from the board before any search', async () => {
+it('links a ticket picked from + Link, from the suggestions before any search', async () => {
   const page = await openProject((path) =>
-    path === '/api/jira/issues/board'
+    path === '/api/jira/issues/suggestions'
       ? Response.json([
           {
             key: 'PROJ-5340',

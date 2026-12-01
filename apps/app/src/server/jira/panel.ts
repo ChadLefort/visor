@@ -1,5 +1,6 @@
 import { RASTER_IMAGE_TYPES } from '@visor/shared/images/local-images';
 import { JIRA_ATTACHMENT_ID, jiraImages } from '@visor/shared/jira-attachments';
+import { jiraLinkSuggestionsJql } from '@visor/shared/jira-boards';
 import {
   jiraName,
   jiraPerson,
@@ -21,6 +22,7 @@ import type {
   JiraTransition,
 } from '@visor/shared/jira-panel';
 import { WorkflowControlError } from '@visor/shared/responses';
+import { SUGGESTED } from '@visor/shared/search';
 import { lenient, looseList, LooseTextSchema, ObjectOrEmptySchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -353,6 +355,20 @@ const readBoard = (panel: PanelContext, id?: number, signal?: AbortSignal) =>
     signal,
   );
 
+const readSuggestions = (panel: PanelContext, id?: number, signal?: AbortSignal) =>
+  readBoardIssues(
+    panel,
+    async (board) => {
+      const tiers = await Promise.all(
+        jiraLinkSuggestionsJql(board).map((jql) => search(panel.rest, jql, SUGGESTED, signal)),
+      );
+
+      return tiers.flat().slice(0, SUGGESTED);
+    },
+    id,
+    signal,
+  );
+
 // The board's sub-tasks, each with its parent, read apart so they never crowd its issues out of the
 // limit. A Jira that refuses the query, like one without sub-task types, has none to show.
 const readSubtasks = (panel: PanelContext, id?: number, signal?: AbortSignal) =>
@@ -546,6 +562,7 @@ export const createJiraPanel = (rest: JiraRest, board: ReadJiraBoard) => {
   return {
     board: (id?: number, signal?: AbortSignal) => readBoard(panel, id, signal),
     subtasks: (id?: number, signal?: AbortSignal) => readSubtasks(panel, id, signal),
+    suggestions: (id?: number, signal?: AbortSignal) => readSuggestions(panel, id, signal),
     search: (query: string, signal?: AbortSignal) => searchIssues(panel, query, signal),
     issue: (key: string, signal?: AbortSignal) => readIssue(panel, key, signal),
     users: (key: string, query: string, signal?: AbortSignal) =>

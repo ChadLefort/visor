@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import { boardStage, boardStatusNames } from '@visor/shared/jira-panel';
+import { boardStage, boardStatusNames, JIRA_END_STAGES } from '@visor/shared/jira-panel';
 import type { JiraBoard, JiraIssue, JiraStage } from '@visor/shared/jira-panel';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
 import type { WorkStage } from '@visor/shared/work-stage';
@@ -16,7 +16,6 @@ import { SidebarListSkeleton } from '~/web/shell/SidebarListSkeleton';
 
 import { usePendingIssueChanges } from './issue-changes';
 import { JiraStatus } from './JiraStatus';
-import { END_STAGES } from './mapping-lanes';
 import { statusStage } from './status';
 import { useBoardIssuesOptions } from './useBoardIssues';
 import { useJiraBoard } from './useJiraBoard';
@@ -41,7 +40,7 @@ const waitingOn = (board: JiraBoard, issue: JiraIssue) => {
   return stage && WAITING.get(stage);
 };
 
-const COMPLETED = new Set<WorkStage>(END_STAGES);
+const COMPLETED = new Set<WorkStage>(JIRA_END_STAGES);
 
 type JiraSidebarListProps = {
   handoffs: NeedsYouItem[];
