@@ -10,9 +10,7 @@ struct CodeView: View {
       ForEach(folders.value ?? []) { folder in
         NavigationLink(value: Route.folder(folder)) {
           HStack(spacing: 12) {
-            TintedIcon(
-              symbol: folder.detail?.hasPrefix("Worktree") == true ? "arrow.triangle.branch" : "folder",
-              tint: Palette.orange)
+            RowIcon(symbol: folder.detail?.hasPrefix("Worktree") == true ? "arrow.triangle.branch" : "folder")
 
             VStack(alignment: .leading, spacing: 1) {
               Text(folder.name).font(.mono(15)).foregroundStyle(Palette.text).lineLimit(1)

@@ -16,23 +16,22 @@ extension View {
   }
 }
 
-struct TintedIcon: View {
+struct RowIcon: View {
   let symbol: String
-  let tint: Color
   var size: CGFloat = 28
   var mark: String?
+  var dimmed = false
 
   var body: some View {
     Group {
       if let mark {
-        Image(mark).resizable().scaledToFit().frame(width: size * 0.56, height: size * 0.56)
+        Image(mark).resizable().scaledToFit().frame(width: size * 0.6, height: size * 0.6)
       } else {
-        Image(systemName: symbol).font(.system(size: size * 0.5, weight: .medium))
+        Image(systemName: symbol).font(.system(size: size * 0.6))
       }
     }
-    .foregroundStyle(tint)
+    .foregroundStyle(dimmed ? Palette.dim : Palette.muted)
     .frame(width: size, height: size)
-    .background(tint.opacity(0.16), in: .rect(cornerRadius: size * 0.28))
   }
 }
 

@@ -448,7 +448,7 @@ struct Sidebar: View {
       go(item.path)
     } label: {
       HStack(spacing: 12) {
-        TintedIcon(symbol: item.symbol, tint: item.tint, mark: item.mark)
+        RowIcon(symbol: item.symbol, mark: item.mark)
         Text(item.title).foregroundStyle(Palette.text)
         Spacer()
         if let detail = detail(item) {

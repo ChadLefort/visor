@@ -11,7 +11,7 @@ struct NavigationSettingsView: View {
     List {
       Section {
         HStack(spacing: 12) {
-          TintedIcon(symbol: Place.home.symbol, tint: Place.home.tint)
+          RowIcon(symbol: Place.home.symbol)
           Text(Place.home.title)
           Spacer()
           Image(systemName: "lock.fill").font(.footnote).foregroundStyle(Palette.dim)
@@ -74,7 +74,7 @@ struct NavigationSettingsView: View {
 
   private func row(_ place: Place, offOnWeb: Bool, @ViewBuilder trailing: () -> some View) -> some View {
     HStack(spacing: 12) {
-      TintedIcon(symbol: place.symbol, tint: offOnWeb ? Palette.dim : place.tint, mark: place.mark)
+      RowIcon(symbol: place.symbol, mark: place.mark, dimmed: offOnWeb)
 
       VStack(alignment: .leading, spacing: 1) {
         Text(place.title).foregroundStyle(offOnWeb ? Palette.dim : Palette.text)

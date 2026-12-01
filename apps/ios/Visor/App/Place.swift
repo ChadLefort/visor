@@ -40,23 +40,6 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     }
   }
 
-  var tint: Color {
-    switch self {
-    case .home: Palette.accent
-    case .needs: Palette.yellow
-    case .work: Palette.purple
-    case .chats: Palette.blue
-    case .todos: Palette.green
-    case .calendar: Palette.red
-    case .code: Palette.orange
-    case .terminal: Palette.cyan
-    case .sites: Palette.teal
-    case .github: Palette.text
-    case .jira: Palette.blue
-    case .servers: Palette.blue
-    }
-  }
-
   var link: DeepLink {
     switch self {
     case .home: .home

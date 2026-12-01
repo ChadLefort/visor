@@ -94,7 +94,7 @@ struct LinkRow: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      TintedIcon(symbol: choice.kind.symbol, tint: choice.kind.tint)
+      RowIcon(symbol: choice.kind.symbol)
 
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 6) {
@@ -160,18 +160,5 @@ struct LinkRow: View {
 
   private func detail(_ text: String) -> some View {
     Text(text).font(.caption).foregroundStyle(Palette.dim).lineLimit(1)
-  }
-}
-
-extension LinkKind {
-  var tint: Color {
-    switch self {
-    case .todo: Palette.green
-    case .event: Palette.red
-    case .chat, .ticket: Palette.blue
-    case .pull: Palette.purple
-    case .project: Palette.orange
-    case .url: Palette.cyan
-    }
   }
 }

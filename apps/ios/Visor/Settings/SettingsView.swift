@@ -114,30 +114,30 @@ struct SettingsView: View {
   private var thisIPhone: [SettingsRow] {
     [
       SettingsRow(
-        "Action button", "iphone.gen3", tint: Palette.orange, value: "Talk to Visor",
+        "Action button", "iphone.gen3", value: "Talk to Visor",
         terms: ["Speak replies", "Visor listens", "Siri"]
       ) {
         ActionButtonView()
       },
-      SettingsRow("Notifications", "bell", tint: Palette.red, value: "Approvals, blockers") { NotificationsView() },
+      SettingsRow("Notifications", "bell", value: "Approvals, blockers") { NotificationsView() },
       SettingsRow(
-        "Voice", "mic", tint: Palette.accent, value: voiceSummary,
+        "Voice", "mic", value: voiceSummary,
         terms: ["Dictation", "Speech", "Whisper", "Apple"]
       ) { VoiceView() },
       SettingsRow(
-        "Appearance", "paintpalette", tint: Palette.purple, value: ThemeStore.shared.theme.name,
+        "Appearance", "paintpalette", value: ThemeStore.shared.theme.name,
         terms: ["Themes", "App icon matches the theme"]
       ) {
         AppearanceView()
       },
-      SettingsRow("Terminal", "apple.terminal", tint: Palette.green) { TerminalSettingsView() },
+      SettingsRow("Terminal", "apple.terminal") { TerminalSettingsView() },
     ]
   }
 
   private var ai: [SettingsRow] {
     [
       SettingsRow(
-        "Models", "brain", tint: Palette.string, value: defaultModel?.shortName ?? "", terms: ["New chats start on"]
+        "Models", "brain", value: defaultModel?.shortName ?? "", terms: ["New chats start on"]
       ) {
         ModelsView(store: store)
       }
@@ -147,12 +147,12 @@ struct SettingsView: View {
   private var work: [SettingsRow] {
     [
       SettingsRow(
-        "Workflow", "point.topleft.down.to.point.bottomright.curvepath", tint: Palette.blue,
+        "Workflow", "point.topleft.down.to.point.bottomright.curvepath",
         value: store.value(.workflowDefaultMode)?.string?.capitalized ?? "", terms: ["Stages", "Jira"]
       ) {
         WorkflowView(store: store)
       },
-      SettingsRow("Projects", "folder", tint: Palette.yellow, value: "\(app.dashboard?.projects?.count ?? 0)") {
+      SettingsRow("Projects", "folder", value: "\(app.dashboard?.projects?.count ?? 0)") {
         ProjectsView()
       },
     ]
@@ -161,27 +161,26 @@ struct SettingsView: View {
   private var visor: [SettingsRow] {
     [
       SettingsRow(
-        "Home", "house", tint: Palette.accent, value: "\(app.homeCards.count) cards",
+        "Home", "house", value: "\(app.homeCards.count) cards",
         terms: ["Customize Home", "cards"]
       ) {
         CustomizeHomeView()
       },
-      SettingsRow("Navigation", "dock.rectangle", tint: Palette.purple) { NavigationSettingsView() },
+      SettingsRow("Navigation", "dock.rectangle") { NavigationSettingsView() },
       SettingsRow(
-        "Error reports", "ladybug", tint: Palette.red, terms: ["Sentry", "crash", "privacy", "DO_NOT_TRACK"]
+        "Error reports", "ladybug", terms: ["Sentry", "crash", "privacy", "DO_NOT_TRACK"]
       ) {
         ErrorReportsView(store: store)
       },
-      SettingsRow("Persona", "person.text.rectangle", tint: Palette.cyan) { PersonaView() },
-      SettingsRow("Heartbeat", "waveform.path.ecg", tint: Palette.red, terms: ["Watch", "Recent checks"]) {
+      SettingsRow("Persona", "person.text.rectangle") { PersonaView() },
+      SettingsRow("Heartbeat", "waveform.path.ecg", terms: ["Watch", "Recent checks"]) {
         HeartbeatSettingsView()
       },
-      SettingsRow("Crons", "clock.arrow.circlepath", tint: Palette.green, value: "\(app.dashboard?.crons?.count ?? 0)")
-      {
+      SettingsRow("Crons", "clock.arrow.circlepath", value: "\(app.dashboard?.crons?.count ?? 0)") {
         CronsView()
       },
       SettingsRow(
-        "Connectors", "powerplug", tint: Palette.orange, terms: ["Home Assistant", "Home channel"]
+        "Connectors", "powerplug", terms: ["Home Assistant", "Home channel"]
       ) {
         ConnectorsView()
       },
@@ -190,8 +189,8 @@ struct SettingsView: View {
 
   private var about: [SettingsRow] {
     [
-      SettingsRow("Privacy policy", "hand.raised", tint: Palette.blue, opens: Self.privacyPolicy, terms: ["Privacy"]),
-      SettingsRow("Open-source notices", "doc.text", tint: Palette.muted, terms: ["Licences", "Licenses"]) {
+      SettingsRow("Privacy policy", "hand.raised", opens: Self.privacyPolicy, terms: ["Privacy"]),
+      SettingsRow("Open-source notices", "doc.text", terms: ["Licences", "Licenses"]) {
         NoticesView()
       },
     ]
@@ -242,7 +241,7 @@ struct SettingsView: View {
       Label {
         Text(row.title)
       } icon: {
-        TintedIcon(symbol: row.icon, tint: row.tint)
+        RowIcon(symbol: row.icon)
       }
       Spacer()
       Text(row.value).foregroundStyle(Palette.muted)
@@ -253,7 +252,6 @@ struct SettingsView: View {
 private struct SettingsRow: Identifiable {
   let title: String
   let icon: String
-  let tint: Color
   let value: String
   let terms: [String]
   let destination: () -> AnyView
@@ -261,18 +259,17 @@ private struct SettingsRow: Identifiable {
 
   var id: String { title }
 
-  init(_ title: String, _ icon: String, tint: Color, opens page: URL?, terms: [String] = []) {
-    self.init(title, icon, tint: tint, terms: terms) { EmptyView() }
+  init(_ title: String, _ icon: String, opens page: URL?, terms: [String] = []) {
+    self.init(title, icon, terms: terms) { EmptyView() }
     self.page = page
   }
 
   init<Destination: View>(
-    _ title: String, _ icon: String, tint: Color, value: String = "", terms: [String] = [],
+    _ title: String, _ icon: String, value: String = "", terms: [String] = [],
     @ViewBuilder destination: @escaping () -> Destination
   ) {
     self.title = title
     self.icon = icon
-    self.tint = tint
     self.value = value
     self.terms = terms
     self.destination = { AnyView(destination()) }
@@ -563,7 +560,7 @@ struct ProjectsView: View {
     List(app.dashboard?.projects ?? []) { project in
       NavigationLink(value: Route.folder(CodeFolder(path: project.path, name: project.name, detail: "Project"))) {
         HStack(spacing: 12) {
-          TintedIcon(symbol: "folder", tint: Palette.orange)
+          RowIcon(symbol: "folder")
 
           VStack(alignment: .leading, spacing: 2) {
             Text(project.name).font(.mono(15))

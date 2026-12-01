@@ -38,7 +38,7 @@ struct TodoEditor: View {
             Label {
               Text("Due")
             } icon: {
-              TintedIcon(symbol: "calendar", tint: Palette.red)
+              RowIcon(symbol: "calendar")
             }
           }
 
@@ -50,7 +50,7 @@ struct TodoEditor: View {
             Label {
               Text("Repeats, as set in Visor")
             } icon: {
-              TintedIcon(symbol: "repeat", tint: Palette.purple)
+              RowIcon(symbol: "repeat")
             }
             .foregroundStyle(Palette.muted)
           }
@@ -78,7 +78,7 @@ struct TodoEditor: View {
               Label {
                 Text("Start")
               } icon: {
-                TintedIcon(symbol: "play.fill", tint: Palette.accent)
+                RowIcon(symbol: "play.fill")
               }
             }
             .disabled(starting)

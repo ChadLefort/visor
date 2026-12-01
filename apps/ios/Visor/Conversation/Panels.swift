@@ -306,7 +306,7 @@ struct TicketDetailsView: View {
 
       Section("Linked") {
         ForEach(ticket.chatTickets, id: \.key) { linked in
-          let row = linkRow(LinkKind.ticket.symbol, LinkKind.ticket.tint, linked.key, linked.summary, mono: true)
+          let row = linkRow(LinkKind.ticket.symbol, linked.key, linked.summary, mono: true)
 
           if inApp {
             NavigationLink(value: Route.jiraIssue(linked.key)) { row }
@@ -323,7 +323,7 @@ struct TicketDetailsView: View {
         ForEach(ticket.pulls, id: \.url) { pull in
           let repository = PullRequestURL.parts(pull.url).map { "\($0.owner)/\($0.name)" }
           let row = linkRow(
-            LinkKind.pull.symbol, LinkKind.pull.tint, pull.number.issueReference, repository, mono: true)
+            LinkKind.pull.symbol, pull.number.issueReference, repository, mono: true)
 
           if let page = pullPage(pull.url) {
             NavigationLink(value: page) { row }
@@ -341,7 +341,7 @@ struct TicketDetailsView: View {
             if let url = link.url { openURL(url) }
           } label: {
             linkRow(
-              link.url != nil ? LinkKind.url.symbol : "shippingbox", LinkKind.url.tint, link.title ?? link.target,
+              link.url != nil ? LinkKind.url.symbol : "shippingbox", link.title ?? link.target,
               link.title == nil ? nil : link.target
             )
             .externalMark()
@@ -394,10 +394,10 @@ struct TicketDetailsView: View {
   }
 
   private func linkRow(
-    _ symbol: String, _ tint: Color, _ title: String, _ detail: String?, mono: Bool = false
+    _ symbol: String, _ title: String, _ detail: String?, mono: Bool = false
   ) -> some View {
     HStack(spacing: 12) {
-      TintedIcon(symbol: symbol, tint: tint)
+      RowIcon(symbol: symbol)
 
       VStack(alignment: .leading, spacing: 1) {
         Text(title).font(mono ? .mono(14) : .body).foregroundStyle(Palette.text).lineLimit(1)

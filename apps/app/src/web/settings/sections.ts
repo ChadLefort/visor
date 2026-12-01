@@ -2,7 +2,6 @@ import type { useEditorPreferences } from '@visor/editor/open-in/preferences';
 import type { Session } from '@visor/shared/auth';
 import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings';
 import { VIEWS } from '@visor/shared/views';
-import { BriefcaseBusiness, Laptop, Plug, SlidersHorizontal, Sparkles, Wrench } from 'lucide-react';
 
 import { lendPaneLabel } from '~/web/browser/this-computer';
 
@@ -24,15 +23,6 @@ export type SectionPlace = {
 };
 
 export const GROUPS = ['General', 'AI', 'Work', 'Connections', 'This Mac', 'Advanced'] as const;
-
-export const GROUP_ICONS = {
-  General: SlidersHorizontal,
-  AI: Sparkles,
-  Work: BriefcaseBusiness,
-  Connections: Plug,
-  'This Mac': Laptop,
-  Advanced: Wrench,
-};
 
 type SettingControl = { id: SettingId | `${string}.${string}`; label: string };
 

@@ -11,7 +11,8 @@ import { Focusable, SearchField } from 'react-aria-components';
 import { SidebarToggle } from '~/web/shell/SidebarToggle';
 import { useSidebarCommand } from '~/web/shell/useSidebarCommand';
 
-import { GROUP_ICONS, GROUPS } from './sections';
+import { SECTION_ICONS } from './section-icons';
+import { GROUPS } from './sections';
 import type { Section } from './sections';
 import { searchSettings } from './settings-search';
 
@@ -89,10 +90,10 @@ export const SettingsResults: FC<SettingsResultsProps> = ({ sections, query, onO
                   {...{ [VIM.item]: true }}
                   onClick={onOpen}
                 >
-                  <span>
+                  <span className="settings-row-title">
                     <Highlight text={label} query={query} />
                   </span>
-                  <ChevronRight size={16} aria-hidden="true" />
+                  <ChevronRight size={16} aria-hidden="true" className="settings-row-chevron" />
                 </Link>
               </li>
             ))}
@@ -109,17 +110,14 @@ const SectionList: FC<SectionListProps> = ({ sections, values }) => (
   <div className="settings-nav-groups" {...{ [VIM.pane]: true }}>
     {GROUPS.map((group) => {
       const listed = sections.filter((section) => section.group === group);
-      const Icon = GROUP_ICONS[group];
 
       return listed.length ? (
         <section key={group} aria-label={group}>
-          <h2>
-            <Icon size={14} aria-hidden="true" />
-            {group}
-          </h2>
+          <h2>{group}</h2>
           <ul className="settings-rows" {...{ [VIM.list]: true }}>
             {listed.map((section) => {
               const summary = values && section.summary?.(values);
+              const Icon = SECTION_ICONS[section.id];
 
               return (
                 <li key={section.id}>
@@ -137,9 +135,10 @@ const SectionList: FC<SectionListProps> = ({ sections, values }) => (
                     })}
                     {...{ [VIM.item]: true }}
                   >
-                    <span>{section.title}</span>
+                    <Icon size={15} aria-hidden="true" className="settings-row-icon" />
+                    <span className="settings-row-title">{section.title}</span>
                     {summary && <span className="settings-row-value">{summary}</span>}
-                    <ChevronRight size={16} aria-hidden="true" />
+                    <ChevronRight size={16} aria-hidden="true" className="settings-row-chevron" />
                   </Link>
                 </li>
               );

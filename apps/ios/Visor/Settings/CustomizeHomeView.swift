@@ -51,7 +51,7 @@ struct CustomizeHomeView: View {
             if let added = HomeGrid.add(cards, kind: kind, system: nextSystem(cards, kind)) { save(added) }
           } label: {
             HStack(spacing: 12) {
-              TintedIcon(symbol: kind.symbol, tint: kind.tint)
+              RowIcon(symbol: kind.symbol)
 
               VStack(alignment: .leading, spacing: 1) {
                 Text(kind.title).foregroundStyle(missing == nil ? Palette.text : Palette.dim)
@@ -126,7 +126,7 @@ private struct CardRow: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      TintedIcon(symbol: card.kind.symbol, tint: on ? card.kind.tint : Palette.dim)
+      RowIcon(symbol: card.kind.symbol, dimmed: !on)
       Text(card.kind.title).foregroundStyle(on ? Palette.text : Palette.dim).lineLimit(1)
 
       Spacer(minLength: 4)

@@ -165,9 +165,13 @@ body:has(.settings-page),
   text-decoration: none;
 }
 
-.settings-rows a > span:first-child {
+.settings-row-title {
   flex: 1;
   min-width: 0;
+}
+
+.settings-row-icon {
+  flex-shrink: 0;
 }
 
 .settings-rows a:hover {
@@ -188,7 +192,7 @@ body:has(.settings-page),
 }
 
 .settings-row-value,
-.settings-nav .settings-rows svg {
+.settings-nav .settings-row-chevron {
   display: none;
 }
 
@@ -795,11 +799,11 @@ body:has(.settings-page),
   }
 
   .settings-row-value,
-  .settings-nav .settings-rows svg {
+  .settings-nav .settings-row-chevron {
     display: block;
   }
 
-  .settings-nav .settings-rows svg {
+  .settings-nav .settings-row-chevron {
     flex-shrink: 0;
     color: var(--dim);
   }

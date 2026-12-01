@@ -38,7 +38,7 @@ struct LinkButton: View {
       Label {
         Text("Link").foregroundStyle(Palette.text)
       } icon: {
-        TintedIcon(symbol: "plus", tint: Palette.accent)
+        RowIcon(symbol: "plus")
       }
     }
   }

@@ -41,18 +41,6 @@ extension HomeCard.Kind {
     }
   }
 
-  var tint: Color {
-    switch self {
-    case .needs: Palette.yellow
-    case .today: Palette.red
-    case .todos: Palette.green
-    case .working: Palette.accent
-    case .weather: Palette.blue
-    case .clock: Palette.purple
-    case .server: Palette.cyan
-    case .containers: Palette.orange
-    }
-  }
 }
 
 extension HomeCard.Shows {
@@ -91,7 +79,7 @@ struct HomeCardFrame<Content: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 10) {
-        TintedIcon(symbol: kind.symbol, tint: kind.tint, size: 24)
+        RowIcon(symbol: kind.symbol, size: 24)
         Text(title ?? kind.title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.muted)
         Spacer()
 
