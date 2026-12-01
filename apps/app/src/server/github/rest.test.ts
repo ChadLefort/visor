@@ -78,6 +78,50 @@ test('adjacent job steps with the same name each keep their own lines', () => {
   expect(extra).toEqual([]);
 });
 
+test('steps starting in the same second keep their own lines, and a tool group stays put', () => {
+  const tied = [
+    {
+      name: 'Set up job',
+      started_at: '2026-10-21T16:00:00Z',
+      completed_at: '2026-10-21T16:00:01Z',
+    },
+    { name: 'Write key', started_at: '2026-10-21T16:00:01Z', completed_at: '2026-10-21T16:00:01Z' },
+    { name: 'Cache', started_at: '2026-10-21T16:00:01Z', completed_at: '2026-10-21T16:00:01Z' },
+    { name: 'Test', started_at: '2026-10-21T16:00:01Z', completed_at: '2026-10-21T16:00:05Z' },
+    {
+      name: 'Post Cache',
+      started_at: '2026-10-21T16:00:05Z',
+      completed_at: '2026-10-21T16:00:06Z',
+    },
+  ];
+
+  const log = [
+    '\uFEFF2026-10-21T16:00:00.1Z Current runner version',
+    '2026-10-21T16:00:01.1Z ##[group]Run echo key',
+    '2026-10-21T16:00:01.2Z ##[group]Run actions/cache@v4',
+    '2026-10-21T16:00:01.3Z ##[group]Run nx affected -t test',
+    '2026-10-21T16:00:05.1Z ##[group]❌ > nx run app:test',
+    '2026-10-21T16:00:05.2Z FAIL app.test.ts',
+    '2026-10-21T16:00:05.3Z ##[error]Process completed with exit code 1.',
+    '2026-10-21T16:00:05.4Z Post job cleanup.',
+  ].join('\n');
+
+  const { paired } = stepLogs(tied, prefixJobLog('unit', tied, log));
+
+  expect(paired.map(({ lines }) => lines)).toEqual([
+    ['2026-10-21T16:00:00.1Z Current runner version'],
+    ['2026-10-21T16:00:01.1Z ##[group]Run echo key'],
+    ['2026-10-21T16:00:01.2Z ##[group]Run actions/cache@v4'],
+    [
+      '2026-10-21T16:00:01.3Z ##[group]Run nx affected -t test',
+      '2026-10-21T16:00:05.1Z ##[group]❌ > nx run app:test',
+      '2026-10-21T16:00:05.2Z FAIL app.test.ts',
+      '2026-10-21T16:00:05.3Z ##[error]Process completed with exit code 1.',
+    ],
+    ['2026-10-21T16:00:05.4Z Post job cleanup.'],
+  ]);
+});
+
 test('a long job log keeps its end from a whole line, within the browser bound', () => {
   expect(boundJobLog('short\nlog')).toEqual({ text: 'short\nlog', truncated: false });
 

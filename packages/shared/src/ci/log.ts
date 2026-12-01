@@ -45,6 +45,9 @@ export const stepLogs = <T extends { name: string }>(steps: T[], text: string | 
 
 const TIMESTAMP = /^\uFEFF?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)([\d:.]*Z)? ?/;
 const MARKER = /^##\[(group|error|endgroup)\]/;
+// oxlint-disable-next-line visor/comments
+// GitHub's runner opens each step's log with one of these, while tools like nx print their own groups.
+const STEP_START = /^(##\[group\]Run |Post job cleanup\.)/;
 
 export const logLineParts = (line: string) => {
   const time = TIMESTAMP.exec(line);
@@ -58,6 +61,6 @@ export const logLineParts = (line: string) => {
     prefix,
     marker: marker?.[1],
     markerLength: marker?.[0].length ?? 0,
-    startsGroup: line.includes('##[group]'),
+    startsStep: STEP_START.test(line.slice(prefix)),
   };
 };

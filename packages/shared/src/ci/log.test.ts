@@ -64,7 +64,7 @@ test('job log timestamps and markers keep their offsets', async () => {
     prefix: 25,
     marker: 'group',
     markerLength: 9,
-    startsGroup: true,
+    startsStep: false,
   });
   expect(logLineParts('plain').timestamp).toBeUndefined();
   expect(logLineParts('##[endgroup]').marker).toBe('endgroup');

@@ -67,11 +67,12 @@ const JobSchema = z.object({
 
 const second = (time: string) => time.slice(0, 19);
 
+// oxlint-disable-next-line visor/comments
 /**
  * GitHub's job log has a timestamp on each line but no step names. This puts each line under the
  * step running at that second, in the "job\tstep\tline" form `gh run view --log` prints and the
- * log view groups by. A step's own log begins with its "##[group]" line. Like gh, each step's first
- * line starts with a byte-order mark, which keeps adjacent steps with the same name apart.
+ * log view groups by. Like gh, each step's first line starts with a byte-order mark, which keeps
+ * adjacent steps with the same name apart.
  */
 export const prefixJobLog = (job: string, steps: Step[], log: string) => {
   const timed = steps.filter((step) => step.started_at && step.conclusion !== 'skipped');
@@ -82,9 +83,11 @@ export const prefixJobLog = (job: string, steps: Step[], log: string) => {
     .replace(/\n$/, '')
     .split('\n')
     .map((line) => {
-      const { seconds: time, startsGroup } = logLineParts(line);
+      const { seconds: time, startsStep } = logLineParts(line);
 
       if (time) {
+        let starts = startsStep;
+
         while (index + 1 < timed.length) {
           const current = timed[index];
           const next = timed[index + 1];
@@ -93,7 +96,9 @@ export const prefixJobLog = (job: string, steps: Step[], log: string) => {
 
           const finished = !current.completed_at || second(current.completed_at) < time;
 
-          if (!finished && !startsGroup) break;
+          if (!finished && !starts) break;
+
+          if (!finished) starts = false;
 
           index++;
         }
