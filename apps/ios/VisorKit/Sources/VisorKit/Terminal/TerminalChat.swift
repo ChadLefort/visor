@@ -245,7 +245,6 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let availableModels: [TerminalChatModel]?
   public let context: AgentStatus.Context?
   public let providerUsage: ProviderUsage?
-  public let thinking: String?
   /// The thinking level the transcript last set, kept as sent so a level the app doesn't know isn't guessed.
   public let thinkingLevel: String?
   public let question: TerminalChatQuestion?
@@ -292,7 +291,7 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
       harness: harness, mark: mark, name: name, interrupt: interrupt, status: status, promptId: promptId,
       error: error, sessionId: sessionId, agentId: agentId, agents: agents,
       model: nextModel, availableModels: availableModels, context: context, providerUsage: providerUsage,
-      thinking: thinking, thinkingLevel: thinkingLevel, question: question, messages: messages, queued: queued,
+      thinkingLevel: thinkingLevel, question: question, messages: messages, queued: queued,
       tools: tools,
       hasEarlier: hasEarlier,
       candidates: candidates, state: state, revision: revision)

@@ -327,8 +327,6 @@ const pushUniqueMessage = (
 
   if (previous?.role === role && previous.text === trimmed && !hasImages) return;
 
-  if (role === 'user') state.thinking = undefined;
-
   state.messages.push({ id, role, text: trimmed, ...(hasImages ? { images } : {}) });
 };
 
@@ -440,11 +438,6 @@ const handleEventMsg = (
     pushUniqueMessage(state, id, 'user', payload.message || payload.text);
   } else if (kind === 'agent_message') {
     pushUniqueMessage(state, id, 'assistant', payload.message || payload.text);
-  } else if (kind === 'agent_reasoning') {
-    // The same thought comes again as a `reasoning` response item, which keeps it in the transcript.
-    const thought = payload.text.trim();
-
-    if (thought) state.thinking = thought;
   } else if (kind === 'token_count') {
     const { info } = payload;
     const last = info.last_token_usage;
@@ -456,8 +449,6 @@ const handleEventMsg = (
 
     if (windowSize > 0) state.contextWindow = windowSize;
   } else if (kind === 'error' || kind === 'stream_error') {
-    state.thinking = undefined;
-
     const primary = payload.message.trim() || payload.error.trim();
     const extra = payload.additional_details.trim();
 
@@ -466,7 +457,6 @@ const handleEventMsg = (
 
     pushCodexError(state, id, combined || 'Codex request failed.', true);
   } else if (kind === 'turn_aborted') {
-    state.thinking = undefined;
     state.openTools.clear();
 
     const reason = payload.reason.trim();

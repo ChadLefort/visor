@@ -34,7 +34,6 @@ export type TranscriptParseState = {
   messages: Message[];
   openTools: Map<string, OpenTool>;
   pendingImages: PendingLocalImage[];
-  thinking?: string;
   thinkingLevel?: ThinkingLevel;
   model?: string;
   lastModelAtMs?: number;
@@ -142,7 +141,6 @@ export const applyLiveSettings = (
 };
 
 export const recordThought = (state: TranscriptParseState, id: string, thought: string) => {
-  state.thinking = thought;
   state.messages.push({ id, role: 'assistant', text: '', thinking: thought });
 };
 
@@ -232,7 +230,6 @@ export const finishParsedTranscript = (
     ...(state.lastModelAtMs ? { lastModelAtMs: state.lastModelAtMs } : {}),
     ...(state.contextTokens !== undefined ? { contextTokens: state.contextTokens } : {}),
     ...(state.contextWindow !== undefined ? { contextWindow: state.contextWindow } : {}),
-    ...(state.thinking ? { thinking: state.thinking } : {}),
     ...(state.thinkingLevel ? { thinkingLevel: state.thinkingLevel } : {}),
     ...(question ? { question } : {}),
     ...(pendingImages.length > 0 ? { pendingImages } : {}),

@@ -243,7 +243,6 @@ const handleOpenCodeUser = (
 
   if (!userText && images.length === 0) return;
 
-  state.thinking = undefined;
   state.messages.push({
     id: row.id,
     role: 'user',
@@ -326,8 +325,6 @@ const handleOpenCodeAssistant = (
   const finalError = extractOpenCodeError(data.error);
 
   if (finalError) {
-    state.thinking = undefined;
-
     const aborted = finalError.name === 'MessageAbortedError';
 
     state.messages.push({
@@ -341,7 +338,6 @@ const handleOpenCodeAssistant = (
   }
 
   if (pendingRetry) {
-    state.thinking = undefined;
     state.messages.push({
       id: pendingRetry.id,
       role: 'system',

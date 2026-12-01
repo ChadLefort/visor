@@ -72,7 +72,6 @@ describe('parsePiTranscript', () => {
     const parsed = parsePiTranscript(raw, 60);
 
     expect(parsed.model).toBe('anthropic/claude-sonnet-4-5');
-    expect(parsed.thinking).toBe('Executing tests');
     expect(parsed.messages.map((m) => m.text)).not.toContain('Abandoned branch');
     expect(parsed.messages).toEqual([
       { id: 'e2', role: 'user', text: 'Run checks' },

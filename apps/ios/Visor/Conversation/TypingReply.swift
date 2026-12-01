@@ -131,18 +131,15 @@ struct ThinkingRow<Avatar: View>: View {
   let assistantName: String
   let since: Date?
   let retrying: Bool
-  let detail: String?
   let avatar: Avatar
   @State private var started = Date.now
 
   init(
-    assistantName: String = "Visor", since: Date? = nil, retrying: Bool = false, detail: String? = nil,
-    @ViewBuilder avatar: () -> Avatar
+    assistantName: String = "Visor", since: Date? = nil, retrying: Bool = false, @ViewBuilder avatar: () -> Avatar
   ) {
     self.assistantName = assistantName
     self.since = since
     self.retrying = retrying
-    self.detail = detail
     self.avatar = avatar()
   }
 
@@ -150,37 +147,28 @@ struct ThinkingRow<Avatar: View>: View {
     let label = ThinkingLabel.label(retrying: retrying)
     let shimmers = !still && !retrying
 
-    HStack(alignment: detail == nil ? .center : .top, spacing: 12) {
-      avatar.frame(width: 26).padding(.top, detail == nil ? 0 : 1)
+    HStack(spacing: 12) {
+      avatar.frame(width: 26)
 
-      VStack(alignment: .leading, spacing: 4) {
-        TimelineView(.animation(minimumInterval: shimmers ? nil : 1)) { context in
-          HStack(spacing: 8) {
-            Text(assistantName).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+      TimelineView(.animation(minimumInterval: shimmers ? nil : 1)) { context in
+        HStack(spacing: 8) {
+          Text(assistantName).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
 
-            Text(label)
-              .foregroundStyle(Palette.muted)
-              .overlay(alignment: .leading) {
-                if shimmers { shimmer(label, at: context.date.timeIntervalSince(started)) }
-              }
-              .font(.subheadline)
-
-            Circle().fill(Palette.accent).frame(width: 4, height: 4)
-
-            if let since {
-              Text(ThinkingLabel.elapsed(max(0, Int(context.date.timeIntervalSince(since)))))
-                .font(.caption)
-                .foregroundStyle(Palette.dim)
-                .monospacedDigit()
-            }
-          }
-        }
-
-        if let detail, !detail.isEmpty {
-          Text(detail)
-            .font(.caption)
+          Text(label)
             .foregroundStyle(Palette.muted)
-            .lineLimit(3)
+            .overlay(alignment: .leading) {
+              if shimmers { shimmer(label, at: context.date.timeIntervalSince(started)) }
+            }
+            .font(.subheadline)
+
+          Circle().fill(Palette.accent).frame(width: 4, height: 4)
+
+          if let since {
+            Text(ThinkingLabel.elapsed(max(0, Int(context.date.timeIntervalSince(since)))))
+              .font(.caption)
+              .foregroundStyle(Palette.dim)
+              .monospacedDigit()
+          }
         }
       }
     }

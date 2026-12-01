@@ -410,7 +410,6 @@ export const TerminalChatSnapshotSchema = z.strictObject({
   availableModels: z.optional(z.array(TerminalChatModelSchema)),
   context: z.optional(ContextSnapshotSchema),
   providerUsage: z.optional(z.catch(z.optional(ProviderUsageSnapshotSchema), undefined)),
-  thinking: z.optional(z.string()),
   thinkingLevel: z.optional(ThinkingLevelSchema),
   question: z.optional(TerminalChatQuestionSchema),
   messages: z.array(MessageSchema),

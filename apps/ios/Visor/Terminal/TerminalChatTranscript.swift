@@ -143,7 +143,7 @@ struct TerminalChatTranscript: View {
       }
 
       if snapshot.status == .working && !hasRunningTool {
-        ThinkingRow(assistantName: assistantName, detail: snapshot.thinking) {
+        ThinkingRow(assistantName: assistantName) {
           RexProgramMark(program: program, size: 18)
         }
       }

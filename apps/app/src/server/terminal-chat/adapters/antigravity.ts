@@ -531,7 +531,6 @@ export type AntigravityParseExtras = {
 };
 
 const emitErrorStep = (errorStep: AntigravityErrorStep, state: TranscriptParseState) => {
-  state.thinking = undefined;
   state.messages.push({
     id: `agy-error-${errorStep.idx}`,
     role: 'system',
@@ -582,7 +581,6 @@ export const parseAntigravityTranscript = (
       const mediaCount = collectMediaRefs(entry, id, state);
 
       if (userText || mediaCount > 0) {
-        state.thinking = undefined;
         state.openTools.clear();
         state.messages.push({ id, role: 'user', text: userText });
       }

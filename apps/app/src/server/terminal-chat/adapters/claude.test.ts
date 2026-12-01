@@ -57,7 +57,6 @@ describe('parseClaudeTranscript', () => {
     const parsed = parseClaudeTranscript(raw, 60);
 
     expect(parsed.model).toBe('claude-sonnet-4-5');
-    expect(parsed.thinking).toBe('Reading package.json first');
     expect(parsed.hasEarlier).toBe(false);
     expect(parsed.messages).toEqual([
       { id: 'u1', role: 'user', text: 'Inspect package.json' },

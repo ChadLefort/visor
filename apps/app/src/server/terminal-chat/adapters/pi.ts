@@ -174,8 +174,6 @@ const handlePiAssistant = (msg: PiMessage, id: string, state: TranscriptParseSta
   const { stopReason } = msg;
 
   if (stopReason === 'error' || stopReason === 'aborted') {
-    state.thinking = undefined;
-
     const detail = msg.errorMessage.trim();
 
     state.messages.push({
@@ -195,7 +193,6 @@ const handlePiMessage = (msg: PiMessage, id: string, state: TranscriptParseState
     const images = extractImageBlocks(msg.content);
 
     if (userText || images.length > 0) {
-      state.thinking = undefined;
       state.messages.push({
         id,
         role: 'user',

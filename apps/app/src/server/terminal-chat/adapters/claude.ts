@@ -284,7 +284,6 @@ const handleClaudeUser = (entry: ClaudeEntry, id: string, state: TranscriptParse
     const value = cleanUserText(content);
 
     if (value) {
-      state.thinking = undefined;
       state.messages.push({ id, role: 'user', text: value });
     }
 
@@ -297,7 +296,6 @@ const handleClaudeUser = (entry: ClaudeEntry, id: string, state: TranscriptParse
   const images = extractImageBlocks(content);
 
   if (userText || images.length > 0) {
-    state.thinking = undefined;
     state.messages.push({
       id: `${id}:text`,
       role: 'user',
@@ -334,7 +332,6 @@ const handleClaudeAssistant = (entry: ClaudeEntry, id: string, state: Transcript
     entry.isApiErrorMessage || (typeof entry.error === 'string' && entry.error.trim().length > 0);
 
   if (isError) {
-    state.thinking = undefined;
     recordClaudeModel(msg.model, entry.timestamp, state);
 
     const message = extractClaudeErrorText(entry, msg.content) || 'API request failed.';
@@ -368,7 +365,6 @@ const handleClaudeSystem = (entry: ClaudeEntry, id: string, state: TranscriptPar
 
   if (!message) return;
 
-  state.thinking = undefined;
   state.messages.push({ id: `${id}:error`, role: 'system', text: message, error: true });
 };
 

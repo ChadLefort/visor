@@ -86,7 +86,6 @@ describe('parseAntigravityTranscript', () => {
     const parsed = parseAntigravityTranscript(raw, 60);
 
     expect(parsed.model).toBe('gemini-2.5-pro');
-    expect(parsed.thinking).toBe('Searching workspace for config');
     expect(parsed.messages).toEqual([
       { id: 'agy-0', role: 'user', text: 'Find the config file' },
       {

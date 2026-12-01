@@ -90,7 +90,6 @@ describe('parseCodexTranscript', () => {
     const parsed = parseCodexTranscript(raw, 60);
 
     expect(parsed.model).toBe('o3');
-    expect(parsed.thinking).toBe('Running git status');
     expect(parsed.messages.filter((m) => m.role === 'user')).toHaveLength(1);
     expect(parsed.messages).toEqual([
       { id: 'codex-1', role: 'user', text: 'Check status' },
