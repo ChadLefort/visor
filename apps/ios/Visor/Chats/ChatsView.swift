@@ -6,6 +6,7 @@ struct ChatsView: View {
   @State private var query = ""
   @State private var showAll = false
   @AppStorage("foldedProjects") private var foldedPaths = ""
+  @State private var editing: Project?
 
   var body: some View {
     List {
@@ -45,7 +46,7 @@ struct ChatsView: View {
         ForEach(sorted.groups.filter { query.isEmpty || !$0.chats.isEmpty }) { group in
           Section {
             if !folded.contains(group.project.path) {
-              ForEach(group.chats) { row($0) }
+              ForEach(group.chats) { row($0, background: group.project.rowBackground) }
             }
           } header: {
             projectHeader(group)
@@ -113,6 +114,8 @@ struct ChatsView: View {
     .refreshable { await app.refresh() }
     .pageTitle("Chats")
     .searchInBar("Search chats", text: $query)
+    .sheet(item: $editing) { ProjectSheet(project: $0) }
+    .sensoryFeedback(.impact, trigger: editing) { $1 != nil }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button("New chat", systemImage: "square.and.pencil") {
@@ -132,28 +135,37 @@ struct ChatsView: View {
   private func projectHeader(_ group: ProjectGroups.Group<Ticket>) -> some View {
     let closed = folded.contains(group.project.path)
 
-    return HStack(spacing: 8) {
-      Button {
-        withAnimation(.snappy) {
-          foldedPaths = (closed ? folded.subtracting([group.project.path]) : folded.union([group.project.path]))
-            .sorted().joined(separator: "\n")
-        }
-      } label: {
-        HStack(spacing: 8) {
-          Image(systemName: "chevron.down")
-            .font(.caption.weight(.bold))
-            .rotationEffect(.degrees(closed ? -90 : 0))
-          ProjectIcon(project: group.project)
-          Text(group.project.name).lineLimit(1)
-          Text("\(group.chats.count)").font(.caption.weight(.semibold)).padding(.horizontal, 7).padding(.vertical, 2)
-            .background(Palette.panelLight, in: .capsule)
-          Spacer(minLength: 0)
-        }
-        .contentShape(.rect)
+    let fold = {
+      withAnimation(.snappy) {
+        foldedPaths = (closed ? folded.subtracting([group.project.path]) : folded.union([group.project.path]))
+          .sorted().joined(separator: "\n")
       }
-      .buttonStyle(.plain)
+    }
+
+    return HStack(spacing: 8) {
+      HStack(spacing: 8) {
+        Image(systemName: "chevron.down")
+          .font(.caption.weight(.bold))
+          .rotationEffect(.degrees(closed ? -90 : 0))
+        ProjectIcon(project: group.project)
+        Text(group.project.name).lineLimit(1)
+        Text("\(group.chats.count)").font(.caption.weight(.semibold)).padding(.horizontal, 7).padding(.vertical, 2)
+          .background(group.project.tint?.opacity(0.18) ?? Palette.panelLight, in: .capsule)
+        Spacer(minLength: 0)
+      }
+      .contentShape(.rect)
+      .onTapGesture(perform: fold)
+      .onLongPressGesture {
+        if group.known { editing = group.project }
+      }
+      .accessibilityElement(children: .ignore)
       .accessibilityLabel("\(group.project.name), \(group.chats.count) chats")
       .accessibilityValue(closed ? "Folded" : "Open")
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction(.default, fold)
+      .accessibilityActions {
+        if group.known { Button("Edit project") { editing = group.project } }
+      }
 
       Button("New chat in \(group.project.name)", systemImage: "plus") {
         app.compose = NewChatRequest(folder: group.project)
@@ -195,11 +207,13 @@ struct ChatsView: View {
         ? .dateTime.weekday(.abbreviated) : .dateTime.month(.abbreviated).day())
   }
 
-  private func row(_ item: Ticket, trailing: String? = nil, icon: String? = nil) -> some View {
+  private func row(
+    _ item: Ticket, trailing: String? = nil, icon: String? = nil, background: Color = Palette.panel
+  ) -> some View {
     NavigationLink(value: Route.conversation(item.key)) {
       ConversationRow(item: item, trailing: trailing, icon: icon)
     }
-    .listRowBackground(Palette.panel)
+    .listRowBackground(background)
     .swipeActions { ConversationSwipes(item: item) }
     .conversationMenu(item)
   }

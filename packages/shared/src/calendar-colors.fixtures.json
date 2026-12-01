@@ -1,0 +1,71 @@
+{
+  "calendars": [
+    {
+      "name": "the owner's pick wins over the source's color",
+      "key": "google:work@example.com",
+      "color": "#9fe1e7",
+      "style": {
+        "color": "green"
+      },
+      "expected": {
+        "named": "green"
+      }
+    },
+    {
+      "name": "the source's color when the owner picked none",
+      "key": "google:work@example.com",
+      "color": "#9fe1e7",
+      "style": {},
+      "expected": {
+        "source": "#9fe1e7"
+      }
+    },
+    {
+      "name": "a home calendar with no color takes one from its key",
+      "key": "home-assistant:calendar.work",
+      "expected": {
+        "named": "rose"
+      }
+    },
+    {
+      "name": "another key lands on another color",
+      "key": "home-assistant:calendar.birthdays",
+      "expected": {
+        "named": "orange"
+      }
+    },
+    {
+      "name": "keys count code points, not UTF-16 units",
+      "key": "google:café-🎂@example.com",
+      "expected": {
+        "named": "orange"
+      }
+    }
+  ],
+  "looks": [
+    {
+      "name": "one-dark: orange as the web draws it",
+      "theme": "one-dark",
+      "named": "orange",
+      "hex": "#ffb86c"
+    },
+    {
+      "name": "one-dark: rose mixes red into purple",
+      "theme": "one-dark",
+      "named": "rose",
+      "hex": "#f0a0b7"
+    },
+    {
+      "name": "catppuccin-latte: orange as the web draws it",
+      "theme": "catppuccin-latte",
+      "named": "orange",
+      "hex": "#a54107"
+    },
+    {
+      "name": "catppuccin-latte: rose mixes red into purple",
+      "theme": "catppuccin-latte",
+      "named": "rose",
+      "hex": "#9f1f7d"
+    }
+  ]
+}

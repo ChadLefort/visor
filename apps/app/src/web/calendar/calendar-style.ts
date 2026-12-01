@@ -1,4 +1,4 @@
-import { CALENDAR_ICONS } from '@visor/shared/calendar-sources';
+import { CALENDAR_ICONS, calendarColor, ROSE_RED_SHARE } from '@visor/shared/calendar-sources';
 import type { CalendarColor, CalendarIcon, CalendarStyle } from '@visor/shared/calendar-sources';
 import {
   Briefcase,
@@ -65,7 +65,7 @@ const COLOR_VALUES: Record<CalendarColor, string> = {
   orange: 'var(--orange)',
   green: 'var(--green)',
   cyan: 'var(--cyan)',
-  rose: 'color-mix(in srgb, var(--red) 55%, var(--purple))',
+  rose: `color-mix(in srgb, var(--red) ${ROSE_RED_SHARE * 100}%, var(--purple))`,
   purple: 'var(--purple)',
   blue: 'var(--blue)',
   yellow: 'var(--yellow)',
@@ -74,40 +74,20 @@ const COLOR_VALUES: Record<CalendarColor, string> = {
 
 export const colorValue = (color: CalendarColor) => COLOR_VALUES[color];
 
-// The colors Visor picks from, leaving out its own kinds' blue events, yellow todos, purple wakes
-// and teal agent runs, so a calendar can't pass for one. The owner can still choose any swatch.
-const PICKED_COLORS = [
-  'orange',
-  'green',
-  'cyan',
-  'rose',
-] as const satisfies readonly CalendarColor[];
-
-export const hashedColor = (key: string): CalendarColor => {
-  let hash = 0;
-
-  for (const char of key) hash = (Math.imul(hash, 31) + (char.codePointAt(0) ?? 0)) >>> 0;
-
-  return PICKED_COLORS[hash % PICKED_COLORS.length] ?? 'orange';
-};
-
 export type CalendarLook = { color: string; icon: CalendarIcon };
 
 type StyledCalendar = { key: string; name: string; color?: string; style?: CalendarStyle };
 
 export type Readable = (color: string) => string;
 
-export const calendarLook = (
-  { key, name, color, style }: StyledCalendar,
-  readable: Readable,
-): CalendarLook => ({
-  color: style?.color
-    ? colorValue(style.color)
-    : color
-      ? readable(color)
-      : colorValue(hashedColor(key)),
-  icon: style?.icon ?? inferredIcon(name),
-});
+export const calendarLook = (calendar: StyledCalendar, readable: Readable): CalendarLook => {
+  const picked = calendarColor(calendar);
+
+  return {
+    color: 'named' in picked ? colorValue(picked.named) : readable(picked.source),
+    icon: calendar.style?.icon ?? inferredIcon(calendar.name),
+  };
+};
 
 export const lookStyle = (look: CalendarLook): CSSProperties & { '--calendar-kind': string } => ({
   '--calendar-kind': look.color,

@@ -7,16 +7,25 @@ public struct Project: Decodable, Sendable, Hashable, Identifiable {
   public let icon: String?
   public let iconVersion: String?
   public let workflow: String?
+  public let worktreeFolder: String?
 
   public var id: String { path }
 
   public init(path: String) {
+    self.init(path: path, name: ProjectGroups.repositoryName(path))
+  }
+
+  init(
+    path: String, name: String, color: String? = nil, icon: String? = nil, iconVersion: String? = nil,
+    workflow: String? = nil, worktreeFolder: String? = nil
+  ) {
     self.path = path
-    name = ProjectGroups.repositoryName(path)
-    color = nil
-    icon = nil
-    iconVersion = nil
-    workflow = nil
+    self.name = name
+    self.color = color
+    self.icon = icon
+    self.iconVersion = iconVersion
+    self.workflow = workflow
+    self.worktreeFolder = worktreeFolder
   }
 }
 

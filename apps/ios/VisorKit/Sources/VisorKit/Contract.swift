@@ -64,6 +64,10 @@ struct Contract: Decodable, Sendable {
   let pullReviews: [String: PullReview.Badge]
   let shimmer: ThinkingLabel.Shimmer
   let thinkingFold: ThinkingFold.Rules
+  let projects: ProjectRules
+  let readable: ReadableRule
+  let pickedCalendarColors: [String]
+  let roseRedShare: Double
   let instanceIcons: [String]
   let notifications: NotificationButtons
   let savedImage: String

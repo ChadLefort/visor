@@ -7034,6 +7034,62 @@
     "lines": 4,
     "characters": 480
   },
+  "readable": {
+    "surfaces": [
+      "bg",
+      "sidebar",
+      "panel",
+      "panelDark"
+    ],
+    "contrast": 4.5
+  },
+  "pickedCalendarColors": [
+    "orange",
+    "green",
+    "cyan",
+    "rose"
+  ],
+  "roseRedShare": 0.55,
+  "projects": {
+    "colors": [
+      "default",
+      "teal",
+      "blue",
+      "yellow",
+      "red",
+      "green",
+      "orange",
+      "purple",
+      "cyan"
+    ],
+    "icons": [
+      {
+        "id": "auto",
+        "label": "Favicon"
+      },
+      {
+        "id": "folder",
+        "label": "Folder"
+      },
+      {
+        "id": "code",
+        "label": "Code"
+      },
+      {
+        "id": "globe",
+        "label": "Globe"
+      },
+      {
+        "id": "terminal",
+        "label": "Terminal"
+      },
+      {
+        "id": "book",
+        "label": "Book"
+      }
+    ],
+    "nameLength": 100
+  },
   "instanceIcons": [
     "laptop",
     "desktop",

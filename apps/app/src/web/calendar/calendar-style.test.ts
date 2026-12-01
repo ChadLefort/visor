@@ -6,10 +6,10 @@ import {
   readableColor,
   readablePalette,
 } from '@visor/shared/appearance/themes';
-import { CALENDAR_COLORS } from '@visor/shared/calendar-sources';
+import { CALENDAR_COLORS, hashedColor } from '@visor/shared/calendar-sources';
 import type { CalendarColor } from '@visor/shared/calendar-sources';
 
-import { calendarLook, colorValue, hashedColor, inferredIcon } from './calendar-style';
+import { calendarLook, colorValue, inferredIcon } from './calendar-style';
 
 it('infers an icon from whole words in a calendar name, plurals included', () => {
   expect(
@@ -108,23 +108,10 @@ it("keeps every calendar's icons and dots readable on every surface of every bui
   expect(failures).toEqual([]);
 });
 
-it('picks the same theme color for a calendar every time, and spreads calendars across them', () => {
-  const keys = ['birthdays', 'garbage_collection', 'holidays', 'parents', 'personal', 'work'].map(
-    (id) => `home-assistant:calendar.${id}`,
-  );
+it('colors a calendar with no color of its own from its key', () => {
+  const key = 'home-assistant:calendar.birthdays';
 
-  expect(keys.map(hashedColor)).toEqual(keys.map(hashedColor));
-  expect(hashedColor('home-assistant:calendar.work')).toBe('rose');
-  expect(new Set(keys.map(hashedColor)).size).toBeGreaterThan(2);
-  expect(calendarLook({ key: keys[0] ?? '', name: 'Birthdays' }, asIs).color).toBe(
-    colorValue(hashedColor(keys[0] ?? '')),
-  );
-});
-
-it("never picks a color Visor's own kinds use, so a calendar can't pass for events, todos, wakes or runs", () => {
-  const keys = Array.from({ length: 200 }, (_, index) => `google:calendar-${index}@example.com`);
-
-  expect(new Set(keys.map(hashedColor))).toEqual(new Set(['orange', 'green', 'cyan', 'rose']));
+  expect(calendarLook({ key, name: 'Birthdays' }, asIs).color).toBe(colorValue(hashedColor(key)));
 });
 
 const channels = (hex: string) =>

@@ -17,6 +17,8 @@ import {
   BADGE_INK,
   BUILT_IN_THEMES,
   PALETTE_KEYS,
+  READABLE_CONTRAST,
+  READABLE_SURFACES,
   readablePalette,
   terminalPalette,
 } from '@visor/shared/appearance/themes';
@@ -34,6 +36,7 @@ import {
   TWO_FACTOR_METHODS,
 } from '@visor/shared/auth';
 import { MAX_CALENDAR_RANGE_DAYS } from '@visor/shared/calendar';
+import { PICKED_CALENDAR_COLORS, ROSE_RED_SHARE } from '@visor/shared/calendar-sources';
 import { MAX_TICKET_SUMMARY } from '@visor/shared/chats';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
@@ -86,6 +89,12 @@ import { LOOPBACK_HOSTS } from '@visor/shared/network';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { MOBILE_SSO_CALLBACK, OIDC_PRESET_IDS } from '@visor/shared/oidc';
 import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/orchestration';
+import {
+  MAX_PROJECT_NAME,
+  PROJECT_COLORS,
+  PROJECT_ICON_LABELS,
+  PROJECT_ICONS,
+} from '@visor/shared/projects';
 import {
   ALERT_PLACEHOLDER,
   ALERT_UNREADABLE_BODY,
@@ -333,6 +342,17 @@ const notificationsContract = () => ({
   },
 });
 
+const looksContract = () => ({
+  readable: { surfaces: READABLE_SURFACES, contrast: READABLE_CONTRAST },
+  pickedCalendarColors: PICKED_CALENDAR_COLORS,
+  roseRedShare: ROSE_RED_SHARE,
+  projects: {
+    colors: PROJECT_COLORS,
+    icons: PROJECT_ICONS.map((id) => ({ id, label: PROJECT_ICON_LABELS[id] })),
+    nameLength: MAX_PROJECT_NAME,
+  },
+});
+
 const errorReportsContract = () => ({
   errorReportScrub: errorReportScrub(),
   errorReportingOffVariables: REPORTING_OFF_VARIABLES,
@@ -417,6 +437,7 @@ export const iosContract = () =>
       pullReviews: PULL_REVIEWS,
       shimmer: WORKING_SHIMMER,
       thinkingFold: THINKING_FOLD,
+      ...looksContract(),
       // What the app reads for itself before any Visor answers: nearby badges, notifications, and
       // where generate_image says it saved a picture.
       instanceIcons: INSTANCE_ICONS,

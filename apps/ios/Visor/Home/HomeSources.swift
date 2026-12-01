@@ -65,9 +65,13 @@ final class HomeSources {
       let start = Calendar.current.startOfDay(for: .now)
       let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? .now
 
+      async let calendars = client.calendars()
       let sources = try? await client.calendar(from: start, to: end)
+      let known = (try? await calendars) ?? []
 
-      today = sources.map { Occurrence.all($0).filter { $0.on(start) && ($0.allDay || $0.end > .now) } } ?? today ?? []
+      today =
+        sources.map { Occurrence.all($0, calendars: known).filter { $0.on(start) && ($0.allDay || $0.end > .now) } }
+        ?? today ?? []
     }
   }
 

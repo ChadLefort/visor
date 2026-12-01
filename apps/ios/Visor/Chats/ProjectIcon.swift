@@ -1,6 +1,16 @@
 import SwiftUI
 import VisorKit
 
+extension Project {
+  var tint: Color? {
+    let tone = ProjectGroups.tone(color)
+
+    return tone == ProjectGroups.tone(nil) ? nil : Palette.named(tone)
+  }
+
+  var rowBackground: Color { tint.map { Palette.panel.mix(with: $0, by: 0.08) } ?? Palette.panel }
+}
+
 struct ProjectIcon: View {
   @Environment(AppModel.self) private var app
   let project: Project

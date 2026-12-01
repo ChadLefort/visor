@@ -80,6 +80,35 @@ export const CALENDAR_COLORS = [
 
 export type CalendarColor = (typeof CALENDAR_COLORS)[number];
 
+export const ROSE_RED_SHARE = 0.55;
+
+// The colors Visor picks from, leaving out its own kinds' blue events, yellow todos, purple wakes
+// and teal agent runs, so a calendar can't pass for one. The owner can still choose any swatch.
+export const PICKED_CALENDAR_COLORS = [
+  'orange',
+  'green',
+  'cyan',
+  'rose',
+] as const satisfies readonly CalendarColor[];
+
+export const hashedColor = (key: string): CalendarColor => {
+  let hash = 0;
+
+  for (const char of key) hash = (Math.imul(hash, 31) + (char.codePointAt(0) ?? 0)) >>> 0;
+
+  return PICKED_CALENDAR_COLORS[hash % PICKED_CALENDAR_COLORS.length] ?? 'orange';
+};
+
+type ColoredCalendar = { key: string; color?: string; style?: { color?: CalendarColor } };
+
+export type PickedColor = { named: CalendarColor } | { source: string };
+
+export const calendarColor = ({ key, color, style }: ColoredCalendar): PickedColor => {
+  if (style?.color) return { named: style.color };
+
+  return color ? { source: color } : { named: hashedColor(key) };
+};
+
 export const CALENDAR_ICONS = [
   'calendar',
   'cake',

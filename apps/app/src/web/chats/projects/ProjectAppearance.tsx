@@ -1,5 +1,6 @@
 import {
   PROJECT_COLORS,
+  PROJECT_ICON_LABELS,
   PROJECT_ICONS,
   ProjectColorSchema,
   ProjectIconSchema,
@@ -14,15 +15,6 @@ import { projectStyle } from './project-style';
 import { ProjectIcon } from './ProjectIcon';
 // The preview is the sidebar's project row, drawn by its own rules.
 import '../assets/chat.css';
-
-const LABELS = {
-  auto: 'Favicon',
-  folder: 'Folder',
-  code: 'Code',
-  globe: 'Globe',
-  terminal: 'Terminal',
-  book: 'Book',
-};
 
 type ProjectAppearanceProps = {
   project: Project;
@@ -90,7 +82,7 @@ export const ProjectAppearance: FC<ProjectAppearanceProps> = ({
           <RadioField key={value} value={value}>
             <RadioButton className="segment project-choice">
               <ProjectIcon project={{ ...project, icon: value }} size={18} />
-              {LABELS[value]}
+              {PROJECT_ICON_LABELS[value]}
               <Check className="project-choice-check" size={14} aria-hidden="true" />
             </RadioButton>
           </RadioField>

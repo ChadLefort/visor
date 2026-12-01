@@ -48,5 +48,31 @@
       "badge": "#264f78",
       "ink": "#ffffff"
     }
+  ],
+  "readable": [
+    {
+      "name": "a color that already reads stays as it is",
+      "theme": "one-dark",
+      "color": "#9fe1e7",
+      "readable": "#9fe1e7"
+    },
+    {
+      "name": "a pale color darkens on a light theme",
+      "theme": "github-light",
+      "color": "#9fe1e7",
+      "readable": "#507174"
+    },
+    {
+      "name": "a dark color lightens on a dark theme",
+      "theme": "one-dark",
+      "color": "#3f51b5",
+      "readable": "#8c97d3"
+    },
+    {
+      "name": "white darkens all the way it needs to",
+      "theme": "github-light",
+      "color": "#ffffff",
+      "readable": "#666666"
+    }
   ]
 }

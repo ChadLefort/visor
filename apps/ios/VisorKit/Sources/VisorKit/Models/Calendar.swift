@@ -75,14 +75,58 @@ public struct CalendarSources: Decodable, Sendable, Hashable {
   public let googleError: String?
 }
 
+public struct CalendarInfo: Decodable, Sendable, Hashable {
+  public struct Style: Decodable, Sendable, Hashable {
+    public let color: String?
+  }
+
+  public let key: String
+  public let name: String
+  public let color: String?
+  public let style: Style?
+}
+
+struct CalendarList: Decodable {
+  let calendars: [CalendarInfo]
+}
+
+public enum CalendarTint: Sendable, Hashable {
+  case named(String)
+  case source(String)
+
+  public static func of(key: String, color: String?, style: CalendarInfo.Style?) -> CalendarTint {
+    if let named = style?.color { return .named(named) }
+
+    if let color { return .source(color) }
+
+    return .named(hashed(key))
+  }
+
+  static func hashed(_ key: String) -> String {
+    let picked = Contract.shared.pickedCalendarColors
+    let hash = key.unicodeScalars.reduce(UInt32(0)) { $0 &* 31 &+ $1.value }
+
+    return picked[Int(hash % UInt32(picked.count))]
+  }
+}
+
 public struct Occurrence: Sendable, Hashable, Identifiable {
   public enum Source: Sendable, Hashable {
     case visor(VisorEvent)
     case home(ExternalEvent)
     case google(ExternalEvent)
+
+    var calendarKey: String {
+      switch self {
+      case .visor: "pi"
+      case .home(let event): "home-assistant:\(event.calendar.id)"
+      case .google(let event): "google:\(event.calendar.id)"
+      }
+    }
   }
 
   public let source: Source
+  public let tint: CalendarTint
   public let start: Date
   public let end: Date
   public let allDay: Bool
@@ -111,13 +155,7 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
     }
   }
 
-  public var calendarKey: String {
-    switch source {
-    case .visor: "pi"
-    case .home(let event): "home-assistant:\(event.calendar.id)"
-    case .google(let event): "google:\(event.calendar.id)"
-    }
-  }
+  public var calendarKey: String { source.calendarKey }
 
   public var location: String? {
     switch source {
@@ -133,13 +171,20 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
     }
   }
 
-  public static func all(_ sources: CalendarSources) -> [Occurrence] {
+  public static func all(_ sources: CalendarSources, calendars: [CalendarInfo] = []) -> [Occurrence] {
+    let byKey = Dictionary(calendars.map { ($0.key, $0) }) { first, _ in first }
     var all: [Occurrence] = []
 
     func add(_ source: Source, _ time: CalendarTime) {
-      if let interval = time.interval {
-        all.append(Occurrence(source: source, start: interval.start, end: interval.end, allDay: time.allDay))
-      }
+      guard let interval = time.interval else { return }
+
+      let key = source.calendarKey
+      let tint: CalendarTint =
+        if case .visor = source { .named("blue") } else {
+          .of(key: key, color: byKey[key]?.color, style: byKey[key]?.style)
+        }
+
+      all.append(Occurrence(source: source, tint: tint, start: interval.start, end: interval.end, allDay: time.allDay))
     }
 
     for event in sources.events { add(.visor(event), event.time) }
@@ -161,6 +206,10 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
 }
 
 extension VisorClient {
+  public func calendars() async throws -> [CalendarInfo] {
+    try await get("/api/calendar/calendars", as: CalendarList.self).calendars
+  }
+
   public func calendar(from start: Date, to end: Date) async throws -> CalendarSources {
     try await get(CalendarSources.path(from: start, to: end))
   }

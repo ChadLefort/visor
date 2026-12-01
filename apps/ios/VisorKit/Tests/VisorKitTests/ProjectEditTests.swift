@@ -1,0 +1,39 @@
+import Foundation
+import Testing
+
+@testable import VisorKit
+
+private func sent(_ edit: ProjectEdit) throws -> [String: String] {
+  try JSONDecoder().decode([String: String].self, from: JSONEncoder().encode(edit))
+}
+
+@Test func anEditKeepsTheWorktreeFolderAndWorkflowItDoesNotShow() throws {
+  let project = try JSONDecoder().decode(
+    Project.self,
+    from: Data(
+      #"{"path":"/work/visor","name":"Visor","color":"teal","iconVersion":"3","worktreeFolder":"/work/trees","workflow":"ship"}"#
+        .utf8))
+  var edit = ProjectEdit(project)
+
+  edit.name = "  Visor app  "
+  edit.icon = "code"
+
+  #expect(
+    try sent(edit) == [
+      "path": "/work/visor", "name": "Visor app", "color": "teal", "icon": "code", "worktreeFolder": "/work/trees",
+      "workflow": "ship",
+    ])
+}
+
+@Test func aProjectWithNoLookSavesTheDefaults() throws {
+  var edit = ProjectEdit(Project(path: "/work/site"))
+
+  #expect(!edit.isReady)
+
+  edit.color = "blue"
+  #expect(edit.isReady)
+  #expect(try sent(edit) == ["path": "/work/site", "name": "site", "color": "blue", "icon": "auto"])
+
+  edit.name = "   "
+  #expect(!edit.isReady)
+}

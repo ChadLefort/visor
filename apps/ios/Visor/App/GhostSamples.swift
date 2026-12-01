@@ -66,7 +66,7 @@ enum GhostSamples {
     }
     let json = #"{"events":[\#(events.joined(separator: ","))],"home":[]}"#
 
-    return decode(json, as: CalendarSources.self).map(Occurrence.all) ?? []
+    return decode(json, as: CalendarSources.self).map { Occurrence.all($0) } ?? []
   }()
 
   private static func decode<Value: Decodable>(_ items: [String]) -> [Value] {

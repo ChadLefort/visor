@@ -1,7 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { defaultWorktreeFolder } from '@visor/shared/projects';
+import { defaultWorktreeFolder, MAX_PROJECT_NAME } from '@visor/shared/projects';
 import type { EditProjectDto } from '@visor/shared/projects';
 import type { Project } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW_ID, workflowChoices } from '@visor/shared/workflow-config';
@@ -180,7 +180,7 @@ export const EditProject: FC<EditProjectProps> = ({ project }) => {
               value={field.state.value}
               onChange={field.handleChange}
               isRequired
-              maxLength={100}
+              maxLength={MAX_PROJECT_NAME}
               isDisabled={pending}
               validate={(value) => (value.trim() ? null : 'Enter a display name.')}
             >

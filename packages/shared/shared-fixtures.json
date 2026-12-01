@@ -12,6 +12,7 @@
   "packages/brand/src/reading.fixtures.json",
   "packages/editor/src/tree/file-tree.fixtures.json",
   "packages/shared/src/appearance/ink.fixtures.json",
+  "packages/shared/src/calendar-colors.fixtures.json",
   "packages/shared/src/calendar-sources.fixtures.json",
   "packages/shared/src/ci/checks-by-workflow.fixtures.json",
   "packages/shared/src/error-report-scrub.fixtures.json",

@@ -511,9 +511,14 @@ const TEXT_KEYS = [
   'string',
 ] as const satisfies readonly PaletteKey[];
 
-const SURFACES = ['bg', 'sidebar', 'panel', 'panelDark'] as const satisfies readonly PaletteKey[];
+export const READABLE_SURFACES = [
+  'bg',
+  'sidebar',
+  'panel',
+  'panelDark',
+] as const satisfies readonly PaletteKey[];
 
-const READABLE = 4.5;
+export const READABLE_CONTRAST = 4.5;
 
 /**
  * A hex color nudged toward black on a light theme or white on a dark one until it reads at WCAG
@@ -526,7 +531,7 @@ export const readableColor = (
   const toward = scheme === 'light' ? '#000000' : '#ffffff';
 
   const reads = (value: string) =>
-    SURFACES.every((surface) => contrast(value, palette[surface]) >= READABLE);
+    READABLE_SURFACES.every((surface) => contrast(value, palette[surface]) >= READABLE_CONTRAST);
 
   let adjusted = color;
   let share = 0;

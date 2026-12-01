@@ -173,6 +173,7 @@ struct CalendarView: View {
       Section("Calendars") {
         ForEach(calendars, id: \.key) { calendar in
           Toggle(calendar.name, isOn: shows(calendar.key))
+            .menuActionDismissBehavior(.disabled)
         }
       }
 
@@ -180,9 +181,8 @@ struct CalendarView: View {
         Button("Show all", systemImage: "eye") { hiddenKeys = "" }
       }
     } label: {
-      Label(
-        "Filter calendars",
-        systemImage: hidden.isEmpty ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
+      Label("Filter calendars", systemImage: "line.3.horizontal.decrease")
+        .foregroundStyle(hidden.isEmpty ? Palette.text : Palette.accent)
     }
     .accessibilityIdentifier("calendar-filter")
   }
@@ -307,12 +307,14 @@ struct CalendarView: View {
     let window = window
 
     await reading.load(app.client) { client in
+      async let calendars = client.calendars()
       let sources = try await client.calendar(from: window.start, to: window.end)
+      let agenda = Occurrence.all(sources, calendars: (try? await calendars) ?? [])
 
       guard window == self.window else { throw CancellationError() }
 
       return CalendarRead(
-        agenda: Occurrence.all(sources), problems: [sources.homeError, sources.googleError].compactMap { $0 })
+        agenda: agenda, problems: [sources.homeError, sources.googleError].compactMap { $0 })
     }
     days = CalendarDays(events)
   }
@@ -338,10 +340,6 @@ struct EventRow: View {
   }
 
   static func tint(_ event: Occurrence) -> Color {
-    switch event.source {
-    case .visor: Palette.accent
-    case .home: Palette.blue
-    case .google: Palette.purple
-    }
+    Palette.calendar(event.tint)
   }
 }

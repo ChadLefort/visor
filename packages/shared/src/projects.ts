@@ -16,6 +16,17 @@ export const PROJECT_COLORS = [
 
 export const PROJECT_ICONS = ['auto', 'folder', 'code', 'globe', 'terminal', 'book'] as const;
 
+export const PROJECT_ICON_LABELS: Record<(typeof PROJECT_ICONS)[number], string> = {
+  auto: 'Favicon',
+  folder: 'Folder',
+  code: 'Code',
+  globe: 'Globe',
+  terminal: 'Terminal',
+  book: 'Book',
+};
+
+export const MAX_PROJECT_NAME = 100;
+
 export const ProjectColorSchema = z.enum(PROJECT_COLORS);
 
 export type ProjectColor = z.infer<typeof ProjectColorSchema>;
@@ -32,7 +43,7 @@ export const ProjectNameSchema = z.string().check(
   z.refine((value) => !Array.from(value).some(control)),
   z.trim(),
   z.minLength(1),
-  z.maxLength(100),
+  z.maxLength(MAX_PROJECT_NAME),
 );
 
 export const ProjectMetadataSchema = z.object({

@@ -59,6 +59,8 @@ enum Palette {
 
   static var onAccent: Color { Color(hexString: store.theme.onAccent) ?? .white }
 
+  static func calendar(_ tint: CalendarTint) -> Color { Color(hexString: store.theme.calendar(tint)) ?? accent }
+
   static var glass: Glass { .regular.tint(panel.opacity(0.45)) }
 
   static let clay = Color(hex: 0xD97757)

@@ -11,6 +11,7 @@ import {
   onAccent,
   PALETTE_KEYS,
   parseAppearance,
+  readableColor,
   readablePalette,
   resolveTheme,
 } from './themes';
@@ -97,4 +98,10 @@ test.each(ink.onAccent)('text on the accent: $name', ({ palette, ink: expected }
 
 test.each(ink.badgeInk)('a badge: $name', ({ badge, ink: expected }) => {
   expect(badgeInk(badge)).toBe(expected);
+});
+
+test.each(ink.readable)('a readable color: $name', ({ theme: id, color, readable }) => {
+  const theme = BUILT_IN_THEMES.find((item) => item.id === id);
+
+  expect(theme && readableColor(color, theme)).toBe(readable);
 });
