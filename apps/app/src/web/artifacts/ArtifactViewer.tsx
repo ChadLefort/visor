@@ -1,6 +1,6 @@
 /* oxlint-disable react-doctor/only-export-components -- Kind icons and labels sit beside the viewer that defines them. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { artifactPath } from '@visor/shared/artifacts';
+import { ARTIFACT_KIND_LABELS, artifactPath } from '@visor/shared/artifacts';
 import type { ArtifactKind, ArtifactSummary } from '@visor/shared/artifacts';
 import { cssVars } from '@visor/shared/css-vars';
 import { ApiError, call, errorText } from '@visor/ui/api';
@@ -49,13 +49,6 @@ export const KIND_ICONS: Record<ArtifactKind, React.FC<{ size?: number }>> = {
   markdown: FileText,
   svg: Shapes,
   mermaid: Network,
-};
-
-export const KIND_LABELS: Record<ArtifactKind, string> = {
-  html: 'Page',
-  markdown: 'Document',
-  svg: 'Image',
-  mermaid: 'Diagram',
 };
 
 const EXTENSIONS: Record<ArtifactKind, string> = {
@@ -228,7 +221,7 @@ const ArtifactToolbar: React.FC<ArtifactToolbarProps> = ({
     <div className="artifact-heading">
       <Heading slot="title">{artifact.title}</Heading>
       <span>
-        {KIND_LABELS[artifact.kind]} · {displayTime(artifact.updatedAt)}
+        {ARTIFACT_KIND_LABELS[artifact.kind]} · {displayTime(artifact.updatedAt)}
       </span>
     </div>
     {artifact.versions.length > 1 && (

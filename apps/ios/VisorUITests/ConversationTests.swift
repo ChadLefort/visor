@@ -81,6 +81,45 @@ final class ConversationTests: DemoTestCase {
     shot("tour-btw")
   }
 
+  func testArtifact() throws {
+    try requireWritableDemo()
+    app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
+    app.launchEnvironment["VisorDraft"] = "/btw Give me three takes on the chamber cards for phones."
+    app.launch()
+
+    let send = app.buttons["Send"]
+
+    XCTAssertTrue(send.waitForExistence(timeout: 60))
+    send.tap()
+
+    let card = app.buttons["Open Chamber cards: three takes"].firstMatch
+
+    XCTAssertTrue(card.waitForExistence(timeout: 30), "The side chat showed no artifact card")
+    card.tap()
+    XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 15), "The artifact opened no page")
+    XCTAssertFalse(app.staticTexts["Can't show the artifact"].waitForExistence(timeout: 5))
+    shot("artifact")
+
+    let more = app.navigationBars["Chamber cards: three takes"].buttons["More"]
+
+    XCTAssertTrue(hittable(more), "The viewer has no More menu")
+    more.tap()
+
+    let delete = app.buttons["Delete"].firstMatch
+
+    XCTAssertTrue(hittable(delete), "The More menu has no Delete")
+    delete.tap()
+
+    let confirm = app.buttons["Delete"].firstMatch
+
+    XCTAssertTrue(hittable(confirm), "Delete asked nothing")
+    shot("artifact-delete")
+    confirm.tap()
+    XCTAssertTrue(
+      app.buttons["Chamber cards: three takes, deleted"].firstMatch.waitForExistence(timeout: 10),
+      "The card didn't say the artifact was deleted")
+  }
+
   func testSearch() {
     app.launch()
 

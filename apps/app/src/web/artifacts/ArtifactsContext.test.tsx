@@ -3,26 +3,7 @@ import { expect, it } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { ArtifactCard, artifactFromCall, ArtifactsProvider } from './ArtifactsContext';
-
-it('reads the saved artifact from a create_artifact reply', () => {
-  expect(
-    artifactFromCall(
-      'Saved artifact "Review summary" (id review-summary, version 3). The owner can open it from the conversation.',
-    ),
-  ).toEqual({ title: 'Review summary', id: 'review-summary', version: 3 });
-  expect(
-    artifactFromCall(
-      JSON.stringify([
-        {
-          type: 'text',
-          text: 'Saved artifact "Vim · modes" (id vim-modes, version 1). The owner can open it.',
-        },
-      ]),
-    ),
-  ).toEqual({ title: 'Vim · modes', id: 'vim-modes', version: 1 });
-  expect(artifactFromCall('Keep an artifact under 1 MB.')).toBeUndefined();
-});
+import { ArtifactCard, ArtifactsProvider } from './ArtifactsContext';
 
 it('shows a card with the kind from the conversation and its version', () => {
   const html = renderToStaticMarkup(

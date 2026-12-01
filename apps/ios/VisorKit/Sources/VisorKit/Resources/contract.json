@@ -7170,6 +7170,15 @@
     }
   },
   "savedImage": "Saved the image to (.+?\\.(?:png|jpg|webp))\\.",
+  "artifacts": {
+    "saved": "^Saved artifact \"(.*)\" \\(id ([a-z0-9-]+), version (\\d+)\\)",
+    "kinds": {
+      "html": "Page",
+      "markdown": "Document",
+      "svg": "Image",
+      "mermaid": "Diagram"
+    }
+  },
   "errorReportScrub": {
     "max": 200,
     "rules": [

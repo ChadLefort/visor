@@ -22,6 +22,7 @@ import {
   readablePalette,
   terminalPalette,
 } from '@visor/shared/appearance/themes';
+import { ARTIFACT_KIND_LABELS, SAVED_ARTIFACT } from '@visor/shared/artifacts';
 import {
   APP_URL_SCHEME,
   AUTH_ENDPOINTS,
@@ -443,6 +444,7 @@ export const iosContract = () =>
       instanceIcons: INSTANCE_ICONS,
       notifications: notificationsContract(),
       savedImage: pattern(SAVED_IMAGE),
+      artifacts: { saved: pattern(SAVED_ARTIFACT), kinds: ARTIFACT_KIND_LABELS },
       ...errorReportsContract(),
     },
     null,

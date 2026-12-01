@@ -1,8 +1,17 @@
 import * as z from 'zod/mini';
 
+import { toolOutputText } from './tool-output';
+
 export const ARTIFACT_KINDS = ['html', 'markdown', 'svg', 'mermaid'] as const;
 
 export type ArtifactKind = (typeof ARTIFACT_KINDS)[number];
+
+export const ARTIFACT_KIND_LABELS: Record<ArtifactKind, string> = {
+  html: 'Page',
+  markdown: 'Document',
+  svg: 'Image',
+  mermaid: 'Diagram',
+};
 
 export const ARTIFACT_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
 
@@ -16,6 +25,23 @@ export const ArtifactSummarySchema = z.object({
 });
 
 export type ArtifactSummary = z.infer<typeof ArtifactSummarySchema>;
+
+export const savedArtifactSentence = ({
+  title,
+  id,
+  versions,
+}: Pick<ArtifactSummary, 'title' | 'id' | 'versions'>) =>
+  `Saved artifact "${title}" (id ${id}, version ${versions[0]}).`;
+
+export const SAVED_ARTIFACT = /^Saved artifact "(.*)" \(id ([a-z0-9-]+), version (\d+)\)/;
+
+export const savedArtifact = (output: string) => {
+  const saved = SAVED_ARTIFACT.exec(toolOutputText(output));
+
+  return saved?.[1] && saved[2]
+    ? { title: saved[1], id: saved[2], version: Number(saved[3]) }
+    : undefined;
+};
 
 export const MERMAID_SCRIPT_PATH = '/api/artifacts/mermaid.min.js';
 

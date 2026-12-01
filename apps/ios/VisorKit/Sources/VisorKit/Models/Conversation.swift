@@ -276,6 +276,7 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var responseActivity: ResponseActivity?
   public var agents: [StageAgent]?
   public var todos: [ConversationTodo]?
+  public var artifacts: [ArtifactSummary]?
   public var split: Split?
   public var agent: AgentStatus
   public var ticket: Ticket

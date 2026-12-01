@@ -3,7 +3,12 @@ import { StringEnum } from '@earendil-works/pi-ai';
 import { defineTool } from '@earendil-works/pi-durable';
 import type { ConversationId, DocumentReader, Tx } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
-import { ARTIFACT_ID, ARTIFACT_KINDS, MERMAID_SCRIPT_PATH } from '@visor/shared/artifacts';
+import {
+  ARTIFACT_ID,
+  ARTIFACT_KINDS,
+  MERMAID_SCRIPT_PATH,
+  savedArtifactSentence,
+} from '@visor/shared/artifacts';
 import type { ArtifactKind } from '@visor/shared/artifacts';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import mermaidScript from 'mermaid/dist/mermaid.min.js' with { type: 'text' };
@@ -84,7 +89,7 @@ export const createArtifactTool = (rules: readonly SandboxRule[]) =>
           {
             type: 'text',
             text: [
-              `Saved artifact "${saved.title}" (id ${saved.id}, version ${saved.versions[0]}). The owner can open it from the conversation.`,
+              `${savedArtifactSentence(saved)} The owner can open it from the conversation.`,
               missing.length > 0 &&
                 `These images weren't found, so they stay as written: ${missing.join(', ')}.`,
             ]

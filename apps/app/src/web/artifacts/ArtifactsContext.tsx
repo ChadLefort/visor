@@ -1,11 +1,10 @@
+import { ARTIFACT_KIND_LABELS } from '@visor/shared/artifacts';
 import type { ArtifactSummary } from '@visor/shared/artifacts';
-import { toolOutputText } from '@visor/shared/tool-output';
 import { Button } from '@visor/ui/controls';
-/* oxlint-disable react-doctor/only-export-components -- The call parser sits beside the context that uses it. */
 import type * as React from 'react';
 import { createContext, use, useState } from 'react';
 
-import { ArtifactViewer, KIND_ICONS, KIND_LABELS } from './ArtifactViewer';
+import { ArtifactViewer, KIND_ICONS } from './ArtifactViewer';
 
 type Artifacts = { artifacts: ArtifactSummary[]; open: (id: string) => void };
 
@@ -34,16 +33,6 @@ export const ArtifactsProvider: React.FC<{
 
 const useArtifacts = () => use(ArtifactsContext);
 
-export const artifactFromCall = (output: string) => {
-  const saved = /^Saved artifact "(.*)" \(id ([a-z0-9-]+), version (\d+)\)/.exec(
-    toolOutputText(output),
-  );
-
-  return saved?.[1] && saved[2]
-    ? { title: saved[1], id: saved[2], version: Number(saved[3]) }
-    : undefined;
-};
-
 export const ArtifactCard: React.FC<{ id: string; title: string; version?: number }> = ({
   id,
   title,
@@ -67,7 +56,7 @@ export const ArtifactCard: React.FC<{ id: string; title: string; version?: numbe
       <span className="artifact-card-text">
         <strong>{title}</strong>
         <span>
-          {summary ? KIND_LABELS[kind] : 'Deleted'}
+          {summary ? ARTIFACT_KIND_LABELS[kind] : 'Deleted'}
           {summary && version && version > 1 ? ` · version ${version}` : ''}
         </span>
       </span>

@@ -65,6 +65,7 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 ## Web pages inside the app
 
 - **Editor and diffs.** The editor's web view keeps to the Visor origin (other links open outside the app), takes the session cookie as HttpOnly, and reads `visorEditor` messages only from frames on that origin. Loads web pages in a web view with `?phone=true` to hide web toolbars from first paint, dispatching commands via `apps/app/src/web/commands/phone-host.ts`. Pages report open files (`code/phone-tabs.ts`), comment threads (`code/phone-comments.ts`), and diff threads (`diff/phone-diff.ts`) for native menus and sheets; the page builds each message and the app posts it.
+- **Artifacts.** `create_artifact` results show as cards in the transcript, and the Details panel lists them; the viewer picks versions and deletes. Markdown renders natively with the transcript's local image policy; other kinds load by address in a web view with its own non-persistent store, so the server's `sandbox` policy applies. The session cookie leaves that store before the page runs, and links or new windows open outside the app.
 - **Browser.** Fetches a fresh `address` on every open because mirrored site tickets expire in 1 minute. `Site.listed` in `VisorKit` classifies listed sites. Desktop mode forces a 1440 px viewport because iOS WebKit desktop mode only changes the user agent.
 
 ## Share extension

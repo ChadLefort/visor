@@ -233,6 +233,7 @@ struct TicketDetailsView: View {
   let ticket: Ticket
   @State private var external: TicketLinks?
   @State private var linking = false
+  @State private var artifact: ArtifactSummary?
 
   var body: some View {
     List {
@@ -280,6 +281,21 @@ struct TicketDetailsView: View {
           .pickerStyle(.segmented)
           .padding(.top, 10)
         }
+      }
+
+      if let artifacts = model.snapshot?.artifacts, !artifacts.isEmpty {
+        Section("Artifacts") {
+          ForEach(artifacts) { item in
+            Button {
+              artifact = item
+            } label: {
+              linkRow(
+                item.kind.symbol, item.title,
+                [item.kindLabel, item.updated?.ago].compactMap { $0 }.joined(separator: " · "))
+            }
+          }
+        }
+        .listRowBackground(Palette.panel)
       }
 
       Section("Ticket details") {
@@ -354,6 +370,7 @@ struct TicketDetailsView: View {
       .listRowBackground(Palette.panel)
     }
     .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
+    .sheet(item: $artifact) { ArtifactViewer(id: $0.id).environment(model) }
     .task {
       external = try? await model.client?.links(of: ticket.key)
     }

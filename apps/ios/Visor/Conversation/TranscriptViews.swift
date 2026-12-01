@@ -13,7 +13,11 @@ struct TimelineRow: View {
     case .batch(_, let calls):
       ToolBatchView(calls: calls, working: lastBatch && model.working, onAsk: ask)
     case .tool(let call):
-      StandaloneTool(call: call, onAsk: ask)
+      if let saved = SavedArtifact(call) {
+        ArtifactCard(saved: saved).underAssistant()
+      } else {
+        StandaloneTool(call: call, onAsk: ask)
+      }
     case .message(let message):
       switch message.role {
       case .user:

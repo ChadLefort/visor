@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { isReviewMessage } from '@visor/editor/comments/review';
+import { savedArtifact } from '@visor/shared/artifacts';
 import { messagePicks } from '@visor/shared/browser-pick';
 import { startedChat } from '@visor/shared/chats';
 import { hideCommentIds } from '@visor/shared/code/comment-ids';
@@ -15,7 +16,7 @@ import { AlertTriangle, BookOpen, Bot, Terminal } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { ArtifactCard, artifactFromCall } from '~/web/artifacts/ArtifactsContext';
+import { ArtifactCard } from '~/web/artifacts/ArtifactsContext';
 import { PickCards } from '~/web/browser/PickCards';
 import { CouncilReport } from '~/web/council/CouncilReport';
 import { RunReport } from '~/web/orchestration/RunReport';
@@ -245,7 +246,7 @@ type ToolMessageProps = Pick<MessageItemProps, 'message' | 'liveTool' | 'stages'
 const ToolMessage = ({ message, liveTool, stages }: ToolMessageProps) => {
   const artifact =
     message.toolName === TOOL_NAMES.create_artifact && !liveTool
-      ? artifactFromCall(message.text)
+      ? savedArtifact(message.text)
       : undefined;
 
   if (artifact) {

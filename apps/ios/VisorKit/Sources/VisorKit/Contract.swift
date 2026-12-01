@@ -71,6 +71,7 @@ struct Contract: Decodable, Sendable {
   let instanceIcons: [String]
   let notifications: NotificationButtons
   let savedImage: String
+  let artifacts: ArtifactWords
   let errorReportScrub: ReportScrubRules
   let errorReportingOffVariables: [String]
   let errorReportFacts: ErrorReportFacts
