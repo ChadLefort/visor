@@ -2,6 +2,7 @@ import { LINKED_PARTITION } from '@visor/shared/browser-partition';
 import type { BrowserFrameInput } from '@visor/shared/conversation';
 import type { Ticket } from '@visor/shared/types';
 import * as z from 'zod/mini';
+import { createStore, useStore } from 'zustand';
 
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 
@@ -44,9 +45,13 @@ type WebviewElement = HTMLElement & {
 
 type PopupOpener = { tab: string; handle: string; frames: OpenerFrame[] };
 
+export type BrowserEngine = 'cef' | 'native';
+
 // Electrobun fixes a view's preload and profile when it makes it, so reuse needs both to match.
 type Slot = {
   element: WebviewElement;
+  cef?: WebviewElement;
+  webkit?: WebviewElement;
   preload: string;
   profile: string;
   tab?: string;
@@ -415,23 +420,31 @@ const receive = (
   }
 };
 
+type Page = { html: string } | { url: string };
+
 const create = (
   key: string,
-  html: string,
+  page: Page,
   handlers: ViewHandlers,
   { preload, profile }: Pick<Slot, 'preload' | 'profile'>,
+  engine: BrowserEngine = 'cef',
 ) => {
   const element = document.createElement('electrobun-webview');
 
   if (!isWebview(element)) return undefined;
 
-  element.setAttribute('renderer', 'cef');
+  element.setAttribute('renderer', engine);
+
   // Unseen until its first page loads, so a view Chrome never gave a browser never shows blank.
-  element.setAttribute('transparent', '');
+  if (engine === 'cef') element.setAttribute('transparent', '');
+
   element.setAttribute('sandbox', '');
   element.setAttribute('partition', profile);
   element.setAttribute('masks', `${SLICES},${BACKDROP}`);
-  element.setAttribute('html', html);
+
+  if ('html' in page) element.setAttribute('html', page.html);
+  else element.setAttribute('src', page.url);
+
   element.setAttribute('preload', preload);
   Object.assign(element.style, { position: 'fixed', ...PARKED });
   document.body.append(element);
@@ -460,11 +473,18 @@ const replaceDead = (key: string, slot: Slot, handlers: ViewHandlers) => {
   let tries = 0;
 
   const check = () => {
-    if (loadedViews.has(slot.element) || slot.tab === undefined || tries++ >= LOAD_TRIES) return;
+    if (
+      slot.cef ||
+      loadedViews.has(slot.element) ||
+      slot.tab === undefined ||
+      tries++ >= LOAD_TRIES
+    ) {
+      return;
+    }
 
     const dead = slot.element;
     const html = startPage(slot.tab, latestServers, theme());
-    const fresh = create(key, html, handlers, slot);
+    const fresh = create(key, { html }, handlers, slot);
 
     if (!fresh) return;
 
@@ -512,7 +532,7 @@ const assign = (
     return Object.assign(free, { tab, start, opened: false, link: undefined });
   }
 
-  const element = create(key, html, handlers, { preload, profile });
+  const element = create(key, { html }, handlers, { preload, profile });
   const slot: Slot | undefined = element && { element, preload, profile, tab, start };
 
   if (slot) {
@@ -557,6 +577,7 @@ const free = (key: string, ticket: TicketViews, browser: BrowserTabs | undefined
 
     const { tab } = slot;
 
+    showCef(key, slot);
     unlink(key, slot);
 
     for (const popup of ticket.slots) {
@@ -614,7 +635,7 @@ export const syncDesktopBrowsers = (
 
       const slot = assign(key, tab.id, servers, handlers);
 
-      if (slot && !tab.url && slot.start !== startKey(servers)) {
+      if (slot && !slot.cef && !tab.url && slot.start !== startKey(servers)) {
         slot.element.loadHTML(startPage(tab.id, servers, theme()));
         slot.start = startKey(servers);
       }
@@ -677,6 +698,60 @@ const activeSlot = (key: string) => {
 
 export const desktopBrowserView = (key: string, tab?: string) =>
   tab ? views.get(key)?.slots.find((slot) => slot.tab === tab)?.element : activeSlot(key)?.element;
+
+const engines = createStore<Record<string, BrowserEngine>>()(() => ({}));
+
+const engineKey = (key: string, tab: string) => `${key}/${tab}`;
+
+export const useTabEngine = (key: string, tab: string): BrowserEngine =>
+  useStore(engines, (state) => state[engineKey(key, tab)] ?? 'cef');
+
+const showInPlaceOf = (shown: WebviewElement, hidden: WebviewElement) => {
+  const { left, top, width, height } = hidden.style;
+
+  Object.assign(shown.style, { left, top, width, height });
+  park(hidden);
+};
+
+const showCef = (key: string, slot: Slot) => {
+  if (!slot.tab || !slot.cef) return;
+
+  const webkit = slot.element;
+
+  showInPlaceOf(slot.cef, webkit);
+  webkit.loadURL('about:blank');
+  Object.assign(slot, { element: slot.cef, cef: undefined, webkit });
+  engines.setState({ [engineKey(key, slot.tab)]: 'cef' });
+};
+
+const showWebkit = (key: string, slot: Slot, url: string, handlers: ViewHandlers) => {
+  if (!slot.tab || slot.cef) return;
+
+  const webkit = slot.webkit ?? create(key, { url }, handlers, slot, 'native');
+
+  if (!webkit) return;
+
+  if (slot.webkit) webkit.loadURL(url);
+
+  showInPlaceOf(webkit, slot.element);
+  Object.assign(slot, { element: webkit, cef: slot.element, webkit: undefined });
+  engines.setState({ [engineKey(key, slot.tab)]: 'native' });
+};
+
+export const switchTabEngine = (
+  key: string,
+  tab: string,
+  engine: BrowserEngine,
+  url: string,
+  handlers: ViewHandlers,
+) => {
+  const slot = tabSlot(key, tab);
+
+  if (!slot) return;
+
+  if (engine === 'cef') showCef(key, slot);
+  else showWebkit(key, slot, url, handlers);
+};
 
 // Electrobun drops a frame with no area and leaves the view in place, so a hidden slot must park it.
 const shownRect = (slot?: HTMLElement) => {

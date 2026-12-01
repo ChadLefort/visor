@@ -1,8 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { IconButton, ToggleIconButton } from '@visor/ui/controls';
 import {
   Camera,
   CodeXml,
+  Compass,
   LogOut,
   Maximize2,
   Minimize2,
@@ -15,8 +17,9 @@ import type { FC } from 'react';
 
 import { useTicketAction } from '~/web/runs/ticket-actions';
 
+import { viewHandlers } from './tabs';
 import type { usePicker } from './usePicker';
-import { desktopBrowserView, signOutDesktopBrowser } from './views';
+import { desktopBrowserView, signOutDesktopBrowser, switchTabEngine, useTabEngine } from './views';
 import { hideBrowser } from './visibility';
 
 const SignOut: FC<{ ticketKey: string; linked: boolean }> = ({ ticketKey, linked }) => {
@@ -54,15 +57,15 @@ const SignOut: FC<{ ticketKey: string; linked: boolean }> = ({ ticketKey, linked
   );
 };
 
-type PickerToolsProps = { picker: ReturnType<typeof usePicker> };
+type PickerToolsProps = { picker: ReturnType<typeof usePicker>; webkit: boolean };
 
-const PickerTools: FC<PickerToolsProps> = ({ picker }) => (
+const PickerTools: FC<PickerToolsProps> = ({ picker, webkit }) => (
   <>
     <ToggleIconButton
       placement="top"
       label={picker.mode === 'element' ? 'Stop picking' : 'Pick an element for Visor'}
       isSelected={picker.mode === 'element'}
-      isDisabled={picker.mode === 'view'}
+      isDisabled={webkit || picker.mode === 'view'}
       onChange={() => picker.run('element')}
     >
       <SquareMousePointer size={17} />
@@ -70,7 +73,7 @@ const PickerTools: FC<PickerToolsProps> = ({ picker }) => (
     <IconButton
       placement="top"
       label="Capture the page for Visor"
-      isDisabled={picker.mode !== undefined}
+      isDisabled={webkit || picker.mode !== undefined}
       onPress={() => picker.run('view')}
     >
       <Camera size={17} />
@@ -98,14 +101,28 @@ export const BrowserTools: FC<BrowserToolsProps> = ({
   onExpandedChange,
 }) => {
   const close = useTicketAction(ticketKey);
+  const client = useQueryClient();
+  const webkit = useTabEngine(ticketKey, tab) === 'native';
   const view = () => desktopBrowserView(ticketKey, tab);
   // Another site's window.open goes to the default browser, since the pane can't play H.264 and AAC.
-  const external = /^https?:/.test(url) && new URL(url).origin !== location.origin;
+  const web = /^https?:/.test(url);
+  const external = web && new URL(url).origin !== location.origin;
 
   // Tooltips open upward: below, the native page leaves only a square hole for them.
   return (
     <>
-      {!linked && <PickerTools picker={picker} />}
+      {!linked && <PickerTools picker={picker} webkit={webkit} />}
+      <ToggleIconButton
+        placement="top"
+        label={webkit ? 'Show this tab in Chromium' : 'Show this tab in WebKit, which plays H.264'}
+        isSelected={webkit}
+        isDisabled={!web || picker.mode !== undefined}
+        onChange={(next) =>
+          switchTabEngine(ticketKey, tab, next ? 'native' : 'cef', url, viewHandlers(client))
+        }
+      >
+        <Compass size={17} />
+      </ToggleIconButton>
       <IconButton
         placement="top"
         label="Open in your browser"
