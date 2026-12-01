@@ -8,6 +8,9 @@ import { keepDeleteKeys } from '@visor/ui/autocomplete-keys';
 import { ProviderIcon, sharesProviderIcon } from '@visor/ui/BrandIcons';
 import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { useIsMobile } from '@visor/ui/useIsMobile';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
+import { intoResultsPane, usePickerKeys } from '@visor/ui/vim/usePickerKeys';
+import { VimMode } from '@visor/ui/vim/VimMode';
 import { Brain, Check, Search, Star, X } from 'lucide-react';
 import type * as React from 'react';
 import { useState } from 'react';
@@ -223,25 +226,36 @@ type ModelSearchProps = { onDismiss?: () => void };
 
 const ModelSearch: React.FC<ModelSearchProps> = ({ onDismiss }) => {
   const isMobile = useIsMobile();
+  const keys = usePickerKeys({ onClose: () => onDismiss?.() });
 
   return (
     // Phones skip focusing it, so the keyboard doesn't cover the list on open.
-    <SearchField className="model-search-field" aria-label="Search models" autoFocus={!isMobile}>
+    <SearchField
+      className="model-search-field"
+      aria-label="Search models"
+      autoFocus={!isMobile}
+      {...{ [VIM.pane]: true, [VIM.mode]: keys.mode }}
+    >
       <Group className="model-search field-ring">
         <Search size={17} aria-hidden="true" />
         <Input
           noPasswordManager
           data-sheet-autofocus="false"
           placeholder="Search models…"
+          onFocusCapture={keys.onFocusCapture}
+          onKeyDown={intoResultsPane('.model-list [role="row"]')}
+          {...{ [VIM.paneFocus]: true }}
           onKeyDownCapture={(event) => {
             keepDeleteKeys(event);
+            keys.onKeyDownCapture(event);
 
-            if (event.key === 'Escape' && onDismiss) {
+            if (event.key === 'Escape' && !event.isPropagationStopped() && onDismiss) {
               event.stopPropagation();
               onDismiss();
             }
           }}
         />
+        <VimMode mode={keys.mode} />
         <TooltipTrigger>
           <Button aria-label="Clear model search">
             <X size={16} />

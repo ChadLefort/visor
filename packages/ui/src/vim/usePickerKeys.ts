@@ -4,9 +4,9 @@ import type { FocusEvent, KeyboardEvent } from 'react';
 
 import { keepDeleteKeys } from '../autocomplete-keys';
 import { matchesAction } from '../keys/keymap';
-import { pressMotion } from './keys';
+import { deepActiveElement, pressMotion } from './keys';
 import { useVimPreference } from './preference';
-import { isPaneLanding } from './regions';
+import { focusPane, isPaneLanding } from './regions';
 import { promptKeyName, usePromptInput } from './usePromptInput';
 import type { PromptOutcome } from './usePromptInput';
 
@@ -19,6 +19,28 @@ const PICKER_KEYS = [
 ] as const;
 
 export type PickerExtras = Partial<Record<KeyAction, () => void>>;
+
+const RESULT_MOTIONS = new Map<string, 'down' | 'first' | 'last'>([
+  ['ArrowDown', 'down'],
+  ['Home', 'first'],
+  ['End', 'last'],
+]);
+
+export const intoResultsPane = (rows: string) => (event: KeyboardEvent<HTMLInputElement>) => {
+  const motion = RESULT_MOTIONS.get(event.key);
+
+  if (!motion || (motion !== 'down' && event.nativeEvent.isTrusted)) return;
+
+  if (!deepActiveElement()?.closest(rows)) {
+    if (!focusPane(event.currentTarget, 'down')) return;
+
+    event.preventDefault();
+
+    if (motion === 'down') return;
+  }
+
+  pressMotion(deepActiveElement, { motion });
+};
 
 type PickerKeysOptions = {
   onClose: () => void;

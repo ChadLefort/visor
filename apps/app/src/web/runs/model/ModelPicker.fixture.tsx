@@ -5,7 +5,9 @@ import { Toasts } from '@visor/ui/Toasts';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { setVimMode } from '~/web/keys/vim-preference';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { useVimNavigation } from '~/web/vim/useVimNavigation';
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
@@ -70,6 +72,14 @@ const opusRefused: ModelMark = {
   reason: REFUSAL,
   since: '2026-11-09T08:00:00.000Z',
 };
+
+const VimNavigation = () => {
+  useVimNavigation();
+
+  return null;
+};
+
+if (new URLSearchParams(location.search).has('vim')) setVimMode(true);
 
 export const ModelPickerFixture = () => {
   const [selected, setSelected] = useState<ModelOption | undefined>(models[0]);
@@ -147,6 +157,7 @@ if (root) {
   createRoot(root).render(
     <PreferencesProvider>
       <QueryClientProvider client={client}>
+        <VimNavigation />
         <ModelPickerFixture />
         <Toasts />
       </QueryClientProvider>

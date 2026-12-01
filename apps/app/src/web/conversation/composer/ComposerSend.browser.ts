@@ -86,6 +86,15 @@ for (const vim of [true, false]) {
         'Fixture is unavailable',
       );
       await expect(page.locator('.model-unavailable')).toHaveCount(0);
+
+      if (vim) {
+        await page.keyboard.press('Escape');
+        await expect(picker.locator('.model-search-field')).toHaveAttribute(
+          'data-vim-mode',
+          'normal',
+        );
+      }
+
       await page.keyboard.press('Escape');
       await expect(picker).toHaveCount(0);
       await page.getByRole('button', { name: 'Pick another model to send' }).click();

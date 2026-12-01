@@ -139,6 +139,10 @@
   font: inherit;
 }
 
+.model-search-field[data-vim-mode='normal'] input {
+  caret-color: transparent;
+}
+
 .model-search input::placeholder {
   color: var(--dim);
 }

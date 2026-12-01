@@ -8,13 +8,11 @@ import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { Loading } from '@visor/ui/ui';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { deepActiveElement, pressMotion } from '@visor/ui/vim/keys';
-import { focusPane } from '@visor/ui/vim/regions';
-import { usePickerKeys } from '@visor/ui/vim/usePickerKeys';
+import { intoResultsPane, usePickerKeys } from '@visor/ui/vim/usePickerKeys';
 import { VimMode } from '@visor/ui/vim/VimMode';
 import { Check, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
-import type { FC, KeyboardEvent } from 'react';
+import type { FC } from 'react';
 import {
   DialogTrigger,
   GridList,
@@ -165,35 +163,6 @@ const useBoardPicker = (onPicked: () => void) => {
   };
 };
 
-// The prompt's keys that move through the boards. Home and End only as the picker keys play gg
-// and G, since typed ones move the text cursor.
-const BOARD_MOTIONS = new Map<string, 'down' | 'first' | 'last'>([
-  ['ArrowDown', 'down'],
-  ['Home', 'first'],
-  ['End', 'last'],
-]);
-
-// The boards are the pane below the prompt, so its down arrow, and Vim's j, gg, G or Ctrl+J played
-// as keys, land on a board as Ctrl+J does from normal mode, past the section headers that are rows
-// too. The rest of a count, or gg and G, then play on the board, as they would in the palette.
-const intoBoards = (event: KeyboardEvent<HTMLInputElement>) => {
-  const motion = BOARD_MOTIONS.get(event.key);
-
-  if (!motion || (motion !== 'down' && event.nativeEvent.isTrusted)) return;
-
-  const onBoard = deepActiveElement()?.closest('.jira-board-list [role="row"]');
-
-  if (!onBoard) {
-    if (!focusPane(event.currentTarget, 'down')) return;
-
-    event.preventDefault();
-
-    if (motion === 'down') return;
-  }
-
-  pressMotion(deepActiveElement, { motion });
-};
-
 type BoardSearchProps = { query: string; onChange: (query: string) => void; onClose: () => void };
 
 const BoardSearch: FC<BoardSearchProps> = ({ query, onChange, onClose }) => {
@@ -214,7 +183,7 @@ const BoardSearch: FC<BoardSearchProps> = ({ query, onChange, onClose }) => {
         placeholder="Find a board"
         onKeyDownCapture={keys.onKeyDownCapture}
         onFocusCapture={keys.onFocusCapture}
-        onKeyDown={intoBoards}
+        onKeyDown={intoResultsPane('.jira-board-list [role="row"]')}
         {...{ [VIM.paneFocus]: true }}
       />
       <VimMode mode={keys.mode} />

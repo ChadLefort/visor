@@ -460,3 +460,54 @@ for (const width of [320, 390, 1440]) {
     await closedWith(page, 'Escape');
   });
 }
+
+test.describe('with Vim on', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('Search models is a Vim prompt, and Ctrl+J and Ctrl+K go between it and the models', async ({
+    page,
+    openFixture,
+  }) => {
+    await openFixture(new URL('./ModelPicker.fixture.tsx', import.meta.url), { search: '?vim' });
+    await page.getByRole('button', { name: 'Realistic catalog' }).click();
+    await open(page);
+
+    const search = page.locator(INPUT);
+    const prompt = page.locator('.model-search-field');
+    const rows = page.locator('.model-row');
+    const focused = page.locator('.model-row:focus');
+
+    const [first, second] = await Promise.all(
+      [0, 1].map((index) => rows.nth(index).getAttribute('aria-label')),
+    );
+
+    await expect(search).toBeFocused();
+    await expect(prompt.locator('.vim-mode')).toHaveText('INSERT');
+    await page.keyboard.type('gpt');
+    await page.keyboard.press('Escape');
+    await expect(prompt).toHaveAttribute('data-vim-mode', 'normal');
+    await expect(prompt.locator('.vim-mode')).toHaveText('NORMAL');
+    await expect(search).toHaveValue('gpt');
+    await screenshot(page, 'model-vim-normal');
+    await expect(grid(page)).toBeAttached();
+
+    await page.keyboard.press('d');
+    await page.keyboard.press('d');
+    await expect(search).toHaveValue('');
+    await page.keyboard.press('Control+j');
+    await expect(focused).toHaveAttribute('aria-label', first ?? '');
+    await page.keyboard.press('j');
+    await expect(focused).toHaveAttribute('aria-label', second ?? '');
+    await page.keyboard.press('k');
+    await expect(focused).toHaveAttribute('aria-label', first ?? '');
+    await page.keyboard.press('Control+k');
+    await expect(search).toBeFocused();
+    await expect(prompt).toHaveAttribute('data-vim-mode', 'normal');
+
+    await page.keyboard.press('i');
+    await expect(prompt).toHaveAttribute('data-vim-mode', 'insert');
+    await page.keyboard.press('Escape');
+    await closedWith(page, 'Escape');
+    await focusTrigger(page);
+  });
+});
