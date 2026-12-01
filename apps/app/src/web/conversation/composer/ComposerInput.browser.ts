@@ -44,7 +44,7 @@ test('a draft already over its limit can be cut down key by key but not grown', 
   expect(await length()).toBe(20_008);
 });
 
-test('spellcheck stays on without automatic corrections, including during completion', async ({
+test('spellcheck stays on for the draft but not its placeholder, with no automatic corrections', async ({
   page,
 }) => {
   const input = content(page);
@@ -57,6 +57,12 @@ test('spellcheck stays on without automatic corrections, including during comple
   };
 
   await expectNoCorrections();
+  await expect(input).toHaveAttribute('aria-placeholder', 'Write a message');
+  expect(
+    await page
+      .getByText('Write a message')
+      .evaluate((element) => element instanceof HTMLElement && element.spellcheck),
+  ).toBe(false);
   await input.focus();
   await page.keyboard.insertText('/he');
   await expect(page.locator('.cm-content[role=combobox]')).toBeAttached();

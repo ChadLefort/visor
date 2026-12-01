@@ -17,6 +17,18 @@ import { lengthLimit } from './length-limit';
 
 const fromProps = Annotation.define<boolean>();
 
+const unspelled = (text: string) => [
+  placeholderText(() => {
+    const span = document.createElement('span');
+
+    span.spellcheck = false;
+    span.textContent = text;
+
+    return span;
+  }),
+  EditorView.contentAttributes.of({ 'aria-placeholder': text }),
+];
+
 type TextEditorOptions = {
   value: string;
   onChange: (value: string) => void;
@@ -172,7 +184,7 @@ export const useTextEditor = (options: TextEditorOptions) => {
       effects: [
         settings.editable.reconfigure(EditorView.editable.of(!isDisabled)),
         settings.attributes.reconfigure(EditorView.contentAttributes.of(attributes)),
-        settings.placeholder.reconfigure(placeholder ? placeholderText(placeholder) : []),
+        settings.placeholder.reconfigure(placeholder ? unspelled(placeholder) : []),
       ],
     });
   }, [settings, viewRef, isDisabled, attributes, placeholder]);
