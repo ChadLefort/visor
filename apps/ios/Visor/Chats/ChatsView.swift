@@ -23,23 +23,35 @@ struct ChatsView: View {
 
         if !needs.isEmpty {
           Section {
-            ForEach(showAll ? needs : Array(needs.prefix(6))) { row($0) }
+            if !folded.contains(Self.needsKey) {
+              ForEach(showAll ? needs : Array(needs.prefix(6))) { row($0) }
 
-            if needs.count > 6 && !showAll {
-              Button("Show \(needs.count - 6) more") { withAnimation { showAll = true } }
-                .foregroundStyle(Palette.accent)
-                .listRowBackground(Color.clear)
+              if needs.count > 6 && !showAll {
+                Button("Show \(needs.count - 6) more") { withAnimation { showAll = true } }
+                  .foregroundStyle(Palette.accent)
+                  .listRowBackground(Color.clear)
+              }
             }
           } header: {
-            header("Needs you", count: needs.count)
+            GroupHeader(
+              title: "Needs you", count: needs.count, closed: folded.contains(Self.needsKey),
+              fold: { fold(Self.needsKey) }
+            ) {
+              sectionIcon(Place.needs.symbol)
+            }
           }
         }
 
         if !sorted.general.isEmpty {
           Section {
-            ForEach(sorted.general) { row($0) }
+            if !folded.contains(Self.chatsKey) { ForEach(sorted.general) { row($0) } }
           } header: {
-            header("Chats")
+            GroupHeader(
+              title: "Chats", count: sorted.general.count, closed: folded.contains(Self.chatsKey),
+              fold: { fold(Self.chatsKey) }, newChat: ("New chat", { app.compose = NewChatRequest() })
+            ) {
+              sectionIcon(Place.chats.symbol)
+            }
           }
         }
 
@@ -62,11 +74,18 @@ struct ChatsView: View {
 
         if !snoozed.isEmpty {
           Section {
-            ForEach(snoozed) { item in
-              row(item, trailing: item.snoozed.map(Self.when), icon: "alarm")
+            if !folded.contains(Self.snoozedKey) {
+              ForEach(snoozed) { item in
+                row(item, trailing: item.snoozed.map(Self.when), icon: "alarm")
+              }
             }
           } header: {
-            header("Snoozed", count: snoozed.count)
+            GroupHeader(
+              title: "Snoozed", count: snoozed.count, closed: folded.contains(Self.snoozedKey),
+              fold: { fold(Self.snoozedKey) }
+            ) {
+              sectionIcon("alarm")
+            }
           }
         }
 
@@ -91,10 +110,9 @@ struct ChatsView: View {
             }
           } header: {
             GroupHeader(
-              title: "On \(now.instance.name)", count: linked(now).count, tint: nil,
-              closed: folded.contains(now.instance.url), fold: { fold(now.instance.url) },
-              newChat: ("New chat on \(now.instance.name)", { app.compose = NewChatRequest(instance: now.instance) }),
-              edit: nil
+              title: "On \(now.instance.name)", count: linked(now).count, closed: folded.contains(now.instance.url),
+              fold: { fold(now.instance.url) },
+              newChat: ("New chat on \(now.instance.name)", { app.compose = NewChatRequest(instance: now.instance) })
             ) {
               InstanceBadge(instance: now.instance, size: 20)
             }
@@ -121,7 +139,7 @@ struct ChatsView: View {
               .listRowBackground(Palette.panel)
           }
         } header: {
-          header("Chats")
+          Text("Chats").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.muted).textCase(nil)
         }
       }
     }
@@ -142,10 +160,18 @@ struct ChatsView: View {
     }
   }
 
+  private static let needsKey = "needs"
+  private static let chatsKey = "chats"
+  private static let snoozedKey = "snoozed"
+
   private var folded: Set<String> { Set(foldedKeys.split(separator: "\n").map(String.init)) }
 
   private func linked(_ now: LinkedNow) -> [LinkedItem] {
     now.items.filter { query.isEmpty || $0.summary.localizedStandardContains(query) }
+  }
+
+  private func sectionIcon(_ symbol: String) -> some View {
+    Image(systemName: symbol).font(.subheadline).frame(width: 20)
   }
 
   private func fold(_ key: String) {
@@ -157,20 +183,6 @@ struct ChatsView: View {
 
   private func matches(_ item: Ticket) -> Bool {
     query.isEmpty || item.summary.localizedStandardContains(query) || item.key.localizedStandardContains(query)
-  }
-
-  private func header(_ title: String, count: Int? = nil) -> some View {
-    HStack(spacing: 8) {
-      Text(title)
-
-      if let count {
-        Text("\(count)").font(.caption.weight(.semibold)).padding(.horizontal, 7).padding(.vertical, 2)
-          .background(Palette.panelLight, in: .capsule)
-      }
-    }
-    .font(.subheadline.weight(.semibold))
-    .foregroundStyle(Palette.muted)
-    .textCase(nil)
   }
 
   static func when(_ date: Date) -> String {
@@ -195,11 +207,11 @@ struct ChatsView: View {
 private struct GroupHeader<Icon: View>: View {
   let title: String
   let count: Int
-  let tint: Color?
+  var tint: Color?
   let closed: Bool
   let fold: () -> Void
-  let newChat: (label: String, start: () -> Void)
-  let edit: (() -> Void)?
+  var newChat: (label: String, start: () -> Void)?
+  var edit: (() -> Void)?
   @ViewBuilder let icon: () -> Icon
 
   var body: some View {
@@ -226,13 +238,15 @@ private struct GroupHeader<Icon: View>: View {
         if let edit { Button("Edit project", action: edit) }
       }
 
-      Button(newChat.label, systemImage: "plus", action: newChat.start)
-        .labelStyle(.iconOnly)
-        .font(.body.weight(.semibold))
-        .foregroundStyle(Palette.accent)
-        .frame(width: 32, height: 32)
-        .background(Palette.panel, in: .circle)
-        .buttonStyle(.plain)
+      if let newChat {
+        Button(newChat.label, systemImage: "plus", action: newChat.start)
+          .labelStyle(.iconOnly)
+          .font(.body.weight(.semibold))
+          .foregroundStyle(Palette.accent)
+          .frame(width: 32, height: 32)
+          .background(Palette.panel, in: .circle)
+          .buttonStyle(.plain)
+      }
     }
     .font(.subheadline.weight(.semibold))
     .foregroundStyle(Palette.muted)
