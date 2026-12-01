@@ -215,13 +215,12 @@ const drawProviderMarks = async () => {
 
   await writeSet(
     join(ASSETS, 'Brand-Jira.imageset'),
-    { images: [{ filename: 'mark.png', idiom: 'universal', scale: '3x' }], info: INFO },
     {
-      'mark.png': await render(
-        renderToStaticMarkup(createElement(JiraIcon, { size: 48, colored: true })),
-        48,
-      ),
+      images: [{ filename: 'mark.png', idiom: 'universal', scale: '3x' }],
+      info: INFO,
+      properties: { 'template-rendering-intent': 'template' },
     },
+    { 'mark.png': await render(renderToStaticMarkup(createElement(JiraIcon, { size: 48 })), 48) },
   );
 };
 
