@@ -31,7 +31,7 @@ Open **Edit project** from a project's menu to set its display name, theme bar c
 
 Visor defaults to the repository's favicon, preferring the root over nested folders, and falls back to the folder icon if missing, unsafe, oversized, or SVG-only. You can pick Folder, Code, Globe, Terminal, or Book instead.
 
-On the iPhone, the Chats tab follows the sidebar: Needs you first, then chats with no project, then each project in the sidebar's order with its icon, colour and chat count. A project with no chats still shows, and its **+** starts a new chat in it. Tap a project to fold it; the phone remembers. A coloured project tints its chats, and holding its name opens a sheet to change its name, colour and icon. Another Visor's section shows only when it has chats or can't be reached.
+On the iPhone, the Chats tab follows the sidebar: Needs you first, then chats with no project, then each project in the sidebar's order with its icon, colour and chat count. A project with no chats still shows, and its **+** starts a new chat in it. Tap a project to fold it; the phone remembers. A coloured project tints its chats, and holding its name opens a sheet to change its name, colour and icon. Another Visor's section shows only when it has chats or can't be reached. It carries that Visor's badge and folds the same way, and its **+** opens a new chat with `@name` already typed, so sending it starts the chat on that Visor.
 
 Appearance stays local to this instance. Renaming never renames the folder on disk or changes Git identity, chats, or pins.
 

@@ -139,6 +139,7 @@ export const NewChatSchema = z
     ),
     links: z.optional(withError(ItemLinksSchema, ITEM_LINKS_ERROR)),
     handOff: z.optional(HandOffInputSchema),
+    handOffMentioned: z.optional(z.literal(true)),
     mentions: z.optional(MessageMentionsSchema),
     planningSource: z.optional(PlanningSourceSchema),
     context: z.optional(ContentSchema),

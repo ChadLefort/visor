@@ -643,6 +643,7 @@ struct NotSignedIn: LocalizedError {
 
 struct NewChatRequest: Equatable {
   var folder: Project?
+  var instance: LinkMember?
 }
 
 struct ReplyRequest: Equatable {

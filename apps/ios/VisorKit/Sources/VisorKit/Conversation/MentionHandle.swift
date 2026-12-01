@@ -1,6 +1,8 @@
 import Foundation
 
 public enum MentionHandle {
+  public static func token(_ name: String) -> String { "@" + of(name) }
+
   public static func of(_ name: String) -> String {
     var handle = ""
     var joining = false

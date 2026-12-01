@@ -2,6 +2,8 @@ import { NewChatSchema, RemoveConversationSchema } from '@visor/shared/chats';
 import type { RemovableRuns, RemoveConversation } from '@visor/shared/chats';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
+import { messageIntent } from '@visor/shared/mentions';
+import type { MentionInstance } from '@visor/shared/mentions';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { sideChatContext } from '@visor/shared/side-chat';
 import { Hono } from 'hono';
@@ -16,16 +18,26 @@ import type { ChatStarter } from './actions';
 export const createChatRoutes = (app: {
   createChat: ChatStarter;
   snapshot: (key: string) => Promise<Pick<ConversationSnapshot, 'ticket' | 'messages'>>;
+  instances: () => readonly MentionInstance[];
 }) =>
   new Hono<ApiEnv>().post(
     '/chats',
     jsonBody(NewChatSchema, { message: NEW_CHAT_ERROR, limit: MAX_IMAGE_BODY_BYTES }),
     async (c) => {
-      const { sideOf, ...input } = c.req.valid('json');
+      const { sideOf, handOffMentioned, ...input } = c.req.valid('json');
       const context = sideOf ? sideChatContext(await app.snapshot(sideOf)) : input.context;
 
+      const handOff =
+        input.handOff ??
+        (handOffMentioned
+          ? messageIntent(input.content, { instances: app.instances(), models: [] }).handOff
+          : undefined);
+
       return c.json(
-        await app.createChat({ ...input, ...(context ? { context } : {}) }, c.var.session.owner),
+        await app.createChat(
+          { ...input, ...(context ? { context } : {}), ...(handOff ? { handOff } : {}) },
+          c.var.session.owner,
+        ),
         201,
       );
     },

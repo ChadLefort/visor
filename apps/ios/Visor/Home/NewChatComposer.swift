@@ -5,6 +5,7 @@ struct NewChatComposer: View {
   @Environment(AppModel.self) private var app
   @FocusState private var focused: Bool
   @State private var text = ""
+  @State private var caret: TextSelection?
   @State private var folder: Project?
   @State private var model: ModelOption?
   @State private var thinking: ThinkingLevel = .off
@@ -27,7 +28,8 @@ struct NewChatComposer: View {
 
         ComposerCard(
           text: $text, focused: $focused, placeholder: "Ask Visor anything", dictation: dictation,
-          canSend: canSend, attach: { attaching = true }, tray: tray, chips: chips, send: send
+          canSend: canSend, attach: { attaching = true }, tray: tray, chips: chips, send: send,
+          caret: $caret
         )
       }
       .disabled(sending)
@@ -163,7 +165,16 @@ struct NewChatComposer: View {
 
     if let project = request.folder { folder = project }
 
+    if let instance = request.instance {
+      let lead = app.group.link?.others.map { MentionHandle.token($0.name) + " " }.first { text.hasPrefix($0) }
+
+      text = MentionHandle.token(instance.name) + " " + text.dropFirst(lead?.count ?? 0)
+    }
+
     focused = true
+    // oxlint-disable-next-line visor/comments
+    // SwiftUI puts the caret near the start as the field takes focus, so it moves to the end after.
+    Task { caret = TextSelection(insertionPoint: text.endIndex) }
   }
 
   private func dismiss() {
@@ -192,9 +203,11 @@ struct NewChatComposer: View {
       defer { sending = false }
 
       let agent = current?.settings(thinking: thinking)
-      let chat = NewChat(
+      var chat = NewChat(
         content: UploadedFile.withFiles(content, files), links: links.request, planningSource: links.source,
         images: images.isEmpty ? nil : images, folder: folder?.path, agent: agent)
+
+      chat.handOffMentioned = true
 
       guard let key = await app.attempt("Couldn't start the chat", { try await $0.startChat(chat).key }) else { return }
 

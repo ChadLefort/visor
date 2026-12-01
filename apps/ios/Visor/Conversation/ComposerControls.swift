@@ -67,7 +67,8 @@ struct ComposerCard<Chips: View>: View {
   var stop: () -> Void = {}
   var showDictationAlert = true
   @Environment(\.composerCaret) private var caretEye
-  @State private var selection: TextSelection?
+  var caret: Binding<TextSelection?>?
+  @State private var ownCaret: TextSelection?
   @State private var fieldWidth: CGFloat = 0
 
   var body: some View {
@@ -75,7 +76,7 @@ struct ComposerCard<Chips: View>: View {
       if let tray { tray.padding(.top, 4) }
 
       TextField(
-        placeholder, text: $text, selection: $selection, prompt: Text(placeholder).foregroundStyle(Palette.dim),
+        placeholder, text: $text, selection: selection, prompt: Text(placeholder).foregroundStyle(Palette.dim),
         axis: .vertical
       )
       .lineLimit(2...6)
@@ -90,7 +91,7 @@ struct ComposerCard<Chips: View>: View {
       .padding(.top, tray == nil ? 12 : 4)
       .padding(.bottom, 4)
       // Focusing sets the caret for the first time, which isn't the owner moving it.
-      .onChange(of: selection) { before, _ in
+      .onChange(of: selection.wrappedValue) { before, _ in
         if before != nil { reportCaret() }
       }
 
@@ -125,12 +126,16 @@ struct ComposerCard<Chips: View>: View {
     .dictationFailureAlert(showDictationAlert ? dictation : nil)
   }
 
+  private var selection: Binding<TextSelection?> { caret ?? $ownCaret }
+
   private var mono: Bool {
     if case .message = mode { false } else { true }
   }
 
   private func reportCaret() {
-    guard let caretEye, focused.wrappedValue, case .selection(let range) = selection?.indices else { return }
+    guard let caretEye, focused.wrappedValue, case .selection(let range) = selection.wrappedValue?.indices else {
+      return
+    }
 
     caretEye.follow(
       ComposerCaret.across(text, caret: range.upperBound, font: .preferredFont(forTextStyle: .body), width: fieldWidth))

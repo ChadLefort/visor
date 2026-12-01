@@ -113,7 +113,7 @@ final class MentionSearch {
 
     let linked = others.filter { matches($0.name) }.prefix(3).map {
       Option(
-        kind: .instance, token: MentionHandle.of($0.name), label: "@" + MentionHandle.of($0.name),
+        kind: .instance, token: MentionHandle.of($0.name), label: MentionHandle.token($0.name),
         detail: URL(string: $0.url)?.host() ?? $0.url, mark: .instance($0))
     }
 

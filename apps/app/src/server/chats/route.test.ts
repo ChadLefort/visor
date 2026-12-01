@@ -65,6 +65,7 @@ const started = async (body: object) => {
 
           return { ticket: parent, messages };
         },
+        instances: () => [{ name: 'Tower', url: 'https://tower.local' }],
       }),
     );
 
@@ -99,4 +100,19 @@ it('keeps a chat without a parent as it was asked', async () => {
 
   expect(asked).toEqual([]);
   expect(chats[0]?.context).toBe('Background.');
+});
+
+it('hands off to an instance the text mentions when the client asks', async () => {
+  const { chats } = await started({ content: '@tower check the deploy', handOffMentioned: true });
+
+  expect(chats[0]?.handOff).toEqual({
+    instances: ['https://tower.local'],
+    prompt: 'check the deploy',
+  });
+});
+
+it("leaves a mention in text the owner didn't type as a prompt alone", async () => {
+  const { chats } = await started({ content: 'Shared: @tower shipped the fix' });
+
+  expect(chats[0]).not.toHaveProperty('handOff');
 });

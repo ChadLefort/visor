@@ -3,6 +3,7 @@ import { EXTENSION_CLIENT_PATH } from '@visor/shared/browser-extension-client';
 import { EDITOR_API_ROOT } from '@visor/shared/code/paths';
 import { linkedPullUrls } from '@visor/shared/dashboard';
 import { GIT_API_ROOT } from '@visor/shared/git';
+import { mentionInstances } from '@visor/shared/mentions';
 import { isLoopbackAddress } from '@visor/shared/network';
 import { isApiPath } from '@visor/shared/web-shell';
 import { Hono } from 'hono';
@@ -191,7 +192,11 @@ const conversationRoutes = (app: Application, events: Events) =>
     .route('/', createProjectRoutes(app.projects))
     .route(
       '/',
-      createChatRoutes({ createChat: app.chats.createChat, snapshot: app.conversations.snapshot }),
+      createChatRoutes({
+        createChat: app.chats.createChat,
+        snapshot: app.conversations.snapshot,
+        instances: () => mentionInstances(app.link.view()),
+      }),
     )
     .route('/', createTicketAdmissionRoutes(app.jira))
     .use(`${TICKET}/*`, knownKey)
