@@ -24,7 +24,15 @@ const root = createRootRoute({
   ),
 });
 
-const page = createRoute({ getParentRoute: () => root, path: '$', component: () => <main /> });
+const page = createRoute({
+  getParentRoute: () => root,
+  path: '$',
+  component: () => (
+    <main>
+      <pre style={{ width: 300, overflowX: 'auto' }}>{'const line = 1;'.repeat(60)}</pre>
+    </main>
+  ),
+});
 
 const router = createRouter({
   routeTree: root.addChildren([page]),

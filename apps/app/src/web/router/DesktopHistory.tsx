@@ -44,7 +44,8 @@ const swipeHistory = (history: RouterHistory, arrow: RefObject<HTMLDivElement | 
       event.deltaX,
       event.deltaY,
       () =>
-        (event.deltaX < 0 && window.history.length < 2) || overSideScroller(event.composedPath()),
+        (event.deltaX < 0 && window.history.length < 2) ||
+        overSideScroller(event.composedPath(), event.deltaX < 0 ? 'start' : 'end'),
     );
 
     swipe = step.swipe;
