@@ -85,6 +85,11 @@ test('steps starting in the same second keep their own lines, and a tool group s
       started_at: '2026-10-21T16:00:00Z',
       completed_at: '2026-10-21T16:00:01Z',
     },
+    {
+      name: 'Initialize containers',
+      started_at: '2026-10-21T16:00:01Z',
+      completed_at: '2026-10-21T16:00:01Z',
+    },
     { name: 'Write key', started_at: '2026-10-21T16:00:01Z', completed_at: '2026-10-21T16:00:01Z' },
     { name: 'Cache', started_at: '2026-10-21T16:00:01Z', completed_at: '2026-10-21T16:00:01Z' },
     { name: 'Test', started_at: '2026-10-21T16:00:01Z', completed_at: '2026-10-21T16:00:05Z' },
@@ -97,6 +102,7 @@ test('steps starting in the same second keep their own lines, and a tool group s
 
   const log = [
     '\uFEFF2026-10-21T16:00:00.1Z Current runner version',
+    '2026-10-21T16:00:01.0Z ##[group]Checking docker version',
     '2026-10-21T16:00:01.1Z ##[group]Run echo key',
     '2026-10-21T16:00:01.2Z ##[group]Run actions/cache@v4',
     '2026-10-21T16:00:01.3Z ##[group]Run nx affected -t test',
@@ -110,6 +116,7 @@ test('steps starting in the same second keep their own lines, and a tool group s
 
   expect(paired.map(({ lines }) => lines)).toEqual([
     ['2026-10-21T16:00:00.1Z Current runner version'],
+    ['2026-10-21T16:00:01.0Z ##[group]Checking docker version'],
     ['2026-10-21T16:00:01.1Z ##[group]Run echo key'],
     ['2026-10-21T16:00:01.2Z ##[group]Run actions/cache@v4'],
     [

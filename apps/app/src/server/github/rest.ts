@@ -86,8 +86,6 @@ export const prefixJobLog = (job: string, steps: Step[], log: string) => {
       const { seconds: time, startsStep } = logLineParts(line);
 
       if (time) {
-        let starts = startsStep;
-
         while (index + 1 < timed.length) {
           const current = timed[index];
           const next = timed[index + 1];
@@ -96,9 +94,11 @@ export const prefixJobLog = (job: string, steps: Step[], log: string) => {
 
           const finished = !current.completed_at || second(current.completed_at) < time;
 
-          if (!finished && !starts) break;
+          if (!finished) {
+            if (startsStep) index++;
 
-          if (!finished) starts = false;
+            break;
+          }
 
           index++;
         }
