@@ -98,23 +98,21 @@ const questionBody = (question: TerminalChatQuestion) => {
   return lines.join('\n');
 };
 
+type PaneNotice = { session: string; block: string; info: RexPaneInfo; peek?: TerminalChatPeek };
+
+const paneNames = ({ session, block, info, peek }: PaneNotice) => ({
+  folder: info.cwd ? basename(info.cwd) : undefined,
+  label: peek?.name || info.program || info.title || 'Terminal',
+  path: rexNoticePath(session, block),
+  tag: `rex:${block}`,
+});
+
 export const buildRexBlockedNotice = ({
-  session,
-  block,
-  info,
-  peek,
   promptId,
-}: {
-  session: string;
-  block: string;
-  info: RexPaneInfo;
-  peek?: TerminalChatPeek;
-  promptId?: string;
-}): PushNotice => {
-  const folder = info.cwd ? basename(info.cwd) : undefined;
-  const label = peek?.name || info.program || info.title || 'Terminal';
-  const path = rexNoticePath(session, block);
-  const tag = `rex:${block}`;
+  ...pane
+}: PaneNotice & { promptId?: string }): PushNotice => {
+  const { info, peek } = pane;
+  const { folder, label, path, tag } = paneNames(pane);
 
   if (peek?.question) {
     const category = questionCategory(peek.question);
@@ -152,6 +150,16 @@ export const buildRexBlockedNotice = ({
   return { title: clip(title, 120), body: clip(detail, 300), path, tag };
 };
 
+export const buildRexDoneNotice = (pane: PaneNotice): PushNotice => {
+  const { folder, label, path, tag } = paneNames(pane);
+  const title = folder ? `${label} is done · ${folder}` : `${label} is done`;
+
+  const detail =
+    pane.info.title && pane.info.title !== label ? pane.info.title : 'Finished and waiting in Rex';
+
+  return { title: clip(title, 120), body: clip(detail, 300), path, tag };
+};
+
 type RexNotifierOptions = {
   rex: Pick<RexBridge, 'hasSocket' | 'watchSocket' | 'sessions' | 'watch' | 'paneInfo' | 'screen'>;
   terminalChat: Pick<TerminalChatService, 'peekPane'>;
@@ -176,49 +184,66 @@ const seedPaneStatuses = async (
   }
 };
 
+type Noticed = 'blocked' | 'done';
+
+const NOTICES: Record<
+  Noticed,
+  (
+    options: Pick<RexNotifierOptions, 'rex' | 'terminalChat'>,
+    pane: PaneNotice,
+  ) => Promise<PushNotice>
+> = {
+  blocked: async ({ rex, terminalChat }, pane) => {
+    const { peek, promptId, parsed } = await readRexPrompt(
+      rex,
+      terminalChat,
+      pane.session,
+      pane.block,
+      pane.info,
+    );
+
+    return buildRexBlockedNotice({ ...pane, peek, promptId: parsed ? promptId : undefined });
+  },
+  done: async ({ terminalChat }, pane) => {
+    const { info } = pane;
+
+    const peek = await terminalChat
+      .peekPane({
+        paneKey: rexPaneKey(pane.session, pane.block),
+        program: info.program,
+        cwd: info.cwd,
+        pid: info.pid,
+      })
+      .catch(() => undefined);
+
+    return buildRexDoneNotice({ ...pane, peek });
+  },
+};
+
+const noticed = (status: RexStatus, previous: RexStatus | undefined): status is Noticed =>
+  status === 'blocked' || (status === 'done' && previous === 'working');
+
 const inspectAndAnnounce = async (
   options: Pick<RexNotifierOptions, 'rex' | 'terminalChat' | 'announce' | 'isViewing'>,
-  knownStatus: ReadonlyMap<string, RexStatus>,
-  isClosed: () => boolean,
-  session: string,
-  block: string,
+  still: () => boolean,
+  { session, block, status }: { session: string; block: string; status: Noticed },
 ) => {
-  if (isClosed() || knownStatus.get(block) !== 'blocked') return;
-
-  const paneKey = rexPaneKey(session, block);
-
-  if (options.isViewing?.(paneKey)) return;
+  if (!still() || options.isViewing?.(rexPaneKey(session, block))) return;
 
   try {
     const info = await options.rex.paneInfo(session, block);
 
-    if (isClosed() || info.status !== 'blocked' || knownStatus.get(block) !== 'blocked') return;
+    if (!still() || info.status !== status) return;
 
-    const { peek, promptId, parsed } = await readRexPrompt(
-      options.rex,
-      options.terminalChat,
-      session,
-      block,
-      info,
-    );
+    const notice = await NOTICES[status](options, { session, block, info });
 
-    if (isClosed() || knownStatus.get(block) !== 'blocked') return;
-
-    options.announce(
-      buildRexBlockedNotice({
-        session,
-        block,
-        info,
-        peek,
-        promptId: parsed ? promptId : undefined,
-      }),
-    );
+    if (still()) options.announce(notice);
   } catch (error) {
-    logger.debug('Could not inspect blocked Rex pane {block}: {error}', { block, error });
+    logger.debug('Could not inspect Rex pane {block}: {error}', { block, error });
   }
 };
 
-export const createRexBlockedNotifier = (options: RexNotifierOptions) => {
+export const createRexNotifier = (options: RexNotifierOptions) => {
   const { rex, debounceMs = DEFAULT_DEBOUNCE_MS, reconnectMs = DEFAULT_RECONNECT_MS } = options;
   const knownStatus = new Map<string, RexStatus>();
   const pending = new Map<string, ReturnType<typeof setTimeout>>();
@@ -242,13 +267,17 @@ export const createRexBlockedNotifier = (options: RexNotifierOptions) => {
 
     knownStatus.set(block, status);
 
-    if (status !== 'blocked') return clearPending(block);
+    if (status === previous) return;
 
-    if (previous === 'blocked' || pending.has(block)) return;
+    clearPending(block);
+
+    if (!noticed(status, previous)) return;
+
+    const still = () => !closed && knownStatus.get(block) === status;
 
     const timer = setTimeout(() => {
       pending.delete(block);
-      void inspectAndAnnounce(options, knownStatus, () => closed, session, block);
+      void inspectAndAnnounce(options, still, { session, block, status });
     }, debounceMs);
 
     timer.unref?.();

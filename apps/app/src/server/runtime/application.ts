@@ -143,7 +143,7 @@ import { ownerPlanning } from '~/server/planning/owner-tools';
 import { createPushService } from '~/server/push/service';
 import { projectWorktrees } from '~/server/repositories/worktrees';
 import { createRexBridge } from '~/server/rex/bridge';
-import { createRexBlockedNotifier } from '~/server/rex/notifications';
+import { createRexNotifier } from '~/server/rex/notifications';
 import { rexSocket } from '~/server/rex/socket';
 import { createToolRegistry } from '~/server/runtime/extensions';
 import type { FeatureContext } from '~/server/runtime/feature-context';
@@ -1117,7 +1117,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
   const surfaces = createExternalSurfaces(core, opened, dashboard, instances);
   const developer = createDeveloperServices(core, projects, usage);
 
-  const rexNotifications = createRexBlockedNotifier({
+  const rexNotifications = createRexNotifier({
     rex: developer.rex,
     terminalChat: developer.terminalChat,
     announce: instances.push.announce,

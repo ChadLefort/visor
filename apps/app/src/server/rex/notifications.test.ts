@@ -6,7 +6,7 @@ import type { RexSessions, RexStatus } from '@visor/shared/rex';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import type { RexPaneInfo, RexStatusListener } from './bridge';
-import { buildRexBlockedNotice, createRexBlockedNotifier } from './notifications';
+import { buildRexBlockedNotice, buildRexDoneNotice, createRexNotifier } from './notifications';
 
 const SESSION = 'session:00000000-0000-4000-8000-000000000001';
 const BLOCK = 'block:00000000-0000-4000-8000-000000000002';
@@ -214,7 +214,7 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
     popups: [],
   };
 
-  const notifier = createRexBlockedNotifier({
+  const notifier = createRexNotifier({
     rex: {
       hasSocket: () => true,
       watchSocket: () => () => {},
@@ -315,7 +315,7 @@ test('waits for Rex to open its socket instead of retrying on a timer', async ()
   let socketWatchStopped = false;
   let watched = 0;
 
-  const notifier = createRexBlockedNotifier({
+  const notifier = createRexNotifier({
     rex: {
       hasSocket: () => socketOpen,
       watchSocket: (next) => {
@@ -348,4 +348,90 @@ test('waits for Rex to open its socket instead of retrying on a timer', async ()
 
   notifier.close();
   expect(socketWatchStopped).toBe(true);
+});
+
+test('names the agent and folder when a terminal agent finishes', () => {
+  expect(
+    buildRexDoneNotice({
+      session: SESSION,
+      block: BLOCK,
+      info: baseInfo({ status: 'done', title: 'claude' }),
+      peek: { harness: 'claude', name: 'Claude', tools: [] },
+    }),
+  ).toEqual({
+    title: 'Claude is done · visor',
+    body: 'claude',
+    path: `/rex/${encodeURIComponent(SESSION)}/${encodeURIComponent(BLOCK)}`,
+    tag: `rex:${BLOCK}`,
+  });
+});
+
+test('announces a finished turn once, unless the pane is open or it never worked', async () => {
+  let listener: RexStatusListener | undefined;
+  let viewing = false;
+  const statuses = new Map<string, RexStatus>([[BLOCK, 'done']]);
+  const announced: PushNotice[] = [];
+
+  const notifier = createRexNotifier({
+    rex: {
+      hasSocket: () => true,
+      watchSocket: () => () => {},
+      sessions: async () => ({ available: true, sessions: [], keys: {}, popups: [] }),
+      watch: (next) => {
+        listener = next;
+
+        return () => {
+          listener = undefined;
+        };
+      },
+      paneInfo: async (_session, block) => baseInfo({ status: statuses.get(block) ?? 'idle' }),
+      screen: async () => ({ columns: 80, rows: 24, vt: '' }),
+    },
+    terminalChat: { peekPane: async () => ({ harness: 'claude', name: 'Claude', tools: [] }) },
+    announce: (notice) => announced.push(notice),
+    isViewing: (target) => viewing && target === rexPaneKey(SESSION, BLOCK),
+    debounceMs: 5,
+  });
+
+  const move = (block: string, status: RexStatus) => {
+    statuses.set(block, status);
+    listener!.status(block, status, SESSION);
+  };
+
+  const flush = async () => {
+    const before = announced.length;
+
+    move(MASCOT_BLOCK, 'working');
+    move(MASCOT_BLOCK, 'done');
+    await eventually(() => announced.length > before);
+  };
+
+  const finished = () => announced.filter((notice) => notice.tag === `rex:${BLOCK}`);
+
+  notifier.start();
+  await eventually(() => listener !== undefined);
+
+  move(BLOCK, 'idle');
+  move(BLOCK, 'done');
+  await flush();
+  expect(finished()).toHaveLength(0);
+
+  viewing = true;
+  move(BLOCK, 'working');
+  move(BLOCK, 'done');
+  await flush();
+  expect(finished()).toHaveLength(0);
+
+  viewing = false;
+  move(BLOCK, 'working');
+  move(BLOCK, 'done');
+  move(BLOCK, 'working');
+  await flush();
+  expect(finished()).toHaveLength(0);
+
+  move(BLOCK, 'done');
+  await eventually(() => finished().length === 1);
+  expect(finished()[0]?.title).toBe('Claude is done · visor');
+
+  notifier.close();
 });
