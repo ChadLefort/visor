@@ -27,16 +27,16 @@ export const shellRoutes = (id: string) => {
       routes.keys.$post({ param, json: { steps, message } }),
     resize: (size: { cols: number; rows: number }) => routes.resize.$post({ param, json: size }),
     close: () => routes.close.$post({ param }),
-    folder: () => routes.folder.$get({ param }),
+    composer: () => routes.composer.$get({ param }),
   };
 };
 
 export type ShellRoutes = ReturnType<typeof shellRoutes>;
 
-export const terminalFolderOptions = (id: string) =>
+export const terminalComposerOptions = (id: string) =>
   queryOptions({
-    queryKey: ['terminal-folder', id],
-    queryFn: async () => (await call(shellRoutes(id).folder())).folder ?? undefined,
+    queryKey: ['terminal-composer', id],
+    queryFn: () => call(shellRoutes(id).composer()),
     staleTime: 30_000,
   });
 

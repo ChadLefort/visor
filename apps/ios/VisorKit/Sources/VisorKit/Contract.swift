@@ -140,6 +140,17 @@ struct TerminalChatCommands: Decodable, Sendable {
   let menu: [AgentCommand]
 }
 
+public struct PaneComposer: Decodable, Sendable {
+  public let folder: String?
+  public let skills: [AgentSkill]
+}
+
+public struct AgentSkill: Decodable, Sendable, Equatable {
+  public let name: String
+  public let description: String
+  public let prefix: String
+}
+
 public struct AgentCommand: Decodable, Sendable {
   public let name: String
   public let description: String

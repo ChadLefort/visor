@@ -25,6 +25,7 @@ import type { ApiEnv } from '~/lib/http/middleware.server';
 import { ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
 import type { KnownFolder } from '~/server/code/folders';
+import { paneComposer } from '~/server/terminal-chat/agent-skills';
 import { createTerminalChatService, parseChatStreamQuery } from '~/server/terminal-chat/service';
 import type { TerminalChatService, TerminalChatStreamQuery } from '~/server/terminal-chat/service';
 import type { AgentLaunch, AgentLauncher } from '~/server/terminals/agents';
@@ -225,11 +226,14 @@ const handleRexInput = async (c: Context<ApiEnv>, typing: () => Promise<unknown>
   return c.json({ ok: true });
 };
 
-const handleRexFolder = async (c: Context<ApiEnv>, rex: RexBridge, known: KnownFolder) => {
+const handleRexComposer = async (c: Context<ApiEnv>, rex: RexBridge, known: KnownFolder) => {
   try {
-    const { cwd } = await rex.paneInfo(c.req.param('session') ?? '', c.req.param('block') ?? '');
+    const { program, cwd } = await rex.paneInfo(
+      c.req.param('session') ?? '',
+      c.req.param('block') ?? '',
+    );
 
-    return c.json({ folder: cwd && (await known(cwd)) ? cwd : null });
+    return c.json(await paneComposer(program, cwd, known));
   } catch (error) {
     return rexFailed(c, error);
   }
@@ -268,7 +272,7 @@ const createBlockRoutes = (
         hooks,
       ),
     )
-    .get('/:session/:block/folder', (c) => handleRexFolder(c, rex, known))
+    .get('/:session/:block/composer', (c) => handleRexComposer(c, rex, known))
     .get('/:session/:block/screen', async (c) => {
       try {
         return c.json(await rex.screen(c.req.param('session'), c.req.param('block')));

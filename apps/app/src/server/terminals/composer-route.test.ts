@@ -7,7 +7,7 @@ import type { Terminals } from './sessions';
 
 const folderOf = async (cwd: string) => {
   const terminals = {
-    foreground: async () => ({ cwd, program: 'claude' }),
+    foreground: async () => ({ cwd, program: 'zsh' }),
     folder: () => undefined,
   } as unknown as Terminals;
 
@@ -22,12 +22,13 @@ const folderOf = async (cwd: string) => {
     ),
   );
 
-  return (await (await routes.request('/api/terminals/home/folder')).json()) as {
+  return (await (await routes.request('/api/terminals/home/composer')).json()) as {
     folder: string | null;
+    skills: unknown[];
   };
 };
 
 test("a terminal's folder is offered for file mentions only when Visor already knows it", async () => {
-  expect(await folderOf('/work/visor')).toEqual({ folder: '/work/visor' });
-  expect(await folderOf('/Users/owner/private')).toEqual({ folder: null });
+  expect(await folderOf('/work/visor')).toEqual({ folder: '/work/visor', skills: [] });
+  expect(await folderOf('/Users/owner/private')).toEqual({ folder: null, skills: [] });
 });

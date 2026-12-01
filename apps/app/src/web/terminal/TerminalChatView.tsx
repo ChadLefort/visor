@@ -12,6 +12,7 @@ import {
 } from '@visor/shared/terminal-chat';
 import type {
   AgentCommand,
+  AgentSkill,
   TerminalChatHarness,
   TerminalChatModel,
   TerminalChatSnapshot,
@@ -46,7 +47,7 @@ import {
   sendTerminalOpenResume,
   sendTerminalPrompt,
   sendTerminalResumeSession,
-  terminalFolderOptions,
+  terminalComposerOptions,
 } from './api';
 import type { ActiveTerminalChatHarness } from './api';
 import { earlierChatLimit, useChatHistory } from './chat-history';
@@ -508,7 +509,9 @@ const ChatFooter: FC<ChatFooterProps> = ({
   onSent,
 }) => {
   const { draft, setDraft, send, submitPrompt, sendVoice } = useChatComposer(terminalId, onSent);
-  const folder = useQuery(terminalFolderOptions(terminalId)).data;
+  const composer = useQuery(terminalComposerOptions(terminalId)).data;
+  const folder = composer?.folder ?? undefined;
+  const skills = composer?.skills ?? [];
   const fileMentions = useScopedFileMentions(folder);
 
   const onSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
@@ -546,7 +549,7 @@ const ChatFooter: FC<ChatFooterProps> = ({
           error={send.error}
           label={`Message ${name}`}
           placeholder={`Message ${name}...`}
-          commands={commands}
+          commands={[...commands, ...skills.map((skill) => skillCommand(skill, terminalId))]}
           fileMentions={folder ? fileMentions : undefined}
           onVoice={sendVoice}
         >
@@ -571,6 +574,21 @@ const agentCommand = (
     );
 
     if (showsInTerminal && !given) onSwitchToTerminal();
+  },
+});
+
+const skillCommand = (
+  { name, description, prefix }: AgentSkill,
+  terminalId: string,
+): SlashCommand => ({
+  name,
+  description,
+  argument: '[request]',
+  searchOnly: true,
+  run: (request) => {
+    void sendTerminalPrompt(terminalId, `${prefix}${name}${request ? ` ${request}` : ''}`).catch(
+      (error: unknown) => toast.error(`Couldn't send ${prefix}${name}`, { error }),
+    );
   },
 });
 

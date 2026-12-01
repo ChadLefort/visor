@@ -13,6 +13,7 @@ struct TerminalChatView: View {
   @State private var answeringQuestion: String?
   @State private var dictation = Dictation()
   @State private var pickingSession = false
+  @State private var menus = TerminalPaneMenus()
   @FocusState private var composerFocused: Bool
 
   private var draftKey: String {
@@ -89,7 +90,7 @@ struct TerminalChatView: View {
           dictation: dictation, canSend: draft.canSend, working: working, attach: { draft.attaching = true },
           tray: draft.tray(), chips: composerChips, send: send, stop: { model.interrupt(session: host.session) }
         )
-        .terminalMenus(text: $draft.text, commands: commands, pane: workspace)
+        .terminalMenus(text: $draft.text, commands: commands, pane: workspace, menus: menus)
         .padding(.horizontal, 12)
         .padding(.bottom, 6)
       }
@@ -240,7 +241,9 @@ struct TerminalChatView: View {
     let thinks =
       TerminalChatSnapshot.thinkingLevels(harness: harness) != nil && !agent.contains { $0.name == "thinking" }
 
-    return (thinks ? [SlashCommand("thinking", run: setThinking)] : []) + agent
+    let skills = menus.skillCommands { command in Task { _ = await typeCommand(command) } }
+
+    return (thinks ? [SlashCommand("thinking", run: setThinking)] : []) + agent + skills
   }
 
   private func send() {

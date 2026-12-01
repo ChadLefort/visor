@@ -17,6 +17,7 @@ import { json, ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
 import type { KnownFolder } from '~/server/code/folders';
 import { homeDirectory } from '~/server/runtime/home';
+import { paneComposer } from '~/server/terminal-chat/agent-skills';
 import { createTerminalChatService, parseChatStreamQuery } from '~/server/terminal-chat/service';
 import type { TerminalChatService, TerminalChatStreamQuery } from '~/server/terminal-chat/service';
 import type { AgentLauncher } from '~/server/terminals/agents';
@@ -129,6 +130,15 @@ const guardKnownId = async (c: Context<ApiEnv>, next: () => Promise<void>) => {
   await next();
 };
 
+const terminalComposer = async (c: Context<ApiEnv>, terminals: Terminals, known: KnownFolder) => {
+  const id = c.req.param('id') ?? '';
+  const active = await terminals.foreground(id);
+
+  return c.json(
+    await paneComposer(active?.program ?? '', active?.cwd ?? terminals.folder(id), known),
+  );
+};
+
 export const createTerminalRoutes = (
   folders: TerminalFolders,
   terminals: Terminals,
@@ -173,12 +183,7 @@ export const createTerminalRoutes = (
         hooks(c),
       );
     })
-    .get('/:id/folder', async (c) => {
-      const id = c.req.param('id');
-      const cwd = (await terminals.foreground(id))?.cwd ?? terminals.folder(id);
-
-      return c.json({ folder: cwd && (await known(cwd)) ? cwd : null });
-    })
+    .get('/:id/composer', (c) => terminalComposer(c, terminals, known))
     .get('/:id/events', (c) => terminalEvents(terminals, c.req.raw, c.req.param('id'), hooks(c)))
     .post('/:id/close', (c) => {
       terminals.close(c.req.param('id'));

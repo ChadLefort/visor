@@ -7,6 +7,7 @@ struct SlashCommand: Identifiable {
   let name: String
   var argument: String?
   let description: String
+  var searchOnly = false
   let run: (String) -> Void
 
   var id: String { name }
@@ -157,7 +158,7 @@ enum SlashCommands {
 
     let typed = text.dropFirst().lowercased()
 
-    return commands.filter { typed.isEmpty || $0.name.hasPrefix(typed) }
+    return commands.filter { typed.isEmpty ? !$0.searchOnly : $0.name.hasPrefix(typed) }
   }
 
   static func run(_ text: String, in commands: [SlashCommand]) -> Bool {

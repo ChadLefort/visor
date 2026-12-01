@@ -137,6 +137,8 @@ export type AgentCommand = {
   showsInTerminal?: true;
 };
 
+export type AgentSkill = { name: string; description: string; prefix: '/' | '$' };
+
 export type TerminalChatHarnessCommands = {
   interrupt: TerminalChatInterrupt;
   modelPicker: string;

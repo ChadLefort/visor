@@ -100,6 +100,7 @@ struct TerminalComposer: View {
   let host: TerminalHost
   let harness: String?
   @State private var draft = TerminalDraftState()
+  @State private var menus = TerminalPaneMenus()
   var focused: FocusState<Bool>.Binding
 
   private var draftKey: String {
@@ -121,7 +122,7 @@ struct TerminalComposer: View {
       dictation: host.keyboard.dictation, canSend: draft.canSend, attach: { draft.attaching = true },
       tray: draft.tray(onDismiss: refocus), showDictationAlert: false, send: send
     )
-    .terminalMenus(text: $draft.text, commands: commands, pane: pane)
+    .terminalMenus(text: $draft.text, commands: commands, pane: pane, menus: menus)
     .padding(.horizontal, 8)
     .padding(.bottom, 4)
     .terminalDrafts(key: draftKey, draft: draft)
@@ -144,9 +145,11 @@ struct TerminalComposer: View {
   }
 
   private var commands: [SlashCommand] {
-    SlashCommands.agent(harness: harness) { command in
+    let type: (String) -> Void = { command in
       Task { _ = await host.session.send(steps: [.paste(command), .key(.enter)]) }
     }
+
+    return SlashCommands.agent(harness: harness, type: type) + menus.skillCommands(type: type)
   }
 
   private func send() {
