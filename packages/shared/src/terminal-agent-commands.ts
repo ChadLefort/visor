@@ -88,7 +88,6 @@ export const CODEX_COMMANDS: readonly AgentCommand[] = [
     description: 'Choose the model and reasoning effort',
     showsInTerminal: true,
   },
-  { name: 'fast', description: 'Toggle the fast service tier' },
   { name: 'plan', argument: '[prompt]', description: 'Switch to Plan mode' },
   { name: 'btw', argument: '[prompt]', description: 'Start a side conversation' },
   {
@@ -168,6 +167,9 @@ export const OPENCODE_COMMANDS: readonly AgentCommand[] = [
   { name: 'sessions', description: 'Go back to another session', showsInTerminal: true },
   { name: 'models', description: 'Choose a model', showsInTerminal: true },
   { name: 'agents', description: 'Choose an agent', showsInTerminal: true },
+  { name: 'compact', description: 'Compact the session' },
+  { name: 'fork', description: 'Fork the session' },
+  { name: 'rename', description: 'Rename the session' },
   { name: 'undo', description: 'Undo the last message and what followed it' },
   { name: 'redo', description: 'Redo what was undone' },
   {
@@ -176,4 +178,11 @@ export const OPENCODE_COMMANDS: readonly AgentCommand[] = [
     description: 'Ask a quick side question',
     showsInTerminal: true,
   },
+  { name: 'diff', description: 'Open the diff viewer', showsInTerminal: true },
+  { name: 'skills', description: 'Use a skill', showsInTerminal: true },
+  { name: 'copy', description: 'Copy the last message' },
+  { name: 'export', description: 'Export the session transcript', showsInTerminal: true },
+  { name: 'status', description: 'View status', showsInTerminal: true },
+  { name: 'settings', description: 'Open settings', showsInTerminal: true },
+  { name: 'help', description: 'Show help', showsInTerminal: true },
 ];

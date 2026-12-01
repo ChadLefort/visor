@@ -5256,10 +5256,6 @@
             "showsInTerminal": true
           },
           {
-            "name": "fast",
-            "description": "Toggle the fast service tier"
-          },
-          {
             "name": "plan",
             "argument": "[prompt]",
             "description": "Switch to Plan mode"
@@ -5391,6 +5387,18 @@
             "showsInTerminal": true
           },
           {
+            "name": "compact",
+            "description": "Compact the session"
+          },
+          {
+            "name": "fork",
+            "description": "Fork the session"
+          },
+          {
+            "name": "rename",
+            "description": "Rename the session"
+          },
+          {
             "name": "undo",
             "description": "Undo the last message and what followed it"
           },
@@ -5402,6 +5410,40 @@
             "name": "btw",
             "argument": "<question>",
             "description": "Ask a quick side question",
+            "showsInTerminal": true
+          },
+          {
+            "name": "diff",
+            "description": "Open the diff viewer",
+            "showsInTerminal": true
+          },
+          {
+            "name": "skills",
+            "description": "Use a skill",
+            "showsInTerminal": true
+          },
+          {
+            "name": "copy",
+            "description": "Copy the last message"
+          },
+          {
+            "name": "export",
+            "description": "Export the session transcript",
+            "showsInTerminal": true
+          },
+          {
+            "name": "status",
+            "description": "View status",
+            "showsInTerminal": true
+          },
+          {
+            "name": "settings",
+            "description": "Open settings",
+            "showsInTerminal": true
+          },
+          {
+            "name": "help",
+            "description": "Show help",
             "showsInTerminal": true
           }
         ],

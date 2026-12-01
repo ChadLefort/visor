@@ -55,6 +55,7 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 
 - `pre-commit` runs statement spacing, Bun formatting on staged files, and `bun run check`; `pre-merge-commit` checks merges (cherry-picks, rebases, and fast-forwards skip hooks).
 - `bun run check` ([`tooling/check.ts`](../../tooling/check.ts), ~20 s) validates types, formatting, generated files, lint, Fallow, React Compiler, size budgets, and `bun run` commands named in docs against the working tree (no tests).
+- After an agent CLI updates, run `bun run agent-commands`: it compares the terminal agents' `/` menus in [`terminal-agent-commands.ts`](../../packages/shared/src/terminal-agent-commands.ts) with the agents installed on this Mac (Codex's from its published source for that version), fails on a listed command the agent dropped, and lists the ones it added.
 - Run `bun run frame:test:kotlin`, E2E/visual tests, `bun run storybook:test`, `bun run build`, bench, and `bun run health:coverage` manually (`health:coverage` writes `coverage/`, reused until deleted). Doc links and paths aren't auto-checked.
 - Fallow fails on `fallow:affected` branch issues, `health` complexity or score <92, and `dead-code` unused code or >55% entry points. Handle false positives with narrow `.fallowrc.jsonc` rules or reasoned `fallow-ignore-next-line`.
 - `bun run lint` fails on warnings (including React Doctor, `swift-format`, and SwiftLint). Disable rules per folder in `bunfig.toml` with a reason, not inline. `max-lines-per-function` is 80 lines; split by responsibility, not line count.
