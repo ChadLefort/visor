@@ -5,12 +5,14 @@ import VisorKit
 /// commands that open desktop panes stay there.
 struct SlashCommand: Identifiable {
   let name: String
+  var typed: String?
   var argument: String?
   let description: String
   var searchOnly = false
   let run: (String) -> Void
 
-  var id: String { name }
+  var text: String { typed ?? "/" + name }
+  var id: String { text }
 }
 
 extension SlashCommand {
@@ -83,17 +85,36 @@ enum SlashCommands {
       + self.model(now: model?.shortName, app: app, set: setModel)
   }
 
-  static func agent(
-    harness: String?, type: @escaping (String) -> Void, show: @escaping () -> Void = {}
-  )
-    -> [SlashCommand]
-  {
-    TerminalChatSnapshot.agentCommands(harness: harness).map { command in
-      SlashCommand(name: command.name, argument: command.argument, description: command.description) { given in
-        type(given.isEmpty ? "/\(command.name)" : "/\(command.name) \(given)")
+  @MainActor
+  static func terminal(
+    harness: String?, skills: [TerminalMenuItem], app: AppModel, type: @escaping (String) -> Void,
+    show: @escaping () -> Void = {}
+  ) -> [SlashCommand] {
+    (TerminalChatSnapshot.menu(harness: harness) + skills).map { item in
+      SlashCommand(
+        name: item.name, typed: item.typed, argument: item.argument, description: item.description,
+        searchOnly: item.searchOnly == true
+      ) { given in
+        if item.thinking == true { return terminalThinking(harness: harness, given, app: app, type: type, show: show) }
 
-        if command.showsInTerminal == true, given.isEmpty { show() }
+        type(given.isEmpty ? item.typed : "\(item.typed) \(given)")
+
+        if item.showsInTerminal == true, given.isEmpty { show() }
       }
+    }
+  }
+
+  @MainActor
+  static func terminalThinking(
+    harness: String?, _ argument: String, app: AppModel, type: (String) -> Void, show: () -> Void
+  ) {
+    switch TerminalChatSnapshot.thinkingCommand(harness: harness, argument: argument) {
+    case .command(let command)?:
+      type(command)
+
+      if argument.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { show() }
+    case .error(let message)?: app.failure = message
+    case nil: break
     }
   }
 
@@ -153,20 +174,12 @@ enum SlashCommands {
     }
   }
 
-  static func matching(_ text: String, in commands: [SlashCommand]) -> [SlashCommand]? {
-    guard text.hasPrefix("/"), !text.contains(" ") else { return nil }
-
-    let typed = text.dropFirst().lowercased()
-
-    return commands.filter { typed.isEmpty ? !$0.searchOnly : $0.name.hasPrefix(typed) }
-  }
-
   static func run(_ text: String, in commands: [SlashCommand]) -> Bool {
     guard text.hasPrefix("/") else { return false }
 
     let parts = text.dropFirst().split(separator: " ", maxSplits: 1).map(String.init)
 
-    guard let name = parts.first, let command = commands.first(where: { $0.name == name.lowercased() }) else {
+    guard let name = parts.first, let command = commands.first(where: { $0.text == "/" + name.lowercased() }) else {
       return false
     }
 
@@ -176,7 +189,32 @@ enum SlashCommands {
   }
 }
 
-struct SlashPanel: View {
+struct ComposerMenus: View {
+  @Binding var text: String
+  let commands: [SlashCommand]
+  let mentions: MentionSearch?
+
+  var body: some View {
+    let matches = SlashMatching.matching(text, in: commands, name: \.name, searchOnly: \.searchOnly)
+
+    if !matches.isEmpty {
+      SlashPanel(commands: matches) { command in
+        if command.argument == nil {
+          command.run("")
+          text = ""
+        } else {
+          text = command.text + " "
+        }
+      }
+    } else if let mentions, let query = MentionSearch.query(in: text) {
+      MentionPanel(search: mentions) { token in
+        text = MentionSearch.replacing(query: query, in: text, with: token)
+      }
+    }
+  }
+}
+
+private struct SlashPanel: View {
   let commands: [SlashCommand]
   let pick: (SlashCommand) -> Void
 
@@ -188,7 +226,7 @@ struct SlashPanel: View {
             pick(command)
           } label: {
             HStack(spacing: 14) {
-              Text("/" + command.name + (command.argument == nil ? "" : " …"))
+              Text(command.text + (command.argument == nil ? "" : " …"))
                 .font(.mono(16))
                 .foregroundStyle(command.id == commands.first?.id ? Palette.accent : Palette.text)
                 .frame(width: 110, alignment: .leading)

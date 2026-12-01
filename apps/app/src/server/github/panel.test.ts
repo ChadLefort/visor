@@ -1385,29 +1385,122 @@ test("a pull request search looks in the owner's account and organizations", asy
   await expect(panel.searchPulls('a'.repeat(201))).rejects.toThrow('up to 200 characters');
 });
 
-test("every pull request in the owner's account and organizations comes from one search per state", async () => {
-  const { calls, panel } = fake((args) =>
-    query(args).includes('organizations')
-      ? { data: { viewer: { login: 'owner', organizations: { nodes: [{ login: 'acme' }] } } } }
-      : requested([node(1), node(2)]),
-  );
+test("All PRs joins every pull request in the owner's account and organizations with their own lists, newest first", async () => {
+  const { calls, panel } = fake((args) => {
+    const text = query(args);
 
-  expect((await panel.readEveryPull('open')).map((pull) => pull.number)).toEqual([1, 2]);
-  expect(calls.at(-1)).toContain(
+    if (text.includes('organizations')) {
+      return {
+        data: { viewer: { login: 'owner', organizations: { nodes: [{ login: 'acme' }] } } },
+      };
+    }
+
+    if (text.includes('pullRequests(states:')) {
+      return authored([{ ...node(2), title: 'Own copy', updatedAt: '2026-10-22T10:00:00Z' }]);
+    }
+
+    if (text.includes('review-requested')) {
+      return requested([{ ...node(3, 'example/api'), updatedAt: '2026-10-21T10:00:00Z' }]);
+    }
+
+    return requested([node(1, 'acme/app'), node(2)]);
+  });
+
+  const pulls = await panel.readEveryPull(undefined, 'open');
+
+  expect(pulls.map((pull) => [pull.number, pull.title])).toEqual([
+    [2, 'Own copy'],
+    [3, 'Change 3'],
+    [1, 'Change 1'],
+  ]);
+
+  const searches = () => calls.filter((args) => query(args).includes('$q'));
+
+  expect(searches().at(-1)).toContain(
     'q=is:open is:pr archived:false sort:updated-desc user:owner org:acme',
   );
-  expect(query(calls.at(-1) ?? [])).toContain('first: 100');
+  expect(query(searches().at(-1) ?? [])).toContain('first: 100');
 
-  await panel.readEveryPull('closed');
-  expect(calls.at(-1)).toContain(
+  await panel.readEveryPull(undefined, 'closed');
+  expect(searches().at(-1)).toContain(
     'q=is:closed is:unmerged is:pr archived:false sort:updated-desc user:owner org:acme',
   );
+});
+
+test('All PRs searches only the repositories the GitHub scope shows, before the result cap', async () => {
+  const calls: string[][] = [];
+  let scope: 'mine' | 'organizations' | undefined = 'mine';
+
+  const panel = createGithubPanel(
+    async (args) => {
+      calls.push(args);
+
+      const text = query(args);
+
+      if (text.includes('organizations')) {
+        return JSON.stringify({
+          data: { viewer: { login: 'owner', organizations: { nodes: [{ login: 'acme' }] } } },
+        });
+      }
+
+      return JSON.stringify(
+        text.includes('pullRequests(states:') ? authored([]) : requested([node(1, 'owner/site')]),
+      );
+    },
+    undefined,
+    async () => scope,
+  );
+
+  const searched = async () => {
+    const before = calls.length;
+
+    await panel.readEveryPull(undefined, 'open');
+
+    return calls
+      .slice(before)
+      .filter((args) => query(args).includes('$q'))
+      .map((args) => args.find((arg) => arg.startsWith('q=')));
+  };
+
+  expect(await searched()).toEqual(['q=is:open is:pr archived:false sort:updated-desc user:owner']);
+
+  scope = 'organizations';
+  expect(await searched()).toEqual(['q=is:open is:pr archived:false sort:updated-desc org:acme']);
+
+  scope = undefined;
+  expect(await searched()).toEqual([
+    'q=is:open is:pr archived:false sort:updated-desc user:owner org:acme',
+  ]);
+});
+
+test('All PRs searches nothing when the scope is organizations and the owner has none', async () => {
+  const calls: string[][] = [];
+
+  const panel = createGithubPanel(
+    async (args) => {
+      calls.push(args);
+
+      const text = query(args);
+
+      if (text.includes('organizations')) {
+        return JSON.stringify({
+          data: { viewer: { login: 'owner', organizations: { nodes: [] } } },
+        });
+      }
+
+      return JSON.stringify(text.includes('pullRequests(states:') ? authored([]) : requested([]));
+    },
+    undefined,
+    async () => 'organizations',
+  );
+
+  expect(await panel.readEveryPull(undefined, 'open')).toEqual([]);
+  expect(calls.some((args) => query(args).includes('$q'))).toBe(false);
 });
 
 test('Viewed marks come from GitHub page by page and are set on the pull request by its id', async () => {
   const pages = [
     {
-      id: 'PR_1',
       files: {
         nodes: [
           { path: 'a.ts', viewerViewedState: 'VIEWED' },
@@ -1417,7 +1510,6 @@ test('Viewed marks come from GitHub page by page and are set on the pull request
       },
     },
     {
-      id: 'PR_1',
       files: {
         nodes: [{ path: 'c.ts', viewerViewedState: 'VIEWED' }],
         pageInfo: { hasNextPage: false },
@@ -1429,14 +1521,19 @@ test('Viewed marks come from GitHub page by page and are set on the pull request
 
   const { calls, panel } = fake((args) =>
     query(args).includes('viewerViewedState')
-      ? { data: { repository: { pullRequest: pages[page++ % 2] } } }
-      : { data: {} },
+      ? { data: { repository: { pullRequest: pages[page++] } } }
+      : /pullRequest\(number: \$number\) \{\s*id\s*\}/.test(query(args))
+        ? { data: { repository: { pullRequest: { id: 'PR_1' } } } }
+        : { data: {} },
   );
 
   expect(await panel.readViewedFiles('example/site', 4)).toEqual({ paths: ['a.ts', 'c.ts'] });
   expect(calls[1]).toContain('after=next');
 
+  const before = calls.length;
+
   await panel.setViewedFile('example/site', 4, 'b.ts', true);
+  expect(calls.length - before).toBe(2);
   expect(query(calls.at(-1) ?? [])).toContain('markFileAsViewed');
   expect(calls.at(-1)).toEqual(expect.arrayContaining(['id=PR_1', 'path=b.ts']));
 

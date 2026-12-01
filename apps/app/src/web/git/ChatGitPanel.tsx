@@ -17,7 +17,8 @@ import type { GitPanelTab } from './GitPanel';
 import { TreeBones } from './GitSkeletons';
 import { ScopePicker } from './ScopePicker';
 
-export type ChatGitView = { kind: 'diff'; scope: DiffScope; file?: string } | GitView;
+export type ChatGitView =
+  { kind: 'diff'; scope: DiffScope; file?: string } | Exclude<GitView, { kind: 'change' }>;
 
 type ScopeFilesProps = { ticketKey: string; scope: DiffScope; onOpen: (file: string) => void };
 

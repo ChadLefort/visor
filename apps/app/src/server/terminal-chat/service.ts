@@ -659,21 +659,33 @@ const refreshPane = async (state: PaneRefreshState) => {
 const createThoughtReader = (context: FollowerContext, onChange: () => void) => {
   let thought: string | undefined;
   let timer: ReturnType<typeof setInterval> | undefined;
+  let generation = 0;
+  let reading = false;
 
   const read = async () => {
+    if (reading) return;
+
+    const started = generation;
+
+    reading = true;
+
     const screen = await Promise.resolve()
       .then(() => context.target.readScreen?.())
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        reading = false;
+      });
 
     const next = screen ? context.adapter.screenThought?.(screen) : undefined;
 
-    if (next === thought) return;
+    if (started !== generation || next === thought) return;
 
     thought = next;
     onChange();
   };
 
   const stop = () => {
+    generation += 1;
     clearInterval(timer);
     timer = undefined;
     thought = undefined;

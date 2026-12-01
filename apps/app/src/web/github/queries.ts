@@ -99,6 +99,7 @@ export const invalidatePull = (client: QueryClient, repository: string, number: 
   Promise.all([
     client.invalidateQueries({ queryKey: pullOptions(repository, number).queryKey }),
     client.invalidateQueries({ queryKey: pullsOptions.queryKey }),
+    client.invalidateQueries({ queryKey: ['github', 'every-pull'] }),
     client.invalidateQueries({ queryKey: ['github', 'search'] }),
     client.invalidateQueries({ queryKey: ['github', 'ticket'] }),
     client.invalidateQueries({ queryKey: NEEDS_KEY }),

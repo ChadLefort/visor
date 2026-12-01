@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct SearchField<Accessory: View>: View {
-  @Environment(\.searchInBar) private var inBar
+  @Environment(\.searchInBarFocus) private var barFocus
   let prompt: String
   @Binding var text: String
   let identifier: String
@@ -23,7 +23,7 @@ struct SearchField<Accessory: View>: View {
       HStack(spacing: 8) {
         field
 
-        if typing, !inBar {
+        if typing, barFocus == nil {
           Button("Close search", systemImage: "xmark") {
             text = ""
             typing = false
@@ -37,7 +37,12 @@ struct SearchField<Accessory: View>: View {
       }
     }
     .animation(.snappy, value: typing)
-    .onAppear { if inBar { typing = true } }
+    .onAppear {
+      if let barFocus, barFocus.wrappedValue {
+        typing = true
+        barFocus.wrappedValue = false
+      }
+    }
   }
 
   private var field: some View {
@@ -94,7 +99,7 @@ extension View {
 }
 
 extension EnvironmentValues {
-  @Entry var searchInBar = false
+  @Entry var searchInBarFocus: Binding<Bool>? = nil
 }
 
 private struct SearchInBar<Field: View>: ViewModifier {
@@ -104,6 +109,7 @@ private struct SearchInBar<Field: View>: ViewModifier {
   let enabled: Bool
   let field: () -> Field
   @State private var open = false
+  @State private var focusing = false
 
   func body(content: Content) -> some View {
     let shown = enabled && (open || !text.isEmpty)
@@ -113,8 +119,11 @@ private struct SearchInBar<Field: View>: ViewModifier {
       .toolbar {
         if enabled, !shown {
           ToolbarItem(placement: .topBarTrailing) {
-            Button("Search", systemImage: "magnifyingglass") { open = true }
-              .accessibilityIdentifier("search-open")
+            Button("Search", systemImage: "magnifyingglass") {
+              open = true
+              focusing = true
+            }
+            .accessibilityIdentifier("search-open")
           }
         }
       }
@@ -123,7 +132,7 @@ private struct SearchInBar<Field: View>: ViewModifier {
           HStack(spacing: 8) {
             if pushed { circle("Back", "chevron.backward") { dismiss() } }
 
-            field().environment(\.searchInBar, true)
+            field().environment(\.searchInBarFocus, $focusing)
 
             circle("Close search", "xmark") {
               text = ""

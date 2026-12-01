@@ -40,7 +40,7 @@ struct RunView: View {
       }
     }
     .listScreen()
-    .pageTitle(detail?.run.workflow ?? "Run", subtitle: "Run \(id)")
+    .pageTitle("Run", more: detail?.run.workflow, subtitle: "Run \(id)")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { toolbar }
     .overlay { ResourceStatus(resource: run, failure: "Can't read this run", ghosted: true) }

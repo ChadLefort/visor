@@ -17,7 +17,7 @@ The panel has **Changes** and **History** tabs. The top branch row shows ahead a
 Changes lists **Staged** and **Unstaged** files as a tree or flat list, saved per device.
 
 - Hover a list row, or right-click or use the action button in the tree, to **Stage**, **Unstage**, **Discard**, or **Open** a file, folder, or section.
-- Click a file to open its diff tab with **Stage hunk**, **Unstage hunk**, **Discard**, and an unstaged/staged toggle.
+- In Code, click a file to open its diff tab with **Stage hunk**, **Unstage hunk**, **Discard**, and an unstaged/staged toggle. In a chat, a file opens the scrolling diff of every changed file.
 
 Staging and unstaging run at once. Discarding asks first and moves untracked files to Trash.
 

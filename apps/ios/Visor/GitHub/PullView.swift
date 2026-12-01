@@ -52,7 +52,7 @@ struct PullView: View {
       }
     }
     .listScreen()
-    .pageTitle(detail.map { "\(number.issueReference) \($0.pull.title)" } ?? number.issueReference)
+    .pageTitle(number.issueReference, more: detail?.pull.title)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {
@@ -210,28 +210,22 @@ struct PullView: View {
           }
         }
       } label: {
-        checksSummary(detail.checks)
+        checksSummary(detail)
       }
       .accessibilityIdentifier("pull-checks")
     }
   }
 
-  private func checksSummary(_ checks: [GithubCheck]) -> some View {
-    let failed = checks.count { $0.state == .failed }
-    let running = checks.count { $0.state == .running }
-    let passed = checks.count { $0.state == .passed }
-    let parts = [
-      failed > 0 ? "\(failed) failed" : nil, running > 0 ? "\(running) running" : nil,
-      passed > 0 ? "\(passed) passed" : nil,
-    ].compactMap(\.self)
-    let overall: GithubCheckState = failed > 0 ? .failed : running > 0 ? .running : .passed
+  private func checksSummary(_ detail: GithubPullDetail) -> some View {
+    let states = Dictionary(grouping: detail.checks, by: \.state).sorted { $0.key.order < $1.key.order }
+    let overall = detail.pull.checks
 
     return HStack(spacing: 10) {
       CheckMark(state: overall)
       Text("Checks").font(.mono(14)).foregroundStyle(Palette.text)
       Spacer()
-      Text(parts.isEmpty ? "\(checks.count) skipped" : parts.joined(separator: " · "))
-        .font(.mono(12)).foregroundStyle(failed > 0 ? Palette.red : Palette.dim)
+      Text(states.map { "\($0.value.count) \($0.key.runLabel.lowercased())" }.joined(separator: " · "))
+        .font(.mono(12)).foregroundStyle(overall == .failed ? Palette.red : Palette.dim)
     }
   }
 
@@ -303,6 +297,9 @@ struct PullFilesView: View {
   @State private var colors: [String: CodeHighlight] = [:]
   @State private var across: CGFloat = 0
   @State private var viewed: Set<String> = []
+  @State private var confirmed: Set<String> = []
+  @State private var queued: [String: Int] = [:]
+  @State private var marking: Task<Void, Never>?
 
   var body: some View {
     ScrollViewReader { proxy in
@@ -440,6 +437,31 @@ struct PullFilesView: View {
   }
 
   private func mark(_ path: String, viewed on: Bool) {
+    show(path, viewed: on)
+    queued[path, default: 0] += 1
+
+    let previous = marking
+
+    marking = Task {
+      await previous?.value
+
+      let marked: Void? = await app.attempt("Couldn't mark \(path) \(on ? "viewed" : "not viewed")") {
+        try await $0.markViewed(repository, number, path: path, viewed: on)
+      }
+
+      if marked != nil { if on { confirmed.insert(path) } else { confirmed.remove(path) } }
+
+      queued[path, default: 1] -= 1
+
+      guard queued[path] == 0 else { return }
+
+      queued[path] = nil
+
+      if marked == nil { show(path, viewed: confirmed.contains(path)) }
+    }
+  }
+
+  private func show(_ path: String, viewed on: Bool) {
     withAnimation(.snappy) {
       if on {
         viewed.insert(path)
@@ -448,14 +470,6 @@ struct PullFilesView: View {
         viewed.remove(path)
         folded.remove(path)
       }
-    }
-
-    Task {
-      let marked: Void? = await app.attempt("Couldn't mark \(path) \(on ? "viewed" : "not viewed")") {
-        try await $0.markViewed(repository, number, path: path, viewed: on)
-      }
-
-      if marked == nil { if on { viewed.remove(path) } else { viewed.insert(path) } }
     }
   }
 
@@ -518,6 +532,7 @@ struct PullFilesView: View {
 
     if let seen = await marks?.value {
       viewed = seen
+      confirmed = seen
       folded.formUnion(seen)
     }
   }

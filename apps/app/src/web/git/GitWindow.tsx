@@ -34,7 +34,6 @@ import { useSidebarWidth } from '~/web/preferences/sidebar-widths';
 import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
 import { jumpTo } from '~/web/vim/usePaneJump';
 
-import { ChangeView } from './ChangeView';
 import { ChatGitPanel } from './ChatGitPanel';
 import type { ChatGitView } from './ChatGitPanel';
 import { CommitView } from './CommitView';
@@ -77,17 +76,6 @@ const Center: FC<CenterProps> = ({ ticketKey, view, onView, fullScreen }) => {
 
   if (view.kind === 'commit') {
     return <CommitView target={target} id={view.id} fullScreen={fullScreen} />;
-  }
-
-  if (view.kind === 'change') {
-    return (
-      <ChangeView
-        target={target}
-        path={view.path}
-        side={view.side}
-        onSide={(side) => onView({ ...view, side })}
-      />
-    );
   }
 
   return (

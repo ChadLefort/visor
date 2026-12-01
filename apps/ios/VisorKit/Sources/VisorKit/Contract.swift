@@ -137,25 +137,21 @@ struct TerminalChatCommands: Decodable, Sendable {
   let resumePicker: String
   let directResume: Bool
   let thinking: Thinking?
-  let menu: [AgentCommand]
 }
 
 public struct PaneComposer: Decodable, Sendable {
   public let folder: String?
-  public let skills: [AgentSkill]
+  public let skills: [TerminalMenuItem]
 }
 
-public struct AgentSkill: Decodable, Sendable, Equatable {
+public struct TerminalMenuItem: Decodable, Sendable, Equatable {
   public let name: String
   public let description: String
-  public let prefix: String
-}
-
-public struct AgentCommand: Decodable, Sendable {
-  public let name: String
-  public let description: String
+  public let typed: String
   public let argument: String?
   public let showsInTerminal: Bool?
+  public let searchOnly: Bool?
+  public let thinking: Bool?
 }
 
 public struct TerminalChatLimits: Decodable, Sendable {
@@ -187,6 +183,7 @@ struct TerminalContract: Decodable, Sendable {
   let chatHarnessNames: [String]
   let chatCommands: [String: TerminalChatCommands]
   let chatDefaultCommands: TerminalChatCommands
+  let chatMenus: [String: [TerminalMenuItem]]
   let chatCompactCommand: String
   let chatLimits: TerminalChatLimits
   let chatEvents: TerminalChatEventNames

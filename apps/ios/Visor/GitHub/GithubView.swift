@@ -122,13 +122,7 @@ struct GithubView: View {
 
   private var pulls: GithubPulls? { pullsRead.value }
 
-  private var every: [GithubPull]? {
-    guard let found = everyRead.value, let pulls else { return nil }
-
-    var seen = Set<String>()
-
-    return (found + pulls.authored + pulls.reviewing).filter { seen.insert($0.id).inserted }
-  }
+  private var every: [GithubPull]? { everyRead.value }
   private var runs: [GithubRun]? { runsRead.value }
 
   @ViewBuilder
@@ -139,7 +133,7 @@ struct GithubView: View {
     if !loaded {
       if tab == .actions {
         ResourceStatus(resource: runsRead, failure: "Can't read GitHub", ghosted: true)
-      } else if tab == .all, pulls != nil {
+      } else if tab == .all {
         ResourceStatus(resource: everyRead, failure: "Can't read GitHub", ghosted: true)
       } else {
         ResourceStatus(resource: pullsRead, failure: "Can't read GitHub", ghosted: true)

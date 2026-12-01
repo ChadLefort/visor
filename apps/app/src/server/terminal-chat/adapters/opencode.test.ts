@@ -192,7 +192,6 @@ describe('opencodeAdapter', () => {
 
         expect(parsed.model).toBe('openai/gpt-5.4');
         expect(parsed.contextTokens).toBe(2000);
-        expect(parsed.thinking).toBeUndefined();
         expect(parsed.tools).toEqual([
           {
             id: 'call_2',

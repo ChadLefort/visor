@@ -37,7 +37,9 @@ const stacked = (number: number, position: number) =>
     checks: position === 2 ? 'failed' : 'passed',
   });
 
-const FULL: GithubPulls = {
+type Lists = { pulls: GithubPulls; every: GithubPull[] };
+
+const OWN: GithubPulls = {
   login: 'owner',
   authored: [
     stacked(13, 3),
@@ -48,7 +50,11 @@ const FULL: GithubPulls = {
   reviewing: [pull(30, 'example/api', { review: 'changes', labels: [{ name: 'speed' }] })],
 };
 
-const EMPTY: GithubPulls = { login: 'owner', authored: [], reviewing: [] };
+const ELSEWHERE = pull(40, 'acme/billing');
+
+const FULL: Lists = { pulls: OWN, every: [...OWN.authored, ...OWN.reviewing, ELSEWHERE] };
+
+const EMPTY: Lists = { pulls: { login: 'owner', authored: [], reviewing: [] }, every: [] };
 
 const run = (id: number, state: GithubRun['state']): GithubRun => ({
   repository: 'example/site',
@@ -64,20 +70,20 @@ const run = (id: number, state: GithubRun['state']): GithubRun => ({
 
 const RUNS = [run(1, 'failed'), run(2, 'passed'), run(3, 'running')];
 
-const listsBackend = (pulls: GithubPulls, held?: Promise<void>) => async (request: Request) => {
+const listsBackend = (lists: Lists, held?: Promise<void>) => async (request: Request) => {
   const { pathname } = new URL(request.url);
 
   if (!pathname.startsWith('/api/')) return undefined;
 
   await held;
 
-  if (pathname === '/api/github/pulls') return Response.json(pulls);
+  if (pathname === '/api/github/pulls') return Response.json(lists.pulls);
 
-  if (pathname === '/api/github/pulls/all') {
-    return Response.json([...pulls.authored, ...pulls.reviewing]);
+  if (pathname === '/api/github/pulls/all') return Response.json(lists.every);
+
+  if (pathname === '/api/github/runs') {
+    return Response.json(lists.pulls.authored.length ? RUNS : []);
   }
-
-  if (pathname === '/api/github/runs') return Response.json(pulls.authored.length ? RUNS : []);
 
   return Response.json({ error: 'No live services in this fixture.' }, { status: 404 });
 };
@@ -110,12 +116,12 @@ const loadHeld = async (
   page: Page,
   openFixture: Parameters<typeof open>[1],
   tab: string,
-  pulls: GithubPulls,
+  lists: Lists,
 ) => {
   const { promise, resolve } = Promise.withResolvers<void>();
 
   try {
-    await fakeBackend(page, listsBackend(pulls, promise));
+    await fakeBackend(page, listsBackend(lists, promise));
     await open(page, openFixture, tab);
     await expect(page.locator('[role="status"][aria-busy="true"]')).toBeAttached();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -204,8 +210,19 @@ test("while the lists load, no tab claims a count it doesn't have yet", async ({
     await expect(page.locator('.page-tabs .subtle-count .bone')).toHaveCount(3);
     await expect(page.getByText('Nothing open here right now.')).toHaveCount(0);
     resolve();
-    await expect(page.locator('.page-tabs .subtle-count')).toHaveText(['4', '1', '5']);
+    await expect(page.locator('.page-tabs .subtle-count')).toHaveText(['4', '1', '6']);
   } finally {
     resolve();
   }
+});
+
+test('All PRs lists a pull request that only the search of every account and organization found', async ({
+  page,
+  openFixture,
+}) => {
+  await fakeBackend(page, listsBackend(FULL));
+  await open(page, openFixture, 'all');
+  await settled(page);
+  await expect(page.getByText(ELSEWHERE.title)).toBeVisible();
+  await expect(page.getByText(ELSEWHERE.repository)).toBeVisible();
 });

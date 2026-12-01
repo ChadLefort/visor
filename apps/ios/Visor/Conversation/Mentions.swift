@@ -12,10 +12,17 @@ final class MentionSearch {
       case model = "Models"
     }
 
+    enum Mark: Hashable {
+      case symbol(String)
+      case instance(LinkMember)
+      case provider(String)
+    }
+
     let kind: Kind
     let token: String
     let label: String
     var detail: String = ""
+    let mark: Mark
 
     var id: String { kind.rawValue + token }
   }
@@ -48,26 +55,34 @@ final class MentionSearch {
     if let folder, !query.isEmpty, let client {
       let files = (try? await client.searchCode(query, in: folder)) ?? []
 
-      found += files.prefix(4).map { Option(kind: .file, token: $0, label: $0) }
+      found += files.prefix(4).map { Option(kind: .file, token: $0, label: $0, mark: .symbol("doc")) }
     }
 
     if agents == nil, let client { agents = try? await client.agentDefinitions() }
 
     if let agents {
       found += agents.filter { matches($0.name) }.prefix(3).map {
-        Option(kind: .agent, token: MentionHandle.of($0.name), label: "@" + $0.name, detail: $0.description)
+        Option(
+          kind: .agent, token: MentionHandle.of($0.name), label: "@" + $0.name, detail: $0.description,
+          mark: .symbol("person.crop.circle.badge.checkmark"))
       }
     }
 
     found += (app.dashboard?.conversations ?? [])
       .filter { $0.key != ticket && (matches($0.summary) || matches($0.key)) }
       .prefix(3)
-      .map { Option(kind: .conversation, token: $0.key, label: $0.shownKey ?? "", detail: $0.summary) }
+      .map {
+        Option(
+          kind: .conversation, token: $0.key, label: $0.shownKey ?? "", detail: $0.summary, mark: .symbol("bubble.left")
+        )
+      }
 
     found += await instances(matches, app: app, client: client, ticket: ticket)
 
     found += app.catalog.models.filter { matches($0.name) }.prefix(3).map {
-      Option(kind: .model, token: $0.reference, label: "@" + $0.shortName, detail: "Ask \($0.shortName) this once")
+      Option(
+        kind: .model, token: $0.reference, label: "@" + $0.shortName, detail: "Ask \($0.shortName) this once",
+        mark: .provider($0.provider))
     }
 
     guard !Task.isCancelled else { return }
@@ -84,7 +99,7 @@ final class MentionSearch {
 
     guard !Task.isCancelled else { return }
 
-    options = found.prefix(8).map { Option(kind: .file, token: $0, label: $0) }
+    options = found.prefix(8).map { Option(kind: .file, token: $0, label: $0, mark: .symbol("doc")) }
   }
 
   private func instances(
@@ -99,13 +114,15 @@ final class MentionSearch {
     let linked = others.filter { matches($0.name) }.prefix(3).map {
       Option(
         kind: .instance, token: MentionHandle.of($0.name), label: "@" + MentionHandle.of($0.name),
-        detail: URL(string: $0.url)?.host() ?? $0.url)
+        detail: URL(string: $0.url)?.host() ?? $0.url, mark: .instance($0))
     }
 
     let chats = (remote ?? []).filter { matches($0.summary) || matches($0.instance.name) }.prefix(3).map {
       let token = "\(MentionHandle.of($0.instance.name)):\($0.number)"
+      let url = $0.instance.url
+      let member = others.first { $0.url == url } ?? LinkMember(url: url, name: $0.instance.name)
 
-      return Option(kind: .instance, token: token, label: "@" + token, detail: $0.summary)
+      return Option(kind: .instance, token: token, label: "@" + token, detail: $0.summary, mark: .instance(member))
     }
 
     return Array(linked) + Array(chats)
@@ -131,8 +148,7 @@ struct MentionPanel: View {
                 pick(option.token)
               } label: {
                 HStack(spacing: 10) {
-                  Image(systemName: symbol(kind)).foregroundStyle(
-                    kind == .model ? Palette.clay : kind == .agent ? Palette.purple : Palette.blue)
+                  mark(option)
                   Text(option.label).font(.mono(15)).foregroundStyle(kind == .agent ? Palette.purple : Palette.text)
                     .lineLimit(1)
                   Text(option.detail).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
@@ -155,13 +171,13 @@ struct MentionPanel: View {
     .opacity(search.options.isEmpty ? 0 : 1)
   }
 
-  private func symbol(_ kind: MentionSearch.Option.Kind) -> String {
-    switch kind {
-    case .file: "doc"
-    case .agent: "person.crop.circle.badge.checkmark"
-    case .conversation: "bubble.left"
-    case .instance: "desktopcomputer"
-    case .model: "asterisk"
+  @ViewBuilder
+  private func mark(_ option: MentionSearch.Option) -> some View {
+    switch option.mark {
+    case .symbol(let name):
+      Image(systemName: name).foregroundStyle(option.kind == .agent ? Palette.purple : Palette.blue)
+    case .instance(let member): InstanceBadge(instance: member, size: 20)
+    case .provider(let provider): ProviderMark(provider: provider, size: 16)
     }
   }
 }

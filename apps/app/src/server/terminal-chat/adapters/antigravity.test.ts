@@ -418,7 +418,6 @@ describe('Antigravity error steps and live settings model', () => {
     });
 
     expect(parsed.model).toBe('Gemini 4 Neon (XHigh)');
-    expect(parsed.thinking).toBeUndefined();
     expect(parsed.messages).toEqual([
       { id: 'agy-0', role: 'user', text: 'First prompt' },
       { id: 'agy-1:thinking', role: 'assistant', text: '', thinking: 'Checking...' },

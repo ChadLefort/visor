@@ -43,7 +43,7 @@ Calendar combines:
 
 Desktop offers Month, Week, and Agenda views with a toggleable day panel on Month and Week; phones offer a 7-day agenda and Month grid. Times display in your browser's time zone, while timed event details also note the saved zone. Use arrow keys and Tab or Enter to navigate days and entries.
 
-The Visor iPhone app shows a Day, Week or Month calendar and remembers your choice. Swipe sideways or use the arrows to move a day, week or month at a time, **Today** to come back, and tap a day in the month to see its events below.
+The Visor iPhone app shows a Day, Week, Month or Year calendar and remembers your choice. Pinch to zoom between them, or tap a month in the year, a selected day in the month or a day in the week to open it. Swipe sideways to move a period at a time and use **Today** to come back. Tap a day in the month to see its events below, and use the filter button to hide calendars on the phone.
 
 ## Link context
 

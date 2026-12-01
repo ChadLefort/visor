@@ -22,6 +22,7 @@ public struct ServerLimits: Decodable, Sendable {
   public let commitMessage: Int
   let modelProvider: Int
   let modelId: Int
+  let calendarRangeDays: Int
   let attachments: AttachmentLimits
 
   public static var server: ServerLimits { Contract.shared.limits }

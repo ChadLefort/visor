@@ -6,11 +6,12 @@ struct CalendarView: View {
   @AppStorage(AppPreferences.calendarScope) private var savedScope = CalendarScope.month
   // oxlint-disable-next-line visor/comments
   // A change to an AppStorage value lands outside withAnimation's transaction, so the zoom runs on a copy.
-  @State private var scope =
-    UserDefaults.standard.string(forKey: AppPreferences.calendarScope).flatMap(CalendarScope.init) ?? .month
-  @AppStorage(AppPreferences.calendarHidden) private var hiddenNames = ""
+  @State private var scope: CalendarScope
+  @State private var window: DateInterval
+  @AppStorage(AppPreferences.calendarHidden) private var hiddenKeys = ""
   @State private var reading = Resource<CalendarRead>()
   @State private var days = CalendarDays()
+  @State private var origin = 0
   @State private var page: Int? = 0
   @State private var selected = Calendar.current.startOfDay(for: .now)
   @State private var showing: Occurrence?
@@ -20,8 +21,14 @@ struct CalendarView: View {
   @State private var inward = true
   @State private var size = CGSize(width: 400, height: 800)
 
-  private static let pages = -1000...1000
   private static let zooming = Animation.spring(response: 0.42, dampingFraction: 0.86)
+
+  init() {
+    let scope = UserDefaults.standard.string(forKey: AppPreferences.calendarScope).flatMap(CalendarScope.init) ?? .month
+
+    _scope = State(initialValue: scope)
+    _window = State(initialValue: scope.window(around: .now))
+  }
 
   var body: some View {
     VStack(spacing: 0) {
@@ -55,15 +62,15 @@ struct CalendarView: View {
         Button("New event", systemImage: "plus") { creating = true }
       }
     }
-    .task { await load() }
-    .onChange(of: hiddenNames) { days = CalendarDays(events) }
+    .task(id: window) { await load() }
+    .onChange(of: hiddenKeys) { days = CalendarDays(events) }
     .onChange(of: page) {
       selected = focus(in: shown)
-      readIfNeeded()
+      follow()
     }
     .onChange(of: scope) {
       savedScope = scope
-      readIfNeeded()
+      follow()
     }
     .sheet(item: $showing) { EventSheet(event: $0) { Task { await load() } }.failureAlert() }
     .sheet(isPresented: $creating) {
@@ -74,12 +81,11 @@ struct CalendarView: View {
   private var pager: some View {
     ScrollView(.horizontal) {
       LazyHStack(spacing: 0) {
-        ForEach(Self.pages, id: \.self) { offset in
+        ForEach(origin - 1000...origin + 1000, id: \.self) { offset in
           let period = period(offset)
 
           CalendarPage(
-            scope: scope, period: period, events: days, focus: focus(in: period), loading: loading,
-            open: { showing = $0 }, pick: pick
+            scope: scope, period: period, events: days, focus: focus(in: period), open: { showing = $0 }, pick: pick
           )
           .equatable()
           .containerRelativeFrame([.horizontal, .vertical])
@@ -165,13 +171,13 @@ struct CalendarView: View {
   private var filter: some View {
     Menu {
       Section("Calendars") {
-        ForEach(calendars, id: \.self) { name in
-          Toggle(name, isOn: shows(name))
+        ForEach(calendars, id: \.key) { calendar in
+          Toggle(calendar.name, isOn: shows(calendar.key))
         }
       }
 
       if !hidden.isEmpty {
-        Button("Show all", systemImage: "eye") { hiddenNames = "" }
+        Button("Show all", systemImage: "eye") { hiddenKeys = "" }
       }
     } label: {
       Label(
@@ -181,16 +187,18 @@ struct CalendarView: View {
     .accessibilityIdentifier("calendar-filter")
   }
 
-  private var hidden: Set<String> { Set(hiddenNames.split(separator: "\n").map(String.init)) }
+  private var hidden: Set<String> { Set(hiddenKeys.split(separator: "\n").map(String.init)) }
 
-  private var calendars: [String] {
-    Set((reading.value?.agenda ?? []).map(\.calendarName)).union(hidden).sorted()
+  private var calendars: [(key: String, name: String)] {
+    let names = (reading.value?.agenda ?? []).reduce(into: [String: String]()) { $0[$1.calendarKey] = $1.calendarName }
+
+    return names.map { (key: $0.key, name: $0.value) }.sorted { ($0.name, $0.key) < ($1.name, $1.key) }
   }
 
   private var events: [Occurrence] {
     let hidden = hidden
 
-    return (reading.value?.agenda ?? []).filter { !hidden.contains($0.calendarName) }
+    return (reading.value?.agenda ?? []).filter { !hidden.contains($0.calendarKey) }
   }
 
   private var loading: Bool { reading.value == nil && reading.problem == nil }
@@ -205,15 +213,15 @@ struct CalendarView: View {
 
   private func isToday(_ day: Date) -> Bool { Calendar.current.isDate(day, inSameDayAs: today) }
 
-  private func shows(_ name: String) -> Binding<Bool> {
+  private func shows(_ key: String) -> Binding<Bool> {
     Binding(
-      get: { !hidden.contains(name) },
+      get: { !hidden.contains(key) },
       set: { shown in
         var next = hidden
 
-        if shown { next.remove(name) } else { next.insert(name) }
+        if shown { next.remove(key) } else { next.insert(key) }
 
-        hiddenNames = next.sorted().joined(separator: "\n")
+        hiddenKeys = next.sorted().joined(separator: "\n")
       })
   }
 
@@ -239,10 +247,12 @@ struct CalendarView: View {
   private func pick(_ day: Date, zoomTo next: CalendarScope?) {
     selected = day
 
-    guard let next else { return }
-
-    anchor = spot(of: day)
-    go(to: next)
+    if let next {
+      anchor = spot(of: day)
+      go(to: next)
+    } else if !shown.holds(day) {
+      withAnimation(.snappy) { page = scope.offset(from: today, to: day) }
+    }
   }
 
   private func zoom(_ magnification: CGFloat) {
@@ -253,9 +263,12 @@ struct CalendarView: View {
 
   private func go(to next: CalendarScope) {
     inward = next == scope.zoomedIn
+    let target = next.offset(from: today, to: selected)
+
     withAnimation(Self.zooming) {
       scope = next
-      page = next.offset(from: today, to: selected)
+      origin = target
+      page = target
     }
   }
 
@@ -282,24 +295,24 @@ struct CalendarView: View {
 
   private func showToday() {
     selected = today
+    origin = 0
     withAnimation(.snappy) { page = 0 }
   }
 
-  private func readIfNeeded() {
-    let covered = reading.value.map { $0.window.start <= shown.start && shown.end <= $0.window.end } ?? false
-
-    if !covered { Task { await load() } }
+  private func follow() {
+    if window.start > shown.start || shown.end > window.end { window = scope.window(around: shown.start) }
   }
 
   private func load() async {
-    let window = scope.window(around: shown.start)
+    let window = window
 
     await reading.load(app.client) { client in
       let sources = try await client.calendar(from: window.start, to: window.end)
 
+      guard window == self.window else { throw CancellationError() }
+
       return CalendarRead(
-        window: window, agenda: Occurrence.all(sources),
-        problems: [sources.homeError, sources.googleError].compactMap { $0 })
+        agenda: Occurrence.all(sources), problems: [sources.homeError, sources.googleError].compactMap { $0 })
     }
     days = CalendarDays(events)
   }

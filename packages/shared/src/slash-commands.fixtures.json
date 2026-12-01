@@ -1,0 +1,59 @@
+{
+  "commands": [
+    {
+      "name": "todo"
+    },
+    {
+      "name": "thinking"
+    },
+    {
+      "name": "init"
+    },
+    {
+      "name": "skill:pr-description",
+      "searchOnly": true
+    },
+    {
+      "name": "review",
+      "searchOnly": true
+    }
+  ],
+  "cases": [
+    {
+      "content": "/",
+      "matches": ["todo", "thinking", "init"]
+    },
+    {
+      "content": "/in",
+      "matches": ["init", "thinking"]
+    },
+    {
+      "content": "/IN",
+      "matches": ["init", "thinking"]
+    },
+    {
+      "content": "/pr-d",
+      "matches": ["skill:pr-description"]
+    },
+    {
+      "content": "/r",
+      "matches": ["review", "skill:pr-description"]
+    },
+    {
+      "content": "/todo buy milk",
+      "matches": []
+    },
+    {
+      "content": "/todo\n",
+      "matches": []
+    },
+    {
+      "content": "todo",
+      "matches": []
+    },
+    {
+      "content": "/zzz",
+      "matches": []
+    }
+  ]
+}

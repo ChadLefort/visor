@@ -270,7 +270,6 @@ describe('parsePiTranscript', () => {
     const parsed = parsePiTranscript(raw, 60);
 
     expect(parsed.model).toBe('openai/gpt-6-astra');
-    expect(parsed.thinking).toBeUndefined();
     expect(parsed.messages).toEqual([
       { id: 'e2', role: 'user', text: 'Run build' },
       { id: 'e3:thinking:0', role: 'assistant', text: '', thinking: 'Checking...' },

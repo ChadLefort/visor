@@ -114,7 +114,7 @@ const everyPull = async (
   signal: AbortSignal,
   state: GithubPullsQuery['state'],
 ): Promise<GithubPull[]> => {
-  const [pulls, linked] = await Promise.all([github.readEveryPull(state), linkedPulls()]);
+  const [pulls, linked] = await Promise.all([github.readEveryPull(signal, state), linkedPulls()]);
 
   signal.throwIfAborted();
 

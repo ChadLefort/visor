@@ -1,12 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { loadSkills, loadSkillsFromDir, parseFrontmatter } from '@earendil-works/pi-coding-agent';
-import { chatHarnessForProgram } from '@visor/shared/terminal-chat';
-import type { AgentSkill, TerminalChatHarness } from '@visor/shared/terminal-chat';
+import { chatHarnessForProgram, terminalMenu } from '@visor/shared/terminal-chat';
+import type { TerminalChatHarness, TerminalMenuItem } from '@visor/shared/terminal-chat';
 
 import type { KnownFolder } from '~/server/code/folders';
+import { homeDirectory } from '~/server/runtime/home';
 
 type Named = { name: string; description: string };
 
@@ -50,10 +50,16 @@ const markdownIn = (folders: string[], nested: boolean, joiner: string): Named[]
     }));
   });
 
-const as = (prefix: AgentSkill['prefix'], items: Named[]) =>
-  items.map(({ name, description }) => ({ name, description, prefix }));
+const as = (prefix: '/' | '$', items: Named[]): TerminalMenuItem[] =>
+  items.map(({ name, description }) => ({
+    name,
+    description,
+    typed: prefix + name,
+    argument: '[request]',
+    searchOnly: true,
+  }));
 
-const READERS: Record<TerminalChatHarness, (cwd: string, home: string) => AgentSkill[]> = {
+const READERS: Record<TerminalChatHarness, (cwd: string, home: string) => TerminalMenuItem[]> = {
   claude: (cwd, home) => {
     const roots = [home, ...upToRepo(cwd)].map((folder) => join(folder, '.claude'));
 
@@ -118,14 +124,14 @@ export const paneComposer = async (
 
   return {
     folder: cwd && (await known(cwd)) ? cwd : null,
-    skills: harness && cwd ? readAgentSkills(harness, cwd) : [],
+    skills: harness && cwd ? readAgentSkills(harness, cwd, homeDirectory()) : [],
   };
 };
 
-export const readAgentSkills = (harness: TerminalChatHarness, cwd: string, home = homedir()) => {
-  const seen = new Set<string>();
+export const readAgentSkills = (harness: TerminalChatHarness, cwd: string, home: string) => {
+  const seen = new Set(terminalMenu(harness).map(({ typed }) => typed));
 
   return READERS[harness](cwd, home)
-    .filter(({ name, prefix }) => !seen.has(prefix + name) && seen.add(prefix + name))
+    .filter(({ typed }) => !seen.has(typed) && seen.add(typed))
     .sort((first, second) => first.name.localeCompare(second.name));
 };

@@ -2,6 +2,7 @@ import { IMAGE_TYPES } from '@visor/shared/images/attachments';
 import { held } from '@visor/shared/keybindings';
 import type { MentionSources } from '@visor/shared/mentions';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
+import { matchingCommands } from '@visor/shared/slash-commands';
 import { errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import { Button, IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls';
@@ -43,7 +44,7 @@ import { ComposerEditor } from './ComposerEditor';
 import type { ComposerField } from './ComposerEditor';
 import { ComposerMore } from './ComposerMore';
 import { markScrollEdges } from './scroll-edges';
-import { matchingCommands, parseCommand } from './slash-commands';
+import { parseCommand, typedCommand } from './slash-commands';
 import type { SlashCommand } from './slash-commands';
 import { toolbarKey } from './toolbar-keys';
 import { useComposerAttachments } from './useComposerAttachments';
@@ -122,7 +123,7 @@ const useSlashMenu = ({ commands, content, onChange, field }: SlashMenuOptions) 
 
   const choose = (command: SlashCommand) => {
     if (command.argument) {
-      onChange(`/${command.name} `);
+      onChange(`${typedCommand(command)} `);
       field.current?.focus();
 
       return;
@@ -540,9 +541,13 @@ const SlashMenu = ({ menu }: SlashMenuProps) => {
     >
       {/* A press, not a pointerdown, so a finger scrolling the menu doesn't pick a command. */}
       {matches.map((command) => (
-        <Pressable key={command.name} preventFocusOnPress onPress={() => menu.choose(command)}>
+        <Pressable
+          key={typedCommand(command)}
+          preventFocusOnPress
+          onPress={() => menu.choose(command)}
+        >
           <li
-            id={`${menuId}-${command.name}`}
+            id={`${menuId}-${typedCommand(command)}`}
             role="option"
             tabIndex={-1}
             aria-selected={command === active}
@@ -553,7 +558,7 @@ const SlashMenu = ({ menu }: SlashMenuProps) => {
             className="slash-option"
           >
             <span className="slash-name mono">
-              /{command.name}
+              {typedCommand(command)}
               {command.argument && <span> {command.argument}</span>}
             </span>
             <span className="slash-description">{command.description}</span>
@@ -646,7 +651,7 @@ const ComposerInput = (props: ComposerInputProps) => {
       menu={
         mentions.popup ??
         (matches.length
-          ? { id: menuId, ...(active ? { active: `${menuId}-${active.name}` } : {}) }
+          ? { id: menuId, ...(active ? { active: `${menuId}-${typedCommand(active)}` } : {}) }
           : undefined)
       }
       onKeyDown={(event) => composerKeyDown(composer, event)}

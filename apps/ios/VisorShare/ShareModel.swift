@@ -110,7 +110,7 @@ final class ShareModel {
     problem = nil
 
     do {
-      try await client.send("/api/todos", todo)
+      try await client.addTodo(todo)
       phase = .addedTodo(title: todo.title)
     } catch {
       fail(error)

@@ -145,11 +145,9 @@ struct TerminalComposer: View {
   }
 
   private var commands: [SlashCommand] {
-    let type: (String) -> Void = { command in
+    SlashCommands.terminal(harness: harness, skills: menus.skills, app: app) { command in
       Task { _ = await host.session.send(steps: [.paste(command), .key(.enter)]) }
     }
-
-    return SlashCommands.agent(harness: harness, type: type) + menus.skillCommands(type: type)
   }
 
   private func send() {

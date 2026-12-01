@@ -111,6 +111,14 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
     }
   }
 
+  public var calendarKey: String {
+    switch source {
+    case .visor: "pi"
+    case .home(let event): "home-assistant:\(event.calendar.id)"
+    case .google(let event): "google:\(event.calendar.id)"
+    }
+  }
+
   public var location: String? {
     switch source {
     case .visor(let event): event.location

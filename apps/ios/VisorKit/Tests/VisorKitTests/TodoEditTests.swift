@@ -59,6 +59,65 @@ private func todo(_ fields: String) throws -> OwnerTodo {
   #expect(open.linking(chat: "TEST-1", set: false)["conversationKeys"] == .array([]))
 }
 
+@Test func aNewTodoSendsOnlyTheLinksItHas() throws {
+  func encoded(_ todo: NewTodo) throws -> JSONValue {
+    try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(todo))
+  }
+
+  #expect(try encoded(NewTodo(title: "Call", notes: "")) == .object(["title": .string("Call"), "notes": .string("")]))
+  #expect(
+    try encoded(
+      NewTodo(
+        title: "Call", notes: "Soon",
+        links: TodoLinks(
+          ticket: "TEST-1", project: "/repos/visor", conversationKeys: ["TEST-2"], urls: ["https://example.com"])))
+      == .object([
+        "title": .string("Call"), "notes": .string("Soon"), "ticket": .string("TEST-1"),
+        "project": .string("/repos/visor"), "conversationKeys": .array([.string("TEST-2")]),
+        "urls": .array([.string("https://example.com")]),
+      ]))
+}
+
+@Test func pickingLinksSetsAndClearsThem() {
+  var links = TodoLinks()
+
+  links.change(.ticket(TicketResult(key: "TEST-1")), set: true)
+  links.change(.ticket(TicketResult(key: "TEST-2")), set: true)
+  links.change(.project(Project(path: "/repos/visor")), set: true)
+  links.change(.chat(LinkChat(key: "TEST-3")), set: true)
+  links.change(.chat(LinkChat(key: "TEST-3")), set: true)
+  links.change(.url("https://example.com"), set: true)
+
+  #expect(
+    links
+      == TodoLinks(
+        ticket: "TEST-2", project: "/repos/visor", conversationKeys: ["TEST-3"], urls: ["https://example.com"]))
+
+  for choice in links.choices(projects: [], chats: []) { links.change(choice, set: false) }
+
+  #expect(links == TodoLinks())
+}
+
+@Test func theLinksShowAsChoicesNamedFromWhatTheOwnerHas() throws {
+  let links = TodoLinks(
+    ticket: "TEST-1", project: "/repos/visor", conversationKeys: ["TEST-2"], urls: ["https://example.com"])
+  let project = try JSONDecoder().decode(Project.self, from: Data(#"{"path":"/repos/visor","name":"Visor app"}"#.utf8))
+  let chat = try JSONDecoder().decode(
+    LinkChat.self, from: Data(#"{"key":"TEST-2","summary":"Fix sign-in","updatedAt":""}"#.utf8))
+  let choices = links.choices(projects: [project], chats: [chat])
+
+  #expect(choices.map(\.id) == ["ticket:TEST-1", "project:/repos/visor", "chat:TEST-2", "url:https://example.com"])
+  #expect(choices.map(\.name) == ["TEST-1", "Visor app", "Fix sign-in", "https://example.com"])
+  #expect(links.choices(projects: [], chats: []).map(\.name) == ["TEST-1", "visor", "TEST-2", "https://example.com"])
+
+  let rules = links.rules(choices)
+
+  #expect(rules.isLinked(.chat(LinkChat(key: "TEST-2"))))
+  #expect(
+    rules.tapped(.ticket(TicketResult(key: "TEST-9")))
+      == Set(choices.map(\.id)).subtracting(["ticket:TEST-1"]).union(["ticket:TEST-9"]))
+}
+
 /// The cases `packages/shared/src/planning-links.test.ts` runs too.
 struct PlanningLinks: Decodable {
   struct WithChat: Decodable {

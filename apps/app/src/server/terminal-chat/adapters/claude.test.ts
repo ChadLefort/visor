@@ -219,7 +219,6 @@ describe('parseClaudeTranscript', () => {
     const parsed = parseClaudeTranscript(raw, 60);
 
     expect(parsed.model).toBe('claude-opus-4-6');
-    expect(parsed.thinking).toBeUndefined();
     expect(parsed.messages).toEqual([
       { id: 'u1', role: 'user', text: 'Deploy now' },
       { id: 'a1:thinking:0', role: 'assistant', text: '', thinking: 'Planning...' },

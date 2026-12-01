@@ -80,14 +80,14 @@ it('owner PR history fetches only when chosen, combines, counts and clears state
   let page = await openPage(backend, '/github/?tab=all');
   const states = historyStates(page.user);
 
-  await waitRows(['open change 1', 'open change 2', 'open change 3']);
+  await waitRows(['open change 1', 'open change 2', 'open change 3', 'open change 7']);
   expect(backend.requests).toEqual(['open']);
 
   await states.open();
   expect(counts()).toEqual([
     { state: 'attention', count: '0' },
     { state: 'waiting', count: '0' },
-    { state: 'ready', count: '2' },
+    { state: 'ready', count: '3' },
     { state: 'draft', count: '1' },
     { state: 'merged', count: null },
     { state: 'closed', count: null },
@@ -103,6 +103,7 @@ it('owner PR history fetches only when chosen, combines, counts and clears state
   await waitRows([
     'open change 1',
     'open change 3',
+    'open change 7',
     'merged change 4',
     'merged change 5',
     'closed change 6',
@@ -115,7 +116,7 @@ it('owner PR history fetches only when chosen, combines, counts and clears state
   );
   expect(
     [...document.querySelectorAll('.page-tabs .subtle-count')].map((node) => node.textContent),
-  ).toEqual(['2', '1', '3']);
+  ).toEqual(['2', '1', '4']);
 
   const yours = document.querySelector<HTMLElement>('.page-tabs a');
 
@@ -144,7 +145,7 @@ it('owner PR history fetches only when chosen, combines, counts and clears state
   await waitRows(['closed change 6']);
   expect(readSearch()).toEqual({ tab: 'all', show: 'closed', repo: 'example/site', label: 'bug' });
   await page.user.click(clearFilters());
-  await waitRows(['open change 1', 'open change 2', 'open change 3']);
+  await waitRows(['open change 1', 'open change 2', 'open change 3', 'open change 7']);
   expect(readSearch()).toEqual({ tab: 'all' });
 
   backend.requests.length = 0;

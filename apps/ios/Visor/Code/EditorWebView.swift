@@ -20,9 +20,11 @@ struct EditorPage: View {
 
   var body: some View {
     EditorWebView(url: url, client: client, editor: editor)
+      .opacity(editor.ready ? 1 : 0)
       .overlay {
         if !editor.ready && editor.problem == nil { MascotLoading(size: 120).ignoresSafeArea() }
       }
+      .animation(.easeInOut(duration: 0.2), value: editor.ready)
   }
 }
 
@@ -53,6 +55,18 @@ struct EditorWebView: UIViewRepresentable {
       }
 
       return .cancel
+    }
+
+    func webView(
+      _ webView: WKWebView, decidePolicyFor response: WKNavigationResponse
+    ) async -> WKNavigationResponsePolicy {
+      if response.isForMainFrame, let status = (response.response as? HTTPURLResponse)?.statusCode,
+        !(200..<300).contains(status)
+      {
+        editor.problem = "The editor page answered \(status) \(HTTPURLResponse.localizedString(forStatusCode: status))."
+      }
+
+      return .allow
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
@@ -122,7 +136,6 @@ struct EditorWebView: UIViewRepresentable {
     web.isOpaque = false
     web.backgroundColor = .clear
     web.scrollView.backgroundColor = .clear
-    web.alpha = 0
     web.navigationDelegate = context.coordinator
     #if DEBUG
       web.isInspectable = true

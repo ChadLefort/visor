@@ -34,7 +34,7 @@ export const usePullViewed = (pull: PullRef): ViewedMarks => {
   const { data } = useQuery(options);
 
   const { pending, push } = useOptimisticChanges({
-    mutationKey: ['github', 'pull-viewed', pull.repository, pull.number],
+    mutationKey: options.queryKey,
     schema: GithubViewedInputSchema,
     send: (change: ViewedChange) =>
       call(viewed.$post({ param: pullParam(pull.repository, pull.number), json: change })),

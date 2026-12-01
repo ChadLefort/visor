@@ -68,7 +68,7 @@ public struct SharedContent: Sendable, Hashable {
     return nil
   }
 
-  public func todo(task: String, project: String? = nil) -> SharedTodo? {
+  public func todo(task: String, project: String? = nil) -> NewTodo? {
     let typed = task.trimmingCharacters(in: .whitespacesAndNewlines)
     let firstLine = texts.first?.split(separator: "\n", omittingEmptySubsequences: true).first.map(String.init)
     let title = [typed, links.first?.label ?? "", firstLine ?? ""].first { !$0.isEmpty }
@@ -78,16 +78,9 @@ public struct SharedContent: Sendable, Hashable {
     let limits = ServerLimits.server
     let urls = links.map(\.url.absoluteString).filter { $0.utf16.count <= limits.webLink }
 
-    return SharedTodo(
+    return NewTodo(
       title: String(title.prefix(limits.todoTitle)),
       notes: String(texts.joined(separator: "\n\n").prefix(limits.todoNotes)),
-      urls: urls.isEmpty ? nil : Array(urls.prefix(limits.links)), project: project)
+      links: TodoLinks(project: project, urls: Array(urls.prefix(limits.links))))
   }
-}
-
-public struct SharedTodo: Encodable, Sendable, Hashable {
-  public let title: String
-  public let notes: String
-  public let urls: [String]?
-  public let project: String?
 }

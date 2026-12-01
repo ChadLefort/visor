@@ -165,7 +165,6 @@ describe('parseCodexTranscript', () => {
     const parsed = parseCodexTranscript(raw, 60);
 
     expect(parsed.model).toBe('gpt-5.4');
-    expect(parsed.thinking).toBeUndefined();
     expect(parsed.messages).toEqual([
       { id: 'codex-1', role: 'user', text: 'Run migration' },
       {

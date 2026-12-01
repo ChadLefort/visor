@@ -91,20 +91,7 @@ struct Composer: View {
   private var above: some View {
     let commands = SlashCommands.all(for: model, app: app, btw: onBtw)
 
-    if let matches = SlashCommands.matching(text, in: commands), !matches.isEmpty, !shell {
-      SlashPanel(commands: matches) { command in
-        if command.argument == nil {
-          command.run("")
-          text = ""
-        } else {
-          text = "/\(command.name) "
-        }
-      }
-    } else if let query = MentionSearch.query(in: text), !shell {
-      MentionPanel(search: mentions) { token in
-        text = MentionSearch.replacing(query: query, in: text, with: token)
-      }
-    }
+    ComposerMenus(text: $text, commands: shell ? [] : commands, mentions: shell ? nil : mentions)
 
     if !files.isEmpty {
       ComposerChips {

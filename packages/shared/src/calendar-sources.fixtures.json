@@ -1,0 +1,16 @@
+[
+  {
+    "source": "pi",
+    "key": "pi"
+  },
+  {
+    "source": "home-assistant",
+    "id": "calendar.work",
+    "key": "home-assistant:calendar.work"
+  },
+  {
+    "source": "google",
+    "id": "team@group.calendar.google.com",
+    "key": "google:team@group.calendar.google.com"
+  }
+]

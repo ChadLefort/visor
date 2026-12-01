@@ -36,6 +36,7 @@ A **Deploy** tab appears when the `visor` CLI [offers deploys](/docs/settings/cl
 A PR page shows conversation, file diffs, and check logs. You can comment, add inline comments, submit a commenting, approving, or changes-requested review, or send an inline comment straight to a linked chat or [new side chat](/docs/using/code-review/#context-menus-and-ticket-diffs) with **Send now**. **Ask Visor** and **Guided review** open a [chat about the PR](/docs/using/code-review/#chat-about-a-pr).
 
 - **Resolve threads.** Click **Resolve** in the conversation or diff. Outdated threads appear in the conversation only.
+- **Viewed files.** The **Viewed** box on a file in the diff marks it viewed on GitHub, and folds it. GitHub clears the mark when the file changes again.
 - **Merge.** Offers repository-allowed methods, confirms first, and checks the displayed head commit so newer pushes fail safely. Agents never merge.
 - **Status.** Mark a draft ready, convert to draft, close while keeping the branch, or reopen if the branch still exists. Merged PRs cannot change.
 - **Logs and images.** Job logs load per job via GitHub's REST API using an in-memory `gh` token that is never stored, keeping duplicate step names separate. Private images resolve server-side without passing credentials to downloads; unavailable images link to GitHub.

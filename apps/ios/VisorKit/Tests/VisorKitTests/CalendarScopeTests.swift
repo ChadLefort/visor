@@ -49,7 +49,7 @@ private func day(_ year: Int, _ month: Int, _ day: Int, in calendar: Calendar) t
   for scope in CalendarScope.allCases {
     let offset = scope.offset(from: today, to: later, calendar: calendar)
 
-    #expect(scope.period(offset, from: today, calendar: calendar).contains(later))
+    #expect(scope.period(offset, from: today, calendar: calendar).holds(later))
     #expect(scope.offset(from: later, to: today, calendar: calendar) == -offset)
   }
 }
@@ -95,7 +95,7 @@ private func day(_ year: Int, _ month: Int, _ day: Int, in calendar: Calendar) t
       #expect(window.start <= page.start && page.end <= window.end, "\(scope) page \(offset)")
     }
 
-    #expect(window.duration <= 366 * 86_400)
+    #expect(window.duration <= Double(ServerLimits.server.calendarRangeDays) * 86_400)
   }
 }
 
@@ -165,4 +165,27 @@ private func day(_ year: Int, _ month: Int, _ day: Int, in calendar: Calendar) t
   #expect(days.on(try day(2026, 11, 23, in: calendar)).map(\.title) == ["Late"])
   #expect(days.on(try day(2026, 11, 24, in: calendar)).isEmpty)
   #expect(days.busy.count == 4)
+}
+
+private struct KeyCase: Decodable, Sendable, CustomTestStringConvertible {
+  let source: String
+  let id: String?
+  let key: String
+
+  var testDescription: String { key }
+}
+
+@Test(arguments: try sharedFixture("packages/shared/src/calendar-sources.fixtures.json", as: [KeyCase].self))
+private func aCalendarKeysAsTheServerDoes(_ keyCase: KeyCase) throws {
+  let time = #"{"kind":"all-day","startDate":"2026-11-29","endDate":"2026-11-30"}"#
+  let external = #"[{"id":"e","calendar":{"id":"\#(keyCase.id ?? "")","name":"Work"},"title":"e","time":\#(time)}]"#
+  let sources = [
+    "pi": #"{"events":[{"id":"e","title":"e","body":"","time":\#(time),"revision":0}],"home":[]}"#,
+    "home-assistant": #"{"events":[],"home":\#(external)}"#,
+    "google": #"{"events":[],"home":[],"google":\#(external)}"#,
+  ]
+  let json = try #require(sources[keyCase.source])
+  let occurrences = Occurrence.all(try JSONDecoder().decode(CalendarSources.self, from: Data(json.utf8)))
+
+  #expect(occurrences.map(\.calendarKey) == [keyCase.key])
 }

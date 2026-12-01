@@ -5,7 +5,7 @@ import VisorKit
 @Observable
 final class TerminalPaneMenus {
   private(set) var folder: String?
-  private(set) var skills: [AgentSkill] = []
+  private(set) var skills: [TerminalMenuItem] = []
 
   func load(_ pane: RexWorkspace?, client: VisorClient?) async {
     guard let pane, let client else { return }
@@ -14,15 +14,6 @@ final class TerminalPaneMenus {
 
     folder = found?.folder
     skills = found?.skills ?? []
-  }
-
-  func skillCommands(type: @escaping (String) -> Void) -> [SlashCommand] {
-    skills.map { skill in
-      SlashCommand(name: skill.name, argument: "[request]", description: skill.description, searchOnly: true) {
-        request in
-        type(request.isEmpty ? skill.prefix + skill.name : "\(skill.prefix)\(skill.name) \(request)")
-      }
-    }
   }
 }
 
@@ -36,20 +27,7 @@ private struct TerminalMenus: ViewModifier {
 
   func body(content: Content) -> some View {
     VStack(spacing: 8) {
-      if let matches = SlashCommands.matching(text, in: commands), !matches.isEmpty {
-        SlashPanel(commands: matches) { command in
-          if command.argument == nil {
-            command.run("")
-            text = ""
-          } else {
-            text = "/\(command.name) "
-          }
-        }
-      } else if menus.folder != nil, let query = MentionSearch.query(in: text) {
-        MentionPanel(search: mentions) { token in
-          text = MentionSearch.replacing(query: query, in: text, with: token)
-        }
-      }
+      ComposerMenus(text: $text, commands: commands, mentions: menus.folder == nil ? nil : mentions)
 
       content
     }

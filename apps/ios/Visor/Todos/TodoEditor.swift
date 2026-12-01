@@ -110,7 +110,8 @@ struct TodoEditor: View {
         }
       }
       .sheet(isPresented: $linking) {
-        LinkPicker(offer: offer, client: app.client, rules: rules) { choice, set in
+        LinkPicker(offer: TodoLinks.offer(chats: chats, events: true), client: app.client, rules: links.rules(linked)) {
+          choice, set in
           await linkAsync(choice, set: set)
         }
       }
@@ -125,31 +126,11 @@ struct TodoEditor: View {
     .presentationDetents([.medium, .large])
   }
 
+  private var chats: [LinkChat] { (app.dashboard?.conversations ?? []).map(LinkChat.init) }
+
   private var linked: [LinkChoice] {
-    let conversations = app.dashboard?.conversations ?? []
-    let projects = app.dashboard?.projects ?? []
-    let ticket = links.ticket.map { LinkChoice.ticket(TicketResult(key: $0)) }
-    let project = links.project.map { path in
-      LinkChoice.project(projects.first { $0.path == path } ?? Project(path: path))
-    }
-    let chats = links.conversationKeys.map { key in
-      LinkChoice.chat(conversations.first { $0.key == key }.map(LinkChat.init) ?? LinkChat(key: key))
-    }
-
-    return [ticket, project].compactMap { $0 } + (events.value ?? []).map { .event(PlanningEvent($0)) } + chats
-      + links.urls.map(LinkChoice.url)
-  }
-
-  private var offer: LinkOffer {
-    LinkOffer(
-      work: true, pulls: false, events: true, projects: true, web: true,
-      chats: (app.dashboard?.conversations ?? []).map(LinkChat.init))
-  }
-
-  private var rules: LinkRules {
-    LinkRules(
-      linked: Set(linked.map(\.id)), single: [.ticket, .project],
-      full: LinkRules.full([.chat: links.conversationKeys.count]))
+    links.choices(projects: app.dashboard?.projects ?? [], chats: chats)
+      + (events.value ?? []).map { .event(PlanningEvent($0)) }
   }
 
   private func change(_ choice: LinkChoice, set: Bool) {
@@ -159,10 +140,6 @@ struct TodoEditor: View {
   // An event keeps its link itself, so it changes now; the rest saves with the todo.
   private func linkAsync(_ choice: LinkChoice, set: Bool) async -> Bool {
     switch choice {
-    case .ticket(let ticket): links.ticket = set ? ticket.key : nil
-    case .project(let project): links.project = set ? project.path : nil
-    case .chat(let chat): links.conversationKeys = TodoLinks.with(links.conversationKeys, chat.key, set: set)
-    case .url(let url): links.urls = TodoLinks.with(links.urls, url, set: set)
     case .event(let event):
       let what = set ? "Couldn't link \(event.title)" : "Couldn't remove the link to \(event.title)"
       let done: Void? = await app.attempt(what) {
@@ -172,7 +149,7 @@ struct TodoEditor: View {
       await loadEvents()
 
       return done != nil
-    case .todo, .pull: break
+    default: links.change(choice, set: set)
     }
 
     return true

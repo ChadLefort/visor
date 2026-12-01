@@ -21,6 +21,24 @@ export const SLASH_COMMANDS = {
   },
 } as const satisfies Record<string, { argument?: string; description: string }>;
 
+export const matchingCommands = <Command extends { name: string; searchOnly?: boolean }>(
+  commands: readonly Command[],
+  content: string,
+): Command[] => {
+  const typed = /^\/(\S*)$/.exec(content)?.[1];
+
+  if (typed === undefined) return [];
+
+  const query = typed.toLowerCase();
+
+  return commands
+    .filter((command) => command.name.includes(query) && (query || !command.searchOnly))
+    .sort(
+      (first, second) =>
+        Number(second.name.startsWith(query)) - Number(first.name.startsWith(query)),
+    );
+};
+
 /**
  * What `/thinking` asks for in a Visor chat: on its own it flips whether chats show thinking, `on`
  * and `off` set that, and a level the model offers sets this chat's thinking level. Its `off`

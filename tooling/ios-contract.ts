@@ -33,6 +33,7 @@ import {
   TWO_FACTOR_COOKIE_SUFFIX,
   TWO_FACTOR_METHODS,
 } from '@visor/shared/auth';
+import { MAX_CALENDAR_RANGE_DAYS } from '@visor/shared/calendar';
 import { MAX_TICKET_SUMMARY } from '@visor/shared/chats';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
@@ -123,6 +124,7 @@ import {
   TERMINAL_CHAT_EVENTS,
   TERMINAL_CHAT_LIMITS,
   TerminalChatAgentStateSchema,
+  terminalMenu,
 } from '@visor/shared/terminal-chat';
 import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/terminals';
 import { THINKING_FOLD } from '@visor/shared/thinking';
@@ -232,6 +234,7 @@ const limits = () => ({
   commitMessage: MAX_COMMIT_MESSAGE_LENGTH,
   modelProvider: MAX_PROVIDER_LENGTH,
   modelId: MAX_MODEL_ID_LENGTH,
+  calendarRangeDays: MAX_CALENDAR_RANGE_DAYS,
   attachments: {
     images: MAX_IMAGES,
     imageLength: MAX_IMAGE_LENGTH,
@@ -276,8 +279,14 @@ const terminalContract = () => ({
   agentMarks: AGENT_CLIS.map(({ command, mark }) => ({ command, mark })),
   chatHarnesses: CHAT_HARNESS_IDS,
   chatHarnessNames: CHAT_HARNESS_NAMES,
-  chatCommands: TERMINAL_CHAT_COMMANDS,
+  chatCommands: Object.fromEntries(
+    Object.entries(TERMINAL_CHAT_COMMANDS).map(([id, { menu: _menu, ...commands }]) => [
+      id,
+      commands,
+    ]),
+  ),
   chatDefaultCommands: DEFAULT_HARNESS_COMMANDS,
+  chatMenus: Object.fromEntries(CHAT_HARNESS_IDS.map((id) => [id, terminalMenu(id)])),
   chatCompactCommand: COMPACT_COMMAND,
   chatLimits: TERMINAL_CHAT_LIMITS,
   chatEvents: TERMINAL_CHAT_EVENTS,

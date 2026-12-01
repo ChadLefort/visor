@@ -3,6 +3,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { RexStatus } from '@visor/shared/rex';
 import type { TerminalChatSnapshot } from '@visor/shared/terminal-chat';
 import { eventually } from '@visor/testing/eventually.fixture';
 
@@ -18,6 +19,67 @@ const menu = (question: string, options: readonly string[]) =>
     `  ${options.length + 2}. Chat about this`,
     'Enter to select · Tab/Arrow keys to navigate · Esc to cancel',
   ].join('\n');
+
+test('a screen read still running when the pane stops working leaves no thought behind', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+  const thought = 'Two commits are in, and the bench work is still uncommitted.';
+  const reads: ((screen: string) => void)[] = [];
+  let status: RexStatus = 'working';
+  let onStatus: ((next: RexStatus) => void) | undefined;
+
+  mkdirSync(claudeFolder(home), { recursive: true });
+  writeFileSync(
+    join(claudeFolder(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl'),
+    harnesses[0]?.started ?? '',
+  );
+
+  const service = createTerminalChatService({
+    home: () => home,
+    openFiles: async () => [],
+    debounceMs: 5,
+    pollMs: 20,
+  });
+
+  const snapshots: TerminalChatSnapshot[] = [];
+
+  const stop = service.followPane(
+    {
+      paneKey: 'rex:session:block',
+      program: 'claude',
+      cwd,
+      status: () => status,
+      subscribeStatus: (next) => {
+        onStatus = next;
+
+        return () => {};
+      },
+      readScreen: () =>
+        new Promise<string>((resolve) => {
+          reads.push(resolve);
+        }),
+    },
+    (snapshot) => snapshots.push(snapshot),
+  );
+
+  try {
+    await eventually(() => reads.length > 0 && snapshots.length > 0);
+
+    status = 'idle';
+    onStatus?.(status);
+
+    for (const finish of reads) finish(`⏺ ${thought} · summary\n\n* Stewing…`);
+
+    const seen = snapshots.length;
+
+    onStatus?.(status);
+    await eventually(() => snapshots.length > seen);
+
+    expect(snapshots.at(-1)?.messages.filter((message) => message.thinking)).toEqual([]);
+  } finally {
+    stop();
+    rmSync(home, { recursive: true, force: true });
+  }
+});
 
 test("shows a Claude Code question only its screen holds, and follows it as it's answered", async () => {
   const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));

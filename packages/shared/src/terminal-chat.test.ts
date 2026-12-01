@@ -12,6 +12,7 @@ import {
   TerminalChatSessionSchema,
   TerminalChatSnapshotSchema,
   TerminalChatStateSchema,
+  terminalMenu,
 } from './terminal-chat';
 import commandFixtures from './terminal-chat-commands.fixtures.json';
 import questionFixtures from './terminal-chat-questions.fixtures.json';
@@ -122,5 +123,21 @@ describe('slash commands and encodeQuestionAnswers', () => {
         answers as Parameters<typeof encodeQuestionAnswers>[1],
       ),
     ).toEqual(steps as ReturnType<typeof encodeQuestionAnswers>);
+  });
+});
+
+describe('terminalMenu', () => {
+  test("leads with Visor's /thinking only where the agent takes a level and has none of its own", () => {
+    expect(terminalMenu('claude')[0]).toEqual(
+      expect.objectContaining({ typed: '/thinking', thinking: true }),
+    );
+    expect(terminalMenu('claude')).toContainEqual(
+      expect.objectContaining({ name: 'effort', typed: '/effort' }),
+    );
+    expect(terminalMenu('pi').filter(({ name }) => name === 'thinking')).toEqual([
+      expect.not.objectContaining({ thinking: true }),
+    ]);
+    expect(terminalMenu('antigravity')).toEqual([]);
+    expect(terminalMenu(null)).toEqual([]);
   });
 });

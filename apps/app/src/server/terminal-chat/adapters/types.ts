@@ -30,7 +30,6 @@ export type SubagentListing = {
 export type ParsedTranscript = {
   messages: Message[];
   tools: LiveTool[];
-  thinking?: string;
   thinkingLevel?: ThinkingLevel;
   model?: string;
   lastModelAtMs?: number;

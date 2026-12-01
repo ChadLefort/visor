@@ -1,21 +1,20 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { ContextSnapshot } from '@visor/shared/conversation';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
-import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
 import {
   modelPickerCommand,
   modelSwitchCommand,
   resumeSessionCommand,
   TERMINAL_CHAT_COMMANDS,
   TERMINAL_CHAT_LIMITS,
+  terminalMenu,
   terminalThinkingCommand,
 } from '@visor/shared/terminal-chat';
 import type {
-  AgentCommand,
-  AgentSkill,
   TerminalChatHarness,
   TerminalChatModel,
   TerminalChatSnapshot,
+  TerminalMenuItem,
 } from '@visor/shared/terminal-chat';
 import type { ModelOption } from '@visor/shared/types';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
@@ -489,7 +488,7 @@ type ChatFooterProps = {
   question?: TerminalChatSnapshot['question'];
   queued: TerminalChatSnapshot['queued'];
   readOnly: boolean;
-  commands: SlashCommand[];
+  commands: (skills: TerminalMenuItem[]) => SlashCommand[];
   showJumpToLatest: boolean;
   onJumpToLatest: () => void;
   statusline: ReactNode;
@@ -549,7 +548,7 @@ const ChatFooter: FC<ChatFooterProps> = ({
           error={send.error}
           label={`Message ${name}`}
           placeholder={`Message ${name}...`}
-          commands={[...commands, ...skills.map((skill) => skillCommand(skill, terminalId))]}
+          commands={commands(skills)}
           fileMentions={folder ? fileMentions : undefined}
           onVoice={sendVoice}
         >
@@ -560,35 +559,22 @@ const ChatFooter: FC<ChatFooterProps> = ({
   );
 };
 
-const agentCommand = (
-  { name, description, argument, showsInTerminal }: AgentCommand,
+const menuCommand = (
+  { name, description, typed, argument, searchOnly, showsInTerminal }: TerminalMenuItem,
   terminalId: string,
   onSwitchToTerminal: () => void,
 ): SlashCommand => ({
   name,
   description,
+  typed,
   ...(argument ? { argument } : {}),
+  ...(searchOnly ? { searchOnly } : {}),
   run: (given) => {
-    void sendTerminalPrompt(terminalId, given ? `/${name} ${given}` : `/${name}`).catch(
-      (error: unknown) => toast.error(`Couldn't send /${name}`, { error }),
+    void sendTerminalPrompt(terminalId, given ? `${typed} ${given}` : typed).catch(
+      (error: unknown) => toast.error(`Couldn't send ${typed}`, { error }),
     );
 
     if (showsInTerminal && !given) onSwitchToTerminal();
-  },
-});
-
-const skillCommand = (
-  { name, description, prefix }: AgentSkill,
-  terminalId: string,
-): SlashCommand => ({
-  name,
-  description,
-  argument: '[request]',
-  searchOnly: true,
-  run: (request) => {
-    void sendTerminalPrompt(terminalId, `${prefix}${name}${request ? ` ${request}` : ''}`).catch(
-      (error: unknown) => toast.error(`Couldn't send ${prefix}${name}`, { error }),
-    );
   },
 });
 
@@ -650,14 +636,12 @@ const useTerminalChatActions = (
     if (!argument.trim()) onSwitchToTerminal();
   };
 
-  const { menu, thinking: thinks } = TERMINAL_CHAT_COMMANDS[activeHarness];
-
-  const commands: SlashCommand[] = [
-    ...(thinks && !menu.some((command) => command.name === 'thinking')
-      ? [{ name: 'thinking', description: SLASH_COMMANDS.thinking.description, run: thinking }]
-      : []),
-    ...menu.map((command) => agentCommand(command, terminalId, onSwitchToTerminal)),
-  ];
+  const commands = (skills: TerminalMenuItem[]): SlashCommand[] =>
+    [...terminalMenu(activeHarness), ...skills].map((item) =>
+      item.thinking
+        ? { ...menuCommand(item, terminalId, onSwitchToTerminal), run: thinking }
+        : menuCommand(item, terminalId, onSwitchToTerminal),
+    );
 
   const selectModel = (modelId: string) => {
     if (!modelSwitchCommand(modelId, activeHarness)) {

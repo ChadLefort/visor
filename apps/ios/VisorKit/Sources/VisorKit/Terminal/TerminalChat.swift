@@ -341,8 +341,8 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
         ? "Pick the level in \(thinking.command)." : "Use one of: \(thinking.levels.joined(separator: ", ")).")
   }
 
-  public static func agentCommands(harness: String?) -> [AgentCommand] {
-    Contract.shared.terminal.chatCommands(for: harness).menu
+  public static func menu(harness: String?) -> [TerminalMenuItem] {
+    harness.flatMap { Contract.shared.terminal.chatMenus[$0] } ?? []
   }
 
   public static func resumePickerCommand(harness: String? = nil) -> String {

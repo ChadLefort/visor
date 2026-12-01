@@ -143,15 +143,13 @@ struct TerminalChatView: View {
   }
 
   private func setThinking(_ argument: String) {
-    switch TerminalChatSnapshot.thinkingCommand(harness: model.snapshot?.harness, argument: argument) {
-    case .command(let command)?:
-      Task {
-        _ = await typeCommand(command)
-      }
+    SlashCommands.terminalThinking(
+      harness: model.snapshot?.harness, argument, app: app, type: typeInBackground, show: onOpenTerminal)
+  }
 
-      if argument.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { onOpenTerminal() }
-    case .error(let message)?: app.failure = message
-    case nil: break
+  private func typeInBackground(_ command: String) {
+    Task {
+      _ = await typeCommand(command)
     }
   }
 
@@ -235,15 +233,8 @@ struct TerminalChatView: View {
   }
 
   private var commands: [SlashCommand] {
-    let harness = model.snapshot?.harness
-    let agent = SlashCommands.agent(
-      harness: harness, type: { command in Task { _ = await typeCommand(command) } }, show: onOpenTerminal)
-    let thinks =
-      TerminalChatSnapshot.thinkingLevels(harness: harness) != nil && !agent.contains { $0.name == "thinking" }
-
-    let skills = menus.skillCommands { command in Task { _ = await typeCommand(command) } }
-
-    return (thinks ? [SlashCommand("thinking", run: setThinking)] : []) + agent + skills
+    SlashCommands.terminal(
+      harness: model.snapshot?.harness, skills: menus.skills, app: app, type: typeInBackground, show: onOpenTerminal)
   }
 
   private func send() {

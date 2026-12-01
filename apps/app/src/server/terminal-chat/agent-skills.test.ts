@@ -31,6 +31,8 @@ const setUp = () => {
   place(repo, {
     '.git/HEAD': 'ref: refs/heads/main\n',
     '.claude/skills/deploy/SKILL.md': skill('deploy', 'Deploy the app'),
+    '.claude/commands/clear.md': 'Clear it the owner way\n',
+    '.codex/skills/review/SKILL.md': skill('review', 'Review like the team does'),
     '.opencode/command/ship.md': '---\ndescription: Ship it\n---\nShip.',
     'app/readme.md': 'App',
   });
@@ -39,9 +41,9 @@ const setUp = () => {
 };
 
 const typed = (skills: ReturnType<typeof readAgentSkills>) =>
-  skills.map(({ name, prefix, description }) => `${prefix}${name} ${description}`);
+  skills.map(({ typed: text, description }) => `${text} ${description}`);
 
-test("each agent lists the skills and commands it would load from the pane's folder, typed its own way", () => {
+test("each agent lists the skills and commands it would load from the pane's folder, typed its own way, past its own commands", () => {
   const { home, cwd } = setUp();
 
   expect(typed(readAgentSkills('claude', cwd, home))).toEqual([
@@ -55,6 +57,7 @@ test("each agent lists the skills and commands it would load from the pane's fol
   ]);
   expect(typed(readAgentSkills('codex', cwd, home))).toEqual([
     '$pdf Read PDFs',
+    '$review Review like the team does',
     '$rustdoc Write Rust docs',
   ]);
   expect(typed(readAgentSkills('opencode', cwd, home))).toEqual(['/ship Ship it']);

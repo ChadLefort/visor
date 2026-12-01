@@ -2,7 +2,6 @@ import SwiftUI
 import VisorKit
 
 struct CalendarRead {
-  let window: DateInterval
   let agenda: [Occurrence]
   let problems: [String]
 }
@@ -12,16 +11,13 @@ struct CalendarPage: View, Equatable {
   let period: DateInterval
   let events: CalendarDays
   let focus: Date
-  let loading: Bool
   let open: (Occurrence) -> Void
   let pick: (Date, CalendarScope?) -> Void
 
   // oxlint-disable-next-line visor/comments
   // Pages skip the closures, which change with every redraw of the calendar, so a swipe redraws only the pages it changes.
   static func == (lhs: CalendarPage, rhs: CalendarPage) -> Bool {
-    (lhs.scope, lhs.period, lhs.events, lhs.focus, lhs.loading) == (
-      rhs.scope, rhs.period, rhs.events, rhs.focus, rhs.loading
-    )
+    (lhs.scope, lhs.period, lhs.events, lhs.focus) == (rhs.scope, rhs.period, rhs.events, rhs.focus)
   }
 
   var body: some View {
@@ -50,7 +46,7 @@ private struct YearGrid: View {
           Button {
             let today = Calendar.current.startOfDay(for: .now)
 
-            pick(month.contains(today) ? today : month.start, .month)
+            pick(month.holds(today) ? today : month.start, .month)
           } label: {
             MiniMonth(month: month, busy: busy)
           }

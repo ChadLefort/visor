@@ -31,6 +31,8 @@ const DATA: Record<string, GithubPulls> = {
   closed: { login: 'owner', authored: [pull(6, 'closed', true)], reviewing: [] },
 };
 
+const EVERY_ONLY: Record<string, GithubPull[]> = { open: [pull(7, 'open')] };
+
 export const pullHistoryBackend = () => {
   const requests: string[] = [];
   let failHistory = false;
@@ -53,9 +55,14 @@ export const pullHistoryBackend = () => {
     }
 
     if (url.pathname === '/api/github/pulls/all') {
-      const listed = DATA[url.searchParams.get('state') ?? 'open'];
+      const state = url.searchParams.get('state') ?? 'open';
+      const listed = DATA[state];
 
-      return Response.json([...(listed?.authored ?? []), ...(listed?.reviewing ?? [])]);
+      return Response.json([
+        ...(listed?.authored ?? []),
+        ...(listed?.reviewing ?? []),
+        ...(EVERY_ONLY[state] ?? []),
+      ]);
     }
 
     return Response.json({ error: 'No live services in this fixture.' }, { status: 404 });

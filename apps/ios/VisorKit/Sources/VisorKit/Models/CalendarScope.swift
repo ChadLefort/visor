@@ -50,7 +50,7 @@ public enum CalendarScope: String, CaseIterable, Sendable {
   }
 
   // oxlint-disable-next-line visor/comments
-  // The server reads at most 366 days at once, so a year is read on its own and the rest as three months, which
+  // The server reads at most a year at once, so a year is read on its own and the rest as three months, which
   // a day, week or month page and its neighbours all share.
   public func window(around date: Date, calendar: Calendar = .current) -> DateInterval {
     if self == .year { return period(from: date, calendar: calendar) }
@@ -66,6 +66,7 @@ public enum CalendarScope: String, CaseIterable, Sendable {
       var style = style
 
       style.calendar = calendar
+      style.locale = calendar.locale ?? .current
       style.timeZone = calendar.timeZone
 
       return date.formatted(style)

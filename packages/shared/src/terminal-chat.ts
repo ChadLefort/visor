@@ -4,6 +4,7 @@ import { ContextSnapshotSchema } from './conversation';
 import { ProviderUsageSnapshotSchema } from './models/provider-usage';
 import { RexStatusSchema } from './rex';
 import { RexPromptIdSchema } from './rex-prompt';
+import { SLASH_COMMANDS } from './slash-commands';
 import {
   CLAUDE_COMMANDS,
   CODEX_COMMANDS,
@@ -137,7 +138,15 @@ export type AgentCommand = {
   showsInTerminal?: true;
 };
 
-export type AgentSkill = { name: string; description: string; prefix: '/' | '$' };
+export type TerminalMenuItem = {
+  name: string;
+  description: string;
+  typed: string;
+  argument?: string;
+  showsInTerminal?: true;
+  searchOnly?: true;
+  thinking?: true;
+};
 
 export type TerminalChatHarnessCommands = {
   interrupt: TerminalChatInterrupt;
@@ -202,6 +211,23 @@ const harnessCommands = (
   harness && Object.hasOwn(TERMINAL_CHAT_COMMANDS, harness)
     ? TERMINAL_CHAT_COMMANDS[harness]
     : DEFAULT_HARNESS_COMMANDS;
+
+const THINKING_ITEM: TerminalMenuItem = {
+  name: 'thinking',
+  description: SLASH_COMMANDS.thinking.description,
+  typed: '/thinking',
+  argument: '[level]',
+  thinking: true,
+};
+
+export const terminalMenu = (harness: TerminalChatHarness | null): TerminalMenuItem[] => {
+  const { menu, thinking } = harnessCommands(harness);
+  const own = menu.map((command) => ({ ...command, typed: `/${command.name}` }));
+
+  return thinking && !menu.some((command) => command.name === 'thinking')
+    ? [THINKING_ITEM, ...own]
+    : own;
+};
 
 export const modelPickerCommand = (harness: TerminalChatHarness | null = null): string =>
   harnessCommands(harness).modelPicker;

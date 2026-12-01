@@ -386,14 +386,11 @@ const narrow = <T extends Narrowable>(
   };
 };
 
-const combined = (data: GithubPulls | undefined) =>
-  uniquePulls([...(data?.authored ?? []), ...(data?.reviewing ?? [])]);
-
 const tabCounts = (
   open: GithubPulls | undefined,
   every: GithubPull[] | undefined,
 ): Partial<Record<GithubTab, number>> => ({
-  all: open && every ? uniquePulls([...every, ...combined(open)]).length : undefined,
+  all: every?.length,
   mine: open?.authored.length,
   review: open?.reviewing.length,
 });
@@ -434,7 +431,7 @@ const usePullLists = (tab: GithubTab, show: readonly string[]) => {
 
   const every = everyRead.flatMap((query) => query.data ?? []);
   const authored = uniquePulls(read.flatMap((query) => query.data?.authored ?? []));
-  const all = uniquePulls([...every, ...read.flatMap((query) => combined(query.data))]);
+  const all = uniquePulls(every);
   const source = tab === 'all' ? all : tab === 'review' ? open.data?.reviewing : authored;
 
   return {

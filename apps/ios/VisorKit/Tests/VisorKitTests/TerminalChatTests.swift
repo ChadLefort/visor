@@ -86,7 +86,6 @@ import Testing
   #expect(snapshot.status == .working)
   #expect(snapshot.sessionId == "session-abc")
   #expect(snapshot.model == "claude-sonnet-4-6")
-  #expect(snapshot.thinking == "Reading the diff")
   #expect(snapshot.messages.count == 2)
   #expect(snapshot.tools.count == 1)
   #expect(snapshot.hasEarlier)
@@ -158,7 +157,6 @@ import Testing
   #expect(snapshot.interrupt == .ctrlC)
   #expect(snapshot.state == .unsupported)
   #expect(snapshot.model == nil)
-  #expect(snapshot.thinking == nil)
 }
 
 @Test func decodesRexPaneChatHarnessAndRemainsBackwardCompatible() throws {

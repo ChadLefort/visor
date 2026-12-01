@@ -5,7 +5,6 @@ struct TodosView: View {
   @Environment(AppModel.self) private var app
   @State private var editing: OwnerTodo?
   @State private var completed = 0
-  @State private var adding = false
 
   var body: some View {
     let groups = TodoGroups(app.dashboard?.todos ?? [])
@@ -31,7 +30,6 @@ struct TodosView: View {
     }
     .listScreen()
     .pageTitle("Todos")
-    .scrollDismissesKeyboard(.immediately)
     .refreshable { await app.refresh() }
     .sensoryFeedback(.success, trigger: completed)
     .overlay {
@@ -42,11 +40,9 @@ struct TodosView: View {
     }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
-        Button("Add a todo", systemImage: "plus") { adding = true }.tint(Palette.text)
+        Button("Add a todo", systemImage: "plus") { app.addingTodo = true }.tint(Palette.text)
       }
     }
-    .toolbarVisibility(adding ? .hidden : .automatic, for: .tabBar)
-    .overlay { TodoComposer(shown: $adding) }
     .sheet(item: $editing) { TodoEditor(todo: $0).failureAlert() }
   }
 

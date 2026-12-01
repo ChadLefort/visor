@@ -105,6 +105,8 @@ export const CalendarEventSchema = z.strictObject({
   updatedAt: CalendarInstantSchema,
 });
 
+export const MAX_CALENDAR_RANGE_DAYS = 366;
+
 export const CalendarRangeSchema = z
   .strictObject({
     start: CalendarDateSchema,
@@ -113,8 +115,11 @@ export const CalendarRangeSchema = z
   })
   .check(
     z.refine(
-      ({ start, end }) => start < end && Date.parse(end) - Date.parse(start) <= 366 * 86_400_000,
-      { error: 'Choose a range of 1 to 366 days, with an exclusive end date.' },
+      ({ start, end }) =>
+        start < end && Date.parse(end) - Date.parse(start) <= MAX_CALENDAR_RANGE_DAYS * 86_400_000,
+      {
+        error: `Choose a range of 1 to ${MAX_CALENDAR_RANGE_DAYS} days, with an exclusive end date.`,
+      },
     ),
   );
 

@@ -364,22 +364,30 @@ struct CodeLine: View {
   let kind: PatchFile.Line.Kind
   var highlighted: AttributedString?
 
+  private static let numberWidth: CGFloat = 38
+  private static let markerWidth: CGFloat = 10
+  private static let spacing: CGFloat = 10
+  private static let trailing: CGFloat = 16
+
   // oxlint-disable-next-line visor/comments
   // A lazy stack is only as wide as the rows it has drawn, so it's sized to the widest line up front.
   static func width(_ lines: [String]) -> CGFloat {
     let face = UIFont(name: Fonts.monoFace, size: 13) ?? .monospacedSystemFont(ofSize: 13, weight: .regular)
+    // oxlint-disable-next-line visor/comments
+    // Scaled as SwiftUI scales a custom font.
     let font = UIFontMetrics(forTextStyle: .body).scaledFont(for: face)
     let widest = lines.sorted { $0.count > $1.count }.prefix(20).map { line in
       (line.replacingOccurrences(of: "\t", with: "        ") as NSString).size(withAttributes: [.font: font]).width
     }
 
-    return 38 + 10 + 10 * 2 + 16 + (widest.max() ?? 0).rounded(.up)
+    return numberWidth + markerWidth + spacing * 2 + trailing + (widest.max() ?? 0).rounded(.up)
   }
 
   var body: some View {
-    HStack(alignment: .top, spacing: 10) {
-      Text(number.map(String.init) ?? "").frame(width: 38, alignment: .trailing).foregroundStyle(Palette.dim)
-      Text(marker).frame(width: 10).foregroundStyle(tint)
+    HStack(alignment: .top, spacing: Self.spacing) {
+      Text(number.map(String.init) ?? "").frame(width: Self.numberWidth, alignment: .trailing)
+        .foregroundStyle(Palette.dim)
+      Text(marker).frame(width: Self.markerWidth).foregroundStyle(tint)
       Text(highlighted.flatMap { $0.characters.isEmpty ? nil : $0 } ?? AttributedString(text.isEmpty ? " " : text))
         .foregroundStyle(kind == .removed ? Palette.muted : Palette.text)
         .opacity(kind == .removed && highlighted != nil ? 0.7 : 1)
@@ -387,7 +395,7 @@ struct CodeLine: View {
         .textSelection(.enabled)
     }
     .font(.mono(13))
-    .padding(.trailing, 16)
+    .padding(.trailing, Self.trailing)
     .padding(.vertical, 1)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(tint.opacity(0.13))

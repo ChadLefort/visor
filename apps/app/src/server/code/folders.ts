@@ -43,14 +43,14 @@ const readIdentities = async (paths: string[]) =>
     await Promise.all(paths.map(async (path) => [path, await folderIdentity(path)] as const)),
   );
 
+export type KnownFolder = (folder: string) => Promise<boolean>;
+
 /**
  * Whether the Code view may read a folder, asked on every file read, save and language server
  * message. The folders are read again once `version` moves, as it does with every commit that could
  * add or remove one, after `maxAgeMs` for what lives outside the Harness, like a folder renamed on
  * disk, at once after `forget`, or when a folder allowed before is no longer what it was.
  */
-export type KnownFolder = (folder: string) => Promise<boolean>;
-
 export const codeFolderCheck = (
   read: () => Promise<string[]>,
   version: () => number,

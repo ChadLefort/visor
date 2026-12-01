@@ -513,20 +513,28 @@ const readTicketPulls = async (
   owners: { login: string; organizations: string[] },
   signal?: AbortSignal,
 ) => {
-  const pulls = await searchPulls(command, `"${key}"`, owners, signal);
+  const pulls = await searchPulls(command, `"${key}"`, ownerQualifiers(owners), signal);
   const named = new RegExp(`\\b${key}\\b`);
 
   return pulls.filter((pull) => named.test(pull.title) || named.test(pull.branch));
 };
 
+const ownerQualifiers = (
+  owners: { login: string; organizations: string[] },
+  scope?: GithubRepositories,
+) => [
+  ...(scope === 'organizations' ? [] : [`user:${owners.login}`]),
+  ...(scope === 'mine' ? [] : owners.organizations.map((name) => `org:${name}`)),
+];
+
 const searchPulls = async (
   command: GhCommand,
   query: string,
-  owners: { login: string; organizations: string[] },
+  owners: string[],
   signal?: AbortSignal,
   first = 20,
 ) => {
-  const scope = [`user:${owners.login}`, ...owners.organizations.map((name) => `org:${name}`)];
+  if (!owners.length) return [];
 
   const data = await graphql(
     command,
@@ -536,7 +544,7 @@ const searchPulls = async (
           nodes { ... on PullRequest { ${PULL_FIELDS} } }
         }
       }`,
-    { q: `${query} is:pr archived:false sort:updated-desc ${scope.join(' ')}` },
+    { q: `${query} is:pr archived:false sort:updated-desc ${owners.join(' ')}` },
     signal,
   );
 
@@ -805,7 +813,6 @@ const readRun = async (
 const ViewedFilesSchema = lenient({
   repository: lenient({
     pullRequest: lenient({
-      id: LooseTextSchema,
       files: lenient({
         nodes: looseList(lenient({ path: LooseTextSchema, viewerViewedState: LooseTextSchema })),
         pageInfo: lenient({ hasNextPage: Flag, endCursor: Filled }),
@@ -816,6 +823,8 @@ const ViewedFilesSchema = lenient({
 
 const VIEWED_PAGES = 30;
 
+// oxlint-disable-next-line visor/comments
+// What the owner marked Viewed on GitHub; GitHub clears a mark itself once the file changes again.
 const readViewedFiles = async (
   command: GhCommand,
   repository: string,
@@ -824,7 +833,6 @@ const readViewedFiles = async (
 ) => {
   const { owner, name } = splitRepository(repository);
   const paths: string[] = [];
-  let id = '';
   let after: string | undefined;
 
   for (let page = 0; page < VIEWED_PAGES; page += 1) {
@@ -834,7 +842,6 @@ const readViewedFiles = async (
       `query ($owner: String!, $name: String!, $number: Int!${after ? ', $after: String!' : ''}) {
         repository(owner: $owner, name: $name) {
           pullRequest(number: $number) {
-            id
             files(first: 100${after ? ', after: $after' : ''}) {
               nodes { path viewerViewedState }
               pageInfo { hasNextPage endCursor }
@@ -848,7 +855,6 @@ const readViewedFiles = async (
 
     const { pullRequest } = data.repository;
 
-    id = pullRequest.id;
     paths.push(
       ...pullRequest.files.nodes
         .filter((file) => file.viewerViewedState === 'VIEWED')
@@ -861,7 +867,32 @@ const readViewedFiles = async (
     if (!after) break;
   }
 
-  return { id, paths };
+  return paths;
+};
+
+const PullIdSchema = lenient({
+  repository: lenient({ pullRequest: lenient({ id: LooseTextSchema }) }),
+});
+
+const readPullId = async (command: GhCommand, repository: string, number: number) => {
+  const { owner, name } = splitRepository(repository);
+
+  const data = await graphql(
+    command,
+    PullIdSchema,
+    `
+      query ($owner: String!, $name: String!, $number: Int!) {
+        repository(owner: $owner, name: $name) {
+          pullRequest(number: $number) {
+            id
+          }
+        }
+      }
+    `,
+    { owner, name, number },
+  );
+
+  return data.repository.pullRequest.id;
 };
 
 const markViewed = (command: GhCommand, id: string, path: string, viewed: boolean) =>
@@ -1314,20 +1345,10 @@ export const createGithubPanel = (
   const ownPulls = (state: GithubPullsQuery['state']) =>
     authoredReads.read(state, () => readAuthored(command, state));
 
-  const everyReads = createPromiseCache<GithubPullsQuery['state'], GithubPull[]>({
+  const everyReads = createPromiseCache<string, GithubPull[]>({
     ttlMs: AUTHORED_FRESH,
-    maxEntries: 3,
+    maxEntries: 9,
   });
-
-  const everyPull = async (state: GithubPullsQuery['state'] = 'open') => {
-    const [account, current] = await Promise.all([accounts(), scope()]);
-
-    const found = await everyReads.read(state, () =>
-      searchPulls(command, STATE_SEARCH[state], account, undefined, EVERY_PULL_LIMIT),
-    );
-
-    return found.filter((pull) => shows(current, account.login, pull.repository));
-  };
 
   // Search sometimes answers with nothing and doesn't say so. Empty is the usual answer, so it's
   // only asked again when the last answer had review requests.
@@ -1373,6 +1394,28 @@ export const createGithubPanel = (
       authored,
       reviewing: reviewing.filter((pull) => shows(current, login, pull.repository)),
     };
+  };
+
+  const everyPull = async (
+    signal?: AbortSignal,
+    state: GithubPullsQuery['state'] = 'open',
+  ): Promise<GithubPull[]> => {
+    const [account, current] = await Promise.all([accounts(), scope()]);
+
+    const [found, own] = await Promise.all([
+      everyReads.read(`${current ?? 'all'}:${state}`, () =>
+        searchPulls(
+          command,
+          STATE_SEARCH[state],
+          ownerQualifiers(account, current),
+          undefined,
+          EVERY_PULL_LIMIT,
+        ),
+      ),
+      visiblePulls(signal, state),
+    ]);
+
+    return uniquePulls([...found, ...own.authored, ...own.reviewing]);
   };
 
   const shown = async <T>(repository: string, use: () => Promise<T>) => {
@@ -1423,11 +1466,11 @@ export const createGithubPanel = (
       }),
     readViewedFiles: (repository: string, number: number, signal?: AbortSignal) =>
       shown(repository, async () => ({
-        paths: (await readViewedFiles(command, repository, number, signal)).paths,
+        paths: await readViewedFiles(command, repository, number, signal),
       })),
     setViewedFile: (repository: string, number: number, path: string, viewed: boolean) =>
       shown(repository, async () => {
-        const { id } = await readViewedFiles(command, repository, number);
+        const id = await readPullId(command, repository, number);
 
         if (!id) throw new GithubError(GITHUB_READ_FAILED);
 
@@ -1450,7 +1493,7 @@ export const createGithubPanel = (
       }
 
       const [account, current] = await Promise.all([accounts(), scope()]);
-      const found = await searchPulls(command, term, account, signal);
+      const found = await searchPulls(command, term, ownerQualifiers(account), signal);
 
       return found.filter((pull) => shows(current, account.login, pull.repository));
     },

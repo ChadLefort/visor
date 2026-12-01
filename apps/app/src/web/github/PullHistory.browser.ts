@@ -67,7 +67,7 @@ for (const width of [390, 1280]) {
 
       await fakeBackend(page, backend.handleRequest);
       await openFixture(new URL('./PullHistory.fixture.tsx', import.meta.url));
-      await rows(page, ['open change 1', 'open change 2', 'open change 3']);
+      await rows(page, ['open change 1', 'open change 2', 'open change 3', 'open change 7']);
       await openStates(page);
       await statesFit(page);
       await chooseState(page, 'merged');

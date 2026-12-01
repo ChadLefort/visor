@@ -3,7 +3,6 @@ import VisorKit
 
 struct NewChatComposer: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @FocusState private var focused: Bool
   @State private var text = ""
   @State private var folder: Project?
@@ -22,41 +21,18 @@ struct NewChatComposer: View {
 
   var body: some View {
     // Always here, though empty while it's put away, so the draft and the sheets outlive it.
-    ZStack(alignment: .bottom) {
-      if app.compose != nil {
-        Palette.bg.opacity(0.55)
-          .ignoresSafeArea()
-          .onTapGesture { dismiss() }
-          .accessibilityHidden(true)
-          .transition(.opacity)
+    ComposerOverlay(shown: app.compose != nil, dismiss: dismiss) {
+      VStack(spacing: 8) {
+        menus
 
-        VStack(spacing: 8) {
-          menus
-
-          ComposerCard(
-            text: $text, focused: $focused, placeholder: "Ask Visor anything", dictation: dictation,
-            canSend: canSend, attach: { attaching = true }, tray: tray, chips: chips, send: send
-          )
-        }
-        .disabled(sending)
-        .environment(\.composerCaret, app.homeEye)
-        // The tab bar's edges, measured on an iPhone 17.
-        .padding(.horizontal, MascotButton.inset)
-        .padding(.bottom, 8)
-        .composerFade()
-        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-        .accessibilityAddTraits(.isModal)
-        .accessibilityAction(.escape) { dismiss() }
+        ComposerCard(
+          text: $text, focused: $focused, placeholder: "Ask Visor anything", dictation: dictation,
+          canSend: canSend, attach: { attaching = true }, tray: tray, chips: chips, send: send
+        )
       }
+      .disabled(sending)
+      .environment(\.composerCaret, app.homeEye)
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-    .simultaneousGesture(
-      DragGesture(minimumDistance: 20).onEnded { swipe in
-        if swipe.translation.height > 40 && abs(swipe.translation.width) < swipe.translation.height { dismiss() }
-      },
-      isEnabled: app.compose != nil
-    )
-    .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy, value: app.compose != nil)
     .attachmentPickers(
       $attaching, images: $images, files: $files, client: app.client, link: { linking = true },
       folder: (folder?.name, { choosingFolder = true })
@@ -72,11 +48,8 @@ struct NewChatComposer: View {
       }
     }
     .sheet(isPresented: $picking, onDismiss: { focused = true }) {
-      ModelPickerSheet(current: current, thinking: thinking) { picked in
-        guard let chosen = picked.settings(thinking: thinking) else { return }
-
-        model = picked
-        thinking = chosen.thinkingLevel
+      ModelPickerSheet(current: current, thinking: thinking) {
+        choose($0)
       } pickThinking: {
         thinking = $0
       }
@@ -91,32 +64,21 @@ struct NewChatComposer: View {
     .onDisappear { dictation.cancel() }
   }
 
-  @ViewBuilder
   private var menus: some View {
-    if let matches = SlashCommands.matching(text, in: commands), !matches.isEmpty {
-      SlashPanel(commands: matches) { command in
-        if command.argument == nil {
-          command.run("")
-          text = ""
-        } else {
-          text = "/\(command.name) "
-        }
-      }
-    } else if let query = MentionSearch.query(in: text) {
-      MentionPanel(search: mentions) { token in
-        text = MentionSearch.replacing(query: query, in: text, with: token)
-      }
-    }
+    ComposerMenus(text: $text, commands: commands, mentions: mentions)
   }
 
   private var commands: [SlashCommand] {
     SlashCommands.newChat(
       model: current, thinking: thinking, app: app,
-      setModel: { picked in
-        model = picked
-        thinking = picked.settings(thinking: thinking)?.thinkingLevel ?? thinking
-      },
-      setThinking: { thinking = $0 })
+      setModel: choose, setThinking: { thinking = $0 })
+  }
+
+  private func choose(_ picked: ModelOption) {
+    guard let chosen = picked.settings(thinking: thinking) else { return }
+
+    model = picked
+    thinking = chosen.thinkingLevel
   }
 
   private var chips: some View {

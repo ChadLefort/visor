@@ -13,22 +13,56 @@ public struct TodoLinks: Sendable, Hashable {
     self.urls = urls
   }
 
-  public func created(title: String, notes: String) -> [String: JSONValue] {
-    var body: [String: JSONValue] = ["title": .string(title), "notes": .string(notes)]
-
-    if !conversationKeys.isEmpty { body["conversationKeys"] = .array(conversationKeys.map(JSONValue.string)) }
-
-    if !urls.isEmpty { body["urls"] = .array(urls.map(JSONValue.string)) }
-
-    if let ticket { body["ticket"] = .string(ticket) }
-
-    if let project { body["project"] = .string(project) }
-
-    return body
-  }
-
   public static func with(_ list: [String], _ value: String, set: Bool) -> [String] {
     set ? (list.contains(value) ? list : list + [value]) : list.filter { $0 != value }
+  }
+
+  public static func offer(chats: [LinkChat], events: Bool) -> LinkOffer {
+    LinkOffer(work: true, pulls: false, events: events, projects: true, web: true, chats: chats)
+  }
+
+  public func choices(projects: [Project], chats: [LinkChat]) -> [LinkChoice] {
+    let ticket = ticket.map { LinkChoice.ticket(TicketResult(key: $0)) }
+    let project = project.map { path in LinkChoice.project(projects.first { $0.path == path } ?? Project(path: path)) }
+    let linkedChats = conversationKeys.map { key in
+      LinkChoice.chat(chats.first { $0.key == key } ?? LinkChat(key: key))
+    }
+
+    return [ticket, project].compactMap { $0 } + linkedChats + urls.map(LinkChoice.url)
+  }
+
+  public func rules(_ choices: [LinkChoice]) -> LinkRules {
+    LinkRules(
+      linked: Set(choices.map(\.id)), single: [.ticket, .project],
+      full: LinkRules.full([.chat: conversationKeys.count]))
+  }
+
+  public mutating func change(_ choice: LinkChoice, set: Bool) {
+    switch choice {
+    case .ticket(let linked): ticket = set ? linked.key : nil
+    case .project(let linked): project = set ? linked.path : nil
+    case .chat(let chat): conversationKeys = Self.with(conversationKeys, chat.key, set: set)
+    case .url(let url): urls = Self.with(urls, url, set: set)
+    case .todo, .pull, .event: break
+    }
+  }
+}
+
+public struct NewTodo: Encodable, Sendable, Hashable {
+  public let title: String
+  public let notes: String
+  public let conversationKeys: [String]?
+  public let urls: [String]?
+  public let ticket: String?
+  public let project: String?
+
+  public init(title: String, notes: String, links: TodoLinks = TodoLinks()) {
+    self.title = title
+    self.notes = notes
+    conversationKeys = links.conversationKeys.isEmpty ? nil : links.conversationKeys
+    urls = links.urls.isEmpty ? nil : links.urls
+    ticket = links.ticket
+    project = links.project
   }
 }
 
