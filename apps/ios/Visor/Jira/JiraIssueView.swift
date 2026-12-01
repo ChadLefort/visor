@@ -41,7 +41,7 @@ struct JiraIssueView: View {
     }
     .animation(.easeOut(duration: 0.25), value: detail == nil)
     .listScreen()
-    .pageTitle(detail.map { "\(key) \($0.issue.summary)" } ?? key)
+    .pageTitle(key, more: detail?.issue.summary)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { toolbar }
     .overlay { ResourceStatus(resource: issue, failure: "Can't read \(key)", ghosted: true) }
