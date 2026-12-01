@@ -1,3 +1,4 @@
+import { repositoryName } from '@visor/shared/project-groups';
 import type { Project } from '@visor/shared/types';
 import { viewById } from '@visor/shared/views';
 import { Bone } from '@visor/ui/Skeleton';
@@ -6,7 +7,6 @@ import { ChevronDown, PanelTop } from 'lucide-react';
 import { useChatProject, useStartNewChat } from '~/web/chats/hooks';
 import { projectStyle } from '~/web/chats/projects/project-style';
 import { ProjectSwitcher } from '~/web/chats/projects/ProjectSwitcher';
-import { repositoryName } from '~/web/repositories/RepositoryPicker';
 import { useProjectMenuShape, useRememberProjectMenu } from '~/web/shell/sidebar-shape';
 import { usePaneJump } from '~/web/vim/usePaneJump';
 

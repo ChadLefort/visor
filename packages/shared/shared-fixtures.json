@@ -25,6 +25,7 @@
   "packages/shared/src/models/model-reference.fixtures.json",
   "packages/shared/src/models/model-settings.fixtures.json",
   "packages/shared/src/planning-links.fixtures.json",
+  "packages/shared/src/project-groups.fixtures.json",
   "packages/shared/src/push-envelope.fixtures.json",
   "packages/shared/src/rail.fixtures.json",
   "packages/shared/src/rex-actions.fixtures.json",

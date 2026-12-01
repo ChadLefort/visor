@@ -4,6 +4,7 @@ import type { ChatLink } from '@visor/shared/chats';
 import { PULL_REQUEST_URL } from '@visor/shared/github';
 import type { GithubPull } from '@visor/shared/github';
 import type { PlanningSource } from '@visor/shared/planning';
+import { repositoryName } from '@visor/shared/project-groups';
 import type { Worktree } from '@visor/shared/repositories';
 import type { Project } from '@visor/shared/types';
 import { useState } from 'react';
@@ -11,7 +12,6 @@ import { useState } from 'react';
 import { pullOptions, pullsOptions } from '~/web/github/queries';
 import { issueOptions } from '~/web/jira/queries';
 import type { LinkChoice } from '~/web/link-picker/link-choice';
-import { repositoryName } from '~/web/repositories/RepositoryPicker';
 
 import { rememberFolder } from './folders';
 

@@ -1,0 +1,178 @@
+[
+  {
+    "name": "chats go to their project, pinned projects lead, then folders that are not projects",
+    "projects": [
+      {
+        "path": "/work/visor",
+        "name": "Visor",
+        "color": "teal"
+      },
+      {
+        "path": "/work/site",
+        "name": "Site"
+      },
+      {
+        "path": "/work/notes",
+        "name": "Notes",
+        "color": "default"
+      }
+    ],
+    "pinned": ["/work/notes"],
+    "elsewhere": [],
+    "chats": [
+      {
+        "key": "a",
+        "repository": "/work/visor"
+      },
+      {
+        "key": "b"
+      },
+      {
+        "key": "c",
+        "repository": "/work/clones/api/"
+      },
+      {
+        "key": "d",
+        "repository": "/work/visor"
+      },
+      {
+        "key": "e"
+      }
+    ],
+    "groups": [
+      {
+        "path": "/work/notes",
+        "name": "Notes",
+        "known": true,
+        "tone": "muted",
+        "keys": []
+      },
+      {
+        "path": "/work/visor",
+        "name": "Visor",
+        "known": true,
+        "tone": "teal",
+        "keys": ["a", "d"]
+      },
+      {
+        "path": "/work/site",
+        "name": "Site",
+        "known": true,
+        "tone": "muted",
+        "keys": []
+      },
+      {
+        "path": "/work/clones/api/",
+        "name": "api",
+        "known": false,
+        "tone": "muted",
+        "keys": ["c"]
+      }
+    ],
+    "general": ["b", "e"]
+  },
+  {
+    "name": "another Visor's folder gets a group even with no chats here",
+    "projects": [],
+    "pinned": [],
+    "elsewhere": ["/srv/tools"],
+    "chats": [
+      {
+        "key": "a"
+      }
+    ],
+    "groups": [
+      {
+        "path": "/srv/tools",
+        "name": "tools",
+        "known": false,
+        "tone": "muted",
+        "keys": []
+      }
+    ],
+    "general": ["a"]
+  },
+  {
+    "name": "pins keep their own order, and folders keep the order they are first seen",
+    "projects": [
+      {
+        "path": "/work/a",
+        "name": "A"
+      },
+      {
+        "path": "/work/b",
+        "name": "B",
+        "color": "blue"
+      },
+      {
+        "path": "/work/c",
+        "name": "C"
+      }
+    ],
+    "pinned": ["/work/c", "/elsewhere", "/work/a"],
+    "elsewhere": ["/srv/zebra", "/srv/apple"],
+    "chats": [
+      {
+        "key": "z",
+        "repository": "/srv/zebra"
+      },
+      {
+        "key": "y",
+        "repository": "/srv/mango"
+      },
+      {
+        "key": "x",
+        "repository": "/work/b"
+      },
+      {
+        "key": "w",
+        "repository": "/srv/zebra"
+      }
+    ],
+    "groups": [
+      {
+        "path": "/work/c",
+        "name": "C",
+        "known": true,
+        "tone": "muted",
+        "keys": []
+      },
+      {
+        "path": "/work/a",
+        "name": "A",
+        "known": true,
+        "tone": "muted",
+        "keys": []
+      },
+      {
+        "path": "/work/b",
+        "name": "B",
+        "known": true,
+        "tone": "blue",
+        "keys": ["x"]
+      },
+      {
+        "path": "/srv/zebra",
+        "name": "zebra",
+        "known": false,
+        "tone": "muted",
+        "keys": ["z", "w"]
+      },
+      {
+        "path": "/srv/mango",
+        "name": "mango",
+        "known": false,
+        "tone": "muted",
+        "keys": ["y"]
+      },
+      {
+        "path": "/srv/apple",
+        "name": "apple",
+        "known": false,
+        "tone": "muted",
+        "keys": []
+      }
+    ],
+    "general": []
+  }
+]

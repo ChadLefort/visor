@@ -1,4 +1,4 @@
-/* oxlint-disable react-doctor/only-export-components -- The repository name helper sits beside the picker. */
+import { repositoryName } from '@visor/shared/project-groups';
 import { Button } from '@visor/ui/controls';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
@@ -9,8 +9,6 @@ import { useDashboardPart } from '~/web/data/dashboard';
 import './assets/repositories.css';
 
 const NONE = 'none';
-
-export const repositoryName = (path: string) => path.split('/').filter(Boolean).at(-1) ?? path;
 
 type RepositoryPickerProps = {
   value?: string;

@@ -1,6 +1,7 @@
+import { projectTone } from '@visor/shared/project-groups';
 import type { Project } from '@visor/shared/types';
 import type { CSSProperties } from 'react';
 
 export const projectStyle = (project: Project): CSSProperties & { '--project-color': string } => ({
-  '--project-color': `var(--${project.color === 'default' || !project.color ? 'muted' : project.color})`,
+  '--project-color': `var(--${projectTone(project.color)})`,
 });

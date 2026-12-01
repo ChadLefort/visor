@@ -1,4 +1,5 @@
 import type { RemoteItem } from '@visor/shared/priority';
+import { projectGroups } from '@visor/shared/project-groups';
 import type { Project, Ticket } from '@visor/shared/types';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
@@ -19,7 +20,6 @@ import type { ProjectSplit } from '~/web/orchestration/fold';
 import { isPinned, pinMenuItem, pinnedKeys, useSetPin } from '~/web/pins/hooks';
 import { layout, setProjectFolded } from '~/web/preferences/layout';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
-import { repositoryName } from '~/web/repositories/RepositoryPicker';
 import { SectionToggle } from '~/web/shared/SectionToggle';
 import { linkedRowKey } from '~/web/tickets/attention';
 import { LinkedRow } from '~/web/tickets/LinkedRow';
@@ -310,35 +310,15 @@ const useProjectGroups = (
 ) => {
   const pins = useDashboardPart((dashboard) => dashboard.pins).data ?? [];
 
-  const pinnedOrder = (project: Project) => {
-    const index = pins.findIndex((pin) => pin.kind === 'project' && pin.path === project.path);
-
-    return index === -1 ? pins.length : index;
-  };
-
   // Pinned chats show in Pinned instead; removing a project still counts them.
   const pinned = pinnedKeys(pins);
 
-  const listed = chats.filter(
-    (chat) => chat.repository && !pinned.has(chat.key) && !excluded?.has(chat.key),
+  return projectGroups(
+    projects,
+    chats.filter((chat) => chat.repository && !pinned.has(chat.key) && !excluded?.has(chat.key)),
+    pins.flatMap((pin) => (pin.kind === 'project' ? [pin.path] : [])),
+    splits.map((split) => split.repository),
   );
-
-  const known = new Set(projects.map((project) => project.path));
-
-  // A Jira ticket continued as a chat, or a chat a ticket's agent started, works in a repository
-  // that may not be a project. It shows under its folder's name rather than nowhere.
-  const folders = [
-    ...new Set(
-      [
-        ...listed.flatMap((chat) => chat.repository ?? []),
-        ...splits.map((split) => split.repository),
-      ].filter((path) => !known.has(path)),
-    ),
-  ].map((path) => ({ path, name: repositoryName(path) }));
-
-  const ordered = [...projects.toSorted((a, b) => pinnedOrder(a) - pinnedOrder(b)), ...folders];
-
-  return { listed, ordered, known };
 };
 
 export const ProjectList: FC<ProjectListProps> = ({
@@ -354,7 +334,7 @@ export const ProjectList: FC<ProjectListProps> = ({
   const [removing, setRemoving] = useState<Project>();
   const { collapsed, listId, onToggle } = useSectionFold('projectsCollapsed');
 
-  const { listed, ordered, known } = useProjectGroups(projects, chats, excluded, splits);
+  const { groups } = useProjectGroups(projects, chats, excluded, splits);
 
   return (
     <>
@@ -366,11 +346,11 @@ export const ProjectList: FC<ProjectListProps> = ({
       />
       <div id={listId} className="ticket-section" hidden={collapsed}>
         <nav className="ticket-list project-list" aria-label="Projects" {...{ [VIM.list]: true }}>
-          {ordered.map((project) => (
+          {groups.map(({ project, known, chats: grouped }) => (
             <ProjectGroup
               key={project.path}
               project={project}
-              chats={listed.filter((chat) => chat.repository === project.path)}
+              chats={grouped}
               splits={splits.flatMap(({ row, repository }) =>
                 repository === project.path ? [row] : [],
               )}
@@ -382,10 +362,10 @@ export const ProjectList: FC<ProjectListProps> = ({
               active={activeProject === project.path}
               onSelect={onSelect}
               onNew={startNew}
-              onRemove={known.has(project.path) ? setRemoving : undefined}
+              onRemove={known ? setRemoving : undefined}
             />
           ))}
-          {ordered.length === 0 && (
+          {groups.length === 0 && (
             <p className="sidebar-empty">Add a repository to start chats in it.</p>
           )}
         </nav>

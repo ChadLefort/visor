@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { repositoryName } from '@visor/shared/project-groups';
 import { requiresRepository } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
@@ -8,7 +9,7 @@ import type * as React from 'react';
 import { conversation, keyed } from '~/web/data/conversations';
 import { snapshotKey } from '~/web/data/query-keys';
 import { refreshDashboard } from '~/web/data/update-dashboard';
-import { repositoryName, RepositoryPicker } from '~/web/repositories/RepositoryPicker';
+import { RepositoryPicker } from '~/web/repositories/RepositoryPicker';
 
 export const TicketRepository: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
   const client = useQueryClient();

@@ -1,9 +1,9 @@
+import { repositoryName } from '@visor/shared/project-groups';
 import { isChat } from '@visor/shared/types';
 import type { Project, Ticket } from '@visor/shared/types';
 import type { FC } from 'react';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
-import { repositoryName } from '~/web/repositories/RepositoryPicker';
 import { TicketItem } from '~/web/tickets/TicketItem';
 
 import { ChatItem } from '../ChatItem';

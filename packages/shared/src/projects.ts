@@ -18,6 +18,8 @@ export const PROJECT_ICONS = ['auto', 'folder', 'code', 'globe', 'terminal', 'bo
 
 export const ProjectColorSchema = z.enum(PROJECT_COLORS);
 
+export type ProjectColor = z.infer<typeof ProjectColorSchema>;
+
 export const ProjectIconSchema = z.enum(PROJECT_ICONS);
 
 const control = (character: string) => {

@@ -72,8 +72,6 @@ struct PersonPhoto: View {
   var tone: String?
   @State private var image: UIImage?
 
-  private static let cache = NSCache<NSString, UIImage>()
-
   var body: some View {
     Group {
       if let image {
@@ -107,18 +105,7 @@ struct PersonPhoto: View {
   private func load() async {
     guard let photo, let client = app.client else { return }
 
-    let path = VisorClient.avatarPath(source, photo)
-
-    if let known = Self.cache.object(forKey: path as NSString) {
-      image = known
-
-      return
-    }
-
-    guard let data = try? await client.download(path), let loaded = UIImage(data: data) else { return }
-
-    Self.cache.setObject(loaded, forKey: path as NSString)
-    image = loaded
+    image = await ServerImages.load(VisorClient.avatarPath(source, photo), from: client)
   }
 }
 

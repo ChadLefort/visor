@@ -162,6 +162,7 @@
     "./profile-files.node": "./src/profile-files.node.ts",
     "./profile-folders.node": "./src/profile-folders.node.ts",
     "./profile-layout": "./src/profile-layout.ts",
+    "./project-groups": "./src/project-groups.ts",
     "./projects": "./src/projects.ts",
     "./push": "./src/push.ts",
     "./push-envelope.fixtures.json": "./src/push-envelope.fixtures.json",

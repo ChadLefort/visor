@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { chatTickets } from '@visor/shared/chats';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { Dashboard } from '@visor/shared/dashboard';
+import { repositoryName } from '@visor/shared/project-groups';
 import {
   hasPlanningStep,
   hasStages,
@@ -39,7 +40,6 @@ import { TicketLinks } from '~/web/ci/TicketLinks';
 import { isGithubUrl } from '~/web/github/links';
 import { GENERAL_SCOPE } from '~/web/local-tasks/scopes';
 import { LinkedPlanning } from '~/web/planning/LinkedPlanning';
-import { repositoryName } from '~/web/repositories/RepositoryPicker';
 import { Markdown, TicketDescription } from '~/web/shared/markdown/Markdown';
 import { usePaneJump } from '~/web/vim/usePaneJump';
 

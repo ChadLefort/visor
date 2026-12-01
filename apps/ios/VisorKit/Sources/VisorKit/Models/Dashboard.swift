@@ -4,14 +4,18 @@ public struct Project: Decodable, Sendable, Hashable, Identifiable {
   public let path: String
   public let name: String
   public let color: String?
+  public let icon: String?
+  public let iconVersion: String?
   public let workflow: String?
 
   public var id: String { path }
 
   public init(path: String) {
     self.path = path
-    name = URL(fileURLWithPath: path).lastPathComponent
+    name = ProjectGroups.repositoryName(path)
     color = nil
+    icon = nil
+    iconVersion = nil
     workflow = nil
   }
 }

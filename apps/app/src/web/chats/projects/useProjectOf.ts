@@ -1,7 +1,7 @@
+import { repositoryName } from '@visor/shared/project-groups';
 import type { Project } from '@visor/shared/types';
 
 import { useDashboardPart } from '~/web/data/dashboard';
-import { repositoryName } from '~/web/repositories/RepositoryPicker';
 
 export const useProjectOf = () => {
   const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];

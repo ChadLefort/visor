@@ -5,6 +5,7 @@ struct ChatsView: View {
   @Environment(AppModel.self) private var app
   @State private var query = ""
   @State private var showAll = false
+  @AppStorage("foldedProjects") private var foldedPaths = ""
 
   var body: some View {
     List {
@@ -13,7 +14,11 @@ struct ChatsView: View {
         let waiting = app.live.needs.rows.compactMap(\.conversation)
         let needs = waiting.compactMap { key in open.first { $0.key == key } }
         let snoozed = open.filter { $0.snoozed != nil }
-        let recent = open.filter { !waiting.contains($0.key) && $0.snoozed == nil }.newestFirst
+        let sorted = ProjectGroups.make(
+          projects: dashboard.projects ?? [],
+          chats: open.filter { !waiting.contains($0.key) && $0.snoozed == nil }.newestFirst,
+          repository: \.repository,
+          pinned: dashboard.pins?.compactMap { $0.kind == "project" ? $0.path : nil } ?? [], elsewhere: [])
 
         if !needs.isEmpty {
           Section {
@@ -29,11 +34,21 @@ struct ChatsView: View {
           }
         }
 
-        if !recent.isEmpty {
+        if !sorted.general.isEmpty {
           Section {
-            ForEach(recent) { row($0) }
+            ForEach(sorted.general) { row($0) }
           } header: {
-            header("Recent")
+            header("Chats")
+          }
+        }
+
+        ForEach(sorted.groups.filter { query.isEmpty || !$0.chats.isEmpty }) { group in
+          Section {
+            if !folded.contains(group.project.path) {
+              ForEach(group.chats) { row($0) }
+            }
+          } header: {
+            projectHeader(group)
           }
         }
 
@@ -47,7 +62,7 @@ struct ChatsView: View {
           }
         }
 
-        ForEach(app.group.now) { now in
+        ForEach(app.group.now.filter { $0.error != nil || !linked($0).isEmpty }) { now in
           Section {
             if let error = now.error {
               Label(error, systemImage: "exclamationmark.triangle")
@@ -56,7 +71,7 @@ struct ChatsView: View {
                 .listRowBackground(Palette.panel)
             }
 
-            ForEach(now.items.filter { query.isEmpty || $0.summary.localizedStandardContains(query) }) { item in
+            ForEach(linked(now)) { item in
               Button {
                 app.openLinked(item, on: now.instance)
               } label: {
@@ -65,7 +80,7 @@ struct ChatsView: View {
               .listRowBackground(Palette.panel)
             }
           } header: {
-            header("On \(now.instance.name)", count: now.items.count)
+            header("On \(now.instance.name)", count: linked(now).count)
           }
         }
 
@@ -89,7 +104,7 @@ struct ChatsView: View {
               .listRowBackground(Palette.panel)
           }
         } header: {
-          header("Recent")
+          header("Chats")
         }
       }
     }
@@ -106,6 +121,53 @@ struct ChatsView: View {
         .tint(Palette.text)
       }
     }
+  }
+
+  private var folded: Set<String> { Set(foldedPaths.split(separator: "\n").map(String.init)) }
+
+  private func linked(_ now: LinkedNow) -> [LinkedItem] {
+    now.items.filter { query.isEmpty || $0.summary.localizedStandardContains(query) }
+  }
+
+  private func projectHeader(_ group: ProjectGroups.Group<Ticket>) -> some View {
+    let closed = folded.contains(group.project.path)
+
+    return HStack(spacing: 8) {
+      Button {
+        withAnimation(.snappy) {
+          foldedPaths = (closed ? folded.subtracting([group.project.path]) : folded.union([group.project.path]))
+            .sorted().joined(separator: "\n")
+        }
+      } label: {
+        HStack(spacing: 8) {
+          Image(systemName: "chevron.down")
+            .font(.caption.weight(.bold))
+            .rotationEffect(.degrees(closed ? -90 : 0))
+          ProjectIcon(project: group.project)
+          Text(group.project.name).lineLimit(1)
+          Text("\(group.chats.count)").font(.caption.weight(.semibold)).padding(.horizontal, 7).padding(.vertical, 2)
+            .background(Palette.panelLight, in: .capsule)
+          Spacer(minLength: 0)
+        }
+        .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("\(group.project.name), \(group.chats.count) chats")
+      .accessibilityValue(closed ? "Folded" : "Open")
+
+      Button("New chat in \(group.project.name)", systemImage: "plus") {
+        app.compose = NewChatRequest(folder: group.project)
+      }
+      .labelStyle(.iconOnly)
+      .font(.body.weight(.semibold))
+      .foregroundStyle(Palette.accent)
+      .frame(width: 32, height: 32)
+      .background(Palette.panel, in: .circle)
+      .buttonStyle(.plain)
+    }
+    .font(.subheadline.weight(.semibold))
+    .foregroundStyle(Palette.muted)
+    .textCase(nil)
   }
 
   private func matches(_ item: Ticket) -> Bool {

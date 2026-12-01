@@ -1,5 +1,6 @@
 import { describeSchedule } from '@visor/shared/cron-schedule';
 import type { Cron, CronRun } from '@visor/shared/crons';
+import { repositoryName } from '@visor/shared/project-groups';
 import { DiscordIcon } from '@visor/ui/BrandIcons';
 import { Button } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
@@ -8,7 +9,6 @@ import { FileCode, FolderGit2, Pencil, Play, Shield } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { SwitchButton, SwitchField } from 'react-aria-components';
 
-import { repositoryName } from '~/web/repositories/RepositoryPicker';
 import { useSelectedTicket } from '~/web/router/workspace-state';
 import { plainText } from '~/web/shared/plain-text';
 import { browserTimeZone } from '~/web/shared/time-zone';

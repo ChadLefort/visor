@@ -1,3 +1,4 @@
+import { repositoryName } from '@visor/shared/project-groups';
 import type { Project } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW_ID, workflowChoices } from '@visor/shared/workflow-config';
 import type { WorkflowChoice } from '@visor/shared/workflow-config';
@@ -18,7 +19,6 @@ import {
 
 import { useDashboardPart } from '~/web/data/dashboard';
 import { LinkChips } from '~/web/planning/LinkChips';
-import { repositoryName } from '~/web/repositories/RepositoryPicker';
 import '~/web/link-picker/assets/link-picker.css';
 
 import type { SettingsGroupProps } from './draft';

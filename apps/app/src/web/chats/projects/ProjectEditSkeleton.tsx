@@ -1,8 +1,7 @@
+import { repositoryName } from '@visor/shared/project-groups';
 import { PROJECT_COLORS, PROJECT_ICONS } from '@visor/shared/projects';
 import { Bone, lineWidth, skeleton, wave } from '@visor/ui/Skeleton';
 import type { FC, ReactNode } from 'react';
-
-import { repositoryName } from '~/web/repositories/RepositoryPicker';
 
 import { projectStyle } from './project-style';
 import '../assets/chat.css';
