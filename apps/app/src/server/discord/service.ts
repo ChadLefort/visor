@@ -17,7 +17,6 @@ const settingsView = (
   connector: DiscordConnector | undefined,
 ): DiscordSettingsView => ({
   tokenSet: Boolean(config.token),
-  allowedUsers: [...config.allowedUsers],
   ...(config.homeChannel ? { homeChannel: config.homeChannel } : {}),
   ...(connector ? { status: connector.status() } : {}),
 });
@@ -26,12 +25,11 @@ const connectorFor = async (options: ServiceOptions, token: string, config: Disc
   createDiscordConnector({
     ...options,
     gateway: await options.openGateway(token),
-    allowedUsers: config.allowedUsers,
     homeChannel: config.homeChannel,
   });
 
 export const createDiscordService = (options: ServiceOptions) => {
-  let config: DiscordConfig = { allowedUsers: [] };
+  let config: DiscordConfig = {};
   let connector: DiscordConnector | undefined;
 
   let connecting = Promise.resolve();

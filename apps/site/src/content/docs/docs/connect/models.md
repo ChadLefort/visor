@@ -54,7 +54,6 @@ Key differences with Antigravity:
 - **Approvals and sandbox.** Antigravity runs in YOLO mode with no toggle, surfacing any questions it asks in chat and Needs you. It cannot run in sandboxed chats because its tools execute outside the [sandbox](/docs/using/agent-tools/#sandbox).
 - **Limited tools.** A council member or subagent without Visor's edit, write or shell tools, or a chat in a read-only stage, holds Antigravity to the same: Antigravity runs in its mode that asks first, and Visor approves reads and the member's own Visor tools, allows only commands that read when it can't change files, and refuses the rest. If Antigravity offers no such mode, or runs something forbidden without asking, the member fails with the reason.
 - **Workflow guard.** The [workflow guard](/docs/using/agent-tools/#workflow-guard) checks the calls Antigravity makes to Visor's tools, and nothing Antigravity does with its own shell and file tools. A read-only stage limits Antigravity's tools as above, but in a stage that may change things it can push, merge or deploy past the guard's rules. Pick another model for staged work you want held to those, and protect your default branch on GitHub.
-- **Your account only.** Antigravity's terms keep your account to you, so it won't run in a chat another of Discord's [allowed users](/docs/connect/discord/) started or wrote in, or in that chat's subagents. Pick another model there.
 - **Signing out.** **Sign out** removes credentials from Pi, Antigravity, macOS Keychain and Antigravity's saved sessions.
 
 ### Claude through Claude Code

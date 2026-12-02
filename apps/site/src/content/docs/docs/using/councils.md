@@ -106,7 +106,7 @@ Mention `@council:<name>` anywhere in your message, or pick under **Councils** i
 
 If multiple councils are mentioned, the first counts. Either way, Visor shows a confirmation card above the composer and ends the turn; nothing starts until you click **Start**. Empty requests prompt you for what to work on, and active councils block starting another until finished.
 
-You can also ask in plain words. Ask to run or retry a council, like "run the co-review council", and the conversation's agent starts it with `start_council`, with the same checks as **Start**. Name a council to look at first, and it shows the card with `propose_council`. Subagents can call neither, and the agent starts nothing until you have written in the conversation.
+You can also ask in plain words. Ask to run or retry a council, like "run the co-review council", and the conversation's agent starts it with `start_council`, with the same checks as **Start**. Name a council to look at first, and it shows the card with `propose_council`. Subagents can call neither. The agent starts a council only after you write, once per message: a council that starts needs your word again before the agent starts another. Councils from a project's own `.visor/councils` or `.pi/prompts` always go through the card.
 
 ### The card
 

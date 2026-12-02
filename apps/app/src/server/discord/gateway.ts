@@ -26,7 +26,7 @@ export type DiscordChoice = {
 };
 
 export type DiscordHandlers = {
-  accepts: (authorId: string) => boolean;
+  accepts: (authorId: string) => Promise<boolean>;
   message: (message: DiscordInbound) => void;
   choice: (choice: DiscordChoice) => void;
   connection: (connected: boolean) => void;
@@ -34,6 +34,7 @@ export type DiscordHandlers = {
 
 export type DiscordGateway = {
   start: (handlers: DiscordHandlers) => Promise<string>;
+  owner: () => Promise<string | undefined>;
   /** `files` are local paths; ones that are missing or too big for Discord are left off. */
   send: (
     channelId: string,

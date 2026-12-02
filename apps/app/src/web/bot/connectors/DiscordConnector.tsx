@@ -19,13 +19,11 @@ const connection = ({ tokenSet, status }: DiscordSettingsView) => {
   return { state: 'on', status: `Connected as ${status.bot}` } as const;
 };
 
-const facts = ({ tokenSet, allowedUsers, homeChannel }: DiscordSettingsView) => {
+const facts = ({ tokenSet, homeChannel }: DiscordSettingsView) => {
   if (!tokenSet) return [];
 
-  const users = allowedUsers.length;
-
   return [
-    `${users} allowed ${users === 1 ? 'user' : 'users'}`,
+    'Answers only the bot’s owner',
     homeChannel ? 'Crons post to the home channel' : 'No home channel',
   ];
 };
@@ -52,7 +50,7 @@ export const DiscordConnector: FC<DiscordConnectorProps> = ({
     {...connection(saved)}
     facts={facts(saved)}
     problem={saved.status?.error}
-    description="DM Visor, or mention it in a server channel to start a thread. Each DM or thread is a chat you can open here too, and /new in a DM starts a fresh one."
+    description="DM Visor, or mention it in a server channel to start a thread. It answers only you, the bot's owner on Discord. Each DM or thread is a chat you can open here too, and /new in a DM starts a fresh one."
   >
     <TokenField
       label="Bot token"
@@ -62,20 +60,6 @@ export const DiscordConnector: FC<DiscordConnectorProps> = ({
       disabled={disabled}
       description="From the Bot tab in the Discord developer portal. Visor keeps it in its database and never shows it again."
     />
-    <TextField
-      className="field field-mono"
-      value={value.users}
-      onChange={(users) => onChange({ users })}
-      isDisabled={disabled}
-      data-setting-field
-    >
-      <Label>Allowed users</Label>
-      <Input placeholder="123456789012345678" />
-      <Text slot="description">
-        Discord user IDs, separated by commas. Only these people reach Visor. With Developer Mode on
-        in Discord, right-click a name and choose Copy User ID.
-      </Text>
-    </TextField>
     <TextField
       className="field field-mono"
       value={value.channel}

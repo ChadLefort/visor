@@ -75,7 +75,7 @@ const speech = (missing: string[]): SpeechStatus => ({
 const CONNECTORS: Record<string, unknown> = {
   '/api/beszel': { tokenSet: false },
   '/api/immich': { keySet: false },
-  '/api/discord': { tokenSet: false, allowedUsers: [] },
+  '/api/discord': { tokenSet: false },
   '/api/google': { credentialsSet: false },
   '/api/home-assistant': {
     fast: false,

@@ -25,7 +25,7 @@ test('local readiness and task recovery do not wait for Discord login', async ()
   let resumed = false;
   const openHarness = Harness.open;
 
-  await rows('discord').write({ token: 'fixture-token', allowedUsers: [] });
+  await rows('discord').write({ token: 'fixture-token' });
   spyOn(Harness, 'open').mockImplementation(async (...args) => {
     const harness = await openHarness(...args);
     const resume = harness.resume.bind(harness);
@@ -53,6 +53,7 @@ test('local readiness and task recovery do not wait for Discord login', async ()
     openThread: async () => 'thread',
     isDm: async () => false,
     openDm: async () => 'dm',
+    owner: async () => undefined,
   };
 
   const opening = openFixtureApplication({

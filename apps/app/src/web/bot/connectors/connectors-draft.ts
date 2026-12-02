@@ -17,7 +17,7 @@ import { useSaveConnector } from './connector-hooks';
 import type { HubDraft } from './HubConnector';
 
 /** Tokens are write-only: empty keeps the saved one, and `removeToken` drops it on save. */
-export type DiscordDraft = { token: string; users: string; channel: string; removeToken: boolean };
+export type DiscordDraft = { token: string; channel: string; removeToken: boolean };
 
 /** `model: null` starts Home Assistant chats on Pi's default model. */
 export type HomeDraft = {
@@ -64,7 +64,6 @@ const draftOf = ({ beszel, discord, home, vault, immich }: Saved): Draft => ({
   beszel: { url: beszel.url ?? '', secret: '', remove: false },
   discord: {
     token: '',
-    users: discord.allowedUsers.join(', '),
     channel: discord.homeChannel ?? '',
     removeToken: false,
   },
@@ -88,12 +87,6 @@ const draftOf = ({ beszel, discord, home, vault, immich }: Saved): Draft => ({
   immich: { url: immich.url ?? '', secret: '', remove: false },
 });
 
-const ids = (text: string) =>
-  text
-    .split(/[\s,]+/)
-    .map((id) => id.trim())
-    .filter(Boolean);
-
 const token = ({ token: value, removeToken }: { token: string; removeToken: boolean }) => {
   if (removeToken) return { removeToken: true };
 
@@ -102,7 +95,6 @@ const token = ({ token: value, removeToken }: { token: string; removeToken: bool
 
 const discordUpdate = (draft: DiscordDraft) => ({
   ...token(draft),
-  allowedUsers: ids(draft.users),
   ...(draft.channel.trim() ? { homeChannel: draft.channel.trim() } : {}),
 });
 

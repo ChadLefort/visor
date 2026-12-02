@@ -39,15 +39,19 @@ export type Role = CouncilMember['role'];
 
 const logger = getLogger(['visor', 'council']);
 
-const logFailure = (run: Pick<StoredCouncilRun, 'id' | 'council'>, member: StoredMember) =>
-  logger.warning('Council {council} {role} {number} on {model} failed: {error}', {
+const logFailure = (
+  run: Pick<StoredCouncilRun, 'id' | 'council'>,
+  member: Pick<StoredMember, 'role' | 'number' | 'model' | 'agentName'>,
+  reason: string,
+) =>
+  logger.warning('Council {council} {role} {number} on {model} failed: {reason}', {
     council: run.council,
     run: run.id,
     role: member.role,
     number: member.number,
     model: member.model ?? 'the conversation model',
     agent: member.agentName,
-    error: member.error,
+    reason,
   });
 
 type MemberInput = { owner: ConversationId; run: string; member: number; assignment: string };
@@ -90,7 +94,7 @@ export const MemberTask = defineTask<MemberInput, { phase: 'work' }, null>({
       let failed: Parameters<typeof logFailure> | undefined;
 
       await runtime.commit(async (tx) => {
-        const { answered, text } = await answerText(tx, child, settled);
+        const { answered, text, ending } = await answerText(tx, child, settled);
 
         await settleRecord(tx, owner, id, answered, text);
 
@@ -106,7 +110,7 @@ export const MemberTask = defineTask<MemberInput, { phase: 'work' }, null>({
             ...(answered ? { output: text } : { error: text.slice(0, 2000) }),
           });
 
-          if (!answered) failed = [{ id: found.id, council: found.council }, { ...stored }];
+          if (ending) failed = [{ id: found.id, council: found.council }, { ...stored }, ending];
         }
 
         return TERMINAL;
@@ -327,9 +331,11 @@ export const startRole = async (
   for (const plan of planned) {
     const member = run.members[plan.index];
 
-    if ('error' in plan && member) logFailure(run, { ...member, error: plan.error });
+    if ('error' in plan && member) logFailure(run, member, plan.error);
   }
 };
+
+const STOPPED = 'It stopped before it answered.';
 
 export const settleRole = async (runtime: Runtime, runId: string, role: Role, context: Context) => {
   let stopped: Parameters<typeof logFailure>[] = [];
@@ -345,10 +351,10 @@ export const settleRole = async (runtime: Runtime, runId: string, role: Role, co
       if (member.role === role && member.state === 'running') {
         Object.assign(member, {
           state: 'failed',
-          error: 'It stopped before it answered.',
+          error: STOPPED,
           endedAt: runtime.now(),
         });
-        stopped.push([{ id: run.id, council: run.council }, { ...member }]);
+        stopped.push([{ id: run.id, council: run.council }, { ...member }, STOPPED]);
       }
     }
   }, context);

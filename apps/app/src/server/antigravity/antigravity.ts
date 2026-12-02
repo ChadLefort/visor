@@ -1,7 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineExtension } from '@earendil-works/pi-durable';
 import type { ConversationId, ToolExecutionApi } from '@earendil-works/pi-durable';
-import { getLogger } from '@logtape/logtape';
 import { createLiveSessions } from '@visor/antigravity/live';
 import { createTurnTool } from '@visor/antigravity/turn-tool';
 import type { TurnHost, TurnParts } from '@visor/antigravity/turn-tool';
@@ -9,18 +8,10 @@ import { AGENT_MCP_PATH, AGENT_MCP_SERVER } from '@visor/shared/agent-mcp';
 
 import type { RunningTurn } from '~/server/mcp/gate';
 import type { McpTokens } from '~/server/mcp/tokens';
-import { readOwnedItem } from '~/server/workflow/documents';
 
 import { turnLimits } from './limits';
 
 type McpServer = NonNullable<ReturnType<TurnHost['mcp']>>;
-
-const logger = getLogger(['visor', 'antigravity']);
-
-// oxlint-disable-next-line visor/comments
-// Antigravity's terms forbid sharing one person's entitlement with anyone else.
-const OTHERS_WROTE =
-  "Someone other than you has written in this chat, and Antigravity's terms keep your account to you, so it won't run here. Pick another model for this chat.";
 
 type Dependencies = {
   url: string;
@@ -48,19 +39,6 @@ export const createAntigravity = ({ url, readOnly, tokens, parts }: Dependencies
 
   const host: TurnHost = {
     settings: async (api, context) => {
-      const { item } = await readOwnedItem(api, api.conversationId, context);
-
-      if (item?.othersWrote) {
-        logger.warning(
-          'Antigravity refused chat {chat}, which someone other than the owner wrote in.',
-          {
-            chat: item.key,
-          },
-        );
-
-        throw new Error(OTHERS_WROTE);
-      }
-
       const { cwd, callable } = await api.agent(context);
       const limits = turnLimits(callable, await readOnly(api, context));
 

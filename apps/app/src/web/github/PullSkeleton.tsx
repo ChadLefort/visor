@@ -39,8 +39,8 @@ const PullHeaderBone: FC = () => (
           <span className="icon-button copy-button" />
         </span>
         <span className="bone-words">
-          <Bone width={260} />
-          <Bone width={160} />
+          <Bone width={225} />
+          <Bone width={125} />
         </span>
         <Bone width={96} />
         <Bone width={36} />

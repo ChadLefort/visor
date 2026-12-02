@@ -95,6 +95,7 @@ const elsewhere = () => Promise.reject(new Error(ELSEWHERE));
 
 const sealedDiscord: DiscordGateway = {
   start: elsewhere,
+  owner: elsewhere,
   send: elsewhere,
   sendVoice: elsewhere,
   typing: elsewhere,

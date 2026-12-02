@@ -21,7 +21,7 @@ import { requireProject } from '~/server/repositories/repositories';
 import { durableId } from '~/server/runtime/durable-ids';
 import { startBackgroundTask } from '~/server/runtime/harness';
 import { offerTools } from '~/server/runtime/offer-tools';
-import { WORKFLOW_ENTRY } from '~/server/workflow/documents';
+import { ItemDoc, WORKFLOW_ENTRY } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
 import { workflowContext } from '~/server/workflow/transitions';
@@ -329,6 +329,12 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
     doc.runs.push(run);
     delete doc.proposal;
     await offerTools(tx, conversation.id, [TOOL_NAMES.council_status, TOOL_NAMES.stop_council]);
+
+    const { item } = await tx.doc(ItemDoc, conversation.id);
+
+    // oxlint-disable-next-line visor/comments
+    // What the owner said before this council doesn't start another: that needs their word since.
+    if (item) delete item.ownerReplied;
   }, dependencies.context);
 
   return readCouncil(dependencies, conversation.id);

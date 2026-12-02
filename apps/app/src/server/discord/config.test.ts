@@ -20,18 +20,15 @@ it('keeps the bot in the profile database across restarts', async () => {
 
   const config = createDiscordConfigStore(createSecretRows(fixture.store)('discord'));
 
-  expect(await config.read()).toEqual({ allowedUsers: [] });
+  expect(await config.read()).toEqual({});
 
   await config.write(
     applyDiscordUpdate(await config.read(), {
       token: TOKEN,
-      allowedUsers: ['100000000000000001', '100000000000000001'],
       homeChannel: '200000000000000002',
     }),
   );
-  await config.write(
-    applyDiscordUpdate(await config.read(), { allowedUsers: ['100000000000000001'] }),
-  );
+  await config.write(applyDiscordUpdate(await config.read(), {}));
   await fixture.store.close();
 
   const reopened = await openOwnedStore({ database: fixture.database });
@@ -40,6 +37,5 @@ it('keeps the bot in the profile database across restarts', async () => {
 
   expect(await createDiscordConfigStore(createSecretRows(reopened)('discord')).read()).toEqual({
     token: TOKEN,
-    allowedUsers: ['100000000000000001'],
   });
 });

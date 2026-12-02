@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import { AsyncRetryer } from '@tanstack/pacer/async-retryer';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { DiscordStatus } from '@visor/shared/integrations/discord';
@@ -18,6 +19,8 @@ import type { DiscordChoice, DiscordGateway, DiscordHandlers, DiscordInbound } f
 import { ANSWER_BUTTON, questionTag } from './reply-task';
 import type { DiscordHome, DiscordReplyInput, DiscordReplyTask } from './reply-task';
 
+const logger = getLogger(['visor', 'discord']);
+
 /** Which chat each DM or thread talks to; a DM moves on to a new chat after `/new`. */
 const discordDoc = ownerDoc<{ channels: Record<string, string> }>('durable.discord', () => ({
   channels: {},
@@ -25,23 +28,22 @@ const discordDoc = ownerDoc<{ channels: Record<string, string> }>('durable.disco
 
 export type DiscordSettings = {
   gateway: DiscordGateway;
-  allowedUsers: string[];
   homeChannel?: string;
 };
 
 export type ConnectorOptions = DiscordSettings &
   FeatureContext & {
     replyTask: DiscordReplyTask;
-    createChat: (
-      input: { content: string; images: ImageAttachment[]; mode: 'folder' },
-      byOther: boolean,
-    ) => Promise<Ticket>;
+    createChat: (input: {
+      content: string;
+      images: ImageAttachment[];
+      mode: 'folder';
+    }) => Promise<Ticket>;
     message: (
       chat: string,
       content: string,
       requestId: string,
       images: ImageAttachment[],
-      byOther: boolean,
     ) => Promise<unknown>;
     readTurn: (chat: string) => Promise<ChatTurn>;
     hear?: (audio: Uint8Array) => Promise<{ text: string; clip: VoiceClip }>;
@@ -63,10 +65,10 @@ const gatewayAbort = (error: unknown) =>
 
 type Connector = {
   options: ConnectorOptions;
-  allowed: Set<string>;
   status: DiscordStatus;
   /** Messages take turns choosing their chat, so two first DMs at once don't start two chats. */
   conversing: Promise<unknown>;
+  owner?: Promise<string | undefined>;
 };
 
 const linkedChannels = async ({ options }: Connector) => (await discordDoc.read(options))?.channels;
@@ -85,7 +87,31 @@ const reply = ({ options }: Connector, input: DiscordReplyInput) =>
     await startBackgroundTask(tx, options.replyTask, input);
   }, options.context);
 
-const byOther = ({ options }: Connector, author: string) => author !== options.allowedUsers[0];
+const NO_OWNER =
+  "Discord didn't say who owns the bot, so Visor answers nobody there. Check the bot's application in the Discord developer portal.";
+
+const readOwner = async (gateway: DiscordGateway) => {
+  const owner = await gateway.owner().catch((error: unknown) => {
+    logger.warning("Discord didn't say who owns the bot: {error}", { error });
+
+    return undefined;
+  });
+
+  if (!owner) logger.warning(NO_OWNER);
+
+  return owner;
+};
+
+const ownerOf = (connector: Connector) =>
+  (connector.owner ??= readOwner(connector.options.gateway));
+
+const isOwner = async (connector: Connector, author: string) => {
+  if (author === (await ownerOf(connector))) return true;
+
+  logger.info("Visor ignored Discord user {author}, who isn't the bot's owner.", { author });
+
+  return false;
+};
 
 // A chat removed in the app can't be read anymore, so the channel starts a new one.
 const continueChat = async (
@@ -102,13 +128,7 @@ const continueChat = async (
 
   // What the owner writes here gets its reply here, so Needs you leaves it to Discord.
   await askOnSurface(connector.options, chat, message.id, async () => {
-    await connector.options.message(
-      chat,
-      message.content,
-      `discord:${message.id}`,
-      message.images,
-      byOther(connector, message.authorId),
-    );
+    await connector.options.message(chat, message.content, `discord:${message.id}`, message.images);
     await reply(connector, {
       chat,
       channel,
@@ -132,14 +152,11 @@ const talk = async (connector: Connector, message: DiscordInbound, channel: stri
 
   if (existing && (await continueChat(connector, existing, message, channel))) return;
 
-  const chat = await connector.options.createChat(
-    {
-      content: message.content || 'Have a look at these images.',
-      images: message.images,
-      mode: 'folder',
-    },
-    byOther(connector, message.authorId),
-  );
+  const chat = await connector.options.createChat({
+    content: message.content || 'Have a look at these images.',
+    images: message.images,
+    mode: 'folder',
+  });
 
   await link(connector, channel, chat.key);
   await askOnSurface(connector.options, chat.key, message.id, () =>
@@ -185,7 +202,7 @@ const heard = async (options: ConnectorOptions, message: DiscordInbound) => {
 const route = async (connector: Connector, inbound: DiscordInbound) => {
   const { gateway } = connector.options;
 
-  if (!connector.allowed.has(inbound.authorId)) return;
+  if (!(await isOwner(connector, inbound.authorId))) return;
 
   const linked = inbound.dm || Boolean(await chatFor(connector, inbound.channelId));
 
@@ -214,7 +231,7 @@ const route = async (connector: Connector, inbound: DiscordInbound) => {
 const choose = async (connector: Connector, choice: DiscordChoice) => {
   const [, chat, tag, index] = ANSWER_BUTTON.exec(choice.buttonId) ?? [];
 
-  if (!connector.allowed.has(choice.authorId) || !chat) return choice.ignore();
+  if (!chat || !(await isOwner(connector, choice.authorId))) return choice.ignore();
 
   const turn = await connector.options
     .readTurn(chat)
@@ -230,13 +247,7 @@ const choose = async (connector: Connector, choice: DiscordChoice) => {
 
   await choice.settle(true);
   await askOnSurface(connector.options, chat, choice.id, async () => {
-    await connector.options.message(
-      chat,
-      option.label,
-      `discord:${choice.id}`,
-      [],
-      byOther(connector, choice.authorId),
-    );
+    await connector.options.message(chat, option.label, `discord:${choice.id}`, []);
     await reply(connector, {
       chat,
       channel: choice.channelId,
@@ -246,11 +257,10 @@ const choose = async (connector: Connector, choice: DiscordChoice) => {
   });
 };
 
-// The first allowed user is the bot's owner.
-const ownerDm = ({ options }: Connector) => {
-  const owner = options.allowedUsers[0];
+const ownerDm = async (connector: Connector) => {
+  const owner = await ownerOf(connector);
 
-  return owner ? options.gateway.openDm(owner) : undefined;
+  return owner ? connector.options.gateway.openDm(owner) : undefined;
 };
 
 // A server channel gets a thread per run; a home channel that's a DM takes it directly.
@@ -279,7 +289,7 @@ const handle = async (connector: Connector, message: DiscordInbound) => {
 };
 
 const handlers = (connector: Connector): DiscordHandlers => ({
-  accepts: (authorId) => connector.allowed.has(authorId),
+  accepts: (authorId) => isOwner(connector, authorId),
   message: (message) => void handle(connector, message),
   choice: (choice) => {
     void choose(connector, choice).catch(async () => {
@@ -331,7 +341,9 @@ const deliver = async (
 const notify = async (connector: Connector, chat: string, text: string) => {
   const channel = connector.status.connected ? await ownerDm(connector) : undefined;
 
-  if (!channel) throw new Error('Discord isn’t connected to an allowed user.');
+  if (!channel) {
+    throw new Error('Discord isn’t connected, or Visor doesn’t know who owns the bot to DM.');
+  }
 
   for (const piece of chunks(discordMarkdown(text))) {
     await connector.options.gateway.send(channel, piece);
@@ -346,7 +358,6 @@ export const createDiscordConnector = (options: ConnectorOptions) => {
 
   const connector: Connector = {
     options,
-    allowed: new Set(options.allowedUsers),
     status: { connected: false, home: Boolean(options.homeChannel) },
     conversing: Promise.resolve(),
   };
@@ -362,6 +373,7 @@ export const createDiscordConnector = (options: ConnectorOptions) => {
 
     const retryer = new AsyncRetryer(
       async () => {
+        delete connector.owner;
         status.bot = await gateway.start(handlers(connector)).catch((error: unknown) => {
           throw closed || !aborted(error)
             ? error
@@ -369,6 +381,8 @@ export const createDiscordConnector = (options: ConnectorOptions) => {
         });
         status.connected = true;
         delete status.error;
+
+        if (!(await ownerOf(connector))) status.error = NO_OWNER;
       },
       {
         baseWait: 15_000,
