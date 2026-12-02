@@ -232,8 +232,8 @@ const LiveActivityApsSchema = z.discriminatedUnion('event', [
 
 // oxlint-disable-next-line visor/comments
 /**
- * What the relay gave a phone for its device token: base64url of 32 bytes, an HMAC-SHA256 or, since
- * credentials expire, the time it was issued followed by a shortened one.
+ * What the relay gave a phone for its device token: base64url of 32 bytes, the time it was issued
+ * followed by a shortened HMAC-SHA256.
  */
 const RelayCredentialSchema = z.string().check(z.regex(/^[\w-]{43}$/));
 

@@ -11,7 +11,7 @@ import {
 import type { ApnsEnvironment } from '@visor/shared/push';
 
 import { createTestAuthority } from './app-attest.fixture';
-import { credentialFor, LEGACY_CREDENTIALS_UNTIL } from './credentials';
+import { credentialFor } from './credentials';
 import { createRelayHandler } from './index';
 import type { RateLimit, RelayEnv } from './index';
 
@@ -724,7 +724,7 @@ it('takes either App Attest environment for a token and binds the credential to 
   expect((await register('N4VK8ABGJL.com.someone.else')).status).toBe(401);
 });
 
-it('takes a credential only for as long as it lasts, and one from before they expired until the cutoff', async () => {
+it('takes a credential only for as long as it lasts', async () => {
   const { env } = await makeSigningEnv();
   const apple = recordingApple();
   let time = NOW;
@@ -748,22 +748,7 @@ it('takes a credential only for as long as it lasts, and one from before they ex
   time = NOW;
   expect(await push(await credential(token, 'production', NOW + 60_000))).toBe(401);
 
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(RELAY_SECRET),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const legacy = Buffer.from(
-    await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`credential${token}production`)),
-  ).toString('base64url');
-
-  expect(await push(legacy)).toBe(200);
-
-  time = LEGACY_CREDENTIALS_UNTIL;
-  expect(await push(legacy)).toBe(401);
-  expect(apple.sent).toHaveLength(3);
+  expect(apple.sent).toHaveLength(2);
 });
 
 it('refuses anything sent in the clear', async () => {

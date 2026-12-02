@@ -76,17 +76,12 @@ export const challengeIsFresh = async (secret: string, challenge: string, now: n
   );
 };
 
-// oxlint-disable-next-line visor/comments
-// Phones that registered before credentials expired keep theirs until then, and attest again after
-// the relay refuses it, as the app always has.
-export const LEGACY_CREDENTIALS_UNTIL = Date.parse('2027-03-01T00:00:00Z');
-
 const STAMP_BYTES = 4;
 // oxlint-disable-next-line visor/comments
-// Old servers take a credential only as 32 bytes, so the stamp shortens the MAC to fit.
+// Servers take a credential only as 32 bytes (`RelayCredentialSchema`), so the stamp shortens the MAC.
 const CREDENTIAL_BYTES = 32;
 
-const legacyText = (token: string, environment: ApnsEnvironment) =>
+const credentialText = (token: string, environment: ApnsEnvironment) =>
   encoder.encode(`credential${token}${environment}`);
 
 const stampedMac = async (
@@ -96,7 +91,12 @@ const stampedMac = async (
   environment: ApnsEnvironment,
 ) =>
   (
-    await mac(secret, encoder.encode('credential-issued'), stamp, legacyText(token, environment))
+    await mac(
+      secret,
+      encoder.encode('credential-issued'),
+      stamp,
+      credentialText(token, environment),
+    )
   ).subarray(0, CREDENTIAL_BYTES - STAMP_BYTES);
 
 export const credentialFor = async (
@@ -112,16 +112,6 @@ export const credentialFor = async (
   return toBase64Url(joined(stamp, await stampedMac(secret, stamp, token, environment)));
 };
 
-const legacyIsValid = async (
-  secret: string,
-  bytes: Uint8Array<ArrayBuffer>,
-  token: string,
-  environment: ApnsEnvironment,
-  now: number,
-) =>
-  now < LEGACY_CREDENTIALS_UNTIL &&
-  crypto.subtle.verify('HMAC', await keyOf(secret), bytes, legacyText(token, environment));
-
 export const credentialIsValid = async (
   secret: string,
   credential: string,
@@ -136,13 +126,9 @@ export const credentialIsValid = async (
   const stamp = bytes.subarray(0, STAMP_BYTES);
   const age = Math.floor(now / 1000) - new DataView(bytes.buffer).getUint32(0);
 
-  if (
+  return (
     age >= 0 &&
     age <= RELAY_CREDENTIAL.lifetimeS &&
     sameBytes(await stampedMac(secret, stamp, token, environment), bytes.subarray(STAMP_BYTES))
-  ) {
-    return true;
-  }
-
-  return legacyIsValid(secret, bytes, token, environment, now);
+  );
 };
