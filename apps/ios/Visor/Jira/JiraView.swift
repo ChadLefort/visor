@@ -6,9 +6,9 @@ struct JiraView: View {
   @AppStorage(AppPreferences.jiraBacklog) private var showsBacklog = false
   @State private var model = JiraBoardModel()
   @State private var reading = Resource<(issues: [JiraIssue], subtasks: [JiraIssue])>()
-  @State private var filter = ""
+  @State private var narrowing = JiraBoardFilter()
   @State private var column: String?
-  @State private var mine = false
+  @State private var choosingBoard = false
   @State private var results: [JiraIssue]?
   @State private var searching = false
   @State private var moving: JiraIssue?
@@ -23,14 +23,22 @@ struct JiraView: View {
     content
       .screenBackground()
       .pageTitle("Jira", subtitle: board?.name ?? " ")
-      .searchInBar("Filter, or search Jira", text: $filter)
+      .searchInBar("Filter, or search Jira", text: $narrowing.text)
       .onSubmit { Task { await search() } }
-      .onChange(of: filter) { if filter.isEmpty { results = nil } }
+      .onChange(of: narrowing.text) { if narrowing.text.isEmpty { results = nil } }
       .toolbar { ToolbarItem(placement: .topBarTrailing) { filters } }
       .overlay { overlay }
-      .task(id: model.choice) { await load() }
+      .task { await load() }
       .sheet(item: $moving) { issue in
         JiraMoveSheet(key: issue.key, status: issue.status, board: model) { await load() }
+      }
+      .sheet(isPresented: $choosingBoard) {
+        JiraBoardsSheet(current: board?.id, defaultId: boards?.defaultId) { id in
+          model.choose(id)
+          await load()
+        } onChange: {
+          await load()
+        }
       }
       .confirmationDialog(
         drag.choice.map { "Move \($0.issue.key) to" } ?? "", isPresented: drag.choosing, titleVisibility: .visible,
@@ -61,12 +69,13 @@ struct JiraView: View {
 
   private func columns(_ board: JiraBoard) -> some View {
     let cards = cards(board)
+    let linked = app.dashboard?.linkedTicketKeys ?? []
 
     return ScrollView(.horizontal) {
       HStack(alignment: .top, spacing: 12) {
         ForEach(shownColumns(board, cards: cards), id: \.name) { item in
           JiraColumn(
-            column: item, board: board, drag: drag,
+            column: item, board: board, drag: drag, linked: linked,
             onMove: { moving = $0 },
             onLift: { lift($0) },
             onDrop: { keys in drop(keys, on: item.name, cards: cards, board: board) },
@@ -112,14 +121,15 @@ struct JiraView: View {
     return issues + board.subtaskCards(issues: issues, subtasks: drag.pending(subtasks))
   }
 
-  private func shownColumns(_ board: JiraBoard, cards: [JiraIssue]) -> [JiraColumn.Shown] {
-    let typed = filter.trimmingCharacters(in: .whitespaces)
+  private func onBoard(_ board: JiraBoard) -> [JiraIssue] {
     let hidden = showsBacklog ? nil : board.backlogColumn
-    let shown = cards.filter { issue in
-      (!mine || issue.mine == true)
-        && (typed.isEmpty
-          || "\(issue.key) \(issue.parent?.key ?? "") \(issue.summary)".localizedStandardContains(typed))
-    }
+
+    return cards(board).filter { hidden == nil || board.column(of: $0) != hidden }
+  }
+
+  private func shownColumns(_ board: JiraBoard, cards: [JiraIssue]) -> [JiraColumn.Shown] {
+    let hidden = showsBacklog ? nil : board.backlogColumn
+    let shown = cards.filter(narrowing.holds)
 
     return board.shownColumns.compactMap { item in
       guard item.name != hidden, column == nil || column == item.name else { return nil }
@@ -136,46 +146,15 @@ struct JiraView: View {
   }
 
   private var filters: some View {
-    Menu {
-      if let board {
-        Picker("Column", selection: $column) {
-          Label("All columns", systemImage: "rectangle.split.3x1").tag(String?.none)
+    let shown = board.map(onBoard) ?? []
 
-          ForEach(board.shownColumns, id: \.name) { item in
-            Text(item.name).tag(String?.some(item.name))
-          }
-        }
-        .pickerStyle(.menu)
-
-        Toggle("Assigned to me", systemImage: "person.crop.circle", isOn: $mine)
-
-        if board.backlogColumn != nil {
-          Toggle("Show the backlog (\(backlogCount))", systemImage: "tray", isOn: $showsBacklog)
-        }
-      }
-
-      if let boards, boards.boards.count > 1 {
-        Picker(
-          "Board",
-          selection: Binding {
-            board
-          } set: {
-            $0.map(model.choose)
-          }
-        ) {
-          ForEach(boards.boards, id: \.id) { item in
-            Text(item.name).tag(Optional(item))
-          }
-        }
-        .pickerStyle(.menu)
-      }
-    } label: {
-      Label(
-        "Filter",
-        systemImage: column != nil || mine
-          ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+    return JiraFilterMenu(
+      board: board, filter: $narrowing, column: $column, showsBacklog: $showsBacklog, backlogCount: backlogCount,
+      people: narrowing.people(shown: shown, all: board.map(cards) ?? []),
+      types: narrowing.types(shown: shown)
+    ) {
+      choosingBoard = true
     }
-    .accessibilityIdentifier("jira-filters")
   }
 
   @ViewBuilder
@@ -187,13 +166,13 @@ struct JiraView: View {
           Text("Searching…").foregroundStyle(Palette.dim)
         }
       } else if let results, results.isEmpty {
-        Text("No issues match “\(filter)”.").foregroundStyle(Palette.dim)
+        Text("No issues match “\(narrowing.text)”.").foregroundStyle(Palette.dim)
       } else {
         ForEach(results ?? []) { issue in
           NavigationLink(value: Route.jiraIssue(issue.key)) {
             JiraIssueRow(
               issue: issue, stage: model.stage(issue.status, issue.statusCategory),
-              showsStatus: true)
+              linked: app.dashboard?.linkedTicketKeys.contains(issue.key) == true, showsStatus: true)
           }
         }
       }
@@ -202,7 +181,7 @@ struct JiraView: View {
   }
 
   private func search() async {
-    let typed = filter.trimmingCharacters(in: .whitespaces)
+    let typed = narrowing.text.trimmingCharacters(in: .whitespaces)
 
     guard !typed.isEmpty else { return }
 
@@ -227,7 +206,8 @@ struct JiraView: View {
       ContentUnavailableView(
         "Nothing here", systemImage: "rectangle.split.3x1",
         description: Text(
-          filter.isEmpty && !mine ? "The board has no issues to show." : "Nothing on the board matches."))
+          narrowing.text.isEmpty && !narrowing.narrows
+            ? "The board has no issues to show." : "Nothing on the board matches."))
     }
   }
 

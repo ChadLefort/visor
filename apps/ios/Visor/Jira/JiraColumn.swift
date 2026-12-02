@@ -15,6 +15,7 @@ struct JiraColumn: View {
   let column: Shown
   let board: JiraBoard
   let drag: BoardDrag
+  let linked: Set<String>
   let onMove: (JiraIssue) -> Void
   let onLift: (JiraIssue) -> Void
   let onDrop: ([String]) -> Void
@@ -93,6 +94,7 @@ struct JiraColumn: View {
     NavigationLink(value: Route.jiraIssue(issue.key)) {
       JiraCard(
         issue: issue, stage: board.stage(status: issue.status, category: issue.statusCategory),
+        linked: linked.contains(issue.key),
         chip: column.lanes.first.map { !board.holds($0, status: issue.status, statusId: issue.statusId) } ?? false)
     }
     .buttonStyle(.plain)
@@ -131,6 +133,7 @@ private struct Notice: View {
 private struct JiraCard: View {
   let issue: JiraIssue
   let stage: String
+  let linked: Bool
   let chip: Bool
 
   var body: some View {
@@ -148,6 +151,10 @@ private struct JiraCard: View {
           .padding(.vertical, 2)
           .stageColors(stage)
         }
+
+        Spacer(minLength: 4)
+
+        if linked { LinkedMark() }
       }
 
       if let parent = issue.parent {

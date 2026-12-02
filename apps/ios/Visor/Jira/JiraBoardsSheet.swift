@@ -1,0 +1,146 @@
+import SwiftUI
+import VisorKit
+
+struct JiraBoardsSheet: View {
+  @Environment(AppModel.self) private var app
+  @Environment(\.dismiss) private var dismiss
+  let current: Int?
+  let defaultId: Int?
+  let onPick: (Int) async -> Void
+  let onChange: () async -> Void
+  @State private var list = Resource<JiraBoardList>()
+  @State private var found = Resource<[JiraBoardSummary]>()
+  @State private var query = ""
+  @State private var busy = false
+  @State private var failed: [String] = []
+
+  private var typed: String { query.trimmingCharacters(in: .whitespaces) }
+  private var searches: Bool { list.value?.complete == false && !typed.isEmpty }
+  private var shown: [JiraBoardSummary] {
+    ((searches ? found.value : list.value?.boards) ?? []).filter { $0.matches(typed) }
+  }
+
+  var body: some View {
+    NavigationStack {
+      List {
+        if !failed.isEmpty {
+          Label("Couldn't read \(failed.joined(separator: ", ")) again.", systemImage: "exclamationmark.triangle.fill")
+            .font(.footnote).foregroundStyle(Palette.red)
+            .listRowBackground(Palette.panel)
+        }
+
+        ForEach(JiraBoardList.grouped(shown)) { group in
+          Section {
+            ForEach(group.boards) { row($0) }
+          } header: {
+            HStack(spacing: 6) {
+              Text(group.name)
+              Text(group.key).font(.mono(12))
+            }
+          }
+          .listRowBackground(Palette.panel)
+        }
+      }
+      .disabled(busy)
+      .scrollContentBackground(.hidden)
+      .navigationTitle("Boards")
+      .navigationBarTitleDisplayMode(.inline)
+      .searchBar { SearchField("Find a board", text: $query) }
+      .toolbar { toolbar }
+      .overlay { overlay }
+      .task { await list.load(app.client) { try await $0.jiraBoardList() } }
+      .task(id: typed) {
+        guard searches else { return }
+
+        await found.load(after: LinkSearch.pause, app.client) { try await $0.searchJiraBoards(typed) }
+      }
+    }
+    .presentationDetents([.medium, .large])
+    .failureAlert()
+  }
+
+  private func row(_ board: JiraBoardSummary) -> some View {
+    Button {
+      Task { await pick(board) }
+    } label: {
+      HStack(spacing: 10) {
+        Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(Palette.accent)
+          .opacity(board.id == current ? 1 : 0)
+
+        VStack(alignment: .leading, spacing: 2) {
+          Text(board.name).foregroundStyle(Palette.text)
+          Text(board.type.capitalized).font(.caption).foregroundStyle(Palette.dim)
+        }
+      }
+    }
+    .badge(board.id == defaultId ? Text("Default") : nil)
+    .swipeActions(edge: .trailing) {
+      if board.id != defaultId {
+        Button("Set as default", systemImage: "star") { Task { await makeDefault(board) } }.tint(Palette.accent)
+      }
+    }
+    .accessibilityAddTraits(board.id == current ? .isSelected : [])
+  }
+
+  @ToolbarContentBuilder
+  private var toolbar: some ToolbarContent {
+    ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
+    ToolbarItem(placement: .topBarTrailing) {
+      Button("Refresh", systemImage: "arrow.clockwise") { Task { await refresh() } }.disabled(busy)
+    }
+  }
+
+  @ViewBuilder
+  private var overlay: some View {
+    if list.value?.boards.isEmpty == true {
+      ContentUnavailableView(
+        "No boards", systemImage: "rectangle.stack",
+        description: Text("Jira has no boards you can see. Check your Jira access, or make one in Jira."))
+    } else if searches, found.value == nil {
+      ResourceStatus(resource: found, failure: "Can't search boards")
+    } else if list.value == nil {
+      ResourceStatus(resource: list, failure: "Can't read boards")
+    } else if shown.isEmpty {
+      ContentUnavailableView.search(text: typed)
+    }
+  }
+
+  private func pick(_ board: JiraBoardSummary) async {
+    busy = true
+
+    defer { busy = false }
+
+    let opened: Void? = await app.attempt("Couldn't open \(board.name)") { try await $0.openJiraBoard(board.id) }
+
+    guard opened != nil else { return }
+
+    dismiss()
+    await onPick(board.id)
+  }
+
+  private func makeDefault(_ board: JiraBoardSummary) async {
+    busy = true
+
+    defer { busy = false }
+
+    let made: Void? = await app.attempt("Couldn't make \(board.name) the default") {
+      try await $0.defaultJiraBoard(board.id)
+    }
+
+    if made != nil { await onChange() }
+  }
+
+  private func refresh() async {
+    busy = true
+
+    defer { busy = false }
+
+    guard let listed = await app.attempt("Couldn't refresh the boards", { try await $0.refreshJiraBoards() }) else {
+      return
+    }
+
+    list.set(listed)
+    failed = listed.failed ?? []
+    await onChange()
+  }
+}

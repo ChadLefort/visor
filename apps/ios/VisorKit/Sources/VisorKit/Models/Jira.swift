@@ -81,6 +81,8 @@ public struct JiraIssueDetail: Decodable, Sendable, Hashable {
   public let issue: JiraIssue
   public let viewer: String
   public let description: String
+  public let descriptionEditable: Bool
+  public let descriptionLocked: String?
   public let reporter: JiraPerson?
   public let created: String?
   public let labels: [String]
@@ -88,7 +90,7 @@ public struct JiraIssueDetail: Decodable, Sendable, Hashable {
   public let comments: [JiraComment]
 
   private enum CodingKeys: String, CodingKey {
-    case viewer, description, reporter, created, labels, subtasks, comments
+    case viewer, description, descriptionEditable, descriptionLocked, reporter, created, labels, subtasks, comments
   }
 
   // The issue's own fields sit beside the rest, as the server spreads them.
@@ -98,6 +100,8 @@ public struct JiraIssueDetail: Decodable, Sendable, Hashable {
     issue = try JiraIssue(from: decoder)
     viewer = try container.decode(String.self, forKey: .viewer)
     description = try container.decode(String.self, forKey: .description)
+    descriptionEditable = try container.decodeIfPresent(Bool.self, forKey: .descriptionEditable) ?? false
+    descriptionLocked = try container.decodeIfPresent(String.self, forKey: .descriptionLocked)
     reporter = try container.decodeIfPresent(JiraPerson.self, forKey: .reporter)
     created = try container.decodeIfPresent(String.self, forKey: .created)
     labels = try container.decode([String].self, forKey: .labels)
@@ -258,6 +262,8 @@ public struct JiraBoards: Sendable, Hashable {
     boards = ([chosen] + opened).filter { seen.insert($0.id).inserted }
   }
 
+  public var defaultId: Int? { boards.first?.id }
+
   public func board(chosen: Int) -> JiraBoard? { boards.first { choice(of: $0) == chosen } ?? boards.first }
 
   public func choice(of board: JiraBoard) -> Int { board.id == boards.first?.id ? 0 : board.id ?? 0 }
@@ -297,6 +303,10 @@ extension VisorClient {
 
   public func comment(on key: String, _ body: String) async throws {
     try await send(Self.issuePath(key, "/comments"), ["body": body])
+  }
+
+  public func describe(_ key: String, as body: String, over base: String) async throws {
+    try await send(Self.issuePath(key, "/description"), ["body": body, "base": base])
   }
 
   public func assignees(of key: String, matching query: String) async throws -> [JiraPerson] {

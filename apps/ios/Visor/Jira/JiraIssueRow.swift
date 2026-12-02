@@ -4,6 +4,7 @@ import VisorKit
 struct JiraIssueRow: View {
   let issue: JiraIssue
   let stage: String
+  let linked: Bool
   var showsStatus = false
 
   var body: some View {
@@ -16,6 +17,8 @@ struct JiraIssueRow: View {
         }
 
         Spacer(minLength: 4)
+
+        if linked { LinkedMark() }
 
         if let progress = issue.subtaskCount, progress.total > 0 {
           Label("\(progress.done)/\(progress.total)", systemImage: "checklist")
@@ -44,5 +47,12 @@ struct JiraIssueRow: View {
       .lineLimit(1)
     }
     .padding(.vertical, 2)
+  }
+}
+
+struct LinkedMark: View {
+  var body: some View {
+    Image(systemName: "link").font(.caption.weight(.semibold)).foregroundStyle(Palette.dim)
+      .accessibilityLabel("Linked to a chat")
   }
 }

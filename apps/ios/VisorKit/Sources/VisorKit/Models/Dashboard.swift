@@ -119,6 +119,10 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     conversations.first { $0.key == key }
   }
 
+  public var linkedTicketKeys: Set<String> {
+    Set(conversations.flatMap { item in (item.isRun(of: item.key) ? [item.key] : []) + item.chatTickets.map(\.key) })
+  }
+
   public var running: [Ticket] {
     conversations.filter { $0.status == .running && !$0.isArchived }.newestFirst
   }
