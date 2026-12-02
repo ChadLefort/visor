@@ -23,6 +23,7 @@ struct VisorApp: App {
         .onChange(of: scenePhase) { _, phase in
           if phase == .active {
             app.wake()
+            if !app.signedOut { Notifications.renewIfDue() }
             Task { await ErrorReporting.ask(app.homeClient) }
           }
         }

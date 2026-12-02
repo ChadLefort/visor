@@ -46,40 +46,28 @@ enum LiveActivities {
 
     if !extras.isEmpty, let token = activities.first?.pushToken { await Notifications.tellActivity(token, on: client) }
 
+    let key = AppGroup.pushKey?.load() ?? AppGroup.runKey?.loadOrMake()
+
     guard let activity = activities.first else {
-      if let content = content(conversations, linked: linked, previous: nil) { start(content) }
+      if case .show(let content) = RunsActivity.next(
+        conversations, linked: linked, previous: nil, now: .now, signingWith: key)
+      {
+        start(content)
+      }
 
       return
     }
 
     let previous = activity.content.state
 
-    if let next = content(conversations, linked: linked, previous: previous) {
+    switch RunsActivity.next(conversations, linked: linked, previous: previous, now: .now, signingWith: key) {
+    case .show(let next):
       if next != previous { await activity.update(.init(state: next, staleDate: nil)) }
-    } else {
-      let ended = signed(RunsActivity.ended(previous, conversations, linked: linked))
-
+    case .end(let ended):
       await activity.end(
         .init(state: ended, staleDate: nil),
         dismissalPolicy: ended.runs.isEmpty ? .immediate : .after(.now.addingTimeInterval(RunsActivity.dismissAfter)))
     }
-  }
-
-  // A run it doesn't show yet began about now, as far as the app can tell; the server's pushes say
-  // when it really began.
-  private static func content(
-    _ conversations: [Ticket], linked: [LinkedNow], previous: RunsActivity?
-  )
-    -> RunsActivity?
-  {
-    RunsActivity.of(conversations, linked: linked, previous: previous, now: .now) { _ in
-      Date.now.timeIntervalSince1970
-    }
-    .map(signed)
-  }
-
-  private static func signed(_ content: RunsActivity) -> RunsActivity {
-    (AppGroup.pushKey?.load() ?? AppGroup.runKey?.loadOrMake()).map(content.signed(with:)) ?? content
   }
 
   static func start(_ content: RunsActivity) {

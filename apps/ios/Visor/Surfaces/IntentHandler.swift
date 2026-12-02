@@ -15,13 +15,15 @@ struct IntentHandler: VisorIntentHandler {
   }
 
   func stop(_ run: RunClaim) async throws {
-    guard run.holds(under: AppGroup.runKeys) else { throw UnsignedRun() }
+    let run = try run.verified(under: AppGroup.runKeys)
 
     try await stop(run.key, on: run.instance?.url)
   }
 
   func approve(_ run: RunClaim) async throws {
-    guard run.holds(under: AppGroup.runKeys), let stage = run.stageId else { throw UnsignedRun() }
+    let run = try run.verified(under: AppGroup.runKeys)
+
+    guard let stage = run.stageId else { throw UnsignedRun() }
 
     try await approve(run.key, stage: stage, on: run.instance?.url)
   }
@@ -55,8 +57,4 @@ struct IntentHandler: VisorIntentHandler {
     try await app.approve(key, stage: stage, on: app.runsClient(at: instance))
     await Surfaces.refresh(on: own)
   }
-}
-
-struct UnsignedRun: LocalizedError {
-  var errorDescription: String? { "Open Visor to act on this run." }
 }

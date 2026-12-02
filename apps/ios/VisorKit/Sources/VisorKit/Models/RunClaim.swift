@@ -26,6 +26,12 @@ public struct RunClaim: Sendable, Hashable {
     self.mac = mac
   }
 
+  public func verified(under keys: [String]) throws -> RunClaim {
+    guard holds(under: keys) else { throw UnsignedRun() }
+
+    return self
+  }
+
   public func holds(under keys: [String]) -> Bool {
     let fields = Self.fields(key: key, stageId: stageId, stage: stage, title: title, instance: instance)
 
@@ -59,6 +65,12 @@ public struct RunClaim: Sendable, Hashable {
   }
 }
 
+public struct UnsignedRun: LocalizedError {
+  public init() {}
+
+  public var errorDescription: String? { "Open Visor to act on this run." }
+}
+
 extension RunsActivity.Run {
   public var claim: RunClaim? {
     mac.map { RunClaim(key: key, stageId: stageId, stage: stage, title: title, instance: instance, mac: $0) }
@@ -66,6 +78,24 @@ extension RunsActivity.Run {
 }
 
 extension RunsActivity {
+  public enum Step: Equatable, Sendable {
+    case show(RunsActivity)
+    case end(RunsActivity)
+  }
+
+  // oxlint-disable-next-line visor/comments
+  /// What the app shows next: runs it built from its own Visor's data, signed with `key`, or the end
+  /// of what `previous` showed. A push may have written `previous`, so its runs keep the MACs they came with.
+  public static func next(
+    _ conversations: [Ticket], linked: [LinkedNow], previous: RunsActivity?, now: Date, signingWith key: String?
+  ) -> Step {
+    let built = of(conversations, linked: linked, previous: previous, now: now) { _ in now.timeIntervalSince1970 }
+
+    guard let built else { return .end(ended(previous, conversations, linked: linked)) }
+
+    return .show(key.map(built.signed(with:)) ?? built)
+  }
+
   public func signed(with pushKey: String) -> RunsActivity {
     var signed = self
 

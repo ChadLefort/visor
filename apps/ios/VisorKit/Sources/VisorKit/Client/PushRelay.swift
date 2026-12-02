@@ -21,8 +21,18 @@ public struct PushRelay: Sendable {
     return try await client.get(paths.challengePath, as: Answer.self).challenge
   }
 
-  public static func renews(issuedAt: Date?, now: Date = .now) -> Bool {
-    issuedAt.map { now.timeIntervalSince($0) >= TimeInterval(NotificationButtons.server.relay.renewAfterS) } ?? true
+  public static func renews(issuedAt: Date, now: Date = .now) -> Bool {
+    now.timeIntervalSince(issuedAt) >= TimeInterval(NotificationButtons.server.relay.renewAfterS)
+  }
+
+  public static func credential(
+    kept: (credential: String, issuedAt: Date)?, now: Date = .now, attest: @Sendable () async throws -> String
+  ) async throws -> String {
+    guard let kept else { return try await attest() }
+
+    guard renews(issuedAt: kept.issuedAt, now: now) else { return kept.credential }
+
+    return (try? await attest()) ?? kept.credential
   }
 
   public static func clientDataHash(challenge: String, token: String, environment: String) -> Data {

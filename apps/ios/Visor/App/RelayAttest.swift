@@ -14,18 +14,24 @@ enum RelayAttest {
     let token: String
     let environment: String
     let credential: String
-    let issuedAt: Date?
+    let issuedAt: Date
   }
 
   static func credential(from relay: PushRelay, for token: String, environment: String) async throws -> String {
-    guard let data = Keychain.read(credentialAccount),
-      let saved = try? JSONDecoder().decode(Credential.self, from: data),
-      saved.relay == relay.origin, saved.token == token, saved.environment == environment
-    else { return try await attest(with: relay, for: token, environment: environment) }
+    let kept = saved.flatMap { saved in
+      saved.relay == relay.origin && saved.token == token && saved.environment == environment
+        ? (saved.credential, saved.issuedAt) : nil
+    }
 
-    guard PushRelay.renews(issuedAt: saved.issuedAt) else { return saved.credential }
+    return try await PushRelay.credential(kept: kept) {
+      try await attest(with: relay, for: token, environment: environment)
+    }
+  }
 
-    return (try? await attest(with: relay, for: token, environment: environment)) ?? saved.credential
+  static var renewalDue: Bool { saved.map { PushRelay.renews(issuedAt: $0.issuedAt) } ?? false }
+
+  private static var saved: Credential? {
+    Keychain.read(credentialAccount).flatMap { try? JSONDecoder().decode(Credential.self, from: $0) }
   }
 
   private static func attest(with relay: PushRelay, for token: String, environment: String) async throws -> String {

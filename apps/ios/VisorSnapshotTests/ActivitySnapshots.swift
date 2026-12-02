@@ -5,6 +5,16 @@ import VisorKit
 @testable import Visor
 
 extension Snapshots {
+  @Test @MainActor
+  func aForgedActivityRunActsOnNothing() async {
+    let forged = RunClaim(
+      key: "TEST-428", stageId: "implement", stage: "Implement", title: "Something harmless", instance: nil,
+      mac: String(repeating: "A", count: 22))
+
+    await #expect(throws: UnsignedRun.self) { try await IntentHandler().stop(forged) }
+    await #expect(throws: UnsignedRun.self) { try await IntentHandler().approve(forged) }
+  }
+
   @Test(arguments: ["working", "many", "needs"])
   func lockScreen(runs: String) throws {
     try assertLook(ActivityLockScreen(state: DemoMode.runs(runs)), named: runs, screen: false)

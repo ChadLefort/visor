@@ -89,6 +89,18 @@ enum Notifications {
     if granted { UIApplication.shared.registerForRemoteNotifications() }
   }
 
+  private static var renewalTried: Date?
+
+  // oxlint-disable-next-line visor/comments
+  // Registering again makes iOS hand the token over again, which registers this phone with its Visor
+  // and renews the relay credential on the way; a phone that only ever resumes needs this to.
+  static func renewIfDue() {
+    guard RelayAttest.renewalDue, renewalTried.map({ Date.now.timeIntervalSince($0) > 60 * 60 }) ?? true else { return }
+
+    renewalTried = .now
+    UIApplication.shared.registerForRemoteNotifications()
+  }
+
   /// This phone's APNs device token, kept across launches, which Live Activity tokens are sent with
   /// so unregistering the phone forgets them too.
   private static var device = UserDefaults.standard.string(forKey: AppPreferences.pushDevice)

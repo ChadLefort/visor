@@ -128,7 +128,105 @@ private func actsOnALiveActivityRunOnlyAsTheServerSignedIt(_ test: EnvelopeFixtu
   #expect(test.run.claim == nil)
 }
 
-@Test func renewsARelayCredentialOnceItIsAWeekOldOrHasNoTime() {
+@Test func anEndedActivityKeepsTheMACsItsPushedRunsCameWith() throws {
+  let pushKey = try envelopes().pushKey
+  let genuine = RunsActivity.Run(
+    key: "PROJ-7", title: "Add phone pushes", stage: "Implement", stageId: "implement", stageIndex: 1, stageCount: 3,
+    status: .approval, startedAt: 1_795_000_000)
+  var forged = genuine
+
+  forged.key = "PROJ-8"
+  forged.title = "Something harmless"
+  forged.mac = String(repeating: "A", count: 22)
+
+  let previous = RunsActivity(
+    runs: [RunsActivity(runs: [genuine], running: 0, needs: 1, detail: "").signed(with: pushKey).runs[0], forged],
+    running: 0, needs: 2, detail: "")
+
+  guard
+    case .end(let ended) = RunsActivity.next(
+      [], linked: [], previous: previous, now: .now, signingWith: pushKey)
+  else {
+    Issue.record("Nothing running here should end the activity")
+
+    return
+  }
+
+  #expect(ended.runs.map(\.mac) == previous.runs.map(\.mac))
+  #expect(ended.runs[0].claim?.holds(under: [pushKey]) == true)
+  #expect(ended.runs[1].claim?.holds(under: [pushKey]) == false)
+}
+
+@Test func signsOnlyTheRunsTheAppBuiltFromItsOwnVisor() throws {
+  let pushKey = try envelopes().pushKey
+  let running = try demoTicket(["status": "running"])
+
+  guard
+    case .show(let shown) = RunsActivity.next(
+      [running], linked: [], previous: nil, now: .now, signingWith: pushKey)
+  else {
+    Issue.record("A running ticket should show")
+
+    return
+  }
+
+  #expect(shown.runs.allSatisfy { $0.claim?.holds(under: [pushKey]) == true })
+
+  guard case .show(let unsigned) = RunsActivity.next([running], linked: [], previous: nil, now: .now, signingWith: nil)
+  else {
+    Issue.record("A running ticket should show")
+
+    return
+  }
+
+  #expect(unsigned.runs.allSatisfy { $0.claim == nil })
+}
+
+@Test func actsOnARunClaimOnlyWhenItsMACHolds() throws {
+  let pushKey = try envelopes().pushKey
+  let run = RunsActivity(
+    runs: [
+      RunsActivity.Run(
+        key: "PROJ-7", title: "Add phone pushes", stage: "Implement", stageId: "implement", stageIndex: 1,
+        stageCount: 3, status: .approval, startedAt: 1_795_000_000)
+    ], running: 0, needs: 1, detail: ""
+  ).signed(with: pushKey).runs[0]
+  let claim = try #require(run.claim)
+  let forged = RunClaim(
+    key: "PROJ-8", stageId: claim.stageId, stage: claim.stage, title: claim.title, instance: nil, mac: claim.mac)
+
+  #expect(try claim.verified(under: [pushKey]) == claim)
+  #expect(throws: UnsignedRun.self) { try forged.verified(under: [pushKey]) }
+  #expect(throws: UnsignedRun.self) { try claim.verified(under: []) }
+}
+
+@Test func keepsARelayCredentialUntilItIsDueAndWhenRenewingFails() async throws {
+  struct Refused: Error {}
+
+  let issued = Date(timeIntervalSince1970: 1_795_000_000)
+  let due = issued.addingTimeInterval(TimeInterval(NotificationButtons.server.relay.renewAfterS))
+  nonisolated(unsafe) var attested = 0
+  let renewed: @Sendable () async throws -> String = {
+    attested += 1
+
+    return "renewed"
+  }
+  let failing: @Sendable () async throws -> String = {
+    attested += 1
+
+    throw Refused()
+  }
+
+  #expect(try await PushRelay.credential(kept: nil, now: issued, attest: renewed) == "renewed")
+  #expect(try await PushRelay.credential(kept: ("kept", issued), now: issued, attest: renewed) == "kept")
+  #expect(attested == 1)
+  #expect(try await PushRelay.credential(kept: ("kept", issued), now: due, attest: renewed) == "renewed")
+  #expect(try await PushRelay.credential(kept: ("kept", issued), now: due, attest: failing) == "kept")
+  await #expect(throws: Refused.self) { try await PushRelay.credential(kept: nil, now: issued, attest: failing) }
+  #expect(attested == 4)
+}
+
+@Test func renewsARelayCredentialOnceItIsAWeekOld() {
   let issued = Date(timeIntervalSince1970: 1_795_000_000)
   let renewAfter = TimeInterval(NotificationButtons.server.relay.renewAfterS)
 
@@ -136,7 +234,6 @@ private func actsOnALiveActivityRunOnlyAsTheServerSignedIt(_ test: EnvelopeFixtu
   #expect(!PushRelay.renews(issuedAt: issued, now: issued))
   #expect(!PushRelay.renews(issuedAt: issued, now: issued.addingTimeInterval(renewAfter - 1)))
   #expect(PushRelay.renews(issuedAt: issued, now: issued.addingTimeInterval(renewAfter)))
-  #expect(PushRelay.renews(issuedAt: nil, now: issued))
 }
 
 extension StubbedNetworkTests {
