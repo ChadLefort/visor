@@ -78,7 +78,8 @@ struct ConversationView: View {
                 items: [
                   .init(
                     question: question.question,
-                    options: question.options.map { .init(label: $0.label, description: $0.description) })
+                    options: question.options.map { .init(label: $0.label, description: $0.description) },
+                    command: question.command)
                 ],
                 sending: model.answering == question.id
               ) { answers in

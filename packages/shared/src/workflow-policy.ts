@@ -28,6 +28,9 @@ export const jiraWaitRestriction = (workflow: WorkflowConfig) => {
     : `Jira changes wait for ${first.name}.`;
 };
 
+export const JIRA_ASK =
+  'For any other Jira change, ask the owner with `ask_question`, passing the exact command as `command`.';
+
 export const jiraMoveRestriction = ({ jira }: WorkflowConfig) =>
   `Only moving a Jira ticket to ${jira.moveTo.length ? orList(jira.moveTo) : 'a status'} is allowed from Visor, with no comment or other change.`;
 
@@ -38,6 +41,7 @@ export const workflowRestrictions = (workflow: WorkflowConfig) =>
     ...(enabledStages(workflow).some((stage) => stage.movesJira)
       ? [jiraMoveRestriction(workflow)]
       : []),
+    JIRA_ASK,
   ].join(' ');
 
 export const jiraHandoff = (

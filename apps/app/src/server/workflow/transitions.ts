@@ -326,9 +326,14 @@ const planStages = (item: StoredItem, report: StageReport, workflow: WorkflowCon
   const outline = stageOutline(workflow, item.stage);
 
   item.stageOutline = outline;
-  item.stagePlan = report.noChangeNeeded
-    ? []
-    : outline.filter((stage) => !report.skipStages?.includes(stage));
+  item.stagePlan = outline.filter((stage) => !report.skipStages?.includes(stage));
+};
+
+const endHere = (item: StoredItem) => {
+  const plan = item.stagePlan ?? [];
+
+  item.stageOutline ??= plan;
+  item.stagePlan = plan.slice(0, plan.indexOf(item.stage) + 1);
 };
 
 const leaveOutRefusal = (item: StoredItem, report: StageReport, workflow: WorkflowConfig) => {
@@ -371,6 +376,8 @@ const advanceStage = (
   delete item.blocker;
 
   if (plansNow(item)) planStages(item, report, workflow);
+
+  if (report.noChangeNeeded) endHere(item);
 
   const plan = item.stagePlan ?? [];
   // The next stage in the item's own plan, so a reordered workflow never scrambles work in flight.
@@ -423,9 +430,16 @@ export const recordStageReport = (
 
   const now = new Date().toISOString();
   const blocked = args.outcome === 'blocked';
+  const noChange = !blocked && args.noChangeNeeded === true;
   const stage = findStage(workflow, item.stage);
 
-  if (stage?.requiresPullRequest && !blocked && !item.pullRequest) {
+  if (noChange && item.pullRequest) {
+    throw new Error(
+      'Not recorded: this work has a pull request, so it changed code. Report the stage without noChangeNeeded.',
+    );
+  }
+
+  if (stage?.requiresPullRequest && !blocked && !noChange && !item.pullRequest) {
     throw new Error(
       `Not recorded: call \`link\` with kind \`pull_request\` and the pull request’s URL as \`target\` first, then report ${stage.name}.`,
     );
@@ -452,6 +466,25 @@ export const recordStageReport = (
   }
 
   return advanceStage(item, args, now, workflow);
+};
+
+export const markDone = (item: StoredItem, now: string, workflow: WorkflowConfig) => {
+  if (plansNow(item)) {
+    planStages(item, { stage: item.stage, outcome: 'completed', summary: '' }, workflow);
+  }
+
+  item.results.push({
+    stage: item.stage,
+    outcome: 'completed',
+    summary: 'The owner marked this done.',
+    recordedAt: now,
+  });
+  endHere(item);
+  passStages(item, undefined, now);
+  item.status = 'completed';
+  item.updatedAt = now;
+  delete item.blocker;
+  delete item.permission;
 };
 
 export const moveItemToStage = (

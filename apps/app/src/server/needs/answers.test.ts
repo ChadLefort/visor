@@ -30,4 +30,13 @@ describe('offered answers', () => {
     expect(offeredAnswers([message({ toolName: 'ask_question', toolArguments: '{' })])).toEqual([]);
     expect(offeredAnswers([{ ...suggest, error: true }])).toEqual([]);
   });
+
+  test('offers no one-tap answer to a request to run a command', () => {
+    const permission = message({
+      toolName: 'ask_question',
+      toolArguments: JSON.stringify({ question: 'Post it?', command: 'jira issue delete PROJ-1' }),
+    });
+
+    expect(offeredAnswers([permission])).toEqual([]);
+  });
 });

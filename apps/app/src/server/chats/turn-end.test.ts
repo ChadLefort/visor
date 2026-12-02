@@ -23,6 +23,18 @@ test("a question stays open through a background subagent's report until the own
   expect(pendingQuestion([asked, report, { id: '4', role: 'user', text: 'This' }])).toBeUndefined();
 });
 
+test('a request to run a command shows the command and offers no one-tap answers off the prompt', () => {
+  const permission: Message = {
+    ...asked,
+    toolArguments: JSON.stringify({ question: 'Post it?', command: 'jira issue delete PROJ-1' }),
+  };
+
+  expect(pendingQuestion([permission])).toMatchObject({
+    question: 'Post it?\n\njira issue delete PROJ-1',
+    options: [],
+  });
+});
+
 test('the owner is asked by an open question or suggested replies', () => {
   const report: Message = { id: '3', role: 'user', text: 'Done.', source: 'agent', agent: 'Scout' };
 

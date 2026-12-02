@@ -183,6 +183,7 @@ import { createVault } from '~/server/vault/bitwarden';
 import { createVaultConfigStore } from '~/server/vault/config';
 import { createVaultService } from '~/server/vault/service';
 import type { AdmissionLink, Engine } from '~/server/workflow/engine';
+import { runCommand } from '~/server/workflow/owner-command';
 import { createWorkflow } from '~/server/workflow/runtime';
 import { createSendNow } from '~/server/workflow/send-now';
 import { createWorkspaceActions } from '~/server/workspaces/actions';
@@ -698,6 +699,7 @@ const openRuntime = async (
     modelState,
     modelAvailability: services.modelAvailability,
     managedCli: options.managedCli,
+    runCommand: options.runCommand ?? runCommand,
     sendNow: services.sendNow,
     scopes: createChatScopes(services.tools.extensions),
     stageCouncil: services.council.stageCouncil,

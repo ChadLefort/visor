@@ -100,6 +100,48 @@
     "replies": null
   },
   {
+    "name": "the agent asks the owner to allow a command",
+    "messages": [
+      {
+        "id": "460:0:0",
+        "role": "assistant",
+        "text": "I need your go-ahead for this one."
+      },
+      {
+        "id": "460:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1796163000000:perm01",
+        "toolPhase": "call",
+        "toolArguments": "{\"question\":\"Post this comment on AP-5368?\",\"command\":\"jira issue comment add AP-5368 \\\"No code change needed.\\\"\",\"options\":[{\"label\":\"Ignored\"},{\"label\":\"Also ignored\"}]}"
+      },
+      {
+        "id": "462:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Asked the owner. Stop here; their answer is the next message.\"}]",
+        "toolName": "ask_question",
+        "toolCallId": "tool:1796163000000:perm01",
+        "toolPhase": "result",
+        "error": false
+      }
+    ],
+    "question": {
+      "id": "460:0:1",
+      "question": "Post this comment on AP-5368?",
+      "options": [
+        {
+          "label": "Allow"
+        },
+        {
+          "label": "Decline"
+        }
+      ],
+      "command": "jira issue comment add AP-5368 \"No code change needed.\""
+    },
+    "replies": null
+  },
+  {
     "name": "a subagent's report doesn't answer the question",
     "messages": [
       {

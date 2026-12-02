@@ -64,6 +64,9 @@ export const openFixtureApplication = async ({
     cloneRepository: async () => {
       throw new Error('Tests clone only with a cloner of their own.');
     },
+    runCommand: async () => {
+      throw new Error('Tests run owner-allowed commands only with a runner of their own.');
+    },
     // A CLI that can't say, so no test asks this checkout's visor about a repository.
     repositoryProvider: async () => undefined,
     // Keep fixture apps off the live push relay.

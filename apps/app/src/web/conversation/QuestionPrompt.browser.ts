@@ -84,6 +84,31 @@ test('keeps an empty custom answer visible as the keyboard opens and allows scro
   await expect(latest).toHaveText('Latest messages');
 });
 
+test('a long command shows four lines until opened, then scrolls inside its block', async ({
+  page,
+  openFixture,
+}) => {
+  await openFixture(new URL('./QuestionPermission.fixture.tsx', import.meta.url));
+
+  const command = page.getByLabel('Command to run');
+  const toggle = page.getByRole('button', { name: 'Show full command' });
+  const height = () => command.evaluate((block) => block.clientHeight);
+
+  await expect(page.getByRole('option')).toHaveText(['1Allow', '2Decline']);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+  const collapsed = await height();
+
+  await toggle.click();
+  await expect(page.getByRole('button', { name: 'Show less' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  expect(await height()).toBeGreaterThan(collapsed * 2);
+  expect(await command.evaluate((block) => block.scrollHeight > block.clientHeight)).toBe(true);
+  expect(await command.evaluate((block) => getComputedStyle(block).overflowY)).toBe('auto');
+});
+
 test('does not move focus to an unanswered field when the available space changes', async ({
   page,
   openFixture,

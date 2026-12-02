@@ -319,6 +319,29 @@ describe('stage workflow', () => {
     ]);
   });
 
+  test('the owner marks blocked work done, and the stages after it show as skipped', async () => {
+    const { app } = await openScriptedApp({ stage: 'research' });
+
+    await start(app, 'PROJ-9');
+    expect(await settle(app, 'PROJ-9')).toMatchObject({ status: 'blocked', stage: 'research' });
+
+    const ticket = await app.conversations.finish('PROJ-9');
+
+    expect(ticket).toMatchObject({ status: 'completed', stage: 'research' });
+    expect(stages(ticket)).toEqual([
+      'research:blocked',
+      'research:completed',
+      'branch:skipped',
+      'reproduce:skipped',
+      'implement:skipped',
+      'validate:skipped',
+      'review:skipped',
+      'publish:skipped',
+      'babysit:skipped',
+    ]);
+    await expect(app.conversations.finish('PROJ-9')).rejects.toThrow('no stages left to finish');
+  });
+
   test('a blocked stage continues in the same session after the owner replies', async () => {
     const { app } = await openScriptedApp({ stage: 'research' });
 

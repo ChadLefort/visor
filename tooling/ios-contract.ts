@@ -12,7 +12,7 @@ import {
   READ_REACH,
 } from '@visor/brand/intro';
 import { MASCOT_LAYERS, MASCOT_STEEL } from '@visor/brand/mascot-mark';
-import { PERMISSION_DECLINE } from '@visor/shared/agent-access';
+import { PERMISSION_ALLOW, PERMISSION_DECLINE } from '@visor/shared/agent-access';
 import {
   BADGE_INK,
   BUILT_IN_THEMES,
@@ -381,7 +381,7 @@ export const iosContract = () =>
       terminal: terminalContract(),
       needKinds: NEED_ROW_KINDS,
       needActions: { ids: NEED_ACTIONS, snoozeSeconds: NEED_SNOOZE_SECONDS },
-      permission: { decline: PERMISSION_DECLINE },
+      permission: { allow: PERMISSION_ALLOW, decline: PERMISSION_DECLINE },
       serverRanges: SERVER_RANGES,
       jiraKey: JIRA_KEY.source,
       pullRequestUrl: PULL_REQUEST_URL.source,

@@ -64,6 +64,7 @@ export type StoredItem = Omit<Ticket, 'conversationId' | 'pullRequests' | 'stage
   commentIds?: string[];
   linkedPulls?: PullRequest[];
   ownerReplied?: true;
+  permission?: { command: string };
 };
 
 // The stages every item ran through before the owner could edit them. Items stored then were all

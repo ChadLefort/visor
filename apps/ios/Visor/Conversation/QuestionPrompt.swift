@@ -12,6 +12,7 @@ struct QuestionPrompt: View {
     var header: String?
     var multiSelect = false
     let options: [Option]
+    var command: String?
   }
 
   struct Answer {
@@ -45,6 +46,11 @@ struct QuestionPrompt: View {
       }
       .padding(10)
       .composerSurface()
+      .overlay {
+        if current.command != nil {
+          RoundedRectangle(cornerRadius: 26).stroke(Palette.yellow.opacity(0.45))
+        }
+      }
       .padding(.horizontal, 12)
       .padding(.bottom, 6)
     }
@@ -90,7 +96,8 @@ struct QuestionPrompt: View {
       }
 
       HStack(alignment: .firstTextBaseline, spacing: 8) {
-        Image(systemName: "questionmark.bubble").foregroundStyle(Palette.accent)
+        Image(systemName: item.command == nil ? "questionmark.bubble" : "exclamationmark.shield")
+          .foregroundStyle(item.command == nil ? Palette.accent : Palette.yellow)
         Text(item.question).font(.body.weight(.semibold)).foregroundStyle(Palette.text)
       }
       .padding(.horizontal, 6)
@@ -98,13 +105,17 @@ struct QuestionPrompt: View {
       .padding(.bottom, 4)
       .accessibilityAddTraits(.isHeader)
 
+      if let command = item.command {
+        CommandBlock(command: command).id(command)
+      }
+
       ForEach(Array(item.options.enumerated()), id: \.offset) { index, option in
-        optionRow(option, index: index, multiSelect: item.multiSelect)
+        optionRow(option, index: index, multiSelect: item.multiSelect, allows: item.command != nil && index == 0)
       }
     }
   }
 
-  private func optionRow(_ option: Option, index: Int, multiSelect: Bool) -> some View {
+  private func optionRow(_ option: Option, index: Int, multiSelect: Bool, allows: Bool) -> some View {
     let checked = selected.contains(index)
 
     return Button {
@@ -137,7 +148,7 @@ struct QuestionPrompt: View {
       .padding(.horizontal, 12)
       .padding(.vertical, 8)
       .frame(minHeight: 48)
-      .row()
+      .row(tint: allows ? Palette.yellow : nil)
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
@@ -244,9 +255,53 @@ private struct Number: View {
   }
 }
 
+private struct CommandBlock: View {
+  let command: String
+
+  @State private var expanded = false
+  @State private var clipped = false
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      ViewThatFits(in: .vertical) {
+        text
+        ScrollView { text }
+          .scrollDisabled(!expanded)
+          .onAppear { clipped = true }
+      }
+      .frame(maxHeight: Self.lineHeight * (expanded ? 14 : 4))
+      .padding(.horizontal, 10)
+      .padding(.vertical, 8)
+      .background(Palette.panelDark, in: .rect(cornerRadius: 10))
+      .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.borderSubtle))
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("Command to run")
+      .accessibilityValue(command)
+
+      if clipped {
+        Button(expanded ? "Show less" : "Show full command") { expanded.toggle() }
+          .font(.subheadline.weight(.medium))
+          .foregroundStyle(Palette.accent)
+          .frame(minHeight: 32)
+      }
+    }
+    .padding(.horizontal, 2)
+  }
+
+  private var text: some View {
+    Text(command)
+      .font(.mono(12))
+      .foregroundStyle(Palette.string)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  private static let lineHeight: CGFloat = 16
+}
+
 extension View {
-  func row() -> some View {
-    background(Palette.panelDark, in: .rect(cornerRadius: 12))
-      .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.borderSubtle))
+  func row(tint: Color? = nil) -> some View {
+    background(tint.map { $0.opacity(0.1) } ?? Palette.panelDark, in: .rect(cornerRadius: 12))
+      .overlay(RoundedRectangle(cornerRadius: 12).stroke(tint.map { $0.opacity(0.55) } ?? Palette.borderSubtle))
   }
 }

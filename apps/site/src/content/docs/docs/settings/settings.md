@@ -159,7 +159,7 @@ Each stage configures:
 - **Can go back to.** Earlier writable stages the agent may return to for rework. Stacked pull request parts restart at the earliest selected stage.
 - **Move earlier**, **Move later**, **Duplicate** and **Remove.** Reorder, copy or delete the stage.
 
-**Pull requests and Jira** settings apply globally across all workflows. **Open pull requests as drafts** creates draft PRs, and **Statuses tickets can move to** restricts allowed Jira transitions (pick from board chips or add names under **Add status**; empty allows any). Agents only transition tickets and never comment or edit other fields.
+**Pull requests and Jira** settings apply globally across all workflows. **Open pull requests as drafts** creates draft PRs, and **Statuses tickets can move to** restricts allowed Jira transitions (pick from board chips or add names under **Add status**; empty allows any). On their own, agents only transition tickets; any other Jira change needs you to allow the command they ask to run.
 
 Edits apply to tasks that haven't finished their first stage. Tasks past the first stage keep their planned stages (skipping any deleted stage) while picking up updated names, instructions and rules. Every workflow requires at least one enabled stage, the first enabled stage can't be skippable, and agents never merge, deploy or push the default branch.
 

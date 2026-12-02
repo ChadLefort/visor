@@ -36,6 +36,7 @@ export const createFlowActions = (
     return ticket;
   },
   rename: engine.rename,
+  finish: engine.finish,
   codeComment: engine.codeComment,
   // A local task that becomes a chat loses its task in the same commit; the chat keeps its
   // conversation. A task that came from a chat runs under the chat's key.

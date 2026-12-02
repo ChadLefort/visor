@@ -5,6 +5,7 @@ import { hasStages, isChat, needsOwnerDecision, supportsRepository } from '@viso
 import type { Ticket } from '@visor/shared/types';
 import type { WorkflowConfig } from '@visor/shared/workflow-config';
 import {
+  JIRA_ASK,
   jiraHandoff,
   jiraMoveRestriction,
   jiraWaitRestriction,
@@ -304,11 +305,11 @@ export const forbiddenCommand = (
 
   if (!writes.length) return undefined;
 
-  if (!jiraWritable) return jiraWaitRestriction(workflow);
+  if (!jiraWritable) return `${jiraWaitRestriction(workflow)} ${JIRA_ASK}`;
 
   return writes.every((write) => handoff(write, workflow))
     ? undefined
-    : jiraMoveRestriction(workflow);
+    : `${jiraMoveRestriction(workflow)} ${JIRA_ASK}`;
 };
 
 const workingFolder = (council: MemberRule, workspace: string | undefined) =>

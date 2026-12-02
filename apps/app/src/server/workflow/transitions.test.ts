@@ -11,6 +11,7 @@ import type { WorkflowConfig, WorkflowStage } from '@visor/shared/workflow-confi
 import type { StoredItem } from './documents';
 import {
   kickoffPrompt,
+  markDone,
   recordStageReport,
   returnStageRefusal,
   returnToStage,
@@ -327,6 +328,61 @@ test('a stage that needs a pull request waits for one, by the stage’s rule', (
     ),
   ).not.toThrow();
   expect(report(item, workflow, { outcome: 'blocked', blockers: ['No access.'] }).ends).toBe(true);
+});
+
+test('work that turns out to need no change completes from any stage, until a pull request is up', () => {
+  const item = ticket('research');
+
+  report(item, DEFAULT_WORKFLOW);
+  item.stage = 'implement';
+
+  expect(report(item, DEFAULT_WORKFLOW, { noChangeNeeded: true })).toEqual({
+    reply: 'Recorded. The ticket is complete.',
+    ends: true,
+  });
+  expect(statusOf(item)).toBe('completed');
+  expect(item.results.slice(1).map(({ stage, outcome }) => [stage, outcome])).toEqual([
+    ['implement', 'completed'],
+    ['validate', 'skipped'],
+    ['review', 'skipped'],
+    ['publish', 'skipped'],
+    ['babysit', 'skipped'],
+  ]);
+
+  const published = ticket('publish', {
+    stagePlan: DEFAULT_IDS,
+    pullRequest: { number: 1, url: 'https://github.com/example/site/pull/1' },
+  });
+
+  expect(() => report(published, DEFAULT_WORKFLOW, { noChangeNeeded: true })).toThrow(
+    'this work has a pull request',
+  );
+});
+
+test('work blocked at a stage that needs a pull request can still finish with no change', () => {
+  const item = ticket('publish', { stagePlan: DEFAULT_IDS, status: 'blocked' });
+
+  expect(() => report(item, DEFAULT_WORKFLOW)).toThrow('then report Publish.');
+  expect(report(item, DEFAULT_WORKFLOW, { noChangeNeeded: true }).ends).toBe(true);
+  expect(statusOf(item)).toBe('completed');
+  expect(item.results.at(-1)).toMatchObject({ stage: 'babysit', summary: 'Not needed.' });
+});
+
+test('the owner marks work done where it stands, and the rest shows as not needed', () => {
+  const item = ticket('publish', {
+    stagePlan: DEFAULT_IDS,
+    status: 'blocked',
+    blocker: 'No pull request.',
+  });
+
+  markDone(item, '2026-12-01T00:00:00.000Z', DEFAULT_WORKFLOW);
+
+  expect(statusOf(item)).toBe('completed');
+  expect(item.blocker).toBeUndefined();
+  expect(item.results.map(({ stage, outcome }) => [stage, outcome])).toEqual([
+    ['publish', 'completed'],
+    ['babysit', 'skipped'],
+  ]);
 });
 
 test('a ticket keeps its planned stages when the workflow turns one off midway', () => {

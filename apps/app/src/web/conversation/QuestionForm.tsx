@@ -2,7 +2,7 @@ import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
 import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM, VIM_SELECTOR } from '@visor/ui/vim/dom';
-import { ArrowUp, Check, MessageCircleQuestion } from 'lucide-react';
+import { ArrowUp, Check, MessageCircleQuestion, ShieldAlert } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FC, KeyboardEvent, ReactNode } from 'react';
 import {
@@ -22,6 +22,7 @@ type QuestionFormItem = {
   header?: string;
   multiSelect?: boolean;
   options: readonly { label: string; description?: string }[];
+  command?: string;
 };
 
 type QuestionFormAnswer = { selectedIndices: number[]; customText?: string };
@@ -112,11 +113,14 @@ export const QuestionForm: FC<QuestionFormProps> = ({
   return (
     // oxlint-disable-next-line react-doctor/no-static-element-interactions -- Delegated number-key shortcuts for the options inside; the div takes no focus itself.
     <div
-      className={['composer', 'question-prompt', className].filter(Boolean).join(' ')}
+      className={['composer', 'question-prompt', item.command && 'question-permission', className]
+        .filter(Boolean)
+        .join(' ')}
       {...{ [VIM.pane]: true }}
       onKeyDown={onKeyDown}
     >
       <QuestionHeading id={heading} item={item} step={step} total={items.length} />
+      {item.command && <QuestionCommand key={item.command} command={item.command} />}
       <QuestionOptions
         heading={heading}
         item={item}
@@ -155,7 +159,11 @@ type QuestionHeadingProps = { id: string; item: QuestionFormItem; step: number; 
 
 const QuestionHeading: FC<QuestionHeadingProps> = ({ id, item, step, total }) => (
   <div className="question-heading">
-    <MessageCircleQuestion size={18} aria-hidden="true" />
+    {item.command ? (
+      <ShieldAlert size={18} aria-hidden="true" />
+    ) : (
+      <MessageCircleQuestion size={18} aria-hidden="true" />
+    )}
     <div className="question-title">
       {(total > 1 || item.header) && (
         <div className="question-meta">
@@ -171,6 +179,48 @@ const QuestionHeading: FC<QuestionHeadingProps> = ({ id, item, step, total }) =>
     </div>
   </div>
 );
+
+const QuestionCommand: FC<{ command: string }> = ({ command }) => {
+  const block = useRef<HTMLPreElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [clipped, setClipped] = useState(false);
+
+  useEffect(() => {
+    const element = block.current;
+
+    if (!element) return;
+
+    const observer = new ResizeObserver(() =>
+      setClipped(element.scrollHeight > element.clientHeight),
+    );
+
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      className="question-command"
+      data-expanded={expanded || undefined}
+      data-clipped={(clipped && !expanded) || undefined}
+    >
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- A scrolled command takes focus so the keyboard can scroll it. */}
+      <pre ref={block} role="region" tabIndex={0} aria-label="Command to run">
+        {command}
+      </pre>
+      {(clipped || expanded) && (
+        <Button
+          className="question-command-toggle"
+          aria-expanded={expanded}
+          onPress={() => setExpanded(!expanded)}
+        >
+          {expanded ? 'Show less' : 'Show full command'}
+        </Button>
+      )}
+    </div>
+  );
+};
 
 type QuestionOptionsProps = {
   heading: string;

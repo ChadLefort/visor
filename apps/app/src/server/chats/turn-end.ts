@@ -1,4 +1,4 @@
-import { readAskedQuestion } from '@visor/shared/ask-question';
+import { outsidePrompt, readAskedQuestion } from '@visor/shared/ask-question';
 import { readSuggestedReplies } from '@visor/shared/suggested-replies';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { Message } from '@visor/shared/types';
@@ -32,7 +32,7 @@ export const pendingQuestion = (messages: Message[]) => {
   const question = parseQuestion(call?.toolArguments);
 
   // The id tells this question from a later one with the same options.
-  return call && question ? { ...question, id: call.id } : undefined;
+  return call && question ? { ...outsidePrompt(question), id: call.id } : undefined;
 };
 
 const parseOffer = (value: string | undefined) => {

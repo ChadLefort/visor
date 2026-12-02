@@ -23,6 +23,7 @@ export const createFlowRoutes = (app: FlowActions) =>
     .post(`${TICKET}/continue-as-chat`, async (c) =>
       c.json(await app.continueAsChat(c.req.param('key'))),
     )
+    .post(`${TICKET}/finish`, async (c) => c.json(await app.finish(c.req.param('key'))))
     .post(`${TICKET}/links`, jsonBody(ItemLinksSchema, { message: ITEM_LINKS_ERROR }), async (c) =>
       c.json(await app.link(c.req.param('key'), normalizedLinks(c.req.valid('json')))),
     )

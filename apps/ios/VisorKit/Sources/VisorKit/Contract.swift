@@ -104,6 +104,7 @@ extension Contract {
 }
 
 struct PermissionWords: Decodable, Sendable {
+  let allow: String
   let decline: String
 }
 

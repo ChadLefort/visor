@@ -25,7 +25,7 @@ Connect other integrations as needed: [GitHub](/docs/connect/github/), [Jira](/d
 
 ## What Visor won't do
 
-Workflow agents never merge pull requests, push to the default branch or deploy. In Jira they only transition tickets (by default after opening a PR). You merge PRs yourself after confirming. See [how Visor works](/docs/getting-started/how-visor-works/) for the full flow and limits.
+Workflow agents never merge pull requests, push to the default branch or deploy. In Jira they only transition tickets (by default after opening a PR), unless you allow a specific change they ask for. You merge PRs yourself after confirming. See [how Visor works](/docs/getting-started/how-visor-works/) for the full flow and limits.
 
 ## Built on
 

@@ -60,6 +60,9 @@ const fixture = async (workspaces?: Pick<Workspaces, 'startServices'>) => {
   const engine = createEngine({
     ...options,
     sendNow: createSendNow(options.harness),
+    runCommand: async () => {
+      throw new Error('Admission must not run a command.');
+    },
     workspaces: () => {
       if (workspaces) return workspaces as Workspaces;
 

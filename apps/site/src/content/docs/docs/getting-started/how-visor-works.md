@@ -20,7 +20,7 @@ These are the stages in the built-in **Default** workflow (Visor also ships **Re
 | Publish   | Commits, pushes the branch and opens the pull request.                                                |
 | Babysit   | Watches CI and review feedback and fixes failures until the pull request is green.                    |
 
-Stages are checkpoints inside one agent session, not separate agents. The agent marks each stage completed or blocked. Research can skip Reproduce or finish early when no code changes are needed, and from Validate onward the agent can return to an earlier writable stage (starting with Implement) for rework or stacked pull requests.
+Stages are checkpoints inside one agent session, not separate agents. The agent marks each stage completed or blocked. Research can skip Reproduce, and any stage before a pull request is up can finish the work early when no code change is needed. You can also end staged work yourself with **Mark done** in the conversation's `...` menu. From Validate onward the agent can return to an earlier writable stage (starting with Implement) for rework or stacked pull requests.
 
 Workflows define stage order, instructions, verification commands and rules (such as read-only mode or Jira transitions). Jira tickets follow their project key's workflow, and project todos follow their project's workflow ([workflow stages](/docs/settings/settings/#workflow-stages)).
 
@@ -54,7 +54,7 @@ You can move a general chat into a project or convert staged work into a plain c
 
 ## The limits
 
-- Workflow agents never merge pull requests, push to the default branch or deploy. In Jira they only transition tickets (by default at Publish and Babysit) and never comment.
+- Workflow agents never merge pull requests, push to the default branch or deploy. In Jira they only transition tickets (by default at Publish and Babysit). For any other Jira change, like a comment or a new ticket, the agent asks you with the exact command, and Visor runs it once if you choose **Allow**.
 - Setting dates, linking context or completing todos never starts agent work; agents start only from Start, Send, Run now or an enabled schedule.
 - Staged work without a project runs read-only outside your projects and ends after Research.
 - Normal conversations run unsandboxed (like Pi in a terminal). Scheduled crons can opt into sandboxing, and memory reviews always run sandboxed ([agent tools and sandboxing](/docs/using/agent-tools/#sandbox)).

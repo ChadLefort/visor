@@ -14,6 +14,7 @@ import type { Config } from '~/server/runtime/config';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { ReadSettings } from '~/server/settings/repository';
 import { createEngine } from '~/server/workflow/engine';
+import type { RunCommand } from '~/server/workflow/owner-command';
 import type { SendNow } from '~/server/workflow/send-now';
 import type { StageCouncil } from '~/server/workflow/transitions';
 import { createWorkspaces } from '~/server/workspaces/managed';
@@ -60,6 +61,7 @@ export const createWorkflow = ({
   modelState,
   modelAvailability,
   managedCli,
+  runCommand,
   sendNow,
   scopes,
   releaseRemote,
@@ -77,6 +79,7 @@ export const createWorkflow = ({
   modelState: ApplicationModelState;
   modelAvailability: Pick<ModelAvailabilityStore, 'read'>;
   managedCli?: (sourceRepo: string) => ManagedCli;
+  runCommand: RunCommand;
   sendNow: Pick<SendNow, 'send'>;
   scopes: ChatScopes;
   stageCouncil: StageCouncil;
@@ -92,6 +95,7 @@ export const createWorkflow = ({
   const engine = createEngine({
     ...late,
     sendNow,
+    runCommand,
     agentDefaults: (requested) =>
       resolveAgentDefaults(modelState, modelAvailability, readSettings, requested),
     defaultMode: async () => (await readSettings()).workflowDefaultMode ?? 'manual',

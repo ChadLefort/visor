@@ -133,7 +133,7 @@ Open **Settings, Tools, skills and MCP** to toggle tools, skills, and MCP server
 
 Agents must write their response as normal message text before calling `suggest_replies` in the same turn. Visor refuses a text-free call once per turn; a second attempt goes through with a [note under your message](/docs/using/conversations/#pick-a-suggested-reply).
 
-`ask_question` is for blocking choices the agent cannot proceed without and temporarily replaces the composer. Turns ending in either tool count as [waiting on the owner](/docs/using/sidebar-and-needs-you/#answer-what-visor-asked), send a notification with the question or options, and persist in the transcript across restarts.
+`ask_question` is for blocking choices the agent cannot proceed without and temporarily replaces the composer. With a `command`, it asks permission for a Jira change Visor refused: the prompt shows the command with **Allow** and **Decline**, and Visor runs it once only if you allow it. Turns ending in either tool count as [waiting on the owner](/docs/using/sidebar-and-needs-you/#answer-what-visor-asked), send a notification with the question or options, and persist in the transcript across restarts.
 
 ## Web search and page reads
 

@@ -1,4 +1,4 @@
-import { readAskedQuestion } from '@visor/shared/ask-question';
+import { outsidePrompt, readAskedQuestion } from '@visor/shared/ask-question';
 import { readSuggestedReplies } from '@visor/shared/suggested-replies';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { Message, Ticket } from '@visor/shared/types';
@@ -14,9 +14,13 @@ const parse = (text: string): unknown => {
   }
 };
 
-const questionOptions = (input: unknown) =>
-  readAskedQuestion(input)?.options.flatMap(({ label }) => (label.trim() ? [label.trim()] : [])) ??
-  [];
+const questionOptions = (input: unknown) => {
+  const asked = readAskedQuestion(input);
+
+  return asked
+    ? outsidePrompt(asked).options.flatMap(({ label }) => (label.trim() ? [label.trim()] : []))
+    : [];
+};
 
 export const offeredAnswers = (messages: readonly Message[]): string[] => {
   const message = messages.findLast(

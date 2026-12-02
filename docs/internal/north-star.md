@@ -65,7 +65,7 @@ Current stage, active work, blockers, and next owner action sit front and center
 
 ## Boundaries
 
-- Workflow agents cannot merge PRs, push the default branch, or deploy. Jira mutations are limited to stage transitions at Publish and Babysit, never comments.
+- Workflow agents cannot merge PRs, push the default branch, or deploy. On their own, Jira mutations are limited to stage transitions at Publish and Babysit, never comments. Any other Jira change waits for the owner to allow that exact command, which Visor then runs once.
 - Setting dates, linking context, or completing a todo never starts, finishes, or cancels agent work.
 - Local tasks without a project run read-only outside projects and end after Research.
 - Dev and tests use temp repos, scripted models, and fixture servers, never paid models, live credentials, or workplace services.

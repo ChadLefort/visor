@@ -1,6 +1,12 @@
 import * as z from 'zod/mini';
 
-const QuestionSchema = z.object({ question: z.string(), options: z.array(z.unknown()) });
+import { PERMISSION_ALLOW, PERMISSION_DECLINE } from './agent-access';
+
+const QuestionSchema = z.object({
+  question: z.string(),
+  options: z.optional(z.array(z.unknown())),
+  command: z.catch(z.optional(z.string()), undefined),
+});
 
 const OptionSchema = z.object({
   label: z.string(),
@@ -10,12 +16,24 @@ const OptionSchema = z.object({
 export type AskedQuestion = {
   question: string;
   options: { label: string; description?: string }[];
+  command?: string;
 };
+
+export const PERMISSION_OPTIONS = [{ label: PERMISSION_ALLOW }, { label: PERMISSION_DECLINE }];
+
+export const outsidePrompt = (asked: AskedQuestion): AskedQuestion =>
+  asked.command ? { question: `${asked.question}\n\n${asked.command}`, options: [] } : asked;
 
 export const readAskedQuestion = (input: unknown): AskedQuestion | undefined => {
   const asked = QuestionSchema.safeParse(input);
 
   if (!asked.success) return undefined;
+
+  const { question, command } = asked.data;
+
+  if (command?.trim()) return { question, options: PERMISSION_OPTIONS, command };
+
+  if (!asked.data.options) return undefined;
 
   const options = asked.data.options.flatMap((option) => {
     const offered = OptionSchema.safeParse(option);
@@ -27,5 +45,5 @@ export const readAskedQuestion = (input: unknown): AskedQuestion | undefined => 
     return [{ label, ...(description === undefined ? {} : { description }) }];
   });
 
-  return { question: asked.data.question, options };
+  return { question, options };
 };

@@ -130,7 +130,7 @@ const checkProjectListLayout = async (page: Page) => {
 const checkMenuGroups = async (page: Page, width: number) => {
   expect(await menuItems(page, '[role="menuitem"], [role="menuitemradio"]')).toEqual(
     width > 760
-      ? ['Fork to Pi', 'Continue as chat', 'Archive', 'Remove']
+      ? ['Fork to Pi', 'Continue as chat', 'Mark done', 'Archive', 'Remove']
       : [
           'Search',
           'Git',
@@ -139,6 +139,7 @@ const checkMenuGroups = async (page: Page, width: number) => {
           'Fork to Pi',
           'Focus conversation',
           'Continue as chat',
+          'Mark done',
           'Archive',
           'ManualPause after each stage',
           'AutoContinue until blocked',

@@ -5635,6 +5635,7 @@
     "snoozeSeconds": 3600
   },
   "permission": {
+    "allow": "Allow",
     "decline": "Decline"
   },
   "serverRanges": [

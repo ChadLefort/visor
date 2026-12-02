@@ -113,6 +113,7 @@ public struct PermissionRequest: Decodable, Sendable, Hashable, Identifiable {
 }
 
 extension PermissionRequest {
+  public static var allow: String { Contract.shared.permission.allow }
   public static var decline: String { Contract.shared.permission.decline }
 }
 

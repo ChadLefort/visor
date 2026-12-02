@@ -7,7 +7,7 @@ import { call } from '@visor/ui/api';
 import { useBottomSheetReady } from '@visor/ui/bottom-sheet/bottom-sheet-state';
 import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
-import { ArrowLeft, FolderGit2, MessagesSquare } from 'lucide-react';
+import { ArrowLeft, CircleCheck, FolderGit2, MessagesSquare } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Menu, MenuItem, Popover, SubmenuTrigger, Text } from 'react-aria-components';
@@ -16,11 +16,15 @@ import { conversation, keyed } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import { useSelectedTicket } from '~/web/router/workspace-state';
 
-type FlowMove = { action: 'move-to-project'; folder: string } | { action: 'continue-as-chat' };
+type FlowMove =
+  | { action: 'move-to-project'; folder: string }
+  | { action: 'continue-as-chat' }
+  | { action: 'mark-done' };
 
 const MOVE_FAILURES: Record<FlowMove['action'], string> = {
   'move-to-project': "Couldn't move it to the project",
   'continue-as-chat': "Couldn't continue it as a chat",
+  'mark-done': "Couldn't mark it done",
 };
 
 // Chat → Project, and Development back to a chat. Each keeps its conversation.
@@ -38,6 +42,8 @@ export const useFlowMove = (ticket: Ticket) => {
         await call(
           conversation['move-to-project'].$post({ ...key, json: { folder: move.folder } }),
         );
+      } else if (move.action === 'mark-done') {
+        await call(conversation.finish.$post(key));
       } else await call(conversation['continue-as-chat'].$post(key));
     },
     onSuccess: async () => {
@@ -137,14 +143,26 @@ export const FlowMenuItems: FC<FlowMenuItemsProps> = ({
 }) => {
   if (hasStages(ticket)) {
     return (
-      <MenuItem
-        id="continue-as-chat"
-        textValue="Continue as chat"
-        onAction={() => onMove({ action: 'continue-as-chat' })}
-      >
-        <MessagesSquare size={16} aria-hidden="true" />
-        <Text slot="label">Continue as chat</Text>
-      </MenuItem>
+      <>
+        <MenuItem
+          id="continue-as-chat"
+          textValue="Continue as chat"
+          onAction={() => onMove({ action: 'continue-as-chat' })}
+        >
+          <MessagesSquare size={16} aria-hidden="true" />
+          <Text slot="label">Continue as chat</Text>
+        </MenuItem>
+        {ticket.status !== 'completed' && (
+          <MenuItem
+            id="mark-done"
+            textValue="Mark done"
+            onAction={() => onMove({ action: 'mark-done' })}
+          >
+            <CircleCheck size={16} aria-hidden="true" />
+            <Text slot="label">Mark done</Text>
+          </MenuItem>
+        )}
+      </>
     );
   }
 

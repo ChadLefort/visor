@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc, configure, InboxDoc } from '@earendil-works/pi-durable';
 import type { Conversation, ConversationId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import { PERMISSION_ALLOW } from '@visor/shared/agent-access';
 import type { ItemLinks } from '@visor/shared/chats';
 import { RestoredMessageSchema } from '@visor/shared/conversation';
 import type { CommentChange, RestoredMessage } from '@visor/shared/conversation';
@@ -11,6 +12,7 @@ import { readSendMessage, SEND_ENTRY, sendEntry, withSendNote } from '@visor/sha
 import type { SendNote } from '@visor/shared/send-notes';
 import {
   acceptsFeedback,
+  hasStages,
   isChat,
   isChatKind,
   isGeneralChat,
@@ -35,6 +37,7 @@ import type { StoredRun } from '~/server/orchestration/documents';
 import { splitStageNote } from '~/server/orchestration/stages';
 import { PlanningSourcesSchema } from '~/server/planning/sources';
 import type { FeatureContext } from '~/server/runtime/feature-context';
+import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 import type { Workspaces } from '~/server/workspaces/managed';
 
 import { removeArtifacts } from './artifacts';
@@ -56,6 +59,8 @@ import {
 import type { StoredItem } from './documents';
 import { itemWorkflow } from './item-workflow';
 import { relinkTickets } from './linked-tickets';
+import { answerAside, askableCommand, openCommand } from './owner-command';
+import type { RunCommand } from './owner-command';
 import { addPull, pullRequestsOf, removePull } from './pulls';
 import type { SendNow } from './send-now';
 import { createServiceStarts } from './service-starts';
@@ -63,6 +68,7 @@ import type { ServiceStarts } from './service-starts';
 import {
   ARTIFACT_GUIDANCE,
   kickoffPrompt,
+  markDone,
   runKickoffPrompt,
   stageInstructions,
   workflowContext,
@@ -174,6 +180,7 @@ const userContent = (text: string, images: ImageAttachment[] = []) =>
 
 type EngineOptions = FeatureContext & {
   sendNow: Pick<SendNow, 'send'>;
+  runCommand: RunCommand;
   workspaces: () => Workspaces;
   agentDefaults: (requested?: AgentSettings) => Promise<AgentSettings>;
   defaultMode: () => Promise<WorkflowMode>;
@@ -605,6 +612,33 @@ const message = async (
   return ticket;
 };
 
+const answerPermission = async (
+  options: EngineOptions,
+  conversation: Conversation,
+  content: string,
+) => {
+  const asked = await conversation.commit(async (tx) => {
+    const item = await requireItem(tx, conversation.id);
+    const { permission } = item;
+
+    if (!permission) return undefined;
+
+    delete item.permission;
+
+    const { messages } = await readTranscript(tx, conversation.id);
+
+    return openCommand(messages) === permission.command
+      ? { command: permission.command, cwd: item.workspace ?? item.sourceRepo }
+      : undefined;
+  }, options.context);
+
+  if (!asked) return undefined;
+
+  return answerAside(asked.command, content.trim() === PERMISSION_ALLOW, async () =>
+    options.runCommand(askableCommand(asked.command), asked.cwd ?? (await options.chatWorkspace())),
+  );
+};
+
 // Feedback the heartbeat hands over: pushes wait for the owner before the conversation sees it. A
 // conversation that moved to waiting on the owner while the heartbeat read its pull request is
 // left alone, so the feedback doesn't undo their blocker or approval; it comes once it runs again.
@@ -875,6 +909,30 @@ const moveToProject = async (options: EngineOptions, key: string, folder: string
   }, options.context);
 };
 
+const finish = async (options: EngineOptions, key: string) => {
+  const conversation = await conversationFor(options, key);
+  const item = (await options.harness().snapshot(ItemDoc, conversation.id, options.context))?.item;
+
+  if (!item || !hasStages(item) || item.status === 'completed') {
+    throw new WorkflowControlError('stale', 'This work has no stages left to finish.');
+  }
+
+  await conversation.abort(options.context, { background: true });
+  await releaseRuns(options, key, conversation);
+
+  const workflowOf = await options.workflows();
+
+  return update(options, conversation, (current) => {
+    if (!hasStages(current) || current.status === 'completed') {
+      throw new WorkflowControlError('stale', 'This work has no stages left to finish.');
+    }
+
+    delete current.runsWaiting;
+    delete current.runs;
+    markDone(current, new Date().toISOString(), itemWorkflow(workflowOf, current));
+  });
+};
+
 const continueAsChat = async (
   options: EngineOptions,
   key: string,
@@ -1103,6 +1161,8 @@ export const createEngine = (options: EngineOptions) => {
       images?: ImageAttachment[],
       note?: SendNote,
     ) => {
+      const aside = await answerPermission(options, await conversationFor(options, key), content);
+
       const ticket = await message(
         options,
         starts,
@@ -1111,7 +1171,7 @@ export const createEngine = (options: EngineOptions) => {
         whenBusy,
         requestId,
         images,
-        note,
+        aside ? { ...note, asides: [...(note?.asides ?? []), aside] } : note,
         true,
       );
 
@@ -1136,6 +1196,7 @@ export const createEngine = (options: EngineOptions) => {
     moveToProject: (key: string, folder: string) => moveToProject(options, key, folder),
     continueAsChat: (key: string, leave: (tx: Tx) => Promise<void>) =>
       continueAsChat(options, key, leave),
+    finish: (key: string) => finish(options, key),
     startStages: (key: string, task: Parameters<typeof startStages>[2]) =>
       startStages(options, key, task),
     link: (key: string, links: ItemLinks) => link(options, key, links),

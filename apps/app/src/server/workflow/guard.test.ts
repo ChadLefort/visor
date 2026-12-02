@@ -8,7 +8,7 @@ import type { JsonObject } from '@earendil-works/pi-ai';
 import type { HookApi, ToolHooks } from '@earendil-works/pi-durable';
 import { DEFAULT_WORKFLOW, workflowLookup } from '@visor/shared/workflow-config';
 import type { NamedWorkflow, WorkflowConfig, WorkflowOf } from '@visor/shared/workflow-config';
-import { jiraHandoff, WORKFLOW_RESTRICTIONS } from '@visor/shared/workflow-policy';
+import { JIRA_ASK, jiraHandoff, WORKFLOW_RESTRICTIONS } from '@visor/shared/workflow-policy';
 
 import { pushesCode } from './command-analysis';
 import type { RerunTarget } from './command-analysis';
@@ -860,10 +860,10 @@ test('the workflow says in which stages a ticket moves', () => {
   expect(jiraHandoff({ source: 'jira', stage: 'publish', status: 'running' }, early)).toBe(false);
   expect(jiraHandoff({ source: 'jira', stage: 'publish', status: 'running' }, never)).toBe(false);
   expect(forbiddenCommand('jira issue move PROJ-1 Done', false, early)).toBe(
-    'Jira changes wait for Implement.',
+    `Jira changes wait for Implement. ${JIRA_ASK}`,
   );
   expect(forbiddenCommand('jira issue move PROJ-1 Done', false, never)).toBe(
-    'Agents never change Jira.',
+    `Agents never change Jira. ${JIRA_ASK}`,
   );
 });
 
@@ -881,7 +881,7 @@ test('a workflow that names the statuses moves tickets only to those', () => {
     'jira issue move PROJ-1 "Review" --comment "up"',
   ]) {
     expect(forbiddenCommand(command, true, reviewing)).toBe(
-      'Only moving a Jira ticket to Review or In Review is allowed from Visor, with no comment or other change.',
+      `Only moving a Jira ticket to Review or In Review is allowed from Visor, with no comment or other change. ${JIRA_ASK}`,
     );
   }
 
@@ -903,10 +903,10 @@ test('the guard moves tickets as the saved workflow says, not as the default doe
 
   expect(await move('jira issue move PROJ-1 "In Review"', 'implement')).toBeUndefined();
   expect((await move('jira issue move PROJ-1 Done', 'implement'))?.block).toBe(
-    'Only moving a Jira ticket to In Review is allowed from Visor, with no comment or other change.',
+    `Only moving a Jira ticket to In Review is allowed from Visor, with no comment or other change. ${JIRA_ASK}`,
   );
   expect((await move('jira issue move PROJ-1 "In Review"', 'publish'))?.block).toBe(
-    'Jira changes wait for Implement.',
+    `Jira changes wait for Implement. ${JIRA_ASK}`,
   );
 });
 

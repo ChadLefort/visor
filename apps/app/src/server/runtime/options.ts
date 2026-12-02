@@ -38,6 +38,7 @@ import type { MdnsTools } from '~/server/sharing/mdns';
 import type { SiteHost } from '~/server/sites/mirror';
 import type { Speech } from '~/server/speech/speech';
 import type { Terminals } from '~/server/terminals/sessions';
+import type { RunCommand } from '~/server/workflow/owner-command';
 import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
 export type ApplicationOptions = {
@@ -56,6 +57,7 @@ export type ApplicationOptions = {
   runPollMs?: number;
   moveWaitMs?: number;
   cloneRepository?: CloneRepository;
+  runCommand?: RunCommand;
   transferFolder?: string;
   turnParts?: TurnParts;
   cliCapabilities?: CliCapabilitiesReader;

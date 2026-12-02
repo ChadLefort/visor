@@ -10,4 +10,6 @@ export const PermissionRequestSchema = z.object({
 
 export type PermissionRequest = z.infer<typeof PermissionRequestSchema>;
 
+export const PERMISSION_ALLOW = 'Allow';
+
 export const PERMISSION_DECLINE = 'Decline';

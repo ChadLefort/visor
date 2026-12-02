@@ -122,6 +122,7 @@ public struct Question: Codable, Sendable, Hashable {
   public let id: String
   public let question: String
   public let options: [Option]
+  public let command: String?
 }
 
 public struct SuggestedReplies: Codable, Sendable, Hashable {
@@ -136,15 +137,25 @@ extension Message {
   public static func openQuestion(_ messages: [Message]) -> Question? {
     guard
       let (id, input) = lastCall("ask_question", in: messages, until: { $0.role == .user && !$0.isReport }),
-      let question = input["question"]?.string,
-      let options = input["options"]?.array
+      let question = input["question"]?.string
     else { return nil }
+
+    if let command = input["command"]?.string, !command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      let options = [PermissionRequest.allow, PermissionRequest.decline].map {
+        Question.Option(label: $0, description: nil)
+      }
+
+      return Question(id: id, question: question, options: options, command: command)
+    }
+
+    guard let options = input["options"]?.array else { return nil }
 
     return Question(
       id: id, question: question,
       options: options.compactMap { option in
         option["label"]?.string.map { .init(label: $0, description: option["description"]?.string) }
-      })
+      },
+      command: nil)
   }
 
   public static func suggestedReplies(_ messages: [Message]) -> SuggestedReplies? {
