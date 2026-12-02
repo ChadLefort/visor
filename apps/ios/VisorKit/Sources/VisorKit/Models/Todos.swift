@@ -7,13 +7,11 @@ public struct OwnerTodo: Decodable, Sendable, Hashable, Identifiable {
   public let series: String?
   public let dueAt: String?
   public let timeZone: String?
-  /// A repeating todo's schedule, which the app shows but leaves to the web to change.
   public let schedule: JSONValue?
   public let conversationKeys: [String]?
   public let urls: [String]?
   public let ticket: String?
   public let project: String?
-  /// How Start runs it, which the app leaves to the web to change.
   public let start: JSONValue?
   public let revision: Int
   public let completedAt: String?
@@ -78,6 +76,10 @@ extension VisorClient {
 
   public func edit(_ todo: OwnerTodo, _ body: [String: JSONValue]) async throws {
     try await send(Self.todoPath(todo, "edit"), body)
+  }
+
+  public func saveAndStart(_ todo: OwnerTodo, _ body: [String: JSONValue]) async throws -> String? {
+    try await start(try await post(Self.todoPath(todo, "edit"), body, as: OwnerTodo.self))
   }
 
   public func start(_ todo: OwnerTodo) async throws -> String? {

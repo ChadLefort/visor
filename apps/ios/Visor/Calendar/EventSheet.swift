@@ -6,6 +6,7 @@ struct EventSheet: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
   let event: Occurrence
+  let reminder: String?
   let changed: () -> Void
   @State private var editing = false
   @State private var deleting = false
@@ -72,7 +73,7 @@ struct EventSheet: View {
       }
       .sheet(isPresented: $editing) {
         if case .visor(let visor) = event.source {
-          EventEditor(event: visor, day: event.start) {
+          EventEditor(event: visor, day: event.start, reminder: reminder) {
             changed()
             dismiss()
           }
@@ -102,6 +103,8 @@ struct EventEditor: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   let event: VisorEvent?
+  let reminderDefault: String?
+  let calendars: CalendarList
   let saved: () -> Void
   @State private var title: String
   @State private var allDay: Bool
@@ -111,10 +114,19 @@ struct EventEditor: View {
   @State private var notes: String
   @State private var links: VisorEvent.Links
   @State private var linking = false
+  @State private var reminder: EventReminder?
+  @State private var target: String
 
-  init(event: VisorEvent?, day: Date, saved: @escaping () -> Void) {
+  init(
+    event: VisorEvent?, day: Date, reminder: String?, calendars: CalendarList = CalendarList(),
+    saved: @escaping () -> Void
+  ) {
     self.event = event
     self.saved = saved
+    reminderDefault = reminder
+    self.calendars = calendars
+    _reminder = State(initialValue: event?.reminder.flatMap(EventReminder.init))
+    _target = State(initialValue: calendars.newEvents ?? "pi")
 
     let calendar = Calendar.current
     let hour = calendar.nextDate(after: .now, matching: DateComponents(minute: 0), matchingPolicy: .nextTime) ?? .now
@@ -148,12 +160,29 @@ struct EventEditor: View {
         }
         .listRowBackground(Palette.panel)
 
+        Section {
+          if event == nil, !calendars.writable.isEmpty {
+            Picker("Calendar", selection: $target) {
+              ForEach(calendars.writable, id: \.key) { Text($0.name).tag($0.key) }
+            }
+          }
+
+          Picker("Remind me", selection: $reminder) {
+            Text("Default (\(EventReminder.defaultLabel(allDay: allDay, fallback: reminderDefault).lowercased()))")
+              .tag(EventReminder?.none)
+            ForEach(EventReminder.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
+          }
+        }
+        .listRowBackground(Palette.panel)
+
         Section("Notes") {
           TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...10)
         }
         .listRowBackground(Palette.panel)
 
-        LinkedSection(items: linked, remove: { change($0, set: false) }) { linking = true }
+        if google == nil {
+          LinkedSection(items: linked, remove: { change($0, set: false) }) { linking = true }
+        }
       }
       .scrollContentBackground(.hidden)
       .navigationTitle(event == nil ? "New event" : "Edit event")
@@ -217,11 +246,19 @@ struct EventEditor: View {
 
   private func seriesID(_ id: String) -> String { todos.first { $0.id == id }?.seriesID ?? id }
 
+  private var google: String? {
+    event == nil ? calendars.writable.first { $0.key == target }?.googleID : nil
+  }
+
   private func save() {
     let body = VisorEvent.edit(
-      event, title: title, notes: notes, location: location, allDay: allDay, start: start, end: end, links: links)
+      event, title: title, notes: notes, location: location, allDay: allDay, start: start, end: end, links: links,
+      reminder: reminder)
+    let google = google
+
     app.perform("Couldn't save the event") {
-      try await $0.save(event, body)
+      if let google { try await $0.addGoogleEvent(calendar: google, body) } else { try await $0.save(event, body) }
+
       saved()
     }
 

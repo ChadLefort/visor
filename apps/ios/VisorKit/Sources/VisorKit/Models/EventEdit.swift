@@ -4,11 +4,9 @@ extension VisorEvent {
   static let shortest: TimeInterval = 300
 
   /// The body of `/api/calendar` for a new event, or of `/api/calendar/<id>/edit` for `event`, which
-  /// sets the whole event: what the phone edits, its links as picked, and the reminder it doesn't
-  /// sent back as it was.
   public static func edit(
     _ event: VisorEvent?, title: String, notes: String, location: String, allDay: Bool, start: Date, end: Date,
-    links: Links? = nil, zone: TimeZone = .current
+    links: Links? = nil, reminder: EventReminder? = nil, zone: TimeZone = .current
   ) -> [String: JSONValue] {
     var body: [String: JSONValue] = [
       "title": .string(title.trimmingCharacters(in: .whitespaces)), "body": .string(notes),
@@ -29,7 +27,7 @@ extension VisorEvent {
       body["links"] = .object(kept)
     }
 
-    if let reminder = event?.reminder { body["reminder"] = reminder }
+    if let reminder { body["reminder"] = .string(reminder.rawValue) }
 
     if let event { body["revision"] = .number(Double(event.revision)) }
 
@@ -72,11 +70,48 @@ extension VisorEvent {
   }
 }
 
+public enum EventReminder: String, Sendable, CaseIterable {
+  case none, start
+  case fiveMinutes = "5m"
+  case tenMinutes = "10m"
+  case fifteenMinutes = "15m"
+  case halfHour = "30m"
+  case hour = "1h"
+  case twoHours = "2h"
+  case day = "1d"
+
+  public var label: String {
+    switch self {
+    case .none: "None"
+    case .start: "At start"
+    case .fiveMinutes: "5 min before"
+    case .tenMinutes: "10 min before"
+    case .fifteenMinutes: "15 min before"
+    case .halfHour: "30 min before"
+    case .hour: "1 hour before"
+    case .twoHours: "2 hours before"
+    case .day: "1 day before"
+    }
+  }
+
+  public static func defaultLabel(allDay: Bool, fallback: String?) -> String {
+    allDay ? "Morning of" : (fallback.flatMap(EventReminder.init) ?? .fifteenMinutes).label
+  }
+}
+
 extension VisorClient {
   private static func eventPath(_ id: String, _ rest: String = "") -> String { "/api/calendar/\(escape(id))\(rest)" }
 
   public func save(_ event: VisorEvent?, _ body: [String: JSONValue]) async throws {
     try await send(event.map { Self.eventPath($0.id, "/edit") } ?? "/api/calendar", body)
+  }
+
+  public func addGoogleEvent(calendar calendarID: String, _ body: [String: JSONValue]) async throws {
+    var body = body
+
+    body["links"] = nil
+    body["calendar"] = .string(calendarID)
+    try await send("/api/calendar/google-events", body)
   }
 
   public func event(_ id: String) async throws -> VisorEvent { try await get(Self.eventPath(id)) }

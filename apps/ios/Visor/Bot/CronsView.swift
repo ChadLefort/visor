@@ -3,18 +3,17 @@ import VisorKit
 
 struct CronsView: View {
   @Environment(AppModel.self) private var app
-  @State private var switched: [String: Bool] = [:]
+  @State private var switches = CronSwitches()
+  @State private var opened: String?
+  @State private var creating = false
 
   var body: some View {
     List {
       Section {
         ForEach(crons) { cron in
-          CronRow(
-            cron: cron,
-            enabled: Binding(get: { switched[cron.id] ?? cron.isEnabled }, set: { setEnabled(cron, $0) })
-          )
-          .swipeActions(edge: .leading) { runNow(cron) }
-          .contextMenu { runNow(cron) }
+          CronRow(cron: cron, enabled: switches.binding(cron, app: app)) { opened = cron.id }
+            .swipeActions(edge: .leading) { CronRunButton(cron: cron) }
+            .contextMenu { CronRunButton(cron: cron) }
         }
       } footer: {
         if !crons.isEmpty { Text("Swipe right on a cron to run it now.") }
@@ -23,28 +22,37 @@ struct CronsView: View {
     }
     .listScreen()
     .pageTitle("Crons")
-    .overlay {
-      if crons.isEmpty {
-        ContentUnavailableView(
-          "No crons", systemImage: "clock", description: Text("Schedule one in Visor on the desktop."))
+    .toolbar {
+      ToolbarItem(placement: .topBarTrailing) {
+        Button("New cron", systemImage: "plus") { creating = true }.tint(Palette.text)
       }
     }
-    // A switch shows as flipped until the dashboard agrees, so an unrelated update doesn't flip it back.
-    .onChange(of: app.dashboard?.crons) {
-      switched = switched.filter { id, on in crons.first { $0.id == id }?.isEnabled != on }
+    .overlay {
+      if crons.isEmpty {
+        ContentUnavailableView("No crons", systemImage: "clock", description: Text("Tap + to schedule one."))
+      }
     }
+    .navigationDestination(item: $opened) { CronDetail(id: $0, switches: switches) }
+    .sheet(isPresented: $creating) { CronEditor(cron: nil).failureAlert() }
+    .onChange(of: app.dashboard?.crons) { switches.settle(crons) }
   }
 
   private var crons: [Cron] { app.dashboard?.crons ?? [] }
+}
 
-  private func runNow(_ cron: Cron) -> some View {
-    Button("Run now", systemImage: "play.fill") {
-      app.perform("Couldn't run the cron") { try await $0.runCron(cron.id) }
-    }
-    .tint(Palette.accent)
+@Observable
+final class CronSwitches {
+  private var switched: [String: Bool] = [:]
+
+  func binding(_ cron: Cron, app: AppModel) -> Binding<Bool> {
+    Binding(get: { self.switched[cron.id] ?? cron.isEnabled }, set: { self.set(cron, $0, app: app) })
   }
 
-  private func setEnabled(_ cron: Cron, _ on: Bool) {
+  func settle(_ crons: [Cron]) {
+    switched = switched.filter { id, on in crons.first { $0.id == id }?.isEnabled != on }
+  }
+
+  private func set(_ cron: Cron, _ on: Bool, app: AppModel) {
     switched[cron.id] = on
 
     Task {
@@ -57,21 +65,41 @@ struct CronsView: View {
   }
 }
 
+struct CronRunButton: View {
+  @Environment(AppModel.self) private var app
+  let cron: Cron
+
+  var body: some View {
+    Button("Run now", systemImage: "play.fill") {
+      app.perform("Couldn't run \(cron.title)") { try await $0.runCron(cron.id) }
+    }
+    .tint(Palette.accent)
+  }
+}
+
 struct CronRow: View {
   let cron: Cron
   @Binding var enabled: Bool
+  let open: () -> Void
 
   var body: some View {
-    Toggle(isOn: $enabled) {
-      VStack(alignment: .leading, spacing: 3) {
-        Text(cron.title)
-        Text(cron.summary ?? "").font(.footnote).foregroundStyle(Palette.muted)
-        Text(next).font(.footnote).foregroundStyle(Palette.dim)
+    HStack(spacing: 12) {
+      Button(action: open) {
+        VStack(alignment: .leading, spacing: 3) {
+          Text(cron.title).foregroundStyle(Palette.text)
+          Text(cron.summary ?? "").font(.footnote).foregroundStyle(Palette.muted)
+          Text(CronRow.next(cron, enabled: enabled)).font(.footnote).foregroundStyle(Palette.dim)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
       }
+      .buttonStyle(.plain)
+
+      Toggle("Run \(cron.title) on schedule", isOn: $enabled).labelsHidden()
     }
   }
 
-  private var next: String {
+  static func next(_ cron: Cron, enabled: Bool) -> String {
     guard enabled else { return "Off" }
 
     return cron.nextRunAt.map { "Next \(BotTime.text($0))" } ?? "Nothing scheduled"

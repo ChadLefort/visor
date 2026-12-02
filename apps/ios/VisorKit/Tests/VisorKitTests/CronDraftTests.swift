@@ -1,0 +1,116 @@
+import Foundation
+import Testing
+
+@testable import VisorKit
+
+private func cron(_ fields: String) throws -> Cron {
+  let json = """
+    {"id":"cron-1","name":"Briefing","prompt":"Sum up","timeZone":"America/Chicago","enabled":true,"revision":2,
+    "createdAt":"2026-11-01T00:00:00Z","updatedAt":"2026-11-01T00:00:00Z","nextRunAt":"2026-11-02T13:00:00Z",
+    "summary":"Weekdays at 7:00 AM","runs":[{"at":"2026-11-01T13:00:00Z","status":"skipped","error":"Paused"}]\(fields)}
+    """
+
+  return try JSONDecoder().decode(Cron.self, from: Data(json.utf8))
+}
+
+@Test func anEditSendsBackTheCronWithoutWhatOnlyTheServerSets() throws {
+  let briefing = try cron(
+    #","schedule":{"kind":"weekly","days":[1,2,3,4,5],"times":["07:00"]},"model":{"provider":"anthropic","modelId":"m"},"#
+      + #""context":{"todoIds":["todo-1"]},"sandboxed":true"#)
+  var draft = CronDraft(briefing)
+
+  draft.name = " Morning briefing "
+  draft.days = [5, 1]
+  draft.times = ["09:00", "07:00", "09:00"]
+
+  let body = draft.body(for: briefing)
+
+  #expect(
+    Set(body.keys) == [
+      "name", "prompt", "schedule", "timeZone", "enabled", "revision", "model", "context", "sandboxed",
+    ])
+  #expect(body["name"] == .string("Morning briefing"))
+  #expect(body["revision"] == .number(2))
+  #expect(body["sandboxed"] == .bool(true))
+  #expect(body["schedule"] == CronSchedule.weekly(days: [1, 5], times: ["07:00", "09:00"]).json)
+}
+
+@Test func aScheduleThePhoneCantReadIsSentBackAsItWas() throws {
+  let odd = try cron(#","schedule":{"kind":"cron","expression":"* * * * *"}"#)
+  let draft = CronDraft(odd)
+
+  #expect(!draft.editsSchedule)
+  #expect(draft.problem() == nil)
+  #expect(draft.body(for: odd)["schedule"] == .object(["kind": .string("cron"), "expression": .string("* * * * *")]))
+}
+
+@Test func readsEachKindOfSchedule() throws {
+  let once = CronDraft(try cron(#","schedule":{"kind":"once","at":"2026-12-24T09:30"}"#))
+  let monthly = CronDraft(try cron(#","schedule":{"kind":"monthly","day":31,"times":["08:00"]}"#))
+  let interval = CronDraft(try cron(#","schedule":{"kind":"interval","every":2,"unit":"hours"}"#))
+
+  #expect(once.kind == .once && once.at == "2026-12-24T09:30")
+  #expect(monthly.schedule == .monthly(day: 31, times: ["08:00"]))
+  #expect(interval.schedule == .interval(every: 2, unit: .hours))
+}
+
+@Test func aNewCronStartsWeekdayMorningsInThePhonesZone() throws {
+  let zone = try #require(TimeZone(identifier: "Europe/Paris"))
+  let draft = CronDraft(nil, now: Date(timeIntervalSince1970: 1_800_000_000), zone: zone)
+  var named = draft
+
+  named.name = "Check"
+  named.prompt = "Look"
+
+  #expect(draft.problem() == "Name the cron.")
+  #expect(draft.schedule == .weekly(days: [1, 2, 3, 4, 5], times: ["09:00"]))
+  #expect(draft.at == "2027-01-16T09:00")
+  #expect(named.body(for: nil)["timeZone"] == .string("Europe/Paris"))
+  #expect(named.body(for: nil)["revision"] == nil)
+}
+
+@Test func refusesSchedulesTheServerWould() throws {
+  var draft = CronDraft(try cron(#","schedule":{"kind":"interval","every":30,"unit":"minutes"}"#))
+  let chicago = try #require(CronDraft.calendar("America/Chicago"))
+  let now = try #require(CronDraft.date(wallClock: "2026-12-01T12:00", calendar: chicago))
+
+  #expect(draft.problem(now: now) == nil)
+  draft.every = 4
+  #expect(draft.problem(now: now) == "Run it every 5 minutes to 24 hours.")
+  draft.unit = .hours
+  draft.every = 169
+  #expect(draft.problem(now: now) == "Run it every 1 to 168 hours.")
+  draft.kind = .weekly
+  draft.days = []
+  #expect(draft.problem(now: now) == "Pick at least one day.")
+  draft.kind = .once
+  draft.at = "2026-12-01T11:59"
+  #expect(draft.problem(now: now) == "Pick a time in the future.")
+  draft.enabled = false
+  #expect(draft.problem(now: now) == nil)
+}
+
+@Test func setsWhereRepliesGoAndWhatItKeeps() throws {
+  let posting = try cron(
+    #","schedule":{"kind":"interval","every":1,"unit":"hours"},"discord":true,"discordDm":true,"project":"/repos/visor""#
+  )
+  var draft = CronDraft(posting)
+
+  #expect(draft.discord == .dm && draft.project == "/repos/visor")
+
+  draft.discord = .off
+  draft.project = nil
+  draft.keepFinishedRuns = true
+
+  let body = draft.body(for: posting)
+
+  #expect(body["discord"] == nil && body["discordDm"] == nil && body["project"] == nil)
+  #expect(body["keepFinishedRuns"] == .bool(true))
+}
+
+@Test func namesRunsAsTheWebDoes() throws {
+  let run = try #require(try cron("").runs?.first)
+
+  #expect(run.label == "Skipped")
+  #expect(try cron("").schedule == nil)
+}

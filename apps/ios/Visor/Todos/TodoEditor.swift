@@ -14,6 +14,9 @@ struct TodoEditor: View {
   @State private var links: TodoLinks
   @State private var events = Resource<[VisorEvent]>()
   @State private var linking = false
+  @State private var schedule: JSONValue?
+  @State private var start: JSONValue?
+  @State private var settings = Resource<SettingsSnapshot>()
 
   init(todo: OwnerTodo) {
     self.todo = todo
@@ -22,6 +25,8 @@ struct TodoEditor: View {
     _hasDue = State(initialValue: todo.due != nil)
     _due = State(initialValue: todo.due ?? Calendar.current.date(byAdding: .hour, value: 1, to: .now) ?? .now)
     _links = State(initialValue: todo.links)
+    _schedule = State(initialValue: todo.schedule)
+    _start = State(initialValue: todo.start)
   }
 
   var body: some View {
@@ -45,17 +50,13 @@ struct TodoEditor: View {
           if hasDue {
             DatePicker("When", selection: $due).datePickerStyle(.compact)
           }
-
-          if todo.repeats {
-            Label {
-              Text("Repeats, as set in Visor")
-            } icon: {
-              RowIcon(symbol: "repeat")
-            }
-            .foregroundStyle(Palette.muted)
-          }
         }
         .listRowBackground(Palette.panel)
+
+        if hasDue {
+          TodoRepeatSection(
+            schedule: $schedule, due: due, zone: todo.timeZone.flatMap(TimeZone.init(identifier:)) ?? .current)
+        }
 
         LinkedSection(
           items: linked, remove: { change($0, set: false) },
@@ -63,18 +64,11 @@ struct TodoEditor: View {
         ) { linking = true }
 
         if !todo.done {
-          Section {
-            Button {
-              starting = true
-              Task {
-                if let key = await app.attempt("Couldn't start the todo", { try await $0.start(todo) }) ?? nil {
-                  dismiss()
-                  app.path.append(.conversation(key))
-                }
+          TodoStartSection(
+            start: $start, links: links, workflows: WorkflowName.all(settings.value?.settings ?? [:]))
 
-                starting = false
-              }
-            } label: {
+          Section {
+            Button(action: startWork) {
               Label {
                 Text("Start")
               } icon: {
@@ -100,7 +94,7 @@ struct TodoEditor: View {
         ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
         ToolbarItem(placement: .topBarTrailing) {
           Button("Save", systemImage: "checkmark") {
-            let body = todo.edit(title: title, notes: notes, due: hasDue ? due : nil, links: links)
+            let body = edited
 
             app.perform("Couldn't save the todo") { try await $0.edit(todo, body) }
             dismiss()
@@ -116,6 +110,7 @@ struct TodoEditor: View {
         }
       }
       .task { await loadEvents() }
+      .task { await settings.load(app.client) { try await $0.settings() } }
       .confirmationDialog("Delete this todo?", isPresented: $deleting, titleVisibility: .visible) {
         Button("Delete", role: .destructive) {
           app.perform("Couldn't delete the todo") { try await $0.delete(todo) }
@@ -124,6 +119,31 @@ struct TodoEditor: View {
       }
     }
     .presentationDetents([.medium, .large])
+  }
+
+  private var edited: [String: JSONValue] {
+    todo.edit(
+      title: title, notes: notes, due: hasDue ? due : nil, links: links,
+      plan: TodoPlan(repeating: schedule, start: start))
+  }
+
+  private func startWork() {
+    let body = edited
+    let changed = body != todo.edit(title: todo.title, notes: todo.notes, due: todo.due)
+
+    starting = true
+    Task {
+      let key = await app.attempt("Couldn't start the todo") { client in
+        try await changed ? client.saveAndStart(todo, body) : client.start(todo)
+      }
+
+      if let key = key ?? nil {
+        dismiss()
+        app.path.append(.conversation(key))
+      }
+
+      starting = false
+    }
   }
 
   private var chats: [LinkChat] { (app.dashboard?.conversations ?? []).map(LinkChat.init) }

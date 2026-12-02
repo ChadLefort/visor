@@ -5,9 +5,12 @@ struct TodosView: View {
   @Environment(AppModel.self) private var app
   @State private var editing: OwnerTodo?
   @State private var completed = 0
+  @State private var filter = TodoFilter()
+  @State private var progress = Resource<[String: TodoWork]>()
 
   var body: some View {
-    let groups = TodoGroups(app.dashboard?.todos ?? [])
+    let work = progress.value ?? [:]
+    let groups = TodoGroups(todos.filter { filter.keeps($0, work: work) })
 
     List {
       if app.dashboard == nil {
@@ -30,21 +33,37 @@ struct TodosView: View {
     }
     .listScreen()
     .pageTitle("Todos")
-    .refreshable { await app.refresh() }
+    .searchable(text: $filter.text, prompt: "Search todos")
+    .refreshable {
+      await app.refresh()
+      await loadProgress()
+    }
+    .task(id: app.dashboard?.todos) { await loadProgress() }
     .sensoryFeedback(.success, trigger: completed)
     .overlay {
       if app.dashboard?.todos?.isEmpty ?? false {
         ContentUnavailableView(
           "No todos", systemImage: "checkmark.circle", description: Text("Tap + to add one, or ask Visor to."))
+      } else if !todos.isEmpty, groups.today.isEmpty, groups.upcoming.isEmpty, groups.someday.isEmpty,
+        groups.completed.isEmpty
+      {
+        ContentUnavailableView.search(text: filter.text)
       }
     }
     .toolbar {
+      ToolbarItem(placement: .topBarTrailing) {
+        TodoFilterMenu(filter: $filter, open: todos.filter { !$0.done }, work: work)
+      }
       ToolbarItem(placement: .topBarTrailing) {
         Button("Add a todo", systemImage: "plus") { app.addingTodo = true }.tint(Palette.text)
       }
     }
     .sheet(item: $editing) { TodoEditor(todo: $0).failureAlert() }
   }
+
+  private var todos: [OwnerTodo] { app.dashboard?.todos ?? [] }
+
+  private func loadProgress() async { await progress.load(app.client) { try await $0.todoProgress() } }
 
   @ViewBuilder
   private func section(_ title: String, _ todos: [OwnerTodo]) -> some View {

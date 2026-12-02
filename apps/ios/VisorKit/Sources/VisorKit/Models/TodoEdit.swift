@@ -48,6 +48,16 @@ public struct TodoLinks: Sendable, Hashable {
   }
 }
 
+public struct TodoPlan: Sendable, Hashable {
+  public var repeating: JSONValue?
+  public var start: JSONValue?
+
+  public init(repeating: JSONValue?, start: JSONValue?) {
+    self.repeating = repeating
+    self.start = start
+  }
+}
+
 public struct NewTodo: Encodable, Sendable, Hashable {
   public let title: String
   public let notes: String
@@ -92,14 +102,15 @@ extension OwnerTodo {
     TodoLinks(ticket: ticket, project: project, conversationKeys: conversationKeys ?? [], urls: urls ?? [])
   }
 
-  /// The body of `/api/todos/<id>/edit`, which sets the whole todo: the title, notes, due date and
-  /// links the phone edits, and everything it doesn't sent back as it was.
   public func edit(
-    title: String, notes: String, due: Date?, links: TodoLinks? = nil, zone: TimeZone = .current
+    title: String, notes: String, due: Date?, links: TodoLinks? = nil, plan: TodoPlan? = nil,
+    zone: TimeZone = .current
   )
     -> [String: JSONValue]
   {
     let links = links ?? self.links
+    let schedule = plan.map(\.repeating) ?? self.schedule
+    let start = plan.map(\.start) ?? self.start
     var body: [String: JSONValue] = [
       "title": .string(title.trimmingCharacters(in: .whitespacesAndNewlines)), "notes": .string(notes),
       "revision": .number(Double(revision)),
