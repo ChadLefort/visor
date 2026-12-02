@@ -38,6 +38,17 @@ struct NeedsYouView: View {
     .navigationLinkIndicatorVisibility(.hidden)
     .listScreen()
     .pageTitle("Needs you")
+    .toolbar {
+      if !(app.live.needs.dismissed ?? []).isEmpty {
+        ToolbarItem(placement: .topBarTrailing) {
+          NavigationLink {
+            DismissedNeedsView()
+          } label: {
+            Label("Dismissed", systemImage: "eye.slash")
+          }
+        }
+      }
+    }
     .refreshable { await app.refresh() }
     .overlay {
       if let problem = app.live.needsProblem {

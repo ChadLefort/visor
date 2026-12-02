@@ -6,70 +6,104 @@ extension View {
 }
 
 private struct ConversationMenu: ViewModifier {
-  @Environment(AppModel.self) private var app
   let item: Ticket
-  @State private var renaming = false
-  @State private var removing = false
-  @State private var title = ""
+  @State private var prompt: ConversationPrompt?
 
   func body(content: Content) -> some View {
-    let pinned = app.dashboard?.pinned(item.key) ?? false
-
     content
       .contextMenu {
-        Section {
-          Button(pinned ? "Unpin" : "Pin", systemImage: pinned ? "pin.slash" : "pin") { app.pin(item.key, !pinned) }
-
-          if item.snoozed != nil {
-            Button("Unsnooze", systemImage: "alarm.waves.left.and.right") { app.unsnooze(item.key) }
-          } else {
-            Menu("Snooze", systemImage: "alarm") { SnoozeOptions(key: item.key) }
-          }
-
-          Button(
-            item.isArchived ? "Unarchive" : "Archive", systemImage: item.isArchived ? "tray.and.arrow.up" : "archivebox"
-          ) {
-            app.archive(item.key, !item.isArchived)
-          }
-
-          if item.isChat {
-            Button("Rename", systemImage: "pencil") {
-              title = item.summary
-              renaming = true
-            }
-          }
-        }
-
-        Section {
-          if let key = item.shownKey {
-            Button("Copy \(key)", systemImage: "doc.on.doc") { UIPasteboard.general.string = key }
-          }
-
-          if item.status == .running {
-            Button("Stop", systemImage: "stop") { app.stop(item.key) }
-          }
-        }
-
-        Section {
-          Button(item.isChat ? "Remove chat" : "Remove", systemImage: "trash", role: .destructive) { removing = true }
-        }
+        ConversationActionItems(item: item, prompt: $prompt)
       } preview: {
         ConversationPreview(item: item)
       }
-      .alert("Rename chat", isPresented: $renaming) {
-        TextField("Title", text: $title)
-        Button("Rename") { app.rename(item.key, to: title.trimmingCharacters(in: .whitespaces)) }
-          .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
-        Button("Cancel", role: .cancel) {}
+      .conversationPrompts(item, prompt: $prompt)
+  }
+}
+
+struct ConversationActionsMenu: View {
+  @Environment(\.dismiss) private var dismiss
+  let item: Ticket
+  @State private var prompt: ConversationPrompt?
+
+  var body: some View {
+    Menu("Actions", systemImage: "ellipsis") {
+      ConversationActionItems(item: item, prompt: $prompt)
+    }
+    .conversationPrompts(item, prompt: $prompt, removed: { dismiss() })
+  }
+}
+
+private struct ConversationActionItems: View {
+  @Environment(AppModel.self) private var app
+  let item: Ticket
+  @Binding var prompt: ConversationPrompt?
+
+  var body: some View {
+    let pinned = app.dashboard?.pinned(item.key) ?? false
+
+    Section {
+      Button(pinned ? "Unpin" : "Pin", systemImage: pinned ? "pin.slash" : "pin") { app.pin(item.key, !pinned) }
+
+      if item.snoozed != nil {
+        Button("Unsnooze", systemImage: "alarm.waves.left.and.right") { app.unsnooze(item.key) }
+      } else {
+        Menu("Snooze", systemImage: "alarm") {
+          SnoozeOptions(key: item.key)
+          Button("Pick a time", systemImage: "calendar") { prompt = .snooze }
+        }
       }
-      .confirmationDialog(
-        item.isChat ? "Remove this chat?" : "Remove this conversation?", isPresented: $removing,
-        titleVisibility: .visible
+
+      if item.isChat {
+        Button("Rename", systemImage: "pencil") { prompt = .rename }
+      }
+
+      if let key = item.shownKey {
+        Button("Copy \(key)", systemImage: "doc.on.doc") { UIPasteboard.general.string = key }
+      }
+    }
+
+    Section { FlowActionItems(item: item) }
+
+    Section {
+      if item.status == .running {
+        Button("Stop", systemImage: "stop") { app.stop(item.key) }
+      }
+
+      Button(
+        item.isArchived ? "Unarchive" : "Archive", systemImage: item.isArchived ? "tray.and.arrow.up" : "archivebox"
       ) {
-        Button("Remove", role: .destructive) { app.remove(item.key) }
-      } message: {
-        Text("Visor stops it and it leaves the list. Its files stay where they are.")
+        app.archive(item.key, !item.isArchived)
       }
+
+      Button(item.isChat ? "Remove chat" : "Remove", systemImage: "trash", role: .destructive) { prompt = .remove }
+    }
+  }
+}
+
+private struct FlowActionItems: View {
+  @Environment(AppModel.self) private var app
+  let item: Ticket
+
+  var body: some View {
+    if item.isChat {
+      let projects = app.dashboard?.projects ?? []
+
+      if item.repository == nil, !projects.isEmpty {
+        Menu("Move to project", systemImage: "folder") {
+          Section("It keeps this conversation and works in the project's folder.") {
+            ForEach(projects) { project in
+              Button(project.name, systemImage: "folder") { app.move(item.key, toProject: project.path) }
+            }
+          }
+        }
+      }
+    } else {
+      if item.status != .completed {
+        Button("Mark done", systemImage: "checkmark.circle") { app.markDone(item.key) }
+      }
+
+      Button("Continue as chat", systemImage: "bubble.left.and.bubble.right") { app.continueAsChat(item.key) }
+    }
   }
 }
 

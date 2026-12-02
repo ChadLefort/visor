@@ -66,10 +66,12 @@ struct NeedActions: Decodable, Sendable {
 public struct Needs: Decodable, Sendable, Hashable {
   public let rows: [NeedRow]
   public let loading: Bool
+  public let dismissed: [NeedDismissal]?
 
   public init(rows: [NeedRow] = [], loading: Bool = false) {
     self.rows = rows
     self.loading = loading
+    dismissed = nil
   }
 
   public init?(_ event: ServerSentEvent) throws {

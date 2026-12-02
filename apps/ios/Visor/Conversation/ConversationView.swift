@@ -214,6 +214,9 @@ struct ConversationView: View {
       ToolbarItem(placement: .topBarTrailing) {
         Button("Details", systemImage: "sidebar.right") { openPanel(.details) }
       }
+      if model.instance == nil, let ticket = model.ticket {
+        ToolbarItem(placement: .topBarTrailing) { ConversationActionsMenu(item: ticket) }
+      }
     }
     .overlay(alignment: .top) {
       if showsProgress, let snapshot = model.snapshot {
