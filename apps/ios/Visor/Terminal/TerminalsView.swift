@@ -54,7 +54,7 @@ struct TerminalsView: View {
         let expanded = !collapsed.contains(session.id)
 
         TerminalCard(session.id == rex.sessions.first?.id ? "Rex" : nil) {
-          sessionRow(session, expanded: expanded) { toggle(session.id, among: rex.sessions) }
+          sessionRow(session, expanded: expanded) { toggle(session.id) }
             .rexSessionMenu(session)
 
           if expanded {
@@ -104,8 +104,8 @@ struct TerminalsView: View {
 
   private var collapsed: Set<String> { Set(collapsedIDs.split(separator: "\n").map(String.init)) }
 
-  private func toggle(_ id: String, among sessions: [RexSessions.Session]) {
-    let kept = collapsed.symmetricDifference([id]).intersection(sessions.map(\.id))
+  private func toggle(_ id: String) {
+    let kept = collapsed.symmetricDifference([id])
 
     withAnimation(reduceMotion ? nil : .snappy) { collapsedIDs = kept.sorted().joined(separator: "\n") }
   }
