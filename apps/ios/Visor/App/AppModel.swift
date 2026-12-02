@@ -546,8 +546,8 @@ extension AppModel {
     signedOutReason = nil
   }
 
-  func signInWithOidc(server: Server, claim: String, codeVerifier: String) async throws {
-    let cookie = try await SavedSession.signInWithOidc(server: server, claim: claim, codeVerifier: codeVerifier)
+  func signInWithClaim(server: Server, claim: String, codeVerifier: String) async throws {
+    let cookie = try await SavedSession.signInWithClaim(server: server, claim: claim, codeVerifier: codeVerifier)
 
     completeSignIn(server: server, cookie: cookie)
   }

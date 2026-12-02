@@ -20,13 +20,14 @@ import { eyeOf, readAlong } from '~/web/shared/mascot-eye';
 import { TypedText } from '~/web/shared/TypedText';
 
 import {
+  browserOrigin,
   getAuthMethods,
   isTwoFactorChallenge,
   signIn,
   startOidcSignIn,
-  startPasskeyAuthentication,
   verifyPasskeyAuthentication,
 } from './auth-client';
+import { assertPasskey } from './passkey-assertion';
 import { frameReturnPath } from './return-path';
 import { replaceSession } from './session-cache';
 import { TwoFactorStep } from './TwoFactorStep';
@@ -60,28 +61,20 @@ const useAuthMethods = () => {
 };
 
 const noopSubscribe = () => () => {};
-const webAuthnAvailable = () => typeof PublicKeyCredential === 'function';
+
+const webAuthnAvailable = () =>
+  typeof PublicKeyCredential === 'function' && browserOrigin() !== undefined;
+
 const serverWebAuthn = () => false;
 
 const useSupportsWebAuthn = () =>
   useSyncExternalStore(noopSubscribe, webAuthnAvailable, serverWebAuthn);
 
-const runPasskeySignIn = async (rememberMe: boolean) => {
-  const [{ startAuthentication }, options] = await Promise.all([
-    import('@simplewebauthn/browser'),
-    startPasskeyAuthentication(),
-  ]);
-
-  const response = await startAuthentication({ optionsJSON: options });
-
-  return verifyPasskeyAuthentication(response, rememberMe);
-};
-
 const useAlternativeSignIn = (rememberMe: boolean, onSession: (session: Session) => void) => {
   const client = useQueryClient();
 
   const passkeyLogin = useMutation({
-    mutationFn: () => runPasskeySignIn(rememberMe),
+    mutationFn: async () => verifyPasskeyAuthentication(await assertPasskey(), rememberMe),
     onSuccess: (session) => {
       client.setQueryData(SESSION_KEY, session);
       onSession(session);

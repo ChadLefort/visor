@@ -10,7 +10,11 @@ import { and, desc, eq } from 'drizzle-orm';
 import * as z from 'zod/mini';
 
 import type { OwnedStore } from '~/server/database/owned-store';
-import { passkey as passkeyTable, sessionContext } from '~/server/database/schema';
+import {
+  passkey as passkeyTable,
+  session as sessionTable,
+  sessionContext,
+} from '~/server/database/schema';
 
 import { applyRememberMeHook } from './cookie-utils';
 import { baseAuthOptions } from './engine-options';
@@ -44,6 +48,7 @@ const AssertionSchema = z.looseObject({
 
 type PasskeyAuthContext = {
   rememberMe: boolean;
+  createdSessionId?: string;
 };
 
 type PasskeyEngineInput = {
@@ -149,8 +154,11 @@ const passkeyDatabaseHooks = (
         }
       },
       after: async (session) => {
-        if (!context.getStore()) throw new APIError('UNAUTHORIZED');
+        const state = context.getStore();
 
+        if (!state) throw new APIError('UNAUTHORIZED');
+
+        state.createdSessionId = session.id;
         input.store.db
           .insert(sessionContext)
           .values({ sessionId: session.id, source: 'passkey', deviceId: null })
@@ -216,15 +224,10 @@ const verifyPasskeyAuthentication = (
   engine: BuiltPasskeyEngine,
   context: AsyncLocalStorage<PasskeyAuthContext>,
   headers: Headers,
-  body: { response: Record<string, unknown>; rememberMe?: boolean },
+  assertion: Record<string, unknown>,
+  state: PasskeyAuthContext,
 ) => {
-  const response = parseRequest(
-    AssertionSchema,
-    body.response,
-    'Provide a valid passkey assertion.',
-  );
-
-  const state: PasskeyAuthContext = { rememberMe: body.rememberMe ?? true };
+  const response = parseRequest(AssertionSchema, assertion, 'Provide a valid passkey assertion.');
 
   return context.run(state, () =>
     engine.api.verifyPasskeyAuthentication({
@@ -233,6 +236,24 @@ const verifyPasskeyAuthentication = (
       asResponse: true,
     }),
   );
+};
+
+const verifyPasskeyForPhone = async (
+  input: PasskeyEngineInput,
+  engine: BuiltPasskeyEngine,
+  context: AsyncLocalStorage<PasskeyAuthContext>,
+  headers: Headers,
+  assertion: Record<string, unknown>,
+) => {
+  const state: PasskeyAuthContext = { rememberMe: true };
+  const response = await verifyPasskeyAuthentication(engine, context, headers, assertion, state);
+  const { createdSessionId } = state;
+
+  if (createdSessionId) {
+    input.store.db.delete(sessionTable).where(eq(sessionTable.id, createdSessionId)).run();
+  }
+
+  return { response, signedIn: response.ok && Boolean(createdSessionId) };
 };
 
 export const createPasskeyEngine = (input: PasskeyEngineInput) => {
@@ -278,7 +299,15 @@ export const createPasskeyEngine = (input: PasskeyEngineInput) => {
     verifyAuthentication: async (
       headers: Headers,
       body: { response: Record<string, unknown>; rememberMe?: boolean; origin?: string },
-    ) => verifyPasskeyAuthentication(await getEngine(body.origin), context, headers, body),
+    ) =>
+      verifyPasskeyAuthentication(await getEngine(body.origin), context, headers, body.response, {
+        rememberMe: body.rememberMe ?? true,
+      }),
+    verifyForPhone: async (
+      headers: Headers,
+      body: { response: Record<string, unknown>; origin?: string },
+    ) =>
+      verifyPasskeyForPhone(input, await getEngine(body.origin), context, headers, body.response),
   };
 };
 

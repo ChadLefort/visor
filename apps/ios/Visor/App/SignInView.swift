@@ -9,9 +9,9 @@ struct SignInView: View {
   @State private var username = ""
   @State private var password = ""
   @State private var working = false
-  @State private var oidcWorking = false
+  @State private var browserWorking: MobileSignInMethod?
   @State private var error: String?
-  @State private var oidcNote: String?
+  @State private var browserNote: String?
   @State private var scanning = false
   @State private var scanned: PairingLink?
   @State private var nearby = NearbyBrowser()
@@ -66,7 +66,7 @@ struct SignInView: View {
 
   private var credentialsStep: some View {
     VStack(spacing: 28) {
-      ScanningMascot(scanning: working || oidcWorking).frame(width: 96).padding(.top, 48)
+      ScanningMascot(scanning: working || browserWorking != nil).frame(width: 96).padding(.top, 48)
 
       VStack(spacing: 6) {
         Wordmark(size: 30)
@@ -76,8 +76,8 @@ struct SignInView: View {
 
       NearbyVisors(browser: nearby, choosing: choosing) { visor in Task { await choose(visor) } }
 
-      if let oidc = authMethods?.oidc, let server = resolvedServer {
-        oidcSection(oidc, server: server)
+      if let methods = authMethods, methods.passkey || methods.oidc != nil, let server = resolvedServer {
+        browserSection(methods, server: server)
       }
 
       VStack(spacing: 0) {
@@ -105,7 +105,7 @@ struct SignInView: View {
       }
       .buttonStyle(.glassProminent)
       .foregroundStyle(Palette.onAccent)
-      .disabled(working || oidcWorking || resolvedServer == nil)
+      .disabled(working || browserWorking != nil || resolvedServer == nil)
 
       Button {
         scanning = true
@@ -114,7 +114,7 @@ struct SignInView: View {
           maxWidth: .infinity, minHeight: 30)
       }
       .buttonStyle(.glass)
-      .disabled(working || oidcWorking)
+      .disabled(working || browserWorking != nil)
 
       if app.pairing?.authority != nil {
         Label("Paired with Visor's certificate. Sign in to finish.", systemImage: "checkmark.shield")
@@ -124,28 +124,32 @@ struct SignInView: View {
     .padding(20)
   }
 
-  private func oidcSection(_ oidc: OidcMethod, server: Server) -> some View {
+  private func browserSection(_ methods: AuthMethods, server: Server) -> some View {
     VStack(spacing: 14) {
-      Button {
-        Task { await signInWithOidc(server: server) }
-      } label: {
-        Group {
-          if oidcWorking {
-            MascotDashes()
-          } else {
-            Label("Sign in with \(oidc.displayName)", systemImage: Self.oidcSymbol(for: oidc.presetKind))
-              .fontWeight(.semibold)
-          }
+      if let oidc = methods.oidc {
+        Button {
+          Task { await signInInBrowser(.oidc, server: server) }
+        } label: {
+          browserLabel(.oidc, "Sign in with \(oidc.displayName)", systemImage: Self.oidcSymbol(for: oidc.presetKind))
         }
-        .frame(maxWidth: .infinity, minHeight: 30)
+        .buttonStyle(.glassProminent)
+        .tint(Color(hexString: oidc.color) ?? Palette.accent)
+        .foregroundStyle(Color(hexString: oidc.ink) ?? .white)
+        .disabled(working || browserWorking != nil)
       }
-      .buttonStyle(.glassProminent)
-      .tint(Color(hexString: oidc.color) ?? Palette.accent)
-      .foregroundStyle(Color(hexString: oidc.ink) ?? .white)
-      .disabled(working || oidcWorking)
 
-      if let oidcNote {
-        Text(oidcNote).font(.footnote).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+      if methods.passkey {
+        Button {
+          Task { await signInInBrowser(.passkey, server: server) }
+        } label: {
+          browserLabel(.passkey, "Sign in with a passkey", systemImage: "person.badge.key")
+        }
+        .buttonStyle(.glass)
+        .disabled(working || browserWorking != nil)
+      }
+
+      if let browserNote {
+        Text(browserNote).font(.footnote).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
       }
 
       HStack(spacing: 12) {
@@ -155,6 +159,17 @@ struct SignInView: View {
       }
       .accessibilityHidden(true)
     }
+  }
+
+  private func browserLabel(_ method: MobileSignInMethod, _ title: String, systemImage: String) -> some View {
+    Group {
+      if browserWorking == method {
+        MascotDashes()
+      } else {
+        Label(title, systemImage: systemImage).fontWeight(.semibold)
+      }
+    }
+    .frame(maxWidth: .infinity, minHeight: 30)
   }
 
   private func field(_ label: String, text: Binding<String>, prompt: String, content: UITextContentType) -> some View {
@@ -191,14 +206,14 @@ struct SignInView: View {
     guard let server else {
       authMethods = nil
       probedOrigin = nil
-      oidcNote = nil
+      browserNote = nil
 
       return
     }
 
     if probedOrigin != server.origin {
       authMethods = nil
-      oidcNote = nil
+      browserNote = nil
     }
 
     if server != app.pairing && server != app.signInServer {
@@ -221,7 +236,7 @@ struct SignInView: View {
   private func choose(_ visor: NearbyVisor) async {
     choosing = visor.id
     error = nil
-    oidcNote = nil
+    browserNote = nil
     address = visor.url.absoluteString
 
     do {
@@ -240,7 +255,7 @@ struct SignInView: View {
 
     working = true
     error = nil
-    oidcNote = nil
+    browserNote = nil
 
     do {
       try await app.signIn(server: server, username: username, password: password)
@@ -251,31 +266,30 @@ struct SignInView: View {
     working = false
   }
 
-  private func signInWithOidc(server: Server) async {
-    guard let anchor = OidcWebSession.keyWindow() else {
+  private func signInInBrowser(_ method: MobileSignInMethod, server: Server) async {
+    guard let anchor = SignInBrowser.keyWindow() else {
       error = "Couldn't open the sign-in browser window."
 
       return
     }
 
-    oidcWorking = true
+    browserWorking = method
     error = nil
-    oidcNote = nil
+    browserNote = nil
 
     do {
       let pkce = try PkceChallenge()
       let client = VisorClient(server: server, cookie: nil)
 
-      guard let startURL = client.oidcMobileStartURL(codeChallenge: pkce.challenge) else {
+      guard let startURL = client.mobileSignInURL(method, codeChallenge: pkce.challenge) else {
         throw VisorError(status: 0, message: "Couldn't build the sign-in address.")
       }
 
-      let webSession = OidcWebSession(anchor: anchor)
-      let callbackURL = try await webSession.authenticate(url: startURL)
+      let callbackURL = try await SignInBrowser(anchor: anchor).authenticate(url: startURL)
 
       switch MobileAuthCallback(callbackURL) {
       case .claim(let claim):
-        try await app.signInWithOidc(server: server, claim: claim, codeVerifier: pkce.verifier)
+        try await app.signInWithClaim(server: server, claim: claim, codeVerifier: pkce.verifier)
       case .error(let code):
         throw VisorError(status: 0, message: MobileAuthCallback.errorMessage(for: code))
       case nil:
@@ -283,11 +297,11 @@ struct SignInView: View {
       }
     } catch let authError as ASWebAuthenticationSessionError where authError.code == .canceledLogin {
       if server.authority != nil {
-        oidcNote =
+        browserNote =
           "Safari didn't trust this self-signed LAN certificate. Install Visor's trust profile in iOS Settings, or sign in with your password."
       }
     } catch {
-      if OidcWebSession.isCertificateError(error) {
+      if SignInBrowser.isCertificateError(error) {
         self.error =
           "Safari doesn't trust this self-signed LAN certificate. Install Visor's trust profile in iOS Settings, or sign in with your password."
       } else {
@@ -295,7 +309,7 @@ struct SignInView: View {
       }
     }
 
-    oidcWorking = false
+    browserWorking = nil
   }
 
   private static func oidcSymbol(for preset: OidcPreset) -> String {
@@ -438,72 +452,6 @@ private struct TwoFactorStepView: View {
     }
 
     working = false
-  }
-}
-
-private final class OidcWebSession: NSObject, ASWebAuthenticationPresentationContextProviding {
-  private let anchor: ASPresentationAnchor
-  private var session: ASWebAuthenticationSession?
-
-  init(anchor: ASPresentationAnchor) {
-    self.anchor = anchor
-  }
-
-  func authenticate(url: URL) async throws -> URL {
-    defer { session = nil }
-
-    return try await withCheckedThrowingContinuation { continuation in
-      let authSession = ASWebAuthenticationSession(
-        url: url, callback: .https(host: MobileAuthCallback.host, path: MobileAuthCallback.path)
-      ) { callbackURL, error in
-        if let callbackURL {
-          continuation.resume(returning: callbackURL)
-        } else {
-          continuation.resume(throwing: error ?? URLError(.cancelled))
-        }
-      }
-
-      authSession.presentationContextProvider = self
-      // oxlint-disable-next-line visor/comments
-      // A shared Safari session lets IdP passkeys and existing logins work.
-      authSession.prefersEphemeralWebBrowserSession = false
-      session = authSession
-
-      if !authSession.start() {
-        continuation.resume(throwing: VisorError(status: 0, message: "Couldn't open the sign-in browser window."))
-      }
-    }
-  }
-
-  func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { anchor }
-
-  static func keyWindow() -> UIWindow? {
-    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-
-    return scenes.flatMap(\.windows).first(where: \.isKeyWindow) ?? scenes.first?.windows.first
-  }
-
-  static func isCertificateError(_ error: any Error) -> Bool {
-    let nsError = error as NSError
-
-    if nsError.domain == NSURLErrorDomain {
-      let certCodes: Set<Int> = [
-        NSURLErrorSecureConnectionFailed,
-        NSURLErrorServerCertificateHasBadDate,
-        NSURLErrorServerCertificateUntrusted,
-        NSURLErrorServerCertificateHasUnknownRoot,
-        NSURLErrorServerCertificateNotYetValid,
-        NSURLErrorClientCertificateRejected,
-      ]
-
-      if certCodes.contains(nsError.code) { return true }
-    }
-
-    if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError {
-      return isCertificateError(underlying)
-    }
-
-    return false
   }
 }
 

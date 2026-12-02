@@ -37,11 +37,12 @@ import Testing
   #expect(TerminalChatAgentState.allCases.map(\.rawValue) == Contract.shared.terminal.chatAgentStates)
 }
 
-@Test func everyMobileOidcErrorCodeHasDedicatedCopy() {
-  let codes = Contract.shared.mobileOidcErrorCodes
+@Test func everyMobileSignInErrorCodeHasDedicatedCopy() {
+  let codes = Contract.shared.mobileSignInErrorCodes
 
   for code in [
-    codes.oidcUnavailable, codes.providerUnavailable, codes.invalidRequest, codes.unauthorized, codes.accessDenied,
+    codes.oidcUnavailable, codes.passkeyUnavailable, codes.providerUnavailable, codes.invalidRequest,
+    codes.unauthorized, codes.accessDenied,
   ] {
     #expect(!MobileAuthCallback.errorMessage(for: code).contains(code), "\(code)")
   }

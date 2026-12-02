@@ -50,10 +50,10 @@ export const createClaimStore = <T = void>({
 
       return claim;
     },
-    take: (claim: string, verify?: (payload: T) => boolean): boolean => {
+    take: (claim: string, verify?: (payload: T) => boolean): { payload: T } | null => {
       prune();
 
-      if (closed || !CLAIM_FORMAT.test(claim)) return false;
+      if (closed || !CLAIM_FORMAT.test(claim)) return null;
 
       const id = hashKey(claim);
       const entry = claims.get(id);
@@ -61,9 +61,9 @@ export const createClaimStore = <T = void>({
       // Any redemption attempt spends the claim, like an OAuth authorization code.
       claims.delete(id);
 
-      if (!entry || entry.expiresAt <= now()) return false;
+      if (!entry || entry.expiresAt <= now() || (verify && !verify(entry.payload))) return null;
 
-      return !verify || verify(entry.payload);
+      return { payload: entry.payload };
     },
     close: () => {
       closed = true;

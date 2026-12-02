@@ -20,10 +20,11 @@ export const AuthenticationMetadataSchema = z.strictObject({
 
 export type AuthenticationMetadata = z.infer<typeof AuthenticationMetadataSchema>;
 
+// oxlint-disable-next-line visor/comments
 /**
  * The sign-in buttons to show. A page names its own origin: a passkey works only on the origin it
  * was made for, and the identity provider only sends a browser back to one origin. The iPhone app
- * names none, since its SSO flow moves to that origin itself.
+ * names none, since its SSO and passkey flows move its sign-in browser to the origin they need.
  */
 export const AuthMethodsSchema = z.strictObject({
   password: z.boolean(),
@@ -85,8 +86,9 @@ export const TRUST_DEVICE_COOKIE_SUFFIX = 'trust_device';
 export const TWO_FACTOR_COOKIE_SUFFIX = 'two_factor';
 export const APP_URL_SCHEME = 'visor';
 
-export const MOBILE_OIDC_ERROR_CODES = {
+export const MOBILE_SIGN_IN_ERROR_CODES = {
   oidcUnavailable: 'oidc_unavailable',
+  passkeyUnavailable: 'passkey_unavailable',
   providerUnavailable: 'provider_unavailable',
   invalidRequest: 'invalid_request',
   unauthorized: 'unauthorized',
@@ -101,6 +103,7 @@ export const AUTH_ENDPOINTS = {
   twoFactorVerifyTotp: '/api/auth/two-factor/verify-totp',
   twoFactorVerifyBackup: '/api/auth/two-factor/verify-backup-code',
   oidcMobileStart: '/api/auth/oidc/mobile/start',
+  passkeyMobileStart: '/api/auth/passkey/mobile/start',
   mobileRedeem: '/api/auth/mobile/redeem',
   signOut: '/api/auth/sign-out',
 } as const;
@@ -250,7 +253,7 @@ export const OidcStartSchema = z.strictObject({
   returnPath: z.optional(z.string().check(z.maxLength(512))),
 });
 
-export const OidcRedirectResponseSchema = z.strictObject({
+export const RedirectResponseSchema = z.strictObject({
   url: z.string(),
 });
 
@@ -269,6 +272,14 @@ export const PkceCodeVerifierSchema = z
       new RegExp(`^[A-Za-z0-9._~-]{${PKCE_VERIFIER_MIN_LENGTH},${PKCE_VERIFIER_MAX_LENGTH}}$`),
     ),
   );
+
+export const MOBILE_PASSKEY_PAGE = '/sign-in/phone';
+
+export const PasskeyVerifyMobileSchema = z.strictObject({
+  response: z.record(z.string(), z.unknown()),
+  origin: z.optional(PasskeyOriginSchema),
+  codeChallenge: PkceCodeChallengeSchema,
+});
 
 export const MobileRedeemSchema = z.strictObject({
   claim: z.string().check(z.minLength(16), z.maxLength(256)),

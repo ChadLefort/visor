@@ -28,6 +28,7 @@ import { createLaunchClaims } from './launch/launch-claims';
 import { revokeCurrentDeviceCredential, verifyLocalDevice } from './local-device';
 import type { DeviceOptions } from './local-device';
 import { disableLocalTrust, forgetTrustedBrowsers, revokeNonLocalSessions } from './local-sessions';
+import type { MobileClaim } from './mobile-sign-in';
 import { createOidcEngine } from './oidc-engine';
 import type { OidcEngine } from './oidc-engine';
 import { createOidcStore } from './oidc-store';
@@ -86,7 +87,7 @@ type AuthContext = {
   principal: OwnerPrincipal;
   origin: string;
   claims: ReturnType<typeof createLaunchClaims>;
-  mobileClaims: ReturnType<typeof createClaimStore<string>>;
+  mobileClaims: ReturnType<typeof createClaimStore<MobileClaim>>;
   engine: ReturnType<typeof createAuthEngine>;
   passkeyEngine: PasskeyEngine;
   oidcStore: OidcStore;
@@ -446,6 +447,21 @@ const passkeyAuth = (context: AuthContext) => ({
       () => context.passkeyEngine.verifyAuthentication(headers, body),
       signal,
     ),
+  verifyForPhone: (
+    headers: Headers,
+    body: { response: Record<string, unknown>; origin?: string; codeChallenge: string },
+    signal?: AbortSignal,
+  ) =>
+    context.store.access.run(async () => {
+      const { response, signedIn } = await context.passkeyEngine.verifyForPhone(headers, body);
+
+      return {
+        response,
+        claim: signedIn
+          ? context.mobileClaims.issue({ codeChallenge: body.codeChallenge, source: 'passkey' })
+          : null,
+      };
+    }, signal),
 });
 
 const oidcAuth = (context: AuthContext) => ({
@@ -682,7 +698,7 @@ export const openProfileAuthentication = async (
   const principal = await readPrincipal(store);
   const claims = createLaunchClaims(origin, options.now);
   const linkedClaims = createClaimStore({ ttlMs: 60_000, now: options.now });
-  const mobileClaims = createClaimStore<string>({ ttlMs: 30_000, now: options.now });
+  const mobileClaims = createClaimStore<MobileClaim>({ ttlMs: 30_000, now: options.now });
   const photo = createOwnerPhoto(store.path);
   const passwordConfigured = () => Boolean(readPasswordHash(store, principal.id));
   const { verify, verifyNow } = deviceVerifier(store, principal.id, options.device);
@@ -696,7 +712,7 @@ export const openProfileAuthentication = async (
     secret,
     ownerId: principal.id,
     oidcStore,
-    issueMobileClaim: (codeChallenge) => mobileClaims.issue(codeChallenge),
+    issueMobileClaim: (codeChallenge) => mobileClaims.issue({ codeChallenge, source: 'oidc' }),
   });
 
   const engine = await store.access.run(async () => {
@@ -710,9 +726,10 @@ export const openProfileAuthentication = async (
 
         return deviceId && (await verifyNow()) === deviceId ? deviceId : null;
       },
-      redeemLinked: (claim) => linkedClaims.take(claim),
+      redeemLinked: (claim) => linkedClaims.take(claim) !== null,
       redeemMobile: (claim, codeVerifier) =>
-        mobileClaims.take(claim, (challenge) => verifyPkceS256(codeVerifier, challenge)),
+        mobileClaims.take(claim, ({ codeChallenge }) => verifyPkceS256(codeVerifier, codeChallenge))
+          ?.payload.source ?? null,
     });
 
     await initialized.session(new Headers());

@@ -5815,8 +5815,9 @@
     "microsoft",
     "custom"
   ],
-  "mobileOidcErrorCodes": {
+  "mobileSignInErrorCodes": {
     "oidcUnavailable": "oidc_unavailable",
+    "passkeyUnavailable": "passkey_unavailable",
     "providerUnavailable": "provider_unavailable",
     "invalidRequest": "invalid_request",
     "unauthorized": "unauthorized",
@@ -5828,6 +5829,7 @@
     "twoFactorVerifyTotp": "/api/auth/two-factor/verify-totp",
     "twoFactorVerifyBackup": "/api/auth/two-factor/verify-backup-code",
     "oidcMobileStart": "/api/auth/oidc/mobile/start",
+    "passkeyMobileStart": "/api/auth/passkey/mobile/start",
     "mobileRedeem": "/api/auth/mobile/redeem",
     "signOut": "/api/auth/sign-out"
   },

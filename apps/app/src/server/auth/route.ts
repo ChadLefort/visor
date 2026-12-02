@@ -28,7 +28,7 @@ import { createAttempts, passwordAttempt, tooManyAttempts } from './attempts';
 import type { Attempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
 import { createOidcCrossSiteRoutes, createOidcRoutes } from './oidc-route';
-import { createPasskeyRoutes } from './passkey-route';
+import { createPasskeyRoutes, phonePasskeyOrigin } from './passkey-route';
 import { confirmPassword } from './password-confirmation';
 import { photoVersion, signedInSession } from './signed-in-session';
 import { createTwoFactorRoutes } from './two-factor-route';
@@ -209,11 +209,14 @@ const resolvePrimaryOrigin = async (authOrigin: string, publicOrigins?: PublicOr
 const readAuthMethods = async ({ auth, publicOrigins }: AuthRouteContext, request: Request) => {
   const page = new URL(request.url).searchParams.get('origin');
   const trusted = await resolveTrustedOrigins(auth.origin, publicOrigins);
+  const passkeyOrigins = trusted.filter(isPasskeyOriginSupported);
 
   return json(
     200,
     await auth.methods({
-      passkey: Boolean(page && isPasskeyOriginSupported(page) && trusted.includes(page)),
+      passkey: page
+        ? passkeyOrigins.includes(page)
+        : phonePasskeyOrigin(passkeyOrigins) !== undefined,
       oidc: !page || page === trusted[0],
     }),
   );

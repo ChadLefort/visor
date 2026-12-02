@@ -10,20 +10,20 @@ it('redeems issued claims once and rejects malformed, unknown, expired, and clos
   const claim = store.issue();
 
   expect(claim).toMatch(/^[\w-]{43}$/);
-  expect(store.take('not-a-valid-claim')).toBe(false);
-  expect(store.take('a'.repeat(43))).toBe(false);
-  expect(store.take(claim)).toBe(true);
-  expect(store.take(claim)).toBe(false);
+  expect(store.take('not-a-valid-claim')).toBeNull();
+  expect(store.take('a'.repeat(43))).toBeNull();
+  expect(store.take(claim)).toEqual({ payload: undefined });
+  expect(store.take(claim)).toBeNull();
 
   const expiring = store.issue();
 
   currentTime += 30_000;
-  expect(store.take(expiring)).toBe(false);
+  expect(store.take(expiring)).toBeNull();
 
   const beforeClose = store.issue();
 
   store.close();
-  expect(store.take(beforeClose)).toBe(false);
+  expect(store.take(beforeClose)).toBeNull();
   expect(() => store.issue()).toThrow('capacity');
 });
 
@@ -36,7 +36,7 @@ it('enforces bounded capacity and frees slots once expired claims are pruned', (
 
   expect(() => store.issue()).toThrow('capacity');
 
-  expect(store.take(first)).toBe(true);
+  expect(store.take(first)).toEqual({ payload: undefined });
 
   const third = store.issue();
 
@@ -46,9 +46,9 @@ it('enforces bounded capacity and frees slots once expired claims are pruned', (
 
   const fourth = store.issue();
 
-  expect(store.take(second)).toBe(false);
-  expect(store.take(third)).toBe(false);
-  expect(store.take(fourth)).toBe(true);
+  expect(store.take(second)).toBeNull();
+  expect(store.take(third)).toBeNull();
+  expect(store.take(fourth)).toEqual({ payload: undefined });
 });
 
 it('binds claims to PKCE S256 challenges and rejects mismatched verifiers', () => {
@@ -59,13 +59,13 @@ it('binds claims to PKCE S256 challenges and rejects mismatched verifiers', () =
 
   const claim = store.issue(challenge);
 
-  expect(store.take(claim, (expected) => verifyPkceS256(verifier, expected))).toBe(true);
-  expect(store.take(claim, (expected) => verifyPkceS256(verifier, expected))).toBe(false);
+  expect(store.take(claim, (expected) => verifyPkceS256(verifier, expected))).toEqual({
+    payload: challenge,
+  });
+  expect(store.take(claim, (expected) => verifyPkceS256(verifier, expected))).toBeNull();
 
   const intercepted = store.issue(challenge);
 
-  expect(store.take(intercepted, (expected) => verifyPkceS256(wrongVerifier, expected))).toBe(
-    false,
-  );
-  expect(store.take(intercepted, (expected) => verifyPkceS256(verifier, expected))).toBe(false);
+  expect(store.take(intercepted, (expected) => verifyPkceS256(wrongVerifier, expected))).toBeNull();
+  expect(store.take(intercepted, (expected) => verifyPkceS256(verifier, expected))).toBeNull();
 });

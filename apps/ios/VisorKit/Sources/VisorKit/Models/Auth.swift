@@ -8,6 +8,7 @@ struct AuthEndpoints: Decodable, Sendable {
   let twoFactorVerifyTotp: String
   let twoFactorVerifyBackup: String
   let oidcMobileStart: String
+  let passkeyMobileStart: String
   let mobileRedeem: String
   let signOut: String
 }
@@ -42,12 +43,38 @@ public struct OidcMethod: Decodable, Sendable, Hashable {
 }
 
 public struct AuthMethods: Decodable, Sendable, Hashable {
+  public let passkey: Bool
   public let oidc: OidcMethod?
 
-  public static let passwordOnly = AuthMethods(oidc: nil)
+  public static let passwordOnly = AuthMethods(passkey: false, oidc: nil)
 
-  public init(oidc: OidcMethod?) {
+  private enum CodingKeys: String, CodingKey {
+    case passkey
+    case oidc
+  }
+
+  public init(passkey: Bool, oidc: OidcMethod?) {
+    self.passkey = passkey
     self.oidc = oidc
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+
+    passkey = try container.decodeIfPresent(Bool.self, forKey: .passkey) ?? false
+    oidc = try container.decodeIfPresent(OidcMethod.self, forKey: .oidc)
+  }
+}
+
+public enum MobileSignInMethod: Sendable, Hashable {
+  case oidc
+  case passkey
+
+  var startPath: String {
+    switch self {
+    case .oidc: Contract.shared.authEndpoints.oidcMobileStart
+    case .passkey: Contract.shared.authEndpoints.passkeyMobileStart
+    }
   }
 }
 
@@ -121,11 +148,13 @@ public enum MobileAuthCallback: Sendable, Hashable {
   }
 
   public static func errorMessage(for code: String) -> String {
-    let codes = Contract.shared.mobileOidcErrorCodes
+    let codes = Contract.shared.mobileSignInErrorCodes
 
     return switch code {
     case codes.oidcUnavailable:
       "Single sign-on isn't enabled on this Visor."
+    case codes.passkeyUnavailable:
+      "This Visor has no passkeys to sign in with."
     case codes.providerUnavailable:
       "Visor couldn't reach your identity provider. Try again."
     case codes.invalidRequest:
@@ -135,16 +164,15 @@ public enum MobileAuthCallback: Sendable, Hashable {
     case codes.accessDenied:
       "Sign-in was denied by your identity provider."
     default:
-      "Single sign-on failed (\(code)). Try again."
+      "Sign-in failed (\(code)). Try again."
     }
   }
 }
 
 extension VisorClient {
-  public func oidcMobileStartURL(codeChallenge: String) -> URL? {
+  public func mobileSignInURL(_ method: MobileSignInMethod, codeChallenge: String) -> URL? {
     let path = VisorClient.path(
-      Contract.shared.authEndpoints.oidcMobileStart,
-      ["code_challenge": codeChallenge, "code_challenge_method": "S256"])
+      method.startPath, ["code_challenge": codeChallenge, "code_challenge_method": "S256"])
 
     return URL(string: path, relativeTo: server.origin)?.absoluteURL
   }

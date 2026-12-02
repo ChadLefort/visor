@@ -92,7 +92,7 @@ enum SavedSession {
     return cookie
   }
 
-  static func signInWithOidc(server: Server, claim: String, codeVerifier: String) async throws -> SessionCookie {
+  static func signInWithClaim(server: Server, claim: String, codeVerifier: String) async throws -> SessionCookie {
     let probe = VisorClient(server: server, cookie: nil)
     let cookie = try await probe.redeemMobileAuth(claim: claim, codeVerifier: codeVerifier)
 

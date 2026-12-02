@@ -6,10 +6,10 @@ import {
   AUTH_ENDPOINTS,
   AuthenticationMetadataSchema,
   AuthMethodsSchema,
-  OidcRedirectResponseSchema,
   PasskeyDeletedSchema,
   PasskeyListResponseSchema,
   PasskeyResultSchema,
+  RedirectResponseSchema,
   SessionSchema,
   SignInResponseSchema,
   TwoFactorBackupCodesResponseSchema,
@@ -151,6 +151,16 @@ export const verifyPasskeyAuthentication = (response: unknown, rememberMe?: bool
   });
 };
 
+export const verifyPhonePasskey = (response: unknown, codeChallenge: string) => {
+  const origin = browserOrigin();
+
+  return post('/api/auth/passkey/mobile/verify', RedirectResponseSchema, {
+    response,
+    codeChallenge,
+    ...(origin ? { origin } : {}),
+  });
+};
+
 export const saveOidcConfig = (config: OidcConfigInput, password: string) =>
   request('/api/auth/oidc', OidcStatusSchema, {
     method: 'PUT',
@@ -161,9 +171,9 @@ export const deleteOidcConfig = () =>
   request('/api/auth/oidc', OidcStatusSchema, { method: 'DELETE' });
 
 export const startOidcLink = (password: string) =>
-  post('/api/auth/oidc/link/start', OidcRedirectResponseSchema, { password });
+  post('/api/auth/oidc/link/start', RedirectResponseSchema, { password });
 
 export const unlinkOidc = () => post('/api/auth/oidc/unlink', OidcStatusSchema, {});
 
 export const startOidcSignIn = (options?: { rememberMe?: boolean; returnPath?: string }) =>
-  post('/api/auth/oidc/start', OidcRedirectResponseSchema, options ?? {});
+  post('/api/auth/oidc/start', RedirectResponseSchema, options ?? {});
