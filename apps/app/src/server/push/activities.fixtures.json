@@ -1797,5 +1797,364 @@
       "needs": 0,
       "detail": "Finished"
     }
+  },
+  {
+    "name": "a linked instance's run shows with the instance it runs on, beside one here with the same key",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "TEST-1",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-1",
+        "description": "",
+        "conversationId": "c-TEST-1",
+        "mode": "manual",
+        "status": "running",
+        "stage": "implement",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      }
+    ],
+    "linked": [
+      {
+        "instance": {
+          "url": "https://visor-m3.local:3141",
+          "name": "M3"
+        },
+        "items": [
+          {
+            "key": "TEST-1",
+            "summary": "Work on TEST-1 there",
+            "status": "running",
+            "updatedAt": "2026-11-20T11:30:00.000Z",
+            "activity": {
+              "title": "Work on TEST-1 there",
+              "stage": "Plan",
+              "stageId": "plan",
+              "stageIndex": 0,
+              "stageCount": 3,
+              "status": "running",
+              "detail": "Reading the code"
+            }
+          }
+        ]
+      }
+    ],
+    "previous": null,
+    "startedAt": {
+      "TEST-1": 1000,
+      "https://visor-m3.local:3141 TEST-1": 500
+    },
+    "expected": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1 there",
+          "stage": "Plan",
+          "stageId": "plan",
+          "stageIndex": 0,
+          "stageCount": 3,
+          "status": "running",
+          "startedAt": 500,
+          "instance": {
+            "url": "https://visor-m3.local:3141",
+            "name": "M3"
+          }
+        },
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Implement",
+          "stageId": "implement",
+          "stageIndex": 1,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 1000
+        }
+      ],
+      "running": 2,
+      "needs": 0,
+      "detail": "Reading the code"
+    }
+  },
+  {
+    "name": "a linked run that waits on the owner leads, and nothing shows from one without an activity or an instance that's away",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [],
+    "linked": [
+      {
+        "instance": {
+          "url": "https://visor-m3.local:3141",
+          "name": "M3"
+        },
+        "items": [
+          {
+            "key": "chat-pick",
+            "summary": "Pick a branch",
+            "kind": "chat",
+            "status": "waiting",
+            "question": "Which branch?",
+            "updatedAt": "2026-11-20T11:30:00.000Z",
+            "activity": {
+              "title": "Pick a branch",
+              "stage": "Asks a question",
+              "stageIndex": 0,
+              "stageCount": 1,
+              "status": "question",
+              "chat": true,
+              "detail": "Which branch?"
+            }
+          },
+          {
+            "key": "TEST-9",
+            "summary": "Work on TEST-9",
+            "status": "running",
+            "updatedAt": "2026-11-20T11:30:00.000Z"
+          }
+        ]
+      },
+      {
+        "instance": {
+          "url": "https://visor-tower.local:3141",
+          "name": "Tower"
+        },
+        "items": [],
+        "error": "Tower didn't answer."
+      }
+    ],
+    "previous": {
+      "runs": [
+        {
+          "key": "chat-pick",
+          "title": "Pick a branch",
+          "stage": "Working",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "running",
+          "startedAt": 900,
+          "chat": true,
+          "instance": {
+            "url": "https://visor-m3.local:3141",
+            "name": "M3"
+          }
+        }
+      ],
+      "running": 1,
+      "needs": 0,
+      "detail": "Working"
+    },
+    "startedAt": {},
+    "expected": {
+      "runs": [
+        {
+          "key": "chat-pick",
+          "title": "Pick a branch",
+          "stage": "Asks a question",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "question",
+          "startedAt": 900,
+          "chat": true,
+          "instance": {
+            "url": "https://visor-m3.local:3141",
+            "name": "M3"
+          }
+        }
+      ],
+      "running": 0,
+      "needs": 1,
+      "detail": "Which branch?"
+    }
+  },
+  {
+    "name": "an activity ends once a linked instance's runs leave what it has on now",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [],
+    "linked": [
+      {
+        "instance": {
+          "url": "https://visor-m3.local:3141",
+          "name": "M3"
+        },
+        "items": []
+      }
+    ],
+    "previous": {
+      "runs": [
+        {
+          "key": "TEST-5",
+          "title": "Work on TEST-5",
+          "stage": "Review",
+          "stageId": "review",
+          "stageIndex": 3,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 900,
+          "instance": {
+            "url": "https://visor-m3.local:3141",
+            "name": "M3"
+          }
+        },
+        {
+          "key": "chat-done",
+          "title": "Notes",
+          "stage": "Working",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "running",
+          "startedAt": 950,
+          "chat": true,
+          "instance": {
+            "url": "https://visor-m3.local:3141",
+            "name": "M3"
+          }
+        }
+      ],
+      "running": 2,
+      "needs": 0,
+      "detail": "Review"
+    },
+    "startedAt": {},
+    "expected": null,
+    "ended": {
+      "runs": [
+        {
+          "key": "TEST-5",
+          "title": "Work on TEST-5",
+          "stage": "Review",
+          "stageId": "review",
+          "stageIndex": 3,
+          "stageCount": 4,
+          "status": "done",
+          "startedAt": 900,
+          "instance": {
+            "url": "https://visor-m3.local:3141",
+            "name": "M3"
+          }
+        }
+      ],
+      "running": 0,
+      "needs": 0,
+      "detail": "Done"
+    }
+  },
+  {
+    "name": "runs that began together, here and on a linked instance, order by id as each side compares it",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [
+      {
+        "key": "TEST-1",
+        "source": "local",
+        "kind": "coding",
+        "summary": "Work on TEST-1",
+        "description": "",
+        "conversationId": "c-TEST-1",
+        "mode": "manual",
+        "status": "running",
+        "stage": "implement",
+        "stages": [
+          {
+            "id": "plan",
+            "name": "Plan"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "validate",
+            "name": "Validate"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "updatedAt": "2026-11-20T11:00:00.000Z",
+        "results": []
+      }
+    ],
+    "linked": [
+      {
+        "instance": {
+          "url": "https://visor-m3.local:3141",
+          "name": "M3"
+        },
+        "items": [
+          {
+            "key": "TEST-7",
+            "summary": "Port the importer",
+            "status": "running",
+            "updatedAt": "2026-11-20T11:30:00.000Z",
+            "activity": {
+              "title": "Port the importer",
+              "stage": "Plan",
+              "stageId": "plan",
+              "stageIndex": 0,
+              "stageCount": 3,
+              "status": "running",
+              "detail": "Reading the code"
+            }
+          }
+        ]
+      }
+    ],
+    "previous": null,
+    "startedAt": {
+      "TEST-1": 1000,
+      "https://visor-m3.local:3141 TEST-7": 1000
+    },
+    "expected": {
+      "runs": [
+        {
+          "key": "TEST-1",
+          "title": "Work on TEST-1",
+          "stage": "Implement",
+          "stageId": "implement",
+          "stageIndex": 1,
+          "stageCount": 4,
+          "status": "running",
+          "startedAt": 1000
+        },
+        {
+          "key": "TEST-7",
+          "title": "Port the importer",
+          "stage": "Plan",
+          "stageId": "plan",
+          "stageIndex": 0,
+          "stageCount": 3,
+          "status": "running",
+          "startedAt": 1000,
+          "instance": {
+            "url": "https://visor-m3.local:3141",
+            "name": "M3"
+          }
+        }
+      ],
+      "running": 2,
+      "needs": 0,
+      "detail": "Implement"
+    }
   }
 ]

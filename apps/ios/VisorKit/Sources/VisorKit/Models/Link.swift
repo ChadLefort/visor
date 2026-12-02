@@ -46,6 +46,7 @@ public struct LinkedItem: Decodable, Sendable, Hashable, Identifiable {
   public let unseenCompletion: Bool?
   public let remoteWaiting: RemoteWaiting?
   public let snoozedUntil: String?
+  public let activity: LinkedActivity?
   public let updatedAt: String
 
   public var id: String { key }

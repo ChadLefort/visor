@@ -59,7 +59,7 @@ extension DeepLink {
     case .github: [.github]
     case .pull(let repository, let number): [.github, .pull(repository, number)]
     case .run(let repository, let id): [.github, .run(repository, id)]
-    case .editor, .search, .mascot, .newChat: nil
+    case .editor, .search, .mascot, .newChat, .linked: nil
     }
   }
 }
@@ -110,6 +110,8 @@ extension AppModel {
       replying = ReplyRequest(key: key)
 
       if path.last == .conversation(key) { sidebarOpen = false } else { show([.conversation(key)]) }
+    case .linked(let key, let instance):
+      Task { await openLinkedConversation(key, at: instance) }
     default:
       if let routes = link.routes { show(routes) }
     }

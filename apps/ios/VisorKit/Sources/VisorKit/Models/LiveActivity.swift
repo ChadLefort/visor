@@ -72,15 +72,26 @@ public struct RunsActivity: Codable, Sendable, Hashable {
     /// True only for a chat, which has no stages: its stage is its status line, as "Working". Absent
     /// from a ticket's run and from an older server's pushes.
     public var chat: Bool?
+    public var instance: Instance?
 
-    public var id: String { key }
+    public struct Instance: Codable, Sendable, Hashable {
+      public var url: String
+      public var name: String
+
+      public init(url: String, name: String) {
+        self.url = url
+        self.name = name
+      }
+    }
+
+    public var id: String { instance.map { RunsActivity.linkedID($0.url, key) } ?? key }
     public var isChat: Bool { chat == true }
     public var started: Date { Date(timeIntervalSince1970: startedAt) }
     public var progress: Double { Double(min(stageIndex + 1, stageCount)) / Double(max(stageCount, 1)) }
 
     public init(
       key: String, title: String, stage: String, stageId: String? = nil, stageIndex: Int, stageCount: Int,
-      status: ActivityStatus, startedAt: TimeInterval, chat: Bool? = nil
+      status: ActivityStatus, startedAt: TimeInterval, chat: Bool? = nil, instance: Instance? = nil
     ) {
       self.key = key
       self.title = title
@@ -91,6 +102,7 @@ public struct RunsActivity: Codable, Sendable, Hashable {
       self.status = status
       self.startedAt = startedAt
       self.chat = chat
+      self.instance = instance
     }
   }
 
@@ -117,18 +129,25 @@ public struct RunsActivity: Codable, Sendable, Hashable {
 
   public var progress: Double { runs.isEmpty ? 0 : runs.map(\.progress).reduce(0, +) / Double(runs.count) }
 
+  static func linkedID(_ url: String, _ key: String) -> String { "\(url) \(key)" }
+
   public static func of(
-    _ conversations: [Ticket], previous: RunsActivity?, now: Date, startedAt: (String) -> TimeInterval
+    _ conversations: [Ticket], linked: [LinkedNow], previous: RunsActivity?, now: Date,
+    startedAt: (String) -> TimeInterval
   ) -> RunsActivity? {
-    let before = Dictionary((previous?.runs ?? []).map { ($0.key, $0) }) { first, _ in first }
-    let rows = conversations.filter { shows($0, now: now) }.map { ticket in
-      (ticket: ticket, run: run(ticket, startedAt: before[ticket.key]?.startedAt ?? startedAt(ticket.key)))
+    let before = Dictionary((previous?.runs ?? []).map { ($0.id, $0) }) { first, _ in first }
+    let rows = entries(conversations, linked: linked, now: now).map { entry in
+      var run = entry.run
+
+      run.startedAt = before[run.id]?.startedAt ?? startedAt(run.id)
+
+      return (detail: entry.detail, run: run)
     }
-    let byStart: ((ticket: Ticket, run: Run), (ticket: Ticket, run: Run)) -> Bool = { a, b in
-      a.run.startedAt != b.run.startedAt ? a.run.startedAt < b.run.startedAt : a.run.key < b.run.key
+    let byStart: ((detail: String, run: Run), (detail: String, run: Run)) -> Bool = { a, b in
+      a.run.startedAt != b.run.startedAt ? a.run.startedAt < b.run.startedAt : a.run.id < b.run.id
     }
     let running = rows.filter { $0.run.status == .running }.sorted(by: byStart)
-    let waiting = rows.filter { before[$0.run.key] != nil && ($0.run.status.needsOwner || $0.run.status == .reply) }
+    let waiting = rows.filter { before[$0.run.id] != nil && ($0.run.status.needsOwner || $0.run.status == .reply) }
       .sorted(by: byStart)
 
     guard let lead = waiting.first(where: { $0.run.status.needsOwner }) ?? running.first ?? waiting.first else {
@@ -141,29 +160,69 @@ public struct RunsActivity: Codable, Sendable, Hashable {
       runs: (running.prefix(room) + waiting.prefix(maxRuns)).map(\.run),
       running: running.count,
       needs: waiting.count,
-      detail: lead.ticket.activityDetail)
+      detail: lead.detail)
   }
 
-  public static func ended(_ previous: RunsActivity?, _ conversations: [Ticket]) -> RunsActivity {
-    let byKey = Dictionary(conversations.map { ($0.key, $0) }) { first, _ in first }
+  private struct Standing {
+    let status: ActivityStatus
+    let line: String?
+    let detail: String?
+  }
+
+  public static func ended(_ previous: RunsActivity?, _ conversations: [Ticket], linked: [LinkedNow]) -> RunsActivity {
+    let here = conversations.map { ticket in
+      (
+        ticket.key,
+        Standing(
+          status: ActivityStatus(ticket), line: clip(ticket.statusLine, limits.stage), detail: ticket.activityDetail)
+      )
+    }
+    let there = linked.flatMap { other in
+      other.items.map { item in
+        (
+          linkedID(other.instance.url, item.key),
+          Standing(status: ActivityStatus(item), line: item.activity?.stage, detail: item.activity?.detail)
+        )
+      }
+    }
+    let standings = Dictionary(here + there) { first, _ in first }
     let runs = (previous?.runs ?? []).compactMap { run -> Run? in
       var ended = run
-      let ticket = byKey[run.key]
+      let standing = standings[run.id]
 
-      ended.status = ticket.map(ActivityStatus.init) ?? .done
+      ended.status = standing?.status ?? .done
 
       guard run.isChat else { return ended }
 
-      guard let ticket, !ended.status.finished else { return nil }
+      guard let standing, !ended.status.finished else { return nil }
 
       // Its stage is what it was doing, which would still say "Working".
-      ended.stage = clip(ticket.statusLine, limits.stage)
+      ended.stage = standing.line ?? run.stage
 
       return ended
     }
 
     return RunsActivity(
-      runs: runs, running: 0, needs: 0, detail: runs.first.flatMap { byKey[$0.key] }?.activityDetail ?? "Done")
+      runs: runs, running: 0, needs: 0, detail: runs.first.flatMap { standings[$0.id]?.detail } ?? "Done")
+  }
+
+  private static func entries(_ conversations: [Ticket], linked: [LinkedNow], now: Date) -> [(detail: String, run: Run)]
+  {
+    let here = conversations.filter { shows($0, now: now) }.map { ($0.activityDetail, run($0, startedAt: 0)) }
+    let there = linked.flatMap { other in
+      other.items.compactMap { item in
+        item.activity.map { ($0.detail, run(item.key, $0, on: other.instance)) }
+      }
+    }
+
+    return here + there
+  }
+
+  static func run(_ key: String, _ activity: LinkedActivity, on member: LinkMember) -> Run {
+    Run(
+      key: key, title: activity.title, stage: activity.stage, stageId: activity.stageId,
+      stageIndex: activity.stageIndex, stageCount: activity.stageCount, status: activity.status, startedAt: 0,
+      chat: activity.chat, instance: Run.Instance(url: member.url, name: clip(member.name, limits.instance)))
   }
 
   // A split's runs show under the conversation that started them.
@@ -210,12 +269,24 @@ extension Ticket {
   var activityLine: String { unreadReply ? "New reply" : statusLine }
 }
 
+public struct LinkedActivity: Decodable, Sendable, Hashable {
+  public let title: String
+  public let stage: String
+  public let stageId: String?
+  public let stageIndex: Int
+  public let stageCount: Int
+  public let status: ActivityStatus
+  public let chat: Bool?
+  public let detail: String
+}
+
 struct LiveActivityRules: Decodable, Sendable {
   struct Limits: Decodable, Sendable {
     let runs: Int
     let title: Int
     let stage: Int
     let detail: Int
+    let instance: Int
   }
 
   let dismissS: Int

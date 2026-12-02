@@ -6824,7 +6824,9 @@
       "runs": 3,
       "title": 80,
       "stage": 40,
-      "detail": 200
+      "detail": 200,
+      "instance": 40,
+      "address": 200
     },
     "hiddenOrigins": [
       "heartbeat",

@@ -7,6 +7,7 @@ public enum DeepLink: Codable, Sendable, Hashable {
   /// A conversation with its composer open, as a Live Activity's Reply opens it, since an intent
   /// there can't take text.
   case reply(String)
+  case linked(String, instance: String)
   case terminal(String)
   case rex(session: String, block: String)
   case jira(String?)
@@ -44,6 +45,12 @@ public enum DeepLink: Codable, Sendable, Hashable {
       guard let key = parts.first else { return nil }
 
       self = .reply(key)
+    case "linked":
+      guard let key = parts.first, let instance = query.first(where: { $0.name == "instance" })?.value else {
+        return nil
+      }
+
+      self = .linked(key, instance: instance)
     case "terminal": self = .terminal(parts.first ?? "home")
     case "rex":
       guard parts.count == 2 else { return nil }
@@ -94,6 +101,8 @@ public enum DeepLink: Codable, Sendable, Hashable {
       case .newChat: "\(base)new-chat"
       case .chat(let key): "\(base)chat/\(VisorClient.escape(key))"
       case .reply(let key): "\(base)reply/\(VisorClient.escape(key))"
+      case .linked(let key, let instance):
+        base + VisorClient.path("linked/\(VisorClient.escape(key))", ["instance": instance])
       case .terminal(let id): "\(base)terminal/\(VisorClient.escape(id))"
       case .rex(let session, let block): "\(base)rex/\(VisorClient.escape(session))/\(VisorClient.escape(block))"
       case .jira(let key): "\(base)jira" + (key.map { "/\(VisorClient.escape($0))" } ?? "")

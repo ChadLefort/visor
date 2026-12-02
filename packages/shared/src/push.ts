@@ -121,7 +121,14 @@ export type ApnsEnvironment = z.infer<typeof ApnsEnvironmentSchema>;
  * What a Live Activity has room for: the island and the Lock Screen fit three rows, which also keeps
  * a push under the 4 KB APNs takes, and each row's title, stage and the lead's detail are clipped.
  */
-export const LIVE_ACTIVITY_LIMITS = { runs: 3, title: 80, stage: 40, detail: 200 } as const;
+export const LIVE_ACTIVITY_LIMITS = {
+  runs: 3,
+  title: 80,
+  stage: 40,
+  detail: 200,
+  instance: 40,
+  address: 200,
+} as const;
 
 export const APNS_ALERT_LIFETIME_S = 24 * 60 * 60;
 
@@ -158,7 +165,23 @@ const LiveActivityRunSchema = z.strictObject({
   startedAt: z.int(),
   /** Set only for a chat, which has no stages: its stage is its status line, as "Working". */
   chat: z.optional(z.literal(true)),
+  instance: z.optional(
+    z.strictObject({
+      url: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.address)),
+      name: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.instance)),
+    }),
+  ),
 });
+
+export const LinkedActivitySchema = z.extend(
+  z.omit(LiveActivityRunSchema, { key: true, startedAt: true, instance: true }),
+  {
+    detail: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.detail)),
+    quiet: z.optional(z.literal(true)),
+  },
+);
+
+export type LinkedActivity = z.infer<typeof LinkedActivitySchema>;
 
 export const LiveActivityContentSchema = z.strictObject({
   runs: z.array(LiveActivityRunSchema).check(z.maxLength(LIVE_ACTIVITY_LIMITS.runs)),

@@ -3,6 +3,7 @@ import * as z from 'zod/mini';
 import { InstanceColorSchema, InstanceIconSchema } from './instances';
 import type { InstanceColor, InstanceIcon } from './instances';
 import { MAX_MESSAGE_LENGTH } from './messages';
+import { LinkedActivitySchema } from './push';
 import {
   CHAT_ORIGINS,
   LinkedWaitingSchema,
@@ -120,6 +121,7 @@ export const LinkedItemSchema = z.object({
    * instances leave it out, and a list this one can't read folds nothing rather than losing the rest.
    */
   runs: z.catch(z.optional(z.array(RunRowSchema)), undefined),
+  activity: z.catch(z.optional(LinkedActivitySchema), undefined),
   updatedAt: z.string(),
 });
 

@@ -1,6 +1,7 @@
 import { conversationsOf } from '@visor/shared/dashboard';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { LinkedItem, LinkedItems, LinkMember } from '@visor/shared/link';
+import type { LinkedActivity } from '@visor/shared/push';
 import { isChatKind, needsOwner } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 import { itemPage } from '@visor/shared/web-shell';
@@ -36,8 +37,16 @@ const runRows = (dashboard: Dashboard, orchestrator: Ticket, self: Self | undefi
   return [...local, ...(orchestrator.runs ?? [])];
 };
 
-const linkedItem = (dashboard: Dashboard, item: Ticket, self: Self | undefined): LinkedItem => {
+type Activities = ReadonlyMap<string, LinkedActivity>;
+
+const linkedItem = (
+  dashboard: Dashboard,
+  item: Ticket,
+  self: Self | undefined,
+  activities: Activities,
+): LinkedItem => {
   const runs = runRows(dashboard, item, self);
+  const activity = activities.get(item.key);
 
   const {
     key,
@@ -68,6 +77,7 @@ const linkedItem = (dashboard: Dashboard, item: Ticket, self: Self | undefined):
     ...(repliedThere ? { repliedThere } : {}),
     ...(frameReadable(item) ? { readable: true as const } : {}),
     ...(runs.length ? { runs } : {}),
+    ...(activity ? { activity } : {}),
     updatedAt,
   };
 };
@@ -80,15 +90,19 @@ const onNow = (item: Ticket) =>
  * nothing archived. A chat its wall frame may show says so. Splits are idle orchestrators with runs
  * on other instances, so those instances can fold the runs under them.
  */
-export const linkedItems = (dashboard: Dashboard, self?: Self): LinkedItems => {
+export const linkedItems = (
+  dashboard: Dashboard,
+  self?: Self,
+  activities: Activities = new Map(),
+): LinkedItems => {
   const listed = [...dashboard.tickets, ...(dashboard.chats ?? [])].filter(
     (item) => !item.archivedAt,
   );
 
   return {
-    items: listed.filter(onNow).map((item) => linkedItem(dashboard, item, self)),
+    items: listed.filter(onNow).map((item) => linkedItem(dashboard, item, self, activities)),
     splits: listed
       .filter((item) => !onNow(item) && item.runs?.length)
-      .map((item) => linkedItem(dashboard, item, self)),
+      .map((item) => linkedItem(dashboard, item, self, activities)),
   };
 };

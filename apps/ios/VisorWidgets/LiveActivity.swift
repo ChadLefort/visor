@@ -51,9 +51,9 @@ struct VisorLiveActivity: Widget {
   }
 
   static func link(_ state: RunsActivity) -> URL {
-    if state.asksOwner, let lead = state.lead { return DeepLink.chat(lead.key).url }
+    if state.asksOwner, let lead = state.lead { return lead.openLink.url }
 
-    if state.runs.count == 1, let run = state.runs.first { return DeepLink.chat(run.key).url }
+    if state.runs.count == 1, let run = state.runs.first { return run.openLink.url }
 
     return (state.needs > 0 ? DeepLink.needs : DeepLink.home).url
   }

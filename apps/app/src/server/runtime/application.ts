@@ -8,8 +8,10 @@ import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
 import type { ArchivedQuery } from '@visor/shared/archive';
 import { conversationsOf } from '@visor/shared/dashboard';
 import type { Dashboard } from '@visor/shared/dashboard';
+import type { LinkView } from '@visor/shared/link';
 import { mentionInstances } from '@visor/shared/mentions';
 import { DEFAULT_APNS_RELAY_URL } from '@visor/shared/push';
+import type { LinkedActivity } from '@visor/shared/push';
 import type { CreateTicket, Message } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
@@ -892,6 +894,32 @@ const quietChats = async (core: ApplicationCore) =>
 const resolveApnsRelayUrl = (configured?: string) =>
   (configured ?? process.env.VISOR_APNS_RELAY_URL ?? DEFAULT_APNS_RELAY_URL).trim() || undefined;
 
+type NowParts = {
+  view: () => LinkView;
+  dashboard: () => Promise<Dashboard>;
+  dismissals: Pick<ReturnType<typeof createDismissalSync>, 'nowFields'>;
+  activities: (dashboard: Dashboard) => Promise<ReadonlyMap<string, LinkedActivity>>;
+};
+
+const nowItemsOf = (core: ApplicationCore, parts: NowParts) => async () => {
+  const view = parts.view();
+  const self = view.linked ? view.members.find((member) => member.url === view.self) : undefined;
+
+  const [current, needs, fields] = await Promise.all([
+    parts.dashboard(),
+    Promise.resolve()
+      .then(() => core.late.needs().shared())
+      .catch(() => undefined),
+    parts.dismissals.nowFields(),
+  ]);
+
+  return {
+    ...linkedItems(current, self, await parts.activities(current)),
+    ...needs,
+    ...fields,
+  };
+};
+
 const createInstanceServices = (
   core: ApplicationCore,
   dashboard: () => Promise<Dashboard>,
@@ -924,23 +952,12 @@ const createInstanceServices = (
     settings: core.settings,
     profile: core.options.linkedProfile,
     backendRestart: core.options.backendRestart,
-    nowItems: async () => {
-      const view = link.view();
-
-      const self = view.linked
-        ? view.members.find((member) => member.url === view.self)
-        : undefined;
-
-      const [current, needs, fields] = await Promise.all([
-        dashboard(),
-        Promise.resolve()
-          .then(() => core.late.needs().shared())
-          .catch(() => undefined),
-        dismissals.nowFields(),
-      ]);
-
-      return { ...linkedItems(current, self), ...needs, ...fields };
-    },
+    nowItems: nowItemsOf(core, {
+      view: () => link.view(),
+      dashboard,
+      dismissals,
+      activities: (current) => push.linkedActivities(current),
+    }),
     heardNow: (url, answer) => void dismissals.heard(url, answer),
     frameChat: (key) =>
       readFrameChat(
@@ -967,7 +984,7 @@ const createInstanceServices = (
     quietChats: () => quietChats(core),
     externalCalendars: core.calendarSources.external,
     instances: async () => (await core.readSettings()).instances ?? [],
-    link: { forward: link.forward, held: link.heldReminders },
+    link: { forward: link.forward, held: link.heldReminders, now: link.linkedNow },
     apnsRelayUrl: resolveApnsRelayUrl(core.options.apnsRelayUrl),
   });
 

@@ -81,7 +81,7 @@ struct IslandHeadline: View {
       VStack(alignment: .leading, spacing: 2) {
         Text(run.title).font(.callout.weight(.semibold)).foregroundStyle(SurfaceColors.onBlack.text).lineLimit(1)
 
-        if !run.isChat {
+        if run.hasLine {
           Text(run.line).font(.caption.monospaced()).foregroundStyle(SurfaceColors.onBlack.muted).lineLimit(1)
         }
       }
@@ -113,13 +113,13 @@ struct IslandBody: View {
         Doing(detail: state.detail, dot: SurfaceColors.onBlack.accent, text: SurfaceColors.onBlack.muted)
 
         HStack(spacing: 10) {
-          Button(intent: StopRunIntent(key: run.key)) {
+          Button(intent: StopRunIntent(key: run.key, instance: run.instance?.url)) {
             ActivityButtonLabel(
               title: "Stop", tint: SurfaceColors.onBlack.red, ground: SurfaceColors.onBlack.red.opacity(0.15),
               height: 30)
           }
           .buttonStyle(.plain)
-          Link(destination: DeepLink.chat(run.key).url) { ActivityButtonLabel(title: "Open", height: 30) }
+          Link(destination: run.openLink.url) { ActivityButtonLabel(title: "Open", height: 30) }
         }
       }
     }
@@ -133,16 +133,16 @@ private struct AskButtons: View {
   var body: some View {
     HStack(spacing: 10) {
       if run.status == .approval, let stage = run.stageId {
-        Button(intent: ApproveIntent(key: run.key, stage: stage)) {
+        Button(intent: ApproveIntent(key: run.key, stage: stage, instance: run.instance?.url)) {
           ActivityButtonLabel(title: "Approve", tint: colors.onAccent, ground: colors.accent, height: 32)
         }
         .buttonStyle(.plain)
       }
 
-      Link(destination: DeepLink.reply(run.key).url) {
+      Link(destination: run.replyLink.url) {
         ActivityButtonLabel(title: "Reply", tint: colors.text, ground: colors.button, height: 32)
       }
-      Link(destination: DeepLink.chat(run.key).url) {
+      Link(destination: run.openLink.url) {
         ActivityButtonLabel(title: "Open", tint: colors.text, ground: colors.button, height: 32)
       }
     }
@@ -169,7 +169,7 @@ private struct IslandRunRow: View {
     HStack(spacing: 10) {
       StageRing(progress: run.progress, color: SurfaceColors.onBlack(run.status.role)).frame(width: 20, height: 20)
       let title = Text(run.title).foregroundStyle(SurfaceColors.onBlack.text)
-      let stage = Text(" · \(run.status.needsOwner && !run.isChat ? run.key : run.stage)")
+      let stage = Text(" · \(run.placed(run.status.needsOwner && !run.isChat ? run.key : run.stage))")
         .foregroundStyle(SurfaceColors.onBlack.muted)
 
       Text("\(title)\(stage)").font(.subheadline).lineLimit(1)
@@ -204,7 +204,7 @@ private struct LockScreenRunRow: View {
       if run.status == .running {
         RunTime(run: run, color: tint)
       } else if run.status == .approval, let stage = run.stageId {
-        Button(intent: ApproveIntent(key: run.key, stage: stage)) { Text("Approve") }
+        Button(intent: ApproveIntent(key: run.key, stage: stage, instance: run.instance?.url)) { Text("Approve") }
           .font(.caption.weight(.semibold)).tint(tint)
       } else {
         Text(run.status.word).font(.caption.weight(.semibold)).foregroundStyle(tint)
@@ -255,7 +255,7 @@ struct ActivityLockScreen: View {
             Text(run.status.needsOwner ? run.ask : run.title).font(.headline).foregroundStyle(Palette.text)
               .lineLimit(1)
 
-            if !run.isChat {
+            if run.hasLine {
               Text(run.line).font(.caption.monospaced()).foregroundStyle(Palette.muted).lineLimit(1)
             }
           }
@@ -275,8 +275,10 @@ struct ActivityLockScreen: View {
           HStack(spacing: 10) {
             Doing(detail: state.detail, dot: Palette.accent, text: Palette.muted)
             Spacer(minLength: 4)
-            Button(intent: StopRunIntent(key: run.key)) { Label("Stop", systemImage: "stop.fill") }
-              .font(.caption.weight(.semibold)).tint(Palette.red)
+            Button(intent: StopRunIntent(key: run.key, instance: run.instance?.url)) {
+              Label("Stop", systemImage: "stop.fill")
+            }
+            .font(.caption.weight(.semibold)).tint(Palette.red)
           }
         } else if run.status.needsOwner {
           Text(state.detail).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)

@@ -1,24 +1,34 @@
 import { expect, it } from 'bun:test';
 
+import { LinkedNowSchema } from '@visor/shared/link';
 import { LIVE_ACTIVITY_LIMITS, LiveActivityContentSchema } from '@visor/shared/push';
 import type { LiveActivityContent } from '@visor/shared/push';
 import { TicketSchema } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
-import { activityContent, endedContent, startMessage } from './activities';
+import {
+  activityContent,
+  activityEntries,
+  endedContent,
+  linkedActivity,
+  startMessage,
+} from './activities';
 import cases from './activities.fixtures.json';
 
 const at = (date: string) => Date.parse(date);
 
 const inputOf = (item: (typeof cases)[number]) => {
   const now = at(item.now);
-  const startedAt = new Map(Object.entries(item.startedAt));
+  const startedAt = new Map<string, number>(Object.entries(item.startedAt));
+  const conversations = item.tickets.map((ticket) => z.parse(TicketSchema, ticket));
+  const linked = z.parse(LinkedNowSchema, 'linked' in item ? item.linked : []);
 
   return {
-    conversations: item.tickets.map((ticket) => z.parse(TicketSchema, ticket)),
+    conversations,
+    linked,
+    entries: activityEntries({ conversations, linked, quiet: new Set(), now }),
     previous: (item.previous ?? undefined) as LiveActivityContent | undefined,
-    startedAt: (key: string) => startedAt.get(key) ?? now / 1000,
-    now,
+    startedAt: (id: string) => startedAt.get(id) ?? now / 1000,
   };
 };
 
@@ -32,7 +42,7 @@ for (const item of cases) {
     if (item.expected) z.parse(LiveActivityContentSchema, item.expected);
 
     if ('ended' in item) {
-      expect(endedContent(input.previous, input.conversations)).toEqual(
+      expect(endedContent(input.previous, input.conversations, input.linked)).toEqual(
         item.ended as LiveActivityContent,
       );
       z.parse(LiveActivityContentSchema, item.ended);
@@ -55,6 +65,24 @@ it('keeps the start push, its largest, under the 4 KB APNs takes', () => {
     }),
   );
 
+  const instance = {
+    url: `https://${'a'.repeat(LIVE_ACTIVITY_LIMITS.address - 8)}`,
+    name: wide,
+  };
+
+  const linked = [
+    {
+      instance,
+      items: tickets.map((ticket) => ({
+        key: ticket.key,
+        summary: ticket.summary,
+        status: ticket.status,
+        updatedAt: ticket.updatedAt,
+        activity: linkedActivity(ticket, 0, false),
+      })),
+    },
+  ];
+
   const previous: LiveActivityContent = {
     runs: [
       {
@@ -65,6 +93,7 @@ it('keeps the start push, its largest, under the 4 KB APNs takes', () => {
         stageCount: 1,
         status: 'running',
         startedAt: 0,
+        instance: { url: instance.url, name: '' },
       },
     ],
     running: 1,
@@ -72,7 +101,16 @@ it('keeps the start push, its largest, under the 4 KB APNs takes', () => {
     detail: '',
   };
 
-  const content = activityContent({ conversations: tickets, previous, startedAt: () => 1, now: 0 });
+  const content = activityContent({
+    entries: activityEntries({ conversations: [], linked, quiet: new Set(), now: 0 }),
+    previous,
+    startedAt: () => 1,
+  });
+
+  expect(content?.runs.map((run) => run.instance?.name.length)).toEqual(
+    Array(LIVE_ACTIVITY_LIMITS.runs).fill(LIVE_ACTIVITY_LIMITS.instance),
+  );
+  z.parse(LiveActivityContentSchema, content);
 
   expect(content?.runs).toHaveLength(LIVE_ACTIVITY_LIMITS.runs);
 
@@ -115,19 +153,43 @@ it('masks what looks like a secret in what an activity shows, since the relay an
 
   const shown = activityContent(inputOf(one));
 
+  const leaked = z.parse(TicketSchema, {
+    ...one.tickets[0],
+    summary: `Rotate ${secret}`,
+    status: 'blocked',
+    blocker: `The push failed with token=${secret}`,
+  });
+
   const content = activityContent({
     ...inputOf(one),
     previous: shown,
-    conversations: [
-      z.parse(TicketSchema, {
-        ...one.tickets[0],
-        summary: `Rotate ${secret}`,
-        status: 'blocked',
-        blocker: `The push failed with token=${secret}`,
-      }),
-    ],
+    entries: activityEntries({
+      conversations: [leaked],
+      linked: [],
+      quiet: new Set(),
+      now: at(one.now),
+    }),
   });
 
   expect(content?.runs[0]?.title).toBe('Rotate [REDACTED]');
   expect(content?.detail).toBe('The push failed with token=[REDACTED]');
+  expect(linkedActivity(leaked, at(one.now), false)).toMatchObject({
+    title: 'Rotate [REDACTED]',
+    detail: 'The push failed with token=[REDACTED]',
+  });
+});
+
+it("leaves out of a linked instance's list what no activity shows, and keeps quiet what the owner has in view", () => {
+  const [one] = cases;
+
+  if (!one) throw new Error('No case');
+
+  const ticket = z.parse(TicketSchema, one.tickets[0]);
+  const now = at(one.now);
+
+  expect(linkedActivity(ticket, now, true)?.quiet).toBe(true);
+  expect(linkedActivity(ticket, now, false)).not.toHaveProperty('quiet');
+  expect(
+    linkedActivity({ ...ticket, snoozedUntil: '2026-11-21T00:00:00.000Z' }, now, false),
+  ).toBeUndefined();
 });

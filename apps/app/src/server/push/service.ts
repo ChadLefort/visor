@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
+import { conversationsOf } from '@visor/shared/dashboard';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { Instance } from '@visor/shared/instances';
+import type { LinkedNow } from '@visor/shared/link';
 import type { HeldReminders } from '@visor/shared/needs-you-calendar';
 import { PUSH_RELAY_PATH, PushNoticeSchema } from '@visor/shared/push';
 import type {
@@ -25,7 +27,7 @@ import { PEER_CALL_MS } from '~/server/link/peer-call';
 import { certificateError } from '~/server/link/tls-errors';
 import { createRateLimit } from '~/server/runtime/rate-limit';
 
-import { createActivitySync } from './activities';
+import { createActivitySync, linkedActivity } from './activities';
 import { createApnsRelaySender } from './apns';
 import { alertMessage, alertRequest, noticeConversation, relayedMessage } from './apns-alerts';
 import type { Alert } from './apns-alerts';
@@ -60,6 +62,7 @@ type PushOptions = {
         }
       | undefined;
     held?: () => HeldReminders;
+    now?: () => Promise<LinkedNow>;
   };
   fetch?: typeof fetch;
   apnsRelayUrl?: string;
@@ -76,7 +79,8 @@ type PushState = {
   relayLimits: Map<string, () => boolean>;
   polling: boolean;
   listening: boolean;
-  read?: { commits: number; held: string; until: number };
+  read?: { commits: number; held: string; linked: string; until: number };
+  heard: Map<string, { entry: LinkedNow[number]; at: number }>;
   startError?: string;
 };
 
@@ -311,12 +315,9 @@ const notify = async (state: PushState, said: PushNotice, dashboard?: Dashboard)
 
 // Live Activities follow their conversations whether or not the owner is looking; only a start,
 // which alerts, waits for the owner to be away from what it's about.
-const syncActivities = async (
-  state: PushState,
-  dashboard: Dashboard,
-  now: number,
-  quiet: ReadonlySet<string>,
-) => {
+type Looked = { dashboard: Dashboard; linked: LinkedNow; now: number; quiet: ReadonlySet<string> };
+
+const syncActivities = async (state: PushState, { dashboard, linked, now, quiet }: Looked) => {
   const relay = apnsRelayOf(state);
 
   // It looks even with no activity yet, to know when each run began for one registered later.
@@ -327,6 +328,7 @@ const syncActivities = async (
 
   const { activities, starts } = await state.activities.sync({
     dashboard,
+    linked,
     now,
     activities: before.activities,
     starts: before.activityStarts,
@@ -382,6 +384,20 @@ const syncActivities = async (
   }
 };
 
+const linkedActivities = async (state: PushState, dashboard: Dashboard) => {
+  const now = Date.now();
+  const quiet = new Set([...(await state.options.quietChats()), ...state.presence.viewing()]);
+  const focused = state.presence.desktopFocused();
+
+  return new Map(
+    conversationsOf(dashboard).flatMap((ticket) => {
+      const activity = linkedActivity(ticket, now, focused || quiet.has(ticket.key));
+
+      return activity ? [[ticket.key, activity] as const] : [];
+    }),
+  );
+};
+
 const snoozeEnds = (dashboard: Dashboard, now: number) =>
   Math.min(
     ...dashboard.tickets.flatMap((ticket) => {
@@ -405,11 +421,43 @@ const readAgainAt = (dashboard: Dashboard, now: number, external: boolean) =>
 
 const heldNow = ({ options }: PushState) => JSON.stringify(options.link?.held?.() ?? {});
 
-const unchanged = (state: PushState, commits: number) =>
+// oxlint-disable-next-line visor/comments
+// A linked instance that misses one brief call usually answers the next, so what it last said
+// stands in for a while rather than ending its runs in the activity and starting them again.
+const LINKED_HOLD_MS = 2 * 60_000;
+
+const holding = (state: PushState, linked: LinkedNow, now: number): LinkedNow => {
+  for (const url of state.heard.keys()) {
+    if (!linked.some(({ instance }) => instance.url === url)) state.heard.delete(url);
+  }
+
+  return linked.map((entry) => {
+    const last = state.heard.get(entry.instance.url);
+
+    if (!entry.error) {
+      state.heard.set(entry.instance.url, { entry, at: now });
+
+      return entry;
+    }
+
+    return last && now - last.at < LINKED_HOLD_MS ? last.entry : entry;
+  });
+};
+
+const linkedNow = async (state: PushState): Promise<LinkedNow> => {
+  const { activities, activityStarts } = state.config;
+  const keeps = Boolean(apnsRelayOf(state)) && activities.length + activityStarts.length > 0;
+  const linked = (keeps && (await state.options.link?.now?.())) || [];
+
+  return holding(state, linked, Date.now());
+};
+
+const unchanged = (state: PushState, commits: number, linked: string) =>
   state.listening &&
   state.read !== undefined &&
   state.read.commits === commits &&
   state.read.held === heldNow(state) &&
+  state.read.linked === linked &&
   Date.now() < state.read.until;
 
 const poll = async (state: PushState) => {
@@ -421,16 +469,19 @@ const poll = async (state: PushState) => {
     return;
   }
 
-  const commits = state.options.commits?.();
-
-  if (commits !== undefined && unchanged(state, commits)) return;
-
   state.polling = true;
-  state.read = undefined;
 
   const held = heldNow(state);
 
   try {
+    const commits = state.options.commits?.();
+    const linked = await linkedNow(state);
+    const looked = JSON.stringify(linked);
+
+    if (commits !== undefined && unchanged(state, commits, looked)) return;
+
+    state.read = undefined;
+
     const [dashboard, quiet, external] = await Promise.all([
       state.options.dashboard(),
       state.options.quietChats(),
@@ -446,7 +497,7 @@ const poll = async (state: PushState) => {
     const notices = state.watch(dashboard, seen, now);
 
     if (commits !== undefined) {
-      state.read = { commits, held, until: readAgainAt(dashboard, now, external) };
+      state.read = { commits, held, linked: looked, until: readAgainAt(dashboard, now, external) };
     }
 
     // Forwarding starts whenever a link forms, so the first poll with someone listening takes stock.
@@ -454,7 +505,7 @@ const poll = async (state: PushState) => {
       await Promise.all(notices.map((notice) => notify(state, notice, dashboard)));
     }
 
-    await syncActivities(state, dashboard, now, seen);
+    await syncActivities(state, { dashboard, linked, now, quiet: seen });
 
     state.listening = true;
   } catch (error) {
@@ -628,6 +679,7 @@ export const createPushService = (options: PushOptions) => {
       activityStarts: [],
     },
     relayLimits: new Map(),
+    heard: new Map(),
     polling: false,
     listening: false,
   };
@@ -672,5 +724,6 @@ export const createPushService = (options: PushOptions) => {
     viewing: (target: string) => state.presence.viewing().has(target),
     announce: (notice: PushNotice) => void notify(state, notice),
     relay: (sender: string, input: unknown) => relay(state, sender, input),
+    linkedActivities: (dashboard: Dashboard) => linkedActivities(state, dashboard),
   };
 };

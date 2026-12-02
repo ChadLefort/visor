@@ -417,19 +417,37 @@ final class AppModel {
     }
 
     if row.conversation == nil, let instance = row.instance, let key = row.linkedKey {
-      if ownVisor != nil, instance.url == ownURL {
-        switchHome()
-        show([.conversation(key)])
-
-        return
-      }
-
-      let member = group.link?.members.first { $0.url == instance.url } ?? instance
-
-      return path.append(.linked(key, member))
+      return openConversation(key, on: instance)
     }
 
     path += row.link?.routes ?? []
+  }
+
+  private func openConversation(_ key: String, on instance: LinkMember) {
+    if ownVisor != nil, instance.url == ownURL {
+      switchHome()
+      show([.conversation(key)])
+
+      return
+    }
+
+    let member = group.link?.members.first { $0.url == instance.url } ?? instance
+
+    path.append(.linked(key, member))
+  }
+
+  func openLinkedConversation(_ key: String, at address: String) async {
+    guard let url = URL(string: address), let instance = await relayedMember(for: url) else { return }
+
+    openConversation(key, on: instance)
+  }
+
+  func runsClient(at address: String?) async throws -> VisorClient {
+    guard let address else { return try ownClient() }
+
+    guard let url = URL(string: address), let instance = await relayedMember(for: url) else { throw NotLinked() }
+
+    return try await linkedClient(instance)
   }
 
   func openThere(_ routes: [Route], on instance: LinkMember) {
@@ -639,6 +657,10 @@ extension AppModel {
 
 struct NotSignedIn: LocalizedError {
   var errorDescription: String? { "Sign in to Visor first." }
+}
+
+struct NotLinked: LocalizedError {
+  var errorDescription: String? { "That Visor is no longer linked to this one." }
 }
 
 struct NewChatRequest: Equatable {

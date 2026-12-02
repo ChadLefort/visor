@@ -1,12 +1,13 @@
 import { isArchived } from '@visor/shared/archive';
 import type { Dashboard } from '@visor/shared/dashboard';
+import type { LinkedNow } from '@visor/shared/link';
 import { statusLine } from '@visor/shared/needs-you-words';
 import {
   LIVE_ACTIVITY_DISMISS_S,
   LIVE_ACTIVITY_HIDDEN_ORIGINS,
   LIVE_ACTIVITY_LIMITS,
 } from '@visor/shared/push';
-import type { ApnsRelayRequest, LiveActivityContent } from '@visor/shared/push';
+import type { ApnsRelayRequest, LinkedActivity, LiveActivityContent } from '@visor/shared/push';
 import { maskSecrets } from '@visor/shared/secret-text';
 import { isChat, stageNameOf } from '@visor/shared/types';
 import type { ChatOrigin, Ticket } from '@visor/shared/types';
@@ -20,6 +21,10 @@ type ActivityRun = LiveActivityContent['runs'][number];
 
 type RunStatus = ActivityRun['status'];
 
+type Shown = Omit<ActivityRun, 'startedAt'>;
+
+export type ActivityEntry = { run: Shown; detail: string; quiet: boolean };
+
 type ActivityMessage = Pick<
   Extract<ApnsRelayRequest, { type: 'liveactivity' }>,
   'collapseId' | 'payload'
@@ -28,17 +33,17 @@ type ActivityMessage = Pick<
 // The relay and Apple read what an activity shows, so what looks like a secret is masked first.
 const shown = (text: string, limit: number) => clip(maskSecrets(text), limit);
 
-const activityStatus = (ticket: Ticket): RunStatus => {
+const activityStatus = (item: Pick<Ticket, 'status' | 'question'>): RunStatus => {
   if (
-    ticket.status === 'running' ||
-    ticket.status === 'approval' ||
-    ticket.status === 'blocked' ||
-    ticket.status === 'completed'
+    item.status === 'running' ||
+    item.status === 'approval' ||
+    item.status === 'blocked' ||
+    item.status === 'completed'
   ) {
-    return ticket.status;
+    return item.status;
   }
 
-  return ticket.question ? 'question' : 'done';
+  return item.question ? 'question' : 'done';
 };
 
 const finished = (status: RunStatus) => status === 'completed' || status === 'done';
@@ -70,12 +75,11 @@ const shows = (ticket: Ticket, now: number) =>
   !isArchived(ticket) &&
   !(ticket.snoozedUntil && Date.parse(ticket.snoozedUntil) > now);
 
-const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
+const runOf = (ticket: Ticket): Shown => {
   const run = {
     key: ticket.key,
     title: shown(ticket.summary, LIVE_ACTIVITY_LIMITS.title),
     status: unreadReply(ticket) ? ('reply' as const) : activityStatus(ticket),
-    startedAt,
   };
 
   if (isChat(ticket)) {
@@ -100,38 +104,102 @@ const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
   };
 };
 
-type ContentInput = {
+const linkedId = (url: string, key: string) => `${url} ${key}`;
+
+const idOf = ({ key, instance }: Shown) => (instance ? linkedId(instance.url, key) : key);
+
+export const linkedActivity = (
+  ticket: Ticket,
+  now: number,
+  quiet: boolean,
+): LinkedActivity | undefined => {
+  if (!shows(ticket, now)) return undefined;
+
+  const { key: _key, ...run } = runOf(ticket);
+
+  return { ...run, detail: detailOf(ticket), ...(quiet ? { quiet: true as const } : {}) };
+};
+
+type EntriesInput = {
   conversations: Ticket[];
-  previous: LiveActivityContent | undefined;
-  startedAt: (key: string) => number;
+  linked: LinkedNow;
+  quiet: ReadonlySet<string>;
   now: number;
 };
 
-type Row = { ticket: Ticket; run: ActivityRun };
-
-const byStart = (a: Row, b: Row) =>
-  a.run.startedAt - b.run.startedAt || a.run.key.localeCompare(b.run.key);
-
-export const activityContent = ({
+export const activityEntries = ({
   conversations,
-  previous,
-  startedAt,
+  linked,
+  quiet,
   now,
-}: ContentInput): LiveActivityContent | undefined => {
-  const before = new Map(previous?.runs.map((run) => [run.key, run]));
-
-  const rows = conversations
+}: EntriesInput): ActivityEntry[] => [
+  ...conversations
     .filter((ticket) => shows(ticket, now))
     .map((ticket) => ({
-      ticket,
-      run: runOf(ticket, before.get(ticket.key)?.startedAt ?? startedAt(ticket.key)),
-    }));
+      run: runOf(ticket),
+      detail: detailOf(ticket),
+      quiet: quiet.has(ticket.key),
+    })),
+  ...linked.flatMap(({ instance, items }) =>
+    items.flatMap(({ key, activity }) => {
+      if (!activity) return [];
+
+      const { detail, quiet: away, ...run } = activity;
+
+      return [
+        {
+          run: {
+            ...run,
+            key,
+            instance: {
+              url: instance.url,
+              name: shown(instance.name, LIVE_ACTIVITY_LIMITS.instance),
+            },
+          },
+          detail,
+          quiet: away === true,
+        },
+      ];
+    }),
+  ),
+];
+
+type ContentInput = {
+  entries: ActivityEntry[];
+  previous: LiveActivityContent | undefined;
+  startedAt: (id: string) => number;
+};
+
+type Row = { id: string; entry: ActivityEntry; run: ActivityRun };
+
+// oxlint-disable-next-line visor/comments
+// By code unit, as Swift's String comparison orders the iPhone app's.
+const byId = (a: Row, b: Row) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+const byStart = (a: Row, b: Row) => a.run.startedAt - b.run.startedAt || byId(a, b);
+
+export const activityContent = ({
+  entries,
+  previous,
+  startedAt,
+}: ContentInput): LiveActivityContent | undefined => {
+  const before = new Map(previous?.runs.map((run) => [idOf(run), run]));
+
+  const rows = entries.map((entry) => {
+    const id = idOf(entry.run);
+
+    return {
+      id,
+      entry,
+      run: { ...entry.run, startedAt: before.get(id)?.startedAt ?? startedAt(id) },
+    };
+  });
 
   const running = rows.filter(({ run }) => run.status === 'running').toSorted(byStart);
 
   // An unread reply waits for the owner to open it, though quietly, so it never leads.
   const waiting = rows
-    .filter(({ run }) => before.has(run.key) && (needsOwner(run.status) || run.status === 'reply'))
+    .filter(({ id, run }) => before.has(id) && (needsOwner(run.status) || run.status === 'reply'))
     .toSorted(byStart);
 
   const lead = waiting.find(({ run }) => needsOwner(run.status)) ?? running[0] ?? waiting[0];
@@ -146,35 +214,54 @@ export const activityContent = ({
     ),
     running: running.length,
     needs: waiting.length,
-    detail: detailOf(lead.ticket),
+    detail: lead.entry.detail,
   };
 };
+
+type Standing = { status: RunStatus; line?: string; detail?: string };
+
+const standings = (conversations: Ticket[], linked: LinkedNow) =>
+  new Map<string, Standing>([
+    ...conversations.map((ticket): [string, Standing] => [
+      ticket.key,
+      {
+        status: activityStatus(ticket),
+        line: shown(statusLine(ticket), LIVE_ACTIVITY_LIMITS.stage),
+        detail: detailOf(ticket),
+      },
+    ]),
+    ...linked.flatMap(({ instance, items }) =>
+      items.map((item): [string, Standing] => [
+        linkedId(instance.url, item.key),
+        { status: activityStatus(item), line: item.activity?.stage, detail: item.activity?.detail },
+      ]),
+    ),
+  ]);
 
 export const endedContent = (
   previous: LiveActivityContent | undefined,
   conversations: Ticket[],
+  linked: LinkedNow,
 ): LiveActivityContent => {
-  const byKey = new Map(conversations.map((ticket) => [ticket.key, ticket]));
+  const byId = standings(conversations, linked);
 
   const runs = (previous?.runs ?? []).flatMap((run) => {
-    const ticket = byKey.get(run.key);
-    const status = ticket ? activityStatus(ticket) : 'done';
+    const standing = byId.get(idOf(run));
+    const status = standing?.status ?? 'done';
 
     if (!run.chat) return [{ ...run, status }];
 
     // Its stage is what it was doing, which would still say "Working".
-    return ticket && !finished(status)
-      ? [{ ...run, status, stage: shown(statusLine(ticket), LIVE_ACTIVITY_LIMITS.stage) }]
+    return standing && !finished(status)
+      ? [{ ...run, status, stage: standing.line ?? run.stage }]
       : [];
   });
-
-  const first = byKey.get(runs[0]?.key ?? '');
 
   return {
     runs,
     running: 0,
     needs: 0,
-    detail: first ? detailOf(first) : 'Done',
+    detail: (runs[0] && byId.get(idOf(runs[0]))?.detail) ?? 'Done',
   };
 };
 
@@ -213,6 +300,7 @@ type Send = (activity: ApnsStartToken, message: ActivityMessage) => Promise<Apns
 
 type SyncInput = {
   dashboard: Dashboard;
+  linked: LinkedNow;
   now: number;
   activities: ApnsStartToken[];
   starts: ApnsStartToken[];
@@ -223,27 +311,25 @@ type SyncInput = {
 
 type Sync = {
   conversations: Ticket[];
+  entries: ActivityEntry[];
   sent: Map<string, LiveActivityContent>;
   pending: Map<string, LiveActivityContent>;
-  startedAt: (key: string) => number;
+  startedAt: (id: string) => number;
 };
+
+const contentOf = (sync: Sync, previous: LiveActivityContent | undefined) =>
+  activityContent({ entries: sync.entries, previous, startedAt: sync.startedAt });
 
 const updateActivity = async (activity: ApnsStartToken, input: SyncInput, sync: Sync) => {
   const previous = sync.sent.get(activity.token) ?? sync.pending.get(activity.device);
-
-  const content = activityContent({
-    conversations: sync.conversations,
-    previous,
-    startedAt: sync.startedAt,
-    now: input.now,
-  });
+  const content = contentOf(sync, previous);
 
   // An ended activity takes no more pushes; a failed end is tried again next time.
   if (!content) {
     return (
       (await input.send(
         activity,
-        endMessage(endedContent(previous, sync.conversations), input.now),
+        endMessage(endedContent(previous, sync.conversations, input.linked), input.now),
       )) === 'failed'
     );
   }
@@ -257,33 +343,23 @@ const updateActivity = async (activity: ApnsStartToken, input: SyncInput, sync: 
   return result !== 'gone';
 };
 
-const startsActivity = (ticket: Ticket, input: SyncInput, now: number) =>
-  shows(ticket, now) && !input.focused && !input.quiet.has(ticket.key);
-
-const startActivities = async (began: Ticket[], input: SyncInput, sync: Sync) => {
+const startActivities = async (began: ReadonlySet<string>, input: SyncInput, sync: Sync) => {
   const { pending } = sync;
-
-  const contentAfter = (previous: LiveActivityContent | undefined) =>
-    activityContent({
-      conversations: sync.conversations,
-      previous,
-      startedAt: sync.startedAt,
-      now: input.now,
-    });
 
   // A phone's activity token arrived, or what its start showed is over, so a phone whose start
   // never came back can have the next one.
   for (const [device, sent] of pending) {
-    if (input.activities.some((activity) => activity.device === device) || !contentAfter(sent)) {
+    if (input.activities.some((activity) => activity.device === device) || !contentOf(sync, sent)) {
       pending.delete(device);
     }
   }
 
-  const content = contentAfter(undefined);
+  const content = contentOf(sync, undefined);
 
-  if (!content || !began.some((ticket) => startsActivity(ticket, input, input.now))) {
-    return input.starts;
-  }
+  const starts =
+    !input.focused && sync.entries.some((entry) => !entry.quiet && began.has(idOf(entry.run)));
+
+  if (!content || !starts) return input.starts;
 
   const phones = input.starts.filter(
     (start) =>
@@ -304,55 +380,90 @@ const startActivities = async (began: Ticket[], input: SyncInput, sync: Sync) =>
   return input.starts.filter((start) => !gone.has(start.token));
 };
 
+type Look = { id: string; source: string; status: Ticket['status']; updatedAt: string };
+
+const HERE = '';
+
+const looksOf = (conversations: Ticket[], linked: LinkedNow): Look[] => [
+  ...conversations.map(({ key, status, updatedAt }) => ({
+    id: key,
+    source: HERE,
+    status,
+    updatedAt,
+  })),
+  ...linked.flatMap(({ instance, items }) =>
+    items.map(({ key, status, updatedAt }) => ({
+      id: linkedId(instance.url, key),
+      source: instance.url,
+      status,
+      updatedAt,
+    })),
+  ),
+];
+
 type Stock = {
   statuses: Map<string, Ticket['status']>;
   since: Map<string, number>;
-  first: boolean;
+  sources: ReadonlySet<string>;
 };
 
-const takeStock = (stock: Stock, conversations: Map<string, Ticket>, now: number) => {
-  const began: Ticket[] = [];
+const takeStock = (stock: Stock, input: Pick<SyncInput, 'linked' | 'now'>, looks: Look[]) => {
+  const began = new Set<string>();
 
-  for (const ticket of conversations.values()) {
-    if (ticket.status !== 'running') {
-      stock.since.delete(ticket.key);
-    } else if (stock.statuses.get(ticket.key) !== 'running') {
+  for (const { id, source, status, updatedAt } of looks) {
+    const first = !stock.sources.has(source);
+
+    if (status !== 'running') {
+      stock.since.delete(id);
+    } else if (stock.statuses.get(id) !== 'running') {
       // Already running at the first look: the last update is the best guess at when it began.
-      stock.since.set(ticket.key, stock.first ? Date.parse(ticket.updatedAt) || now : now);
+      stock.since.set(id, first ? Date.parse(updatedAt) || input.now : input.now);
 
-      if (!stock.first) began.push(ticket);
+      if (!first) began.add(id);
     }
   }
 
-  for (const key of stock.since.keys()) if (!conversations.has(key)) stock.since.delete(key);
+  stock.statuses = new Map(looks.map(({ id, status }) => [id, status]));
 
-  stock.statuses = new Map([...conversations].map(([key, ticket]) => [key, ticket.status]));
-  stock.first = false;
+  for (const id of stock.since.keys()) if (!stock.statuses.has(id)) stock.since.delete(id);
+
+  stock.sources = new Set([
+    HERE,
+    ...input.linked.flatMap(({ instance, error }) => (error ? [] : [instance.url])),
+  ]);
 
   return began;
 };
 
 export const createActivitySync = () => {
-  const stock: Stock = { statuses: new Map(), since: new Map(), first: true };
+  const stock: Stock = { statuses: new Map(), since: new Map(), sources: new Set() };
   const sent = new Map<string, LiveActivityContent>();
   const pending = new Map<string, LiveActivityContent>();
 
   return {
     sync: async (input: SyncInput) => {
-      const byKey = new Map(
-        [...input.dashboard.tickets, ...(input.dashboard.chats ?? [])].map((ticket) => [
-          ticket.key,
-          ticket,
-        ]),
-      );
+      const conversations = [
+        ...new Map(
+          [...input.dashboard.tickets, ...(input.dashboard.chats ?? [])].map((ticket) => [
+            ticket.key,
+            ticket,
+          ]),
+        ).values(),
+      ];
 
-      const began = takeStock(stock, byKey, input.now);
+      const began = takeStock(stock, input, looksOf(conversations, input.linked));
 
       const sync: Sync = {
-        conversations: [...byKey.values()],
+        conversations,
+        entries: activityEntries({
+          conversations,
+          linked: input.linked,
+          quiet: input.quiet,
+          now: input.now,
+        }),
         sent,
         pending,
-        startedAt: (key) => seconds(stock.since.get(key) ?? input.now),
+        startedAt: (id) => seconds(stock.since.get(id) ?? input.now),
       };
 
       const kept = await Promise.all(

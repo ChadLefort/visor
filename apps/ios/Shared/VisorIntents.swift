@@ -8,8 +8,8 @@ import VisorKit
 protocol VisorIntentHandler {
   func talk()
   func ask() async throws
-  func stop(_ key: String) async throws
-  func approve(_ key: String, stage: String) async throws
+  func stop(_ key: String, on instance: String?) async throws
+  func approve(_ key: String, stage: String, on instance: String?) async throws
   func approveFromWidget(_ key: String, stage: String) async throws
   func replyFromWidget(_ key: String, answer: String) async throws
 }
@@ -74,16 +74,18 @@ struct StopRunIntent: LiveActivityIntent {
   static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
 
   @Parameter(title: "Conversation") var key: String
+  @Parameter(title: "Instance") var instance: String?
 
   init() {}
 
-  init(key: String) {
+  init(key: String, instance: String? = nil) {
     self.key = key
+    self.instance = instance
   }
 
   @MainActor
   func perform() async throws -> some IntentResult {
-    try await VisorIntents.handler?.stop(key)
+    try await VisorIntents.handler?.stop(key, on: instance)
 
     return .result()
   }
@@ -99,17 +101,19 @@ struct ApproveIntent: LiveActivityIntent {
 
   @Parameter(title: "Conversation") var key: String
   @Parameter(title: "Stage") var stage: String
+  @Parameter(title: "Instance") var instance: String?
 
   init() {}
 
-  init(key: String, stage: String) {
+  init(key: String, stage: String, instance: String? = nil) {
     self.key = key
     self.stage = stage
+    self.instance = instance
   }
 
   @MainActor
   func perform() async throws -> some IntentResult {
-    try await VisorIntents.handler?.approve(key, stage: stage)
+    try await VisorIntents.handler?.approve(key, stage: stage, on: instance)
 
     return .result()
   }

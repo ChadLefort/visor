@@ -43,6 +43,7 @@ private struct RunsCase: Decodable, Sendable, CustomTestStringConvertible {
   let name: String
   let now: String
   let tickets: [Ticket]
+  let linked: [LinkedNow]?
   let previous: RunsActivity?
   let startedAt: [String: TimeInterval]
   let expected: RunsActivity?
@@ -54,13 +55,15 @@ private struct RunsCase: Decodable, Sendable, CustomTestStringConvertible {
 @Test(arguments: try sharedFixture("apps/app/src/server/push/activities.fixtures.json", as: [RunsCase].self))
 private func theActivityShowsWhatTheServerPushes(_ item: RunsCase) throws {
   let now = try #require(ISO8601.date(item.now))
-  let content = RunsActivity.of(item.tickets, previous: item.previous, now: now) {
+  let content = RunsActivity.of(item.tickets, linked: item.linked ?? [], previous: item.previous, now: now) {
     item.startedAt[$0] ?? now.timeIntervalSince1970
   }
 
   #expect(content == item.expected)
 
-  if let ended = item.ended { #expect(RunsActivity.ended(item.previous, item.tickets) == ended) }
+  if let ended = item.ended {
+    #expect(RunsActivity.ended(item.previous, item.tickets, linked: item.linked ?? []) == ended)
+  }
 }
 
 @Test func theContentEncodesAsTheServerSendsIt() throws {

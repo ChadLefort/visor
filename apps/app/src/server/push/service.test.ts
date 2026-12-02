@@ -1,8 +1,9 @@
 import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import type { Dashboard } from '@visor/shared/dashboard';
+import type { LinkedNow } from '@visor/shared/link';
 import { ApnsRelayRequestSchema } from '@visor/shared/push';
-import type { ApnsRelayRequest } from '@visor/shared/push';
+import type { ApnsRelayRequest, LinkedActivity } from '@visor/shared/push';
 import type { Ticket } from '@visor/shared/types';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
@@ -1360,6 +1361,178 @@ it('starts a Live Activity with the push-to-start token when work begins running
 
 const liveEvents = (apns: ReturnType<typeof fakeApnsRelay>) =>
   apns.activities().map((request) => request.payload.aps.event);
+
+it('tells the leader how each run here shows in its Live Activity, quiet while the owner sits at the desktop', async () => {
+  const { push } = await phones();
+
+  const dashboard: Dashboard = {
+    tickets: [staged('running', 'plan')],
+    chats: [{ ...chat('running'), key: 'chat-beat', origin: 'heartbeat' }],
+    jira: { enabled: false, baseline: false },
+    archivedCount: 0,
+    doneTodos: 0,
+    capabilities: { chrome: false },
+  };
+
+  const away = await push.linkedActivities(dashboard);
+
+  push.presence({ page: 'page-0001', desktopFocused: true });
+
+  const seated = await push.linkedActivities(dashboard);
+  const [key] = away.keys();
+
+  expect([...away.keys()]).toEqual([dashboard.tickets[0]?.key]);
+  expect(away.get(key ?? '')).toMatchObject({ status: 'running', detail: 'Plan' });
+  expect(away.get(key ?? '')).not.toHaveProperty('quiet');
+  expect(seated.get(key ?? '')?.quiet).toBe(true);
+});
+
+const M3 = { url: 'https://visor-m3.local:3141', name: 'M3' };
+
+const m3Run = (activity: Partial<LinkedActivity> = {}) => ({
+  key: 'TEST-7',
+  summary: 'Port the importer',
+  status: 'running' as const,
+  updatedAt: '2026-11-20T11:59:00Z',
+  activity: {
+    title: 'Port the importer',
+    stage: 'Plan',
+    stageId: 'plan',
+    stageIndex: 0,
+    stageCount: 3,
+    status: 'running' as const,
+    detail: 'Reading the code',
+    ...activity,
+  },
+});
+
+const leading = async ({ starts = true } = {}) => {
+  const apns = fakeApnsRelay();
+  let linked: LinkedNow = [{ instance: M3, items: [] }];
+
+  const push = fakePush({
+    row: createMemorySecretRows()('push'),
+    dashboard: async () => ({
+      tickets: [],
+      chats: [],
+      jira: { enabled: false, baseline: false },
+      archivedCount: 0,
+      doneTodos: 0,
+      capabilities: { chrome: false },
+    }),
+    commits: () => 0,
+    quietChats: async () => new Set(),
+    instances: async () => [],
+    link: { forward: () => undefined, now: async () => linked },
+    apnsRelayUrl: 'https://visor-push.example.com',
+    fetch: apns.fetch,
+  });
+
+  await push.start();
+  await push.setApnsEnabled(true);
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
+
+  if (starts) await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+
+  await push.fire();
+
+  return {
+    push,
+    apns,
+    hear: (items: LinkedNow[number]['items']) => {
+      linked = [{ instance: M3, items }];
+    },
+    miss: () => {
+      linked = [{ instance: M3, items: [], error: "M3 didn't answer." }];
+    },
+  };
+};
+
+it('starts the Live Activity when a run begins on a linked instance, naming it, though nothing changed here', async () => {
+  const { push, apns, hear } = await leading();
+
+  setSystemTime(new Date('2026-11-20T12:00:00Z'));
+  hear([m3Run()]);
+  await push.fire();
+
+  expect(apns.activities().map((request) => request.payload.aps)).toEqual([
+    {
+      timestamp: Date.parse('2026-11-20T12:00:00Z') / 1000,
+      event: 'start',
+      'content-state': {
+        runs: [
+          {
+            key: 'TEST-7',
+            title: 'Port the importer',
+            stage: 'Plan',
+            stageId: 'plan',
+            stageIndex: 0,
+            stageCount: 3,
+            status: 'running',
+            startedAt: Date.parse('2026-11-20T12:00:00Z') / 1000,
+            instance: M3,
+          },
+        ],
+        running: 1,
+        needs: 0,
+        detail: 'Reading the code',
+      },
+      'attributes-type': 'VisorActivityAttributes',
+      attributes: {},
+      alert: { title: 'Port the importer', body: 'Reading the code' },
+    },
+  ]);
+
+  await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
+  hear([m3Run({ stage: 'Implement', stageId: 'implement', stageIndex: 1 })]);
+  await push.fire();
+
+  expect(liveEvents(apns)).toEqual(['start', 'update']);
+  expect(apns.activities()[1]?.payload.aps['content-state'].runs[0]).toMatchObject({
+    stage: 'Implement',
+    instance: M3,
+  });
+});
+
+it('starts no Live Activity for a linked run the owner has in view on its own instance', async () => {
+  const { push, apns, hear } = await leading();
+
+  hear([m3Run({ quiet: true })]);
+  await push.fire();
+
+  expect(apns.activities()).toEqual([]);
+});
+
+it("holds a linked instance's runs through a missed call, and starts nothing when it answers again", async () => {
+  const { push, apns, hear, miss } = await leading();
+
+  await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
+  hear([m3Run()]);
+  await push.fire();
+  miss();
+  await push.fire();
+  hear([m3Run()]);
+  await push.fire();
+
+  expect(liveEvents(apns)).toEqual(['update']);
+
+  miss();
+  setSystemTime(new Date(Date.now() + 3 * 60_000));
+  await push.fire();
+
+  expect(liveEvents(apns)).toEqual(['update', 'end']);
+});
+
+it('starts nothing for runs a linked instance already had going when the phone could first start an activity', async () => {
+  const { push, apns, hear } = await leading({ starts: false });
+
+  hear([m3Run()]);
+  await push.fire();
+  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await push.fire();
+
+  expect(apns.activities()).toEqual([]);
+});
 
 it("keeps a run that waits on the owner in an activity the server started, before the phone's token arrives", async () => {
   const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
