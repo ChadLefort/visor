@@ -443,6 +443,32 @@ test("another instance's token only switches, even sent straight to the host", (
   expect(f.notified).toEqual([notification.id]);
 });
 
+test('a linked instance’s notification clicked opens its page there', () => {
+  const opened: string[] = [];
+  const tower = 'https://visor-tower.example.com';
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: () => {},
+    instances: () => [
+      { name: 'This Mac', url: origin },
+      { name: 'Tower', url: tower },
+    ],
+    adapter: { activate: () => {}, notify: () => {}, open: (url) => opened.push(url) },
+  });
+
+  host.receive({
+    token,
+    kind: 'notify',
+    payload: { ...notification, target: { path: '/chat/chat-9', instance: tower } },
+  });
+  host.clickNotification(notification.id);
+
+  expect(opened).toEqual([`${tower}/chat/chat-9`]);
+});
+
 test('a notification clicked while another instance is shown comes home to its page', () => {
   const opened: string[] = [];
   const scripts: string[] = [];

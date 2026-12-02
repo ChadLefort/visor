@@ -1,5 +1,3 @@
-import type { DeskLook } from '@visor/shared/push';
-
 import { createPromiseCache } from '~/server/cache/promises';
 import { capture } from '~/server/processes/capture';
 
@@ -11,6 +9,8 @@ const REX_BUNDLE = 'com.superlogical.rex';
 
 const LOOK_MS = 5000;
 const COMMAND_MS = 2000;
+
+export type DeskLook = { active: boolean; rex: boolean };
 
 export const AWAY: DeskLook = { active: false, rex: false };
 

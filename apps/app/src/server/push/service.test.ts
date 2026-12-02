@@ -3,7 +3,7 @@ import { afterEach, expect, it, setSystemTime } from 'bun:test';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { LinkedNow } from '@visor/shared/link';
 import { ApnsRelayRequestSchema } from '@visor/shared/push';
-import type { ApnsRelayRequest, DeskLook, LinkedActivity } from '@visor/shared/push';
+import type { ApnsRelayRequest, LinkedActivity, ShownNotice } from '@visor/shared/push';
 import type { Ticket } from '@visor/shared/types';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
@@ -11,6 +11,7 @@ import { fakeInterval } from '~/server/interval.fixture';
 
 import { parseSubscription } from './config';
 import { AWAY } from './desk';
+import type { DeskLook } from './desk';
 import { collapseIdFor, runMac } from './envelope';
 import { envelopeKey, openEnvelope } from './envelope.fixture';
 import { createPushService } from './service';
@@ -163,39 +164,6 @@ it('pushes nothing about a chat someone has in view', async () => {
   await push.fire();
 
   expect(posted).toEqual([]);
-});
-
-it('forwards nothing while the owner is at this Mac with the desktop app showing it, and forwards again once they go idle or it closes', async () => {
-  const forwarded = { url: 'https://visor-tower.example.com', headers: () => ({}) };
-
-  const { push, posted, set, seat } = setup(undefined, { forward: () => forwarded });
-
-  const blocked = { title: 'PROJ-1 · Blocked', body: 'Which branch?', path: '/development/PROJ-1' };
-
-  const sent = async (count: number) => {
-    await push.fire();
-    await Promise.resolve();
-    expect(posted).toHaveLength(count);
-  };
-
-  await push.start();
-  seat(AT_MAC);
-
-  const desktop = desktopApp(push);
-
-  push.announce({ ...blocked, tag: 'held' });
-  set('waiting');
-  await sent(0);
-  expect(desktop.shown).toEqual(['/development/PROJ-1', '/chat/chat-1']);
-
-  seat();
-  push.announce({ ...blocked, tag: 'idle' });
-  await sent(1);
-
-  seat(AT_MAC);
-  desktop.close();
-  push.announce({ ...blocked, tag: 'closed' });
-  await sent(2);
 });
 
 it("refuses subscriptions that don't point at a browser push service", async () => {
@@ -546,62 +514,6 @@ it('notifies once as an event’s lead time comes and a todo comes due, with no 
   setSystemTime(new Date('2026-11-01T12:30:00Z'));
   await push.fire();
   expect(titles()).toEqual(['Standup in 15 min', 'Water the plants is due']);
-});
-
-it('leaves a reminder to the desktop app while the owner is at this Mac, and pushes the next one once they’re away', async () => {
-  const forwarded: string[] = [];
-  let desk = AWAY;
-
-  const meeting = (id: string, start: string) => ({
-    id,
-    calendar: { id: 'calendar.work', name: 'Work' },
-    title: id,
-    time: { kind: 'timed' as const, start, end: '2026-11-01T14:00:00.000Z' },
-  });
-
-  const current: Dashboard = {
-    tickets: [],
-    chats: [],
-    upcoming: {
-      events: [],
-      home: [
-        meeting('Standup', '2026-11-01T12:30:00.000Z'),
-        meeting('Planning', '2026-11-01T13:00:00.000Z'),
-      ],
-    },
-    jira: { enabled: false, baseline: false },
-    archivedCount: 0,
-    doneTodos: 0,
-    capabilities: { chrome: false },
-  };
-
-  const push = fakePush({
-    row: createMemorySecretRows()('push'),
-    dashboard: async () => current,
-    commits: () => 0,
-    quietChats: async () => new Set(),
-    instances: async () => [],
-    link: { forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }) },
-    desk: async () => desk,
-    fetch: (async (_url: string | URL | Request, init?: RequestInit) => {
-      forwarded.push(JSON.parse(typeof init?.body === 'string' ? init.body : '{}').title);
-
-      return new Response(null, { status: 202 });
-    }) as typeof fetch,
-  });
-
-  setSystemTime(new Date('2026-11-01T12:00:00Z'));
-  await push.start();
-  setSystemTime(new Date('2026-11-01T12:15:00Z'));
-  desk = AT_MAC;
-  desktopApp(push);
-  await push.fire();
-  expect(forwarded).toEqual([]);
-
-  setSystemTime(new Date('2026-11-01T12:45:00Z'));
-  desk = AWAY;
-  await push.fire();
-  expect(forwarded).toEqual(['Planning in 15 min']);
 });
 
 it('a reminder held while the leader is away fires late once this instance is made lead', async () => {
@@ -1123,22 +1035,92 @@ it('holds a Rex notice back only while Rex is open on this Mac the owner is at, 
   expect(desktop.shown).toEqual([]);
 });
 
-it('sends on a linked instance’s notice whatever the desktop app here shows, since it shows only its own', async () => {
-  const { push, apns, seat } = await phones();
+it('shows a linked instance’s notice on the desktop app here, hands it to the other Macs, and keeps it off phones while a desktop app shows it', async () => {
+  const handed: [ShownNotice, string | undefined][] = [];
+  let desks = [{ instance: 'MacBook', visor: true }];
+
+  const { push, apns } = await phones([], [chat('running')], {
+    forward: () => undefined,
+    desks: async () => desks,
+    desktops: (notice, except) => handed.push([notice, except]),
+  });
 
   await push.registerPhone(phoneOf(phoneToken, 'production'));
+
+  const desktop = desktopApp(push);
+  const mac = 'https://pi-mac.example.com';
+  const reply = { title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' };
+  const rex = { title: 'Done', body: 'All green', path: '/rex/s/b', tag: 'r' };
+
+  expect(await push.relay(mac, reply)).toBe(true);
+  expect(await push.relay(mac, rex)).toBe(true);
+  expect(apns.requests).toHaveLength(1);
+
+  desks = [{ instance: 'MacBook', visor: false }];
+  expect(await push.relay(mac, reply)).toBe(true);
+  expect(apns.requests).toHaveLength(2);
+
+  expect(desktop.shown).toEqual(['/chat/c', '/chat/c']);
+  expect(handed).toHaveLength(2);
+  expect(handed[0]).toEqual([{ ...reply, instance: { url: mac, name: 'MacBook' } }, mac]);
+});
+
+it('shows on the desktop app here a notice the leader hands on, only when it names where it came from', async () => {
+  const { push } = await phones();
+  const desktop = desktopApp(push);
+  const reply = { title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' };
+
+  push.showLinked({
+    ...reply,
+    instance: { url: 'https://visor-tower.example.com', name: 'Tower' },
+  });
+  push.showLinked(reply);
+  expect(() => push.showLinked({ ...reply, path: 'https://evil.invalid' })).toThrow();
+
+  expect(desktop.shown).toEqual(['/chat/c']);
+});
+
+it('keeps its own notice off phones while a linked Mac’s desktop app shows it, handing it on as the leader', async () => {
+  const handed: ShownNotice[] = [];
+
+  const { push, apns } = await phones([], [chat('running')], {
+    forward: () => undefined,
+    desks: async () => [{ instance: 'MacBook', visor: true }],
+    desktops: (notice) => handed.push(notice),
+  });
+
+  await push.registerPhone(phoneOf(phoneToken, 'production'));
+  push.announce({ title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' });
+  await push.fire();
+
+  expect(apns.requests).toEqual([]);
+  expect(handed.map(({ path }) => path)).toEqual(['/chat/c']);
+});
+
+it('forwards a notice it holds to the leader, which hands it to the other Macs, but not one Rex here tells', async () => {
+  const forwarded = { url: 'https://visor-tower.example.com', headers: () => ({}) };
+  const handed: ShownNotice[] = [];
+
+  const { push, posted, seat } = setup(undefined, {
+    forward: () => forwarded,
+    desktops: (notice) => handed.push(notice),
+  });
+
+  const sent = async (count: number) => {
+    await push.fire();
+    await Promise.resolve();
+    expect(posted).toHaveLength(count);
+  };
+
+  await push.start();
   seat(WITH_REX);
   desktopApp(push);
+  push.announce({ title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' });
+  await sent(1);
+  push.announce({ title: 'Done', body: 'All green', path: '/rex/s/b', tag: 'r' });
+  await sent(1);
 
-  const mac = 'https://pi-mac.example.com';
-
-  expect(
-    await push.relay(mac, { title: 'Done', body: 'All green', path: '/rex/s/b', tag: 'r' }),
-  ).toBe(true);
-  expect(
-    await push.relay(mac, { title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' }),
-  ).toBe(true);
-  expect(apns.requests).toHaveLength(2);
+  expect(handed).toEqual([]);
 });
 
 it('limits how many notices one linked instance has sent on each minute', async () => {
@@ -1529,7 +1511,7 @@ const m3Run = (activity: Partial<LinkedActivity> = {}) => ({
 const leading = async ({ starts = true } = {}) => {
   const apns = fakeApnsRelay();
   let linked: LinkedNow = [{ instance: M3, items: [] }];
-  let desks: { instance: string; rex: boolean }[] = [];
+  let desks: { instance: string; visor: boolean }[] = [];
 
   const push = fakePush({
     row: createMemorySecretRows()('push'),
@@ -1623,7 +1605,7 @@ it('starts the Live Activity for a linked run that began while the owner was at 
   const { push, apns, hear, seat } = await leading();
 
   setSystemTime(new Date('2026-11-20T12:00:00Z'));
-  seat([{ instance: 'M3', rex: false }]);
+  seat([{ instance: 'M3', visor: false }]);
   hear([m3Run()]);
   await push.fire();
   expect(liveEvents(apns)).toEqual([]);

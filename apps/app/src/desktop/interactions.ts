@@ -12,12 +12,15 @@ const text = (max: number) => z.string().check(z.minLength(1), z.maxLength(max))
 
 // oxlint-disable-next-line visor/comments
 // Native ids carry the notice id, which the notifier helper hands back when one is clicked. A
-// notice opens its page in this Visor.
+// notice opens its page in the Visor it came from.
 export const DesktopNotificationSchema = z.object({
   id: text(400),
   title: text(200),
   body: text(2000),
-  target: z.object({ path: text(1000).check(z.refine(isNoticePath)) }),
+  target: z.object({
+    path: text(1000).check(z.refine(isNoticePath)),
+    instance: z.optional(text(500)),
+  }),
 });
 
 export type DesktopNotification = z.infer<typeof DesktopNotificationSchema>;

@@ -34,7 +34,8 @@ import type { LinkedNeedsNow } from '@visor/shared/linked-needs';
 import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
 import type { LinkedTodoRequest } from '@visor/shared/linked-todos';
 import { instanceHandle } from '@visor/shared/mentions';
-import { PUSH_DESK_PATH, PushDeskSchema } from '@visor/shared/push';
+import { PUSH_DESK_PATH, PUSH_DESKTOP_PATH, PushDeskSchema } from '@visor/shared/push';
+import type { ShownNotice } from '@visor/shared/push';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -626,7 +627,7 @@ const askDesks = async (state: LinkState) => {
 
       const desk = PushDeskSchema.safeParse(answer).data;
 
-      return desk?.active ? [{ instance: instance.name, rex: desk.rex }] : [];
+      return desk?.active ? [{ instance: instance.name, visor: desk.visor }] : [];
     }),
   );
 
@@ -634,13 +635,37 @@ const askDesks = async (state: LinkState) => {
 };
 
 const cachedDesks = (state: LinkState) => {
-  const asked = createPromiseCache<string, { instance: string; rex: boolean }[]>({
+  const asked = createPromiseCache<string, { instance: string; visor: boolean }[]>({
     ttlMs: DESK_MS,
     now: state.now,
     cacheErrors: true,
   });
 
   return () => asked.read(JSON.stringify(state.config?.group), () => askDesks(state));
+};
+
+// oxlint-disable-next-line visor/comments
+// Each Mac's desktop app shows the whole group's notices, as the phone does, so the instance that
+// leads hands each one on, naming where it came from.
+const tellDesktops = (state: LinkState, notice: ShownNotice, except?: string) => {
+  const current = state.config;
+
+  if (!current) return;
+
+  const self = current.group.members.find((member) => member.url === current.self);
+  const instance = notice.instance ?? (self && { url: self.url, name: self.name });
+
+  for (const member of others(current.group, current.self)) {
+    if (member.url === except) continue;
+
+    void call(
+      state,
+      member.url,
+      PUSH_DESKTOP_PATH,
+      { ...notice, ...(instance ? { instance } : {}) },
+      { timeoutMs: BRIEF_CALL_MS },
+    ).catch(() => {});
+  }
 };
 
 const peerCalls = (state: LinkState) => ({
@@ -774,6 +799,7 @@ export const createLinkService = (options: LinkOptions) => {
     ...createLinkedFrameChats(state),
     linkedNow: onNow.read,
     linkedDesks: cachedDesks(state),
+    tellDesktops: (notice: ShownNotice, except?: string) => tellDesktops(state, notice, except),
     ...peerIdentity(state),
     ...peerCalls(state),
   };

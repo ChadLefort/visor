@@ -147,9 +147,11 @@ export type PushPresence = z.infer<typeof PushPresenceSchema>;
 
 export const PRESENCE_EVERY_MS = 20_000;
 
-export const PushDeskSchema = z.strictObject({ active: z.boolean(), rex: z.boolean() });
+export const PUSH_DESKTOP_PATH = '/api/push/desktop';
 
-export type DeskLook = z.infer<typeof PushDeskSchema>;
+export const PushDeskSchema = z.strictObject({ active: z.boolean(), visor: z.boolean() });
+
+export type PushDesk = z.infer<typeof PushDeskSchema>;
 
 export const ApnsTokenSchema = z.string().check(z.regex(/^(?:[\da-fA-F]{2}){32,200}$/));
 

@@ -2,7 +2,12 @@ import { NOTIFICATION_ICON } from '@visor/shared/web-shell';
 
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 
-export type SystemNotice = { id: string; title: string; body?: string; target: { path: string } };
+export type SystemNotice = {
+  id: string;
+  title: string;
+  body?: string;
+  target: { path: string; instance?: string };
+};
 
 const TASK_BODY = 'Open Visor to review this task.';
 

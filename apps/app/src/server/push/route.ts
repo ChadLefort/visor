@@ -6,6 +6,7 @@ import {
   ApnsUnregisterSchema,
   PRESENCE_EVERY_MS,
   PUSH_DESK_PATH,
+  PUSH_DESKTOP_PATH,
   PUSH_RELAY_PATH,
   PushDeviceRemoveSchema,
   PushPresenceSchema,
@@ -93,4 +94,9 @@ export const createPushRelayRoutes = (
         ? c.json({ sent: true })
         : c.json(UNKNOWN_INSTANCE, 401),
     )
-    .post(PUSH_DESK_PATH, linked(link), async (c) => c.json(await app.desk()));
+    .post(PUSH_DESK_PATH, linked(link), async (c) => c.json(await app.desk()))
+    .post(PUSH_DESKTOP_PATH, linked(link), async (c) => {
+      app.showLinked(await readBody(c.req.raw));
+
+      return c.json({ shown: true } as const);
+    });

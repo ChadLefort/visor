@@ -989,6 +989,7 @@ const createInstanceServices = (
       held: link.heldReminders,
       now: link.linkedNow,
       desks: link.linkedDesks,
+      desktops: link.tellDesktops,
     },
     ...(core.options.desk ? { desk: core.options.desk } : {}),
     apnsRelayUrl: resolveApnsRelayUrl(core.options.apnsRelayUrl),

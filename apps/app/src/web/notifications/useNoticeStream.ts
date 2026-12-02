@@ -46,13 +46,22 @@ const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
   source.addEventListener('notice', (event) => {
     const notice = shownNotice(event.data);
 
-    if (!notice || !isNoticePath(notice.path) || (kind === 'browser' && !inBackground())) return;
+    if (!notice || !isNoticePath(notice.path)) return;
 
-    const target = { path: notice.path };
+    const { instance } = notice;
+
+    // oxlint-disable-next-line visor/comments
+    // Only the desktop app can switch to the instance a linked notice came from.
+    if (kind === 'browser' && (instance || !inBackground())) return;
 
     deliverBrowserNotification(
-      { id: notice.tag, title: notice.title, body: notice.body || undefined, target },
-      () => open(target),
+      {
+        id: instance ? `${instance.url} ${notice.tag}` : notice.tag,
+        title: instance ? `${instance.name} · ${notice.title}` : notice.title,
+        body: notice.body || undefined,
+        target: { path: notice.path, ...(instance ? { instance: instance.url } : {}) },
+      },
+      () => open({ path: notice.path }),
     ).catch(() => toast.error("Couldn't show a system notification"));
   });
 

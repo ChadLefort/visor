@@ -378,6 +378,12 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
       tickets.delete(id);
       adapter.activate();
 
+      if (target.instance) {
+        switchInstance(context, { url: target.instance, page: target.path });
+
+        return;
+      }
+
       if (view.shown !== view.home && adapter.open) {
         adapter.open(homePage(view.home, target));
         view.shown = view.home;
