@@ -53,7 +53,7 @@ struct RexTitle: View {
 
         guard abs(across) > 40, abs(across) > abs(down) else { return }
 
-        step(across > 0 ? 1 : -1)
+        step(across < 0 ? 1 : -1)
       },
       isEnabled: split
     )
@@ -87,7 +87,7 @@ struct RexTitle: View {
     guard let spot = workspace.current else { return }
     guard let pane = spot.window.pane(from: spot.pane.id, step: by) else { return bump(by) }
 
-    swiped = by > 0 ? .leading : .trailing
+    swiped = by > 0 ? .trailing : .leading
     workspace.show(session: spot.session.id, block: pane.id)
   }
 
@@ -97,7 +97,7 @@ struct RexTitle: View {
     guard !reduceMotion else { return }
 
     withAnimation(.snappy(duration: 0.1)) {
-      nudge = CGFloat(by) * 10
+      nudge = CGFloat(-by) * 10
     } completion: {
       withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { nudge = 0 }
     }
