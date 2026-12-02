@@ -33,7 +33,7 @@ import { alertMessage, alertRequest, noticeConversation, relayedMessage } from '
 import type { Alert } from './apns-alerts';
 import { deviceFrom, MAX_DEVICES, parsePushConfig } from './config';
 import type { ApnsDevice, ApnsStartToken, PushConfig, PushSubscribe } from './config';
-import { createPushKey } from './envelope';
+import { createPushKey, signRuns } from './envelope';
 import { createNoticeWatch, nextNotice } from './notices';
 import { createPresence } from './presence';
 import { createVapidKeys, sendPush } from './web-push';
@@ -348,7 +348,13 @@ const syncActivities = async (state: PushState, { dashboard, linked, now, quiet 
         device: activity.device,
         environment: activity.environment,
         credential: phone.relayCredential,
-        ...message,
+        collapseId: message.collapseId,
+        payload: {
+          aps: {
+            ...message.payload.aps,
+            'content-state': signRuns(message.payload.aps['content-state'], phone.pushKey),
+          },
+        },
       });
 
       // In another environment than its phone's, the credential can't have been for it.

@@ -161,8 +161,13 @@ it('seals an alert for one phone, good for a day, and addresses it with that pho
     token: phone.token,
     environment: 'development',
     credential: phone.relayCredential,
-    collapseId: 'a',
+    collapseId: expect.stringMatching(/^[\w-]{43}$/),
   });
+
+  const otherPhone = { ...phone, pushKey: Buffer.alloc(32, 8).toString('base64url') };
+
+  expect(alertRequest(alert, phone, now + 1000).collapseId).toBe(addressed.collapseId);
+  expect(alertRequest(alert, otherPhone, now).collapseId).not.toBe(addressed.collapseId);
   expect(openEnvelope(enc, envelopeKey(phone.pushKey))).toEqual({
     title: 'Add phone pushes',
     body: 'Plan is ready',

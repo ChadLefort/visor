@@ -11,7 +11,7 @@ import { needsOwnerDecision } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 
 import type { ApnsDevice } from './config';
-import { sealAlert } from './envelope';
+import { collapseIdFor, sealAlert } from './envelope';
 import { chatNoticePath } from './notices';
 
 export type Alert = {
@@ -84,5 +84,5 @@ export const alertRequest = (
     { ...content, exp: Math.floor(now / 1000) + APNS_ALERT_LIFETIME_S },
     phone.pushKey,
   ),
-  collapseId,
+  collapseId: collapseIdFor(collapseId, phone.pushKey),
 });

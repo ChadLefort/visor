@@ -10,6 +10,7 @@ import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { fakeInterval } from '~/server/interval.fixture';
 
 import { parseSubscription } from './config';
+import { collapseIdFor, runMac } from './envelope';
 import { envelopeKey, openEnvelope } from './envelope.fixture';
 import { createPushService } from './service';
 import { toBase64Url } from './web-push';
@@ -760,7 +761,7 @@ it('sends each notice to iPhones with its actions and conversation, sealed with 
     token: phoneToken,
     credential: credentialOf(phoneToken),
     type: 'alert',
-    collapseId: 'chat-1',
+    collapseId: collapseIdFor('chat-1', pushKey),
   });
   expect(opened(apns.requests[0], pushKey)).toEqual({
     title: 'Morning briefing',
@@ -1010,7 +1011,8 @@ it('sends a terminal notice to phones only, since no browser has a page for it',
 it('keeps a notice of Visor’s own off phones and browsers while the desktop app is in front', async () => {
   const { push, apns } = await phones();
 
-  await push.registerPhone(phoneOf(phoneToken, 'production'));
+  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
+
   await push.subscribe({
     subscription: await browserSubscription('https://fcm.googleapis.com/fcm/send/browser'),
     origin: 'https://visor-tower.example.com',
@@ -1026,7 +1028,7 @@ it('keeps a notice of Visor’s own off phones and browsers while the desktop ap
 
   push.announce({ ...notice, tag: 'away' });
 
-  expect((await away).collapseId).toBe('away');
+  expect((await away).collapseId).toBe(collapseIdFor('away', pushKey));
   expect(apns.requests).toHaveLength(1);
   expect(apns.browsers).toHaveLength(1);
 });
@@ -1195,7 +1197,7 @@ it('persists the iPhone notifications opt-in toggle and sends nothing while off'
     token: phoneToken,
     environment: 'development',
     type: 'alert',
-    collapseId: 'rex:b1',
+    collapseId: expect.stringMatching(/^[\w-]{43}$/),
   });
 
   expect(await push.setApnsEnabled(false)).toMatchObject({
@@ -1214,13 +1216,14 @@ const run = (status: 'running' | 'approval' | 'completed', stage: string, stageI
   stageCount: 3,
   status,
   startedAt: Date.parse('2026-01-01T00:00:00.000Z') / 1000,
+  mac: expect.stringMatching(/^[\w-]{22}$/),
 });
 
 it('updates the Live Activity as a run moves, keeps it while it waits on the owner, and ends it after', async () => {
   const { push, apns, show } = await phones([staged('running', 'plan')], []);
   const token = 'cd'.repeat(80);
+  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'development'));
 
-  await push.registerPhone(phoneOf(phoneToken, 'development'));
   setSystemTime(new Date('2026-11-20T12:00:00Z'));
   await push.fire();
   await push.registerActivity({ token, device: phoneToken, environment: 'development' });
@@ -1250,6 +1253,10 @@ it('updates the Live Activity as a run moves, keeps it while it waits on the own
       },
     },
   });
+
+  const shown = apns.activities()[0]?.payload.aps['content-state'].runs[0];
+
+  expect(shown && shown.mac).toBe(shown && runMac(shown, pushKey));
 
   setSystemTime(new Date('2026-11-20T12:10:00Z'));
   show({ tickets: [{ ...staged('approval', 'implement'), results: [] }] });
@@ -1471,6 +1478,7 @@ it('starts the Live Activity when a run begins on a linked instance, naming it, 
             status: 'running',
             startedAt: Date.parse('2026-11-20T12:00:00Z') / 1000,
             instance: M3,
+            mac: expect.stringMatching(/^[\w-]{22}$/),
           },
         ],
         running: 1,

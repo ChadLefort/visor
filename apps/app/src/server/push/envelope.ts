@@ -1,7 +1,7 @@
-import { createCipheriv, hkdfSync, randomBytes } from 'node:crypto';
+import { createCipheriv, createHmac, hkdfSync, randomBytes } from 'node:crypto';
 
-import { APNS_ENVELOPE_MAX, PUSH_ENVELOPE } from '@visor/shared/push';
-import type { ApnsAlertContent } from '@visor/shared/push';
+import { APNS_ENVELOPE_MAX, PUSH_ENVELOPE, PUSH_RUN_MAC } from '@visor/shared/push';
+import type { ApnsAlertContent, LiveActivityContent } from '@visor/shared/push';
 
 import { clip } from '~/server/chats/text';
 
@@ -27,10 +27,49 @@ const fitted = (content: ApnsAlertContent) => {
   }
 };
 
-export const sealAlert = (content: ApnsAlertContent, pushKey: string) => {
-  const key = Buffer.from(
-    hkdfSync('sha256', Buffer.from(pushKey, 'base64url'), Buffer.alloc(0), PUSH_ENVELOPE.info, 32),
+const derived = (pushKey: string, info: string) =>
+  Buffer.from(hkdfSync('sha256', Buffer.from(pushKey, 'base64url'), Buffer.alloc(0), info, 32));
+
+export const collapseIdFor = (tag: string, pushKey: string) =>
+  createHmac('sha256', derived(pushKey, 'visor-push-collapse-1')).update(tag).digest('base64url');
+
+type Run = LiveActivityContent['runs'][number];
+
+const lengthPrefixed = (fields: string[]) =>
+  Buffer.concat(
+    fields.flatMap((field) => {
+      const bytes = Buffer.from(field);
+      const length = Buffer.alloc(4);
+
+      length.writeUInt32BE(bytes.length);
+
+      return [length, bytes];
+    }),
   );
+
+export const runMac = (run: Omit<Run, 'mac'>, pushKey: string) =>
+  createHmac('sha256', derived(pushKey, PUSH_RUN_MAC.info))
+    .update(
+      lengthPrefixed([
+        run.key,
+        run.stageId ?? '',
+        run.stage,
+        run.title,
+        run.instance?.url ?? '',
+        run.instance?.name ?? '',
+      ]),
+    )
+    .digest()
+    .subarray(0, PUSH_RUN_MAC.bytes)
+    .toString('base64url');
+
+export const signRuns = (content: LiveActivityContent, pushKey: string): LiveActivityContent => ({
+  ...content,
+  runs: content.runs.map((run) => ({ ...run, mac: runMac(run, pushKey) })),
+});
+
+export const sealAlert = (content: ApnsAlertContent, pushKey: string) => {
+  const key = derived(pushKey, PUSH_ENVELOPE.info);
 
   const nonce = randomBytes(NONCE_BYTES);
   const cipher = createCipheriv('aes-256-gcm', key, nonce).setAAD(Buffer.from(PUSH_ENVELOPE.aad));
