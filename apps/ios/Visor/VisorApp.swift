@@ -21,7 +21,10 @@ struct VisorApp: App {
         .environment(app)
         .tint(Palette.accent)
         .onChange(of: scenePhase) { _, phase in
+          if phase == .background { app.presence.background() }
+
           if phase == .active {
+            app.presence.foreground()
             app.wake()
             if !app.signedOut { Task { _ = await Notifications.renew(on: app.homeClient) } }
             Task { await ErrorReporting.ask(app.homeClient) }

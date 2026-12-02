@@ -10,6 +10,7 @@ final class AppModel {
 
   let live = LiveDashboard()
   let group = LinkedGroup()
+  let presence = Presence()
   let homeSources = HomeSources()
   let sites = SitesStore()
   let catalog = ModelCatalog()
@@ -52,7 +53,8 @@ final class AppModel {
   private(set) var viewing: LinkMember?
   var returnedToInstance = false
   private(set) var homeName: String?
-  /// This phone's own Visor while another is shown: its sign-in, push and presence stay there.
+  // oxlint-disable-next-line visor/comments
+  /// This phone's own Visor while another is shown: its sign-in and push stay there.
   @ObservationIgnored private var ownVisor: VisorClient?
   @ObservationIgnored private var ownURL: String?
   @ObservationIgnored private var loading: Task<Void, Never>?

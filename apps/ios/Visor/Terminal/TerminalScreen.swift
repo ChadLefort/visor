@@ -211,18 +211,18 @@ private struct TerminalContent: View {
       if session.status == .reconnecting { session.reconnect() }
     }
     .task(id: workspace?.current?.pane.paneKey) {
-      guard let key = workspace?.current?.pane.paneKey else { return }
+      guard let onScreen, let key = workspace?.current?.pane.paneKey else { return }
 
       var every: Duration = .seconds(20)
 
       while !Task.isCancelled {
-        every = await Presence.report(key, on: app.client) ?? every
+        every = await app.presence.report(onScreen, as: key, on: app.client) ?? every
         try? await Task.sleep(for: every)
       }
     }
     .onDisappear {
       chat.stop()
-      if workspace != nil { Presence.show(nil, on: app.client) }
+      if let onScreen { app.presence.leave(onScreen, on: app.client) }
       if workspace != nil, app.client != nil { app.rex.stopFollowing() }
     }
     .onChange(of: phase) { _, phase in
@@ -232,6 +232,10 @@ private struct TerminalContent: View {
 
   private var workspace: RexWorkspace? {
     if case .rex(let workspace) = host.place { workspace } else { nil }
+  }
+
+  private var onScreen: OnScreen? {
+    workspace.map { OnScreen(.rex(session: $0.session, block: $0.block), on: app.viewing?.url) }
   }
 
   @ViewBuilder

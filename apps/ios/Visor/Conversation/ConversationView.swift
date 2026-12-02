@@ -258,7 +258,7 @@ struct ConversationView: View {
     // The side chat said it was on screen while it was open, so this one says so again once it's gone.
     .sheet(
       item: Binding(get: { sideChat.map(SideQuestion.init) }, set: { sideChat = $0?.text }),
-      onDismiss: { if model.instance == nil { Presence.show(model.key, on: app.homeClient) } }
+      onDismiss: { app.presence.show(onScreen, as: model.key, on: model.client) }
     ) { question in
       SideChatSheet(question: question.text, parent: model.ticket)
     }
@@ -294,22 +294,23 @@ struct ConversationView: View {
         }
       }
     #endif
-    .task(id: model.key) {
+    .task(id: model.client == nil) {
       // The server forgets a page that stops saying what it shows, so this repeats while open, as
       // often as the server asks, and every 15 s until it answers.
-      // Presence tells this Visor what's on screen; a linked conversation is another's to know.
       var every = Duration.seconds(15)
 
-      while !Task.isCancelled, model.instance == nil {
-        every = await Presence.report(model.key, on: app.homeClient) ?? every
+      while !Task.isCancelled {
+        if sideChat == nil { every = await app.presence.report(onScreen, as: model.key, on: model.client) ?? every }
         try? await Task.sleep(for: every)
       }
     }
     .onDisappear {
+      app.presence.leave(onScreen, on: model.client)
       model.stop()
-      Presence.show(nil, on: app.homeClient)
     }
   }
+
+  private var onScreen: OnScreen { OnScreen(.chat(model.key), on: model.instance?.url ?? app.viewing?.url) }
 
   private let latest = "latest"
 

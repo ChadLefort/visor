@@ -165,5 +165,5 @@ Visor alerts you for ticket approvals and completions, chat replies, Rex termina
 
 - Home Assistant already spoke the reply back to you.
 - The chat is linked to a Discord DM or thread while Discord is connected, including cron posts, heartbeats and autonomous turns, unless Discord failed to post the last reply.
-- The conversation or Rex pane is already open and visible on any device.
+- The conversation or Rex pane is already open and visible on any device, including one on another machine in the group that the iPhone app has open.
 - You're at a Mac in the group: Visor or Rex is in front there and you've used its keyboard, mouse or trackpad in the last 5 minutes. This holds back alerts and Live Activity starts from every linked machine, not just that Mac. After 5 minutes without input, alerts come through again even with Visor or Rex still in front, and a Mac that stops answering counts as away. Only a Mac can tell, so being at a Linux or Windows machine never holds alerts back.

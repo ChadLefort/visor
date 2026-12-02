@@ -46,7 +46,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
   func userNotificationCenter(
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification
   ) async -> UNNotificationPresentationOptions {
-    [.banner, .list, .sound]
+    Notifications.presenting(notification, app: app)
   }
 
   func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
@@ -199,6 +199,14 @@ enum Notifications {
     #endif
   }()
 
+  static func presenting(_ notification: UNNotification, app: AppModel) -> UNNotificationPresentationOptions {
+    guard let screen = app.presence.shown, let push = PushAlert(verified: notification.request.content.userInfo),
+      push.isAbout(screen)
+    else { return [.banner, .list, .sound] }
+
+    return []
+  }
+
   static func handle(_ response: UNNotificationResponse, app: AppModel) async {
     let content = response.notification.request.content
 
@@ -344,17 +352,5 @@ enum Notifications {
         }
       }
     }
-  }
-}
-
-enum Presence {
-  static let page = "ios-" + UUID().uuidString.lowercased().prefix(18)
-
-  static func show(_ key: String?, on client: VisorClient?) {
-    Notifications.tell(client) { try await $0.present(key, page: page) }
-  }
-
-  static func report(_ key: String, on client: VisorClient?) async -> Duration? {
-    try? await client?.present(key, page: page)
   }
 }
