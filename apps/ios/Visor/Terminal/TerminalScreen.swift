@@ -63,7 +63,8 @@ private struct TerminalContent: View {
     let currentPane = workspace?.current?.pane
     let currentPaneKey = workspace.map { "\($0.session):\($0.block)" } ?? ""
     let chatAvailable = currentPane?.chatHarness != nil
-    let chatOpen = showingChat && chatAvailable && !choosing
+    let chatKept = showingChat && chatAvailable
+    let chatOpen = chatKept && !choosing
     let footShown = !chatOpen && (keyboard.keyboardShown || composerFocused || keyboard.panelOpen || keyboard.listening)
 
     // A pane moved to is a new terminal, with its own canvas; keeping the id on the surface leaves
@@ -112,10 +113,12 @@ private struct TerminalContent: View {
       }
     }
     .overlay {
-      if let workspace, let pane = currentPane, chatOpen {
+      if let workspace, let pane = currentPane, chatKept {
         TerminalChatView(host: host, workspace: workspace, pane: pane, model: chat) {
           showingChat = false
         }
+        .allowsHitTesting(!choosing)
+        .accessibilityHidden(choosing)
         .transition(.asymmetric(insertion: .identity, removal: .opacity))
       }
     }
@@ -129,7 +132,6 @@ private struct TerminalContent: View {
     .animation(.snappy, value: chatOpen)
     .onChange(of: choosing) { _, now in
       if now {
-        showingChat = false
         composerFocused = false
         host.hideKeyboard()
       } else if openAgentsInChat && chatAvailable {
@@ -137,8 +139,8 @@ private struct TerminalContent: View {
       }
     }
     // Here rather than in the chat, whose closing can end after the next one has started.
-    .onChange(of: chatOpen) { _, open in
-      if !open { chat.stop() }
+    .onChange(of: chatKept) { _, kept in
+      if !kept { chat.stop() }
     }
     .onChange(of: showingChat) { _, open in
       guard open else { return }

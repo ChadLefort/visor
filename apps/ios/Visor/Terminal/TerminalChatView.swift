@@ -40,6 +40,12 @@ struct TerminalChatView: View {
       model.start(client: client, session: workspace.session, block: workspace.block)
     }
     .onDisappear { dictation.cancel() }
+    .onChange(of: workspace.switching) { _, switching in
+      guard switching else { return }
+
+      composerFocused = false
+      dictation.cancel()
+    }
     .onChange(of: app.wakes) { model.reconnect() }
     .sheet(isPresented: $pickingSession) {
       if let snapshot = model.snapshot {
