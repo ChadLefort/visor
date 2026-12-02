@@ -60,7 +60,7 @@ private struct SnoozeTimePicker: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   let key: String
-  @State private var until = Date.now.addingTimeInterval(3600)
+  @State private var until = SnoozePreset.all.first?.until() ?? .now
 
   var body: some View {
     NavigationStack {

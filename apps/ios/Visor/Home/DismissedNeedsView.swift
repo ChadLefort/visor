@@ -3,11 +3,7 @@ import VisorKit
 
 struct DismissedNeedsView: View {
   @Environment(AppModel.self) private var app
-  @State private var restored: Set<String> = []
-
-  private var dismissed: [NeedDismissal] {
-    (app.live.needs.dismissed ?? []).filter { !restored.contains($0.key) }
-  }
+  private var dismissed: [NeedDismissal] { app.live.needs.dismissed ?? [] }
 
   var body: some View {
     List {
@@ -16,10 +12,11 @@ struct DismissedNeedsView: View {
           DismissedNeedRow(dismissal: dismissal)
             .listRowBackground(Palette.panel)
             .swipeActions {
-              Button("Restore", systemImage: "arrow.uturn.backward") { restore(dismissal) }.tint(Palette.blue)
+              Button("Restore", systemImage: "arrow.uturn.backward") { app.restoreNeed(dismissal.key) }.tint(
+                Palette.blue)
             }
             .contextMenu {
-              Button("Restore", systemImage: "arrow.uturn.backward") { restore(dismissal) }
+              Button("Restore", systemImage: "arrow.uturn.backward") { app.restoreNeed(dismissal.key) }
             }
         }
       } footer: {
@@ -35,11 +32,6 @@ struct DismissedNeedsView: View {
         )
       }
     }
-  }
-
-  private func restore(_ dismissal: NeedDismissal) {
-    restored.insert(dismissal.key)
-    app.restoreNeed(dismissal.key)
   }
 }
 
