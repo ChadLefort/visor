@@ -67,6 +67,10 @@ struct ProgressPanel: View {
 
           ForEach(runs) { run in RunRow(run: run) }
         }
+
+        if let run = snapshot.council?.runs.last {
+          CouncilSection(run: run, agents: snapshot.agents ?? []) { agent = $0 }
+        }
       }
       .padding(18)
     }
