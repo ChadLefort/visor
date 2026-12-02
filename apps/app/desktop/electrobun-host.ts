@@ -40,6 +40,7 @@ import { webkitGtkPageScripts } from '../src/desktop/webkitgtk';
 import { createMacPermissions } from './mac-permissions';
 import { loadDesktopNotifications } from './notifications';
 import type { StartupFailure } from './startup';
+import { detachWebInspector } from './web-inspector';
 import { setWindowBlur } from './window-blur';
 import { clearWindowBackground, fillWindowBackground } from './window-clear';
 import { hideWritingToolsAffordance } from './writing-tools-affordance';
@@ -771,6 +772,7 @@ export const createElectrobunHost = (platform = process.platform): DesktopHost =
   };
 
   setVisorMenu();
+  detachWebInspector(platform);
   Electrobun.events.on('reopen', () => state.reveal());
   ApplicationMenu.on('application-menu-clicked', (event) => {
     handleMenuAction(state, eventData(event)?.action);

@@ -34,6 +34,7 @@ type WebviewElement = HTMLElement & {
   reload: () => void;
   togglePassthrough: (value?: boolean) => void;
   toggleTransparent: (value?: boolean) => void;
+  openDevTools: () => void;
   toggleDevTools: () => void;
   syncDimensions: (force?: boolean) => void;
   executeJavascript: (js: string) => void;
@@ -736,6 +737,16 @@ const showWebkit = (key: string, slot: Slot, url: string, handlers: ViewHandlers
   showInPlaceOf(webkit, slot.element);
   Object.assign(slot, { element: webkit, cef: slot.element, webkit: undefined });
   engines.setState({ [engineKey(key, slot.tab)]: 'native' });
+};
+
+// oxlint-disable-next-line visor/comments
+// Electrobun 2.0.6's toggle crashes the app while WebKit's inspector is open (it sends a message to
+// the BOOL isVisible returns), so a WebKit tab only opens it, in its own window, which closes it.
+export const toggleTabDevTools = (key: string, tab: string) => {
+  const slot = tabSlot(key, tab);
+
+  if (slot?.cef) slot.element.openDevTools();
+  else slot?.element.toggleDevTools();
 };
 
 export const switchTabEngine = (

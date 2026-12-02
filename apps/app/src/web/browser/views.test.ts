@@ -14,7 +14,9 @@ import {
   forgetDesktopTab,
   openDesktopTab,
   signOutDesktopBrowser,
+  switchTabEngine,
   syncDesktopBrowsers,
+  toggleTabDevTools,
 } from './views';
 import type { ViewHandlers } from './views';
 import { defineFakeWebview } from './webview.fixture';
@@ -800,4 +802,22 @@ it("moves an overlay's hole with it when a resize or scroll moves it without res
   overlay.style.top = '300px';
   overlay.dispatchEvent(new Event('scroll'));
   await waitFor(() => expect(rects()).toEqual([{ ...box, left: 400, top: 300 }]));
+});
+
+it('opens DevTools in a WebKit tab rather than toggling them, and toggles them in Chromium', () => {
+  const { key, handlers } = open();
+  const chromium = viewOf(key, 'tab');
+
+  switchTabEngine(key, 'tab', 'native', 'https://example.test/', handlers);
+
+  const webkit = viewOf(key, 'tab');
+
+  toggleTabDevTools(key, 'tab');
+  toggleTabDevTools(key, 'tab');
+  switchTabEngine(key, 'tab', 'cef', 'https://example.test/', handlers);
+  toggleTabDevTools(key, 'tab');
+
+  expect(webkit).not.toBe(chromium);
+  expect(webkit.devTools).toEqual(['open', 'open']);
+  expect(chromium.devTools).toEqual(['toggle']);
 });

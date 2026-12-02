@@ -19,7 +19,7 @@ import { useTicketAction } from '~/web/runs/ticket-actions';
 
 import { viewHandlers } from './tabs';
 import type { usePicker } from './usePicker';
-import { desktopBrowserView, signOutDesktopBrowser, switchTabEngine, useTabEngine } from './views';
+import { signOutDesktopBrowser, switchTabEngine, toggleTabDevTools, useTabEngine } from './views';
 import { hideBrowser } from './visibility';
 
 const SignOut: FC<{ ticketKey: string; linked: boolean }> = ({ ticketKey, linked }) => {
@@ -103,7 +103,6 @@ export const BrowserTools: FC<BrowserToolsProps> = ({
   const close = useTicketAction(ticketKey);
   const client = useQueryClient();
   const webkit = useTabEngine(ticketKey, tab) === 'native';
-  const view = () => desktopBrowserView(ticketKey, tab);
   // Another site's window.open goes to the default browser, since the pane can't play H.264 and AAC.
   const web = /^https?:/.test(url);
   const external = web && new URL(url).origin !== location.origin;
@@ -114,7 +113,7 @@ export const BrowserTools: FC<BrowserToolsProps> = ({
       {!linked && <PickerTools picker={picker} webkit={webkit} />}
       <ToggleIconButton
         placement="top"
-        label={webkit ? 'Show this tab in Chromium' : 'Show this tab in WebKit, which plays H.264'}
+        label={webkit ? 'Show this tab in Chromium' : 'Show this tab in WebKit'}
         isSelected={webkit}
         isDisabled={!web || picker.mode !== undefined}
         onChange={(next) =>
@@ -133,8 +132,8 @@ export const BrowserTools: FC<BrowserToolsProps> = ({
       </IconButton>
       <IconButton
         placement="top"
-        label="Toggle developer tools"
-        onPress={() => view()?.toggleDevTools()}
+        label={webkit ? 'Open Web Inspector' : 'Toggle developer tools'}
+        onPress={() => toggleTabDevTools(ticketKey, tab)}
       >
         <CodeXml size={17} />
       </IconButton>
