@@ -3,7 +3,7 @@ import { afterEach, expect, it, setSystemTime } from 'bun:test';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { LinkedNow } from '@visor/shared/link';
 import { ApnsRelayRequestSchema } from '@visor/shared/push';
-import type { ApnsRelayRequest, LinkedActivity } from '@visor/shared/push';
+import type { ApnsRelayRequest, DeskApp, LinkedActivity } from '@visor/shared/push';
 import type { Ticket } from '@visor/shared/types';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
@@ -69,6 +69,7 @@ const setup = (
 ) => {
   const posted: { url: string; headers: Headers; body: string }[] = [];
   let status = 201;
+  let desk: DeskApp | undefined;
   let current: Dashboard = {
     tickets: [],
     chats: [chat('running')],
@@ -84,6 +85,7 @@ const setup = (
     quietChats: async () => new Set(),
     instances: async () => instances,
     ...(link ? { link } : {}),
+    desk: async () => desk,
     fetch: (async (url: string | URL | Request, init?: RequestInit) => {
       const request = new Request(url, init);
 
@@ -98,6 +100,9 @@ const setup = (
     posted,
     respond: (next: number) => {
       status = next;
+    },
+    seat: (app?: DeskApp) => {
+      desk = app;
     },
     finish: () => {
       current = { ...current, chats: [chat('waiting')] };
@@ -129,7 +134,7 @@ it('sends a finished chat to subscribed devices and forgets devices that are gon
   expect(push.settings().devices).toHaveLength(0);
 });
 
-it('pushes nothing about a chat someone has in view, and nothing while the desktop app is in front', async () => {
+it('pushes nothing about a chat someone has in view', async () => {
   const { push, posted, finish } = setup();
 
   await push.start();
@@ -138,27 +143,27 @@ it('pushes nothing about a chat someone has in view, and nothing while the deskt
     origin: 'https://pi.example.com',
   });
 
-  push.presence({ page: 'phone-page-1', conversation: 'chat-1', desktopFocused: false });
+  push.presence({ page: 'phone-page-1', conversation: 'chat-1' });
   finish();
   await push.fire();
-  push.presence({ page: 'phone-page-1', desktopFocused: false });
+  push.presence({ page: 'phone-page-1' });
   await push.fire();
 
   expect(posted).toEqual([]);
 });
 
-it('keeps notices off the phone while this instance’s desktop is in front, and sends them once it isn’t', async () => {
+it('forwards nothing while the owner is at the desk here, and sends again once they go idle', async () => {
   const forwarded = { url: 'https://visor-tower.example.com', headers: () => ({}) };
 
-  const { push, posted, set } = setup(undefined, { forward: () => forwarded });
+  const { push, posted, set, seat } = setup(undefined, { forward: () => forwarded });
 
   await push.start();
-  push.presence({ page: 'desk-page-01', desktopFocused: true });
+  seat('Rex');
   set('waiting');
   await push.fire();
   expect(posted).toEqual([]);
 
-  push.presence({ page: 'desk-page-01', desktopFocused: false });
+  seat(undefined);
   set('running');
   await push.fire();
   set('waiting');
@@ -519,8 +524,9 @@ it('notifies once as an event’s lead time comes and a todo comes due, with no 
   expect(titles()).toEqual(['Standup in 15 min', 'Water the plants is due']);
 });
 
-it('leaves a reminder to the desktop app while it’s in front, and pushes the next one once it isn’t', async () => {
+it('leaves a reminder to the owner at the desk, and pushes the next one once they’re away', async () => {
   const forwarded: string[] = [];
+  let desk: DeskApp | undefined;
 
   const meeting = (id: string, start: string) => ({
     id,
@@ -552,6 +558,7 @@ it('leaves a reminder to the desktop app while it’s in front, and pushes the n
     quietChats: async () => new Set(),
     instances: async () => [],
     link: { forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }) },
+    desk: async () => desk,
     fetch: (async (_url: string | URL | Request, init?: RequestInit) => {
       forwarded.push(JSON.parse(typeof init?.body === 'string' ? init.body : '{}').title);
 
@@ -562,12 +569,12 @@ it('leaves a reminder to the desktop app while it’s in front, and pushes the n
   setSystemTime(new Date('2026-11-01T12:00:00Z'));
   await push.start();
   setSystemTime(new Date('2026-11-01T12:15:00Z'));
-  push.presence({ page: 'desk-page-01', desktopFocused: true });
+  desk = 'Visor';
   await push.fire();
   expect(forwarded).toEqual([]);
 
   setSystemTime(new Date('2026-11-01T12:45:00Z'));
-  push.presence({ page: 'desk-page-01', desktopFocused: false });
+  desk = undefined;
   await push.fire();
   expect(forwarded).toEqual(['Planning in 15 min']);
 });
@@ -707,6 +714,7 @@ const fakeApnsRelay = () => {
 const phones = async (tickets: Ticket[] = [], chats: Ticket[] = [chat('running')], link?: Link) => {
   const apns = fakeApnsRelay();
   const row = createMemorySecretRows()('push');
+  let desk: DeskApp | undefined;
   let current: Dashboard = {
     tickets,
     chats,
@@ -722,6 +730,7 @@ const phones = async (tickets: Ticket[] = [], chats: Ticket[] = [chat('running')
     quietChats: async () => new Set(),
     instances: async () => [{ name: 'MacBook', url: 'https://pi-mac.example.com' }],
     ...(link ? { link } : {}),
+    desk: async () => desk,
     apnsRelayUrl: 'https://visor-push.example.com',
     fetch: apns.fetch,
   });
@@ -733,6 +742,9 @@ const phones = async (tickets: Ticket[] = [], chats: Ticket[] = [chat('running')
     push,
     apns,
     row,
+    seat: (app?: DeskApp) => {
+      desk = app;
+    },
     show: (next: Partial<Dashboard>) => {
       current = { ...current, ...next };
     },
@@ -1008,8 +1020,8 @@ it('sends a terminal notice to phones only, since no browser has a page for it',
   expect(apns.browsers).toEqual(['https://fcm.googleapis.com/fcm/send/browser']);
 });
 
-it('keeps a notice of Visor’s own off phones and browsers while the desktop app is in front', async () => {
-  const { push, apns } = await phones();
+it('keeps a notice of Visor’s own off phones and browsers while the owner is at the desk', async () => {
+  const { push, apns, seat } = await phones();
 
   const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
 
@@ -1020,9 +1032,9 @@ it('keeps a notice of Visor’s own off phones and browsers while the desktop ap
 
   const notice = { title: 'Link with Tower?', body: 'Open Settings', path: '/settings/instances' };
 
-  push.presence({ page: 'desk-page-01', desktopFocused: true });
+  seat('Visor');
   push.announce({ ...notice, tag: 'at-desk' });
-  push.presence({ page: 'desk-page-01', desktopFocused: false });
+  seat(undefined);
 
   const away = apns.nextRequest();
 
@@ -1031,6 +1043,29 @@ it('keeps a notice of Visor’s own off phones and browsers while the desktop ap
   expect((await away).collapseId).toBe(collapseIdFor('away', pushKey));
   expect(apns.requests).toHaveLength(1);
   expect(apns.browsers).toHaveLength(1);
+});
+
+it('holds back notices here and forwarded ones while the owner is at the desk on a linked Mac', async () => {
+  const mac = 'https://pi-mac.example.com';
+  let desks: { instance: string; app: DeskApp }[] = [{ instance: 'MacBook', app: 'Rex' }];
+
+  const { push, apns, show } = await phones([], [chat('running')], {
+    forward: () => undefined,
+    desks: async () => desks,
+  });
+
+  await push.registerPhone(phoneOf(phoneToken, 'production'));
+
+  const notice = { title: 'Claude is done', body: 'All green', path: '/rex/s/b', tag: 'rex:b' };
+
+  expect(await push.relay(mac, notice)).toBe(true);
+  show({ chats: [chat('waiting')] });
+  await push.fire();
+  expect(apns.requests).toEqual([]);
+
+  desks = [];
+  expect(await push.relay(mac, notice)).toBe(true);
+  expect(apns.requests).toHaveLength(1);
 });
 
 it('limits how many notices one linked instance has sent on each minute', async () => {
@@ -1127,17 +1162,17 @@ it('lists the browsers and phones without their tokens, and stops sending to one
   expect(apns.browsers).toEqual([]);
 });
 
-it('keeps notices about the conversation in view, or all of them while the desktop is in front, off iPhones', async () => {
-  const { push, apns, show } = await phones();
+it('keeps notices about the conversation in view, or all of them while the owner is at the desk, off iPhones', async () => {
+  const { push, apns, show, seat } = await phones();
 
   await push.registerPhone(phoneOf(phoneToken, 'production'));
 
-  push.presence({ page: 'ios-0123456789abcdef', conversation: 'chat-1', desktopFocused: false });
+  push.presence({ page: 'ios-0123456789abcdef', conversation: 'chat-1' });
   show({ chats: [chat('waiting')] });
   await push.fire();
 
-  push.presence({ page: 'ios-0123456789abcdef', desktopFocused: false });
-  push.presence({ page: 'desk-page-01', desktopFocused: true });
+  push.presence({ page: 'ios-0123456789abcdef' });
+  seat('Rex');
   show({ chats: [chat('running')] });
   await push.fire();
   show({ chats: [chat('completed')] });
@@ -1369,8 +1404,8 @@ it('starts a Live Activity with the push-to-start token when work begins running
 const liveEvents = (apns: ReturnType<typeof fakeApnsRelay>) =>
   apns.activities().map((request) => request.payload.aps.event);
 
-it('tells the leader how each run here shows in its Live Activity, quiet while the owner sits at the desktop', async () => {
-  const { push } = await phones();
+it('tells the leader how each run here shows in its Live Activity, quiet while the owner is at the desk', async () => {
+  const { push, seat } = await phones();
 
   const dashboard: Dashboard = {
     tickets: [staged('running', 'plan')],
@@ -1383,7 +1418,7 @@ it('tells the leader how each run here shows in its Live Activity, quiet while t
 
   const away = await push.linkedActivities(dashboard);
 
-  push.presence({ page: 'page-0001', desktopFocused: true });
+  seat('Visor');
 
   const seated = await push.linkedActivities(dashboard);
   const [key] = away.keys();
@@ -1583,8 +1618,8 @@ it('sends a phone one start until its activity hands back a token, however many 
   expect(liveEvents(apns)).toEqual(['start', 'update']);
 });
 
-it("starts no Live Activity for the heartbeat's chat, or while the owner has the work in view or sits at the desktop", async () => {
-  const { push, apns, show } = await phones([staged('waiting', 'plan')], [chat('waiting')]);
+it("starts no Live Activity for the heartbeat's chat, or while the owner has the work in view or is at the desk", async () => {
+  const { push, apns, show, seat } = await phones([staged('waiting', 'plan')], [chat('waiting')]);
 
   await push.registerPhone(phoneOf(phoneToken, 'development'));
   await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
@@ -1593,12 +1628,12 @@ it("starts no Live Activity for the heartbeat's chat, or while the owner has the
   show({ chats: [{ ...chat('running'), origin: 'heartbeat' }] });
   await push.fire();
 
-  push.presence({ page: 'desk-page-01', desktopFocused: true });
+  seat('Rex');
   show({ tickets: [staged('running', 'implement')] });
   await push.fire();
 
-  push.presence({ page: 'desk-page-01', desktopFocused: false });
-  push.presence({ page: 'ios-0123456789abcdef', conversation: 'PROJ-7', desktopFocused: false });
+  seat(undefined);
+  push.presence({ page: 'ios-0123456789abcdef', conversation: 'PROJ-7' });
   show({ tickets: [staged('waiting', 'implement')] });
   await push.fire();
   show({ tickets: [staged('running', 'review')] });
@@ -1606,7 +1641,7 @@ it("starts no Live Activity for the heartbeat's chat, or while the owner has the
 
   expect(liveEvents(apns)).toEqual([]);
 
-  push.presence({ page: 'ios-0123456789abcdef', desktopFocused: false });
+  push.presence({ page: 'ios-0123456789abcdef' });
   show({ tickets: [staged('waiting', 'review')] });
   await push.fire();
   show({ tickets: [staged('running', 'review')] });

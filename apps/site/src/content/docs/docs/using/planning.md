@@ -106,6 +106,6 @@ Each event's **Remind me** chip sets None, At start, or 5, 10, 15, 30 minutes, 1
 ### Where notifications show
 
 - The Visor iPhone app, plus browsers and Home Screen web apps with **System alerts** on, get alerts even when Visor is closed. See [notifications](/docs/settings/instances/#notifications) for setup.
-- While a machine's desktop app is in front, Visor skips phone push for that machine. The Mac app still shows its own reminders regardless of focus.
+- While you're at a Mac with Visor or Rex in front and have used it in the last 5 minutes, Visor skips phone and browser push from every linked machine. See [notifications](/docs/settings/instances/#notifications). The Mac app still shows its own reminders regardless of focus.
 - Browsers without Web Push notify only while Visor is open in the background.
 - Across [linked instances](/docs/settings/instances/#link-instances), only the leader sends Home Assistant and Google reminders. When **Sync todos** or **Sync the calendar** is on, followers also hold back reminders for synced Visor todos and events so only the leader fires them. Each instance sends its own Visor reminders when sync is off or if the leader goes offline.

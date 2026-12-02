@@ -34,6 +34,8 @@ import type { LinkedNeedsNow } from '@visor/shared/linked-needs';
 import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
 import type { LinkedTodoRequest } from '@visor/shared/linked-todos';
 import { instanceHandle } from '@visor/shared/mentions';
+import { PUSH_DESK_PATH, PushDeskSchema } from '@visor/shared/push';
+import type { DeskApp } from '@visor/shared/push';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -606,6 +608,42 @@ const RUN_BUNDLE_MS = 10 * 60_000;
 
 type PeerChatPath = typeof LINK_CHAT_PATH | typeof LINK_CHATS_PATH | typeof LINK_REPORT_PATH;
 
+const DESK_MS = 10_000;
+
+const askDesks = async (state: LinkState) => {
+  const current = state.config;
+
+  if (!current) return [];
+
+  const answers = await Promise.all(
+    others(current.group, current.self).map(async (instance) => {
+      const answer = await call(
+        state,
+        instance.url,
+        PUSH_DESK_PATH,
+        {},
+        { timeoutMs: BRIEF_CALL_MS },
+      ).catch(() => undefined);
+
+      const app = PushDeskSchema.safeParse(answer).data?.app;
+
+      return app ? [{ instance: instance.name, app }] : [];
+    }),
+  );
+
+  return answers.flat();
+};
+
+const cachedDesks = (state: LinkState) => {
+  const asked = createPromiseCache<string, { instance: string; app: DeskApp }[]>({
+    ttlMs: DESK_MS,
+    now: state.now,
+    cacheErrors: true,
+  });
+
+  return () => asked.read(JSON.stringify(state.config?.group), () => askDesks(state));
+};
+
 const peerCalls = (state: LinkState) => ({
   ask: (url: string, path: PeerChatPath, body: unknown) =>
     call(state, member(state, url).url, path, body),
@@ -736,6 +774,7 @@ export const createLinkService = (options: LinkOptions) => {
     nowFor: async () => (options.nowItems ? await options.nowItems() : undefined),
     ...createLinkedFrameChats(state),
     linkedNow: onNow.read,
+    linkedDesks: cachedDesks(state),
     ...peerIdentity(state),
     ...peerCalls(state),
   };

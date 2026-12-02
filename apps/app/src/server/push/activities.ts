@@ -306,7 +306,7 @@ type SyncInput = {
   activities: ApnsStartToken[];
   starts: ApnsStartToken[];
   quiet: ReadonlySet<string>;
-  focused: boolean;
+  desk?: string;
   send: Send;
 };
 
@@ -353,7 +353,7 @@ const startReason = (id: string, input: SyncInput, sync: Sync) => {
 
   if (entry.quiet) return 'the owner is on it already';
 
-  return input.focused ? 'the desktop app has focus' : 'it starts one';
+  return input.desk ? `the owner is at the desk ${input.desk}` : 'it starts one';
 };
 
 const logBegan = (began: ReadonlySet<string>, input: SyncInput, sync: Sync) => {
@@ -381,7 +381,7 @@ const startActivities = async (began: ReadonlySet<string>, input: SyncInput, syn
   const content = contentOf(sync, undefined);
 
   const starts =
-    !input.focused && sync.entries.some((entry) => !entry.quiet && began.has(idOf(entry.run)));
+    !input.desk && sync.entries.some((entry) => !entry.quiet && began.has(idOf(entry.run)));
 
   if (!content || !starts) return input.starts;
 

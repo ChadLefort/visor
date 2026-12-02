@@ -25,22 +25,16 @@ it('takes what an open page shows, and refuses a report it can’t read', async 
 
   const routes = mountRoutes('/api', createPushRoutes(push));
 
-  const ok = await post(routes, {
-    page: 'phone-page-1',
-    conversation: 'chat-1',
-    desktopFocused: false,
-  });
+  const ok = await post(routes, { page: 'phone-page-1', conversation: 'chat-1' });
 
   expect(ok.status).toBe(200);
   expect(await ok.json()).toEqual({ ok: true, everyMs: PRESENCE_EVERY_MS });
-  expect(reports).toEqual([
-    { page: 'phone-page-1', conversation: 'chat-1', desktopFocused: false },
-  ]);
+  expect(reports).toEqual([{ page: 'phone-page-1', conversation: 'chat-1' }]);
 
   for (const bad of [
-    { page: 'x', desktopFocused: false },
-    { page: 'phone-page-1' },
-    { page: 'phone-page-1', desktopFocused: false, extra: 1 },
+    { page: 'x' },
+    { page: 'phone-page-1', conversation: '' },
+    { page: 'phone-page-1', extra: 1 },
   ]) {
     expect((await post(routes, bad)).status).toBe(400);
   }

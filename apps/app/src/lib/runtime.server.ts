@@ -25,6 +25,7 @@ import { watchLocalNetworkAfterLogin } from '~/server/local-backend/local-networ
 import { createBackendRestart } from '~/server/local-backend/restart';
 import { configureLogging } from '~/server/logging/logging';
 import { createMcpClientRows } from '~/server/mcp/client-rows';
+import { hostDesk } from '~/server/push/desk';
 import { openApplication } from '~/server/runtime/application';
 import type { Config } from '~/server/runtime/config';
 import { logLaunchTiming } from '~/server/runtime/launch-timing';
@@ -345,6 +346,7 @@ const openRuntimeApplication = async (
     lanAddress: () => state.sharing?.address(),
     frameLan: () => state.sharing?.address(),
     siteHost: () => state.sharing?.siteHost(),
+    desk: hostDesk(),
     // Only a backend has a LAN listener, made once its control socket starts.
     ...(state.backendRoot
       ? {

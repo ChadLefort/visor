@@ -122,6 +122,7 @@ export const sealedOverrides = ({
   },
   languageServer: async () => undefined,
   keychain: async () => false,
+  desk: async () => undefined,
   bitwarden: '',
   councilInstall: async () => true,
   speech: (chosenVoice) =>

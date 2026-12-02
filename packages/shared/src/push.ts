@@ -6,6 +6,7 @@ import { SITE_ORIGIN } from './site';
 import type { ChatOrigin } from './types';
 
 export const PUSH_RELAY_PATH = '/api/push/relay';
+export const PUSH_DESK_PATH = '/api/push/desk';
 
 /** Default stateless APNs relay for instances without their own Apple Push signing key. */
 export const DEFAULT_APNS_RELAY_URL = SITE_ORIGIN;
@@ -119,12 +120,15 @@ export type PushNotice = z.infer<typeof PushNoticeSchema>;
 export const PushPresenceSchema = z.strictObject({
   page: z.string().check(z.regex(/^[\w-]{8,64}$/)),
   conversation: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),
-  desktopFocused: z.boolean(),
 });
 
 export type PushPresence = z.infer<typeof PushPresenceSchema>;
 
 export const PRESENCE_EVERY_MS = 20_000;
+
+export const PushDeskSchema = z.strictObject({ app: z.nullable(z.enum(['Visor', 'Rex'])) });
+
+export type DeskApp = NonNullable<z.infer<typeof PushDeskSchema>['app']>;
 
 export const ApnsTokenSchema = z.string().check(z.regex(/^(?:[\da-fA-F]{2}){32,200}$/));
 

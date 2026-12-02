@@ -13,6 +13,7 @@ import type {
   ApnsEnvironment,
   ApnsRegister,
   ApnsRegistered,
+  DeskApp,
   PushDeviceView,
   PushNotice,
   PushPresence,
@@ -33,6 +34,7 @@ import { alertMessage, alertRequest, noticeConversation, relayedMessage } from '
 import type { Alert } from './apns-alerts';
 import { deviceFrom, MAX_DEVICES, parsePushConfig } from './config';
 import type { ApnsDevice, ApnsStartToken, PushConfig, PushSubscribe } from './config';
+import type { Desk } from './desk';
 import { createPushKey, signRuns } from './envelope';
 import { createNoticeWatch, nextNotice } from './notices';
 import { createPresence } from './presence';
@@ -63,7 +65,9 @@ type PushOptions = {
       | undefined;
     held?: () => HeldReminders;
     now?: () => Promise<LinkedNow>;
+    desks?: () => Promise<{ instance: string; app: DeskApp }[]>;
   };
+  desk?: Desk;
   fetch?: typeof fetch;
   apnsRelayUrl?: string;
 };
@@ -298,14 +302,31 @@ const masked = <T extends { title: string; body: string }>(notice: T): T => ({
   body: maskSecrets(notice.body),
 });
 
-const notify = async (state: PushState, said: PushNotice, dashboard?: Dashboard) => {
-  if (state.presence.desktopFocused()) {
-    logger.info('A notification for {path} was held back: the desktop app has focus.', {
-      path: said.path,
-    });
+const atDesk = async ({ options }: PushState) => {
+  const here = await options.desk?.();
 
-    return;
+  if (here) return `in ${here}`;
+
+  const there = (await options.link?.desks?.())?.[0];
+
+  return there ? `in ${there.app} on ${there.instance}` : undefined;
+};
+
+const heldAtDesk = async (state: PushState, path: string) => {
+  const desk = await atDesk(state);
+
+  if (desk) {
+    logger.info('A notification for {path} was held back: the owner is at the desk {desk}.', {
+      path,
+      desk,
+    });
   }
+
+  return Boolean(desk);
+};
+
+const notify = async (state: PushState, said: PushNotice, dashboard?: Dashboard) => {
+  if (!audience(state) || (await heldAtDesk(state, said.path))) return;
 
   const notice = masked(said);
 
@@ -338,6 +359,7 @@ const syncActivities = async (state: PushState, { dashboard, linked, now, quiet 
 
   const before = state.config;
   const verdicts = new Map<string, CredentialVerdict>();
+  const desk = await atDesk(state);
 
   const { activities, starts } = await state.activities.sync({
     dashboard,
@@ -346,7 +368,7 @@ const syncActivities = async (state: PushState, { dashboard, linked, now, quiet 
     activities: before.activities,
     starts: before.activityStarts,
     quiet,
-    focused: state.presence.desktopFocused(),
+    ...(desk ? { desk } : {}),
     // A Live Activity's push carries the credential of the phone it's on. Its token can reach here
     // before the phone has registered, which waits on App Attest, so it's kept for the next try;
     // a phone that goes away takes its activities with it.
@@ -406,11 +428,11 @@ const syncActivities = async (state: PushState, { dashboard, linked, now, quiet 
 const linkedActivities = async (state: PushState, dashboard: Dashboard) => {
   const now = Date.now();
   const quiet = new Set([...(await state.options.quietChats()), ...state.presence.viewing()]);
-  const focused = state.presence.desktopFocused();
+  const here = Boolean(await state.options.desk?.());
 
   return new Map(
     conversationsOf(dashboard).flatMap((ticket) => {
-      const activity = linkedActivity(ticket, now, focused || quiet.has(ticket.key));
+      const activity = linkedActivity(ticket, now, here || quiet.has(ticket.key));
 
       return activity ? [[ticket.key, activity] as const] : [];
     }),
@@ -583,6 +605,8 @@ const relay = async (state: PushState, url: string, input: unknown) => {
 
   const notice = masked(parseRequest(PushNoticeSchema, input, 'Send a title, body, path and tag.'));
 
+  if (await heldAtDesk(state, notice.path)) return true;
+
   const relayed = {
     title: `${instance.name} · ${notice.title}`,
     body: notice.body,
@@ -741,6 +765,7 @@ export const createPushService = (options: PushOptions) => {
     setApnsEnabled: (enabled: boolean) => setApnsEnabled(state, enabled),
     presence: (report: PushPresence) => state.presence.report(report),
     viewing: (target: string) => state.presence.viewing().has(target),
+    desk: async () => (await options.desk?.()) ?? null,
     announce: (notice: PushNotice) => void notify(state, notice),
     relay: (sender: string, input: unknown) => relay(state, sender, input),
     linkedActivities: (dashboard: Dashboard) => linkedActivities(state, dashboard),

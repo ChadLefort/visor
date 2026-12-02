@@ -28,6 +28,7 @@ import type { BackendRestart } from '~/server/local-backend/restart';
 import type { McpClientRows } from '~/server/mcp/client-rows';
 import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
 import type { CloneRepository } from '~/server/orchestration/clone';
+import type { Desk } from '~/server/push/desk';
 import type { RepositoryProvider } from '~/server/repositories/repositories';
 import type { Config } from '~/server/runtime/config';
 import type { SettingsRepository } from '~/server/settings/repository';
@@ -97,6 +98,7 @@ export type ApplicationOptions = {
   chatShell?: (cwd: string) => ExecutionEnv;
   languageServer?: (language: string) => Promise<LanguageServer | undefined>;
   keychain?: Security;
+  desk?: Desk;
   bitwarden?: string;
   councilInstall?: (worktree: string, signal?: AbortSignal) => Promise<boolean>;
   devices?: Devices;

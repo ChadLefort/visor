@@ -6,18 +6,17 @@ it('keeps what open pages show until they go quiet, or stop saying for 45 second
   let now = 0;
   const presence = createPresence(() => now);
 
-  presence.report({ page: 'phone-page', conversation: 'chat-1', desktopFocused: false });
-  presence.report({ page: 'desk-page', desktopFocused: true });
+  presence.report({ page: 'phone-page', conversation: 'chat-1' });
+  presence.report({ page: 'desk-page', conversation: 'chat-3' });
 
-  expect([...presence.viewing()]).toEqual(['chat-1']);
-  expect(presence.desktopFocused()).toBe(true);
+  expect([...presence.viewing()]).toEqual(['chat-1', 'chat-3']);
 
   // The desk's page goes to the background; the phone keeps saying.
-  presence.report({ page: 'desk-page', desktopFocused: false });
-  expect(presence.desktopFocused()).toBe(false);
+  presence.report({ page: 'desk-page' });
+  expect([...presence.viewing()]).toEqual(['chat-1']);
 
   now = 30_000;
-  presence.report({ page: 'phone-page', conversation: 'chat-2', desktopFocused: false });
+  presence.report({ page: 'phone-page', conversation: 'chat-2' });
   expect([...presence.viewing()]).toEqual(['chat-2']);
 
   now = 80_000;
@@ -31,7 +30,6 @@ it('holds no more than 32 pages, so a flood of made-up ones can’t grow it', ()
     presence.report({
       page: `page-${index}0000`,
       conversation: `chat-${index}`,
-      desktopFocused: false,
     });
   }
 

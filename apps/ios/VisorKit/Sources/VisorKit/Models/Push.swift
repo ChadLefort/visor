@@ -46,7 +46,7 @@ extension VisorClient {
   public func present(_ key: String?, page: String) async throws -> Duration {
     nonisolated struct Answer: Decodable { let everyMs: Int }
 
-    var body: [String: JSONValue] = ["page": .string(page), "desktopFocused": .bool(false)]
+    var body: [String: JSONValue] = ["page": .string(page)]
 
     if let key { body["conversation"] = .string(key) }
 

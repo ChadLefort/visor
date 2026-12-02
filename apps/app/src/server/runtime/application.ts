@@ -984,7 +984,13 @@ const createInstanceServices = (
     quietChats: () => quietChats(core),
     externalCalendars: core.calendarSources.external,
     instances: async () => (await core.readSettings()).instances ?? [],
-    link: { forward: link.forward, held: link.heldReminders, now: link.linkedNow },
+    link: {
+      forward: link.forward,
+      held: link.heldReminders,
+      now: link.linkedNow,
+      desks: link.linkedDesks,
+    },
+    ...(core.options.desk ? { desk: core.options.desk } : {}),
     apnsRelayUrl: resolveApnsRelayUrl(core.options.apnsRelayUrl),
   });
 

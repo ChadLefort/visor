@@ -5,6 +5,7 @@ import {
   ApnsToggleSchema,
   ApnsUnregisterSchema,
   PRESENCE_EVERY_MS,
+  PUSH_DESK_PATH,
   PUSH_RELAY_PATH,
   PushDeviceRemoveSchema,
   PushPresenceSchema,
@@ -66,8 +67,10 @@ export const createPushRelayRoutes = (
   app: ReturnType<typeof createPushService>,
   link: Parameters<typeof linked>[0],
 ) =>
-  new Hono<LinkedEnv>().post(PUSH_RELAY_PATH, linked(link), async (c) =>
-    (await app.relay(c.var.caller.url, await readBody(c.req.raw)))
-      ? c.json({ sent: true })
-      : c.json(UNKNOWN_INSTANCE, 401),
-  );
+  new Hono<LinkedEnv>()
+    .post(PUSH_RELAY_PATH, linked(link), async (c) =>
+      (await app.relay(c.var.caller.url, await readBody(c.req.raw)))
+        ? c.json({ sent: true })
+        : c.json(UNKNOWN_INSTANCE, 401),
+    )
+    .post(PUSH_DESK_PATH, linked(link), async (c) => c.json({ app: await app.desk() }));
