@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { defineDoc } from '@earendil-works/pi-durable';
+import { getLogger } from '@logtape/logtape';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
 import { linkDayChat, localDay, machineTimeZone } from '~/server/chats/day-chats';
@@ -40,6 +41,21 @@ const STILL_ON_IT_THERE: VoiceReply = {
 };
 
 const FOLLOW_MS = 60_000;
+
+const logger = getLogger(['visor', 'home-assistant', 'voice']);
+
+const logAnswer = (dispatched: SentVoice, spoken: boolean, answer: VoiceReply, ms: number) =>
+  logger.info('A {how} voice request in {chat} was {outcome} after {ms} ms.', {
+    how: spoken ? 'spoken' : 'typed',
+    chat: dispatched.chat,
+    outcome:
+      answer === STILL_ON_IT || answer === STILL_ON_IT_THERE
+        ? 'still running, so its answer waits in the chat'
+        : 'answered',
+    ms,
+    followed: dispatched.followed,
+    quiet: spoken && !dispatched.followed,
+  });
 
 export type VoiceRequest = { text: string; spoken?: boolean };
 
@@ -277,11 +293,22 @@ export const createVoice = (options: VoiceOptions) => {
       // The caller receives the failure; later voice requests must still run.
     });
 
-    const dispatched = await sent;
+    const started = now();
+
+    const dispatched = await sent.catch((error: unknown) => {
+      logger.warning('A {how} voice request could not reach its chat: {error}', {
+        how: spoken ? 'spoken' : 'typed',
+        error,
+      });
+
+      throw error;
+    });
 
     if (!dispatched.followed) await markSpoken(options, dispatched.chat, spoken);
 
     const answer = await awaitVoiceReply(options, now, dispatched, asked);
+
+    logAnswer(dispatched, spoken, answer, now() - started);
 
     if (dispatched.followed && answer.listen) followLease.set(dispatched.chat);
 
