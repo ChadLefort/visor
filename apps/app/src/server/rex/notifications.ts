@@ -163,7 +163,7 @@ export const buildRexDoneNotice = (pane: PaneNotice): PushNotice => {
 type RexNotifierOptions = {
   rex: Pick<RexBridge, 'hasSocket' | 'watchSocket' | 'sessions' | 'watch' | 'paneInfo' | 'screen'>;
   terminalChat: Pick<TerminalChatService, 'peekPane'>;
-  announce: (notice: PushNotice) => void;
+  announce: (notice: PushNotice) => Promise<void>;
   isViewing?: (target: string) => boolean;
   debounceMs?: number;
   reconnectMs?: number;
@@ -237,7 +237,7 @@ const inspectAndAnnounce = async (
 
     const notice = await NOTICES[status](options, { session, block, info });
 
-    if (still()) options.announce(notice);
+    if (still()) void options.announce(notice);
   } catch (error) {
     logger.debug('Could not inspect Rex pane {block}: {error}', { block, error });
   }

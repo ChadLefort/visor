@@ -248,7 +248,7 @@ const pairingFor = (node: Node) =>
     found: node.sharing.found,
     link: node.link,
     adoptGroup: node.sharing.adoptGroup,
-    notify: () => undefined,
+    notify: async () => {},
     fetch: transport,
   });
 

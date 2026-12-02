@@ -56,7 +56,6 @@ export type DesktopBrowserBridge = {
   /** Read-only OS status; never prompts or changes the notification preference. */
   notificationPermission?: () => Promise<DesktopNotificationPermission>;
   macPermission?: (action: MacPermissionAction) => Promise<void>;
-  dismissNotification: (id: string) => void;
   onNavigate: (listener: (target: DesktopNavigationTarget) => void) => () => void;
   onMenu: (listener: (action: DesktopMenuAction) => void) => () => void;
   placeButtons: (spot: DesktopFrameButtons) => void;

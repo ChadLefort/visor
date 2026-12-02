@@ -11,8 +11,6 @@ export type SystemNotice = {
 
 const TASK_BODY = 'Open Visor to review this task.';
 
-export type NotificationDelivery = { close: () => void };
-
 const browserNotificationSupport = () =>
   typeof window !== 'undefined' && window.isSecureContext && 'Notification' in window;
 
@@ -21,10 +19,7 @@ const nativeNotificationSupport = () => Boolean(desktopBridge()?.capabilities.no
 export const systemNotificationSupport = () =>
   nativeNotificationSupport() || browserNotificationSupport();
 
-export const deliverBrowserNotification = async (
-  notice: SystemNotice,
-  onOpen: () => void,
-): Promise<NotificationDelivery> => {
+export const deliverBrowserNotification = async (notice: SystemNotice, onOpen: () => void) => {
   const desktop = desktopBridge();
 
   if (desktop?.capabilities.notifications) {
@@ -37,7 +32,7 @@ export const deliverBrowserNotification = async (
 
     if (!accepted) throw new Error('Native notification was not accepted.');
 
-    return { close: () => desktop.dismissNotification(notice.id) };
+    return;
   }
 
   const registration = await navigator.serviceWorker?.getRegistration();
@@ -52,16 +47,7 @@ export const deliverBrowserNotification = async (
   if (registration?.active) {
     await registration.showNotification(notice.title, options);
 
-    return {
-      close: () => {
-        void registration
-          .getNotifications({ tag: notice.id })
-          .then((notifications) => {
-            for (const notification of notifications) notification.close();
-          })
-          .catch(() => {});
-      },
-    };
+    return;
   }
 
   const notification = new Notification(notice.title, options);
@@ -71,6 +57,4 @@ export const deliverBrowserNotification = async (
     window.focus();
     onOpen();
   };
-
-  return { close: () => notification.close() };
 };

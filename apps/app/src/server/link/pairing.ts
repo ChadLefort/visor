@@ -44,7 +44,7 @@ export type PairingOptions = {
     pin: (ca: string) => Promise<void>;
   };
   adoptGroup: (holder: string) => Promise<void>;
-  notify: (notice: { title: string; body: string; path: string; tag: string }) => void;
+  notify: (notice: { title: string; body: string; path: string; tag: string }) => Promise<void>;
   fetch?: typeof fetch;
   now?: () => number;
 };
@@ -477,7 +477,7 @@ const revealed = async (
   });
 
   if (state.allowNotice()) {
-    state.options.notify({
+    void state.options.notify({
       title: `${incoming.name} wants to link`,
       body: `Code ${incoming.expected}. Approve it in Visor if ${incoming.name} shows the same code.`,
       path: '/settings/instances',

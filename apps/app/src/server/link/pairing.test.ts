@@ -92,7 +92,9 @@ const side = (
     adoptGroup: async (holder) => {
       calls.adopted.push(holder);
     },
-    notify: ({ body, tag }) => calls.notes.push({ body, tag }),
+    notify: async ({ body, tag }) => {
+      calls.notes.push({ body, tag });
+    },
     fetch: wired(wire, url),
   };
 
@@ -399,7 +401,7 @@ const optionsOf = (url: string, ca: string): PairingOptions => ({
     pin: async () => {},
   },
   adoptGroup: async () => {},
-  notify: () => {},
+  notify: async () => {},
 });
 
 test("a device in between that swaps an authority can't make the code match", async () => {

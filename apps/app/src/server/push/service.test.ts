@@ -906,7 +906,7 @@ it('masks what looks like a secret in a notice on its way to phones, here and fr
 
   const own = apns.nextRequest();
 
-  push.announce(notice);
+  await push.announce(notice);
 
   expect(opened(await own, pushKey)).toMatchObject({
     title: 'Claude needs approval · token=[REDACTED]',
@@ -927,7 +927,7 @@ it('masks what looks like a secret in a notice it forwards to the instance that 
 
   await mac.push.start();
   mac.finish();
-  mac.push.announce({
+  await mac.push.announce({
     title: 'Link request',
     body: 'password=hunter2hunter2',
     path: '/settings/instances',
@@ -965,7 +965,7 @@ it('sends a terminal notice to phones only, since no browser has a page for it',
 
   const toPhone = apns.nextRequest();
 
-  push.announce(rex);
+  await push.announce(rex);
   expect(opened(await toPhone, pushKey)).toMatchObject({ path: rex.path });
   expect(await push.relay(signed, rex)).toBe(true);
   expect(apns.requests).toHaveLength(2);
@@ -994,14 +994,13 @@ it('keeps every notice off phones and browsers while the desktop app shows it at
 
   const desktop = desktopApp(push);
 
-  push.announce({ ...reply, tag: 'reply' });
-  push.announce({ ...prompt, tag: 'link' });
-  await Bun.sleep(5);
+  await push.announce({ ...reply, tag: 'reply' });
+  await push.announce({ ...prompt, tag: 'link' });
   seat();
 
   const away = apns.nextRequest();
 
-  push.announce({ ...reply, tag: 'away' });
+  await push.announce({ ...reply, tag: 'away' });
 
   expect((await away).collapseId).toBe(collapseIdFor('away', pushKey));
   expect(apns.requests).toHaveLength(1);
@@ -1018,7 +1017,12 @@ it('sends notices while the owner is at this Mac with no desktop app listening',
 
   const sent = apns.nextRequest();
 
-  push.announce({ title: 'Morning briefing', body: 'Replied', path: '/chat/chat-9', tag: 'b' });
+  await push.announce({
+    title: 'Morning briefing',
+    body: 'Replied',
+    path: '/chat/chat-9',
+    tag: 'b',
+  });
 
   expect((await sent).collapseId).toBe(collapseIdFor('b', pushKey));
 });
@@ -1032,13 +1036,12 @@ it('holds a Rex notice back only while Rex is open on this Mac the owner is at, 
   const rex = { title: 'Claude is done', body: 'All green', path: '/rex/s/b', tag: 'rex:b' };
 
   seat(WITH_REX);
-  push.announce(rex);
-  await Bun.sleep(5);
+  await push.announce(rex);
   seat(AT_MAC);
 
   const sent = apns.nextRequest();
 
-  push.announce(rex);
+  await push.announce(rex);
   await sent;
 
   expect(apns.requests).toHaveLength(1);
@@ -1096,7 +1099,7 @@ it('sends to phones when the desktop app here couldn’t take the notice', async
 
   const sent = apns.nextRequest();
 
-  push.announce({ title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' });
+  await push.announce({ title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' });
   await sent;
 
   expect(apns.requests).toHaveLength(1);
@@ -1133,7 +1136,7 @@ it('keeps its own notice off phones only once a linked Mac took it, as the leade
   });
 
   await push.registerPhone(phoneOf(phoneToken, 'production'));
-  push.announce({ title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' });
+  await push.announce({ title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' });
   await push.fire();
   expect(apns.requests).toEqual([]);
 
@@ -1141,7 +1144,7 @@ it('keeps its own notice off phones only once a linked Mac took it, as the leade
 
   const sent = apns.nextRequest();
 
-  push.announce({ title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'd' });
+  await push.announce({ title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'd' });
   await sent;
 });
 
@@ -1167,9 +1170,9 @@ it('forwards a notice its desktop app showed, saying so, but not one Rex here te
   await push.start();
   seat(WITH_REX);
   desktopApp(push);
-  push.announce({ title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' });
+  await push.announce({ title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' });
   await sent(1);
-  push.announce({ title: 'Done', body: 'All green', path: '/rex/s/b', tag: 'r' });
+  await push.announce({ title: 'Done', body: 'All green', path: '/rex/s/b', tag: 'r' });
   await sent(1);
 
   expect(JSON.parse(posted[0]?.body ?? '{}')).toMatchObject({ path: '/chat/c', told: true });
@@ -1361,7 +1364,7 @@ it('persists the iPhone notifications opt-in toggle and sends nothing while off'
     relayUrl: 'https://visor-push.example.com',
   });
 
-  push.announce({ title: 'Quiet', body: 'Off by default', path: '/chat/c1', tag: 'c1' });
+  await push.announce({ title: 'Quiet', body: 'Off by default', path: '/chat/c1', tag: 'c1' });
   expect(apns.requests).toHaveLength(0);
 
   expect(await push.setApnsEnabled(true)).toMatchObject({
@@ -1372,7 +1375,7 @@ it('persists the iPhone notifications opt-in toggle and sends nothing while off'
 
   const delivered = apns.nextRequest();
 
-  push.announce({
+  await push.announce({
     title: 'Antigravity has a question · visor',
     body: 'Deploy now?\n1. Yes\n2. No',
     path: '/rex/s1/b1',

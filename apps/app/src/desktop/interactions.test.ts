@@ -147,7 +147,7 @@ const fixture = () => {
   return { host, send, notified, dismissed, scripts, activations: () => activations };
 };
 
-test('notification clicks open their page once and dismissals only touch sent notifications', async () => {
+test('notification clicks open their page once, and the window clears the ones still showing', async () => {
   const f = fixture();
 
   f.send('notify', { ...notification, target: { path: 'https://evil.invalid' } });
@@ -159,16 +159,13 @@ test('notification clicks open their page once and dismissals only touch sent no
     id: 'PROJ-124:blocked',
     target: { path: '/development/PROJ-124' },
   });
-  f.send('dismiss', 'unrelated');
-  f.send('dismiss', notification.id);
-  expect(f.dismissed).toEqual([notification.id]);
-
-  f.host.clickNotification(notification.id);
-  expect(f.activations()).toBe(0);
   f.host.clickNotification('PROJ-124:blocked');
   f.host.clickNotification('PROJ-124:blocked');
   expect(f.activations()).toBe(1);
   expect(f.scripts.at(-1)).toContain('"target":{"path":"/development/PROJ-124"}');
+
+  f.host.clear();
+  expect(f.dismissed).toEqual([notification.id]);
 
   f.send('permission');
   await Bun.sleep(0);
@@ -443,7 +440,7 @@ test("another instance's token only switches, even sent straight to the host", (
   expect(f.notified).toEqual([notification.id]);
 });
 
-test('a linked instance’s notification clicked opens its page there', () => {
+test('a linked instance’s notification clicked opens its page there, a reminder or fallback included', () => {
   const opened: string[] = [];
   const tower = 'https://visor-tower.example.com';
 
@@ -459,14 +456,22 @@ test('a linked instance’s notification clicked opens its page there', () => {
     adapter: { activate: () => {}, notify: () => {}, open: (url) => opened.push(url) },
   });
 
-  host.receive({
-    token,
-    kind: 'notify',
-    payload: { ...notification, target: { path: '/chat/chat-9', instance: tower } },
-  });
-  host.clickNotification(notification.id);
+  const reminder = '/calendar?date=2026-11-07&home=calendar.work%7Cstandup%7C1';
 
-  expect(opened).toEqual([`${tower}/chat/chat-9`]);
+  for (const [id, path] of [
+    ['chat', '/chat/chat-9'],
+    ['reminder', reminder],
+    ['fallback', '/bot/heartbeat'],
+  ] as const) {
+    host.receive({
+      token,
+      kind: 'notify',
+      payload: { ...notification, id, target: { path, instance: tower } },
+    });
+    host.clickNotification(id);
+  }
+
+  expect(opened).toEqual([`${tower}/chat/chat-9`, `${tower}${reminder}`, `${tower}/bot/heartbeat`]);
 });
 
 test('a notification clicked while another instance is shown comes home to its page', () => {

@@ -19,7 +19,18 @@ final class Presence {
 
     guard !away else { return nil }
 
-    return try? await client?.present(key, page: page)
+    let every = try? await client?.present(key, page: page)
+
+    // oxlint-disable-next-line visor/comments
+    // The app can go to the background, or move on, while this report is out; it lands after
+    // what was said since, so the server hears again what's true now.
+    if let client, away || told?.key != key {
+      let current = away ? nil : told.flatMap { $0.client === client ? $0.key : nil }
+
+      Notifications.tell(client) { [page] in try await $0.present(current, page: page) }
+    }
+
+    return every
   }
 
   func leave(_ screen: OnScreen, on client: VisorClient?) {

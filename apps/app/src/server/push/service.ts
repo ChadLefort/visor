@@ -907,7 +907,7 @@ export const createPushService = (options: PushOptions) => {
 
       return { told: shown && (await deskHere(state)).active };
     },
-    announce: (notice: PushNotice) => void notify(state, notice),
+    announce: (notice: PushNotice) => notify(state, notice),
     relay: (sender: string, input: unknown) => relay(state, sender, input),
     linkedActivities: (dashboard: Dashboard) => linkedActivities(state, dashboard),
   };

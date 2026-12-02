@@ -244,7 +244,9 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
         ],
       }),
     },
-    announce: (notice) => announced.push(notice),
+    announce: async (notice) => {
+      announced.push(notice);
+    },
     isViewing: (target) => {
       if (target === rexPaneKey(SESSION, BLOCK)) {
         viewingChecks += 1;
@@ -335,7 +337,7 @@ test('waits for Rex to open its socket instead of retrying on a timer', async ()
       screen: async () => ({ columns: 80, rows: 24, vt: '' }),
     },
     terminalChat: { peekPane: async () => undefined },
-    announce: () => {},
+    announce: async () => {},
     reconnectMs: 0,
   });
 
@@ -388,7 +390,9 @@ test('announces a finished turn once, unless the pane is open or it never worked
       screen: async () => ({ columns: 80, rows: 24, vt: '' }),
     },
     terminalChat: { peekPane: async () => ({ harness: 'claude', name: 'Claude', tools: [] }) },
-    announce: (notice) => announced.push(notice),
+    announce: async (notice) => {
+      announced.push(notice);
+    },
     isViewing: (target) => viewing && target === rexPaneKey(SESSION, BLOCK),
     debounceMs: 5,
   });

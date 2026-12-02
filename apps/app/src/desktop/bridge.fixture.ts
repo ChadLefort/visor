@@ -8,7 +8,6 @@ export const fakeDesktopBridge = (
   switchInstance: () => {},
   notify: () => false,
   requestNotificationPermission: async () => 'unavailable',
-  dismissNotification: () => {},
   onNavigate: () => () => {},
   onMenu: () => () => {},
   placeButtons: () => {},

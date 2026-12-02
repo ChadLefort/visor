@@ -82,20 +82,13 @@ const SwitchSchema = z.union([
   z.object({ url: z.string(), page: z.string().optional() }),
 ]);
 
-const switchInstance = (
-  {
-    adapter,
-    instances,
-    bridges,
-    view,
-  }: Pick<InteractionContext, 'adapter' | 'instances' | 'bridges' | 'view'>,
-  payload: unknown,
+type Switching = Pick<InteractionContext, 'adapter' | 'instances' | 'bridges' | 'view'>;
+
+const openInstance = (
+  { adapter, instances, bridges, view }: Switching,
+  url: string,
+  page: string,
 ) => {
-  const target = SwitchSchema.safeParse(payload);
-
-  if (!target.success) return;
-
-  const { url, page = '' } = target.data;
   const instance = instances().find((listed) => listed.url === url);
 
   if (!instance) return;
@@ -107,10 +100,22 @@ const switchInstance = (
     return;
   }
 
-  const opens = isLinkedSignInPage(page) || isItemPage(page) ? page : (settingsPage(page) ?? '/');
-
-  adapter.open?.(`${url}${opens}`);
+  adapter.open?.(`${url}${page}`);
   view.shown = url;
+};
+
+const switchInstance = (context: Switching, payload: unknown) => {
+  const target = SwitchSchema.safeParse(payload);
+
+  if (!target.success) return;
+
+  const { url, page = '' } = target.data;
+
+  openInstance(
+    context,
+    url,
+    isLinkedSignInPage(page) || isItemPage(page) ? page : (settingsPage(page) ?? '/'),
+  );
 };
 
 const applyLook = (
@@ -128,7 +133,7 @@ const applyLook = (
 
 const handleNotification = (
   { adapter, tickets, deliver }: Pick<InteractionContext, 'adapter' | 'tickets' | 'deliver'>,
-  kind: 'permission' | 'permission-status' | 'notify' | 'dismiss',
+  kind: 'permission' | 'permission-status' | 'notify',
   payload: unknown,
 ) => {
   switch (kind) {
@@ -149,12 +154,6 @@ const handleNotification = (
 
       tickets.set(payload.id, payload.target);
       adapter.notify({ id: payload.id, title: payload.title, body: payload.body });
-
-      return;
-    case 'dismiss':
-      if (typeof payload !== 'string' || !tickets.delete(payload)) return;
-
-      adapter.dismiss?.(payload);
   }
 };
 
@@ -225,7 +224,6 @@ const handleInteraction = (context: InteractionContext, kind: unknown, payload: 
     case 'permission':
     case 'permission-status':
     case 'notify':
-    case 'dismiss':
       handleNotification({ adapter, tickets, deliver }, kind, payload);
 
       return;
@@ -379,7 +377,7 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
       adapter.activate();
 
       if (target.instance) {
-        switchInstance(context, { url: target.instance, page: target.path });
+        openInstance(context, target.instance, target.path);
 
         return;
       }
