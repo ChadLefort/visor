@@ -111,7 +111,7 @@ export const answerText = async (
   tx: Tx,
   child: ConversationId,
   settled: SettledSubmissionRecord,
-) => {
+): Promise<{ answered: boolean; text: string; ending?: string }> => {
   const answer =
     settled.status === 'done' && settled.type === 'input'
       ? saidIn(await tx.entry(AssistantEntry, settled.answer))
@@ -128,6 +128,7 @@ export const answerText = async (
 
   return {
     answered: false,
+    ending,
     text: turn?.said ? `${ending}\n\nThe last it said:\n\n${turn.said}` : ending,
   };
 };

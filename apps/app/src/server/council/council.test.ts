@@ -70,6 +70,10 @@ const AGENT_CALLS: Record<string, ReturnType<typeof fauxToolCall>[]> = {
   'How is the council going?': [fauxToolCall('council_status', {})],
   'Stop Worker 2': [fauxToolCall('stop_council', { member: 'Worker 2' })],
   'Stop the council': [fauxToolCall('stop_council', {})],
+  'Run the local council': [
+    fauxToolCall('tool_search', { query: 'start council' }),
+    fauxToolCall('start_council', { council: 'local', request: 'Take your time.' }),
+  ],
 };
 
 const agentCall = (
@@ -549,6 +553,25 @@ test("the agent starts a council on the owner's word, says how it goes, and stop
     ),
   );
 
+  const conversation = await app.harness.conversation(
+    await app.conversations.conversationId(key),
+    context,
+  );
+
+  await conversation?.submit(
+    {
+      type: 'input',
+      content: 'Run the quick council',
+      whenBusy: 'followUp',
+      requestId: 'not-the-owner',
+    },
+    context,
+  );
+  await settleChat(app, key);
+
+  expect(seen.filter((text) => text.includes("haven't written since"))).toHaveLength(2);
+  expect((await app.conversations.snapshot(key)).council?.runs).toHaveLength(1);
+
   await say('How is the council going?');
 
   expect(seen).toContainEqual(
@@ -570,7 +593,23 @@ test("the agent starts a council on the owner's word, says how it goes, and stop
   expect(council?.runs[0]).toMatchObject({ council: 'quick', phase: 'stopped' });
   expect(
     messages.filter(({ role, text }) => role === 'assistant' && text === 'Done.'),
-  ).toHaveLength(3);
+  ).toHaveLength(4);
+});
+
+test("a council from the project's own files starts only from its card", async () => {
+  const { app, root, seen } = await openCouncilApp(undefined, true);
+
+  await mkdir(join(root, '.visor', 'councils'), { recursive: true });
+  await writeFile(join(root, '.visor', 'councils', 'local.md'), QUICK);
+  await app.jira.createTicket({ key: 'PROJ-1', summary: 'Change it', description: '' });
+  await settleChat(app, 'PROJ-1');
+  await app.conversations.message('PROJ-1', 'Run the local council', 'followUp', 'owner-1');
+  await settleChat(app, 'PROJ-1');
+
+  expect(seen).toContainEqual(
+    expect.stringContaining("The local council comes from this project's own files"),
+  );
+  expect((await app.conversations.snapshot('PROJ-1')).council?.runs ?? []).toEqual([]);
 });
 
 test("the conversation's Stop stops a working council, which then holds nothing up", async () => {

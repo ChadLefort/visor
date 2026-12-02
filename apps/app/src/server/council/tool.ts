@@ -108,7 +108,19 @@ const createStartCouncilTool = (
       // The ticket's text and other senders can ask for anything; only the owner's word starts one.
       if (!item.ownerReplied) {
         throw new Error(
-          "Only the owner starts a council, and they haven't written since this work started. Call propose_council so they start it from its card.",
+          "Only the owner starts a council, and they haven't written since this work or its last council started. Call propose_council so they start it from its card.",
+        );
+      }
+
+      const named = (await conversationSources(dependencies, id)).councils.find(
+        (each) => each.name.toLowerCase() === args.council.toLowerCase(),
+      );
+
+      // oxlint-disable-next-line visor/comments
+      // A project's own council files come with the code under work, so they never run unseen.
+      if (named?.scope === 'project') {
+        throw new Error(
+          `The ${named.name} council comes from this project's own files, so only the owner starts it. Call propose_council so they start it from its card.`,
         );
       }
 
