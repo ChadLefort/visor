@@ -93,6 +93,7 @@ public struct NewChat: Encodable, Sendable {
   public var agent: AgentSettings?
   public var sideOf: String?
   public var handOffMentioned: Bool?
+  public var context: String?
 
   public init(
     content: String, links: NewChatLinks? = nil, planningSource: PlanningSource? = nil,

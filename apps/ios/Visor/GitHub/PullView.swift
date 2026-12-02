@@ -15,6 +15,8 @@ struct PullView: View {
   @State private var closing = false
   @State private var changing = false
   @State private var mergeNote: String?
+  @State private var describing = false
+  @State private var asking = false
 
   var body: some View {
     List { sections }
@@ -91,18 +93,32 @@ struct PullView: View {
       }
       .listRowBackground(Palette.panel)
 
-      if !detail.reviewers.isEmpty { reviewers(detail) }
+      PullReviewersSection(repository: repository, detail: detail) { await load() }
+
+      PullLabelsSection(repository: repository, detail: detail) { await load() }
 
       if let stack = detail.stack { stackSection(stack) }
 
-      Section("Description") {
+      Section {
         if detail.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
           Text("No description.").foregroundStyle(Palette.dim)
         } else {
           GitHubText(text: detail.body, images: .github(repository: repository, number: number))
         }
+      } header: {
+        HStack {
+          Text("Description")
+          Spacer()
+
+          if detail.editable == true {
+            Button("Edit") { describing = true }.font(.subheadline).accessibilityLabel("Edit description")
+          }
+        }
       }
       .listRowBackground(Palette.panel)
+      .sheet(isPresented: $describing) {
+        PullDescriptionSheet(repository: repository, number: number, body: detail.body) { await load() }
+      }
 
       if !detail.comments.isEmpty { comments(detail.comments) }
 
@@ -150,7 +166,7 @@ struct PullView: View {
         .font(.mono(12))
         .foregroundStyle(Palette.muted)
 
-        actionButtons(pull)
+        actionButtons(detail)
       }
       .padding(.vertical, 4)
     }
@@ -186,28 +202,6 @@ struct PullView: View {
       }
       .accessibilityElement(children: .combine)
       .accessibilityLabel("Based on \(stack.base)")
-    }
-    .listRowBackground(Palette.panel)
-  }
-
-  private func reviewers(_ detail: GithubPullDetail) -> some View {
-    Section("Reviewers") {
-      ForEach(detail.reviewers) { reviewer in
-        HStack(spacing: 10) {
-          if reviewer.team != nil {
-            Image(systemName: "person.3").foregroundStyle(Palette.dim).frame(width: 24)
-          } else {
-            PersonPhoto(name: reviewer.login, photo: reviewer.avatar, source: .github, size: 24)
-          }
-
-          Text(reviewer.team.map { "\($0) team" } ?? reviewer.login).foregroundStyle(Palette.text)
-
-          Spacer()
-
-          Text(Self.reviewLabel(reviewer.state)).font(.caption.weight(.semibold))
-            .foregroundStyle(Self.reviewTint(reviewer.state))
-        }
-      }
     }
     .listRowBackground(Palette.panel)
   }
@@ -324,8 +318,23 @@ struct PullView: View {
     .listRowBackground(Palette.panel)
   }
 
-  private func actionButtons(_ pull: GithubPull) -> some View {
-    HStack(spacing: 8) {
+  private func actionButtons(_ detail: GithubPullDetail) -> some View {
+    let pull = detail.pull
+
+    return HStack(spacing: 8) {
+      Button {
+        Task {
+          asking = true
+          await app.chat(about: detail, guided: false)
+          asking = false
+        }
+      } label: {
+        Text("Ask Visor").frame(maxWidth: .infinity)
+      }
+      .buttonStyle(.glass)
+      .disabled(asking)
+      .accessibilityIdentifier("pull-ask-visor")
+
       // Handed to the system, so the GitHub app takes it when it's installed.
       if let link = URL(string: pull.url) {
         Button {

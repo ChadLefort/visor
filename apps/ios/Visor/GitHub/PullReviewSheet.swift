@@ -34,11 +34,22 @@ struct PullReviewSheet: View {
         }
 
         Section("Comment") {
-          TextField(event == .approve ? "Optional" : "Leave a comment", text: $text, axis: .vertical)
-            .lineLimit(4...12)
-            .focused($typing)
+          TextField(
+            event == .approve || !comments.isEmpty ? "Optional" : "Leave a comment", text: $text, axis: .vertical
+          )
+          .lineLimit(4...12)
+          .focused($typing)
         }
         .listRowBackground(Palette.panel)
+
+        if !comments.isEmpty {
+          Label(
+            comments.count == 1 ? "1 file comment goes with it" : "\(comments.count) file comments go with it",
+            systemImage: "text.bubble"
+          )
+          .foregroundStyle(Palette.muted)
+          .listRowBackground(Palette.panel)
+        }
 
         if let problem {
           Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Palette.red)
@@ -53,7 +64,7 @@ struct PullReviewSheet: View {
         ToolbarItem(placement: .confirmationAction) {
           Button(event.label) { Task { await submit() } }
             .buttonStyle(.glassProminent)
-            .disabled(sending || !event.accepts(text))
+            .disabled(sending || !event.accepts(text, comments: comments.count))
             .accessibilityIdentifier("pull-review-submit")
         }
       }
@@ -63,8 +74,14 @@ struct PullReviewSheet: View {
     .presentationDetents([.medium, .large])
   }
 
+  private var draftKey: String { PullReviewDrafts.key(repository, number) }
+
+  private var comments: [GithubReviewComment] { app.reviewDrafts.comments(draftKey) }
+
   private func submit() async {
     guard let client = app.client else { return }
+
+    let sent = comments
 
     sending = true
     problem = nil
@@ -73,13 +90,15 @@ struct PullReviewSheet: View {
 
     do {
       try await client.reviewPull(
-        repository, number, event: event, head: head, body: text.trimmingCharacters(in: .whitespacesAndNewlines))
+        repository, number, event: event, head: head, body: text.trimmingCharacters(in: .whitespacesAndNewlines),
+        comments: sent)
     } catch {
       problem = VisorError.reaching(client.host, failed: error)?.message
 
       return
     }
 
+    app.reviewDrafts.remove(Set(sent.map(\.id)), from: draftKey)
     dismiss()
     await reviewed()
   }

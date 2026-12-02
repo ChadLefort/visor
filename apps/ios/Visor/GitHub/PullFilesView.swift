@@ -17,6 +17,8 @@ struct PullFilesView: View {
   @State private var queued: [String: Int] = [:]
   @State private var marking: Task<Void, Never>?
   @State private var resolving: Set<String> = []
+  @State private var writing: GithubReviewComment?
+  @State private var guiding = false
 
   var body: some View {
     ScrollViewReader { proxy in
@@ -28,6 +30,9 @@ struct PullFilesView: View {
           }
         }
     }
+    .sheet(item: $writing) { comment in
+      PullLineCommentSheet(comment: comment) { app.reviewDrafts.save($0, on: draftKey) }
+    }
     .screenBackground()
     .navigationTitle("Files")
     .navigationSubtitle(
@@ -38,6 +43,19 @@ struct PullFilesView: View {
       if files?.isEmpty == false {
         ToolbarItem(placement: .topBarTrailing) {
           Button("Files", systemImage: "list.bullet.indent") { picking = true }
+        }
+      }
+
+      if let detail = diff.value?.detail {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("Guided review", systemImage: "sparkles") {
+            Task {
+              guiding = true
+              await app.chat(about: detail, guided: true)
+              guiding = false
+            }
+          }
+          .disabled(guiding)
         }
       }
     }
@@ -68,7 +86,18 @@ struct PullFilesView: View {
                 case .line(let line, let index):
                   CodeLine(
                     number: line.new, text: line.text, kind: line.kind,
-                    highlighted: colors[file.path]?.attributed(line: index, text: line.text))
+                    highlighted: colors[file.path]?.attributed(line: index, text: line.text)
+                  )
+                  .contentShape(.rect)
+                  .onTapGesture { comment(on: line, in: file) }
+                  .accessibilityAction(named: "Comment") { comment(on: line, in: file) }
+                case .pending(let comment):
+                  PendingCommentCard(comment: comment) {
+                    writing = comment
+                  } delete: {
+                    app.reviewDrafts.remove([comment.id], from: draftKey)
+                  }
+                  .offset(x: across)
                 case .thread(let thread):
                   ThreadCard(
                     thread: thread, images: .github(repository: repository, number: number),
@@ -200,6 +229,7 @@ struct PullFilesView: View {
       case hunk(String)
       case line(PatchFile.Line, Int)
       case thread(GithubThread)
+      case pending(GithubReviewComment)
     }
 
     let id: String
@@ -223,23 +253,40 @@ struct PullFilesView: View {
             line.kind != .removed && !thread.outdated && thread.side == "new" && thread.path == file.path
               && thread.line == line.new
           }
+          let place = GithubReviewComment.place(of: line)
+          let pending = pendingComments.filter {
+            $0.path == file.path && $0.side == place?.side && $0.line == place?.line
+          }
 
           defer { index += 1 }
 
           return [Row(id: "\(prefix):\(index)", content: .line(line, index))]
             + here.map { Row(id: "\(prefix):thread:\($0.id)", content: .thread($0)) }
+            + pending.map { Row(id: "\(prefix):pending:\($0.id)", content: .pending($0)) }
         }
     }
   }
 
   private struct Diff {
     let files: [PatchFile]
-    let threads: [GithubThread]
+    let detail: GithubPullDetail?
     let width: CGFloat
+
+    var threads: [GithubThread] { detail?.threads ?? [] }
   }
 
   private var files: [PatchFile]? { diff.value?.files }
   private var threads: [GithubThread] { diff.value?.threads ?? [] }
+
+  private var draftKey: String { PullReviewDrafts.key(repository, number) }
+
+  private var pendingComments: [GithubReviewComment] { app.reviewDrafts.comments(draftKey) }
+
+  private func comment(on line: PatchFile.Line, in file: PatchFile) {
+    guard diff.value?.detail?.pull.state == .open, let place = GithubReviewComment.place(of: line) else { return }
+
+    writing = GithubReviewComment(path: file.path, side: place.side, line: place.line, body: "")
+  }
 
   private func load() async {
     async let marks = app.client.map { client in Task { try? await client.viewedFiles(repository, number) } }
@@ -251,7 +298,7 @@ struct PullFilesView: View {
 
       let lines = files.flatMap { $0.hunks.flatMap { $0.lines.filter { $0.kind != .note }.map(\.text) } }
 
-      return Diff(files: files, threads: (try? await detail)?.threads ?? [], width: CodeLine.width(lines))
+      return Diff(files: files, detail: try? await detail, width: CodeLine.width(lines))
     }
 
     if let seen = await marks?.value {
@@ -273,7 +320,7 @@ struct PullFilesView: View {
     guard resolved != nil, let current = diff.value else { return }
 
     await diff.load(app.client) { client in
-      Diff(files: current.files, threads: try await client.pull(repository, number).threads, width: current.width)
+      Diff(files: current.files, detail: try await client.pull(repository, number), width: current.width)
     }
   }
 

@@ -77,9 +77,10 @@ private func stack(_ parts: [(number: Int, state: String, draft: Bool, status: S
   #expect(GithubPullStatusAction.offered(state: .merged, draft: false).isEmpty)
 }
 
-@Test func onlyAnApprovalGoesWithoutABody() {
-  #expect(GithubReviewEvent.approve.accepts(" "))
-  #expect(!GithubReviewEvent.comment.accepts(" \n"))
-  #expect(!GithubReviewEvent.requestChanges.accepts(""))
-  #expect(GithubReviewEvent.requestChanges.accepts("Needs a test"))
+@Test func onlyAnApprovalOrFileCommentsGoWithoutABody() {
+  #expect(GithubReviewEvent.approve.accepts(" ", comments: 0))
+  #expect(!GithubReviewEvent.comment.accepts(" \n", comments: 0))
+  #expect(GithubReviewEvent.comment.accepts("", comments: 2))
+  #expect(!GithubReviewEvent.requestChanges.accepts("", comments: 0))
+  #expect(GithubReviewEvent.requestChanges.accepts("Needs a test", comments: 0))
 }
