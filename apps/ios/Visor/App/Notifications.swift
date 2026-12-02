@@ -120,6 +120,8 @@ enum Notifications {
   /// so unregistering the phone forgets them too.
   private static var device = UserDefaults.standard.string(forKey: AppPreferences.pushDevice)
   private static var waitingForDevice: [CheckedContinuation<String, Never>] = []
+
+  static var listedDevice: String? { device.map(PushDevice.id(token:)) }
   private static var watching = false
 
   static func register(_ token: Data, on client: VisorClient?) {

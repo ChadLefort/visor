@@ -4,7 +4,8 @@ import VisorKit
 
 enum SettingKey: String {
   case provider, model, gitCommitModel, homeCards, workflow, workflowDefaultMode, jiraEnabled, jiraIntervalMs,
-    errorReports, showThinking
+    errorReports, showThinking, thinkingLevel, fastMode, promptCache, automaticRunsPaused, automaticSpendCap,
+    botChatRetentionDays, projectChatRetentionDays, eventReminder, eventNotifications, todoNotifications
 }
 
 /// Sends the keys the phone doesn't know back as read, with the revision. Switches save at once; typed changes wait for the save bar.
@@ -25,7 +26,7 @@ final class SettingsStore {
   func value(_ key: SettingKey) -> JSONValue? { pending[key] ?? saved[key.rawValue] }
 
   func stage(_ key: SettingKey, _ value: JSONValue) {
-    pending[key] = value == saved[key.rawValue] ? nil : value
+    pending[key] = value == (saved[key.rawValue] ?? .null) ? nil : value
   }
 
   func discard() { pending = [:] }
@@ -55,7 +56,9 @@ final class SettingsStore {
 
     var settings = current.settings
 
-    for (key, value) in pending.merging(now, uniquingKeysWith: { _, new in new }) { settings[key.rawValue] = value }
+    for (key, value) in pending.merging(now, uniquingKeysWith: { _, new in new }) {
+      settings[key.rawValue] = value == .null ? nil : value
+    }
 
     for key in remove { settings[key.rawValue] = nil }
 

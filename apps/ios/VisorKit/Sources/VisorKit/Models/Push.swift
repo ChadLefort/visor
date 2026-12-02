@@ -1,4 +1,25 @@
+import CryptoKit
 import Foundation
+
+public struct PushSettings: Decodable, Sendable, Hashable {
+  public let devices: [PushDevice]
+  public let relayUrl: URL?
+  public let forward: String?
+  public let error: String?
+}
+
+public struct PushDevice: Decodable, Sendable, Hashable, Identifiable {
+  public let id: String
+  public let kind: String
+  public let service: String?
+  public let addedAt: String?
+
+  public var name: String { kind == "phone" ? "iPhone app" : "Browser through \(service ?? "a push service")" }
+
+  public static func id(token: String) -> String {
+    String(SHA256.hash(data: Data(token.utf8)).map { String(format: "%02x", $0) }.joined().prefix(16))
+  }
+}
 
 extension VisorClient {
   /// Hands over this phone's device token with the push relay's credential for it, and answers the
@@ -28,6 +49,12 @@ extension VisorClient {
     nonisolated struct Answer: Decodable { let relayUrl: URL? }
 
     return try await get("/api/push", as: Answer.self).relayUrl
+  }
+
+  public func pushSettings() async throws -> PushSettings { try await get("/api/push") }
+
+  public func removePushDevice(_ id: String) async throws -> PushSettings {
+    try await post("/api/push/devices/remove", ["id": id])
   }
 
   public func unregisterPush(_ token: String) async throws {

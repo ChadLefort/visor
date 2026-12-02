@@ -292,6 +292,11 @@ final class AppModel {
     show(VisorClient(server: server, cookie: client.cookie, serverFailed: ErrorReporting.serverFailed))
   }
 
+  func reloadProfile() async {
+    await loadSession()
+    await loadPhoto()
+  }
+
   private func loadPhoto() async {
     ownerPhoto = (try? await client?.profilePhoto()).flatMap(UIImage.init(data:))
   }

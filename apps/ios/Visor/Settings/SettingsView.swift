@@ -1,5 +1,4 @@
 import SwiftUI
-import UserNotifications
 import VisorKit
 
 struct SettingsView: View {
@@ -119,16 +118,18 @@ struct SettingsView: View {
       ) {
         ActionButtonView()
       },
-      SettingsRow("Notifications", "bell", value: "Approvals, blockers") { NotificationsView() },
+      SettingsRow(
+        "Notifications", "bell", value: "Approvals, blockers", terms: ["Reminders", "Devices"]
+      ) { NotificationsView(store: store) },
       SettingsRow(
         "Voice", "mic", value: voiceSummary,
         terms: ["Dictation", "Speech", "Whisper", "Apple"]
       ) { VoiceView() },
       SettingsRow(
         "Appearance", "paintpalette", value: ThemeStore.shared.theme.name,
-        terms: ["Themes", "App icon matches the theme"]
+        terms: ["Themes", "App icon matches the theme", "Show thinking"]
       ) {
-        AppearanceView()
+        AppearanceView(store: store)
       },
       SettingsRow("Terminal", "apple.terminal") { TerminalSettingsView() },
     ]
@@ -137,7 +138,8 @@ struct SettingsView: View {
   private var ai: [SettingsRow] {
     [
       SettingsRow(
-        "Models", "brain", value: defaultModel?.shortName ?? "", terms: ["New chats start on"]
+        "Models", "brain", value: defaultModel?.shortName ?? "",
+        terms: ["New chats start on", "Thinking", "Fast mode", "Prompt cache", "Commit messages"]
       ) {
         ModelsView(store: store)
       }
@@ -148,7 +150,8 @@ struct SettingsView: View {
     [
       SettingsRow(
         "Workflow", "point.topleft.down.to.point.bottomright.curvepath",
-        value: store.value(.workflowDefaultMode)?.string?.capitalized ?? "", terms: ["Stages", "Jira"]
+        value: store.value(.workflowDefaultMode)?.string?.capitalized ?? "",
+        terms: ["Stages", "Jira", "Pause automatic runs", "Spend cap", "Clean up chats"]
       ) {
         WorkflowView(store: store)
       },
@@ -180,7 +183,7 @@ struct SettingsView: View {
         CronsView()
       },
       SettingsRow(
-        "Connectors", "powerplug", terms: ["Home Assistant", "Home channel"]
+        "Connectors", "powerplug", terms: ["Home Assistant", "Home channel", "Beszel"]
       ) {
         ConnectorsView()
       },
@@ -276,28 +279,6 @@ private struct SettingsRow: Identifiable {
   }
 }
 
-struct AccountView: View {
-  @Environment(AppModel.self) private var app
-
-  var body: some View {
-    List {
-      Section {
-        LabeledContent("Name", value: app.owner?.name ?? "")
-        LabeledContent("Username", value: app.owner?.username ?? "")
-        LabeledContent("Server", value: app.server?.origin.host() ?? "")
-      }
-      .listRowBackground(Palette.panel)
-
-      Section {
-        Button("Sign out", role: .destructive) { app.signOut() }
-      }
-      .listRowBackground(Palette.panel)
-    }
-    .listScreen()
-    .pageTitle("Account")
-  }
-}
-
 struct ActionButtonView: View {
   @AppStorage(AppPreferences.speakReplies) private var speakReplies = AppPreferences.speaksRepliesByDefault
   @AppStorage(AppPreferences.handsFree) private var handsFree = false
@@ -351,175 +332,6 @@ struct ActionButtonView: View {
         Text(detail).font(.footnote).foregroundStyle(Palette.muted)
       }
     }
-  }
-}
-
-struct NotificationsView: View {
-  @Environment(AppModel.self) private var app
-  @State private var status: UNAuthorizationStatus = .notDetermined
-  @State private var relayed: Bool?
-  @Environment(\.openURL) private var openURL
-
-  var body: some View {
-    List {
-      if !RelayAttest.isSupported {
-        unavailable(
-          "Visor's Cloudflare Worker relay only sends to iPhones that pass Apple's App Attest check, and this one can't. Simulators and some older iPhones lack it."
-        )
-      } else if relayed == false {
-        unavailable(
-          "This Visor has iPhone notifications turned off. Turn them on under Settings > Notifications on the web.")
-      } else {
-        Section {
-          LabeledContent(
-            "Notifications", value: status == .authorized ? "On" : status == .denied ? "Off" : "Not asked yet")
-
-          if status != .authorized, let settings = URL(string: UIApplication.openNotificationSettingsURLString) {
-            Button("Turn on in iOS Settings") { openURL(settings) }
-          }
-        } footer: {
-          Text(
-            "Approvals, blockers, questions and finished chats arrive with Approve, Reply and Stop, and Approve and Stop unlock the phone first. Visor skips the chat you're looking at."
-          )
-        }
-        .listRowBackground(Palette.panel)
-      }
-    }
-    .listScreen()
-    .pageTitle("Notifications")
-    .task {
-      status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
-
-      guard let client = app.homeClient else { return }
-
-      // Left unknown when Visor can't be reached, so only a Visor that said so shows notifications off.
-      do { relayed = try await client.pushRelay() != nil } catch {}
-    }
-  }
-
-  private func unavailable(_ why: String) -> some View {
-    Section {
-      LabeledContent("Notifications", value: "Unavailable")
-    } footer: {
-      Text(why)
-    }
-    .listRowBackground(Palette.panel)
-  }
-}
-
-struct ModelsView: View {
-  @Environment(AppModel.self) private var app
-  let store: SettingsStore
-
-  var body: some View {
-    List {
-      Section("New chats start on") {
-        ForEach(app.catalog.models) { model in
-          Button {
-            Task {
-              await store.save(app.client, now: [.provider: .string(model.provider), .model: .string(model.id)])
-            }
-          } label: {
-            HStack(spacing: 12) {
-              ProviderMark(provider: model.provider, size: 18)
-              Text(model.name).foregroundStyle(Palette.text)
-              Spacer()
-              if store.value(.provider)?.string == model.provider && store.value(.model)?.string == model.id {
-                Image(systemName: "checkmark").foregroundStyle(Palette.accent)
-              }
-            }
-          }
-        }
-      }
-      .listRowBackground(Palette.panel)
-    }
-    .listScreen()
-    .pageTitle("Models")
-  }
-}
-
-struct WorkflowView: View {
-  @Environment(AppModel.self) private var app
-  let store: SettingsStore
-
-  var body: some View {
-    List {
-      Section {
-        Picker(
-          "New work starts in",
-          selection: Binding(
-            get: { WorkflowMode(rawValue: store.value(.workflowDefaultMode)?.string ?? "") ?? .manual },
-            set: { mode in Task { await store.save(app.client, now: [.workflowDefaultMode: .string(mode.rawValue)]) } }
-          )
-        ) {
-          Text("Manual").tag(WorkflowMode.manual)
-          Text("Auto").tag(WorkflowMode.auto)
-        }
-        .pickerStyle(.segmented)
-        .listRowBackground(Color.clear)
-      } header: {
-        Text("New work starts in")
-      } footer: {
-        Text("Manual pauses after each stage for your approval. Applies now.")
-      }
-
-      Section("Jira") {
-        Toggle(
-          "Start assigned tickets automatically",
-          isOn: Binding(
-            get: { store.value(.jiraEnabled)?.bool ?? false },
-            set: { on in Task { await store.save(app.client, now: [.jiraEnabled: .bool(on)]) } }
-          ))
-
-        Stepper(
-          value: Binding(
-            get: { jiraMinutes },
-            set: {
-              store.stage(.jiraIntervalMs, .number(Double(max(JiraInterval.server.minutes.lowerBound, $0)) * 60_000))
-            }
-          ), in: JiraInterval.server.minutes
-        ) {
-          HStack {
-            Text("Check Jira every")
-            Spacer()
-            Text(jiraMinutes == 0 ? "Off" : "\(jiraMinutes) min").foregroundStyle(Palette.muted)
-          }
-        }
-      }
-      .listRowBackground(Palette.panel)
-
-      Section("Stages") {
-        ForEach(Array(stages.enumerated()), id: \.offset) { index, stage in
-          HStack {
-            Text("\(index + 1)").font(.footnote).foregroundStyle(Palette.dim).frame(width: 22, alignment: .leading)
-            Text(stage["name"]?.string ?? "")
-            Spacer()
-            let badges = [
-              stage["readOnly"]?.bool == true ? "Read-only" : nil,
-              stage["requiresApproval"]?.bool == true ? "Approval" : nil,
-            ].compactMap(\.self)
-
-            if !badges.isEmpty {
-              Text(badges.joined(separator: " · ")).font(.footnote).foregroundStyle(Palette.muted)
-            }
-          }
-        }
-      }
-      .listRowBackground(Palette.panel)
-    }
-    .listScreen()
-    .pageTitle("Workflow")
-    .pinnedBar(.bottom, inset: false) {
-      if !store.pending.isEmpty {
-        SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.client) }
-      }
-    }
-  }
-
-  private var stages: [JSONValue] { store.value(.workflow)?["stages"]?.array ?? [] }
-
-  private var jiraMinutes: Int {
-    Int((store.value(.jiraIntervalMs)?.number ?? Double(JiraInterval.server.defaultMs)) / 60_000)
   }
 }
 
@@ -577,6 +389,7 @@ struct ProjectsView: View {
 
 struct AppearanceView: View {
   @Environment(AppModel.self) private var app
+  let store: SettingsStore
   @AppStorage(AppPreferences.themeOverride) private var override = ""
   @AppStorage(AppPreferences.iconFollowsTheme) private var iconFollows = true
 
@@ -600,6 +413,23 @@ struct AppearanceView: View {
         Toggle("App icon matches the theme", isOn: $iconFollows)
       } footer: {
         Text("Each built-in theme has its own icon. A theme you made in Visor keeps the One Dark icon.")
+      }
+      .listRowBackground(Palette.panel)
+
+      Section {
+        Toggle(
+          "Show thinking",
+          isOn: Binding(
+            get: { store.value(.showThinking)?.bool ?? false },
+            set: { on in
+              Task {
+                await store.save(
+                  app.client, now: on ? [.showThinking: .bool(true)] : [:], remove: on ? [] : [.showThinking])
+              }
+            }
+          ))
+      } footer: {
+        Text("Shows the model's thinking above its reply when the provider sends it. On every device.")
       }
       .listRowBackground(Palette.panel)
     }
