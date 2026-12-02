@@ -1,0 +1,99 @@
+import SwiftUI
+import VisorKit
+
+struct PullStatusMenu: View {
+  let detail: GithubPullDetail
+  let busy: Bool
+  let merge: () -> Void
+  let change: (GithubPullStatusAction) -> Void
+
+  private var pull: GithubPull { detail.pull }
+
+  private var actions: [GithubPullStatusAction] {
+    detail.editable == true ? GithubPullStatusAction.offered(state: pull.state, draft: pull.draft) : []
+  }
+
+  private var mergeable: Bool { pull.state == .open && detail.merge?.choices.isEmpty == false }
+
+  var body: some View {
+    if actions.isEmpty && !mergeable {
+      StagePill(label: pull.statusLabel, stage: pull.stage)
+    } else {
+      Menu {
+        if mergeable {
+          Button("Merge…", systemImage: "arrow.triangle.merge", action: merge)
+          Divider()
+        }
+
+        ForEach(actions) { action in
+          Button(Self.label(action), systemImage: Self.symbol(action), role: action == .close ? .destructive : nil) {
+            change(action)
+          }
+        }
+      } label: {
+        StagePill(label: pull.statusLabel, stage: pull.stage, chevron: true)
+      }
+      .buttonStyle(.plain)
+      .disabled(busy)
+      .accessibilityLabel("Status: \(pull.statusLabel). Change status")
+      .accessibilityIdentifier("pull-status")
+    }
+  }
+
+  static func label(_ action: GithubPullStatusAction) -> String {
+    switch action {
+    case .ready: "Ready for review"
+    case .draft: "Convert to draft"
+    case .close: "Close pull request"
+    case .reopen: "Reopen pull request"
+    }
+  }
+
+  private static func symbol(_ action: GithubPullStatusAction) -> String {
+    switch action {
+    case .ready: "eye"
+    case .draft: "pencil.circle"
+    case .close: "xmark.circle"
+    case .reopen: "arrow.uturn.backward.circle"
+    }
+  }
+}
+
+struct PullCommentBar: View {
+  let number: Int
+  let send: (String) async -> Bool
+  @State private var text = ""
+  @State private var sending = false
+
+  private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+  var body: some View {
+    HStack(alignment: .bottom, spacing: 8) {
+      TextField("Comment on \(number.issueReference)", text: $text, axis: .vertical)
+        .lineLimit(1...6)
+        .padding(.vertical, 8)
+        .accessibilityIdentifier("pull-comment")
+
+      Button("Send", systemImage: "arrow.up") {
+        Task {
+          sending = true
+
+          if await send(trimmed) { text = "" }
+
+          sending = false
+        }
+      }
+      .labelStyle(.iconOnly)
+      .buttonStyle(.glassProminent)
+      .buttonBorderShape(.circle)
+      .tint(Palette.accent)
+      .disabled(sending || trimmed.isEmpty)
+    }
+    .padding(.leading, 16)
+    .padding(.trailing, 6)
+    .padding(.vertical, 4)
+    .composerSurface()
+    .padding(.horizontal, 12)
+    .padding(.bottom, 8)
+  }
+}
