@@ -1,0 +1,73 @@
+import Foundation
+import Testing
+
+@testable import VisorKit
+
+@Test func splitLinesGoBackAsTheyCame() throws {
+  let sent = #"""
+    {"id":"api","title":"API timeout","brief":"Retry slow calls.","project":"/code/api","chat":true,"workflow":"quick","model":{"provider":"anthropic","modelId":"claude","thinkingLevel":"high"},"instance":"https://studio.local","stopsAfter":"validate"}
+    """#
+  let line = try JSONDecoder().decode(SplitLine.self, from: Data(sent.utf8))
+  let back = try JSONSerialization.jsonObject(with: try JSONEncoder().encode(line)) as? NSDictionary
+  let original = try JSONSerialization.jsonObject(with: Data(sent.utf8)) as? NSDictionary
+
+  #expect(back == original)
+}
+
+@Test func unsetSplitFieldsAreLeftOutRatherThanSentAsNull() throws {
+  let line = SplitLine(id: "docs", title: "Docs", brief: "Write them.")
+  let back = try JSONSerialization.jsonObject(with: try JSONEncoder().encode(line)) as? [String: Any]
+
+  #expect(back?.keys.sorted() == ["brief", "id", "title"])
+}
+
+@Test func newPartsTakeAnIdFromTheirTitleThatIsntTaken() {
+  #expect(SplitLine.newId("  Load test: the API!  ", taken: []) == "load-test-the-api")
+  #expect(SplitLine.newId("Docs", taken: ["docs", "docs-2"]) == "docs-3")
+  #expect(SplitLine.newId("!!!", taken: []) == "part")
+  #expect(SplitLine.newId(String(repeating: "a", count: 33) + " b", taken: []) == String(repeating: "a", count: 33))
+}
+
+private func stage(_ id: String, enabled: Bool = true, lane: Bool = false) -> JSONValue {
+  var stage: [String: JSONValue] = ["id": .string(id), "name": .string(id.capitalized), "enabled": .bool(enabled)]
+
+  if lane { stage["lane"] = .string("split") }
+
+  return .object(stage)
+}
+
+private let settings: [String: JSONValue] = [
+  "workflow": .object([
+    "stages": .array([
+      stage("research"), stage("split", lane: true), stage("implement"), stage("validate", enabled: false),
+      stage("review"), stage("publish"),
+    ])
+  ]),
+  "workflows": .array([
+    .object([
+      "id": .string("quick"), "name": .string("Quick"), "stages": .array([stage("research"), stage("implement")]),
+    ])
+  ]),
+]
+
+@Test func runsStopOnlyAfterEnabledStagesOutsideTheSplitLane() {
+  let workflows = RunWorkflows(settings: settings)
+
+  #expect(workflows.stopStages(nil)?.map(\.id) == ["research", "implement", "review", "publish"])
+  #expect(workflows.stopStages("quick")?.map(\.id) == ["research", "implement"])
+  #expect(workflows.stopStages("gone")?.map(\.id) == workflows.stopStages(nil)?.map(\.id))
+}
+
+@Test func aRunCarriesOnToTheStagesAfterTheOneItStoppedAfter() {
+  let workflows = RunWorkflows(settings: settings)
+
+  #expect(workflows.laterStages(nil, after: "implement")?.map(\.id) == ["review", "publish"])
+  #expect(workflows.laterStages(nil, after: "publish")?.isEmpty == true)
+}
+
+@Test func aNamedWorkflowWithoutSavedWorkflowsIsUnknownHere() {
+  let workflows = RunWorkflows(settings: ["workflow": settings["workflow"] ?? .null])
+
+  #expect(workflows.stopStages("research-only") == nil)
+  #expect(workflows.stopStages("default")?.isEmpty == false)
+}

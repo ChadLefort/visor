@@ -9,6 +9,7 @@ struct ConversationView: View {
   @State private var showsPanel = false
   @AppStorage(ConversationTab.storageKey) private var panelTab = ConversationTab.details.rawValue
   @State private var sideChat: String?
+  @State private var splitting = false
   @FocusState private var composing: Bool
   @State private var composerOpen = false
   @State private var draftImages: [ImageAttachment] = []
@@ -71,6 +72,10 @@ struct ConversationView: View {
           VStack(spacing: 10) {
             if let ticket = model.ticket, ticket.status == .approval, !composerOpen, draft.isEmpty {
               ApprovalBar(ticket: ticket) { model.approve() }
+            }
+
+            if let split = model.snapshot?.split, let lines = split.proposal?.lines, !lines.isEmpty, !composerOpen {
+              SplitBar(split: split, count: lines.count) { splitting = true }
             }
 
             if let question = model.question {
@@ -265,6 +270,7 @@ struct ConversationView: View {
     ) { question in
       SideChatSheet(question: question.text, parent: model.ticket)
     }
+    .sheet(isPresented: $splitting) { SplitSheet() }
     .environment(model)
     .task { await model.start(app) }
     .overlay {
