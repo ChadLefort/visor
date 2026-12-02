@@ -27,6 +27,10 @@
   --fade-bottom: 0px;
 }
 
+.conversation-panel .timeline-region .timeline:focus-visible {
+  mask-image: none;
+}
+
 @media (--wider-than-phone) {
   .conversation-panel .timeline-region .timeline {
     --fade-top: var(--space-4);
