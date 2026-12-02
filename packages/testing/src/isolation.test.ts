@@ -46,6 +46,12 @@ describe('real CLIs', () => {
     expectRefused('started the real /usr/local/bin/gh, which reaches GitHub');
   });
 
+  test("refuses the tools that read who's at the Mac", () => {
+    expect(() => Bun.spawn(['/usr/bin/lsappinfo', 'front'])).toThrow('Test isolation');
+    expect(() => Bun.spawn(['/usr/sbin/ioreg', '-c', 'IOHIDSystem'])).toThrow('Test isolation');
+    expectRefused('/usr/bin/lsappinfo', '/usr/sbin/ioreg');
+  });
+
   test('refuses one found by name on the test process PATH', () => {
     const path = process.env.PATH;
 

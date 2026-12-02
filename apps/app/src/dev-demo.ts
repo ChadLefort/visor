@@ -317,6 +317,7 @@ try {
     profile,
     overrides: {
       modelOptions: models,
+      desk: async () => undefined,
       managedCli: demoManagedCli,
       cliCapabilities: demoCliCapabilities,
       cliInUse: demoCliInUse,

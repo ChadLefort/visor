@@ -53,6 +53,8 @@ const REAL_TOOLS: Record<string, string> = {
   claude: 'a model provider',
   codex: 'a model provider',
   pi: 'a model provider',
+  lsappinfo: 'the frontmost app on the desktop',
+  ioreg: "the owner's keyboard and mouse activity",
   dscacheutil: 'the OS account, which answers the real home',
   getent: 'the OS account, which answers the real home',
 };
