@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import { isArchived } from '@visor/shared/archive';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { fallbackNotice } from '@visor/shared/models/model-availability';
@@ -16,6 +17,8 @@ import type { Ticket, TicketStatus } from '@visor/shared/types';
 
 import { machineTimeZone } from '~/server/chats/day-chats';
 import { clip } from '~/server/chats/text';
+
+const logger = getLogger(['visor', 'push', 'notices']);
 
 export const chatNoticePath = (key: string) => `/chat/${encodeURIComponent(key)}`;
 
@@ -125,11 +128,19 @@ export const createNoticeWatch = () => {
 
     const looks = current.map((chat) => ({ chat, ...chatReply(chats.get(chat.key), chat) }));
 
-    const replies = looks.flatMap(({ chat, news }) =>
-      !news || quiet.has(chat.key) || isArchived(chat) || chat.linkedFrom || chat.runOf
-        ? []
-        : [chatNotice(chat)],
-    );
+    const replies = looks.flatMap(({ chat, news }) => {
+      if (!news || isArchived(chat) || chat.linkedFrom || chat.runOf) return [];
+
+      if (quiet.has(chat.key)) {
+        logger.info('A reply in {chat} sent no notification: the owner is on it already.', {
+          chat: chat.key,
+        });
+
+        return [];
+      }
+
+      return [chatNotice(chat)];
+    });
 
     chats.clear();
 

@@ -299,9 +299,22 @@ const masked = <T extends { title: string; body: string }>(notice: T): T => ({
 });
 
 const notify = async (state: PushState, said: PushNotice, dashboard?: Dashboard) => {
-  if (state.presence.desktopFocused()) return;
+  if (state.presence.desktopFocused()) {
+    logger.info('A notification for {path} was held back: the desktop app has focus.', {
+      path: said.path,
+    });
+
+    return;
+  }
 
   const notice = masked(said);
+
+  logger.info('Sending a notification for {path} to {browsers} browsers and {phones} phones.', {
+    path: notice.path,
+    browsers: state.config.devices.length,
+    phones: apnsRelayOf(state) ? state.config.apnsDevices.length : 0,
+    forwarded: Boolean(state.options.link?.forward()),
+  });
 
   await Promise.allSettled([
     sendToDevices(state, { ...notice, url: notice.path }, notice.path),

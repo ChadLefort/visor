@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import { isArchived } from '@visor/shared/archive';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { LinkedNow } from '@visor/shared/link';
@@ -343,7 +344,30 @@ const updateActivity = async (activity: ApnsStartToken, input: SyncInput, sync: 
   return result !== 'gone';
 };
 
+const logger = getLogger(['visor', 'push', 'activities']);
+
+const startReason = (id: string, input: SyncInput, sync: Sync) => {
+  const entry = sync.entries.find((shown) => idOf(shown.run) === id);
+
+  if (!entry) return 'it never shows one, like a voice, heartbeat or memory chat';
+
+  if (entry.quiet) return 'the owner is on it already';
+
+  return input.focused ? 'the desktop app has focus' : 'it starts one';
+};
+
+const logBegan = (began: ReadonlySet<string>, input: SyncInput, sync: Sync) => {
+  for (const id of began) {
+    logger.info('{id} started working, and its Live Activity: {reason}.', {
+      id,
+      reason: startReason(id, input, sync),
+    });
+  }
+};
+
 const startActivities = async (began: ReadonlySet<string>, input: SyncInput, sync: Sync) => {
+  logBegan(began, input, sync);
+
   const { pending } = sync;
 
   // A phone's activity token arrived, or what its start showed is over, so a phone whose start
