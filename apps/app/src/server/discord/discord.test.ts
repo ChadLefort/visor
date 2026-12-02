@@ -18,7 +18,6 @@ import { createFixtureModels, openFixtureApplication } from '~/server/runtime/ap
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createTaskClock } from '~/server/runtime/task-clock.fixture';
 import type { Speech } from '~/server/speech/speech';
-import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 import { parseDiscordUpdate } from './config';
 import type { DiscordConfig } from './config';
@@ -46,7 +45,7 @@ const fakeRecords = () => ({
   reactions: [] as string[],
   voices: [] as { channel: string; seconds: number }[],
   settled: [] as (boolean | 'ignored')[],
-  life: { starts: 0, closes: 0, failSends: false },
+  life: { starts: 0, closes: 0, failSends: false, owner: OWNER as string | undefined },
 });
 
 type FakeRecords = ReturnType<typeof fakeRecords>;
@@ -55,6 +54,7 @@ const fakeGateway = (
   { sent, threads, reactions, voices, life }: FakeRecords,
   connect: (handlers: DiscordHandlers) => void,
 ): DiscordGateway => ({
+  owner: async () => life.owner,
   start: async (next) => {
     connect(next);
     life.starts++;
@@ -96,7 +96,7 @@ const fakeDiscord = () => {
   const records = fakeRecords();
 
   let handlers: DiscordHandlers = {
-    accepts: () => true,
+    accepts: async () => true,
     message: () => {},
     choice: () => {},
     connection: () => {},
@@ -162,7 +162,7 @@ const fakeSpeech: Speech = {
 };
 
 const openDiscordApp = async (
-  bot: DiscordConfig = { token: TOKEN, allowedUsers: [OWNER] },
+  bot: DiscordConfig = { token: TOKEN },
   script?: Parameters<ReturnType<typeof createFixtureModels>['faux']['setResponses']>[0],
   speech?: Speech,
 ) => {
@@ -294,37 +294,38 @@ describe('discord conversations', () => {
     expect((await app.dashboard()).chats).toHaveLength(2);
   });
 
-  test("marks a chat another allowed user starts or writes in, and leaves the owner's alone", async () => {
-    const guest = '200000000000000002';
-    const { app, discord } = await openDiscordApp({ token: TOKEN, allowedUsers: [OWNER, guest] });
+  test("answers only the bot's owner, even in the owner's own thread", async () => {
+    const { app, discord } = await openDiscordApp();
 
-    discord.say({ channelId: 'dm-1', content: 'Owner here.' });
-    await waitForPosts(discord.sent, 1);
-    discord.say({ channelId: 'dm-2', content: 'Guest here.', authorId: guest });
-    await waitForPosts(discord.sent, 2);
     discord.say({ channelId: 'general', content: 'Owner thread.', mentioned: true });
-    await waitForPosts(discord.sent, 3);
+    await waitForPosts(discord.sent, 1);
+    discord.say({ channelId: 'thread-1', content: 'Guest joins in.', authorId: '2002' });
+    discord.say({ channelId: 'dm-1', content: 'Owner here.' });
+    await waitForPosts(discord.sent, 2);
 
-    const marked = async (summary: string) => {
-      const key = (await app.dashboard()).chats?.find((chat) => chat.summary === summary)?.key;
+    expect(discord.sent.map((post) => post.channel)).toEqual(['thread-1', 'dm-1']);
 
-      const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[
-        key ?? ''
-      ];
+    const thread = (await app.dashboard()).chats?.find((chat) => chat.summary === 'Owner thread.');
 
-      const doc = id && (await app.harness.snapshot(ItemDoc, id, BACKGROUND_CONTEXT));
+    expect(
+      (await app.conversations.snapshot(thread?.key ?? '')).messages.some(
+        ({ text }) => text === 'Guest joins in.',
+      ),
+    ).toBe(false);
+  });
 
-      return doc ? doc.item?.othersWrote === true : undefined;
-    };
+  test("answers nobody, and Settings says why, when Discord doesn't say who owns the bot", async () => {
+    const { app, discord } = await openDiscordApp();
 
-    expect(await marked('Owner thread.')).toBe(false);
+    discord.life.owner = undefined;
+    await app.discord.save({});
+    discord.say({ channelId: 'dm-1', content: 'Owner here.' });
+    discord.say({ channelId: 'general', content: 'Anyone?', mentioned: true });
+    await Bun.sleep(100);
 
-    discord.say({ channelId: 'thread-1', content: 'Guest joins in.', authorId: guest });
-    await waitForPosts(discord.sent, 4);
-
-    expect(await marked('Owner here.')).toBe(false);
-    expect(await marked('Guest here.')).toBe(true);
-    expect(await marked('Owner thread.')).toBe(true);
+    expect(discord.sent).toEqual([]);
+    expect((await app.dashboard()).chats ?? []).toEqual([]);
+    expect(app.discord.settings().status?.error).toContain("didn't say who owns the bot");
   });
 
   test('in a server only a mention opens a thread, and the thread carries on without one', async () => {
@@ -350,7 +351,6 @@ describe('discord crons', () => {
   test('a cron set to post to Discord sends its reply to a thread in the home channel', async () => {
     const { app, discord } = await openDiscordApp({
       token: TOKEN,
-      allowedUsers: [OWNER],
       homeChannel: 'home',
     });
 
@@ -383,7 +383,6 @@ describe('discord crons', () => {
   test('a cron set to DM sends its reply to the owner, and a reply there continues its chat', async () => {
     const { app, discord } = await openDiscordApp({
       token: TOKEN,
-      allowedUsers: [OWNER],
       homeChannel: 'home',
     });
 
@@ -575,40 +574,33 @@ describe('discord replies', () => {
 
 describe('discord settings', () => {
   test('Settings saves the bot without ever returning its token, and removing it disconnects', async () => {
-    const { app, discord } = await openDiscordApp({ allowedUsers: [] });
+    const { app, discord } = await openDiscordApp({});
 
     expect((await app.dashboard()).discord).toBeUndefined();
-    expect(() => parseDiscordUpdate({ token: 'nope', allowedUsers: [] })).toThrow('bot token');
+    expect(() => parseDiscordUpdate({ token: 'nope' })).toThrow('bot token');
 
-    const saved = await app.discord.save({ token: TOKEN, allowedUsers: [OWNER] });
+    const saved = await app.discord.save({ token: TOKEN });
 
     expect(saved).toEqual({
       tokenSet: true,
-      allowedUsers: [OWNER],
       status: { connected: true, bot: 'Visor#0001', home: false },
     });
     expect(JSON.stringify(app.discord.settings())).not.toContain(TOKEN);
     expect(discord.tokens).toEqual([TOKEN]);
 
-    await app.discord.save({ allowedUsers: [OWNER], homeChannel: '200000000000000002' });
+    await app.discord.save({ homeChannel: '200000000000000002' });
 
     expect(discord.tokens).toEqual([TOKEN, TOKEN]);
     expect(app.discord.settings().homeChannel).toBe('200000000000000002');
 
-    expect(await app.discord.save({ allowedUsers: [OWNER], removeToken: true })).toEqual({
-      tokenSet: false,
-      allowedUsers: [OWNER],
-    });
+    expect(await app.discord.save({ removeToken: true })).toEqual({ tokenSet: false });
     expect((await app.dashboard()).discord).toBeUndefined();
   });
 
   test('two quick saves leave one bot connected', async () => {
     const { app, discord } = await openDiscordApp();
 
-    await Promise.all([
-      app.discord.save({ allowedUsers: [OWNER] }),
-      app.discord.save({ allowedUsers: [OWNER] }),
-    ]);
+    await Promise.all([app.discord.save({}), app.discord.save({})]);
 
     expect(discord.life.starts - discord.life.closes).toBe(1);
   });
@@ -617,7 +609,7 @@ describe('discord settings', () => {
 describe('discord questions', () => {
   test('a question shows its options as buttons, and pressing one answers it', async () => {
     const { app, discord } = await openDiscordApp(
-      { token: TOKEN, allowedUsers: [OWNER] },
+      { token: TOKEN },
       Array.from({ length: 10 }, () => dinnerQuestion),
     );
 

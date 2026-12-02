@@ -265,6 +265,25 @@ test('a chat part on another instance goes by its title there, not its brief', a
   expect((await itemOf(mac, run?.instance?.key ?? '')).item?.summary).toBe('Note from Mac');
 }, 30_000);
 
+test('a part started from a conversation someone other than the owner wrote in is marked there too', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+
+  const tower = await openTower(home, [
+    { title: 'Note from Mac', brief: 'Write a note.', chat: true, instance: 'Mac' },
+  ]);
+
+  const { id } = await itemOf(tower, 'PROJ-1');
+
+  await tower.harness.commit(async (tx) => {
+    (await requireItem(tx, id ?? ('' as never))).othersWrote = true;
+  }, context);
+
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+
+  expect((await itemOf(mac, run?.instance?.key ?? '')).item?.othersWrote).toBe(true);
+}, 30_000);
+
 test('removing the orchestrator with its runs removes them here and there, and only releases them otherwise', async () => {
   const { tower: home, mac: there } = await checkouts();
   const mac = await openMac(there);

@@ -138,6 +138,7 @@ const startStaged = async (
       guarded: true,
       ...(request.sandboxed ? { sandboxed: true } : {}),
       ...(request.unattended ? { unattended: true } : {}),
+      ...(request.othersWrote ? { othersWrote: true } : {}),
       ...(request.model ? { agent: await dependencies.agentFor(request.model) } : {}),
     },
     owner,
@@ -167,6 +168,7 @@ const startPlain = async (
       guarded: true,
       ...(request.sandboxed ? { sandboxed: true } : {}),
       ...(request.unattended ? { unattended: true } : {}),
+      ...(request.othersWrote ? { othersWrote: true } : {}),
     },
     request.model,
     key,
@@ -399,6 +401,9 @@ const act = async (
       instructions ? `${request.message}\n\n${instructions}` : request.message,
       'followUp',
       `peer-message:${crypto.randomUUID()}`,
+      undefined,
+      undefined,
+      request.othersWrote ? 'other' : undefined,
     );
 
   return { key: own.key };

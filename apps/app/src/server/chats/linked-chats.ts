@@ -331,6 +331,7 @@ export const createLinkedChats = ({
       {
         ...(request.guarded ? { guarded: true } : {}),
         ...(request.sandboxed ? { sandboxed: true } : {}),
+        ...(request.othersWrote ? { othersWrote: true } : {}),
       },
       request.model,
       handOffKey(caller, request),

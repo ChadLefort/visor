@@ -17,8 +17,8 @@ const fixtures: Fixture[] = [
   {
     name: 'Discord',
     store: createDiscordConfigStore,
-    saved: { token: 'fixture', allowedUsers: ['a'], homeChannel: 'c' },
-    malformed: { token: 'fixture', allowedUsers: ['a', 7] },
+    saved: { token: 'fixture', homeChannel: 'c' },
+    malformed: { token: 'fixture', homeChannel: 7 },
   },
   {
     name: 'Home Assistant',
@@ -53,6 +53,6 @@ test.each(fixtures)(
 test('Discord defaults are fresh for each read', async () => {
   const config = createDiscordConfigStore(row(undefined));
 
-  (await config.read()).allowedUsers.push('changed');
-  expect(await config.read()).toEqual({ allowedUsers: [] });
+  (await config.read()).homeChannel = 'changed';
+  expect(await config.read()).toEqual({});
 });

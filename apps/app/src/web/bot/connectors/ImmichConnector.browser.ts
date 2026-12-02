@@ -5,7 +5,7 @@ import * as z from 'zod/mini';
 
 const UNSET: Record<string, unknown> = {
   '/api/beszel': { tokenSet: false },
-  '/api/discord': { tokenSet: false, allowedUsers: [] },
+  '/api/discord': { tokenSet: false },
   '/api/google': { credentialsSet: false },
   '/api/home-assistant': {
     fast: false,

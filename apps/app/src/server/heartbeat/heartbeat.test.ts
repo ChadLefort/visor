@@ -35,6 +35,7 @@ const fakes = () => {
 
   const gateway: DiscordGateway = {
     start: async () => 'Visor#0001',
+    owner: async () => OWNER,
     send: async (channel, text) => {
       if (discord.down) throw new Error('Discord is down.');
 
@@ -89,7 +90,7 @@ const openHeartbeatApp = async (reply: string, gh?: GhCommand) => {
     storage: new MemoryStorage(),
     modelOptions: options,
     secrets: createMemorySecretRows({
-      discord: { token: TOKEN, allowedUsers: [OWNER] },
+      discord: { token: TOKEN },
       'home-assistant': { url: HOME, token: 'h'.repeat(24) },
     }),
     discordGateway: () => gateway,

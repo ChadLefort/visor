@@ -30,6 +30,7 @@ const SECOND = 'b'.repeat(1500);
 
 const fakeGateway = (send: DiscordGateway['send']): DiscordGateway => ({
   start: async () => 'Visor#0001',
+  owner: async () => undefined,
   close: async () => {},
   send,
   sendVoice: async () => {},

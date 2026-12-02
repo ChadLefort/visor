@@ -8,7 +8,7 @@ import { openBeszel } from '~/server/beszel/service';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 const UNSET: Record<string, unknown> = {
-  '/api/discord': { tokenSet: false, allowedUsers: [] },
+  '/api/discord': { tokenSet: false },
   '/api/google': { credentialsSet: false },
   '/api/home-assistant': {
     fast: false,

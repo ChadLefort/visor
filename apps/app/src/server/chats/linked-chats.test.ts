@@ -49,6 +49,7 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import { offeredIn, parametersOf } from '~/server/runtime/model-request.fixture';
 import { createTaskClock } from '~/server/runtime/task-clock.fixture';
 import { createSettingsRepository } from '~/server/settings/repository';
+import { ItemDoc } from '~/server/workflow/documents';
 
 import { createLinkedReportTask } from './linked-chats';
 import type { ChatTurn } from './turn';
@@ -1176,6 +1177,34 @@ test('a chat a linked conversation started here carries on when it asks: revived
       ({ record }) => record.kind === 'durable.linked-report',
     ),
   ).toHaveLength(1);
+});
+
+test('a chat handed or carried on here from a chat someone other than the owner wrote in is marked', async () => {
+  const { app, request } = await fixture((url) =>
+    url === `${MAC}${LINK_REPORT_PATH}` ? { reported: true } : undefined,
+  );
+
+  const marked = async (key: string) => {
+    const id = await app.conversations.conversationId(key);
+
+    return (await app.harness.snapshot(ItemDoc, id, BACKGROUND_CONTEXT))?.item?.othersWrote;
+  };
+
+  const handed = async (body: object) =>
+    (await (await request(LINK_CHAT_PATH, { prompt: BRIEF, origin: ORIGIN, ...body })).json()) as {
+      key: string;
+    };
+
+  const guests = await handed({ idempotencyKey: 'send-1-0', othersWrote: true });
+  const owners = await handed({ idempotencyKey: 'send-2-0' });
+
+  expect(await marked(guests.key)).toBe(true);
+  expect(await marked(owners.key)).toBeUndefined();
+
+  await settleChat(app, owners.key);
+  await handed({ idempotencyKey: 'send-3-0', continue: owners.key, othersWrote: true });
+
+  expect(await marked(owners.key)).toBe(true);
 });
 
 test('a chat whose watcher ended, as when its report was refused, is watched again when carried on', async () => {

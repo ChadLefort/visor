@@ -11,7 +11,6 @@ export type DiscordStatus = z.infer<typeof DiscordStatusSchema>;
 
 export const DiscordSettingsViewSchema = z.object({
   tokenSet: z.boolean(),
-  allowedUsers: z.array(z.string()),
   homeChannel: z.optional(z.string()),
   status: z.optional(DiscordStatusSchema),
 });
@@ -27,7 +26,6 @@ const TOKEN = /^[\w-]{20,}\.[\w-]{4,}\.[\w-]{20,}$/;
  */
 export const DiscordUpdateSchema = z.strictObject({
   token: z.optional(z.string().check(z.trim(), z.regex(TOKEN))),
-  allowedUsers: z.array(z.string().check(z.regex(SNOWFLAKE))).check(z.maxLength(20)),
   homeChannel: z.optional(z.string().check(z.regex(SNOWFLAKE))),
   removeToken: z.optional(z.boolean()),
 });

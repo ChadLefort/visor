@@ -14,6 +14,7 @@ import {
   GatewayIntentBits,
   MessageFlags,
   Partials,
+  Team,
 } from 'discord.js';
 import type { ButtonInteraction, Message } from 'discord.js';
 import * as z from 'zod';
@@ -198,11 +199,15 @@ const start = (client: Client, token: string, handlers: DiscordHandlers) =>
       resolve(ready.user.tag);
     });
     client.on(Events.MessageCreate, (message) => {
-      if (message.author.bot || !handlers.accepts(message.author.id)) return;
+      if (message.author.bot) return;
 
-      void inbound(client, message).then(handlers.message, (error: unknown) =>
-        failedDownload(client, message, error),
-      );
+      void handlers.accepts(message.author.id).then(async (accepted) => {
+        if (!accepted) return;
+
+        await inbound(client, message).then(handlers.message, (error: unknown) =>
+          failedDownload(client, message, error),
+        );
+      });
     });
     // An ordinary drop reconnects on its own, so replies wait for it instead of failing.
     client.on(Events.ShardReconnecting, () => handlers.connection(false));
@@ -281,6 +286,11 @@ export const createDiscordClient = (
 
   return {
     start: (handlers) => start(client, token, handlers),
+    owner: async () => {
+      const owner = (await client.application?.fetch())?.owner;
+
+      return (owner instanceof Team ? owner.ownerId : owner?.id) ?? undefined;
+    },
     send: async (channelId, text, buttons = [], paths = []) =>
       send(client, channelId, text, buttons, await attachable(paths, rules)),
     sendVoice: (channelId, voice) => sendVoice(client, channelId, voice),

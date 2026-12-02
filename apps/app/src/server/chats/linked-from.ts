@@ -75,6 +75,8 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
           );
         }
 
+        if (request.othersWrote) item.othersWrote = true;
+
         const { model, thinkingLevel } = await tx.doc(AgentDoc, conversation.id);
 
         const changed =

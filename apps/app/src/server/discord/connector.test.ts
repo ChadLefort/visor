@@ -21,15 +21,13 @@ const connectorFailing = (...failures: Error[]) => {
 
       return 'Visor#0001';
     },
+    owner: async () => '100000000000000001',
     close: async () => {
       life.closes++;
     },
   } as unknown as DiscordGateway;
 
-  const connector = createDiscordConnector({
-    gateway,
-    allowedUsers: [],
-  } as unknown as ConnectorOptions);
+  const connector = createDiscordConnector({ gateway } as unknown as ConnectorOptions);
 
   return { connector, life };
 };
