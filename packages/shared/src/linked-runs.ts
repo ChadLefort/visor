@@ -39,7 +39,6 @@ export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
     sandboxed: z.optional(z.literal(true)),
     /** An automatic run, like a cron's, is behind it: it counts toward that instance's spend cap. */
     unattended: z.optional(z.literal(true)),
-    othersWrote: z.optional(z.literal(true)),
     carry: z.optional(z.object({ branch: z.string().check(z.maxLength(250)), from: KeySchema })),
   }),
   z.extend(RunRefSchema, { action: z.literal('look') }),
@@ -51,7 +50,6 @@ export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
   z.extend(RunRefSchema, {
     action: z.literal('message'),
     message: z.string().check(z.minLength(1), z.maxLength(SPLIT_BRIEF_LIMIT)),
-    othersWrote: z.optional(z.literal(true)),
   }),
   z.extend(RunRefSchema, { action: z.literal('stop') }),
 ]);

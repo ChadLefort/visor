@@ -37,10 +37,7 @@ const copy = (items: Record<string, StoredHandOff>) =>
 export const visibleHandOffs = (items: Record<string, StoredHandOff>): HandOff[] =>
   Object.values(copy(items)).map(({ prompt: _prompt, ...handOff }) => handOff);
 
-type Origin = Pick<
-  LinkedChatRequest,
-  'origin' | 'guarded' | 'sandboxed' | 'othersWrote' | 'repository'
->;
+type Origin = Pick<LinkedChatRequest, 'origin' | 'guarded' | 'sandboxed' | 'repository'>;
 
 type HandOffsOptions = {
   startOn: StartChatOn;

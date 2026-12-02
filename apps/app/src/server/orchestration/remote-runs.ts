@@ -120,7 +120,7 @@ export const askRemote = (
     | { action: 'look' }
     | { action: 'stop' }
     | { action: 'release'; remove?: true }
-    | { action: 'message'; message: string; othersWrote?: true },
+    | { action: 'message'; message: string },
 ) => asked(peers, run, { ...reference(origin, run), ...action });
 
 /**

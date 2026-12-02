@@ -147,7 +147,6 @@ const sendHere = async (
   run: StoredRun,
   message: string,
   requestId: string,
-  othersWrote: boolean,
 ) => {
   const instructions = await reopen(dependencies, run.key);
 
@@ -158,9 +157,6 @@ const sendHere = async (
       instructions ? `${message}\n\n${instructions}` : message,
       'followUp',
       requestId,
-      undefined,
-      undefined,
-      othersWrote ? 'other' : undefined,
     );
 };
 
@@ -169,14 +165,9 @@ const sendThere = async (
   key: string,
   run: StoredRun,
   message: string,
-  othersWrote: boolean,
 ) => {
   const answer = isRemote(run)
-    ? await askRemote(dependencies.peers, key, run, {
-        action: 'message',
-        message,
-        ...(othersWrote ? { othersWrote: true as const } : {}),
-      })
+    ? await askRemote(dependencies.peers, key, run, { action: 'message', message })
     : undefined;
 
   if (answer && answer.kind !== 'answered') {
@@ -230,17 +221,12 @@ export const sendToRun = async (
   message: string,
   requestId = `message-run:${randomUUID()}`,
 ) => {
-  const othersWrote = await conversation.commit(
-    async (tx) => (await requireItem(tx, conversation.id)).othersWrote === true,
-    dependencies.context,
-  );
-
-  if (isRemote(run)) await sendThere(dependencies, key, run, message, othersWrote);
+  if (isRemote(run)) await sendThere(dependencies, key, run, message);
 
   await restWatcher(dependencies, run);
   await markWorking(dependencies, conversation, run);
 
-  if (!isRemote(run)) await sendHere(dependencies, run, message, requestId, othersWrote);
+  if (!isRemote(run)) await sendHere(dependencies, run, message, requestId);
 
   await watchAgain(dependencies, conversation, run);
 };

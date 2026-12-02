@@ -113,7 +113,6 @@ type Admission = {
   literal?: true;
   sandboxed?: true;
   unattended?: true;
-  othersWrote?: true;
   /**
    * A memory review's chat: its file tools write nothing, and its commands can read these folders,
    * the project and its worktrees, and change nothing in them.
@@ -426,8 +425,6 @@ const createItem = async (
   }, options.context);
 };
 
-type Sender = 'owner' | 'other';
-
 // `kickoffNote` runs once the item exists and before its first message, for work elsewhere that
 // links back to it, like hand-offs to other instances.
 const admit = async (
@@ -575,7 +572,7 @@ const message = async (
   requestId: string,
   images?: ImageAttachment[],
   note?: SendNote,
-  sender?: Sender,
+  fromOwner = false,
 ) => {
   const conversation = await conversationFor(options, key);
 
@@ -592,9 +589,7 @@ const message = async (
     noteSentComments(item, content);
 
     // Marked before it goes in, so the agent never reads the owner's words before they count.
-    if (sender === 'owner') item.ownerReplied = true;
-
-    if (sender === 'other') item.othersWrote = true;
+    if (fromOwner) item.ownerReplied = true;
   });
 
   // The owner's message goes in at once rather than after the worktree's dev services, which can
@@ -1157,8 +1152,7 @@ export const createEngine = (options: EngineOptions) => {
       requestId: string,
       images?: ImageAttachment[],
       note?: SendNote,
-      sender?: 'other',
-    ) => message(options, starts, key, content, whenBusy, requestId, images, note, sender),
+    ) => message(options, starts, key, content, whenBusy, requestId, images, note),
     reply: async (
       key: string,
       content: string,
@@ -1178,7 +1172,7 @@ export const createEngine = (options: EngineOptions) => {
         requestId,
         images,
         aside ? { ...note, asides: [...(note?.asides ?? []), aside] } : note,
-        'owner',
+        true,
       );
 
       await releasePushes(options, await conversationFor(options, key), requestId);
