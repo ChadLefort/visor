@@ -129,17 +129,18 @@ final class TerminalTests: DemoTestCase {
     shot("rex-tabs")
     close.tap()
 
-    let layout = app.otherElements["Panes"].firstMatch
-
-    XCTAssertTrue(layout.waitForExistence(timeout: 5))
     let panes = { (count: Int) in
       self.app.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH %@", "of \(count)")).firstMatch
     }
+    let onSecond = title.label.hasSuffix("pane 2 of 2")
 
-    layout.buttons.matching(NSPredicate(format: "isSelected == false")).firstMatch.tap()
+    if onSecond { title.swipeRight() } else { title.swipeLeft() }
+
     XCTAssertTrue(
-      app.buttons.matching(NSPredicate(format: "label ENDSWITH 'pane 2 of 2'")).firstMatch.waitForExistence(timeout: 5),
-      "The title's layout didn't switch panes")
+      app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", onSecond ? "pane 1 of 2" : "pane 2 of 2"))
+        .firstMatch
+        .waitForExistence(timeout: 5),
+      "Swiping the title didn't switch panes")
     shot("rex-next-pane")
 
     app.buttons["Snippets"].firstMatch.tap()
