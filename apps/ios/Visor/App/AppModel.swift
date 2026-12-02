@@ -48,6 +48,7 @@ final class AppModel {
   var panePeek: RexPanePeek?
   var paneMove: RexPaneMover?
   var replying: ReplyRequest?
+  var conversationAsk: ConversationAsk?
   var failure: String?
   private(set) var wakes = 0
 
@@ -677,6 +678,18 @@ struct NotLinked: LocalizedError {
 struct NewChatRequest: Equatable {
   var folder: Project?
   var instance: LinkMember?
+}
+
+struct ConversationAsk: Equatable {
+  enum What: Equatable {
+    case prompt(ConversationPrompt)
+    case git
+  }
+
+  let key: String
+  let what: What
+  // swiftlint:disable:next unused_declaration - the synthesized == compares it, so each request is a new one
+  let ask = UUID()
 }
 
 struct ReplyRequest: Equatable {

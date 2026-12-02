@@ -5,6 +5,8 @@ struct CommandPalette: View {
   @Environment(AppModel.self) private var app
   @State private var query = ""
   @State private var archived = Resource<[Ticket]>()
+  @State private var issues = Resource<[JiraIssue]>()
+  @State private var pulls = Resource<[PullResult]>()
   @FocusState private var typing: Bool
 
   struct Entry: Identifiable {
@@ -51,13 +53,23 @@ struct CommandPalette: View {
 
       return .handled
     }
+    .task(id: query) { await search(archived, on: true) { try await $0.archived(matching: $1) } }
+    .task(id: query) { await search(issues, on: app.reachable(.jira)) { try await $0.searchJira($1) } }
     .task(id: query) {
-      let typed = query.trimmingCharacters(in: .whitespaces)
-
-      guard typed.count > 1 else { return archived.set([]) }
-
-      await archived.load(after: LinkSearch.pause, app.client) { try await $0.archived(matching: typed) }
+      await search(pulls, on: app.reachable(.github)) {
+        try await $0.get(LinkSearch.PullSource.search($1).path, as: [PullResult].self)
+      }
     }
+  }
+
+  private func search<Found>(
+    _ found: Resource<[Found]>, on: Bool, _ read: (VisorClient, String) async throws -> [Found]
+  ) async {
+    let term = LinkSearch.term(query)
+
+    guard on, !term.isEmpty else { return found.set([]) }
+
+    await found.load(after: LinkSearch.pause, app.client) { try await read($0, term) }
   }
 
   private func field(_ first: Entry?) -> some View {
@@ -94,7 +106,7 @@ struct CommandPalette: View {
     .frame(height: 54)
   }
 
-  private func list(_ sections: [(title: String, entries: [Entry])], first: Entry?) -> some View {
+  private func list(_ sections: [PaletteSection], first: Entry?) -> some View {
     LazyVStack(alignment: .leading, spacing: 0) {
       if sections.isEmpty {
         Text("Nothing matches \(query)").font(.subheadline).foregroundStyle(Palette.dim)
@@ -107,6 +119,12 @@ struct CommandPalette: View {
           .padding(.top, 12)
           .padding(.bottom, 4)
           .accessibilityAddTraits(.isHeader)
+
+        if let note = section.note {
+          Text(note).font(.subheadline).foregroundStyle(Palette.dim)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
 
         ForEach(section.entries) { entry in
           Button {
@@ -148,23 +166,64 @@ struct CommandPalette: View {
 
   // MARK: Sections
 
-  private var sections: [(title: String, entries: [Entry])] {
+  struct PaletteSection {
+    let title: String
+    let entries: [Entry]
+    var note: String?
+  }
+
+  private var sections: [PaletteSection] {
     let typed = !query.trimmingCharacters(in: .whitespaces).isEmpty
-    let all: [(String, [Entry])] =
+    // oxlint-disable-next-line visor/comments
+    // Jira and GitHub answer last, so they go below and the rows above don't move when they arrive.
+    let all: [PaletteSection?] =
       typed
       ? [
-        ("Chats", chats), ("Tickets", tickets), ("Linked", linked), ("Archived", archivedEntries),
-        ("Projects", projects), ("Actions", actions), ("Go to", places),
+        PaletteSection(title: "Chats", entries: chats), PaletteSection(title: "Tickets", entries: tickets),
+        PaletteSection(title: "Linked", entries: linked), PaletteSection(title: "Archived", entries: archivedEntries),
+        PaletteSection(title: "Projects", entries: projects), openConversation,
+        PaletteSection(title: "Actions", entries: actions),
+        PaletteSection(title: "Go to", entries: places),
+        PaletteSection(title: "Jira", entries: issueEntries, note: issues.problem),
+        PaletteSection(title: "GitHub", entries: pullEntries, note: pulls.problem),
       ]
       : [
-        ("Recent chats", Array(chats.prefix(3))), ("Actions", actions), ("Go to", places), ("Tickets", tickets),
-        ("Projects", projects),
+        PaletteSection(title: "Recent chats", entries: Array(chats.prefix(3))), openConversation,
+        PaletteSection(title: "Actions", entries: actions),
+        PaletteSection(title: "Go to", entries: places), PaletteSection(title: "Tickets", entries: tickets),
+        PaletteSection(title: "Projects", entries: projects),
       ]
 
-    return all.compactMap { title, entries in
-      let shown = entries.filter { matches($0) }
+    return all.compactMap { section in
+      guard let section else { return nil }
 
-      return shown.isEmpty ? nil : (title, shown)
+      let shown = section.entries.filter { matches($0) }
+
+      return shown.isEmpty && section.note == nil
+        ? nil : PaletteSection(title: section.title, entries: shown, note: section.note)
+    }
+  }
+
+  private var openConversation: PaletteSection? {
+    guard case .conversation(let key)? = app.path.last, let item = app.conversation(key) else { return nil }
+
+    return PaletteSection(
+      title: item.isChat ? "This chat" : "This conversation", entries: Self.entries(for: item, app: app))
+  }
+
+  private var issueEntries: [Entry] {
+    (issues.value ?? []).map { issue in
+      Entry(id: "jira:\(issue.key)", label: issue.summary, detail: issue.key, matched: true) {
+        app.show([.jira, .jiraIssue(issue.key)])
+      }
+    }
+  }
+
+  private var pullEntries: [Entry] {
+    (pulls.value ?? []).map { pull in
+      Entry(id: "github:\(pull.url)", label: pull.title, detail: pull.name, matched: true) {
+        app.show([.github, .pull(pull.repository, pull.number)])
+      }
     }
   }
 
