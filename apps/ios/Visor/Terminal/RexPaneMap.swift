@@ -2,17 +2,29 @@ import SwiftUI
 import VisorKit
 
 struct RexLayoutPreview: View {
-  let window: RexSessions.Window
-  var current: String?
+  let tiles: [RexTile]
+  let active: String?
+
+  init(window: RexSessions.Window, current: String?) {
+    tiles = window.tiles
+    active = current.flatMap { block in window.panes.contains { $0.id == block } ? block : nil } ?? window.shown
+  }
+
+  init(tiles: [RexTile], active: String?) {
+    self.tiles = tiles
+    self.active = active
+  }
 
   var body: some View {
-    let active = current.flatMap { block in window.panes.contains { $0.id == block } ? block : nil } ?? window.shown
-
     GeometryReader { geometry in
       ZStack(alignment: .topLeading) {
-        ForEach(window.stacked) { pane in
-          let frame = pane.frame(in: geometry.size).insetBy(dx: 1, dy: 1)
-          let selected = pane.id == active
+        ForEach(tiles) { tile in
+          let frame = CGRect(
+            x: tile.frame.minX * geometry.size.width, y: tile.frame.minY * geometry.size.height,
+            width: tile.frame.width * geometry.size.width, height: tile.frame.height * geometry.size.height
+          )
+          .insetBy(dx: 1, dy: 1)
+          let selected = tile.id == active
           let corner = min(4, frame.height / 4)
 
           RoundedRectangle(cornerRadius: corner)
@@ -20,7 +32,7 @@ struct RexLayoutPreview: View {
             .overlay {
               RoundedRectangle(cornerRadius: corner).stroke(selected ? Palette.accent : Palette.border, lineWidth: 1)
             }
-            .shadow(color: .black.opacity(pane.floating ? 0.35 : 0), radius: 3)
+            .shadow(color: .black.opacity(tile.floating ? 0.35 : 0), radius: 3)
             .frame(width: frame.width, height: frame.height)
             .offset(x: frame.minX, y: frame.minY)
         }

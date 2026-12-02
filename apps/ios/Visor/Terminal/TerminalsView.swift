@@ -7,7 +7,6 @@ struct TerminalsView: View {
   static let cardCorner: CGFloat = 22
 
   @Environment(AppModel.self) private var app
-  @State private var drag = RexListDrag()
 
   var body: some View {
     ScrollView {
@@ -32,8 +31,6 @@ struct TerminalsView: View {
       .padding(.bottom, 24)
     }
     .screenBackground()
-    .sensoryFeedback(.impact(weight: .medium), trigger: drag.dragging) { _, now in now != nil }
-    .sensoryFeedback(.success, trigger: drag.drops)
     .pageTitle("Terminals")
     .toolbar { ToolbarItem(placement: .topBarTrailing) { NewTerminalMenu() } }
     .task {
@@ -53,7 +50,7 @@ struct TerminalsView: View {
     } else if let rex = app.rex.sessions, rex.available {
       ForEach(rex.sessions) { session in
         TerminalCard(session.id == rex.sessions.first?.id ? "Rex" : nil) {
-          sessionRow(session).rexSessionMenu(session).rexDropRow(.session(session), drag: drag)
+          sessionRow(session).rexSessionMenu(session)
 
           ForEach(Array(session.windows.enumerated()), id: \.element.id) { index, window in
             if let block = app.rex.highlighted(in: window) {
@@ -105,13 +102,9 @@ struct TerminalsView: View {
 
       VStack(alignment: .leading, spacing: 2) {
         Text(session.name).font(.body.weight(.semibold)).foregroundStyle(Palette.text)
-        Text(
-          drag.dragging?.session == session.id
-            ? "Drop a pane here for a tab of its own"
-            : session.windows.count == 1 ? "1 tab" : "\(session.windows.count) tabs"
-        )
-        .font(.caption)
-        .foregroundStyle(Palette.muted)
+        Text(session.windows.count == 1 ? "1 tab" : "\(session.windows.count) tabs")
+          .font(.caption)
+          .foregroundStyle(Palette.muted)
       }
     }
 
@@ -131,16 +124,13 @@ struct TerminalsView: View {
     if window.panes.count > 1 {
       splitTabRow(window, number: number, session: session, shown: shown)
         .rexWindowMenu(window, in: session)
-        .rexDropRow(.tab(window, session: session.id), drag: drag)
     } else {
       TerminalRow(Route.rexTerminal(session: session.id, block: shown)) {
         tabSummary(window, number: number)
       }
       .rexWindowMenu(window, in: session)
-      .rexDropRow(.tab(window, session: session.id), drag: drag)
-      .rexPaneDraggable(
-        RexPaneDrag(session: session.id, block: shown), title: window.name(number), window: window, session: session,
-        drag: drag)
+      .rexMoveActions(RexPaneDrag(session: session.id, block: shown), in: session)
+      .rexPaneMovable(window.panes[0], name: window.name(number), in: session)
     }
   }
 
@@ -184,11 +174,8 @@ struct TerminalsView: View {
       }
       .padding(.leading, 36)
     }
-    .rexPaneDraggable(
-      RexPaneDrag(session: session.id, block: pane.id), title: pane.name(number), window: window, session: session,
-      drag: drag
-    )
-    .rexDropRow(.pane(pane, session: session.id), drag: drag)
+    .rexPaneMovable(pane, name: pane.name(number), in: session)
+    .rexMoveActions(RexPaneDrag(session: session.id, block: pane.id), in: session)
     .rexPaneMenu(pane, in: session)
     .accessibilityLabel(
       ["Pane \(pane.name(number))", app.rex.status(of: pane).label].compactMap { $0 }.joined(separator: ", "))

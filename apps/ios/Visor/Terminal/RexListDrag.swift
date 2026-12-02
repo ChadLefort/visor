@@ -30,13 +30,7 @@ extension RexPaneDrag {
   }
 
   func breaksOut(of session: RexSessions.Session) -> Bool {
-    guard self.session == session.id else { return false }
-
-    return session.windows.contains { window in
-      let tiled = window.panes.filter { !$0.floating }
-
-      return tiled.count > 1 && tiled.contains { $0.id == block }
-    }
+    self.session == session.id && session.breaksOut(block)
   }
 }
 
@@ -97,6 +91,14 @@ extension View {
         pane: pane, title: title, window: window, session: session, drag: drag, workspace: workspace))
   }
 
+  func rexMoveActions(
+    _ pane: RexPaneDrag, in session: RexSessions.Session, workspace: RexWorkspace? = nil
+  )
+    -> some View
+  {
+    modifier(RexMoveActions(pane: pane, session: session, workspace: workspace))
+  }
+
   func rexDropRow(
     _ target: RexDropTarget, drag: RexListDrag, cornerRadius: CGFloat = TerminalsView.cardCorner,
     workspace: RexWorkspace? = nil
@@ -139,14 +141,12 @@ struct RexMoveItems: View {
 }
 
 private struct RexPaneDraggable: ViewModifier {
-  @Environment(AppModel.self) private var app
   let pane: RexPaneDrag
   let title: String
   let window: RexSessions.Window
   let session: RexSessions.Session
   let drag: RexListDrag
   let workspace: RexWorkspace?
-  @State private var splitting: (anchor: String, name: String)?
 
   func body(content: Content) -> some View {
     content
@@ -169,6 +169,19 @@ private struct RexPaneDraggable: ViewModifier {
         default: drag.dragging = nil
         }
       }
+      .rexMoveActions(pane, in: session, workspace: workspace)
+  }
+}
+
+private struct RexMoveActions: ViewModifier {
+  @Environment(AppModel.self) private var app
+  let pane: RexPaneDrag
+  let session: RexSessions.Session
+  let workspace: RexWorkspace?
+  @State private var splitting: (anchor: String, name: String)?
+
+  func body(content: Content) -> some View {
+    content
       .accessibilityActions {
         ForEach(Array(session.windows.enumerated()), id: \.element.id) { index, target in
           if let anchor = pane.anchor(in: target, of: session.id) {

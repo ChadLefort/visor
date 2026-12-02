@@ -71,7 +71,12 @@ nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
        {"id":"block:c","paneKey":"rex:c","label":"logs","program":"tail","status":"done",
         "rect":[0.55,0.5,0.45,0.5],"floating":false},
        {"id":"block:d","paneKey":"rex:d","label":"lazygit","program":"lazygit","status":"blocked",
-        "rect":[0.3,0.55,0.4,0.4],"floating":true}]}]}]}
+        "rect":[0.3,0.55,0.4,0.4],"floating":true}]},
+       {"id":"window:2","label":"dev","focused":"block:e","panes":[
+       {"id":"block:e","paneKey":"rex:e","label":"vite","program":"bun","status":"idle",
+        "rect":[0,0,0.5,1],"floating":false},
+       {"id":"block:f","paneKey":"rex:f","label":"shell","program":null,"status":"idle",
+        "rect":[0.5,0,0.5,1],"floating":false}]}]}]}
     """#.utf8)
 
   private static func fixture(_ name: String) throws -> Data {

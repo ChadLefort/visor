@@ -33,6 +33,28 @@ extension Snapshots {
       named: "pane-peek")
   }
 
+  @Test(arguments: [RexPaneMove?.none, .split(onto: "block:e", side: .bottom), .breakOut, .putBack])
+  func paneMove(_ move: RexPaneMove?) async throws {
+    let app = try FixtureVisor.idleApp()
+
+    await app.rex.load(try #require(app.client))
+
+    let pane = try #require(app.rex.sessions?.sessions.first?.windows.first?.panes.last { !$0.floating })
+    let mover = RexPaneMover(session: "session:1", block: pane.id, name: "logs")
+
+    mover.move = move
+
+    let name =
+      switch move {
+      case nil: "start"
+      case .split: "split"
+      case .breakOut: "out"
+      case .putBack: "back"
+      }
+
+    try assertLook(RexPaneMoveView(mover: mover).environment(app), named: "pane-move-\(name)")
+  }
+
   @Test func terminalComposer() throws {
     let (app, host) = try terminal()
     defer { host.stop() }

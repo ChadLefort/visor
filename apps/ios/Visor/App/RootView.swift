@@ -127,8 +127,10 @@ struct AppStack: View {
     .overlay {
       ZStack {
         if let peek = app.panePeek { RexPanePeekView(peek: peek).transition(.opacity) }
+        if let mover = app.paneMove { RexPaneMoveView(mover: mover).transition(.opacity) }
       }
       .animation(.easeOut(duration: 0.18), value: app.panePeek == nil)
+      .animation(.easeOut(duration: 0.18), value: app.paneMove == nil)
     }
     .background(Palette.panelDark.ignoresSafeArea())
     .background {

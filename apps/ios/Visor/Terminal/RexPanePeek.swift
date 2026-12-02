@@ -71,9 +71,14 @@ struct RexPanePeekView: View {
         .accessibilityAddTraits(.isButton)
 
       if let window {
-        map(window)
-          .padding(24)
-          .scaleEffect(shown || reduceMotion ? 1 : 0.6)
+        RexBigMap(window: window) {
+          peek.frame = $0
+        } tile: { pane, number, frame in
+          tile(pane, number: number, frame: frame)
+        }
+        .frame(maxWidth: 460)
+        .padding(24)
+        .scaleEffect(shown || reduceMotion ? 1 : 0.6)
       }
     }
     .background {
@@ -89,66 +94,17 @@ struct RexPanePeekView: View {
     }
   }
 
-  private func map(_ window: RexSessions.Window) -> some View {
-    GeometryReader { geometry in
-      ZStack(alignment: .topLeading) {
-        ForEach(window.stacked) { pane in
-          let frame = pane.frame(in: geometry.size).insetBy(dx: 3, dy: 3)
-
-          tile(pane, number: (window.panes.firstIndex { $0.id == pane.id } ?? 0) + 1, frame: frame)
-            .offset(x: frame.minX, y: frame.minY)
-        }
-      }
-    }
-    .aspectRatio(1.6, contentMode: .fit)
-    .frame(maxWidth: 460)
-    .onGeometryChange(for: CGRect.self) {
-      $0.frame(in: .global)
-    } action: {
-      peek.frame = $0
-    }
-  }
-
   private func tile(_ pane: RexSessions.Pane, number: Int, frame: CGRect) -> some View {
     let showing = pane.id == peek.current
-    let hovered = pane.id == peek.hovered
-    let status = app.rex.status(of: pane)
-    let detail = showing ? "Showing" : status.label ?? pane.program
+    let detail = showing ? "Showing" : app.rex.status(of: pane).label ?? pane.program
 
     return Button {
       close()
       peek.choose(pane)
     } label: {
-      VStack(alignment: .leading, spacing: 2) {
-        Group {
-          if pane.floating {
-            Image(systemName: "macwindow").font(.system(size: 16)).foregroundStyle(Palette.muted)
-          } else {
-            RexProgramMark(program: pane.program, size: 20)
-          }
-        }
-        .padding(.bottom, 4)
-
-        Text(pane.name(number))
-          .font(.subheadline.weight(.semibold))
-          .foregroundStyle(Palette.text)
-          .lineLimit(2)
-          .minimumScaleFactor(0.8)
-
-        if let detail {
-          Text(detail).font(.caption).foregroundStyle(showing ? Palette.accent : Palette.muted).lineLimit(1)
-        }
-      }
-      .padding(10)
-      .frame(width: frame.width, height: frame.height, alignment: .bottomLeading)
-      .background(hovered ? Palette.accent.opacity(0.35) : Palette.panelLight, in: .rect(cornerRadius: 14))
-      .overlay {
-        RoundedRectangle(cornerRadius: 14)
-          .strokeBorder(showing ? Palette.accent : Palette.border, lineWidth: showing ? 2 : 1)
-      }
-      .clipShape(.rect(cornerRadius: 14))
-      .shadow(color: .black.opacity(pane.floating ? 0.4 : 0), radius: 10)
-      .contentShape(.rect(cornerRadius: 14))
+      RexBigTile(
+        pane: pane, name: pane.name(number), detail: detail, size: frame.size,
+        look: pane.id == peek.hovered ? .lit : .plain, current: showing)
     }
     .buttonStyle(.plain)
     .accessibilityLabel([pane.name(number), detail].compactMap { $0 }.joined(separator: ", "))
@@ -157,5 +113,93 @@ struct RexPanePeekView: View {
 
   private func close() {
     app.panePeek = nil
+  }
+}
+
+struct RexBigMap<Tile: View>: View {
+  let window: RexSessions.Window
+  let placed: (CGRect) -> Void
+  @ViewBuilder let tile: (RexSessions.Pane, Int, CGRect) -> Tile
+
+  var body: some View {
+    GeometryReader { geometry in
+      ZStack(alignment: .topLeading) {
+        ForEach(window.stacked) { pane in
+          let frame = pane.frame(in: geometry.size).insetBy(dx: 3, dy: 3)
+
+          tile(pane, (window.panes.firstIndex { $0.id == pane.id } ?? 0) + 1, frame)
+            .frame(width: frame.width, height: frame.height)
+            .offset(x: frame.minX, y: frame.minY)
+        }
+      }
+    }
+    .aspectRatio(1.6, contentMode: .fit)
+    .onGeometryChange(for: CGRect.self) {
+      $0.frame(in: .global)
+    } action: {
+      placed($0)
+    }
+  }
+}
+
+struct RexBigTile: View {
+  enum Look { case plain, lit, moving }
+
+  let pane: RexSessions.Pane
+  let name: String
+  let detail: String?
+  let size: CGSize
+  var look = Look.plain
+  var current = false
+
+  var body: some View {
+    let roomy = size.height >= 72 && size.width >= 90
+
+    VStack(alignment: .leading, spacing: 2) {
+      Group {
+        if pane.floating {
+          Image(systemName: "macwindow").font(.system(size: roomy ? 16 : 12)).foregroundStyle(Palette.muted)
+        } else {
+          RexProgramMark(program: pane.program, size: roomy ? 20 : 14)
+        }
+      }
+      .padding(.bottom, roomy ? 4 : 0)
+
+      Text(name)
+        .font(roomy ? .subheadline.weight(.semibold) : .caption.weight(.semibold))
+        .foregroundStyle(Palette.text)
+        .lineLimit(roomy ? 2 : 1)
+        .minimumScaleFactor(0.8)
+
+      if roomy, let detail {
+        Text(detail).font(.caption).foregroundStyle(current ? Palette.accent : Palette.muted).lineLimit(1)
+      }
+    }
+    .padding(roomy ? 10 : 6)
+    .frame(width: size.width, height: size.height, alignment: .bottomLeading)
+    .opacity(look == .moving ? 0.5 : 1)
+    .background(fill, in: .rect(cornerRadius: corner))
+    .overlay {
+      if look == .moving {
+        RoundedRectangle(cornerRadius: corner)
+          .strokeBorder(current ? Palette.accent : Palette.muted, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+      } else {
+        RoundedRectangle(cornerRadius: corner)
+          .strokeBorder(current ? Palette.accent : Palette.border, lineWidth: current ? 2 : 1)
+      }
+    }
+    .clipShape(.rect(cornerRadius: corner))
+    .shadow(color: .black.opacity(pane.floating ? 0.4 : 0), radius: 10)
+    .contentShape(.rect(cornerRadius: corner))
+  }
+
+  private var corner: CGFloat { min(14, size.height / 4) }
+
+  private var fill: Color {
+    switch look {
+    case .plain: Palette.panelLight
+    case .lit: Palette.accent.opacity(0.35)
+    case .moving: .clear
+    }
   }
 }

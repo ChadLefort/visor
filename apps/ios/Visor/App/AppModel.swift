@@ -44,6 +44,7 @@ final class AppModel {
   let homeEye = MascotEye()
   var mascot: MascotRequest?
   var panePeek: RexPanePeek?
+  var paneMove: RexPaneMover?
   var replying: ReplyRequest?
   var failure: String?
   private(set) var wakes = 0
