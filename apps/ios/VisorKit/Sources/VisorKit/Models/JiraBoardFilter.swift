@@ -45,7 +45,7 @@ public struct JiraBoardFilter: Sendable, Hashable {
       .map { Person(id: Self.account($0), person: $0.assignee) }
       .sorted { first, second in
         guard let one = first.person, let other = second.person else {
-          return second.person == nil && first.person != nil
+          return first.person == nil && second.person != nil
         }
 
         return one.name.localizedCompare(other.name) == .orderedAscending

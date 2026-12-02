@@ -3,12 +3,12 @@ import Testing
 
 @testable import VisorKit
 
-@Test func offersTheBoardsPeopleByNameThenUnassigned() throws {
+@Test func offersTheBoardsPeopleUnassignedThenByName() throws {
   let issues: [JiraIssue] = try fixture("jira-board.json")
   let people = JiraBoardFilter().people(shown: issues, all: issues)
 
-  #expect(people.map(\.id) == ["demo-cave", "demo-chell", "demo-doug", "demo-rick", ""])
-  #expect(people.first?.person?.name == "Cave Lindqvist")
+  #expect(people.map(\.id) == ["", "demo-cave", "demo-chell", "demo-doug", "demo-rick"])
+  #expect(people.last?.person?.name == "Rick Adventure")
 }
 
 @Test func keepsSomeoneChosenWhoTheBoardNoLongerShows() throws {

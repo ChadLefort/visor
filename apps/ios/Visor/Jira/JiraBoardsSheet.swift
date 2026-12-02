@@ -5,7 +5,7 @@ struct JiraBoardsSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   let current: Int?
-  let defaultId: Int?
+  let saved: JiraBoards?
   let onPick: (Int) async -> Void
   let onChange: () async -> Void
   @State private var list = Resource<JiraBoardList>()
@@ -16,6 +16,12 @@ struct JiraBoardsSheet: View {
 
   private var typed: String { query.trimmingCharacters(in: .whitespaces) }
   private var searches: Bool { list.value?.complete == false && !typed.isEmpty }
+  private var defaultId: Int? { saved?.defaultId }
+  private var opened: [JiraBoardSummary] {
+    let ids = Set(saved?.boards.compactMap(\.id) ?? [])
+
+    return typed.isEmpty ? (list.value?.boards ?? []).filter { ids.contains($0.id) } : []
+  }
   private var shown: [JiraBoardSummary] {
     ((searches ? found.value : list.value?.boards) ?? []).filter { $0.matches(typed) }
   }
@@ -27,6 +33,13 @@ struct JiraBoardsSheet: View {
           Label("Couldn't read \(failed.joined(separator: ", ")) again.", systemImage: "exclamationmark.triangle.fill")
             .font(.footnote).foregroundStyle(Palette.red)
             .listRowBackground(Palette.panel)
+        }
+
+        if !opened.isEmpty {
+          Section("Saved") {
+            ForEach(opened) { row($0) }
+          }
+          .listRowBackground(Palette.panel)
         }
 
         ForEach(JiraBoardList.grouped(shown)) { group in
@@ -49,7 +62,7 @@ struct JiraBoardsSheet: View {
       .toolbar { toolbar }
       .overlay { overlay }
       .task { await list.load(app.client) { try await $0.jiraBoardList() } }
-      .task(id: typed) {
+      .task(id: searches ? typed : "") {
         guard searches else { return }
 
         await found.load(after: LinkSearch.pause, app.client) { try await $0.searchJiraBoards(typed) }

@@ -33,7 +33,8 @@ struct JiraView: View {
         JiraMoveSheet(key: issue.key, status: issue.status, board: model) { await load() }
       }
       .sheet(isPresented: $choosingBoard) {
-        JiraBoardsSheet(current: board?.id, defaultId: boards?.defaultId) { id in
+        JiraBoardsSheet(current: board?.id, saved: boards) { id in
+          column = nil
           model.choose(id)
           await load()
         } onChange: {
@@ -168,11 +169,13 @@ struct JiraView: View {
       } else if let results, results.isEmpty {
         Text("No issues match “\(narrowing.text)”.").foregroundStyle(Palette.dim)
       } else {
+        let linked = app.dashboard?.linkedTicketKeys ?? []
+
         ForEach(results ?? []) { issue in
           NavigationLink(value: Route.jiraIssue(issue.key)) {
             JiraIssueRow(
               issue: issue, stage: model.stage(issue.status, issue.statusCategory),
-              linked: app.dashboard?.linkedTicketKeys.contains(issue.key) == true, showsStatus: true)
+              linked: linked.contains(issue.key), showsStatus: true)
           }
         }
       }
