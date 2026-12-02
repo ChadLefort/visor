@@ -208,6 +208,7 @@ public struct GithubThread: Decodable, Sendable, Hashable, Identifiable {
   public let line: Int
   public let resolved: Bool
   public let outdated: Bool
+  public let resolvable: Bool?
   public let comments: [GithubComment]
 }
 
@@ -234,6 +235,7 @@ public struct GithubStack: Decodable, Sendable, Hashable {
     public let state: PullState
     public let draft: Bool
     public let position: Int
+    public let status: GithubMergeStatus?
     public let stage: String
     public let statusLabel: String
 
@@ -247,10 +249,12 @@ public struct GithubStack: Decodable, Sendable, Hashable {
 
 public struct GithubPullDetail: Decodable, Sendable, Hashable {
   public let pull: GithubPull
+  public let merge: GithubMerge?
   public let reviewers: [GithubReviewer]
   public let authorAvatar: String?
   public let viewer: String
   public let body: String
+  public let editable: Bool?
   public let checks: [GithubCheck]
   public let comments: [GithubComment]
   public let threads: [GithubThread]
@@ -303,7 +307,7 @@ public struct GithubJobLog: Decodable, Sendable, Hashable {
 }
 
 extension VisorClient {
-  private static func repositoryPath(_ base: String, _ repository: String, _ rest: String) -> String {
+  static func repositoryPath(_ base: String, _ repository: String, _ rest: String) -> String {
     "/api/github/\(base)/" + repository.split(separator: "/").map { escape(String($0)) }.joined(separator: "/") + rest
   }
 
