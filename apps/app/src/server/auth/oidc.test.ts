@@ -743,6 +743,9 @@ const linkOwner = async (f: OidcFixture, idp: MockIdp) => {
   return { cookie, linked: await finishAtProvider(f, idp, started, url, cookie) };
 };
 
+const sessionCount = (f: OidcFixture) =>
+  f.store.db.select({ id: session.id }).from(session).all().length;
+
 const linkedAccount = (f: OidcFixture) =>
   f.store.db.select().from(account).where(eq(account.providerId, OIDC_PROVIDER_ID)).get();
 
@@ -905,7 +908,7 @@ it('offers single sign-on only where the provider sends the browser back', async
   expect(begun.headers.getSetCookie().some((c) => c.includes('state='))).toBe(true);
 });
 
-it('redeems no phone claim minted before the owner unlinks, disables or removes the provider', async () => {
+it('redeems no phone claim minted before the owner unlinks, disables, rebinds or removes the provider, or changes the password', async () => {
   const idp = await createMockIdp();
   const f = await setupOidcApi();
   const { cookie } = await linkOwner(f, idp);
@@ -937,10 +940,14 @@ it('redeems no phone claim minted before the owner unlinks, disables or removes 
 
     expect(claim).toBeTruthy();
     expect((await revoke()).status).toBe(200);
+
+    const sessionsBefore = sessionCount(f);
+
     expect(
       (await f.send('/api/auth/mobile/redeem', { body: { claim, codeVerifier: pkce.verifier } }))
         .status,
     ).toBe(401);
+    expect(sessionCount(f)).toBe(sessionsBefore);
   };
 
   await redeemAfter(() => f.send('/api/auth/oidc/unlink', { cookie, body: {} }));
@@ -961,5 +968,29 @@ it('redeems no phone claim minted before the owner unlinks, disables or removes 
   );
   await saveProvider(f, cookie);
   await relink();
+  await redeemAfter(() =>
+    f.send('/api/auth/oidc', {
+      method: 'PUT',
+      cookie,
+      body: {
+        password: PASSWORD,
+        preset: 'authentik',
+        displayName: 'Home Authentik',
+        issuerUrl: ISSUER,
+        clientId: 'visor-other-client',
+        enabled: true,
+      },
+    }),
+  );
+  await saveProvider(f, cookie);
+  await relink();
   await redeemAfter(() => f.send('/api/auth/oidc', { method: 'DELETE', cookie }));
+  await saveProvider(f, cookie);
+  await relink();
+  await redeemAfter(() =>
+    f.send('/api/auth/password/change', {
+      cookie,
+      body: { currentPassword: PASSWORD, newPassword: 'fixture-next-oidc-password' },
+    }),
+  );
 });

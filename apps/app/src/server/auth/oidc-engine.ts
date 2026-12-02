@@ -429,11 +429,21 @@ const finalizeMobileCallback = async (
 
   if (createdSessionId) {
     // Discard the browser session created during callback; the phone mints its own via /mobile/redeem.
-    await runDb(() => {
-      input.store.db.delete(sessionTable).where(eq(sessionTable.id, createdSessionId)).run();
+    const claim = await runDb(() => {
+      const discarded = input.store.db
+        .delete(sessionTable)
+        .where(eq(sessionTable.id, createdSessionId))
+        .returning({ id: sessionTable.id })
+        .all();
+
+      const current = input.oidcStore.status();
+
+      return discarded.length > 0 && current.enabled && current.linked
+        ? input.issueMobileClaim(mobileCodeChallenge)
+        : null;
     });
 
-    return mobileCallback({ claim: input.issueMobileClaim(mobileCodeChallenge) });
+    return mobileCallback(claim ? { claim } : { error: MOBILE_SIGN_IN_ERROR_CODES.unauthorized });
   }
 
   const location = response.headers.get('location') ?? '';

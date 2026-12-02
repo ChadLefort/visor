@@ -1,5 +1,7 @@
 import { afterEach, expect, it } from 'bun:test';
 
+import { session } from '~/server/database/schema';
+
 import { createLocalFixture } from '../local.fixture';
 import { handleLinkedSignIn } from './linked-sign-in-route';
 
@@ -84,4 +86,35 @@ it('shares the owner’s name and password hash, and takes only a real hash', as
   await expect(fields.photo.write(7)).rejects.toThrow('base64');
   await fields.name.write('Linked Owner');
   expect(await fields.name.read()).toBe('Linked Owner');
+});
+
+it('redeems no linked claim minted before the password changes here or on a linked instance', async () => {
+  const f = await fixture();
+  const local = await f.login();
+  const fields = f.auth.linkedFields();
+  const sessionCount = () => f.store.db.select({ id: session.id }).from(session).all().length;
+
+  await f.auth.setPassword(local.headers, 'fixture-linked-password');
+
+  const redeemAfter = async (revoke: () => Promise<unknown>) => {
+    const claim = f.auth.issueLinkedClaim();
+
+    await revoke();
+
+    const sessionsBefore = sessionCount();
+
+    expect((await f.auth.redeemLinkedClaim(claim)).status).toBe(401);
+    expect(sessionCount()).toBe(sessionsBefore);
+  };
+
+  await redeemAfter(() =>
+    f.auth.changePassword(local.headers, 'fixture-linked-password', 'fixture-next-password'),
+  );
+
+  const changedHere = (await fields.password.read()) as { hash: string; changed: number };
+
+  await redeemAfter(() =>
+    fields.password.write({ ...changedHere, changed: changedHere.changed + 1 }, changedHere),
+  );
+  expect((await f.auth.redeemLinkedClaim(f.auth.issueLinkedClaim())).status).toBe(200);
 });

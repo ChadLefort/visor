@@ -87,6 +87,7 @@ type AuthContext = {
   principal: OwnerPrincipal;
   origin: string;
   claims: ReturnType<typeof createLaunchClaims>;
+  linkedClaims: ReturnType<typeof createClaimStore<void>>;
   mobileClaims: ReturnType<typeof createClaimStore<MobileClaim>>;
   engine: ReturnType<typeof createAuthEngine>;
   passkeyEngine: PasskeyEngine;
@@ -414,6 +415,11 @@ const twoFactorAuth = (context: AuthContext) => {
 const dropMobileClaims = (context: AuthContext, source: MobileClaim['source']) =>
   context.mobileClaims.drop((claim) => claim.source === source);
 
+const dropPasswordClaims = (context: AuthContext) => {
+  context.linkedClaims.drop();
+  context.mobileClaims.drop();
+};
+
 const passkeyAuth = (context: AuthContext) => ({
   list: (signal?: AbortSignal) =>
     context.store.access.run(() => context.passkeyEngine.list(), signal),
@@ -555,7 +561,7 @@ const changeOwnerPassword = (
     }
 
     passwordChanged(context.store, context.principal.id, authenticated.sessionId);
-    context.mobileClaims.drop();
+    dropPasswordClaims(context);
   });
 
 const checkOwnerPassword = (context: AuthContext, password: string, signal?: AbortSignal) =>
@@ -658,11 +664,7 @@ const privileged = (context: AuthContext): AuthContext => ({
   verify: context.verifyNow,
 });
 
-const buildProfileAuth = (
-  context: AuthContext,
-  linkedClaims: ReturnType<typeof createClaimStore<void>>,
-  photo: ReturnType<typeof createOwnerPhoto>,
-) => ({
+const buildProfileAuth = (context: AuthContext, photo: ReturnType<typeof createOwnerPhoto>) => ({
   ...ownerAuth(context),
   ...twoFactorAuth(context),
   passkey: passkeyAuth(context),
@@ -685,7 +687,7 @@ const buildProfileAuth = (
   revokeLocalTrust: (headers: Headers) => revokeLocalTrust(context, headers),
   rename: (name: string) => renameOwner(context, name),
   photo,
-  issueLinkedClaim: () => linkedClaims.issue(),
+  issueLinkedClaim: () => context.linkedClaims.issue(),
   redeemLinkedClaim: (claim: string, signal?: AbortSignal) =>
     inResponseTransaction(context.facade, () => context.engine.redeemLinkedClaim(claim), signal),
   redeemMobileClaim: (claim: string, codeVerifier: string, signal?: AbortSignal) =>
@@ -700,11 +702,11 @@ const buildProfileAuth = (
       principal: context.principal,
       rename: (name) => renameOwner(context, name),
       photo,
-      onSignedOut: () => context.mobileClaims.drop(),
+      onSignedOut: () => dropPasswordClaims(context),
     }),
   close: () => {
     context.claims.close();
-    linkedClaims.close();
+    context.linkedClaims.close();
     context.mobileClaims.close();
   },
 });
@@ -765,6 +767,7 @@ export const openProfileAuthentication = async (
     principal,
     origin,
     claims,
+    linkedClaims,
     mobileClaims,
     engine,
     passkeyEngine,
@@ -776,7 +779,7 @@ export const openProfileAuthentication = async (
     passwordConfigured,
   };
 
-  return buildProfileAuth(context, linkedClaims, photo);
+  return buildProfileAuth(context, photo);
 };
 
 export type ProfileAuthentication = Awaited<ReturnType<typeof openProfileAuthentication>>;
