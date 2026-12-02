@@ -120,6 +120,27 @@ const githubPanel = () => {
   };
 };
 
+it('the header copies the pull request number and link', async () => {
+  const github = githubPanel();
+
+  const { user } = await renderWebComponent(<Outlet />, {
+    dashboard: null,
+    queryClient: pullReadyClient(),
+    route: PULL_READY_PATH,
+    routes: pullReadyRoutes,
+    handleRequest: github.handleRequest,
+  });
+
+  await user.click(await screen.findByRole('button', { name: 'Copy pull request number' }));
+  await screen.findByRole('button', { name: 'Copied' });
+  expect(await navigator.clipboard.readText()).toBe('#1');
+
+  await user.click(screen.getByRole('button', { name: 'Copy pull request link' }));
+  await waitFor(async () =>
+    expect(await navigator.clipboard.readText()).toBe('/external-github-fixture'),
+  );
+});
+
 // Quote replies and posting comments type into the CodeMirror composer, so they stay in
 // PullPage.browser.ts.
 it('the GitHub link opens a new page and refreshes local PR data', async () => {

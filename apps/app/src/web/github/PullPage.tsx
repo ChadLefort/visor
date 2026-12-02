@@ -11,7 +11,13 @@ import type {
 } from '@visor/shared/github';
 import { call } from '@visor/ui/api';
 import { GithubIcon } from '@visor/ui/BrandIcons';
-import { Button, IconButton, RefreshButton, ToggleIconButton } from '@visor/ui/controls';
+import {
+  Button,
+  CopyButton,
+  IconButton,
+  RefreshButton,
+  ToggleIconButton,
+} from '@visor/ui/controls';
 import { morph } from '@visor/ui/disclosure-motion';
 import { displayTime, relativeTime } from '@visor/ui/display-time';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -20,6 +26,7 @@ import {
   GitBranch,
   GitMerge,
   GitPullRequestClosed,
+  Link2,
   ListChecks,
   Maximize2,
   MessageSquare,
@@ -463,6 +470,14 @@ const PullHeader: FC<PullHeaderProps> = ({
             />
           </span>
         </div>
+        <span className="issue-key">
+          <CopyButton label="Copy pull request number" value={`#${pull.number}`} />
+          <CopyButton
+            label="Copy pull request link"
+            value={pull.url}
+            icon={<Link2 size={15} aria-hidden="true" />}
+          />
+        </span>
         <span>
           <strong>{pull.author}</strong> {MERGE_VERBS[pull.state]}{' '}
           <code className="branch-chip">{pull.branch}</code> into{' '}

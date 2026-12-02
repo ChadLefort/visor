@@ -84,6 +84,20 @@ export const ticketMenuSections = ({
         onAction: () => void copyText(ticket.key),
       },
       jira && copyLinkItem(readLinks),
+      ...pulls.flatMap((pull, index): ContextMenuItem[] => [
+        {
+          id: `copy-pull-number-${index}`,
+          label: `Copy ${pullLabel(pull, pulls)} number`,
+          icon: Copy,
+          onAction: () => void copyText(`#${pull.number}`),
+        },
+        {
+          id: `copy-pull-link-${index}`,
+          label: `Copy ${pullLabel(pull, pulls)} link`,
+          icon: Link2,
+          onAction: () => void copyText(pull.url),
+        },
+      ]),
     ],
     [
       onRemove && {

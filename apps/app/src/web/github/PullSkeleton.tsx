@@ -34,6 +34,10 @@ const PullHeaderBone: FC = () => (
           <StatusPillBone />
           <IconButtonBone className="pull-refresh-phone" />
         </div>
+        <span className="issue-key">
+          <span className="icon-button copy-button" />
+          <span className="icon-button copy-button" />
+        </span>
         <span className="bone-words">
           <Bone width={260} />
           <Bone width={160} />

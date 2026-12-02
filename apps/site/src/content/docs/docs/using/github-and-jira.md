@@ -59,7 +59,7 @@ Click the pencil icon to edit a description as Markdown with `@` mentions when J
 
 On a PR or issue, **Linked work** starts a linked chat or attaches existing ones via **+ Link**. You can select several, click `x` to remove one, and failed saves revert with an error. Issue chats run in any project or none, and one chat can link multiple issues and PRs.
 
-Copy a ticket key or link from its Jira page, details panel, or sidebar menu. Agents set links with `link` using `ticket` or `pull_request`, keeping the first ticket primary. Header edits notify the agent; see [linking a running chat](/docs/using/conversations/#link-a-running-chat).
+Copy a ticket key or link from its Jira page, details panel, or sidebar menu, and a pull request number or link from its page or a linked chat's sidebar menu. Agents set links with `link` using `ticket` or `pull_request`, keeping the first ticket primary. Header edits notify the agent; see [linking a running chat](/docs/using/conversations/#link-a-running-chat).
 
 ## Read usage and cache metrics
 

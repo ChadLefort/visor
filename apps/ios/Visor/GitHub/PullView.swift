@@ -57,16 +57,20 @@ struct PullView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {
-        if let link = detail.flatMap({ URL(string: $0.pull.url) }) {
-          // Handed to the system, so the GitHub app takes it when it's installed.
-          Button("Open in GitHub", systemImage: "arrow.up.forward.app") { openURL(link) }
+        let link = detail.flatMap { URL(string: $0.pull.url) }
 
-          Menu {
+        // Handed to the system, so the GitHub app takes it when it's installed.
+        if let link { Button("Open in GitHub", systemImage: "arrow.up.forward.app") { openURL(link) } }
+
+        Menu {
+          if let link {
             ShareLink(item: link)
             Button("Copy link", systemImage: "link") { UIPasteboard.general.url = link }
-          } label: {
-            Label("More", systemImage: "ellipsis")
           }
+
+          Button("Copy number", systemImage: "doc.on.doc") { UIPasteboard.general.string = number.issueReference }
+        } label: {
+          Label("More", systemImage: "ellipsis")
         }
       }
     }
