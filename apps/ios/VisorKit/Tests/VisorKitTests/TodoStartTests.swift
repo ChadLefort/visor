@@ -14,9 +14,9 @@ private func link(sync: Bool) throws -> LinkView {
 }
 
 private let answers = [
-  RepositoryInstance(url: "https://studio.local", online: true, repository: "has"),
-  RepositoryInstance(url: "https://tower.local", online: true, repository: "missing"),
-  RepositoryInstance(url: "https://pi.local", online: false, repository: "has"),
+  RunInstances.Instance(url: "https://studio.local", online: true, repository: "has", canClone: false),
+  RunInstances.Instance(url: "https://tower.local", online: true, repository: "missing", canClone: true),
+  RunInstances.Instance(url: "https://pi.local", online: false, repository: "has", canClone: true),
 ]
 
 @Test func onlyAnInstanceWithTheRepositoryThatAnswersCanTakeATodo() throws {
@@ -24,6 +24,7 @@ private let answers = [
 
   #expect(choices.map(\.name) == ["Studio", "Tower", "Pi"])
   #expect(choices.map(\.pickable) == [true, false, false])
+  #expect(choices[1].status == "Doesn't have the repository")
 }
 
 @Test func anInstanceNotAskedYetMayTakeIt() throws {

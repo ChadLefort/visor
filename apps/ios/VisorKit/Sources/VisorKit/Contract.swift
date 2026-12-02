@@ -15,6 +15,7 @@ struct Contract: Decodable, Sendable {
   let serverRanges: [String]
   let jiraKey: String
   let pullRequestUrl: String
+  let branchName: String
   let jiraAttachment: String
   let githubImages: [String: String]
   let jiraStages: JiraStages
@@ -58,6 +59,7 @@ struct Contract: Decodable, Sendable {
   let serverStatuses: [String]
   let workspaceRuntimes: [String]
   let workflowModes: [String]
+  let shippedWorkflows: [JSONValue]
   let jiraInterval: JiraInterval
   let slashCommands: [String: SlashCommandWords]
   let reviewerStates: [String]
@@ -94,6 +96,12 @@ struct Contract: Decodable, Sendable {
 
 public enum VisorSite {
   public static func page(_ path: String) -> URL? { URL(string: Contract.shared.siteOrigin + path) }
+}
+
+public enum BranchName {
+  public static func accepts(_ text: String) -> Bool {
+    Contract.regex(Contract.shared.branchName).map { text.wholeMatch(of: $0) != nil } ?? false
+  }
 }
 
 extension Contract {

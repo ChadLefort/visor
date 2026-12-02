@@ -6,13 +6,6 @@ public struct JiraBoardFilter: Sendable, Hashable {
     public let person: JiraPerson?
   }
 
-  public struct Option: Sendable, Hashable, Identifiable {
-    public let name: String
-    public let count: Int
-
-    public var id: String { name }
-  }
-
   public var text = ""
   public var mine = false
   public var people: Set<String> = []
@@ -52,13 +45,13 @@ public struct JiraBoardFilter: Sendable, Hashable {
       }
   }
 
-  public func types(shown: [JiraIssue]) -> [Option] {
+  public func types(shown: [JiraIssue]) -> [FilterOption] {
     var others = self
 
     others.types = []
 
     return Dictionary(grouping: shown.filter(others.holds), by: \.type)
-      .map { Option(name: $0.key, count: $0.value.count) }
+      .map { FilterOption(name: $0.key, count: $0.value.count) }
       .sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
   }
 

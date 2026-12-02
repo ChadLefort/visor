@@ -8,7 +8,7 @@ struct CalendarView: View {
   // A change to an AppStorage value lands outside withAnimation's transaction, so the zoom runs on a copy.
   @State private var scope: CalendarScope
   @State private var window: DateInterval
-  @State private var hiding: [String: Bool] = [:]
+  @AppStorage(AppPreferences.calendarHidden) private var hiddenKeys = ""
   @State private var reading = Resource<CalendarRead>()
   @State private var days = CalendarDays()
   @State private var origin = 0
@@ -58,14 +58,14 @@ struct CalendarView: View {
     .pageTitle("Calendar")
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
-        CalendarFilterMenu(calendars: reading.value?.calendars.calendars ?? [], hiding: $hiding) { await load() }
+        CalendarFilterMenu(calendars: reading.value?.calendars.calendars ?? [], hiddenKeys: $hiddenKeys)
       }
       ToolbarItem(placement: .topBarTrailing) {
         Button("New event", systemImage: "plus") { creating = true }
       }
     }
     .task(id: window) { await load() }
-    .onChange(of: hiding) { days = CalendarDays(events) }
+    .onChange(of: hiddenKeys) { days = CalendarDays(events) }
     .onChange(of: page) {
       selected = focus(in: shown)
       follow()
@@ -178,9 +178,9 @@ struct CalendarView: View {
   }
 
   private var events: [Occurrence] {
-    let hidden = Set(hiding.filter(\.value).keys)
+    let hidden = CalendarFilterMenu.hidden(hiddenKeys)
 
-    return (reading.value?.agenda ?? []).filter { !CalendarInfo.isHidden($0.calendarKey, in: hidden) }
+    return (reading.value?.agenda ?? []).filter { !hidden.contains($0.calendarKey) }
   }
 
   private var loading: Bool { reading.value == nil && reading.problem == nil }

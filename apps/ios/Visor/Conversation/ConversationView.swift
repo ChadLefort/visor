@@ -11,6 +11,7 @@ struct ConversationView: View {
   @State private var sideChat: String?
   @State private var splitting = false
   @State private var prompt: ConversationPrompt?
+  @State private var asked: ConversationAsk.What?
   @FocusState private var composing: Bool
   @State private var composerOpen = false
   @State private var draftImages: [ImageAttachment] = []
@@ -73,7 +74,10 @@ struct ConversationView: View {
               ApprovalBar(ticket: ticket) { model.approve() }
             }
 
-            if let split = model.snapshot?.split, let lines = split.proposal?.lines, !lines.isEmpty, !composerOpen {
+            if model.instance == nil, let split = model.snapshot?.split, let lines = split.proposal?.lines,
+              !lines.isEmpty,
+              !composerOpen
+            {
               SplitBar(split: split, count: lines.count) { splitting = true }
             }
 
@@ -131,14 +135,18 @@ struct ConversationView: View {
     .onChange(of: model.quote) { _, next in
       DraftStore.shared.setQuote(next, for: draftKey)
     }
-    .task(id: model.ticket == nil ? nil : app.conversationAsk) {
-      guard model.ticket != nil, let asked = app.conversationAsk, asked.key == model.key, model.instance == nil else {
-        return
-      }
+    .task(id: app.conversationAsk) {
+      guard let ask = app.conversationAsk, ask.key == model.key, model.instance == nil else { return }
 
       app.conversationAsk = nil
+      asked = ask.what
+    }
+    .task(id: model.ticket == nil ? nil : asked) {
+      guard model.ticket != nil, let asked else { return }
 
-      switch asked.what {
+      self.asked = nil
+
+      switch asked {
       case .prompt(let next): prompt = next
       case .git: openPanel(.changes)
       }

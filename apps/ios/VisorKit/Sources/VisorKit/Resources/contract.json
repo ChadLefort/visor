@@ -5661,6 +5661,7 @@
   ],
   "jiraKey": "^[A-Z][A-Z0-9]*-\\d+$",
   "pullRequestUrl": "^https:\\/\\/github\\.com\\/([\\w.-]+)\\/([\\w.-]+)\\/pull\\/(\\d+)$",
+  "branchName": "^[A-Za-z0-9][\\w.-]{0,119}$",
   "jiraAttachment": "^\\/api\\/jira\\/attachments\\/(\\d{1,20})$",
   "githubImages": {
     "github.com": "(?i)^\\/(?:user-attachments\\/assets|[\\w.-]+\\/[\\w.-]+\\/assets\\/\\d+)\\/[\\da-f]{8}(?:-[\\da-f]{4}){3}-[\\da-f]{12}$",
@@ -6984,6 +6985,19 @@
   "workflowModes": [
     "manual",
     "auto"
+  ],
+  "shippedWorkflows": [
+    {
+      "id": "research-only",
+      "name": "Research only",
+      "stages": [
+        {
+          "id": "research",
+          "name": "Research",
+          "enabled": true
+        }
+      ]
+    }
   ],
   "jiraInterval": {
     "defaultMs": 60000,

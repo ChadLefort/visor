@@ -43,11 +43,11 @@ struct PullLabelsSection: View {
             Button("Edit") { editing = true }.font(.subheadline).accessibilityLabel("Edit labels")
           }
         }
+        .sheet(isPresented: $editing) {
+          PullLabelsSheet(repository: repository, number: detail.pull.number, labels: labels, changed: changed)
+        }
       }
       .listRowBackground(Palette.panel)
-      .sheet(isPresented: $editing) {
-        PullLabelsSheet(repository: repository, number: detail.pull.number, labels: labels, changed: changed)
-      }
     }
   }
 }

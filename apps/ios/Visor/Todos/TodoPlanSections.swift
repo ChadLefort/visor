@@ -58,7 +58,7 @@ struct TodoStartSection: View {
   let links: TodoLinks
   let workflows: [WorkflowName]
   @State private var pickingModel = false
-  @State private var answers = Resource<[RepositoryInstance]>()
+  @State private var answers = Resource<RunInstances>()
 
   var body: some View {
     Section {
@@ -85,7 +85,7 @@ struct TodoStartSection: View {
     .task(id: links.project) {
       guard let project = links.project, app.group.link?.others.isEmpty == false else { return }
 
-      await answers.load(app.client) { try await $0.repositoryInstances(project) }
+      await answers.load(app.client) { try await $0.runInstances(project: project) }
     }
     .sheet(isPresented: $pickingModel) {
       ModelPickerSheet(selected: model, useDefault: { start = TodoStartModel.applied(nil, to: start) }) {
@@ -113,7 +113,8 @@ struct TodoStartSection: View {
 
   private var instances: [TodoInstanceChoice] {
     TodoInstanceChoice.all(
-      link: app.group.link, answers: links.project == nil ? nil : answers.value, chosen: TodoStartInstance.of(start))
+      link: app.group.link, answers: links.project == nil ? nil : answers.value?.instances,
+      chosen: TodoStartInstance.of(start))
   }
 
   private var instanceNote: String? {

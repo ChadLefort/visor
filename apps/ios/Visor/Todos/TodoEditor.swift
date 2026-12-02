@@ -4,7 +4,7 @@ import VisorKit
 struct TodoEditor: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
-  let todo: OwnerTodo
+  @State private var todo: OwnerTodo
   @State private var title: String
   @State private var notes: String
   @State private var hasDue: Bool
@@ -19,7 +19,7 @@ struct TodoEditor: View {
   @State private var settings = Resource<SettingsSnapshot>()
 
   init(todo: OwnerTodo) {
-    self.todo = todo
+    _todo = State(initialValue: todo)
     _title = State(initialValue: todo.title)
     _notes = State(initialValue: todo.notes)
     _hasDue = State(initialValue: todo.due != nil)
@@ -133,9 +133,16 @@ struct TodoEditor: View {
 
     starting = true
     Task {
-      let started = await app.attempt("Couldn't start the todo") { client in
-        try await changed ? client.saveAndStart(todo, body) : client.start(todo)
-      }
+      defer { starting = false }
+
+      let saved: OwnerTodo? =
+        if changed { await app.attempt("Couldn't save the todo") { try await $0.edit(todo, body) } } else { todo }
+
+      guard let saved else { return }
+
+      todo = saved
+
+      let started = await app.attempt("Couldn't start the todo") { try await $0.start(saved) }
 
       if let started = started ?? nil {
         dismiss()
@@ -146,8 +153,6 @@ struct TodoEditor: View {
           app.path.append(.conversation(started.key))
         }
       }
-
-      starting = false
     }
   }
 

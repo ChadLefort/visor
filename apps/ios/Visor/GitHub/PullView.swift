@@ -114,11 +114,11 @@ struct PullView: View {
             Button("Edit") { describing = true }.font(.subheadline).accessibilityLabel("Edit description")
           }
         }
+        .sheet(isPresented: $describing) {
+          PullDescriptionSheet(repository: repository, number: number, body: detail.body) { await load() }
+        }
       }
       .listRowBackground(Palette.panel)
-      .sheet(isPresented: $describing) {
-        PullDescriptionSheet(repository: repository, number: number, body: detail.body) { await load() }
-      }
 
       if !detail.comments.isEmpty { comments(detail.comments) }
 

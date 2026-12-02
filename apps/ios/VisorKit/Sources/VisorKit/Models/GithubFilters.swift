@@ -60,7 +60,9 @@ public enum GithubFilters {
 
 public struct GithubListFilter: Sendable, Hashable {
   public var show: Set<String> = []
-  public var repositories: Set<String> = []
+  // oxlint-disable-next-line visor/comments
+  /// A workflow belongs to its repository, so the web drops the chosen one with any repository change.
+  public var repositories: Set<String> = [] { didSet { workflows = [] } }
   public var labels: Set<String> = []
   public var workflows: Set<String> = []
 
@@ -70,19 +72,12 @@ public struct GithubListFilter: Sendable, Hashable {
 
   public var history: [PullState] { [PullState.merged, .closed].filter { show.contains($0.rawValue) } }
 
-  public struct Value: Sendable, Hashable, Identifiable {
-    public let name: String
-    public let count: Int
-
-    public var id: String { name }
-  }
-
   public struct Narrowed<Item> {
     public let shown: [Item]
     public let counts: [String: Int]
-    public let repositories: [Value]
-    public let labels: [Value]
-    public let workflows: [Value]
+    public let repositories: [FilterOption]
+    public let labels: [FilterOption]
+    public let workflows: [FilterOption]
   }
 
   // oxlint-disable-next-line visor/comments
@@ -106,9 +101,9 @@ public struct GithubListFilter: Sendable, Hashable {
       workflows: Self.values(inRepository.compactMap(workflow)))
   }
 
-  private static func values(_ names: [String]) -> [Value] {
+  private static func values(_ names: [String]) -> [FilterOption] {
     Dictionary(grouping: names) { $0 }
-      .map { Value(name: $0.key, count: $0.value.count) }
+      .map { FilterOption(name: $0.key, count: $0.value.count) }
       .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
   }
 }

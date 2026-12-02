@@ -44,6 +44,23 @@ private func review(patch: String) throws -> GithubPullReview {
   #expect(GithubReviewComment.place(of: kept).map { [$0.side.rawValue: $0.line] } == ["new": 12])
 }
 
+@Test func placesAThreadOnTheSideItWasWrittenOn() throws {
+  func thread(_ side: String, _ line: Int) throws -> GithubThread {
+    try JSONDecoder().decode(
+      GithubThread.self,
+      from: Data(
+        #"{"id":"t","path":"a.ts","side":"\#(side)","line":\#(line),"resolved":false,"outdated":false,"comments":[]}"#
+          .utf8))
+  }
+  let removed = PatchFile.Line(kind: .removed, text: "x", old: 9, new: nil)
+  let kept = PatchFile.Line(kind: .context, text: "y", old: 9, new: 12)
+
+  #expect(try thread("old", 9).sits(on: removed, in: "a.ts"))
+  #expect(try !thread("new", 9).sits(on: kept, in: "a.ts"))
+  #expect(try thread("new", 12).sits(on: kept, in: "a.ts"))
+  #expect(try !thread("old", 9).sits(on: removed, in: "b.ts"))
+}
+
 @Test func startsAGuidedReviewLinkedToThePull() throws {
   let chat = PullChat.chat(
     try detail(reviewers: "[]"), review: try review(patch: "+x"), guided: true, folder: "/code/app")

@@ -7,10 +7,14 @@ struct TodosView: View {
   @State private var completed = 0
   @State private var filter = TodoFilter()
   @State private var progress = Resource<[String: TodoWork]>()
+  @State private var linkedProgress = Resource<[String: TodoWork]>()
+  @State private var settings = Resource<SettingsSnapshot>()
 
   var body: some View {
-    let work = progress.value ?? [:]
-    let groups = TodoGroups(todos.filter { filter.keeps($0, work: work) })
+    let work = TodoWork.of(
+      todos, here: progress.value, there: linkedProgress.problem == nil ? linkedProgress.value : [:])
+    let jira = TodoFilter.jiraProjects(settings.value?.settings ?? [:])
+    let groups = TodoGroups(todos.filter { filter.keeps($0, work: work, jiraProjects: jira) })
 
     List {
       if app.dashboard == nil {
@@ -39,6 +43,7 @@ struct TodosView: View {
       await loadProgress()
     }
     .task(id: app.dashboard?.todos) { await loadProgress() }
+    .task { await settings.load(app.client) { try await $0.settings() } }
     .sensoryFeedback(.success, trigger: completed)
     .overlay {
       if app.dashboard?.todos?.isEmpty ?? false {
@@ -52,7 +57,7 @@ struct TodosView: View {
     }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
-        TodoFilterMenu(filter: $filter, open: todos.filter { !$0.done }, work: work)
+        TodoFilterMenu(filter: $filter, open: todos.filter { !$0.done }, work: work, jiraProjects: jira)
       }
       ToolbarItem(placement: .topBarTrailing) {
         Button("Add a todo", systemImage: "plus") { app.addingTodo = true }.tint(Palette.text)
@@ -63,7 +68,15 @@ struct TodosView: View {
 
   private var todos: [OwnerTodo] { app.dashboard?.todos ?? [] }
 
-  private func loadProgress() async { await progress.load(app.client) { try await $0.todoProgress() } }
+  private func loadProgress() async {
+    async let here: Void = progress.load(app.client) { try await $0.todoProgress() }
+
+    if todos.contains(where: \.mayRunElsewhere) {
+      await linkedProgress.load(app.client) { try await $0.linkedTodoProgress() }
+    }
+
+    await here
+  }
 
   @ViewBuilder
   private func section(_ title: String, _ todos: [OwnerTodo]) -> some View {

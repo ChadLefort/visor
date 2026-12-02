@@ -8,8 +8,7 @@ struct CarryOnSheet: View {
   @State private var later: [TicketStage]?
   @State private var loaded = false
   @State private var chosen: String?
-  @State private var sending = false
-  @State private var problem: String?
+  @State private var submission = Submission()
 
   private var stage: TicketStage? {
     later?.first { $0.id == chosen } ?? later?.last
@@ -27,7 +26,7 @@ struct CarryOnSheet: View {
             .labelsHidden()
           } else if later != nil {
             Text("It stopped after its workflow's last stage.").foregroundStyle(Palette.muted)
-          } else if loaded && problem == nil {
+          } else if loaded && submission.problem == nil {
             Text("This phone can't read the stages of that run's workflow.").foregroundStyle(Palette.muted)
           } else if !loaded {
             ProgressView()
@@ -35,7 +34,7 @@ struct CarryOnSheet: View {
         } header: {
           Text("It picks up in the same worktree and stops after the stage you choose.").textCase(nil)
         } footer: {
-          if let problem { Text(problem).foregroundStyle(Palette.red) }
+          if let problem = submission.problem { Text(problem).foregroundStyle(Palette.red) }
         }
         .listRowBackground(Palette.panel)
       }
@@ -55,7 +54,7 @@ struct CarryOnSheet: View {
           .buttonStyle(.glassProminent)
           .foregroundStyle(Palette.onAccent)
           .controlSize(.large)
-          .disabled(sending)
+          .disabled(submission.sending)
           .padding(16)
         }
       }
@@ -67,7 +66,7 @@ struct CarryOnSheet: View {
       do {
         later = try await RunWorkflows.load(client).laterStages(run.workflow, after: run.stoppedAfter ?? "")
       } catch {
-        problem = error.localizedDescription
+        submission.problem = error.localizedDescription
       }
 
       loaded = true
@@ -77,17 +76,11 @@ struct CarryOnSheet: View {
   private func carryOn(to stage: String) {
     guard let client = model.client else { return }
 
-    sending = true
-    problem = nil
-    Task {
-      do {
-        try await client.carryOn(run.key, of: model.key, to: stage)
-        dismiss()
-      } catch {
-        problem = error.localizedDescription
-      }
+    let (carried, key) = (run.key, model.key)
 
-      sending = false
+    submission.run {
+      try await client.carryOn(carried, of: key, to: stage)
+      dismiss()
     }
   }
 }

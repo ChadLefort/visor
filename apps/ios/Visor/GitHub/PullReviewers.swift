@@ -40,21 +40,21 @@ struct PullReviewersSection: View {
               .accessibilityLabel("Request a reviewer")
           }
         }
-      }
-      .listRowBackground(Palette.panel)
-      .confirmationDialog(
-        "Take back the review request for \(removing.map(Self.name) ?? "")?",
-        isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible
-      ) {
-        Button("Remove reviewer", role: .destructive) {
-          guard let removing else { return }
+        .confirmationDialog(
+          "Take back the review request for \(removing.map(Self.name) ?? "")?",
+          isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible
+        ) {
+          Button("Remove reviewer", role: .destructive) {
+            guard let removing else { return }
 
-          Task { await change(.remove, removing.login, team: removing.team) }
+            Task { await change(.remove, removing.login, team: removing.team) }
+          }
+        }
+        .sheet(isPresented: $picking) {
+          ReviewerPickerSheet(repository: repository, detail: detail, changed: changed)
         }
       }
-      .sheet(isPresented: $picking) {
-        ReviewerPickerSheet(repository: repository, detail: detail, changed: changed)
-      }
+      .listRowBackground(Palette.panel)
     }
   }
 

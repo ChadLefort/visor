@@ -3,9 +3,9 @@ import Testing
 
 @testable import VisorKit
 
-private func todo(_ fields: String) throws -> OwnerTodo {
+private func todo(_ fields: String, id: String = "t1") throws -> OwnerTodo {
   let json = """
-    {"id":"t1","title":"Review the plan","notes":"Before the call","revision":1,"createdAt":"2026-11-01T00:00:00Z",
+    {"id":"\(id)","title":"Review the plan","notes":"Before the call","revision":1,"createdAt":"2026-11-01T00:00:00Z",
     "updatedAt":"2026-11-01T00:00:00Z"\(fields)}
     """
 
@@ -81,28 +81,71 @@ private func todo(_ fields: String) throws -> OwnerTodo {
 
 @Test func filtersTodosAsTheWebDoes() throws {
   let general = try todo("")
-  let ticketed = try todo(#","id":"t2","ticket":"AP-12""#.replacingOccurrences(of: #","id":"t2""#, with: ""))
-  let project = try todo(#","project":"/repos/visor""#)
-  let done = try todo(#","completedAt":"2026-11-02T00:00:00Z""#)
+  let ticketed = try todo(#","ticket":"AP-12""#, id: "t2")
+  let unmapped = try todo(#","ticket":"OPS-3""#, id: "t3")
+  let project = try todo(#","project":"/repos/visor""#, id: "t4")
+  let done = try todo(#","completedAt":"2026-11-02T00:00:00Z""#, id: "t5")
+  let jira = TodoFilter.jiraProjects(["jiraProjects": .object(["AP": .array([.string("/repos/visor")])])])
   let work = ["t1": TodoWork(state: "in-progress", key: "TEST-1")]
   var filter = TodoFilter()
 
   filter.text = "  ap-12 "
-  #expect(filter.keeps(ticketed, work: [:]))
-  #expect(!filter.keeps(general, work: [:]))
+  #expect(filter.keeps(ticketed, work: [:], jiraProjects: jira))
+  #expect(!filter.keeps(general, work: [:], jiraProjects: jira))
 
   filter = TodoFilter()
   filter.general = true
-  #expect(filter.keeps(general, work: [:]))
-  #expect(!filter.keeps(ticketed, work: [:]) && !filter.keeps(project, work: [:]))
+  #expect(filter.keeps(general, work: [:], jiraProjects: jira))
+  #expect(
+    !filter.keeps(ticketed, work: [:], jiraProjects: jira) && !filter.keeps(project, work: [:], jiraProjects: jira))
 
   filter = TodoFilter()
   filter.projects = ["/repos/visor"]
-  #expect(filter.keeps(project, work: [:]) && !filter.keeps(general, work: [:]))
+  #expect(filter.keeps(project, work: [:], jiraProjects: jira) && filter.keeps(ticketed, work: [:], jiraProjects: jira))
+  #expect(
+    !filter.keeps(general, work: [:], jiraProjects: jira) && !filter.keeps(unmapped, work: [:], jiraProjects: jira))
+  #expect(!filter.keeps(ticketed, work: [:], jiraProjects: [:]))
+  #expect(
+    TodoFilter.projects([general, ticketed, unmapped, project], jiraProjects: jira).map(\.path) == ["/repos/visor"])
+  #expect(TodoFilter.projects([general, ticketed, unmapped, project], jiraProjects: jira).map(\.count) == [2])
 
   filter = TodoFilter()
   filter.state = .inProgress
-  #expect(filter.keeps(general, work: work))
-  #expect(!filter.keeps(general, work: [:]))
-  #expect(filter.keeps(done, work: [:]))
+  #expect(filter.keeps(general, work: work, jiraProjects: jira))
+  #expect(!filter.keeps(general, work: [:], jiraProjects: jira))
+  #expect(filter.keeps(done, work: [:], jiraProjects: jira))
+}
+
+@Test func readsWorkOnALinkedInstanceAsTheWebDoes() throws {
+  let local = try todo("")
+  let sent = try todo(#","start":{"instance":"https://mac"}"#, id: "t2")
+  let asked = try todo(#","asked":["https://mac"]"#, id: "t3")
+  let finished = try todo(#","asked":["https://mac"]"#, id: "t4")
+  let todos = [local, sent, asked, finished]
+  let here = [
+    "t1": TodoWork(state: "not-started"), "t2": TodoWork(state: "not-started"),
+    "t3": TodoWork(state: "needs-you", key: "A"), "t4": TodoWork(state: "finished", key: "B"),
+  ]
+  let there = [
+    "t1": TodoWork(state: "in-progress", key: "C", on: "https://mac"),
+    "t2": TodoWork(state: "in-progress", key: "D", on: "https://mac"),
+    "t3": TodoWork(state: "in-progress", key: "E", on: "https://mac"),
+    "t4": TodoWork(state: "not-started"),
+  ]
+
+  #expect(TodoWork.of(todos, here: here, there: nil) == ["t1": TodoWork(state: "not-started")])
+  #expect(
+    TodoWork.of(todos, here: here, there: there) == [
+      "t1": TodoWork(state: "not-started"), "t2": TodoWork(state: "in-progress", key: "D", on: "https://mac"),
+      "t3": TodoWork(state: "needs-you", key: "A"), "t4": TodoWork(state: "finished", key: "B"),
+    ])
+  #expect(
+    TodoWork.of([sent], here: here, there: ["t2": TodoWork(state: "unknown", on: "https://mac")])["t2"]?.state
+      == "unknown")
+  #expect(TodoWork.of([sent], here: here, there: [:])["t2"] == TodoWork(state: "not-started"))
+  #expect(TodoWork.of(todos, here: nil, there: there).isEmpty)
+
+  var filter = TodoFilter()
+  filter.state = .inProgress
+  #expect(filter.keeps(sent, work: TodoWork.of(todos, here: here, there: there), jiraProjects: [:]))
 }

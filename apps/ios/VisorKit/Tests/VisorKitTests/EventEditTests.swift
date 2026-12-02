@@ -43,19 +43,6 @@ private func calendars(_ json: String) throws -> [CalendarInfo] {
   try JSONDecoder().decode(CalendarList.self, from: Data(json.utf8)).calendars
 }
 
-@Test func showingACalendarOfAHiddenSourceKeepsTheRestHidden() throws {
-  let list = try calendars(
-    #"{"calendars":[{"key":"pi","name":"Visor","source":"pi"},{"key":"google:a","name":"A","source":"google"},"#
-      + #"{"key":"google:b","name":"B","source":"google"},{"key":"google:c","name":"C","source":"google"}]}"#)
-
-  #expect(CalendarInfo.hidden(["google"], showing: "google:a", true, calendars: list) == ["google:b", "google:c"])
-  #expect(CalendarInfo.hidden(["google:b", "pi"], showing: "google:b", true, calendars: list) == ["pi"])
-  #expect(CalendarInfo.hidden(["pi"], showing: "google:a", false, calendars: list) == ["pi", "google:a"])
-  #expect(CalendarInfo.hidden(["pi"], showing: "pi", false, calendars: list) == ["pi"])
-  #expect(CalendarInfo.isHidden("google:a", in: ["google"]))
-  #expect(!CalendarInfo.isHidden("google:a", in: ["google:b"]))
-}
-
 @Test func aNewEventGoesToAPickedCalendarOnlyWhenThereIsAChoice() throws {
   let visorOnly = CalendarList(
     calendars: try calendars(#"{"calendars":[{"key":"pi","name":"Visor","source":"pi","writable":true}]}"#))

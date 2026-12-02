@@ -2,21 +2,21 @@ import SwiftUI
 import VisorKit
 
 struct CalendarFilterMenu: View {
-  @Environment(AppModel.self) private var app
   let calendars: [CalendarInfo]
-  @Binding var hiding: [String: Bool]
-  let changed: () async -> Void
+  @Binding var hiddenKeys: String
+
+  static func hidden(_ keys: String) -> Set<String> { Set(keys.split(separator: "\n").map(String.init)) }
 
   var body: some View {
     Menu {
       Section("Calendars") {
-        ForEach(calendars, id: \.key) { calendar in
-          Toggle(calendar.name, isOn: shows(calendar)).menuActionDismissBehavior(.disabled)
+        ForEach(offered, id: \.key) { calendar in
+          Toggle(calendar.name, isOn: shows(calendar.key)).menuActionDismissBehavior(.disabled)
         }
       }
 
       if anyHidden {
-        Button("Show all", systemImage: "eye") { write(calendars.map(\.key), shown: true) { _ in [] } }
+        Button("Show all", systemImage: "eye") { hiddenKeys = "" }
       }
     } label: {
       Label("Filter calendars", systemImage: "line.3.horizontal.decrease")
@@ -25,28 +25,21 @@ struct CalendarFilterMenu: View {
     .accessibilityIdentifier("calendar-filter")
   }
 
-  private var anyHidden: Bool { calendars.contains { isHidden($0) } }
+  private var offered: [CalendarInfo] { calendars.filter { $0.hidden != true } }
 
-  private func isHidden(_ calendar: CalendarInfo) -> Bool { hiding[calendar.key] ?? calendar.hidden ?? false }
+  private var hidden: Set<String> { Self.hidden(hiddenKeys) }
 
-  private func shows(_ calendar: CalendarInfo) -> Binding<Bool> {
+  private var anyHidden: Bool { offered.contains { hidden.contains($0.key) } }
+
+  private func shows(_ key: String) -> Binding<Bool> {
     Binding(
-      get: { !isHidden(calendar) },
+      get: { !hidden.contains(key) },
       set: { shown in
-        write([calendar.key], shown: shown) {
-          CalendarInfo.hidden($0, showing: calendar.key, shown, calendars: calendars)
-        }
+        var next = hidden
+
+        if shown { next.remove(key) } else { next.insert(key) }
+
+        hiddenKeys = next.sorted().joined(separator: "\n")
       })
-  }
-
-  private func write(_ keys: [String], shown: Bool, _ change: @escaping @Sendable ([String]) -> [String]) {
-    for key in keys { hiding[key] = !shown }
-
-    Task {
-      _ = await app.attempt("Couldn't change which calendars show") { try await $0.changeHiddenCalendars(change) }
-      await changed()
-
-      for key in keys { hiding[key] = nil }
-    }
   }
 }

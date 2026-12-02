@@ -18,6 +18,14 @@ import Testing
   #expect(!NotificationButtons.server.categories.isEmpty)
 }
 
+@Test func onlyABranchNameTheServerTakesMovesAChatIntoAWorktree() {
+  #expect(BranchName.accepts("AP-12-fix.login_v2"))
+  #expect(!BranchName.accepts("-leading-dash"))
+  #expect(!BranchName.accepts("has space"))
+  #expect(!BranchName.accepts("brånch"))
+  #expect(!BranchName.accepts(String(repeating: "a", count: 121)))
+}
+
 @Test func everyStreamEventTheAppReadsIsOneTheServerSends() {
   #expect(Set(StreamEvent.allCases.map(\.rawValue)).isSubset(of: Contract.shared.events))
 }

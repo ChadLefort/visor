@@ -312,9 +312,17 @@ extension VisorClient {
   }
 
   public func archived(matching query: String? = nil) async throws -> [Ticket] {
-    nonisolated struct Page: Decodable { let items: [Ticket] }
+    try await archivedPage(query.map { Self.path(Self.archivedPath, ["q": $0]) } ?? Self.archivedPath)
+  }
 
-    let path = query.map { Self.path("/api/conversations/archived", ["q": $0]) } ?? "/api/conversations/archived"
+  public func archived(linkedTo target: String) async throws -> [Ticket] {
+    try await archivedPage(Self.path(Self.archivedPath, ["linked": target]))
+  }
+
+  private static let archivedPath = "/api/conversations/archived"
+
+  private func archivedPage(_ path: String) async throws -> [Ticket] {
+    nonisolated struct Page: Decodable { let items: [Ticket] }
 
     return try await get(path, as: Page.self).items
   }

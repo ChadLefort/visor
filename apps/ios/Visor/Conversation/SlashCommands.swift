@@ -85,7 +85,7 @@ enum SlashCommands {
 
       return [
         .init(name: "worktree", argument: "<branch>", description: "Move this chat into its own worktree") { branch in
-          guard !branch.isEmpty else { return }
+          guard BranchName.accepts(branch) else { return }
 
           model.send(
             "Move into a worktree now: call prepare_workspace with branch \"\(branch)\" and no services, then keep working there."

@@ -264,7 +264,7 @@ public struct JiraBoards: Sendable, Hashable {
 
   public var defaultId: Int? { boards.first?.id }
 
-  public func board(chosen: Int) -> JiraBoard? { boards.first { choice(of: $0) == chosen } ?? boards.first }
+  public func board(chosen: Int) -> JiraBoard? { boards.first { $0.id == chosen } ?? boards.first }
 
   public func choice(of board: JiraBoard) -> Int { board.id == boards.first?.id ? 0 : board.id ?? 0 }
 }

@@ -75,6 +75,7 @@ struct WorkflowView: View {
     }
     .listScreen()
     .pageTitle("Workflow")
+    .onDisappear { store.discard() }
     .pinnedBar(.bottom, inset: false) {
       if !store.pending.isEmpty {
         SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.client) }
@@ -157,7 +158,7 @@ struct ChatCleanupSection: View {
         "Days",
         value: Binding(
           get: { store.value(key)?.number.map(Int.init) },
-          set: { store.stage(key, $0.map { .number(Double($0)) } ?? .null) }
+          set: { days in if let days { store.stage(key, .number(Double(days))) } }
         ),
         format: .number.grouping(.never)
       )

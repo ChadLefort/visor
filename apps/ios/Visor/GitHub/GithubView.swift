@@ -99,6 +99,10 @@ struct GithubView: View {
 
   private var chosenHistory: [PullState] { ownerView ? narrowing.history : [] }
 
+  private func historyLoaded(_ state: PullState) -> Bool {
+    tab == .all ? everyHistoryRead[state]?.value != nil : historyRead[state]?.value != nil
+  }
+
   private var historyProblem: String? {
     chosenHistory.lazy.compactMap { tab == .all ? everyHistoryRead[$0]?.problem : historyRead[$0]?.problem }.first
   }
@@ -150,14 +154,11 @@ struct GithubView: View {
 
     let narrowed = narrowedPulls
     let filters = tab == .review ? GithubFilters.review : GithubFilters.authored + GithubFilters.history
-    let read = { (state: PullState) in
-      tab == .all ? everyHistoryRead[state]?.value != nil : historyRead[state]?.value != nil
-    }
 
     return GithubFilterMenu(
       filter: $narrowing,
       choices: filters.map { filter in
-        let unread = PullState(rawValue: filter.id).map { !read($0) } ?? false
+        let unread = PullState(rawValue: filter.id).map { !chosenHistory.contains($0) || !historyLoaded($0) } ?? false
 
         return GithubFilterMenu.Choice(
           id: filter.id, label: filter.label, count: unread ? nil : narrowed.counts[filter.id])
@@ -200,7 +201,9 @@ struct GithubView: View {
 
   @ViewBuilder
   private var overlay: some View {
-    let loaded = tab == .actions ? runs != nil : tab == .all ? every != nil : pulls != nil
+    let loaded =
+      tab == .actions
+      ? runs != nil : (tab == .all ? every != nil : pulls != nil) && chosenHistory.allSatisfy(historyLoaded)
     let empty = tab == .actions ? narrowedRuns.shown.isEmpty : narrowedPulls.shown.isEmpty
     let narrowed = !filter.isEmpty || narrowing.narrows
 

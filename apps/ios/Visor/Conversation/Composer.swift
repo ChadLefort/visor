@@ -61,7 +61,8 @@ struct Composer: View {
             ticket: model.ticket?.key)
         }
       }
-      .task(id: model.client?.server.origin) { await loadCommandSources() }
+      .task(id: model.client?.server.origin) { await loadSkills() }
+      .task(id: linksKey) { await loadLinks() }
   }
 
   private var drafting: Bool {
@@ -149,16 +150,28 @@ struct Composer: View {
         skills: skills, links: links, openURL: openURL, btw: onBtw, showContext: { showsContext = true }))
   }
 
-  private func loadCommandSources() async {
-    guard let client = model.client else { return }
+  private func loadSkills() async {
+    let found = try? await model.client?.skills()
 
-    let key = model.key
+    guard !Task.isCancelled else { return }
 
-    async let found = try? client.skills()
-    async let linked = try? client.links(of: key)
+    skills = found ?? []
+  }
 
-    skills = await found ?? []
-    links = await linked
+  private var linksKey: [String?] {
+    let ticket = model.ticket
+
+    return [
+      model.client?.server.origin.absoluteString, ticket?.stage, ticket?.pullRequest?.url, ticket?.linkedTicket?.key,
+    ]
+  }
+
+  private func loadLinks() async {
+    let linked = try? await model.client?.links(of: model.key)
+
+    guard !Task.isCancelled else { return }
+
+    links = linked
   }
 
   @ViewBuilder private var chips: some View {

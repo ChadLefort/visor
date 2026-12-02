@@ -8,7 +8,7 @@ struct JiraFilterMenu: View {
   @Binding var showsBacklog: Bool
   let backlogCount: Int
   let people: [JiraBoardFilter.Person]
-  let types: [JiraBoardFilter.Option]
+  let types: [FilterOption]
   let onBoards: () -> Void
 
   var body: some View {
@@ -47,7 +47,7 @@ struct JiraFilterMenu: View {
     if !people.isEmpty {
       Menu("People", systemImage: "person.2") {
         ForEach(people) { item in
-          Toggle(item.person?.name ?? "Unassigned", isOn: picked(item.id, in: \.people))
+          Toggle(item.person?.name ?? "Unassigned", isOn: $filter.people.contains(item.id))
             .menuActionDismissBehavior(.disabled)
         }
       }
@@ -56,7 +56,7 @@ struct JiraFilterMenu: View {
     if !types.isEmpty {
       Menu("Issue type", systemImage: "square.stack.3d.up") {
         ForEach(types) { option in
-          Toggle("\(option.name) (\(option.count))", isOn: picked(option.name, in: \.types))
+          Toggle("\(option.name) (\(option.count))", isOn: $filter.types.contains(option.name))
             .menuActionDismissBehavior(.disabled)
         }
       }
@@ -65,13 +65,5 @@ struct JiraFilterMenu: View {
     if filter.narrows {
       Button("Clear filters", systemImage: "xmark") { filter.clear() }
     }
-  }
-
-  private func picked(_ id: String, in set: WritableKeyPath<JiraBoardFilter, Set<String>>) -> Binding<Bool> {
-    Binding(
-      get: { filter[keyPath: set].contains(id) },
-      set: { on in
-        if on { filter[keyPath: set].insert(id) } else { filter[keyPath: set].remove(id) }
-      })
   }
 }

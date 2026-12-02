@@ -94,8 +94,10 @@ public enum EventReminder: String, Sendable, CaseIterable {
     }
   }
 
+  public static let standard = EventReminder.fifteenMinutes
+
   public static func defaultLabel(allDay: Bool, fallback: String?) -> String {
-    allDay ? "Morning of" : (fallback.flatMap(EventReminder.init) ?? .fifteenMinutes).label
+    allDay ? "Morning of" : (fallback.flatMap(EventReminder.init) ?? standard).label
   }
 }
 

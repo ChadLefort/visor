@@ -69,23 +69,18 @@ struct ReminderSection: View {
   @Environment(AppModel.self) private var app
   let store: SettingsStore
 
-  private static let reminders: [(id: String, label: String)] = [
-    ("none", "None"), ("start", "At start"), ("5m", "5 min before"), ("10m", "10 min before"), ("15m", "15 min before"),
-    ("30m", "30 min before"), ("1h", "1 hour before"), ("2h", "2 hours before"), ("1d", "1 day before"),
-  ]
-
   var body: some View {
     Section {
       Picker(
         "Default event reminder",
         selection: Binding(
-          get: { store.value(.eventReminder)?.string ?? "15m" },
-          set: { reminder in Task { await store.save(app.client, now: [.eventReminder: .string(reminder)]) } }
+          get: { store.value(.eventReminder)?.string.flatMap(EventReminder.init) ?? .standard },
+          set: { reminder in
+            Task { await store.save(app.client, now: [.eventReminder: .string(reminder.rawValue)]) }
+          }
         )
       ) {
-        ForEach(Self.reminders, id: \.id) { reminder in
-          Text(reminder.label).tag(reminder.id)
-        }
+        ForEach(EventReminder.allCases, id: \.self) { Text($0.label).tag($0) }
       }
 
       toggle("Event reminders", .eventNotifications)

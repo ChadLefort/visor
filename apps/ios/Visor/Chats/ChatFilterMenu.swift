@@ -10,7 +10,7 @@ struct ChatFilterMenu: View {
       ForEach(ChatFilter.Group.allCases, id: \.self) { group in
         Section {
           ForEach(ChatFilter.allCases.filter { $0.group == group }) { filter in
-            Toggle("\(filter.label) (\(items.filter(filter.keeps).count))", isOn: picked(filter))
+            Toggle("\(filter.label) (\(items.filter(filter.keeps).count))", isOn: $chosen.contains(filter))
               .menuActionDismissBehavior(.disabled)
           }
         }
@@ -23,13 +23,5 @@ struct ChatFilterMenu: View {
       Label("Filter chats", systemImage: "line.3.horizontal.decrease")
         .foregroundStyle(chosen.isEmpty ? Palette.text : Palette.accent)
     }
-  }
-
-  private func picked(_ filter: ChatFilter) -> Binding<Bool> {
-    Binding(
-      get: { chosen.contains(filter) },
-      set: { on in
-        if on { chosen.insert(filter) } else { chosen.remove(filter) }
-      })
   }
 }

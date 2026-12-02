@@ -6,6 +6,7 @@ struct TodoFilterMenu: View {
   @Binding var filter: TodoFilter
   let open: [OwnerTodo]
   let work: [String: TodoWork]
+  let jiraProjects: [String: [String]]
 
   var body: some View {
     Menu {
@@ -15,7 +16,7 @@ struct TodoFilterMenu: View {
         }
       }
 
-      let projects = TodoFilter.projects(open)
+      let projects = TodoFilter.projects(open, jiraProjects: jiraProjects)
 
       if !projects.isEmpty {
         Section("Projects") {
@@ -61,11 +62,13 @@ struct TodoFilterMenu: View {
   }
 
   private func picked(_ project: String) -> Binding<Bool> {
-    Binding(
-      get: { filter.projects.contains(project) },
+    let member = $filter.projects.contains(project)
+
+    return Binding(
+      get: { member.wrappedValue },
       set: { on in
         filter.general = false
-        if on { filter.projects.insert(project) } else { filter.projects.remove(project) }
+        member.wrappedValue = on
       })
   }
 

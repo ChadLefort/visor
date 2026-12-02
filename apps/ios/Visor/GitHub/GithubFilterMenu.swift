@@ -10,15 +10,15 @@ struct GithubFilterMenu: View {
 
   @Binding var filter: GithubListFilter
   let choices: [Choice]
-  let repositories: [GithubListFilter.Value]
-  let labels: [GithubListFilter.Value]
-  let workflows: [GithubListFilter.Value]
+  let repositories: [FilterOption]
+  let labels: [FilterOption]
+  let workflows: [FilterOption]
 
   var body: some View {
     Menu {
       Section("Show") {
         ForEach(choices) { choice in
-          Toggle(choice.count.map { "\(choice.label) (\($0))" } ?? choice.label, isOn: picked(\.show, choice.id))
+          Toggle(choice.count.map { "\(choice.label) (\($0))" } ?? choice.label, isOn: $filter.show.contains(choice.id))
             .menuActionDismissBehavior(.disabled)
         }
       }
@@ -41,22 +41,15 @@ struct GithubFilterMenu: View {
   // One value narrows nothing, so it's offered only while it's still chosen.
   @ViewBuilder
   private func values(
-    _ title: String, _ values: [GithubListFilter.Value], _ field: WritableKeyPath<GithubListFilter, Set<String>>
+    _ title: String, _ values: [FilterOption], _ field: WritableKeyPath<GithubListFilter, Set<String>>
   ) -> some View {
     if values.count > 1 || !filter[keyPath: field].isEmpty {
       Section(title) {
         ForEach(values) { value in
-          Toggle("\(value.name) (\(value.count))", isOn: picked(field, value.name)).menuActionDismissBehavior(.disabled)
+          Toggle("\(value.name) (\(value.count))", isOn: $filter[dynamicMember: field].contains(value.name))
+            .menuActionDismissBehavior(.disabled)
         }
       }
     }
-  }
-
-  private func picked(_ field: WritableKeyPath<GithubListFilter, Set<String>>, _ id: String) -> Binding<Bool> {
-    Binding(
-      get: { filter[keyPath: field].contains(id) },
-      set: { on in
-        if on { filter[keyPath: field].insert(id) } else { filter[keyPath: field].remove(id) }
-      })
   }
 }

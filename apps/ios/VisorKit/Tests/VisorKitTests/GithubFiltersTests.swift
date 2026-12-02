@@ -75,6 +75,18 @@ private func narrowed(
   #expect(result.labels == [.init(name: "bug", count: 1), .init(name: "ui", count: 2)])
 }
 
+@Test func anotherRepositoryDropsTheChosenWorkflow() {
+  var filter = GithubListFilter()
+
+  filter.repositories = ["octo/app"]
+  filter.workflows = ["CI"]
+  filter.labels = ["bug"]
+  filter.repositories.insert("octo/site")
+
+  #expect(filter.workflows.isEmpty)
+  #expect(filter.labels == ["bug"])
+}
+
 @Test func readsTheSamePullOnceAcrossLists() throws {
   #expect(try [pull(1), pull(2), pull(1)].unique.map(\.number) == [1, 2])
 }

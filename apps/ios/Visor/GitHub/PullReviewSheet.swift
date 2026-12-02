@@ -90,7 +90,8 @@ struct PullReviewSheet: View {
 
     do {
       try await client.reviewPull(
-        repository, number, event: event, head: head, body: text.trimmingCharacters(in: .whitespacesAndNewlines),
+        repository, number, event: event, head: app.reviewDrafts.head(draftKey) ?? head,
+        body: text.trimmingCharacters(in: .whitespacesAndNewlines),
         comments: sent)
     } catch {
       problem = VisorError.reaching(client.host, failed: error)?.message

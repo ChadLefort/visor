@@ -8,14 +8,13 @@ struct RemoveWithRunsSheet: View {
   let removed: () -> Void
   @State private var removable: RemovableRuns?
   @State private var chosen: Bool?
-  @State private var sending = false
-  @State private var problem: String?
+  @State private var submission = Submission()
 
   var body: some View {
     NavigationStack {
       List {
         Section {
-          Text("Visor stops it and it leaves the list. Its files stay where they are.").foregroundStyle(Palette.muted)
+          Text(RemovalWords.outcome).foregroundStyle(Palette.muted)
         }
         .listRowBackground(Palette.panel)
 
@@ -32,16 +31,16 @@ struct RemoveWithRunsSheet: View {
             )
           }
           .listRowBackground(Palette.panel)
-        } else if removable == nil && problem == nil {
+        } else if removable == nil && submission.problem == nil {
           ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
         }
 
-        if let problem {
+        if let problem = submission.problem {
           Text(problem).foregroundStyle(Palette.red).listRowBackground(Color.clear)
         }
       }
       .listScreen()
-      .navigationTitle(item.isChat ? "Remove this chat?" : "Remove this conversation?")
+      .navigationTitle(RemovalWords.title(item))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -53,7 +52,7 @@ struct RemoveWithRunsSheet: View {
         .buttonStyle(.glassProminent)
         .tint(Palette.red)
         .controlSize(.large)
-        .disabled(sending || removable == nil)
+        .disabled(submission.sending || removable == nil)
         .padding(16)
       }
     }
@@ -67,7 +66,7 @@ struct RemoveWithRunsSheet: View {
     do {
       removable = try await client.removableRuns(item.key)
     } catch {
-      problem = error.localizedDescription
+      submission.problem = error.localizedDescription
     }
   }
 
@@ -76,9 +75,7 @@ struct RemoveWithRunsSheet: View {
 
     let withRuns = chosen ?? removable.choice.ticked
 
-    sending = true
-    problem = nil
-    Task {
+    submission.run {
       do {
         let stayed = try await client.remove(item.key, runs: withRuns, seen: removable.runs.map(\.key))
 
@@ -87,12 +84,10 @@ struct RemoveWithRunsSheet: View {
         dismiss()
         removed()
       } catch {
-        problem = error.localizedDescription
         self.removable = nil
         await load()
+        throw error
       }
-
-      sending = false
     }
   }
 }

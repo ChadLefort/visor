@@ -90,28 +90,6 @@ public struct CalendarInfo: Decodable, Sendable, Hashable {
   public let hidden: Bool?
 
   public var googleID: String? { source == "google" ? String(key.dropFirst("google:".count)) : nil }
-
-  public static func isHidden(_ key: String, in hidden: Set<String>) -> Bool {
-    hidden.contains(key) || hidden.contains(String(key.prefix { $0 != ":" }))
-  }
-
-  public static func hidden(
-    _ current: [String], showing key: String, _ shown: Bool, calendars: [CalendarInfo]
-  )
-    -> [String]
-  {
-    guard shown else { return current.contains(key) ? current : current + [key] }
-
-    let source = calendars.first { $0.key == key }?.source ?? String(key.prefix { $0 != ":" })
-    var next = current.filter { $0 != key }
-
-    if next.contains(source), source != key {
-      next.removeAll { $0 == source }
-      next += calendars.filter { $0.source == source && $0.key != key && !next.contains($0.key) }.map(\.key)
-    }
-
-    return next
-  }
 }
 
 public struct CalendarList: Decodable, Sendable, Hashable {
@@ -247,15 +225,6 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
 
 extension VisorClient {
   public func calendars() async throws -> CalendarList { try await get("/api/calendar/calendars") }
-
-  public func changeHiddenCalendars(_ change: ([String]) -> [String]) async throws {
-    let current = try await settings()
-    let next = change(current.settings["hiddenCalendars"]?.array?.compactMap(\.string) ?? [])
-    var settings = current.settings
-
-    settings["hiddenCalendars"] = next.isEmpty ? nil : .array(next.map(JSONValue.string))
-    _ = try await save(SettingsSnapshot(settings: settings, revision: current.revision))
-  }
 
   public func calendar(from start: Date, to end: Date) async throws -> CalendarSources {
     try await get(CalendarSources.path(from: start, to: end))

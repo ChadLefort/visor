@@ -87,9 +87,8 @@ public struct RunWorkflows: Sendable {
     let base = settings["workflow"]?["stages"]?.array
 
     guard let id, id != Self.defaultId else { return base }
-    guard let named = settings["workflows"]?.array else { return nil }
 
-    return named.first { $0["id"]?.string == id }?["stages"]?.array ?? base
+    return WorkflowName.named(settings).first { $0["id"]?.string == id }?["stages"]?.array ?? base
   }
 }
 

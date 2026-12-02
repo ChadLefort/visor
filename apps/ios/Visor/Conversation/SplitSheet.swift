@@ -34,8 +34,7 @@ struct SplitSheet: View {
   @Environment(\.dismiss) private var dismiss
   @State private var draft: Draft?
   @State private var workflows: RunWorkflows?
-  @State private var busy = false
-  @State private var problem: String?
+  @State private var submission = Submission()
   @State private var editing: PartEdit?
   @State private var removing: SplitLine?
 
@@ -79,9 +78,9 @@ struct SplitSheet: View {
           }
         }
       }
-      .disabled(busy)
+      .disabled(submission.sending)
 
-      if let problem {
+      if let problem = submission.problem {
         Text(problem).font(.footnote).foregroundStyle(Palette.red)
       }
 
@@ -96,7 +95,7 @@ struct SplitSheet: View {
       do {
         workflows = try await RunWorkflows.load(client)
       } catch {
-        problem = error.localizedDescription
+        submission.problem = error.localizedDescription
       }
     }
     .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
@@ -126,7 +125,7 @@ struct SplitSheet: View {
         .foregroundStyle(Palette.onAccent)
         .controlSize(.large)
       }
-      .disabled(busy || lines.isEmpty)
+      .disabled(submission.sending || lines.isEmpty)
 
       Text("Or reply to change the split.").font(.caption).foregroundStyle(Palette.dim)
     }
@@ -147,7 +146,7 @@ struct SplitSheet: View {
 
     let project = line.project ?? model.ticket?.repository
     let workflow = line.workflow ?? app.dashboard?.projects?.first { $0.path == project }?.workflow
-    let stages = model.instance == nil && project != nil ? workflows?.stopStages(workflow) : nil
+    let stages = project != nil ? workflows?.stopStages(workflow) : nil
 
     return SplitStop(line, stages: stages)
   }
@@ -196,16 +195,6 @@ struct SplitSheet: View {
   private func attempt(_ action: @escaping @MainActor (VisorClient) async throws -> Void) {
     guard let client = model.client else { return }
 
-    busy = true
-    problem = nil
-    Task {
-      do {
-        try await action(client)
-      } catch {
-        problem = error.localizedDescription
-      }
-
-      busy = false
-    }
+    submission.run { try await action(client) }
   }
 }

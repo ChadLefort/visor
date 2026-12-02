@@ -13,13 +13,14 @@ public struct OwnerTodo: Decodable, Sendable, Hashable, Identifiable {
   public let ticket: String?
   public let project: String?
   public let start: JSONValue?
+  public let asked: [String]?
   public let revision: Int
   public let completedAt: String?
   public let createdAt: String
   public let updatedAt: String
 
   enum CodingKeys: String, CodingKey {
-    case id, title, notes, series, dueAt, timeZone, conversationKeys, urls, ticket, project, start, revision,
+    case id, title, notes, series, dueAt, timeZone, conversationKeys, urls, ticket, project, start, asked, revision,
       completedAt
     case createdAt, updatedAt
     case schedule = "repeat"
@@ -28,6 +29,8 @@ public struct OwnerTodo: Decodable, Sendable, Hashable, Identifiable {
   public var due: Date? { dueAt.flatMap(ISO8601.date) }
   public var done: Bool { completedAt != nil }
   public var repeats: Bool { schedule != nil }
+
+  public var mayRunElsewhere: Bool { start?["instance"]?.string?.isEmpty == false || asked?.isEmpty == false }
 }
 
 public struct TodoStarted: Decodable, Sendable, Hashable {
@@ -79,12 +82,9 @@ extension VisorClient {
     try await send(Self.todoPath(todo, "delete"), ["revision": todo.revision])
   }
 
-  public func edit(_ todo: OwnerTodo, _ body: [String: JSONValue]) async throws {
-    try await send(Self.todoPath(todo, "edit"), body)
-  }
-
-  public func saveAndStart(_ todo: OwnerTodo, _ body: [String: JSONValue]) async throws -> TodoStarted? {
-    try await start(try await post(Self.todoPath(todo, "edit"), body, as: OwnerTodo.self))
+  @discardableResult
+  public func edit(_ todo: OwnerTodo, _ body: [String: JSONValue]) async throws -> OwnerTodo {
+    try await post(Self.todoPath(todo, "edit"), body)
   }
 
   public func start(_ todo: OwnerTodo) async throws -> TodoStarted? {

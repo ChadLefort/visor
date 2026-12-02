@@ -63,12 +63,12 @@ public struct TodoInstanceChoice: Sendable, Hashable, Identifiable {
 
   public var id: String { url }
 
-  public static func all(link: LinkView?, answers: [RepositoryInstance]?, chosen: String?) -> [TodoInstanceChoice] {
+  public static func all(link: LinkView?, answers: [RunInstances.Instance]?, chosen: String?) -> [TodoInstanceChoice] {
     guard let link, link.linked else { return [] }
 
     let syncs = link.sync?.todos == true
     let offered = link.others.map { member in
-      let (status, pickable) = Self.status(answers?.first { $0.url == member.url })
+      let (status, pickable) = RunInstances.status(answers?.first { $0.url == member.url }, clones: false)
 
       return TodoInstanceChoice(
         url: member.url, name: member.name, status: status, pickable: syncs && pickable, linked: true)
@@ -82,18 +82,6 @@ public struct TodoInstanceChoice: Sendable, Hashable, Identifiable {
 
     return offered + [TodoInstanceChoice(url: chosen, name: name, status: "Not linked", pickable: false, linked: false)]
   }
-
-  private static func status(_ answer: RepositoryInstance?) -> (String, Bool) {
-    guard let answer else { return ("Can't tell", true) }
-
-    if !answer.online { return ("Doesn't answer", false) }
-
-    return switch answer.repository {
-    case "has": ("Has the repository", true)
-    case "missing": ("Doesn't have the repository", false)
-    default: ("Can't tell", true)
-    }
-  }
 }
 
 public struct WorkflowName: Sendable, Hashable, Identifiable {
@@ -101,12 +89,16 @@ public struct WorkflowName: Sendable, Hashable, Identifiable {
   public let name: String
 
   public static func all(_ settings: [String: JSONValue]) -> [WorkflowName] {
-    let named = (settings["workflows"]?.array ?? []).compactMap { item -> WorkflowName? in
+    let named = Self.named(settings).compactMap { item -> WorkflowName? in
       guard let id = item["id"]?.string, let name = item["name"]?.string else { return nil }
 
       return WorkflowName(id: id, name: name)
     }
 
     return [WorkflowName(id: "default", name: "Default")] + named
+  }
+
+  static func named(_ settings: [String: JSONValue]) -> [JSONValue] {
+    settings["workflows"]?.array ?? Contract.shared.shippedWorkflows
   }
 }

@@ -22,15 +22,15 @@ struct LinkedChats: View {
       }
 
       LinkButton { linking = true }
+        .sheet(isPresented: $linking) {
+          LinkPicker(offer: offer, client: app.client, rules: rules) { choice, set in
+            guard case .chat(let chat) = choice else { return false }
+
+            return await change(chat, set: set)
+          }
+        }
     }
     .listRowBackground(Palette.panel)
-    .sheet(isPresented: $linking) {
-      LinkPicker(offer: offer, client: app.client, rules: rules) { choice, set in
-        guard case .chat(let chat) = choice else { return false }
-
-        return await change(chat, set: set)
-      }
-    }
   }
 
   private enum Through { case link, fixed }

@@ -15,6 +15,12 @@ extension View {
   }
 }
 
+enum RemovalWords {
+  static let outcome = "Visor stops it and it leaves the list. Its files stay where they are."
+
+  static func title(_ item: Ticket) -> String { item.isChat ? "Remove this chat?" : "Remove this conversation?" }
+}
+
 private struct ConversationPrompts: ViewModifier {
   @Environment(AppModel.self) private var app
   let item: Ticket
@@ -43,16 +49,13 @@ private struct ConversationPrompts: ViewModifier {
           .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
         Button("Cancel", role: .cancel) {}
       }
-      .confirmationDialog(
-        item.isChat ? "Remove this chat?" : "Remove this conversation?", isPresented: showing(.remove),
-        titleVisibility: .visible
-      ) {
+      .confirmationDialog(RemovalWords.title(item), isPresented: showing(.remove), titleVisibility: .visible) {
         Button("Remove", role: .destructive) {
           app.remove(item.key)
           removed()
         }
       } message: {
-        Text("Visor stops it and it leaves the list. Its files stay where they are.")
+        Text(RemovalWords.outcome)
       }
       .confirmationDialog(
         "Delete local task?", isPresented: showing(.deleteTask), titleVisibility: .visible, presenting: deleting

@@ -30,6 +30,16 @@ public struct RunInstances: Decodable, Sendable, Hashable {
   }
 
   public let instances: [Instance]
+
+  static func status(_ answer: Instance?, clones: Bool) -> (status: String, pickable: Bool) {
+    switch answer {
+    case let answer? where !answer.online: ("Doesn't answer", false)
+    case let answer? where answer.repository == "has": ("Has the repository", true)
+    case let answer? where answer.repository == "missing":
+      clones && answer.canClone ? ("Will clone it", true) : ("Doesn't have the repository", false)
+    default: ("Can't tell", true)
+    }
+  }
 }
 
 public struct RunTarget: Sendable, Hashable, Identifiable {
@@ -41,14 +51,7 @@ public struct RunTarget: Sendable, Hashable, Identifiable {
 
   public init(_ member: LinkMember, answer: RunInstances.Instance?) {
     self.member = member
-
-    switch answer {
-    case let answer? where !answer.online: (status, pickable) = ("Doesn't answer", false)
-    case let answer? where answer.repository == "has": (status, pickable) = ("Has the repository", true)
-    case let answer? where answer.repository == "missing":
-      (status, pickable) = answer.canClone ? ("Will clone it", true) : ("Doesn't have the repository", false)
-    default: (status, pickable) = ("Can't tell", true)
-    }
+    (status, pickable) = RunInstances.status(answer, clones: true)
   }
 }
 

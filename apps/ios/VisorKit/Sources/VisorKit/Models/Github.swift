@@ -206,6 +206,10 @@ public struct GithubThread: Decodable, Sendable, Hashable, Identifiable {
   public let outdated: Bool
   public let resolvable: Bool?
   public let comments: [GithubComment]
+
+  public func sits(on line: PatchFile.Line, in file: String) -> Bool {
+    !outdated && path == file && self.line == (side == "old" ? line.old : line.new)
+  }
 }
 
 public enum ReviewerState: String, OpenEnum, Sendable, CaseIterable {

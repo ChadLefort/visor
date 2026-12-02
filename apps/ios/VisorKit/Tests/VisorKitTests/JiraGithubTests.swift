@@ -36,6 +36,7 @@ private struct BacklogCase: Decodable {
   #expect(saved.boards.map(saved.choice(of:)) == [0, 7])
   #expect(saved.board(chosen: 7)?.name == "Ops")
   #expect(saved.board(chosen: 0)?.name == "Sprint")
+  #expect(saved.board(chosen: 1)?.name == "Sprint")
   #expect(saved.board(chosen: 3)?.name == "Sprint")
 }
 

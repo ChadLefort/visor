@@ -6,6 +6,7 @@ struct PullFilesView: View {
   let repository: String
   let number: Int
   @State private var diff = Resource<Diff>()
+  @State private var pull = Resource<GithubPullDetail>()
   @State private var onScreen: Set<String> = []
   @State private var picked: String?
   @State private var folded: Set<String> = []
@@ -31,7 +32,9 @@ struct PullFilesView: View {
         }
     }
     .sheet(item: $writing) { comment in
-      PullLineCommentSheet(comment: comment) { app.reviewDrafts.save($0, on: draftKey) }
+      PullLineCommentSheet(comment: comment) {
+        app.reviewDrafts.save($0, on: draftKey, head: pull.value?.merge?.head)
+      }
     }
     .screenBackground()
     .navigationTitle("Files")
@@ -46,7 +49,7 @@ struct PullFilesView: View {
         }
       }
 
-      if let detail = diff.value?.detail {
+      if let detail = pull.value {
         ToolbarItem(placement: .topBarTrailing) {
           Button("Guided review", systemImage: "sparkles") {
             Task {
@@ -73,6 +76,14 @@ struct PullFilesView: View {
   private func diffList(_ proxy: ScrollViewProxy) -> some View {
     ScrollView([.vertical, .horizontal]) {
       LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
+        if let problem = pull.problem {
+          Label("Can't read the pull request: \(problem)", systemImage: "exclamationmark.triangle")
+            .font(.footnote).foregroundStyle(Palette.red)
+            .padding(12)
+            .containerRelativeFrame(.horizontal, alignment: .leading)
+            .offset(x: across)
+        }
+
         ForEach(files ?? [], id: \.path) { file in
           Section {
             if !folded.contains(file.path) {
@@ -249,10 +260,7 @@ struct PullFilesView: View {
       // Notes like "No newline at end of file" aren't code, so they're neither shown nor colored.
       return [Row(id: prefix, content: .hunk(hunk.header))]
         + hunk.lines.filter { $0.kind != .note }.flatMap { line in
-          let here = threads.filter { thread in
-            line.kind != .removed && !thread.outdated && thread.side == "new" && thread.path == file.path
-              && thread.line == line.new
-          }
+          let here = threads.filter { $0.sits(on: line, in: file.path) }
           let place = GithubReviewComment.place(of: line)
           let pending = pendingComments.filter {
             $0.path == file.path && $0.side == place?.side && $0.line == place?.line
@@ -269,21 +277,18 @@ struct PullFilesView: View {
 
   private struct Diff {
     let files: [PatchFile]
-    let detail: GithubPullDetail?
     let width: CGFloat
-
-    var threads: [GithubThread] { detail?.threads ?? [] }
   }
 
   private var files: [PatchFile]? { diff.value?.files }
-  private var threads: [GithubThread] { diff.value?.threads ?? [] }
+  private var threads: [GithubThread] { pull.value?.threads ?? [] }
 
   private var draftKey: String { PullReviewDrafts.key(repository, number) }
 
   private var pendingComments: [GithubReviewComment] { app.reviewDrafts.comments(draftKey) }
 
   private func comment(on line: PatchFile.Line, in file: PatchFile) {
-    guard diff.value?.detail?.pull.state == .open, let place = GithubReviewComment.place(of: line) else { return }
+    guard pull.value?.pull.state == .open, let place = GithubReviewComment.place(of: line) else { return }
 
     writing = GithubReviewComment(path: file.path, side: place.side, line: place.line, body: "")
   }
@@ -291,15 +296,16 @@ struct PullFilesView: View {
   private func load() async {
     async let marks = app.client.map { client in Task { try? await client.viewedFiles(repository, number) } }
 
-    await diff.load(app.client) { client in
-      async let patch = client.pullDiff(repository, number)
-      async let detail = client.pull(repository, number)
-      let files = try await patch
+    async let detail: Void = loadPull()
 
+    await diff.load(app.client) { client in
+      let files = try await client.pullDiff(repository, number)
       let lines = files.flatMap { $0.hunks.flatMap { $0.lines.filter { $0.kind != .note }.map(\.text) } }
 
-      return Diff(files: files, detail: try? await detail, width: CodeLine.width(lines))
+      return Diff(files: files, width: CodeLine.width(lines))
     }
+
+    await detail
 
     if let seen = await marks?.value {
       viewed = seen
@@ -317,11 +323,11 @@ struct PullFilesView: View {
       try await $0.resolveThread(repository, number, thread: thread.id)
     }
 
-    guard resolved != nil, let current = diff.value else { return }
+    if resolved != nil { await loadPull() }
+  }
 
-    await diff.load(app.client) { client in
-      Diff(files: current.files, detail: try await client.pull(repository, number), width: current.width)
-    }
+  private func loadPull() async {
+    await pull.load(app.client) { try await $0.pull(repository, number) }
   }
 
   private func color(_ file: PatchFile) async {

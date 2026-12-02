@@ -6,7 +6,6 @@ import VisorKit
 final class JiraBoardModel {
   let boardsRead = Resource<JiraBoards>()
   let drag = BoardDrag()
-  // Kept as the web asks for a board: 0 for the default, else Jira's id.
   private(set) var choice = UserDefaults.standard.integer(forKey: AppPreferences.jiraBoard)
 
   var boards: JiraBoards? { boardsRead.value }

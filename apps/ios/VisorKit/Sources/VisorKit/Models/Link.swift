@@ -59,12 +59,6 @@ public struct LinkedItem: Decodable, Sendable, Hashable, Identifiable {
   public var isChat: Bool { kind == "chat" }
 }
 
-public struct RepositoryInstance: Decodable, Sendable, Hashable {
-  public let url: String
-  public let online: Bool
-  public let repository: String
-}
-
 public struct RemoteChat: Decodable, Sendable, Hashable {
   public struct Instance: Decodable, Sendable, Hashable {
     public let url: String
@@ -89,12 +83,6 @@ extension VisorClient {
   public func link() async throws -> LinkView { try await get("/api/link") }
 
   public func linkedNow() async throws -> [LinkedNow] { try await get("/api/link/now") }
-
-  public func repositoryInstances(_ project: String) async throws -> [RepositoryInstance] {
-    nonisolated struct Answers: Decodable { let instances: [RepositoryInstance] }
-
-    return try await get(Self.path("/api/link/repository", ["project": project]), as: Answers.self).instances
-  }
 
   public func remoteChats(_ key: String) async throws -> [RemoteChat] {
     try await get(Self.conversationPath(key, "remote-chats"))

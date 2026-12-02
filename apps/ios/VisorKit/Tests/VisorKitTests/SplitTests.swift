@@ -65,11 +65,20 @@ private let settings: [String: JSONValue] = [
   #expect(workflows.laterStages(nil, after: "publish")?.isEmpty == true)
 }
 
-@Test func aNamedWorkflowWithoutSavedWorkflowsIsUnknownHere() {
-  let workflows = RunWorkflows(settings: ["workflow": settings["workflow"] ?? .null])
+@Test func withoutSavedWorkflowsTheShippedOnesAreOffered() throws {
+  let unsaved: [String: JSONValue] = ["workflow": settings["workflow"] ?? .null]
+  let shipped = try #require(Contract.shared.shippedWorkflows.first)
+  let id = try #require(shipped["id"]?.string)
+  let workflows = RunWorkflows(settings: unsaved)
 
-  #expect(workflows.stopStages("research-only") == nil)
+  #expect(workflows.choices.map(\.id) == ["default", id])
+  #expect(workflows.stopStages(id)?.map(\.id) == shipped["stages"]?.array?.compactMap { $0["id"]?.string })
   #expect(workflows.stopStages("default")?.isEmpty == false)
+
+  var none = unsaved
+
+  none["workflows"] = .array([])
+  #expect(RunWorkflows(settings: none).choices.map(\.id) == ["default"])
 }
 
 @Test func aPartRunsAsAChatOrANamedWorkflowAndBackToItsProjects() {

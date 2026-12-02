@@ -9,8 +9,7 @@ struct CombineSheet: View {
   @State private var unticked: Set<String> = []
   @State private var stopsAfter: String?
   @State private var stages: [TicketStage]?
-  @State private var sending = false
-  @State private var problem: String?
+  @State private var submission = Submission()
 
   private var ticked: [String] { runs.map(\.key).filter { !unticked.contains($0) } }
 
@@ -37,7 +36,7 @@ struct CombineSheet: View {
         } header: {
           Text("Branches to stack, in this order").textCase(nil)
         } footer: {
-          if let problem { Text(problem).foregroundStyle(Palette.red) }
+          if let problem = submission.problem { Text(problem).foregroundStyle(Palette.red) }
         }
         .listRowBackground(Palette.panel)
 
@@ -66,7 +65,7 @@ struct CombineSheet: View {
         .buttonStyle(.glassProminent)
         .foregroundStyle(Palette.onAccent)
         .controlSize(.large)
-        .disabled(sending || ticked.count < 2)
+        .disabled(submission.sending || ticked.count < 2)
         .padding(16)
       }
     }
@@ -83,7 +82,7 @@ struct CombineSheet: View {
     do {
       stages = try await RunWorkflows.load(client).stopStages(workflow)
     } catch {
-      problem = error.localizedDescription
+      submission.problem = error.localizedDescription
     }
   }
 
@@ -92,17 +91,9 @@ struct CombineSheet: View {
 
     let (keys, stage, key) = (ticked, stopsAfter, model.key)
 
-    sending = true
-    problem = nil
-    Task {
-      do {
-        try await client.combineRuns(keys, of: key, stopsAfter: stage)
-        dismiss()
-      } catch {
-        problem = error.localizedDescription
-      }
-
-      sending = false
+    submission.run {
+      try await client.combineRuns(keys, of: key, stopsAfter: stage)
+      dismiss()
     }
   }
 }
@@ -114,8 +105,7 @@ struct MoveRunSheet: View {
   let run: Run
   @State private var answers: RunInstances?
   @State private var target: String?
-  @State private var sending = false
-  @State private var problem: String?
+  @State private var submission = Submission()
 
   private var here: String? { model.instance?.url ?? app.group.link?.selfURL }
 
@@ -148,7 +138,7 @@ struct MoveRunSheet: View {
         } header: {
           Text("Where it carries on").textCase(nil)
         } footer: {
-          if let problem { Text(problem).foregroundStyle(Palette.red) }
+          if let problem = submission.problem { Text(problem).foregroundStyle(Palette.red) }
         }
         .listRowBackground(Palette.panel)
       }
@@ -165,7 +155,7 @@ struct MoveRunSheet: View {
         .buttonStyle(.glassProminent)
         .foregroundStyle(Palette.onAccent)
         .controlSize(.large)
-        .disabled(sending || target == nil)
+        .disabled(submission.sending || target == nil)
         .padding(16)
       }
     }
@@ -176,7 +166,7 @@ struct MoveRunSheet: View {
       do {
         answers = try await client.runInstances(project: project)
       } catch {
-        problem = error.localizedDescription
+        submission.problem = error.localizedDescription
       }
     }
   }
@@ -199,17 +189,9 @@ struct MoveRunSheet: View {
 
     let (moved, key) = (run.key, model.key)
 
-    sending = true
-    problem = nil
-    Task {
-      do {
-        try await client.moveRun(moved, of: key, to: target)
-        dismiss()
-      } catch {
-        problem = error.localizedDescription
-      }
-
-      sending = false
+    submission.run {
+      try await client.moveRun(moved, of: key, to: target)
+      dismiss()
     }
   }
 }

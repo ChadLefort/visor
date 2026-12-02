@@ -53,7 +53,7 @@ import {
   GIT_ROUTES,
   MAX_COMMIT_MESSAGE_LENGTH,
 } from '@visor/shared/git';
-import { GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github';
+import { BRANCH_NAME, GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github';
 import { PULL_REVIEWS } from '@visor/shared/github-stage';
 import { GREETINGS } from '@visor/shared/greeting';
 import {
@@ -151,6 +151,7 @@ import {
 import { WorkspaceRuntimeSchema } from '@visor/shared/types';
 import { MAX_UPLOADS } from '@visor/shared/uploads';
 import { DEFAULT_RAIL, DIVIDER, PLACES } from '@visor/shared/views';
+import { SHIPPED_WORKFLOWS } from '@visor/shared/workflow-config';
 import { WORKING_SHIMMER } from '@visor/shared/working-shimmer';
 import { PROVIDER_MARKS } from '@visor/ui/BrandIcons';
 import * as z from 'zod/mini';
@@ -253,6 +254,13 @@ const limits = () => ({
     files: MAX_UPLOADS,
   },
 });
+
+const shippedWorkflows = () =>
+  SHIPPED_WORKFLOWS.map(({ id, name, stages }) => ({
+    id,
+    name,
+    stages: stages.map(({ id, name, enabled, lane }) => ({ id, name, enabled, lane })),
+  }));
 
 const railPlaces = () =>
   PLACES.map(({ id, locked = false, needs, phone = false }) => ({ id, locked, needs, phone }));
@@ -373,6 +381,16 @@ const contractEvents = () => [
   ]),
 ];
 
+const linkPatterns = () => ({
+  jiraKey: JIRA_KEY.source,
+  pullRequestUrl: PULL_REQUEST_URL.source,
+  branchName: pattern(BRANCH_NAME),
+  jiraAttachment: pattern(JIRA_ATTACHMENT_PATH),
+  githubImages: Object.fromEntries(
+    [...GITHUB_IMAGE_PATHS].map(([host, path]) => [host, pattern(path)]),
+  ),
+});
+
 export const iosContract = () =>
   `${JSON.stringify(
     {
@@ -387,12 +405,7 @@ export const iosContract = () =>
       needActions: { ids: NEED_ACTIONS, snoozeSeconds: NEED_SNOOZE_SECONDS },
       permission: { allow: PERMISSION_ALLOW, decline: PERMISSION_DECLINE },
       serverRanges: SERVER_RANGES,
-      jiraKey: JIRA_KEY.source,
-      pullRequestUrl: PULL_REQUEST_URL.source,
-      jiraAttachment: pattern(JIRA_ATTACHMENT_PATH),
-      githubImages: Object.fromEntries(
-        [...GITHUB_IMAGE_PATHS].map(([host, path]) => [host, pattern(path)]),
-      ),
+      ...linkPatterns(),
       jiraStages: { named: Object.fromEntries(COMMON_STAGES), categories: CATEGORY_STAGES },
       limits: limits(),
       heartbeat: heartbeat(),
@@ -436,6 +449,7 @@ export const iosContract = () =>
       serverStatuses: ServerStatusSchema.options,
       workspaceRuntimes: WorkspaceRuntimeSchema.options,
       workflowModes: SETTINGS.workflowDefaultMode.schema.options,
+      shippedWorkflows: shippedWorkflows(),
       jiraInterval: jiraInterval(),
       slashCommands: SLASH_COMMANDS,
       reviewerStates: GithubReviewerSchema.shape.state.options,
