@@ -2,7 +2,6 @@ import { getFiletypeFromFileName } from '@pierre/diffs';
 import { readAskedQuestion } from '@visor/shared/ask-question';
 import type { AskedQuestion } from '@visor/shared/ask-question';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
-import { readSuggestedReplies } from '@visor/shared/suggested-replies';
 import { mcpToolParts, TOOL_NAMES, toolDisplayInfo } from '@visor/shared/tool-catalog';
 import { stageNameOf } from '@visor/shared/types';
 import type { Message, TicketStage } from '@visor/shared/types';
@@ -269,23 +268,6 @@ export const openQuestion = (activity: Message[]): Question | undefined => {
   const asked = readAskedQuestion(parse(message.toolArguments ?? ''));
 
   return asked && { id: message.id, ...asked };
-};
-
-export type SuggestedReplies = { id: string; replies: string[]; question?: string };
-
-export const suggestedReplies = (activity: Message[]): SuggestedReplies | undefined => {
-  // A background subagent's report starts a new turn too, so the old offer is stale.
-  const message = activity.findLast(
-    (item) => item.role === 'user' || (item.toolName === TOOL_NAMES.suggest_replies && !item.error),
-  );
-
-  if (message?.role !== 'tool') {
-    return;
-  }
-
-  const offer = readSuggestedReplies(parse(message.toolArguments ?? ''));
-
-  return offer && { id: message.id, ...offer };
 };
 
 const assistantText = (message: Message | undefined) =>

@@ -1,5 +1,6 @@
 import { expect, it } from 'bun:test';
 
+import { suggestedReplies } from '@visor/shared/suggested-replies';
 import { toolKind } from '@visor/shared/tool-catalog';
 import type { Message } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
@@ -10,7 +11,6 @@ import {
   conversationMessages,
   openQuestion,
   stageContext,
-  suggestedReplies,
   toolPresentation,
   withEmptyTurnNotice,
   withLiveShells,
@@ -363,44 +363,6 @@ it('keeps the last question open until the owner replies', () => {
   expect(openQuestion([{ ...asked, error: true }])).toBeUndefined();
 });
 
-it('offers only the latest turn’s suggested replies, until anyone sends a message', () => {
-  const offer = (id: string, replies: string[]): Message => ({
-    id,
-    role: 'tool',
-    text: 'Shown under your answer.',
-    toolCallId: id,
-    toolName: 'suggest_replies',
-    toolPhase: 'result',
-    toolArguments: JSON.stringify({ replies }),
-  });
-
-  const earlier = offer('first', ['Keep it small', 'Refactor it']);
-  const latest = offer('second', ['Ship it', ' Add tests first ']);
-  const reply: Message = { id: 'reply', role: 'user', text: 'Keep it small' };
-  const answer: Message = { id: 'answer', role: 'assistant', text: 'Done.' };
-
-  expect(suggestedReplies([earlier, reply, answer, latest, answer])).toEqual({
-    id: 'second',
-    replies: ['Ship it', 'Add tests first'],
-  });
-  expect(suggestedReplies([earlier, reply, answer])).toBeUndefined();
-  expect(
-    suggestedReplies([latest, { id: 'report', role: 'user', text: 'Done.', source: 'agent' }]),
-  ).toBeUndefined();
-  expect(suggestedReplies([earlier, { ...latest, error: true }])).toEqual({
-    id: 'first',
-    replies: ['Keep it small', 'Refactor it'],
-  });
-  expect(
-    suggestedReplies([
-      {
-        ...latest,
-        toolArguments: JSON.stringify({ question: ' Ship now? ', replies: ['Ship it', 'Wait'] }),
-      },
-    ]),
-  ).toEqual({ id: 'second', question: 'Ship now?', replies: ['Ship it', 'Wait'] });
-});
-
 // The iPhone app reads the same transcripts, as the stream sends them, in its own port.
 it.each(fixtures.map((fixture) => [fixture.name, fixture] as const))(
   'reads the open question and suggested replies when %s',
@@ -409,6 +371,7 @@ it.each(fixtures.map((fixture) => [fixture.name, fixture] as const))(
 
     expect(openQuestion(activity) ?? null).toEqual(fixture.question);
     expect(suggestedReplies(activity) ?? null).toEqual(fixture.replies);
+    expect(suggestedReplies(fixture.messages as Message[]) ?? null).toEqual(fixture.replies);
   },
 );
 

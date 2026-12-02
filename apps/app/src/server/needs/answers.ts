@@ -1,5 +1,5 @@
 import { outsidePrompt, readAskedQuestion } from '@visor/shared/ask-question';
-import { readSuggestedReplies } from '@visor/shared/suggested-replies';
+import { suggestedReplies } from '@visor/shared/suggested-replies';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { Message, Ticket } from '@visor/shared/types';
 import { MAX_PARSE_LENGTH } from '@visor/shared/wire';
@@ -33,11 +33,9 @@ export const offeredAnswers = (messages: readonly Message[]): string[] => {
 
   if (message?.role !== 'tool') return [];
 
-  const input = parse(message.toolArguments ?? '');
-
   return message.toolName === TOOL_NAMES.ask_question
-    ? questionOptions(input)
-    : (readSuggestedReplies(input)?.replies ?? []);
+    ? questionOptions(parse(message.toolArguments ?? ''))
+    : (suggestedReplies(messages)?.replies ?? []);
 };
 
 export const createAnswerCache = (messages: (key: string) => Promise<readonly Message[]>) => {

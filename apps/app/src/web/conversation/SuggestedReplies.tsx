@@ -1,3 +1,5 @@
+import { suggestedReplies } from '@visor/shared/suggested-replies';
+import type { SuggestedReplies as Suggestions } from '@visor/shared/suggested-replies';
 import type { Message, TicketStatus } from '@visor/shared/types';
 import { Button, IconButton } from '@visor/ui/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -7,8 +9,6 @@ import { useId, useState } from 'react';
 import { Toolbar } from 'react-aria-components';
 
 import type { useComposerDraft } from './composer/useComposerDraft';
-import { suggestedReplies } from './presentation';
-import type { SuggestedReplies as Suggestions } from './presentation';
 import './assets/suggested-replies.css';
 
 type Draft = ReturnType<typeof useComposerDraft>;

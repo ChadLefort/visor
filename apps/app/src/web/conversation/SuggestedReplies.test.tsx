@@ -8,6 +8,7 @@ import { DashboardSearchSchema } from '~/web/router/search';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import {
+  keptOffer,
   seedSuggestedReplies,
   suggestedRepliesBackend,
   SuggestedRepliesFixture,
@@ -22,7 +23,7 @@ const replies = () =>
 
 const card = () => screen.getByRole('toolbar', { name: 'Suggested replies' });
 
-const open = async (legacy = false) => {
+const open = async (fixture: { legacy?: boolean; kept?: boolean } = {}) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false } },
   });
@@ -31,7 +32,7 @@ const open = async (legacy = false) => {
 
   seedSuggestedReplies(queryClient);
 
-  const view = await renderWebComponent(<SuggestedRepliesFixture legacy={legacy} />, {
+  const view = await renderWebComponent(<SuggestedRepliesFixture {...fixture} />, {
     queryClient,
     validateSearch: DashboardSearchSchema,
     handleRequest: backend.handleRequest,
@@ -73,7 +74,7 @@ it('heads the replies with the question they answer, or plainly for an older off
 });
 
 it('names an offer from before the question was asked for plainly', async () => {
-  await open(true);
+  await open({ legacy: true });
 
   expect(within(card()).getByRole('heading', { level: 3 }).textContent).toBe('Suggested replies');
   expect(replies()).toEqual(['Add a test first', 'Open the pull request', 'Stop here']);
@@ -101,4 +102,19 @@ it('dismisses the offer from its corner without sending anything', async () => {
     expect(screen.queryByRole('toolbar', { name: 'Suggested replies' })).toBeNull(),
   );
   expect(backend.sent).toEqual([]);
+});
+
+it('keeps replies offered before the answer for under it, once the turn ends', async () => {
+  const { user } = await open({ kept: true });
+
+  expect(replies()).toEqual([]);
+  expect(screen.queryByText(/Tool call blocked/)).toBeNull();
+
+  await user.click(screen.getByRole('button', { name: 'Finish the turn' }));
+
+  const answer = await screen.findByText(keptOffer.answer);
+
+  expect(replies()).toEqual(keptOffer.replies);
+  expect(within(card()).getByRole('heading', { level: 3 }).textContent).toBe(keptOffer.question);
+  expect(answer.compareDocumentPosition(card()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });

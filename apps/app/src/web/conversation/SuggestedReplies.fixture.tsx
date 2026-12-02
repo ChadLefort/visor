@@ -68,6 +68,39 @@ const initial = (legacy: boolean): ConversationSnapshot => ({
   ],
 });
 
+export const keptOffer = {
+  question: 'Which way?',
+  replies: ['Keep it small', 'Refactor the module'],
+  answer: 'I can keep the fix small or refactor the module.',
+};
+
+const keptTurn = (): ConversationSnapshot => ({
+  ...base,
+  ticket: { ...base.ticket, kind: 'chat', status: 'running' },
+  messages: [
+    { id: 'ask', role: 'user', text: 'Which way should the fix go?' },
+    { id: 'thought', role: 'assistant', text: '', thinking: 'Small fix or refactor.' },
+    {
+      id: 'kept-offer',
+      role: 'tool',
+      text: '',
+      toolCallId: 'kept-offer',
+      toolName: 'suggest_replies',
+      toolPhase: 'call',
+      toolArguments: JSON.stringify({ question: keptOffer.question, replies: keptOffer.replies }),
+    },
+    {
+      id: 'kept-result',
+      role: 'tool',
+      text: 'Kept: these replies show as buttons under your answer once your turn ends.',
+      toolCallId: 'kept-offer',
+      toolName: 'suggest_replies',
+      toolPhase: 'result',
+      error: false,
+    },
+  ],
+});
+
 export const suggestedRepliesBackend = (hold = false) => {
   const sent: string[] = [];
   const held: (() => void)[] = [];
@@ -96,8 +129,10 @@ export const suggestedRepliesBackend = (hold = false) => {
   return { sent, handleRequest, release: () => held.shift()?.() };
 };
 
-export const SuggestedRepliesFixture = ({ legacy = false }: { legacy?: boolean }) => {
-  const [snapshot, setSnapshot] = useState(() => initial(legacy));
+type FixtureProps = { legacy?: boolean; kept?: boolean };
+
+export const SuggestedRepliesFixture = ({ legacy = false, kept = false }: FixtureProps) => {
+  const [snapshot, setSnapshot] = useState(() => (kept ? keptTurn() : initial(legacy)));
 
   useVimNavigation();
 
@@ -122,6 +157,23 @@ export const SuggestedRepliesFixture = ({ legacy = false }: { legacy?: boolean }
 
   return (
     <main id="main-content" style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
+      {snapshot.ticket.status === 'running' && (
+        <button
+          type="button"
+          onClick={() =>
+            setSnapshot((current) => ({
+              ...current,
+              ticket: { ...current.ticket, status: 'waiting' },
+              messages: [
+                ...current.messages,
+                { id: 'kept-answer', role: 'assistant', text: keptOffer.answer },
+              ],
+            }))
+          }
+        >
+          Finish the turn
+        </button>
+      )}
       <Conversation snapshot={snapshot} />
     </main>
   );
