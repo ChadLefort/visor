@@ -43,7 +43,8 @@ private let field = NotificationButtons.server.envelope.field
     ("b", try alert(id: "chat-2")),
     ("c", try alert(id: nil)),
     ("d", ["id": "chat-1"]),
+    ("e", try alert(id: "chat-9", exp: 1)),
   ]
 
-  #expect(PushClearance.identifiers(delivered, cleared: ["chat-1", "chat-9"]) == ["a"])
+  #expect(PushClearance.identifiers(delivered, cleared: ["chat-1", "chat-9"]) == ["a", "e"])
 }

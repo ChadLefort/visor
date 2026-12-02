@@ -481,6 +481,41 @@ test('a linked instance’s notification clicked opens its page there, a reminde
   expect(opened).toEqual([`${tower}/chat/chat-9`, `${tower}${reminder}`, `${tower}/bot/heartbeat`]);
 });
 
+test('a notice swept away or clicked while another instance is shown reaches the home page once it’s back', () => {
+  const opened: string[] = [];
+  const scripts: string[] = [];
+  const tower = 'https://visor-tower.example.com';
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: (script) => scripts.push(script),
+    instances: () => [
+      { name: 'This Mac', url: origin },
+      { name: 'Tower', url: tower },
+    ],
+    adapter: { activate: () => {}, notify: () => {}, open: (url) => opened.push(url) },
+  });
+
+  for (const id of ['a', 'b', 'c']) {
+    host.receive({ token, kind: 'notify', payload: { ...notification, id } });
+  }
+
+  host.dismissedNotification('a');
+  expect(scripts.at(-1)).toContain('"kind":"notices-done","ids":["a"]');
+
+  host.receive({ token, kind: 'switch', payload: tower });
+  host.dismissedNotification('b');
+  host.clickNotification('c');
+  host.dismissedNotification('unknown');
+
+  const before = scripts.length;
+
+  host.receive({ token, kind: 'instances-request' });
+  expect(scripts.slice(before).at(-1)).toContain('"kind":"notices-done","ids":["b","c"]');
+});
+
 test('a notification clicked while another instance is shown comes home to its page', () => {
   const opened: string[] = [];
   const scripts: string[] = [];

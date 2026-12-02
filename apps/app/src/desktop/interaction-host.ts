@@ -72,6 +72,7 @@ type InteractionContext = {
   deliverTo: (origin: string, message: unknown) => void;
   deliverLook: (look: WindowLook) => void;
   deliverInstances: () => void;
+  reportDone: () => void;
   instances: () => readonly DesktopInstance[];
   bridges: (origin: string) => boolean;
   view: { shown: string; home: string };
@@ -225,6 +226,7 @@ const handleInteraction = (context: InteractionContext, kind: unknown, payload: 
       return;
     case 'instances-request':
       context.deliverInstances();
+      context.reportDone();
 
       return;
     case 'permission':
@@ -335,6 +337,27 @@ const originOf = (url: unknown) => {
 
 const homePage = (home: string, target: DesktopNavigationTarget) => `${home}${target.path}`;
 
+// oxlint-disable-next-line visor/comments
+// Notices opened or swept away in Notification Center, for the home page to tell its Visor. While
+// another instance's page is in the window, they wait for the home page to load again.
+const createNoticeReports = (
+  view: InteractionContext['view'],
+  deliver: InteractionContext['deliver'],
+) => {
+  const done: string[] = [];
+
+  return {
+    add: (id: string) => {
+      done.push(id);
+    },
+    report: () => {
+      if (view.shown !== view.home || !done.length) return;
+
+      deliver({ kind: 'notices-done', ids: done.splice(0) });
+    },
+  };
+};
+
 export const createDesktopInteractions = (options: InteractionOptions) => {
   const { adapter } = options;
   const tickets = new Map<string, DesktopNavigationTarget>();
@@ -357,6 +380,8 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
     if (options.isOwnedView()) options.execute(desktopInstancesDelivery(instances()));
   };
 
+  const reports = createNoticeReports(view, deliver);
+
   const context = {
     adapter,
     tickets,
@@ -364,6 +389,7 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
     deliverTo,
     deliverLook,
     deliverInstances,
+    reportDone: reports.report,
     instances,
     bridges,
     view,
@@ -390,6 +416,7 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
       }
 
       if (view.shown !== view.home && adapter.open) {
+        reports.add(id);
         adapter.open(homePage(view.home, target));
         view.shown = view.home;
 
@@ -397,6 +424,12 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
       }
 
       deliver({ kind: 'navigate', target: { ...target, id } });
+    },
+    dismissedNotification: (id: string) => {
+      if (!tickets.delete(id) || !options.isOwnedView()) return;
+
+      reports.add(id);
+      reports.report();
     },
     switchTo: (url: string) => {
       if (options.isOwnedView()) handleInteraction(context, 'switch', url);

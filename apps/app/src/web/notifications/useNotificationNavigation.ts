@@ -106,9 +106,12 @@ export const NotificationListener = () => {
       if (target.id) void reportDismissed([target.id]);
     });
 
+    const stopDone = desktopBridge()?.onNoticesDone?.((ids) => void reportDismissed(ids));
+
     return () => {
       navigator.serviceWorker?.removeEventListener('message', onMessage);
       stopDesktop?.();
+      stopDone?.();
     };
   }, []);
 

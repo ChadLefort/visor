@@ -2207,7 +2207,7 @@ it('clears what a device dismissed, its own or a linked instance’s, and tells 
 it('clears what another instance cleared, naming it as it shows here, and sends it nowhere back', async () => {
   const { push, desktop, elsewhere } = await clearing([], []);
 
-  push.clearedLinked(MAC, {
+  await push.clearedLinked(MAC, {
     notices: [
       { origin: MAC, tag: 'chat-9' },
       { origin: TOWER, tag: 'chat-1' },
@@ -2239,4 +2239,46 @@ it('tells each phone to take a cleared notice off its screen, sealed, but not th
       ? openEnvelope(request.enc, envelopeKey(pushKey))
       : undefined,
   ).toMatchObject({ cleared: ['chat-1', `${MAC} chat-9`] });
+});
+
+it('clears a notice shown before a restart once it’s handled, and still lists what was cleared before it', async () => {
+  const row = createMemorySecretRows()('push');
+  let current: Dashboard = {
+    tickets: [staged('running', 'plan')],
+    chats: [],
+    jira: { enabled: false, baseline: false },
+    archivedCount: 0,
+    doneTodos: 0,
+    capabilities: { chrome: false },
+  };
+
+  const start = async () => {
+    const push = fakePush({
+      row,
+      dashboard: async () => current,
+      quietChats: async () => new Set(),
+      instances: async () => [],
+      link: { forward: () => undefined },
+    });
+
+    await push.start();
+
+    return { push, desktop: desktopApp(push) };
+  };
+
+  const before = await start();
+
+  await before.push.fire();
+  current = { ...current, tickets: [staged('approval', 'plan')] };
+  await before.push.fire();
+  await before.push.dismissed({ ids: ['chat-1'] });
+  before.push.close();
+
+  const after = await start();
+
+  current = { ...current, tickets: [staged('running', 'implement')] };
+  await after.push.fire();
+
+  expect(after.desktop.withdrawn).toEqual([expect.stringMatching(/^PROJ-7:approval/)]);
+  expect(after.push.cleared()).toEqual(['chat-1', expect.stringMatching(/^PROJ-7:approval/)]);
 });

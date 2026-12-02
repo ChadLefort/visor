@@ -9,6 +9,10 @@
 
 static NSString *sessionPrefix;
 
+// Only a notification in a category with the custom dismiss action tells the delegate when it's
+// swept away in Notification Center.
+static NSString *const noticeCategory = @"visor-notice";
+
 static void emit(NSDictionary *message) {
     NSData *data = [NSJSONSerialization dataWithJSONObject:message options:0 error:nil];
     if (!data) return;
@@ -26,11 +30,13 @@ static void emit(NSDictionary *message) {
          withCompletionHandler:(void (^)(void))completion {
     (void)center;
     NSString *identifier = response.notification.request.identifier;
-    if ([response.actionIdentifier isEqualToString:UNNotificationDefaultActionIdentifier] &&
-        [identifier hasPrefix:sessionPrefix]) {
+    NSString *action = response.actionIdentifier;
+    BOOL clicked = [action isEqualToString:UNNotificationDefaultActionIdentifier];
+    BOOL dismissed = [action isEqualToString:UNNotificationDismissActionIdentifier];
+    if ((clicked || dismissed) && [identifier hasPrefix:sessionPrefix]) {
         NSString *key = [identifier substringFromIndex:sessionPrefix.length];
         dispatch_async(dispatch_get_main_queue(), ^{
-            emit(@{@"type": @"click", @"id": key});
+            emit(@{@"type": clicked ? @"click" : @"dismissed", @"id": key});
         });
     }
     completion();
@@ -96,6 +102,7 @@ static void sendNotification(NSString *key, NSString *title, NSString *body) {
         UNMutableNotificationContent *content = [UNMutableNotificationContent new];
         content.title = title;
         content.body = body;
+        content.categoryIdentifier = noticeCategory;
         [center addNotificationRequest:[UNNotificationRequest
             requestWithIdentifier:[sessionPrefix stringByAppendingString:key]
             content:content trigger:nil] withCompletionHandler:nil];
@@ -141,6 +148,9 @@ int main(void) {
         sessionPrefix = [[[NSUUID UUID] UUIDString] stringByAppendingString:@":"];
         delegate = [VisorNotificationDelegate new];
         [UNUserNotificationCenter currentNotificationCenter].delegate = delegate;
+        [[UNUserNotificationCenter currentNotificationCenter] setNotificationCategories:[NSSet setWithObject:
+            [UNNotificationCategory categoryWithIdentifier:noticeCategory actions:@[] intentIdentifiers:@[]
+                options:UNNotificationCategoryOptionCustomDismissAction]]];
 
         // The app closing stdin is the signal to quit.
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{

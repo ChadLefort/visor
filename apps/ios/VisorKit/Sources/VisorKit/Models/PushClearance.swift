@@ -20,10 +20,10 @@ public enum PushClearance {
   }
 
   public static func identifiers(
-    _ delivered: [(identifier: String, userInfo: [AnyHashable: Any])], cleared: Set<String>, now: Date = .now
+    _ delivered: [(identifier: String, userInfo: [AnyHashable: Any])], cleared: Set<String>
   ) -> [String] {
     delivered.compactMap { item in
-      guard let id = PushAlert(verified: item.userInfo, now: now)?.id, cleared.contains(id) else { return nil }
+      guard let id = PushAlert.id(verified: item.userInfo), cleared.contains(id) else { return nil }
 
       return item.identifier
     }

@@ -24,9 +24,13 @@ export type PushConfig = {
   apnsDevices: ApnsDevice[];
   activities: ApnsStartToken[];
   activityStarts: ApnsStartToken[];
+  noticesShown: string[];
+  noticesCleared: { id: string; at: number }[];
 };
 
 export const MAX_DEVICES = 20;
+
+export const MAX_NOTICES = 500;
 
 // Only the browsers' own push services, so a subscription can't point the server anywhere else.
 const PUSH_SERVICES = [
@@ -86,8 +90,14 @@ const StoredSchema = z
     apnsDevices: z.unknown().optional(),
     activities: z.unknown().optional(),
     activityStarts: z.unknown().optional(),
+    noticesShown: z.unknown().optional(),
+    noticesCleared: z.unknown().optional(),
   })
   .catch({});
+
+const NoticeIdSchema = z.string().min(1).max(1000);
+
+const ClearedNoticeSchema = z.object({ id: NoticeIdSchema, at: z.number() });
 
 // A phone stored before the relay gave out credentials has none, so it's gone until its app
 // registers again, which it does each time it opens.
@@ -132,8 +142,16 @@ const startOf = (item: unknown): ApnsStartToken | undefined => {
 };
 
 export const parsePushConfig = (stored: unknown): PushConfig => {
-  const { vapid, devices, apnsEnabled, apnsDevices, activities, activityStarts } =
-    StoredSchema.parse(stored);
+  const {
+    vapid,
+    devices,
+    apnsEnabled,
+    apnsDevices,
+    activities,
+    activityStarts,
+    noticesShown,
+    noticesCleared,
+  } = StoredSchema.parse(stored);
 
   const keys = VapidSchema.safeParse(vapid);
 
@@ -154,6 +172,12 @@ export const parsePushConfig = (stored: unknown): PushConfig => {
     apnsDevices: listOf(apnsDevices, apnsDeviceOf, MAX_DEVICES),
     activities: listOf(activities, startOf, MAX_DEVICES),
     activityStarts: listOf(activityStarts, startOf, MAX_DEVICES),
+    noticesShown: listOf(noticesShown, (item) => NoticeIdSchema.safeParse(item).data, MAX_NOTICES),
+    noticesCleared: listOf(
+      noticesCleared,
+      (item) => ClearedNoticeSchema.safeParse(item).data,
+      MAX_NOTICES,
+    ),
   };
 };
 

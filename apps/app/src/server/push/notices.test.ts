@@ -370,3 +370,30 @@ it('a staged card that began as a voice or Discord chat pushes like any ticket',
     ),
   ).toEqual(['PROJ-1 · Blocked']);
 });
+
+it('keeps a todo’s notice standing while it’s still open past its notify window', () => {
+  const watch = createNoticeWatch();
+  const now = Date.parse('2026-11-01T12:00:00.000Z');
+
+  const todo = {
+    id: 'todo-12345678-1234-4234-8234-123456789001',
+    revision: 0,
+    title: 'Water the plants',
+    notes: '',
+    dueAt: '2026-11-01T11:59:00.000Z',
+    createdAt: '2026-11-01T09:00:00.000Z',
+    updatedAt: '2026-11-01T09:00:00.000Z',
+  };
+
+  const planned = { ...dashboard([]), todos: [todo] };
+
+  watch(dashboard([]), new Set(), now);
+
+  const [notice] = watch(planned, new Set(), now);
+
+  watch(planned, new Set(), now + 60 * 60_000);
+  expect(watch.live().has(notice?.tag ?? '')).toBe(true);
+
+  watch({ ...planned, todos: [] }, new Set(), now + 2 * 60 * 60_000);
+  expect(watch.live().has(notice?.tag ?? '')).toBe(false);
+});

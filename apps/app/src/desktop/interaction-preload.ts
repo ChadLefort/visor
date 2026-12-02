@@ -47,6 +47,7 @@ export const desktopInteractionPreload = (
     const frame = ${JSON.stringify(capabilities.frame)};
     const listeners = new Set();
     const menuListeners = new Set();
+    const doneListeners = new Set();
     const lookListeners = new Set();
     const instanceListeners = new Set();
     let permission;
@@ -129,6 +130,7 @@ export const desktopInteractionPreload = (
       },
       notify: notification => notifications && send('notify', notification),
       onNavigate: listener => { listeners.add(listener); return () => listeners.delete(listener); },
+      onNoticesDone: listener => { doneListeners.add(listener); return () => doneListeners.delete(listener); },
       onMenu: listener => { menuListeners.add(listener); return () => menuListeners.delete(listener); },
       placeButtons: spot => { if (spot === 'heading' || spot === 'rail') send('buttons', spot); },
       requestWindowLook: () => { send('look-request'); },
@@ -169,6 +171,10 @@ export const desktopInteractionPreload = (
       if (message.kind === 'pane-host') paneHosts.get(message.id)?.(message.address);
       if (message.kind === 'choose-folder') folders.get(message.id)?.(typeof message.path === 'string' ? message.path : undefined);
       if (message.kind === 'navigate') for (const listener of listeners) listener(message.target);
+      if (message.kind === 'notices-done' && Array.isArray(message.ids)) {
+        const ids = message.ids.filter(id => typeof id === 'string');
+        for (const listener of doneListeners) listener(ids);
+      }
       if (message.kind === 'menu') for (const listener of menuListeners) listener(message.action);
       if (message.kind === 'look') for (const listener of lookListeners) listener(message.look);
       if (message.kind === 'instances' && Array.isArray(message.instances)) {

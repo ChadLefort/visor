@@ -8,7 +8,7 @@ import type { DesktopNotificationPermission } from '../src/desktop/interactions'
 import { openSettingsPane } from './mac-permissions';
 
 const HelperLineSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('click'), id: z.string() }),
+  z.object({ type: z.enum(['click', 'dismissed']), id: z.string() }),
   z.object({
     type: z.enum(['permission', 'status']),
     permission: z.enum(['granted', 'denied', 'not-requested', 'unavailable']),
@@ -19,7 +19,9 @@ type PermissionAnswer = (permission: DesktopNotificationPermission) => void;
 
 type Answers = Record<'permission' | 'status', PermissionAnswer[]>;
 
-const receiveLine = (line: string, onClick: (id: string) => void, answers: Answers) => {
+export type NotificationEvent = { type: 'click' | 'dismissed'; id: string };
+
+const receiveLine = (line: string, heard: (event: NotificationEvent) => void, answers: Answers) => {
   let message: unknown;
 
   try {
@@ -32,7 +34,7 @@ const receiveLine = (line: string, onClick: (id: string) => void, answers: Answe
 
   if (!parsed.success) return;
 
-  if (parsed.data.type === 'click') onClick(parsed.data.id);
+  if ('id' in parsed.data) heard(parsed.data);
   else answers[parsed.data.type].shift()?.(parsed.data.permission);
 };
 
@@ -80,7 +82,7 @@ const askPermission = (
   });
 
 export const loadDesktopNotifications = (
-  onClick: (id: string) => void,
+  heard: (event: NotificationEvent) => void,
   helperPath = join(dirname(process.execPath), DESKTOP_RUNTIME.helpers.notifier),
   openSettings = () => openSettingsPane('notifications'),
 ) => {
@@ -99,7 +101,7 @@ export const loadDesktopNotifications = (
     }
   };
 
-  void readHelper(helper.stdout, (line) => receiveLine(line, onClick, answers), answers).finally(
+  void readHelper(helper.stdout, (line) => receiveLine(line, heard, answers), answers).finally(
     () => {
       ended = true;
     },

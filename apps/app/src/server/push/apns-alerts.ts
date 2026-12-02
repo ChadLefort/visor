@@ -38,7 +38,7 @@ export const categoryOf = (ticket: Ticket): ApnsCategory | undefined => {
 
 /** Approvals include `stage` so a stale notification action cannot advance a later stage. */
 export const alertMessage = (notice: PushNotice, conversation?: Ticket): Alert => {
-  const category = conversation ? categoryOf(conversation) : (notice.category ?? 'VISOR_NOTICE');
+  const category = (conversation ? categoryOf(conversation) : notice.category) ?? 'VISOR_NOTICE';
 
   return {
     collapseId: notice.tag,

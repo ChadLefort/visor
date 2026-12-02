@@ -80,9 +80,14 @@ const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
     for (const old of shown.keys()) if (shown.size > SHOWN_MAX) shown.delete(old);
   };
 
+  // oxlint-disable-next-line visor/comments
+  // The Mac app's helper can take away any notification it showed this session, including ones
+  // from before the page last loaded.
   const onWithdraw = (event: MessageEvent<unknown>) => {
     for (const id of withdrawnIds(event.data)) {
-      shown.get(id)?.();
+      if (kind === 'desktop') desktopBridge()?.dismissNotification(id);
+      else shown.get(id)?.();
+
       shown.delete(id);
     }
   };

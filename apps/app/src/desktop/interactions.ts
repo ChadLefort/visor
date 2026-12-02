@@ -58,6 +58,7 @@ export type DesktopBrowserBridge = {
   notificationPermission?: () => Promise<DesktopNotificationPermission>;
   macPermission?: (action: MacPermissionAction) => Promise<void>;
   onNavigate: (listener: (target: DesktopNavigationTarget) => void) => () => void;
+  onNoticesDone?: (listener: (ids: string[]) => void) => () => void;
   onMenu: (listener: (action: DesktopMenuAction) => void) => () => void;
   placeButtons: (spot: DesktopFrameButtons) => void;
   setMenuKeys: (keys: MenuKeys) => void;

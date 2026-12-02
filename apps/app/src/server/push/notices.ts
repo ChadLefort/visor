@@ -5,6 +5,7 @@ import { fallbackNotice } from '@visor/shared/models/model-availability';
 import {
   calendarInput,
   calendarNeedPath,
+  calendarNeeds,
   createReminderQueue,
   nextCalendarNeed,
 } from '@visor/shared/needs-you-calendar';
@@ -59,7 +60,8 @@ const createReminderWatch = () => {
   const queue = createReminderQueue();
 
   return (dashboard: Dashboard, now: number) => {
-    const due = queue(calendarNow(dashboard, now), dashboard.reminderNotices);
+    const calendar = calendarNow(dashboard, now);
+    const due = queue(calendar, dashboard.reminderNotices);
 
     const fresh = due.filter((need) => !reminded.has(need.id)).map(needNotice);
 
@@ -67,7 +69,9 @@ const createReminderWatch = () => {
 
     for (const id of reminded) if (reminded.size > 500) reminded.delete(id);
 
-    return { fresh, live: due.map((need) => need.id) };
+    // oxlint-disable-next-line visor/comments
+    // A reminder notifies only near its time, but it still applies while it's in Needs you.
+    return { fresh, live: calendarNeeds(calendar).map((need) => need.id) };
   };
 };
 

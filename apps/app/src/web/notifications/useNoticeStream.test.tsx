@@ -98,7 +98,7 @@ test('the desktop app shows each notice, naming a linked instance and opening it
   ]);
 });
 
-test('closes a notice the server withdraws, wherever it came from, and nothing it never showed', async () => {
+test('takes away each notice the server withdraws, including ones from before the page loaded', async () => {
   const { dismissed } = desktopApp();
 
   await listen();
@@ -109,7 +109,7 @@ test('closes a notice the server withdraws, wherever it came from, and nothing i
   latest()?.emit('withdraw', { ids: [`${tower.url} chat-1`, 'chat-1', 'chat-9'] });
   latest()?.emit('withdraw', 'garbled');
 
-  expect(dismissed).toEqual([`${tower.url} chat-1`, 'chat-1']);
+  expect(dismissed).toEqual([`${tower.url} chat-1`, 'chat-1', 'chat-9']);
 });
 
 test('listens again after the stream gives up, as while the backend restarts', async () => {

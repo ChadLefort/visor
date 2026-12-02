@@ -46,6 +46,17 @@ it('picks the actions that fit what the conversation needs', () => {
   ).toBeUndefined();
 });
 
+it('gives a conversation’s alert for a waiting run no actions, but a category so a swipe away is heard', () => {
+  const waiting = ticket({
+    status: 'running',
+    runsWaiting: [{ key: 'PROJ-7-a', summary: 'Part A', kind: 'approval' }],
+  });
+
+  const notice = { title: 'PROJ-7', body: 'Part A waits', path: '/development/PROJ-7', tag: 't' };
+
+  expect(alertMessage(notice, waiting).content.category).toBe('VISOR_NOTICE');
+});
+
 it('finds the conversation a notice opens, a ticket or a chat, and none for a reminder', () => {
   const dashboard = {
     tickets: [ticket({})],

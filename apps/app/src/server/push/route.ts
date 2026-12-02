@@ -109,7 +109,7 @@ export const createPushRelayRoutes = (
     )
     .post(PUSH_DESK_PATH, linked(link), async (c) => c.json(await app.desk()))
     .post(PUSH_CLEARED_PATH, linked(link), async (c) => {
-      app.clearedLinked(c.var.caller.url, await readBody(c.req.raw));
+      await app.clearedLinked(c.var.caller.url, await readBody(c.req.raw));
 
       return c.json({ ok: true } as const);
     })

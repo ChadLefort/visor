@@ -39,6 +39,7 @@ import {
 import { webkitGtkPageScripts } from '../src/desktop/webkitgtk';
 import { createMacPermissions } from './mac-permissions';
 import { loadDesktopNotifications } from './notifications';
+import type { NotificationEvent } from './notifications';
 import type { StartupFailure } from './startup';
 import { detachWebInspector } from './web-inspector';
 import { setWindowBlur } from './window-blur';
@@ -545,8 +546,8 @@ const followInstances =
 const createHostWindow = (state: HostState, options: WindowOptions) => {
   const { origin } = options;
   const tokens = bridgeTokens();
-  let onNotificationClick = (_id: string) => {};
-  const notifications = loadDesktopNotifications((id) => onNotificationClick(id));
+  let onNotification = (_event: NotificationEvent) => {};
+  const notifications = loadDesktopNotifications((event) => onNotification(event));
 
   // The window's see-through look needs macOS's window server, and only macOS's window has no
   // title bar of its own.
@@ -622,7 +623,8 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
     },
   });
 
-  onNotificationClick = interactions.clickNotification;
+  onNotification = ({ type, id }) =>
+    type === 'click' ? interactions.clickNotification(id) : interactions.dismissedNotification(id);
   state.hide = () => hideWindow(window);
   state.reveal = () => revealWindow(window);
   state.menu = (action) => run(desktopMenuDelivery(action));

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { loadDesktopNotifications } from './notifications';
+import type { NotificationEvent } from './notifications';
 
 const directories: string[] = [];
 // The signed notifier helper is a macOS integration; Linux leaves notifications off.
@@ -26,7 +27,7 @@ const fakeHelper = async (permission = 'granted') => {
 while IFS= read -r line; do
   echo "$line" >> "${directory}/requests"
   case "$line" in
-    *'"request"'*) echo '{"type":"permission","permission":"${permission}"}'; echo '{"type":"click","id":"DEMO-1"}' ;;
+    *'"request"'*) echo '{"type":"permission","permission":"${permission}"}'; echo '{"type":"click","id":"DEMO-1"}'; echo '{"type":"dismissed","id":"DEMO-2"}' ;;
     *'"status"'*) echo '{"type":"status","permission":"granted"}' ;;
   esac
 done
@@ -37,37 +38,43 @@ done
   return { path, requests: () => readFile(join(directory, 'requests'), 'utf8') };
 };
 
-macTest('asks the helper for permission, sends notifications and reports clicks', async () => {
-  const helper = await fakeHelper();
-  const clicks: string[] = [];
+macTest(
+  'asks the helper for permission, sends notifications and reports clicks and swipes',
+  async () => {
+    const helper = await fakeHelper();
+    const clicks: NotificationEvent[] = [];
 
-  // A stand-in for opening System Settings, which a denied answer would otherwise do for real.
-  const notifications = loadDesktopNotifications(
-    (id) => clicks.push(id),
-    helper.path,
-    async () => {},
-  );
+    // A stand-in for opening System Settings, which a denied answer would otherwise do for real.
+    const notifications = loadDesktopNotifications(
+      (event) => clicks.push(event),
+      helper.path,
+      async () => {},
+    );
 
-  expect(await notifications?.requestPermission()).toBe('granted');
+    expect(await notifications?.requestPermission()).toBe('granted');
 
-  notifications?.notify({ id: 'DEMO-1', title: 'DEMO-1 · Blocked', body: 'Open Visor.' });
-  notifications?.dismiss('DEMO-1');
-  expect(await notifications?.permission()).toBe('granted');
-  notifications?.stop();
+    notifications?.notify({ id: 'DEMO-1', title: 'DEMO-1 · Blocked', body: 'Open Visor.' });
+    notifications?.dismiss('DEMO-1');
+    expect(await notifications?.permission()).toBe('granted');
+    notifications?.stop();
 
-  expect(clicks).toEqual(['DEMO-1']);
-  expect(
-    (await helper.requests())
-      .trim()
-      .split('\n')
-      .map((line) => JSON.parse(line)),
-  ).toEqual([
-    { type: 'request' },
-    { type: 'notify', id: 'DEMO-1', title: 'DEMO-1 · Blocked', body: 'Open Visor.' },
-    { type: 'dismiss', id: 'DEMO-1' },
-    { type: 'status' },
-  ]);
-});
+    expect(clicks).toEqual([
+      { type: 'click', id: 'DEMO-1' },
+      { type: 'dismissed', id: 'DEMO-2' },
+    ]);
+    expect(
+      (await helper.requests())
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line)),
+    ).toEqual([
+      { type: 'request' },
+      { type: 'notify', id: 'DEMO-1', title: 'DEMO-1 · Blocked', body: 'Open Visor.' },
+      { type: 'dismiss', id: 'DEMO-1' },
+      { type: 'status' },
+    ]);
+  },
+);
 
 macTest.each(['denied', 'granted', 'unavailable'])(
   'opens settings only for an explicitly denied request (%s)',

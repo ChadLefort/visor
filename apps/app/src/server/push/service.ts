@@ -43,7 +43,7 @@ import { createApnsRelaySender } from './apns';
 import type { ApnsResult } from './apns';
 import { alertMessage, alertRequest, noticeConversation, relayedMessage } from './apns-alerts';
 import type { Alert } from './apns-alerts';
-import { deviceFrom, MAX_DEVICES, parsePushConfig } from './config';
+import { deviceFrom, MAX_DEVICES, MAX_NOTICES, parsePushConfig } from './config';
 import type { ApnsDevice, ApnsStartToken, PushConfig, PushSubscribe } from './config';
 import { AWAY } from './desk';
 import type { Desk, DeskLook } from './desk';
@@ -103,8 +103,6 @@ type PushState = {
   read?: { commits: number; held: string; linked: string; until: number };
   heard: Map<string, { entry: LinkedNow[number]; at: number }>;
   listeners: Set<NoticeListener>;
-  shown: Set<string>;
-  cleared: Map<string, number>;
   startError?: string;
 };
 
@@ -448,18 +446,34 @@ const refOf = async (state: PushState, id: string): Promise<NoticeRef> => {
 };
 
 const CLEARED_KEEP_MS = 24 * 60 * 60_000;
-const CLEARED_MAX = 500;
 
-const remember = (state: PushState, ids: string[], now: number) => {
-  for (const id of ids) {
-    state.cleared.delete(id);
-    state.cleared.set(id, now);
-    state.shown.delete(id);
-  }
+// oxlint-disable-next-line visor/comments
+// Kept with the push settings, so a notice shown before a restart still clears when it's handled,
+// and a phone coming to the front still hears what was cleared before it.
+const remember = async (state: PushState, ids: string[], now: number) => {
+  const gone = new Set(ids);
 
-  for (const [id, at] of state.cleared) {
-    if (now - at > CLEARED_KEEP_MS || state.cleared.size > CLEARED_MAX) state.cleared.delete(id);
-  }
+  await save(state, {
+    ...state.config,
+    noticesShown: state.config.noticesShown.filter((id) => !gone.has(id)),
+    noticesCleared: [
+      ...state.config.noticesCleared.filter(
+        (item) => !gone.has(item.id) && now - item.at <= CLEARED_KEEP_MS,
+      ),
+      ...ids.map((id) => ({ id, at: now })),
+    ].slice(-MAX_NOTICES),
+  });
+};
+
+const showing = async (state: PushState, tags: string[]) => {
+  const fresh = tags.filter((tag) => !state.config.noticesShown.includes(tag));
+
+  if (!fresh.length) return;
+
+  await save(state, {
+    ...state.config,
+    noticesShown: [...state.config.noticesShown, ...fresh].slice(-MAX_NOTICES),
+  });
 };
 
 type ClearedBy = { instance?: string; device?: string };
@@ -501,12 +515,12 @@ const clearPhones = async (state: PushState, ids: string[], except?: string) => 
 // oxlint-disable-next-line visor/comments
 // The one place a notice ends: it closes on every page here, and goes on to the other instances,
 // which close it on theirs, so dismissing it anywhere dismisses it everywhere.
-const clear = (state: PushState, notices: NoticeRef[], by: ClearedBy = {}) => {
+const clear = async (state: PushState, notices: NoticeRef[], by: ClearedBy = {}) => {
   if (!notices.length) return;
 
   const ids = notices.map((notice) => localId(state, notice));
 
-  remember(state, ids, Date.now());
+  await remember(state, ids, Date.now());
 
   for (const listener of state.listeners) listener.withdraw(ids);
 
@@ -518,9 +532,9 @@ const clear = (state: PushState, notices: NoticeRef[], by: ClearedBy = {}) => {
 const clearStale = (state: PushState, live: ReadonlySet<string>) => {
   const self = selfOf(state);
 
-  clear(
+  return clear(
     state,
-    [...state.shown].flatMap((tag) => (live.has(tag) ? [] : [{ origin: self, tag }])),
+    state.config.noticesShown.flatMap((tag) => (live.has(tag) ? [] : [{ origin: self, tag }])),
   );
 };
 
@@ -766,11 +780,14 @@ const poll = async (state: PushState) => {
 
     // Forwarding starts whenever a link forms, so the first poll with someone listening takes stock.
     if (state.listening) {
-      for (const notice of notices) state.shown.add(notice.tag);
-
-      clearStale(state, state.watch.live());
+      await showing(
+        state,
+        notices.map((notice) => notice.tag),
+      );
       await Promise.all(notices.map((notice) => notify(state, notice, dashboard)));
     }
+
+    await clearStale(state, state.watch.live());
 
     await syncActivities(state, { dashboard, linked, now, quiet });
 
@@ -959,7 +976,10 @@ const pagesAndMacs = (state: PushState) => ({
       parseRequest(PushClearedSchema, input, 'Send the notices that were cleared.').notices,
       { instance: caller },
     ),
-  cleared: () => [...state.cleared.keys()],
+  cleared: () =>
+    state.config.noticesCleared.flatMap(({ id, at }) =>
+      Date.now() - at <= CLEARED_KEEP_MS ? [id] : [],
+    ),
   listen: (listener: NoticeListener) => {
     state.listeners.add(listener);
 
@@ -999,12 +1019,12 @@ export const createPushService = (options: PushOptions) => {
       apnsDevices: [],
       activities: [],
       activityStarts: [],
+      noticesShown: [],
+      noticesCleared: [],
     },
     relayLimits: new Map(),
     heard: new Map(),
     listeners: new Set(),
-    shown: new Set(),
-    cleared: new Map(),
     polling: false,
     listening: false,
   };

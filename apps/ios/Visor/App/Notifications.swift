@@ -237,6 +237,13 @@ enum Notifications {
   static func handle(_ response: UNNotificationResponse, app: AppModel) async {
     let content = response.notification.request.content
 
+    // oxlint-disable-next-line visor/comments
+    // Dismissing or opening a notice here clears it on every other device, however old it is; the
+    // phone names itself so its Visor doesn't tell it back.
+    if let id = PushAlert.id(verified: content.userInfo) {
+      tell(app.homeClient) { [device] in try await $0.dismissed([id], device: device) }
+    }
+
     // Only what the notification service opened with this phone's key came from its own Visor, so
     // anything else, or an alert that has expired, only opens the app.
     guard let push = PushAlert(verified: content.userInfo) else {
@@ -247,13 +254,6 @@ enum Notifications {
       }
 
       return
-    }
-
-    // oxlint-disable-next-line visor/comments
-    // Dismissing or opening a notice here clears it on every other device; the phone names itself
-    // so its Visor doesn't tell it back.
-    if let id = push.id {
-      tell(app.homeClient) { [device] in try await $0.dismissed([id], device: device) }
     }
 
     if response.actionIdentifier == UNNotificationDismissActionIdentifier { return }
