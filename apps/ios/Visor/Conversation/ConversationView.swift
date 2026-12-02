@@ -131,8 +131,10 @@ struct ConversationView: View {
     .onChange(of: model.quote) { _, next in
       DraftStore.shared.setQuote(next, for: draftKey)
     }
-    .task(id: app.conversationAsk) {
-      guard let asked = app.conversationAsk, asked.key == model.key, model.instance == nil else { return }
+    .task(id: model.ticket == nil ? nil : app.conversationAsk) {
+      guard model.ticket != nil, let asked = app.conversationAsk, asked.key == model.key, model.instance == nil else {
+        return
+      }
 
       app.conversationAsk = nil
 
