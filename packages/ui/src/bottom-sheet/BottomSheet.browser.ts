@@ -65,6 +65,17 @@ test('keeps standalone sheets scrollable on small screens and restores keyboard 
   }
 });
 
+test('swipes away once it has entered', async ({ page, openFixture }) => {
+  await openFixture(new URL('./BottomSheet.fixture.tsx', import.meta.url));
+  await page.setViewportSize({ width: 390, height: 740 });
+  await trigger(page).focus();
+  await openSheet(page);
+
+  await page.locator('.bottom-sheet-heading').hover({ position: { x: 8, y: 8 } });
+  await page.mouse.wheel(0, -1200);
+  await dismissed(page);
+});
+
 test('opens all the way up when the keyboard goes as it slides in and its content comes late', async ({
   page,
   openFixture,
