@@ -15,13 +15,13 @@ private struct ConversationMenu: ViewModifier {
   func body(content: Content) -> some View {
     Group {
       if swipes {
-        content.swipeActions { ConversationSwipes(item: item, prompt: $prompt) }
+        content.swipeActions { ConversationSwipes(item: item) { prompt = $0 } }
       } else {
         content
       }
     }
     .contextMenu {
-      ConversationActionItems(item: item, prompt: $prompt)
+      ConversationActionItems(item: item) { prompt = $0 }
     } preview: {
       ConversationPreview(item: item)
     }
@@ -36,7 +36,7 @@ struct ConversationActionsMenu: View {
 
   var body: some View {
     Menu("Actions", systemImage: "ellipsis") {
-      ConversationActionItems(item: item, prompt: $prompt)
+      ConversationActionItems(item: item) { prompt = $0 }
     }
     .conversationPrompts(item, prompt: $prompt, removed: { dismiss() })
   }
@@ -45,12 +45,12 @@ struct ConversationActionsMenu: View {
 private struct ConversationActionItems: View {
   @Environment(AppModel.self) private var app
   let item: Ticket
-  @Binding var prompt: ConversationPrompt?
+  let ask: (ConversationPrompt) -> Void
 
   var body: some View {
     ForEach(Array(app.actions(for: item).enumerated()), id: \.offset) { _, section in
       Section {
-        ForEach(section) { ConversationActionButton(action: $0, prompt: $prompt) }
+        ForEach(section) { ConversationActionButton(action: $0, ask: ask) }
       }
     }
   }
@@ -59,25 +59,25 @@ private struct ConversationActionItems: View {
 private struct ConversationSwipes: View {
   @Environment(AppModel.self) private var app
   let item: Ticket
-  @Binding var prompt: ConversationPrompt?
+  let ask: (ConversationPrompt) -> Void
 
   var body: some View {
     Button("Archive", systemImage: "archivebox") { app.archive(item.key) }
       .tint(Palette.blue)
 
-    ConversationActionButton(action: app.snoozeAction(item.key), prompt: $prompt)
+    ConversationActionButton(action: app.snoozeAction(item.key), ask: ask)
       .tint(Palette.active)
   }
 }
 
 private struct ConversationActionButton: View {
   let action: ConversationAction
-  @Binding var prompt: ConversationPrompt?
+  let ask: (ConversationPrompt) -> Void
 
   var body: some View {
     switch action.perform {
     case .run(let run): button(run)
-    case .ask(let asked): button { prompt = asked }
+    case .ask(let asked): button { ask(asked) }
     case .choose(let note, let choices):
       Menu {
         if let note {
@@ -92,7 +92,7 @@ private struct ConversationActionButton: View {
   }
 
   private func choose(_ choices: [ConversationAction]) -> some View {
-    ForEach(choices) { ConversationActionButton(action: $0, prompt: $prompt) }
+    ForEach(choices) { ConversationActionButton(action: $0, ask: ask) }
   }
 
   private func button(_ run: @escaping () -> Void) -> some View {
