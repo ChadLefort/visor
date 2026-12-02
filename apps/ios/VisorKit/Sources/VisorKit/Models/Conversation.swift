@@ -233,6 +233,7 @@ public enum RunState: OpenEnum, Sendable, Hashable {
 
 public struct Run: Decodable, Sendable, Hashable, Identifiable {
   public let key: String
+  public let line: String?
   public let title: String
   public let state: RunState
   public let waiting: String?
@@ -242,9 +243,13 @@ public struct Run: Decodable, Sendable, Hashable, Identifiable {
   public let instance: RunPeer?
   public let note: String?
   public let stopsAfter: String?
+  public let workflow: String?
+  public let stoppedAt: String?
 
   public var id: String { key }
   public var active: Bool { state == .working || state == .waiting }
+  public var stoppedAfter: String? { stoppedAt ?? stopsAfter }
+  public var canCarryOn: Bool { state == .handedBack && stopsAfter != nil && instance == nil }
 
   public var stateLabel: String {
     let runs = Contract.shared.runs
@@ -264,7 +269,10 @@ struct RunWords: Decodable, Sendable {
 
 public struct Split: Decodable, Sendable, Hashable {
   public let mode: String
+  public let proposal: SplitProposal?
   public let runs: [Run]
+
+  public var chat: Bool { mode == "chat" }
 }
 
 public struct ResponseActivity: Decodable, Sendable, Hashable {

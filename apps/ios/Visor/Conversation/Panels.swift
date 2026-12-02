@@ -116,6 +116,7 @@ struct AgentRow: View {
 struct RunRow: View {
   @Environment(AppModel.self) private var app
   let run: Run
+  @State private var carrying = false
 
   var body: some View {
     HStack(spacing: 10) {
@@ -132,6 +133,10 @@ struct RunRow: View {
 
       Text(run.stateLabel).font(.footnote.weight(.medium)).foregroundStyle(stateColor)
 
+      if run.canCarryOn {
+        Button("Carry on") { carrying = true }.font(.footnote.weight(.semibold)).buttonStyle(.glass)
+      }
+
       Menu {
         if run.instance == nil {
           Button("Open", systemImage: "arrow.up.right.square") { app.path.append(.conversation(run.key)) }
@@ -146,6 +151,7 @@ struct RunRow: View {
       .buttonStyle(.glass)
       .buttonBorderShape(.circle)
     }
+    .sheet(isPresented: $carrying) { CarryOnSheet(run: run) }
   }
 
   private var stateColor: Color {
