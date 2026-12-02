@@ -5,6 +5,9 @@ import type { TranscriptAdapter, TranscriptCandidate, TranscriptSubagent } from 
 
 const startedAt = (agent: TranscriptSubagent) => agent.createdAt ?? agent.updatedAt;
 
+const runningFirst = (a: TranscriptSubagent, b: TranscriptSubagent) =>
+  Number(b.state === 'running') - Number(a.state === 'running') || startedAt(b) - startedAt(a);
+
 export const agentStatus = (state: TerminalChatAgentState): RexStatus =>
   state === 'running' ? 'working' : 'done';
 
@@ -27,7 +30,7 @@ export const shownTranscript = async (
   return {
     transcript: agent ?? session,
     agent,
-    agents: listing.agents.toSorted((a, b) => startedAt(b) - startedAt(a)).map(toChatAgent),
+    agents: listing.agents.toSorted(runningFirst).map(toChatAgent),
     subagents: listing.agents,
     watchPaths: listing.watchPaths,
   };
