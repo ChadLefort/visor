@@ -57,22 +57,29 @@ export const openDiscord = (
     harness: dependencies.harness,
     root: dependencies.root,
     replyTask: dependencies.replyTask,
-    createChat: async (input) => {
+    createChat: async (input, byOther) => {
       await dependencies.agent(
         { source: 'discord', label: 'Discord', view: 'models' },
         undefined,
         false,
       );
 
-      return startChat(parseNewChat(input), undefined, 'discord');
+      return startChat(
+        parseNewChat(input),
+        undefined,
+        'discord',
+        byOther ? { othersWrote: true } : {},
+      );
     },
-    message: async (chat, content, requestId, images) =>
+    message: async (chat, content, requestId, images, byOther) =>
       engine().message(
         chat,
         expandSkillCommand(content, (await readSettings()).skillsRoot),
         'followUp',
         requestId,
         images,
+        undefined,
+        byOther ? 'other' : undefined,
       ),
     readTurn: dependencies.readTurn,
     hear: (audio) => speech.hear(audio),

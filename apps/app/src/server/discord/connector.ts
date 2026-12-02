@@ -32,16 +32,16 @@ export type DiscordSettings = {
 export type ConnectorOptions = DiscordSettings &
   FeatureContext & {
     replyTask: DiscordReplyTask;
-    createChat: (input: {
-      content: string;
-      images: ImageAttachment[];
-      mode: 'folder';
-    }) => Promise<Ticket>;
+    createChat: (
+      input: { content: string; images: ImageAttachment[]; mode: 'folder' },
+      byOther: boolean,
+    ) => Promise<Ticket>;
     message: (
       chat: string,
       content: string,
       requestId: string,
       images: ImageAttachment[],
+      byOther: boolean,
     ) => Promise<unknown>;
     readTurn: (chat: string) => Promise<ChatTurn>;
     hear?: (audio: Uint8Array) => Promise<{ text: string; clip: VoiceClip }>;
@@ -85,6 +85,8 @@ const reply = ({ options }: Connector, input: DiscordReplyInput) =>
     await startBackgroundTask(tx, options.replyTask, input);
   }, options.context);
 
+const byOther = ({ options }: Connector, author: string) => author !== options.allowedUsers[0];
+
 // A chat removed in the app can't be read anymore, so the channel starts a new one.
 const continueChat = async (
   connector: Connector,
@@ -100,7 +102,13 @@ const continueChat = async (
 
   // What the owner writes here gets its reply here, so Needs you leaves it to Discord.
   await askOnSurface(connector.options, chat, message.id, async () => {
-    await connector.options.message(chat, message.content, `discord:${message.id}`, message.images);
+    await connector.options.message(
+      chat,
+      message.content,
+      `discord:${message.id}`,
+      message.images,
+      byOther(connector, message.authorId),
+    );
     await reply(connector, {
       chat,
       channel,
@@ -124,11 +132,14 @@ const talk = async (connector: Connector, message: DiscordInbound, channel: stri
 
   if (existing && (await continueChat(connector, existing, message, channel))) return;
 
-  const chat = await connector.options.createChat({
-    content: message.content || 'Have a look at these images.',
-    images: message.images,
-    mode: 'folder',
-  });
+  const chat = await connector.options.createChat(
+    {
+      content: message.content || 'Have a look at these images.',
+      images: message.images,
+      mode: 'folder',
+    },
+    byOther(connector, message.authorId),
+  );
 
   await link(connector, channel, chat.key);
   await askOnSurface(connector.options, chat.key, message.id, () =>
@@ -219,7 +230,13 @@ const choose = async (connector: Connector, choice: DiscordChoice) => {
 
   await choice.settle(true);
   await askOnSurface(connector.options, chat, choice.id, async () => {
-    await connector.options.message(chat, option.label, `discord:${choice.id}`, []);
+    await connector.options.message(
+      chat,
+      option.label,
+      `discord:${choice.id}`,
+      [],
+      byOther(connector, choice.authorId),
+    );
     await reply(connector, {
       chat,
       channel: choice.channelId,

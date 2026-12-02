@@ -19,7 +19,7 @@ Turn on **Developer Mode** under Discord's User Settings, Advanced so you can ri
 
 1. Open **Bot**, **Connectors**, **Discord** in Visor.
 2. Paste the token into **Bot token**.
-3. Enter comma-separated user IDs in **Allowed users** (up to 20). Every listed user gets an ordinary, unsandboxed chat with a shell running as you and access to your connected accounts. Only add people you trust with your machine.
+3. Enter comma-separated user IDs in **Allowed users** (up to 20). Every listed user gets an ordinary, unsandboxed chat with a shell running as you and access to your connected accounts. Only add people you trust with your machine. Antigravity won't run in a chat any of them but you (the first user) started or wrote in, since its terms keep your account to you.
 4. Optionally add a channel or DM ID in **Home channel (optional)** for cron replies.
 5. Choose **Save changes** to connect immediately.
 

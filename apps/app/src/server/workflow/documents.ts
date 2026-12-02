@@ -58,6 +58,7 @@ export type StoredItem = Omit<Ticket, 'conversationId' | 'pullRequests' | 'stage
   releasedHold?: NonNullable<Ticket['pushHold']> & { requestId: string };
   sandboxed?: true;
   unattended?: true;
+  othersWrote?: true;
   readOnly?: string[];
   stagePlan?: Stage[];
   stageOutline?: Stage[];

@@ -18,6 +18,7 @@ import { createFixtureModels, openFixtureApplication } from '~/server/runtime/ap
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createTaskClock } from '~/server/runtime/task-clock.fixture';
 import type { Speech } from '~/server/speech/speech';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 import { parseDiscordUpdate } from './config';
 import type { DiscordConfig } from './config';
@@ -291,6 +292,39 @@ describe('discord conversations', () => {
     await waitForPosts(discord.sent, 4);
 
     expect((await app.dashboard()).chats).toHaveLength(2);
+  });
+
+  test("marks a chat another allowed user starts or writes in, and leaves the owner's alone", async () => {
+    const guest = '200000000000000002';
+    const { app, discord } = await openDiscordApp({ token: TOKEN, allowedUsers: [OWNER, guest] });
+
+    discord.say({ channelId: 'dm-1', content: 'Owner here.' });
+    await waitForPosts(discord.sent, 1);
+    discord.say({ channelId: 'dm-2', content: 'Guest here.', authorId: guest });
+    await waitForPosts(discord.sent, 2);
+    discord.say({ channelId: 'general', content: 'Owner thread.', mentioned: true });
+    await waitForPosts(discord.sent, 3);
+
+    const marked = async (summary: string) => {
+      const key = (await app.dashboard()).chats?.find((chat) => chat.summary === summary)?.key;
+
+      const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[
+        key ?? ''
+      ];
+
+      const doc = id && (await app.harness.snapshot(ItemDoc, id, BACKGROUND_CONTEXT));
+
+      return doc ? doc.item?.othersWrote === true : undefined;
+    };
+
+    expect(await marked('Owner thread.')).toBe(false);
+
+    discord.say({ channelId: 'thread-1', content: 'Guest joins in.', authorId: guest });
+    await waitForPosts(discord.sent, 4);
+
+    expect(await marked('Owner here.')).toBe(false);
+    expect(await marked('Guest here.')).toBe(true);
+    expect(await marked('Owner thread.')).toBe(true);
   });
 
   test('in a server only a mention opens a thread, and the thread carries on without one', async () => {

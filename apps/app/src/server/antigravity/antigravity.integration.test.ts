@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
@@ -20,6 +21,7 @@ import { openApplication } from '~/server/runtime/application';
 import { seedProjects } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 import { createApiHandler } from '../api';
 
@@ -284,6 +286,34 @@ it("runs Antigravity in its yolo mode, and keeps the chat's server for its next 
 
   expect(await calls('session/set_mode')).toBe(1);
   expect(await calls('initialize')).toBe(1);
+});
+
+it('refuses to run in a chat someone other than the owner wrote in, and says why there', async () => {
+  const { app, log, fixture } = await start(undefined, false);
+  const chat = await app.chats.createChat({ content: 'Hi', mode: 'folder' }, fixture.owner);
+
+  const prompts = async () =>
+    (await readFile(log, 'utf8').catch(() => ''))
+      .split('\n')
+      .filter(
+        (line) => line && (JSON.parse(line) as { method?: string }).method === 'session/prompt',
+      ).length;
+
+  await eventually(async () => (await prompts()) === 1);
+  await app.harness.commit(async (tx) => {
+    const id = (await tx.doc(BoardDoc, app.root.id)).tickets[chat.key];
+    const doc = id && (await tx.doc(ItemDoc, id));
+
+    if (doc && doc.item) doc.item.othersWrote = true;
+  }, BACKGROUND_CONTEXT);
+  await app.conversations.message(chat.key, 'Again', 'followUp', 'request-2');
+
+  const failure = await eventually(
+    async () => (await app.conversations.snapshot(chat.key)).ticket.failure?.message,
+  );
+
+  expect(failure).toContain('Someone other than you has written in this chat');
+  expect(await prompts()).toBe(1);
 });
 
 it("asks Antigravity to compact its own session, and sends it no summary prompt of Visor's", async () => {

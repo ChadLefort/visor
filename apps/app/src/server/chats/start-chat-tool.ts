@@ -28,7 +28,12 @@ import type { ReadWorkflows } from '~/server/workflow/transitions';
 import { RemoteChatsDoc } from './remote-chats';
 import { repositoryIdentity } from './repository-identity';
 
-export type ChatLimits = { guarded?: true; sandboxed?: true; unattended?: true };
+export type ChatLimits = {
+  guarded?: true;
+  sandboxed?: true;
+  unattended?: true;
+  othersWrote?: true;
+};
 
 /**
  * Starts a chat as the app's owner would, marked as started by Visor, on a chosen model if any.
@@ -82,6 +87,7 @@ const ticketOf = (item: StoredItem) =>
 export const limitsOf = (item: StoredItem): ChatLimits => ({
   ...(hasStages(item) || item.guarded ? { guarded: true as const } : {}),
   ...(item.sandboxed ? { sandboxed: true as const } : {}),
+  ...(item.othersWrote ? { othersWrote: true as const } : {}),
 });
 
 export const inheritedBy = (item: StoredItem): ChatLimits => ({
