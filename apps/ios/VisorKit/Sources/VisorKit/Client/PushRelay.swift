@@ -21,6 +21,10 @@ public struct PushRelay: Sendable {
     return try await client.get(paths.challengePath, as: Answer.self).challenge
   }
 
+  public static func renews(issuedAt: Date?, now: Date = .now) -> Bool {
+    issuedAt.map { now.timeIntervalSince($0) >= TimeInterval(NotificationButtons.server.relay.renewAfterS) } ?? true
+  }
+
   public static func clientDataHash(challenge: String, token: String, environment: String) -> Data {
     Data(SHA256.hash(data: Data((challenge + token + environment).utf8)))
   }

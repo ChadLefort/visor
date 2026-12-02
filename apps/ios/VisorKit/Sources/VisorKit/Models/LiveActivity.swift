@@ -73,6 +73,7 @@ public struct RunsActivity: Codable, Sendable, Hashable {
     /// from a ticket's run and from an older server's pushes.
     public var chat: Bool?
     public var instance: Instance?
+    public var mac: String?
 
     public struct Instance: Codable, Sendable, Hashable {
       public var url: String
@@ -91,7 +92,8 @@ public struct RunsActivity: Codable, Sendable, Hashable {
 
     public init(
       key: String, title: String, stage: String, stageId: String? = nil, stageIndex: Int, stageCount: Int,
-      status: ActivityStatus, startedAt: TimeInterval, chat: Bool? = nil, instance: Instance? = nil
+      status: ActivityStatus, startedAt: TimeInterval, chat: Bool? = nil, instance: Instance? = nil,
+      mac: String? = nil
     ) {
       self.key = key
       self.title = title
@@ -103,6 +105,7 @@ public struct RunsActivity: Codable, Sendable, Hashable {
       self.startedAt = startedAt
       self.chat = chat
       self.instance = instance
+      self.mac = mac
     }
   }
 

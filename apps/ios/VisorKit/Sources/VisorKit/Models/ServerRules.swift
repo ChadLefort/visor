@@ -85,9 +85,15 @@ public struct NotificationButtons: Decodable, Sendable {
     let field: String
   }
 
+  struct RunMac: Decodable, Sendable {
+    let info: String
+    let bytes: Int
+  }
+
   struct Relay: Decodable, Sendable {
     let challengePath: String
     let registerPath: String
+    let renewAfterS: Int
   }
 
   public struct Actions: Decodable, Sendable {
@@ -107,6 +113,7 @@ public struct NotificationButtons: Decodable, Sendable {
   let placeholder: Placeholder
   let unreadableBody: String
   let envelope: Envelope
+  let runMac: RunMac
   let verifiedKey: String
   let relay: Relay
 

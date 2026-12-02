@@ -14,16 +14,21 @@ enum RelayAttest {
     let token: String
     let environment: String
     let credential: String
+    let issuedAt: Date?
   }
 
   static func credential(from relay: PushRelay, for token: String, environment: String) async throws -> String {
-    if let data = Keychain.read(credentialAccount),
+    guard let data = Keychain.read(credentialAccount),
       let saved = try? JSONDecoder().decode(Credential.self, from: data),
       saved.relay == relay.origin, saved.token == token, saved.environment == environment
-    {
-      return saved.credential
-    }
+    else { return try await attest(with: relay, for: token, environment: environment) }
 
+    guard PushRelay.renews(issuedAt: saved.issuedAt) else { return saved.credential }
+
+    return (try? await attest(with: relay, for: token, environment: environment)) ?? saved.credential
+  }
+
+  private static func attest(with relay: PushRelay, for token: String, environment: String) async throws -> String {
     let service = DCAppAttestService.shared
     let keyId = try await unattestedKey(service)
     let challenge = try await relay.challenge()
@@ -47,7 +52,8 @@ enum RelayAttest {
 
     try Keychain.write(
       JSONEncoder().encode(
-        Credential(relay: relay.origin, token: token, environment: environment, credential: credential)),
+        Credential(
+          relay: relay.origin, token: token, environment: environment, credential: credential, issuedAt: .now)),
       for: credentialAccount, protection: .afterFirstUnlockThisDeviceOnly)
 
     return credential

@@ -113,12 +113,14 @@ struct IslandBody: View {
         Doing(detail: state.detail, dot: SurfaceColors.onBlack.accent, text: SurfaceColors.onBlack.muted)
 
         HStack(spacing: 10) {
-          Button(intent: StopRunIntent(key: run.key, instance: run.instance?.url)) {
-            ActivityButtonLabel(
-              title: "Stop", tint: SurfaceColors.onBlack.red, ground: SurfaceColors.onBlack.red.opacity(0.15),
-              height: 30)
+          if let claim = run.claim {
+            Button(intent: StopActivityRunIntent(claim)) {
+              ActivityButtonLabel(
+                title: "Stop", tint: SurfaceColors.onBlack.red, ground: SurfaceColors.onBlack.red.opacity(0.15),
+                height: 30)
+            }
+            .buttonStyle(.plain)
           }
-          .buttonStyle(.plain)
           Link(destination: run.openLink.url) { ActivityButtonLabel(title: "Open", height: 30) }
         }
       }
@@ -132,8 +134,8 @@ private struct AskButtons: View {
 
   var body: some View {
     HStack(spacing: 10) {
-      if run.status == .approval, let stage = run.stageId {
-        Button(intent: ApproveIntent(key: run.key, stage: stage, instance: run.instance?.url)) {
+      if run.status == .approval, let claim = run.claim, claim.stageId != nil {
+        Button(intent: ApproveActivityRunIntent(claim)) {
           ActivityButtonLabel(title: "Approve", tint: colors.onAccent, ground: colors.accent, height: 32)
         }
         .buttonStyle(.plain)
@@ -203,8 +205,8 @@ private struct LockScreenRunRow: View {
 
       if run.status == .running {
         RunTime(run: run, color: tint)
-      } else if run.status == .approval, let stage = run.stageId {
-        Button(intent: ApproveIntent(key: run.key, stage: stage, instance: run.instance?.url)) { Text("Approve") }
+      } else if run.status == .approval, let claim = run.claim, claim.stageId != nil {
+        Button(intent: ApproveActivityRunIntent(claim)) { Text("Approve") }
           .font(.caption.weight(.semibold)).tint(tint)
       } else {
         Text(run.status.word).font(.caption.weight(.semibold)).foregroundStyle(tint)
@@ -275,10 +277,12 @@ struct ActivityLockScreen: View {
           HStack(spacing: 10) {
             Doing(detail: state.detail, dot: Palette.accent, text: Palette.muted)
             Spacer(minLength: 4)
-            Button(intent: StopRunIntent(key: run.key, instance: run.instance?.url)) {
-              Label("Stop", systemImage: "stop.fill")
+            if let claim = run.claim {
+              Button(intent: StopActivityRunIntent(claim)) {
+                Label("Stop", systemImage: "stop.fill")
+              }
+              .font(.caption.weight(.semibold)).tint(Palette.red)
             }
-            .font(.caption.weight(.semibold)).tint(Palette.red)
           }
         } else if run.status.needsOwner {
           Text(state.detail).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)

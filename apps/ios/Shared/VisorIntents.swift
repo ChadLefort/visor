@@ -8,8 +8,10 @@ import VisorKit
 protocol VisorIntentHandler {
   func talk()
   func ask() async throws
-  func stop(_ key: String, on instance: String?) async throws
-  func approve(_ key: String, stage: String, on instance: String?) async throws
+  func stop(_ key: String) async throws
+  func approve(_ key: String, stage: String) async throws
+  func stop(_ run: RunClaim) async throws
+  func approve(_ run: RunClaim) async throws
   func approveFromWidget(_ key: String, stage: String) async throws
   func replyFromWidget(_ key: String, answer: String) async throws
 }
@@ -74,25 +76,21 @@ struct StopRunIntent: LiveActivityIntent {
   static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
 
   @Parameter(title: "Conversation") var key: String
-  @Parameter(title: "Instance") var instance: String?
 
   init() {}
 
-  init(key: String, instance: String? = nil) {
+  init(key: String) {
     self.key = key
-    self.instance = instance
   }
 
   @MainActor
   func perform() async throws -> some IntentResult {
-    try await VisorIntents.handler?.stop(key, on: instance)
+    try await VisorIntents.handler?.stop(key)
 
     return .result()
   }
 }
 
-/// Approves the stage waiting on the owner, from the Live Activity or Siri's Needs you snippet: the
-/// one it showed, which the server refuses once another waits.
 struct ApproveIntent: LiveActivityIntent {
   static let title: LocalizedStringResource = "Approve"
   static let isDiscoverable = false
@@ -101,21 +99,95 @@ struct ApproveIntent: LiveActivityIntent {
 
   @Parameter(title: "Conversation") var key: String
   @Parameter(title: "Stage") var stage: String
-  @Parameter(title: "Instance") var instance: String?
 
   init() {}
 
-  init(key: String, stage: String, instance: String? = nil) {
+  init(key: String, stage: String) {
     self.key = key
     self.stage = stage
-    self.instance = instance
   }
 
   @MainActor
   func perform() async throws -> some IntentResult {
-    try await VisorIntents.handler?.approve(key, stage: stage, on: instance)
+    try await VisorIntents.handler?.approve(key, stage: stage)
 
     return .result()
+  }
+}
+
+struct StopActivityRunIntent: LiveActivityIntent {
+  static let title: LocalizedStringResource = "Stop"
+  static let isDiscoverable = false
+  static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
+
+  @Parameter(title: "Conversation") var key: String
+  @Parameter(title: "Stage") var stageId: String?
+  @Parameter(title: "Stage name") var stage: String
+  @Parameter(title: "Title") var runTitle: String
+  @Parameter(title: "Instance") var instanceURL: String?
+  @Parameter(title: "Instance name") var instanceName: String?
+  @Parameter(title: "Signature") var mac: String
+
+  init() {}
+
+  init(_ run: RunClaim) {
+    key = run.key
+    stageId = run.stageId
+    stage = run.stage
+    runTitle = run.title
+    instanceURL = run.instance?.url
+    instanceName = run.instance?.name
+    mac = run.mac
+  }
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    try await VisorIntents.handler?.stop(
+      RunClaim(key: key, stageId: stageId, stage: stage, title: runTitle, instance: instance, mac: mac))
+
+    return .result()
+  }
+
+  private var instance: RunsActivity.Run.Instance? {
+    instanceURL.map { RunsActivity.Run.Instance(url: $0, name: instanceName ?? "") }
+  }
+}
+
+struct ApproveActivityRunIntent: LiveActivityIntent {
+  static let title: LocalizedStringResource = "Approve"
+  static let isDiscoverable = false
+  static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
+
+  @Parameter(title: "Conversation") var key: String
+  @Parameter(title: "Stage") var stageId: String?
+  @Parameter(title: "Stage name") var stage: String
+  @Parameter(title: "Title") var runTitle: String
+  @Parameter(title: "Instance") var instanceURL: String?
+  @Parameter(title: "Instance name") var instanceName: String?
+  @Parameter(title: "Signature") var mac: String
+
+  init() {}
+
+  init(_ run: RunClaim) {
+    key = run.key
+    stageId = run.stageId
+    stage = run.stage
+    runTitle = run.title
+    instanceURL = run.instance?.url
+    instanceName = run.instance?.name
+    mac = run.mac
+  }
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    try await VisorIntents.handler?.approve(
+      RunClaim(key: key, stageId: stageId, stage: stage, title: runTitle, instance: instance, mac: mac))
+
+    return .result()
+  }
+
+  private var instance: RunsActivity.Run.Instance? {
+    instanceURL.map { RunsActivity.Run.Instance(url: $0, name: instanceName ?? "") }
   }
 }
 

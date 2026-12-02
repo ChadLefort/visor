@@ -6,20 +6,24 @@ struct IntentHandler: VisorIntentHandler {
 
   func ask() async throws { try await QuickAsk.shared.toggle() }
 
-  func stop(_ key: String, on instance: String?) async throws {
-    let app = AppModel.shared
-    let own = try app.ownClient()
-
-    try await app.runsClient(at: instance).stop(key)
-    await Surfaces.refresh(on: own)
+  func stop(_ key: String) async throws {
+    try await stop(key, on: nil)
   }
 
-  func approve(_ key: String, stage: String, on instance: String?) async throws {
-    let app = AppModel.shared
-    let own = try app.ownClient()
+  func approve(_ key: String, stage: String) async throws {
+    try await approve(key, stage: stage, on: nil)
+  }
 
-    try await app.approve(key, stage: stage, on: app.runsClient(at: instance))
-    await Surfaces.refresh(on: own)
+  func stop(_ run: RunClaim) async throws {
+    guard run.holds(under: AppGroup.runKeys) else { throw UnsignedRun() }
+
+    try await stop(run.key, on: run.instance?.url)
+  }
+
+  func approve(_ run: RunClaim) async throws {
+    guard run.holds(under: AppGroup.runKeys), let stage = run.stageId else { throw UnsignedRun() }
+
+    try await approve(run.key, stage: stage, on: run.instance?.url)
   }
 
   func approveFromWidget(_ key: String, stage: String) async throws {
@@ -35,4 +39,24 @@ struct IntentHandler: VisorIntentHandler {
     NeedsSnippetIntent.reload()
     await Surfaces.refresh(on: client)
   }
+
+  private func stop(_ key: String, on instance: String?) async throws {
+    let app = AppModel.shared
+    let own = try app.ownClient()
+
+    try await app.runsClient(at: instance).stop(key)
+    await Surfaces.refresh(on: own)
+  }
+
+  private func approve(_ key: String, stage: String, on instance: String?) async throws {
+    let app = AppModel.shared
+    let own = try app.ownClient()
+
+    try await app.approve(key, stage: stage, on: app.runsClient(at: instance))
+    await Surfaces.refresh(on: own)
+  }
+}
+
+struct UnsignedRun: LocalizedError {
+  var errorDescription: String? { "Open Visor to act on this run." }
 }

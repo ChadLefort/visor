@@ -23,6 +23,10 @@ nonisolated enum AppGroup {
 
   static var pushKey: SharedPushKey? { name.map(SharedPushKey.init(group:)) }
 
+  static var runKey: SharedPushKey? { name.map(SharedPushKey.runKey(group:)) }
+
+  static var runKeys: [String] { [pushKey?.load(), runKey?.load()].compactMap(\.self) }
+
   static var snapshot: WidgetSnapshot { read(widgetSnapshotKey) ?? .empty }
 
   static var snapshotIsRecent: Bool {

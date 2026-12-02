@@ -13,11 +13,25 @@ private struct EnvelopeFixtures: Decodable {
     var beforeExpiry: Date { Date(timeIntervalSince1970: Double(plaintext.exp) - 60) }
   }
 
+  struct RunMacCase: Decodable, Sendable, CustomTestStringConvertible {
+    let run: RunsActivity.Run
+    let mac: String
+
+    var testDescription: String { run.title }
+  }
+
+  struct RunMacs: Decodable {
+    let info: String
+    let bytes: Int
+    let cases: [RunMacCase]
+  }
+
   let pushKey: String
   let info: String
   let aad: String
   let encKey: String
   let cases: [Case]
+  let runMac: RunMacs
 }
 
 private func envelopes() throws -> EnvelopeFixtures {
@@ -76,6 +90,53 @@ private func actsOnlyOnWhatTheNotificationServiceOpened(_ test: EnvelopeFixtures
   let delivered: [AnyHashable: Any] = ["aps": ["alert": ["title": "Visor"]], "enc": test.enc]
 
   #expect(PushAlert(verified: delivered, now: test.beforeExpiry) == nil)
+}
+
+@Test(arguments: try envelopes().runMac.cases)
+private func actsOnALiveActivityRunOnlyAsTheServerSignedIt(_ test: EnvelopeFixtures.RunMacCase) throws {
+  let fixtures = try envelopes()
+  let pushKey = fixtures.pushKey
+  let signed = RunsActivity(runs: [test.run], running: 1, needs: 0, detail: "").signed(with: pushKey)
+  let claim = try #require(signed.runs.first?.claim)
+  let otherKey = Data(repeating: 7, count: 32).base64EncodedString()
+
+  #expect(NotificationButtons.server.runMac.info == fixtures.runMac.info)
+  #expect(NotificationButtons.server.runMac.bytes == fixtures.runMac.bytes)
+  #expect(claim.mac == test.mac)
+  #expect(claim.holds(under: [otherKey, pushKey]))
+  #expect(!claim.holds(under: [otherKey]))
+  #expect(!claim.holds(under: []))
+
+  let retitled = RunClaim(
+    key: claim.key, stageId: claim.stageId, stage: claim.stage, title: "Something harmless", instance: claim.instance,
+    mac: claim.mac)
+  let elsewhere = RunClaim(
+    key: "OTHER-1", stageId: claim.stageId, stage: claim.stage, title: claim.title, instance: claim.instance,
+    mac: claim.mac)
+  let moved = RunClaim(
+    key: claim.key, stageId: claim.stageId, stage: claim.stage, title: claim.title,
+    instance: .init(url: "https://elsewhere.example.test", name: "M3"), mac: claim.mac)
+
+  #expect(!retitled.holds(under: [pushKey]))
+  #expect(!elsewhere.holds(under: [pushKey]))
+  let restaged = RunClaim(
+    key: claim.key, stageId: claim.stageId, stage: "Something else", title: claim.title, instance: claim.instance,
+    mac: claim.mac)
+
+  #expect(!moved.holds(under: [pushKey]))
+  #expect(!restaged.holds(under: [pushKey]))
+  #expect(test.run.claim == nil)
+}
+
+@Test func renewsARelayCredentialOnceItIsAWeekOldOrHasNoTime() {
+  let issued = Date(timeIntervalSince1970: 1_795_000_000)
+  let renewAfter = TimeInterval(NotificationButtons.server.relay.renewAfterS)
+
+  #expect(renewAfter == 7 * 24 * 60 * 60)
+  #expect(!PushRelay.renews(issuedAt: issued, now: issued))
+  #expect(!PushRelay.renews(issuedAt: issued, now: issued.addingTimeInterval(renewAfter - 1)))
+  #expect(PushRelay.renews(issuedAt: issued, now: issued.addingTimeInterval(renewAfter)))
+  #expect(PushRelay.renews(issuedAt: nil, now: issued))
 }
 
 extension StubbedNetworkTests {

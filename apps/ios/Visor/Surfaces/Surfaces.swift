@@ -57,7 +57,7 @@ enum LiveActivities {
     if let next = content(conversations, linked: linked, previous: previous) {
       if next != previous { await activity.update(.init(state: next, staleDate: nil)) }
     } else {
-      let ended = RunsActivity.ended(previous, conversations, linked: linked)
+      let ended = signed(RunsActivity.ended(previous, conversations, linked: linked))
 
       await activity.end(
         .init(state: ended, staleDate: nil),
@@ -75,6 +75,11 @@ enum LiveActivities {
     RunsActivity.of(conversations, linked: linked, previous: previous, now: .now) { _ in
       Date.now.timeIntervalSince1970
     }
+    .map(signed)
+  }
+
+  private static func signed(_ content: RunsActivity) -> RunsActivity {
+    (AppGroup.pushKey?.load() ?? AppGroup.runKey?.loadOrMake()).map(content.signed(with:)) ?? content
   }
 
   static func start(_ content: RunsActivity) {

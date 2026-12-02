@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Security
 
@@ -6,12 +7,29 @@ import Security
 /// device only, so the notification service can open alerts while the app isn't running.
 public struct SharedPushKey: Sendable {
   public let group: String
+  private let account: String
 
   private static let service = "visor.shared"
-  private static let account = "push_key"
 
   public init(group: String) {
     self.group = group
+    account = "push_key"
+  }
+
+  private init(group: String, account: String) {
+    self.group = group
+    self.account = account
+  }
+
+  public static func runKey(group: String) -> SharedPushKey { SharedPushKey(group: group, account: "run_key") }
+
+  public func loadOrMake() -> String? {
+    if let saved = load() { return saved }
+
+    let made = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }.base64EncodedString()
+      .replacing("+", with: "-").replacing("/", with: "_").replacing("=", with: "")
+
+    return (try? save(made)) == nil ? nil : made
   }
 
   public func save(_ key: String) throws {
@@ -21,7 +39,7 @@ public struct SharedPushKey: Sendable {
       [
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: Self.service,
-        kSecAttrAccount as String: Self.account,
+        kSecAttrAccount as String: account,
         kSecAttrAccessGroup as String: group,
         kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
         kSecValueData as String: Data(key.utf8),
@@ -36,7 +54,7 @@ public struct SharedPushKey: Sendable {
       [
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: Self.service,
-        kSecAttrAccount as String: Self.account,
+        kSecAttrAccount as String: account,
         kSecAttrAccessGroup as String: group,
         kSecReturnData as String: true,
       ] as CFDictionary, &result)
@@ -49,7 +67,7 @@ public struct SharedPushKey: Sendable {
       [
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: Self.service,
-        kSecAttrAccount as String: Self.account,
+        kSecAttrAccount as String: account,
         kSecAttrAccessGroup as String: group,
       ] as CFDictionary)
   }

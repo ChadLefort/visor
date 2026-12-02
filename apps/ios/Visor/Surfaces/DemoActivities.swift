@@ -18,21 +18,23 @@
         key: "chat-7f3a", title: "Turret calibration notes", stage: "Working", stageIndex: 0, stageCount: 1,
         status: .running, startedAt: now - 40, chat: true)
 
-      switch name {
-      case "many":
-        return RunsActivity(
-          runs: [login, board, notes], running: 3, needs: 0, detail: "Implement")
-      case "crowd":
-        return RunsActivity(runs: [login, board, notes], running: 5, needs: 0, detail: "Implement")
-      case "chat":
-        return RunsActivity(runs: [notes], running: 1, needs: 0, detail: "Working")
-      case "needs":
-        return RunsActivity(
-          runs: [login, board, footer], running: 2, needs: 1,
-          detail: "Validate passed: 3 checks green, 2 files changed.")
-      default:
-        return RunsActivity(runs: [login], running: 1, needs: 0, detail: "Running bun test src/login")
-      }
+      let content: RunsActivity =
+        switch name {
+        case "many":
+          RunsActivity(runs: [login, board, notes], running: 3, needs: 0, detail: "Implement")
+        case "crowd":
+          RunsActivity(runs: [login, board, notes], running: 5, needs: 0, detail: "Implement")
+        case "chat":
+          RunsActivity(runs: [notes], running: 1, needs: 0, detail: "Working")
+        case "needs":
+          RunsActivity(
+            runs: [login, board, footer], running: 2, needs: 1,
+            detail: "Validate passed: 3 checks green, 2 files changed.")
+        default:
+          RunsActivity(runs: [login], running: 1, needs: 0, detail: "Running bun test src/login")
+        }
+
+      return content.signed(with: String(repeating: "A", count: 43))
     }
 
     static func showRuns(_ name: String) {
