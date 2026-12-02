@@ -37,7 +37,7 @@ test("lists each session's tabs and their panes with where they sit, leaving out
             {
               id: rex.beside,
               paneKey: `rex:${rex.session}:${rex.beside}`,
-              label: 'Tailing the build log',
+              label: 'logs',
               program: 'zsh',
               chatHarness: null,
               status: 'blocked',
@@ -266,8 +266,23 @@ test('formats home folder panes with tilde for shells and running programs', asy
 
   expect(labels).toEqual([
     [rex.block, '~'],
-    [rex.beside, 'Tailing the build log'],
+    [rex.beside, 'logs'],
     [rex.tab, 'agy · ~'],
+  ]);
+});
+
+test("names a pane by its own label first, then its program's title", async () => {
+  const blockId = 'block:00000000-0000-4000-8000-000000000002';
+  const besideId = 'block:00000000-0000-4000-8000-000000000004';
+
+  await using rex = await rexFixture({ titles: { [blockId]: 'vim', [besideId]: 'tail -f' } });
+
+  const { sessions } = await createRexBridge(rex.socket).sessions();
+
+  expect(sessions[0]?.windows.flatMap(({ panes }) => panes.map(({ label }) => label))).toEqual([
+    'vim',
+    'logs',
+    'gemini · visor',
   ]);
 });
 

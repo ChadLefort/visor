@@ -208,6 +208,8 @@ private struct RexPaneMenu: ViewModifier {
   let pane: RexSessions.Pane
   let session: RexSessions.Session
   let workspace: RexWorkspace?
+  @State private var renaming = false
+  @State private var name = ""
 
   func body(content: Content) -> some View {
     content
@@ -215,6 +217,11 @@ private struct RexPaneMenu: ViewModifier {
         Section {
           Button("Open", systemImage: "arrow.up.forward.square") {
             app.openRex(session: session.id, block: pane.id, workspace: workspace)
+          }
+
+          Button("Rename", systemImage: "pencil") {
+            name = pane.label
+            renaming = true
           }
         }
 
@@ -230,6 +237,17 @@ private struct RexPaneMenu: ViewModifier {
               "Couldn't close the pane", session: session.id, block: pane.id, .command(.close), workspace: workspace)
           }
         }
+      }
+      .alert("Rename pane", isPresented: $renaming) {
+        TextField("Name", text: $name)
+        Button("Rename") {
+          app.rexAct(
+            "Couldn't rename the pane", session: session.id, .renameBlock(pane.id, label: name.trimmed),
+            workspace: workspace)
+        }
+        Button("Cancel", role: .cancel) {}
+      } message: {
+        Text("Leave it empty for the name Rex gave it.")
       }
   }
 }

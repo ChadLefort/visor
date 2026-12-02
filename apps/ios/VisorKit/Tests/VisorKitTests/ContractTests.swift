@@ -137,7 +137,7 @@ private func inkCases() throws -> InkCases {
 @Test func theRexActionsAreTheServers() {
   let carrying: [RexAction] = [
     .goToTab(1), .popup("lazygit"), .newAgent(agent: "pi", place: .home), .closeSession, .renameSession("work"),
-    .closeWindow("window:1"), .renameWindow("window:1", label: "build"),
+    .closeWindow("window:1"), .renameWindow("window:1", label: "build"), .renameBlock("block:a", label: "logs"),
     .movePane("block:a", onto: "block:b", side: .left),
     .breakOut("block:a"),
   ]

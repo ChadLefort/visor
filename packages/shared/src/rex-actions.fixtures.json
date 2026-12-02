@@ -94,6 +94,11 @@
       "label": "build"
     },
     {
+      "action": "rename-block",
+      "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0e",
+      "label": "logs"
+    },
+    {
       "action": "move-pane",
       "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0e",
       "target": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0c",

@@ -180,6 +180,7 @@ public enum RexAction: Sendable, Equatable {
   case renameSession(String)
   case closeWindow(String)
   case renameWindow(String, label: String)
+  case renameBlock(String, label: String)
   case movePane(String, onto: String, side: RexDropSide)
   case breakOut(String)
 
@@ -193,6 +194,7 @@ public enum RexAction: Sendable, Equatable {
     case .renameSession: "rename-session"
     case .closeWindow: "close-window"
     case .renameWindow: "rename-window"
+    case .renameBlock: "rename-block"
     case .movePane: "move-pane"
     case .breakOut: "break-out"
     }
@@ -227,6 +229,7 @@ public enum RexAction: Sendable, Equatable {
     case .renameSession(let label): return Request(action: name, label: label)
     case .closeWindow(let window): return Request(action: name, window: window)
     case .renameWindow(let window, let label): return Request(action: name, window: window, label: label)
+    case .renameBlock(let pane, let label): return Request(action: name, block: pane, label: label)
     case .movePane(let pane, let target, let side):
       return Request(action: name, block: pane, target: target, side: side)
     case .breakOut(let pane): return Request(action: name, block: pane)

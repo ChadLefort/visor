@@ -408,6 +408,17 @@ export const REX_ACTIONS: { [N in StandardRexActionName]: Entry<N> } = {
       return focusedNow(context);
     },
   },
+  'rename-block': {
+    run: async (context, { block, label }) => {
+      await context.control.call(
+        'session.set_block_label',
+        { session_id: context.session, block_id: block, label },
+        AnySchema,
+      );
+
+      return focusedNow(context);
+    },
+  },
   'move-pane': {
     run: async (context, { block, target, side }) => {
       await moveBeside(context, block, target, SIDES[side]);

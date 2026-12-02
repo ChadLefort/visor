@@ -145,9 +145,9 @@ const paneLabel = (
   blockLabel: string,
   info: Pick<RexPaneInfo, 'title' | 'program' | 'cwd' | 'home'>,
 ) => {
-  if (info.title) return info.title;
-
   if (blockLabel && blockLabel !== DEFAULT_PANE_LABEL) return blockLabel;
+
+  if (info.title) return info.title;
 
   const folder = folderName(info.cwd, info.home);
 

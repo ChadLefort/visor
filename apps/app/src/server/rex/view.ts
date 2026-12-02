@@ -70,6 +70,11 @@ const leaves = (value: unknown): { block: string; rect: Node['rect'] }[] => {
   return at.block_id ? [{ block: at.block_id, rect: at.rect }] : [];
 };
 
+// oxlint-disable-next-line visor/comments
+// Rex names an unlabelled window or block from its ID, like "Window 89abcdef", which says nothing to read.
+const ownLabel = (kind: 'Window' | 'Block', id: string | null, label = '') =>
+  label === `${kind} ${id?.slice(-8)}` ? '' : label;
+
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
 
 const clampRect = ([x, y, width, height]: Node['rect']): Node['rect'] => [
@@ -87,7 +92,7 @@ const panesOf = (window: Window) =>
       const terminals = new Map(
         (layer.blocks ?? [])
           .filter((block) => block.creator_name === TERMINAL.creator && block.block_id)
-          .map((block) => [block.block_id, block.label ?? '']),
+          .map((block) => [block.block_id, ownLabel('Block', block.block_id, block.label)]),
       );
 
       return leaves(layer.layout).flatMap(({ block, rect }) =>
@@ -104,20 +109,13 @@ const panesOf = (window: Window) =>
       );
     });
 
-// Rex names an unlabelled window from its ID, like "Window 89abcdef", which says nothing to read.
-const ownLabel = (window: Window) => {
-  const label = window.label ?? '';
-
-  return label === `Window ${window.window_id?.slice(-8)}` ? '' : label;
-};
-
 export const windowsOf = (view: View) =>
   (view.windows ?? []).flatMap((window) =>
     window.window_id
       ? [
           {
             id: window.window_id,
-            label: ownLabel(window),
+            label: ownLabel('Window', window.window_id, window.label),
             focused: window.focused_block_id ?? null,
             zoomed: window.zoomed_block_id ?? null,
             panes: panesOf(window),

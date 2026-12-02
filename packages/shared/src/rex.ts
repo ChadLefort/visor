@@ -80,6 +80,7 @@ export const RexActionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('rename-session'), label }),
   z.object({ action: z.literal('close-window'), window }),
   z.object({ action: z.literal('rename-window'), window, label }),
+  z.object({ action: z.literal('rename-block'), block: RexBlockIdSchema, label }),
   z.object({
     action: z.literal('move-pane'),
     block: RexBlockIdSchema,

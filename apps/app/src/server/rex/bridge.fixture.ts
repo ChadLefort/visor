@@ -58,7 +58,13 @@ const VIEW = {
       window_id: 'window:2',
       label: '',
       focused_block_id: TAB,
-      layers: [{ kind: 'tiled', layout: leaf(TAB, [0, 0, 1, 1]), blocks: [terminal(TAB)] }],
+      layers: [
+        {
+          kind: 'tiled',
+          layout: leaf(TAB, [0, 0, 1, 1]),
+          blocks: [terminal(TAB, `Block ${TAB.slice(-8)}`)],
+        },
+      ],
     },
   ],
 };
@@ -149,13 +155,14 @@ type FixtureState = {
   sparse: boolean;
   statuses: Statuses;
   processes: Record<string, ForegroundOverride>;
+  titles: Record<string, string>;
 };
 
 const respond = (
   written: string[],
   method: string,
   payload: Payload,
-  { sparse, statuses, processes }: FixtureState,
+  { sparse, statuses, processes, titles }: FixtureState,
 ) => {
   switch (method) {
     case 'session.list':
@@ -219,8 +226,11 @@ const respond = (
       return { records: statuses.records.get(payload.block_id ?? '') ?? [] };
     case 'session.attach_all':
       return { sessions: [{ session_id: SESSION, label: 'fixture' }] };
-    case TERMINAL.title:
-      return payload.block_id === BESIDE ? { title: 'Tailing the build log' } : {};
+    case TERMINAL.title: {
+      const title = titles[payload.block_id ?? ''];
+
+      return title ? { title } : {};
+    }
     case 'session.new_split':
       return sparse ? { revision: 2 } : { block_ids: [NEW], split_ids: [], revision: 2 };
     case 'session.new_window':
@@ -247,11 +257,12 @@ type Recorded = {
   failing?: string;
   statuses: Statuses;
   processes: Record<string, ForegroundOverride>;
+  titles: Record<string, string>;
   watchers: Set<Socket>;
 };
 
 const control = (socket: Socket, raw: string, recorded: Recorded) => {
-  const { written, calls, sparse, failing, statuses, processes, watchers } = recorded;
+  const { written, calls, sparse, failing, statuses, processes, titles, watchers } = recorded;
   const message = JSON.parse(raw);
 
   if (message.type === 'hello') {
@@ -294,7 +305,12 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
     type: 'response',
     id: message.id,
     seq: 0,
-    payload: respond(written, message.method, message.payload, { sparse, statuses, processes }),
+    payload: respond(written, message.method, message.payload, {
+      sparse,
+      statuses,
+      processes,
+      titles,
+    }),
   });
 
   if (message.method === TERMINAL.programStatus && statuses.lag.ms) {
@@ -345,10 +361,12 @@ export const rexFixture = async ({
   sparse = false,
   failing,
   processes = {},
+  titles = { [BESIDE]: 'Tailing the build log' },
 }: {
   sparse?: boolean;
   failing?: string;
   processes?: Record<string, ForegroundOverride>;
+  titles?: Record<string, string>;
 } = {}) => {
   const folder = await mkdtemp(join(tmpdir(), 'rex-fixture-'));
   const socket = join(folder, 'server.sock');
@@ -383,6 +401,7 @@ export const rexFixture = async ({
             failing,
             statuses,
             processes,
+            titles,
             watchers,
           });
         }

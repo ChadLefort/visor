@@ -159,6 +159,18 @@ test('renames and closes a window by its id, and shows what Rex focuses after', 
   ]);
 });
 
+test('renames a pane by its block, and shows what Rex focuses after', async () => {
+  await using rex = await rexFixture();
+  const bridge = createRexBridge(rex.socket);
+
+  expect(
+    await bridge.act(rex.session, { action: 'rename-block', block: rex.beside, label: 'logs' }),
+  ).toEqual({ focus: { session: rex.session, block: rex.block } });
+  expect(rex.called('session.set_block_label')).toEqual([
+    { session_id: rex.session, block_id: rex.beside, label: 'logs' },
+  ]);
+});
+
 test('renames a session, and closes it on a connection attached to it, leaving nothing to show', async () => {
   await using rex = await rexFixture();
   const bridge = createRexBridge(rex.socket);

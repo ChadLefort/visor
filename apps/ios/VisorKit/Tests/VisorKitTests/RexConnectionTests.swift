@@ -102,6 +102,8 @@ private func action(_ body: JSONValue) throws -> RexAction {
   case "close-window": return .closeWindow(try #require(body["window"]?.string))
   case "rename-window":
     return .renameWindow(try #require(body["window"]?.string), label: try #require(body["label"]?.string))
+  case "rename-block":
+    return .renameBlock(try #require(body["block"]?.string), label: try #require(body["label"]?.string))
   case "move-pane":
     let side = try #require(body["side"]?.string)
 
