@@ -7,17 +7,15 @@ enum RelayRenewal {
   private static var identifier: String { "\(Bundle.main.bundleIdentifier ?? "").relay-renewal" }
 
   static func register() {
-    BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { task in
-      nonisolated(unsafe) let task = task
+    BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { @Sendable task in
+      let completion = Completion(task)
+      let renewal = Task { @MainActor in
+        completion.finish(await Notifications.renew(on: AppModel.shared.homeClient) != .failed)
+      }
 
-      MainActor.assumeIsolated {
-        let renewal = Task {
-          let result = await Notifications.renew(on: AppModel.shared.homeClient)
-
-          task.setTaskCompleted(success: result != .failed)
-        }
-
-        task.expirationHandler = { renewal.cancel() }
+      task.expirationHandler = { @Sendable in
+        renewal.cancel()
+        completion.finish(false)
       }
     }
   }
@@ -29,5 +27,26 @@ enum RelayRenewal {
 
     request.earliestBeginDate = PushRelay.renewal(after: issuedAt)
     try? await BGTaskScheduler.shared.submitTaskRequest(request)
+  }
+}
+
+// oxlint-disable-next-line visor/comments
+// BackgroundTasks calls the expiration handler on its own queue, and App Attest may not stop when
+// cancelled, so whichever ends the task first completes it and the other does nothing.
+private nonisolated final class Completion: @unchecked Sendable {
+  private let task: BGTask
+  private let lock = NSLock()
+  private var finished = false
+
+  init(_ task: BGTask) { self.task = task }
+
+  func finish(_ success: Bool) {
+    let first = lock.withLock {
+      defer { finished = true }
+
+      return !finished
+    }
+
+    if first { task.setTaskCompleted(success: success) }
   }
 }

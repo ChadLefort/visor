@@ -31,16 +31,6 @@ public struct PushRelay: Sendable {
     return due > now ? due : now.addingTimeInterval(24 * 60 * 60)
   }
 
-  public static func credential(
-    kept: (credential: String, issuedAt: Date)?, now: Date = .now, attest: @Sendable () async throws -> String
-  ) async throws -> String {
-    guard let kept else { return try await attest() }
-
-    guard renews(issuedAt: kept.issuedAt, now: now) else { return kept.credential }
-
-    return (try? await attest()) ?? kept.credential
-  }
-
   public static func clientDataHash(challenge: String, token: String, environment: String) -> Data {
     Data(SHA256.hash(data: Data((challenge + token + environment).utf8)))
   }

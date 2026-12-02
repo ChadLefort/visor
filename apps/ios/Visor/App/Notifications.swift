@@ -147,9 +147,8 @@ enum Notifications {
       let key = try? await client.registerPush(
         hex, environment: environment,
         credential: { renew in
-          if renew { await RelayAttest.forgetCredential() }
-
-          return try await RelayAttest.credential(from: PushRelay(origin: origin), for: hex, environment: environment)
+          try await RelayAttest.credential(
+            from: PushRelay(origin: origin), for: hex, environment: environment, renew: renew)
         })
     else { return false }
 

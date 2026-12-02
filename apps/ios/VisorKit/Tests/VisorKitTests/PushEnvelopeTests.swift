@@ -200,30 +200,44 @@ private func actsOnALiveActivityRunOnlyAsTheServerSignedIt(_ test: EnvelopeFixtu
   #expect(throws: UnsignedRun.self) { try claim.verified(under: []) }
 }
 
+@MainActor
 @Test func keepsARelayCredentialUntilItIsDueAndWhenRenewingFails() async throws {
   struct Refused: Error {}
 
+  let relay = try #require(URL(string: "https://relay.example"))
   let issued = Date(timeIntervalSince1970: 1_795_000_000)
   let due = issued.addingTimeInterval(TimeInterval(NotificationButtons.server.relay.renewAfterS))
-  nonisolated(unsafe) var attested = 0
-  let renewed: @Sendable () async throws -> String = {
-    attested += 1
+  var stored: Data?
+  var attested = 0
+  let credentials = RelayCredentials(read: { stored }, write: { stored = $0 })
 
-    return "renewed"
+  func ask(_ now: Date, renew: Bool = false, token: String = "ab12", fails: Bool = false) async throws -> String {
+    try await credentials.credential(relay: relay, token: token, environment: "production", renew: renew, now: now) {
+      attested += 1
+
+      if fails { throw Refused() }
+
+      return "made-\(attested)"
+    }
   }
-  let failing: @Sendable () async throws -> String = {
-    attested += 1
 
-    throw Refused()
-  }
-
-  #expect(try await PushRelay.credential(kept: nil, now: issued, attest: renewed) == "renewed")
-  #expect(try await PushRelay.credential(kept: ("kept", issued), now: issued, attest: renewed) == "kept")
+  #expect(credentials.renewalDue(now: issued))
+  #expect(try await ask(issued) == "made-1")
+  #expect(!credentials.renewalDue(now: issued))
+  #expect(try await ask(issued) == "made-1")
   #expect(attested == 1)
-  #expect(try await PushRelay.credential(kept: ("kept", issued), now: due, attest: renewed) == "renewed")
-  #expect(try await PushRelay.credential(kept: ("kept", issued), now: due, attest: failing) == "kept")
-  await #expect(throws: Refused.self) { try await PushRelay.credential(kept: nil, now: issued, attest: failing) }
-  #expect(attested == 4)
+
+  #expect(try await ask(due, fails: true) == "made-1")
+  #expect(credentials.renewalDue(now: due))
+
+  await #expect(throws: Refused.self) { try await ask(issued, renew: true, fails: true) }
+  #expect(credentials.kept?.credential == "made-1")
+  #expect(credentials.renewalDue(now: issued))
+
+  #expect(try await ask(issued, renew: true) == "made-4")
+  #expect(!credentials.renewalDue(now: issued))
+  #expect(try await ask(issued, token: "cd34") == "made-5")
+  #expect(credentials.kept?.token == "cd34")
 }
 
 @Test func wakesToRenewWhenItIsDueOrADayOnOnceThatIsPast() {
@@ -292,17 +306,25 @@ extension StubbedNetworkTests {
         == ["token": "ab12", "environment": "development", "relayCredential": "fixture-credential"])
   }
 
+  @MainActor
   @Test func registersTheKeptCredentialWhenRenewingItFails() async throws {
     struct Refused: Error {}
 
     StubProtocol.handler = nil
     defer { StubProtocol.handler = nil }
 
+    let relay = try #require(URL(string: "https://relay.example"))
     let issued = Date(timeIntervalSince1970: 1_795_000_000)
     let due = issued.addingTimeInterval(TimeInterval(NotificationButtons.server.relay.renewAfterS))
+    var stored: Data?
+    let credentials = RelayCredentials(read: { stored }, write: { stored = $0 })
     let client = VisorClient(
       server: Server(origin: try #require(URL(string: "https://visor.example.com"))), cookie: nil,
       configuration: stubConfiguration())
+
+    _ = try await credentials.credential(
+      relay: relay, token: "ab12", environment: "production", renew: false, now: issued
+    ) { "kept-credential" }
 
     StubProtocol.answer = (200, [:], #"{"pushKey":"fixture-push-key"}"#)
 
@@ -310,8 +332,9 @@ extension StubbedNetworkTests {
       ({ throw Refused() } as @Sendable () async throws -> String, "kept-credential"),
       ({ "renewed-credential" } as @Sendable () async throws -> String, "renewed-credential"),
     ] {
-      _ = try await client.registerPush("ab12", environment: "production") { _ in
-        try await PushRelay.credential(kept: ("kept-credential", issued), now: due, attest: attest)
+      _ = try await client.registerPush("ab12", environment: "production") { renew in
+        try await credentials.credential(
+          relay: relay, token: "ab12", environment: "production", renew: renew, now: due, attest: attest)
       }
 
       let body = try JSONDecoder().decode([String: String].self, from: try #require(StubProtocol.seenBody))

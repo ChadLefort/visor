@@ -9,32 +9,21 @@ enum RelayAttest {
   private static let keyAccount = "visor.relay_attest_key"
   private static let credentialAccount = "visor.relay_credential"
 
-  nonisolated private struct Credential: Codable {
-    let relay: URL
-    let token: String
-    let environment: String
-    let credential: String
-    let issuedAt: Date
-  }
+  private static let credentials = RelayCredentials(
+    read: { Keychain.read(credentialAccount) },
+    write: { try Keychain.write($0, for: credentialAccount, protection: .afterFirstUnlockThisDeviceOnly) })
 
-  static func credential(from relay: PushRelay, for token: String, environment: String) async throws -> String {
-    let kept = saved.flatMap { saved in
-      saved.relay == relay.origin && saved.token == token && saved.environment == environment
-        ? (saved.credential, saved.issuedAt) : nil
-    }
-
-    return try await PushRelay.credential(kept: kept) {
+  static func credential(
+    from relay: PushRelay, for token: String, environment: String, renew: Bool
+  ) async throws -> String {
+    try await credentials.credential(relay: relay.origin, token: token, environment: environment, renew: renew) {
       try await attest(with: relay, for: token, environment: environment)
     }
   }
 
-  static var issuedAt: Date? { saved?.issuedAt }
+  static var issuedAt: Date? { credentials.kept?.issuedAt }
 
-  static var renewalDue: Bool { issuedAt.map { PushRelay.renews(issuedAt: $0) } ?? false }
-
-  private static var saved: Credential? {
-    Keychain.read(credentialAccount).flatMap { try? JSONDecoder().decode(Credential.self, from: $0) }
-  }
+  static var renewalDue: Bool { credentials.renewalDue() }
 
   private static func attest(with relay: PushRelay, for token: String, environment: String) async throws -> String {
     let service = DCAppAttestService.shared
@@ -55,19 +44,9 @@ enum RelayAttest {
     // A key is attested only once, so this one is spent whatever the relay answers.
     Keychain.delete(keyAccount)
 
-    let credential = try await relay.register(
+    return try await relay.register(
       keyId: keyId, attestation: attestation, challenge: challenge, token: token, environment: environment)
-
-    try Keychain.write(
-      JSONEncoder().encode(
-        Credential(
-          relay: relay.origin, token: token, environment: environment, credential: credential, issuedAt: .now)),
-      for: credentialAccount, protection: .afterFirstUnlockThisDeviceOnly)
-
-    return credential
   }
-
-  static func forgetCredential() { Keychain.delete(credentialAccount) }
 
   private static func unattestedKey(_ service: DCAppAttestService) async throws -> String {
     if let saved = Keychain.read(keyAccount).flatMap({ String(data: $0, encoding: .utf8) }) { return saved }
