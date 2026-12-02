@@ -340,7 +340,7 @@ describe('discord conversations', () => {
 
     discord.say({ ...guest, id: 'first', channelId: 'general', mentioned: true });
     discord.say({ ...guest, id: 'again', channelId: 'general', mentioned: true });
-    discord.say({ ...guest, id: 'chatter', channelId: 'general' });
+    discord.say({ ...guest, id: 'chatter', channelId: 'general', authorId: '2003' });
     discord.say({ ...guest, id: 'direct', channelId: 'dm-2' });
     discord.press({ channelId: 'general', buttonId: 'pi-answer:chat:tag:0', authorId: '2002' });
     discord.say({ channelId: 'dm-1', content: 'Owner here.' });
