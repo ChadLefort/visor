@@ -351,7 +351,7 @@ const startReason = (id: string, input: SyncInput, sync: Sync) => {
 
   if (!entry) return 'it never shows one, like a voice, heartbeat or memory chat';
 
-  if (entry.quiet) return 'the owner is on it already';
+  if (entry.quiet) return 'the owner hears it on Discord, Home Assistant or at the desk';
 
   return input.desk ? `the owner is at the desk ${input.desk}` : 'it starts one';
 };

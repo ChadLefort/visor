@@ -371,8 +371,9 @@ const notify = async (state: PushState, said: PushNotice, dashboard?: Dashboard)
   ]);
 };
 
-// Live Activities follow their conversations whether or not the owner is looking; only a start,
-// which alerts, waits for the owner to be away from what it's about.
+// oxlint-disable-next-line visor/comments
+// Live Activities follow their conversations even while the owner has them open, so one is there
+// once the app closes; only a start, which alerts, waits for the owner to be away from the desk.
 type Looked = { dashboard: Dashboard; linked: LinkedNow; now: number; quiet: ReadonlySet<string> };
 
 const syncActivities = async (state: PushState, { dashboard, linked, now, quiet }: Looked) => {
@@ -451,7 +452,7 @@ const syncActivities = async (state: PushState, { dashboard, linked, now, quiet 
 
 const linkedActivities = async (state: PushState, dashboard: Dashboard) => {
   const now = Date.now();
-  const quiet = new Set([...(await state.options.quietChats()), ...state.presence.viewing()]);
+  const quiet = await state.options.quietChats();
   const here = Boolean(await state.options.desk?.());
 
   return new Map(
@@ -572,7 +573,7 @@ const poll = async (state: PushState) => {
       await Promise.all(notices.map((notice) => notify(state, notice, dashboard)));
     }
 
-    await syncActivities(state, { dashboard, linked, now, quiet: seen });
+    await syncActivities(state, { dashboard, linked, now, quiet });
 
     state.listening = true;
   } catch (error) {

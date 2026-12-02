@@ -1413,7 +1413,7 @@ it('starts a Live Activity with the push-to-start token when work begins running
 const liveEvents = (apns: ReturnType<typeof fakeApnsRelay>) =>
   apns.activities().map((request) => request.payload.aps.event);
 
-it('tells the leader how each run here shows in its Live Activity, quiet while the owner is at the desk', async () => {
+it('tells the leader how each run here shows in its Live Activity, quiet while the owner is at the desk but not while it is open', async () => {
   const { push, seat } = await phones();
 
   const dashboard: Dashboard = {
@@ -1426,15 +1426,21 @@ it('tells the leader how each run here shows in its Live Activity, quiet while t
   };
 
   const away = await push.linkedActivities(dashboard);
+  const [key] = away.keys();
 
+  push.presence({ page: 'ios-0123456789abcdef', conversation: key ?? '' });
+
+  const viewed = await push.linkedActivities(dashboard);
+
+  push.presence({ page: 'ios-0123456789abcdef' });
   seat('Visor');
 
   const seated = await push.linkedActivities(dashboard);
-  const [key] = away.keys();
 
   expect([...away.keys()]).toEqual([dashboard.tickets[0]?.key]);
   expect(away.get(key ?? '')).toMatchObject({ status: 'running', detail: 'Plan' });
   expect(away.get(key ?? '')).not.toHaveProperty('quiet');
+  expect(viewed.get(key ?? '')).not.toHaveProperty('quiet');
   expect(seated.get(key ?? '')?.quiet).toBe(true);
 });
 
@@ -1627,7 +1633,7 @@ it('sends a phone one start until its activity hands back a token, however many 
   expect(liveEvents(apns)).toEqual(['start', 'update']);
 });
 
-it("starts no Live Activity for the heartbeat's chat, or while the owner has the work in view or is at the desk", async () => {
+it("starts no Live Activity for the heartbeat's chat or while the owner is at the desk, but does with the work open", async () => {
   const { push, apns, show, seat } = await phones([staged('waiting', 'plan')], [chat('waiting')]);
 
   await push.registerPhone(phoneOf(phoneToken, 'development'));
@@ -1644,14 +1650,6 @@ it("starts no Live Activity for the heartbeat's chat, or while the owner has the
   seat(undefined);
   push.presence({ page: 'ios-0123456789abcdef', conversation: 'PROJ-7' });
   show({ tickets: [staged('waiting', 'implement')] });
-  await push.fire();
-  show({ tickets: [staged('running', 'review')] });
-  await push.fire();
-
-  expect(liveEvents(apns)).toEqual([]);
-
-  push.presence({ page: 'ios-0123456789abcdef' });
-  show({ tickets: [staged('waiting', 'review')] });
   await push.fire();
   show({ tickets: [staged('running', 'review')] });
   await push.fire();

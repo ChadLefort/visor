@@ -93,6 +93,14 @@ const createFallbackWatch = () => {
   };
 };
 
+const onIt = (quiet: ReadonlySet<string>, key: string) => {
+  if (!quiet.has(key)) return false;
+
+  logger.info('News of {key} sent no notification: the owner is on it already.', { key });
+
+  return true;
+};
+
 type ChatLook = { status: TicketStatus; heard: boolean };
 
 const chatReply = (before: ChatLook | undefined, chat: Ticket) => {
@@ -116,7 +124,7 @@ export const createNoticeWatch = () => {
     const fallbacks = fellBack(dashboard);
 
     const tickets = newNotices(seen, taskNotices(dashboard, now))
-      .filter((notice) => !quiet.has(notice.target.ticket))
+      .filter((notice) => !onIt(quiet, notice.target.ticket))
       .map((notice) => ({
         title: clip(notice.title, 120),
         body: clip(notice.detail, 300),
@@ -129,13 +137,7 @@ export const createNoticeWatch = () => {
     const looks = current.map((chat) => ({ chat, ...chatReply(chats.get(chat.key), chat) }));
 
     const replies = looks.flatMap(({ chat, news }) => {
-      if (!news || isArchived(chat) || chat.linkedFrom || chat.runOf) return [];
-
-      if (quiet.has(chat.key)) {
-        logger.info('A reply in {chat} sent no notification: the owner is on it already.', {
-          chat: chat.key,
-        });
-
+      if (!news || isArchived(chat) || chat.linkedFrom || chat.runOf || onIt(quiet, chat.key)) {
         return [];
       }
 
