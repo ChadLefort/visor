@@ -138,6 +138,14 @@ export const ShownNoticeSchema = z.extend(PushNoticeSchema, {
 
 export type ShownNotice = z.infer<typeof ShownNoticeSchema>;
 
+export const RelayedNoticeSchema = z.extend(PushNoticeSchema, {
+  told: z.optional(z.literal(true)),
+});
+
+export const PushDesktopAnswerSchema = z.strictObject({ told: z.boolean() });
+
+export type PushDesktopAnswer = z.infer<typeof PushDesktopAnswerSchema>;
+
 export const PushPresenceSchema = z.strictObject({
   page: z.string().check(z.regex(/^[\w-]{8,64}$/)),
   conversation: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),

@@ -56,6 +56,7 @@ type Node = {
   chats: Record<string, FrameChat>;
   desk?: PushDesk;
   shown?: unknown[];
+  told?: boolean;
   reads: number;
   restarts: number;
   received: { input: string; init?: RequestInit }[];
@@ -128,7 +129,7 @@ const fetchFrom = (nodes: Map<string, Node>) =>
       [PUSH_DESKTOP_PATH]: () => {
         node.shown = [...(node.shown ?? []), body];
 
-        return { shown: true };
+        return { told: node.told ?? false };
       },
     };
 
@@ -729,37 +730,53 @@ test('a peer that comes and goes is shown as it is, and a poll never waits on it
   expect(found.at(-1)?.summary).toBe('Running chat');
 });
 
-test('linked peers say which Mac the owner is at and whether its desktop app shows notices, and one that stops answering counts as away', async () => {
+test('linked peers say whether the owner is at their Mac and whether its desktop app listens, and one that stops answering drops out', async () => {
   const { tower, macbook, advance } = await linkedTrio();
+  const away = { active: false, visor: false };
 
-  expect(await tower.service.linkedDesks()).toEqual([]);
-
-  macbook.desk = { active: true, visor: false };
-  advance();
-  expect(await tower.service.linkedDesks()).toEqual([{ instance: 'MacBook', visor: false }]);
+  expect(await tower.service.linkedDesks()).toEqual([
+    { instance: 'MacBook', ...away },
+    { instance: 'iMac', ...away },
+  ]);
 
   macbook.desk = { active: true, visor: true };
   advance();
-  expect(await tower.service.linkedDesks()).toEqual([{ instance: 'MacBook', visor: true }]);
+  expect(await tower.service.linkedDesks()).toEqual([
+    { instance: 'MacBook', active: true, visor: true },
+    { instance: 'iMac', ...away },
+  ]);
 
   macbook.online = false;
-  expect(await tower.service.linkedDesks()).toEqual([{ instance: 'MacBook', visor: true }]);
+  expect((await tower.service.linkedDesks())[0]).toEqual({
+    instance: 'MacBook',
+    active: true,
+    visor: true,
+  });
   advance();
-  expect(await tower.service.linkedDesks()).toEqual([]);
+  expect(await tower.service.linkedDesks()).toEqual([{ instance: 'iMac', ...away }]);
 });
 
-test('the leader hands each notice on to every other Mac’s desktop app, naming where it came from', async () => {
+test('the leader hands each notice on to every other Mac’s desktop app, naming where it came from, and hears which took it', async () => {
   const { tower, macbook, imac } = await linkedTrio();
   const notice = { title: 'Morning briefing', body: 'Replied', path: '/chat/c', tag: 'c' };
 
-  tower.service.tellDesktops(notice);
-  tower.service.tellDesktops(
-    { ...notice, tag: 'd', instance: { url: macbook.url, name: 'MacBook' } },
-    macbook.url,
-  );
-  await Bun.sleep(10);
+  imac.told = true;
 
-  expect(macbook.shown).toEqual([{ ...notice, instance: { url: tower.url, name: 'Tower' } }]);
+  expect(await tower.service.tellDesktops(notice)).toEqual(['iMac']);
+  expect(
+    await tower.service.tellDesktops(
+      { ...notice, tag: 'd', instance: { url: macbook.url, name: 'MacBook' } },
+      macbook.url,
+    ),
+  ).toEqual(['iMac']);
+
+  imac.online = false;
+  expect(await tower.service.tellDesktops(notice)).toEqual([]);
+
+  expect(macbook.shown).toEqual([
+    { ...notice, instance: { url: tower.url, name: 'Tower' } },
+    { ...notice, instance: { url: tower.url, name: 'Tower' } },
+  ]);
   expect(imac.shown).toEqual([
     { ...notice, instance: { url: tower.url, name: 'Tower' } },
     { ...notice, tag: 'd', instance: { url: macbook.url, name: 'MacBook' } },

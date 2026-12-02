@@ -34,7 +34,12 @@ import type { LinkedNeedsNow } from '@visor/shared/linked-needs';
 import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
 import type { LinkedTodoRequest } from '@visor/shared/linked-todos';
 import { instanceHandle } from '@visor/shared/mentions';
-import { PUSH_DESK_PATH, PUSH_DESKTOP_PATH, PushDeskSchema } from '@visor/shared/push';
+import {
+  PUSH_DESK_PATH,
+  PUSH_DESKTOP_PATH,
+  PushDeskSchema,
+  PushDesktopAnswerSchema,
+} from '@visor/shared/push';
 import type { ShownNotice } from '@visor/shared/push';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
@@ -627,7 +632,7 @@ const askDesks = async (state: LinkState) => {
 
       const desk = PushDeskSchema.safeParse(answer).data;
 
-      return desk?.active ? [{ instance: instance.name, visor: desk.visor }] : [];
+      return desk ? [{ instance: instance.name, ...desk }] : [];
     }),
   );
 
@@ -635,11 +640,13 @@ const askDesks = async (state: LinkState) => {
 };
 
 const cachedDesks = (state: LinkState) => {
-  const asked = createPromiseCache<string, { instance: string; visor: boolean }[]>({
-    ttlMs: DESK_MS,
-    now: state.now,
-    cacheErrors: true,
-  });
+  const asked = createPromiseCache<string, { instance: string; active: boolean; visor: boolean }[]>(
+    {
+      ttlMs: DESK_MS,
+      now: state.now,
+      cacheErrors: true,
+    },
+  );
 
   return () => asked.read(JSON.stringify(state.config?.group), () => askDesks(state));
 };
@@ -647,30 +654,36 @@ const cachedDesks = (state: LinkState) => {
 // oxlint-disable-next-line visor/comments
 // Each Mac's desktop app shows the whole group's notices, as the phone does, so the instance that
 // leads hands each one on, naming where it came from.
-const tellDesktops = (state: LinkState, notice: ShownNotice, except?: string) => {
+const tellDesktops = async (state: LinkState, notice: ShownNotice, except?: string) => {
   const current = state.config;
 
-  if (!current) return;
+  if (!current) return [];
 
   const self = current.group.members.find((member) => member.url === current.self);
   const instance = notice.instance ?? (self && { url: self.url, name: self.name });
 
-  for (const member of others(current.group, current.self)) {
-    if (member.url === except) continue;
+  const told = await Promise.all(
+    others(current.group, current.self)
+      .filter((member) => member.url !== except)
+      .map(async (member) => {
+        const answer = await call(
+          state,
+          member.url,
+          PUSH_DESKTOP_PATH,
+          { ...notice, ...(instance ? { instance } : {}) },
+          { timeoutMs: BRIEF_CALL_MS },
+        ).catch((error: unknown) => {
+          logger.warning('{instance} could not show a notice on its desktop app: {error}', {
+            instance: member.name,
+            error,
+          });
+        });
 
-    void call(
-      state,
-      member.url,
-      PUSH_DESKTOP_PATH,
-      { ...notice, ...(instance ? { instance } : {}) },
-      { timeoutMs: BRIEF_CALL_MS },
-    ).catch((error: unknown) => {
-      logger.warning('{instance} could not show a notice on its desktop app: {error}', {
-        instance: member.name,
-        error,
-      });
-    });
-  }
+        return PushDesktopAnswerSchema.safeParse(answer).data?.told ? [member.name] : [];
+      }),
+  );
+
+  return told.flat();
 };
 
 const peerCalls = (state: LinkState) => ({

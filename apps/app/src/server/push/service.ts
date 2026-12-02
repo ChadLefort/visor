@@ -6,7 +6,7 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { Instance } from '@visor/shared/instances';
 import type { LinkedNow } from '@visor/shared/link';
 import type { HeldReminders } from '@visor/shared/needs-you-calendar';
-import { PUSH_RELAY_PATH, PushNoticeSchema, ShownNoticeSchema } from '@visor/shared/push';
+import { PUSH_RELAY_PATH, RelayedNoticeSchema, ShownNoticeSchema } from '@visor/shared/push';
 import type {
   ApnsActivity,
   ApnsActivityStart,
@@ -14,6 +14,7 @@ import type {
   ApnsRegister,
   ApnsRegistered,
   PushDesk,
+  PushDesktopAnswer,
   PushDeviceView,
   PushNotice,
   PushPresence,
@@ -69,8 +70,8 @@ type PushOptions = {
       | undefined;
     held?: () => HeldReminders;
     now?: () => Promise<LinkedNow>;
-    desks?: () => Promise<{ instance: string; visor: boolean }[]>;
-    desktops?: (notice: ShownNotice, except?: string) => void;
+    desks?: () => Promise<{ instance: string; active: boolean; visor: boolean }[]>;
+    desktops?: (notice: ShownNotice, except?: string) => Promise<string[]>;
   };
   desk?: Desk;
   fetch?: typeof fetch;
@@ -95,7 +96,7 @@ type PushState = {
   startError?: string;
 };
 
-export type NoticeListener = { desktop: boolean; show: (notice: ShownNotice) => void };
+export type NoticeListener = { desktop: boolean; show: (notice: ShownNotice) => boolean };
 
 type DevicePayload = { title: string; body: string; url: string; tag: string };
 
@@ -294,13 +295,13 @@ const askToRenew = async (state: PushState, now: number) => {
   );
 };
 
-const forward = async ({ options }: PushState, notice: PushNotice) => {
+const forward = async ({ options }: PushState, notice: PushNotice, told: boolean) => {
   const target = options.link?.forward();
 
   if (!target) return;
 
   const send = options.fetch ?? fetch;
-  const body = JSON.stringify(notice);
+  const body = JSON.stringify({ ...notice, ...(told ? { told } : {}) });
 
   const failed = await send(`${target.url}${PUSH_RELAY_PATH}`, {
     ...(target.tls ? { tls: target.tls } : {}),
@@ -345,63 +346,82 @@ const linkedDesks = async ({ options }: PushState) => (await options.link?.desks
 const desktopHere = ({ listeners }: PushState) =>
   [...listeners].some((listener) => listener.desktop);
 
-// oxlint-disable-next-line visor/comments
-// Rex tells the owner about its own panes, so the desktop app leaves them to it.
-const show = ({ listeners }: PushState, notice: ShownNotice) => {
-  if (isRexNoticePath(notice.path)) return;
+const leads = ({ options }: PushState) => !options.link?.forward();
 
-  for (const listener of listeners) listener.show(notice);
+// oxlint-disable-next-line visor/comments
+// A Visor that leads hands notices on to the other Macs' desktop apps, so it reads its dashboard
+// while any of them listens, even with nothing of its own to send to.
+const hears = async (state: PushState) =>
+  audience(state) || (leads(state) && (await linkedDesks(state)).some((desk) => desk.visor));
+
+const showHere = ({ listeners }: PushState, notice: ShownNotice) => {
+  let taken = false;
+
+  for (const listener of listeners) if (listener.show(notice) && listener.desktop) taken = true;
+
+  return taken;
 };
 
+type Told = { where: string; teller: 'Visor' | 'Rex' };
+
+type Sender = { url: string; name: string; told: boolean };
+
 // oxlint-disable-next-line visor/comments
-// Rex on this Mac tells the owner about its own panes only. Every Mac's desktop app shows the
-// whole group's other notices.
-const toldThere = async (state: PushState, path: string) => {
+// The phone waits only for a Mac that took the notice while the owner was at it: this Mac's
+// desktop app, the sender's (it says so as it forwards), or one the leader handed it to and that
+// answered in time. Rex tells the owner only about panes on its own Mac, and never through Visor.
+const whoTells = async (
+  state: PushState,
+  notice: ShownNotice,
+  sender?: Sender,
+): Promise<Told | undefined> => {
   const here = await deskHere(state);
 
-  if (isRexNoticePath(path)) {
-    return here.active && here.rex ? { where: HERE, teller: 'Rex' } : undefined;
+  if (isRexNoticePath(notice.path)) {
+    return !sender && here.active && here.rex ? { where: HERE, teller: 'Rex' } : undefined;
   }
 
-  if (here.active && desktopHere(state)) return { where: HERE, teller: 'Visor' };
+  const shown = showHere(state, notice);
 
-  const there = (await linkedDesks(state)).find((desk) => desk.visor);
+  const there = leads(state)
+    ? ((await state.options.link?.desktops?.(notice, sender?.url)) ?? [])
+    : [];
 
-  return there ? { where: there.instance, teller: 'Visor' } : undefined;
+  if (here.active && shown) return { where: HERE, teller: 'Visor' };
+
+  if (sender?.told) return { where: sender.name, teller: 'Visor' };
+
+  return there[0] ? { where: there[0], teller: 'Visor' } : undefined;
 };
 
-const heldAtDesk = async (state: PushState, path: string) => {
-  const told = await toldThere(state, path);
+const heldAtDesk = async (state: PushState, notice: ShownNotice, sender?: Sender) => {
+  const told = await whoTells(state, notice, sender);
 
   if (told) {
     logger.info(
       'A notification for {path} was held back: the owner is at {where}, where {teller} will tell them.',
-      { path, ...told },
+      { path: notice.path, ...told },
     );
   }
 
-  return Boolean(told);
+  return told;
 };
 
 const atDesk = async (state: PushState) =>
-  (await deskHere(state)).active ? HERE : (await linkedDesks(state))[0]?.instance;
+  (await deskHere(state)).active
+    ? HERE
+    : (await linkedDesks(state)).find((desk) => desk.active)?.instance;
 
 const notify = async (state: PushState, said: PushNotice, dashboard?: Dashboard) => {
-  if (!audience(state)) return;
+  if (!(await hears(state))) return;
 
   const notice = masked(said);
-  const rex = isRexNoticePath(notice.path);
-
-  if (!rex) {
-    show(state, notice);
-
-    if (!state.options.link?.forward()) state.options.link?.desktops?.(notice);
-  }
+  const told = await heldAtDesk(state, notice);
 
   // oxlint-disable-next-line visor/comments
   // The instance that leads still hears of it, to hand it on to the other Macs' desktop apps.
-  if (await heldAtDesk(state, notice.path)) {
-    if (!rex) await forward(state, notice);
+  if (told) {
+    if (told.teller === 'Visor') await forward(state, notice, true);
 
     return;
   }
@@ -419,7 +439,7 @@ const notify = async (state: PushState, said: PushNotice, dashboard?: Dashboard)
       state,
       alertMessage(notice, dashboard && noticeConversation(dashboard, notice.path)),
     ),
-    forward(state, notice),
+    forward(state, notice, false),
   ]);
 };
 
@@ -589,13 +609,14 @@ const unchanged = (state: PushState, commits: number, linked: string) =>
 const poll = async (state: PushState) => {
   if (state.polling) return;
 
-  if (!audience(state)) {
+  state.polling = true;
+
+  if (!(await hears(state).catch(() => false))) {
     state.listening = false;
+    state.polling = false;
 
     return;
   }
-
-  state.polling = true;
 
   const held = heldNow(state);
 
@@ -690,15 +711,16 @@ const relay = async (state: PushState, url: string, input: unknown) => {
     throw new RequestError('unavailable', 'Too many notifications. Try again in a minute.');
   }
 
-  const notice = masked(parseRequest(PushNoticeSchema, input, 'Send a title, body, path and tag.'));
+  const { told, ...notice } = masked(
+    parseRequest(RelayedNoticeSchema, input, 'Send a title, body, path and tag.'),
+  );
 
-  if (!isRexNoticePath(notice.path)) {
-    const shown = { ...notice, instance: { url: instance.url, name: instance.name } };
+  const sender = { url: instance.url, name: instance.name, told: told === true };
 
-    show(state, shown);
-    state.options.link?.desktops?.(shown, instance.url);
-
-    if (await heldAtDesk(state, notice.path)) return true;
+  if (
+    await heldAtDesk(state, { ...notice, instance: { url: sender.url, name: sender.name } }, sender)
+  ) {
+    return true;
   }
 
   const relayed = {
@@ -872,14 +894,18 @@ export const createPushService = (options: PushOptions) => {
       active: (await deskHere(state)).active,
       visor: desktopHere(state),
     }),
-    showLinked: (input: unknown) => {
+    showLinked: async (input: unknown): Promise<PushDesktopAnswer> => {
       const notice = parseRequest(
         ShownNoticeSchema,
         input,
         'Send a notice and where it came from.',
       );
 
-      if (notice.instance) show(state, masked(notice));
+      if (!notice.instance || isRexNoticePath(notice.path)) return { told: false };
+
+      const shown = showHere(state, masked(notice));
+
+      return { told: shown && (await deskHere(state)).active };
     },
     announce: (notice: PushNotice) => void notify(state, notice),
     relay: (sender: string, input: unknown) => relay(state, sender, input),

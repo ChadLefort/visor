@@ -221,6 +221,7 @@ export type OwnedEvents = {
   send: (event: string, data: string) => void;
   write: (text: string) => void;
   close: () => void;
+  closed: () => boolean;
 };
 
 type OwnedOptions = {
@@ -271,6 +272,7 @@ export const ownedEventStream = (
       send: (event, data) => write(`event: ${event}\ndata: ${data}\n\n`),
       write,
       close: owned.close,
+      closed: owned.closed,
     });
 
     // A source can end before `open` returns, like a language server that can't start.

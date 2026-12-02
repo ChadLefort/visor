@@ -40,7 +40,15 @@ const WITH_REX: DeskLook = { active: true, rex: true };
 
 const desktopApp = (push: { listen: (listener: NoticeListener) => () => void }) => {
   const shown: string[] = [];
-  const close = push.listen({ desktop: true, show: (notice) => shown.push(notice.path) });
+
+  const close = push.listen({
+    desktop: true,
+    show: (notice) => {
+      shown.push(notice.path);
+
+      return true;
+    },
+  });
 
   return { shown, close };
 };
@@ -988,6 +996,7 @@ it('keeps every notice off phones and browsers while the desktop app shows it at
 
   push.announce({ ...reply, tag: 'reply' });
   push.announce({ ...prompt, tag: 'link' });
+  await Bun.sleep(5);
   seat();
 
   const away = apns.nextRequest();
@@ -1024,6 +1033,7 @@ it('holds a Rex notice back only while Rex is open on this Mac the owner is at, 
 
   seat(WITH_REX);
   push.announce(rex);
+  await Bun.sleep(5);
   seat(AT_MAC);
 
   const sent = apns.nextRequest();
@@ -1035,14 +1045,17 @@ it('holds a Rex notice back only while Rex is open on this Mac the owner is at, 
   expect(desktop.shown).toEqual([]);
 });
 
-it('shows a linked instance’s notice on the desktop app here, hands it to the other Macs, and keeps it off phones while a desktop app shows it', async () => {
-  const handed: [ShownNotice, string | undefined][] = [];
-  let desks = [{ instance: 'MacBook', visor: true }];
+it('shows a linked instance’s notice here and hands it on, keeping it off phones only for a Mac that took it with the owner at it', async () => {
+  const handed: [string, string | undefined][] = [];
+  let told: string[] = ['MacBook Air'];
 
   const { push, apns } = await phones([], [chat('running')], {
     forward: () => undefined,
-    desks: async () => desks,
-    desktops: (notice, except) => handed.push([notice, except]),
+    desktops: async (notice, except) => {
+      handed.push([notice.path, except]);
+
+      return told;
+    },
   });
 
   await push.registerPhone(phoneOf(phoneToken, 'production'));
@@ -1050,60 +1063,99 @@ it('shows a linked instance’s notice on the desktop app here, hands it to the 
   const desktop = desktopApp(push);
   const mac = 'https://pi-mac.example.com';
   const reply = { title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' };
-  const rex = { title: 'Done', body: 'All green', path: '/rex/s/b', tag: 'r' };
 
   expect(await push.relay(mac, reply)).toBe(true);
-  expect(await push.relay(mac, rex)).toBe(true);
+  expect(apns.requests).toHaveLength(0);
+
+  told = [];
+  expect(await push.relay(mac, reply)).toBe(true);
   expect(apns.requests).toHaveLength(1);
 
-  desks = [{ instance: 'MacBook', visor: false }];
-  expect(await push.relay(mac, reply)).toBe(true);
+  expect(await push.relay(mac, { ...reply, told: true })).toBe(true);
+  expect(apns.requests).toHaveLength(1);
+
+  expect(await push.relay(mac, { title: 'Done', body: 'Green', path: '/rex/s/b', tag: 'r' })).toBe(
+    true,
+  );
   expect(apns.requests).toHaveLength(2);
 
-  expect(desktop.shown).toEqual(['/chat/c', '/chat/c']);
-  expect(handed).toHaveLength(2);
-  expect(handed[0]).toEqual([{ ...reply, instance: { url: mac, name: 'MacBook' } }, mac]);
+  expect(desktop.shown).toEqual(['/chat/c', '/chat/c', '/chat/c']);
+  expect(handed).toEqual([
+    ['/chat/c', mac],
+    ['/chat/c', mac],
+    ['/chat/c', mac],
+  ]);
 });
 
-it('shows on the desktop app here a notice the leader hands on, only when it names where it came from', async () => {
-  const { push } = await phones();
-  const desktop = desktopApp(push);
+it('sends to phones when the desktop app here couldn’t take the notice', async () => {
+  const { push, apns, seat } = await phones();
+
+  await push.registerPhone(phoneOf(phoneToken, 'production'));
+  seat(AT_MAC);
+  push.listen({ desktop: true, show: () => false });
+
+  const sent = apns.nextRequest();
+
+  push.announce({ title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' });
+  await sent;
+
+  expect(apns.requests).toHaveLength(1);
+});
+
+it('tells the leader it showed a notice only while its desktop app took it and the owner is at this Mac', async () => {
+  const { push, seat } = await phones();
   const reply = { title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' };
 
-  push.showLinked({
+  const fromTower = {
     ...reply,
     instance: { url: 'https://visor-tower.example.com', name: 'Tower' },
-  });
-  push.showLinked(reply);
-  expect(() => push.showLinked({ ...reply, path: 'https://evil.invalid' })).toThrow();
+  };
 
-  expect(desktop.shown).toEqual(['/chat/c']);
+  expect(await push.showLinked(fromTower)).toEqual({ told: false });
+
+  const desktop = desktopApp(push);
+
+  expect(await push.showLinked(fromTower)).toEqual({ told: false });
+  seat(AT_MAC);
+  expect(await push.showLinked(fromTower)).toEqual({ told: true });
+  expect(await push.showLinked(reply)).toEqual({ told: false });
+  await expect(push.showLinked({ ...reply, path: 'https://evil.invalid' })).rejects.toThrow();
+
+  expect(desktop.shown).toEqual(['/chat/c', '/chat/c']);
 });
 
-it('keeps its own notice off phones while a linked Mac’s desktop app shows it, handing it on as the leader', async () => {
-  const handed: ShownNotice[] = [];
+it('keeps its own notice off phones only once a linked Mac took it, as the leader', async () => {
+  let told: string[] = ['MacBook'];
 
   const { push, apns } = await phones([], [chat('running')], {
     forward: () => undefined,
-    desks: async () => [{ instance: 'MacBook', visor: true }],
-    desktops: (notice) => handed.push(notice),
+    desktops: async () => told,
   });
 
   await push.registerPhone(phoneOf(phoneToken, 'production'));
   push.announce({ title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' });
   await push.fire();
-
   expect(apns.requests).toEqual([]);
-  expect(handed.map(({ path }) => path)).toEqual(['/chat/c']);
+
+  told = [];
+
+  const sent = apns.nextRequest();
+
+  push.announce({ title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'd' });
+  await sent;
 });
 
-it('forwards a notice it holds to the leader, which hands it to the other Macs, but not one Rex here tells', async () => {
+it('forwards a notice its desktop app showed, saying so, but not one Rex here tells', async () => {
   const forwarded = { url: 'https://visor-tower.example.com', headers: () => ({}) };
   const handed: ShownNotice[] = [];
 
   const { push, posted, seat } = setup(undefined, {
     forward: () => forwarded,
-    desktops: (notice) => handed.push(notice),
+    desktops: async (notice) => {
+      handed.push(notice);
+
+      return [];
+    },
   });
 
   const sent = async (count: number) => {
@@ -1120,7 +1172,54 @@ it('forwards a notice it holds to the leader, which hands it to the other Macs, 
   push.announce({ title: 'Done', body: 'All green', path: '/rex/s/b', tag: 'r' });
   await sent(1);
 
+  expect(JSON.parse(posted[0]?.body ?? '{}')).toMatchObject({ path: '/chat/c', told: true });
   expect(handed).toEqual([]);
+});
+
+it('reads its dashboard as the leader while only a linked Mac’s desktop app listens, and not while none does', async () => {
+  const handed: string[] = [];
+  let visor = true;
+  let reads = 0;
+  let chats = [chat('running')];
+
+  const push = fakePush({
+    row: createMemorySecretRows()('push'),
+    dashboard: async () => {
+      reads += 1;
+
+      return {
+        tickets: [],
+        chats,
+        jira: { enabled: false, baseline: false },
+        archivedCount: 0,
+        doneTodos: 0,
+        capabilities: { chrome: false },
+      };
+    },
+    quietChats: async () => new Set(),
+    instances: async () => [],
+    link: {
+      forward: () => undefined,
+      desks: async () => [{ instance: 'MacBook', active: false, visor }],
+      desktops: async (notice) => {
+        handed.push(notice.path);
+
+        return [];
+      },
+    },
+  });
+
+  await push.start();
+  chats = [chat('waiting')];
+  await push.fire();
+  expect(handed).toEqual(['/chat/chat-1']);
+
+  visor = false;
+
+  const before = reads;
+
+  await push.fire();
+  expect(reads).toBe(before);
 });
 
 it('limits how many notices one linked instance has sent on each minute', async () => {
@@ -1511,7 +1610,7 @@ const m3Run = (activity: Partial<LinkedActivity> = {}) => ({
 const leading = async ({ starts = true } = {}) => {
   const apns = fakeApnsRelay();
   let linked: LinkedNow = [{ instance: M3, items: [] }];
-  let desks: { instance: string; visor: boolean }[] = [];
+  let desks: { instance: string; active: boolean; visor: boolean }[] = [];
 
   const push = fakePush({
     row: createMemorySecretRows()('push'),
@@ -1605,7 +1704,7 @@ it('starts the Live Activity for a linked run that began while the owner was at 
   const { push, apns, hear, seat } = await leading();
 
   setSystemTime(new Date('2026-11-20T12:00:00Z'));
-  seat([{ instance: 'M3', visor: false }]);
+  seat([{ instance: 'M3', active: true, visor: false }]);
   hear([m3Run()]);
   await push.fire();
   expect(liveEvents(apns)).toEqual([]);

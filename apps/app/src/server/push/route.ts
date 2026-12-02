@@ -41,7 +41,11 @@ export const createPushRoutes = (
       ownedEventStream(c.req.raw, hooks(c), { backlog: NOTICE_BACKLOG }, (events) =>
         push.listen({
           desktop: c.req.query('desktop') === '1' && !cameOverNetwork(c.req.raw.headers),
-          show: (notice) => events.send('notice', JSON.stringify(notice)),
+          show: (notice) => {
+            events.send('notice', JSON.stringify(notice));
+
+            return !events.closed();
+          },
         }),
       ),
     )
@@ -95,8 +99,6 @@ export const createPushRelayRoutes = (
         : c.json(UNKNOWN_INSTANCE, 401),
     )
     .post(PUSH_DESK_PATH, linked(link), async (c) => c.json(await app.desk()))
-    .post(PUSH_DESKTOP_PATH, linked(link), async (c) => {
-      app.showLinked(await readBody(c.req.raw));
-
-      return c.json({ shown: true } as const);
-    });
+    .post(PUSH_DESKTOP_PATH, linked(link), async (c) =>
+      c.json(await app.showLinked(await readBody(c.req.raw))),
+    );

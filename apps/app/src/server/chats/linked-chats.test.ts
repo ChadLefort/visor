@@ -1441,7 +1441,14 @@ test('a linked instance hands a notice to the desktop app here through the signe
   const { app, request } = await fixture(() => undefined);
   const shown: string[] = [];
 
-  app.push.listen({ desktop: true, show: (notice) => shown.push(notice.path) });
+  app.push.listen({
+    desktop: true,
+    show: (notice) => {
+      shown.push(notice.path);
+
+      return true;
+    },
+  });
 
   const notice = {
     title: 'Morning briefing',
