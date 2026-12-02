@@ -75,7 +75,13 @@ private struct ConversationActionItems: View {
         app.archive(item.key, !item.isArchived)
       }
 
-      Button(item.isChat ? "Remove chat" : "Remove", systemImage: "trash", role: .destructive) { prompt = .remove }
+      if app.dashboard?.localTask(item.key) != nil {
+        Button("Delete local task", systemImage: "trash", role: .destructive) { prompt = .deleteTask }
+      } else {
+        Button(item.isChat ? "Remove chat" : "Remove", systemImage: "trash", role: .destructive) {
+          prompt = app.dashboard?.hasRuns(item) == true ? .removeWithRuns : .remove
+        }
+      }
     }
   }
 }

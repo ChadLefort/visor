@@ -227,9 +227,14 @@ struct ConversationView: View {
     }
     .overlay(alignment: .top) {
       if showsProgress, let snapshot = model.snapshot {
-        ProgressPanel(snapshot: snapshot, close: { withAnimation(.snappy) { showsProgress = false } })
-          .padding(.horizontal, 12)
-          .transition(.move(edge: .top).combined(with: .opacity))
+        ProgressPanel(snapshot: snapshot, close: { withAnimation(.snappy) { showsProgress = false } }) {
+          draft = Split.addingRun(to: draft)
+          showsProgress = false
+          composerOpen = true
+          composing = true
+        }
+        .padding(.horizontal, 12)
+        .transition(.move(edge: .top).combined(with: .opacity))
       }
     }
     .environment(\.commitLinks, commitLinks.ids)
@@ -349,7 +354,11 @@ struct ConversationView: View {
 
     if let instance = model.instance { parts.append(instance.name) }
 
-    if let key = ticket.shownKey { parts.append(key) }
+    if !ticket.isChat, ticket.isLocal {
+      parts.append("Local · \(ticket.kind.rawValue.capitalized)")
+    } else if let key = ticket.shownKey {
+      parts.append(key)
+    }
 
     if !ticket.isChat { parts.append(ticket.stageName) }
 
