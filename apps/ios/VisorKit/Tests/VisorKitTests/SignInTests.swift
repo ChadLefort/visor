@@ -238,6 +238,10 @@ private func seenJSON() throws -> [String: JSONValue] {
     #expect(
       methods.oidc == OidcMethod(preset: "authentik", displayName: "Authentik", color: "#fd4b2d", ink: "#ffffff"))
 
+    StubProtocol.answer = (200, [:], #"{"password":true,"oidc":null}"#)
+
+    #expect(try await client.authMethods() == .passwordOnly)
+
     StubProtocol.answer = (404, [:], #"{"error":"Endpoint not found."}"#)
 
     #expect(try await client.authMethods() == .passwordOnly)

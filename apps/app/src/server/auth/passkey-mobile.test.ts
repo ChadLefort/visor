@@ -37,8 +37,7 @@ const createPkcePair = () => {
   };
 };
 
-const setupApi = async () => {
-  const origin = 'http://localhost:4310';
+const setupApi = async (origin = 'https://visor.example.test') => {
   const f = await createLocalFixture({ origin });
 
   cleanups.push(f.close);
@@ -228,7 +227,7 @@ it('signs the phone in with a passkey through a single-use claim bound to its PK
   expect(await f.auth.session(new Headers({ cookie: phoneCookie }))).toBeNull();
 });
 
-it('mints no claim for a refused assertion or a malformed challenge', async () => {
+it('mints no claim for a refused, replayed, foreign or malformed assertion', async () => {
   const f = await setupApi();
   const { authenticator } = await registerPasskey(f);
   const pkce = createPkcePair();
@@ -242,6 +241,58 @@ it('mints no claim for a refused assertion or a malformed challenge', async () =
   expect(sessionCount(f)).toBe(sessionsBefore);
 
   expect((await assertOnPage(f, authenticator, 'not a challenge')).status).toBe(400);
+
+  const challengeResponse = await f.send('/api/auth/passkey/authenticate/options', { body: {} });
+  const { challenge } = (await challengeResponse.json()) as { challenge: string };
+
+  const verify = (overrides: { body?: object; headers?: Record<string, string> } = {}) =>
+    f.send('/api/auth/passkey/mobile/verify', {
+      cookie: mergeCookies('', challengeResponse),
+      body: {
+        response: authenticator.authenticate(challenge),
+        codeChallenge: pkce.challenge,
+        ...overrides.body,
+      },
+      ...(overrides.headers ? { headers: overrides.headers } : {}),
+    });
+
+  const crossSite = await verify({
+    headers: { origin: 'https://elsewhere.example', 'sec-fetch-site': 'cross-site' },
+  });
+
+  expect(crossSite.status).toBe(403);
+
+  const untrusted = await verify({ body: { origin: 'https://elsewhere.example' } });
+
+  expect(untrusted.status).toBe(400);
+  expect(await untrusted.text()).not.toContain('claim');
+
+  expect((await verify()).status).toBe(200);
+
+  const replayed = await verify();
+
+  expect(replayed.status).toBe(401);
+  expect(await replayed.text()).not.toContain('claim');
+});
+
+it('offers the phone no passkey when they work only at a loopback address it cannot reach', async () => {
+  const f = await setupApi('http://localhost:4310');
+
+  await registerPasskey(f);
+
+  expect(
+    await (
+      await f.send('/api/auth/methods?origin=http://localhost:4310', { method: 'GET' })
+    ).json(),
+  ).toMatchObject({ passkey: true });
+  expect((await (await f.send('/api/auth/methods', { method: 'GET' })).json()).passkey).toBe(false);
+
+  const started = await startOnPhone(
+    f,
+    `code_challenge=${createPkcePair().challenge}&code_challenge_method=S256`,
+  );
+
+  expect(callbackError(started)).toBe('passkey_unavailable');
 });
 
 it('skips two-factor verification on the phone as a passkey sign-in in the browser does', async () => {

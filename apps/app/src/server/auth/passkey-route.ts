@@ -11,6 +11,7 @@ import {
   PasskeyVerifyRegisterSchema,
   PkceCodeChallengeSchema,
 } from '@visor/shared/auth';
+import { isLoopbackHost } from '@visor/shared/network';
 import { Hono } from 'hono';
 
 import type { PublicEnv } from '~/lib/http/middleware.server';
@@ -201,6 +202,9 @@ const handleAuthenticateVerify = async (request: Request, { auth, origins }: Pas
   return json(200, await signedInSession(auth), copySetCookies(response));
 };
 
+export const phonePasskeyOrigin = (allowed: string[]) =>
+  allowed.find((origin) => !isLoopbackHost(new URL(origin).hostname));
+
 const handleMobileStart = async (
   request: Request,
   { auth, attempts, origins }: PasskeyRoute,
@@ -218,14 +222,14 @@ const handleMobileStart = async (
 
   if (!attempts.take(`passkey-mobile-start:${address}`)) return tooManyAttempts();
 
-  const resolved = await resolvePasskeyOrigin(undefined, origins);
+  const origin = phonePasskeyOrigin(await origins());
 
-  if ('error' in resolved || (await auth.passkey.list(request.signal)).length === 0) {
+  if (!origin || (await auth.passkey.list(request.signal)).length === 0) {
     return mobileCallback({ error: MOBILE_SIGN_IN_ERROR_CODES.passkeyUnavailable });
   }
 
   return redirectResponse(
-    `${resolved.origin}${MOBILE_PASSKEY_PAGE}?${new URLSearchParams({ code_challenge: codeChallenge })}`,
+    `${origin}${MOBILE_PASSKEY_PAGE}?${new URLSearchParams({ code_challenge: codeChallenge })}`,
     undefined,
     302,
   );

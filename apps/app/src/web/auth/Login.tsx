@@ -20,6 +20,7 @@ import { eyeOf, readAlong } from '~/web/shared/mascot-eye';
 import { TypedText } from '~/web/shared/TypedText';
 
 import {
+  browserOrigin,
   getAuthMethods,
   isTwoFactorChallenge,
   signIn,
@@ -60,7 +61,10 @@ const useAuthMethods = () => {
 };
 
 const noopSubscribe = () => () => {};
-const webAuthnAvailable = () => typeof PublicKeyCredential === 'function';
+
+const webAuthnAvailable = () =>
+  typeof PublicKeyCredential === 'function' && browserOrigin() !== undefined;
+
 const serverWebAuthn = () => false;
 
 const useSupportsWebAuthn = () =>

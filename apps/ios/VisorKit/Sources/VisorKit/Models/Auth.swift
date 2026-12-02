@@ -48,9 +48,21 @@ public struct AuthMethods: Decodable, Sendable, Hashable {
 
   public static let passwordOnly = AuthMethods(passkey: false, oidc: nil)
 
+  private enum CodingKeys: String, CodingKey {
+    case passkey
+    case oidc
+  }
+
   public init(passkey: Bool, oidc: OidcMethod?) {
     self.passkey = passkey
     self.oidc = oidc
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+
+    passkey = try container.decodeIfPresent(Bool.self, forKey: .passkey) ?? false
+    oidc = try container.decodeIfPresent(OidcMethod.self, forKey: .oidc)
   }
 }
 
