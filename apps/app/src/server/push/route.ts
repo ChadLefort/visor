@@ -11,10 +11,12 @@ import {
   PushPresenceSchema,
 } from '@visor/shared/push';
 import { Hono } from 'hono';
+import type { Context } from 'hono';
 
 import { jsonBody, parsedBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
-import { readBody } from '~/lib/http/response.server';
+import { ownedEventStream, readBody } from '~/lib/http/response.server';
+import type { StreamHooks } from '~/lib/http/response.server';
 import { cameOverNetwork } from '~/server/auth/request-policy';
 import { linked, UNKNOWN_INSTANCE } from '~/server/link/middleware';
 import type { LinkedEnv } from '~/server/link/middleware';
@@ -22,9 +24,26 @@ import { parseSubscription, UnsubscribeSchema } from '~/server/push/config';
 
 import type { createPushService } from './service';
 
-export const createPushRoutes = (push: ReturnType<typeof createPushService>) =>
+// oxlint-disable-next-line visor/comments
+// A few notices a minute at most; a page that leaves this much unread is gone.
+const NOTICE_BACKLOG = 64 * 1024;
+
+export const createPushRoutes = (
+  push: ReturnType<typeof createPushService>,
+  hooks: (c: Context<ApiEnv>) => StreamHooks,
+) =>
   new Hono<ApiEnv>()
     .get('/push', (c) => c.json(push.settings()))
+    // oxlint-disable-next-line visor/comments
+    // Whether the owner is at a Mac is read on this host, so only the desktop app on it counts.
+    .get('/push/notices', (c) =>
+      ownedEventStream(c.req.raw, hooks(c), { backlog: NOTICE_BACKLOG }, (events) =>
+        push.listen({
+          desktop: c.req.query('desktop') === '1' && !cameOverNetwork(c.req.raw.headers),
+          show: (notice) => events.send('notice', JSON.stringify(notice)),
+        }),
+      ),
+    )
     .post('/push/subscribe', parsedBody(parseSubscription), async (c) =>
       c.json(await push.subscribe(c.req.valid('json'))),
     )
@@ -57,13 +76,7 @@ export const createPushRoutes = (push: ReturnType<typeof createPushService>) =>
     })
     // What an open page is showing, said often, so it's small and answers only how often to say it.
     .post('/push/presence', jsonBody(PushPresenceSchema, { limit: 1024 }), (c) => {
-      const { notifies, ...report } = c.req.valid('json');
-
-      // oxlint-disable-next-line visor/comments
-      // Whether the owner is at the Mac is read on this host, so only a page on it can tell them.
-      push.presence(
-        notifies && !cameOverNetwork(c.req.raw.headers) ? { ...report, notifies } : report,
-      );
+      push.presence(c.req.valid('json'));
 
       return c.json({ ok: true, everyMs: PRESENCE_EVERY_MS } as const);
     });

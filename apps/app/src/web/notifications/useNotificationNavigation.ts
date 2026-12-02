@@ -1,5 +1,5 @@
 import { useRouter } from '@tanstack/react-router';
-import { isReminderPath } from '@visor/shared/needs-you-calendar';
+import { isNoticePath } from '@visor/shared/notices';
 import type { NoticeTarget } from '@visor/shared/notices';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { INSTANCE_QUERY, WORKER_MESSAGE } from '@visor/shared/web-shell';
@@ -11,6 +11,8 @@ import { useListedInstances } from '~/web/instances/useInstances';
 import type { InstanceChoice } from '~/web/instances/useInstances';
 import { useSelectedTicket } from '~/web/router/workspace-state';
 import { desktopBridge } from '~/web/shared/desktop-bridge';
+
+import { useNoticeStream } from './useNoticeStream';
 
 const openInstancePage = (href: string, instances: InstanceChoice[]) => {
   const target = URL.canParse(href) ? new URL(href) : undefined;
@@ -42,7 +44,7 @@ export const useOpenNotification = () => {
 
   return (target: NoticeTarget) => {
     if ('path' in target) {
-      if (!isReminderPath(target.path)) return;
+      if (!isNoticePath(target.path)) return;
 
       showInstance(null);
       router.history.push(target.path);
@@ -65,6 +67,8 @@ export const NotificationListener = () => {
   const onOpen = useEffectEvent((target: NoticeTarget) => open(target));
   const onInstance = useEffectEvent((href: string) => openInstancePage(href, instances));
 
+  useNoticeStream(open);
+
   // The service worker opens the app with `?instance=` when a notice from another instance is
   // tapped while the app isn't running; it's shown once the instance list has loaded.
   const launched = useRef<string | null | undefined>(undefined);
@@ -82,17 +86,6 @@ export const NotificationListener = () => {
     openInstancePage(href, instances);
     router.history.replace(window.location.pathname);
   }, [instances, router]);
-
-  // The desktop app comes home with `?open=` when a notification is clicked while another
-  // instance is in the window.
-  useEffect(() => {
-    const ticket = new URLSearchParams(window.location.search).get('open');
-
-    if (!ticket) return;
-
-    router.history.replace(window.location.pathname);
-    onOpen({ ticket });
-  }, [router]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent<unknown>) => {

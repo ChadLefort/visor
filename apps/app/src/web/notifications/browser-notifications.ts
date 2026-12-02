@@ -1,10 +1,8 @@
-import { notificationUrl } from '@visor/shared/notices';
-import type { NoticeTarget } from '@visor/shared/notices';
 import { NOTIFICATION_ICON } from '@visor/shared/web-shell';
 
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 
-export type SystemNotice = { id: string; title: string; body?: string; target: NoticeTarget };
+export type SystemNotice = { id: string; title: string; body?: string; target: { path: string } };
 
 const TASK_BODY = 'Open Visor to review this task.';
 
@@ -13,7 +11,7 @@ export type NotificationDelivery = { close: () => void };
 const browserNotificationSupport = () =>
   typeof window !== 'undefined' && window.isSecureContext && 'Notification' in window;
 
-export const nativeNotificationSupport = () => Boolean(desktopBridge()?.capabilities.notifications);
+const nativeNotificationSupport = () => Boolean(desktopBridge()?.capabilities.notifications);
 
 export const systemNotificationSupport = () =>
   nativeNotificationSupport() || browserNotificationSupport();
@@ -43,7 +41,7 @@ export const deliverBrowserNotification = async (
     body: notice.body ?? TASK_BODY,
     tag: notice.id,
     icon: NOTIFICATION_ICON,
-    data: { url: 'path' in notice.target ? notice.target.path : notificationUrl(notice.target) },
+    data: { url: notice.target.path },
   };
 
   if (registration?.active) {

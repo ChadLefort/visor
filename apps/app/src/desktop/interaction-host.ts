@@ -328,10 +328,7 @@ const originOf = (url: unknown) => {
   }
 };
 
-const homePage = (home: string, target: DesktopNavigationTarget) =>
-  'ticket' in target
-    ? `${home}/?open=${encodeURIComponent(target.ticket)}`
-    : `${home}${target.path}`;
+const homePage = (home: string, target: DesktopNavigationTarget) => `${home}${target.path}`;
 
 export const createDesktopInteractions = (options: InteractionOptions) => {
   const { adapter } = options;

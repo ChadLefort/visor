@@ -422,5 +422,3 @@ export const calendarNeedPath = (target: CalendarNeedTarget) => {
 
   return `/calendar?date=${target.day}&${selected}=${encodeURIComponent(target.id)}`;
 };
-
-export const isReminderPath = (path: string) => /^\/(calendar|todos)\?[^#\s]*$/.test(path);

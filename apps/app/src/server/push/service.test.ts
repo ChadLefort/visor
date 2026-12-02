@@ -14,6 +14,7 @@ import { AWAY } from './desk';
 import { collapseIdFor, runMac } from './envelope';
 import { envelopeKey, openEnvelope } from './envelope.fixture';
 import { createPushService } from './service';
+import type { NoticeListener } from './service';
 import { toBase64Url } from './web-push';
 
 const chat = (status: Ticket['status']): Ticket => ({
@@ -36,7 +37,12 @@ const AT_MAC: DeskLook = { active: true, rex: false };
 
 const WITH_REX: DeskLook = { active: true, rex: true };
 
-const DESKTOP = { page: 'desktop-page-1', notifies: true } as const;
+const desktopApp = (push: { listen: (listener: NoticeListener) => () => void }) => {
+  const shown: string[] = [];
+  const close = push.listen({ desktop: true, show: (notice) => shown.push(notice.path) });
+
+  return { shown, close };
+};
 
 const cleanups: (() => void)[] = [];
 
@@ -159,7 +165,7 @@ it('pushes nothing about a chat someone has in view', async () => {
   expect(posted).toEqual([]);
 });
 
-it('forwards no ticket news while the owner is at this Mac with the desktop app showing it, but still forwards a chat reply it doesn’t show', async () => {
+it('forwards nothing while the owner is at this Mac with the desktop app showing it, and forwards again once they go idle or it closes', async () => {
   const forwarded = { url: 'https://visor-tower.example.com', headers: () => ({}) };
 
   const { push, posted, set, seat } = setup(undefined, { forward: () => forwarded });
@@ -173,21 +179,23 @@ it('forwards no ticket news while the owner is at this Mac with the desktop app 
   };
 
   await push.start();
-  seat(WITH_REX);
-  push.presence(DESKTOP);
+  seat(AT_MAC);
+
+  const desktop = desktopApp(push);
+
   push.announce({ ...blocked, tag: 'held' });
   set('waiting');
-  await sent(1);
-  expect(JSON.parse(posted[0]?.body ?? '{}').path).toBe('/chat/chat-1');
+  await sent(0);
+  expect(desktop.shown).toEqual(['/development/PROJ-1', '/chat/chat-1']);
 
   seat();
   push.announce({ ...blocked, tag: 'idle' });
-  await sent(2);
+  await sent(1);
 
   seat(AT_MAC);
-  push.presence({ page: DESKTOP.page });
-  push.announce({ ...blocked, tag: 'no-desktop' });
-  await sent(3);
+  desktop.close();
+  push.announce({ ...blocked, tag: 'closed' });
+  await sent(2);
 });
 
 it("refuses subscriptions that don't point at a browser push service", async () => {
@@ -586,7 +594,7 @@ it('leaves a reminder to the desktop app while the owner is at this Mac, and pus
   await push.start();
   setSystemTime(new Date('2026-11-01T12:15:00Z'));
   desk = AT_MAC;
-  push.presence(DESKTOP);
+  desktopApp(push);
   await push.fire();
   expect(forwarded).toEqual([]);
 
@@ -1049,7 +1057,7 @@ it('sends a terminal notice to phones only, since no browser has a page for it',
   expect(apns.browsers).toEqual(['https://fcm.googleapis.com/fcm/send/browser']);
 });
 
-it('keeps what the desktop app shows off phones and browsers while the owner is at this Mac, but not a prompt or reply it can’t show', async () => {
+it('keeps every notice off phones and browsers while the desktop app shows it at this Mac, and sends again once the owner is away', async () => {
   const { push, apns, seat } = await phones();
 
   const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
@@ -1059,18 +1067,15 @@ it('keeps what the desktop app shows off phones and browsers while the owner is 
     origin: 'https://visor-tower.example.com',
   });
 
-  const reply = { title: 'PROJ-1 · Blocked', body: 'Which branch?', path: '/development/PROJ-1' };
+  const reply = { title: 'Morning briefing', body: 'Replied', path: '/chat/chat-9' };
   const prompt = { title: 'Link with Tower?', body: 'Open Settings', path: '/settings/instances' };
 
   seat(AT_MAC);
-  push.presence(DESKTOP);
-  push.announce({ ...reply, tag: 'at-mac' });
 
-  const linking = apns.nextRequest();
+  const desktop = desktopApp(push);
 
+  push.announce({ ...reply, tag: 'reply' });
   push.announce({ ...prompt, tag: 'link' });
-  expect((await linking).collapseId).toBe(collapseIdFor('link', pushKey));
-
   seat();
 
   const away = apns.nextRequest();
@@ -1078,11 +1083,12 @@ it('keeps what the desktop app shows off phones and browsers while the owner is 
   push.announce({ ...reply, tag: 'away' });
 
   expect((await away).collapseId).toBe(collapseIdFor('away', pushKey));
-  expect(apns.requests).toHaveLength(2);
-  expect(apns.browsers).toHaveLength(2);
+  expect(apns.requests).toHaveLength(1);
+  expect(apns.browsers).toHaveLength(1);
+  expect(desktop.shown).toEqual(['/chat/chat-9', '/settings/instances', '/chat/chat-9']);
 });
 
-it('sends what the desktop app shows while the owner is at this Mac with no desktop page telling them', async () => {
+it('sends notices while the owner is at this Mac with no desktop app listening', async () => {
   const { push, apns, seat } = await phones();
 
   const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
@@ -1091,41 +1097,48 @@ it('sends what the desktop app shows while the owner is at this Mac with no desk
 
   const sent = apns.nextRequest();
 
-  push.announce({ title: 'Fix the login', body: 'Blocked', path: '/development/PROJ-1', tag: 'b' });
+  push.announce({ title: 'Morning briefing', body: 'Replied', path: '/chat/chat-9', tag: 'b' });
 
   expect((await sent).collapseId).toBe(collapseIdFor('b', pushKey));
 });
 
-it('holds back Rex notices, here and forwarded, while Rex is open on a linked Mac the owner is at, but not Visor’s', async () => {
-  const mac = 'https://pi-mac.example.com';
-  let desks = [{ instance: 'MacBook', rex: true }];
-
-  const { push, apns, show } = await phones([], [chat('running')], {
-    forward: () => undefined,
-    desks: async () => desks,
-  });
+it('holds a Rex notice back only while Rex is open on this Mac the owner is at, and never shows it on the desktop app', async () => {
+  const { push, apns, seat } = await phones();
 
   await push.registerPhone(phoneOf(phoneToken, 'production'));
-  push.presence(DESKTOP);
 
+  const desktop = desktopApp(push);
   const rex = { title: 'Claude is done', body: 'All green', path: '/rex/s/b', tag: 'rex:b' };
-  const linkedReply = { title: 'Morning briefing', body: 'Replied', path: '/chat/c', tag: 'c' };
+
+  seat(WITH_REX);
+  push.announce(rex);
+  seat(AT_MAC);
+
+  const sent = apns.nextRequest();
 
   push.announce(rex);
-  expect(await push.relay(mac, rex)).toBe(true);
-  await push.fire();
-  expect(apns.requests).toEqual([]);
+  await sent;
 
-  expect(await push.relay(mac, linkedReply)).toBe(true);
-  show({ chats: [chat('waiting')] });
-  await push.fire();
+  expect(apns.requests).toHaveLength(1);
+  expect(desktop.shown).toEqual([]);
+});
+
+it('sends on a linked instance’s notice whatever the desktop app here shows, since it shows only its own', async () => {
+  const { push, apns, seat } = await phones();
+
+  await push.registerPhone(phoneOf(phoneToken, 'production'));
+  seat(WITH_REX);
+  desktopApp(push);
+
+  const mac = 'https://pi-mac.example.com';
+
+  expect(
+    await push.relay(mac, { title: 'Done', body: 'All green', path: '/rex/s/b', tag: 'r' }),
+  ).toBe(true);
+  expect(
+    await push.relay(mac, { title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' }),
+  ).toBe(true);
   expect(apns.requests).toHaveLength(2);
-
-  desks = [{ instance: 'MacBook', rex: false }];
-  expect(await push.relay(mac, rex)).toBe(true);
-  desks = [];
-  expect(await push.relay(mac, rex)).toBe(true);
-  expect(apns.requests).toHaveLength(4);
 });
 
 it('limits how many notices one linked instance has sent on each minute', async () => {
@@ -1233,7 +1246,7 @@ it('keeps notices about the conversation in view, or ticket news while the deskt
 
   push.presence({ page: 'ios-0123456789abcdef' });
   seat(AT_MAC);
-  push.presence(DESKTOP);
+  desktopApp(push);
   show({ tickets: [{ ...staged('blocked', 'plan'), blocker: 'Which branch?' }] });
   await push.fire();
 

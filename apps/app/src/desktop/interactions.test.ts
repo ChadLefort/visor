@@ -18,7 +18,7 @@ const notification = {
   id: 'PROJ-123:approval:Implement:2',
   title: 'Approval required',
   body: 'Review this stage.',
-  target: { ticket: 'PROJ-123' },
+  target: { path: '/development/PROJ-123' },
 };
 
 test('macOS permission actions and status checks stay on the trusted local page', async () => {
@@ -147,14 +147,18 @@ const fixture = () => {
   return { host, send, notified, dismissed, scripts, activations: () => activations };
 };
 
-test('notification clicks open their ticket once and dismissals only touch sent notifications', async () => {
+test('notification clicks open their page once and dismissals only touch sent notifications', async () => {
   const f = fixture();
 
-  f.send('notify', { ...notification, target: { ticket: 'https://evil.invalid' } });
+  f.send('notify', { ...notification, target: { path: 'https://evil.invalid' } });
   expect(f.notified).toEqual([]);
 
   f.send('notify', notification);
-  f.send('notify', { ...notification, id: 'PROJ-124:blocked', target: { ticket: 'PROJ-124' } });
+  f.send('notify', {
+    ...notification,
+    id: 'PROJ-124:blocked',
+    target: { path: '/development/PROJ-124' },
+  });
   f.send('dismiss', 'unrelated');
   f.send('dismiss', notification.id);
   expect(f.dismissed).toEqual([notification.id]);
@@ -164,14 +168,14 @@ test('notification clicks open their ticket once and dismissals only touch sent 
   f.host.clickNotification('PROJ-124:blocked');
   f.host.clickNotification('PROJ-124:blocked');
   expect(f.activations()).toBe(1);
-  expect(f.scripts.at(-1)).toContain('"target":{"ticket":"PROJ-124"}');
+  expect(f.scripts.at(-1)).toContain('"target":{"path":"/development/PROJ-124"}');
 
   f.send('permission');
   await Bun.sleep(0);
   expect(f.scripts.at(-1)).toContain('"permission":"denied"');
 });
 
-test('a reminder opens its event or todo page, and only those pages', () => {
+test('a notice opens a page of this Visor, and nothing elsewhere or for a Rex pane', () => {
   const f = fixture();
 
   const reminder = {
@@ -182,10 +186,11 @@ test('a reminder opens its event or todo page, and only those pages', () => {
   };
 
   for (const path of [
-    '/settings',
     'https://evil.invalid/calendar?x',
     '//evil.invalid',
-    '/calendar',
+    String.raw`/\evil.invalid`,
+    'calendar',
+    '/rex/session/block',
   ]) {
     f.send('notify', { ...reminder, id: path, target: { path } });
   }
@@ -438,7 +443,7 @@ test("another instance's token only switches, even sent straight to the host", (
   expect(f.notified).toEqual([notification.id]);
 });
 
-test('a notification clicked while another instance is shown comes home to its ticket', () => {
+test('a notification clicked while another instance is shown comes home to its page', () => {
   const opened: string[] = [];
   const scripts: string[] = [];
   const tower = 'https://visor-tower.example.com';
@@ -463,37 +468,8 @@ test('a notification clicked while another instance is shown comes home to its t
   host.receive({ token, kind: 'switch', payload: tower });
   host.clickNotification(notification.id);
 
-  expect(opened).toEqual([`${tower}/`, `${origin}/?open=PROJ-123`]);
+  expect(opened).toEqual([`${tower}/`, `${origin}/development/PROJ-123`]);
   expect(scripts).toEqual([]);
-});
-
-test('a reminder clicked while another instance is shown comes home to its page', () => {
-  const opened: string[] = [];
-  const tower = 'https://visor-tower.example.com';
-
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
-    execute: () => {},
-    instances: () => [
-      { name: 'This Mac', url: origin },
-      { name: 'Tower', url: tower },
-    ],
-    adapter: { activate: () => {}, notify: () => {}, open: (url) => opened.push(url) },
-  });
-
-  const path = '/todos?todo=todo-12345678-1234-4234-8234-123456789abc';
-
-  host.receive({
-    token,
-    kind: 'notify',
-    payload: { id: 'todo-1', title: 'Water the plants is due', body: 'Due', target: { path } },
-  });
-  host.receive({ token, kind: 'switch', payload: tower });
-  host.clickNotification('todo-1');
-
-  expect(opened).toEqual([`${tower}/`, `${origin}${path}`]);
 });
 
 test("the bridge removes Electrobun's history overrides, which drop changes made with ⌘ held", () => {

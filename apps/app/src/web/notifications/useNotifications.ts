@@ -1,32 +1,18 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
-import {
-  calendarInput,
-  calendarNeedPath,
-  createReminderQueue,
-} from '@visor/shared/needs-you-calendar';
-import { newNotices, taskNotices } from '@visor/shared/notices';
-import type { NoticeTarget } from '@visor/shared/notices';
+import { taskNotices } from '@visor/shared/notices';
 import { call, errorText } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import { hc } from 'hono/client';
-import { useEffect, useRef, useState } from 'react';
-import type { RefObject } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from 'zustand';
 
 import type { NoticesApp } from '~/server/notices/route';
 import { updateDashboard } from '~/web/data/update-dashboard';
 import { preferences } from '~/web/preferences/store';
 import { desktopBridge, useDesktopBridge } from '~/web/shared/desktop-bridge';
-import { browserTimeZone } from '~/web/shared/time-zone';
-import { useNow } from '~/web/shared/useNow';
 
-import {
-  deliverBrowserNotification,
-  nativeNotificationSupport,
-  systemNotificationSupport,
-} from './browser-notifications';
-import type { NotificationDelivery, SystemNotice } from './browser-notifications';
+import { systemNotificationSupport } from './browser-notifications';
 import { pushSupport, subscribePush, unsubscribePush } from './push-subscription';
 
 const requestPermission = async () => {
@@ -47,69 +33,12 @@ const requestPermission = async () => {
   return '';
 };
 
-const canDeliver = () => {
-  if (!systemNotificationSupport()) return false;
-
-  if (!nativeNotificationSupport() && Notification.permission !== 'granted') return false;
-
-  return !(document.visibilityState === 'visible' && document.hasFocus());
-};
-
-type Deliveries = Map<string, NotificationDelivery>;
-
-const closeUnwanted = (deliveries: Deliveries, wanted: Set<string>) => {
-  for (const [id, delivery] of deliveries) {
-    if (!wanted.has(id)) {
-      delivery.close();
-      deliveries.delete(id);
-    }
-  }
-};
-
-type DeliverOptions = {
-  wanted: RefObject<Set<string>>;
-  deliveries: Deliveries;
-  open: RefObject<(target: NoticeTarget) => void>;
-};
-
-const deliver = (notices: SystemNotice[], { wanted, deliveries, open }: DeliverOptions) => {
-  for (const notice of notices) {
-    void deliverBrowserNotification(notice, () => open.current(notice.target))
-      .then((delivery) => {
-        if (!wanted.current.has(notice.id)) delivery.close();
-        else deliveries.set(notice.id, delivery);
-      })
-      .catch(() => {
-        if (wanted.current.has(notice.id)) {
-          toast.error("Couldn't show a system notification", {
-            detail: 'Notifications are still listed here.',
-          });
-        }
-      });
-  }
-};
-
 const usePushSubscription = (enabled: boolean) => {
-  const [pushed, setPushed] = useState(false);
-
   useEffect(() => {
     if (!enabled || !pushSupport() || Notification.permission !== 'granted') return;
 
-    let current = true;
-
-    void subscribePush()
-      .then(() => {
-        if (current) setPushed(true);
-      })
-      .catch(() => {});
-
-    return () => {
-      current = false;
-      setPushed(false);
-    };
+    void subscribePush().catch(() => {});
   }, [enabled]);
-
-  return pushed;
 };
 
 const enablePreference = async (setError: (error: string) => void) => {
@@ -146,7 +75,8 @@ export const useNotificationPreference = () => {
   const native = Boolean(useDesktopBridge()?.capabilities.notifications);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const pushed = usePushSubscription(enabled);
+
+  usePushSubscription(enabled);
 
   const enable = async () => {
     setError('');
@@ -185,7 +115,7 @@ export const useNotificationPreference = () => {
     preferences.setState({ notifications: false });
   };
 
-  return { enabled, pushed, error, toggle, enable, pending, native };
+  return { enabled, error, toggle, enable, pending, native };
 };
 
 const api = hc<NoticesApp>('/api');
@@ -201,110 +131,8 @@ export const useClearNotices = () => {
   });
 };
 
-type ReminderQueue = ReturnType<typeof createReminderQueue>;
+export const useNotifications = (dashboard: Dashboard | undefined) => {
+  const { enabled, error, toggle } = useNotificationPreference();
 
-// Events about to start and todos that came due, as the owner's switches allow, less what this
-// instance leaves to the linked leader.
-const reminderNotices = (dashboard: Dashboard, now: number, queue: ReminderQueue): SystemNotice[] =>
-  queue(
-    calendarInput(dashboard, { now, timeZone: browserTimeZone() }),
-    dashboard.reminderNotices,
-  ).map((need) => ({
-    id: need.id,
-    title: need.target.kind === 'todo' ? `${need.title} is due` : `${need.title} · ${need.action}`,
-    body: `${need.label} · ${need.reason}`,
-    target: { path: calendarNeedPath(need.target) },
-  }));
-
-type SyncState = {
-  initialized: RefObject<boolean>;
-  seen: RefObject<Set<string>>;
-  reminded: RefObject<Set<string>>;
-  queue: ReminderQueue;
-  enabled: boolean;
-  pushed: boolean;
-} & DeliverOptions;
-
-const syncNotices = (dashboard: Dashboard, now: number, state: SyncState) => {
-  const { initialized, seen, reminded, queue, enabled, pushed, ...options } = state;
-  const current = taskNotices(dashboard);
-  const reminders = reminderNotices(dashboard, now, queue);
-  const pending = new Set([...current, ...reminders].map((notice) => notice.id));
-  const fresh = newNotices(seen.current, current);
-  const freshReminders = reminders.filter((notice) => !reminded.current.has(notice.id));
-  const first = !initialized.current;
-
-  for (const notice of reminders) reminded.current.add(notice.id);
-
-  initialized.current = true;
-  // One set for the hook's life, so taking everything back at unmount reaches what's in flight.
-  options.wanted.current.clear();
-
-  if (enabled) for (const id of pending) options.wanted.current.add(id);
-
-  closeUnwanted(options.deliveries, options.wanted.current);
-
-  if (first || !enabled) return;
-
-  // With push on, the server sends these even while the app is closed.
-  const browser = !pushed && canDeliver();
-
-  if (browser) deliver(fresh, options);
-
-  // oxlint-disable-next-line visor/comments
-  // The server sends no reminder to a phone while the owner is at this Mac with the desktop app
-  // telling them, so the app shows them itself, in front or not, as it does a ticket's notice
-  // while it's behind.
-  if (browser || nativeNotificationSupport()) deliver(freshReminders, options);
-};
-
-export const useNotifications = (
-  dashboard: Dashboard | undefined,
-  onOpen: (target: NoticeTarget) => void,
-) => {
-  const { enabled, pushed, error, toggle } = useNotificationPreference();
-  const now = useNow();
-  const initialized = useRef(false);
-  const seen = useRef(new Set<string>());
-  const reminded = useRef(new Set<string>());
-  // Made once, as it remembers reminders held for the linked leader.
-  const [queue] = useState(createReminderQueue);
-  const deliveries = useRef<Deliveries>(new Map());
-  const wanted = useRef(new Set<string>());
-  const open = useRef(onOpen);
-  const notices = dashboard ? taskNotices(dashboard) : [];
-
-  useEffect(() => {
-    open.current = onOpen;
-  }, [onOpen]);
-
-  useEffect(() => {
-    if (!dashboard) return;
-
-    syncNotices(dashboard, now, {
-      initialized,
-      seen,
-      reminded,
-      queue,
-      enabled,
-      pushed,
-      wanted,
-      deliveries: deliveries.current,
-      open,
-    });
-  }, [dashboard, now, enabled, pushed, queue]);
-
-  useEffect(() => {
-    const owned = deliveries.current;
-    const pending = wanted.current;
-
-    return () => {
-      for (const delivery of owned.values()) delivery.close();
-
-      owned.clear();
-      pending.clear();
-    };
-  }, []);
-
-  return { notices, enabled, error, toggle };
+  return { notices: dashboard ? taskNotices(dashboard) : [], enabled, error, toggle };
 };

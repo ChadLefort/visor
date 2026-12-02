@@ -131,7 +131,7 @@ const NotificationContent: FC<NotificationContentProps> = ({
 );
 
 export const Notifications: FC<NotificationsProps> = ({ dashboard, onOpen }) => {
-  const { notices, enabled, error, toggle } = useNotifications(dashboard, onOpen);
+  const { notices, enabled, error, toggle } = useNotifications(dashboard);
   const clear = useClearNotices();
   // Anchoring to the whole action group lines the popover up with the page's right edge.
   const anchor = useRef<Element | null>(null);

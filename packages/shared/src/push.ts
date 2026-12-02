@@ -125,10 +125,22 @@ export const PushNoticeSchema = z.strictObject({
 
 export type PushNotice = z.infer<typeof PushNoticeSchema>;
 
+export const PUSH_NOTICES_PATH = '/api/push/notices';
+
+export const ShownNoticeSchema = z.extend(PushNoticeSchema, {
+  instance: z.optional(
+    z.strictObject({
+      url: z.string().check(z.maxLength(500)),
+      name: z.string().check(z.maxLength(200)),
+    }),
+  ),
+});
+
+export type ShownNotice = z.infer<typeof ShownNoticeSchema>;
+
 export const PushPresenceSchema = z.strictObject({
   page: z.string().check(z.regex(/^[\w-]{8,64}$/)),
   conversation: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),
-  notifies: z.optional(z.literal(true)),
 });
 
 export type PushPresence = z.infer<typeof PushPresenceSchema>;

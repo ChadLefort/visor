@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { Dashboard } from './dashboard';
-import { newNotices, notificationUrl, taskNotices, ticketNoticeId } from './notices';
+import { isNoticePath, newNotices, notificationUrl, taskNotices, ticketNoticeId } from './notices';
 import type { Ticket } from './types';
 
 const dashboard = (...tickets: Ticket[]): Dashboard => ({
@@ -147,4 +147,20 @@ describe('split notices', () => {
       taskNotices(dashboard({ ...coding, runOf: { key: 'PROJ-9', summary: 'Split' } })),
     ).toEqual([]);
   });
+});
+
+test('a notice opens only a page of its own Visor, and never a Rex pane', () => {
+  for (const path of ['/chat/chat-1', '/development/PROJ-1', '/calendar?date=2026-11-07', '/bot']) {
+    expect(isNoticePath(path)).toBe(true);
+  }
+
+  for (const path of [
+    'https://evil.invalid',
+    '//evil.invalid',
+    String.raw`/\evil.invalid`,
+    'chat',
+    '/rex/s/b',
+  ]) {
+    expect(isNoticePath(path)).toBe(false);
+  }
 });

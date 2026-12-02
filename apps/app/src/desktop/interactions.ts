@@ -1,7 +1,7 @@
 import type { LaunchColors } from '@visor/shared/appearance/launch-colors';
 import type { WindowLook } from '@visor/shared/appearance/window-look';
 import type { Instance } from '@visor/shared/instances';
-import { isReminderPath } from '@visor/shared/needs-you-calendar';
+import { isNoticePath } from '@visor/shared/notices';
 import type { ViewId } from '@visor/shared/views';
 import * as z from 'zod/mini';
 
@@ -10,16 +10,14 @@ import type { DesktopMenuAction, MenuKeys } from './menu';
 
 const text = (max: number) => z.string().check(z.minLength(1), z.maxLength(max));
 
+// oxlint-disable-next-line visor/comments
 // Native ids carry the notice id, which the notifier helper hands back when one is clicked. A
-// notice opens its ticket or chat, or a reminder's event in Calendar or todo in Todos.
+// notice opens its page in this Visor.
 export const DesktopNotificationSchema = z.object({
   id: text(400),
   title: text(200),
   body: text(2000),
-  target: z.union([
-    z.object({ ticket: text(200).check(z.regex(/^[A-Za-z0-9_-]+$/)) }),
-    z.object({ path: text(1000).check(z.refine(isReminderPath)) }),
-  ]),
+  target: z.object({ path: text(1000).check(z.refine(isNoticePath)) }),
 });
 
 export type DesktopNotification = z.infer<typeof DesktopNotificationSchema>;

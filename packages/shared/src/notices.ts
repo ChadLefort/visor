@@ -1,5 +1,6 @@
 import type { Dashboard } from './dashboard';
 import { runWaitingWords } from './orchestration';
+import { isRexNoticePath } from './rex';
 import { isTicketKey } from './tasks/local-tasks';
 import { needsOwnerDecision, stageNameOf } from './types';
 import type { Ticket, TicketState } from './types';
@@ -104,6 +105,12 @@ export const taskNotices = (
 
 export const taskNoticeIds = (tickets: readonly TicketState[], now = Date.now()) =>
   pending(tickets, () => '', now).map((item) => item.id);
+
+// oxlint-disable-next-line visor/comments
+// A backslash reads as a slash in a URL, so "/\\host" would leave Visor like "//host" does. A Rex
+// pane has no page; Rex itself tells the owner about it.
+export const isNoticePath = (path: string) =>
+  /^\/(?![/\\])[^\s\\]*$/.test(path) && !isRexNoticePath(path);
 
 export const notificationUrl = (target: NotificationTarget) =>
   `/development/${encodeURIComponent(target.ticket)}`;
