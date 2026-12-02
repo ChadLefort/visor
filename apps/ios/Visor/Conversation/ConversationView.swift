@@ -10,6 +10,7 @@ struct ConversationView: View {
   @AppStorage(ConversationTab.storageKey) private var panelTab = ConversationTab.details.rawValue
   @State private var sideChat: String?
   @State private var splitting = false
+  @State private var prompt: ConversationPrompt?
   @FocusState private var composing: Bool
   @State private var composerOpen = false
   @State private var draftImages: [ImageAttachment] = []
@@ -23,20 +24,18 @@ struct ConversationView: View {
     let draftKey = DraftStore.chatKey(key, instance: instance?.id)
     let saved = DraftStore.shared.draft(for: draftKey)
     let savedImages = DraftStore.shared.images(for: draftKey)
+    let model = ConversationModel(key: key, instance: instance)
 
+    model.quote = DraftStore.shared.quote(for: draftKey)
     self.draftKey = draftKey
-    _model = State(initialValue: ConversationModel(key: key, instance: instance))
+    _model = State(initialValue: model)
     _commitLinks = State(initialValue: CommitLinks(key: key))
     _draft = State(initialValue: saved)
     _draftImages = State(initialValue: savedImages)
-    _composerOpen = State(initialValue: !saved.isEmpty || !savedImages.isEmpty)
+    _composerOpen = State(initialValue: !saved.isEmpty || !savedImages.isEmpty || model.quote != nil)
   }
 
-  private var checkout: String? {
-    guard let ticket = model.ticket else { return nil }
-
-    return ticket.workspace ?? (ticket.kind == .chat ? ticket.repository : nil)
-  }
+  private var checkout: String? { model.ticket?.checkout }
 
   private var hasCheckout: Bool { checkout != nil }
 
@@ -129,6 +128,19 @@ struct ConversationView: View {
     .onChange(of: draftImages) { _, next in
       DraftStore.shared.setImages(next, for: draftKey)
     }
+    .onChange(of: model.quote) { _, next in
+      DraftStore.shared.setQuote(next, for: draftKey)
+    }
+    .task(id: app.conversationAsk) {
+      guard let asked = app.conversationAsk, asked.key == model.key, model.instance == nil else { return }
+
+      app.conversationAsk = nil
+
+      switch asked.what {
+      case .prompt(let next): prompt = next
+      case .git: openPanel(.changes)
+      }
+    }
   }
 
   private var transcript: some View {
@@ -220,7 +232,7 @@ struct ConversationView: View {
         Button("Details", systemImage: "sidebar.right") { openPanel(.details) }
       }
       if model.instance == nil, let ticket = model.ticket {
-        ToolbarItem(placement: .topBarTrailing) { ConversationActionsMenu(item: ticket) }
+        ToolbarItem(placement: .topBarTrailing) { ConversationActionsMenu(item: ticket, prompt: $prompt) }
       }
     }
     .overlay(alignment: .top) {

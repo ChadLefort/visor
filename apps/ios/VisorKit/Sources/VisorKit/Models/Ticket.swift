@@ -184,6 +184,8 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
 
   public var isArchived: Bool { archivedAt != nil }
 
+  public var checkout: String? { workspace ?? (isChat ? repository : nil) }
+
   public var chatTickets: [LinkedTicket] {
     var seen = Set<String>()
 

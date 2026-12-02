@@ -28,20 +28,3 @@ struct ConversationRow: View {
     }
   }
 }
-
-struct ConversationSwipes: View {
-  @Environment(AppModel.self) private var app
-  let item: Ticket
-
-  var body: some View {
-    Button("Archive", systemImage: "archivebox") { app.archive(item.key) }
-      .tint(Palette.blue)
-
-    Menu {
-      SnoozeOptions(key: item.key)
-    } label: {
-      Label("Snooze", systemImage: "alarm")
-    }
-    .tint(Palette.active)
-  }
-}

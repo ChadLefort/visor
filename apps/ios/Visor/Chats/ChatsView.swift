@@ -4,6 +4,7 @@ import VisorKit
 struct ChatsView: View {
   @Environment(AppModel.self) private var app
   @State private var query = ""
+  @State private var filters: Set<ChatFilter> = []
   @State private var showAll = false
   @AppStorage("foldedSections") private var foldedKeys = ""
   @State private var editing: Project?
@@ -11,7 +12,7 @@ struct ChatsView: View {
   var body: some View {
     List {
       if let dashboard = app.dashboard {
-        let open = dashboard.conversations.filter { !$0.isArchived && matches($0) }
+        let open = ChatFilter.apply(filters, to: listed.filter(matches))
         let waiting = app.live.needs.rows.compactMap(\.conversation)
         let needs = waiting.compactMap { key in open.first { $0.key == key } }
         let snoozed = open.filter { $0.snoozed != nil }
@@ -55,7 +56,7 @@ struct ChatsView: View {
           }
         }
 
-        ForEach(sorted.groups.filter { query.isEmpty || !$0.chats.isEmpty }) { group in
+        ForEach(sorted.groups.filter { !narrowed || !$0.chats.isEmpty }) { group in
           Section {
             if !folded.contains(group.project.path) {
               ForEach(group.chats) { row($0, background: group.project.rowBackground) }
@@ -89,7 +90,9 @@ struct ChatsView: View {
           }
         }
 
-        ForEach(app.group.now.filter { $0.error != nil || !linked($0).isEmpty }) { now in
+        // oxlint-disable-next-line visor/comments
+        // Linked items don't say what started them, so filters leave other Visors out.
+        ForEach(app.group.now.filter { filters.isEmpty && ($0.error != nil || !linked($0).isEmpty) }) { now in
           Section {
             if !folded.contains(now.instance.url) {
               if let error = now.error {
@@ -152,6 +155,9 @@ struct ChatsView: View {
     .sensoryFeedback(.impact, trigger: editing) { $1 != nil }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
+        ChatFilterMenu(chosen: $filters, items: listed)
+      }
+      ToolbarItem(placement: .topBarTrailing) {
         Button("New chat", systemImage: "square.and.pencil") {
           app.compose = NewChatRequest()
         }
@@ -163,6 +169,10 @@ struct ChatsView: View {
   private static let needsKey = "needs"
   private static let chatsKey = "chats"
   private static let snoozedKey = "snoozed"
+
+  private var listed: [Ticket] { (app.dashboard?.conversations ?? []).filter { !$0.isArchived } }
+
+  private var narrowed: Bool { !query.isEmpty || !filters.isEmpty }
 
   private var folded: Set<String> { Set(foldedKeys.split(separator: "\n").map(String.init)) }
 
@@ -199,8 +209,7 @@ struct ChatsView: View {
       ConversationRow(item: item, trailing: trailing, icon: icon)
     }
     .listRowBackground(background)
-    .swipeActions { ConversationSwipes(item: item) }
-    .conversationMenu(item)
+    .conversationMenu(item, swipes: true)
   }
 }
 

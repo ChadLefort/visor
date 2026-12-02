@@ -45,6 +45,7 @@ final class DraftStore {
 
   private var drafts: DraftCache<String>
   private var chatImages = DraftCache<[ImageAttachment]>(limit: 16)
+  private var quotes = DraftCache<String>(limit: 16)
 
   private init() {
     let saved = UserDefaults.standard.dictionary(forKey: Self.storageKey) as? [String: String] ?? [:]
@@ -87,10 +88,23 @@ final class DraftStore {
     }
   }
 
+  func quote(for key: String) -> String? {
+    quotes[key]
+  }
+
+  func setQuote(_ quote: String?, for key: String) {
+    if let quote {
+      quotes.set(quote, for: key)
+    } else {
+      quotes.remove(key)
+    }
+  }
+
   /// Drops every draft, as signing out does: they're the owner's words, kept in the clear.
   func forget() {
     drafts = DraftCache(limit: 64)
     chatImages = DraftCache(limit: 16)
+    quotes = DraftCache(limit: 16)
     UserDefaults.standard.removeObject(forKey: Self.storageKey)
   }
 
