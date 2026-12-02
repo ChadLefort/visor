@@ -35,7 +35,7 @@ private struct ConversationPrompts: ViewModifier {
     content
       .onChange(of: prompt) { _, next in
         if next == .rename { title = item.summary }
-        if next == .deleteTask { deleting = app.dashboard?.localTask(item.key) }
+        deleting = next == .deleteTask ? app.dashboard?.localTask(item.key) : nil
       }
       .alert("Rename chat", isPresented: showing(.rename)) {
         TextField("Title", text: $title)

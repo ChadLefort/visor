@@ -26,7 +26,10 @@ struct RemoveWithRunsSheet: View {
           Section {
             Toggle(choice.label, isOn: Binding(get: { withRuns }, set: { chosen = $0 })).tint(Palette.accent)
           } footer: {
-            Text(withRuns ? choice.description : "Left off, its runs stay as conversations of their own.")
+            Text(
+              withRuns
+                ? choice.description : "\(choice.description) Left off, its runs stay as conversations of their own."
+            )
           }
           .listRowBackground(Palette.panel)
         } else if removable == nil && problem == nil {

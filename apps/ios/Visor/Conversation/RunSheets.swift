@@ -173,9 +173,11 @@ struct MoveRunSheet: View {
     .task {
       guard let project = run.project ?? model.ticket?.repository, let client = model.client else { return }
 
-      // oxlint-disable-next-line visor/comments
-      // As on the web, an instance whose answer didn't come reads as Can't tell and can still be picked.
-      answers = try? await client.runInstances(project: project)
+      do {
+        answers = try await client.runInstances(project: project)
+      } catch {
+        problem = error.localizedDescription
+      }
     }
   }
 
