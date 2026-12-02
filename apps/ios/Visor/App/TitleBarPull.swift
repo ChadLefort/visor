@@ -7,6 +7,7 @@ import UIKit
 struct TitleBarPull: UIViewRepresentable {
   let pulling: (CGFloat) -> Void
   let pulled: (Bool) -> Void
+  // swiftlint:disable:next unused_declaration - a new tab makes SwiftUI call updateUIView, which attaches to that tab's bar
   let tab: Place
 
   func makeUIView(context: Context) -> Finder {

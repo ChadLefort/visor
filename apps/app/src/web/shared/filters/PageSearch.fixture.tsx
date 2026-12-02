@@ -27,6 +27,7 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import { GithubSearchSchema } from '~/web/github/filters';
 import { GithubView } from '~/web/github/GithubView';
+import { everyPullOptions } from '~/web/github/queries';
 import { JiraView } from '~/web/jira/JiraView';
 import { boardIssuesOptions, boardSubtasksOptions } from '~/web/jira/queries';
 import { JiraSearchSchema } from '~/web/jira/search';
@@ -125,6 +126,7 @@ export const pageSearchClient = (stack?: string | null) => {
   client.setQueryData(['jira', 'search', 'dialog'], issues);
   client.setQueryData(['jira', 'search', 'keyboard'], issues);
   client.setQueryData(['github', 'pulls'], { login: 'owner', authored: shown, reviewing: shown });
+  client.setQueryData(everyPullOptions('open').queryKey, shown);
   client.setQueryData(['github', 'runs'], runs);
 
   return client;

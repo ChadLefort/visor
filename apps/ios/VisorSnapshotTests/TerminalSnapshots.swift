@@ -34,5 +34,5 @@ private struct FocusedComposer: View {
   let host: TerminalHost
   @FocusState private var focused: Bool
 
-  var body: some View { TerminalComposer(host: host, focused: $focused) }
+  var body: some View { TerminalComposer(host: host, harness: nil, focused: $focused) }
 }

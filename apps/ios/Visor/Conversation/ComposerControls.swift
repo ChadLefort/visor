@@ -68,6 +68,7 @@ struct ComposerCard<Chips: View>: View {
   var showDictationAlert = true
   @Environment(\.composerCaret) private var caretEye
   var caret: Binding<TextSelection?>?
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var ownCaret: TextSelection?
   @State private var fieldWidth: CGFloat = 0
 

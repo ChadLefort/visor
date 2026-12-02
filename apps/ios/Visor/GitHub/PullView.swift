@@ -8,6 +8,7 @@ struct PullView: View {
   let number: Int
   @State private var pull = Resource<GithubPullDetail>()
   @State private var toggled: Set<Int> = []
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var showsChecks = false
 
   var body: some View {
