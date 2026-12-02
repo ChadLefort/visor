@@ -7,6 +7,8 @@ struct TerminalsView: View {
   static let cardCorner: CGFloat = 22
 
   @Environment(AppModel.self) private var app
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @AppStorage(TerminalSettings.collapsedRexSessions) private var collapsedIDs = ""
 
   var body: some View {
     ScrollView {
@@ -49,16 +51,21 @@ struct TerminalsView: View {
       TerminalCard("Rex") { TerminalNote("No Rex sessions yet. New starts one.") }
     } else if let rex = app.rex.sessions, rex.available {
       ForEach(rex.sessions) { session in
+        let expanded = !collapsed.contains(session.id)
+
         TerminalCard(session.id == rex.sessions.first?.id ? "Rex" : nil) {
-          sessionRow(session).rexSessionMenu(session)
+          sessionRow(session, expanded: expanded) { toggle(session.id, among: rex.sessions) }
+            .rexSessionMenu(session)
 
-          ForEach(Array(session.windows.enumerated()), id: \.element.id) { index, window in
-            if let block = app.rex.highlighted(in: window) {
-              tabRow(window, number: index + 1, session: session, shown: block)
+          if expanded {
+            ForEach(Array(session.windows.enumerated()), id: \.element.id) { index, window in
+              if let block = app.rex.highlighted(in: window) {
+                tabRow(window, number: index + 1, session: session, shown: block)
 
-              if window.panes.count > 1 {
-                ForEach(Array(window.panes.enumerated()), id: \.element.id) { number, pane in
-                  paneRow(pane, number: number + 1, in: window, session: session)
+                if window.panes.count > 1 {
+                  ForEach(Array(window.panes.enumerated()), id: \.element.id) { number, pane in
+                    paneRow(pane, number: number + 1, in: window, session: session)
+                  }
                 }
               }
             }
@@ -95,24 +102,43 @@ struct TerminalsView: View {
     await agents
   }
 
-  @ViewBuilder
-  private func sessionRow(_ session: RexSessions.Session) -> some View {
-    let label = HStack(spacing: 12) {
-      Image(systemName: "rectangle.stack").foregroundStyle(Palette.accent).frame(width: 24)
+  private var collapsed: Set<String> { Set(collapsedIDs.split(separator: "\n").map(String.init)) }
 
-      VStack(alignment: .leading, spacing: 2) {
-        Text(session.name).font(.body.weight(.semibold)).foregroundStyle(Palette.text)
-        Text(session.windows.count == 1 ? "1 tab" : "\(session.windows.count) tabs")
-          .font(.caption)
-          .foregroundStyle(Palette.muted)
+  private func toggle(_ id: String, among sessions: [RexSessions.Session]) {
+    let kept = collapsed.symmetricDifference([id]).intersection(sessions.map(\.id))
+
+    withAnimation(reduceMotion ? nil : .snappy) { collapsedIDs = kept.sorted().joined(separator: "\n") }
+  }
+
+  private func sessionRow(
+    _ session: RexSessions.Session, expanded: Bool, toggle: @escaping () -> Void
+  )
+    -> some View
+  {
+    Button(action: toggle) {
+      HStack(spacing: 8) {
+        HStack(spacing: 12) {
+          Image(systemName: "rectangle.stack").foregroundStyle(Palette.accent).frame(width: 24)
+
+          VStack(alignment: .leading, spacing: 2) {
+            Text(session.name).font(.body.weight(.semibold)).foregroundStyle(Palette.text)
+            Text(session.windows.count == 1 ? "1 tab" : "\(session.windows.count) tabs")
+              .font(.caption)
+              .foregroundStyle(Palette.muted)
+          }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+
+        Image(systemName: "chevron.right")
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(Palette.dim)
+          .rotationEffect(.degrees(expanded ? 90 : 0))
+          .accessibilityHidden(true)
       }
     }
-
-    if let block = app.rex.focused(in: session.id) {
-      TerminalRow(Route.rexTerminal(session: session.id, block: block)) { label }
-    } else {
-      label.frame(maxWidth: .infinity, alignment: .leading).terminalRowSurface()
-    }
+    .buttonStyle(TerminalRowStyle())
+    .accessibilityLabel(session.name)
+    .accessibilityValue(expanded ? "Expanded" : "Collapsed")
   }
 
   @ViewBuilder

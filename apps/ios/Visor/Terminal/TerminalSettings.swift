@@ -8,6 +8,7 @@ enum TerminalSettings {
   static let padLocked = "terminalPadLocked"
   static let keyBar = "terminalKeyBar"
   static let panelTab = "terminalSnippetGroup"
+  static let collapsedRexSessions = "terminalCollapsedRexSessions"
   static let snippets = "terminalSnippets"
   static let openAgentsInChat = "terminalOpenAgentsInChat"
   static let defaultOpenAgentsInChat = false

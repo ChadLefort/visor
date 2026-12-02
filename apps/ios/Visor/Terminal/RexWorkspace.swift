@@ -162,14 +162,6 @@ final class RexList {
     return window.shown
   }
 
-  func focused(in session: String) -> String? {
-    guard let found = sessions?.sessions.first(where: { $0.id == session }) else { return nil }
-
-    let window = found.windows.first { $0.id == found.active } ?? found.windows.first
-
-    return window.flatMap { highlighted(in: $0) }
-  }
-
   /// Views overlap as one pushes or pops another, so each `follow` pairs with a `stopFollowing`.
   func follow(_ client: VisorClient) {
     followers += 1
