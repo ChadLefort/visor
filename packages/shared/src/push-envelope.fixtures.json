@@ -60,6 +60,19 @@
       },
       {
         "run": {
+          "key": "PROJ-9",
+          "title": "Ship it 🚀 and pair 👩‍💻",
+          "stage": "Review 🔍",
+          "stageId": "review",
+          "stageIndex": 2,
+          "stageCount": 3,
+          "status": "approval",
+          "startedAt": 1795000000
+        },
+        "mac": "hVKzDzoJeEPBqCfRKApw8w"
+      },
+      {
+        "run": {
           "key": "TEST-7",
           "title": "Port the importer",
           "stage": "Plan",
