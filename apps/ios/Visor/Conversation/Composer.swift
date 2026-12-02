@@ -5,6 +5,7 @@ import VisorKit
 struct Composer: View {
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
+  @Environment(\.openURL) private var openURL
   @Binding var text: String
   var focused: FocusState<Bool>.Binding
   @Binding var open: Bool
@@ -18,62 +19,79 @@ struct Composer: View {
   @State private var linking = false
   @State private var mentions = MentionSearch()
   @State private var dictation = Dictation()
+  @State private var skills: [SkillInfo] = []
+  @State private var links: TicketLinks?
+  @State private var showsContext = false
 
   var body: some View {
-    VStack(spacing: 8) {
-      if open || !text.isEmpty || !images.isEmpty || !files.isEmpty {
-        above
-        card
-      } else {
-        if let offer = model.suggestedReplies, model.answering != offer.id {
-          ReplyChips(offer: offer) { model.answer($0, to: offer.id) }
-            .id(offer.id)
-            .transition(.opacity)
+    VStack(spacing: 8) { content }
+      .padding(.horizontal, 12)
+      .padding(.bottom, 6)
+      .animation(.snappy, value: open)
+      .animation(.snappy, value: atLatest)
+      .attachmentPickers($attaching, images: $images, files: $files, client: model.client, link: { linking = true }) {
+        compose()
+      }
+      .onChange(of: focused.wrappedValue) { _, isFocused in
+        if !isFocused && !drafting && !dictation.active {
+          open = false
+          shell = false
         }
+      }
+      .onChange(of: text) { before, typed in
+        if !typed.isEmpty { open = true }
 
-        HStack(spacing: 10) {
-          dock
+        if !shell, before.isEmpty, typed.hasPrefix("!") {
+          shell = true
+          text = String(typed.dropFirst())
+        }
+      }
+      .onChange(of: model.quote) { _, quote in
+        if quote != nil { compose() }
+      }
+      .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
+      .sheet(isPresented: $showsContext) {
+        if let agent = model.agent { ContextSheet(agent: agent).environment(model) }
+      }
+      .onDisappear { dictation.cancel() }
+      .task(id: MentionSearch.query(in: text)) {
+        if let query = MentionSearch.query(in: text) {
+          await mentions.search(
+            query, app: app, client: model.client, folder: model.ticket?.workspace ?? model.ticket?.repository,
+            ticket: model.ticket?.key)
+        }
+      }
+      .task(id: model.client?.server.origin) { await loadCommandSources() }
+  }
 
-          if !atLatest {
-            Button(action: toLatest) {
-              Image(systemName: "arrow.down").font(.system(size: 17, weight: .medium)).frame(width: 48, height: 48)
-            }
-            .foregroundStyle(Palette.text)
-            .glassEffect(Palette.glass.interactive(), in: .circle)
-            .accessibilityLabel("Latest message")
-            .transition(.scale.combined(with: .opacity))
+  private var drafting: Bool {
+    !text.isEmpty || !images.isEmpty || !files.isEmpty || model.quote != nil
+  }
+
+  @ViewBuilder
+  private var content: some View {
+    if open || drafting {
+      above
+      card
+    } else {
+      if let offer = model.suggestedReplies, model.answering != offer.id {
+        ReplyChips(offer: offer) { model.answer($0, to: offer.id) }
+          .id(offer.id)
+          .transition(.opacity)
+      }
+
+      HStack(spacing: 10) {
+        dock
+
+        if !atLatest {
+          Button(action: toLatest) {
+            Image(systemName: "arrow.down").font(.system(size: 17, weight: .medium)).frame(width: 48, height: 48)
           }
+          .foregroundStyle(Palette.text)
+          .glassEffect(Palette.glass.interactive(), in: .circle)
+          .accessibilityLabel("Latest message")
+          .transition(.scale.combined(with: .opacity))
         }
-      }
-    }
-    .padding(.horizontal, 12)
-    .padding(.bottom, 6)
-    .animation(.snappy, value: open)
-    .animation(.snappy, value: atLatest)
-    .attachmentPickers($attaching, images: $images, files: $files, client: model.client, link: { linking = true }) {
-      compose()
-    }
-    .onChange(of: focused.wrappedValue) { _, isFocused in
-      if !isFocused && text.isEmpty && images.isEmpty && files.isEmpty && !dictation.active {
-        open = false
-        shell = false
-      }
-    }
-    .onChange(of: text) { before, typed in
-      if !typed.isEmpty { open = true }
-
-      if !shell, before.isEmpty, typed.hasPrefix("!") {
-        shell = true
-        text = String(typed.dropFirst())
-      }
-    }
-    .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
-    .onDisappear { dictation.cancel() }
-    .task(id: MentionSearch.query(in: text)) {
-      if let query = MentionSearch.query(in: text) {
-        await mentions.search(
-          query, app: app, client: model.client, folder: model.ticket?.workspace ?? model.ticket?.repository,
-          ticket: model.ticket?.key)
       }
     }
   }
@@ -89,8 +107,6 @@ struct Composer: View {
 
   @ViewBuilder
   private var above: some View {
-    let commands = SlashCommands.all(for: model, app: app, btw: onBtw)
-
     ComposerMenus(text: $text, commands: shell ? [] : commands, mentions: shell ? nil : mentions)
 
     if !files.isEmpty {
@@ -117,12 +133,32 @@ struct Composer: View {
   }
 
   private var tray: AttachmentTray? {
-    guard !images.isEmpty else { return nil }
+    guard !images.isEmpty || model.quote != nil else { return nil }
 
     return AttachmentTray(
       items: images.enumerated().map { AttachmentThumb(id: "image-\($0.offset)", picture: .encoded($0.element)) },
       remove: { images.remove(at: $0) },
-      markUp: { if images.indices.contains($0) { images[$0] = $1 } })
+      markUp: { if images.indices.contains($0) { images[$0] = $1 } },
+      comment: model.quote.map { quote in AttachedComment(text: quote) { model.quote = nil } })
+  }
+
+  private var commands: [SlashCommand] {
+    SlashCommands.all(
+      for: model, app: app,
+      sources: ComposerCommandSources(
+        skills: skills, links: links, openURL: openURL, btw: onBtw, showContext: { showsContext = true }))
+  }
+
+  private func loadCommandSources() async {
+    guard let client = model.client else { return }
+
+    let key = model.key
+
+    async let found = try? client.skills()
+    async let linked = try? client.links(of: key)
+
+    skills = await found ?? []
+    links = await linked
   }
 
   @ViewBuilder private var chips: some View {
@@ -166,15 +202,14 @@ struct Composer: View {
       return
     }
 
-    let commands = SlashCommands.all(for: model, app: app, btw: onBtw)
-
     if SlashCommands.run(trimmed, in: commands) {
       text = ""
 
       return
     }
 
-    model.send(trimmed, images: images, files: files)
+    model.send(model.quote.map { Quote.message($0, trimmed) } ?? trimmed, images: images, files: files)
+    model.quote = nil
     text = ""
     images = []
     files = []

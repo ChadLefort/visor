@@ -6,6 +6,7 @@ import VisorKit
 final class ModelCatalog {
   private(set) var models: [ModelOption] = []
   private(set) var defaultModel: ModelOption?
+  private(set) var favorites: Set<ModelReference> = []
   private(set) var problem: String?
   private(set) var loading = false
   private(set) var usage = Resource<[ProviderUsage]>()
@@ -15,6 +16,7 @@ final class ModelCatalog {
     self.client = client
     models = []
     defaultModel = nil
+    favorites = []
     problem = nil
     usage = Resource()
   }
@@ -49,6 +51,24 @@ final class ModelCatalog {
 
     models = choice.models
     defaultModel = choice.defaultModel
+    favorites = Set(choice.favorites)
+  }
+
+  func star(_ model: ModelOption, _ favorite: Bool) async throws {
+    guard let client else { return }
+
+    let reference = ModelReference(model)
+    let before = favorites
+
+    if favorite { favorites.insert(reference) } else { favorites.remove(reference) }
+
+    do {
+      favorites = Set(try await client.favor(reference, favorite))
+    } catch {
+      favorites = before
+
+      throw error
+    }
   }
 
   func loadUsage() async { await usage.load(client) { try await $0.usage() } }

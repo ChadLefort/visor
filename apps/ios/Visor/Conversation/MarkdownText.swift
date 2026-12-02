@@ -8,6 +8,7 @@ struct MarkdownText: View {
   var images = ImagePolicy.none
   var hugs = false
   @Environment(\.commitLinks) private var commits
+  @Environment(\.replyComment) private var comment
 
   var body: some View {
     let blocks = MarkdownBlocks.read(text)
@@ -39,13 +40,9 @@ struct MarkdownText: View {
   private func view(_ block: MarkdownBlock) -> some View {
     switch block {
     case .paragraph(let line):
-      paragraph(words(line))
+      paragraph(line)
     case .heading(let level, let line):
-      words(line, style: level == 1 ? .title3 : level == 2 ? .headline : .body)
-        .font(level == 1 ? .title3.weight(.semibold) : level == 2 ? .headline : .body.weight(.semibold))
-        .foregroundStyle(Palette.text)
-        .textSelection(.enabled)
-        .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
+      heading(level, line)
     case .list(let items):
       VStack(alignment: .leading, spacing: 6) {
         ForEach(Array(items.enumerated()), id: \.offset) { _, item in
@@ -53,7 +50,7 @@ struct MarkdownText: View {
             Text(item.marker)
               .foregroundStyle(item.marker.first?.isNumber == true ? Palette.muted : Palette.text)
               .frame(minWidth: 14, alignment: .leading)
-            paragraph(words(item.text))
+            paragraph(item.text)
           }
           .padding(.leading, CGFloat(item.depth) * 20 + 4)
         }
@@ -63,7 +60,7 @@ struct MarkdownText: View {
     case .table(let rows):
       MarkdownTable(rows: rows, cursor: cursor)
     case .quote(let quoted):
-      paragraph(words(quoted).foregroundStyle(Palette.muted))
+      paragraph(quoted, color: Palette.muted)
         .padding(.leading, 14)
         .overlay(alignment: .leading) { Rectangle().fill(Palette.border).frame(width: 3) }
     case .rule:
@@ -78,13 +75,42 @@ struct MarkdownText: View {
   }
 
   // The web reads Markdown at 1.7 times its size; the system's body leaves about 5 points of that.
-  private func paragraph(_ text: Text) -> some View {
-    text
-      .font(.body)
-      .foregroundStyle(Palette.text)
-      .lineSpacing(5)
-      .textSelection(.enabled)
+  @ViewBuilder
+  private func paragraph(_ line: String, color: Color = Palette.text) -> some View {
+    if let comment, cursor == nil {
+      SelectableLine(
+        text: Self.selectable(line, commits: commits, style: .body, weight: .regular, color: color, lineSpacing: 5),
+        comment: comment
+      )
       .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
+    } else {
+      words(line)
+        .font(.body)
+        .foregroundStyle(color)
+        .lineSpacing(5)
+        .textSelection(.enabled)
+        .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
+    }
+  }
+
+  @ViewBuilder
+  private func heading(_ level: Int, _ line: String) -> some View {
+    let style: UIFont.TextStyle = level == 1 ? .title3 : level == 2 ? .headline : .body
+
+    if let comment, cursor == nil {
+      SelectableLine(
+        text: Self.selectable(
+          line, commits: commits, style: style, weight: .semibold, color: Palette.text, lineSpacing: 0),
+        comment: comment
+      )
+      .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
+    } else {
+      words(line, style: style)
+        .font(level == 1 ? .title3.weight(.semibold) : level == 2 ? .headline : .body.weight(.semibold))
+        .foregroundStyle(Palette.text)
+        .textSelection(.enabled)
+        .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
+    }
   }
 
   private func words(_ line: String, style: UIFont.TextStyle = .body) -> Text {

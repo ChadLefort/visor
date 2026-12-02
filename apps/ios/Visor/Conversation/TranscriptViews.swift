@@ -8,6 +8,7 @@ struct TimelineRow: View {
 
   var body: some View {
     let ask: (String) -> Void = { model.send($0) }
+    let comment = ReplyComment(conversation: model.key) { model.quote = Quote.kept($0) }
 
     switch item {
     case .batch(_, let calls):
@@ -35,8 +36,9 @@ struct TimelineRow: View {
           ThinkingTrace(text: thinking)
         } else if let reply = model.replies?.stored[message.id], !message.text.isEmpty {
           TypingReply(typing: model.typing(reply), text: message.text, images: message.images ?? [], ended: true)
+            .environment(\.replyComment, comment)
         } else if !message.text.isEmpty || !(message.images ?? []).isEmpty {
-          AssistantMessage(text: message.text, images: message.images ?? [])
+          AssistantMessage(text: message.text, images: message.images ?? []).environment(\.replyComment, comment)
         }
       case .system: NoteMessage(message: message)
       case .tool:

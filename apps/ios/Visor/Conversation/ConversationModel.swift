@@ -44,6 +44,7 @@ final class ConversationModel {
   }
   var permission: PermissionRequest? { snapshot?.permission }
   private(set) var answering: String?
+  var quote: String?
 
   func start(_ app: AppModel) async {
     guard stream == nil else { return }

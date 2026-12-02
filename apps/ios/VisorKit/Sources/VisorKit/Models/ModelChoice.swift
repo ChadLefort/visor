@@ -3,22 +3,46 @@ import Foundation
 public struct ModelChoice: Sendable {
   public let models: [ModelOption]
   public let defaultModel: ModelOption?
+  public let favorites: [ModelReference]
 
   public static func load(_ client: VisorClient) async throws -> ModelChoice {
     async let saved = try? client.settings().settings
 
-    let models = try await client.get("/api/models/available", as: Catalog.self).models
+    let catalog = try await client.get("/api/models/available", as: Catalog.self)
+    let models = catalog.models
     let settings = await saved
 
     return ModelChoice(
       models: models,
       defaultModel: models.first {
         $0.provider == settings?["provider"]?.string && $0.id == settings?["model"]?.string
-      } ?? models.first)
+      } ?? models.first,
+      favorites: (catalog.preferences?.favorites ?? []).compactMap(ModelReference.init(rawValue:)))
   }
 
   private struct Catalog: Decodable {
+    struct Preferences: Decodable {
+      let favorites: [String]
+    }
+
     let models: [ModelOption]
+    let preferences: Preferences?
+  }
+}
+
+extension VisorClient {
+  public func favor(_ model: ModelReference, _ favorite: Bool) async throws -> [ModelReference] {
+    nonisolated struct Change: Encodable {
+      let provider: String
+      let modelId: String
+      let favorite: Bool
+    }
+    nonisolated struct Favorites: Decodable { let favorites: [String] }
+
+    let change = Change(provider: model.provider, modelId: model.modelId, favorite: favorite)
+
+    return try await post("/api/model-favorites", change, as: Favorites.self).favorites
+      .compactMap(ModelReference.init(rawValue:))
   }
 }
 

@@ -1,8 +1,8 @@
 import SwiftUI
 import VisorKit
 
-/// Mirrors `composerCommands` in the web app's `composer/commands.ts`;
-/// commands that open desktop panes stay there.
+// oxlint-disable-next-line visor/comments
+/// Mirrors the web's `composer/commands.ts`, leaving out /code, /diff, /fork, /keys, /vim, /progress and /voice.
 struct SlashCommand: Identifiable {
   let name: String
   var typed: String?
@@ -23,30 +23,32 @@ extension SlashCommand {
   }
 }
 
+struct ComposerCommandSources {
+  let skills: [SkillInfo]
+  let links: TicketLinks?
+  let openURL: OpenURLAction
+  let btw: (String) -> Void
+  let showContext: () -> Void
+}
+
 enum SlashCommands {
   @MainActor
-  static func all(for model: ConversationModel, app: AppModel, btw: @escaping (String) -> Void) -> [SlashCommand] {
+  static func all(for model: ConversationModel, app: AppModel, sources: ComposerCommandSources) -> [SlashCommand] {
     guard let ticket = model.ticket, let agent = model.agent else { return [] }
 
-    var commands: [SlashCommand] = []
-
-    if !ticket.isChat {
-      if ticket.status == .approval {
-        commands.append(
-          .init(name: "approve", description: "Approve the \(ticket.stageName) stage") { _ in model.approve() })
+    var commands: [SlashCommand] = [
+      .init("new") { _ in
+        app.compose = NewChatRequest(folder: ticket.repository.map(Project.init(path:)), instance: model.instance)
       }
+    ]
 
-      let auto = ticket.mode == .auto
-
-      commands.append(.init(auto ? "manual" : "auto") { _ in model.setMode(auto ? .manual : .auto) })
-    }
-
+    commands += workflow(ticket, model: model)
     commands += [
       .init("todo") { text in
         if !text.isEmpty { model.addTodo(text) }
       },
       .init("btw") { text in
-        if !text.isEmpty { btw(text) }
+        if !text.isEmpty { sources.btw(text) }
       },
       .init("compact") { text in model.compact(text) },
     ]
@@ -66,12 +68,79 @@ enum SlashCommands {
       commands.append(.init("stop") { _ in model.stopTurn() })
     }
 
-    commands.append(
+    return commands + open(ticket, model: model, app: app, sources: sources)
+      + sources.skills.map { skill in
+        SlashCommand(
+          name: "skill:\(skill.name)", argument: "[request]", description: skill.description, searchOnly: true
+        ) { request in
+          model.send("/skill:\(skill.name)" + (request.isEmpty ? "" : " \(request)"))
+        }
+      }
+  }
+
+  @MainActor
+  private static func workflow(_ ticket: Ticket, model: ConversationModel) -> [SlashCommand] {
+    guard !ticket.isChat else {
+      guard ticket.repository != nil, ticket.workspace == nil else { return [] }
+
+      return [
+        .init(name: "worktree", argument: "<branch>", description: "Move this chat into its own worktree") { branch in
+          guard !branch.isEmpty else { return }
+
+          model.send(
+            "Move into a worktree now: call prepare_workspace with branch \"\(branch)\" and no services, then keep working there."
+          )
+        }
+      ]
+    }
+
+    var commands: [SlashCommand] = []
+
+    if ticket.status == .approval {
+      commands.append(
+        .init(name: "approve", description: "Approve the \(ticket.stageName) stage") { _ in model.approve() })
+    }
+
+    let auto = ticket.mode == .auto
+
+    commands.append(.init(auto ? "manual" : "auto") { _ in model.setMode(auto ? .manual : .auto) })
+
+    return commands
+  }
+
+  @MainActor
+  private static func open(
+    _ ticket: Ticket, model: ConversationModel, app: AppModel, sources: ComposerCommandSources
+  ) -> [SlashCommand] {
+    let inApp = model.instance == nil
+    var commands: [SlashCommand] = [
       .init("copy") { _ in
         if let reply = model.snapshot?.messages.last(where: { $0.role == .assistant && !$0.text.isEmpty }) {
           UIPasteboard.general.string = reply.text
         }
-      })
+      },
+      .init(name: "context", description: "Show what's in the context window") { _ in sources.showContext() },
+    ]
+
+    if let url = sources.links?.github.available {
+      commands.append(
+        .init(name: "pr", description: "Open the pull request") { _ in
+          if inApp, let pull = PullRequestURL.parts(url.absoluteString) {
+            app.path.append(.pull("\(pull.owner)/\(pull.name)", pull.number))
+          } else {
+            sources.openURL(url)
+          }
+        })
+    }
+
+    if let url = sources.links?.jira.available {
+      commands.append(
+        .init(name: "jira", description: "Open the Jira ticket") { _ in
+          if inApp, let key = ticket.shownKey { app.path.append(.jiraIssue(key)) } else { sources.openURL(url) }
+        })
+    }
+
+    commands.append(.init(name: "resume", description: "Find another conversation") { _ in app.paletteOpen = true })
 
     return commands
   }

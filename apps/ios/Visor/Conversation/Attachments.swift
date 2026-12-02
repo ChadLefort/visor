@@ -141,6 +141,7 @@ struct AttachmentTray: View {
   let items: [AttachmentThumb]
   let remove: (Int) -> Void
   var markUp: ((Int, ImageAttachment) -> Void)?
+  var comment: AttachedComment?
   var onDismiss: (() -> Void)?
   @State private var marking: Marking?
 
@@ -154,6 +155,8 @@ struct AttachmentTray: View {
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 8) {
+        if let comment { comment }
+
         ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
           Thumbnail(item: item, open: opener(index, item)) { remove(index) }
         }
@@ -241,6 +244,32 @@ struct AttachmentTray: View {
           .padding(.horizontal, 5).padding(.vertical, 1).background(.black.opacity(0.55), in: .capsule).padding(5)
       }
     }
+  }
+}
+
+struct AttachedComment: View {
+  let text: String
+  let remove: () -> Void
+
+  var body: some View {
+    HStack(alignment: .top, spacing: 6) {
+      Image(systemName: "text.bubble").font(.caption).foregroundStyle(Palette.dim)
+      Text(text).font(.caption).foregroundStyle(Palette.muted).lineLimit(3)
+    }
+    .padding(.leading, 10)
+    .padding(.trailing, 22)
+    .padding(.vertical, 9)
+    .frame(width: 168, height: AttachmentTray.size, alignment: .topLeading)
+    .background(Palette.panelLight, in: .rect(cornerRadius: 14))
+    .overlay(alignment: .topTrailing) {
+      Button(action: remove) {
+        Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Palette.muted)
+          .frame(width: 28, height: 28).contentShape(.rect)
+      }
+      .accessibilityLabel("Remove comment")
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("attached-comment")
   }
 }
 
