@@ -28,6 +28,17 @@ const offerTurn = (agent: AgentState, name: string, on: boolean) => {
   } else delete agent.modelTools;
 };
 
+// oxlint-disable-next-line visor/comments
+// Pi Durable enables only the tools a list names, and an agent definition's `tools` list names
+// the tools its model calls, never the turn its provider asks for.
+const enableTurn = (agent: AgentState, name: string, on: boolean) => {
+  const { tools } = agent;
+
+  if (!Array.isArray(tools) || tools.includes(name) === on) return;
+
+  agent.tools = on ? [...tools, name] : tools.filter((tool) => tool !== name);
+};
+
 // A provider that is the agent keeps its own conversation and summarizes it itself, so Visor's
 // summaries stay off.
 const keepCompactionOff = (agent: AgentState, on: boolean) => {
@@ -49,7 +60,10 @@ const fitToModel = async (tx: Tx, id: ConversationId) => {
   const agent = await tx.doc(AgentDoc, id);
   const { turnTool } = providerTraits(agent.model?.provider);
 
-  for (const name of TURN_TOOLS) offerTurn(agent, name, name === turnTool);
+  for (const name of TURN_TOOLS) {
+    enableTurn(agent, name, name === turnTool);
+    offerTurn(agent, name, name === turnTool);
+  }
 
   keepCompactionOff(agent, turnTool !== undefined);
 };

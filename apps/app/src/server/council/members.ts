@@ -1,6 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { AssistantEntry, defineTask, ToolResultEntry, UsageDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Cursor, TaskId, Tx } from '@earendil-works/pi-durable';
+import { getLogger } from '@logtape/logtape';
 import { APPLY_SLOT } from '@visor/shared/council';
 import type { CouncilMember, CouncilPhase, CouncilSlot } from '@visor/shared/council';
 
@@ -35,6 +36,19 @@ import { conversationSources, resolveSlot } from './sources';
 import type { ConversationSources, CouncilDependencies } from './sources';
 
 export type Role = CouncilMember['role'];
+
+const logger = getLogger(['visor', 'council']);
+
+const logFailure = (run: Pick<StoredCouncilRun, 'id' | 'council'>, member: StoredMember) =>
+  logger.warning('Council {council} {role} {number} on {model} failed: {error}', {
+    council: run.council,
+    run: run.id,
+    role: member.role,
+    number: member.number,
+    model: member.model ?? 'the conversation model',
+    agent: member.agentName,
+    error: member.error,
+  });
 
 type MemberInput = { owner: ConversationId; run: string; member: number; assignment: string };
 
@@ -73,24 +87,32 @@ export const MemberTask = defineTask<MemberInput, { phase: 'work' }, null>({
       if (!child) throw new Error('The council member record is missing.');
 
       const settled = await assign(runtime, child, assignment, `council:${run}:${member}`, context);
+      let failed: Parameters<typeof logFailure> | undefined;
 
       await runtime.commit(async (tx) => {
         const { answered, text } = await answerText(tx, child, settled);
 
         await settleRecord(tx, owner, id, answered, text);
 
-        const stored = findRun((await tx.doc(CouncilDoc, owner)).runs, run)?.members[member];
+        const found = findRun((await tx.doc(CouncilDoc, owner)).runs, run);
+        const stored = found?.members[member];
 
-        if (stored?.state === 'running') {
+        failed = undefined;
+
+        if (found && stored?.state === 'running') {
           Object.assign(stored, await memberStats(tx, child), {
             state: answered ? 'done' : 'failed',
             endedAt: runtime.now(),
             ...(answered ? { output: text } : { error: text.slice(0, 2000) }),
           });
+
+          if (!answered) failed = [{ id: found.id, council: found.council }, { ...stored }];
         }
 
         return TERMINAL;
       }, context);
+
+      if (failed) logFailure(...failed);
     },
   },
   abort: abortTask,
@@ -301,22 +323,38 @@ export const startRole = async (
       ? ({ status: 'waiting', checkpoint: next, on: ids, policy: 'allSettled' } as const)
       : ({ status: 'running', checkpoint: next } as const);
   }, context);
+
+  for (const plan of planned) {
+    const member = run.members[plan.index];
+
+    if ('error' in plan && member) logFailure(run, { ...member, error: plan.error });
+  }
 };
 
-export const settleRole = (runtime: Runtime, runId: string, role: Role, context: Context) =>
-  runtime.commit(async (tx) => {
+export const settleRole = async (runtime: Runtime, runId: string, role: Role, context: Context) => {
+  let stopped: Parameters<typeof logFailure>[] = [];
+
+  await runtime.commit(async (tx) => {
     const run = findRun((await tx.doc(CouncilDoc, runtime.conversationId)).runs, runId);
 
-    for (const member of run?.members ?? []) {
+    stopped = [];
+
+    if (!run) return;
+
+    for (const member of run.members) {
       if (member.role === role && member.state === 'running') {
         Object.assign(member, {
           state: 'failed',
           error: 'It stopped before it answered.',
           endedAt: runtime.now(),
         });
+        stopped.push([{ id: run.id, council: run.council }, { ...member }]);
       }
     }
   }, context);
+
+  for (const each of stopped) logFailure(...each);
+};
 
 export const answeredBy = (run: StoredCouncilRun, role: Role) =>
   run.members.filter((member) => member.role === role && member.state === 'done');

@@ -1,5 +1,6 @@
 import type { AuthEvent, AuthInteraction, AuthPrompt } from '@earendil-works/pi-ai';
 import { getAgentDir, ModelRuntime, SettingsManager } from '@earendil-works/pi-coding-agent';
+import { getLogger } from '@logtape/logtape';
 import { PROVIDER_USAGE_FAMILIES, usageAccountLabel } from '@visor/shared/models/provider-usage';
 import { IMAGE_LOGIN, ProviderIdSchema } from '@visor/shared/setup';
 import type {
@@ -26,6 +27,8 @@ export type LoginRuntime = Pick<
 >;
 
 type PiProvider = ReturnType<LoginRuntime['getProviders']>[number];
+
+const logger = getLogger(['visor', 'setup', 'model-login']);
 
 // The model new tasks start on, for providers whose first listed model isn't the one to use.
 const DEFAULT_MODELS: Record<string, string> = {
@@ -225,6 +228,11 @@ const start = async (
     },
     (error: unknown) => {
       if (!signal.aborted) {
+        logger.warning('Signing in to {provider} with {method} failed: {error}', {
+          provider,
+          method,
+          error,
+        });
         update(session, {
           status: 'failed',
           prompt: undefined,

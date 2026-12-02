@@ -31,6 +31,20 @@ export const agentEnvironment = (env: NodeJS.ProcessEnv = process.env) => ({
     ),
   ),
   NODE: process.execPath,
+  // oxlint-disable-next-line visor/comments
+  // agy 1.5.2's bundled google-genai warns on every start, which would read as a failed start's reason.
+  PYTHONWARNINGS: 'ignore::SyntaxWarning',
+});
+
+// oxlint-disable-next-line visor/comments
+// agy 1.5.2 loads its ~180 MB bundle before it answers `initialize`: 17 s cold on an idle Mac
+// against the package's 30 s default, which a busy one runs past.
+const INITIALIZE_TIMEOUT_MS = 120_000;
+
+const connectionOptions = (options: AntigravityConnectionOptions) => ({
+  initializeTimeoutMs: INITIALIZE_TIMEOUT_MS,
+  ...options,
+  env: agentEnvironment(options.env),
 });
 
 const createBackend = async () => {
@@ -54,8 +68,28 @@ const createBackend = async () => {
     import('./turn'),
   ]);
 
+  // oxlint-disable-next-line visor/comments
+  // The package's timeout carries the server's last stderr lines, which say nothing to the owner.
+  class StartingConnection extends AntigravityAcpConnection {
+    override async initialize(signal?: AbortSignal) {
+      try {
+        return await super.initialize(signal);
+      } catch (error) {
+        if (!(error instanceof AntigravityAcpError) || error.code !== 'timeout') throw error;
+
+        logger.warning("The Antigravity server didn't start: {error}", { error });
+
+        throw new AntigravityAcpError(
+          'timeout',
+          "Antigravity's server didn't start within two minutes. Try again; Visor's log has its output.",
+          { cause: error },
+        );
+      }
+    }
+  }
+
   // agy writes files into a session's folder, so metadata calls use a dedicated scratch folder.
-  class WorkFolderConnection extends AntigravityAcpConnection {
+  class WorkFolderConnection extends StartingConnection {
     override newSession(
       ...[, ...rest]: Parameters<typeof AntigravityAcpConnection.prototype.newSession>
     ) {
@@ -64,16 +98,12 @@ const createBackend = async () => {
   }
 
   const connect = (options: AntigravityConnectionOptions) =>
-    new AntigravityAcpConnection({ ...options, env: agentEnvironment(options.env) });
+    new StartingConnection(connectionOptions(options));
 
   const connectInWorkFolder = (options: AntigravityConnectionOptions) => {
     ensureWorkFolder();
 
-    return new WorkFolderConnection({
-      ...options,
-      cwd: WORK_FOLDER,
-      env: agentEnvironment(options.env),
-    });
+    return new WorkFolderConnection({ ...connectionOptions(options), cwd: WORK_FOLDER });
   };
 
   const sessions = new AcpSessionStore();
