@@ -13,7 +13,7 @@ Published user docs live in [`apps/site/src/content/docs/docs/`](../../apps/site
 | [Managed protocol](managed-protocol.md)     | `visor managed` contract for preparing worktrees                |
 | [Dev containers](dev-containers.md)         | Preparing, running and removing container workspaces            |
 | [CLI internals](cli.md)                     | `visor` CLI capabilities, custom visors and machine interfaces  |
-| [Antigravity](antigravity.md)               | Antigravity agent turns, server, Visor tools and questions      |
+| [Antigravity](antigravity.md)               | Antigravity agent turns, tool limits and Google's terms         |
 | [Visor's MCP server](mcp.md)                | MCP endpoint, protocol versions, access rules and tools         |
 | [Editor](editor.md)                         | `@visor/editor` layout, host integration and rules              |
 | [UI](ui.md)                                 | `@visor/ui` layout, forms, client state and keyboard navigation |

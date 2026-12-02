@@ -80,12 +80,18 @@ const start = async (ready: TurnParts['ready'] = async () => undefined, ask = tr
   return { app, request, log, fixture };
 };
 
-const sessionNew = async (log: string) => {
+const sentParams = async (log: string, sent: string) => {
   const lines = (await readFile(log, 'utf8')).split('\n').filter(Boolean);
 
   return lines
-    .map((line) => JSON.parse(line) as { method?: string; params?: { mcpServers?: unknown[] } })
-    .find(({ method }) => method === 'session/new')?.params;
+    .map(
+      (line) =>
+        JSON.parse(line) as {
+          method?: string;
+          params?: { mcpServers?: unknown[]; modeId?: string };
+        },
+    )
+    .find(({ method }) => method === sent)?.params;
 };
 
 it("runs a chat's message as Antigravity's turn, asks the owner before it goes on, and shows what it did", async () => {
@@ -116,7 +122,9 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
     }),
   );
 
-  const [server] = (await sessionNew(log))?.mcpServers ?? [];
+  expect((await sentParams(log, 'session/set_mode'))?.modeId).toBe('yolo');
+
+  const [server] = (await sentParams(log, 'session/new'))?.mcpServers ?? [];
 
   const { url, headers } = z
     .object({

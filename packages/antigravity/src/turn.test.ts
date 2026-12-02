@@ -11,7 +11,7 @@ import { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-sto
 import { createLiveSessions } from './live';
 import type { LiveSessions } from './live';
 import { runTurn } from './turn';
-import type { TurnEvent, TurnRequest } from './turn';
+import type { ToolRequest, TurnEvent, TurnLimits, TurnRequest } from './turn';
 
 let folder = '';
 const lives: LiveSessions[] = [];
@@ -153,6 +153,78 @@ it('puts what Antigravity asks to the owner and answers with their choice, or it
   expect((await sent()).find(({ answer }) => answer)?.answer).toEqual({
     outcome: { outcome: 'selected', optionId: 'reject' },
   });
+});
+
+const NO_FILES = "This chat can't change files.";
+
+const limits: TurnLimits = {
+  note: 'Visor limits your tools here.',
+  refusal: ({ kind }: ToolRequest) => (kind === 'edit' ? NO_FILES : undefined),
+};
+
+it("holds a limited chat to its tools: Antigravity runs in the mode that asks, gets a one-time yes for what the chat allows and a no for the rest, and the owner isn't asked", async () => {
+  const store = new AcpSessionStore(join(folder, 'sessions.json'));
+  const live = newLive();
+  const asked: string[] = [];
+
+  await run({}, environment(), store, undefined, live);
+  await rm(join(folder, 'agent.log'));
+
+  const { events } = await run(
+    { limits, history: { before: 'one', after: 'two' } },
+    environment(),
+    store,
+    async ({ title }) => {
+      asked.push(title);
+
+      return 'allow';
+    },
+    live,
+  );
+
+  const calls = await sent();
+
+  const text = (
+    calls.find(({ method }) => method === 'session/prompt')?.params?.prompt as { text: string }[]
+  )[0]?.text;
+
+  expect(calls.find(({ method }) => method === 'session/set_mode')?.params).toMatchObject({
+    modeId: 'default',
+  });
+  expect(text).toBe('Visor limits your tools here.\n\nList the files');
+  expect(calls.flatMap(({ answer }) => (answer ? [answer] : []))).toEqual([
+    { outcome: { outcome: 'selected', optionId: 'allow' } },
+    { outcome: { outcome: 'selected', optionId: 'reject' } },
+  ]);
+  expect(asked).toEqual([]);
+  expect(events).toContainEqual({
+    type: 'tool',
+    id: 't2',
+    title: 'Edit a.txt',
+    status: 'failed',
+    output: NO_FILES,
+  });
+});
+
+it("won't run a limited chat when Antigravity offers no mode that asks", async () => {
+  const store = new AcpSessionStore(join(folder, 'sessions.json'));
+
+  await expect(
+    run({ limits }, environment({ FAKE_AGENT_MODES: 'auto_edit,yolo' }), store),
+  ).rejects.toThrow('Antigravity offers no mode that asks before it runs its own tools');
+  expect((await sent()).some(({ method }) => method === 'session/prompt')).toBe(false);
+});
+
+it('stops a limited turn when Antigravity runs what the chat forbids without asking, or leaves the mode that asks', async () => {
+  const store = new AcpSessionStore(join(folder, 'sessions.json'));
+
+  await expect(run({ limits }, environment({ FAKE_AGENT_UNASKED: '1' }), store)).rejects.toThrow(
+    `Antigravity ran “Edit a.txt” without asking, which this chat doesn't allow: ${NO_FILES}`,
+  );
+
+  await expect(
+    run({ limits, sessionKey: 'chat-2' }, environment({ FAKE_AGENT_LEAVE_MODE: '1' }), store),
+  ).rejects.toThrow('Antigravity left the mode that asks');
 });
 
 it('resumes its saved session while the owner messages match, and starts a fresh one with the kept conversation after an edit', async () => {

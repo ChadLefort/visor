@@ -19,6 +19,16 @@ const StepInputSchema = z.object({
   url: OptionalTextSchema,
 });
 
+// oxlint-disable-next-line visor/comments
+// agy titles an MCP call `<server>_<tool>`.
+export const visorTool = (title: string) => {
+  const name = title.startsWith(`${AGENT_MCP_SERVER}_`)
+    ? title.slice(AGENT_MCP_SERVER.length + 1)
+    : '';
+
+  return mcpEntry(name) ? name : undefined;
+};
+
 const visorCall = (step: ToolStep) => {
   const input = step.input ?? {};
   const fields = StepInputSchema.parse(input);
@@ -52,12 +62,11 @@ const visorCall = (step: ToolStep) => {
     case 'fetch':
       return { name: TOOL_NAMES.web_fetch, args: { url: fields.url ?? step.title } };
     default: {
-      // agy titles an MCP call `<server>_<tool>` and nests what it was called with under `arguments`.
-      const name = step.title.startsWith(`${AGENT_MCP_SERVER}_`)
-        ? step.title.slice(AGENT_MCP_SERVER.length + 1)
-        : '';
+      const name = visorTool(step.title);
 
-      return mcpEntry(name)
+      // oxlint-disable-next-line visor/comments
+      // agy nests what an MCP call was called with under `arguments`.
+      return name
         ? { name, args: JsonObjectSchema.safeParse(input.arguments).data ?? input }
         : undefined;
     }

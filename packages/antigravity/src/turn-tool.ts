@@ -12,12 +12,15 @@ import type { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/sessio
 import type { LiveSessions } from './live';
 import { loadAntigravityBackend } from './provider';
 import { keptConversation } from './relay';
-import type { PermissionQuestion, TurnConnect, TurnEvent } from './turn';
+import type { PermissionQuestion, TurnConnect, TurnEvent, TurnLimits } from './turn';
 
 const logger = getLogger(['visor', 'antigravity']);
 
 export type TurnHost = {
-  settings: (api: ToolExecutionApi, context: Context) => Promise<{ cwd?: string }>;
+  settings: (
+    api: ToolExecutionApi,
+    context: Context,
+  ) => Promise<{ cwd?: string; limits?: TurnLimits }>;
   mcp: (api: ToolExecutionApi) => McpServer | undefined;
   answer: (api: ToolExecutionApi, id: string, signal: AbortSignal) => Promise<string | undefined>;
   during: <T>(api: ToolExecutionApi, context: Context, turn: () => Promise<T>) => Promise<T>;
@@ -160,6 +163,7 @@ export const createTurnTool = (host: TurnHost, live: LiveSessions, parts?: TurnP
               cwd,
               kept,
               mcp: () => host.mcp(api),
+              ...(settings.limits ? { limits: settings.limits } : {}),
             },
             {
               onEvent: (event) => {

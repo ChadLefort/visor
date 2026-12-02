@@ -24,13 +24,22 @@ The fingerprint counts turn calls whose result sets `details.sent` (written just
 
 Clients render these directly, so the iPhone app needs no separate mapping. `agy` 1.5.2 titles a call to a Visor MCP tool `visor_<tool>` and nests its arguments under `arguments`, which `visorCall` and `messages.test.ts` rely on.
 
-Permission requests and fixed-choice questions wait in `details.pending` and appear on the snapshot as `permission`. The UI renders the prompt in place of the composer and posts the reply to `POST /api/tickets/:key/permission`. Visor never auto-answers, and a restart ends the turn so nothing stays pending.
+Permission requests and fixed-choice questions wait in `details.pending` and appear on the snapshot as `permission`. The UI renders the prompt in place of the composer and posts the reply to `POST /api/tickets/:key/permission`. Visor answers them itself only in a limited chat (see [Permissions](#permissions)), and a restart ends the turn so nothing stays pending.
 
 ## Permissions
 
-Every session runs in `yolo`, the most permissive mode `agy` offers (`runUnprompted` in `turn.ts`), with no per-chat toggle. Any prompt `agy` still raises goes to the owner as the snapshot's `permission`.
+A chat whose callable tools include a file-changing tool (`edit` or `write`) and the shell runs in `yolo`, the most permissive mode `agy` offers, and any prompt `agy` still raises goes to the owner as the snapshot's `permission`.
 
-The workflow guard is a `beforeTool` hook, so it sees Visor's tools and never `agy`'s own commands and edits. A staged or read-only item on an Antigravity model is not held to its stage. The owner accepts this, and the published models page says so.
+A chat that withholds either is **limited** (`turnLimits` in `apps/app/src/server/antigravity/limits.ts`): a review council's members, and any subagent whose agent definition lists its tools without them (`tools: read, bash`). Each turn of a limited chat (`holdMode` and `createLimiter` in `turn.ts`):
+
+- Sets `default`, the `agy` mode that asks before its own commands and edits, and refuses to run when `agy` offers no such mode.
+- Answers every permission request itself and never asks the owner. Reads (`read`, `search`, `think`, `fetch`) and calls to the chat's own Visor tools over MCP get `allow_once`. Visor never answers `allow_always`, so `agy` keeps asking. Edits, deletes and moves need a file tool. Commands need the shell, and only ones `readOnlyRefusal` passes when files can't change, the same rule the workflow guard holds a review council's shell to. Anything else, `switch_mode` and unknown kinds included, gets `reject_once`, shows as a failed step with the reason, and is logged.
+- Starts the prompt with a note saying what the chat allows, since Antigravity never sees Pi's system prompt.
+- Stops the turn with an error when `agy` leaves `default` or completes a call it never asked about that the chat doesn't allow. That check comes after the fact, so it catches a change in `agy`, not the call.
+
+The limits are only as good as `agy` asking. A live probe of `agy` 1.5.2's `default` mode hasn't been made, and an `agy` that stops asking fails limited chats loudly rather than running in them.
+
+The workflow guard is a `beforeTool` hook, so it sees Visor's tools and never `agy`'s own commands and edits. A staged or read-only item, or a subagent made read-only by its stage, keeps all its tools, so it runs unlimited and is not held to its stage. The owner accepts this, and the published models page says so.
 
 A turn that stops answering is ended by the provider package's own watchdog (`prompt-watchdog.ts`): ten minutes with no update, or an hour inside one tool call. Other requests have a two-minute deadline.
 
@@ -58,6 +67,16 @@ A manual `/compact` sends a normal turn to Antigravity (`compact` in `engine.ts`
 
 `readPending` (`messages.ts`) puts the pending question in `permission` and marks the ticket `waiting` with the question text. That places the chat in Needs you and routes it through normal push notifications. Replies post to `/permission`, never as chat messages.
 
+## Google's terms
+
+Antigravity's [Additional Terms](https://antigravity.google/terms/) allow running the unmodified harness through its supported interfaces (ACP, the CLI) and configuring it through supported mechanisms (modes, MCP servers, rules). They forbid using its OAuth tokens in third-party software, modifying or bypassing its runtime, using it as a raw model behind another agent loop, and sharing one person's entitlement. Visor keeps to them as follows, and changes here must too:
+
+- **Credentials stay with `agy`.** Sign-in runs `agy`'s own `authenticate` over ACP. Pi stores only the provider package's `MANAGED_AUTH_MARKER`, never a token. Visor makes no Google API call: usage is `agy`'s own `/usage` command over ACP (`runtime.quota`), and models come from `session/new`. Sign-out removes `agy`'s token file, its `settings.json` auth choice and its Keychain entry, which deletes credentials without reading them.
+- **Antigravity is the agent, never a model.** `relay.ts` hands the owner's message to the turn tool, and `agy` answers it with its own tools. Visor never runs a tool call `agy` emits as one of its own, and the provider package's `runtime.stream` model path is not used. Visor's tools reach `agy` only as an MCP server, with the chat's own tool set and guard.
+- **The runtime stays as Google ships it.** The provider package installs the registry release after checking its signed hash, and `patches/pi-antigravity-acp-provider@0.1.22.patch` changes only the package's own TypeScript, never `agy`. Tools are limited through ACP modes and permission answers. Environment changes only tell `agy` where things are (proxy, certificates, credential store) or silence a Python warning. `strayCleanup` deletes the `SKILL.md` `agy` writes into the owner's chat folder, not into its own files.
+- **One person.** Linked instances, the iPhone and MCP clients all act as the owner. Discord's other allowed users are other people, and Visor does not yet stop a chat one of them writes in from running on Antigravity.
+- **The owner supervises.** Questions `agy` asks in an unlimited chat wait for the owner, and every step shows in the chat.
+
 ## Tests
 
-`packages/antigravity/src/fake-agent.fixture.ts` replaces `agy` so no test contacts Google. It advertises `default`, `auto_edit`, and `yolo`, matching a live probe of `agy` 1.5.2.
+`packages/antigravity/src/fake-agent.fixture.ts` replaces `agy` so no test contacts Google. It advertises `default`, `auto_edit`, and `yolo`, matching a live probe of `agy` 1.5.2, and asks before its command and edit in any mode but `yolo`.

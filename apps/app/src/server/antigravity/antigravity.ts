@@ -8,6 +8,8 @@ import { AGENT_MCP_PATH, AGENT_MCP_SERVER } from '@visor/shared/agent-mcp';
 import type { RunningTurn } from '~/server/mcp/gate';
 import type { McpTokens } from '~/server/mcp/tokens';
 
+import { turnLimits } from './limits';
+
 type McpServer = NonNullable<ReturnType<TurnHost['mcp']>>;
 
 type Dependencies = {
@@ -35,9 +37,10 @@ export const createAntigravity = ({ url, tokens, parts }: Dependencies) => {
 
   const host: TurnHost = {
     settings: async (api, context) => {
-      const { cwd } = await api.agent(context);
+      const { cwd, callable } = await api.agent(context);
+      const limits = turnLimits(callable);
 
-      return cwd ? { cwd } : {};
+      return { ...(cwd ? { cwd } : {}), ...(limits ? { limits } : {}) };
     },
     mcp: (api) => {
       const token = tokens.openChat(api.conversationId);

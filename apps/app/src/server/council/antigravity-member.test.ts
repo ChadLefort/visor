@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -34,7 +34,7 @@ Check $@`;
 
 const CHECKER = '---\ndescription: Checks things\ntools: read, bash\n---\nYou check.';
 
-test('a council worker on Antigravity answers, even when its agent lists its own tools', async () => {
+test("a council worker on Antigravity answers within its agent's tools: commands that read, and no edits", async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-antigravity-council-'));
 
   await mkdir(join(root, 'councils'), { recursive: true });
@@ -42,7 +42,7 @@ test('a council worker on Antigravity answers, even when its agent lists its own
   await writeFile(join(root, 'councils', 'check.md'), COUNCIL);
   await writeFile(join(root, 'agents', 'Checker.md'), CHECKER);
 
-  const { parts, relay } = createFakeTurn({ folder: root });
+  const { parts, relay, log } = createFakeTurn({ folder: root });
   const antigravity = fauxProvider({ provider: 'antigravity', models: [{ id: 'gemini-fake' }] });
   const fixture = fauxProvider({ provider: 'fixture', models: [{ id: 'fixture' }] });
   const models = createModels();
@@ -93,4 +93,15 @@ test('a council worker on Antigravity answers, even when its agent lists its own
     state: 'done',
     model: 'antigravity/gemini-fake',
   });
+
+  const sent = (await readFile(log, 'utf8'))
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as { method?: string; params?: unknown; answer?: unknown });
+
+  expect(sent.some(({ method }) => method === 'session/set_mode')).toBe(false);
+  expect(sent.flatMap(({ answer }) => (answer ? [answer] : []))).toEqual([
+    { outcome: { outcome: 'selected', optionId: 'allow' } },
+    { outcome: { outcome: 'selected', optionId: 'reject' } },
+  ]);
 });

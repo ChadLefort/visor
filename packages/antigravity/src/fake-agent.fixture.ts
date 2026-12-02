@@ -11,12 +11,13 @@ const send = (message: unknown) => process.stdout.write(`${JSON.stringify(messag
 // What agy 1.5.2 advertises in session/new.
 const NAMES: Record<string, string> = { default: 'Default', auto_edit: 'Auto Edit', yolo: 'YOLO' };
 
-const modes = {
-  currentModeId: 'default',
-  availableModes: (process.env.FAKE_AGENT_MODES ?? 'default,auto_edit,yolo')
-    .split(',')
-    .map((id) => ({ id, name: NAMES[id] ?? id })),
-};
+const availableModes = (process.env.FAKE_AGENT_MODES ?? 'default,auto_edit,yolo')
+  .split(',')
+  .map((id) => ({ id, name: NAMES[id] ?? id }));
+
+let mode = 'default';
+
+const modes = () => ({ currentModeId: mode, availableModes });
 
 let nextRequest = 1;
 const waiting = new Map<number, (result: unknown) => void>();
@@ -36,10 +37,64 @@ const update = (sessionId: string, value: Record<string, unknown>) =>
     params: { sessionId, update: value },
   });
 
+const allowed = (answer: unknown) =>
+  (answer as { outcome?: { optionId?: string } } | undefined)?.outcome?.optionId === 'allow';
+
+// oxlint-disable-next-line visor/comments
+// Only an id and a title, as agy asks about a call it already announced.
+const askAbout = async (sessionId: string, toolCallId: string, title: string) => {
+  const answer = await ask({
+    sessionId,
+    toolCall: { toolCallId, title },
+    options: [
+      { optionId: 'allow', name: 'Allow once', kind: 'allow_once' },
+      { optionId: 'always', name: 'Always allow', kind: 'allow_always' },
+      { optionId: 'reject', name: 'Reject', kind: 'reject_once' },
+    ],
+  });
+
+  log({ answer });
+
+  return allowed(answer);
+};
+
+const edit = async (sessionId: string) => {
+  const call = {
+    toolCallId: 't2',
+    title: 'Edit a.txt',
+    kind: 'edit',
+    locations: [{ path: 'a.txt' }],
+    content: [{ type: 'diff', path: 'a.txt', oldText: 'one', newText: 'two' }],
+  };
+
+  // oxlint-disable-next-line visor/comments
+  // agy's default mode asks before it edits, unless this fake plays one that doesn't.
+  if (mode === 'yolo' || process.env.FAKE_AGENT_UNASKED) {
+    update(sessionId, { sessionUpdate: 'tool_call', ...call, status: 'completed' });
+
+    return;
+  }
+
+  update(sessionId, { sessionUpdate: 'tool_call', ...call, status: 'pending' });
+
+  const ran = await askAbout(sessionId, 't2', 'Edit a.txt');
+
+  update(sessionId, {
+    sessionUpdate: 'tool_call_update',
+    toolCallId: 't2',
+    status: ran ? 'completed' : 'failed',
+  });
+};
+
 const prompt = async (id: number, params: { sessionId: string; prompt: { text: string }[] }) => {
   const { sessionId } = params;
 
   if (process.env.FAKE_AGENT_HANG) return;
+
+  if (process.env.FAKE_AGENT_LEAVE_MODE) {
+    mode = 'yolo';
+    update(sessionId, { sessionUpdate: 'current_mode_update', currentModeId: mode });
+  }
 
   update(sessionId, {
     sessionUpdate: 'agent_thought_chunk',
@@ -54,34 +109,18 @@ const prompt = async (id: number, params: { sessionId: string; prompt: { text: s
     rawInput: { command: 'ls' },
   });
 
-  if (process.env.FAKE_AGENT_ASK) {
-    const answer = await ask({
-      sessionId,
-      toolCall: { toolCallId: 't1', title: 'Run ls' },
-      options: [
-        { optionId: 'allow', name: 'Allow once', kind: 'allow_once' },
-        { optionId: 'reject', name: 'Reject', kind: 'reject_once' },
-      ],
-    });
-
-    log({ answer });
-  }
+  const ran =
+    process.env.FAKE_AGENT_ASK || mode !== 'yolo'
+      ? await askAbout(sessionId, 't1', 'Run ls')
+      : true;
 
   update(sessionId, {
     sessionUpdate: 'tool_call_update',
     toolCallId: 't1',
-    status: 'completed',
-    content: [{ type: 'content', content: { type: 'text', text: 'a.txt' } }],
+    status: ran ? 'completed' : 'failed',
+    ...(ran ? { content: [{ type: 'content', content: { type: 'text', text: 'a.txt' } }] } : {}),
   });
-  update(sessionId, {
-    sessionUpdate: 'tool_call',
-    toolCallId: 't2',
-    title: 'Edit a.txt',
-    kind: 'edit',
-    status: 'completed',
-    locations: [{ path: 'a.txt' }],
-    content: [{ type: 'diff', path: 'a.txt', oldText: 'one', newText: 'two' }],
-  });
+  await edit(sessionId);
   update(sessionId, {
     sessionUpdate: 'agent_message_chunk',
     content: { type: 'text', text: 'Hello ' },
@@ -135,10 +174,13 @@ const handle = (message: {
     send({
       jsonrpc: '2.0',
       id,
-      result: { sessionId: '11111111-1111-4111-8111-111111111111', modes },
+      result: { sessionId: '11111111-1111-4111-8111-111111111111', modes: modes() },
     });
-  } else if (method === 'session/resume') send({ jsonrpc: '2.0', id, result: { modes } });
-  else if (method === 'session/prompt') void prompt(id, params as never);
+  } else if (method === 'session/resume') send({ jsonrpc: '2.0', id, result: { modes: modes() } });
+  else if (method === 'session/set_mode') {
+    mode = String(params?.modeId);
+    send({ jsonrpc: '2.0', id, result: {} });
+  } else if (method === 'session/prompt') void prompt(id, params as never);
   else send({ jsonrpc: '2.0', id, result: {} });
 };
 

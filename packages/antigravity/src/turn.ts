@@ -9,6 +9,7 @@ import type {
   SessionNotification,
   ToolCallContent,
 } from '@agentclientprotocol/sdk/unstable';
+import { getLogger } from '@logtape/logtape';
 import { JsonObjectSchema } from '@visor/shared/wire';
 import type {
   AntigravityAcpConnection,
@@ -19,20 +20,31 @@ import type { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/sessio
 
 import type { ConnectionHandlers, LiveSession, LiveSessions } from './live';
 
+const logger = getLogger(['visor', 'antigravity']);
+
+type ToolEvent = {
+  type: 'tool';
+  id: string;
+  title: string;
+  kind?: string;
+  status?: string;
+  output?: string;
+  path?: string;
+  input?: Record<string, unknown>;
+  edits?: { before: string; after: string }[];
+};
+
 export type TurnEvent =
   | { type: 'text'; delta: string }
-  | {
-      type: 'tool';
-      id: string;
-      title: string;
-      kind?: string;
-      status?: string;
-      output?: string;
-      path?: string;
-      input?: Record<string, unknown>;
-      edits?: { before: string; after: string }[];
-    }
+  | ToolEvent
   | { type: 'plan'; entries: { content: string; status: string }[] };
+
+export type ToolRequest = Pick<ToolEvent, 'id' | 'title' | 'kind' | 'path' | 'input'>;
+
+export type TurnLimits = {
+  note: string;
+  refusal: (call: ToolRequest) => string | undefined;
+};
 
 export type PermissionQuestion = {
   title: string;
@@ -49,6 +61,7 @@ export type TurnRequest = {
   images?: { mimeType: string; data: string }[];
   kept?: () => Promise<string>;
   mcp?: () => McpServer | undefined;
+  limits?: TurnLimits;
 };
 
 export type TurnHandlers = {
@@ -60,6 +73,20 @@ export type TurnHandlers = {
 export type TurnConnect = (options: AntigravityConnectionOptions) => AntigravityAcpConnection;
 
 const YOLO = 'yolo';
+
+// oxlint-disable-next-line visor/comments
+// agy 1.5.2's `default` mode asks before it runs its own commands and edits.
+const ASKING = 'default';
+
+const NO_ASKING =
+  "Antigravity offers no mode that asks before it runs its own tools, so it can't work in a chat that limits them.";
+
+const LEFT_ASKING =
+  'Antigravity left the mode that asks before it runs its own tools, so Visor stopped the turn.';
+
+// oxlint-disable-next-line visor/comments
+// ACP's tool kinds that only look; `think` runs nothing.
+const READS = new Set(['read', 'search', 'think', 'fetch']);
 
 // agy 1.5.2 writes skills/system/run-workflow/SKILL.md into a session's folder.
 const STRAY_SKILLS = ['skills', 'system', 'run-workflow'];
@@ -102,8 +129,8 @@ const strayCleanup = (cwd: string) => {
 const KEPT_HEADING =
   'The earlier conversation, which this new session continues. It is background; answer the message after the line.';
 
-const promptText = (message: string, kept?: string) =>
-  kept ? `${KEPT_HEADING}\n\n${kept}\n\n---\n\n${message}` : message;
+const promptText = (message: string, kept?: string, limits?: TurnLimits) =>
+  [limits?.note, kept && `${KEPT_HEADING}\n\n${kept}\n\n---`, message].filter(Boolean).join('\n\n');
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
@@ -121,31 +148,32 @@ const toolEdits = (content: unknown) =>
       )
     : [];
 
+const toolEvent = (update: RequestPermissionRequest['toolCall']): ToolEvent => {
+  const output = toolOutput(update.content);
+  const edits = toolEdits(update.content);
+  const path = update.locations?.[0]?.path;
+  const input = JsonObjectSchema.safeParse(update.rawInput);
+
+  return {
+    type: 'tool',
+    id: update.toolCallId,
+    title: text(update.title),
+    ...(update.kind ? { kind: update.kind } : {}),
+    ...(update.status ? { status: update.status } : {}),
+    ...(output ? { output } : {}),
+    ...(path ? { path } : {}),
+    ...(input.success ? { input: input.data } : {}),
+    ...(edits.length ? { edits } : {}),
+  };
+};
+
 const eventsOf = ({ update }: SessionNotification): TurnEvent[] => {
   switch (update.sessionUpdate) {
     case 'agent_message_chunk':
       return update.content.type === 'text' ? [{ type: 'text', delta: update.content.text }] : [];
     case 'tool_call':
-    case 'tool_call_update': {
-      const output = toolOutput(update.content);
-      const edits = toolEdits(update.content);
-      const path = update.locations?.[0]?.path;
-      const input = JsonObjectSchema.safeParse(update.rawInput);
-
-      return [
-        {
-          type: 'tool',
-          id: update.toolCallId,
-          title: text(update.title),
-          ...(update.kind ? { kind: update.kind } : {}),
-          ...(update.status ? { status: update.status } : {}),
-          ...(output ? { output } : {}),
-          ...(path ? { path } : {}),
-          ...(input.success ? { input: input.data } : {}),
-          ...(edits.length ? { edits } : {}),
-        },
-      ];
-    }
+    case 'tool_call_update':
+      return [toolEvent(update)];
     case 'plan':
       return [
         {
@@ -195,14 +223,118 @@ const openSession = async (
   return { sessionId, replaced: Boolean(saved) && !resumed, mcp };
 };
 
-const connectionHandlers = (handlers: TurnHandlers, signal: AbortSignal): ConnectionHandlers => ({
+type PermissionOptions = RequestPermissionRequest['options'];
+
+const pick = (options: PermissionOptions, kinds: readonly string[]) =>
+  options.find(({ kind }) => kinds.includes(kind))?.optionId;
+
+const selected = (optionId: string | undefined): RequestPermissionResponse =>
+  optionId ? { outcome: { outcome: 'selected', optionId } } : { outcome: { outcome: 'cancelled' } };
+
+const refusalOf = (limits: TurnLimits, call: ToolRequest) => {
+  if (call.kind && READS.has(call.kind)) return undefined;
+
+  if (call.kind === 'switch_mode') return 'Visor keeps Antigravity in the mode it set.';
+
+  return limits.refusal(call);
+};
+
+const createLimiter = (
+  limits: TurnLimits,
+  chat: string,
+  halt: (reason: string) => void,
+  onEvent: TurnHandlers['onEvent'],
+) => {
+  const calls = new Map<string, ToolRequest>();
+  const asked = new Set<string>();
+
+  // oxlint-disable-next-line visor/comments
+  // Antigravity names a call's kind and input as it starts it, and may later ask about it by id.
+  const known = (event: ToolEvent): ToolRequest => {
+    const before = calls.get(event.id);
+    const kind = event.kind ?? before?.kind;
+    const path = event.path ?? before?.path;
+    const input = event.input ?? before?.input;
+
+    const call: ToolRequest = {
+      id: event.id,
+      title: event.title || before?.title || '',
+      ...(kind ? { kind } : {}),
+      ...(path ? { path } : {}),
+      ...(input ? { input } : {}),
+    };
+
+    calls.set(event.id, call);
+
+    return call;
+  };
+
+  return {
+    seen: (event: ToolEvent) => {
+      const call = known(event);
+
+      if (event.status !== 'completed' || asked.has(call.id)) return;
+
+      const refusal = refusalOf(limits, call);
+
+      if (refusal) {
+        halt(
+          `Antigravity ran “${call.title}” without asking, which this chat doesn't allow: ${refusal} Visor stopped the turn.`,
+        );
+      }
+    },
+    mode: (mode: string) => {
+      if (mode !== ASKING) halt(LEFT_ASKING);
+    },
+    answer: ({ toolCall, options }: RequestPermissionRequest) => {
+      const call = known(toolEvent(toolCall));
+      const allow = pick(options, ['allow_once']);
+
+      const refusal =
+        refusalOf(limits, call) ??
+        (allow ? undefined : 'Antigravity offered no one-time approval.');
+
+      asked.add(call.id);
+
+      if (!refusal) return selected(allow);
+
+      logger.info('Visor refused Antigravity "{title}" in chat {chat}: {refusal}', {
+        chat,
+        title: call.title,
+        refusal,
+      });
+      onEvent({ type: 'tool', id: call.id, title: call.title, status: 'failed', output: refusal });
+
+      return selected(pick(options, ['reject_once', 'reject_always']));
+    },
+  };
+};
+
+type Limiter = ReturnType<typeof createLimiter>;
+
+const connectionHandlers = (
+  handlers: TurnHandlers,
+  signal: AbortSignal,
+  limiter?: Limiter,
+): ConnectionHandlers => ({
   onUpdate: (notification) => {
-    for (const event of eventsOf(notification)) handlers.onEvent(event);
+    const { update } = notification;
+
+    if (limiter && update.sessionUpdate === 'current_mode_update') {
+      limiter.mode(update.currentModeId);
+    }
+
+    for (const event of eventsOf(notification)) {
+      if (limiter && event.type === 'tool') limiter.seen(event);
+
+      handlers.onEvent(event);
+    }
   },
-  onPermission: async ({
-    toolCall,
-    options,
-  }: RequestPermissionRequest): Promise<RequestPermissionResponse> => {
+  onPermission: async (request: RequestPermissionRequest): Promise<RequestPermissionResponse> => {
+    if (limiter) return limiter.answer(request);
+
+    const { toolCall, options } = request;
+
     const choice = await handlers.ask(
       {
         title: toolCall.title ?? 'Antigravity asks',
@@ -212,25 +344,26 @@ const connectionHandlers = (handlers: TurnHandlers, signal: AbortSignal): Connec
     );
 
     // Returning `cancelled` aborts the whole turn; prefer agy's reject option when the user declines.
-    const rejected = options.find(({ kind }) => kind === 'reject_once' || kind === 'reject_always');
-    const optionId = choice ?? rejected?.optionId;
-
-    return optionId
-      ? { outcome: { outcome: 'selected', optionId } }
-      : { outcome: { outcome: 'cancelled' } };
+    return selected(choice ?? pick(options, ['reject_once', 'reject_always']));
   },
 });
 
-const runUnprompted = async (
+const holdMode = async (
   connection: AntigravityAcpConnection,
   sessionId: string,
+  limited: boolean,
   signal: AbortSignal,
 ) => {
+  const wanted = limited ? ASKING : YOLO;
   const modes = sessionModes(connection.getSessionState(sessionId));
 
-  if (modes?.currentModeId !== YOLO && modes?.availableModes.some(({ id }) => id === YOLO)) {
-    await connection.setMode(sessionId, YOLO, signal);
+  if (!modes?.availableModes.some(({ id }) => id === wanted)) {
+    if (limited) throw new Error(NO_ASKING);
+
+    return;
   }
+
+  if (modes.currentModeId !== wanted) await connection.setMode(sessionId, wanted, signal);
 };
 
 const openLive = async (
@@ -253,8 +386,6 @@ const openLive = async (
   try {
     const { sessionId, replaced, mcp } = await openSession(connection, request, store, signal);
 
-    await runUnprompted(connection, sessionId, signal);
-
     const session: LiveSession = {
       connection,
       sessionId,
@@ -273,13 +404,52 @@ const openLive = async (
   }
 };
 
+const createHalt = (chat: string, signal: AbortSignal) => {
+  const controller = new AbortController();
+  let reason: string | undefined;
+
+  return {
+    signal: AbortSignal.any([signal, controller.signal]),
+    stop: (why: string) => {
+      if (reason) return;
+
+      reason = why;
+      logger.warning('Visor stopped Antigravity in chat {chat}: {reason}', { chat, reason });
+      controller.abort();
+    },
+    failure: (cause?: unknown) => (reason ? new Error(reason, { cause }) : undefined),
+  };
+};
+
+const promptOf = async (request: TurnRequest, replaced: boolean) => [
+  ...(request.images ?? []).map(({ mimeType, data }) => ({
+    type: 'image' as const,
+    mimeType,
+    data,
+  })),
+  {
+    type: 'text' as const,
+    text: promptText(
+      request.message,
+      replaced ? await request.kept?.() : undefined,
+      request.limits,
+    ),
+  },
+];
+
 export const runTurn = async (
   request: TurnRequest,
   handlers: TurnHandlers,
   signal: AbortSignal,
   { store, connect, live }: { store: AcpSessionStore; connect: TurnConnect; live: LiveSessions },
 ) => {
-  const turn = connectionHandlers(handlers, signal);
+  const halt = createHalt(request.chat, signal);
+  const turnSignal = halt.signal;
+
+  const limiter =
+    request.limits && createLimiter(request.limits, request.chat, halt.stop, handlers.onEvent);
+
+  const turn = connectionHandlers(handlers, signal, limiter);
   const generation = live.generation(request.chat);
   let session = live.take(request.chat);
 
@@ -295,15 +465,17 @@ export const runTurn = async (
   try {
     if (session) session.handlers.current = turn;
     else {
-      const opened = await openLive(request, turn, signal, { store, connect }, generation);
+      const opened = await openLive(request, turn, turnSignal, { store, connect }, generation);
 
       session = opened.session;
       replaced = opened.replaced;
       live.begin(request.chat, session);
     }
 
+    await holdMode(session.connection, session.sessionId, Boolean(request.limits), turnSignal);
+
     if (session.model !== request.model) {
-      await session.connection.setModel(session.sessionId, request.model, signal);
+      await session.connection.setModel(session.sessionId, request.model, turnSignal);
       session.model = request.model;
     }
 
@@ -320,25 +492,20 @@ export const runTurn = async (
 
     await handlers.onPrompt?.();
 
-    const response = await session.connection.prompt(
-      {
-        sessionId: session.sessionId,
-        prompt: [
-          ...(request.images ?? []).map(({ mimeType, data }) => ({
-            type: 'image' as const,
-            mimeType,
-            data,
-          })),
-          {
-            type: 'text',
-            text: promptText(request.message, replaced ? await request.kept?.() : undefined),
-          },
-        ],
-      },
-      signal,
+    const prompted = session.connection.prompt(
+      { sessionId: session.sessionId, prompt: await promptOf(request, replaced) },
+      turnSignal,
     );
 
-    if (!signal.aborted) {
+    const response = await prompted.catch((error: unknown) => {
+      throw halt.failure(error) ?? error;
+    });
+
+    const failure = halt.failure();
+
+    if (failure) throw failure;
+
+    if (!turnSignal.aborted) {
       session.fingerprint = request.history.after;
       await live.keep(request.chat, session);
       kept = true;
