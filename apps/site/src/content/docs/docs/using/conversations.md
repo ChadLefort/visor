@@ -173,7 +173,7 @@ Plain-text requests use [`choose_workflow`](/docs/using/agent-tools/#workflows-a
 
 #### Councils
 
-Type `@council:` or pick under **Councils** in the `@` menu to stage one of your [councils](/docs/using/councils/) in a card above the composer using the rest of the message as the request. Invalid council files appear disabled with their error. Nothing runs until you press Start. See [start a council](/docs/using/councils/#start-a-council).
+Type `@council:` or pick under **Councils** in the `@` menu to stage one of your [councils](/docs/using/councils/) in a card above the composer using the rest of the message as the request. Invalid council files appear disabled with their error. Nothing runs until you press Start, unless you ask the agent in words to run it. See [start a council](/docs/using/councils/#start-a-council).
 
 #### Files
 

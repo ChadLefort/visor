@@ -94,6 +94,15 @@ export const TOOL_CATALOG = {
     deferred: true,
     standalone: true,
   },
+  start_council: {
+    label: 'Start a council',
+    icon: 'agent',
+    required: true,
+    deferred: true,
+    standalone: true,
+  },
+  council_status: { label: 'Council status', icon: 'agent', required: true, deferred: true },
+  stop_council: { label: 'Stop a council', icon: 'agent', required: true, deferred: true },
   message_run: {
     label: 'Message a run',
     icon: 'agent',

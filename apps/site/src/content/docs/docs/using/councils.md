@@ -104,7 +104,9 @@ Mention `@council:<name>` anywhere in your message, or pick under **Councils** i
 @council:co-review the uncommitted changes to the auth flow
 ```
 
-If multiple councils are mentioned, the first counts. You can also ask in plain words so the conversation's agent calls `propose_council`, which subagents cannot call. Either way, Visor shows a confirmation card above the composer and ends the turn; nothing starts until you click **Start**. Empty requests prompt you for what to work on, and active councils block starting another until finished.
+If multiple councils are mentioned, the first counts. Either way, Visor shows a confirmation card above the composer and ends the turn; nothing starts until you click **Start**. Empty requests prompt you for what to work on, and active councils block starting another until finished.
+
+You can also ask in plain words. Ask to run or retry a council, like "run the co-review council", and the conversation's agent starts it with `start_council`, with the same checks as **Start**. Name a council to look at first, and it shows the card with `propose_council`. Subagents can call neither, and the agent starts nothing until you have written in the conversation.
 
 ### The card
 
@@ -116,7 +118,7 @@ Before pressing **Start**, you can edit **Request**, add, remove, or configure *
 
 The **Council** panel tracks **Workers**, **Reviewers**, and **Apply** separately from the Agents panel. Each row shows state (Working, Done, Failed, Waiting, or Stopped), model, diff stats for write councils, turns, tool calls, output tokens, and duration. Select any started member to view its transcript.
 
-Stop a running or waiting council from the panel menu's **Stop council** or the conversation's Stop button, which cleans up worker worktrees immediately. Individual failed workers are excluded and reported to reviewers; if every worker or every reviewer fails, the council fails.
+Stop a running or waiting council from the panel menu's **Stop council** or the conversation's Stop button, which cleans up worker worktrees immediately. You can also ask the conversation's agent how the council is going or to stop it, or only one member like Worker 2; it uses `council_status` and `stop_council`. A stopped member counts as failed for the reviewers. Individual failed workers are excluded and reported to reviewers; if every worker or every reviewer fails, the council fails.
 
 ## Review results
 

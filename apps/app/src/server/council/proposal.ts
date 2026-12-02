@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-import type { Conversation, ConversationId, Task } from '@earendil-works/pi-durable';
-import { COUNCIL_STALE, CouncilLineupSchema } from '@visor/shared/council';
+import type { Conversation, ConversationId, Task, TaskId } from '@earendil-works/pi-durable';
+import { COUNCIL_STALE, CouncilLineupSchema, memberTitle } from '@visor/shared/council';
 import type {
   CouncilLineup,
   CouncilOutcome,
@@ -11,13 +11,16 @@ import type {
   EditCouncil,
 } from '@visor/shared/council';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import { hasStages, modelReference } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
 import { projectFolders } from '~/server/chats/projects';
 import { requireProject } from '~/server/repositories/repositories';
+import { durableId } from '~/server/runtime/durable-ids';
 import { startBackgroundTask } from '~/server/runtime/harness';
+import { offerTools } from '~/server/runtime/offer-tools';
 import { WORKFLOW_ENTRY } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
@@ -28,6 +31,7 @@ import {
   coordinatorRef,
   coordinatorTask,
   isUnfinished,
+  isWorking,
   markStopped,
   workingCouncil,
 } from './coordinator';
@@ -324,6 +328,7 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
     run.coordinator = coordinatorRef(await startBackgroundTask(tx, coordinator, { run: run.id }));
     doc.runs.push(run);
     delete doc.proposal;
+    await offerTools(tx, conversation.id, [TOOL_NAMES.council_status, TOOL_NAMES.stop_council]);
   }, dependencies.context);
 
   return readCouncil(dependencies, conversation.id);
@@ -358,6 +363,60 @@ export const stopCouncil = async (
 
   // A run waiting on the owner's pick has no task left to clean up after it.
   await removeRunWorktrees(run);
+
+  return readCouncil(dependencies, conversation.id);
+};
+
+export const stopCouncilMember = async (
+  dependencies: CouncilDependencies,
+  key: string,
+  runId: string,
+  title: string,
+) => {
+  const conversation = await conversationOf(dependencies, key);
+  const harness = dependencies.harness();
+  const doc = await harness.snapshot(CouncilDoc, conversation.id, dependencies.context);
+  const run = doc && findRun(doc.runs, runId);
+
+  if (!run || !isWorking(run)) {
+    throw new WorkflowControlError('invalid-request', 'That council is not working.');
+  }
+
+  const index = run.members.findIndex(
+    (member) => memberTitle(member).toLowerCase() === title.trim().toLowerCase(),
+  );
+
+  const member = run.members[index];
+
+  if (!member) {
+    throw new WorkflowControlError(
+      'invalid-request',
+      `The ${run.council} council has no ${title}. Its members: ${run.members.map(memberTitle).join(', ')}.`,
+    );
+  }
+
+  if (member.state !== 'running' && member.state !== 'waiting') {
+    throw new WorkflowControlError(
+      'invalid-request',
+      `${memberTitle(member)} isn't working: it's ${member.state}.`,
+    );
+  }
+
+  if (member.agent !== undefined) {
+    await harness.abortTask(durableId<TaskId>(Number(member.agent)), dependencies.context);
+  }
+
+  await conversation.commit(async (tx) => {
+    const stored = findRun((await tx.doc(CouncilDoc, conversation.id)).runs, runId)?.members[index];
+
+    if (stored?.state === 'running' || stored?.state === 'waiting') {
+      Object.assign(stored, {
+        state: 'stopped',
+        error: 'It was stopped before it answered.',
+        endedAt: Date.now(),
+      });
+    }
+  }, dependencies.context);
 
   return readCouncil(dependencies, conversation.id);
 };

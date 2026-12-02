@@ -62,6 +62,40 @@ const writeOnce = (
         stopReason: 'toolUse',
       });
 
+const AGENT_CALLS: Record<string, ReturnType<typeof fauxToolCall>[]> = {
+  'Run the quick council': [
+    fauxToolCall('tool_search', { query: 'start council' }),
+    fauxToolCall('start_council', { council: 'quick', request: 'Take your time.' }),
+  ],
+  'How is the council going?': [fauxToolCall('council_status', {})],
+  'Stop Worker 2': [fauxToolCall('stop_council', { member: 'Worker 2' })],
+  'Stop the council': [fauxToolCall('stop_council', {})],
+};
+
+const agentCall = (
+  seen: string[],
+  messages: TranscriptContext['messages'],
+  latest: TranscriptContext['messages'][number],
+) => {
+  const calls = AGENT_CALLS[textOf(latest)];
+
+  if (!calls) return undefined;
+
+  const results = messages
+    .slice(messages.indexOf(latest))
+    .filter(({ role }) => role === 'toolResult');
+
+  const call = calls[results.length];
+
+  if (call) return fauxAssistantMessage(call, { stopReason: 'toolUse' });
+
+  const answered = results.at(-1);
+
+  if (answered) seen.push(textOf(answered));
+
+  return fauxAssistantMessage('Done.');
+};
+
 const respond = (seen: string[]) => (transcript: TranscriptContext) => {
   const first = transcript.messages.find((message) => message.role === 'user');
   const asked = first ? textOf(first) : '';
@@ -71,6 +105,10 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
   const latest = transcript.messages.findLast((message) => message.role === 'user');
 
   if (latest && latest !== first) seen.push(textOf(latest));
+
+  const called = latest && agentCall(seen, transcript.messages, latest);
+
+  if (called) return called;
 
   const last = transcript.messages.at(-1);
 
@@ -453,6 +491,67 @@ test('stopping a council stops every member and the coordinator', async () => {
     (await app.conversations.snapshot(key)).agents?.every((agent) => agent.status === 'blocked'),
   );
   expect((await send(`council/runs/${id}/stop`)).status).toBe(200);
+});
+
+const QUICK = `---
+bestOfN:
+  workers:
+    - model: fixture/fixture
+      count: 2
+  reviewers:
+    - model: fixture/fixture
+---
+Review request: $@`;
+
+test("the agent starts a council on the owner's word, says how it goes, and stops it", async () => {
+  const { app, key, seen, root } = await openCouncilApp(50);
+
+  await writeFile(join(root, 'councils', 'quick.md'), QUICK);
+
+  const unasked = await app.chats.createChat(
+    { content: 'Run the quick council', mode: 'folder' },
+    FIXTURE_OWNER,
+  );
+
+  await settleChat(app, unasked.key);
+  expect((await app.conversations.snapshot(unasked.key)).council?.runs ?? []).toEqual([]);
+  expect(seen).toContainEqual(expect.stringContaining('Only the owner starts a council'));
+
+  const say = async (text: string) => {
+    await app.conversations.message(key, text, 'followUp', crypto.randomUUID());
+    await settleChat(app, key);
+  };
+
+  await say('Run the quick council');
+
+  await eventually(async () =>
+    (await app.conversations.snapshot(key)).council?.runs[0]?.members.every(
+      (member) => member.role !== 'worker' || member.state === 'running',
+    ),
+  );
+
+  await say('How is the council going?');
+
+  expect(seen).toContainEqual(
+    expect.stringContaining(
+      'The quick council is working: its workers are on it.\n- Worker 1 (fixture): running\n- Worker 2 (fixture): running',
+    ),
+  );
+
+  await say('Stop Worker 2');
+
+  expect(
+    (await app.conversations.snapshot(key)).council?.runs[0]?.members.map(({ state }) => state),
+  ).toEqual(['running', 'stopped', 'waiting']);
+
+  await say('Stop the council');
+
+  const { council, messages } = await app.conversations.snapshot(key);
+
+  expect(council?.runs[0]).toMatchObject({ council: 'quick', phase: 'stopped' });
+  expect(
+    messages.filter(({ role, text }) => role === 'assistant' && text === 'Done.'),
+  ).toHaveLength(3);
 });
 
 test("the conversation's Stop stops a working council, which then holds nothing up", async () => {

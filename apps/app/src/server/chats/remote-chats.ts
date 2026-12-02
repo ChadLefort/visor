@@ -3,13 +3,13 @@ import { defineDoc } from '@earendil-works/pi-durable';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import { LINK_CHATS_PATH, LinkedChatStatesSchema } from '@visor/shared/link';
 import type { LinkedChatState, LinkedReport, LinkMember, RemoteChat } from '@visor/shared/link';
+import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { LinkedWaiting } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { offerTools } from '~/server/runtime/offer-tools';
 import { requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
-
-import { offerNothingToAdd } from './nothing-to-add-tool';
 
 /**
  * A chat this conversation started on another linked instance, and what it last waited on there.
@@ -157,7 +157,7 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
       const changed = change(chats);
 
       showLatestWait(await requireItem(tx, conversation.id), chats);
-      await offerNothingToAdd(tx, conversation.id);
+      await offerTools(tx, conversation.id, [TOOL_NAMES.nothing_to_add]);
 
       return changed;
     }, context);

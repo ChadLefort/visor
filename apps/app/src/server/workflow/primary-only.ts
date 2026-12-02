@@ -19,6 +19,12 @@ export const PRIMARY_ONLY = {
     'Only the primary splits the work. End your turn and say in your answer how it comes apart.',
   propose_council:
     'Only the primary proposes a council. End your turn and say in your answer which council the owner asked for.',
+  start_council:
+    'Only the primary starts a council. End your turn and say in your answer which council the owner asked for.',
+  council_status:
+    'Only the primary follows its councils. End your turn and say in your answer what you need to know about the council.',
+  stop_council:
+    'Only the primary stops its councils. End your turn and say in your answer what the owner wants stopped.',
   message_run:
     'Only the primary talks to its runs. End your turn and say in your answer what the run should hear.',
   move_run:

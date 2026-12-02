@@ -82,6 +82,19 @@
       "icon": "agent",
       "standalone": true
     },
+    "start_council": {
+      "label": "Start a council",
+      "icon": "agent",
+      "standalone": true
+    },
+    "council_status": {
+      "label": "Council status",
+      "icon": "agent"
+    },
+    "stop_council": {
+      "label": "Stop a council",
+      "icon": "agent"
+    },
     "message_run": {
       "label": "Message a run",
       "icon": "agent"
