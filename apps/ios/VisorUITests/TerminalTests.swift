@@ -158,6 +158,41 @@ final class TerminalTests: DemoTestCase {
     XCTAssertTrue(panes(2).waitForExistence(timeout: 10))
   }
 
+  // oxlint-disable-next-line visor/comments
+  /// Like `testRex`, it expects `VISOR_REX` to open a tab split into two panes.
+  func testPaneMapHold() throws {
+    guard let link = ProcessInfo.processInfo.environment["VISOR_REX"] else {
+      throw XCTSkip("VISOR_REX names no Rex terminal to open.")
+    }
+
+    visit("visor://terminals")
+    slideToOtherPane()
+
+    visit(link)
+    XCTAssertTrue(rexTitle.waitForExistence(timeout: 15))
+    rexTitle.tap()
+    slideToOtherPane()
+  }
+
+  private func slideToOtherPane() {
+    let map = labelled("Panes:")
+
+    XCTAssertTrue(map.waitForExistence(timeout: 15))
+
+    let onFirst = map.label.hasSuffix("pane 1 of 2")
+    let screen = app.frame
+    let width = min(460, screen.width - 48)
+    let corner = CGVector(dx: width / 4, dy: width / 1.6 / 4)
+    let target = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      .withOffset(onFirst ? corner : CGVector(dx: -corner.dx, dy: -corner.dy))
+
+    map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      .press(forDuration: 0.6, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.3)
+    XCTAssertTrue(
+      waitUntil(rexTitle, "label ENDSWITH '\(onFirst ? "pane 2 of 2" : "pane 1 of 2")'", timeout: 10),
+      "Letting go over the other pane didn't open it")
+  }
+
   /// Expects `VISOR_REX_EMPTY=1` against a demo started with a throwaway `DEMO_REX_SERVER`.
   func testNewRexTerminals() throws {
     guard ProcessInfo.processInfo.environment["VISOR_REX_EMPTY"] == "1" else {
