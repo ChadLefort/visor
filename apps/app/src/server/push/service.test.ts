@@ -747,6 +747,7 @@ it('sends each notice to iPhones with its actions and conversation, sealed with 
     key: 'chat-1',
     stage: 'research',
     path: '/chat/chat-1',
+    id: 'chat-1',
     exp: Date.parse('2026-11-28T12:00:00Z') / 1000,
   });
 
@@ -2216,4 +2217,26 @@ it('clears what another instance cleared, naming it as it shows here, and sends 
   expect(desktop.withdrawn).toEqual([`${MAC} chat-9`, 'chat-1']);
   expect(elsewhere[0]?.[1]).toBe(MAC);
   expect(() => push.clearedLinked(MAC, { notices: 'all' })).toThrow();
+});
+
+it('tells each phone to take a cleared notice off its screen, sealed, but not the phone that dismissed it', async () => {
+  const { push, apns } = await clearing([], []);
+  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
+  const other = 'cd'.repeat(32);
+
+  await push.registerPhone(phoneOf(other, 'production'));
+
+  const sent = apns.nextRequest();
+
+  await push.dismissed({ ids: ['chat-1', `${MAC} chat-9`], device: other.toUpperCase() });
+
+  const request = await sent;
+
+  expect(apns.requests).toHaveLength(1);
+  expect(request).toMatchObject({ type: 'background', token: phoneToken });
+  expect(
+    request.type === 'background' && request.enc
+      ? openEnvelope(request.enc, envelopeKey(pushKey))
+      : undefined,
+  ).toMatchObject({ cleared: ['chat-1', `${MAC} chat-9`] });
 });

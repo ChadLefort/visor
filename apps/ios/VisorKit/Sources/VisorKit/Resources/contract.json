@@ -7168,7 +7168,8 @@
         "rexOption2",
         "rexOption3",
         "rexReply"
-      ]
+      ],
+      "VISOR_NOTICE": []
     },
     "placeholder": {
       "title": "Visor",

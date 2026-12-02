@@ -1,7 +1,7 @@
 import { createCipheriv, createHmac, hkdfSync, randomBytes } from 'node:crypto';
 
 import { APNS_ENVELOPE_MAX, PUSH_ENVELOPE, PUSH_RUN_MAC } from '@visor/shared/push';
-import type { ApnsAlertContent, LiveActivityContent } from '@visor/shared/push';
+import type { ApnsAlertContent, ApnsClearedContent, LiveActivityContent } from '@visor/shared/push';
 
 import { clip } from '~/server/chats/text';
 
@@ -68,12 +68,36 @@ export const signRuns = (content: LiveActivityContent, pushKey: string): LiveAct
   runs: content.runs.map((run) => ({ ...run, mac: runMac(run, pushKey) })),
 });
 
-export const sealAlert = (content: ApnsAlertContent, pushKey: string) => {
+const seal = (text: string, pushKey: string) => {
   const key = derived(pushKey, PUSH_ENVELOPE.info);
 
   const nonce = randomBytes(NONCE_BYTES);
   const cipher = createCipheriv('aes-256-gcm', key, nonce).setAAD(Buffer.from(PUSH_ENVELOPE.aad));
-  const sealed = Buffer.concat([cipher.update(fitted(content)), cipher.final()]);
+  const sealed = Buffer.concat([cipher.update(text), cipher.final()]);
 
   return Buffer.concat([nonce, sealed, cipher.getAuthTag()]).toString('base64url');
+};
+
+export const sealAlert = (content: ApnsAlertContent, pushKey: string) =>
+  seal(fitted(content), pushKey);
+
+// oxlint-disable-next-line visor/comments
+// What a phone should take off its screen, sealed like an alert, since the ids name chats and tickets.
+export const sealCleared = (content: ApnsClearedContent, pushKey: string) =>
+  seal(JSON.stringify(content), pushKey);
+
+export const clearedBatches = (ids: string[]) => {
+  const batches: string[][] = [];
+  let batch: string[] = [];
+
+  for (const id of ids) {
+    if (Buffer.byteLength(JSON.stringify([...batch, id])) > MAX_TEXT_BYTES - 64 && batch.length) {
+      batches.push(batch);
+      batch = [];
+    }
+
+    batch.push(id);
+  }
+
+  return batch.length ? [...batches, batch] : batches;
 };

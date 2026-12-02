@@ -16,6 +16,7 @@ public struct PushAlert: Codable, Equatable, Sendable {
   public let url: String?
   public let promptId: String?
   public let stage: String?
+  public let id: String?
 
   /// Set only by the notification service, on what it opened. The relay builds every payload itself
   /// and passes on no caller's fields, so nothing else can put it in a notification.
@@ -69,17 +70,22 @@ public enum PushEnvelope {
   }
 
   static func open(_ enc: String, pushKey: String, now: Date = .now) throws -> PushAlert {
+    let alert = try open(enc, as: PushAlert.self, pushKey: pushKey)
+
+    guard Double(alert.exp) > now.timeIntervalSince1970 else { throw Failure.expired }
+
+    return alert
+  }
+
+  static func open<Sealed: Decodable>(_ enc: String, as type: Sealed.Type, pushKey: String) throws -> Sealed {
     guard let secret = decoded(pushKey), secret.count == 32 else { throw Failure.badKey }
     guard let sealed = decoded(enc) else { throw Failure.badEnvelope }
 
     let text = try AES.GCM.open(
       AES.GCM.SealedBox(combined: sealed), using: key(secret),
       authenticating: Data(NotificationButtons.server.envelope.aad.utf8))
-    let alert = try JSONDecoder().decode(PushAlert.self, from: text)
 
-    guard Double(alert.exp) > now.timeIntervalSince1970 else { throw Failure.expired }
-
-    return alert
+    return try JSONDecoder().decode(type, from: text)
   }
 
   static func key(_ pushKey: Data) -> SymmetricKey {

@@ -40,7 +40,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
   func application(
     _ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]
   ) async -> UIBackgroundFetchResult {
-    await Notifications.renew(on: app.homeClient)
+    await Notifications.removeCleared(Notifications.cleared(userInfo))
+
+    return await Notifications.renew(on: app.homeClient)
   }
 
   func userNotificationCenter(
@@ -85,7 +87,9 @@ enum Notifications {
 
     return Set(
       NotificationButtons.server.categories.map { id, buttons in
-        UNNotificationCategory(identifier: id, actions: buttons.compactMap { actions[$0] }, intentIdentifiers: [])
+        UNNotificationCategory(
+          identifier: id, actions: buttons.compactMap { actions[$0] }, intentIdentifiers: [],
+          options: [.customDismissAction])
       })
   }
 
@@ -199,6 +203,29 @@ enum Notifications {
     #endif
   }()
 
+  static func cleared(_ userInfo: [AnyHashable: Any]) -> [String] {
+    guard let pushKey = AppGroup.pushKey?.load() else { return [] }
+
+    return PushClearance.cleared(userInfo, pushKey: pushKey)
+  }
+
+  static func removeCleared(_ ids: [String]) async {
+    guard !ids.isEmpty else { return }
+
+    let center = UNUserNotificationCenter.current()
+    let delivered = await center.deliveredNotifications()
+
+    center.removeDeliveredNotifications(
+      withIdentifiers: PushClearance.identifiers(
+        delivered.map { ($0.request.identifier, $0.request.content.userInfo) }, cleared: Set(ids)))
+  }
+
+  // oxlint-disable-next-line visor/comments
+  // iOS may hold silent pushes back, so coming to the front takes away what was cleared meanwhile.
+  static func syncCleared(on client: VisorClient?) async {
+    await removeCleared((try? await client?.clearedNotices()) ?? [])
+  }
+
   static func presenting(_ notification: UNNotification, app: AppModel) -> UNNotificationPresentationOptions {
     guard let screen = app.presence.shown, let push = PushAlert(verified: notification.request.content.userInfo),
       push.isAbout(screen)
@@ -221,6 +248,15 @@ enum Notifications {
 
       return
     }
+
+    // oxlint-disable-next-line visor/comments
+    // Dismissing or opening a notice here clears it on every other device; the phone names itself
+    // so its Visor doesn't tell it back.
+    if let id = push.id {
+      tell(app.homeClient) { [device] in try await $0.dismissed([id], device: device) }
+    }
+
+    if response.actionIdentifier == UNNotificationDismissActionIdentifier { return }
 
     if let rexAction = rexAction(for: response) {
       await respondRex(rexAction, push: push, app: app)

@@ -6,6 +6,7 @@ import {
   APNS_RELAY_CHALLENGE_PATH,
   APNS_RELAY_PUSH_PATH,
   APNS_RELAY_REGISTER_PATH,
+  PUSH_ENVELOPE,
   RELAY_CREDENTIAL,
 } from '@visor/shared/push';
 import type { ApnsEnvironment } from '@visor/shared/push';
@@ -308,7 +309,7 @@ it('rejects invalid payloads, reports health, and returns 503 when secrets are m
     await alertTo('not-hex'),
     await alertTo(token, { enc: undefined }),
     await alertTo(token, { enc: 'not base64url!' }),
-    await alertTo(token, { type: 'background' }),
+    await alertTo(token, { type: 'background', enc: 'not base64url!' }),
   ]) {
     expect((await handler.fetch(pushRequest(bad), env)).status).toBe(400);
   }
@@ -780,8 +781,12 @@ it('forwards a background push as the relay writes it, under the same credential
 
   expect(await background({ credential: await credential('cd'.repeat(32)) })).toBe(401);
   expect(await background({ payload: { aps: { alert: 'Hi' } } })).toBe(400);
-  expect(await background({ enc: ENC })).toBe(400);
-  expect(apple.sent).toHaveLength(1);
+  expect(await background({ enc: ENC })).toBe(200);
+  expect(apple.sent.at(-1)?.body).toEqual({
+    aps: { 'content-available': 1 },
+    [PUSH_ENVELOPE.field]: ENC,
+  });
+  expect(apple.sent).toHaveLength(2);
 });
 
 it('refuses anything sent in the clear', async () => {

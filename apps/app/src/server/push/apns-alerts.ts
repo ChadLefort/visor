@@ -38,11 +38,12 @@ export const categoryOf = (ticket: Ticket): ApnsCategory | undefined => {
 
 /** Approvals include `stage` so a stale notification action cannot advance a later stage. */
 export const alertMessage = (notice: PushNotice, conversation?: Ticket): Alert => {
-  const category = conversation ? categoryOf(conversation) : notice.category;
+  const category = conversation ? categoryOf(conversation) : (notice.category ?? 'VISOR_NOTICE');
 
   return {
     collapseId: notice.tag,
     content: {
+      id: notice.tag,
       title: notice.title,
       body: notice.body,
       threadId: conversation?.key ?? notice.tag,
@@ -62,10 +63,11 @@ export const alertMessage = (notice: PushNotice, conversation?: Ticket): Alert =
 export const relayedMessage = (notice: PushNotice, url: string, tag: string): Alert => ({
   collapseId: tag,
   content: {
+    id: tag,
     title: notice.title,
     body: notice.body,
     threadId: tag,
-    ...(notice.category ? { category: notice.category } : {}),
+    category: notice.category ?? 'VISOR_NOTICE',
     ...(notice.promptId ? { promptId: notice.promptId } : {}),
     url,
   },

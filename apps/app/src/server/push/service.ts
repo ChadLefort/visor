@@ -7,6 +7,7 @@ import type { Instance } from '@visor/shared/instances';
 import type { LinkedNow } from '@visor/shared/link';
 import type { HeldReminders } from '@visor/shared/needs-you-calendar';
 import {
+  APNS_ALERT_LIFETIME_S,
   PUSH_RELAY_PATH,
   PushClearedSchema,
   RelayedNoticeSchema,
@@ -46,7 +47,7 @@ import { deviceFrom, MAX_DEVICES, parsePushConfig } from './config';
 import type { ApnsDevice, ApnsStartToken, PushConfig, PushSubscribe } from './config';
 import { AWAY } from './desk';
 import type { Desk, DeskLook } from './desk';
-import { createPushKey, signRuns } from './envelope';
+import { clearedBatches, createPushKey, sealCleared, signRuns } from './envelope';
 import { createNoticeWatch, nextNotice } from './notices';
 import { createPresence } from './presence';
 import { createRenewals, renewalRequest } from './renewal';
@@ -464,6 +465,40 @@ const remember = (state: PushState, ids: string[], now: number) => {
 type ClearedBy = { instance?: string; device?: string };
 
 // oxlint-disable-next-line visor/comments
+// A silent push the phone wakes for, sealed like an alert since the ids name chats and tickets; a
+// phone that said it dismissed them hears nothing back. iOS may hold silent pushes back, so the app
+// also asks what was cleared as it comes to the front.
+const clearPhones = async (state: PushState, ids: string[], except?: string) => {
+  const relay = apnsRelayOf(state);
+  const phones = state.config.apnsDevices.filter(({ token }) => token !== except?.toLowerCase());
+
+  if (!relay || !phones.length) return;
+
+  const exp = Math.floor(Date.now() / 1000) + APNS_ALERT_LIFETIME_S;
+  const batches = clearedBatches(ids);
+
+  const results = await Promise.all(
+    phones.map(async (phone) => {
+      const sent = await Promise.all(
+        batches.map((cleared) =>
+          relay.send({
+            type: 'background',
+            token: phone.token,
+            environment: phone.environment,
+            credential: phone.relayCredential,
+            enc: sealCleared({ cleared, exp }, phone.pushKey),
+          }),
+        ),
+      );
+
+      return sent.find((result) => result !== 'sent') ?? 'sent';
+    }),
+  );
+
+  await settlePhones(state, phones, results);
+};
+
+// oxlint-disable-next-line visor/comments
 // The one place a notice ends: it closes on every page here, and goes on to the other instances,
 // which close it on theirs, so dismissing it anywhere dismisses it everywhere.
 const clear = (state: PushState, notices: NoticeRef[], by: ClearedBy = {}) => {
@@ -476,6 +511,7 @@ const clear = (state: PushState, notices: NoticeRef[], by: ClearedBy = {}) => {
   for (const listener of state.listeners) listener.withdraw(ids);
 
   void state.options.link?.clearElsewhere?.({ notices }, by.instance);
+  void clearPhones(state, ids, by.device);
   logger.info('{count} notifications were cleared.', { count: ids.length, ...by });
 };
 

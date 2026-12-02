@@ -42,6 +42,20 @@ extension VisorClient {
     try await send("/api/push/apns/activity-start", ["token": token, "device": device, "environment": environment])
   }
 
+  public func dismissed(_ ids: [String], device: String?) async throws {
+    var body: [String: JSONValue] = ["ids": .array(ids.map(JSONValue.string))]
+
+    if let device { body["device"] = .string(device) }
+
+    try await send("/api/push/dismissed", body)
+  }
+
+  public func clearedNotices() async throws -> [String] {
+    nonisolated struct Answer: Decodable { let ids: [String] }
+
+    return try await get("/api/push/dismissed", as: Answer.self).ids
+  }
+
   @discardableResult
   public func present(_ key: String?, page: String) async throws -> Duration {
     nonisolated struct Answer: Decodable { let everyMs: Int }

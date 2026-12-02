@@ -26,7 +26,10 @@ struct VisorApp: App {
           if phase == .active {
             app.presence.foreground()
             app.wake()
-            if !app.signedOut { Task { _ = await Notifications.renew(on: app.homeClient) } }
+            if !app.signedOut {
+              Task { _ = await Notifications.renew(on: app.homeClient) }
+              Task { await Notifications.syncCleared(on: app.homeClient) }
+            }
             Task { await ErrorReporting.ask(app.homeClient) }
           }
         }

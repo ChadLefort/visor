@@ -306,7 +306,14 @@ const apnsPayload = (push: ApnsRelayRequest) => {
     };
   }
 
-  return push.type === 'background' ? { aps: { 'content-available': 1 } } : push.payload;
+  if (push.type === 'background') {
+    return {
+      aps: { 'content-available': 1 },
+      ...(push.enc ? { [PUSH_ENVELOPE.field]: push.enc } : {}),
+    };
+  }
+
+  return push.payload;
 };
 
 const deliver = async (

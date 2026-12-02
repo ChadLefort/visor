@@ -68,9 +68,11 @@ it('sends a reminder with only its path, and a linked instance’s notice with n
   expect(alertMessage(notice)).toEqual({
     collapseId: 'event-1',
     content: {
+      id: 'event-1',
       title: 'Standup is starting',
       body: 'Calendar',
       threadId: 'event-1',
+      category: 'VISOR_NOTICE',
       path: '/calendar',
     },
   });
@@ -84,6 +86,8 @@ it('sends a reminder with only its path, and a linked instance’s notice with n
   ).toEqual({
     collapseId: 'https://mac.example.com event-1',
     content: {
+      id: 'https://mac.example.com event-1',
+      category: 'VISOR_NOTICE',
       title: 'MacBook · Standup is starting',
       body: 'Calendar',
       threadId: 'https://mac.example.com event-1',
@@ -176,6 +180,7 @@ it('seals an alert for one phone, good for a day, and addresses it with that pho
     key: 'PROJ-7',
     stage: 'plan',
     path: '/development/PROJ-7',
+    id: 'a',
     exp: now / 1000 + 24 * 60 * 60,
   });
 });

@@ -104,6 +104,7 @@ export const APNS_CATEGORIES = {
   VISOR_REX_QUESTION: ['rexReply'],
   VISOR_REX_QUESTION_2: ['rexOption1', 'rexOption2', 'rexReply'],
   VISOR_REX_QUESTION_3: ['rexOption1', 'rexOption2', 'rexOption3', 'rexReply'],
+  VISOR_NOTICE: [],
 } as const satisfies Record<string, readonly (keyof typeof APNS_ACTIONS)[]>;
 
 export type ApnsCategory = keyof typeof APNS_CATEGORIES;
@@ -217,9 +218,17 @@ export const ApnsAlertContentSchema = z.strictObject({
   url: z.optional(z.string()),
   promptId: z.optional(z.string()),
   stage: z.optional(z.string()),
+  id: z.optional(z.string()),
 });
 
 export type ApnsAlertContent = z.infer<typeof ApnsAlertContentSchema>;
+
+export const ApnsClearedContentSchema = z.strictObject({
+  cleared: z.array(z.string()),
+  exp: z.int(),
+});
+
+export type ApnsClearedContent = z.infer<typeof ApnsClearedContentSchema>;
 
 const LiveActivityRunSchema = z.strictObject({
   key: z.string().check(z.minLength(1), z.maxLength(200)),
@@ -306,7 +315,11 @@ export const ApnsRelayRequestSchema = z.discriminatedUnion('type', [
     ...relayed,
     enc: z.string().check(z.regex(/^[\w-]+$/), z.maxLength(APNS_ENVELOPE_MAX)),
   }),
-  z.strictObject({ type: z.literal('background'), ...relayed }),
+  z.strictObject({
+    type: z.literal('background'),
+    ...relayed,
+    enc: z.optional(z.string().check(z.regex(/^[\w-]+$/), z.maxLength(APNS_ENVELOPE_MAX))),
+  }),
   z.strictObject({
     type: z.literal('liveactivity'),
     ...relayed,
