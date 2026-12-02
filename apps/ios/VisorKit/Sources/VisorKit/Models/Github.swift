@@ -79,10 +79,6 @@ public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
   public var updated: Date { ISO8601.date(updatedAt) ?? .distantPast }
   public var conflicts: Bool { state == .open && mergeable == "conflicting" }
 
-  public var needsAttention: Bool {
-    state == .open && !draft && (review == .changes || checks == .failed || conflicts)
-  }
-
   public let stage: String
   public let statusLabel: String
 }
@@ -255,6 +251,9 @@ public struct GithubPullDetail: Decodable, Sendable, Hashable {
   public let viewer: String
   public let body: String
   public let editable: Bool?
+  // oxlint-disable-next-line visor/comments
+  /// Changing labels takes triage access to the repository.
+  public let labelable: Bool?
   public let checks: [GithubCheck]
   public let comments: [GithubComment]
   public let threads: [GithubThread]
@@ -311,9 +310,13 @@ extension VisorClient {
     "/api/github/\(base)/" + repository.split(separator: "/").map { escape(String($0)) }.joined(separator: "/") + rest
   }
 
-  public func githubPulls() async throws -> GithubPulls { try await get("/api/github/pulls") }
+  public func githubPulls(_ state: PullState = .open) async throws -> GithubPulls {
+    try await get(Self.path("/api/github/pulls", ["state": state.rawValue]))
+  }
 
-  public func everyGithubPull() async throws -> [GithubPull] { try await get("/api/github/pulls/all") }
+  public func everyGithubPull(_ state: PullState = .open) async throws -> [GithubPull] {
+    try await get(Self.path("/api/github/pulls/all", ["state": state.rawValue]))
+  }
 
   public func githubRuns() async throws -> [GithubRun] { try await get("/api/github/runs") }
 

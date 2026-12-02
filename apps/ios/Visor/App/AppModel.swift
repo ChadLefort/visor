@@ -16,6 +16,7 @@ final class AppModel {
   let catalog = ModelCatalog()
   let rex = RexList()
   let connectivity = Connectivity()
+  let reviewDrafts = PullReviewDrafts()
 
   private(set) var server: Server?
   private(set) var client: VisorClient?
@@ -597,6 +598,7 @@ extension AppModel {
     sites.forget()
     TerminalAgents.shared.forget()
     DraftStore.shared.forget()
+    reviewDrafts.forget()
     Task {
       await EditorWebView.forgetStorage()
       await SiteWebView.forgetStorage()

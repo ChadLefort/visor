@@ -37,7 +37,7 @@ struct LinkedChats: View {
 
   // A Jira run is its ticket, and a finished stacked part's pull request is its history, so neither
   // can come off; anything else points at it through a link.
-  private func through(_ item: Ticket) -> Through? {
+  private static func through(_ item: Ticket, _ target: Target) -> Through? {
     switch target {
     case .pull(let url):
       if item.partPulls.contains(url) { return .fixed }
@@ -50,7 +50,11 @@ struct LinkedChats: View {
     }
   }
 
-  private var linked: [Ticket] { (app.dashboard?.conversations ?? []).filter { through($0) != nil } }
+  static func linked(_ conversations: [Ticket], to target: Target) -> [Ticket] {
+    conversations.filter { through($0, target) != nil }
+  }
+
+  private var linked: [Ticket] { Self.linked(app.dashboard?.conversations ?? [], to: target) }
 
   private var offer: LinkOffer {
     LinkOffer(chats: (app.dashboard?.chats ?? []).newestFirst.map(LinkChat.init))
@@ -59,7 +63,7 @@ struct LinkedChats: View {
   private var rules: LinkRules {
     LinkRules(
       linked: Set(linked.map { LinkChoice.id(.chat, $0.key) }),
-      locked: Set(linked.filter { through($0) == .fixed }.map { LinkChoice.id(.chat, $0.key) }))
+      locked: Set(linked.filter { Self.through($0, target) == .fixed }.map { LinkChoice.id(.chat, $0.key) }))
   }
 
   private func change(_ chat: LinkChat, set: Bool) async -> Bool {

@@ -1,0 +1,86 @@
+import SwiftUI
+import VisorKit
+
+struct PullLineCommentSheet: View {
+  @Environment(\.dismiss) private var dismiss
+  let comment: GithubReviewComment
+  let save: (GithubReviewComment) -> Void
+  @State private var text: String
+  @FocusState private var typing: Bool
+
+  init(comment: GithubReviewComment, save: @escaping (GithubReviewComment) -> Void) {
+    self.comment = comment
+    self.save = save
+    _text = State(initialValue: comment.body)
+  }
+
+  private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        Section {
+          TextField("Comment on this line", text: $text, axis: .vertical)
+            .lineLimit(4...12)
+            .focused($typing)
+        } footer: {
+          Text("It goes with your next review.")
+        }
+        .listRowBackground(Palette.panel)
+      }
+      .listScreen()
+      .navigationTitle(comment.side == .old ? "Old line \(comment.line)" : "Line \(comment.line)")
+      .navigationSubtitle(comment.path)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Save") {
+            var saved = comment
+
+            saved.body = trimmed
+            save(saved)
+            dismiss()
+          }
+          .buttonStyle(.glassProminent)
+          .disabled(trimmed.isEmpty)
+          .accessibilityIdentifier("pull-line-comment-save")
+        }
+      }
+      .onAppear { typing = true }
+    }
+    .presentationDetents([.medium, .large])
+  }
+}
+
+struct PendingCommentCard: View {
+  let comment: GithubReviewComment
+  let edit: () -> Void
+  let delete: () -> Void
+  @State private var deleting = false
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(spacing: 6) {
+        Image(systemName: "text.bubble")
+        Text("Goes with your review").font(.caption.weight(.semibold))
+        Spacer()
+        Button("Edit", systemImage: "pencil", action: edit).labelStyle(.iconOnly)
+        Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }.labelStyle(.iconOnly)
+      }
+      .foregroundStyle(Palette.yellow)
+      .buttonStyle(.plain)
+
+      Text(comment.body).foregroundStyle(Palette.text)
+    }
+    .padding(12)
+    .containerRelativeFrame(.horizontal) { width, _ in width - 24 }
+    .panel(radius: 12)
+    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.yellow.opacity(0.4)))
+    .padding(.horizontal, 12)
+    .padding(.vertical, 6)
+    .confirmationDialog("Delete this comment?", isPresented: $deleting, titleVisibility: .visible) {
+      Button("Delete comment", role: .destructive, action: delete)
+    }
+  }
+}

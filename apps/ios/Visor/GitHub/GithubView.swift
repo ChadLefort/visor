@@ -7,7 +7,10 @@ struct GithubView: View {
   @State private var pullsRead = Resource<GithubPulls>()
   @State private var everyRead = Resource<[GithubPull]>()
   @State private var runsRead = Resource<[GithubRun]>()
+  @State private var historyRead = [PullState.merged: Resource<GithubPulls>(), .closed: Resource<GithubPulls>()]
+  @State private var everyHistoryRead = [PullState.merged: Resource<[GithubPull]>(), .closed: Resource<[GithubPull]>()]
   @State private var filter = ""
+  @State private var narrowing = GithubListFilter()
 
   enum Tab: String, CaseIterable {
     case mine = "Your PRs"
@@ -37,14 +40,16 @@ struct GithubView: View {
         }
       }
 
+      historyNote
+
       if tab == .actions {
-        ForEach(byRepository(shownRuns), id: \.repository) { group in
+        ForEach(byRepository(narrowedRuns.shown), id: \.repository) { group in
           RepositoryCard(name: group.repository, count: group.runs.count) {
             ForEach(group.runs) { ActionsRunRow(run: $0) }
           }
         }
       } else {
-        ForEach(GithubPulls.byRepository(shownPulls), id: \.repository) { group in
+        ForEach(GithubPulls.byRepository(narrowedPulls.shown), id: \.repository) { group in
           RepositoryCard(name: group.repository, count: group.pulls.count) {
             ForEach(GithubPulls.entries(group.pulls)) { entry in
               switch entry {
@@ -65,11 +70,20 @@ struct GithubView: View {
       .pickerStyle(.segmented)
       .accessibilityIdentifier("github-tabs")
     }
+    .toolbar { ToolbarItem(placement: .topBarTrailing) { filterMenu } }
     .searchInBar(tab == .actions ? "Filter runs" : "Filter pull requests", text: $filter)
     .overlay { overlay }
     .refreshable { await load() }
     .task { await load() }
     .task(id: tab) { if tab == .actions, runs == nil { await loadRuns() } }
+    .task(id: "\(tab.rawValue) \(chosenHistory.map(\.rawValue))") { await loadHistory(onlyUnread: true) }
+    .onChange(of: tab) {
+      let kept = Set(GithubFilters.history.map(\.id))
+
+      narrowing.show = ownerView ? narrowing.show.intersection(kept) : []
+      narrowing.labels = []
+      narrowing.workflows = []
+    }
   }
 
   private func label(_ tab: Tab) -> String {
@@ -81,29 +95,88 @@ struct GithubView: View {
     }
   }
 
-  private var shownPulls: [GithubPull] {
-    let source =
-      switch tab {
-      case .review: pulls?.reviewing ?? []
-      case .all: every ?? []
-      default: pulls?.authored ?? []
-      }
-    let typed = filter.trimmingCharacters(in: .whitespaces)
+  private var ownerView: Bool { tab == .mine || tab == .all }
 
-    return typed.isEmpty
+  private var chosenHistory: [PullState] { ownerView ? narrowing.history : [] }
+
+  private var historyProblem: String? {
+    chosenHistory.lazy.compactMap { tab == .all ? everyHistoryRead[$0]?.problem : historyRead[$0]?.problem }.first
+  }
+
+  private var source: [GithubPull] {
+    switch tab {
+    case .review: pulls?.reviewing ?? []
+    case .all: ((every ?? []) + chosenHistory.flatMap { everyHistoryRead[$0]?.value ?? [] }).unique
+    default: ((pulls?.authored ?? []) + chosenHistory.flatMap { historyRead[$0]?.value?.authored ?? [] }).unique
+    }
+  }
+
+  private var narrowedPulls: GithubListFilter.Narrowed<GithubPull> {
+    let typed = filter.trimmingCharacters(in: .whitespaces)
+    let matching =
+      typed.isEmpty
       ? source
       : source.filter { pull in
         ([pull.title, pull.repository, pull.branch, pull.number.issueReference] + pull.labels.map(\.name))
           .contains { $0.localizedStandardContains(typed) }
       }
+
+    return narrowing.narrow(
+      matching, by: tab == .review ? GithubFilters.review : GithubFilters.authored + GithubFilters.history,
+      repository: \.repository, labels: { $0.labels.map(\.name) })
   }
 
-  private var shownRuns: [GithubRun] {
+  private var narrowedRuns: GithubListFilter.Narrowed<GithubRun> {
     let typed = filter.trimmingCharacters(in: .whitespaces)
-
-    return (runs ?? []).filter { run in
+    let matching = (runs ?? []).filter { run in
       typed.isEmpty
         || [run.title, run.workflow, run.repository, run.branch].contains { $0.localizedStandardContains(typed) }
+    }
+
+    return narrowing.narrow(matching, by: GithubFilters.runs, repository: \.repository, workflow: { $0.workflow })
+  }
+
+  private var filterMenu: some View {
+    if tab == .actions {
+      let narrowed = narrowedRuns
+
+      return GithubFilterMenu(
+        filter: $narrowing,
+        choices: GithubFilters.runs.map {
+          GithubFilterMenu.Choice(id: $0.id, label: $0.label, count: narrowed.counts[$0.id])
+        },
+        repositories: narrowed.repositories, labels: [], workflows: narrowed.workflows)
+    }
+
+    let narrowed = narrowedPulls
+    let filters = tab == .review ? GithubFilters.review : GithubFilters.authored + GithubFilters.history
+    let read = { (state: PullState) in
+      tab == .all ? everyHistoryRead[state]?.value != nil : historyRead[state]?.value != nil
+    }
+
+    return GithubFilterMenu(
+      filter: $narrowing,
+      choices: filters.map { filter in
+        let unread = PullState(rawValue: filter.id).map { !read($0) } ?? false
+
+        return GithubFilterMenu.Choice(
+          id: filter.id, label: filter.label, count: unread ? nil : narrowed.counts[filter.id])
+      },
+      repositories: narrowed.repositories, labels: narrowed.labels, workflows: [])
+  }
+
+  @ViewBuilder
+  private var historyNote: some View {
+    if !chosenHistory.isEmpty {
+      let names = chosenHistory.map(\.rawValue).joined(separator: " and ")
+
+      Text(
+        historyProblem.map { "Can't read \(names) pull requests: \($0)" }
+          ?? "The most recently updated \(names) pull requests."
+      )
+      .font(.footnote)
+      .foregroundStyle(historyProblem == nil ? Palette.dim : Palette.red)
+      .listRowBackground(Color.clear)
     }
   }
 
@@ -128,7 +201,8 @@ struct GithubView: View {
   @ViewBuilder
   private var overlay: some View {
     let loaded = tab == .actions ? runs != nil : tab == .all ? every != nil : pulls != nil
-    let empty = tab == .actions ? shownRuns.isEmpty : shownPulls.isEmpty
+    let empty = tab == .actions ? narrowedRuns.shown.isEmpty : narrowedPulls.shown.isEmpty
+    let narrowed = !filter.isEmpty || narrowing.narrows
 
     if !loaded {
       if tab == .actions {
@@ -140,13 +214,16 @@ struct GithubView: View {
       }
     } else if empty {
       ContentUnavailableView(
-        filter.isEmpty ? "Nothing here" : "Nothing matches",
+        narrowed ? "Nothing matches" : "Nothing here",
         systemImage: tab == .actions ? "play.circle" : "arrow.triangle.pull",
         description: Text(
           !filter.isEmpty
             ? "Nothing matches “\(filter)”."
-            : tab == .actions
-              ? "No runs you triggered in the repositories of your open pull requests." : "Nothing open here right now."
+            : narrowing.narrows
+              ? "Nothing matches these filters."
+              : tab == .actions
+                ? "No runs you triggered in the repositories of your open pull requests."
+                : "Nothing open here right now."
         ))
     }
   }
@@ -154,10 +231,21 @@ struct GithubView: View {
   private func load() async {
     async let own: Void = pullsRead.load(app.client) { try await $0.githubPulls() }
     async let every: Void = everyRead.load(app.client) { try await $0.everyGithubPull() }
+    async let history: Void = loadHistory(onlyUnread: false)
 
-    _ = await (own, every)
+    _ = await (own, every, history)
 
     if tab == .actions { await loadRuns() }
+  }
+
+  private func loadHistory(onlyUnread: Bool) async {
+    for state in chosenHistory {
+      if tab == .all, let read = everyHistoryRead[state], !onlyUnread || read.value == nil {
+        await read.load(app.client) { try await $0.everyGithubPull(state) }
+      } else if tab == .mine, let read = historyRead[state], !onlyUnread || read.value == nil {
+        await read.load(app.client) { try await $0.githubPulls(state) }
+      }
+    }
   }
 
   private func loadRuns() async {
@@ -329,20 +417,7 @@ struct PullRow: View {
         .lineLimit(1)
 
         if !pull.labels.isEmpty {
-          WrappingRow(spacing: 6) {
-            ForEach(pull.labels, id: \.name) { label in
-              HStack(spacing: 4) {
-                Circle().fill(label.color.flatMap { Color(hexString: $0) } ?? Palette.dim).frame(width: 7, height: 7)
-                Text(label.name).lineLimit(1)
-              }
-              .font(.caption2)
-              .foregroundStyle(Palette.muted)
-              .padding(.horizontal, 7)
-              .padding(.vertical, 2)
-              .background(Palette.panelLight, in: .capsule)
-              .fixedSize()
-            }
-          }
+          WrappingRow(spacing: 6) { ForEach(pull.labels, id: \.name) { LabelPill(label: $0) } }
         }
 
         HStack(spacing: 10) {

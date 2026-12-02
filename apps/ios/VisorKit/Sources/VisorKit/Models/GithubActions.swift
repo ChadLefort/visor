@@ -118,8 +118,8 @@ public enum GithubReviewEvent: String, Sendable, CaseIterable, Identifiable {
 
   // oxlint-disable-next-line visor/comments
   /// GitHub turns down an empty review unless it approves.
-  public func accepts(_ body: String) -> Bool {
-    self == .approve || !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  public func accepts(_ body: String, comments: Int) -> Bool {
+    self == .approve || comments > 0 || !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 }
 
@@ -138,7 +138,7 @@ public enum GithubPullStatusAction: String, Sendable, Identifiable {
 }
 
 extension VisorClient {
-  private static func pullPath(_ repository: String, _ number: Int, _ rest: String) -> String {
+  static func pullPath(_ repository: String, _ number: Int, _ rest: String) -> String {
     repositoryPath("pulls", repository, "/\(number)\(rest)")
   }
 
@@ -147,17 +147,19 @@ extension VisorClient {
   }
 
   public func reviewPull(
-    _ repository: String, _ number: Int, event: GithubReviewEvent, head: String, body: String
+    _ repository: String, _ number: Int, event: GithubReviewEvent, head: String, body: String,
+    comments: [GithubReviewComment]
   ) async throws {
     nonisolated struct Review: Encodable {
       let event: String
       let head: String
       let body: String
-      let comments: [String] = []
+      let comments: [GithubReviewComment]
     }
 
     try await send(
-      Self.pullPath(repository, number, "/reviews"), Review(event: event.rawValue, head: head, body: body))
+      Self.pullPath(repository, number, "/reviews"),
+      Review(event: event.rawValue, head: head, body: body, comments: comments))
   }
 
   public func changePull(_ repository: String, _ number: Int, _ action: GithubPullStatusAction) async throws {
