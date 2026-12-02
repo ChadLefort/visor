@@ -71,19 +71,11 @@ struct ModelPickerSheet: View {
         unavailable
       }
 
-      ForEach(groups, id: \.provider) { group in
+      ForEach(groups, id: \.title) { group in
         Section {
-          ForEach(group.models) { option in
-            ModelRow(
-              provider: option.provider, name: option.name,
-              selected: option.id == selectedReference?.modelId && option.provider == selectedReference?.provider
-            ) {
-              pickModel(option)
-              dismiss()
-            }
-          }
+          ForEach(group.models) { option in row(option) }
         } header: {
-          Text(group.provider.capitalized)
+          Text(group.title)
         }
         .listRowBackground(Palette.panel)
       }
@@ -121,10 +113,34 @@ struct ModelPickerSheet: View {
     .listRowBackground(Palette.panel)
   }
 
-  private var groups: [(provider: String, models: [ModelOption])] {
-    Dictionary(grouping: app.catalog.models, by: \.provider).map { ($0.key, $0.value) }.sorted {
-      $0.provider < $1.provider
+  private func row(_ option: ModelOption) -> some View {
+    let starred = app.catalog.favorites.contains(ModelReference(option))
+    let star = Button(starred ? "Unstar" : "Star", systemImage: starred ? "star.slash" : "star") {
+      Task {
+        _ = await app.attempt("Couldn't change your favorite models") { _ in
+          try await app.catalog.star(option, !starred)
+        }
+      }
     }
+
+    return ModelRow(
+      provider: option.provider, name: option.name, starred: starred,
+      selected: option.id == selectedReference?.modelId && option.provider == selectedReference?.provider
+    ) {
+      pickModel(option)
+      dismiss()
+    }
+    .swipeActions(edge: .leading) { star.tint(Palette.yellow) }
+    .contextMenu { star }
+  }
+
+  private var groups: [(title: String, models: [ModelOption])] {
+    let favorites = app.catalog.models.filter { app.catalog.favorites.contains(ModelReference($0)) }
+    let rest = app.catalog.models.filter { !app.catalog.favorites.contains(ModelReference($0)) }
+    let providers = Dictionary(grouping: rest, by: \.provider).map { (title: $0.key.capitalized, models: $0.value) }
+      .sorted { $0.title < $1.title }
+
+    return (favorites.isEmpty ? [] : [(title: "Favorites", models: favorites)]) + providers
   }
 }
 
@@ -170,6 +186,7 @@ struct ModelRow: View {
   let provider: String
   let name: String
   var detail: String?
+  var starred = false
   let selected: Bool
   let pick: () -> Void
 
@@ -178,7 +195,14 @@ struct ModelRow: View {
       HStack(spacing: 12) {
         ProviderMark(provider: provider, size: 18)
         VStack(alignment: .leading, spacing: 2) {
-          Text(name).foregroundStyle(Palette.text)
+          HStack(spacing: 6) {
+            Text(name).foregroundStyle(Palette.text)
+
+            if starred {
+              Image(systemName: "star.fill").font(.caption2).foregroundStyle(Palette.yellow)
+                .accessibilityLabel("Favorite")
+            }
+          }
           if let detail { Text(detail).font(.mono(11)).foregroundStyle(Palette.dim).lineLimit(1) }
         }
         Spacer()
