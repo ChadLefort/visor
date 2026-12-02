@@ -8,17 +8,16 @@ import VisorKit
 final class RexPanePeek {
   let window: String
   let current: String?
-  let pick: (RexSessions.Pane) -> Void
-  private(set) var holding: Bool
+  private let pick: (RexSessions.Pane) -> Void
   private(set) var hovered: String?
   @ObservationIgnored var frame: CGRect = .zero
   @ObservationIgnored private var start: CGPoint?
   @ObservationIgnored private var moved = false
+  @ObservationIgnored private let ticks = UISelectionFeedbackGenerator()
 
-  init(window: String, current: String?, holding: Bool, pick: @escaping (RexSessions.Pane) -> Void) {
+  init(window: String, current: String?, pick: @escaping (RexSessions.Pane) -> Void) {
     self.window = window
     self.current = current
-    self.holding = holding
     self.pick = pick
   }
 
@@ -34,11 +33,19 @@ final class RexPanePeek {
 
     let pane = window.pane(at: CGPoint(x: point.x - frame.minX, y: point.y - frame.minY), in: frame.size)
 
-    if hovered != pane?.id { hovered = pane?.id }
+    guard hovered != pane?.id else { return }
+
+    hovered = pane?.id
+
+    if pane != nil { ticks.selectionChanged() }
+  }
+
+  func choose(_ pane: RexSessions.Pane) {
+    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    pick(pane)
   }
 
   func release(in window: RexSessions.Window?) -> RexSessions.Pane? {
-    holding = false
     defer { hovered = nil }
 
     return window?.panes.first { $0.id == hovered }
@@ -64,14 +71,9 @@ struct RexPanePeekView: View {
         .accessibilityAddTraits(.isButton)
 
       if let window {
-        VStack(spacing: 18) {
-          map(window)
-          Text(peek.holding ? "Slide to a pane and let go" : "Tap a pane to switch to it")
-            .font(.footnote)
-            .foregroundStyle(Palette.muted)
-        }
-        .padding(24)
-        .scaleEffect(shown || reduceMotion ? 1 : 0.6)
+        map(window)
+          .padding(24)
+          .scaleEffect(shown || reduceMotion ? 1 : 0.6)
       }
     }
     .background {
@@ -79,7 +81,6 @@ struct RexPanePeekView: View {
     }
     .accessibilityAddTraits(.isModal)
     .accessibilityAction(.escape) { close() }
-    .sensoryFeedback(.selection, trigger: peek.hovered) { _, now in now != nil }
     .onAppear {
       withAnimation(.spring(response: 0.28, dampingFraction: 0.72)) { shown = true }
     }
@@ -116,7 +117,7 @@ struct RexPanePeekView: View {
 
     return Button {
       close()
-      peek.pick(pane)
+      peek.choose(pane)
     } label: {
       VStack(alignment: .leading, spacing: 2) {
         Group {

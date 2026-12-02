@@ -6,7 +6,6 @@ struct RexTitle: View {
   let workspace: RexWorkspace
   @State private var swiped: Edge?
   @State private var nudge: CGFloat = 0
-  @State private var ends = 0
 
   var body: some View {
     let spot = workspace.current
@@ -73,7 +72,6 @@ struct RexTitle: View {
     // The bar gives its title the whole width, under its buttons too, so it keeps to the middle.
     .frame(maxWidth: 240)
     .sensoryFeedback(.selection, trigger: workspace.block)
-    .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: ends)
     .onChange(of: workspace.block) { swiped = nil }
   }
 
@@ -92,7 +90,7 @@ struct RexTitle: View {
   }
 
   private func bump(_ by: Int) {
-    ends += 1
+    UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.5)
 
     guard !reduceMotion else { return }
 

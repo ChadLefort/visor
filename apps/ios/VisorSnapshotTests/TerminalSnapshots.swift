@@ -28,7 +28,7 @@ extension Snapshots {
     let window = try #require(app.rex.sessions?.sessions.first?.windows.first)
 
     try assertLook(
-      RexPanePeekView(peek: RexPanePeek(window: window.id, current: "block:a", holding: true) { _ in })
+      RexPanePeekView(peek: RexPanePeek(window: window.id, current: "block:a") { _ in })
         .environment(app),
       named: "pane-peek")
   }

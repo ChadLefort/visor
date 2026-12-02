@@ -33,25 +33,26 @@ struct RexLayoutPreview: View {
 
 struct RexPaneMap: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let window: RexSessions.Window
   let current: String?
   let width: CGFloat
   let pick: (RexSessions.Pane) -> Void
-  @State private var holds = 0
+  @State private var pressing = false
 
   var body: some View {
     RexLayoutPreview(window: window, current: current)
       .frame(width: width)
+      .scaleEffect(pressing && !reduceMotion ? 0.88 : 1)
+      .animation(pressing ? .easeIn(duration: 0.35) : .snappy(duration: 0.15), value: pressing)
       .padding(.vertical, 8)
       .padding(.horizontal, 4)
-      .contentShape(.rect)
-      .gesture(PaneMapHold(changed: held))
-      .sensoryFeedback(.selection, trigger: holds)
+      .overlay { PaneMapHold(pressing: { pressing = $0 }, changed: held) }
       .accessibilityElement()
       .accessibilityLabel(label)
       .accessibilityAddTraits(.isButton)
       .accessibilityHint("Shows the panes large to switch to one")
-      .accessibilityAction { open(holding: false) }
+      .accessibilityAction { open() }
   }
 
   private var label: String {
@@ -65,7 +66,7 @@ struct RexPaneMap: View {
   private func held(_ state: UIGestureRecognizer.State, at point: CGPoint) {
     switch state {
     case .began:
-      open(holding: true)
+      open()
       app.panePeek?.track(point, in: window)
     case .changed:
       app.panePeek?.track(point, in: window)
@@ -73,37 +74,75 @@ struct RexPaneMap: View {
       guard let peek = app.panePeek, let pane = peek.release(in: window) else { return }
 
       app.panePeek = nil
-      peek.pick(pane)
+      peek.choose(pane)
     default:
       _ = app.panePeek?.release(in: nil)
     }
   }
 
-  private func open(holding: Bool) {
-    holds += 1
-    app.panePeek = RexPanePeek(window: window.id, current: current ?? window.shown, holding: holding, pick: pick)
+  private func open() {
+    app.panePeek = RexPanePeek(window: window.id, current: current ?? window.shown, pick: pick)
   }
 }
 
 // oxlint-disable-next-line visor/comments
-// UIKit's long press rather than SwiftUI's, which can't go on to track the finger once it fires. Moving
-// before it fires fails it, so the list under the map still scrolls.
-private struct PaneMapHold: UIGestureRecognizerRepresentable {
+// A UIKit view's long press rather than a SwiftUI gesture: inside a scroll view, SwiftUI holds a gesture
+// back until the scroll view's pan fails, which for a finger held still is only when it lifts. Moving
+// before the hold fires fails it, so the list under the map still scrolls.
+private struct PaneMapHold: UIViewRepresentable {
+  let pressing: (Bool) -> Void
   let changed: (UIGestureRecognizer.State, CGPoint) -> Void
 
-  func makeUIGestureRecognizer(context: Context) -> Press {
-    let press = Press()
+  func makeCoordinator() -> Coordinator { Coordinator() }
+
+  func makeUIView(context: Context) -> UIView {
+    let view = UIView()
+    let press = Press(target: context.coordinator, action: #selector(Coordinator.pressed(_:)))
 
     press.minimumPressDuration = 0.35
+    press.coordinator = context.coordinator
+    view.addGestureRecognizer(press)
 
-    return press
+    return view
   }
 
-  func handleUIGestureRecognizerAction(_ recognizer: Press, context: Context) {
-    changed(recognizer.state, context.converter.location(in: .global))
+  func updateUIView(_ view: UIView, context: Context) {
+    context.coordinator.pressing = pressing
+    context.coordinator.changed = changed
+  }
+
+  final class Coordinator: NSObject {
+    var pressing: (Bool) -> Void = { _ in }
+    var changed: (UIGestureRecognizer.State, CGPoint) -> Void = { _, _ in }
+    private let impact = UIImpactFeedbackGenerator(style: .medium)
+
+    func touched() {
+      impact.prepare()
+      pressing(true)
+    }
+
+    func letGo() { pressing(false) }
+
+    @objc func pressed(_ press: UILongPressGestureRecognizer) {
+      if press.state == .began { impact.impactOccurred() }
+
+      changed(press.state, press.location(in: nil))
+    }
   }
 
   final class Press: UILongPressGestureRecognizer {
+    weak var coordinator: Coordinator?
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+      super.touchesBegan(touches, with: event)
+      coordinator?.touched()
+    }
+
+    override func reset() {
+      super.reset()
+      coordinator?.letGo()
+    }
+
     // oxlint-disable-next-line visor/comments
     // The window menu around the map waits for the hold to fail, so holding the map opens the panes
     // rather than the menu. A scroll view's pan doesn't wait, or the list would stall under a finger.
