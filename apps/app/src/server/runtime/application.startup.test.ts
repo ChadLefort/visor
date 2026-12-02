@@ -48,6 +48,7 @@ test('local readiness and task recovery do not wait for Discord login', async ()
     close: async () => {},
     send: async () => {},
     sendVoice: async () => {},
+    reply: async () => {},
     typing: async () => {},
     react: async () => {},
     openThread: async () => 'thread',

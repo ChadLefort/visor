@@ -34,6 +34,7 @@ const fakeGateway = (send: DiscordGateway['send']): DiscordGateway => ({
   close: async () => {},
   send,
   sendVoice: async () => {},
+  reply: async () => {},
   typing: async () => {},
   react: async () => {},
   openThread: async () => 'thread',

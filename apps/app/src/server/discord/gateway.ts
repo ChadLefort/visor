@@ -14,6 +14,17 @@ export type DiscordInbound = {
   audio?: Uint8Array;
 };
 
+export class TakenElsewhere extends Error {
+  constructor() {
+    super('Another session of this Discord bot already answered that message.');
+  }
+}
+
+export type DiscordStranger = Pick<
+  DiscordInbound,
+  'id' | 'channelId' | 'authorId' | 'dm' | 'mentioned'
+>;
+
 export type DiscordButton = { id: string; label: string };
 
 export type DiscordChoice = {
@@ -28,6 +39,7 @@ export type DiscordChoice = {
 export type DiscordHandlers = {
   accepts: (authorId: string) => Promise<boolean>;
   message: (message: DiscordInbound) => void;
+  declined: (message: DiscordStranger) => void;
   choice: (choice: DiscordChoice) => void;
   connection: (connected: boolean) => void;
 };
@@ -43,6 +55,7 @@ export type DiscordGateway = {
     files?: string[],
   ) => Promise<void>;
   sendVoice: (channelId: string, voice: Spoken) => Promise<void>;
+  reply: (channelId: string, messageId: string, text: string) => Promise<void>;
   typing: (channelId: string) => Promise<void>;
   react: (channelId: string, messageId: string, emoji: string, on: boolean) => Promise<void>;
   openThread: (channelId: string, name: string, messageId?: string) => Promise<string>;

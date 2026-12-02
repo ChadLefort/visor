@@ -42,6 +42,7 @@ const fakes = () => {
       sent.push({ channel, text });
     },
     sendVoice: async () => {},
+    reply: async () => {},
     typing: async () => {},
     react: async () => {},
     openThread: async () => 'thread-1',

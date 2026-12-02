@@ -3,7 +3,7 @@ title: Discord
 description: Talk to Visor from Discord with your own bot, and let crons post their replies there.
 ---
 
-Connect a Discord bot under **Bot**, **Connectors**, **Discord** to chat with Visor from Discord and receive cron posts. DMs start chats, server mentions open threads, and both sync with Visor so you can continue in either place. Visor answers only the Discord account that owns the bot's application, or the team's owner for a team's bot, and ignores everyone else. Anything it posts in a channel can be read by anyone who can see that channel, so give it a private server of your own or use DMs.
+Connect a Discord bot under **Bot**, **Connectors**, **Discord** to chat with Visor from Discord and receive cron posts. DMs start chats, server mentions open threads, and both sync with Visor so you can continue in either place. Visor answers only the Discord account that owns the bot's application, or the team's owner for a team's bot. Anyone else who mentions or DMs it hears "Visor only responds to the Discord account it's connected to." at most once an hour. Anything it posts in a channel can be read by anyone who can see that channel, so give it a private server of your own or use DMs.
 
 Run the bot on one Visor instance only. Two instances sharing a bot answer every message twice.
 

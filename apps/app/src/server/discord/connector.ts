@@ -15,7 +15,14 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 import { startBackgroundTask } from '~/server/runtime/harness';
 
 import { chunks, discordMarkdown } from './format';
-import type { DiscordChoice, DiscordGateway, DiscordHandlers, DiscordInbound } from './gateway';
+import { TakenElsewhere } from './gateway';
+import type {
+  DiscordChoice,
+  DiscordGateway,
+  DiscordHandlers,
+  DiscordInbound,
+  DiscordStranger,
+} from './gateway';
 import { ANSWER_BUTTON, questionTag } from './reply-task';
 import type { DiscordHome, DiscordReplyInput, DiscordReplyTask } from './reply-task';
 
@@ -69,6 +76,25 @@ type Connector = {
   /** Messages take turns choosing their chat, so two first DMs at once don't start two chats. */
   conversing: Promise<unknown>;
   owner?: Promise<string | undefined>;
+  seen: Set<string>;
+  declined: Map<string, number>;
+};
+
+const REMEMBERED = 500;
+
+const forgetOldest = (kept: Set<string> | Map<string, number>) => {
+  const [oldest] = kept.keys();
+
+  if (oldest !== undefined && kept.size > REMEMBERED) kept.delete(oldest);
+};
+
+const firstSighting = ({ seen }: Connector, id: string) => {
+  if (seen.has(id)) return false;
+
+  seen.add(id);
+  forgetOldest(seen);
+
+  return true;
 };
 
 const linkedChannels = async ({ options }: Connector) => (await discordDoc.read(options))?.channels;
@@ -275,11 +301,27 @@ const homeThread = async ({ options }: Connector, title: string) => {
 };
 
 const handle = async (connector: Connector, message: DiscordInbound) => {
+  if (!firstSighting(connector, message.id)) return;
+
   try {
     await route(connector, message);
   } catch (error) {
+    if (error instanceof TakenElsewhere) {
+      logger.warning(
+        'Discord message {message} was answered by another session of this bot first. Is its token set on another Visor too?',
+        { message: message.id },
+      );
+
+      return;
+    }
+
     const reason = error instanceof Error ? error.message : 'Something went wrong.';
 
+    logger.warning("Visor couldn't take Discord message {message} in {channel}: {reason}", {
+      message: message.id,
+      channel: message.channelId,
+      reason,
+    });
     await connector.options.gateway
       .send(message.channelId, `Visor couldn't take that: ${reason}`)
       .catch(() => {
@@ -288,9 +330,40 @@ const handle = async (connector: Connector, message: DiscordInbound) => {
   }
 };
 
+export const STRANGER_REPLY = "Visor only responds to the Discord account it's connected to.";
+const STRANGER_QUIET_MS = 60 * 60_000;
+
+const decline = async (connector: Connector, message: DiscordStranger) => {
+  if (!message.dm && !message.mentioned) return;
+
+  if (!(await ownerOf(connector))) return;
+
+  const key = `${message.authorId}:${message.channelId}`;
+  const now = Date.now();
+  const told = connector.declined.get(key);
+
+  if (told !== undefined && now - told < STRANGER_QUIET_MS) return;
+
+  connector.declined.delete(key);
+  connector.declined.set(key, now);
+  forgetOldest(connector.declined);
+  await connector.options.gateway.reply(message.channelId, message.id, STRANGER_REPLY);
+};
+
 const handlers = (connector: Connector): DiscordHandlers => ({
   accepts: (authorId) => isOwner(connector, authorId),
   message: (message) => void handle(connector, message),
+  declined: (message) => {
+    void decline(connector, message).catch((error: unknown) => {
+      logger.warning(
+        "Visor couldn't tell Discord user {author} it only answers its owner: {error}",
+        {
+          author: message.authorId,
+          error,
+        },
+      );
+    });
+  },
   choice: (choice) => {
     void choose(connector, choice).catch(async () => {
       await connector.options.gateway
@@ -360,6 +433,8 @@ export const createDiscordConnector = (options: ConnectorOptions) => {
     options,
     status: { connected: false, home: Boolean(options.homeChannel) },
     conversing: Promise.resolve(),
+    seen: new Set(),
+    declined: new Map(),
   };
 
   const { status } = connector;

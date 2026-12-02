@@ -21,6 +21,8 @@ import type { Speech } from '~/server/speech/speech';
 
 import { parseDiscordUpdate } from './config';
 import type { DiscordConfig } from './config';
+import { STRANGER_REPLY } from './connector';
+import { TakenElsewhere } from './gateway';
 import type {
   DiscordButton,
   DiscordChoice,
@@ -42,16 +44,23 @@ const fakeRecords = () => ({
   sent: [] as { channel: string; text: string; buttons?: DiscordButton[]; files?: string[] }[],
   tokens: [] as string[],
   threads: [] as { channel: string; name: string; message?: string }[],
+  replies: [] as { channel: string; message: string; text: string }[],
   reactions: [] as string[],
   voices: [] as { channel: string; seconds: number }[],
   settled: [] as (boolean | 'ignored')[],
-  life: { starts: 0, closes: 0, failSends: false, owner: OWNER as string | undefined },
+  life: {
+    starts: 0,
+    closes: 0,
+    failSends: false,
+    takenElsewhere: false,
+    owner: OWNER as string | undefined,
+  },
 });
 
 type FakeRecords = ReturnType<typeof fakeRecords>;
 
 const fakeGateway = (
-  { sent, threads, reactions, voices, life }: FakeRecords,
+  { sent, threads, replies, reactions, voices, life }: FakeRecords,
   connect: (handlers: DiscordHandlers) => void,
 ): DiscordGateway => ({
   owner: async () => life.owner,
@@ -73,6 +82,9 @@ const fakeGateway = (
       ...(files?.length ? { files } : {}),
     });
   },
+  reply: async (channel, message, text) => {
+    replies.push({ channel, message, text });
+  },
   sendVoice: async (channel, voice) => {
     voices.push({ channel, seconds: voice.seconds });
   },
@@ -81,6 +93,8 @@ const fakeGateway = (
     reactions.push(`${on ? '+' : '-'}${emoji} ${channel}/${message}`);
   },
   openThread: async (channel, name, message) => {
+    if (message && life.takenElsewhere) throw new TakenElsewhere();
+
     threads.push({ channel, name, message });
 
     return `thread-${threads.length}`;
@@ -98,6 +112,7 @@ const fakeDiscord = () => {
   let handlers: DiscordHandlers = {
     accepts: async () => true,
     message: () => {},
+    declined: () => {},
     choice: () => {},
     connection: () => {},
   };
@@ -108,8 +123,8 @@ const fakeDiscord = () => {
 
   let id = 0;
 
-  const say = (message: Partial<DiscordInbound> & { content: string; channelId: string }) =>
-    handlers.message({
+  const say = (message: Partial<DiscordInbound> & { content: string; channelId: string }) => {
+    const inbound = {
       id: String(++id),
       dm: message.channelId.startsWith('dm-'),
       thread: message.channelId.startsWith('thread-'),
@@ -117,7 +132,12 @@ const fakeDiscord = () => {
       mentioned: false,
       images: [],
       ...message,
-    });
+    };
+
+    void handlers
+      .accepts(inbound.authorId)
+      .then((accepted) => (accepted ? handlers.message(inbound) : handlers.declined(inbound)));
+  };
 
   const press = (choice: Pick<DiscordChoice, 'channelId' | 'buttonId'> & { authorId?: string }) =>
     handlers.choice({
@@ -314,6 +334,27 @@ describe('discord conversations', () => {
     ).toBe(false);
   });
 
+  test('someone else who talks to Visor hears once an hour that it answers another account', async () => {
+    const { app, discord } = await openDiscordApp();
+    const guest = { authorId: '2002', content: 'Hello?' };
+
+    discord.say({ ...guest, id: 'first', channelId: 'general', mentioned: true });
+    discord.say({ ...guest, id: 'again', channelId: 'general', mentioned: true });
+    discord.say({ ...guest, id: 'chatter', channelId: 'general' });
+    discord.say({ ...guest, id: 'direct', channelId: 'dm-2' });
+    discord.press({ channelId: 'general', buttonId: 'pi-answer:chat:tag:0', authorId: '2002' });
+    discord.say({ channelId: 'dm-1', content: 'Owner here.' });
+    await waitForPosts(discord.sent, 1);
+
+    expect(discord.replies).toEqual([
+      { channel: 'general', message: 'first', text: STRANGER_REPLY },
+      { channel: 'dm-2', message: 'direct', text: STRANGER_REPLY },
+    ]);
+    expect(discord.settled).toEqual(['ignored']);
+    expect(discord.threads).toEqual([]);
+    expect((await app.dashboard()).chats).toHaveLength(1);
+  });
+
   test("answers nobody, and Settings says why, when Discord doesn't say who owns the bot", async () => {
     const { app, discord } = await openDiscordApp();
 
@@ -321,11 +362,40 @@ describe('discord conversations', () => {
     await app.discord.save({});
     discord.say({ channelId: 'dm-1', content: 'Owner here.' });
     discord.say({ channelId: 'general', content: 'Anyone?', mentioned: true });
+    discord.say({ channelId: 'general', content: 'Me?', mentioned: true, authorId: '2002' });
     await Bun.sleep(100);
 
     expect(discord.sent).toEqual([]);
+    expect(discord.replies).toEqual([]);
     expect((await app.dashboard()).chats ?? []).toEqual([]);
     expect(app.discord.settings().status?.error).toContain("didn't say who owns the bot");
+  });
+
+  test('a message Discord delivers twice is answered once', async () => {
+    const { app, discord } = await openDiscordApp();
+
+    discord.say({ id: 'twice', channelId: 'general', content: 'Is it up?', mentioned: true });
+    discord.say({ id: 'twice', channelId: 'general', content: 'Is it up?', mentioned: true });
+    await waitForPosts(discord.sent, 1);
+    discord.say({ channelId: 'dm-1', content: 'And now?' });
+    await waitForPosts(discord.sent, 2);
+
+    expect(discord.threads).toEqual([{ channel: 'general', name: 'Is it up?', message: 'twice' }]);
+    expect(discord.sent.map((post) => post.channel)).toEqual(['thread-1', 'dm-1']);
+    expect((await app.dashboard()).chats).toHaveLength(2);
+  });
+
+  test('a mention another session of the bot already threaded is left to it, without a word', async () => {
+    const { app, discord } = await openDiscordApp();
+
+    discord.life.takenElsewhere = true;
+    discord.say({ channelId: 'general', content: 'Is it up?', mentioned: true });
+    discord.say({ channelId: 'dm-1', content: 'And now?' });
+    await waitForPosts(discord.sent, 1);
+
+    expect(discord.sent.map((post) => post.channel)).toEqual(['dm-1']);
+    expect(discord.reactions.filter((reaction) => reaction.includes('general'))).toEqual([]);
+    expect((await app.dashboard()).chats).toHaveLength(1);
   });
 
   test('in a server only a mention opens a thread, and the thread carries on without one', async () => {

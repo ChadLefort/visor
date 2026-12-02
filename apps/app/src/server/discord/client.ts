@@ -10,10 +10,12 @@ import {
   ChannelType,
   Client,
   ComponentType,
+  DiscordAPIError,
   Events,
   GatewayIntentBits,
   MessageFlags,
   Partials,
+  RESTJSONErrorCodes,
   Team,
 } from 'discord.js';
 import type { ButtonInteraction, Message } from 'discord.js';
@@ -24,12 +26,14 @@ import { accessTo } from '~/server/sandbox/rules';
 import type { SandboxRule } from '~/server/sandbox/rules';
 import type { Spoken } from '~/server/speech/speech';
 
+import { TakenElsewhere } from './gateway';
 import type {
   DiscordButton,
   DiscordChoice,
   DiscordGateway,
   DiscordHandlers,
   DiscordInbound,
+  DiscordStranger,
 } from './gateway';
 
 /** Base64 grows a file by a third, and chat images stay under 2 MB encoded. */
@@ -123,6 +127,14 @@ const textChannel = async (client: Client, id: string) => {
   return channel;
 };
 
+const strangerOf = (client: Client, message: Message): DiscordStranger => ({
+  id: message.id,
+  channelId: message.channelId,
+  dm: message.channel.type === ChannelType.DM,
+  authorId: message.author.id,
+  mentioned: message.mentions.users.has(client.user?.id ?? ''),
+});
+
 const inbound = async (client: Client, message: Message): Promise<DiscordInbound> => {
   const self = client.user?.id ?? '';
 
@@ -137,13 +149,9 @@ const inbound = async (client: Client, message: Message): Promise<DiscordInbound
   const audio = await audioOf(message);
 
   return {
-    id: message.id,
-    channelId: message.channelId,
-    dm: message.channel.type === ChannelType.DM,
+    ...strangerOf(client, message),
     thread: message.channel.isThread(),
-    authorId: message.author.id,
     content: message.content.replaceAll(`<@${self}>`, '').replaceAll(`<@!${self}>`, '').trim(),
-    mentioned: message.mentions.users.has(self),
     images: await Promise.all(images.map(({ url, mimeType }) => download(url, mimeType))),
     ...(audio ? { audio } : {}),
   };
@@ -202,7 +210,7 @@ const start = (client: Client, token: string, handlers: DiscordHandlers) =>
       if (message.author.bot) return;
 
       void handlers.accepts(message.author.id).then(async (accepted) => {
-        if (!accepted) return;
+        if (!accepted) return handlers.declined(strangerOf(client, message));
 
         await inbound(client, message).then(handlers.message, (error: unknown) =>
           failedDownload(client, message, error),
@@ -264,7 +272,18 @@ const openThread = async (client: Client, channelId: string, name: string, messa
     throw new Error('Visor can only open threads in server text channels.');
   }
 
-  if (messageId) return (await (await channel.messages.fetch(messageId)).startThread({ name })).id;
+  if (messageId) {
+    const message = await channel.messages.fetch(messageId);
+
+    const thread = await message.startThread({ name }).catch((error: unknown) => {
+      throw error instanceof DiscordAPIError &&
+        error.code === RESTJSONErrorCodes.ThreadAlreadyCreatedForMessage
+        ? new TakenElsewhere()
+        : error;
+    });
+
+    return thread.id;
+  }
 
   return (await channel.threads.create({ name })).id;
 };
@@ -294,6 +313,15 @@ export const createDiscordClient = (
     send: async (channelId, text, buttons = [], paths = []) =>
       send(client, channelId, text, buttons, await attachable(paths, rules)),
     sendVoice: (channelId, voice) => sendVoice(client, channelId, voice),
+    reply: async (channelId, messageId, text) => {
+      await (
+        await textChannel(client, channelId)
+      ).send({
+        content: text,
+        reply: { messageReference: messageId, failIfNotExists: false },
+        allowedMentions: { parse: [], repliedUser: false },
+      });
+    },
     react: async (channelId, messageId, emoji, on) => {
       const message = await (await textChannel(client, channelId)).messages.fetch(messageId);
 

@@ -98,6 +98,7 @@ const sealedDiscord: DiscordGateway = {
   owner: elsewhere,
   send: elsewhere,
   sendVoice: elsewhere,
+  reply: elsewhere,
   typing: elsewhere,
   react: elsewhere,
   openThread: elsewhere,
