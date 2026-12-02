@@ -26,8 +26,10 @@ struct CronEditor: View {
         if draft.editsSchedule {
           CronScheduleSection(draft: $draft)
         } else {
-          Section("Schedule") {
+          Section {
             Text(cron?.summary ?? "").foregroundStyle(Palette.muted)
+          } header: {
+            Text("Schedule")
           } footer: {
             Text("Change this schedule in Visor on the desktop.")
           }

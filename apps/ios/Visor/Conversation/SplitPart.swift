@@ -51,7 +51,7 @@ struct SplitPartRow: View {
   private func stopChip(_ stop: SplitStop) -> some View {
     if let stages = stop.stages, !stages.isEmpty {
       Menu {
-        Picker("Stops after", selection: Binding(get: { line.stopsAfter ?? "" }, set: stopAfter)) {
+        Picker("Stops after", selection: Binding(get: { line.stopsAfter ?? "" }, set: { stopAfter($0) })) {
           ForEach(stages) { Text($0.name).tag($0.id) }
         }
       } label: {
