@@ -7,14 +7,15 @@ private let linked = """
   {"id":"ev1","title":"Old","body":"","time":{"kind":"timed","start":"2026-11-21T09:00:00.000Z",
   "end":"2026-11-21T10:00:00.000Z","timeZone":"UTC"},"revision":3,
   "links":{"todoIds":["todo-1"],"conversationKeys":["TEST-1"],"urls":["https://example.com"]},
-  "reminder":{"minutes":15}}
+  "reminder":"1h"}
   """
 
-@Test func anEventEditKeepsTheLinksAndReminderThePhoneDoesntShow() throws {
+@Test func anEventEditKeepsItsLinksAndSendsTheReminderPicked() throws {
   let event = try JSONDecoder().decode(VisorEvent.self, from: Data(linked.utf8))
   let start = Date(timeIntervalSince1970: 1_800_000_000)
   let body = VisorEvent.edit(
-    event, title: " Planning ", notes: "Agenda", location: "", allDay: false, start: start, end: start)
+    event, title: " Planning ", notes: "Agenda", location: "", allDay: false, start: start, end: start,
+    reminder: .halfHour)
 
   #expect(body["title"] == .string("Planning"))
   #expect(body["revision"] == .number(3))
@@ -25,7 +26,48 @@ private let linked = """
         "todoIds": .array([.string("todo-1")]), "conversationKeys": .array([.string("TEST-1")]),
         "urls": .array([.string("https://example.com")]),
       ]))
-  #expect(body["reminder"] == .object(["minutes": .number(15)]))
+  #expect(event.reminder == "1h")
+  #expect(body["reminder"] == .string("30m"))
+  #expect(
+    VisorEvent.edit(event, title: "", notes: "", location: "", allDay: false, start: start, end: start)["reminder"]
+      == nil)
+}
+
+@Test func anEventWithoutItsOwnReminderGetsTheOwnersDefault() {
+  #expect(EventReminder.defaultLabel(allDay: false, fallback: "1h") == "1 hour before")
+  #expect(EventReminder.defaultLabel(allDay: false, fallback: nil) == "15 min before")
+  #expect(EventReminder.defaultLabel(allDay: true, fallback: "1h") == "Morning of")
+}
+
+private func calendars(_ json: String) throws -> [CalendarInfo] {
+  try JSONDecoder().decode(CalendarList.self, from: Data(json.utf8)).calendars
+}
+
+@Test func showingACalendarOfAHiddenSourceKeepsTheRestHidden() throws {
+  let list = try calendars(
+    #"{"calendars":[{"key":"pi","name":"Visor","source":"pi"},{"key":"google:a","name":"A","source":"google"},"#
+      + #"{"key":"google:b","name":"B","source":"google"},{"key":"google:c","name":"C","source":"google"}]}"#)
+
+  #expect(CalendarInfo.hidden(["google"], showing: "google:a", true, calendars: list) == ["google:b", "google:c"])
+  #expect(CalendarInfo.hidden(["google:b", "pi"], showing: "google:b", true, calendars: list) == ["pi"])
+  #expect(CalendarInfo.hidden(["pi"], showing: "google:a", false, calendars: list) == ["pi", "google:a"])
+  #expect(CalendarInfo.hidden(["pi"], showing: "pi", false, calendars: list) == ["pi"])
+  #expect(CalendarInfo.isHidden("google:a", in: ["google"]))
+  #expect(!CalendarInfo.isHidden("google:a", in: ["google:b"]))
+}
+
+@Test func aNewEventGoesToAPickedCalendarOnlyWhenThereIsAChoice() throws {
+  let visorOnly = CalendarList(
+    calendars: try calendars(#"{"calendars":[{"key":"pi","name":"Visor","source":"pi","writable":true}]}"#))
+  let mixed = CalendarList(
+    calendars: try calendars(
+      #"{"calendars":[{"key":"pi","name":"Visor","source":"pi","writable":true},"#
+        + #"{"key":"google:a","name":"A","source":"google","writable":true},"#
+        + #"{"key":"google:r","name":"R","source":"google","writable":false},"#
+        + #"{"key":"home-assistant:x","name":"X","source":"home-assistant","writable":false}]}"#))
+
+  #expect(visorOnly.writable.isEmpty)
+  #expect(mixed.writable.map(\.key) == ["pi", "google:a"])
 }
 
 @Test func aTimedEventNeverEndsWhereItStarts() throws {

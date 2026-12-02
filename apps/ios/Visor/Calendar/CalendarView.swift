@@ -8,7 +8,7 @@ struct CalendarView: View {
   // A change to an AppStorage value lands outside withAnimation's transaction, so the zoom runs on a copy.
   @State private var scope: CalendarScope
   @State private var window: DateInterval
-  @AppStorage(AppPreferences.calendarHidden) private var hiddenKeys = ""
+  @State private var hiding: [String: Bool] = [:]
   @State private var reading = Resource<CalendarRead>()
   @State private var days = CalendarDays()
   @State private var origin = 0
@@ -57,13 +57,15 @@ struct CalendarView: View {
     .screenBackground()
     .pageTitle("Calendar")
     .toolbar {
-      ToolbarItem(placement: .topBarTrailing) { filter }
+      ToolbarItem(placement: .topBarTrailing) {
+        CalendarFilterMenu(calendars: reading.value?.calendars.calendars ?? [], hiding: $hiding) { await load() }
+      }
       ToolbarItem(placement: .topBarTrailing) {
         Button("New event", systemImage: "plus") { creating = true }
       }
     }
     .task(id: window) { await load() }
-    .onChange(of: hiddenKeys) { days = CalendarDays(events) }
+    .onChange(of: hiding) { days = CalendarDays(events) }
     .onChange(of: page) {
       selected = focus(in: shown)
       follow()
@@ -72,9 +74,16 @@ struct CalendarView: View {
       savedScope = scope
       follow()
     }
-    .sheet(item: $showing) { EventSheet(event: $0) { Task { await load() } }.failureAlert() }
+    .sheet(item: $showing) {
+      EventSheet(event: $0, reminder: reading.value?.reminder) { Task { await load() } }
+        .failureAlert()
+    }
     .sheet(isPresented: $creating) {
-      EventEditor(event: nil, day: selected) { Task { await load() } }.failureAlert()
+      EventEditor(
+        event: nil, day: selected, reminder: reading.value?.reminder,
+        calendars: reading.value?.calendars ?? CalendarList()
+      ) { Task { await load() } }
+      .failureAlert()
     }
   }
 
@@ -168,37 +177,10 @@ struct CalendarView: View {
     .padding(.bottom, 6)
   }
 
-  private var filter: some View {
-    Menu {
-      Section("Calendars") {
-        ForEach(calendars, id: \.key) { calendar in
-          Toggle(calendar.name, isOn: shows(calendar.key))
-            .menuActionDismissBehavior(.disabled)
-        }
-      }
-
-      if !hidden.isEmpty {
-        Button("Show all", systemImage: "eye") { hiddenKeys = "" }
-      }
-    } label: {
-      Label("Filter calendars", systemImage: "line.3.horizontal.decrease")
-        .foregroundStyle(hidden.isEmpty ? Palette.text : Palette.accent)
-    }
-    .accessibilityIdentifier("calendar-filter")
-  }
-
-  private var hidden: Set<String> { Set(hiddenKeys.split(separator: "\n").map(String.init)) }
-
-  private var calendars: [(key: String, name: String)] {
-    let names = (reading.value?.agenda ?? []).reduce(into: [String: String]()) { $0[$1.calendarKey] = $1.calendarName }
-
-    return names.map { (key: $0.key, name: $0.value) }.sorted { ($0.name, $0.key) < ($1.name, $1.key) }
-  }
-
   private var events: [Occurrence] {
-    let hidden = hidden
+    let hidden = Set(hiding.filter(\.value).keys)
 
-    return (reading.value?.agenda ?? []).filter { !hidden.contains($0.calendarKey) }
+    return (reading.value?.agenda ?? []).filter { !CalendarInfo.isHidden($0.calendarKey, in: hidden) }
   }
 
   private var loading: Bool { reading.value == nil && reading.problem == nil }
@@ -212,18 +194,6 @@ struct CalendarView: View {
   private func period(_ offset: Int) -> DateInterval { scope.period(offset, from: today) }
 
   private func isToday(_ day: Date) -> Bool { Calendar.current.isDate(day, inSameDayAs: today) }
-
-  private func shows(_ key: String) -> Binding<Bool> {
-    Binding(
-      get: { !hidden.contains(key) },
-      set: { shown in
-        var next = hidden
-
-        if shown { next.remove(key) } else { next.insert(key) }
-
-        hiddenKeys = next.sorted().joined(separator: "\n")
-      })
-  }
 
   private func focus(in period: DateInterval) -> Date {
     period.holds(selected) ? selected : period.holds(today) ? today : period.start
@@ -309,12 +279,14 @@ struct CalendarView: View {
     await reading.load(app.client) { client in
       async let calendars = client.calendars()
       let sources = try await client.calendar(from: window.start, to: window.end)
-      let agenda = Occurrence.all(sources, calendars: (try? await calendars) ?? [])
+      let list = (try? await calendars) ?? CalendarList()
+      let agenda = Occurrence.all(sources, calendars: list.calendars)
 
       guard window == self.window else { throw CancellationError() }
 
       return CalendarRead(
-        agenda: agenda, problems: [sources.homeError, sources.googleError].compactMap { $0 })
+        agenda: agenda, problems: [sources.homeError, sources.googleError].compactMap { $0 }, calendars: list,
+        reminder: sources.reminder)
     }
     days = CalendarDays(events)
   }

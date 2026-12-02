@@ -4,6 +4,8 @@ import VisorKit
 struct CalendarRead {
   let agenda: [Occurrence]
   let problems: [String]
+  let calendars: CalendarList
+  let reminder: String?
 }
 
 struct CalendarPage: View, Equatable {
