@@ -84,6 +84,11 @@ const USAGE_REASONS = {
     'Visor reaches services on your network, like Home Assistant and your other instances.',
 };
 
+// oxlint-disable-next-line visor/comments
+// App Transport Security lets WebKit load plain HTTP only from localhost itself, so a browser tab in
+// WebKit would load nothing from a dev server on a *.localhost name or any other http:// site.
+const WEB_CONTENT_LOADS = { NSAppTransportSecurity: { NSAllowsArbitraryLoadsInWebContent: true } };
+
 const finishMacBundle = async () => {
   const infoPlist = join(app, 'Contents/Info.plist');
   const info = await readInfoPlist(infoPlist);
@@ -95,6 +100,7 @@ const finishMacBundle = async () => {
 
   const finished = {
     ...USAGE_REASONS,
+    ...WEB_CONTENT_LOADS,
     NSBonjourServices: [HTTPS_SERVICE, VISOR_SERVICE],
     ...info,
     ...versionKeys(visorBuild),
