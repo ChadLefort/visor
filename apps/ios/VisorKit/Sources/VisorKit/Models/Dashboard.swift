@@ -50,6 +50,12 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   public let sidebar: Sidebar?
   public let pins: [Pin]?
   public let localTasks: [LocalTask]?
+  public let scripts: Scripts?
+
+  public struct Scripts: Decodable, Sendable, Hashable {
+    public let folder: String
+    public let names: [String]
+  }
 
   public struct Pin: Decodable, Sendable, Hashable {
     public let kind: String
@@ -113,6 +119,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     sidebar = nil
     pins = nil
     localTasks = nil
+    scripts = nil
   }
 
   public var conversations: [Ticket] { tickets + (chats ?? []) }

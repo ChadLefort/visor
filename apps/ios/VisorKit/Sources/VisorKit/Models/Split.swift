@@ -1,21 +1,23 @@
 import Foundation
 
 public struct SplitLine: Codable, Sendable, Hashable, Identifiable {
-  public struct Model: Codable, Sendable, Hashable {
-    public let provider: String
-    public let modelId: String
-    public let thinkingLevel: String?
-  }
-
   public let id: String
   public var title: String
   public var brief: String
-  public let project: String?
-  public let chat: Bool?
-  public let workflow: String?
-  public let model: Model?
+  public var project: String?
+  public var chat: Bool?
+  public var workflow: String?
+  public var model: ChosenModel?
   public let instance: String?
   public var stopsAfter: String?
+
+  public var runsAs: RunsAs {
+    get { chat == true ? .chat : workflow.map(RunsAs.workflow) ?? .auto }
+    set {
+      chat = newValue == .chat ? true : nil
+      workflow = if case .workflow(let id) = newValue { id } else { nil }
+    }
+  }
 
   public init(id: String, title: String, brief: String) {
     self.id = id
@@ -77,11 +79,9 @@ public struct RunWorkflows: Sendable {
     return Array(stages[(at.map { $0 + 1 } ?? 0)...])
   }
 
-  public func name(of workflow: String) -> String? {
-    if workflow == Self.defaultId { return "Default" }
+  public var choices: [WorkflowName] { WorkflowName.all(settings) }
 
-    return settings["workflows"]?.array?.first { $0["id"]?.string == workflow }?["name"]?.string
-  }
+  public func name(of workflow: String) -> String? { choices.first { $0.id == workflow }?.name }
 
   private func stagesOf(_ id: String?) -> [JSONValue]? {
     let base = settings["workflow"]?["stages"]?.array

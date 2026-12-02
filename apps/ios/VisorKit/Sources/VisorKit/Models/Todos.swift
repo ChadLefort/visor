@@ -30,6 +30,11 @@ public struct OwnerTodo: Decodable, Sendable, Hashable, Identifiable {
   public var repeats: Bool { schedule != nil }
 }
 
+public struct TodoStarted: Decodable, Sendable, Hashable {
+  public let key: String
+  public let on: String?
+}
+
 public struct TodoGroups: Sendable {
   public var today: [OwnerTodo] = []
   public var upcoming: [(day: Date, todos: [OwnerTodo])] = []
@@ -78,17 +83,13 @@ extension VisorClient {
     try await send(Self.todoPath(todo, "edit"), body)
   }
 
-  public func saveAndStart(_ todo: OwnerTodo, _ body: [String: JSONValue]) async throws -> String? {
+  public func saveAndStart(_ todo: OwnerTodo, _ body: [String: JSONValue]) async throws -> TodoStarted? {
     try await start(try await post(Self.todoPath(todo, "edit"), body, as: OwnerTodo.self))
   }
 
-  public func start(_ todo: OwnerTodo) async throws -> String? {
-    nonisolated struct Started: Decodable { let key: String? }
-
-    let started = try await post(
+  public func start(_ todo: OwnerTodo) async throws -> TodoStarted? {
+    try await post(
       Self.todoPath(todo, "start"), ["revision": JSONValue.number(Double(todo.revision)), "action": .string("run")],
-      as: Started?.self)
-
-    return started?.key
+      as: TodoStarted?.self)
   }
 }

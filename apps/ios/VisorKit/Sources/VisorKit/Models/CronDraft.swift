@@ -12,6 +12,8 @@ public struct CronDraft: Sendable, Hashable {
   public static let minuteRange = 5...(24 * 60)
   public static let hourRange = 1...(24 * 7)
   public static let maxTimes = 12
+  public static let scriptMinutesRange = 1...60
+  public static let defaultScriptMinutes = 5
 
   public var name = ""
   public var prompt = ""
@@ -26,6 +28,11 @@ public struct CronDraft: Sendable, Hashable {
   public var project: String?
   public var discord = Discord.off
   public var keepFinishedRuns = false
+  public var script: String?
+  public var scriptMinutes = defaultScriptMinutes
+  public var model: ChosenModel?
+  public var fast = false
+  public var sandboxed = false
   public let timeZone: String
   public let editsSchedule: Bool
 
@@ -45,6 +52,11 @@ public struct CronDraft: Sendable, Hashable {
     enabled = cron.isEnabled
     project = cron.stored["project"]?.string
     keepFinishedRuns = cron.stored["keepFinishedRuns"]?.bool == true
+    script = cron.stored["script"]?.string
+    scriptMinutes = cron.stored["scriptTimeoutMinutes"]?.number.map { Int($0) } ?? Self.defaultScriptMinutes
+    model = ChosenModel(cron.stored["model"])
+    fast = cron.stored["fast"]?.bool == true
+    sandboxed = cron.stored["sandboxed"]?.bool == true
 
     if cron.stored["discord"]?.bool == true { discord = cron.stored["discordDm"]?.bool == true ? .dm : .channel }
 
@@ -116,6 +128,11 @@ public struct CronDraft: Sendable, Hashable {
     body["discord"] = discord == .off ? nil : .bool(true)
     body["discordDm"] = discord == .dm ? .bool(true) : nil
     body["keepFinishedRuns"] = keepFinishedRuns ? .bool(true) : nil
+    body["script"] = script.map(JSONValue.string)
+    body["scriptTimeoutMinutes"] = script == nil ? nil : .number(Double(scriptMinutes))
+    body["model"] = model?.json
+    body["fast"] = fast ? .bool(true) : nil
+    body["sandboxed"] = sandboxed ? .bool(true) : nil
 
     if editsSchedule { body["schedule"] = schedule.json }
 

@@ -13,6 +13,7 @@ struct ModelPickerSheet: View {
   var pickThinking: ((ThinkingLevel) -> Void)?
   var pickFast: (Bool) -> Void = { _ in }
   var useDefault: (() -> Void)?
+  var unsetName: String?
 
   init(
     current: ModelOption?, thinking: ThinkingLevel, fast: Bool? = nil,
@@ -29,11 +30,12 @@ struct ModelPickerSheet: View {
     self.pickThinking = pickThinking
     self.pickFast = pickFast
     useDefault = nil
+    unsetName = nil
   }
 
   init(
     title: String = "Model", selected: ModelReference?,
-    useDefault: (() -> Void)? = nil,
+    useDefault: (() -> Void)? = nil, unsetName: String? = nil,
     pickModel: @escaping (ModelOption) -> Void
   ) {
     self.title = title
@@ -44,6 +46,7 @@ struct ModelPickerSheet: View {
     self.pickModel = pickModel
     pickThinking = nil
     self.useDefault = useDefault
+    self.unsetName = unsetName
   }
 
   var body: some View {
@@ -92,8 +95,8 @@ struct ModelPickerSheet: View {
         HStack(spacing: 12) {
           Image(systemName: "sparkles").frame(width: 18).foregroundStyle(Palette.accent)
           VStack(alignment: .leading, spacing: 2) {
-            Text("Default model").foregroundStyle(Palette.text)
-            if let fallback = app.catalog.defaultModel {
+            Text(unsetName ?? "Default model").foregroundStyle(Palette.text)
+            if unsetName == nil, let fallback = app.catalog.defaultModel {
               Text(fallback.shortName).font(.caption).foregroundStyle(Palette.muted)
             }
           }
