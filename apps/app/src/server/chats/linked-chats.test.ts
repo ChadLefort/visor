@@ -23,6 +23,7 @@ import {
   LINK_INSTANCE_HEADER,
   LINK_REPORT_PATH,
 } from '@visor/shared/link';
+import { PUSH_DESKTOP_PATH } from '@visor/shared/push';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
@@ -1434,4 +1435,23 @@ test('start_chat carries on a chat this conversation started on another instance
   await app.conversations.message(chat.key, 'Check on chat-nowhere', 'followUp', 'request-nowhere');
   await settleChat(app, chat.key);
   expect(results[2]).toContain(`Its chats on other instances: Mac "${BRIEF}" (chat-remote).`);
+});
+
+test('a linked instance hands a notice to the desktop app here through the signed API', async () => {
+  const { app, request } = await fixture(() => undefined);
+  const shown: string[] = [];
+
+  app.push.listen({ desktop: true, show: (notice) => shown.push(notice.path) });
+
+  const notice = {
+    title: 'Morning briefing',
+    body: 'Replied',
+    path: '/chat/chat-mac',
+    tag: 'chat-mac',
+    instance: { url: MAC, name: 'MacBook' },
+  };
+
+  expect((await request(PUSH_DESKTOP_PATH, notice, {})).status).toBe(401);
+  expect((await request(PUSH_DESKTOP_PATH, notice)).status).toBe(200);
+  expect(shown).toEqual(['/chat/chat-mac']);
 });

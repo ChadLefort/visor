@@ -40,10 +40,16 @@ const inBackground = () => !(document.visibilityState === 'visible' && document.
 
 type Kind = NonNullable<Awaited<ReturnType<typeof listening>>>;
 
-const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
-  const source = new EventSource(`${PUSH_NOTICES_PATH}${kind === 'desktop' ? '?desktop=1' : ''}`);
+// oxlint-disable-next-line visor/comments
+// EventSource gives up for good on an answer other than 200, as while the backend restarts.
+const RETRY_MS = 5000;
 
-  source.addEventListener('notice', (event) => {
+const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
+  const path = `${PUSH_NOTICES_PATH}${kind === 'desktop' ? '?desktop=1' : ''}`;
+  let source: EventSource;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+
+  const onNotice = (event: MessageEvent<unknown>) => {
     const notice = shownNotice(event.data);
 
     if (!notice || !isNoticePath(notice.path)) return;
@@ -63,9 +69,22 @@ const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
       },
       () => open({ path: notice.path }),
     ).catch(() => toast.error("Couldn't show a system notification"));
-  });
+  };
 
-  return () => source.close();
+  const connect = () => {
+    source = new EventSource(path);
+    source.addEventListener('notice', onNotice);
+    source.addEventListener('error', () => {
+      if (source.readyState === EventSource.CLOSED) retry = setTimeout(connect, RETRY_MS);
+    });
+  };
+
+  connect();
+
+  return () => {
+    clearTimeout(retry);
+    source.close();
+  };
 };
 
 export const useNoticeStream = (open: (target: NoticeTarget) => void) => {

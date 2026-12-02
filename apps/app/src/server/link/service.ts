@@ -664,7 +664,12 @@ const tellDesktops = (state: LinkState, notice: ShownNotice, except?: string) =>
       PUSH_DESKTOP_PATH,
       { ...notice, ...(instance ? { instance } : {}) },
       { timeoutMs: BRIEF_CALL_MS },
-    ).catch(() => {});
+    ).catch((error: unknown) => {
+      logger.warning('{instance} could not show a notice on its desktop app: {error}', {
+        instance: member.name,
+        error,
+      });
+    });
   }
 };
 
