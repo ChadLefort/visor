@@ -49,6 +49,15 @@ struct PullStatusMenu: View {
     }
   }
 
+  static func failure(_ action: GithubPullStatusAction, _ number: Int) -> String {
+    switch action {
+    case .ready: "Couldn't mark \(number.issueReference) ready for review"
+    case .draft: "Couldn't turn \(number.issueReference) back into a draft"
+    case .close: "Couldn't close \(number.issueReference)"
+    case .reopen: "Couldn't reopen \(number.issueReference)"
+    }
+  }
+
   private static func symbol(_ action: GithubPullStatusAction) -> String {
     switch action {
     case .ready: "eye"

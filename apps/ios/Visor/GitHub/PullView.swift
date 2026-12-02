@@ -106,7 +106,7 @@ struct PullView: View {
 
       if !detail.comments.isEmpty { comments(detail.comments) }
 
-      if let mergeNote {
+      if let mergeNote, detail.pull.state == .open {
         Text(mergeNote).foregroundStyle(Palette.dim).listRowBackground(Palette.panel)
       }
 
@@ -357,7 +357,7 @@ struct PullView: View {
 
     defer { changing = false }
 
-    let changed: Void? = await app.attempt("Couldn't \(PullStatusMenu.label(action).lowercased())") {
+    let changed: Void? = await app.attempt(PullStatusMenu.failure(action, number)) {
       try await $0.changePull(repository, number, action)
     }
 

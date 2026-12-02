@@ -270,7 +270,11 @@ struct PullFilesView: View {
       try await $0.resolveThread(repository, number, thread: thread.id)
     }
 
-    if resolved != nil { await load() }
+    guard resolved != nil, let current = diff.value else { return }
+
+    await diff.load(app.client) { client in
+      Diff(files: current.files, threads: try await client.pull(repository, number).threads, width: current.width)
+    }
   }
 
   private func color(_ file: PatchFile) async {
