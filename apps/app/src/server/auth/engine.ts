@@ -16,6 +16,7 @@ import * as schema from '~/server/database/schema';
 import { sessionContext } from '~/server/database/schema';
 
 import { baseAuthOptions } from './engine-options';
+import type { MobileClaim } from './mobile-sign-in';
 import { readPasswordHash } from './passwords/password-hash';
 import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 import type { LocalOwnerName } from './policy';
@@ -35,7 +36,7 @@ type EngineInput = {
   bootstrap?: LocalOwnerName & { email?: string };
   redeem?: (claim: string) => Promise<string | null>;
   redeemLinked?: (claim: string) => boolean;
-  redeemMobile?: (claim: string, codeVerifier: string) => boolean;
+  redeemMobile?: (claim: string, codeVerifier: string) => MobileClaim['source'] | null;
 };
 
 const sessionSource = (provenance: Authentication): AuthenticationSource => {
@@ -130,7 +131,9 @@ const localOwnerPlugin = (
         const claim = headers?.get('x-durable-mobile-claim') ?? '';
         const verifier = headers?.get('x-durable-mobile-verifier') ?? '';
 
-        return input.redeemMobile?.(claim, verifier) ? { kind: 'oidc' } : undefined;
+        const source = input.redeemMobile?.(claim, verifier);
+
+        return source ? { kind: source } : undefined;
       },
     ),
   },

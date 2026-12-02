@@ -209,11 +209,12 @@ const resolvePrimaryOrigin = async (authOrigin: string, publicOrigins?: PublicOr
 const readAuthMethods = async ({ auth, publicOrigins }: AuthRouteContext, request: Request) => {
   const page = new URL(request.url).searchParams.get('origin');
   const trusted = await resolveTrustedOrigins(auth.origin, publicOrigins);
+  const passkeyOrigins = trusted.filter(isPasskeyOriginSupported);
 
   return json(
     200,
     await auth.methods({
-      passkey: Boolean(page && isPasskeyOriginSupported(page) && trusted.includes(page)),
+      passkey: page ? passkeyOrigins.includes(page) : passkeyOrigins.length > 0,
       oidc: !page || page === trusted[0],
     }),
   );

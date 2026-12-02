@@ -226,13 +226,15 @@ private func seenJSON() throws -> [String: JSONValue] {
     StubProtocol.handler = nil
     StubProtocol.answer = (
       200, [:],
-      ##"{"password":true,"passkey":false,"oidc":{"preset":"authentik","displayName":"Authentik","color":"#fd4b2d","ink":"#ffffff"}}"##
+      ##"{"password":true,"passkey":true,"oidc":{"preset":"authentik","displayName":"Authentik","color":"#fd4b2d","ink":"#ffffff"}}"##
     )
 
     let client = try stubbed("https://visor.example.com")
     let methods = try await client.authMethods()
 
     #expect(StubProtocol.seen?.url?.path == "/api/auth/methods")
+    #expect(StubProtocol.seen?.url?.query == nil)
+    #expect(methods.passkey)
     #expect(
       methods.oidc == OidcMethod(preset: "authentik", displayName: "Authentik", color: "#fd4b2d", ink: "#ffffff"))
 
@@ -342,7 +344,7 @@ private func seenJSON() throws -> [String: JSONValue] {
     #expect(backup.trustDevice == nil)
   }
 
-  @Test func redeemsMobileOidcClaimWithPkceAndBuildsStartURL() async throws {
+  @Test func redeemsMobileClaimWithPkceAndBuildsStartURLs() async throws {
     StubProtocol.handler = nil
     StubProtocol.answer = (
       200,
@@ -356,13 +358,19 @@ private func seenJSON() throws -> [String: JSONValue] {
 
     #expect(pkce.challenge == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
 
-    let startURL = try #require(client.oidcMobileStartURL(codeChallenge: pkce.challenge))
-    let components = try #require(URLComponents(url: startURL, resolvingAgainstBaseURL: false))
-    let queryItems = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+    for (method, path) in [
+      (MobileSignInMethod.oidc, "/api/auth/oidc/mobile/start"),
+      (.passkey, "/api/auth/passkey/mobile/start"),
+    ] {
+      let startURL = try #require(client.mobileSignInURL(method, codeChallenge: pkce.challenge))
+      let components = try #require(URLComponents(url: startURL, resolvingAgainstBaseURL: false))
+      let queryItems = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
 
-    #expect(components.path == "/api/auth/oidc/mobile/start")
-    #expect(queryItems["code_challenge"] == pkce.challenge)
-    #expect(queryItems["code_challenge_method"] == "S256")
+      #expect(components.host == "visor.example.com")
+      #expect(components.path == path)
+      #expect(queryItems["code_challenge"] == pkce.challenge)
+      #expect(queryItems["code_challenge_method"] == "S256")
+    }
 
     let cookie = try await client.redeemMobileAuth(claim: "one-time-mobile-claim-token", codeVerifier: pkce.verifier)
 
@@ -387,7 +395,7 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func parsesMobileAuthCallbackClaimsAndErrors() throws {
-    let codes = Contract.shared.mobileOidcErrorCodes
+    let codes = Contract.shared.mobileSignInErrorCodes
 
     let callback = "https://\(MobileAuthCallback.host)\(MobileAuthCallback.path)"
 
@@ -406,6 +414,7 @@ private func seenJSON() throws -> [String: JSONValue] {
 
     let knownCodes = [
       codes.oidcUnavailable,
+      codes.passkeyUnavailable,
       codes.providerUnavailable,
       codes.invalidRequest,
       codes.unauthorized,

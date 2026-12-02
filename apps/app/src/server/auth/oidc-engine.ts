@@ -2,13 +2,12 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 
 import { getLogger } from '@logtape/logtape';
 import {
-  MOBILE_OIDC_ERROR_CODES,
+  MOBILE_SIGN_IN_ERROR_CODES,
   OIDC_CALLBACK_PATH,
   PkceCodeChallengeSchema,
 } from '@visor/shared/auth';
 import {
   isIssuerUrlAllowed,
-  MOBILE_SSO_CALLBACK,
   oidcDiscoveryUrl,
   oidcIssuerMatches,
   oidcPreset,
@@ -32,6 +31,7 @@ import { session as sessionTable, sessionContext } from '~/server/database/schem
 
 import { applyRememberMeHook } from './cookie-utils';
 import { baseAuthOptions } from './engine-options';
+import { mobileCallback, redirectResponse } from './mobile-sign-in';
 import { OIDC_PROVIDER_ID } from './oidc-store';
 import type { OidcStore, StoredOidcConfig } from './oidc-store';
 import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
@@ -418,23 +418,6 @@ const buildOidcAuth = async (
   });
 };
 
-export const redirectResponse = (
-  location: string,
-  cookies = new Headers(),
-  status: 302 | 303 = 303,
-) => {
-  cookies.set('Location', location);
-  cookies.set('Cache-Control', 'no-store');
-  cookies.set('Referrer-Policy', 'no-referrer');
-
-  return new Response(null, { status, headers: cookies });
-};
-
-export const mobileCallback = (answer: { claim: string } | { error: string }) =>
-  redirectResponse(
-    `https://${MOBILE_SSO_CALLBACK.host}${MOBILE_SSO_CALLBACK.path}?${new URLSearchParams(answer)}`,
-  );
-
 const finalizeMobileCallback = async (
   input: OidcEngineInput,
   state: OidcCallbackContext,
@@ -458,7 +441,7 @@ const finalizeMobileCallback = async (
   const error =
     location && URL.canParse(location) ? new URL(location).searchParams.get('error') : null;
 
-  return mobileCallback({ error: error || MOBILE_OIDC_ERROR_CODES.unauthorized });
+  return mobileCallback({ error: error || MOBILE_SIGN_IN_ERROR_CODES.unauthorized });
 };
 
 const finalizeCallbackResponse = async (

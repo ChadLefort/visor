@@ -1,6 +1,6 @@
 import {
   AUTH_ENDPOINTS,
-  MOBILE_OIDC_ERROR_CODES,
+  MOBILE_SIGN_IN_ERROR_CODES,
   MobileRedeemSchema,
   NoInputSchema,
   OIDC_CALLBACK_PATH,
@@ -20,7 +20,7 @@ import { json, readBody } from '~/lib/http/response.server';
 import { tooManyAttempts } from './attempts';
 import type { Attempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
-import { mobileCallback, redirectResponse } from './oidc-engine';
+import { mobileCallback, redirectResponse } from './mobile-sign-in';
 import { confirmPassword } from './password-confirmation';
 import type { ProfileAuthentication } from './service';
 import { signedInSession } from './signed-in-session';
@@ -259,13 +259,13 @@ const handleMobileStart = async (
     search.get('code_challenge_method') !== 'S256' ||
     !PkceCodeChallengeSchema.safeParse(codeChallenge).success
   ) {
-    return mobileCallback({ error: MOBILE_OIDC_ERROR_CODES.invalidRequest });
+    return mobileCallback({ error: MOBILE_SIGN_IN_ERROR_CODES.invalidRequest });
   }
 
   const status = await auth.oidc.status(request.signal);
 
   if (!status.configured || !status.enabled || !status.linked) {
-    return mobileCallback({ error: MOBILE_OIDC_ERROR_CODES.oidcUnavailable });
+    return mobileCallback({ error: MOBILE_SIGN_IN_ERROR_CODES.oidcUnavailable });
   }
 
   const publicOrigin = await origin();
@@ -296,7 +296,7 @@ const handleMobileStart = async (
   const url = response?.ok ? await extractRedirectUrl(response) : null;
 
   if (!response || !url) {
-    return mobileCallback({ error: MOBILE_OIDC_ERROR_CODES.providerUnavailable });
+    return mobileCallback({ error: MOBILE_SIGN_IN_ERROR_CODES.providerUnavailable });
   }
 
   return redirectResponse(url, copySetCookies(response), 302);

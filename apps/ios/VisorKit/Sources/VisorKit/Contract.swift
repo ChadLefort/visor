@@ -36,7 +36,7 @@ struct Contract: Decodable, Sendable {
   let trustDeviceDays: Int
   let twoFactorMethods: [String]
   let oidcPresetIds: [String]
-  let mobileOidcErrorCodes: MobileOidcErrorCodes
+  let mobileSignInErrorCodes: MobileSignInErrorCodes
   let authEndpoints: AuthEndpoints
   let serverApiLevel: Int
   let loopbackHosts: [String]
@@ -124,8 +124,9 @@ struct MobileSsoCallback: Decodable, Sendable {
   let path: String
 }
 
-struct MobileOidcErrorCodes: Decodable, Sendable {
+struct MobileSignInErrorCodes: Decodable, Sendable {
   let oidcUnavailable: String
+  let passkeyUnavailable: String
   let providerUnavailable: String
   let invalidRequest: String
   let unauthorized: String

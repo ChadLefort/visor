@@ -27,7 +27,7 @@ import {
   APP_URL_SCHEME,
   AUTH_ENDPOINTS,
   BACKUP_CODE_MIN_LENGTH,
-  MOBILE_OIDC_ERROR_CODES,
+  MOBILE_SIGN_IN_ERROR_CODES,
   SERVER_API_LEVEL,
   SESSION_COOKIE_SUFFIX,
   TOTP_CODE_LENGTH,
@@ -326,7 +326,7 @@ const authContract = () => ({
   trustDeviceDays: TRUST_DEVICE_DAYS,
   twoFactorMethods: TWO_FACTOR_METHODS,
   oidcPresetIds: OIDC_PRESET_IDS,
-  mobileOidcErrorCodes: MOBILE_OIDC_ERROR_CODES,
+  mobileSignInErrorCodes: MOBILE_SIGN_IN_ERROR_CODES,
   authEndpoints: AUTH_ENDPOINTS,
   serverApiLevel: SERVER_API_LEVEL,
 });
