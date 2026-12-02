@@ -17,7 +17,7 @@ import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
 import { refuseSubagent } from '~/server/workflow/primary-only';
 
-import { isUnfinished } from './coordinator';
+import { isWorking } from './coordinator';
 import { CouncilDoc } from './documents';
 import { proposeCouncil, stopCouncil, stopCouncilMember } from './proposal';
 import { conversationSources } from './sources';
@@ -207,7 +207,7 @@ const createStopCouncilTool = (dependencies: CouncilDependencies) =>
 
       const { key } = await trackedItem(api, context);
       const { runs } = await readCouncil(dependencies, api.conversationId);
-      const run = runs.findLast(isUnfinished);
+      const run = runs.findLast(isWorking);
 
       if (!run) throw new Error('No council of this conversation is working.');
 

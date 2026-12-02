@@ -493,6 +493,25 @@ test('stopping a council stops every member and the coordinator', async () => {
   expect((await send(`council/runs/${id}/stop`)).status).toBe(200);
 });
 
+test("stopping one member on the owner's word lets the rest finish, and the reviewers hear why", async () => {
+  const { app, key, seen } = await openCouncilApp(50);
+
+  await startCoReview(app, key, ['', 'Take your time.']);
+  await eventually(async () =>
+    (await app.conversations.snapshot(key)).council?.runs[0]?.members.some(
+      (member) => member.number === 2 && member.state === 'running',
+    ),
+  );
+  await app.conversations.message(key, 'Stop Worker 2', 'followUp', crypto.randomUUID());
+
+  const run = await runOf(app, key, 'done');
+
+  expect(run.members.map(({ state }) => state)).toEqual(['done', 'stopped', 'done']);
+  expect(seen.find((text) => text.includes('[Worker failures]'))).toContain(
+    '- Worker 2 (fixture): It was stopped before it answered.',
+  );
+});
+
 const QUICK = `---
 bestOfN:
   workers:
@@ -947,7 +966,7 @@ const moveTo = async (app: Application, key: string, stage: string) => {
 };
 
 const RUNS_LINE =
-  "This stage runs the stage-review council. Its card is above the composer. Wait for its report, then act on it within this stage's rules. Don't call propose_council.";
+  "This stage runs the stage-review council. Its card is above the composer. Wait for its report, then act on it within this stage's rules. Don't call propose_council or start_council.";
 
 test('a stage that names a council puts its card up as work reaches it, and in Manual waits', async () => {
   const { app, seen } = await openStageCouncil();

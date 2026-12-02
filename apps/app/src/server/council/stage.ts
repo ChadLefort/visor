@@ -23,7 +23,7 @@ const OUTCOMES: Record<Exclude<CouncilOutcome, 'proposed'>, string> = {
 };
 
 const runsLine = (name: string) =>
-  `This stage runs the ${name} council. Its card is above the composer. Wait for its report, then act on it within this stage's rules. Don't call propose_council.`;
+  `This stage runs the ${name} council. Its card is above the composer. Wait for its report, then act on it within this stage's rules. Don't call propose_council or start_council.`;
 
 const cantRunLine = (name: string, problem: string) =>
   `The ${name} council named for this stage can't run: ${problem}. Do the stage yourself.`;
