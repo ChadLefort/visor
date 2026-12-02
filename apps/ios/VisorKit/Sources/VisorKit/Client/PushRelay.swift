@@ -25,6 +25,12 @@ public struct PushRelay: Sendable {
     now.timeIntervalSince(issuedAt) >= TimeInterval(NotificationButtons.server.relay.renewAfterS)
   }
 
+  public static func renewal(after issuedAt: Date, now: Date = .now) -> Date {
+    let due = issuedAt.addingTimeInterval(TimeInterval(NotificationButtons.server.relay.renewAfterS))
+
+    return due > now ? due : now.addingTimeInterval(24 * 60 * 60)
+  }
+
   public static func credential(
     kept: (credential: String, issuedAt: Date)?, now: Date = .now, attest: @Sendable () async throws -> String
   ) async throws -> String {

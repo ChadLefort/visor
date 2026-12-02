@@ -28,7 +28,9 @@ enum RelayAttest {
     }
   }
 
-  static var renewalDue: Bool { saved.map { PushRelay.renews(issuedAt: $0.issuedAt) } ?? false }
+  static var issuedAt: Date? { saved?.issuedAt }
+
+  static var renewalDue: Bool { issuedAt.map { PushRelay.renews(issuedAt: $0) } ?? false }
 
   private static var saved: Credential? {
     Keychain.read(credentialAccount).flatMap { try? JSONDecoder().decode(Credential.self, from: $0) }

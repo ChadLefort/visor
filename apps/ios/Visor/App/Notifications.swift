@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     center.delegate = self
     center.setNotificationCategories(Notifications.categories)
     application.shortcutItems = QuickActions.items
+    RelayRenewal.register()
 
     return true
   }
@@ -34,6 +35,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
   func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
     Notifications.register(deviceToken, on: app.homeClient)
+  }
+
+  func application(
+    _ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]
+  ) async -> UIBackgroundFetchResult {
+    await Notifications.renew(on: app.homeClient)
   }
 
   func userNotificationCenter(
@@ -91,14 +98,18 @@ enum Notifications {
 
   private static var renewalTried: Date?
 
-  // oxlint-disable-next-line visor/comments
-  // Registering again makes iOS hand the token over again, which registers this phone with its Visor
-  // and renews the relay credential on the way; a phone that only ever resumes needs this to.
-  static func renewIfDue() {
-    guard RelayAttest.renewalDue, renewalTried.map({ Date.now.timeIntervalSince($0) > 60 * 60 }) ?? true else { return }
+  static func renew(on client: VisorClient?) async -> UIBackgroundFetchResult {
+    guard let client, let device, RelayAttest.isSupported, RelayAttest.renewalDue,
+      renewalTried.map({ Date.now.timeIntervalSince($0) > 60 * 60 }) ?? true
+    else { return .noData }
 
     renewalTried = .now
-    UIApplication.shared.registerForRemoteNotifications()
+
+    let registered = await registerWithVisor(device, on: client)
+
+    await RelayRenewal.schedule()
+
+    return registered && !RelayAttest.renewalDue ? .newData : .failed
   }
 
   /// This phone's APNs device token, kept across launches, which Live Activity tokens are sent with
@@ -117,20 +128,9 @@ enum Notifications {
 
     guard let client, RelayAttest.isSupported else { return }
 
-    // Quiet on failure, like `tell`: without the key, alerts can't be read until the next launch.
-    // A Visor with no relay sends this phone nothing, which Settings says too.
     Task {
-      if let origin = try? await client.pushRelay(),
-        let key = try? await client.registerPush(
-          hex, environment: environment,
-          credential: { renew in
-            if renew { await RelayAttest.forgetCredential() }
-
-            return try await RelayAttest.credential(from: PushRelay(origin: origin), for: hex, environment: environment)
-          })
-      {
-        try? AppGroup.pushKey?.save(key)
-      }
+      _ = await registerWithVisor(hex, on: client)
+      await RelayRenewal.schedule()
 
       // Signing out made the server forget this phone's push-to-start token, and iOS only hands it
       // over again when it changes.
@@ -138,6 +138,24 @@ enum Notifications {
         try? await client.registerActivityStart(Self.hex(start), device: hex, environment: environment)
       }
     }
+  }
+
+  // Quiet on failure, like `tell`: without the key, alerts can't be read until the next launch.
+  // A Visor with no relay sends this phone nothing, which Settings says too.
+  private static func registerWithVisor(_ hex: String, on client: VisorClient) async -> Bool {
+    guard let origin = try? await client.pushRelay(),
+      let key = try? await client.registerPush(
+        hex, environment: environment,
+        credential: { renew in
+          if renew { await RelayAttest.forgetCredential() }
+
+          return try await RelayAttest.credential(from: PushRelay(origin: origin), for: hex, environment: environment)
+        })
+    else { return false }
+
+    try? AppGroup.pushKey?.save(key)
+
+    return true
   }
 
   /// Asks `client`'s Visor to forget this phone's token. A Visor that can't be reached keeps it until

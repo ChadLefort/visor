@@ -226,6 +226,15 @@ private func actsOnALiveActivityRunOnlyAsTheServerSignedIt(_ test: EnvelopeFixtu
   #expect(attested == 4)
 }
 
+@Test func wakesToRenewWhenItIsDueOrADayOnOnceThatIsPast() {
+  let issued = Date(timeIntervalSince1970: 1_795_000_000)
+  let renewAfter = TimeInterval(NotificationButtons.server.relay.renewAfterS)
+  let late = issued.addingTimeInterval(renewAfter + 60)
+
+  #expect(PushRelay.renewal(after: issued, now: issued) == issued.addingTimeInterval(renewAfter))
+  #expect(PushRelay.renewal(after: issued, now: late) == late.addingTimeInterval(24 * 60 * 60))
+}
+
 @Test func renewsARelayCredentialOnceItIsAWeekOld() {
   let issued = Date(timeIntervalSince1970: 1_795_000_000)
   let renewAfter = TimeInterval(NotificationButtons.server.relay.renewAfterS)
@@ -281,6 +290,34 @@ extension StubbedNetworkTests {
     #expect(
       try JSONDecoder().decode([String: String].self, from: try #require(StubProtocol.seenBody))
         == ["token": "ab12", "environment": "development", "relayCredential": "fixture-credential"])
+  }
+
+  @Test func registersTheKeptCredentialWhenRenewingItFails() async throws {
+    struct Refused: Error {}
+
+    StubProtocol.handler = nil
+    defer { StubProtocol.handler = nil }
+
+    let issued = Date(timeIntervalSince1970: 1_795_000_000)
+    let due = issued.addingTimeInterval(TimeInterval(NotificationButtons.server.relay.renewAfterS))
+    let client = VisorClient(
+      server: Server(origin: try #require(URL(string: "https://visor.example.com"))), cookie: nil,
+      configuration: stubConfiguration())
+
+    StubProtocol.answer = (200, [:], #"{"pushKey":"fixture-push-key"}"#)
+
+    for (attest, sent) in [
+      ({ throw Refused() } as @Sendable () async throws -> String, "kept-credential"),
+      ({ "renewed-credential" } as @Sendable () async throws -> String, "renewed-credential"),
+    ] {
+      _ = try await client.registerPush("ab12", environment: "production") { _ in
+        try await PushRelay.credential(kept: ("kept-credential", issued), now: due, attest: attest)
+      }
+
+      let body = try JSONDecoder().decode([String: String].self, from: try #require(StubProtocol.seenBody))
+
+      #expect(body["relayCredential"] == sent)
+    }
   }
 
   @Test func registersAgainWithANewCredentialWhenVisorSaysTheRelayRefusedIt() async throws {
