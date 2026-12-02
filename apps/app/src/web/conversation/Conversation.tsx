@@ -271,6 +271,7 @@ const TimelineRegion = ({
       <div
         ref={viewport}
         className="timeline"
+        data-at-bottom={timeline.atBottom || undefined}
         {...{ [VIM.scroll]: true }}
         role="region"
         tabIndex={0}

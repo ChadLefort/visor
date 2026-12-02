@@ -8,9 +8,29 @@
 }
 
 .conversation-panel .timeline-region .timeline {
+  --fade-top: 0px;
+  --fade-bottom: var(--space-8);
+
   width: 100%;
   height: auto;
   min-height: 0;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--fade-top),
+    #000 calc(100% - var(--fade-bottom)),
+    transparent
+  );
+}
+
+.conversation-panel .timeline-region .timeline[data-at-bottom] {
+  --fade-bottom: 0px;
+}
+
+@media (--wider-than-phone) {
+  .conversation-panel .timeline-region .timeline {
+    --fade-top: var(--space-4);
+  }
 }
 
 @media (--wider-than-phone) {
