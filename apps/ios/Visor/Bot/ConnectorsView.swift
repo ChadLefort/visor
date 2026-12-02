@@ -17,6 +17,17 @@ struct ConnectorsView: View {
       }
       .listRowBackground(Palette.panel)
 
+      Section {
+        NavigationLink {
+          BeszelView().toolbarTitleDisplayMode(.inline)
+        } label: {
+          Text("Beszel")
+        }
+      } footer: {
+        Text("Visor reads your servers from Beszel for Servers, Home and Needs you.")
+      }
+      .listRowBackground(Palette.panel)
+
       DiscordSection(status: app.dashboard?.discord)
     }
     .listScreen()
