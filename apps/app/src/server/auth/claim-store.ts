@@ -65,6 +65,11 @@ export const createClaimStore = <T = void>({
 
       return { payload: entry.payload };
     },
+    drop: (matches: (payload: T) => boolean = () => true) => {
+      for (const [id, entry] of claims) {
+        if (matches(entry.payload)) claims.delete(id);
+      }
+    },
     close: () => {
       closed = true;
       claims.clear();

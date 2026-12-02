@@ -411,6 +411,9 @@ const twoFactorAuth = (context: AuthContext) => {
   };
 };
 
+const dropMobileClaims = (context: AuthContext, source: MobileClaim['source']) =>
+  context.mobileClaims.drop((claim) => claim.source === source);
+
 const passkeyAuth = (context: AuthContext) => ({
   list: (signal?: AbortSignal) =>
     context.store.access.run(() => context.passkeyEngine.list(), signal),
@@ -419,8 +422,11 @@ const passkeyAuth = (context: AuthContext) => ({
   remove: (id: string, headers?: Headers, signal?: AbortSignal) =>
     context.store.access.run(async () => {
       const current = headers ? await readOwnerSession(context, headers) : null;
+      const removed = context.passkeyEngine.remove(id, current?.sessionId);
 
-      return context.passkeyEngine.remove(id, current?.sessionId);
+      if (removed) dropMobileClaims(context, 'passkey');
+
+      return removed;
     }, signal),
   registerOptions: (headers: Headers, name?: string, signal?: AbortSignal, origin?: string) =>
     context.store.access.run(
@@ -468,11 +474,25 @@ const oidcAuth = (context: AuthContext) => ({
   status: (signal?: AbortSignal) =>
     context.store.access.run(() => context.oidcStore.status(), signal),
   save: (input: OidcConfigInput, signal?: AbortSignal) =>
-    context.store.access.run(() => context.oidcStore.save(input), signal),
+    context.store.access.run(() => {
+      const saved = context.oidcStore.save(input);
+
+      if (!saved.enabled) dropMobileClaims(context, 'oidc');
+
+      return saved;
+    }, signal),
   unlink: (signal?: AbortSignal) =>
-    context.store.access.run(() => context.oidcStore.unlink(), signal),
+    context.store.access.run(() => {
+      dropMobileClaims(context, 'oidc');
+
+      return context.oidcStore.unlink();
+    }, signal),
   remove: (signal?: AbortSignal) =>
-    context.store.access.run(() => context.oidcStore.remove(), signal),
+    context.store.access.run(() => {
+      dropMobileClaims(context, 'oidc');
+
+      return context.oidcStore.remove();
+    }, signal),
   // Not under store.access: the OIDC engine admits each of its queries itself, so the IdP requests
   // Better Auth makes in between never hold the database.
   startLink: context.oidcEngine.startLink,
@@ -535,6 +555,7 @@ const changeOwnerPassword = (
     }
 
     passwordChanged(context.store, context.principal.id, authenticated.sessionId);
+    context.mobileClaims.drop();
   });
 
 const checkOwnerPassword = (context: AuthContext, password: string, signal?: AbortSignal) =>
@@ -679,6 +700,7 @@ const buildProfileAuth = (
       principal: context.principal,
       rename: (name) => renameOwner(context, name),
       photo,
+      onSignedOut: () => context.mobileClaims.drop(),
     }),
   close: () => {
     context.claims.close();

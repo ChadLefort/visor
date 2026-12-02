@@ -227,6 +227,51 @@ it('signs the phone in with a passkey through a single-use claim bound to its PK
   expect(await f.auth.session(new Headers({ cookie: phoneCookie }))).toBeNull();
 });
 
+it('redeems no claim minted before the owner deletes the passkey or changes the password', async () => {
+  const f = await setupApi();
+  const { authenticator, id } = await registerPasskey(f);
+
+  const redeemAfter = async (revoke: () => Promise<unknown>) => {
+    const pkce = createPkcePair();
+    const claim = await claimFrom(await assertOnPage(f, authenticator, pkce.challenge));
+
+    await revoke();
+
+    const sessionsBefore = sessionCount(f);
+
+    const redeemed = await f.send('/api/auth/mobile/redeem', {
+      body: { claim, codeVerifier: pkce.verifier },
+    });
+
+    expect(redeemed.status).toBe(401);
+    expect(sessionCount(f)).toBe(sessionsBefore);
+  };
+
+  await redeemAfter(async () => {
+    const changed = await f.send('/api/auth/password/change', {
+      cookie: f.ownerCookie,
+      body: { currentPassword: PASSWORD, newPassword: 'fixture-next-passkey-password' },
+    });
+
+    expect(changed.status).toBe(200);
+  });
+
+  const linkedPassword = f.auth.linkedFields().password;
+  const changedHere = (await linkedPassword.read()) as { hash: string; changed: number };
+
+  await redeemAfter(() =>
+    linkedPassword.write({ ...changedHere, changed: changedHere.changed + 1 }, changedHere),
+  );
+  await redeemAfter(async () => {
+    const deleted = await f.send(`/api/auth/passkey/${id}`, {
+      method: 'DELETE',
+      cookie: f.ownerCookie,
+    });
+
+    expect(deleted.status).toBe(200);
+  });
+});
+
 it('mints no claim for a refused, replayed, foreign or malformed assertion', async () => {
   const f = await setupApi();
   const { authenticator } = await registerPasskey(f);

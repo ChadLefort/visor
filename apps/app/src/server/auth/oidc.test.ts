@@ -904,3 +904,62 @@ it('offers single sign-on only where the provider sends the browser back', async
   expect(new URL(begun.headers.get('location')!).origin).toBe(ISSUER);
   expect(begun.headers.getSetCookie().some((c) => c.includes('state='))).toBe(true);
 });
+
+it('redeems no phone claim minted before the owner unlinks, disables or removes the provider', async () => {
+  const idp = await createMockIdp();
+  const f = await setupOidcApi();
+  const { cookie } = await linkOwner(f, idp);
+
+  const relink = async () => {
+    const started = await startLink(f, cookie);
+    const { url } = (await started.json()) as { url: string };
+
+    await finishAtProvider(f, idp, started, url, cookie);
+  };
+
+  const redeemAfter = async (revoke: () => Promise<Response>) => {
+    const pkce = createPkcePair();
+
+    const opened = await f.send(
+      `/api/auth/oidc/mobile/start?code_challenge=${pkce.challenge}&code_challenge_method=S256`,
+      { method: 'GET', headers: { 'sec-fetch-site': 'none' } },
+    );
+
+    const moved = new URL(opened.headers.get('location')!);
+
+    const begun = await f.send(`${moved.pathname}${moved.search}`, {
+      method: 'GET',
+      headers: { 'sec-fetch-site': 'none' },
+    });
+
+    const finished = await finishAtProvider(f, idp, begun, begun.headers.get('location')!);
+    const claim = new URL(finished.headers.get('location')!).searchParams.get('claim')!;
+
+    expect(claim).toBeTruthy();
+    expect((await revoke()).status).toBe(200);
+    expect(
+      (await f.send('/api/auth/mobile/redeem', { body: { claim, codeVerifier: pkce.verifier } }))
+        .status,
+    ).toBe(401);
+  };
+
+  await redeemAfter(() => f.send('/api/auth/oidc/unlink', { cookie, body: {} }));
+  await relink();
+  await redeemAfter(() =>
+    f.send('/api/auth/oidc', {
+      method: 'PUT',
+      cookie,
+      body: {
+        password: PASSWORD,
+        preset: 'authentik',
+        displayName: 'Home Authentik',
+        issuerUrl: ISSUER,
+        clientId: CLIENT_ID,
+        enabled: false,
+      },
+    }),
+  );
+  await saveProvider(f, cookie);
+  await relink();
+  await redeemAfter(() => f.send('/api/auth/oidc', { method: 'DELETE', cookie }));
+});

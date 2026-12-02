@@ -16,6 +16,7 @@ type LinkedProfileInput = {
   principal: OwnerPrincipal;
   rename: (name: string) => Promise<unknown>;
   photo: ReturnType<typeof createOwnerPhoto>;
+  onSignedOut: () => void;
 };
 
 // A password hash in the scrypt form Better Auth keeps, so a pasted value can't be anything else,
@@ -32,7 +33,13 @@ const readLinkedPassword = (store: OwnedStore, ownerId: string) => {
   return hash ? { hash, ...(changed === undefined ? {} : { changed }) } : undefined;
 };
 
-export const linkedProfileFields = ({ store, principal, rename, photo }: LinkedProfileInput) => ({
+export const linkedProfileFields = ({
+  store,
+  principal,
+  rename,
+  photo,
+  onSignedOut,
+}: LinkedProfileInput) => ({
   name: {
     read: async () => principal.name,
     write: async (value: unknown) => {
@@ -72,12 +79,13 @@ export const linkedProfileFields = ({ store, principal, rename, photo }: LinkedP
       const { hash, changed } = password.data;
       const before = LinkedPasswordSchema.safeParse(replaced).data;
 
-      await store.access.run(async () =>
-        storePasswordHash(store, principal.id, hash, {
-          at: changed,
-          signOut: before !== undefined && changed !== undefined && changed !== before.changed,
-        }),
-      );
+      const signOut = before !== undefined && changed !== undefined && changed !== before.changed;
+
+      await store.access.run(async () => {
+        storePasswordHash(store, principal.id, hash, { at: changed, signOut });
+
+        if (signOut) onSignedOut();
+      });
     },
   },
 });

@@ -51,6 +51,24 @@ it('enforces bounded capacity and frees slots once expired claims are pruned', (
   expect(store.take(fourth)).toEqual({ payload: undefined });
 });
 
+it('drops pending claims a predicate matches and keeps issuing afterwards', () => {
+  const store = createClaimStore<'oidc' | 'passkey'>({ ttlMs: 30_000 });
+  const oidc = store.issue('oidc');
+  const passkey = store.issue('passkey');
+
+  store.drop((source) => source === 'passkey');
+
+  expect(store.take(passkey)).toBeNull();
+  expect(store.take(oidc)).toEqual({ payload: 'oidc' });
+
+  const pending = store.issue('oidc');
+
+  store.drop();
+
+  expect(store.take(pending)).toBeNull();
+  expect(store.take(store.issue('passkey'))).toEqual({ payload: 'passkey' });
+});
+
 it('binds claims to PKCE S256 challenges and rejects mismatched verifiers', () => {
   const store = createClaimStore<string>({ ttlMs: 30_000 });
   const verifier = randomBytes(32).toString('base64url');
