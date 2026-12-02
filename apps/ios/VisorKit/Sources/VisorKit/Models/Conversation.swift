@@ -31,6 +31,7 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
   public let images: [ImageAttachment]?
   public let shell: ShellCommand?
   public let thinking: String?
+  public let council: CouncilReportNote?
 
   public struct ShellCommand: Decodable, Sendable, Hashable {
     public let command: String
@@ -59,6 +60,7 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
     self.images = images
     shell = nil
     thinking = nil
+    council = nil
   }
 
   public struct Workflow: Decodable, Sendable, Hashable {
@@ -287,6 +289,7 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var todos: [ConversationTodo]?
   public var artifacts: [ArtifactSummary]?
   public var split: Split?
+  public var council: Council?
   public var agent: AgentStatus
   public var ticket: Ticket
   public var messages: [Message]

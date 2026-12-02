@@ -22,7 +22,9 @@ struct TimelineRow: View {
     case .message(let message):
       switch message.role {
       case .user:
-        if let shell = message.shell {
+        if let note = message.council {
+          CouncilReportView(message: message, note: note)
+        } else if let shell = message.shell {
           ShellMessage(shell: shell)
         } else if message.isReport {
           NoteMessage(message: message)

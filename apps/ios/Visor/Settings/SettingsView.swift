@@ -176,6 +176,7 @@ struct SettingsView: View {
         ErrorReportsView(store: store)
       },
       SettingsRow("Persona", "person.text.rectangle") { PersonaView() },
+      SettingsRow("Memory", "brain", terms: ["Entries", "Flagged", "Review on a schedule"]) { MemoryView() },
       SettingsRow("Heartbeat", "waveform.path.ecg", terms: ["Watch", "Recent checks"]) {
         HeartbeatSettingsView()
       },

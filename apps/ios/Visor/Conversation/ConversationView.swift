@@ -176,6 +176,8 @@ struct ConversationView: View {
             ThinkingRow(activity: activity)
           }
 
+          if let proposal = snapshot.council?.proposal { CouncilProposalCard(proposal: proposal) }
+
           // Sites come from this phone's own Visor, so a linked instance's worktree has none here.
           if model.instance == nil, model.ticket?.workspace != nil { SiteChips(key: model.key) }
         }

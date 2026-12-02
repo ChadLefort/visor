@@ -1,0 +1,92 @@
+import Foundation
+import Testing
+
+@testable import VisorKit
+
+private func decoded<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+  try JSONDecoder().decode(type, from: Data(json.utf8))
+}
+
+private let overview = """
+  {"enabled":true,"folder":"/m","memories":[{"id":"/code/app","kind":"project","name":"app","file":"/m/app.md",
+  "limit":2000,"enabled":true,"entries":[{"text":"One"},{"text":"Two","verdict":"outdated","reason":"Gone"},
+  {"text":"Three","verdict":"repeated","kept":true},{"text":"Four","verdict":"later"}]}],
+  "review":{"settings":{"enabled":false,"time":"03:00","timeZone":"UTC","model":{"model":"a/b","thinking":"low"}},
+  "running":false,"runs":[]}}
+  """
+
+@Test func listsFlaggedMemoryEntriesFirst() throws {
+  let memory = try #require(try decoded(MemoryOverview.self, overview).memory("/code/app"))
+
+  #expect(memory.shown(flaggedOnly: false).map(\.text) == ["Two", "One", "Three", "Four"])
+  #expect(memory.shown(flaggedOnly: true).map(\.text) == ["Two"])
+  #expect(memory.entries.last?.verdict == .other)
+}
+
+@Test func savesTheReviewWithWhatThePhoneDoesNotEdit() throws {
+  let review = try decoded(MemoryOverview.self, overview).review
+
+  #expect(review.days == Set(0..<7))
+
+  let everyDay = review.changed(enabled: true, time: "04:30", days: Set(0..<7), timeZone: "Europe/Paris")
+
+  #expect(everyDay["days"] == nil)
+  #expect(everyDay["model"] == review.settings["model"])
+  #expect(everyDay["timeZone"] == .string("Europe/Paris"))
+
+  let weekdays = review.changed(enabled: true, time: "04:30", days: [5, 1, 3], timeZone: "UTC")
+
+  #expect(weekdays["days"] == .array([.number(1), .number(3), .number(5)]))
+}
+
+private let council = """
+  {"proposal":{"id":"p1","council":"co-review","path":"/c.md","request":"Look",
+  "lineup":{"mode":"review","workers":[{"id":"w1","count":2},{"id":"w2","count":1}],
+  "reviewers":[{"id":"r1","count":1}],"digest":true},"problems":[]},
+  "runs":[{"id":"run1","council":"co-build","request":"Fix","mode":"changes","phase":"reviewers","startedAt":1,
+  "members":[{"role":"worker","number":1,"slot":"w1","state":"done","diff":{"added":3,"removed":1,"files":2}},
+  {"role":"worker","number":2,"slot":"w1","state":"failed","error":"Boom"},
+  {"role":"reviewer","number":1,"slot":"r1","state":"waiting"},
+  {"role":"apply","number":1,"slot":"apply","state":"waiting","model":"anthropic/opus"}],"reviews":[]}]}
+  """
+
+@Test func readsACouncilRun() throws {
+  let read = try decoded(Council.self, council)
+  let run = try #require(read.runs.first)
+
+  #expect(read.proposal?.workers == 3)
+  #expect(run.working)
+  #expect(run.roleLine(.worker) == "2 of 2 done")
+  #expect(run.roleLine(.reviewer) == "starting")
+  #expect(run.roleLine(.apply) == "wait for your pick")
+  #expect(run.changedWorkers.map(\.number) == [1])
+  #expect(run.members.last?.label == "opus")
+}
+
+@Test func startsACouncilWithItsLineupAsRead() throws {
+  let proposal = try #require(try decoded(Council.self, council).proposal)
+  let sent = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(proposal.lineup))
+  let original = try decoded(
+    JSONValue.self,
+    #"{"mode":"review","workers":[{"id":"w1","count":2},{"id":"w2","count":1}],"reviewers":[{"id":"r1","count":1}],"digest":true}"#
+  )
+
+  #expect(sent == original)
+  #expect(String(decoding: try JSONEncoder().encode(proposal.lineup), as: UTF8.self).contains(#""count":2"#))
+}
+
+@Test func namesAWorkerOnlyWhenApplyingOne() throws {
+  let plan = String(decoding: try JSONEncoder().encode(CouncilPick(.plan, worker: 2)), as: UTF8.self)
+  let worker = String(decoding: try JSONEncoder().encode(CouncilPick(.worker, worker: 2)), as: UTF8.self)
+
+  #expect(plan == #"{"choice":"plan"}"#)
+  #expect(worker.contains(#""worker":2"#))
+}
+
+@Test func saysWhatACouncilLanded() throws {
+  let json = council.replacing(
+    #""reviews":[]"#, with: #""reviews":[],"decision":{"choice":"worker","worker":1,"state":"done"}"#)
+  let run = try #require(try decoded(Council.self, json).runs.first)
+
+  #expect(run.landed(on: "main") == "Worker 1's changes landed on main, uncommitted.")
+}
