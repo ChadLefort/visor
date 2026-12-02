@@ -1,26 +1,22 @@
-import { BUNDLE_ID } from '@visor/shared/desktop-runtime';
-import type { DeskApp } from '@visor/shared/push';
+import type { DeskLook } from '@visor/shared/push';
 
 import { createPromiseCache } from '~/server/cache/promises';
 import { capture } from '~/server/processes/capture';
 
 // oxlint-disable-next-line visor/comments
-// The owner's choice: input within this long, with Visor or Rex in front, means they're at the desk.
+// The owner's choice: input on a Mac within this long means they're at it, whatever app is in front.
 export const DESK_IDLE_MS = 5 * 60_000;
 
-const DESK_APPS = new Map<string, DeskApp>([
-  [BUNDLE_ID, 'Visor'],
-  ['com.superlogical.rex', 'Rex'],
-]);
+const REX_BUNDLE = 'com.superlogical.rex';
 
 const LOOK_MS = 5000;
 const COMMAND_MS = 2000;
 
+export const AWAY: DeskLook = { active: false, rex: false };
+
 export type DeskTool = (command: readonly string[]) => Promise<string | undefined>;
 
-export type Desk = () => Promise<DeskApp | undefined>;
-
-const frontmostBundle = (info: string) => /\bbundleID="([^"]+)"/.exec(info)?.[1];
+export type Desk = () => Promise<DeskLook>;
 
 // oxlint-disable-next-line visor/comments
 // IOHIDSystem counts nanoseconds since the last keyboard, mouse or trackpad input.
@@ -31,34 +27,25 @@ const idleMs = (ioreg: string) => {
 };
 
 // oxlint-disable-next-line visor/comments
-// Neither lsappinfo nor ioreg needs a permission macOS asks the owner for.
-const look = async (run: DeskTool) => {
-  const front = (await run(['/usr/bin/lsappinfo', 'front']))?.trim();
-
-  if (!front) return undefined;
-
-  const app = DESK_APPS.get(
-    frontmostBundle((await run(['/usr/bin/lsappinfo', 'info', front])) ?? '') ?? '',
-  );
-
-  if (!app) return undefined;
-
+// Neither ioreg nor lsappinfo needs a permission macOS asks the owner for. lsappinfo find prints
+// the running app's ASN, and nothing when it isn't running.
+const look = async (run: DeskTool): Promise<DeskLook> => {
   const idle = idleMs(
     (await run(['/usr/sbin/ioreg', '-c', 'IOHIDSystem', '-d', '4', '-r', '-k', 'HIDIdleTime'])) ??
       '',
   );
 
-  return idle !== undefined && idle < DESK_IDLE_MS ? app : undefined;
+  if (idle === undefined || idle >= DESK_IDLE_MS) return AWAY;
+
+  const rex = await run(['/usr/bin/lsappinfo', 'find', `bundleid=${REX_BUNDLE}`]);
+
+  return { active: true, rex: Boolean(rex?.includes('ASN:')) };
 };
 
 export const createDesk = (run: DeskTool, now = Date.now): Desk => {
-  const looks = createPromiseCache<undefined, DeskApp | undefined>({
-    ttlMs: LOOK_MS,
-    cacheErrors: true,
-    now,
-  });
+  const looks = createPromiseCache<undefined, DeskLook>({ ttlMs: LOOK_MS, cacheErrors: true, now });
 
-  return () => looks.read(undefined, () => look(run).catch(() => undefined));
+  return () => looks.read(undefined, () => look(run).catch(() => AWAY));
 };
 
 const runTool: DeskTool = async (command) => {
@@ -73,4 +60,4 @@ const runTool: DeskTool = async (command) => {
 };
 
 export const hostDesk = (platform: NodeJS.Platform = process.platform): Desk =>
-  platform === 'darwin' ? createDesk(runTool) : async () => undefined;
+  platform === 'darwin' ? createDesk(runTool) : async () => AWAY;

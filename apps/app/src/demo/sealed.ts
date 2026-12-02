@@ -13,6 +13,7 @@ import type { SettingsValues } from '@visor/shared/settings';
 import { createDesktopBrowsers, DESKTOP_ENDPOINT } from '~/server/browser/desktop';
 import { profilePaths } from '~/server/database/profile-paths';
 import type { DiscordGateway } from '~/server/discord/gateway';
+import { AWAY } from '~/server/push/desk';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import type { SettingsRepository } from '~/server/settings/repository';
 import { createSpeech } from '~/server/speech/speech';
@@ -122,7 +123,7 @@ export const sealedOverrides = ({
   },
   languageServer: async () => undefined,
   keychain: async () => false,
-  desk: async () => undefined,
+  desk: async () => AWAY,
   bitwarden: '',
   councilInstall: async () => true,
   speech: (chosenVoice) =>

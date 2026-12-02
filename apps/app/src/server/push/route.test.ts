@@ -4,15 +4,16 @@ import { PRESENCE_EVERY_MS } from '@visor/shared/push';
 import type { PushPresence } from '@visor/shared/push';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
+import { transportHeaders } from '~/server/auth/request-policy';
 
 import { createPushRoutes } from './route';
 
 type PushService = Parameters<typeof createPushRoutes>[0];
 
-const post = (routes: ReturnType<typeof mountRoutes>, body: unknown) =>
+const post = (routes: ReturnType<typeof mountRoutes>, body: unknown, address = '192.168.1.20') =>
   routes.request('/api/push/presence', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: transportHeaders(new Headers({ 'Content-Type': 'application/json' }), address),
     body: JSON.stringify(body),
   });
 
@@ -40,6 +41,21 @@ it('takes what an open page shows, and refuses a report it can’t read', async 
   }
 
   expect(reports).toHaveLength(1);
+});
+
+it('takes a page’s word that it shows notices only from a page on this host', async () => {
+  const reports: PushPresence[] = [];
+
+  const push = {
+    presence: (report: PushPresence) => reports.push(report),
+  } as unknown as PushService;
+
+  const routes = mountRoutes('/api', createPushRoutes(push));
+
+  await post(routes, { page: 'desktop-page', notifies: true }, '127.0.0.1');
+  await post(routes, { page: 'other-mac-page', notifies: true });
+
+  expect(reports).toEqual([{ page: 'desktop-page', notifies: true }, { page: 'other-mac-page' }]);
 });
 
 it('toggles iPhone notifications, takes and forgets device and Live Activity tokens, and refuses ones it can’t use', async () => {

@@ -18,7 +18,7 @@ export const createPresence = (now = () => Date.now()) => {
 
   return {
     report: (report: PushPresence) => {
-      if (!report.conversation) {
+      if (!report.conversation && !report.notifies) {
         pages.delete(report.page);
 
         return;
@@ -29,5 +29,6 @@ export const createPresence = (now = () => Date.now()) => {
       pages.set(report.page, { at: now(), report });
     },
     viewing: () => new Set(fresh().flatMap((report) => report.conversation ?? [])),
+    notifying: () => fresh().some((report) => report.notifies),
   };
 };

@@ -251,8 +251,10 @@ const syncNotices = (dashboard: Dashboard, now: number, state: SyncState) => {
 
   if (browser) deliver(fresh, options);
 
-  // The server sends no reminder to a phone while the desktop app is in front, so the app
-  // shows them itself, in front or not, as it does a ticket's notice while it's behind.
+  // oxlint-disable-next-line visor/comments
+  // The server sends no reminder to a phone while the owner is at this Mac with the desktop app
+  // telling them, so the app shows them itself, in front or not, as it does a ticket's notice
+  // while it's behind.
   if (browser || nativeNotificationSupport()) deliver(freshReminders, options);
 };
 

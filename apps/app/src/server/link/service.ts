@@ -35,7 +35,6 @@ import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/lin
 import type { LinkedTodoRequest } from '@visor/shared/linked-todos';
 import { instanceHandle } from '@visor/shared/mentions';
 import { PUSH_DESK_PATH, PushDeskSchema } from '@visor/shared/push';
-import type { DeskApp } from '@visor/shared/push';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -625,9 +624,9 @@ const askDesks = async (state: LinkState) => {
         { timeoutMs: BRIEF_CALL_MS },
       ).catch(() => undefined);
 
-      const app = PushDeskSchema.safeParse(answer).data?.app;
+      const desk = PushDeskSchema.safeParse(answer).data;
 
-      return app ? [{ instance: instance.name, app }] : [];
+      return desk?.active ? [{ instance: instance.name, rex: desk.rex }] : [];
     }),
   );
 
@@ -635,7 +634,7 @@ const askDesks = async (state: LinkState) => {
 };
 
 const cachedDesks = (state: LinkState) => {
-  const asked = createPromiseCache<string, { instance: string; app: DeskApp }[]>({
+  const asked = createPromiseCache<string, { instance: string; rex: boolean }[]>({
     ttlMs: DESK_MS,
     now: state.now,
     cacheErrors: true,

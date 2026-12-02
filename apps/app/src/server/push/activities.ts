@@ -351,9 +351,9 @@ const startReason = (id: string, input: SyncInput, sync: Sync) => {
 
   if (!entry) return 'it never shows one, like a voice, heartbeat or memory chat';
 
-  if (entry.quiet) return 'the owner hears it on Discord, Home Assistant or at the desk';
+  if (entry.quiet) return 'the owner hears it on Discord or Home Assistant';
 
-  return input.desk ? `the owner is at the desk ${input.desk}` : 'it starts one';
+  return input.desk ? `it waits while the owner is at ${input.desk}` : 'it starts one';
 };
 
 const logBegan = (began: ReadonlySet<string>, input: SyncInput, sync: Sync) => {
@@ -365,7 +365,43 @@ const logBegan = (began: ReadonlySet<string>, input: SyncInput, sync: Sync) => {
   }
 };
 
-const startActivities = async (began: ReadonlySet<string>, input: SyncInput, sync: Sync) => {
+const working = (sync: Sync, id: string) =>
+  sync.entries.some(
+    (entry) => !entry.quiet && entry.run.status === 'running' && idOf(entry.run) === id,
+  );
+
+// oxlint-disable-next-line visor/comments
+// A run that began while the owner was at a Mac is held until they leave it, if it's still working.
+const startsNow = (began: ReadonlySet<string>, input: SyncInput, sync: Sync, held: Set<string>) => {
+  const fresh = [...began].filter((id) => working(sync, id));
+
+  for (const id of held) if (!working(sync, id)) held.delete(id);
+
+  if (input.desk) {
+    for (const id of fresh) held.add(id);
+
+    return false;
+  }
+
+  for (const id of held) {
+    logger.info('{id} is still working, and its Live Activity starts: the owner left the desk.', {
+      id,
+    });
+  }
+
+  const starts = fresh.length > 0 || held.size > 0;
+
+  held.clear();
+
+  return starts;
+};
+
+const startActivities = async (
+  began: ReadonlySet<string>,
+  input: SyncInput,
+  sync: Sync,
+  held: Set<string>,
+) => {
   logBegan(began, input, sync);
 
   const { pending } = sync;
@@ -379,9 +415,7 @@ const startActivities = async (began: ReadonlySet<string>, input: SyncInput, syn
   }
 
   const content = contentOf(sync, undefined);
-
-  const starts =
-    !input.desk && sync.entries.some((entry) => !entry.quiet && began.has(idOf(entry.run)));
+  const starts = startsNow(began, input, sync, held);
 
   if (!content || !starts) return input.starts;
 
@@ -463,6 +497,7 @@ export const createActivitySync = () => {
   const stock: Stock = { statuses: new Map(), since: new Map(), sources: new Set() };
   const sent = new Map<string, LiveActivityContent>();
   const pending = new Map<string, LiveActivityContent>();
+  const held = new Set<string>();
 
   return {
     sync: async (input: SyncInput) => {
@@ -500,10 +535,9 @@ export const createActivitySync = () => {
         if (!activities.some((activity) => activity.token === token)) sent.delete(token);
       }
 
-      return {
-        activities,
-        starts: await startActivities(began, input, sync),
-      };
+      const starts = await startActivities(began, input, sync, held);
+
+      return { activities, starts, holding: held.size > 0 };
     },
   };
 };

@@ -15,6 +15,7 @@ import { Hono } from 'hono';
 import { jsonBody, parsedBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { readBody } from '~/lib/http/response.server';
+import { cameOverNetwork } from '~/server/auth/request-policy';
 import { linked, UNKNOWN_INSTANCE } from '~/server/link/middleware';
 import type { LinkedEnv } from '~/server/link/middleware';
 import { parseSubscription, UnsubscribeSchema } from '~/server/push/config';
@@ -56,7 +57,13 @@ export const createPushRoutes = (push: ReturnType<typeof createPushService>) =>
     })
     // What an open page is showing, said often, so it's small and answers only how often to say it.
     .post('/push/presence', jsonBody(PushPresenceSchema, { limit: 1024 }), (c) => {
-      push.presence(c.req.valid('json'));
+      const { notifies, ...report } = c.req.valid('json');
+
+      // oxlint-disable-next-line visor/comments
+      // Whether the owner is at the Mac is read on this host, so only a page on it can tell them.
+      push.presence(
+        notifies && !cameOverNetwork(c.req.raw.headers) ? { ...report, notifies } : report,
+      );
 
       return c.json({ ok: true, everyMs: PRESENCE_EVERY_MS } as const);
     });
@@ -73,4 +80,4 @@ export const createPushRelayRoutes = (
         ? c.json({ sent: true })
         : c.json(UNKNOWN_INSTANCE, 401),
     )
-    .post(PUSH_DESK_PATH, linked(link), async (c) => c.json({ app: await app.desk() }));
+    .post(PUSH_DESK_PATH, linked(link), async (c) => c.json(await app.desk()));

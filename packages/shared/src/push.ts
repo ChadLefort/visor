@@ -128,15 +128,16 @@ export type PushNotice = z.infer<typeof PushNoticeSchema>;
 export const PushPresenceSchema = z.strictObject({
   page: z.string().check(z.regex(/^[\w-]{8,64}$/)),
   conversation: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),
+  notifies: z.optional(z.literal(true)),
 });
 
 export type PushPresence = z.infer<typeof PushPresenceSchema>;
 
 export const PRESENCE_EVERY_MS = 20_000;
 
-export const PushDeskSchema = z.strictObject({ app: z.nullable(z.enum(['Visor', 'Rex'])) });
+export const PushDeskSchema = z.strictObject({ active: z.boolean(), rex: z.boolean() });
 
-export type DeskApp = NonNullable<z.infer<typeof PushDeskSchema>['app']>;
+export type DeskLook = z.infer<typeof PushDeskSchema>;
 
 export const ApnsTokenSchema = z.string().check(z.regex(/^(?:[\da-fA-F]{2}){32,200}$/));
 

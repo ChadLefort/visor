@@ -6,6 +6,7 @@ import {
   calendarInput,
   calendarNeedPath,
   createReminderQueue,
+  isReminderPath,
   nextCalendarNeed,
 } from '@visor/shared/needs-you-calendar';
 import type { CalendarNeed } from '@visor/shared/needs-you-calendar';
@@ -21,6 +22,11 @@ import { clip } from '~/server/chats/text';
 const logger = getLogger(['visor', 'push', 'notices']);
 
 export const chatNoticePath = (key: string) => `/chat/${encodeURIComponent(key)}`;
+
+// oxlint-disable-next-line visor/comments
+// The desktop app shows its own Visor's ticket news and reminders itself (useNotifications).
+export const shownOnDesktop = (path: string) =>
+  path.startsWith('/development/') || isReminderPath(path);
 
 const chatNotice = (chat: Ticket): PushNotice => ({
   title: clip(chat.summary, 120),

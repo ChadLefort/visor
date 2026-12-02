@@ -14,7 +14,7 @@ import {
 import type { LinkedItem, LinkMember } from '@visor/shared/link';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { PUSH_DESK_PATH } from '@visor/shared/push';
-import type { DeskApp } from '@visor/shared/push';
+import type { DeskLook } from '@visor/shared/push';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { createLocalFixture } from '~/server/auth/local.fixture';
@@ -54,7 +54,7 @@ type Node = {
   items: LinkedItem[];
   needs?: NeedsYouItem[];
   chats: Record<string, FrameChat>;
-  desk?: DeskApp;
+  desk?: DeskLook;
   reads: number;
   restarts: number;
   received: { input: string; init?: RequestInit }[];
@@ -123,7 +123,7 @@ const fetchFrom = (nodes: Map<string, Node>) =>
       [LINK_NOW_PATH]: () => node.service.nowFor(),
       [LINK_BACKEND_PATH]: () => node.service.backendFor(body),
       [LINK_FRAME_CHAT_PATH]: async () => (await node.service.frameChatFor(body))?.chat,
-      [PUSH_DESK_PATH]: () => ({ app: node.desk ?? null }),
+      [PUSH_DESK_PATH]: () => node.desk ?? { active: false, rex: false },
     };
 
     return answer(() => (caller ? routes[url.pathname]?.(caller) : undefined));
@@ -723,17 +723,21 @@ test('a peer that comes and goes is shown as it is, and a poll never waits on it
   expect(found.at(-1)?.summary).toBe('Running chat');
 });
 
-test('linked peers say where the owner is at the desk, and one that stops answering counts as away', async () => {
+test('linked peers say which Mac the owner is at and whether Rex is open there, and one that stops answering counts as away', async () => {
   const { tower, macbook, advance } = await linkedTrio();
 
   expect(await tower.service.linkedDesks()).toEqual([]);
 
-  macbook.desk = 'Rex';
+  macbook.desk = { active: true, rex: false };
   advance();
-  expect(await tower.service.linkedDesks()).toEqual([{ instance: 'MacBook', app: 'Rex' }]);
+  expect(await tower.service.linkedDesks()).toEqual([{ instance: 'MacBook', rex: false }]);
+
+  macbook.desk = { active: true, rex: true };
+  advance();
+  expect(await tower.service.linkedDesks()).toEqual([{ instance: 'MacBook', rex: true }]);
 
   macbook.online = false;
-  expect(await tower.service.linkedDesks()).toEqual([{ instance: 'MacBook', app: 'Rex' }]);
+  expect(await tower.service.linkedDesks()).toEqual([{ instance: 'MacBook', rex: true }]);
   advance();
   expect(await tower.service.linkedDesks()).toEqual([]);
 });

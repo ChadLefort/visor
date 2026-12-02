@@ -6,6 +6,7 @@ import { basename, dirname, join } from 'node:path';
 import { forgetOwnerEnvironment, sealConnections } from '@visor/testing/isolation';
 
 import { freePort } from '~/lib/ports.server';
+import { AWAY } from '~/server/push/desk';
 import { bundleEnvironment } from '~/server/runtime/app-bundle';
 
 import { DEMO_IDLE, DEMO_USAGE, demoArguments, demoBanner } from './demo/arguments';
@@ -317,7 +318,7 @@ try {
     profile,
     overrides: {
       modelOptions: models,
-      desk: async () => undefined,
+      desk: async () => AWAY,
       managedCli: demoManagedCli,
       cliCapabilities: demoCliCapabilities,
       cliInUse: demoCliInUse,

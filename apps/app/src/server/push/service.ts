@@ -13,7 +13,7 @@ import type {
   ApnsEnvironment,
   ApnsRegister,
   ApnsRegistered,
-  DeskApp,
+  DeskLook,
   PushDeviceView,
   PushNotice,
   PushPresence,
@@ -35,9 +35,10 @@ import { alertMessage, alertRequest, noticeConversation, relayedMessage } from '
 import type { Alert } from './apns-alerts';
 import { deviceFrom, MAX_DEVICES, parsePushConfig } from './config';
 import type { ApnsDevice, ApnsStartToken, PushConfig, PushSubscribe } from './config';
+import { AWAY } from './desk';
 import type { Desk } from './desk';
 import { createPushKey, signRuns } from './envelope';
-import { createNoticeWatch, nextNotice } from './notices';
+import { createNoticeWatch, nextNotice, shownOnDesktop } from './notices';
 import { createPresence } from './presence';
 import { createRenewals, renewalRequest } from './renewal';
 import { createVapidKeys, sendPush } from './web-push';
@@ -67,7 +68,7 @@ type PushOptions = {
       | undefined;
     held?: () => HeldReminders;
     now?: () => Promise<LinkedNow>;
-    desks?: () => Promise<{ instance: string; app: DeskApp }[]>;
+    desks?: () => Promise<{ instance: string; rex: boolean }[]>;
   };
   desk?: Desk;
   fetch?: typeof fetch;
@@ -326,31 +327,57 @@ const masked = <T extends { title: string; body: string }>(notice: T): T => ({
   body: maskSecrets(notice.body),
 });
 
-const atDesk = async ({ options }: PushState) => {
-  const here = await options.desk?.();
+const HERE = 'this Mac';
 
-  if (here) return `in ${here}`;
+const deskHere = async ({ options }: PushState): Promise<DeskLook> =>
+  (await options.desk?.()) ?? AWAY;
 
-  const there = (await options.link?.desks?.())?.[0];
+const linkedDesks = async ({ options }: PushState) => (await options.link?.desks?.()) ?? [];
 
-  return there ? `in ${there.app} on ${there.instance}` : undefined;
+// oxlint-disable-next-line visor/comments
+// The desktop app shows only its own Visor's notices, so another instance's never wait for it.
+const tellerOf = (path: string, own: boolean) => {
+  if (isRexNoticePath(path)) return 'Rex';
+
+  return own && shownOnDesktop(path) ? 'Visor' : undefined;
 };
 
-const heldAtDesk = async (state: PushState, path: string) => {
-  const desk = await atDesk(state);
+const toldThere = async (state: PushState, path: string, own: boolean) => {
+  const teller = tellerOf(path, own);
 
-  if (desk) {
-    logger.info('A notification for {path} was held back: the owner is at the desk {desk}.', {
-      path,
-      desk,
-    });
+  if (!teller) return undefined;
+
+  const here = await deskHere(state);
+
+  if (teller === 'Visor') {
+    return here.active && state.presence.notifying() ? { where: HERE, teller } : undefined;
   }
 
-  return Boolean(desk);
+  if (here.active && here.rex) return { where: HERE, teller };
+
+  const there = (await linkedDesks(state)).find((desk) => desk.rex);
+
+  return there ? { where: there.instance, teller } : undefined;
 };
 
+const heldAtDesk = async (state: PushState, path: string, own: boolean) => {
+  const told = await toldThere(state, path, own);
+
+  if (told) {
+    logger.info(
+      'A notification for {path} was held back: the owner is at {where}, where {teller} will tell them.',
+      { path, ...told },
+    );
+  }
+
+  return Boolean(told);
+};
+
+const atDesk = async (state: PushState) =>
+  (await deskHere(state)).active ? HERE : (await linkedDesks(state))[0]?.instance;
+
 const notify = async (state: PushState, said: PushNotice, dashboard?: Dashboard) => {
-  if (!audience(state) || (await heldAtDesk(state, said.path))) return;
+  if (!audience(state) || (await heldAtDesk(state, said.path, true))) return;
 
   const notice = masked(said);
 
@@ -372,6 +399,11 @@ const notify = async (state: PushState, said: PushNotice, dashboard?: Dashboard)
 };
 
 // oxlint-disable-next-line visor/comments
+// A run that began while the owner was at a Mac starts its Live Activity once they leave, which
+// this often is soon enough.
+const DESK_RECHECK_MS = 30_000;
+
+// oxlint-disable-next-line visor/comments
 // Live Activities follow their conversations even while the owner has them open, so one is there
 // once the app closes; only a start, which alerts, waits for the owner to be away from the desk.
 type Looked = { dashboard: Dashboard; linked: LinkedNow; now: number; quiet: ReadonlySet<string> };
@@ -386,7 +418,7 @@ const syncActivities = async (state: PushState, { dashboard, linked, now, quiet 
   const verdicts = new Map<string, CredentialVerdict>();
   const desk = await atDesk(state);
 
-  const { activities, starts } = await state.activities.sync({
+  const { activities, starts, holding } = await state.activities.sync({
     dashboard,
     linked,
     now,
@@ -434,6 +466,10 @@ const syncActivities = async (state: PushState, { dashboard, linked, now, quiet 
 
   await noteCredentials(state, verdicts);
 
+  if (holding && state.read) {
+    state.read = { ...state.read, until: Math.min(state.read.until, now + DESK_RECHECK_MS) };
+  }
+
   const dropped = new Set(
     [...before.activities, ...before.activityStarts].flatMap(({ token }) =>
       [...activities, ...starts].some((kept) => kept.token === token) ? [] : [token],
@@ -453,11 +489,10 @@ const syncActivities = async (state: PushState, { dashboard, linked, now, quiet 
 const linkedActivities = async (state: PushState, dashboard: Dashboard) => {
   const now = Date.now();
   const quiet = await state.options.quietChats();
-  const here = Boolean(await state.options.desk?.());
 
   return new Map(
     conversationsOf(dashboard).flatMap((ticket) => {
-      const activity = linkedActivity(ticket, now, here || quiet.has(ticket.key));
+      const activity = linkedActivity(ticket, now, quiet.has(ticket.key));
 
       return activity ? [[ticket.key, activity] as const] : [];
     }),
@@ -632,7 +667,7 @@ const relay = async (state: PushState, url: string, input: unknown) => {
 
   const notice = masked(parseRequest(PushNoticeSchema, input, 'Send a title, body, path and tag.'));
 
-  if (await heldAtDesk(state, notice.path)) return true;
+  if (await heldAtDesk(state, notice.path, false)) return true;
 
   const relayed = {
     title: `${instance.name} · ${notice.title}`,
@@ -793,7 +828,7 @@ export const createPushService = (options: PushOptions) => {
     setApnsEnabled: (enabled: boolean) => setApnsEnabled(state, enabled),
     presence: (report: PushPresence) => state.presence.report(report),
     viewing: (target: string) => state.presence.viewing().has(target),
-    desk: async () => (await options.desk?.()) ?? null,
+    desk: () => deskHere(state),
     announce: (notice: PushNotice) => void notify(state, notice),
     relay: (sender: string, input: unknown) => relay(state, sender, input),
     linkedActivities: (dashboard: Dashboard) => linkedActivities(state, dashboard),
