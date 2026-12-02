@@ -114,3 +114,38 @@ private func cron(_ fields: String) throws -> Cron {
   #expect(run.label == "Skipped")
   #expect(try cron("").schedule == nil)
 }
+
+@Test func aScriptKeepsItsTimeLimitAndTakesItAwayWithIt() throws {
+  let scripted = try cron(
+    #","schedule":{"kind":"weekly","days":[1],"times":["07:00"]},"script":"inbox.sh","scriptTimeoutMinutes":15"#)
+  var draft = CronDraft(scripted)
+
+  #expect(draft.script == "inbox.sh" && draft.scriptMinutes == 15)
+  #expect(draft.body(for: scripted)["scriptTimeoutMinutes"] == .number(15))
+
+  draft.script = nil
+
+  let body = draft.body(for: scripted)
+
+  #expect(body["script"] == nil && body["scriptTimeoutMinutes"] == nil)
+}
+
+@Test func aNewCronSendsItsModelSandboxAndFastModeOnlyWhenChosen() throws {
+  var draft = CronDraft(nil)
+
+  #expect(draft.body(for: nil)["model"] == nil && draft.body(for: nil)["sandboxed"] == nil)
+
+  let model = try JSONDecoder().decode(
+    ModelOption.self, from: Data(#"{"provider":"anthropic","id":"m","name":"M","thinkingLevels":["low","high"]}"#.utf8))
+
+  draft.model = ChosenModel(model, thinking: .off)
+  draft.sandboxed = true
+  draft.fast = true
+
+  let body = draft.body(for: nil)
+
+  #expect(
+    body["model"]
+      == .object(["provider": .string("anthropic"), "modelId": .string("m"), "thinkingLevel": .string("low")]))
+  #expect(body["sandboxed"] == .bool(true) && body["fast"] == .bool(true))
+}

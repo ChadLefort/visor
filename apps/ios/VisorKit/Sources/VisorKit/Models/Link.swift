@@ -17,12 +17,17 @@ public struct LinkMember: Decodable, Sendable, Hashable, Identifiable {
 }
 
 public struct LinkView: Decodable, Sendable, Hashable {
+  public struct Sync: Decodable, Sendable, Hashable {
+    public let todos: Bool
+  }
+
   public let linked: Bool
   public let selfURL: String?
   public let members: [LinkMember]
+  public let sync: Sync?
 
   enum CodingKeys: String, CodingKey {
-    case linked, members
+    case linked, members, sync
     case selfURL = "self"
   }
 
@@ -32,6 +37,7 @@ public struct LinkView: Decodable, Sendable, Hashable {
     linked = try container.decode(Bool.self, forKey: .linked)
     selfURL = try container.decodeIfPresent(String.self, forKey: .selfURL)
     members = try container.decodeIfPresent([LinkMember].self, forKey: .members) ?? []
+    sync = try container.decodeIfPresent(Sync.self, forKey: .sync)
   }
 
   public var others: [LinkMember] { members.filter { $0.url != selfURL } }
@@ -51,6 +57,12 @@ public struct LinkedItem: Decodable, Sendable, Hashable, Identifiable {
 
   public var id: String { key }
   public var isChat: Bool { kind == "chat" }
+}
+
+public struct RepositoryInstance: Decodable, Sendable, Hashable {
+  public let url: String
+  public let online: Bool
+  public let repository: String
 }
 
 public struct RemoteChat: Decodable, Sendable, Hashable {
@@ -77,6 +89,12 @@ extension VisorClient {
   public func link() async throws -> LinkView { try await get("/api/link") }
 
   public func linkedNow() async throws -> [LinkedNow] { try await get("/api/link/now") }
+
+  public func repositoryInstances(_ project: String) async throws -> [RepositoryInstance] {
+    nonisolated struct Answers: Decodable { let instances: [RepositoryInstance] }
+
+    return try await get(Self.path("/api/link/repository", ["project": project]), as: Answers.self).instances
+  }
 
   public func remoteChats(_ key: String) async throws -> [RemoteChat] {
     try await get(Self.conversationPath(key, "remote-chats"))

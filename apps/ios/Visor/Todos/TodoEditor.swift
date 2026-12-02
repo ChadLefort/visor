@@ -133,13 +133,18 @@ struct TodoEditor: View {
 
     starting = true
     Task {
-      let key = await app.attempt("Couldn't start the todo") { client in
+      let started = await app.attempt("Couldn't start the todo") { client in
         try await changed ? client.saveAndStart(todo, body) : client.start(todo)
       }
 
-      if let key = key ?? nil {
+      if let started = started ?? nil {
         dismiss()
-        app.path.append(.conversation(key))
+
+        if let on = started.on {
+          await app.openLinkedConversation(started.key, at: on)
+        } else {
+          app.path.append(.conversation(started.key))
+        }
       }
 
       starting = false

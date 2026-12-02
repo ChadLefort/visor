@@ -29,10 +29,46 @@ struct ConnectorsView: View {
       .listRowBackground(Palette.panel)
 
       DiscordSection(status: app.dashboard?.discord)
+
+      Section {
+        ForEach(Connector.allCases) { ConnectorStatusRow(connector: $0) }
+      } footer: {
+        Text("Set these up in Visor's Connectors on the desktop.")
+      }
+      .listRowBackground(Palette.panel)
     }
     .listScreen()
     .pageTitle("Connectors")
   }
+}
+
+private struct ConnectorStatusRow: View {
+  @Environment(AppModel.self) private var app
+  let connector: Connector
+  @State private var read = Resource<Connector.Settings>()
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      LabeledContent(connector.name) {
+        if let state {
+          Text(state.text)
+        } else if read.problem != nil {
+          Text("Can't read it")
+        } else {
+          ProgressView()
+        }
+      }
+
+      if let fact = state?.fact { Text(fact).font(.footnote).foregroundStyle(Palette.muted) }
+
+      if let problem = state?.problem ?? read.problem {
+        Text(problem).font(.footnote).foregroundStyle(Palette.red)
+      }
+    }
+    .task { await read.load(app.client) { try await $0.settings(of: connector) } }
+  }
+
+  private var state: Connector.State? { read.value.map(connector.state) }
 }
 
 struct DiscordSection: View {

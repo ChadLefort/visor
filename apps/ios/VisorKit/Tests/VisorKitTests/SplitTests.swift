@@ -71,3 +71,24 @@ private let settings: [String: JSONValue] = [
   #expect(workflows.stopStages("research-only") == nil)
   #expect(workflows.stopStages("default")?.isEmpty == false)
 }
+
+@Test func aPartRunsAsAChatOrANamedWorkflowAndBackToItsProjects() {
+  var line = SplitLine(id: "docs", title: "Docs", brief: "Write them.")
+
+  line.runsAs = .workflow("quick")
+  #expect(line.workflow == "quick" && line.chat == nil)
+
+  line.runsAs = .chat
+  #expect(line.chat == true && line.workflow == nil && line.runsAs == .chat)
+
+  line.runsAs = .auto
+  #expect(line.chat == nil && line.workflow == nil)
+}
+
+@Test func workflowsAreNamedFromSettingsWithTheDefaultFirst() {
+  let workflows = RunWorkflows(settings: settings)
+
+  #expect(workflows.choices.map(\.id) == ["default", "quick"])
+  #expect(workflows.name(of: "quick") == "Quick")
+  #expect(workflows.name(of: "gone") == nil)
+}

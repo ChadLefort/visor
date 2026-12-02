@@ -59,13 +59,13 @@ private func todo(_ fields: String) throws -> OwnerTodo {
     "chat": .bool(true), "workflow": .string("research"), "instance": .string("https://mac"),
   ])
 
-  #expect(TodoRunsAs(both, autoIsChat: false) == .chat)
-  #expect(TodoRunsAs(both, autoIsChat: true) == .workflow("research"))
-  #expect(TodoRunsAs(nil, autoIsChat: false) == .auto)
+  #expect(RunsAs(both, autoIsChat: false) == .chat)
+  #expect(RunsAs(both, autoIsChat: true) == .workflow("research"))
+  #expect(RunsAs(nil, autoIsChat: false) == .auto)
   #expect(
-    TodoRunsAs.workflow("default").applied(to: both)
+    RunsAs.workflow("default").applied(to: both)
       == .object(["workflow": .string("default"), "instance": .string("https://mac")]))
-  #expect(TodoRunsAs.auto.applied(to: .object(["chat": .bool(true)])) == nil)
+  #expect(RunsAs.auto.applied(to: .object(["chat": .bool(true)])) == nil)
 
   let model = ModelReference(provider: "anthropic", modelId: "m")
   let set = TodoStartModel.applied(model, to: nil)

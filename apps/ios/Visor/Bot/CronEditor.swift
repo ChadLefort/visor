@@ -35,6 +35,7 @@ struct CronEditor: View {
         }
 
         options
+        CronRunOptions(draft: $draft)
       }
       .scrollContentBackground(.hidden)
       .navigationTitle(cron == nil ? "New cron" : "Edit cron")

@@ -58,13 +58,14 @@ struct TodoStartSection: View {
   let links: TodoLinks
   let workflows: [WorkflowName]
   @State private var pickingModel = false
+  @State private var answers = Resource<[RepositoryInstance]>()
 
   var body: some View {
     Section {
       Picker("Runs as", selection: runsAs) {
-        Text(autoName).tag(TodoRunsAs.auto)
-        if !autoIsChat { Text("Chat").tag(TodoRunsAs.chat) }
-        ForEach(workflows) { Text($0.name).tag(TodoRunsAs.workflow($0.id)) }
+        Text(autoName).tag(RunsAs.auto)
+        if !autoIsChat { Text("Chat").tag(RunsAs.chat) }
+        ForEach(workflows) { Text($0.name).tag(RunsAs.workflow($0.id)) }
       }
 
       Button {
@@ -73,15 +74,58 @@ struct TodoStartSection: View {
         LabeledContent("Model", value: modelName)
       }
       .tint(Palette.text)
+
+      if !instances.isEmpty { instancePicker }
     } header: {
       Text("When you press Start")
+    } footer: {
+      if let note = instanceNote { Text(note) }
     }
     .listRowBackground(Palette.panel)
+    .task(id: links.project) {
+      guard let project = links.project, app.group.link?.others.isEmpty == false else { return }
+
+      await answers.load(app.client) { try await $0.repositoryInstances(project) }
+    }
     .sheet(isPresented: $pickingModel) {
       ModelPickerSheet(selected: model, useDefault: { start = TodoStartModel.applied(nil, to: start) }) {
         start = TodoStartModel.applied(ModelReference($0), to: start)
       }
     }
+  }
+
+  private var instancePicker: some View {
+    Picker("Runs on", selection: instance) {
+      Text("This instance").tag(String?.none)
+      ForEach(instances) { choice in
+        VStack(alignment: .leading) {
+          Text(choice.name)
+          Text(choice.status)
+        }
+        .tag(Optional(choice.url))
+        .selectionDisabled(!choice.pickable)
+      }
+    }
+    .disabled(!syncsTodos && TodoStartInstance.of(start) == nil)
+  }
+
+  private var syncsTodos: Bool { app.group.link?.sync?.todos == true }
+
+  private var instances: [TodoInstanceChoice] {
+    TodoInstanceChoice.all(
+      link: app.group.link, answers: links.project == nil ? nil : answers.value, chosen: TodoStartInstance.of(start))
+  }
+
+  private var instanceNote: String? {
+    if let gone = instances.first(where: { !$0.linked }) {
+      return "\(gone.name) isn't linked any more."
+    }
+
+    return instances.isEmpty || syncsTodos ? nil : "Turn on Sync todos in Settings to run it on another instance."
+  }
+
+  private var instance: Binding<String?> {
+    Binding(get: { TodoStartInstance.of(start) }, set: { start = TodoStartInstance.applied($0, to: start) })
   }
 
   private var autoIsChat: Bool { links.ticket == nil && links.project == nil }
@@ -92,8 +136,8 @@ struct TodoStartSection: View {
     return links.project == nil ? "Chat" : "Project's workflow"
   }
 
-  private var runsAs: Binding<TodoRunsAs> {
-    Binding(get: { TodoRunsAs(start, autoIsChat: autoIsChat) }, set: { start = $0.applied(to: start) })
+  private var runsAs: Binding<RunsAs> {
+    Binding(get: { RunsAs(start, autoIsChat: autoIsChat) }, set: { start = $0.applied(to: start) })
   }
 
   private var model: ModelReference? { TodoStartModel.of(start) }

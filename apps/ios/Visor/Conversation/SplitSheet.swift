@@ -68,10 +68,14 @@ struct SplitSheet: View {
         VStack(spacing: 10) {
           ForEach(lines) { line in
             SplitPartRow(
-              line: line, chips: chips(line), stop: stop(line), removable: lines.count > 1,
+              line: line, removable: lines.count > 1,
               edit: { editing = PartEdit(line: line.id, title: line.title, brief: line.brief) },
-              remove: { removing = line },
-              stopAfter: { id in change(lines.map { $0.id == line.id ? stopping($0, after: id) : $0 }) })
+              remove: { removing = line }
+            ) {
+              SplitLineChoices(
+                line: line, home: model.ticket?.repository, workflows: workflows, stop: stop(line),
+                change: { next in change(lines.map { $0.id == next.id ? next : $0 }) })
+            }
           }
         }
       }
@@ -95,6 +99,7 @@ struct SplitSheet: View {
         problem = error.localizedDescription
       }
     }
+    .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
     .onChange(of: proposed.isEmpty) { _, empty in if empty { dismiss() } }
     .sheet(item: $editing) { PartEditor(edit: $0, save: save) }
     .confirmationDialog(
@@ -137,22 +142,6 @@ struct SplitSheet: View {
     return count == 1 ? "Start 1 conversation" : "Start \(count) conversations"
   }
 
-  private func chips(_ line: SplitLine) -> [String] {
-    let project = line.project ?? model.ticket?.repository
-    let workflow =
-      line.chat == true ? "Chat" : line.workflow.map { workflows?.name(of: $0) ?? $0 } ?? "Project's workflow"
-
-    return [
-      project.map { path in
-        app.dashboard?.projects?.first { $0.path == path }?.name ?? URL(fileURLWithPath: path).lastPathComponent
-      },
-      workflow,
-      line.model.map { [$0.modelId, $0.thinkingLevel].compactMap(\.self).joined(separator: " · ") },
-      line.instance.map { URL(string: $0)?.host() ?? $0 },
-    ]
-    .compactMap(\.self)
-  }
-
   private func stop(_ line: SplitLine) -> SplitStop? {
     guard chat, line.chat != true, line.instance == nil else { return nil }
 
@@ -161,14 +150,6 @@ struct SplitSheet: View {
     let stages = model.instance == nil && project != nil ? workflows?.stopStages(workflow) : nil
 
     return SplitStop(line, stages: stages)
-  }
-
-  private func stopping(_ line: SplitLine, after stage: String) -> SplitLine {
-    var line = line
-
-    line.stopsAfter = stage
-
-    return line
   }
 
   private func save(_ edit: PartEdit) {
