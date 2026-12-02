@@ -25,7 +25,7 @@ export const DesktopNotificationSchema = z.object({
 
 export type DesktopNotification = z.infer<typeof DesktopNotificationSchema>;
 
-export type DesktopNavigationTarget = DesktopNotification['target'];
+export type DesktopNavigationTarget = DesktopNotification['target'] & { id?: string };
 
 export type DesktopNotificationPermission = 'granted' | 'denied' | 'not-requested' | 'unavailable';
 
@@ -52,6 +52,7 @@ export type DesktopBrowserBridge = {
   onInstances?: (listener: (instances: readonly DesktopInstance[]) => void) => () => void;
   switchInstance: (url: string, page?: string) => void;
   notify: (notification: DesktopNotification) => boolean;
+  dismissNotification: (id: string) => void;
   requestNotificationPermission: () => Promise<DesktopNotificationPermission>;
   /** Read-only OS status; never prompts or changes the notification preference. */
   notificationPermission?: () => Promise<DesktopNotificationPermission>;

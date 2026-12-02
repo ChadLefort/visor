@@ -5,10 +5,12 @@ import {
   ApnsToggleSchema,
   ApnsUnregisterSchema,
   PRESENCE_EVERY_MS,
+  PUSH_CLEARED_PATH,
   PUSH_DESK_PATH,
   PUSH_DESKTOP_PATH,
   PUSH_RELAY_PATH,
   PushDeviceRemoveSchema,
+  PushDismissedSchema,
   PushPresenceSchema,
 } from '@visor/shared/push';
 import { Hono } from 'hono';
@@ -46,6 +48,7 @@ export const createPushRoutes = (
 
             return !events.closed();
           },
+          withdraw: (ids) => events.send('withdraw', JSON.stringify({ ids })),
         }),
       ),
     )
@@ -79,6 +82,12 @@ export const createPushRoutes = (
 
       return c.json({ ok: true } as const);
     })
+    .post('/push/dismissed', jsonBody(PushDismissedSchema, { limit: 64 * 1024 }), async (c) => {
+      await push.dismissed(c.req.valid('json'));
+
+      return c.json({ ok: true } as const);
+    })
+    .get('/push/dismissed', (c) => c.json({ ids: push.cleared() }))
     // What an open page is showing, said often, so it's small and answers only how often to say it.
     .post('/push/presence', jsonBody(PushPresenceSchema, { limit: 1024 }), (c) => {
       push.presence(c.req.valid('json'));
@@ -99,6 +108,11 @@ export const createPushRelayRoutes = (
         : c.json(UNKNOWN_INSTANCE, 401),
     )
     .post(PUSH_DESK_PATH, linked(link), async (c) => c.json(await app.desk()))
+    .post(PUSH_CLEARED_PATH, linked(link), async (c) => {
+      app.clearedLinked(c.var.caller.url, await readBody(c.req.raw));
+
+      return c.json({ ok: true } as const);
+    })
     .post(PUSH_DESKTOP_PATH, linked(link), async (c) =>
       c.json(await app.showLinked(await readBody(c.req.raw))),
     );

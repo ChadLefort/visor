@@ -3,7 +3,12 @@ import { afterEach, expect, it, setSystemTime } from 'bun:test';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { LinkedNow } from '@visor/shared/link';
 import { ApnsRelayRequestSchema } from '@visor/shared/push';
-import type { ApnsRelayRequest, LinkedActivity, ShownNotice } from '@visor/shared/push';
+import type {
+  ApnsRelayRequest,
+  LinkedActivity,
+  PushCleared,
+  ShownNotice,
+} from '@visor/shared/push';
 import type { Ticket } from '@visor/shared/types';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
@@ -40,6 +45,7 @@ const WITH_REX: DeskLook = { active: true, rex: true };
 
 const desktopApp = (push: { listen: (listener: NoticeListener) => () => void }) => {
   const shown: string[] = [];
+  const withdrawn: string[] = [];
 
   const close = push.listen({
     desktop: true,
@@ -48,9 +54,10 @@ const desktopApp = (push: { listen: (listener: NoticeListener) => () => void }) 
 
       return true;
     },
+    withdraw: (ids) => withdrawn.push(...ids),
   });
 
-  return { shown, close };
+  return { shown, withdrawn, close };
 };
 
 const cleanups: (() => void)[] = [];
@@ -1095,7 +1102,7 @@ it('sends to phones when the desktop app here couldn’t take the notice', async
 
   await push.registerPhone(phoneOf(phoneToken, 'production'));
   seat(AT_MAC);
-  push.listen({ desktop: true, show: () => false });
+  push.listen({ desktop: true, show: () => false, withdraw: () => {} });
 
   const sent = apns.nextRequest();
 
@@ -2126,4 +2133,87 @@ it('wakes a phone to renew a week-old relay credential, once a day until it send
   setSystemTime(new Date('2026-12-04T12:00:00Z'));
   await push.fire();
   expect(renewals()).toHaveLength(2);
+});
+
+const TOWER = 'https://visor-tower.example.com';
+const MAC = 'https://pi-mac.example.com';
+
+const clearing = async (tickets: Ticket[], chats: Ticket[]) => {
+  const elsewhere: [PushCleared, string | undefined][] = [];
+
+  const lead = await phones(tickets, chats, {
+    forward: () => undefined,
+    self: () => TOWER,
+    clearElsewhere: async (cleared, except) => {
+      elsewhere.push([cleared, except]);
+    },
+  });
+
+  return { ...lead, desktop: desktopApp(lead.push), elsewhere };
+};
+
+it('clears a notice everywhere once what it asked for is handled', async () => {
+  const { push, show, desktop, elsewhere } = await clearing([staged('running', 'plan')], []);
+
+  await push.fire();
+  show({ tickets: [staged('approval', 'plan')] });
+  await push.fire();
+  expect(desktop.shown).toEqual(['/development/PROJ-7']);
+
+  show({ tickets: [staged('running', 'implement')] });
+  await push.fire();
+
+  const [id] = desktop.withdrawn;
+
+  expect(id).toStartWith('PROJ-7:approval');
+  expect(elsewhere).toEqual([[{ notices: [{ origin: TOWER, tag: id ?? '' }] }, undefined]]);
+  expect(push.cleared()).toEqual([id]);
+});
+
+it('clears a chat’s reply once the owner opens the chat on any device', async () => {
+  const { push, show, desktop } = await clearing([], [chat('running')]);
+
+  await push.fire();
+  show({ chats: [chat('waiting')] });
+  await push.fire();
+  expect(desktop.withdrawn).toEqual([]);
+
+  push.presence({ page: 'ios-0123456789abcdef', conversation: 'chat-1' });
+  await push.fire();
+
+  expect(desktop.withdrawn).toEqual(['chat-1']);
+});
+
+it('clears what a device dismissed, its own or a linked instance’s, and tells the others once', async () => {
+  const { push, desktop, elsewhere } = await clearing([], []);
+
+  await push.dismissed({ ids: ['chat-1', `${MAC} chat-9`], device: 'ab'.repeat(32) });
+
+  expect(desktop.withdrawn).toEqual(['chat-1', `${MAC} chat-9`]);
+  expect(elsewhere).toEqual([
+    [
+      {
+        notices: [
+          { origin: TOWER, tag: 'chat-1' },
+          { origin: MAC, tag: 'chat-9' },
+        ],
+      },
+      undefined,
+    ],
+  ]);
+});
+
+it('clears what another instance cleared, naming it as it shows here, and sends it nowhere back', async () => {
+  const { push, desktop, elsewhere } = await clearing([], []);
+
+  push.clearedLinked(MAC, {
+    notices: [
+      { origin: MAC, tag: 'chat-9' },
+      { origin: TOWER, tag: 'chat-1' },
+    ],
+  });
+
+  expect(desktop.withdrawn).toEqual([`${MAC} chat-9`, 'chat-1']);
+  expect(elsewhere[0]?.[1]).toBe(MAC);
+  expect(() => push.clearedLinked(MAC, { notices: 'all' })).toThrow();
 });

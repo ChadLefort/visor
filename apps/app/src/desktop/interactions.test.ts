@@ -162,10 +162,17 @@ test('notification clicks open their page once, and the window clears the ones s
   f.host.clickNotification('PROJ-124:blocked');
   f.host.clickNotification('PROJ-124:blocked');
   expect(f.activations()).toBe(1);
-  expect(f.scripts.at(-1)).toContain('"target":{"path":"/development/PROJ-124"}');
+  expect(f.scripts.at(-1)).toContain(
+    '"target":{"path":"/development/PROJ-124","id":"PROJ-124:blocked"}',
+  );
 
-  f.host.clear();
+  f.send('dismiss', 'unrelated');
+  f.send('dismiss', notification.id);
   expect(f.dismissed).toEqual([notification.id]);
+
+  f.send('notify', notification);
+  f.host.clear();
+  expect(f.dismissed).toEqual([notification.id, notification.id]);
 
   f.send('permission');
   await Bun.sleep(0);
@@ -197,7 +204,7 @@ test('a notice opens a page of this Visor, and nothing elsewhere or for a Rex pa
 
   f.host.clickNotification(reminder.id);
   expect(f.scripts.at(-1)).toContain(
-    '"target":{"path":"/calendar?date=2026-11-07&home=calendar.work%7Cstandup%7C1"}',
+    '"target":{"path":"/calendar?date=2026-11-07&home=calendar.work%7Cstandup%7C1","id":',
   );
 });
 

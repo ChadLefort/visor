@@ -67,12 +67,14 @@ const createReminderWatch = () => {
 
     for (const id of reminded) if (reminded.size > 500) reminded.delete(id);
 
-    return fresh;
+    return { fresh, live: due.map((need) => need.id) };
   };
 };
 
 // Something that ran on the default model, or stopped, says so once for each model and reason; the
 // same fallback on every run after is old news.
+const fallbackTag = (id: string) => id.slice(0, 200);
+
 const createFallbackWatch = () => {
   const told = new Set<string>();
 
@@ -84,12 +86,15 @@ const createFallbackWatch = () => {
 
     for (const id of told) if (told.size > 500) told.delete(id);
 
-    return fresh.map(({ id, title, body, path }): PushNotice => ({
-      title: clip(title, 120),
-      body: clip(body, 300),
-      path,
-      tag: id.slice(0, 200),
-    }));
+    return {
+      fresh: fresh.map(({ id, title, body, path }): PushNotice => ({
+        title: clip(title, 120),
+        body: clip(body, 300),
+        path,
+        tag: fallbackTag(id),
+      })),
+      live: notices.map((notice) => fallbackTag(notice.id)),
+    };
   };
 };
 
@@ -112,18 +117,44 @@ const chatReply = (before: ChatLook | undefined, chat: Ticket) => {
   return { look: { status: chat.status, heard: held }, news: (ended && !heard) || missed };
 };
 
+// oxlint-disable-next-line visor/comments
+// What still applies of what the watch could have notified: a ticket's need while it's pending, a
+// reminder while it's due, a fallback while it stands, and a chat's reply until the owner opens
+// it or writes again. What the owner has in view no longer needs a notice.
+const stillApplies = (
+  dashboard: Dashboard,
+  quiet: ReadonlySet<string>,
+  pending: ReturnType<typeof taskNotices>,
+  other: string[],
+) =>
+  new Set([
+    ...pending.flatMap((notice) => (quiet.has(notice.target.ticket) ? [] : [notice.id])),
+    ...(dashboard.chats ?? []).flatMap((chat) =>
+      chat.status === 'running' || isArchived(chat) || quiet.has(chat.key) ? [] : [chat.key],
+    ),
+    ...other,
+  ]);
+
 export const createNoticeWatch = () => {
   const seen = new Set<string>();
   const remind = createReminderWatch();
   const fellBack = createFallbackWatch();
   const chats = new Map<string, ChatLook>();
   let started = false;
+  let live = new Set<string>();
 
-  return (dashboard: Dashboard, quiet: ReadonlySet<string>, now = Date.now()): PushNotice[] => {
-    const reminders = remind(dashboard, now);
-    const fallbacks = fellBack(dashboard);
+  const look = (
+    dashboard: Dashboard,
+    quiet: ReadonlySet<string>,
+    now = Date.now(),
+  ): PushNotice[] => {
+    const { fresh: reminders, live: due } = remind(dashboard, now);
+    const { fresh: fallbacks, live: standing } = fellBack(dashboard);
+    const pending = taskNotices(dashboard, now);
 
-    const tickets = newNotices(seen, taskNotices(dashboard, now))
+    live = stillApplies(dashboard, quiet, pending, [...due, ...standing]);
+
+    const tickets = newNotices(seen, pending)
       .filter((notice) => !onIt(quiet, notice.target.ticket))
       .map((notice) => ({
         title: clip(notice.title, 120),
@@ -154,4 +185,6 @@ export const createNoticeWatch = () => {
 
     return first ? [] : [...reminders, ...fallbacks, ...tickets, ...replies];
   };
+
+  return Object.assign(look, { live: (): ReadonlySet<string> => live });
 };

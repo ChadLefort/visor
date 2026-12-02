@@ -923,6 +923,32 @@ const nowItemsOf = (core: ApplicationCore, parts: NowParts) => async () => {
   };
 };
 
+const createInstancePush = (
+  core: ApplicationCore,
+  link: ReturnType<typeof createApplicationLink>,
+  dashboard: () => Promise<Dashboard>,
+  commits: { settled: number },
+) =>
+  createPushService({
+    row: core.secrets('push'),
+    dashboard,
+    commits: () => commits.settled,
+    quietChats: () => quietChats(core),
+    externalCalendars: core.calendarSources.external,
+    instances: async () => (await core.readSettings()).instances ?? [],
+    link: {
+      forward: link.forward,
+      held: link.heldReminders,
+      now: link.linkedNow,
+      desks: link.linkedDesks,
+      desktops: link.tellDesktops,
+      clearElsewhere: link.clearElsewhere,
+      self: link.self,
+    },
+    ...(core.options.desk ? { desk: core.options.desk } : {}),
+    apnsRelayUrl: resolveApnsRelayUrl(core.options.apnsRelayUrl),
+  });
+
 const createInstanceServices = (
   core: ApplicationCore,
   dashboard: () => Promise<Dashboard>,
@@ -980,23 +1006,7 @@ const createInstanceServices = (
     onLinked: core.tools.applyLink,
   });
 
-  const push = createPushService({
-    row: core.secrets('push'),
-    dashboard,
-    commits: () => commits.settled,
-    quietChats: () => quietChats(core),
-    externalCalendars: core.calendarSources.external,
-    instances: async () => (await core.readSettings()).instances ?? [],
-    link: {
-      forward: link.forward,
-      held: link.heldReminders,
-      now: link.linkedNow,
-      desks: link.linkedDesks,
-      desktops: link.tellDesktops,
-    },
-    ...(core.options.desk ? { desk: core.options.desk } : {}),
-    apnsRelayUrl: resolveApnsRelayUrl(core.options.apnsRelayUrl),
-  });
+  const push = createInstancePush(core, link, dashboard, commits);
 
   // Linked instances' certificates may come from an authority pinned on linking.
   const instanceStatus = createInstanceStatus(

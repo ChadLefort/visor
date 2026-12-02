@@ -35,12 +35,13 @@ import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/lin
 import type { LinkedTodoRequest } from '@visor/shared/linked-todos';
 import { instanceHandle } from '@visor/shared/mentions';
 import {
+  PUSH_CLEARED_PATH,
   PUSH_DESK_PATH,
   PUSH_DESKTOP_PATH,
   PushDeskSchema,
   PushDesktopAnswerSchema,
 } from '@visor/shared/push';
-import type { ShownNotice } from '@visor/shared/push';
+import type { PushCleared, ShownNotice } from '@visor/shared/push';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -686,6 +687,31 @@ const tellDesktops = async (state: LinkState, notice: ShownNotice, except?: stri
   return told.flat();
 };
 
+// oxlint-disable-next-line visor/comments
+// A cleared notice goes to the instance that leads, which tells every other one, so it closes on
+// every Mac and phone once. Nothing goes back to where it came from.
+const clearElsewhere = async (state: LinkState, cleared: PushCleared, except?: string) => {
+  const current = state.config;
+
+  if (!current) return;
+
+  const to = leads(current)
+    ? others(current.group, current.self).map((member) => member.url)
+    : [current.group.master];
+
+  await Promise.all(
+    to
+      .filter((url) => url !== except)
+      .map((url) =>
+        call(state, url, PUSH_CLEARED_PATH, cleared, { timeoutMs: BRIEF_CALL_MS }).catch(
+          (error: unknown) => {
+            logger.warning('A cleared notice could not reach {url}: {error}', { url, error });
+          },
+        ),
+      ),
+  );
+};
+
 const peerCalls = (state: LinkState) => ({
   ask: (url: string, path: PeerChatPath, body: unknown) =>
     call(state, member(state, url).url, path, body),
@@ -818,6 +844,9 @@ export const createLinkService = (options: LinkOptions) => {
     linkedNow: onNow.read,
     linkedDesks: cachedDesks(state),
     tellDesktops: (notice: ShownNotice, except?: string) => tellDesktops(state, notice, except),
+    clearElsewhere: (cleared: PushCleared, except?: string) =>
+      clearElsewhere(state, cleared, except),
+    self: () => state.config?.self,
     ...peerIdentity(state),
     ...peerCalls(state),
   };

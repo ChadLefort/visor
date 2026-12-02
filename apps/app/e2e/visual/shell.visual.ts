@@ -101,6 +101,7 @@ test.describe('in the Mac app', () => {
           ],
           switchInstance: () => {},
           notify: () => false,
+          dismissNotification: () => {},
           requestNotificationPermission: async () => 'unavailable',
           onNavigate: none,
           onMenu: none,

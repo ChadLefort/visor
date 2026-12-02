@@ -12,7 +12,7 @@ import type { InstanceChoice } from '~/web/instances/useInstances';
 import { useSelectedTicket } from '~/web/router/workspace-state';
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 
-import { useNoticeStream } from './useNoticeStream';
+import { reportDismissed, useNoticeStream } from './useNoticeStream';
 
 const openInstancePage = (href: string, instances: InstanceChoice[]) => {
   const target = URL.canParse(href) ? new URL(href) : undefined;
@@ -100,7 +100,11 @@ export const NotificationListener = () => {
 
     navigator.serviceWorker?.addEventListener('message', onMessage);
 
-    const stopDesktop = desktopBridge()?.onNavigate((target) => onOpen(target));
+    const stopDesktop = desktopBridge()?.onNavigate((target) => {
+      onOpen(target);
+
+      if (target.id) void reportDismissed([target.id]);
+    });
 
     return () => {
       navigator.serviceWorker?.removeEventListener('message', onMessage);

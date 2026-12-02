@@ -1448,6 +1448,7 @@ test('a linked instance hands a notice to the desktop app here through the signe
 
       return true;
     },
+    withdraw: () => {},
   });
 
   const notice = {

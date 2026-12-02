@@ -133,7 +133,7 @@ const applyLook = (
 
 const handleNotification = (
   { adapter, tickets, deliver }: Pick<InteractionContext, 'adapter' | 'tickets' | 'deliver'>,
-  kind: 'permission' | 'permission-status' | 'notify',
+  kind: 'permission' | 'permission-status' | 'notify' | 'dismiss',
   payload: unknown,
 ) => {
   switch (kind) {
@@ -154,6 +154,12 @@ const handleNotification = (
 
       tickets.set(payload.id, payload.target);
       adapter.notify({ id: payload.id, title: payload.title, body: payload.body });
+
+      return;
+    case 'dismiss':
+      if (typeof payload !== 'string' || !tickets.delete(payload)) return;
+
+      adapter.dismiss?.(payload);
   }
 };
 
@@ -224,6 +230,7 @@ const handleInteraction = (context: InteractionContext, kind: unknown, payload: 
     case 'permission':
     case 'permission-status':
     case 'notify':
+    case 'dismiss':
       handleNotification({ adapter, tickets, deliver }, kind, payload);
 
       return;
@@ -389,7 +396,7 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
         return;
       }
 
-      deliver({ kind: 'navigate', target });
+      deliver({ kind: 'navigate', target: { ...target, id } });
     },
     switchTo: (url: string) => {
       if (options.isOwnedView()) handleInteraction(context, 'switch', url);

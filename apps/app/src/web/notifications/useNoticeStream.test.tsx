@@ -60,6 +60,7 @@ afterEach(() => {
 
 const desktopApp = () => {
   const shown: DesktopNotification[] = [];
+  const dismissed: string[] = [];
 
   window.visorDesktop = fakeDesktopBridge({
     capabilities: { notifications: true, windowLook: false, frame: true },
@@ -69,13 +70,14 @@ const desktopApp = () => {
 
       return true;
     },
+    dismissNotification: (id) => dismissed.push(id),
   });
 
-  return shown;
+  return { shown, dismissed };
 };
 
 test('the desktop app shows each notice, naming a linked instance and opening its page there', async () => {
-  const shown = desktopApp();
+  const { shown } = desktopApp();
 
   await listen();
 
@@ -94,6 +96,20 @@ test('the desktop app shows each notice, naming a linked instance and opening it
       target: { path: '/chat/chat-1', instance: tower.url },
     },
   ]);
+});
+
+test('closes a notice the server withdraws, wherever it came from, and nothing it never showed', async () => {
+  const { dismissed } = desktopApp();
+
+  await listen();
+  latest()?.emit('notice', reply);
+  latest()?.emit('notice', { ...reply, instance: tower });
+  await act(async () => {});
+
+  latest()?.emit('withdraw', { ids: [`${tower.url} chat-1`, 'chat-1', 'chat-9'] });
+  latest()?.emit('withdraw', 'garbled');
+
+  expect(dismissed).toEqual([`${tower.url} chat-1`, 'chat-1']);
 });
 
 test('listens again after the stream gives up, as while the backend restarts', async () => {

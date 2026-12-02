@@ -32,7 +32,7 @@ export const deliverBrowserNotification = async (notice: SystemNotice, onOpen: (
 
     if (!accepted) throw new Error('Native notification was not accepted.');
 
-    return;
+    return () => desktop.dismissNotification(notice.id);
   }
 
   const registration = await navigator.serviceWorker?.getRegistration();
@@ -47,7 +47,14 @@ export const deliverBrowserNotification = async (notice: SystemNotice, onOpen: (
   if (registration?.active) {
     await registration.showNotification(notice.title, options);
 
-    return;
+    return () => {
+      void registration
+        .getNotifications({ tag: notice.id })
+        .then((notifications) => {
+          for (const notification of notifications) notification.close();
+        })
+        .catch(() => {});
+    };
   }
 
   const notification = new Notification(notice.title, options);
@@ -57,4 +64,6 @@ export const deliverBrowserNotification = async (notice: SystemNotice, onOpen: (
     window.focus();
     onOpen();
   };
+
+  return () => notification.close();
 };

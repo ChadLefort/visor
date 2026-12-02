@@ -33,7 +33,12 @@ import {
   LINK_SYNC_PATH,
   LINK_TODO_PATH,
 } from '@visor/shared/link';
-import { PUSH_DESK_PATH, PUSH_DESKTOP_PATH, PUSH_RELAY_PATH } from '@visor/shared/push';
+import {
+  PUSH_CLEARED_PATH,
+  PUSH_DESK_PATH,
+  PUSH_DESKTOP_PATH,
+  PUSH_RELAY_PATH,
+} from '@visor/shared/push';
 
 // Each keyed route with the one method it answers. keyed-routes.test.ts checks this against
 // `createKeyedRoutes` and the MCP route, which checks its bearer token before the API's Host gate.
@@ -43,6 +48,7 @@ export const KEYED_PATHS = new Map([
   [PUSH_RELAY_PATH, 'POST'],
   [PUSH_DESK_PATH, 'POST'],
   [PUSH_DESKTOP_PATH, 'POST'],
+  [PUSH_CLEARED_PATH, 'POST'],
   [HOMEPAGE_STATUS_PATH, 'GET'],
   [LINK_ACCEPT_PATH, 'POST'],
   [LINK_SYNC_PATH, 'POST'],

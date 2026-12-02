@@ -41,6 +41,7 @@ window.visorDesktop = fakeDesktopBridge({
   ],
   switchInstance: () => {},
   notify: () => true,
+  dismissNotification: () => {},
   onNavigate: () => () => {},
   onMenu: () => () => {},
   notificationPermission: async () => {

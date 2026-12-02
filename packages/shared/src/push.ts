@@ -157,6 +157,27 @@ export const PRESENCE_EVERY_MS = 20_000;
 
 export const PUSH_DESKTOP_PATH = '/api/push/desktop';
 
+export const PUSH_CLEARED_PATH = '/api/push/cleared';
+
+const NoticeTagSchema = z.string().check(z.maxLength(200));
+
+export const PushClearedSchema = z.strictObject({
+  notices: z
+    .array(z.strictObject({ origin: z.string().check(z.maxLength(500)), tag: NoticeTagSchema }))
+    .check(z.maxLength(200)),
+});
+
+export type PushCleared = z.infer<typeof PushClearedSchema>;
+
+export const PushDismissedSchema = z.strictObject({
+  ids: z
+    .array(z.string().check(z.minLength(1), z.maxLength(1000)))
+    .check(z.minLength(1), z.maxLength(200)),
+  device: z.optional(z.string().check(z.maxLength(400))),
+});
+
+export type PushDismissed = z.infer<typeof PushDismissedSchema>;
+
 export const PushDeskSchema = z.strictObject({ active: z.boolean(), visor: z.boolean() });
 
 export type PushDesk = z.infer<typeof PushDeskSchema>;

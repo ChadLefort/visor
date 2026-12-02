@@ -2,9 +2,12 @@ import { isNoticePath } from '@visor/shared/notices';
 import type { NoticeTarget } from '@visor/shared/notices';
 import { PUSH_NOTICES_PATH, ShownNoticeSchema } from '@visor/shared/push';
 import { toast } from '@visor/ui/toast';
+import { hc } from 'hono/client';
 import { useEffect, useEffectEvent } from 'react';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
+import type { PushApp } from '~/server/push/route';
 import { preferences } from '~/web/preferences/store';
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 
@@ -44,10 +47,45 @@ type Kind = NonNullable<Awaited<ReturnType<typeof listening>>>;
 // EventSource gives up for good on an answer other than 200, as while the backend restarts.
 const RETRY_MS = 5000;
 
+const api = hc<PushApp>('/api');
+
+export const reportDismissed = (ids: string[]) =>
+  api.push.dismissed
+    .$post({ json: { ids } })
+    .then((response) => response.body?.cancel())
+    .catch(() => {});
+
+const WithdrawnSchema = z.object({ ids: z.array(z.string()) });
+
+const withdrawnIds = (data: unknown) => {
+  try {
+    return WithdrawnSchema.safeParse(JSON.parse(String(data))).data?.ids ?? [];
+  } catch {
+    return [];
+  }
+};
+
+const SHOWN_MAX = 200;
+
 const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
   const path = `${PUSH_NOTICES_PATH}${kind === 'desktop' ? '?desktop=1' : ''}`;
+  const shown = new Map<string, () => void>();
   let source: EventSource;
   let retry: ReturnType<typeof setTimeout> | undefined;
+
+  const keep = (id: string, close: () => void) => {
+    shown.delete(id);
+    shown.set(id, close);
+
+    for (const old of shown.keys()) if (shown.size > SHOWN_MAX) shown.delete(old);
+  };
+
+  const onWithdraw = (event: MessageEvent<unknown>) => {
+    for (const id of withdrawnIds(event.data)) {
+      shown.get(id)?.();
+      shown.delete(id);
+    }
+  };
 
   const onNotice = (event: MessageEvent<unknown>) => {
     const notice = shownNotice(event.data);
@@ -60,20 +98,28 @@ const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
     // Only the desktop app can switch to the instance a linked notice came from.
     if (kind === 'browser' && (instance || !inBackground())) return;
 
+    const id = instance ? `${instance.url} ${notice.tag}` : notice.tag;
+
     deliverBrowserNotification(
       {
-        id: instance ? `${instance.url} ${notice.tag}` : notice.tag,
+        id,
         title: instance ? `${instance.name} · ${notice.title}` : notice.title,
         body: notice.body || undefined,
         target: { path: notice.path, ...(instance ? { instance: instance.url } : {}) },
       },
-      () => open({ path: notice.path }),
-    ).catch(() => toast.error("Couldn't show a system notification"));
+      () => {
+        open({ path: notice.path });
+        void reportDismissed([id]);
+      },
+    )
+      .then((close) => keep(id, close))
+      .catch(() => toast.error("Couldn't show a system notification"));
   };
 
   const connect = () => {
     source = new EventSource(path);
     source.addEventListener('notice', onNotice);
+    source.addEventListener('withdraw', onWithdraw);
     source.addEventListener('error', () => {
       if (source.readyState === EventSource.CLOSED) retry = setTimeout(connect, RETRY_MS);
     });

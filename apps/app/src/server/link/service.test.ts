@@ -13,7 +13,7 @@ import {
 } from '@visor/shared/link';
 import type { LinkedItem, LinkMember } from '@visor/shared/link';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
-import { PUSH_DESK_PATH, PUSH_DESKTOP_PATH } from '@visor/shared/push';
+import { PUSH_CLEARED_PATH, PUSH_DESK_PATH, PUSH_DESKTOP_PATH } from '@visor/shared/push';
 import type { PushDesk } from '@visor/shared/push';
 import { WorkflowControlError } from '@visor/shared/responses';
 
@@ -57,6 +57,7 @@ type Node = {
   desk?: PushDesk;
   shown?: unknown[];
   told?: boolean;
+  cleared?: unknown[];
   reads: number;
   restarts: number;
   received: { input: string; init?: RequestInit }[];
@@ -126,6 +127,11 @@ const fetchFrom = (nodes: Map<string, Node>) =>
       [LINK_BACKEND_PATH]: () => node.service.backendFor(body),
       [LINK_FRAME_CHAT_PATH]: async () => (await node.service.frameChatFor(body))?.chat,
       [PUSH_DESK_PATH]: () => node.desk ?? { active: false, visor: false },
+      [PUSH_CLEARED_PATH]: () => {
+        node.cleared = [...(node.cleared ?? []), body];
+
+        return { ok: true };
+      },
       [PUSH_DESKTOP_PATH]: () => {
         node.shown = [...(node.shown ?? []), body];
 
@@ -781,6 +787,19 @@ test('the leader hands each notice on to every other Mac’s desktop app, naming
     { ...notice, instance: { url: tower.url, name: 'Tower' } },
     { ...notice, tag: 'd', instance: { url: macbook.url, name: 'MacBook' } },
   ]);
+});
+
+test('a cleared notice goes to the leader, which tells every other instance but the one it came from', async () => {
+  const { tower, macbook, imac } = await linkedTrio();
+  const cleared = { notices: [{ origin: macbook.url, tag: 'chat-9' }] };
+
+  await macbook.service.clearElsewhere(cleared);
+  await tower.service.clearElsewhere(cleared, macbook.url);
+  await imac.service.clearElsewhere(cleared, tower.url);
+
+  expect(tower.cleared).toEqual([cleared]);
+  expect(macbook.cleared).toBeUndefined();
+  expect(imac.cleared).toEqual([cleared]);
 });
 
 test('a linked peer reads a chat as its frame would show it', async () => {

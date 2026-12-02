@@ -6,16 +6,23 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { Instance } from '@visor/shared/instances';
 import type { LinkedNow } from '@visor/shared/link';
 import type { HeldReminders } from '@visor/shared/needs-you-calendar';
-import { PUSH_RELAY_PATH, RelayedNoticeSchema, ShownNoticeSchema } from '@visor/shared/push';
+import {
+  PUSH_RELAY_PATH,
+  PushClearedSchema,
+  RelayedNoticeSchema,
+  ShownNoticeSchema,
+} from '@visor/shared/push';
 import type {
   ApnsActivity,
   ApnsActivityStart,
   ApnsEnvironment,
   ApnsRegister,
   ApnsRegistered,
+  PushCleared,
   PushDesk,
   PushDesktopAnswer,
   PushDeviceView,
+  PushDismissed,
   PushNotice,
   PushPresence,
   PushSettingsView,
@@ -72,6 +79,8 @@ type PushOptions = {
     now?: () => Promise<LinkedNow>;
     desks?: () => Promise<{ instance: string; active: boolean; visor: boolean }[]>;
     desktops?: (notice: ShownNotice, except?: string) => Promise<string[]>;
+    clearElsewhere?: (cleared: PushCleared, except?: string) => Promise<void>;
+    self?: () => string | undefined;
   };
   desk?: Desk;
   fetch?: typeof fetch;
@@ -93,10 +102,16 @@ type PushState = {
   read?: { commits: number; held: string; linked: string; until: number };
   heard: Map<string, { entry: LinkedNow[number]; at: number }>;
   listeners: Set<NoticeListener>;
+  shown: Set<string>;
+  cleared: Map<string, number>;
   startError?: string;
 };
 
-export type NoticeListener = { desktop: boolean; show: (notice: ShownNotice) => boolean };
+export type NoticeListener = {
+  desktop: boolean;
+  show: (notice: ShownNotice) => boolean;
+  withdraw: (ids: string[]) => void;
+};
 
 type DevicePayload = { title: string; body: string; url: string; tag: string };
 
@@ -412,6 +427,70 @@ const atDesk = async (state: PushState) =>
     ? HERE
     : (await linkedDesks(state)).find((desk) => desk.active)?.instance;
 
+const selfOf = ({ options }: PushState) => options.link?.self?.() ?? '';
+
+type NoticeRef = PushCleared['notices'][number];
+
+// oxlint-disable-next-line visor/comments
+// Each Visor names a notice by its tag when it's its own, and by where it came from and its tag
+// when a linked one sent it, as its phones, browsers and desktop app all show it.
+const localId = (state: PushState, { origin, tag }: NoticeRef) =>
+  origin === selfOf(state) ? tag : `${origin} ${tag}`;
+
+const LINKED_ID = /^(\S+) ([\s\S]+)$/;
+
+const refOf = async (state: PushState, id: string): Promise<NoticeRef> => {
+  const [, origin, tag] = LINKED_ID.exec(id) ?? [];
+  const linked = (await state.options.instances()).some((instance) => instance.url === origin);
+
+  return origin && tag && linked ? { origin, tag } : { origin: selfOf(state), tag: id };
+};
+
+const CLEARED_KEEP_MS = 24 * 60 * 60_000;
+const CLEARED_MAX = 500;
+
+const remember = (state: PushState, ids: string[], now: number) => {
+  for (const id of ids) {
+    state.cleared.delete(id);
+    state.cleared.set(id, now);
+    state.shown.delete(id);
+  }
+
+  for (const [id, at] of state.cleared) {
+    if (now - at > CLEARED_KEEP_MS || state.cleared.size > CLEARED_MAX) state.cleared.delete(id);
+  }
+};
+
+type ClearedBy = { instance?: string; device?: string };
+
+// oxlint-disable-next-line visor/comments
+// The one place a notice ends: it closes on every page here, and goes on to the other instances,
+// which close it on theirs, so dismissing it anywhere dismisses it everywhere.
+const clear = (state: PushState, notices: NoticeRef[], by: ClearedBy = {}) => {
+  if (!notices.length) return;
+
+  const ids = notices.map((notice) => localId(state, notice));
+
+  remember(state, ids, Date.now());
+
+  for (const listener of state.listeners) listener.withdraw(ids);
+
+  void state.options.link?.clearElsewhere?.({ notices }, by.instance);
+  logger.info('{count} notifications were cleared.', { count: ids.length, ...by });
+};
+
+const clearStale = (state: PushState, live: ReadonlySet<string>) => {
+  const self = selfOf(state);
+
+  clear(
+    state,
+    [...state.shown].flatMap((tag) => (live.has(tag) ? [] : [{ origin: self, tag }])),
+  );
+};
+
+const dismissed = async (state: PushState, { ids, device }: PushDismissed) =>
+  clear(state, await Promise.all(ids.map((id) => refOf(state, id))), device ? { device } : {});
+
 const notify = async (state: PushState, said: PushNotice, dashboard?: Dashboard) => {
   if (!(await hears(state))) return;
 
@@ -651,6 +730,9 @@ const poll = async (state: PushState) => {
 
     // Forwarding starts whenever a link forms, so the first poll with someone listening takes stock.
     if (state.listening) {
+      for (const notice of notices) state.shown.add(notice.tag);
+
+      clearStale(state, state.watch.live());
       await Promise.all(notices.map((notice) => notify(state, notice, dashboard)));
     }
 
@@ -821,6 +903,50 @@ const setApnsEnabled = async (state: PushState, enabled: boolean) => {
   return view(state);
 };
 
+// oxlint-disable-next-line visor/comments
+// What the pages, phones and other Macs say of notices: what's open, what they took, what they
+// dismissed, and what a linked instance cleared or hands on.
+const pagesAndMacs = (state: PushState) => ({
+  presence: (report: PushPresence) => {
+    const before = [...state.presence.viewing()].join(' ');
+
+    state.presence.report(report);
+
+    // oxlint-disable-next-line visor/comments
+    // Opening what a notice is about clears it, which only a fresh read of the dashboard sees.
+    if ([...state.presence.viewing()].join(' ') !== before) state.read = undefined;
+  },
+  dismissed: (input: PushDismissed) => dismissed(state, input),
+  clearedLinked: (caller: string, input: unknown) =>
+    clear(
+      state,
+      parseRequest(PushClearedSchema, input, 'Send the notices that were cleared.').notices,
+      { instance: caller },
+    ),
+  cleared: () => [...state.cleared.keys()],
+  listen: (listener: NoticeListener) => {
+    state.listeners.add(listener);
+
+    return () => {
+      state.listeners.delete(listener);
+    };
+  },
+  viewing: (target: string) => state.presence.viewing().has(target),
+  desk: async (): Promise<PushDesk> => ({
+    active: (await deskHere(state)).active,
+    visor: desktopHere(state),
+  }),
+  showLinked: async (input: unknown): Promise<PushDesktopAnswer> => {
+    const notice = parseRequest(ShownNoticeSchema, input, 'Send a notice and where it came from.');
+
+    if (!notice.instance || isRexNoticePath(notice.path)) return { told: false };
+
+    const shown = showHere(state, masked(notice));
+
+    return { told: shown && (await deskHere(state)).active };
+  },
+});
+
 export const createPushService = (options: PushOptions) => {
   const relayUrl = options.apnsRelayUrl?.trim();
 
@@ -841,6 +967,8 @@ export const createPushService = (options: PushOptions) => {
     relayLimits: new Map(),
     heard: new Map(),
     listeners: new Set(),
+    shown: new Set(),
+    cleared: new Map(),
     polling: false,
     listening: false,
   };
@@ -881,32 +1009,7 @@ export const createPushService = (options: PushOptions) => {
     registerActivity: (input: ApnsActivity) => registerActivity(state, input),
     registerActivityStart: (input: ApnsActivityStart) => registerActivityStart(state, input),
     setApnsEnabled: (enabled: boolean) => setApnsEnabled(state, enabled),
-    presence: (report: PushPresence) => state.presence.report(report),
-    listen: (listener: NoticeListener) => {
-      state.listeners.add(listener);
-
-      return () => {
-        state.listeners.delete(listener);
-      };
-    },
-    viewing: (target: string) => state.presence.viewing().has(target),
-    desk: async (): Promise<PushDesk> => ({
-      active: (await deskHere(state)).active,
-      visor: desktopHere(state),
-    }),
-    showLinked: async (input: unknown): Promise<PushDesktopAnswer> => {
-      const notice = parseRequest(
-        ShownNoticeSchema,
-        input,
-        'Send a notice and where it came from.',
-      );
-
-      if (!notice.instance || isRexNoticePath(notice.path)) return { told: false };
-
-      const shown = showHere(state, masked(notice));
-
-      return { told: shown && (await deskHere(state)).active };
-    },
+    ...pagesAndMacs(state),
     announce: (notice: PushNotice) => notify(state, notice),
     relay: (sender: string, input: unknown) => relay(state, sender, input),
     linkedActivities: (dashboard: Dashboard) => linkedActivities(state, dashboard),

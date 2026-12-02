@@ -92,6 +92,7 @@ export const desktopInteractionPreload = (
         if (url !== here && instances.some(item => item.url === url))
           send('switch', page ? { url, page } : url);
       },
+      dismissNotification: id => { send('dismiss', id); },
       ...(home && frame ? {
         macPermission: action => new Promise((resolve, reject) => {
           const id = ++nextMacAction;
