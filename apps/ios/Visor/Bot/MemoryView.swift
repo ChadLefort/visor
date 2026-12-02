@@ -151,6 +151,14 @@ private struct MemoryReviewSection: View {
           Text(MemoryWords.reviewTitle)
           Text(status(review)).font(.footnote).foregroundStyle(Palette.muted)
         }
+        .sheet(isPresented: $editing) { MemoryReviewSheet(review: review, overview: overview) }
+        .task(id: review.running) {
+          guard review.running else { return }
+
+          await overview.poll(app.client, every: .seconds(3), while: overview.value?.review.running == true) {
+            try await $0.memoryOverview()
+          }
+        }
 
         ForEach(review.runs.first?.chats ?? [], id: \.chat) { chat in
           NavigationLink(value: Route.conversation(chat.chat)) {
@@ -169,14 +177,6 @@ private struct MemoryReviewSection: View {
         .buttonStyle(.glass)
       }
       .listRowBackground(Palette.panel)
-      .sheet(isPresented: $editing) { MemoryReviewSheet(review: review, overview: overview) }
-      .task(id: review.running) {
-        guard review.running else { return }
-
-        await overview.poll(app.client, every: .seconds(3), while: overview.value?.review.running == true) {
-          try await $0.memoryOverview()
-        }
-      }
     }
   }
 
