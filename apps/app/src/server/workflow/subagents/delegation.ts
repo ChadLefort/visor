@@ -388,7 +388,10 @@ const DELEGATE_PARAMETERS = obj({
   ),
 });
 
-const stageReadOnly = async (item: StoredItem | undefined, sources: AgentSources) =>
+export const stageReadOnly = async (
+  item: StoredItem | undefined,
+  sources: Pick<AgentSources, 'settings'>,
+) =>
   Boolean(
     item &&
     hasStages(item) &&

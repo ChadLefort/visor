@@ -1,5 +1,6 @@
+import type { Context } from '@earendil-works/chord/context';
 import { defineExtension } from '@earendil-works/pi-durable';
-import type { ConversationId } from '@earendil-works/pi-durable';
+import type { ConversationId, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { createLiveSessions } from '@visor/antigravity/live';
 import { createTurnTool } from '@visor/antigravity/turn-tool';
 import type { TurnHost, TurnParts } from '@visor/antigravity/turn-tool';
@@ -14,11 +15,12 @@ type McpServer = NonNullable<ReturnType<TurnHost['mcp']>>;
 
 type Dependencies = {
   url: string;
+  readOnly: (api: ToolExecutionApi, context: Context) => Promise<boolean>;
   tokens: Pick<McpTokens, 'openChat' | 'closeChat'>;
   parts?: TurnParts;
 };
 
-export const createAntigravity = ({ url, tokens, parts }: Dependencies) => {
+export const createAntigravity = ({ url, readOnly, tokens, parts }: Dependencies) => {
   // A token lasts as long as the server it was handed to, so one closing late, after its chat's
   // next server started, takes back only its own.
   const handed = new WeakMap<McpServer, string>();
@@ -38,7 +40,7 @@ export const createAntigravity = ({ url, tokens, parts }: Dependencies) => {
   const host: TurnHost = {
     settings: async (api, context) => {
       const { cwd, callable } = await api.agent(context);
-      const limits = turnLimits(callable);
+      const limits = turnLimits(callable, await readOnly(api, context));
 
       return { ...(cwd ? { cwd } : {}), ...(limits ? { limits } : {}) };
     },

@@ -206,6 +206,17 @@ it("holds a limited chat to its tools: Antigravity runs in the mode that asks, g
   });
 });
 
+it('keeps a command like /compact first in a limited chat, so Antigravity still runs it', async () => {
+  const store = new AcpSessionStore(join(folder, 'sessions.json'));
+
+  await run({ limits, message: '/compact' }, environment(), store);
+
+  const prompt = (await sent()).find(({ method }) => method === 'session/prompt')?.params
+    ?.prompt as { text: string }[];
+
+  expect(prompt[0]?.text).toBe('/compact');
+});
+
 it("won't run a limited chat when Antigravity offers no mode that asks", async () => {
   const store = new AcpSessionStore(join(folder, 'sessions.json'));
 
@@ -219,7 +230,7 @@ it('stops a limited turn when Antigravity runs what the chat forbids without ask
   const store = new AcpSessionStore(join(folder, 'sessions.json'));
 
   await expect(run({ limits }, environment({ FAKE_AGENT_UNASKED: '1' }), store)).rejects.toThrow(
-    `Antigravity ran “Edit a.txt” without asking, which this chat doesn't allow: ${NO_FILES}`,
+    `Antigravity ran its edit tool without asking, which this chat doesn't allow: ${NO_FILES}`,
   );
 
   await expect(

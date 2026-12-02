@@ -30,6 +30,24 @@ it('holds a chat that reads and runs commands to commands that only read, and no
   expect(limits?.refusal(call('delete'))).toBe("This chat's tools don't change files.");
 });
 
+it('holds a read-only chat to reading whatever tools it has', () => {
+  const limits = turnLimits(
+    tools(TOOL_NAMES.read, TOOL_NAMES.edit, TOOL_NAMES.write, TOOL_NAMES.bash),
+    true,
+  );
+
+  expect(limits?.refusal(call('edit'))).toBe("This chat's tools don't change files.");
+  expect(limits?.refusal(call('execute', { command: 'ls' }))).toBeUndefined();
+});
+
+it("reads the command from agy's own CommandLine field too", () => {
+  const limits = turnLimits(tools(TOOL_NAMES.read, TOOL_NAMES.bash));
+
+  expect(
+    limits?.refusal({ id: 't1', title: 'ls', kind: 'execute', input: { CommandLine: 'rm a' } }),
+  ).toContain('Visor refused');
+});
+
 it('refuses every command in a chat without the shell, while its file tools still let files change', () => {
   const limits = turnLimits(tools(TOOL_NAMES.read, TOOL_NAMES.edit));
 

@@ -135,6 +135,38 @@ test('a hidden path reads as private whether it exists, and as missing outside t
   );
 });
 
+test("no chat writes another program's own files, like Antigravity's runtime, sandboxed or not", async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'file-tools-')));
+  const runtime = join(root, 'agy-acp');
+
+  folders.push(root);
+
+  const rules: SandboxRule[] = [{ path: runtime, access: 'read', owned: true }];
+  const tools = createSandboxedCodingTools({ rules, sandbox: null }).tools ?? [];
+
+  const write = (sandboxed: boolean) =>
+    tools
+      .find((tool) => tool.name === 'write')
+      ?.execute(
+        { path: join(runtime, 'agy_acp_server.par'), content: 'x' } as never,
+        {
+          env: new NodeExecutionEnv({ cwd: root }),
+          conversationId: 'chat',
+          snapshot: async () => ({ item: sandboxed ? { sandboxed: true } : {} }),
+        } as unknown as ToolExecutionApi,
+        BACKGROUND_CONTEXT,
+      )
+      .then(
+        () => 'written',
+        (error: unknown) => (error instanceof Error ? error.message : String(error)),
+      );
+
+  expect(await write(false)).toBe(
+    "That's Antigravity's own runtime or sign-in, which Google's terms keep other software from changing.",
+  );
+  expect(await write(true)).not.toBe('written');
+});
+
 test('a memory review reads files and writes none', async () => {
   const { root } = await setup();
   const tools = createSandboxedCodingTools({ rules: [], sandbox: null }).tools ?? [];

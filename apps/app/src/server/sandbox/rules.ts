@@ -5,7 +5,7 @@ import { contains } from '@visor/shared/paths.node';
 import { profileFolders } from '~/server/database/profile-paths';
 import { canonicalPath } from '~/server/files/access';
 
-export type SandboxRule = { path: string; access: 'hidden' | 'open' | 'read' };
+export type SandboxRule = { path: string; access: 'hidden' | 'open' | 'read'; owned?: true };
 
 type RuleInputs = {
   profile: string;
@@ -30,6 +30,12 @@ type RuleInputs = {
   runtimeFolder?: string;
 };
 
+// oxlint-disable-next-line visor/comments
+// Antigravity's runtime, and its Google login and conversations when it keeps them in files. Its
+// terms keep other software from changing them, so no conversation writes them, sandboxed or not.
+const ANTIGRAVITY_RUNTIME = ['.local/opt/agy-acp', '.local/bin/agy_acp_server.par'];
+const ANTIGRAVITY_STATE = '.gemini/antigravity-acp';
+
 const HOME_SECRETS = [
   '.hermes',
   '.config/gws',
@@ -42,8 +48,6 @@ const HOME_SECRETS = [
   '.codex/config.toml',
   '.claude.json',
   '.gemini/config/mcp_config.json',
-  // Antigravity's Google login, when it keeps it in a file, and its conversations.
-  '.gemini/antigravity-acp',
 ];
 
 // What signs in as the owner somewhere else: GitHub, SSH, signing keys, Git's saved passwords, clouds
@@ -95,8 +99,6 @@ const HOME_STARTUP = [
   '.gitconfig',
   '.config/git',
   '.bunfig.toml',
-  '.local/opt/agy-acp',
-  '.local/bin/agy_acp_server.par',
   'Library/LaunchAgents',
   '.config/systemd/user',
   '.config/autostart',
@@ -140,6 +142,7 @@ export const sandboxRules = (inputs: RuleInputs): SandboxRule[] => {
     ...programRoots(inputs.platform).map(read),
     ...(inputs.searchFolders ?? []).map(read),
     ...HOME_STARTUP.map((path) => read(join(home, path))),
+    ...ANTIGRAVITY_RUNTIME.map((path) => ({ ...read(join(home, path)), owned: true as const })),
     ...(shellFolder ? ZSH_STARTUP.map((path) => read(join(shellFolder, path))) : []),
     read(join(home, '.pi', 'agent')),
     ...(agentDir ? [read(agentDir)] : []),
@@ -149,6 +152,7 @@ export const sandboxRules = (inputs: RuleInputs): SandboxRule[] => {
     { path: profileFolders(profile).scripts, access: 'read' },
     hidden(join(profileFolders(profile).scripts, '.env')),
     ...HOME_SECRETS.map((path) => hidden(join(home, path))),
+    { ...hidden(join(home, ANTIGRAVITY_STATE)), owned: true },
     ...HOME_LOGINS.map((path) => hidden(join(home, path))),
     ...(inputs.platform === 'darwin' ? MAC_LOGINS.map((path) => hidden(join(home, path))) : []),
     ...(inputs.runtimeFolder
@@ -212,6 +216,11 @@ export const everCompiled = (rules: readonly SandboxRule[]) => {
     return [...kept].map((path) => ({ ...rule, path }));
   });
 };
+
+export const ownedPath = (rules: readonly SandboxRule[], path: string) =>
+  rules.some(
+    (rule) => rule.owned && (contains(rule.path, path) || contains(canonicalPath(rule.path), path)),
+  );
 
 export const accessTo = (rules: readonly SandboxRule[], target: string) => {
   let access: SandboxRule['access'] = 'open';

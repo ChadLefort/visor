@@ -129,8 +129,16 @@ const strayCleanup = (cwd: string) => {
 const KEPT_HEADING =
   'The earlier conversation, which this new session continues. It is background; answer the message after the line.';
 
+// oxlint-disable-next-line visor/comments
+// agy runs a message that starts with `/` as its own command, like `/compact`.
 const promptText = (message: string, kept?: string, limits?: TurnLimits) =>
-  [limits?.note, kept && `${KEPT_HEADING}\n\n${kept}\n\n---`, message].filter(Boolean).join('\n\n');
+  [
+    message.startsWith('/') ? undefined : limits?.note,
+    kept && `${KEPT_HEADING}\n\n${kept}\n\n---`,
+    message,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
@@ -279,7 +287,7 @@ const createLimiter = (
 
       if (refusal) {
         halt(
-          `Antigravity ran “${call.title}” without asking, which this chat doesn't allow: ${refusal} Visor stopped the turn.`,
+          `Antigravity ran its ${call.kind ?? 'own'} tool without asking, which this chat doesn't allow: ${refusal} Visor stopped the turn.`,
         );
       }
     },
@@ -298,9 +306,9 @@ const createLimiter = (
 
       if (!refusal) return selected(allow);
 
-      logger.info('Visor refused Antigravity "{title}" in chat {chat}: {refusal}', {
+      logger.info('Visor refused Antigravity {kind} in chat {chat}: {refusal}', {
         chat,
-        title: call.title,
+        kind: call.kind ?? 'tool',
         refusal,
       });
       onEvent({ type: 'tool', id: call.id, title: call.title, status: 'failed', output: refusal });

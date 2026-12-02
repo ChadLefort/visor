@@ -25,7 +25,7 @@ import type { FolderInstructionsNote } from '~/server/instructions/project-instr
 import { readOwnedItem } from '~/server/workflow/documents';
 import { keepsToWorktree } from '~/server/workflow/guard';
 
-import { accessTo } from './rules';
+import { accessTo, ownedPath } from './rules';
 import type { SandboxRule } from './rules';
 import { sandboxExecution } from './shell';
 import type { Sandbox } from './shell';
@@ -36,6 +36,9 @@ const PRIVATE = "That's private to the app: no conversation can read or change i
 // loads what Pi's settings name, so all three stay the owner's to write.
 const READ_ONLY =
   "A sandboxed chat can read the owner's scripts, memory and Pi settings, not change them. Write in this chat's own folder and ask the owner to move it.";
+
+const ANTIGRAVITY =
+  "That's Antigravity's own runtime or sign-in, which Google's terms keep other software from changing.";
 
 const UNCONFINED =
   "This chat runs in a sandbox, and this machine has none that works, so its commands are off until it does. On Linux that takes bubblewrap, and as root one that can mount /proc. Or turn off the cron's sandbox.";
@@ -117,6 +120,8 @@ export const conversationEnvironment = async ({
 
       if (write && access === 'read') throw new FileAccessDenied(READ_ONLY);
     }
+
+    if (write && ownedPath(rules, path)) throw new FileAccessDenied(ANTIGRAVITY);
 
     if (write && item?.readOnly) throw new FileAccessDenied(REVIEW_ONLY);
 

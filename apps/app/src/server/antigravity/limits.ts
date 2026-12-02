@@ -1,7 +1,12 @@
+import type { Context } from '@earendil-works/chord/context';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import type { ToolRequest, TurnLimits } from '@visor/antigravity/turn';
 import { toolInfo } from '@visor/shared/tool-catalog';
 
+import type { ReadSettings } from '~/server/settings/repository';
+import { readOwnedItem } from '~/server/workflow/documents';
 import { readOnlyRefusal } from '~/server/workflow/read-only-commands';
+import { stageReadOnly } from '~/server/workflow/subagents/delegation';
 
 import { visorTool } from './messages';
 
@@ -22,13 +27,25 @@ const noteOf = (files: boolean, commands: boolean) => {
   return `Visor limits what you may do in this chat: you may ${allowed.join(' and ')}, and use Visor's tools. It refuses anything else you ask to run, so put what should change in your answer.`;
 };
 
+// oxlint-disable-next-line visor/comments
+// agy's own shell tool names its command `CommandLine`.
 const commandOf = (input: ToolRequest['input']) =>
-  typeof input?.command === 'string' ? input.command : undefined;
+  [input?.command, input?.CommandLine].find((value) => typeof value === 'string');
 
-export const turnLimits = (callable: readonly { name: string }[]): TurnLimits | undefined => {
+export const chatReadOnly =
+  (settings: ReadSettings) => async (api: ToolExecutionApi, context: Context) => {
+    const { item } = await readOwnedItem(api, api.conversationId, context);
+
+    return Boolean(item?.readOnly) || (await stageReadOnly(item, { settings }));
+  };
+
+export const turnLimits = (
+  callable: readonly { name: string }[],
+  readOnly = false,
+): TurnLimits | undefined => {
   const names = new Set(callable.map(({ name }) => name));
   const roles = new Set(callable.map(({ name }) => toolInfo(name)?.role));
-  const files = roles.has('edit') || roles.has('write');
+  const files = !readOnly && (roles.has('edit') || roles.has('write'));
   const commands = roles.has('command');
 
   if (files && commands) return undefined;

@@ -17,6 +17,7 @@ import { workflowLookup } from '@visor/shared/workflow-config';
 
 import { localImage } from '~/lib/http/response.server';
 import { createAntigravity } from '~/server/antigravity/antigravity';
+import { chatReadOnly } from '~/server/antigravity/limits';
 import { removeOwnEntry } from '~/server/antigravity/own-config';
 import { createArchive } from '~/server/archive/archive';
 import { readArchivedPage } from '~/server/archive/page';
@@ -539,6 +540,7 @@ const createAgentServices = (
     mcpClients = createMemoryMcpClientRows(),
   }: Pick<ApplicationOptions, 'config' | 'owner' | 'turnParts' | 'mcpClients'>,
   late: Pick<LateServices, 'engine' | 'harness'>,
+  readSettings: ReadSettings,
 ) => {
   const mcpTokens = createMcpTokens(mcpClients);
 
@@ -557,6 +559,7 @@ const createAgentServices = (
 
   const antigravity = createAntigravity({
     url: `http://127.0.0.1:${config.port}`,
+    readOnly: chatReadOnly(readSettings),
     tokens: mcpTokens,
     ...(turnParts ? { parts: turnParts } : {}),
   });
@@ -609,7 +612,7 @@ const prepareServices = async (
 
   const fast = createFastMode();
   const sendNow = createSendNow(late.harness);
-  const agent = createAgentServices(options, late);
+  const agent = createAgentServices(options, late, readSettings);
   const shellTask = createOwnerShell(options, sandbox, late);
 
   const tools = await timeStartupAsync('tools', () =>
