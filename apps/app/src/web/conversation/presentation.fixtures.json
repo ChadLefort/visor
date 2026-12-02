@@ -717,5 +717,162 @@
     ],
     "question": null,
     "replies": null
+  },
+  {
+    "name": "replies kept before the answer show under it",
+    "messages": [
+      {
+        "id": "k1",
+        "role": "user",
+        "text": "Which way should the fix go?",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "k2:0:0",
+        "role": "assistant",
+        "text": "",
+        "thinking": "Small fix or refactor."
+      },
+      {
+        "id": "k2:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "suggest_replies",
+        "toolCallId": "tool:k-early",
+        "toolPhase": "call",
+        "toolArguments": "{\"question\":\"Which way?\",\"replies\":[\"Keep it small\",\"Refactor the module\"]}"
+      },
+      {
+        "id": "k3:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Kept: these replies show as buttons under your answer once your turn ends.\"}]",
+        "toolName": "suggest_replies",
+        "toolCallId": "tool:k-early",
+        "toolPhase": "result",
+        "error": false
+      },
+      {
+        "id": "k4:0:0",
+        "role": "assistant",
+        "text": "I can keep the fix small or refactor the module."
+      }
+    ],
+    "question": null,
+    "replies": {
+      "id": "k2:0:1",
+      "question": "Which way?",
+      "replies": ["Keep it small", "Refactor the module"]
+    }
+  },
+  {
+    "name": "a later offer in the turn replaces the kept one",
+    "messages": [
+      {
+        "id": "k1",
+        "role": "user",
+        "text": "Which way should the fix go?",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "k2:0:0",
+        "role": "assistant",
+        "text": "",
+        "thinking": "Small fix or refactor."
+      },
+      {
+        "id": "k2:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "suggest_replies",
+        "toolCallId": "tool:k-early",
+        "toolPhase": "call",
+        "toolArguments": "{\"question\":\"Which way?\",\"replies\":[\"Keep it small\",\"Refactor the module\"]}"
+      },
+      {
+        "id": "k3:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Kept: these replies show as buttons under your answer once your turn ends.\"}]",
+        "toolName": "suggest_replies",
+        "toolCallId": "tool:k-early",
+        "toolPhase": "result",
+        "error": false
+      },
+      {
+        "id": "k4:0:0",
+        "role": "assistant",
+        "text": "I can keep the fix small or refactor the module."
+      },
+      {
+        "id": "k4:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "suggest_replies",
+        "toolCallId": "tool:k-late",
+        "toolPhase": "call",
+        "toolArguments": "{\"replies\":[\"Keep it small\",\"Refactor it\"]}"
+      },
+      {
+        "id": "k5:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Shown under your answer. Stop here; the owner's reply is the next message.\"}]",
+        "toolName": "suggest_replies",
+        "toolCallId": "tool:k-late",
+        "toolPhase": "result",
+        "error": false
+      }
+    ],
+    "question": null,
+    "replies": {
+      "id": "k4:0:1",
+      "replies": ["Keep it small", "Refactor it"]
+    }
+  },
+  {
+    "name": "an offer blocked for want of an answer stays hidden",
+    "messages": [
+      {
+        "id": "k1",
+        "role": "user",
+        "text": "Which way should the fix go?",
+        "sendOutcome": {
+          "ids": []
+        }
+      },
+      {
+        "id": "k2:0:0",
+        "role": "assistant",
+        "text": "",
+        "thinking": "Small fix or refactor."
+      },
+      {
+        "id": "k2:0:1",
+        "role": "tool",
+        "text": "",
+        "toolName": "suggest_replies",
+        "toolCallId": "tool:k-early",
+        "toolPhase": "call",
+        "toolArguments": "{\"replies\":[\"Keep it small\",\"Refactor the module\"]}"
+      },
+      {
+        "id": "k3:0",
+        "role": "tool",
+        "text": "[{\"type\":\"text\",\"text\":\"Tool call blocked: Not shown.\"}]",
+        "toolName": "suggest_replies",
+        "toolCallId": "tool:k-early",
+        "toolPhase": "result",
+        "error": true
+      },
+      {
+        "id": "k4:0:0",
+        "role": "assistant",
+        "text": "I can keep the fix small or refactor the module."
+      }
+    ],
+    "question": null,
+    "replies": null
   }
 ]

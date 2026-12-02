@@ -155,7 +155,7 @@ const unwritten = () =>
 const refusals = async (app: Application, key: string) =>
   (await suggestions(app, key, 'result')).map((result) => result.error ?? false);
 
-test('replies without a written answer are refused once, asking for the answer as text', async () => {
+test('replies without a written answer are kept while the model writes its answer', async () => {
   const requests: TranscriptContext[] = [];
 
   const { app } = await openApp((transcript) => {
@@ -167,16 +167,23 @@ test('replies without a written answer are refused once, asking for the answer a
   cleanup.push(() => app.close());
 
   const key = await settledChat(app);
-  const refusal = JSON.stringify(requests[1]?.messages.at(-1));
+  const kept = JSON.stringify(requests[1]?.messages.at(-1));
+  const { messages, ticket } = await app.conversations.snapshot(key);
+  const [call] = await suggestions(app, key);
 
   expect(requests).toHaveLength(2);
-  expect(refusal).toContain('Write your full answer now as ordinary message text');
-  expect(refusal).toContain("don't call suggest_replies again this turn");
-  expect(await refusals(app, key)).toEqual([true]);
-  expect((await app.conversations.snapshot(key)).ticket.status).not.toBe('running');
+  expect(kept).toContain('write your full answer now as ordinary message text');
+  expect(kept).toContain('without calling suggest_replies again');
+  expect(await refusals(app, key)).toEqual([false]);
+  expect(JSON.parse(call?.toolArguments ?? '{}')).toEqual({
+    question: 'Which way?',
+    replies: REPLIES,
+  });
+  expect(messages.at(-1)).toMatchObject({ role: 'assistant', text: 'Keep it small.' });
+  expect(ticket.status).not.toBe('running');
 });
 
-test('a second call without an answer goes through and ends the turn, until the next message', async () => {
+test('a second call without an answer ends the turn on its replies, until the next message', async () => {
   let requests = 0;
 
   const { app } = await openApp(() => {
@@ -189,16 +196,15 @@ test('a second call without an answer goes through and ends the turn, until the 
 
   const key = await settledChat(app);
 
-  // Refusing it again is what looped: the turn ends on the buttons instead.
   expect(requests).toBe(2);
-  expect(await refusals(app, key)).toEqual([true, false]);
+  expect(await refusals(app, key)).toEqual([false, false]);
   expect((await app.conversations.snapshot(key)).ticket.status).not.toBe('running');
 
   await app.conversations.message(key, 'Which one?', 'followUp', crypto.randomUUID());
   await settleChat(app, key);
 
   expect(requests).toBe(4);
-  expect(await refusals(app, key)).toEqual([true, false, true, false]);
+  expect(await refusals(app, key)).toEqual([false, false, false, false]);
 });
 
 test("a subagent's replies get the tool's own refusal, with or without an answer", async () => {

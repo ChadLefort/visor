@@ -13,14 +13,14 @@ const isBlock = (diagnostics: readonly ToolDiagnostic[] | undefined) =>
   diagnostics?.some((diagnostic) => diagnostic.code === BLOCKED) === true;
 
 // Anything said to the model starts a turn: the owner's message, stage instructions or a report.
-const startsTurn = (entry: EntryRecord) =>
+export const startsTurn = (entry: EntryRecord) =>
   entry.model?.some((message) => message.role === 'user') === true;
 
 /**
  * How many of `tool`'s latest results in this turn were blocked, newest first, until one that
  * wasn't. Read from the conversation's own entries, so a restart or a replay counts the same.
  */
-export const blockedInARow = async (tool: string, api: HookApi, context: Context) => {
+const blockedInARow = async (tool: string, api: HookApi, context: Context) => {
   let cursor: Cursor | undefined;
   let count = 0;
 

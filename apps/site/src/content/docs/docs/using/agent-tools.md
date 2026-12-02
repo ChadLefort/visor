@@ -131,7 +131,7 @@ Open **Settings, Tools, skills and MCP** to toggle tools, skills, and MCP server
 
 `suggest_replies` ends a turn with 2 to 4 short reply buttons in a card [above the composer](/docs/using/conversations/#pick-a-suggested-reply), with an optional `question` heading up to 120 characters. Nothing blocks on it; you can pick a button or type your own reply. Only main conversations use it; subagents put choices in their report.
 
-Agents must write their response as normal message text before calling `suggest_replies` in the same turn. Visor refuses a text-free call once per turn; a second attempt goes through with a [note under your message](/docs/using/conversations/#pick-a-suggested-reply).
+Agents must write their response as normal message text before calling `suggest_replies` in the same turn. When a call comes without text, Visor keeps its buttons and asks the agent to write its answer, then shows them under that answer once the turn ends. A second text-free call in the same turn ends it on the buttons with a [note under your message](/docs/using/conversations/#pick-a-suggested-reply).
 
 `ask_question` is for blocking choices the agent cannot proceed without and temporarily replaces the composer. With a `command`, it asks permission for a Jira change Visor refused: the prompt shows the command with **Allow** and **Decline**, and Visor runs it once only if you allow it. Turns ending in either tool count as [waiting on the owner](/docs/using/sidebar-and-needs-you/#answer-what-visor-asked), send a notification with the question or options, and persist in the transcript across restarts.
 

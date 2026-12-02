@@ -1,11 +1,12 @@
 import type { Context } from '@earendil-works/chord/context';
+import type { AssistantMessage } from '@earendil-works/pi-ai';
 import { defineTool, hook, section, ToolTask } from '@earendil-works/pi-durable';
 import type { Cursor, HookApi } from '@earendil-works/pi-durable';
 import { arr, obj, opt, str } from '@earendil-works/pi-schema';
 import { TOOL_NAMES, toolRegistration } from '@visor/shared/tool-catalog';
 
 import { readOwner } from './documents';
-import { blockedInARow } from './repeated-blocks';
+import { startsTurn } from './repeated-blocks';
 
 export const suggestRepliesTool = defineTool({
   ...toolRegistration('suggest_replies'),
@@ -43,22 +44,32 @@ export const suggestRepliesTool = defineTool({
   },
 });
 
-const NO_ANSWER = `Not shown: thinking is never shown to the owner, so they would see only the buttons and no answer. Write your full answer now as ordinary message text, and don't call ${TOOL_NAMES.suggest_replies} again this turn.`;
+const UNWRITTEN = `Kept: these replies show as buttons under your answer once your turn ends. Thinking is never shown to the owner, so write your full answer now as ordinary message text, then end your turn without calling ${TOOL_NAMES.suggest_replies} again.`;
 
-// The answer that made the call, found from the newest entry back; only its own results follow it.
-const callingAnswer = async (callId: string, api: HookApi, context: Context) => {
+const thisTurn = async (callId: string, api: HookApi, context: Context) => {
   let cursor: Cursor | undefined;
+  let answer: AssistantMessage | undefined;
 
   do {
     const page = await api.entries({ order: 'descending' }, 20, cursor, context);
 
     for (const entry of page.items) {
+      if (startsTurn(entry)) return { answer, kept: false };
+
       for (const message of entry.model ?? []) {
+        if (
+          message.role === 'toolResult' &&
+          message.toolName === TOOL_NAMES.suggest_replies &&
+          !message.isError
+        ) {
+          return { answer, kept: true };
+        }
+
         if (
           message.role === 'assistant' &&
           message.content.some((part) => part.type === 'toolCall' && part.id === callId)
         ) {
-          return message;
+          answer = message;
         }
       }
     }
@@ -66,30 +77,30 @@ const callingAnswer = async (callId: string, api: HookApi, context: Context) => 
     cursor = page.next;
   } while (cursor);
 
-  return undefined;
+  return { answer, kept: false };
 };
 
-// Thinking isn't shown, so a turn that ends on the buttons alone leaves the owner without an answer.
-// That's refused once a turn: a model that keeps its answer in thinking only does so again, so the
-// next call goes through and the owner at least sees its question and replies.
+// oxlint-disable-next-line visor/comments
+// Thinking isn't shown, so a turn that ended on the buttons alone would leave the owner without an
+// answer. The first such call this turn keeps its replies and goes on for the answer; a model that
+// keeps its answer in thinking only does so again, so the next one ends the turn on the buttons.
 export const suggestRepliesHook = hook(ToolTask, {
-  beforeTool: async (call, api, context) => {
-    if (call.name !== TOOL_NAMES.suggest_replies || call.parent) return undefined;
+  afterTool: async (call, result, api, context) => {
+    if (call.name !== TOOL_NAMES.suggest_replies || call.parent || result.isError) return undefined;
 
-    // A subagent's call gets the tool's own refusal.
-    if ((await readOwner(api, api.conversationId, context)) !== api.conversationId) {
-      return undefined;
-    }
-
-    const answer = await callingAnswer(call.id, api, context);
+    const { answer, kept } = await thisTurn(call.id, api, context);
 
     const answered = answer?.content.some(
       (part) => part.type === 'text' && part.text.trim() !== '',
     );
 
-    if (answered !== false) return undefined;
+    if (kept || answered !== false) return undefined;
 
-    return (await blockedInARow(call.name, api, context)) === 0 ? { block: NO_ANSWER } : undefined;
+    return {
+      ...result,
+      output: [{ type: 'text', text: UNWRITTEN }],
+      control: { terminate: false },
+    };
   },
 });
 
