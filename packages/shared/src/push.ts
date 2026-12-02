@@ -43,6 +43,14 @@ export const PUSH_ENVELOPE = {
  */
 export const PUSH_RUN_MAC = { info: 'visor-push-run-1', bytes: 16 } as const;
 
+// oxlint-disable-next-line visor/comments
+/** When the relay issued `credential`, in seconds: its first 4 bytes, big-endian. */
+export const relayCredentialIssuedAt = (credential: string) => {
+  const bytes = atob(credential.slice(0, 8).replaceAll('-', '+').replaceAll('_', '/'));
+
+  return [0, 1, 2, 3].reduce((seconds, index) => seconds * 256 + bytes.charCodeAt(index), 0);
+};
+
 export const RELAY_CREDENTIAL = {
   lifetimeS: 30 * 24 * 60 * 60,
   renewAfterS: 7 * 24 * 60 * 60,
@@ -254,6 +262,7 @@ export const ApnsRelayRequestSchema = z.discriminatedUnion('type', [
     ...relayed,
     enc: z.string().check(z.regex(/^[\w-]+$/), z.maxLength(APNS_ENVELOPE_MAX)),
   }),
+  z.strictObject({ type: z.literal('background'), ...relayed }),
   z.strictObject({
     type: z.literal('liveactivity'),
     ...relayed,

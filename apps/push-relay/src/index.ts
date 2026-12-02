@@ -294,17 +294,20 @@ const registerRoute =
 
 // An alert is sealed for the phone, whose service extension shows what it says; Apple sees the
 // placeholder, and nothing a caller wrote reaches the phone's userInfo unsealed.
-const apnsPayload = (push: ApnsRelayRequest) =>
-  push.type === 'alert'
-    ? {
-        aps: {
-          alert: { title: ALERT_PLACEHOLDER.title, body: ALERT_PLACEHOLDER.body },
-          sound: 'default',
-          'mutable-content': 1,
-        },
-        [PUSH_ENVELOPE.field]: push.enc,
-      }
-    : push.payload;
+const apnsPayload = (push: ApnsRelayRequest) => {
+  if (push.type === 'alert') {
+    return {
+      aps: {
+        alert: { title: ALERT_PLACEHOLDER.title, body: ALERT_PLACEHOLDER.body },
+        sound: 'default',
+        'mutable-content': 1,
+      },
+      [PUSH_ENVELOPE.field]: push.enc,
+    };
+  }
+
+  return push.type === 'background' ? { aps: { 'content-available': 1 } } : push.payload;
+};
 
 const deliver = async (
   push: ApnsRelayRequest,
@@ -320,7 +323,9 @@ const deliver = async (
     'content-type': 'application/json',
     'apns-topic': topic,
     'apns-push-type': type,
-    'apns-priority': '10',
+    // oxlint-disable-next-line visor/comments
+    // Apple takes a background push only at priority 5.
+    'apns-priority': type === 'background' ? '5' : '10',
     'apns-expiration': String(Math.floor(now() / 1000) + 24 * 60 * 60),
   };
 

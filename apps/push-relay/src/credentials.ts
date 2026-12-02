@@ -1,4 +1,4 @@
-import { RELAY_CREDENTIAL } from '@visor/shared/push';
+import { RELAY_CREDENTIAL, relayCredentialIssuedAt } from '@visor/shared/push';
 import type { ApnsEnvironment } from '@visor/shared/push';
 
 const CHALLENGE_LIFETIME_S = 5 * 60;
@@ -124,7 +124,7 @@ export const credentialIsValid = async (
   if (bytes.length !== CREDENTIAL_BYTES) return false;
 
   const stamp = bytes.subarray(0, STAMP_BYTES);
-  const age = Math.floor(now / 1000) - new DataView(bytes.buffer).getUint32(0);
+  const age = Math.floor(now / 1000) - relayCredentialIssuedAt(credential);
 
   return (
     age >= 0 &&

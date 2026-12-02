@@ -644,7 +644,16 @@ it('a reminder held while the leader is away fires late once this instance is ma
 
 const phoneToken = 'ab'.repeat(32);
 
-const credentialOf = (token: string) => token.toLowerCase().slice(0, 43);
+const stampedCredential = (token: string, issued: number) => {
+  const stamp = Buffer.alloc(4);
+
+  stamp.writeUInt32BE(Math.floor(issued / 1000));
+
+  return Buffer.concat([stamp, Buffer.from(token.slice(0, 56), 'hex')]).toString('base64url');
+};
+
+const credentialOf = (token: string) =>
+  stampedCredential(token, Date.parse('2100-01-01T00:00:00Z'));
 
 const phoneOf = (token: string, environment: 'development' | 'production') => ({
   token,
@@ -1796,4 +1805,40 @@ it('keeps a Live Activity push under the 4 KB APNs takes, however long the block
   expect(waiting?.aps.event).toBe('update');
   expect(waiting?.aps['content-state'].detail.startsWith('é')).toBe(true);
   expect(Buffer.byteLength(JSON.stringify(waiting))).toBeLessThan(4096);
+});
+
+it('wakes a phone to renew a week-old relay credential, once a day until it sends a new one', async () => {
+  const { push, apns } = await phones();
+  const issued = Date.parse('2026-11-20T12:00:00Z');
+  const old = stampedCredential(phoneToken, issued);
+  const renewals = () => apns.requests.filter((request) => request.type === 'background');
+
+  setSystemTime(new Date('2026-11-27T11:00:00Z'));
+  await push.registerPhone({ ...phoneOf(phoneToken, 'development'), relayCredential: old });
+  await push.fire();
+  expect(renewals()).toEqual([]);
+
+  setSystemTime(new Date('2026-11-27T12:00:00Z'));
+  await push.fire();
+  await push.fire();
+  expect(renewals()).toEqual([
+    { type: 'background', token: phoneToken, environment: 'development', credential: old },
+  ]);
+  expect(ApnsRelayRequestSchema.safeParse(renewals()[0]).success).toBe(true);
+
+  setSystemTime(new Date('2026-11-28T11:59:00Z'));
+  await push.fire();
+  expect(renewals()).toHaveLength(1);
+
+  setSystemTime(new Date('2026-11-28T12:00:00Z'));
+  await push.fire();
+  expect(renewals()).toHaveLength(2);
+
+  await push.registerPhone({
+    ...phoneOf(phoneToken, 'development'),
+    relayCredential: stampedCredential(phoneToken, Date.parse('2026-11-28T12:00:00Z')),
+  });
+  setSystemTime(new Date('2026-12-04T12:00:00Z'));
+  await push.fire();
+  expect(renewals()).toHaveLength(2);
 });

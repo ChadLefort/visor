@@ -30,6 +30,7 @@ import { createRateLimit } from '~/server/runtime/rate-limit';
 
 import { createActivitySync, linkedActivity } from './activities';
 import { createApnsRelaySender } from './apns';
+import type { ApnsResult } from './apns';
 import { alertMessage, alertRequest, noticeConversation, relayedMessage } from './apns-alerts';
 import type { Alert } from './apns-alerts';
 import { deviceFrom, MAX_DEVICES, parsePushConfig } from './config';
@@ -38,6 +39,7 @@ import type { Desk } from './desk';
 import { createPushKey, signRuns } from './envelope';
 import { createNoticeWatch, nextNotice } from './notices';
 import { createPresence } from './presence';
+import { createRenewals, renewalRequest } from './renewal';
 import { createVapidKeys, sendPush } from './web-push';
 import type { VapidKeys } from './web-push';
 
@@ -79,6 +81,7 @@ type PushState = {
   relayUrl?: string;
   apnsRelay?: ReturnType<typeof createApnsRelaySender>;
   activities: ReturnType<typeof createActivitySync>;
+  renewals: ReturnType<typeof createRenewals>;
   config: PushConfig;
   relayLimits: Map<string, () => boolean>;
   polling: boolean;
@@ -241,6 +244,10 @@ const sendToPhones = async (state: PushState, alert: Alert) => {
     phones.map((phone) => relay.send(alertRequest(alert, phone, now))),
   );
 
+  await settlePhones(state, phones, results);
+};
+
+const settlePhones = async (state: PushState, phones: ApnsDevice[], results: ApnsResult[]) => {
   const gone = new Set(
     phones.flatMap((phone, index) => (results[index] === 'gone' ? [phone.token] : [])),
   );
@@ -258,6 +265,23 @@ const sendToPhones = async (state: PushState, alert: Alert) => {
           : [];
       }),
     ),
+  );
+};
+
+const askToRenew = async (state: PushState, now: number) => {
+  const relay = apnsRelayOf(state);
+  const phones = relay ? state.renewals.due(state.config.apnsDevices, now) : [];
+
+  if (!relay || !phones.length) return;
+
+  logger.info('Asking {phones} phones to renew their relay credential.', { phones: phones.length });
+
+  for (const phone of phones) state.renewals.asked(phone, now);
+
+  await settlePhones(
+    state,
+    phones,
+    await Promise.all(phones.map((phone) => relay.send(renewalRequest(phone)))),
   );
 };
 
@@ -515,6 +539,8 @@ const poll = async (state: PushState) => {
   const held = heldNow(state);
 
   try {
+    await askToRenew(state, Date.now());
+
     const commits = state.options.commits?.();
     const linked = await linkedNow(state);
     const looked = JSON.stringify(linked);
@@ -714,6 +740,7 @@ export const createPushService = (options: PushOptions) => {
     presence: createPresence(),
     ...(relayUrl ? { relayUrl, apnsRelay: createApnsRelaySender(relayUrl, options.fetch) } : {}),
     activities: createActivitySync(),
+    renewals: createRenewals(),
     config: {
       devices: [],
       apnsEnabled: false,

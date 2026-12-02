@@ -751,6 +751,39 @@ it('takes a credential only for as long as it lasts', async () => {
   expect(apple.sent).toHaveLength(2);
 });
 
+it('forwards a background push as the relay writes it, under the same credential and limits', async () => {
+  const { env } = await makeSigningEnv();
+  const apple = recordingApple();
+  const handler = createRelayHandler({ now: () => NOW, fetch: apple.fetch });
+  const token = 'ab'.repeat(32);
+  const background = async (extra: Record<string, unknown> = {}) =>
+    (
+      await handler.fetch(
+        pushRequest({
+          type: 'background',
+          token,
+          environment: 'production',
+          credential: await credential(token),
+          ...extra,
+        }),
+        env,
+      )
+    ).status;
+
+  expect(await background()).toBe(200);
+  expect(apple.sent).toHaveLength(1);
+  expect(apple.sent[0]?.url).toBe(`https://api.push.apple.com/3/device/${token}`);
+  expect(apple.sent[0]?.headers.get('apns-push-type')).toBe('background');
+  expect(apple.sent[0]?.headers.get('apns-priority')).toBe('5');
+  expect(apple.sent[0]?.headers.get('apns-topic')).toBe('com.visor.ios');
+  expect(apple.sent[0]?.body).toEqual({ aps: { 'content-available': 1 } });
+
+  expect(await background({ credential: await credential('cd'.repeat(32)) })).toBe(401);
+  expect(await background({ payload: { aps: { alert: 'Hi' } } })).toBe(400);
+  expect(await background({ enc: ENC })).toBe(400);
+  expect(apple.sent).toHaveLength(1);
+});
+
 it('refuses anything sent in the clear', async () => {
   const { env } = await makeSigningEnv();
   const apple = recordingApple();
