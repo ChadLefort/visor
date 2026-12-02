@@ -154,8 +154,13 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public let remoteWaiting: RemoteWaiting?
   public let lane: String?
   public let runOf: RunOf?
+  public let runs: [RunRow]?
 
   public struct RunOf: Decodable, Sendable, Hashable {
+    public let key: String
+  }
+
+  public struct RunRow: Decodable, Sendable, Hashable {
     public let key: String
   }
 
@@ -171,6 +176,7 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
 
   public var id: String { key }
   public var isChat: Bool { kind == .chat }
+  public var isLocal: Bool { source == "local" }
 
   public func stageName(_ id: String) -> String {
     stages.first { $0.id == id }?.name ?? id.prefix(1).uppercased() + id.dropFirst()

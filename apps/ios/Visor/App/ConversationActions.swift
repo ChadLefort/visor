@@ -58,6 +58,10 @@ extension AppModel {
     perform("Couldn't remove the chat") { try await $0.remove(key) }
   }
 
+  func deleteLocalTask(_ task: LocalTask) {
+    perform("Couldn't delete the local task") { try await $0.deleteLocalTask(task.id, revision: task.revision) }
+  }
+
   func archive(_ key: String, _ archived: Bool = true) {
     perform(archived ? "Couldn't archive" : "Couldn't unarchive") { try await $0.archive(key, archived) }
   }

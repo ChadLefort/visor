@@ -4,7 +4,9 @@ import VisorKit
 struct ProgressPanel: View {
   let snapshot: ConversationSnapshot
   let close: () -> Void
+  let addRun: () -> Void
   @State private var agent: StageAgent?
+  @State private var combining: [Run] = []
 
   var body: some View {
     let todos = snapshot.todos ?? []
@@ -66,6 +68,15 @@ struct ProgressPanel: View {
             .foregroundStyle(Palette.muted)
 
           ForEach(runs) { run in RunRow(run: run) }
+
+          HStack(spacing: 8) {
+            if let combinable = snapshot.split?.combinable, combinable.count > 1 {
+              Button("Combine into one stack", systemImage: "square.stack.3d.up") { combining = combinable }
+            }
+            Button("Add a run", systemImage: "plus", action: addRun)
+          }
+          .font(.footnote.weight(.semibold))
+          .buttonStyle(.glass)
         }
       }
       .padding(18)
@@ -74,6 +85,9 @@ struct ProgressPanel: View {
     .fixedSize(horizontal: false, vertical: true)
     .glassEffect(Palette.glass, in: .rect(cornerRadius: 24))
     .sheet(item: $agent) { SubagentSheet(agent: $0) }
+    .sheet(isPresented: Binding(get: { !combining.isEmpty }, set: { if !$0 { combining = [] } })) {
+      CombineSheet(runs: combining)
+    }
   }
 }
 
@@ -117,6 +131,7 @@ struct RunRow: View {
   @Environment(AppModel.self) private var app
   let run: Run
   @State private var carrying = false
+  @State private var moving = false
 
   var body: some View {
     HStack(spacing: 10) {
@@ -142,12 +157,17 @@ struct RunRow: View {
           Button("Open", systemImage: "arrow.up.right.square") { app.path.append(.conversation(run.key)) }
         }
 
+        if run.active, app.group.link?.linked == true {
+          Button("Move to another instance", systemImage: "arrow.left.arrow.right") { moving = true }
+        }
+
         if run.active {
           Button("Stop", systemImage: "stop.fill", role: .destructive) { app.stop(run.key) }
         }
       } label: {
         Image(systemName: "ellipsis").frame(width: 32, height: 32)
       }
+      .sheet(isPresented: $moving) { MoveRunSheet(run: run) }
       .buttonStyle(.glass)
       .buttonBorderShape(.circle)
     }
@@ -447,6 +467,7 @@ struct StageRow: View {
   let stage: TicketStage
   let ticket: Ticket
   let approve: () -> Void
+  @State private var showsReason = false
 
   var body: some View {
     let result = ticket.results.last { $0.stage == stage.id }
@@ -477,6 +498,14 @@ struct StageRow: View {
 
       if current && ticket.status == .approval {
         Button("Approve", action: approve).fontWeight(.semibold).buttonStyle(.glassProminent)
+      } else if let result, result.skipped, !current {
+        Button("Skipped") { showsReason = true }
+          .font(.footnote.weight(.medium))
+          .foregroundStyle(Palette.dim)
+          .accessibilityHint("Shows why \(stage.name) was skipped")
+          .popover(isPresented: $showsReason) {
+            Text(result.summary).font(.subheadline).padding(16).presentationCompactAdaptation(.popover)
+          }
       } else if let result, result.completed, let at = ISO8601.date(result.recordedAt) {
         Text(at.formatted(date: .omitted, time: .shortened)).font(.mono(13)).foregroundStyle(Palette.dim)
       }

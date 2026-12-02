@@ -2,7 +2,7 @@ import SwiftUI
 import VisorKit
 
 enum ConversationPrompt: String, Identifiable {
-  case rename, remove, snooze
+  case rename, remove, removeWithRuns, deleteTask, snooze
 
   var id: String { rawValue }
 }
@@ -21,6 +21,7 @@ private struct ConversationPrompts: ViewModifier {
   @Binding var prompt: ConversationPrompt?
   let removed: () -> Void
   @State private var title = ""
+  @State private var deleting: LocalTask?
 
   private func showing(_ which: ConversationPrompt) -> Binding<Bool> {
     Binding(
@@ -34,6 +35,7 @@ private struct ConversationPrompts: ViewModifier {
     content
       .onChange(of: prompt) { _, next in
         if next == .rename { title = item.summary }
+        if next == .deleteTask { deleting = app.dashboard?.localTask(item.key) }
       }
       .alert("Rename chat", isPresented: showing(.rename)) {
         TextField("Title", text: $title)
@@ -52,6 +54,23 @@ private struct ConversationPrompts: ViewModifier {
       } message: {
         Text("Visor stops it and it leaves the list. Its files stay where they are.")
       }
+      .confirmationDialog(
+        "Delete local task?", isPresented: showing(.deleteTask), titleVisibility: .visible, presenting: deleting
+      ) { task in
+        if app.dashboard?.localTask(task.id)?.revision == task.revision {
+          Button("Delete local task", role: .destructive) {
+            app.deleteLocalTask(task)
+            removed()
+          }
+        }
+      } message: { task in
+        if app.dashboard?.localTask(task.id)?.revision == task.revision {
+          Text("Remove “\(task.title)” from the list? Running work stops; the worktree is kept.")
+        } else {
+          Text("The task changed. Cancel and review it before deleting.")
+        }
+      }
+      .sheet(isPresented: showing(.removeWithRuns)) { RemoveWithRunsSheet(item: item, removed: removed) }
       .sheet(isPresented: showing(.snooze)) { SnoozeTimePicker(key: item.key) }
   }
 }
