@@ -61,4 +61,20 @@ extension AppModel {
   func archive(_ key: String, _ archived: Bool = true) {
     perform(archived ? "Couldn't archive" : "Couldn't unarchive") { try await $0.archive(key, archived) }
   }
+
+  func markDone(_ key: String) {
+    perform("Couldn't mark it done") { try await $0.finish(key) }
+  }
+
+  func continueAsChat(_ key: String) {
+    perform("Couldn't continue it as a chat") { try await $0.continueAsChat(key) }
+  }
+
+  func move(_ key: String, toProject folder: String) {
+    perform("Couldn't move it to the project") { try await $0.move(key, toProject: folder) }
+  }
+
+  func restoreNeed(_ key: String) {
+    perform("Couldn't restore it to Needs you") { try await $0.restoreNeed(key) }
+  }
 }

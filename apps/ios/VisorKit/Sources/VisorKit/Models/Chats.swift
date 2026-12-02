@@ -280,6 +280,16 @@ extension VisorClient {
 
   public func remove(_ key: String) async throws { try await send(Self.conversationPath(key, "remove")) }
 
+  public func finish(_ key: String) async throws { try await send(Self.conversationPath(key, "finish")) }
+
+  public func continueAsChat(_ key: String) async throws {
+    try await send(Self.conversationPath(key, "continue-as-chat"))
+  }
+
+  public func move(_ key: String, toProject folder: String) async throws {
+    try await send(Self.conversationPath(key, "move-to-project"), ["folder": folder])
+  }
+
   public func link(_ key: String, _ change: ChatLinkChange) async throws {
     try await send(Self.conversationPath(key, "links"), change)
   }
@@ -310,5 +320,9 @@ extension VisorClient {
 
   public func dismissNeed(_ dismissal: JSONValue) async throws {
     try await send("/api/needs/dismissals", ["add": JSONValue.array([dismissal])])
+  }
+
+  public func restoreNeed(_ key: String) async throws {
+    try await send("/api/needs/dismissals", ["remove": [key]])
   }
 }

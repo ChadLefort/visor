@@ -1,0 +1,85 @@
+import SwiftUI
+import VisorKit
+
+enum ConversationPrompt: String, Identifiable {
+  case rename, remove, snooze
+
+  var id: String { rawValue }
+}
+
+extension View {
+  func conversationPrompts(
+    _ item: Ticket, prompt: Binding<ConversationPrompt?>, removed: @escaping () -> Void = {}
+  ) -> some View {
+    modifier(ConversationPrompts(item: item, prompt: prompt, removed: removed))
+  }
+}
+
+private struct ConversationPrompts: ViewModifier {
+  @Environment(AppModel.self) private var app
+  let item: Ticket
+  @Binding var prompt: ConversationPrompt?
+  let removed: () -> Void
+  @State private var title = ""
+
+  private func showing(_ which: ConversationPrompt) -> Binding<Bool> {
+    Binding(
+      get: { prompt == which },
+      set: { shown in
+        if !shown, prompt == which { prompt = nil }
+      })
+  }
+
+  func body(content: Content) -> some View {
+    content
+      .onChange(of: prompt) { _, next in
+        if next == .rename { title = item.summary }
+      }
+      .alert("Rename chat", isPresented: showing(.rename)) {
+        TextField("Title", text: $title)
+        Button("Rename") { app.rename(item.key, to: title.trimmingCharacters(in: .whitespaces)) }
+          .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
+        Button("Cancel", role: .cancel) {}
+      }
+      .confirmationDialog(
+        item.isChat ? "Remove this chat?" : "Remove this conversation?", isPresented: showing(.remove),
+        titleVisibility: .visible
+      ) {
+        Button("Remove", role: .destructive) {
+          app.remove(item.key)
+          removed()
+        }
+      } message: {
+        Text("Visor stops it and it leaves the list. Its files stay where they are.")
+      }
+      .sheet(isPresented: showing(.snooze)) { SnoozeTimePicker(key: item.key) }
+  }
+}
+
+private struct SnoozeTimePicker: View {
+  @Environment(AppModel.self) private var app
+  @Environment(\.dismiss) private var dismiss
+  let key: String
+  @State private var until = SnoozePreset.all.first?.until() ?? .now
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        DatePicker("Until", selection: $until, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
+          .datePickerStyle(.graphical)
+      }
+      .navigationTitle("Snooze until")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("Snooze", systemImage: "checkmark") {
+            app.snooze(key, until: until)
+            dismiss()
+          }
+          .disabled(until <= .now)
+        }
+      }
+    }
+  }
+}
