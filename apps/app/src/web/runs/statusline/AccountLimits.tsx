@@ -104,6 +104,7 @@ const REASONS: Record<ProviderUsageErrorReason, string> = {
   timeout: 'the provider took too long to answer',
   'rate-limited': 'the provider is limiting reads for now',
   'provider-error': 'the provider answered with an error',
+  'needs-cli': 'install or update the provider’s CLI to see it',
 };
 
 const staleText = (

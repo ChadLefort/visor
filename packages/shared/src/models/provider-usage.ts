@@ -231,6 +231,7 @@ export const PROVIDER_USAGE_ERROR_REASONS = [
   'timeout',
   'rate-limited',
   'provider-error',
+  'needs-cli',
 ] as const;
 
 export type ProviderUsageErrorReason = (typeof PROVIDER_USAGE_ERROR_REASONS)[number];

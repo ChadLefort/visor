@@ -55,7 +55,7 @@ const createBackend = async () => {
     { AcpSessionStore },
     { ensureAntigravityAcpReady },
     { createAntigravityProvider: createPackageProvider },
-    { AntigravityRuntime, MANAGED_AUTH_MARKER },
+    { AntigravityRuntime },
     { ensureWorkFolder, WORK_FOLDER },
   ] = await Promise.all([
     import('pi-antigravity-acp-provider/src/acp/connection.ts'),
@@ -125,8 +125,6 @@ const createBackend = async () => {
     connect,
     ensureReady: ensureAntigravityAcpReady,
     keychain: { service: KEYCHAIN_SERVICE, account: KEYCHAIN_ACCOUNT },
-    managedAuthMarker: MANAGED_AUTH_MARKER,
-    isAuthError: (error: unknown) => error instanceof AntigravityAcpError && error.code === 'auth',
   };
 };
 

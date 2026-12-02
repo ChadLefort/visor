@@ -145,7 +145,7 @@ In builds that include it, Settings, Image generation lets agents generate image
 The **Usage** page (`⌘9`) lists each signed-in account's limits (fullest window first) and reset times, with **Limit to watch** at the top showing the fullest tracked window. Visor polls providers roughly every five minutes even when the page is closed, marks stale readings out of date, prompts re-authentication on expired sign-ins, and automatically refreshes Pi and Claude Code credentials.
 
 - **Anthropic and Claude Code** appear on separate cards with plan windows and **Extra usage** spend against monthly caps. When extra usage is active, a chat's usage ring tracks it. Claude plans with separate model limits (such as Fable's weekly window) show them beside the main weekly window.
-- **Antigravity** reports 5-hour and weekly limits per model group without consuming quota once signed in through Visor.
+- **Antigravity** reports 5-hour and weekly limits per model group without consuming quota once signed in through Visor, read from Antigravity's CLI (`agy usage`). Without the CLI, or with one too old to report usage, they show as unavailable until you install or update it.
 - **Other providers** (Codex, OpenAI, GitHub Copilot, OpenRouter, Fireworks, Vercel AI Gateway, OpenCode Go, xAI) read through [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage), showing percentages, allowances or balances as reported. Use **Codex** for ChatGPT plan usage, because the newer OpenAI sign-in does not report usage. Codex accounts with banked resets show the count and next expiry.
 
 ### Copilot through an organization

@@ -36,6 +36,7 @@ import { runningBundle } from '~/server/runtime/app-bundle';
 import type { Config } from '~/server/runtime/config';
 import { serialize } from '~/server/runtime/serialize';
 import type { ReadSettings, SettingsRepository } from '~/server/settings/repository';
+import { which } from '~/server/setup/search-path';
 import type { Engine } from '~/server/workflow/engine';
 import {
   loadAgentCatalog,
@@ -64,8 +65,10 @@ const BACKGROUND_REFRESH_MS = USAGE_TTL_MS / 5;
 export const createUsageReader = (config: Config, modelOptions?: ApplicationModelsOptions) => {
   const providerUsage = createProviderUsage({
     cacheFile: profilePaths(config.database).providerUsage,
-    // Antigravity's limits come from its own server, which only the app signs in to.
-    appReader: (_family, signal) => readAntigravityUsage(createDiscoveryCredentials(), signal),
+    // oxlint-disable-next-line visor/comments
+    // Antigravity's limits come from its own CLI, read only once the owner signs in through the app.
+    appReader: (_family, signal) =>
+      readAntigravityUsage(createDiscoveryCredentials(), signal, () => which('agy')),
     ...modelOptions?.providerUsage,
     // Found on each read, so fixing VISOR_CLI_PATH needs no restart; Settings, Projects says why
     // it can't be used meanwhile.
