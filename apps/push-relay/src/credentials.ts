@@ -1,3 +1,4 @@
+import { RELAY_CREDENTIAL } from '@visor/shared/push';
 import type { ApnsEnvironment } from '@visor/shared/push';
 
 const CHALLENGE_LIFETIME_S = 5 * 60;
@@ -75,21 +76,73 @@ export const challengeIsFresh = async (secret: string, challenge: string, now: n
   );
 };
 
-const credentialText = (token: string, environment: ApnsEnvironment) =>
+// oxlint-disable-next-line visor/comments
+// Phones that registered before credentials expired keep theirs until then, and attest again after
+// the relay refuses it, as the app always has.
+export const LEGACY_CREDENTIALS_UNTIL = Date.parse('2027-03-01T00:00:00Z');
+
+const STAMP_BYTES = 4;
+// oxlint-disable-next-line visor/comments
+// Old servers take a credential only as 32 bytes, so the stamp shortens the MAC to fit.
+const CREDENTIAL_BYTES = 32;
+
+const legacyText = (token: string, environment: ApnsEnvironment) =>
   encoder.encode(`credential${token}${environment}`);
 
-export const credentialFor = async (secret: string, token: string, environment: ApnsEnvironment) =>
-  toBase64Url(await mac(secret, credentialText(token, environment)));
+const stampedMac = async (
+  secret: string,
+  stamp: Uint8Array,
+  token: string,
+  environment: ApnsEnvironment,
+) =>
+  (
+    await mac(secret, encoder.encode('credential-issued'), stamp, legacyText(token, environment))
+  ).subarray(0, CREDENTIAL_BYTES - STAMP_BYTES);
+
+export const credentialFor = async (
+  secret: string,
+  token: string,
+  environment: ApnsEnvironment,
+  now: number,
+) => {
+  const stamp = new Uint8Array(STAMP_BYTES);
+
+  new DataView(stamp.buffer).setUint32(0, Math.floor(now / 1000));
+
+  return toBase64Url(joined(stamp, await stampedMac(secret, stamp, token, environment)));
+};
+
+const legacyIsValid = async (
+  secret: string,
+  bytes: Uint8Array<ArrayBuffer>,
+  token: string,
+  environment: ApnsEnvironment,
+  now: number,
+) =>
+  now < LEGACY_CREDENTIALS_UNTIL &&
+  crypto.subtle.verify('HMAC', await keyOf(secret), bytes, legacyText(token, environment));
 
 export const credentialIsValid = async (
   secret: string,
   credential: string,
   token: string,
   environment: ApnsEnvironment,
-) =>
-  crypto.subtle.verify(
-    'HMAC',
-    await keyOf(secret),
-    fromBase64(credential),
-    credentialText(token, environment),
-  );
+  now: number,
+) => {
+  const bytes = fromBase64(credential);
+
+  if (bytes.length !== CREDENTIAL_BYTES) return false;
+
+  const stamp = bytes.subarray(0, STAMP_BYTES);
+  const age = Math.floor(now / 1000) - new DataView(bytes.buffer).getUint32(0);
+
+  if (
+    age >= 0 &&
+    age <= RELAY_CREDENTIAL.lifetimeS &&
+    sameBytes(await stampedMac(secret, stamp, token, environment), bytes.subarray(STAMP_BYTES))
+  ) {
+    return true;
+  }
+
+  return legacyIsValid(secret, bytes, token, environment, now);
+};

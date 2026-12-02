@@ -86,6 +86,8 @@ const pemToDer = (pem: string) =>
       .replaceAll(/\s+/g, ''),
   );
 
+const MIN_SECRET_LENGTH = 32;
+
 // Without its rate limits the relay would answer anyone as fast as they ask, so it needs both, and
 // without its secret it could tell no phone it attested from any other caller.
 const relayConfig = (env: RelayEnv): RelayConfig | undefined => {
@@ -97,7 +99,15 @@ const relayConfig = (env: RelayEnv): RelayConfig | undefined => {
   const secret = env.RELAY_SECRET?.trim();
   const { IP_LIMIT: ipLimit, TOKEN_LIMIT: tokenLimit } = env;
 
-  return key && keyId && teamId && topic && appId && secret && ipLimit && tokenLimit
+  return key &&
+    keyId &&
+    teamId &&
+    topic &&
+    appId &&
+    secret &&
+    secret.length >= MIN_SECRET_LENGTH &&
+    ipLimit &&
+    tokenLimit
     ? { key, keyId, teamId, topic, appId, secret, ipLimit, tokenLimit }
     : undefined;
 };
@@ -105,12 +115,16 @@ const relayConfig = (env: RelayEnv): RelayConfig | undefined => {
 const hex = (buffer: ArrayBuffer) =>
   [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 
-const collapseHeader = async (id: string) => {
-  const bytes = encoder.encode(id);
+const collapseHeader = async (secret: string, token: string, id: string) => {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
 
-  if (bytes.byteLength <= 64) return id;
-
-  return hex(await crypto.subtle.digest('SHA-256', bytes));
+  return hex(await crypto.subtle.sign('HMAC', key, encoder.encode(`collapse ${token} ${id}`)));
 };
 
 const ReasonSchema = z.object({ reason: z.string() });
@@ -274,7 +288,7 @@ const registerRoute =
     if (!attested) return refusal(401, 'This is not Visor on an Apple device.');
 
     return Response.json({
-      credential: await credentialFor(config.secret, token.toLowerCase(), environment),
+      credential: await credentialFor(config.secret, token.toLowerCase(), environment, now()),
     } satisfies AppAttestCredential);
   };
 
@@ -310,7 +324,9 @@ const deliver = async (
     'apns-expiration': String(Math.floor(now() / 1000) + 24 * 60 * 60),
   };
 
-  if (collapseId) headers['apns-collapse-id'] = await collapseHeader(collapseId);
+  if (collapseId) {
+    headers['apns-collapse-id'] = await collapseHeader(config.secret, token, collapseId);
+  }
 
   const serialized = JSON.stringify(apnsPayload(push));
 
@@ -361,11 +377,24 @@ const pushRoute =
     // A Live Activity's token belongs to the phone it's on, which is what attested.
     const device = push.type === 'liveactivity' ? push.device.toLowerCase() : token;
 
-    if (!(await credentialIsValid(config.secret, push.credential, device, push.environment))) {
+    if (
+      !(await credentialIsValid(
+        config.secret,
+        push.credential,
+        device,
+        push.environment,
+        context.now(),
+      ))
+    ) {
       return refusal(401, 'This phone has no credential from this relay.');
     }
 
-    if (!(await config.tokenLimit.limit({ key: token })).success) return TOO_MANY();
+    // oxlint-disable-next-line visor/comments
+    // Nothing ties a Live Activity's token to the phone that proved itself, so each push counts
+    // against that phone as well as the token it goes to.
+    for (const key of new Set([device, token])) {
+      if (!(await config.tokenLimit.limit({ key })).success) return TOO_MANY();
+    }
 
     return deliver(push, config, context);
   };
@@ -389,6 +418,8 @@ export const createRelayHandler = (options: RelayOptions = {}) => {
   return {
     fetch: async (request: Request, env: RelayEnv): Promise<Response> => {
       const url = new URL(request.url);
+
+      if (url.protocol !== 'https:') return refusal(403, 'Use HTTPS.');
 
       if (request.method === 'GET' && url.pathname === `${APNS_RELAY_PUSH_PATH}/health`) {
         return Response.json({ ok: true, configured: Boolean(relayConfig(env)) });

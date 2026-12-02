@@ -27,5 +27,54 @@
       },
       "enc": "EBESExQVFhcYGRobKKI-QKRbTxhbfcNseOW0ARsM9wUo8DjfnptK78K_nKVy-v9RFUNDRSD6bJWPHS25p7-pDylxjDJWv6CvFO2u1-XZyJhqzh0q432uPI5GRIqTRA-5nyvsms8A1wX_rJJvTbED34-RUnpcFW1qyGgO9itqEggnq8qNVHbahv7lAilfeFZRH4FtBUAH2ajdxZwV"
     }
-  ]
+  ],
+  "runMac": {
+    "info": "visor-push-run-1",
+    "bytes": 16,
+    "cases": [
+      {
+        "run": {
+          "key": "PROJ-7",
+          "title": "Add phone pushes",
+          "stage": "Implement",
+          "stageId": "implement",
+          "stageIndex": 1,
+          "stageCount": 3,
+          "status": "approval",
+          "startedAt": 1795000000
+        },
+        "mac": "-U4_wXrK04Pdu2Vi3Kpyjg"
+      },
+      {
+        "run": {
+          "key": "chat-1",
+          "title": "Café menu ✨ 漢字",
+          "stage": "Working",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "running",
+          "startedAt": 1795000000,
+          "chat": true
+        },
+        "mac": "1lkRUPsImLeKeP9oqM2J6g"
+      },
+      {
+        "run": {
+          "key": "TEST-7",
+          "title": "Port the importer",
+          "stage": "Plan",
+          "stageId": "plan",
+          "stageIndex": 0,
+          "stageCount": 3,
+          "status": "running",
+          "startedAt": 1795000000,
+          "instance": {
+            "url": "https://m3.example.test:7400",
+            "name": "M3"
+          }
+        },
+        "mac": "auH-2kaOG_DJ48MI2USMfw"
+      }
+    ]
+  }
 }

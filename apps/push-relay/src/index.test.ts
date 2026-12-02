@@ -6,20 +6,27 @@ import {
   APNS_RELAY_CHALLENGE_PATH,
   APNS_RELAY_PUSH_PATH,
   APNS_RELAY_REGISTER_PATH,
+  RELAY_CREDENTIAL,
 } from '@visor/shared/push';
 import type { ApnsEnvironment } from '@visor/shared/push';
 
 import { createTestAuthority } from './app-attest.fixture';
-import { credentialFor } from './credentials';
+import { credentialFor, LEGACY_CREDENTIALS_UNTIL } from './credentials';
 import { createRelayHandler } from './index';
 import type { RateLimit, RelayEnv } from './index';
 
 const allowAll: RateLimit = { limit: async () => ({ success: true }) };
 
-const RELAY_SECRET = 'relay-secret-for-tests';
+const RELAY_SECRET = 'relay-secret-for-tests-long-enough-to-take';
 
-const credential = (token: string, environment: ApnsEnvironment = 'production') =>
-  credentialFor(RELAY_SECRET, token.toLowerCase(), environment);
+const NOW = Date.parse('2026-11-27T12:00:00Z');
+const ISSUED = Date.parse('2026-11-26T00:00:00Z');
+
+const credential = (
+  token: string,
+  environment: ApnsEnvironment = 'production',
+  at: number = ISSUED,
+) => credentialFor(RELAY_SECRET, token.toLowerCase(), environment, at);
 
 const ENC = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
 
@@ -175,7 +182,9 @@ it('signs ES256 provider tokens, routes by environment, and forwards Apple respo
   expect(sent[0]?.url).toBe(`https://api.sandbox.push.apple.com/3/device/${token}`);
   expect(sent[0]?.headers.get('apns-topic')).toBe('com.visor.ios');
   expect(sent[0]?.headers.get('apns-push-type')).toBe('alert');
-  expect(sent[0]?.headers.get('apns-collapse-id')).toBe('rex:block-1');
+  const collapsed = sent[0]?.headers.get('apns-collapse-id');
+
+  expect(collapsed).toMatch(/^[\da-f]{64}$/);
 
   const bearer = sent[0]?.headers.get('authorization')?.replace(/^bearer /, '') ?? '';
   const [header, claims, signature] = bearer.split('.');
@@ -217,11 +226,39 @@ it('signs ES256 provider tokens, routes by environment, and forwards Apple respo
   nextResponse = () => new Response('', { status: 200 });
   await handler.fetch(pushRequest(await alertTo(token)), env);
   expect(sent[2]?.headers.get('authorization')).not.toBe(`bearer ${bearer}`);
+  expect(sent[2]?.headers.get('apns-collapse-id')).toBeNull();
+});
+
+it('hands Apple a collapse id it cannot read, the same each time for the same phone and notice', async () => {
+  const { env } = await makeSigningEnv();
+  const apple = recordingApple();
+  const handler = createRelayHandler({ now: () => NOW, fetch: apple.fetch });
+  const token = 'ab'.repeat(32);
+  const other = 'cd'.repeat(32);
+  const tag = 'https://mac.local:7400 PROJ-7 approval implement';
+
+  for (const [to, collapseId] of [
+    [token, tag],
+    [token, tag],
+    [token, 'PROJ-8'],
+    [other, tag],
+  ] as const) {
+    expect((await handler.fetch(pushRequest(await alertTo(to, { collapseId })), env)).status).toBe(
+      200,
+    );
+  }
+
+  const ids = apple.sent.map(({ headers }) => headers.get('apns-collapse-id') ?? '');
+
+  expect(ids[0]).toBe(ids[1]);
+  expect(new Set(ids).size).toBe(3);
+
+  for (const id of ids) expect(id).not.toContain('PROJ');
 });
 
 it('rejects invalid payloads, reports health, and returns 503 when secrets are missing', async () => {
   const { env } = await makeSigningEnv();
-  const handler = createRelayHandler();
+  const handler = createRelayHandler({ now: () => NOW });
 
   const health = await handler.fetch(
     new Request(`https://visor.chadlefort.com${APNS_RELAY_PUSH_PATH}/health`),
@@ -247,7 +284,12 @@ it('rejects invalid payloads, reports health, and returns 503 when secrets are m
 
   const token = 'ab'.repeat(32);
 
-  for (const missing of [{}, { ...env, RELAY_SECRET: '' }, { ...env, APP_ID: undefined }]) {
+  for (const missing of [
+    {},
+    { ...env, RELAY_SECRET: '' },
+    { ...env, RELAY_SECRET: 'x'.repeat(31) },
+    { ...env, APP_ID: undefined },
+  ]) {
     expect((await handler.fetch(pushRequest(await alertTo(token)), missing)).status).toBe(503);
   }
 
@@ -276,6 +318,7 @@ it('returns 502 when Apple cannot be reached', async () => {
   const { env } = await makeSigningEnv();
 
   const handler = createRelayHandler({
+    now: () => NOW,
     fetch: (async () => {
       throw new Error('network down');
     }) as unknown as typeof fetch,
@@ -291,6 +334,7 @@ it('retries once on the alternate APNs environment when Apple returns BadDeviceT
   const urls: string[] = [];
 
   const handler = createRelayHandler({
+    now: () => NOW,
     fetch: (async (input) => {
       const url = requestUrl(input);
 
@@ -316,7 +360,10 @@ it('retries once on the alternate APNs environment when Apple returns BadDeviceT
 it('refuses a body with no declared size, one declared too large, or one that is not JSON, unread', async () => {
   const { env } = await makeSigningEnv();
   const apple = recordingApple();
-  const handler = createRelayHandler({ fetch: apple.fetch });
+  const handler = createRelayHandler({
+    now: () => NOW,
+    fetch: apple.fetch,
+  });
   const text = JSON.stringify(await alertTo('ab'.repeat(32)));
 
   const refused = [
@@ -357,7 +404,10 @@ it('limits pushes by the caller’s address and by device token, before Apple he
   });
 
   const env = { ...signing.env, IP_LIMIT: limiter('ip'), TOKEN_LIMIT: limiter('token') };
-  const handler = createRelayHandler({ fetch: apple.fetch });
+  const handler = createRelayHandler({
+    now: () => NOW,
+    fetch: apple.fetch,
+  });
   const token = 'ab'.repeat(32);
 
   expect((await handler.fetch(pushRequest(await alertTo(token.toUpperCase())), env)).status).toBe(
@@ -366,6 +416,18 @@ it('limits pushes by the caller’s address and by device token, before Apple he
   expect(asked).toEqual([
     ['ip', '203.0.113.7'],
     ['token', token],
+  ]);
+
+  const activity = 'ef'.repeat(64);
+
+  asked.length = 0;
+  expect((await handler.fetch(pushRequest(await activityTo(activity, token)), env)).status).toBe(
+    200,
+  );
+  expect(asked).toEqual([
+    ['ip', '203.0.113.7'],
+    ['token', token],
+    ['token', activity],
   ]);
 
   refusedKeys.add(token);
@@ -379,7 +441,16 @@ it('limits pushes by the caller’s address and by device token, before Apple he
 
   expect((await handler.fetch(flooding, env)).status).toBe(429);
   expect(flooding.bodyUsed).toBe(false);
-  expect(apple.sent).toHaveLength(2);
+  expect(apple.sent).toHaveLength(3);
+
+  refusedKeys.delete('203.0.113.7');
+  refusedKeys.add('12'.repeat(32));
+
+  expect(
+    (await handler.fetch(pushRequest(await activityTo('34'.repeat(64), '12'.repeat(32))), env))
+      .status,
+  ).toBe(429);
+  expect(apple.sent).toHaveLength(3);
 
   const { IP_LIMIT: _ip, ...unlimited } = env;
   const health = await handler.fetch(
@@ -396,7 +467,10 @@ it('limits pushes by the caller’s address and by device token, before Apple he
 it('sends Apple only its own placeholder and the sealed alert, and takes nothing else beside it', async () => {
   const { env } = await makeSigningEnv();
   const apple = recordingApple();
-  const handler = createRelayHandler({ fetch: apple.fetch });
+  const handler = createRelayHandler({
+    now: () => NOW,
+    fetch: apple.fetch,
+  });
   const token = 'ab'.repeat(32);
 
   expect((await handler.fetch(pushRequest(await alertTo(token)), env)).status).toBe(200);
@@ -427,7 +501,10 @@ it('sends Apple only its own placeholder and the sealed alert, and takes nothing
 it('refuses a push without a credential this relay gave that phone, before Apple hears of it', async () => {
   const { env } = await makeSigningEnv();
   const apple = recordingApple();
-  const handler = createRelayHandler({ fetch: apple.fetch });
+  const handler = createRelayHandler({
+    now: () => NOW,
+    fetch: apple.fetch,
+  });
   const token = 'ab'.repeat(32);
   const other = 'cd'.repeat(32);
 
@@ -438,7 +515,7 @@ it('refuses a push without a credential this relay gave that phone, before Apple
     [await alertTo(token, { credential: await credential(token, 'development') }), 401],
     [
       await alertTo(token, {
-        credential: await credentialFor('another relay', token, 'production'),
+        credential: await credentialFor('another relay', token, 'production', ISSUED),
       }),
       401,
     ],
@@ -456,7 +533,10 @@ it('refuses a push without a credential this relay gave that phone, before Apple
 it('forwards a Live Activity only as Visor makes one: known fields, within its limits', async () => {
   const { env } = await makeSigningEnv();
   const apple = recordingApple();
-  const handler = createRelayHandler({ fetch: apple.fetch });
+  const handler = createRelayHandler({
+    now: () => NOW,
+    fetch: apple.fetch,
+  });
   const phone = 'ab'.repeat(32);
   const activity = 'cd'.repeat(80);
   const run = content.runs[0];
@@ -555,7 +635,7 @@ it('gives a phone that proves it is Visor a credential for its token, which its 
 
   const { credential: issued } = (await registered.json()) as { credential: string };
 
-  expect(issued).toBe(await credential(token, environment));
+  expect(issued).toBe(await credential(token, environment, time));
 
   const pushed = await handler.fetch(
     pushRequest({ ...(await alertTo(token)), environment, credential: issued }),
@@ -570,7 +650,7 @@ it('gives a phone that proves it is Visor a credential for its token, which its 
   const theirs = (await (
     await otherRelay.fetch(
       new Request(`https://visor.chadlefort.com${APNS_RELAY_CHALLENGE_PATH}`),
-      { ...env, RELAY_SECRET: 'another relay' },
+      { ...env, RELAY_SECRET: 'another relay with a long enough secret' },
     )
   ).json()) as { challenge: string };
 
@@ -638,6 +718,74 @@ it('takes either App Attest environment for a token and binds the credential to 
   const registered = await register('N4VK8ABGJL.com.visor.ios');
 
   expect(registered.status).toBe(200);
-  expect(await registered.json()).toEqual({ credential: await credential(token, 'production') });
+  expect(await registered.json()).toEqual({
+    credential: await credential(token, 'production', Date.parse('2026-11-27T12:00:00Z')),
+  });
   expect((await register('N4VK8ABGJL.com.someone.else')).status).toBe(401);
+});
+
+it('takes a credential only for as long as it lasts, and one from before they expired until the cutoff', async () => {
+  const { env } = await makeSigningEnv();
+  const apple = recordingApple();
+  let time = NOW;
+  const handler = createRelayHandler({ now: () => time, fetch: apple.fetch });
+  const token = 'ab'.repeat(32);
+  const push = async (credentialSent: string) =>
+    (await handler.fetch(pushRequest(await alertTo(token, { credential: credentialSent })), env))
+      .status;
+
+  const issued = await credential(token, 'production', NOW);
+
+  expect(issued).toMatch(/^[\w-]{43}$/);
+  expect(await push(issued)).toBe(200);
+
+  time = NOW + RELAY_CREDENTIAL.lifetimeS * 1000;
+  expect(await push(issued)).toBe(200);
+
+  time += 1000;
+  expect(await push(issued)).toBe(401);
+
+  time = NOW;
+  expect(await push(await credential(token, 'production', NOW + 60_000))).toBe(401);
+
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(RELAY_SECRET),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const legacy = Buffer.from(
+    await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`credential${token}production`)),
+  ).toString('base64url');
+
+  expect(await push(legacy)).toBe(200);
+
+  time = LEGACY_CREDENTIALS_UNTIL;
+  expect(await push(legacy)).toBe(401);
+  expect(apple.sent).toHaveLength(3);
+});
+
+it('refuses anything sent in the clear', async () => {
+  const { env } = await makeSigningEnv();
+  const apple = recordingApple();
+  const handler = createRelayHandler({ now: () => NOW, fetch: apple.fetch });
+  const text = JSON.stringify(await alertTo('ab'.repeat(32)));
+
+  const plain = new Request(`http://visor.chadlefort.com${APNS_RELAY_PUSH_PATH}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'content-length': String(text.length) },
+    body: text,
+  });
+
+  expect((await handler.fetch(plain, env)).status).toBe(403);
+  expect(
+    (
+      await handler.fetch(
+        new Request(`http://visor.chadlefort.com${APNS_RELAY_CHALLENGE_PATH}`),
+        env,
+      )
+    ).status,
+  ).toBe(403);
+  expect(apple.sent).toEqual([]);
 });

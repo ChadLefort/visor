@@ -3,7 +3,8 @@
 // Cloudflare Worker Secrets so self-hosted Visor instances can deliver iPhone notifications without
 // each user creating an Apple Developer key. Deploy with `bun run push-relay:deploy`.
 // `RELAY_SECRET` is a Worker Secret too, never committed: it keys the App Attest challenges and the
-// credentials phones get for their device tokens. Set it with `wrangler secret put RELAY_SECRET`.
+// credentials phones get for their device tokens, and must be at least 32 characters (for example
+// `openssl rand -base64 32`), or the relay answers 503. Set it with `wrangler secret put RELAY_SECRET`.
 // Changing it voids every credential: the relay answers each phone's next push 401, its Visor marks
 // that credential refused and asks the phone to attest again the next time it registers, which it
 // does on every launch.
@@ -21,7 +22,8 @@
     "APP_ID": "N4VK8ABGJL.com.visor.ios",
   },
   // Anyone on the internet can reach this Worker, so it counts pushes for each caller address and
-  // for each device token. Cloudflare counts within one of its locations, over 60 seconds. A Visor
+  // for each device token, a Live Activity's push against its token and the phone whose credential it
+  // carries. Cloudflare counts within one of its locations, over 60 seconds. A Visor
   // with twenty phones sends each a notice and a Live Activity update at once, well under these.
   "ratelimits": [
     { "name": "IP_LIMIT", "namespace_id": "3140", "simple": { "limit": 300, "period": 60 } },

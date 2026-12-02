@@ -109,6 +109,8 @@ import {
   LIVE_ACTIVITY_HIDDEN_ORIGINS,
   LIVE_ACTIVITY_LIMITS,
   PUSH_ENVELOPE,
+  PUSH_RUN_MAC,
+  RELAY_CREDENTIAL,
 } from '@visor/shared/push';
 import { REX_EVENTS, REX_STATUSES, RexActionSchema } from '@visor/shared/rex';
 import {
@@ -335,11 +337,13 @@ const notificationsContract = () => ({
   placeholder: ALERT_PLACEHOLDER,
   unreadableBody: ALERT_UNREADABLE_BODY,
   envelope: PUSH_ENVELOPE,
+  runMac: PUSH_RUN_MAC,
   verifiedKey: APNS_VERIFIED_KEY,
   relay: {
     url: DEFAULT_APNS_RELAY_URL,
     challengePath: APNS_RELAY_CHALLENGE_PATH,
     registerPath: APNS_RELAY_REGISTER_PATH,
+    renewAfterS: RELAY_CREDENTIAL.renewAfterS,
   },
 });
 

@@ -32,6 +32,21 @@ export const PUSH_ENVELOPE = {
   field: 'enc',
 } as const;
 
+// oxlint-disable-next-line visor/comments
+/**
+ * How a Live Activity run's buttons prove the phone's own Visor sent them: HMAC-SHA256 under
+ * HKDF-SHA256 of the phone's push key, with no salt and this info, over the run's key, stage id,
+ * stage, title, instance address and instance name, each as a 4 byte big-endian length and its UTF-8,
+ * kept to its first `bytes` and written base64url. `push-envelope.fixtures.json` holds cases both
+ * ends read.
+ */
+export const PUSH_RUN_MAC = { info: 'visor-push-run-1', bytes: 16 } as const;
+
+export const RELAY_CREDENTIAL = {
+  lifetimeS: 30 * 24 * 60 * 60,
+  renewAfterS: 7 * 24 * 60 * 60,
+} as const;
+
 /** Set in an alert's userInfo only once the phone read it, so the app acts on nothing else. */
 export const APNS_VERIFIED_KEY = 'visor.verified';
 
@@ -171,10 +186,11 @@ const LiveActivityRunSchema = z.strictObject({
       name: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.instance)),
     }),
   ),
+  mac: z.optional(z.string().check(z.regex(/^[\w-]{22}$/))),
 });
 
 export const LinkedActivitySchema = z.extend(
-  z.omit(LiveActivityRunSchema, { key: true, startedAt: true, instance: true }),
+  z.omit(LiveActivityRunSchema, { key: true, startedAt: true, instance: true, mac: true }),
   {
     detail: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.detail)),
     quiet: z.optional(z.literal(true)),
@@ -214,7 +230,11 @@ const LiveActivityApsSchema = z.discriminatedUnion('event', [
   }),
 ]);
 
-/** What the relay gave a phone for its device token: base64url of an HMAC-SHA256. */
+// oxlint-disable-next-line visor/comments
+/**
+ * What the relay gave a phone for its device token: base64url of 32 bytes, an HMAC-SHA256 or, since
+ * credentials expire, the time it was issued followed by a shortened one.
+ */
 const RelayCredentialSchema = z.string().check(z.regex(/^[\w-]{43}$/));
 
 const relayed = {
