@@ -397,8 +397,8 @@ it('registers only in supported secure contexts without forcing updates or reloa
 });
 
 type NotificationClick = {
-  notification: { data: { url: string }; close: () => void };
-  waitUntil: (value: Promise<void>) => void;
+  notification: { data: { url: string }; tag?: string; close: () => void };
+  waitUntil: (value: Promise<unknown>) => void;
 };
 
 type WindowClient = {
@@ -408,39 +408,58 @@ type WindowClient = {
 };
 
 const notificationWorker = () => {
-  let click: ((event: NotificationClick) => void) | undefined;
+  const listeners = new Map<string, (event: NotificationClick) => void>();
   let windows: WindowClient[] = [];
   const openWindow = mock(() => Promise.resolve());
+  const reported: unknown[] = [];
 
   runInNewContext(serviceWorker, {
     self: {
       location: { origin },
       addEventListener: (name: string, callback: (event: NotificationClick) => void) => {
-        if (name === 'notificationclick') click = callback;
+        listeners.set(name, callback);
       },
       clients: { matchAll: async () => windows, openWindow },
     },
     URL,
+    fetch: async (path: string, init: { body: string }) => {
+      reported.push([path, JSON.parse(init.body)]);
+
+      return new Response();
+    },
   });
 
-  const dispatch = async (url: string) => {
-    let pending: Promise<void> | undefined;
+  const fire = async (name: string, url: string, tag?: string) => {
+    const pending: Promise<unknown>[] = [];
 
-    click?.({
-      notification: { data: { url }, close: () => {} },
-      waitUntil: (value) => {
-        pending = value;
-      },
+    listeners.get(name)?.({
+      notification: { data: { url }, ...(tag ? { tag } : {}), close: () => {} },
+      waitUntil: (value) => pending.push(value),
     });
-    await pending;
+    await Promise.all(pending);
   };
+
+  const dispatch = (url: string, tag?: string) => fire('notificationclick', url, tag);
 
   const setWindows = (next: WindowClient[]) => {
     windows = next;
   };
 
-  return { dispatch, openWindow, setWindows };
+  return { dispatch, fire, openWindow, setWindows, reported };
 };
+
+it('tells the server a notification was opened or dismissed, so it clears on the owner’s other devices', async () => {
+  const { dispatch, fire, reported } = notificationWorker();
+
+  await dispatch('/chat/chat-1', 'chat-1');
+  await fire('notificationclose', '/calendar', 'event-1');
+  await dispatch('/chat/chat-2');
+
+  expect(reported).toEqual([
+    ['/api/push/dismissed', { ids: ['chat-1'] }],
+    ['/api/push/dismissed', { ids: ['event-1'] }],
+  ]);
+});
 
 it('opens a notification ticket in an existing app window and rejects external targets', async () => {
   const { dispatch, openWindow, setWindows } = notificationWorker();

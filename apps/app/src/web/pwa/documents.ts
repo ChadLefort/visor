@@ -45,8 +45,20 @@ self.addEventListener('push', (event) => {
     data: { url: text(data.url) }
   }));
 });
+// Opening or dismissing one here clears it on the owner's other devices.
+const dismissed = (event) => {
+  const tag = text(event.notification.tag);
+  if (!tag) return;
+  event.waitUntil(fetch('/api/push/dismissed', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids: [tag] })
+  }).catch(() => {}));
+};
+self.addEventListener('notificationclose', dismissed);
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  dismissed(event);
   const value = event.notification.data?.url;
   if (typeof value !== 'string') return;
   let url;
