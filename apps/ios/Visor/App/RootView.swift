@@ -124,6 +124,12 @@ struct AppStack: View {
       }
       .animation(.spring(duration: 0.5, bounce: 0.38), value: app.paletteOpen)
     }
+    .overlay {
+      ZStack {
+        if let peek = app.panePeek { RexPanePeekView(peek: peek).transition(.opacity) }
+      }
+      .animation(.easeOut(duration: 0.18), value: app.panePeek == nil)
+    }
     .background(Palette.panelDark.ignoresSafeArea())
     .background {
       Button("Open the palette") { app.paletteOpen = true }

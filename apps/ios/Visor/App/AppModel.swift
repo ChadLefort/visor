@@ -43,6 +43,7 @@ final class AppModel {
   var addingTodo = false
   let homeEye = MascotEye()
   var mascot: MascotRequest?
+  var panePeek: RexPanePeek?
   var replying: ReplyRequest?
   var failure: String?
   private(set) var wakes = 0

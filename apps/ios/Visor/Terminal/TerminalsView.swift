@@ -155,12 +155,9 @@ struct TerminalsView: View {
       }
       .buttonStyle(.plain)
 
-      RexLayoutPreview(window: window, current: shown) { pane in
+      RexPaneMap(window: window, current: shown, width: 44) { pane in
         app.path.append(.rexTerminal(session: session.id, block: pane.id))
       }
-      .frame(width: 44)
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel("Panes")
 
       Image(systemName: "chevron.right")
         .font(.footnote.weight(.semibold))

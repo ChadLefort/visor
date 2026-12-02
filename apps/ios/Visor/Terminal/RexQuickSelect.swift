@@ -151,10 +151,9 @@ private struct RexTabGroup: View {
         Text(window.name(number)).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
         Spacer(minLength: 8)
         Text(window.paneCount).font(.caption).foregroundStyle(Palette.dim)
-        RexLayoutPreview(window: window, current: workspace.highlighted(in: window)) { pane in
+        RexPaneMap(window: window, current: workspace.highlighted(in: window), width: 28) { pane in
           workspace.show(session: session.id, block: pane.id)
         }
-        .frame(width: 28)
       }
       .padding(.horizontal, 4)
       .padding(.vertical, 2)

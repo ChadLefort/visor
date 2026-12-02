@@ -1,118 +1,106 @@
 import SwiftUI
 import VisorKit
 
-struct RexLayoutPreview: View {
-  let window: RexSessions.Window
-  var current: String?
-  var pick: ((RexSessions.Pane) -> Void)?
-
-  private var highlighted: String? {
-    if let current, window.panes.contains(where: { $0.id == current }) { return current }
-
-    return window.shown
-  }
-
-  var body: some View {
-    let active = highlighted
-
-    GeometryReader { geometry in
-      ZStack(alignment: .topLeading) {
-        ForEach(window.panes.sorted { !$0.floating && $1.floating }) { pane in
-          let frame = Self.frame(pane, in: geometry.size)
-          let selected = pane.id == active
-
-          // A button rather than a tap gesture, which a navigation bar's glass swallows.
-          Button {
-            pick?(pane)
-          } label: {
-            RoundedRectangle(cornerRadius: min(4, frame.height / 4))
-              .fill(selected ? Palette.accent.opacity(0.45) : Palette.panelLight)
-              .overlay {
-                RoundedRectangle(cornerRadius: min(4, frame.height / 4))
-                  .stroke(selected ? Palette.accent : Palette.border, lineWidth: 1)
-              }
-              .shadow(color: .black.opacity(pane.floating ? 0.35 : 0), radius: 3)
-              .contentShape(.rect)
-          }
-          .buttonStyle(.plain)
-          .disabled(pick == nil)
-          .frame(width: frame.width, height: frame.height)
-          .offset(x: frame.minX, y: frame.minY)
-          .accessibilityLabel(pane.label.isEmpty ? "Pane" : pane.label)
-          .accessibilityRemoveTraits(pick == nil ? .isButton : [])
-          .accessibilityAddTraits(selected ? .isSelected : [])
-        }
-      }
-    }
-    .aspectRatio(1.6, contentMode: .fit)
-  }
-
-  private static func frame(_ pane: RexSessions.Pane, in size: CGSize) -> CGRect {
-    let rect = pane.rect.count == 4 ? pane.rect : [0, 0, 1, 1]
-
-    return CGRect(
-      x: rect[0] * size.width, y: rect[1] * size.height, width: rect[2] * size.width, height: rect[3] * size.height
-    )
-    .insetBy(dx: 1, dy: 1)
-  }
-}
-
 struct RexTitle: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let workspace: RexWorkspace
+  @State private var swiped: Edge?
+  @State private var nudge: CGFloat = 0
+  @State private var ends = 0
 
   var body: some View {
     let spot = workspace.current
     let split = (spot?.window.panes.count ?? 0) > 1
 
-    HStack(spacing: 8) {
-      Button {
-        workspace.switching = true
-      } label: {
-        VStack(spacing: 1) {
-          HStack(spacing: 5) {
-            Text(heading).font(.subheadline.weight(.semibold)).lineLimit(1)
-
-            Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Palette.muted)
-          }
-
-          if let spot, split {
-            Text("\(spot.window.name(spot.tabNumber ?? 1)) · pane \(spot.index + 1) of \(spot.window.panes.count)")
-              .font(.caption2)
-              .foregroundStyle(Palette.dim)
+    Button {
+      workspace.switching = true
+    } label: {
+      VStack(spacing: 1) {
+        HStack(spacing: 5) {
+          ZStack {
+            Text(heading)
+              .font(.subheadline.weight(.semibold))
               .lineLimit(1)
+              .id(workspace.block)
+              .transition(
+                .asymmetric(
+                  insertion: reduceMotion
+                    ? .opacity : swiped.map { .move(edge: $0).combined(with: .opacity) } ?? .opacity,
+                  removal: .opacity))
           }
-        }
-        .foregroundStyle(Palette.text)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .contentShape(.capsule)
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel(
-        split
-          ? "Rex: \(workspace.title), pane \((spot?.index ?? 0) + 1) of \(spot?.window.panes.count ?? 0)"
-          : "Rex: \(workspace.title)"
-      )
-      .accessibilityHint("Shows every pane to switch to")
+          .clipped()
 
-      if let spot, split {
-        RexLayoutPreview(window: spot.window, current: workspace.block) { pane in
-          workspace.show(session: spot.session.id, block: pane.id)
+          Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Palette.muted)
         }
-        .frame(width: 34)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Panes")
+
+        if let spot, split {
+          Text("\(spot.window.name(spot.tabNumber ?? 1)) · pane \(spot.index + 1) of \(spot.window.panes.count)")
+            .font(.caption2)
+            .foregroundStyle(Palette.dim)
+            .lineLimit(1)
+        }
+      }
+      .foregroundStyle(Palette.text)
+      .padding(.horizontal, 8)
+      .padding(.vertical, 4)
+      .offset(x: nudge)
+      .contentShape(.capsule)
+    }
+    .buttonStyle(.plain)
+    .highPriorityGesture(
+      DragGesture(minimumDistance: 20).onEnded { drag in
+        let (across, down) = (drag.translation.width, drag.translation.height)
+
+        guard abs(across) > 40, abs(across) > abs(down) else { return }
+
+        step(across > 0 ? 1 : -1)
+      },
+      isEnabled: split
+    )
+    .animation(.snappy(duration: 0.22), value: workspace.block)
+    .accessibilityLabel(
+      split
+        ? "Rex: \(workspace.title), pane \((spot?.index ?? 0) + 1) of \(spot?.window.panes.count ?? 0)"
+        : "Rex: \(workspace.title)"
+    )
+    .accessibilityHint("Shows every pane to switch to")
+    .accessibilityActions {
+      if split {
+        Button("Next pane") { step(1) }
+        Button("Previous pane") { step(-1) }
       }
     }
     // The bar gives its title the whole width, under its buttons too, so it keeps to the middle.
     .frame(maxWidth: 240)
     .sensoryFeedback(.selection, trigger: workspace.block)
+    .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: ends)
+    .onChange(of: workspace.block) { swiped = nil }
   }
 
   private var heading: String {
     guard let spot = workspace.current else { return "Rex" }
 
     return spot.pane.label.isEmpty ? spot.window.name(spot.tabNumber ?? 1) : spot.pane.label
+  }
+
+  private func step(_ by: Int) {
+    guard let spot = workspace.current else { return }
+    guard let pane = spot.window.pane(from: spot.pane.id, step: by) else { return bump(by) }
+
+    swiped = by > 0 ? .leading : .trailing
+    workspace.show(session: spot.session.id, block: pane.id)
+  }
+
+  private func bump(_ by: Int) {
+    ends += 1
+
+    guard !reduceMotion else { return }
+
+    withAnimation(.snappy(duration: 0.1)) {
+      nudge = CGFloat(by) * 10
+    } completion: {
+      withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { nudge = 0 }
+    }
   }
 }
 

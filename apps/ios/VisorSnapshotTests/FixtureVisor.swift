@@ -15,6 +15,9 @@ nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
 
       if let events = try Self.events(at: url.path()) {
         answer(200, type: "text/event-stream", events)
+      } else if url.path() == "/api/rex/sessions" {
+        answer(200, type: "application/json", Self.rexSessions)
+        client?.urlProtocolDidFinishLoading(self)
       } else {
         answer(404, type: "application/json", Data(#"{"error":"Not in the fixtures."}"#.utf8))
         client?.urlProtocolDidFinishLoading(self)
@@ -56,6 +59,20 @@ nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
       return nil
     }
   }
+
+  private static let rexSessions = Data(
+    #"""
+    {"available":true,"keys":{},"popups":[],"sessions":[{"id":"session:1","label":"work","active":"window:1",
+     "windows":[{"id":"window:1","label":"","focused":"block:a","panes":[
+       {"id":"block:a","paneKey":"rex:a","label":"Claude Code","program":"claude","status":"working",
+        "rect":[0,0,0.55,1],"floating":false},
+       {"id":"block:b","paneKey":"rex:b","label":"dev server","program":"bun","status":"idle",
+        "rect":[0.55,0,0.45,0.5],"floating":false},
+       {"id":"block:c","paneKey":"rex:c","label":"logs","program":"tail","status":"done",
+        "rect":[0.55,0.5,0.45,0.5],"floating":false},
+       {"id":"block:d","paneKey":"rex:d","label":"lazygit","program":"lazygit","status":"blocked",
+        "rect":[0.3,0.55,0.4,0.4],"floating":true}]}]}]}
+    """#.utf8)
 
   private static func fixture(_ name: String) throws -> Data {
     try Data(

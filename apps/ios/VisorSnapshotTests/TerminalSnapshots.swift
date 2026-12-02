@@ -20,6 +20,19 @@ extension Snapshots {
       named: "key-bar", screen: false)
   }
 
+  @Test func panePeek() async throws {
+    let app = try FixtureVisor.idleApp()
+
+    await app.rex.load(try #require(app.client))
+
+    let window = try #require(app.rex.sessions?.sessions.first?.windows.first)
+
+    try assertLook(
+      RexPanePeekView(peek: RexPanePeek(window: window.id, current: "block:a", holding: true) { _ in })
+        .environment(app),
+      named: "pane-peek")
+  }
+
   @Test func terminalComposer() throws {
     let (app, host) = try terminal()
     defer { host.stop() }
