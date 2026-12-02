@@ -9,6 +9,8 @@ struct JiraIssueView: View {
   @State private var board = JiraBoardModel()
   @State private var moving = false
   @State private var assigning = false
+  @State private var describing = false
+  @State private var explaining = false
   @State private var comment = ""
   @State private var sending = false
   @State private var starting = false
@@ -21,14 +23,7 @@ struct JiraIssueView: View {
         header(detail)
         details(detail)
 
-        Section("Description") {
-          if detail.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            Text("No description.").foregroundStyle(Palette.dim)
-          } else {
-            MarkdownText(text: detail.description, images: .jira)
-          }
-        }
-        .listRowBackground(Palette.panel)
+        description(detail)
 
         if !detail.subtasks.isEmpty { subtasks(detail) }
 
@@ -55,6 +50,11 @@ struct JiraIssueView: View {
     .sheet(isPresented: $assigning) {
       if let detail {
         JiraAssigneeSheet(detail: detail) { await load() }
+      }
+    }
+    .sheet(isPresented: $describing) {
+      if let detail {
+        JiraDescriptionSheet(key: key, description: detail.description) { await load() }
       }
     }
   }
@@ -124,6 +124,40 @@ struct JiraIssueView: View {
       .disabled(starting)
       .accessibilityIdentifier("jira-start")
     }
+  }
+
+  private func description(_ detail: JiraIssueDetail) -> some View {
+    Section {
+      if explaining, let locked = detail.descriptionLocked {
+        VStack(alignment: .leading, spacing: 8) {
+          Text(locked).foregroundStyle(Palette.muted)
+
+          if let link = detail.issue.url.flatMap(URL.init(string:)) {
+            Button("Edit it in Jira", systemImage: "arrow.up.forward.app") { openURL(link) }
+          }
+        }
+      }
+
+      if detail.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        Text("No description.").foregroundStyle(Palette.dim)
+      } else {
+        MarkdownText(text: detail.description, images: .jira)
+      }
+    } header: {
+      HStack {
+        Text("Description")
+        Spacer()
+
+        if detail.descriptionEditable {
+          Button("Edit description", systemImage: "pencil") {
+            if detail.descriptionLocked == nil { describing = true } else { explaining.toggle() }
+          }
+          .labelStyle(.iconOnly)
+          .accessibilityIdentifier("jira-description-edit")
+        }
+      }
+    }
+    .listRowBackground(Palette.panel)
   }
 
   private func details(_ detail: JiraIssueDetail) -> some View {

@@ -13,10 +13,8 @@ final class JiraBoardModel {
 
   var board: JiraBoard? { boards?.board(chosen: choice) }
 
-  func choose(_ board: JiraBoard) {
-    guard let boards else { return }
-
-    choice = boards.choice(of: board)
+  func choose(_ id: Int) {
+    choice = id
     UserDefaults.standard.set(choice, forKey: AppPreferences.jiraBoard)
   }
 
