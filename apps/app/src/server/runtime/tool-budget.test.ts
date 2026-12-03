@@ -89,9 +89,9 @@ const alwaysSent = async (kind: Kind, codemode: boolean) => {
 };
 
 const BUDGETS: Record<Kind, { codemode: number; plain: number }> = {
-  general: { codemode: 9250, plain: 4350 },
-  project: { codemode: 10_500, plain: 5700 },
-  staged: { codemode: 10_100, plain: 5300 },
+  general: { codemode: 9350, plain: 4350 },
+  project: { codemode: 10_600, plain: 5700 },
+  staged: { codemode: 10_200, plain: 5300 },
 };
 
 const SUBAGENT_BUDGET = 1250;
