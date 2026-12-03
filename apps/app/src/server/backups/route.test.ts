@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { backupsDirectory } from '@visor/shared/profile/profile-directories.node';
 import { exists } from '@visor/shared/profile/profile-files.node';
-import { backupsFolder } from '@visor/shared/profile/profile-folders.node';
 import { Hono } from 'hono';
 
 import { failure } from '~/lib/http/middleware.server';
@@ -174,7 +174,7 @@ test('names, settings and a trial are checked before anything changes', async ()
   expect(restarts).toEqual([]);
 
   expect((await send(`/backups/${name}`, 'DELETE')).status).toBe(200);
-  expect(await exists(join(backupsFolder(home.path), name))).toBe(false);
+  expect(await exists(join(backupsDirectory(home.path), name))).toBe(false);
 });
 
 test('a restart that could not drain shows its error and drops the request it was for', async () => {
@@ -247,11 +247,11 @@ test("an older backup's size is measured once; a new one's comes from its record
     build: () => undefined,
   });
 
-  await put(join(backupsFolder(home.path), name, '.config/visor/a'), 'a');
+  await put(join(backupsDirectory(home.path), name, '.config/visor/a'), 'a');
 
   const [first] = (await service.view()).backups;
 
-  await put(join(backupsFolder(home.path), name, '.config/visor/b'), 'b'.repeat(5000));
+  await put(join(backupsDirectory(home.path), name, '.config/visor/b'), 'b'.repeat(5000));
   expect((await service.view()).backups[0]?.size).toBe(first?.size);
 
   const made = await withBackup(home.path);

@@ -197,7 +197,7 @@ test('reads global and overridden project agents for chats and tickets, and appl
   ]);
 });
 
-test("reads the profile's agents folder beside the Agents directory, and prefers it", async () => {
+test("reads the profile's agents directory beside the Agents directory, and prefers it", async () => {
   const f = await fixture();
 
   await writeProfileAgent(f.root, 'Scout', 'Visor scout');

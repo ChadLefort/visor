@@ -12,7 +12,7 @@ import type { ApplicationModelState } from '~/server/models/application-models';
 import { contextBurden } from '~/server/models/context-burden';
 import type { UsageReader } from '~/server/models/runtime';
 import type { CommitCounts } from '~/server/runtime/commits';
-import { folderOrHome } from '~/server/runtime/home';
+import { directoryOrHome } from '~/server/runtime/home';
 import { createCacheMissCounter } from '~/server/runtime/snapshot/session-usage';
 import { readEarlier, readSnapshot } from '~/server/runtime/snapshot/snapshot';
 import type { ReadSettings } from '~/server/settings/repository';
@@ -64,7 +64,7 @@ export const createConversationViews = (
       const conversation = await engine.conversationFor(key);
       const ticket = await harness.commit((tx) => readTicketState(tx, conversation.id), context);
 
-      return folderOrHome(ticket.workspace ?? ticket.repository);
+      return directoryOrHome(ticket.workspace ?? ticket.repository);
     },
     snapshot: async (key: string): Promise<ConversationSnapshot> => {
       const conversation = await engine.conversationFor(key);

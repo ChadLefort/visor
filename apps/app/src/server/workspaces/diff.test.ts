@@ -162,7 +162,7 @@ test('the working diff carries changed and untracked files together', async () =
   });
 });
 
-test("another ticket's branch or a folder inside the checkout has no diff", async () => {
+test("another ticket's branch or a directory inside the checkout has no diff", async () => {
   const repo = await stackedRepo();
 
   expect(await readWorkspaceDiff({ ...ticket(repo), key: 'PROJ-2' }, 'working')).toMatchObject({
@@ -189,7 +189,7 @@ test("another ticket's branch or a folder inside the checkout has no diff", asyn
   });
 });
 
-test('a chat in its folder finds the worktree its agent made for the linked ticket', async () => {
+test('a chat in its directory finds the worktree its agent made for the linked ticket', async () => {
   const repo = await stackedRepo();
   const worktree = `${repo}.worktrees/PROJ-7-cleanup`;
 

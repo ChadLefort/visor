@@ -2,7 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { createChatStarter, parseNewChat } from '~/server/chats/actions';
-import { readProjectFolders } from '~/server/chats/projects';
+import { readProjectDirectories } from '~/server/chats/projects';
 import type { ChatTurnReader } from '~/server/chats/read-turn';
 import type { SecretRows } from '~/server/database/secret-rows';
 import { createDiscordConfigStore } from '~/server/discord/config';
@@ -42,7 +42,7 @@ export const openDiscord = (
     engine,
     settings: readSettings,
     profileAgents: dependencies.profileAgents,
-    projects: readProjectFolders(dependencies),
+    projects: readProjectDirectories(dependencies),
     owner: dependencies.owner,
     linkAdmittedChat: dependencies.linkAdmittedChat,
   });

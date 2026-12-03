@@ -5,21 +5,21 @@ import { join } from 'node:path';
 
 import { framePageResponse } from './page';
 
-let folder: string;
+let directory: string;
 let root: string;
 
 beforeAll(async () => {
-  folder = await mkdtemp(join(tmpdir(), 'visor-frame-page-'));
-  root = join(folder, 'dist');
+  directory = await mkdtemp(join(tmpdir(), 'visor-frame-page-'));
+  root = join(directory, 'dist');
   await mkdir(join(root, 'assets'), { recursive: true });
   await writeFile(join(root, 'index.html'), '<!doctype html><title>Frame</title>');
   await writeFile(join(root, 'assets/app-1a2b3c.js'), 'console.info("frame");'.repeat(100));
-  await writeFile(join(folder, 'secret.txt'), 'outside');
-  await symlink(join(folder, 'secret.txt'), join(root, 'assets/link.txt'));
+  await writeFile(join(directory, 'secret.txt'), 'outside');
+  await symlink(join(directory, 'secret.txt'), join(root, 'assets/link.txt'));
 });
 
 afterAll(async () => {
-  await rm(folder, { recursive: true, force: true });
+  await rm(directory, { recursive: true, force: true });
 });
 
 const get = (path: string, init?: RequestInit, at = root) =>
@@ -78,8 +78,8 @@ describe('the frame page', () => {
     expect((await get('/frame/', { method: 'POST' }))?.status).toBe(405);
   });
 
-  test('says the page is not built when the folder is missing', async () => {
-    const response = await get('/frame/', undefined, join(folder, 'missing'));
+  test('says the page is not built when the directory is missing', async () => {
+    const response = await get('/frame/', undefined, join(directory, 'missing'));
 
     expect(response?.status).toBe(404);
     expect(await response?.text()).toContain('not built');

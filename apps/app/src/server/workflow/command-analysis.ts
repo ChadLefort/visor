@@ -230,7 +230,7 @@ const movedTo = (dir: string | undefined, name: string, args: string[]) => {
 };
 
 // A wrapper's option that runs the command in another folder: env's `-C` and sudo's `-D`.
-const movesFolder = (wrappers: string[]) =>
+const movesDirectory = (wrappers: string[]) =>
   wrappers.some((word) => /^-[a-zA-Z]*[CD]/.test(word) || has([word], '--chdir'));
 
 export const scriptPushes = (script: string, cwd: string) => {
@@ -246,7 +246,7 @@ export const scriptPushes = (script: string, cwd: string) => {
     if (git?.subcommand === 'push') {
       pushes.push({
         dir:
-          dir === undefined || movesFolder(words.slice(0, commandStart(words)))
+          dir === undefined || movesDirectory(words.slice(0, commandStart(words)))
             ? undefined
             : resolve(dir, ...git.dirs.map(expandHome)),
         checkedOut: pushesCheckedOut(git.args),

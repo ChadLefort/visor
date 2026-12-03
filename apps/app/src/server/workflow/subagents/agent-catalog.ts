@@ -5,7 +5,7 @@ import type { parseFrontmatter } from '@earendil-works/pi-coding-agent';
 import type { ModelRef, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { AGENT_COLORS } from '@visor/shared/agents/stage-agents';
 import type { AgentColor } from '@visor/shared/agents/stage-agents';
-import type { SubagentFolder } from '@visor/shared/agents/subagent-files';
+import type { SubagentDirectory } from '@visor/shared/agents/subagent-files';
 import type { MentionAgentDefinition } from '@visor/shared/composer/mentions';
 import { isMissing } from '@visor/shared/fs-errors';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
@@ -168,13 +168,16 @@ const readDirectory = async (directory: string): Promise<AgentDefinition[] | und
   return definitions;
 };
 
-export type GlobalAgentFolders = { agentsRoot: string; profileAgents: string };
+export type GlobalAgentDirectories = { agentsRoot: string; profileAgents: string };
 
 /**
  * The folders definitions come from, lowest first: a later folder's definition replaces an earlier
  * one's of the same name. Pi's comes before Visor's at each level, and global before a project's.
  */
-export const agentFolders = (global: GlobalAgentFolders, project?: string): SubagentFolder[] => [
+export const agentDirectories = (
+  global: GlobalAgentDirectories,
+  project?: string,
+): SubagentDirectory[] => [
   { scope: 'global', folder: 'pi', path: global.agentsRoot },
   { scope: 'global', folder: 'visor', path: global.profileAgents },
   ...(project
@@ -195,12 +198,12 @@ const readDirectories = async (directories: string[]) => {
   return [...latestByName(definitions).values()];
 };
 
-export const loadAgentCatalog = async (scope: DefinitionScope, global: GlobalAgentFolders) => ({
+export const loadAgentCatalog = async (scope: DefinitionScope, global: GlobalAgentDirectories) => ({
   definitions: await loadDefinitions(
     scope,
-    (project) => agentFolders(global, project),
-    async (folders, source) =>
-      (await readDirectories(folders.map((folder) => folder.path))).map((definition) => ({
+    (project) => agentDirectories(global, project),
+    async (directories, source) =>
+      (await readDirectories(directories.map((directory) => directory.path))).map((definition) => ({
         ...definition,
         source,
       })),

@@ -11,12 +11,12 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
-const git = (folder: string, ...args: string[]) =>
+const git = (directory: string, ...args: string[]) =>
   Bun.spawnSync(
     [
       'git',
       '-C',
-      folder,
+      directory,
       '-c',
       'user.name=Visor',
       '-c',

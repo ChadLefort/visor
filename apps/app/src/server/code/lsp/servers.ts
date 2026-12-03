@@ -3,7 +3,7 @@ import { delimiter, dirname, join } from 'node:path';
 import { resolveEditorBinary } from '~/desktop/editor-binary';
 import { safeEnvironment } from '~/server/processes/environment';
 import { homeDirectory } from '~/server/runtime/home';
-import { absoluteFolders } from '~/server/setup/search-path';
+import { absoluteDirectories } from '~/server/setup/search-path';
 
 import type { LanguageServer } from './sessions';
 
@@ -30,7 +30,7 @@ const copilot = (binary: string): LanguageServer => ({
   provider: 'copilot',
   command: [binary, '--stdio'],
   // Where its sign-in is, if the owner's moved their config folder.
-  env: { PATH: absoluteFolders().join(delimiter), ...toolchainOf(['XDG_CONFIG_HOME']) },
+  env: { PATH: absoluteDirectories().join(delimiter), ...toolchainOf(['XDG_CONFIG_HOME']) },
 });
 
 type Installed = {
@@ -114,7 +114,9 @@ const runs = async (
 type Lookup = Parameters<typeof resolveEditorBinary>[1];
 
 const searchPath = (homeBins: readonly string[], home: string, path: string) =>
-  [...absoluteFolders(path), ...homeBins.map((directory) => join(home, directory))].join(delimiter);
+  [...absoluteDirectories(path), ...homeBins.map((directory) => join(home, directory))].join(
+    delimiter,
+  );
 
 const findExecutable = async (binary: string, entry: Installed, lookup: Lookup) => {
   const home = lookup?.home ?? homeDirectory();
@@ -144,7 +146,7 @@ const installed = async (entry: Installed, lookup: Lookup): Promise<LanguageServ
 
     const env = {
       // What it runs, like `cargo`, is usually beside it, even if it was found outside PATH.
-      PATH: [...absoluteFolders(), dirname(executable)].join(delimiter),
+      PATH: [...absoluteDirectories(), dirname(executable)].join(delimiter),
       ...toolchainOf(entry.toolchain ?? []),
     };
 

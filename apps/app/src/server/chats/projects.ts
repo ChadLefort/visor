@@ -6,7 +6,7 @@ import { defineDoc } from '@earendil-works/pi-durable';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import { contains } from '@visor/shared/profile/paths.node';
 import {
-  defaultWorktreeFolder,
+  defaultWorktreeDirectory,
   EditProjectSchema,
   ProjectPathSchema,
   ProjectPathsSchema,
@@ -17,14 +17,14 @@ import type { Project, RefusedProject } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import {
-  checkOwnerFolder,
+  checkOwnerDirectory,
   checkOwnerTarget,
-  folderRefusals,
-  realFolder,
-} from '~/server/folders/owner-folders';
-import type { FolderRules } from '~/server/folders/owner-folders';
+  directoryRefusals,
+  realDirectory,
+} from '~/server/directories/owner-directories';
+import type { DirectoryRules } from '~/server/directories/owner-directories';
 import {
-  folderRepositories,
+  directoryRepositories,
   isRepository,
   ownsRepository,
 } from '~/server/repositories/repositories';
@@ -50,7 +50,7 @@ export const ProjectsDoc = defineDoc<{ projects: Record<string, ProjectEntry> }>
 const storedProjects = async (harness: Harness, root: Conversation, context: Context) =>
   (await harness.snapshot(ProjectsDoc, root.id, context))?.projects ?? {};
 
-export const projectFolders = async (harness: Harness, root: Conversation, context: Context) =>
+export const projectDirectories = async (harness: Harness, root: Conversation, context: Context) =>
   Object.entries(await storedProjects(harness, root, context)).flatMap(([path, entry]) =>
     entry.refused ? [] : [path],
   );
@@ -59,7 +59,7 @@ export const projectFolders = async (harness: Harness, root: Conversation, conte
  * Where a repository's worktrees go: its project's own folder, or else the one beside it. That one
  * sits next to a folder the rules took as a project, so it needs no check of its own.
  */
-export const worktreeFolderOf = async (
+export const worktreeDirectoryOf = async (
   harness: Harness,
   root: Conversation,
   context: Context,
@@ -69,7 +69,8 @@ export const worktreeFolderOf = async (
   const entry = Object.hasOwn(projects, repository) ? projects[repository] : undefined;
 
   return (
-    (entry && !entry.worktreeRefused && entry.worktreeFolder) || defaultWorktreeFolder(repository)
+    (entry && !entry.worktreeRefused && entry.worktreeFolder) ||
+    defaultWorktreeDirectory(repository)
   );
 };
 
@@ -97,7 +98,7 @@ export const projectHolding = (
   const holds = ([path, entry]: [string, ProjectEntry], place: string) =>
     contains(path, place) ||
     contains(
-      (!entry.worktreeRefused && entry.worktreeFolder) || defaultWorktreeFolder(path),
+      (!entry.worktreeRefused && entry.worktreeFolder) || defaultWorktreeDirectory(path),
       place,
     );
 
@@ -106,15 +107,15 @@ export const projectHolding = (
 
 export const projectCheckouts = async (harness: Harness, root: Conversation, context: Context) =>
   Object.entries(await storedProjects(harness, root, context)).flatMap(
-    ([path, { worktreeFolder }]) => [
+    ([path, { worktreeFolder: worktreeDirectory }]) => [
       path,
-      defaultWorktreeFolder(path),
-      ...(worktreeFolder ? [worktreeFolder] : []),
+      defaultWorktreeDirectory(path),
+      ...(worktreeDirectory ? [worktreeDirectory] : []),
     ],
   );
 
-export const readProjectFolders = (feature: FeatureContext) => () =>
-  projectFolders(feature.harness(), feature.root(), feature.context);
+export const readProjectDirectories = (feature: FeatureContext) => () =>
+  projectDirectories(feature.harness(), feature.root(), feature.context);
 
 export const parseProjectPath = (input: unknown) =>
   parseRequest(ProjectPathSchema, input, 'Choose a repository to add as a project.');
@@ -129,12 +130,12 @@ const refused = (message: string) => new WorkflowControlError('invalid-request',
 
 // A folder may be scanned wherever it is, but only what could be added is offered.
 // A folder that is a repository itself comes first, so picking the repository there still offers it.
-const offeredRepositories = async (folder: string, rules: FolderRules) => {
-  const real = await realFolder(folder, rules);
-  const refusal = await folderRefusals(rules);
+const offeredRepositories = async (directory: string, rules: DirectoryRules) => {
+  const real = await realDirectory(directory, rules);
+  const refusal = await directoryRefusals(rules);
   const itself = (await ownsRepository(real)) ? [{ path: real, name: basename(real) }] : [];
 
-  return [...itself, ...(await folderRepositories(real))].filter(
+  return [...itself, ...(await directoryRepositories(real))].filter(
     ({ path }) => refusal(path) === undefined,
   );
 };
@@ -167,20 +168,20 @@ const refusedProjects = (projects: Record<string, ProjectEntry>): RefusedProject
     .sort((a, b) => a.name.localeCompare(b.name));
 
 // Why the rules refuse a stored folder, if they do. One that's gone isn't refused: it may be back.
-const storedRefusal = async (path: string, refusal: (folder: string) => string | undefined) => {
+const storedRefusal = async (path: string, refusal: (directory: string) => string | undefined) => {
   const real = await realpath(path).catch(() => undefined);
 
   return real === undefined ? undefined : refusal(real);
 };
 
-const worktreeRefusal = (folder: string, rules: FolderRules) =>
-  checkOwnerTarget(folder, rules).then(
+const worktreeRefusal = (directory: string, rules: DirectoryRules) =>
+  checkOwnerTarget(directory, rules).then(
     () => undefined,
     (error: unknown) => (error instanceof Error ? error.message : String(error)),
   );
 
-const checkStored = async (feature: FeatureContext, rules: FolderRules) => {
-  const refusal = await folderRefusals(rules);
+const checkStored = async (feature: FeatureContext, rules: DirectoryRules) => {
+  const refusal = await directoryRefusals(rules);
 
   const stored = Object.entries(
     await storedProjects(feature.harness(), feature.root(), feature.context),
@@ -223,7 +224,7 @@ const checkStored = async (feature: FeatureContext, rules: FolderRules) => {
   return found.filter(({ refused, worktreeRefused }) => refused || worktreeRefused).length;
 };
 
-type ProjectOptions = FeatureContext & { folderRules: () => FolderRules };
+type ProjectOptions = FeatureContext & { directoryRules: () => DirectoryRules };
 
 const include = (options: ProjectOptions, paths: readonly string[]) =>
   options.root().commit(async (tx) => {
@@ -233,20 +234,21 @@ const include = (options: ProjectOptions, paths: readonly string[]) =>
     for (const path of paths) projects[path] ??= { addedAt };
   }, options.context);
 
-const requireRepositoryFolder = async (options: ProjectOptions, path: string) => {
-  const folder = await checkOwnerFolder(path, options.folderRules());
+const requireRepositoryDirectory = async (options: ProjectOptions, path: string) => {
+  const directory = await checkOwnerDirectory(path, options.directoryRules());
 
-  if (!(await isRepository(folder))) throw refused(`${path} isn't a Git repository.`);
+  if (!(await isRepository(directory))) throw refused(`${path} isn't a Git repository.`);
 
-  return folder;
+  return directory;
 };
 
 const addProject = async (options: ProjectOptions, path: string) =>
-  include(options, [await requireRepositoryFolder(options, path)]);
+  include(options, [await requireRepositoryDirectory(options, path)]);
 
 const editProject = async (options: ProjectOptions, input: EditProjectDto) => {
-  const worktreeFolder =
-    input.worktreeFolder && (await checkOwnerTarget(input.worktreeFolder, options.folderRules()));
+  const worktreeDirectory =
+    input.worktreeFolder &&
+    (await checkOwnerTarget(input.worktreeFolder, options.directoryRules()));
 
   await options.root().commit(async (tx) => {
     const { projects } = await tx.doc(ProjectsDoc, options.root().id);
@@ -258,7 +260,7 @@ const editProject = async (options: ProjectOptions, input: EditProjectDto) => {
     project.color = input.color;
     project.icon = input.icon;
 
-    if (worktreeFolder) project.worktreeFolder = worktreeFolder;
+    if (worktreeDirectory) project.worktreeFolder = worktreeDirectory;
     else delete project.worktreeFolder;
 
     if (input.workflow) project.workflow = input.workflow;
@@ -269,7 +271,10 @@ const editProject = async (options: ProjectOptions, input: EditProjectDto) => {
 };
 
 export const checkoutFor = async (feature: FeatureContext, repository: string) =>
-  checkoutOf(await projectFolders(feature.harness(), feature.root(), feature.context), repository);
+  checkoutOf(
+    await projectDirectories(feature.harness(), feature.root(), feature.context),
+    repository,
+  );
 
 /**
  * The project actions. A project's folder, and any worktree folder of its own, follow the rules a
@@ -287,7 +292,7 @@ export const createProjectActions = (
    * Notes which stored folders the rules refuse, once at startup, as one stored before them may
    * be. Nothing is removed: that's the owner's choice, since removing a project removes its chats.
    */
-  checkStoredProjects: () => checkStored(options, options.folderRules()),
+  checkStoredProjects: () => checkStored(options, options.directoryRules()),
   addProject: async ({ path }: { path: string }) => {
     await addProject(options, path);
 
@@ -296,13 +301,13 @@ export const createProjectActions = (
   addProjects: async ({ paths }: { paths: string[] }) => {
     await include(
       options,
-      await Promise.all(paths.map((path) => requireRepositoryFolder(options, path))),
+      await Promise.all(paths.map((path) => requireRepositoryDirectory(options, path))),
     );
 
     return { ok: true as const };
   },
-  findRepositories: async ({ folder }: { folder: string }) =>
-    offeredRepositories(folder, options.folderRules()),
+  findRepositories: async ({ folder: directory }: { folder: string }) =>
+    offeredRepositories(directory, options.directoryRules()),
   editProject: async (input: EditProjectDto) => {
     await editProject(options, input);
 

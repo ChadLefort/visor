@@ -36,7 +36,7 @@ const named = ({ name }: LanguageServer) => (name ? `${name} language server` : 
 
 const openSession = (
   { send, close }: OwnedEvents,
-  { sessions, folder, language, server }: Omit<StreamContext, 'hooks'>,
+  { sessions, folder: directory, language, server }: Omit<StreamContext, 'hooks'>,
 ) => {
   const refuse = (reason?: string) => {
     send(SSE_EVENTS.unavailable, JSON.stringify({ reason }));
@@ -47,12 +47,14 @@ const openSession = (
 
   if (!server) return refuse(noServerReason(language));
 
-  if (sessions.keepsStopping(folder, server)) return refuse(`The ${named(server)} keeps stopping.`);
+  if (sessions.keepsStopping(directory, server)) {
+    return refuse(`The ${named(server)} keeps stopping.`);
+  }
 
   let id: string;
 
   try {
-    id = sessions.open(folder, server, {
+    id = sessions.open(directory, server, {
       message: (text) => send(SSE_EVENTS.message, JSON.stringify(text)),
       ended: (exited) => {
         if (exited) {
@@ -90,16 +92,16 @@ export const createLspRoutes = (
 ) =>
   new Hono<ApiEnv>()
     .get(EDITOR_API_PATHS.lspEvents, async (c) => {
-      const folder = c.req.query('folder') ?? '';
+      const directory = c.req.query('folder') ?? '';
       const language = c.req.query('language') ?? '';
 
-      if (!(await code.folders()).some((item) => item.path === folder)) {
+      if (!(await code.folders()).some((item) => item.path === directory)) {
         throw invalid('Choose a project, repository or worktree.');
       }
 
       const server = await find(language);
 
-      return events(c.req.raw, { sessions, folder, language, server, hooks: hooks(c) });
+      return events(c.req.raw, { sessions, folder: directory, language, server, hooks: hooks(c) });
     })
     .post(
       EDITOR_API_PATHS.lspSession,
@@ -111,22 +113,22 @@ export const createLspRoutes = (
       async (c) => {
         const { id } = c.req.valid('param');
         const { message } = c.req.valid('json');
-        const folder = sessions.folder(id);
+        const directory = sessions.folder(id);
 
-        if (!folder) return c.json({ error: 'That language server has stopped.' }, 410);
+        if (!directory) return c.json({ error: 'That language server has stopped.' }, 410);
 
         // Some messages name no file, so the folder itself is asked about on every one, and a
         // session for one the Code view no longer has, like a removed ticket's worktree, ends.
-        if (!(await code.allowed(folder))) {
+        if (!(await code.allowed(directory))) {
           sessions.close(id);
 
-          return c.json({ error: 'That folder is no longer in the Code view.' }, 410);
+          return c.json({ error: 'That directory is no longer in the Code view.' }, 410);
         }
 
-        const checked = await sessions.check(id, message, (file) => code.listed(folder, file));
+        const checked = await sessions.check(id, message, (file) => code.listed(directory, file));
 
         if (checked === undefined) {
-          throw invalid('That isn’t a file in this folder, or Git ignores it.');
+          throw invalid('That isn’t a file in this directory, or Git ignores it.');
         }
 
         if (!(await sessions.write(id, checked))) {

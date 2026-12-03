@@ -6,7 +6,7 @@ import type { OwnerPrincipal } from '~/server/auth/principal';
 import { noteContinuedRun } from '~/server/automation/gate';
 import type { AutomaticRunGate } from '~/server/automation/gate';
 import { createChatStarter, parseNewChat } from '~/server/chats/actions';
-import { readProjectFolders } from '~/server/chats/projects';
+import { readProjectDirectories } from '~/server/chats/projects';
 import type { ChatTurnReader } from '~/server/chats/read-turn';
 import type { StartChat } from '~/server/chats/start-chat-tool';
 import { createCronActions } from '~/server/crons/actions';
@@ -57,7 +57,7 @@ export const createScheduledChats = (
     context,
   });
 
-  const projects = readProjectFolders(late);
+  const projects = readProjectDirectories(late);
 
   const startCronChat = createCronChatStarter({
     engine: late.engine,

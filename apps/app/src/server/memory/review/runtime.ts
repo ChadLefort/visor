@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 
 import { entriesOf } from '@visor/shared/agents/memory';
-import { defaultWorktreeFolder } from '@visor/shared/projects/projects';
+import { defaultWorktreeDirectory } from '@visor/shared/projects/projects';
 import type { Project } from '@visor/shared/types';
 
 import { archiveWhenFinished } from '~/server/archive/archive';
 import type { AutomaticRunGate } from '~/server/automation/gate';
-import { worktreeFolderOf } from '~/server/chats/projects';
+import { worktreeDirectoryOf } from '~/server/chats/projects';
 import { waitForIdleChat } from '~/server/chats/read-turn';
 import type { ChatTurnReader } from '~/server/chats/read-turn';
 import { MemoryDoc, memoryOn, verdictOf } from '~/server/memory/documents';
@@ -81,8 +81,8 @@ export const createMemoryReview = (
   const checkouts = async (project: string) => [
     ...new Set([
       project,
-      defaultWorktreeFolder(project),
-      await worktreeFolderOf(late.harness(), late.root(), late.context, project),
+      defaultWorktreeDirectory(project),
+      await worktreeDirectoryOf(late.harness(), late.root(), late.context, project),
     ]),
   ];
 

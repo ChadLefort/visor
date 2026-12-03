@@ -14,8 +14,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
+  createCodeDirectory,
   createCodeFile,
-  createCodeFolder,
   moveCodeEntry,
   restoreCodeEntry,
   trashCodeEntry,
@@ -50,7 +50,7 @@ const repository = async () => {
 
 const gone = async (path: string) => (await lstat(path).catch(() => undefined)) === undefined;
 
-it('makes a new empty file with the folders it needs, and never replaces one', async () => {
+it('makes a new empty file with the directories it needs, and never replaces one', async () => {
   const root = await repository();
 
   expect(await createCodeFile(root, 'src/new/deep/thing.ts')).toMatchObject({
@@ -74,18 +74,18 @@ it.each([
 ])('refuses to make %s', async (path) => {
   const root = await repository();
 
-  await expect(createCodeFile(root, path)).rejects.toThrow('inside this folder');
+  await expect(createCodeFile(root, path)).rejects.toThrow('inside this directory');
 });
 
-it('won’t make or move anything through a link out of the folder', async () => {
+it('won’t make or move anything through a link out of the directory', async () => {
   const root = await repository();
   const outside = await scratch();
 
   await symlink(outside, join(root, 'out'));
 
-  await expect(createCodeFile(root, 'out/new.ts')).rejects.toThrow('inside this folder');
+  await expect(createCodeFile(root, 'out/new.ts')).rejects.toThrow('inside this directory');
   await expect(moveCodeEntry(root, 'src/app.ts', 'out/app.ts')).rejects.toThrow(
-    'inside this folder',
+    'inside this directory',
   );
   expect(await gone(join(outside, 'new.ts'))).toBe(true);
   expect(await readFile(join(root, 'src/app.ts'), 'utf8')).toBe('app\n');
@@ -97,10 +97,10 @@ it('won’t reach into .git through a link to it', async () => {
   await symlink('.git', join(root, 'plain'));
 
   await expect(createCodeFile(root, 'plain/hooks/pre-commit')).rejects.toThrow(
-    'inside this folder',
+    'inside this directory',
   );
   await expect(moveCodeEntry(root, 'src/app.ts', 'plain/hooks/pre-commit')).rejects.toThrow(
-    'inside this folder',
+    'inside this directory',
   );
   expect(await gone(join(root, '.git/hooks/pre-commit'))).toBe(true);
 });
@@ -120,7 +120,7 @@ it('refuses what Git ignores, since the Code view wouldn’t show it', async () 
   expect(await readFile(join(root, 'src/app.ts'), 'utf8')).toBe('app\n');
 });
 
-it('moves a file or folder, making folders on the way, and never replaces anything', async () => {
+it('moves a file or directory, making directories on the way, and never replaces anything', async () => {
   const root = await repository();
 
   await moveCodeEntry(root, 'src/app.ts', 'other/place/main.ts');
@@ -139,7 +139,7 @@ it('moves a file or folder, making folders on the way, and never replaces anythi
   expect(await readFile(join(root, 'other/place/main.ts'), 'utf8')).toBe('app\n');
 });
 
-it('won’t move a folder into itself, and moves a link as a link', async () => {
+it('won’t move a directory into itself, and moves a link as a link', async () => {
   const root = await repository();
 
   await expect(moveCodeEntry(root, 'src', 'src/inner/src')).rejects.toThrow('outside');
@@ -163,7 +163,9 @@ it('sends things to the Trash, and leaves them if it can’t', async () => {
   await writeFile(blocked, 'blocked');
   await expect(trashCodeEntry(root, 'src/lib/util.ts', blocked)).rejects.toThrow('still there');
   expect(await readFile(join(root, 'src/lib/util.ts'), 'utf8')).toBe('util\n');
-  await expect(trashCodeEntry(root, '../outside', dataHome)).rejects.toThrow('inside this folder');
+  await expect(trashCodeEntry(root, '../outside', dataHome)).rejects.toThrow(
+    'inside this directory',
+  );
 });
 
 it('follows the freedesktop Trash, giving a second of the same name its own', async () => {
@@ -195,30 +197,32 @@ it('follows the freedesktop Trash, giving a second of the same name its own', as
   expect(info).toMatch(/DeletionDate=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\n$/);
 });
 
-it('makes an empty folder with those it needs, and refuses what a file would be refused', async () => {
+it('makes an empty directory with those it needs, and refuses what a file would be refused', async () => {
   const root = await repository();
 
-  await createCodeFolder(root, 'src/new/deep');
+  await createCodeDirectory(root, 'src/new/deep');
   expect((await lstat(join(root, 'src/new/deep'))).isDirectory()).toBe(true);
 
-  await expect(createCodeFolder(root, 'src/new/deep')).rejects.toThrow('already there');
-  await expect(createCodeFolder(root, 'src/app.ts')).rejects.toThrow('already there');
-  await expect(createCodeFolder(root, 'src/app.ts/inner')).rejects.toThrow('inside this folder');
-  await expect(createCodeFolder(root, 'dist')).rejects.toThrow('Git ignores');
-  await expect(createCodeFolder(root, '.git/hooks/x')).rejects.toThrow('inside this folder');
-  await expect(createCodeFolder(root, '../outside')).rejects.toThrow('inside this folder');
+  await expect(createCodeDirectory(root, 'src/new/deep')).rejects.toThrow('already there');
+  await expect(createCodeDirectory(root, 'src/app.ts')).rejects.toThrow('already there');
+  await expect(createCodeDirectory(root, 'src/app.ts/inner')).rejects.toThrow(
+    'inside this directory',
+  );
+  await expect(createCodeDirectory(root, 'dist')).rejects.toThrow('Git ignores');
+  await expect(createCodeDirectory(root, '.git/hooks/x')).rejects.toThrow('inside this directory');
+  await expect(createCodeDirectory(root, '../outside')).rejects.toThrow('inside this directory');
   expect(await gone(join(root, 'dist'))).toBe(true);
 });
 
-it('moves into an empty folder, and sends one to the Trash', async () => {
+it('moves into an empty directory, and sends one to the Trash', async () => {
   const root = await repository();
   const dataHome = await scratch();
 
-  await createCodeFolder(root, 'empty');
+  await createCodeDirectory(root, 'empty');
   await moveCodeEntry(root, 'src/app.ts', 'empty/app.ts');
   expect(await readFile(join(root, 'empty/app.ts'), 'utf8')).toBe('app\n');
 
-  await createCodeFolder(root, 'other');
+  await createCodeDirectory(root, 'other');
   await trashCodeEntry(root, 'other', dataHome);
   expect(await gone(join(root, 'other'))).toBe(true);
   expect((await lstat(join(dataHome, 'Trash/files/other'))).isDirectory()).toBe(true);
@@ -232,7 +236,7 @@ it('takes back something just made only while it’s still empty', async () => {
   await trashEmptyEntry(root, 'made.ts', dataHome);
   expect(await gone(join(root, 'made.ts'))).toBe(true);
 
-  await createCodeFolder(root, 'folder');
+  await createCodeDirectory(root, 'folder');
   await trashEmptyEntry(root, 'folder', dataHome);
   expect(await gone(join(root, 'folder'))).toBe(true);
 
@@ -261,7 +265,7 @@ it('restores from the freedesktop Trash, only to where it came from', async () =
     'no longer in the Trash',
   );
   await expect(restoreCodeEntry(root, '../out.ts', 'app.ts', dataHome)).rejects.toThrow(
-    'inside this folder',
+    'inside this directory',
   );
 
   await restoreCodeEntry(root, 'src/app.ts', 'app.ts', dataHome);
@@ -273,7 +277,7 @@ it('restores from the freedesktop Trash, only to where it came from', async () =
   );
 });
 
-it('restores a folder, and never over what’s taken its place', async () => {
+it('restores a directory, and never over what’s taken its place', async () => {
   const dataHome = await scratch();
   const root = await repository();
 

@@ -5,21 +5,21 @@ import { join } from 'node:path';
 
 import { languageServer, noServerReason } from './servers';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 const scratch = async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'pi-servers-'));
+  const directory = await mkdtemp(join(tmpdir(), 'pi-servers-'));
 
-  folders.push(folder);
+  directories.push(directory);
 
-  return folder;
+  return directory;
 };
 
 afterEach(async () => {
   delete process.env.CARGO_HOME;
   delete process.env.CARGO_REGISTRY_TOKEN;
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 

@@ -133,12 +133,12 @@ export const readOperation = async (
 ): Promise<GitOperation | null> => {
   const gitDir = (await git.read(['rev-parse', '--absolute-git-dir'])).trim();
 
-  for (const folder of ['rebase-merge', 'rebase-apply']) {
-    const place = join(gitDir, folder);
+  for (const directory of ['rebase-merge', 'rebase-apply']) {
+    const place = join(gitDir, directory);
 
     if (!(await exists(place))) continue;
 
-    const merge = folder === 'rebase-merge';
+    const merge = directory === 'rebase-merge';
     const step = Number(await text(join(place, merge ? 'msgnum' : 'next')));
     const total = Number(await text(join(place, merge ? 'end' : 'last')));
 

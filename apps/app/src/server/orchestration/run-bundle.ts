@@ -29,23 +29,23 @@ const sweepStale = async (root: string) => {
   const uid = process.getuid?.();
 
   for (const name of names.filter((each) => each.startsWith(BUNDLE_PREFIX))) {
-    const folder = join(root, name);
+    const directory = join(root, name);
 
     // The entry itself, so a link to someone else's folder reads as the link, never its target.
-    const old = await lstat(folder).then(
+    const old = await lstat(directory).then(
       (found) => (uid === undefined || found.uid === uid) && Date.now() - found.mtimeMs > STALE_MS,
       () => false,
     );
 
-    if (old) await rm(folder, { recursive: true, force: true }).catch(() => undefined);
+    if (old) await rm(directory, { recursive: true, force: true }).catch(() => undefined);
   }
 };
 
 // The file goes once its last byte is read, or the reader gives up, so a cut transfer leaves
 // nothing behind and the reply never points at a file already gone.
-const streamThenRemove = (folder: string, path: string) => {
+const streamThenRemove = (directory: string, path: string) => {
   const reader = Bun.file(path).stream().getReader();
-  const remove = () => rm(folder, { recursive: true, force: true });
+  const remove = () => rm(directory, { recursive: true, force: true });
 
   return new ReadableStream<Uint8Array>({
     pull: async (controller) => {
@@ -92,8 +92,8 @@ export const bundleReply = async (repository: string, ref: string, full: boolean
 
   await sweepStale(temp);
 
-  const folder = await mkdtemp(join(temp, `${BUNDLE_PREFIX}bundle-`));
-  const path = join(folder, 'run.bundle');
+  const directory = await mkdtemp(join(temp, `${BUNDLE_PREFIX}bundle-`));
+  const path = join(directory, 'run.bundle');
 
   const made = await git([
     '-C',
@@ -106,12 +106,12 @@ export const bundleReply = async (repository: string, ref: string, full: boolean
   ]);
 
   if (made.code !== 0) {
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
 
     return json(500, { error: "Git couldn't bundle the run's branch. Visor tries again." });
   }
 
-  return new Response(streamThenRemove(folder, path), {
+  return new Response(streamThenRemove(directory, path), {
     headers: { ...securityHeaders(), 'Content-Type': 'application/octet-stream' },
   });
 };
@@ -237,8 +237,8 @@ export const fetchLanded = async (
   request: LinkedRunBundleRequest,
   landing: { repository: string; ref: string; local: string; temp: string },
 ): Promise<Landing | { empty: true } | { unsent: true }> => {
-  const folder = await mkdtemp(join(landing.temp, `${BUNDLE_PREFIX}landing-`));
-  const file = join(folder, 'run.bundle');
+  const directory = await mkdtemp(join(landing.temp, `${BUNDLE_PREFIX}landing-`));
+  const file = join(directory, 'run.bundle');
 
   try {
     for (const full of [false, true]) {
@@ -253,6 +253,6 @@ export const fetchLanded = async (
 
     return { thin: true };
   } finally {
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 };

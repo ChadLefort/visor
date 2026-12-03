@@ -9,7 +9,7 @@ import type { CloneRepository } from './clone';
 const cleanup: string[] = [];
 
 afterEach(async () => {
-  for (const folder of cleanup.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of cleanup.splice(0)) await rm(directory, { recursive: true, force: true });
 });
 
 test('only a host and a path of plain parts make an address Visor clones', () => {
@@ -52,64 +52,64 @@ const git = (cwd: string, ...args: string[]) => {
 };
 
 const localHost = async (origin: string) => {
-  const folder = await realpath(await mkdtemp(join(tmpdir(), 'visor-clone-')));
-  const source = join(folder, 'source');
-  const bare = join(folder, 'bare.git');
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'visor-clone-')));
+  const source = join(directory, 'source');
+  const bare = join(directory, 'bare.git');
 
-  cleanup.push(folder);
-  Bun.spawnSync(['mkdir', '-p', source, join(folder, 'clones')]);
+  cleanup.push(directory);
+  Bun.spawnSync(['mkdir', '-p', source, join(directory, 'clones')]);
   git(source, 'init', '-q', '-b', 'main');
   git(source, 'commit', '-q', '--allow-empty', '-m', 'Start');
-  git(folder, 'clone', '-q', '--bare', source, bare);
+  git(directory, 'clone', '-q', '--bare', source, bare);
 
   const clone: CloneRepository = async (_address, target) => {
-    git(folder, 'clone', '-q', bare, target);
+    git(directory, 'clone', '-q', bare, target);
     git(target, 'remote', 'set-url', 'origin', origin);
   };
 
-  return { folder, cloneFolder: join(folder, 'clones'), clone };
+  return { folder: directory, cloneFolder: join(directory, 'clones'), clone };
 };
 
 const RULES = { home: await realpath(tmpdir()), profile: '/nonexistent-profile' };
 
 const cloneWith =
   (
-    cloneFolder: string,
+    cloneDirectory: string,
     clone: CloneRepository,
     addProject: (path: string) => Promise<unknown> = async () => undefined,
     cloneInto = createCloner(),
   ) =>
   (identity: string) =>
-    cloneInto({ identity, cloneFolder, rules: RULES, clone, addProject });
+    cloneInto({ identity, cloneFolder: cloneDirectory, rules: RULES, clone, addProject });
 
-test('a clone lands in a new folder of the clone folder and becomes a project', async () => {
-  const { cloneFolder, clone } = await localHost('git@github.com:acme/site.git');
+test('a clone lands in a new directory of the clone directory and becomes a project', async () => {
+  const { cloneFolder: cloneDirectory, clone } = await localHost('git@github.com:acme/site.git');
   const added: string[] = [];
 
-  const cloneOf = cloneWith(cloneFolder, clone, async (path) => {
+  const cloneOf = cloneWith(cloneDirectory, clone, async (path) => {
     added.push(path);
   });
 
   const first = await cloneOf('github.com/acme/site');
   const second = await cloneOf('github.com/acme/site');
 
-  expect(first).toBe(join(cloneFolder, 'site'));
-  expect(second).toBe(join(cloneFolder, 'site-2'));
+  expect(first).toBe(join(cloneDirectory, 'site'));
+  expect(second).toBe(join(cloneDirectory, 'site-2'));
   expect(added).toEqual([first, second]);
 });
 
 test('a clone of another repository, or an address Visor refuses, leaves nothing behind', async () => {
-  const { cloneFolder, clone } = await localHost('git@github.com:acme/other.git');
-  const cloneOf = cloneWith(cloneFolder, clone);
+  const { cloneFolder: cloneDirectory, clone } = await localHost('git@github.com:acme/other.git');
+  const cloneOf = cloneWith(cloneDirectory, clone);
 
   await expect(cloneOf('github.com/acme/site')).rejects.toThrow("isn't github.com/acme/site");
   await expect(cloneOf('github.com/-acme/site')).rejects.toThrow("isn't an address Visor clones");
-  expect(await readdir(cloneFolder)).toEqual([]);
+  expect(await readdir(cloneDirectory)).toEqual([]);
 });
 
-test('a folder that was there first, in any case, is never cloned into or removed', async () => {
-  const { cloneFolder } = await localHost('git@github.com:acme/site.git');
-  const own = join(cloneFolder, 'Site');
+test('a directory that was there first, in any case, is never cloned into or removed', async () => {
+  const { cloneFolder: cloneDirectory } = await localHost('git@github.com:acme/site.git');
+  const own = join(cloneDirectory, 'Site');
   const used: string[] = [];
 
   await mkdir(own);
@@ -121,17 +121,17 @@ test('a folder that was there first, in any case, is never cloned into or remove
     throw new Error('fatal: could not read from remote');
   };
 
-  await expect(cloneWith(cloneFolder, failing)('github.com/acme/site')).rejects.toThrow();
+  await expect(cloneWith(cloneDirectory, failing)('github.com/acme/site')).rejects.toThrow();
   expect(await Bun.file(join(own, 'notes.txt')).text()).toBe('mine\n');
   expect(used).not.toContain(own);
-  expect((await readdir(cloneFolder)).sort()).toEqual(['Site']);
+  expect((await readdir(cloneDirectory)).sort()).toEqual(['Site']);
 });
 
 test('two runs that need one repository at once get one clone and one project', async () => {
-  const { cloneFolder, clone } = await localHost('git@github.com:acme/site.git');
+  const { cloneFolder: cloneDirectory, clone } = await localHost('git@github.com:acme/site.git');
   const added: string[] = [];
 
-  const cloneOf = cloneWith(cloneFolder, clone, async (path) => {
+  const cloneOf = cloneWith(cloneDirectory, clone, async (path) => {
     added.push(path);
   });
 
@@ -142,5 +142,5 @@ test('two runs that need one repository at once get one clone and one project', 
 
   expect(second).toBe(first);
   expect(added).toEqual([first]);
-  expect(await readdir(cloneFolder)).toEqual(['site']);
+  expect(await readdir(cloneDirectory)).toEqual(['site']);
 });

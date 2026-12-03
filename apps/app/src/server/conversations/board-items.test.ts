@@ -54,7 +54,7 @@ const open = async () => {
   return { app, site, worktree: join(root, 'worktrees', 'footer'), project, general };
 };
 
-it("reads each conversation's folders from its item, archived or not", async () => {
+it("reads each conversation's directories from its item, archived or not", async () => {
   const { app, site, worktree, project, general } = await open();
   const id = await app.conversations.conversationId(project.key);
 

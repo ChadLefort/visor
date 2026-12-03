@@ -14,11 +14,11 @@ import type { GoogleCredentials } from './config';
 import { createGwsRunner } from './gws';
 import { createGoogleExtension } from './tools';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
@@ -151,21 +151,21 @@ test('takes the gws export as pasted, and turns down anything else', () => {
 
 // Prints its arguments and whether it got a token, as gws would print JSON.
 const fakeGws = async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'gws-'));
-  const binary = join(folder, 'gws');
+  const directory = await mkdtemp(join(tmpdir(), 'gws-'));
+  const binary = join(directory, 'gws');
 
-  folders.push(folder);
+  directories.push(directory);
   await writeFile(
     binary,
-    `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(join(folder, 'cwd'))}, process.cwd());\nconst args = process.argv.slice(2);\nif (args.includes('fail')) { process.stderr.write('Request had insufficient authentication scopes.'); process.exit(1); }\nrequire('node:fs').writeFileSync(${JSON.stringify(join(folder, 'env'))}, process.env.GOOGLE_WORKSPACE_CLI_TOKEN ?? '');\nprocess.stdout.write(JSON.stringify({ args }));\n`,
+    `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(join(directory, 'cwd'))}, process.cwd());\nconst args = process.argv.slice(2);\nif (args.includes('fail')) { process.stderr.write('Request had insufficient authentication scopes.'); process.exit(1); }\nrequire('node:fs').writeFileSync(${JSON.stringify(join(directory, 'env'))}, process.env.GOOGLE_WORKSPACE_CLI_TOKEN ?? '');\nprocess.stdout.write(JSON.stringify({ args }));\n`,
   );
   await chmod(binary, 0o755);
 
   return {
     binary,
-    folder,
-    token: () => readFile(join(folder, 'env'), 'utf8'),
-    cwd: () => readFile(join(folder, 'cwd'), 'utf8'),
+    folder: directory,
+    token: () => readFile(join(directory, 'env'), 'utf8'),
+    cwd: () => readFile(join(directory, 'cwd'), 'utf8'),
   };
 };
 
@@ -226,7 +226,7 @@ test('runs gws with params and a body, handing it the token through its environm
   expect(await gws.token()).toBe('access-1');
 });
 
-test("runs gws in the chat's own folder, so relative paths land there", async () => {
+test("runs gws in the chat's own directory, so relative paths land there", async () => {
   const gws = await fakeGws();
 
   await runTool(gws.binary, { args: ['drive', '+upload', './report.pdf'] }, true, gws.folder);

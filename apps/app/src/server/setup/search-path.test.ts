@@ -4,18 +4,18 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
-import { absoluteFolders, installFolders, searchPath } from './search-path';
+import { absoluteDirectories, installDirectories, searchPath } from './search-path';
 
-test('only absolute PATH folders are searched', () => {
-  expect(absoluteFolders('bin:/usr/bin::./node_modules/.bin:~/bin:/opt/tool')).toEqual([
+test('only absolute PATH directories are searched', () => {
+  expect(absoluteDirectories('bin:/usr/bin::./node_modules/.bin:~/bin:/opt/tool')).toEqual([
     '/usr/bin',
     '/opt/tool',
   ]);
-  expect(absoluteFolders('')).toEqual([]);
+  expect(absoluteDirectories('')).toEqual([]);
 });
 
-test('the search path is PATH first, then the install folders, once each', () => {
-  expect(installFolders('/home/owner', 'linux')).toEqual([
+test('the search path is PATH first, then the install directories, once each', () => {
+  expect(installDirectories('/home/owner', 'linux')).toEqual([
     '/home/owner/.local/bin',
     '/opt/homebrew/bin',
     '/home/linuxbrew/.linuxbrew/bin',
@@ -26,31 +26,31 @@ test('the search path is PATH first, then the install folders, once each', () =>
     '/usr/local/bin',
     join(homedir(), '.local/bin'),
     '/opt/homebrew/bin',
-    ...installFolders(homedir()).filter((folder) => folder.startsWith('/home/linuxbrew')),
+    ...installDirectories(homedir()).filter((directory) => directory.startsWith('/home/linuxbrew')),
   ]);
 });
 
 // On a Mac /home is an automount, so each look in Linuxbrew's folder there waits on it.
-test('a Mac never looks in the Linuxbrew folder', () => {
-  expect(installFolders('/Users/owner', 'darwin')).toEqual([
+test('a Mac never looks in the Linuxbrew directory', () => {
+  expect(installDirectories('/Users/owner', 'darwin')).toEqual([
     '/Users/owner/.local/bin',
     '/opt/homebrew/bin',
     '/usr/local/bin',
   ]);
 });
 
-test('finds a command in a folder added to PATH after Visor started, which Bun.which alone misses', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'pi-search-path-'));
-  const command = join(folder, 'pi-late-command');
+test('finds a command in a directory added to PATH after Visor started, which Bun.which alone misses', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'pi-search-path-'));
+  const command = join(directory, 'pi-late-command');
   const before = process.env.PATH;
 
   await writeFile(command, '#!/bin/sh\n', { mode: 0o755 });
-  process.env.PATH = `${folder}${delimiter}${before ?? ''}`;
+  process.env.PATH = `${directory}${delimiter}${before ?? ''}`;
 
   try {
     expect(Bun.which('pi-late-command', { PATH: searchPath() })).toBe(command);
   } finally {
     process.env.PATH = before;
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 });

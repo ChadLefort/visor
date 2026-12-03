@@ -23,7 +23,7 @@ const composerOf = async (cwd: string, program = 'zsh') => {
       terminals,
       () => ({ streams: new Set(), authorized: async () => true }),
       undefined,
-      async (folder) => folder === '/work/visor',
+      async (directory) => directory === '/work/visor',
     ),
   );
 
@@ -33,7 +33,7 @@ const composerOf = async (cwd: string, program = 'zsh') => {
   };
 };
 
-test("a terminal's folder is offered for file mentions only when Visor already knows it", async () => {
+test("a terminal's directory is offered for file mentions only when Visor already knows it", async () => {
   expect(await composerOf('/work/visor')).toEqual({ folder: '/work/visor', skills: [] });
   expect(await composerOf('/Users/owner/private')).toEqual({ folder: null, skills: [] });
 });

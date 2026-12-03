@@ -13,18 +13,18 @@ import {
 } from './instructions';
 import type { Instructions } from './instructions';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
-const folder = async () => {
+const directory = async () => {
   const path = await mkdtemp(join(tmpdir(), 'visor-instructions-'));
 
-  folders.push(path);
+  directories.push(path);
 
   return path;
 };
@@ -39,7 +39,7 @@ const render = async (
 };
 
 test('a missing file reads as missing, adds nothing to prompts, and a save creates it', async () => {
-  const profile = await folder();
+  const profile = await directory();
   const path = join(profile, 'AGENTS.md');
   const instructions = createInstructions(profile);
 
@@ -61,8 +61,8 @@ test('a missing file reads as missing, adds nothing to prompts, and a save creat
 });
 
 test('saving through a link writes its target and leaves the link in place', async () => {
-  const profile = await folder();
-  const dotfiles = await folder();
+  const profile = await directory();
+  const dotfiles = await directory();
   const path = join(profile, 'AGENTS.md');
   const target = join(dotfiles, 'AGENTS.md');
 
@@ -85,8 +85,8 @@ test('saving through a link writes its target and leaves the link in place', asy
 });
 
 test('a link to a file not made yet creates the file where it points', async () => {
-  const profile = await folder();
-  const dotfiles = await folder();
+  const profile = await directory();
+  const dotfiles = await directory();
   const path = join(profile, 'AGENTS.md');
   const target = join(dotfiles, 'AGENTS.md');
 
@@ -107,7 +107,7 @@ test('a link to a file not made yet creates the file where it points', async () 
 });
 
 test('a file Visor cannot write reads as such, and saving it fails plainly', async () => {
-  const profile = await folder();
+  const profile = await directory();
   const path = join(profile, 'AGENTS.md');
 
   await writeFile(path, 'Locked.\n');
@@ -122,8 +122,8 @@ test('a file Visor cannot write reads as such, and saving it fails plainly', asy
   expect(await readFile(path, 'utf8')).toBe('Locked.\n');
 });
 
-test('a folder where the file should be reads as unreadable and adds nothing', async () => {
-  const profile = await folder();
+test('a directory where the file should be reads as unreadable and adds nothing', async () => {
+  const profile = await directory();
   const path = join(profile, 'AGENTS.md');
 
   await mkdir(path);

@@ -57,7 +57,7 @@ const recorded = (connection: Database) =>
 const migrations = embeddedMigrations();
 
 const recordOf = (list: MigrationMeta[]) =>
-  list.map(({ hash, folderMillis }) => ({ hash, created: folderMillis }));
+  list.map(({ hash, folderMillis: directoryMillis }) => ({ hash, created: directoryMillis }));
 
 const later: MigrationMeta = {
   sql: ['CREATE TABLE `durable_later` (`id` text PRIMARY KEY NOT NULL)'],

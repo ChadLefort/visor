@@ -28,20 +28,20 @@ export type ChatPruneDependencies = FeatureContext & {
   readSettings: () => Promise<SettingsValues>;
   readTurn: (chat: string) => Promise<ChatTurn>;
   remove: (chat: string) => Promise<void>;
-  uncommitted?: (folder: string) => Promise<boolean>;
+  uncommitted?: (directory: string) => Promise<boolean>;
   retained?: () => Promise<ReadonlySet<string>>;
 };
 
-const gone = (folder: string) =>
-  stat(folder).then(
+const gone = (directory: string) =>
+  stat(directory).then(
     () => false,
     (error: unknown) => isMissing(error),
   );
 
-const uncommittedChanges = async (folder: string) => {
-  if (await gone(folder)) return false;
+const uncommittedChanges = async (directory: string) => {
+  if (await gone(directory)) return false;
 
-  const { code, stdout } = await captureGit(['-C', folder, 'status', '--porcelain'], {
+  const { code, stdout } = await captureGit(['-C', directory, 'status', '--porcelain'], {
     stderr: 'ignore',
   });
 

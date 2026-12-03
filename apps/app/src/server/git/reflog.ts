@@ -81,11 +81,11 @@ const readLog = async (path: string, ref: string, entries: Map<string, Entry>) =
   }
 };
 
-const logsUnder = async (root: string, folder: string) => {
+const logsUnder = async (root: string, directory: string) => {
   const found: string[] = [];
 
   try {
-    for await (const path of new Bun.Glob('**').scan({ cwd: join(root, 'logs', folder) })) {
+    for await (const path of new Bun.Glob('**').scan({ cwd: join(root, 'logs', directory) })) {
       found.push(path);
     }
   } catch (error) {
@@ -152,9 +152,9 @@ export const readUndo = async (
 
   await readLog(join(gitDir, 'logs', 'HEAD'), 'HEAD', entries);
 
-  for (const folder of ['refs/heads', DELETED]) {
-    for (const path of await logsUnder(common, folder)) {
-      await readLog(join(common, 'logs', folder, path), `${folder}/${path}`, entries);
+  for (const directory of ['refs/heads', DELETED]) {
+    for (const path of await logsUnder(common, directory)) {
+      await readLog(join(common, 'logs', directory, path), `${directory}/${path}`, entries);
     }
   }
 

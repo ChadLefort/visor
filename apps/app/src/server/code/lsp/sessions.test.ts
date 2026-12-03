@@ -24,7 +24,7 @@ const opened = (limit?: number, idleMs?: number) => {
   return sessions;
 };
 
-const folder = async () => {
+const directory = async () => {
   const path = await mkdtemp(join(tmpdir(), 'pi-lsp-'));
 
   cleanups.push(() => rm(path, { recursive: true, force: true }));
@@ -77,7 +77,7 @@ it('passes messages both ways, and keeps credentials from the server', async () 
   });
 
   const sessions = opened();
-  const { id, messages } = listen(sessions, await folder());
+  const { id, messages } = listen(sessions, await directory());
 
   expect(await sessions.write(id, '{}')).toBe(true);
   await until(() => messages.length === 1);
@@ -86,7 +86,7 @@ it('passes messages both ways, and keeps credentials from the server', async () 
 
 it('says when a server is gone, and refuses messages to it', async () => {
   const sessions = opened();
-  const { id, hasEnded } = listen(sessions, await folder());
+  const { id, hasEnded } = listen(sessions, await directory());
 
   sessions.close(id);
   expect(hasEnded()).toBe(true);
@@ -99,7 +99,7 @@ it('hears about a server that exits on its own', async () => {
   const ended: string[] = [];
 
   sessions.open(
-    await folder(),
+    await directory(),
     { command: [process.execPath, '-e', 'process.exit(0)'] },
     {
       message: () => {},
@@ -113,7 +113,7 @@ it('hears about a server that exits on its own', async () => {
 
 it('makes room by ending the oldest', async () => {
   const sessions = opened(2);
-  const path = await folder();
+  const path = await directory();
   const first = listen(sessions, path);
   const second = listen(sessions, path);
   const third = listen(sessions, path);
@@ -131,7 +131,7 @@ it('gets real type errors out of TypeScript’s own server', async () => {
 
   if (!server) return;
 
-  const path = await folder();
+  const path = await directory();
 
   await writeFile(
     join(path, 'tsconfig.json'),
@@ -182,7 +182,7 @@ const quit = { command: [process.execPath, '-e', 'process.exit(1)'] };
 
 it('says a server stopped by itself, which being closed or making room isn’t', async () => {
   const sessions = opened(1);
-  const path = await folder();
+  const path = await directory();
   const heard: (boolean | undefined)[] = [];
   const listener = { message: () => {}, ended: (exited?: boolean) => void heard.push(exited) };
 
@@ -200,7 +200,7 @@ it('says a server stopped by itself, which being closed or making room isn’t',
 
 it('stops starting one that keeps dying, and doesn’t blame it for the others', async () => {
   const sessions = opened();
-  const path = await folder();
+  const path = await directory();
 
   for (let times = 0; times < 3; times += 1) {
     let gone = false;
@@ -211,7 +211,7 @@ it('stops starting one that keeps dying, and doesn’t blame it for the others',
 
   expect(sessions.keepsStopping(path, quit)).toBe(true);
   expect(sessions.keepsStopping(path, fake)).toBe(false);
-  expect(sessions.keepsStopping(await folder(), quit)).toBe(false);
+  expect(sessions.keepsStopping(await directory(), quit)).toBe(false);
 });
 
 it('ends a server that writes something other than the protocol, however much', async () => {
@@ -221,7 +221,7 @@ it('ends a server that writes something other than the protocol, however much', 
   const messages: string[] = [];
 
   sessions.open(
-    await folder(),
+    await directory(),
     { command: [process.execPath, '-e', noise] },
     {
       message: (message) => messages.push(message),
@@ -236,7 +236,7 @@ it('ends a server that writes something other than the protocol, however much', 
 
 it('kills one that won’t stop when asked', async () => {
   const sessions = opened();
-  const path = await folder();
+  const path = await directory();
   const pidFile = join(path, 'pid');
   const askedFile = join(path, 'asked');
 
@@ -245,7 +245,7 @@ it('kills one that won’t stop when asked', async () => {
     setInterval(() => {}, 1000);`;
 
   const id = sessions.open(
-    await folder(),
+    await directory(),
     { command: [process.execPath, '-e', stubborn] },
     { message: () => {}, ended: () => {} },
   );
@@ -262,7 +262,7 @@ it('kills one that won’t stop when asked', async () => {
 
 it('gives a heavy server the one place, leaving the light ones beside it', async () => {
   const sessions = opened();
-  const path = await folder();
+  const path = await directory();
 
   const start = (server: { command: string[]; light?: boolean; provider?: 'copilot' }) => {
     let ended = false;
@@ -325,7 +325,7 @@ it('adds what a server needs to the safe environment', async () => {
   });
 
   const id = sessions.open(
-    await folder(),
+    await directory(),
     { command: [process.execPath, '-e', script], env: { CARGO_HOME: '/moved' } },
     { message: (text) => messages.push(text), ended: () => {} },
   );
@@ -346,7 +346,7 @@ it('refuses a failed pipe write and ends the session instead of reporting accept
     setInterval(() => {}, 1000);`;
 
   const id = sessions.open(
-    await folder(),
+    await directory(),
     { command: [process.execPath, '-e', script] },
     {
       message: () => ready.resolve(),
@@ -364,7 +364,7 @@ it('refuses a failed pipe write and ends the session instead of reporting accept
 
 it('ends an idle session cleanly without marking it as crashed', async () => {
   const sessions = opened(undefined, 60);
-  const path = await folder();
+  const path = await directory();
   const ended = Promise.withResolvers<boolean | undefined>();
 
   const id = sessions.open(path, fake, {
@@ -380,7 +380,7 @@ it('ends an idle session cleanly without marking it as crashed', async () => {
 
 it('keeps an active session alive past the idle timeout while messages arrive', async () => {
   const sessions = opened(2, 180);
-  const path = await folder();
+  const path = await directory();
   const idleEnded = Promise.withResolvers<boolean | undefined>();
   const activeEnded = Promise.withResolvers<boolean | undefined>();
   const activeMessages: string[] = [];

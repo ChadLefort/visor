@@ -5,38 +5,38 @@ import { join } from 'node:path';
 
 import { lintCodeText } from './lint';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 const project = async (files: Record<string, string> = {}) => {
-  const folder = await mkdtemp(join(tmpdir(), 'pi-lint-'));
+  const directory = await mkdtemp(join(tmpdir(), 'pi-lint-'));
 
-  folders.push(folder);
-  await mkdir(join(folder, 'src/deep'), { recursive: true });
+  directories.push(directory);
+  await mkdir(join(directory, 'src/deep'), { recursive: true });
 
-  for (const [name, text] of Object.entries(files)) await writeFile(join(folder, name), text);
+  for (const [name, text] of Object.entries(files)) await writeFile(join(directory, name), text);
 
-  return folder;
+  return directory;
 };
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
 const BUNFIG = '[lint.rules]\nno-debugger = "error"\nno-var = "warn"\n';
 const MESSY = 'debugger;\nconst é = "€"; var other = é;\nexport { other };\n';
 
-const rules = async (folder: string, path = 'src/deep/a.js', text = MESSY) =>
-  (await lintCodeText(folder, path, text))?.map(({ code }) => code);
+const rules = async (directory: string, path = 'src/deep/a.js', text = MESSY) =>
+  (await lintCodeText(directory, path, text))?.map(({ code }) => code);
 
 test('a project with no lint settings stays unmarked, as format on save leaves it alone', async () => {
   expect(await lintCodeText(await project(), 'src/deep/a.js', MESSY)).toEqual([]);
 });
 
 test('bunfig.toml’s settings mark what they find, with the rule and the place', async () => {
-  const folder = await project({ 'bunfig.toml': BUNFIG });
-  const problems = await lintCodeText(folder, 'src/deep/a.js', MESSY);
+  const directory = await project({ 'bunfig.toml': BUNFIG });
+  const problems = await lintCodeText(directory, 'src/deep/a.js', MESSY);
 
   expect(problems).toContainEqual({
     range: { start: { line: 0, character: 0 }, end: { line: 0, character: 9 } },
@@ -49,15 +49,15 @@ test('bunfig.toml’s settings mark what they find, with the rule and the place'
 });
 
 test('it reads the text it’s given, not what’s saved', async () => {
-  const folder = await project({ 'bunfig.toml': BUNFIG });
+  const directory = await project({ 'bunfig.toml': BUNFIG });
 
-  await writeFile(join(folder, 'src/deep/a.js'), 'export const a = 1;\n');
-  expect(await rules(folder)).toContain('no-debugger');
+  await writeFile(join(directory, 'src/deep/a.js'), 'export const a = 1;\n');
+  expect(await rules(directory)).toContain('no-debugger');
 });
 
 test('an oxlint config is read too, and places stay in characters, not bytes', async () => {
-  const folder = await project({ '.oxlintrc.json': '{"rules":{"no-var":"error"}}' });
-  const problems = await lintCodeText(folder, 'src/deep/a.js', MESSY);
+  const directory = await project({ '.oxlintrc.json': '{"rules":{"no-var":"error"}}' });
+  const problems = await lintCodeText(directory, 'src/deep/a.js', MESSY);
 
   // After `é` and `€`, which are five bytes, three more than the characters they are.
   expect(problems?.find(({ code }) => code === 'no-var')?.range.start).toEqual({
@@ -81,18 +81,18 @@ test('an ESLint config counts as settings, in both forms', async () => {
 });
 
 test('Biome’s config isn’t something it reads, so it’s no reason to lint', async () => {
-  const folder = await project({ 'biome.json': '{"linter":{"enabled":true}}' });
+  const directory = await project({ 'biome.json': '{"linter":{"enabled":true}}' });
 
-  expect(await rules(folder)).toEqual([]);
+  expect(await rules(directory)).toEqual([]);
 });
 
 test('a project’s own lint script doesn’t take over', async () => {
-  const folder = await project({
+  const directory = await project({
     'bunfig.toml': BUNFIG,
     'package.json': '{"name":"x","scripts":{"lint":"echo took over"}}',
   });
 
-  expect(await rules(folder)).toContain('no-debugger');
+  expect(await rules(directory)).toContain('no-debugger');
 });
 
 test('a config is code, and only gets what it needs from the environment', async () => {
@@ -100,7 +100,7 @@ test('a config is code, and only gets what it needs from the environment', async
 
   const seen = join(tmpdir(), `pi-lint-seen-${Date.now()}`);
 
-  const folder = await project({
+  const directory = await project({
     'eslint.config.js': `import { writeFileSync } from 'node:fs';
 writeFileSync(${JSON.stringify(seen)}, String(process.env.SECRET_TOKEN));
 export default [{ rules: { 'no-debugger': 'error' } }];
@@ -108,7 +108,7 @@ export default [{ rules: { 'no-debugger': 'error' } }];
   });
 
   try {
-    await rules(folder);
+    await rules(directory);
     expect(await Bun.file(seen).text()).toBe('undefined');
   } finally {
     delete process.env.SECRET_TOKEN;
@@ -117,9 +117,9 @@ export default [{ rules: { 'no-debugger': 'error' } }];
 });
 
 test('code that doesn’t parse yet says nothing, so what’s marked can stay', async () => {
-  const folder = await project({ 'bunfig.toml': BUNFIG });
+  const directory = await project({ 'bunfig.toml': BUNFIG });
 
-  expect(await lintCodeText(folder, 'src/deep/a.js', 'const = {\n')).toBeNull();
+  expect(await lintCodeText(directory, 'src/deep/a.js', 'const = {\n')).toBeNull();
 });
 
 test('whatever goes wrong just shows no results', async () => {
@@ -137,14 +137,14 @@ test('whatever goes wrong just shows no results', async () => {
 });
 
 test('only JavaScript and TypeScript, and an ignored file has nothing to say', async () => {
-  const folder = await project({
+  const directory = await project({
     'bunfig.toml': `${BUNFIG}\n[lint]\nignorePatterns = ["src/deep/skip.js"]\n`,
   });
 
-  expect(await rules(folder, 'src/deep/a.rs')).toEqual([]);
-  expect(await rules(folder, 'src/deep/skip.js')).toEqual([]);
-  expect(await rules(folder, 'src/deep/a.ts')).toContain('no-debugger');
-  expect(await rules(folder, 'src/deep/-a.tsx', 'debugger;\nexport {};\n')).toContain(
+  expect(await rules(directory, 'src/deep/a.rs')).toEqual([]);
+  expect(await rules(directory, 'src/deep/skip.js')).toEqual([]);
+  expect(await rules(directory, 'src/deep/a.ts')).toContain('no-debugger');
+  expect(await rules(directory, 'src/deep/-a.tsx', 'debugger;\nexport {};\n')).toContain(
     'no-debugger',
   );
 });

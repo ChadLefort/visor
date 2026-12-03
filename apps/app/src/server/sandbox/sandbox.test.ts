@@ -25,11 +25,11 @@ import type { SandboxRule } from './rules';
 import { findSandbox, sandboxExecution, withBlocked } from './shell';
 import { createSandboxedCodingTools } from './tools';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
@@ -37,7 +37,7 @@ const setup = async () => {
   const home = await mkdtemp(join(tmpdir(), 'sandbox-'));
   const profile = join(home, '.config', 'visor');
 
-  folders.push(home);
+  directories.push(home);
   await mkdir(join(profile, 'chats'), { recursive: true });
   await mkdir(join(profile, 'scripts'), { recursive: true });
   await mkdir(join(profile, 'vault'), { recursive: true });
@@ -154,7 +154,7 @@ test('a link to a file that doesn’t exist yet is judged where it points', asyn
   expect(await hidden(rules, 'twice', chats)).toBe(true);
 });
 
-test('a write into new folders behind a link is judged where the link leads', async () => {
+test('a write into new directories behind a link is judged where the link leads', async () => {
   const { profile, rules } = await setup();
   const chats = join(profile, 'chats');
 
@@ -212,21 +212,21 @@ test('memory and Pi’s settings can be read, never written, since the app trust
 test('what runs outside the sandbox on its own can be read, never written', async () => {
   const { home, profile } = await setup();
   const bin = join(home, 'tools', 'bin');
-  const shellFolder = join(home, 'zsh');
+  const shellDirectory = join(home, 'zsh');
 
   const rules = sandboxRules({
     profile,
     home,
     platform: process.platform,
-    shellFolder,
-    searchFolders: [bin, home],
+    shellFolder: shellDirectory,
+    searchDirectories: [bin, home],
   });
 
   for (const path of [
     join(home, '.zshrc'),
     join(home, '.zprofile'),
     join(home, '.bash_profile'),
-    join(shellFolder, '.zshenv'),
+    join(shellDirectory, '.zshenv'),
     join(home, '.gitconfig'),
     join(home, '.config', 'git', 'config'),
     join(home, '.bunfig.toml'),
@@ -247,14 +247,14 @@ test('what runs outside the sandbox on its own can be read, never written', asyn
 test('a sandboxed chat has none of the logins that push or publish as the owner', async () => {
   const { home, profile } = await setup();
   const agentSocket = join(home, 'agent', 'ssh.sock');
-  const runtimeFolder = join(home, 'run');
+  const runtimeDirectory = join(home, 'run');
 
   const rules = sandboxRules({
     profile,
     home,
     platform: process.platform,
     agentSocket,
-    runtimeFolder,
+    runtimeFolder: runtimeDirectory,
   });
 
   for (const path of [
@@ -269,15 +269,15 @@ test('a sandboxed chat has none of the logins that push or publish as the owner'
     join(home, '.aws', 'credentials'),
     join(home, '.kube', 'config'),
     agentSocket,
-    join(runtimeFolder, 'bus'),
-    join(runtimeFolder, 'keyring', 'ssh'),
+    join(runtimeDirectory, 'bus'),
+    join(runtimeDirectory, 'keyring', 'ssh'),
   ]) {
     expect([path, hiddenBy(rules, path)]).toEqual([path, true]);
   }
 
   expect(accessTo(rules, join(home, '.gitconfig'))).toBe('read');
   expect(accessTo(rules, join(home, '.docker', 'contexts', 'meta.json'))).toBe('open');
-  expect(accessTo(rules, join(runtimeFolder, 'app', 'socket'))).toBe('open');
+  expect(accessTo(rules, join(runtimeDirectory, 'app', 'socket'))).toBe('open');
 });
 
 test('Claude Code’s and Bitwarden’s data stay hidden wherever their variables put them', async () => {
@@ -750,7 +750,7 @@ test.skipIf(sandbox?.kind !== 'seatbelt')(
 );
 
 test.skipIf(!sandbox)(
-  'a protected file stays protected when a command renames a folder above it or links to it',
+  'a protected file stays protected when a command renames a directory above it or links to it',
   async () => {
     const { home, profile, rules } = await setup();
     const moved = join(home, 'moved');
@@ -841,7 +841,7 @@ test.skipIf(!sandbox)(
   },
 );
 
-test('a folder a command may only read never opens what the rules hide inside it', async () => {
+test('a directory a command may only read never opens what the rules hide inside it', async () => {
   const { home, rules } = await setup();
   const execution = { command: 'true', cwd: home, env: {}, inheritEnv: true };
 
@@ -967,7 +967,7 @@ test.skipIf(!sandbox)(
   },
 );
 
-test("a link put in the chats folder's place opens nothing it points at", async () => {
+test("a link put in the chats directory's place opens nothing it points at", async () => {
   const { profile, rules } = await setup();
   const chats = join(profile, 'chats');
 
@@ -989,7 +989,7 @@ test("a link put in the chats folder's place opens nothing it points at", async 
 });
 
 test.skipIf(!sandbox)(
-  "a sandboxed command can't swap the chats folder for a link to read the profile around it",
+  "a sandboxed command can't swap the chats directory for a link to read the profile around it",
   async () => {
     const { home, profile, rules } = await setup();
     const chats = join(profile, 'chats');

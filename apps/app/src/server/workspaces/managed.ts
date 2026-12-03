@@ -10,7 +10,7 @@ import { workspaceHost } from '@visor/shared/cli/managed-workspace';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import type { Ticket, TicketService, WorkspaceRuntime } from '@visor/shared/types';
 
-import { worktreeFolderOf } from '~/server/chats/projects';
+import { worktreeDirectoryOf } from '~/server/chats/projects';
 import { profilePaths } from '~/server/database/profile-paths';
 import { captureGit } from '~/server/processes/git';
 import type { Config } from '~/server/runtime/config';
@@ -231,11 +231,11 @@ const canonical = (path: string) =>
 const worktreeHolder = async (
   options: WorkspaceOptions,
   owner: ConversationId,
-  folder: string,
+  directory: string,
   context: Context,
 ) => {
   const harness = options.harness();
-  const target = await canonical(folder);
+  const target = await canonical(directory);
   const tickets = (await harness.snapshot(BoardDoc, options.root().id, context))?.tickets ?? {};
 
   const holders = await Promise.all(
@@ -289,7 +289,7 @@ const prepareInput = async (
 ) => {
   const settings = await options.settings();
 
-  const root = await worktreeFolderOf(
+  const root = await worktreeDirectoryOf(
     options.harness(),
     options.root(),
     context,

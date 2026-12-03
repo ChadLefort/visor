@@ -35,13 +35,13 @@ const open = async (
   models = createFixtureModels(),
   options: Pick<ApplicationOptions, 'desktopBrowsers'> = {},
 ) => {
-  const folder = await mkdtemp(join(tmpdir(), 'pi-archive-'));
-  const config = { ...loadConfig({}), database: join(folder, 'state.sqlite') };
+  const directory = await mkdtemp(join(tmpdir(), 'pi-archive-'));
+  const config = { ...loadConfig({}), database: join(directory, 'state.sqlite') };
   let app = await openFixtureApplication({ config, modelOptions: models.options, ...options });
 
   cleanup.push(async () => {
     await app.close();
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   });
 
   const find = async (key: string) =>

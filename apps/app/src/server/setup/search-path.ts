@@ -2,25 +2,25 @@ import { delimiter, isAbsolute, join } from 'node:path';
 
 import { homeDirectory } from '~/server/runtime/home';
 
-export const userBinFolder = (home = homeDirectory()) => join(home, '.local/bin');
+export const userBinDirectory = (home = homeDirectory()) => join(home, '.local/bin');
 
 /**
  * Where user installs, Homebrew and Linuxbrew put commands, which an app opened from the Dock has no
  * PATH for. Linuxbrew's folder is only looked in on Linux: on a Mac /home is an automount, and every
  * look there waits on it for tens of milliseconds, finding nothing.
  */
-export const installFolders = (home = homeDirectory(), platform = process.platform) => [
-  userBinFolder(home),
+export const installDirectories = (home = homeDirectory(), platform = process.platform) => [
+  userBinDirectory(home),
   '/opt/homebrew/bin',
   ...(platform === 'linux' ? ['/home/linuxbrew/.linuxbrew/bin'] : []),
   '/usr/local/bin',
 ];
 
 // A relative folder would find a project's own file wherever Visor started, and `Bun.which` follows one.
-export const absoluteFolders = (path = process.env.PATH ?? '') =>
-  path.split(delimiter).filter((folder) => isAbsolute(folder));
+export const absoluteDirectories = (path = process.env.PATH ?? '') =>
+  path.split(delimiter).filter((directory) => isAbsolute(directory));
 
 export const searchPath = (path?: string) =>
-  [...new Set([...absoluteFolders(path), ...installFolders()])].join(delimiter);
+  [...new Set([...absoluteDirectories(path), ...installDirectories()])].join(delimiter);
 
 export const which = (name: string) => Bun.which(name, { PATH: searchPath() }) ?? undefined;

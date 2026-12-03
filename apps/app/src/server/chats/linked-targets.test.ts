@@ -11,22 +11,32 @@ const SELF = 'https://visor-mini.example.test';
 const TOWER = { url: 'https://visor-tower.example.test', name: 'Tower' };
 const STUDIO = { url: 'https://visor-studio.example.test', name: 'Studio' };
 const ATTIC = { url: 'https://visor-attic.example.test', name: 'Attic' };
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   mock.restore();
 
-  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of directories.splice(0)) {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 const checkout = async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-targets-'));
+  const directory = await mkdtemp(join(tmpdir(), 'visor-targets-'));
 
-  folders.push(folder);
-  Bun.spawnSync(['git', 'init', '-q', folder]);
-  Bun.spawnSync(['git', '-C', folder, 'remote', 'add', 'origin', 'git@github.com:acme/site.git']);
+  directories.push(directory);
+  Bun.spawnSync(['git', 'init', '-q', directory]);
+  Bun.spawnSync([
+    'git',
+    '-C',
+    directory,
+    'remote',
+    'add',
+    'origin',
+    'git@github.com:acme/site.git',
+  ]);
 
-  return folder;
+  return directory;
 };
 
 const targets = (asked: string[]) => {

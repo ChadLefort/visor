@@ -38,7 +38,7 @@ export type WatchTiming = { retry: number; tries: number };
 export const WATCH_TIMING: WatchTiming = { retry: WATCH_RETRY_MS, tries: WATCH_TRIES };
 
 export const watchUnavailable = () =>
-  new WorkflowControlError('unavailable', 'Visor could not watch this folder for changes.');
+  new WorkflowControlError('unavailable', 'Visor could not watch this directory for changes.');
 
 export class WatchStopped extends Error {
   constructor() {

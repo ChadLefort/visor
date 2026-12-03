@@ -22,7 +22,7 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-const folder = async () => {
+const directory = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-immich-faces-'));
 
   cleanup.push(() => rm(root, { recursive: true, force: true }));
@@ -162,7 +162,7 @@ const open = (where: string, fake: ReturnType<typeof fakeImmich>) =>
 const asked = (requests: string[]) => requests.filter((path) => path.startsWith('/api/faces'));
 
 test("an album's photos carry their faces' focus, kept on disk and never asked again", async () => {
-  const where = await folder();
+  const where = await directory();
   const fake = fakeImmich();
   const immich = open(where, fake);
   const photos = await immich.assets(ALBUM);
@@ -194,7 +194,7 @@ test("an album's photos carry their faces' focus, kept on disk and never asked a
 });
 
 test("recent photos carry their faces' focus as album photos do", async () => {
-  const immich = open(await folder(), fakeImmich());
+  const immich = open(await directory(), fakeImmich());
 
   expect(await immich.recent()).toEqual([
     { id: asset(1), focus: [0.764, 0.185] },
@@ -207,7 +207,7 @@ test("recent photos carry their faces' focus as album photos do", async () => {
 test('a key without face.read still lists the photos, and stops asking after the first refusal', async () => {
   // More photos than are asked about at once, so asking on after the refusal would show.
   const fake = fakeImmich({ facesStatus: 403, photos: 12 });
-  const immich = open(await folder(), fake);
+  const immich = open(await directory(), fake);
 
   expect(immich.facesRefused()).toBe(false);
 
@@ -222,13 +222,13 @@ test('a key without face.read still lists the photos, and stops asking after the
 
 test('Settings learns at once that the key lacks face.read, and when it has it', async () => {
   const fake = fakeImmich({ facesStatus: 403 });
-  const immich = open(await folder(), fake);
+  const immich = open(await directory(), fake);
 
   expect((await immich.settings()).status).toEqual({ connected: true, albums: 0 });
   expect(immich.facesRefused()).toBe(true);
   expect(asked(fake.requests)).toEqual([`/api/faces?id=${asset(1)}`]);
 
-  const granted = open(await folder(), fakeImmich());
+  const granted = open(await directory(), fakeImmich());
 
   await granted.settings();
   expect(granted.facesRefused()).toBe(false);
@@ -239,7 +239,7 @@ test('one photo failing to answer is skipped, not the rest, and asked again less
   const time = { now: 1_000_000 };
 
   const cache = createFaceCache({
-    folder: await folder(),
+    folder: await directory(),
     client: fakeClient(fake),
     subject: async () => undefined,
     now: () => time.now,
@@ -280,7 +280,7 @@ test("a photo without faces is cropped around its subject, worked out once for t
   const looked: string[] = [];
 
   const cache = createFaceCache({
-    folder: await folder(),
+    folder: await directory(),
     client: fakeClient(fake),
     subject: async (id) => {
       looked.push(id);
@@ -323,7 +323,7 @@ test("a photo with no subject that stands out, or one that can't be read, gets t
   let tries = 0;
 
   const cache = createFaceCache({
-    folder: await folder(),
+    folder: await directory(),
     client: fakeClient(fake),
     subject: async (id) => {
       if (id === asset(3)) return undefined;
@@ -356,7 +356,7 @@ test("a photo with no subject that stands out, or one that can't be read, gets t
 });
 
 test('a photo without faces is asked about again a day later; one with faces is not', async () => {
-  const where = await folder();
+  const where = await directory();
   const fake = fakeImmich();
   const time = { now: 1_000_000 };
 
@@ -396,7 +396,7 @@ test('a slow Immich holds the list back only so long; its faces arrive by the ne
   const release = Promise.withResolvers<void>();
 
   const cache = createFaceCache({
-    folder: await folder(),
+    folder: await directory(),
     budgetMs: 20,
     client: {
       faces: async () => {
@@ -421,7 +421,7 @@ test('working out subjects never holds the list back, and a photo waiting for on
   const release = Promise.withResolvers<undefined>();
 
   const cache = createFaceCache({
-    folder: await folder(),
+    folder: await directory(),
     budgetMs: 5000,
     client: fakeClient(fakeImmich()),
     subject: () => release.promise,

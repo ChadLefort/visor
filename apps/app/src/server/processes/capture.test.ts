@@ -22,7 +22,7 @@ it('passes arguments through exactly, never through a shell', async () => {
   expect(result.stdout).toBe(`${awkward.join('|')}|`);
 });
 
-it('feeds input, uses the folder and environment it is given, and can drop stderr', async () => {
+it('feeds input, uses the directory and environment it is given, and can drop stderr', async () => {
   const result = await capture(sh('cat; pwd; printf "$PROBE"; printf noise >&2'), {
     input: 'in\n',
     cwd: '/',

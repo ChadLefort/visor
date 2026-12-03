@@ -137,7 +137,7 @@ const parse = <S extends z.core.$ZodType>(text: string, schema: S) =>
 const message = (stderr: string) =>
   Bun.stripANSI(stderr).trim().split('\n')[0]?.slice(0, 200) || 'Bitwarden CLI failed.';
 
-export const createVault = ({ config, folder, binary }: VaultOptions): Vault => {
+export const createVault = ({ config, folder: directory, binary }: VaultOptions): Vault => {
   let session: string | undefined;
   let syncedAt = 0;
   let queue: Promise<unknown> = Promise.resolve();
@@ -162,7 +162,7 @@ export const createVault = ({ config, folder, binary }: VaultOptions): Vault => 
       env: {
         PATH: searchPath(),
         HOME: homeDirectory(),
-        BITWARDENCLI_APPDATA_DIR: folder,
+        BITWARDENCLI_APPDATA_DIR: directory,
         NO_COLOR: '1',
         ...(session ? { BW_SESSION: session } : {}),
         ...env,

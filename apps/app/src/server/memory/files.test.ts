@@ -7,11 +7,11 @@ import { entriesOf, joinEntries } from '@visor/shared/agents/memory';
 
 import { createMemoryFiles } from './files';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
@@ -27,36 +27,36 @@ test('entries are separated by a blank line, and one never splits on its own', (
   );
 });
 
-test('a link a chat leaves in the memory folder is never followed, to read or to write', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'pi-memory-links-'));
-  const secret = join(folder, '..', `${folder.split('/').at(-1)}-secret.json`);
+test('a link a chat leaves in the memory directory is never followed, to read or to write', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'pi-memory-links-'));
+  const secret = join(directory, '..', `${directory.split('/').at(-1)}-secret.json`);
 
-  folders.push(folder, secret);
+  directories.push(directory, secret);
   await writeFile(secret, '{"token":"secret"}');
-  await symlink(secret, join(folder, 'SOUL.md'));
-  await symlink(secret, join(folder, 'MEMORY.md.tmp'));
+  await symlink(secret, join(directory, 'SOUL.md'));
+  await symlink(secret, join(directory, 'MEMORY.md.tmp'));
 
-  const files = createMemoryFiles(folder);
+  const files = createMemoryFiles(directory);
 
   expect(await files.read('soul')).toBe('');
 
   await files.update('memory', () => 'Likes tea.');
   expect(await readFile(secret, 'utf8')).toBe('{"token":"secret"}');
   expect(await files.read('memory')).toBe('Likes tea.');
-  expect((await readdir(folder)).filter((name) => name.endsWith('.tmp'))).toEqual([
+  expect((await readdir(directory)).filter((name) => name.endsWith('.tmp'))).toEqual([
     'MEMORY.md.tmp',
   ]);
 });
 
 test('a memory file that fails to read is never overwritten, and a missing one starts empty', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-memory-unreadable-'));
-  const memory = join(folder, 'MEMORY.md');
+  const directory = await mkdtemp(join(tmpdir(), 'visor-memory-unreadable-'));
+  const memory = join(directory, 'MEMORY.md');
 
-  folders.push(folder);
+  directories.push(directory);
   await writeFile(memory, 'Has a dog named Fig.\n');
   await chmod(memory, 0o000);
 
-  const files = createMemoryFiles(folder);
+  const files = createMemoryFiles(directory);
 
   expect(await files.read('memory')).toBe('');
   await expect(
@@ -66,15 +66,15 @@ test('a memory file that fails to read is never overwritten, and a missing one s
   expect(await readFile(memory, 'utf8')).toBe('Has a dog named Fig.\n');
 
   await files.update('user', (text) => joinEntries([...entriesOf(text), 'Likes tea.']));
-  expect(await readFile(join(folder, 'USER.md'), 'utf8')).toBe('Likes tea.\n');
+  expect(await readFile(join(directory, 'USER.md'), 'utf8')).toBe('Likes tea.\n');
 });
 
 test('changes saved at once all land, one after another', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'pi-memory-queue-'));
+  const directory = await mkdtemp(join(tmpdir(), 'pi-memory-queue-'));
 
-  folders.push(folder);
+  directories.push(directory);
 
-  const files = createMemoryFiles(folder);
+  const files = createMemoryFiles(directory);
   const facts = ['Has a dog named Fig.', 'Likes tea.', 'Walks at noon.'];
 
   await Promise.all(
@@ -92,11 +92,11 @@ test('changes saved at once all land, one after another', async () => {
 });
 
 test("every project's memory has its own file, apart from the bot's and the shared one", async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'pi-memory-projects-'));
+  const directory = await mkdtemp(join(tmpdir(), 'pi-memory-projects-'));
 
-  folders.push(folder);
+  directories.push(directory);
 
-  const files = createMemoryFiles(folder);
+  const files = createMemoryFiles(directory);
 
   await files.update('projects', () => 'Never push the default branch.');
   await files.update('/work/turret', () => 'Tests run with bun.');
@@ -106,15 +106,15 @@ test("every project's memory has its own file, apart from the bot's and the shar
   expect(await files.read('/work/turret')).toBe('Tests run with bun.');
   expect(await files.read('/home/turret')).toBe('Deploys from main.');
   expect(await files.read('memory')).toBe('');
-  expect(await readFile(join(folder, 'PROJECTS.md'), 'utf8')).toBe(
+  expect(await readFile(join(directory, 'PROJECTS.md'), 'utf8')).toBe(
     'Never push the default branch.\n',
   );
 
-  const kept = await readdir(join(folder, 'projects'));
+  const kept = await readdir(join(directory, 'projects'));
 
   expect(kept).toHaveLength(2);
   expect(kept.every((name) => /^turret-[0-9a-f]{8}$/.test(name))).toBe(true);
-  expect(files.path('/work/../etc')).toStartWith(join(folder, 'projects'));
+  expect(files.path('/work/../etc')).toStartWith(join(directory, 'projects'));
 
   await expect(files.update('/work/turret', () => 'x'.repeat(2201))).rejects.toThrow(
     "turret's memory is limited to 2200 characters",

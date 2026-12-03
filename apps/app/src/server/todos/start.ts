@@ -19,7 +19,7 @@ import { workflowChoices } from '@visor/shared/workflow/workflow-config';
 import { ownerOf } from '~/server/auth/owner';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { ChatStarter } from '~/server/chats/actions';
-import { projectFolders } from '~/server/chats/projects';
+import { projectDirectories } from '~/server/chats/projects';
 import { checkoutOf } from '~/server/chats/repository-identity';
 import { JiraIntakeError } from '~/server/jira/intake';
 import { startJiraTicket } from '~/server/jira/runtime';
@@ -468,8 +468,8 @@ const withoutDeletedTask = async (options: TodoStartOptions, todo: Todo, run: Ru
 const startHere = async (options: TodoStartOptions, pressed: Todo, pressedRun: Run) => {
   const { todo, run } = await withoutDeletedTask(options, pressed, pressedRun);
 
-  const folders = await projectFolders(options.harness(), options.root(), run.context);
-  const refusal = todoStartRefusal(todo, folders);
+  const directories = await projectDirectories(options.harness(), options.root(), run.context);
+  const refusal = todoStartRefusal(todo, directories);
 
   if (refusal) throw invalid(refusal);
 
@@ -584,7 +584,7 @@ const peerDependencies = (options: TodoStartOptions) => ({
   name: (url: string) => options.peers?.other(url)?.name ?? url,
   projectFor: async (repository: string) =>
     checkoutOf(
-      await projectFolders(options.harness(), options.root(), options.context),
+      await projectDirectories(options.harness(), options.root(), options.context),
       repository,
     ),
   catchUp: async (record: SyncRecord) => {

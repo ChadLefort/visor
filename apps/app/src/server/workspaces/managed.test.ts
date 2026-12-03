@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { defaultWorktreeFolder } from '@visor/shared/projects/projects';
+import { defaultWorktreeDirectory } from '@visor/shared/projects/projects';
 
 import type { Application } from '~/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
@@ -44,7 +44,7 @@ const repository = async (name: string, parent: string) => {
   return path;
 };
 
-test('names worktrees after their branch and never borrows another repository’s folder', async () => {
+test('names worktrees after their branch and never borrows another repository’s directory', async () => {
   const parent = await mkdtemp(join(tmpdir(), 'visor-worktrees-'));
 
   directories.push(parent);
@@ -84,7 +84,7 @@ const fakeCli = () => {
       urls: ['http://10.0.1.2:3100'],
     }),
     stop: async (workspace) => {
-      if (!(await isFolder(workspace))) {
+      if (!(await isDirectory(workspace))) {
         throw new ManagedError(`git rev-parse failed in ${workspace}`);
       }
 
@@ -102,7 +102,7 @@ const fakeCli = () => {
   return { cli, calls };
 };
 
-const isFolder = (path: string) =>
+const isDirectory = (path: string) =>
   stat(path).then(
     (info) => info.isDirectory(),
     () => false,
@@ -164,12 +164,12 @@ const openApp = async (parent: string, cli: ManagedCli) => {
 test('a branch another listed item has checked out is refused until that item is removed', async () => {
   const parent = await mkdtemp(join(tmpdir(), 'visor-worktree-holder-'));
   const site = await repository('site', parent);
-  const folder = join(defaultWorktreeFolder(site), 'PROJ-1-fix-header');
+  const directory = join(defaultWorktreeDirectory(site), 'PROJ-1-fix-header');
   const { cli, calls } = fakeCli();
   const { app, config, ticket } = await openApp(parent, cli);
 
-  git(site, 'worktree', 'add', '-q', '-b', 'PROJ-1-fix-header', folder);
-  await ticket('PROJ-1', { sourceRepo: site, workspace: folder, branch: 'PROJ-1-fix-header' });
+  git(site, 'worktree', 'add', '-q', '-b', 'PROJ-1-fix-header', directory);
+  await ticket('PROJ-1', { sourceRepo: site, workspace: directory, branch: 'PROJ-1-fix-header' });
 
   const second = await ticket('PROJ-2');
 
@@ -198,17 +198,17 @@ test('a branch another listed item has checked out is refused until that item is
 
   await app.chats.remove('PROJ-1');
 
-  expect((await prepare()).workspace).toBe(folder);
+  expect((await prepare()).workspace).toBe(directory);
   expect(calls).toEqual(['prepare PROJ-1-fix-header']);
 
   // Its pushes go through Visor's pre-push hook, and the source checkout keeps its own hooks.
-  expect(git(folder, 'config', '--worktree', 'core.hooksPath').stdout.toString()).toContain(
+  expect(git(directory, 'config', '--worktree', 'core.hooksPath').stdout.toString()).toContain(
     'visor-hooks',
   );
   expect(git(site, 'config', 'core.hooksPath').exitCode).toBe(1);
 });
 
-test("a project's own worktree folder takes the place of the default one", async () => {
+test("a project's own worktree directory takes the place of the default one", async () => {
   const parent = await realpath(await mkdtemp(join(tmpdir(), 'visor-project-worktrees-')));
   const site = await repository('site', parent);
   const own = join(parent, 'site-worktrees');
@@ -250,7 +250,7 @@ test("a project's own worktree folder takes the place of the default one", async
   expect(prepared.workspace).toBe(join(own, 'PROJ-3-own-folder'));
 });
 
-test('Remove finishes once the worktree folder of an item with dev servers is gone', async () => {
+test('Remove finishes once the worktree directory of an item with dev servers is gone', async () => {
   const parent = await mkdtemp(join(tmpdir(), 'visor-worktree-gone-'));
   const { cli, calls } = fakeCli();
   const { app, ticket } = await openApp(parent, cli);
@@ -275,7 +275,7 @@ test('Remove finishes once the worktree folder of an item with dev servers is go
 
 test('closing while dev servers start waits for them, then stops them', async () => {
   const parent = await mkdtemp(join(tmpdir(), 'visor-worktree-closing-'));
-  const folder = await repository('starting', parent);
+  const directory = await repository('starting', parent);
   const { cli, calls } = fakeCli();
   const { app, config, ticket } = await openApp(parent, cli);
   const launched = Promise.withResolvers<{ services: [] }>();
@@ -283,7 +283,7 @@ test('closing while dev servers start waits for them, then stops them', async ()
 
   const owner = await ticket('PROJ-1', {
     sourceRepo: parent,
-    workspace: folder,
+    workspace: directory,
     services: ['web'],
   });
 
@@ -314,7 +314,7 @@ test('closing while dev servers start waits for them, then stops them', async ()
   launched.resolve({ services: [] });
   await Promise.all([starting, closing]);
 
-  expect(calls).toEqual([`stop ${folder}`]);
+  expect(calls).toEqual([`stop ${directory}`]);
 });
 
 const modeFixture = async (mode: 'host' | 'container') => {
@@ -325,7 +325,7 @@ const modeFixture = async (mode: 'host' | 'container') => {
   const starts: Parameters<ManagedCli['start']>[0][] = [];
   const { app, config, ticket } = await openApp(parent, cli);
   const owner = await ticket('PROJ-1', undefined, mode);
-  const folder = join(defaultWorktreeFolder(site), 'change');
+  const directory = join(defaultWorktreeDirectory(site), 'change');
 
   const workspaces = createWorkspaces({
     config,
@@ -337,9 +337,9 @@ const modeFixture = async (mode: 'host' | 'container') => {
       services: async () => [{ id: 'web', kind: 'client', dependencies: [], setupFiles: [] }],
       prepare: async (input) => {
         requests.push(input);
-        git(site, 'worktree', 'add', '-q', '-b', input.branch, folder);
+        git(site, 'worktree', 'add', '-q', '-b', input.branch, directory);
 
-        return { workspace: folder, branch: input.branch, baseCommit: 'abc123' };
+        return { workspace: directory, branch: input.branch, baseCommit: 'abc123' };
       },
       start: async (input) => {
         starts.push(input);
@@ -369,14 +369,22 @@ const modeFixture = async (mode: 'host' | 'container') => {
       BACKGROUND_CONTEXT,
     );
 
-  return { app, site, owner, workspaces, prepare, requests, starts, calls, folder };
+  return { app, site, owner, workspaces, prepare, requests, starts, calls, folder: directory };
 };
 
 test.each(['host', 'container'] as const)(
   '%s mode is fixed at preparation and controls ports and cleanup',
   async (mode) => {
-    const { app, owner, workspaces, prepare, requests, starts, calls, folder } =
-      await modeFixture(mode);
+    const {
+      app,
+      owner,
+      workspaces,
+      prepare,
+      requests,
+      starts,
+      calls,
+      folder: directory,
+    } = await modeFixture(mode);
 
     await prepare();
     expect(requests[0]?.mode).toBe(mode);
@@ -410,40 +418,49 @@ test.each(['host', 'container'] as const)(
     await workspaces.close();
     expect((await app.conversations.snapshot('PROJ-1')).ticket.services).toBeUndefined();
     expect((await app.conversations.snapshot('PROJ-1')).ticket.container).toBeUndefined();
-    expect(calls).toEqual([`stop ${folder}`]);
+    expect(calls).toEqual([`stop ${directory}`]);
     await app.chats.remove('PROJ-1');
-    expect(calls.at(-1)).toBe(`${mode === 'container' ? 'remove' : 'stop'} ${folder}`);
+    expect(calls.at(-1)).toBe(`${mode === 'container' ? 'remove' : 'stop'} ${directory}`);
   },
 );
 
 test('a prepared container with no services starts and stops on shutdown', async () => {
-  const { app, prepare, starts, workspaces, calls, folder } = await modeFixture('container');
+  const {
+    app,
+    prepare,
+    starts,
+    workspaces,
+    calls,
+    folder: directory,
+  } = await modeFixture('container');
 
   await prepare([]);
   expect((await app.conversations.snapshot('PROJ-1')).ticket.container).toEqual({
     project: 'bookshop-proj-1',
   });
   expect((await app.conversations.snapshot('PROJ-1')).ticket.services).toBeUndefined();
-  expect(starts).toEqual([{ workspace: folder, mode: 'container', services: [], host: 'proj-1' }]);
+  expect(starts).toEqual([
+    { workspace: directory, mode: 'container', services: [], host: 'proj-1' },
+  ]);
   await workspaces.close();
-  expect(calls).toEqual([`stop ${folder}`]);
+  expect(calls).toEqual([`stop ${directory}`]);
 });
 
 test('Stop leaves a container running like host services, and Remove deletes one without requested services', async () => {
   const parent = await mkdtemp(join(tmpdir(), 'pi-container-stop-'));
   const { cli, calls } = fakeCli();
   const { app, ticket } = await openApp(parent, cli);
-  const folder = await repository('container', parent);
+  const directory = await repository('container', parent);
 
   await ticket('PROJ-1', {
     sourceRepo: parent,
-    workspace: folder,
+    workspace: directory,
     services: [],
     mode: 'container',
   });
   await ticket('PROJ-2', {
     sourceRepo: parent,
-    workspace: folder,
+    workspace: directory,
     services: ['web'],
     mode: 'host',
   });
@@ -451,7 +468,7 @@ test('Stop leaves a container running like host services, and Remove deletes one
   await app.conversations.stop('PROJ-2');
   expect(calls).toEqual([]);
   await app.chats.remove('PROJ-1');
-  expect(calls).toEqual([`remove ${folder}`]);
+  expect(calls).toEqual([`remove ${directory}`]);
 });
 
 test('closing during container preparation waits, and a failed one removes what it started', async () => {
@@ -462,7 +479,7 @@ test('closing during container preparation waits, and a failed one removes what 
   const owner = await ticket('PROJ-1');
   const entered = Promise.withResolvers<void>();
   const finish = Promise.withResolvers<void>();
-  const folder = join(defaultWorktreeFolder(site), 'change');
+  const directory = join(defaultWorktreeDirectory(site), 'change');
 
   await app.harness.commit(async (tx) => {
     (await requireItem(tx, owner)).workspaceRuntime = 'container';
@@ -476,7 +493,7 @@ test('closing during container preparation waits, and a failed one removes what 
     cliFor: () => ({
       ...cli,
       prepare: async () => {
-        await mkdir(folder, { recursive: true });
+        await mkdir(directory, { recursive: true });
         entered.resolve();
         await finish.promise;
         throw new Error('install failed');
@@ -506,25 +523,25 @@ test('closing during container preparation waits, and a failed one removes what 
   finish.resolve();
   expect(await failed).toEqual(new Error('install failed'));
   await closing;
-  expect(calls).toEqual([`remove ${folder}`]);
+  expect(calls).toEqual([`remove ${directory}`]);
   // Nothing stays claimed, so the runtime can change before the next try.
   expect(await app.harness.snapshot(WorkspaceDoc, owner, BACKGROUND_CONTEXT)).not.toHaveProperty(
     'workspace',
   );
   await app.chats.remove('PROJ-1');
-  expect(calls).toEqual([`remove ${folder}`]);
+  expect(calls).toEqual([`remove ${directory}`]);
 });
 
 test.each([false, true])(
-  'retrying a failed container prepare on another branch removes both claims (missing folder: %s)',
+  'retrying a failed container prepare on another branch removes both claims (missing directory: %s)',
   async (missing) => {
     const parent = await mkdtemp(join(tmpdir(), 'pi-container-retry-'));
     const site = await repository('site', parent);
     const { cli, calls } = fakeCli();
     const { app, config, ticket } = await openApp(parent, cli);
     const owner = await ticket('PROJ-1', undefined, 'container');
-    const first = join(defaultWorktreeFolder(site), 'first');
-    const second = join(defaultWorktreeFolder(site), 'second');
+    const first = join(defaultWorktreeDirectory(site), 'first');
+    const second = join(defaultWorktreeDirectory(site), 'second');
 
     const workspaces = createWorkspaces({
       config,
@@ -551,7 +568,7 @@ test.each([false, true])(
         remove: async (workspace) => {
           const result = await cli.remove(workspace);
 
-          if (!(await isFolder(workspace))) throw new Error('checkout missing');
+          if (!(await isDirectory(workspace))) throw new Error('checkout missing');
 
           return result;
         },
@@ -617,17 +634,17 @@ test('a ticket linked after preparing keeps the name the worktree started with',
 });
 
 test('an unfinished claim in another runtime is removed before preparing in the new one', async () => {
-  const { app, owner, prepare, requests, calls, folder } = await modeFixture('host');
+  const { app, owner, prepare, requests, calls, folder: directory } = await modeFixture('host');
 
   await app.harness.commit(async (tx) => {
     Object.assign(await tx.doc(WorkspaceDoc, owner), {
-      sourceRepo: folder,
-      workspace: folder,
+      sourceRepo: directory,
+      workspace: directory,
       mode: 'container',
     });
   }, BACKGROUND_CONTEXT);
   await prepare();
-  expect(calls[0]).toBe(`remove ${folder}`);
+  expect(calls[0]).toBe(`remove ${directory}`);
   expect(requests[0]?.mode).toBe('host');
 });
 
@@ -676,17 +693,17 @@ test('phone refuses the prepared container even if the item says host', async ()
 // A worktree of a repository that was then moved or removed, so its `.git` points at nothing.
 const orphanedWorktree = async (parent: string, change: 'moved' | 'removed') => {
   const source = await repository(`source-${change}`, parent);
-  const folder = join(parent, 'worktrees', change);
+  const directory = join(parent, 'worktrees', change);
 
-  git(source, 'worktree', 'add', '-q', '-b', change, folder);
+  git(source, 'worktree', 'add', '-q', '-b', change, directory);
 
   if (change === 'moved') await rename(source, join(parent, 'elsewhere'));
   else await rm(source, { recursive: true, force: true });
 
-  return folder;
+  return directory;
 };
 
-test('Remove asks nothing of visor for a folder that is gone, plain or cut off from its repository', async () => {
+test('Remove asks nothing of visor for a directory that is gone, plain or cut off from its repository', async () => {
   const parent = await mkdtemp(join(tmpdir(), 'visor-remove-unmanaged-'));
   const { cli, calls } = fakeCli();
   const { app, ticket } = await openApp(parent, cli);
@@ -694,19 +711,19 @@ test('Remove asks nothing of visor for a folder that is gone, plain or cut off f
 
   await mkdir(plain);
 
-  const folders = {
+  const workspaces = {
     'PROJ-1': join(parent, 'worktrees', 'deleted'),
     'PROJ-2': plain,
     'PROJ-3': await orphanedWorktree(parent, 'moved'),
     'PROJ-4': await orphanedWorktree(parent, 'removed'),
   };
 
-  for (const [key, workspace] of Object.entries(folders)) {
+  for (const [key, workspace] of Object.entries(workspaces)) {
     await ticket(key, { sourceRepo: parent, workspace, services: ['web'] });
     await ticket(`${key}-box`, { sourceRepo: parent, workspace, services: [], mode: 'container' });
   }
 
-  for (const key of Object.keys(folders)) {
+  for (const key of Object.keys(workspaces)) {
     await app.chats.remove(key);
     await app.chats.remove(`${key}-box`);
   }
@@ -715,10 +732,10 @@ test('Remove asks nothing of visor for a folder that is gone, plain or cut off f
   expect((await app.dashboard()).tickets).toEqual([]);
 });
 
-const brokenVisor = async (folder: string, script: string, reply?: object) => {
-  const path = join(folder, 'visor');
+const brokenVisor = async (directory: string, script: string, reply?: object) => {
+  const path = join(directory, 'visor');
 
-  if (reply) await writeFile(join(folder, 'reply.json'), JSON.stringify(reply));
+  if (reply) await writeFile(join(directory, 'reply.json'), JSON.stringify(reply));
 
   await writeFile(path, `#!/bin/sh\ncat > /dev/null\n${script}\n`);
   await chmod(path, 0o755);
@@ -758,13 +775,13 @@ test.each([
     // Only the hanging one is let go early; the others answer however long they take.
     const timeout = name === 'hanging' ? { stopTimeout: 200 } : {};
     const { app, ticket } = await openApp(parent, createManagedCli(executable, timeout));
-    const folder = await repository('site', parent);
+    const directory = await repository('site', parent);
 
-    await ticket('PROJ-1', { sourceRepo: folder, workspace: folder, services: ['web'] });
+    await ticket('PROJ-1', { sourceRepo: directory, workspace: directory, services: ['web'] });
 
     await expect(app.chats.remove('PROJ-1')).rejects.toThrow(
       new ManagedError(
-        `Visor couldn't stop the dev servers in ${folder}. ${reason} They may still be running: run visor ports to list them and visor kill with a port to stop one. Try again to remove it anyway.`,
+        `Visor couldn't stop the dev servers in ${directory}. ${reason} They may still be running: run visor ports to list them and visor kill with a port to stop one. Try again to remove it anyway.`,
       ),
     );
     expect((await app.dashboard()).tickets.map(({ key }) => key)).toEqual(['PROJ-1']);
@@ -778,11 +795,11 @@ test('Remove of a container whose stack would not go names Docker Desktop', asyn
   const parent = await mkdtemp(join(tmpdir(), 'visor-remove-container-'));
   const executable = await brokenVisor(parent, 'exit 1');
   const { app, ticket } = await openApp(parent, createManagedCli(executable));
-  const folder = await repository('site', parent);
+  const directory = await repository('site', parent);
 
   await ticket('PROJ-1', {
-    sourceRepo: folder,
-    workspace: folder,
+    sourceRepo: directory,
+    workspace: directory,
     services: [],
     mode: 'container',
   });

@@ -8,8 +8,8 @@ import {
   DEFAULT_BACKUP_SETTINGS,
 } from '@visor/shared/profile/backups';
 import type { BackupSettings } from '@visor/shared/profile/backups';
-import { isFolder, makePrivateFolder } from '@visor/shared/profile/profile-files.node';
-import { backupsFolder } from '@visor/shared/profile/profile-folders.node';
+import { backupsDirectory } from '@visor/shared/profile/profile-directories.node';
+import { isDirectory, makePrivateDirectory } from '@visor/shared/profile/profile-files.node';
 import * as z from 'zod/mini';
 
 import { readRecord, writeRecord } from './records';
@@ -32,10 +32,12 @@ const StateSchema = z.object({
 
 export type BackupState = z.infer<typeof StateSchema>;
 
-const fileIn = (home: string, name: string) => join(backupsFolder(home), name);
+const fileIn = (home: string, name: string) => join(backupsDirectory(home), name);
 
-export const ensureBackupsFolder = async (home: string) => {
-  if (!(await isFolder(backupsFolder(home)))) await makePrivateFolder(backupsFolder(home));
+export const ensureBackupsDirectory = async (home: string) => {
+  if (!(await isDirectory(backupsDirectory(home)))) {
+    await makePrivateDirectory(backupsDirectory(home));
+  }
 };
 
 const pendingFile = (home: string) => fileIn(home, 'pending.json');
@@ -51,7 +53,7 @@ export const readPending = (home: string, now: Date) => {
 };
 
 export const writePending = async (home: string, pending: Pending) => {
-  await ensureBackupsFolder(home);
+  await ensureBackupsDirectory(home);
   await writeRecord(pendingFile(home), pending);
 };
 
@@ -61,7 +63,7 @@ export const readState = (home: string): BackupState =>
   readRecord(fileIn(home, 'state.json'), StateSchema) ?? {};
 
 export const writeState = async (home: string, state: BackupState) => {
-  await ensureBackupsFolder(home);
+  await ensureBackupsDirectory(home);
   await writeRecord(fileIn(home, 'state.json'), state);
 };
 
@@ -69,6 +71,6 @@ export const readSettings = (home: string): BackupSettings =>
   readRecord(fileIn(home, 'settings.json'), BackupSettingsSchema) ?? DEFAULT_BACKUP_SETTINGS;
 
 export const writeSettings = async (home: string, settings: BackupSettings) => {
-  await ensureBackupsFolder(home);
+  await ensureBackupsDirectory(home);
   await writeRecord(fileIn(home, 'settings.json'), settings);
 };

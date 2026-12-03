@@ -26,7 +26,7 @@ it('lets through what the editor sends about an indexed file', async () => {
   ).toBe(true);
 });
 
-it('refuses files Git ignores, and anything outside the folder', async () => {
+it('refuses files Git ignores, and anything outside the directory', async () => {
   expect(await allowed(asking('file:///my%20repo/.env.ts'))).toBe(false);
   expect(await allowed(asking('file:///etc/passwd'))).toBe(false);
   expect(await allowed(asking('file:///my%20repo/../secret.ts'))).toBe(false);
@@ -125,7 +125,7 @@ it('only resolves a suggestion that names an indexed file', async () => {
   expect(await allowed({ id: 1, method: 'completionItem/resolve', params: {} })).toBe(false);
 });
 
-it('asks what moving a file changes only for listed files, staying in the folder', async () => {
+it('asks what moving a file changes only for listed files, staying in the directory', async () => {
   const moving = (oldUri: string, newUri: string) => ({
     id: 1,
     method: 'workspace/willRenameFiles',

@@ -9,18 +9,18 @@ import {
   CouncilSaveSchema,
 } from '@visor/shared/agents/council-files';
 import type { CouncilCheck, CouncilFile, CouncilFiles } from '@visor/shared/agents/council-files';
-import type { SubagentFolder } from '@visor/shared/agents/subagent-files';
+import type { SubagentDirectory } from '@visor/shared/agents/subagent-files';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 
-import { councilFolders, councilOf, findCouncils, parsePrompt } from '~/server/council/catalog';
-import type { CouncilFolder, CouncilFolders, FoundCouncil } from '~/server/council/catalog';
+import { councilDirectories, councilOf, findCouncils, parsePrompt } from '~/server/council/catalog';
+import type { CouncilDirectories, CouncilDirectory, FoundCouncil } from '~/server/council/catalog';
 import { requireProject } from '~/server/repositories/repositories';
 import { readFrontmatter } from '~/server/workflow/definition-catalog';
 
 import {
   checkSize,
   createFile,
-  distinctFolders,
+  distinctDirectories,
   readContent,
   renameFile,
   requireFile,
@@ -29,7 +29,7 @@ import {
 } from './definition-files';
 import { linkTarget } from './instructions';
 
-const REQUEST_ERROR = 'Name a council, its folder and its text, up to 64 KB.';
+const REQUEST_ERROR = 'Name a council, its directory and its text, up to 64 KB.';
 
 export const parseCouncilSave = (input: unknown) =>
   parseRequest(CouncilSaveSchema, input, REQUEST_ERROR);
@@ -81,26 +81,26 @@ export const checkCouncil = (name: string, text: string): CouncilCheck =>
     return { look: { ...(description ? { description } : {}), lineup } };
   });
 
-const placeOf = ({ source, scope, path }: CouncilFolder): SubagentFolder => ({
+const placeOf = ({ source, scope, path }: CouncilDirectory): SubagentDirectory => ({
   scope,
   folder: source,
   path,
 });
 
 // Where it is through the folder as the owner set it, so a link in it is seen as one.
-const pathOf = (folder: CouncilFolder, found: FoundCouncil) =>
-  join(folder.path, `${found.file}.md`);
+const pathOf = (directory: CouncilDirectory, found: FoundCouncil) =>
+  join(directory.path, `${found.file}.md`);
 
 // Conversations call it by its file's own name, a link's rather than its target's, as the catalog
 // does.
-const rowOf = async (folder: CouncilFolder, found: FoundCouncil): Promise<CouncilFile> => {
+const rowOf = async (directory: CouncilDirectory, found: FoundCouncil): Promise<CouncilFile> => {
   const name = basename(found.file);
-  const path = pathOf(folder, found);
+  const path = pathOf(directory, found);
   const target = await linkTarget(path);
 
   return {
-    scope: folder.scope,
-    folder: folder.source,
+    scope: directory.scope,
+    folder: directory.source,
     name,
     file: found.file,
     path,
@@ -109,19 +109,19 @@ const rowOf = async (folder: CouncilFolder, found: FoundCouncil): Promise<Counci
   };
 };
 
-const readFolder = async (folder: CouncilFolder) => {
-  const { councils, limit } = await findCouncils(folder);
+const readDirectory = async (directory: CouncilDirectory) => {
+  const { councils, limit } = await findCouncils(directory);
 
   return {
-    rows: await Promise.all(councils.map((found) => rowOf(folder, found))),
-    limits: limit?.problem ? [{ ...placeOf(folder), problem: limit.problem }] : [],
+    rows: await Promise.all(councils.map((found) => rowOf(directory, found))),
+    limits: limit?.problem ? [{ ...placeOf(directory), problem: limit.problem }] : [],
   };
 };
 
-type Place = { project?: string; folder: SubagentFolder['folder']; file: string };
+type Place = { project?: string; folder: SubagentDirectory['folder']; file: string };
 
 type CouncilFileSources = {
-  folders: CouncilFolders;
+  folders: CouncilDirectories;
   projects: () => Promise<string[]>;
 };
 
@@ -130,17 +130,17 @@ type CouncilFileSources = {
  * and Visor's own, every project's and, for one of their projects, its own. A save writes through a
  * link; a rename or delete acts on the link itself and leaves what it points to.
  */
-export const createCouncilFiles = ({ folders, projects }: CouncilFileSources) => {
-  const foldersFor = async (project?: string) => {
+export const createCouncilFiles = ({ folders: directories, projects }: CouncilFileSources) => {
+  const directoriesFor = async (project?: string) => {
     if (project) requireProject(await projects(), project);
 
-    return councilFolders(folders, project);
+    return councilDirectories(directories, project);
   };
 
-  const folderOf = async (project: string | undefined, kind: Place['folder']) => {
+  const directoryOf = async (project: string | undefined, kind: Place['folder']) => {
     const scope = project ? 'project' : 'global';
 
-    const found = (await foldersFor(project)).find(
+    const found = (await directoriesFor(project)).find(
       (it) => it.scope === scope && it.source === kind,
     );
 
@@ -151,52 +151,52 @@ export const createCouncilFiles = ({ folders, projects }: CouncilFileSources) =>
 
   // A file among the councils the folder's walk finds, never a path the request made up.
   const locate = async ({ project, folder: kind, file }: Place) => {
-    const folder = await folderOf(project, kind);
-    const found = (await findCouncils(folder)).councils.findLast((it) => it.file === file);
+    const directory = await directoryOf(project, kind);
+    const found = (await findCouncils(directory)).councils.findLast((it) => it.file === file);
 
-    if (!found) throw new RequestError('not-found', `${file}.md isn't in that folder any more.`);
+    if (!found) throw new RequestError('not-found', `${file}.md isn't in that directory any more.`);
 
-    const path = pathOf(folder, found);
+    const path = pathOf(directory, found);
 
     await requireFile(path, file);
 
-    return { folder, found, path };
+    return { folder: directory, found, path };
   };
 
   return {
     list: async (project?: string): Promise<CouncilFiles> => {
-      const shown = await distinctFolders(await foldersFor(project));
-      const read = await Promise.all(shown.map(readFolder));
+      const shown = await distinctDirectories(await directoriesFor(project));
+      const read = await Promise.all(shown.map(readDirectory));
 
       return {
         folders: shown.map(placeOf),
-        files: withPrecedence(read.map((folder) => folder.rows)),
-        limits: read.flatMap((folder) => folder.limits),
+        files: withPrecedence(read.map((directory) => directory.rows)),
+        limits: read.flatMap((directory) => directory.limits),
       };
     },
     save: async (input: Place & { text: string }) => {
-      const { folder, found, path } = await locate(input);
+      const { folder: directory, found, path } = await locate(input);
 
       requireReadable(checkCouncil(basename(found.file), input.text));
       await writeFile(path, input.text);
 
-      return rowOf(folder, found);
+      return rowOf(directory, found);
     },
     create: async ({ project, name }: { project?: string; name: string }) => {
-      const folder = await folderOf(project, 'visor');
+      const directory = await directoryOf(project, 'visor');
 
-      await createFile(folder.path, name, COUNCIL_TEMPLATE);
+      await createFile(directory.path, name, COUNCIL_TEMPLATE);
 
-      return rowOf(folder, (await locate({ project, folder: 'visor', file: name })).found);
+      return rowOf(directory, (await locate({ project, folder: 'visor', file: name })).found);
     },
     rename: async (input: Place & { to: string }) => {
-      const { folder, path } = await locate(input);
+      const { folder: directory, path } = await locate(input);
 
       await renameFile(path, input.to);
 
       const file = `${input.file.slice(0, input.file.lastIndexOf('/') + 1)}${input.to}`;
 
-      return rowOf(folder, (await locate({ ...input, file })).found);
+      return rowOf(directory, (await locate({ ...input, file })).found);
     },
     remove: async (input: Place) => {
       await unlink((await locate(input)).path);

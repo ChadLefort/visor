@@ -4,15 +4,15 @@ import { join } from 'node:path';
 import { knownCommit } from '@visor/shared/build/build-version';
 import { BACKUP_NAME, BackupRecordSchema } from '@visor/shared/profile/backups';
 import type { BackupMade, BackupRecord } from '@visor/shared/profile/backups';
+import { backupsDirectory, currentStash } from '@visor/shared/profile/profile-directories.node';
 import {
   checkInside,
   cloneCopy,
-  isFolder,
-  makePrivateFolder,
+  isDirectory,
+  makePrivateDirectory,
   moveEntry,
 } from '@visor/shared/profile/profile-files.node';
 import type { Platform } from '@visor/shared/profile/profile-files.node';
-import { backupsFolder, currentStash } from '@visor/shared/profile/profile-folders.node';
 import { stamp, stampedAt } from '@visor/shared/profile/profile-layout';
 
 import { backupParts, entriesOf, piLeftOut, sizeOf } from './contents';
@@ -29,29 +29,29 @@ export const refuseDuringTrial = async (home: string) => {
 };
 
 export const backupNames = async (home: string) => {
-  const names = (await readdir(backupsFolder(home)).catch((): string[] => [])).filter((name) =>
+  const names = (await readdir(backupsDirectory(home)).catch((): string[] => [])).filter((name) =>
     BACKUP_NAME.test(name),
   );
 
-  const folders: string[] = [];
+  const directories: string[] = [];
 
   for (const name of names.sort()) {
-    if (await isFolder(join(backupsFolder(home), name))) folders.push(name);
+    if (await isDirectory(join(backupsDirectory(home), name))) directories.push(name);
   }
 
-  return folders;
+  return directories;
 };
 
-export const backupFolder = async (home: string, name: string) => {
-  const folder = join(backupsFolder(home), name);
+export const backupDirectory = async (home: string, name: string) => {
+  const directory = join(backupsDirectory(home), name);
 
-  if (!BACKUP_NAME.test(name) || !(await isFolder(folder))) {
+  if (!BACKUP_NAME.test(name) || !(await isDirectory(directory))) {
     throw new Error(`There is no backup named ${name}.`);
   }
 
-  checkInside(home, folder);
+  checkInside(home, directory);
 
-  return folder;
+  return directory;
 };
 
 const copyParts = async (place: BackupPlace, into: string) => {
@@ -81,11 +81,11 @@ export const createBackup = async (place: BackupPlace, made: BackupMade, build?:
 
   const at = place.now();
   const name = [stamp(at), knownCommit(build)].filter(Boolean).join('-');
-  const folder = join(backupsFolder(place.home), name);
-  const partial = `${folder}${PARTIAL}`;
+  const directory = join(backupsDirectory(place.home), name);
+  const partial = `${directory}${PARTIAL}`;
 
   checkInside(place.home, partial);
-  await makePrivateFolder(partial);
+  await makePrivateDirectory(partial);
 
   try {
     if (!(await copyParts(place, partial))) throw new Error('There is nothing to back up yet.');
@@ -98,13 +98,13 @@ export const createBackup = async (place: BackupPlace, made: BackupMade, build?:
     };
 
     await writeRecord(join(partial, 'backup.json'), record);
-    await moveEntry(partial, folder);
+    await moveEntry(partial, directory);
   } catch (error) {
     await rm(partial, { recursive: true, force: true });
     throw error;
   }
 
-  return { name, folder, piLeftOut: piLeftOut(place) };
+  return { name, folder: directory, piLeftOut: piLeftOut(place) };
 };
 
 // oxlint-disable-next-line visor/comments
@@ -122,31 +122,31 @@ const recordFromName = (name: string): BackupRecord => {
 const PARTIAL = '.partial';
 
 export const removeUnfinished = async (home: string) => {
-  const names = await readdir(backupsFolder(home)).catch((): string[] => []);
+  const names = await readdir(backupsDirectory(home)).catch((): string[] => []);
 
   for (const name of names) {
-    const folder = join(backupsFolder(home), name);
+    const directory = join(backupsDirectory(home), name);
 
     if (!name.endsWith(PARTIAL) || !BACKUP_NAME.test(name.slice(0, -PARTIAL.length))) continue;
 
-    checkInside(home, folder);
+    checkInside(home, directory);
 
-    if (await isFolder(folder)) await rm(folder, { recursive: true });
+    if (await isDirectory(directory)) await rm(directory, { recursive: true });
   }
 };
 
 export const readBackups = async (home: string) =>
   (await backupNames(home)).map((name) => ({
     name,
-    ...(readRecord(join(backupsFolder(home), name, 'backup.json'), BackupRecordSchema) ??
+    ...(readRecord(join(backupsDirectory(home), name, 'backup.json'), BackupRecordSchema) ??
       recordFromName(name)),
   }));
 
 export const backupSize = async (home: string, name: string) =>
-  sizeOf(await backupFolder(home, name));
+  sizeOf(await backupDirectory(home, name));
 
 export const deleteBackup = async (home: string, name: string) => {
-  await rm(await backupFolder(home, name), { recursive: true });
+  await rm(await backupDirectory(home, name), { recursive: true });
 };
 
 const deleteOldest = async (home: string, names: string[], keep: number) => {

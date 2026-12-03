@@ -36,13 +36,13 @@ afterEach(async () => {
 });
 
 const open = async (models = createFixtureModels()) => {
-  const folder = await mkdtemp(join(tmpdir(), 'pi-completion-views-'));
-  const config = { ...loadConfig({}), database: join(folder, 'state.sqlite') };
+  const directory = await mkdtemp(join(tmpdir(), 'pi-completion-views-'));
+  const config = { ...loadConfig({}), database: join(directory, 'state.sqlite') };
   let app = await openFixtureApplication({ config, modelOptions: models.options });
 
   cleanup.push(async () => {
     await app.close();
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   });
 
   const settle = async (key: string) => {

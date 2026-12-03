@@ -7,7 +7,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import type { AgentSettings, CreateTicket, WorkspaceRuntime } from '@visor/shared/types';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
-import { projectFolders } from '~/server/chats/projects';
+import { projectDirectories } from '~/server/chats/projects';
 import { JiraIntakeError, startAssignedTicket } from '~/server/jira/intake';
 import type { createJiraWatcher, JiraReader } from '~/server/jira/jira';
 import { JiraDoc } from '~/server/jira/jira';
@@ -56,7 +56,7 @@ export const createTicketAdmission =
     const choices = ticketProjects(
       settings,
       input.key,
-      await projectFolders(harness, root, context),
+      await projectDirectories(harness, root, context),
     );
 
     const [first] = choices;

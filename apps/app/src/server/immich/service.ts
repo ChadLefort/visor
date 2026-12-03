@@ -26,13 +26,13 @@ export type ImmichOptions = {
   fetch?: typeof fetch;
 };
 
-export const openImmich = ({ row, folder, fetch }: ImmichOptions) => {
+export const openImmich = ({ row, folder: directory, fetch }: ImmichOptions) => {
   const config = createImmichConfigStore(row);
   const client = createImmichClient(config.read, fetch);
-  const photos = createPhotoCache({ folder, preview: client.preview });
+  const photos = createPhotoCache({ folder: directory, preview: client.preview });
 
   const faces = createFaceCache({
-    folder,
+    folder: directory,
     client,
     subject: async (assetId, signal) => subjectFocus(await client.thumbnail(assetId, signal)),
   });

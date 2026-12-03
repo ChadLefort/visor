@@ -118,7 +118,7 @@ export const todoLinks = (todos: StoredTodos) => {
 export const publicTodo = ({ owner: _owner, ...todo }: StoredTodo): Todo => TodoSchema.parse(todo);
 
 const TODO_ERROR =
-  'Provide a title (1 to 300 characters) and notes (up to 30000 characters). Dates must be ISO instants; repeat needs a due date and time zone. Links must be valid conversation keys or HTTP(S) URLs, a ticket a Jira key and a project a folder path.';
+  'Provide a title (1 to 300 characters) and notes (up to 30000 characters). Dates must be ISO instants; repeat needs a due date and time zone. Links must be valid conversation keys or HTTP(S) URLs, a ticket a Jira key and a project a directory path.';
 
 // Empty optional fields are the same as none sent, so an edit clears them; a start with nothing
 // chosen is none, so a plain todo stores and syncs the same as before.

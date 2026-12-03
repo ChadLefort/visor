@@ -5,11 +5,11 @@ import { join } from 'node:path';
 
 import { checkSubagent, createSubagentFiles } from './subagent-files';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
@@ -24,7 +24,7 @@ const fixture = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-subagent-files-'));
   const project = join(root, 'project');
 
-  folders.push(root);
+  directories.push(root);
   await mkdir(project);
 
   const places = {
@@ -46,11 +46,11 @@ const fixture = async () => {
 };
 
 const rows = (files: Awaited<ReturnType<Awaited<ReturnType<typeof fixture>>['files']['list']>>) =>
-  files.files.map(({ scope, folder, name, replaced, replaces }) =>
-    [scope, folder, name, replaced ? 'replaced' : replaces ? 'replaces' : ''].join(' ').trim(),
+  files.files.map(({ scope, folder: directory, name, replaced, replaces }) =>
+    [scope, directory, name, replaced ? 'replaced' : replaces ? 'replaces' : ''].join(' ').trim(),
   );
 
-test('lists every folder lowest first and marks which definition of a name wins', async () => {
+test('lists every directory lowest first and marks which definition of a name wins', async () => {
   const f = await fixture();
 
   await write(f.pi, 'Coder');
@@ -108,7 +108,7 @@ test('a file the catalog cannot read is a row with its mistake, beside the ones 
   });
 });
 
-test('a profile folder linked to the Agents directory lists once, as the profile folder', async () => {
+test('a profile directory linked to the Agents directory lists once, as the profile directory', async () => {
   const f = await fixture();
 
   await write(f.pi, 'Coder');
@@ -146,7 +146,7 @@ test('a save writes through a link, and a rename or delete moves only the link',
   expect(await readFile(join(dotfiles, 'Reviewer.md'), 'utf8')).toBe(agent('New'));
 });
 
-test('a new definition makes its folder, and never lands on a name already there', async () => {
+test('a new definition makes its directory, and never lands on a name already there', async () => {
   const f = await fixture();
   const place = { project: f.project, folder: 'visor', name: 'Docs' } as const;
 
@@ -155,11 +155,11 @@ test('a new definition makes its folder, and never lands on a name already there
     path: join(f.projectVisor, 'Docs.md'),
   });
   await expect(f.files.create({ ...place, name: 'docs', text: agent('Docs') })).rejects.toThrow(
-    'docs is already in that folder.',
+    'docs is already in that directory.',
   );
   await write(f.projectVisor, 'Other');
   await expect(f.files.rename({ ...place, name: 'Other', to: 'DOCS' })).rejects.toThrow(
-    'DOCS is already in that folder.',
+    'DOCS is already in that directory.',
   );
   expect(await f.files.rename({ ...place, to: 'DOCS' })).toMatchObject({ name: 'DOCS' });
 });
@@ -180,7 +180,7 @@ test('refuses a definition with a mistake, a missing file and a project that is 
   expect(await readFile(join(f.pi, 'Coder.md'), 'utf8')).toBe(agent('Coder'));
 
   await expect(f.files.save({ ...place, name: 'Gone', text: agent('Gone') })).rejects.toThrow(
-    "Gone.md isn't in that folder any more.",
+    "Gone.md isn't in that directory any more.",
   );
   await writeFile(join(f.root, 'notes.txt'), 'Notes');
   await symlink(join(f.root, 'notes.txt'), join(f.pi, 'Link.md'));

@@ -93,11 +93,11 @@ export const fakeCodeIndexes = ({ up = true } = {}) => {
   return {
     open,
     opened,
-    of: (folder: string) => {
-      const root = realpathSync(folder);
+    of: (directory: string) => {
+      const root = realpathSync(directory);
       const found = opened.findLast((fake) => fake.root === root);
 
-      if (!found) throw new Error(`No index was opened for ${folder}.`);
+      if (!found) throw new Error(`No index was opened for ${directory}.`);
 
       return found;
     },

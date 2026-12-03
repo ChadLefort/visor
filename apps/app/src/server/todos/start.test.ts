@@ -315,7 +315,7 @@ it('making, editing, linking, moving, dating and completing a todo start nothing
 });
 
 // A project folder of its own, so a Start in it never touches the machine's temp folder.
-const projectFolder = async () => {
+const projectDirectory = async () => {
   const project = await realpath(await mkdtemp(join(tmpdir(), 'todo-start-')));
 
   cleanups.push(() => rm(project, { recursive: true, force: true }));
@@ -330,7 +330,7 @@ const itemOf = async (app: Awaited<ReturnType<typeof fixture>>['app'], key: stri
 };
 
 it('Start refuses a workflow or model this instance lacks, and makes nothing', async () => {
-  const project = await projectFolder();
+  const project = await projectDirectory();
   const started = await fixture({ workspace: project });
   const { app, models, create } = started;
   const unknown = await create({ ...draft, project, start: { workflow: 'nope' } });
@@ -354,7 +354,7 @@ it('Start refuses a workflow or model this instance lacks, and makes nothing', a
 });
 
 it('Start on the default workflow runs the default, whatever the project follows', async () => {
-  const project = await projectFolder();
+  const project = await projectDirectory();
   const started = await fixture({ workspace: project });
   const { app, create } = started;
   const [named] = SHIPPED_WORKFLOWS;
@@ -506,7 +506,7 @@ it('a sign-out partway through a ticket Start answers as signed out', async () =
 });
 
 it('two presses at once make one local task, and one ticket run', async () => {
-  const project = await projectFolder();
+  const project = await projectDirectory();
   const assigned = [{ key: 'PROJ-7', summary: 'Fix the login', description: '' }];
   const started = await fixture({ workspace: project, assigned });
   const { app, create } = started;
@@ -825,7 +825,7 @@ const progressOf = async ({ request, cookie }: Awaited<ReturnType<typeof fixture
   (await request(`/api/todos/${id}/progress`, cookie)).json();
 
 it('a project start that fails before its run exists records no run, and Start still starts', async () => {
-  const project = await projectFolder();
+  const project = await projectDirectory();
   const started = await fixture({ workspace: project });
   const todo = await started.create({ ...draft, project });
 
@@ -845,7 +845,7 @@ it('a project start that fails before its run exists records no run, and Start s
 });
 
 it('a finished run reads as finished only while the board still has it', async () => {
-  const project = await projectFolder();
+  const project = await projectDirectory();
   const assigned = [{ key: 'PROJ-7', summary: 'Fix the login', description: '' }];
   const started = await fixture({ workspace: project, assigned });
   const { app } = started;
@@ -873,7 +873,7 @@ it('a finished run reads as finished only while the board still has it', async (
 });
 
 it('an old local task with no project runs as its card says, whatever project the todo links', async () => {
-  const project = await projectFolder();
+  const project = await projectDirectory();
   const started = await fixture({ workspace: project });
   const { app, create, owner } = started;
   const todo = await create({ ...draft, project });
@@ -976,7 +976,7 @@ it("a ticket's run counts as its todo's work whoever started it, the Jira board 
 });
 
 it('a start that failed after its run existed leaves the next press to answer that run', async () => {
-  const project = await projectFolder();
+  const project = await projectDirectory();
   const assigned = [{ key: 'PROJ-7', summary: 'Fix the login', description: '' }];
   const started = await fixture({ workspace: project, assigned });
   const { app } = started;
@@ -1007,7 +1007,7 @@ it('a start that failed after its run existed leaves the next press to answer th
 });
 
 it('a start that succeeded answers success even when where it stands cannot be read', async () => {
-  const project = await projectFolder();
+  const project = await projectDirectory();
   const started = await fixture({ workspace: project });
   const { app, owner } = started;
   const todo = await started.create({ ...draft, project });

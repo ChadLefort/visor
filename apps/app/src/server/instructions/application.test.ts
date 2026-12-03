@@ -90,7 +90,7 @@ test('every chat, with a project or without, gets AGENTS.md first', async () => 
   }
 });
 
-test("a project's AGENTS.md is in every conversation there, and a folder's joins once a file under it is read", async () => {
+test("a project's AGENTS.md is in every conversation there, and a directory's joins once a file under it is read", async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-instructions-'));
   const { options, faux } = createFixtureModels();
   const requests: { sections: [string, string | null][]; all: string }[] = [];
@@ -170,11 +170,11 @@ test("a project's AGENTS.md is in every conversation there, and a folder's joins
   const counted = burden.parts.find((part) => part.label === 'Instructions')?.items ?? [];
 
   expect(counted.map((item) => item.label)).toEqual(
-    expect.arrayContaining(['Project AGENTS.md', 'Folder AGENTS.md']),
+    expect.arrayContaining(['Project AGENTS.md', 'Directory AGENTS.md']),
   );
 });
 
-test("a subagent gets the project's instructions too, working in the same folder", async () => {
+test("a subagent gets the project's instructions too, working in the same directory", async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-instructions-'));
   const { options, faux } = createFixtureModels();
   const requests: string[] = [];

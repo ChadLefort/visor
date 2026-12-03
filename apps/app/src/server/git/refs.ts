@@ -35,7 +35,7 @@ export const checkedOutElsewhere = (worktree: string | undefined) =>
 const FORMAT =
   '%(objectname)%00%(*objectname)%00%(refname)%00%(symref)%00%(creatordate:unix)%00%(HEAD)%00%(worktreepath)';
 
-const sameFolder = async (a: string, b: string) =>
+const sameDirectory = async (a: string, b: string) =>
   (await realpath(a).catch(() => a)) === (await realpath(b).catch(() => b));
 
 export const readRefs = async (git: Git): Promise<RefMap> => {
@@ -61,7 +61,7 @@ export const readRefs = async (git: Git): Promise<RefMap> => {
       target: peeled || object,
       date: Number(date),
       current: current === '*',
-      ...(worktree && !(await sameFolder(worktree, git.checkout)) ? { worktree } : {}),
+      ...(worktree && !(await sameDirectory(worktree, git.checkout)) ? { worktree } : {}),
     });
   }
 

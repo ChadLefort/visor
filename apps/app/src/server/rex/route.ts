@@ -27,7 +27,7 @@ import { jsonBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
-import type { KnownFolder } from '~/server/code/folders';
+import type { KnownDirectory } from '~/server/code/directories';
 import { paneComposer } from '~/server/terminal-chat/agent-skills';
 import { createTerminalChatService, parseChatStreamQuery } from '~/server/terminal-chat/service';
 import type { TerminalChatService, TerminalChatStreamQuery } from '~/server/terminal-chat/service';
@@ -235,7 +235,7 @@ const handleRexInput = async (c: Context<ApiEnv>, typing: () => Promise<unknown>
   return c.json({ ok: true });
 };
 
-const handleRexComposer = async (c: Context<ApiEnv>, rex: RexBridge, known: KnownFolder) => {
+const handleRexComposer = async (c: Context<ApiEnv>, rex: RexBridge, known: KnownDirectory) => {
   try {
     const { program, cwd } = await rex.paneInfo(
       c.req.param('session') ?? '',
@@ -252,7 +252,7 @@ const createBlockRoutes = (
   rex: RexBridge,
   hooks: (c: Context<ApiEnv>) => StreamHooks,
   terminalChat: TerminalChatService,
-  known: KnownFolder,
+  known: KnownDirectory,
 ) =>
   new Hono<ApiEnv>()
     .use('/:session/:block/*', async (c, next) => {
@@ -338,7 +338,7 @@ export const createRexRoutes = (
   hooks: (c: Context<ApiEnv>) => StreamHooks,
   agents: AgentLauncher,
   terminalChat: TerminalChatService = createTerminalChatService(),
-  known: KnownFolder = async () => false,
+  known: KnownDirectory = async () => false,
 ) =>
   new Hono<ApiEnv>()
     .basePath('/rex')

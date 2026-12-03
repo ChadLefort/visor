@@ -14,9 +14,9 @@ const MOVED = 'That change is no longer there. Refresh and try again.';
 
 const under = (path: string, selected: readonly string[]) =>
   selected.some((each) => {
-    const folder = each.replace(/\/+$/, '');
+    const directory = each.replace(/\/+$/, '');
 
-    return path === folder || path.startsWith(`${folder}/`);
+    return path === directory || path.startsWith(`${directory}/`);
   });
 
 const named = (selection: GitSelection) =>

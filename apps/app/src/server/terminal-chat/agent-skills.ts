@@ -5,25 +5,25 @@ import { loadSkills, loadSkillsFromDir, parseFrontmatter } from '@earendil-works
 import { chatHarnessForProgram, terminalMenu } from '@visor/shared/terminal/terminal-chat';
 import type { TerminalChatHarness, TerminalMenuItem } from '@visor/shared/terminal/terminal-chat';
 
-import type { KnownFolder } from '~/server/code/folders';
+import type { KnownDirectory } from '~/server/code/directories';
 import { homeDirectory } from '~/server/runtime/home';
 
 type Named = { name: string; description: string };
 
 const upToRepo = (cwd: string) => {
-  const folders: string[] = [];
+  const directories: string[] = [];
 
-  for (let folder = cwd; ; folder = dirname(folder)) {
-    folders.push(folder);
+  for (let directory = cwd; ; directory = dirname(directory)) {
+    directories.push(directory);
 
-    if (existsSync(join(folder, '.git'))) return folders;
+    if (existsSync(join(directory, '.git'))) return directories;
 
-    if (dirname(folder) === folder) return [cwd];
+    if (dirname(directory) === directory) return [cwd];
   }
 };
 
-const skillsIn = (folders: string[]): Named[] =>
-  folders.flatMap((dir) => loadSkillsFromDir({ dir, source: 'agent' }).skills);
+const skillsIn = (directories: string[]): Named[] =>
+  directories.flatMap((dir) => loadSkillsFromDir({ dir, source: 'agent' }).skills);
 
 const described = (file: string) => {
   const text = readFileSync(file, 'utf8');
@@ -38,15 +38,15 @@ const described = (file: string) => {
   return typeof frontmatter.description === 'string' ? frontmatter.description : line.slice(0, 120);
 };
 
-const markdownIn = (folders: string[], nested: boolean, joiner: string): Named[] =>
-  folders.flatMap((folder) => {
-    if (!existsSync(folder)) return [];
+const markdownIn = (directories: string[], nested: boolean, joiner: string): Named[] =>
+  directories.flatMap((directory) => {
+    if (!existsSync(directory)) return [];
 
     const pattern = new Bun.Glob(nested ? '**/*.md' : '*.md');
 
-    return [...pattern.scanSync({ cwd: folder, followSymlinks: true })].map((path) => ({
+    return [...pattern.scanSync({ cwd: directory, followSymlinks: true })].map((path) => ({
       name: path.replace(/\.md$/, '').split('/').join(joiner),
-      description: described(join(folder, path)),
+      description: described(join(directory, path)),
     }));
   });
 
@@ -61,7 +61,7 @@ const as = (prefix: '/' | '$', items: Named[]): TerminalMenuItem[] =>
 
 const READERS: Record<TerminalChatHarness, (cwd: string, home: string) => TerminalMenuItem[]> = {
   claude: (cwd, home) => {
-    const roots = [home, ...upToRepo(cwd)].map((folder) => join(folder, '.claude'));
+    const roots = [home, ...upToRepo(cwd)].map((directory) => join(directory, '.claude'));
 
     return as('/', [
       ...skillsIn(roots.map((root) => join(root, 'skills'))),
@@ -77,7 +77,7 @@ const READERS: Record<TerminalChatHarness, (cwd: string, home: string) => Termin
     const own = loadSkills({ cwd, agentDir, skillPaths: [], includeDefaults: true }).skills;
 
     const shared = skillsIn(
-      [home, ...upToRepo(cwd)].map((folder) => join(folder, '.agents', 'skills')),
+      [home, ...upToRepo(cwd)].map((directory) => join(directory, '.agents', 'skills')),
     );
 
     return [
@@ -96,8 +96,8 @@ const READERS: Record<TerminalChatHarness, (cwd: string, home: string) => Termin
       '$',
       skillsIn([
         join(home, '.codex', 'skills'),
-        ...[home, ...upToRepo(cwd)].map((folder) => join(folder, '.agents', 'skills')),
-        ...upToRepo(cwd).map((folder) => join(folder, '.codex', 'skills')),
+        ...[home, ...upToRepo(cwd)].map((directory) => join(directory, '.agents', 'skills')),
+        ...upToRepo(cwd).map((directory) => join(directory, '.codex', 'skills')),
       ]),
     ),
   opencode: (cwd, home) =>
@@ -106,8 +106,8 @@ const READERS: Record<TerminalChatHarness, (cwd: string, home: string) => Termin
       markdownIn(
         [
           join(home, '.config', 'opencode'),
-          ...upToRepo(cwd).map((folder) => join(folder, '.opencode')),
-        ].flatMap((folder) => [join(folder, 'command'), join(folder, 'commands')]),
+          ...upToRepo(cwd).map((directory) => join(directory, '.opencode')),
+        ].flatMap((directory) => [join(directory, 'command'), join(directory, 'commands')]),
         true,
         '/',
       ),
@@ -118,7 +118,7 @@ const READERS: Record<TerminalChatHarness, (cwd: string, home: string) => Termin
 export const paneComposer = async (
   program: string,
   cwd: string | undefined,
-  known: KnownFolder,
+  known: KnownDirectory,
 ) => {
   const harness = chatHarnessForProgram(program);
 

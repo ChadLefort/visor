@@ -2,11 +2,11 @@ import { expect, test } from 'bun:test';
 import { lstat, mkdir, readdir, readlink, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { backupsDirectory } from '@visor/shared/profile/profile-directories.node';
 import { exists } from '@visor/shared/profile/profile-files.node';
-import { backupsFolder } from '@visor/shared/profile/profile-folders.node';
 
 import {
-  backupFolder,
+  backupDirectory,
   backupNames,
   backupSize,
   createBackup,
@@ -18,7 +18,7 @@ import {
 } from './backups';
 import { pretendPlace, put, read, temporaryHome } from './backups.fixture';
 
-const listing = async (folder: string) => (await readdir(folder)).sort();
+const listing = async (directory: string) => (await readdir(directory)).sort();
 
 test('a backup holds the profile but its log, locks and sockets, and only what Visor uses of Pi', async () => {
   await using home = await temporaryHome();
@@ -41,26 +41,26 @@ test('a backup holds the profile but its log, locks and sockets, and only what V
   await put(join(agent, 'npm/node_modules/big.js'), 'package');
   await symlink('/elsewhere/prompts', join(agent, 'prompts'));
 
-  const { name, folder, piLeftOut } = await createBackup(
-    pretendPlace(home.path),
-    'update',
-    '0.1.0 (abc123def)',
-  );
+  const {
+    name,
+    folder: directory,
+    piLeftOut,
+  } = await createBackup(pretendPlace(home.path), 'update', '0.1.0 (abc123def)');
 
   expect(name).toBe('20261120-090000-abc123def');
   expect(piLeftOut).toBe(false);
-  expect(await listing(join(folder, '.config/visor'))).toEqual([
+  expect(await listing(join(directory, '.config/visor'))).toEqual([
     'config.json',
     'credentials',
     'state.sqlite',
   ]);
-  expect(await listing(join(folder, '.pi/agent'))).toEqual([
+  expect(await listing(join(directory, '.pi/agent'))).toEqual([
     'auth.json',
     'models.json',
     'prompts',
     'settings.json',
   ]);
-  expect(await readlink(join(folder, '.pi/agent/prompts'))).toBe('/elsewhere/prompts');
+  expect(await readlink(join(directory, '.pi/agent/prompts'))).toBe('/elsewhere/prompts');
   expect(await readBackups(home.path)).toEqual([
     {
       name,
@@ -72,18 +72,18 @@ test('a backup holds the profile but its log, locks and sockets, and only what V
   ]);
 });
 
-test('a Pi folder outside home is left out, and the profile is still backed up', async () => {
+test('a Pi directory outside home is left out, and the profile is still backed up', async () => {
   await using home = await temporaryHome();
 
   await put(join(home.path, '.config/visor/config.json'), '{}');
 
-  const { folder, piLeftOut } = await createBackup(
+  const { folder: directory, piLeftOut } = await createBackup(
     { ...pretendPlace(home.path), agent: '/elsewhere/agent' },
     'manual',
   );
 
   expect(piLeftOut).toBe(true);
-  expect(await listing(folder)).toEqual(['.config', 'backup.json']);
+  expect(await listing(directory)).toEqual(['.config', 'backup.json']);
 });
 
 test('a backup the profile tool made without backup.json lists as manual, from its name', async () => {
@@ -91,10 +91,10 @@ test('a backup the profile tool made without backup.json lists as manual, from i
 
   const name = '20261121-015217-b0d0d2f33';
 
-  await put(join(backupsFolder(home.path), name, '.config/visor/a'), 'abc');
-  await mkdir(join(backupsFolder(home.path), '20261121-015217.partial'));
-  await mkdir(join(backupsFolder(home.path), 'replaced-20261121-015217'));
-  await writeFile(join(backupsFolder(home.path), 'state.json'), '{}');
+  await put(join(backupsDirectory(home.path), name, '.config/visor/a'), 'abc');
+  await mkdir(join(backupsDirectory(home.path), '20261121-015217.partial'));
+  await mkdir(join(backupsDirectory(home.path), 'replaced-20261121-015217'));
+  await writeFile(join(backupsDirectory(home.path), 'state.json'), '{}');
 
   expect(await readBackups(home.path)).toEqual([
     {
@@ -113,7 +113,7 @@ test('a backup with nothing to copy leaves nothing behind, and one during a tria
   const place = pretendPlace(home.path);
 
   await expect(createBackup(place, 'manual')).rejects.toThrow('nothing to back up');
-  expect(await listing(backupsFolder(home.path))).toEqual([]);
+  expect(await listing(backupsDirectory(home.path))).toEqual([]);
 
   await put(join(home.path, '.config/visor/config.json'), '{}');
   await mkdir(join(home.path, '.visor-fresh-user/stash-20261120-080000'), { recursive: true });
@@ -143,11 +143,11 @@ test('the automatic prune keeps manual backups; pruning all counts both kinds', 
   });
 });
 
-test('only a backup by its name, inside the backups folder, can be found or deleted', async () => {
+test('only a backup by its name, inside the backups directory, can be found or deleted', async () => {
   await using home = await temporaryHome();
 
   await mkdir(join(home.path, 'elsewhere/.config/visor'), { recursive: true });
-  await mkdir(join(backupsFolder(home.path), 'replaced-20261120-080000'), { recursive: true });
+  await mkdir(join(backupsDirectory(home.path), 'replaced-20261120-080000'), { recursive: true });
 
   for (const name of ['../elsewhere', '20261120-090000', 'replaced-20261120-080000']) {
     await expect(deleteBackup(home.path, name)).rejects.toThrow('no backup named');
@@ -159,26 +159,28 @@ test('only a backup by its name, inside the backups folder, can be found or dele
 
   const { name } = await createBackup(pretendPlace(home.path), 'manual');
 
-  await backupFolder(home.path, name);
+  await backupDirectory(home.path, name);
   await deleteBackup(home.path, name);
-  expect(await lstat(join(backupsFolder(home.path), name)).catch(() => undefined)).toBeUndefined();
+  expect(
+    await lstat(join(backupsDirectory(home.path), name)).catch(() => undefined),
+  ).toBeUndefined();
   expect(await read(join(home.path, '.config/visor/config.json'))).toBe('{}');
 });
 
-test('an unfinished copy a crash left is removed, and nothing else in the folder', async () => {
+test('an unfinished copy a crash left is removed, and nothing else in the directory', async () => {
   await using home = await temporaryHome();
 
-  const folder = backupsFolder(home.path);
+  const directory = backupsDirectory(home.path);
 
-  await put(join(folder, '20261120-090000-abc123def.partial/.config/visor/a'), 'a');
+  await put(join(directory, '20261120-090000-abc123def.partial/.config/visor/a'), 'a');
 
   for (const kept of ['20261120-090000', 'replaced-20261120-090000', 'notes.partial']) {
-    await mkdir(join(folder, kept), { recursive: true });
+    await mkdir(join(directory, kept), { recursive: true });
   }
 
   await removeUnfinished(home.path);
 
-  expect(await listing(folder)).toEqual([
+  expect(await listing(directory)).toEqual([
     '20261120-090000',
     'notes.partial',
     'replaced-20261120-090000',

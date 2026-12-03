@@ -19,12 +19,12 @@ export const isLanAddress = (address: string) => {
 };
 
 export const sharingTlsFiles = (root: string) => {
-  const folder = join(root, 'credentials/tls');
+  const directory = join(root, 'credentials/tls');
 
   return {
-    folder,
-    certificate: join(folder, 'visor.pem'),
-    privateKey: join(folder, 'visor-key.pem'),
+    folder: directory,
+    certificate: join(directory, 'visor.pem'),
+    privateKey: join(directory, 'visor-key.pem'),
   };
 };
 

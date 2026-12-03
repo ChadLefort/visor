@@ -22,8 +22,8 @@ const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
 const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
 
-export const readCodeFile = async (folder: string, path: string): Promise<CodeFile> => {
-  using handle = await openCodeFile(folder, path);
+export const readCodeFile = async (directory: string, path: string): Promise<CodeFile> => {
+  using handle = await openCodeFile(directory, path);
 
   const { size } = await handle.stat();
 
@@ -47,8 +47,8 @@ export const readCodeFile = async (folder: string, path: string): Promise<CodeFi
   };
 };
 
-export const readLargeCodeFile = async (folder: string, path: string) => {
-  const handle = await openCodeFile(folder, path);
+export const readLargeCodeFile = async (directory: string, path: string) => {
+  const handle = await openCodeFile(directory, path);
 
   try {
     const body = await largeFileBody(handle, path);
@@ -63,12 +63,12 @@ export const readLargeCodeFile = async (folder: string, path: string) => {
   }
 };
 
-export const readCodeImage = async (folder: string, path: string) => {
+export const readCodeImage = async (directory: string, path: string) => {
   const type = codeImageType(path);
 
   if (!type) throw invalid('That file isn’t an image Visor can show.');
 
-  using handle = await openCodeFile(folder, path, 'image');
+  using handle = await openCodeFile(directory, path, 'image');
 
   if ((await handle.stat()).size > MAX_IMAGE_BYTES) {
     throw invalid('This image is over 20 MB, so it is not shown.');
@@ -99,17 +99,13 @@ const checkSave = async (file: Handle, save: CodeFileSave) => {
   return { info, current };
 };
 
-export const writeCodeFile = async (
-  folder: string,
-  save: CodeFileSave,
-  format = formatCodeText,
-) => {
-  await checkSave(await openCodeFile(folder, save.path, 'write'), save);
+export const writeCodeFile = async (root: string, save: CodeFileSave, format = formatCodeText) => {
+  await checkSave(await openCodeFile(root, save.path, 'write'), save);
 
-  const text = save.format ? await format(folder, save.path, save.text) : save.text;
+  const text = save.format ? await format(root, save.path, save.text) : save.text;
 
-  return oneAtATime(folder, async () => {
-    const { directory: parent, name } = await codeEntry(folder, save.path);
+  return oneAtATime(root, async () => {
+    const { directory: parent, name } = await codeEntry(root, save.path);
     using directory = parent;
     const temporary = `.pi-${randomUUID()}`;
 

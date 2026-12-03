@@ -8,18 +8,20 @@ import { withFiles } from '@visor/shared/composer/uploads';
 import { createUploadRoutes } from './route';
 import { createUploads, removeMessageUploads } from './uploads';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
-  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of directories.splice(0)) {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 const open = async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-uploads-'));
+  const directory = await mkdtemp(join(tmpdir(), 'visor-uploads-'));
 
-  folders.push(folder);
+  directories.push(directory);
 
-  return createUploads(join(folder, 'uploads'));
+  return createUploads(join(directory, 'uploads'));
 };
 
 test('a file is kept under its own id with a plain name, and goes with its conversation', async () => {

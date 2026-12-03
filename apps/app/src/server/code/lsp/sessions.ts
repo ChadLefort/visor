@@ -58,15 +58,15 @@ const KILL_AFTER_MS = 3000;
 
 const OPEN_IDLE_MS = 10 * 60_000;
 
-const start = (folder: string, server: LanguageServer, listener: Listener): Session => ({
-  folder,
+const start = (directory: string, server: LanguageServer, listener: Listener): Session => ({
+  folder: directory,
   server,
   listener,
   startedAt: Date.now(),
   reading: new AbortController(),
-  check: createMessageAdapter(server.provider ?? 'standard', folder),
+  check: createMessageAdapter(server.provider ?? 'standard', directory),
   process: Bun.spawn([...server.command], {
-    cwd: folder,
+    cwd: directory,
     env: { ...safeEnvironment(), ...server.env },
     stdin: 'pipe',
     stdout: 'pipe',
@@ -84,7 +84,8 @@ const stop = ({ process }: Session) => {
   timer.unref();
 };
 
-const crashKey = (folder: string, { command }: LanguageServer) => [folder, ...command].join('\0');
+const crashKey = (directory: string, { command }: LanguageServer) =>
+  [directory, ...command].join('\0');
 
 const evictedFor = (
   sessions: ReadonlyMap<string, Session>,
@@ -164,13 +165,13 @@ export const createLspSessions = (limit = MAX_SESSIONS, idleMs = OPEN_IDLE_MS) =
   };
 
   return {
-    open: (folder: string, server: LanguageServer, listener: Listener) => {
+    open: (directory: string, server: LanguageServer, listener: Listener) => {
       for (const id of evictedFor(sessions, server, limits)) {
         end(id);
       }
 
       const id = randomUUID();
-      const session = start(folder, server, listener);
+      const session = start(directory, server, listener);
 
       sessions.set(id, session);
       touch(id, session);
@@ -178,8 +179,8 @@ export const createLspSessions = (limit = MAX_SESSIONS, idleMs = OPEN_IDLE_MS) =
 
       return id;
     },
-    keepsStopping: (folder: string, server: LanguageServer) =>
-      crashes.keepsStopping(crashKey(folder, server)),
+    keepsStopping: (directory: string, server: LanguageServer) =>
+      crashes.keepsStopping(crashKey(directory, server)),
     write: async (id: string, text: string) => {
       const session = sessions.get(id);
 

@@ -92,8 +92,8 @@ test("a Mac that can't find the repository says so, and the work it was sent goe
   expect(git(item?.workspace ?? item?.sourceRepo ?? '', 'for-each-ref', 'refs/visor')).toBe('');
 }, 60_000);
 
-const fifoIn = (folder: string) => {
-  const path = join(folder, 'gate');
+const fifoIn = (directory: string) => {
+  const path = join(directory, 'gate');
 
   Bun.spawnSync(['mkfifo', path]);
 
@@ -135,8 +135,8 @@ const execRefs = (work: string) => git(work, 'for-each-ref', '--format=%(refname
 type Extra = Parameters<typeof openMac>[2];
 
 const blocked = async (extra: Extra = {}, towerExtra: Extra = {}) => {
-  const { folder, tower: home, mac: there } = await checkouts();
-  const fifo = fifoIn(folder);
+  const { folder: directory, tower: home, mac: there } = await checkouts();
+  const fifo = fifoIn(directory);
   const mac = await openMac(there, {}, extra);
   const tower = await openTower(home, undefined, towerExtra);
   const { item } = await itemOf(tower, 'PROJ-1');

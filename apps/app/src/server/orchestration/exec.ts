@@ -105,16 +105,16 @@ const commitWork = async (worktree: string, index: string) => {
 };
 
 const takeWork = async (worktree: string, temp: string) => {
-  const folder = await mkdtemp(join(temp, 'visor-run-index-'));
+  const directory = await mkdtemp(join(temp, 'visor-run-index-'));
 
   try {
-    const commit = await commitWork(worktree, join(folder, 'index'));
+    const commit = await commitWork(worktree, join(directory, 'index'));
 
     if (!commit) throw new WorkflowControlError('unavailable', UNTAKEN);
 
     return commit;
   } finally {
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 };
 

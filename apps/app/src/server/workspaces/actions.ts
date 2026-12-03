@@ -6,7 +6,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { isChat, requiresRepository } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 
-import { projectFolders } from '~/server/chats/projects';
+import { projectDirectories } from '~/server/chats/projects';
 import { requireProject } from '~/server/repositories/repositories';
 import { ItemDoc, WorkspaceDoc } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
@@ -59,7 +59,7 @@ const setRepository = async (
   key: string,
   input: RepositoryInput,
 ) => {
-  const path = requireProject(await projectFolders(harness, root, context), input.path);
+  const path = requireProject(await projectDirectories(harness, root, context), input.path);
   const conversation = await engine.conversationFor(key);
 
   await harness.commit(async (tx) => {

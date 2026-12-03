@@ -165,9 +165,9 @@ const expectReviewNeverSplits = (prompts: readonly { chat: string; system: strin
 test('a project keeps its own memory, which a switch turns off and a review flags without changing', async () => {
   const { app, root, prompts } = await openMemoryApp(projectReplies, true);
 
-  const ask = async (content: string, folder?: string) => {
+  const ask = async (content: string, directory?: string) => {
     const chat = await app.chats.createChat(
-      { content, mode: 'folder', ...(folder ? { folder } : {}) },
+      { content, mode: 'folder', ...(directory ? { folder: directory } : {}) },
       OWNER,
     );
 

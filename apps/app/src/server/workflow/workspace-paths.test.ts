@@ -9,18 +9,18 @@ import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
 import { createSandboxedCodingTools } from '~/server/sandbox/tools';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
 test('the executing environment confines normalized tool paths and resolved links, retaining scratch access', async () => {
   const root = await mkdtemp(join(tmpdir(), 'pi-worktree-files-'));
 
-  folders.push(root);
+  directories.push(root);
 
   const workspace = join(root, 'workspace');
 

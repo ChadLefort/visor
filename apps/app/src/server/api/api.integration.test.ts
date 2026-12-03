@@ -227,7 +227,7 @@ it('Send all now validates the selected IDs behind the same owner boundary', asy
   expect(send).toHaveBeenCalledWith('PROJ-1', ['123', '456']);
 });
 
-it('adds projects and looks in folders for repositories only for the signed-in owner', async () => {
+it('adds projects and looks in directories for repositories only for the signed-in owner', async () => {
   const f = await start();
   const add = spyOn(f.app.projects, 'addProjects').mockResolvedValue({ ok: true });
   const find = spyOn(f.app.projects, 'findRepositories').mockResolvedValue([]);
@@ -419,10 +419,10 @@ const assignedRefreshAndStartTests = () => {
   });
 
   it("answers an empty list when the Jira CLI finds nothing in the board's building lanes", async () => {
-    const folder = await mkdtemp(join(tmpdir(), 'visor-jira-cli-'));
-    const jira = join(folder, 'jira');
+    const directory = await mkdtemp(join(tmpdir(), 'visor-jira-cli-'));
+    const jira = join(directory, 'jira');
 
-    cleanups.push(() => rm(folder, { recursive: true, force: true }));
+    cleanups.push(() => rm(directory, { recursive: true, force: true }));
     await writeFile(
       jira,
       `#!/bin/sh\nprintf '\\n'\nprintf '\\033[0;31m✗\\033[0m No result found for given query in project "PROJ"\\n' >&2\nexit 1\n`,

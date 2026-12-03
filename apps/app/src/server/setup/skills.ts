@@ -13,15 +13,15 @@ import { readSkills } from '~/server/skills/catalog';
  * owner's folder. Visor itself only reads the owner's folder, so a skill works once it's installed.
  */
 export const checkSkills = (
-  folder: string,
+  directory: string,
   bundled?: string,
   home = homeDirectory(),
 ): SkillChecks => {
-  const shown = abbreviateHome(folder, home);
+  const shown = abbreviateHome(directory, home);
 
   if (!bundled) return { folder: shown, skills: [] };
 
-  const installed = new Set(readSkills(folder).map((skill) => skill.name));
+  const installed = new Set(readSkills(directory).map((skill) => skill.name));
 
   return {
     folder: shown,
@@ -39,16 +39,16 @@ export const checkSkills = (
  * error, so the owner can move it aside.
  */
 export const installSkills = async (
-  folder: string,
+  directory: string,
   bundled: string | undefined,
   names: string[],
 ) => {
   if (!bundled) throw new Error("This app doesn't carry any skills.");
 
   const wanted = new Set(names);
-  const installed = new Set(readSkills(folder).map((skill) => skill.name));
+  const installed = new Set(readSkills(directory).map((skill) => skill.name));
 
-  await mkdir(folder, { recursive: true });
+  await mkdir(directory, { recursive: true });
 
   const blocked: string[] = [];
 
@@ -57,7 +57,7 @@ export const installSkills = async (
     readSkills(bundled)
       .filter((skill) => wanted.has(skill.name) && !installed.has(skill.name))
       .map(async (skill) => {
-        const target = join(folder, basename(skill.baseDir));
+        const target = join(directory, basename(skill.baseDir));
 
         if (existsSync(target)) {
           blocked.push(basename(skill.baseDir));
@@ -71,13 +71,13 @@ export const installSkills = async (
 
   if (blocked.length) {
     throw new Error(
-      `Your skills folder already has ${blocked.sort().join(', ')}, which Visor can't read as a skill. Move it aside, then install again.`,
+      `Your skills directory already has ${blocked.sort().join(', ')}, which Visor can't read as a skill. Move it aside, then install again.`,
     );
   }
 
   if (copies.some((copy) => copy.status === 'rejected')) {
-    throw new Error("Some skills couldn't be copied into your skills folder.");
+    throw new Error("Some skills couldn't be copied into your skills directory.");
   }
 
-  return checkSkills(folder, bundled);
+  return checkSkills(directory, bundled);
 };

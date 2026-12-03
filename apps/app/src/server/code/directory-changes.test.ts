@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'bun:test';
 import type { WatchEvent } from '@ff-labs/fff-bun';
 import type { CodeChanges } from '@visor/shared/code/code';
 
-import { createChangeHub } from './folder-changes';
+import { createChangeHub } from './directory-changes';
 
 const hubs: ReturnType<typeof createChangeHub>[] = [];
 

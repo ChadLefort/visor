@@ -11,10 +11,12 @@ import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
 import { createMcpServers, mcpToolName, readMcpConfig, toolExposure } from './servers';
 import type { McpServerConfig } from './servers';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
-  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of directories.splice(0)) {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 const fakeServer = (tools: string[]) => () => {
@@ -66,7 +68,7 @@ const config = (name: string, extra: Partial<McpServerConfig> = {}): McpServerCo
 it("reads Pi's mcp.json, expanding variables and skipping disabled entries", async () => {
   const dir = await mkdtemp(join(tmpdir(), 'visor-mcp-'));
 
-  folders.push(dir);
+  directories.push(dir);
   await writeFile(
     join(dir, 'mcp.json'),
     JSON.stringify({

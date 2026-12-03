@@ -6,11 +6,11 @@ import { IMAGE_LOGIN } from '@visor/shared/setup';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createModelLogin } from '~/server/setup/model-login';
-import { ownPiFolder } from '~/server/setup/pi-folder.fixture';
+import { ownPiDirectory } from '~/server/setup/pi-directory.fixture';
 
 import { callbackCode, imageLogin } from './login';
 
-ownPiFolder();
+ownPiDirectory();
 
 const token = `a.${Buffer.from(
   JSON.stringify({ 'https://api.openai.com/auth': { chatgpt_account_id: 'acct-1' } }),

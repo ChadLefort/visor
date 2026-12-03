@@ -77,7 +77,7 @@ const PiSettingsSchema = looseRecord({
   defaultThinkingLevel: z.optional(z.unknown()),
 });
 
-const encodePiFolder = (cwd: string) => `--${encodePathSegment(cwd).replace(/^-/, '')}--`;
+const encodePiDirectory = (cwd: string) => `--${encodePathSegment(cwd).replace(/^-/, '')}--`;
 
 // Pi writes its full system prompt (~50-80 KB) before the first user turn and `session_info` title.
 const PI_HEAD_BYTES = 262_144;
@@ -118,7 +118,7 @@ const discoverPi = (cwd: string | undefined, home: string) =>
   discoverProjectJsonls({
     root: piRoot(home),
     cwd,
-    encodeFolder: encodePiFolder,
+    encodeDirectory: encodePiDirectory,
     readMeta: piMeta,
   });
 

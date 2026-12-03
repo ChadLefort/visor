@@ -54,8 +54,8 @@ const HOOK_KEPT =
 const PUSH_UNKNOWN =
   "Visor couldn't read which branch is checked out, so that push could send the default branch. Name the branch to push, like `git push origin <branch>`.";
 
-const PUSH_FOLDER_UNKNOWN =
-  "Visor couldn't read which folder that push runs in, so it can't tell which branch it sends. Move with a plain `cd`, or use `git -C`.";
+const PUSH_DIRECTORY_UNKNOWN =
+  "Visor couldn't read which directory that push runs in, so it can't tell which branch it sends. Move with a plain `cd`, or use `git -C`.";
 
 const PUSH_LOCATION =
   'Push from the worktree with plain git options: -c, --git-dir, --work-tree, GIT_DIR and the like change what a push sends in ways Visor can’t follow.';
@@ -139,7 +139,7 @@ export const pushBlock = async (
   defaultBranch: RemoteDefaultBranch = gitDefaultBranch,
 ) => {
   for (const push of scriptPushes(script, cwd ?? process.cwd())) {
-    if (push.dir === undefined) return PUSH_FOLDER_UNKNOWN;
+    if (push.dir === undefined) return PUSH_DIRECTORY_UNKNOWN;
 
     const branch = push.checkedOut ? await checkedOut(push.dir) : undefined;
 
@@ -312,7 +312,7 @@ export const forbiddenCommand = (
     : `${jiraMoveRestriction(workflow)} ${JIRA_ASK}`;
 };
 
-const workingFolder = (council: MemberRule, workspace: string | undefined) =>
+const workingDirectory = (council: MemberRule, workspace: string | undefined) =>
   ownWorktree(council) ?? workspace;
 
 const lookedUpBlock = async (command: string, cwd?: string) =>
@@ -427,7 +427,7 @@ export const createGuardExtension = (readWorkflows: ReadWorkflows) =>
               chat ? Boolean(item.linkedTicket) : jiraHandoff(item, workflow),
               workflow,
             ) ||
-              (await lookedUpBlock(command, workingFolder(council, item.workspace))));
+              (await lookedUpBlock(command, workingDirectory(council, item.workspace))));
 
           if (chat) {
             const block = forbidden || (mutating && outside(item.workspace)) || undefined;

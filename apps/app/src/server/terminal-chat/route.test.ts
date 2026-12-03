@@ -26,7 +26,7 @@ const hooks = () => ({ streams: new Set<() => void>(), authorized: async () => t
 
 const agents = createAgentLauncher({
   projects: async () => ['/work/visor'],
-  folderOf: () => undefined,
+  directoryOf: () => undefined,
   find: () => undefined,
 });
 
@@ -408,7 +408,7 @@ describe('Rex & Terminals terminal chat routes', () => {
 
     try {
       const terminals: Terminals = {
-        open: (_id, folder) => folder,
+        open: (_id, directory) => directory,
         subscribe: () => () => {},
         close: () => {},
         folder: (id) => (id === 'home' ? home : undefined),
@@ -431,7 +431,7 @@ describe('Rex & Terminals terminal chat routes', () => {
         '/api',
         createTerminalRoutes(
           {
-            code: { terminalFolder: async () => undefined },
+            code: { terminalDirectory: async () => undefined },
             conversations: { workingDirectory: async () => home },
             agents,
           },

@@ -8,19 +8,19 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { COPILOT_SERVER, createCopilotServer } from './copilot';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 const scratch = async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'pi-copilot-'));
+  const directory = await mkdtemp(join(tmpdir(), 'pi-copilot-'));
 
-  folders.push(folder);
+  directories.push(directory);
 
-  return folder;
+  return directory;
 };
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
@@ -71,17 +71,17 @@ it('uses a checkout’s own install and downloads nothing', async () => {
 });
 
 it('downloads the pinned package once, keeps only this version, and removes it', async () => {
-  const folder = await scratch();
+  const directory = await scratch();
   const { bytes, integrity } = await packed();
   const urls: string[] = [];
 
   COPILOT_SERVER.integrity.test = integrity;
 
   try {
-    await mkdir(join(folder, '1.0.0'));
+    await mkdir(join(directory, '1.0.0'));
 
     const copilot = createCopilotServer({
-      folder,
+      folder: directory,
       platform: 'test',
       checkout: () => undefined,
       download: serving(bytes, urls),
@@ -94,7 +94,7 @@ it('downloads the pinned package once, keeps only this version, and removes it',
     expect(copilot.status()).toEqual({ state: 'downloading' });
     await Promise.all([first, copilot.install()]);
 
-    const binary = join(folder, COPILOT_SERVER.version, 'copilot-language-server');
+    const binary = join(directory, COPILOT_SERVER.version, 'copilot-language-server');
 
     expect(urls).toEqual([
       `https://registry.npmjs.org/@github/copilot-language-server-test/-/copilot-language-server-test-${COPILOT_SERVER.version}.tgz`,
@@ -102,7 +102,7 @@ it('downloads the pinned package once, keeps only this version, and removes it',
     expect(copilot.binary()).toBe(binary);
     expect((await stat(binary)).mode & 0o111).toBeTruthy();
     expect(copilot.status()).toEqual({ state: 'ready', downloaded: true });
-    expect(await readdir(folder)).toEqual([COPILOT_SERVER.version]);
+    expect(await readdir(directory)).toEqual([COPILOT_SERVER.version]);
 
     await copilot.remove();
     expect(copilot.binary()).toBeUndefined();
@@ -113,7 +113,7 @@ it('downloads the pinned package once, keeps only this version, and removes it',
 });
 
 it('says how far along the download is while it runs', async () => {
-  const folder = await scratch();
+  const directory = await scratch();
   const { bytes, integrity } = await packed();
   const half = Math.floor(bytes.length / 2);
   const { promise: rest, resolve: sendRest } = Promise.withResolvers<void>();
@@ -131,7 +131,7 @@ it('says how far along the download is while it runs', async () => {
     });
 
     const copilot = createCopilotServer({
-      folder,
+      folder: directory,
       platform: 'test',
       checkout: () => undefined,
       download: (async () =>
@@ -154,11 +154,11 @@ it('says how far along the download is while it runs', async () => {
 });
 
 it('keeps nothing that doesn’t match the lockfile, and says why', async () => {
-  const folder = await scratch();
+  const directory = await scratch();
   const { bytes } = await packed();
 
   const copilot = createCopilotServer({
-    folder,
+    folder: directory,
     platform: PLATFORM,
     checkout: () => undefined,
     download: serving(bytes),
@@ -170,7 +170,7 @@ it('keeps nothing that doesn’t match the lockfile, and says why', async () => 
     state: 'missing',
     error: 'The Copilot language server didn’t match its published checksum.',
   });
-  expect(await readdir(folder)).toEqual([]);
+  expect(await readdir(directory)).toEqual([]);
 });
 
 it('offers nothing on a platform GitHub doesn’t build for', async () => {

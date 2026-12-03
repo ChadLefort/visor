@@ -8,14 +8,14 @@ import type {
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import type { ProjectActions } from '~/server/chats/projects';
+import { codeDirectories, codeDirectoryCheck } from '~/server/code/directories';
 import type { CodeFileSave } from '~/server/code/files/files';
-import { codeFolderCheck, codeFolders } from '~/server/code/folders';
 import { readEditorConfig } from '~/server/code/lint-and-format/editorconfig';
 import type { createCodeFinders } from '~/server/code/search/finders';
 import { readBoardItems } from '~/server/conversations/board-items';
 import type { CommitCounts } from '~/server/runtime/commits';
 
-const searchCodeFolder = async (
+const searchCodeDirectory = async (
   codeFinders: ReturnType<typeof createCodeFinders>,
   path: string,
   query: string,
@@ -37,38 +37,38 @@ type CodeViewDependencies = {
   tools: { codeFinders: ReturnType<typeof createCodeFinders> };
 };
 
-const CODE_FOLDERS_MS = 2000;
+const CODE_DIRECTORIES_MS = 2000;
 
 const createCodeAccess = (
   core: CodeViewDependencies,
   projects: ProjectActions,
   commits: CommitCounts,
 ) => {
-  const readCodeFolders = async () => {
+  const readCodeDirectories = async () => {
     const items = await readBoardItems(core.harness, core.root);
 
-    return codeFolders(items, await projects.readProjects());
+    return codeDirectories(items, await projects.readProjects());
   };
 
-  const check = codeFolderCheck(
-    async () => (await readCodeFolders()).map((folder) => folder.path),
+  const check = codeDirectoryCheck(
+    async () => (await readCodeDirectories()).map((directory) => directory.path),
     () => commits.settled,
-    CODE_FOLDERS_MS,
+    CODE_DIRECTORIES_MS,
   );
 
   // The Code view reads only folders the dashboard already names, never an arbitrary path.
-  const requireCodeFolder = async (folder: string) => {
-    if (!(await check.allowed(folder))) {
+  const requireCodeDirectory = async (directory: string) => {
+    if (!(await check.allowed(directory))) {
       throw new WorkflowControlError(
         'invalid-request',
         'Choose a project, repository or worktree.',
       );
     }
 
-    return folder;
+    return directory;
   };
 
-  return { folders: readCodeFolders, check, requireCodeFolder };
+  return { directories: readCodeDirectories, check, requireCodeDirectory };
 };
 
 export const createCodeView = (
@@ -77,55 +77,57 @@ export const createCodeView = (
   commits: CommitCounts,
 ) => {
   const { codeFinders } = core.tools;
-  const { folders, check, requireCodeFolder } = createCodeAccess(core, projects, commits);
+  const { directories, check, requireCodeDirectory } = createCodeAccess(core, projects, commits);
 
   return {
-    folders,
-    terminalFolder: async (terminal: string) =>
-      (await folders()).find((folder) => folder.terminal === terminal)?.path,
+    folders: directories,
+    terminalDirectory: async (terminal: string) =>
+      (await directories()).find((directory) => directory.terminal === terminal)?.path,
     forget: check.forget,
     allowed: check.allowed,
-    tree: async (folder: string) => codeFinders.tree(await requireCodeFolder(folder)),
+    tree: async (directory: string) => codeFinders.tree(await requireCodeDirectory(directory)),
     search: async (
-      folder: string,
+      directory: string,
       query: string,
       mode: CodeSearchMode,
       options: CodeGrepOptions = {},
-    ) => searchCodeFolder(codeFinders, await requireCodeFolder(folder), query, mode, options),
-    file: async (folder: string, path: string) =>
-      codeFinders.read(await requireCodeFolder(folder), path),
-    image: async (folder: string, path: string) =>
-      codeFinders.image(await requireCodeFolder(folder), path),
-    largeFile: async (folder: string, path: string) =>
-      codeFinders.large(await requireCodeFolder(folder), path),
-    head: async (folder: string, path: string) =>
-      codeFinders.head(await requireCodeFolder(folder), path),
-    editorConfig: async (folder: string, path: string) =>
-      readEditorConfig(await requireCodeFolder(folder), path),
-    blame: async (folder: string, path: string, line: number) =>
-      codeFinders.blame(await requireCodeFolder(folder), path, line),
-    lint: async (folder: string, path: string, text: string) =>
-      codeFinders.lint(await requireCodeFolder(folder), path, text),
-    save: async (folder: string, save: CodeFileSave) =>
-      codeFinders.save(await requireCodeFolder(folder), save),
-    replace: async (folder: string, files: readonly CodeReplaceFile[]) =>
-      codeFinders.replace(await requireCodeFolder(folder), files),
-    create: async (folder: string, path: string) =>
-      codeFinders.create(await requireCodeFolder(folder), path),
-    createFolder: async (folder: string, path: string) =>
-      codeFinders.createFolder(await requireCodeFolder(folder), path),
-    duplicate: async (folder: string, path: string) =>
-      codeFinders.duplicate(await requireCodeFolder(folder), path),
-    move: async (folder: string, from: string, to: string) =>
-      codeFinders.move(await requireCodeFolder(folder), from, to),
-    trash: async (folder: string, path: string) =>
-      codeFinders.trash(await requireCodeFolder(folder), path),
-    trashEmpty: async (folder: string, path: string) =>
-      codeFinders.trashEmpty(await requireCodeFolder(folder), path),
-    restore: async (folder: string, path: string, name: string) =>
-      codeFinders.restore(await requireCodeFolder(folder), path, name),
-    listed: async (folder: string, path: string) =>
-      codeFinders.listed(await requireCodeFolder(folder), path),
-    changes: async (folder: string) => codeFinders.changes(await requireCodeFolder(folder)),
+    ) =>
+      searchCodeDirectory(codeFinders, await requireCodeDirectory(directory), query, mode, options),
+    file: async (directory: string, path: string) =>
+      codeFinders.read(await requireCodeDirectory(directory), path),
+    image: async (directory: string, path: string) =>
+      codeFinders.image(await requireCodeDirectory(directory), path),
+    largeFile: async (directory: string, path: string) =>
+      codeFinders.large(await requireCodeDirectory(directory), path),
+    head: async (directory: string, path: string) =>
+      codeFinders.head(await requireCodeDirectory(directory), path),
+    editorConfig: async (directory: string, path: string) =>
+      readEditorConfig(await requireCodeDirectory(directory), path),
+    blame: async (directory: string, path: string, line: number) =>
+      codeFinders.blame(await requireCodeDirectory(directory), path, line),
+    lint: async (directory: string, path: string, text: string) =>
+      codeFinders.lint(await requireCodeDirectory(directory), path, text),
+    save: async (directory: string, save: CodeFileSave) =>
+      codeFinders.save(await requireCodeDirectory(directory), save),
+    replace: async (directory: string, files: readonly CodeReplaceFile[]) =>
+      codeFinders.replace(await requireCodeDirectory(directory), files),
+    create: async (directory: string, path: string) =>
+      codeFinders.create(await requireCodeDirectory(directory), path),
+    createDirectory: async (directory: string, path: string) =>
+      codeFinders.createDirectory(await requireCodeDirectory(directory), path),
+    duplicate: async (directory: string, path: string) =>
+      codeFinders.duplicate(await requireCodeDirectory(directory), path),
+    move: async (directory: string, from: string, to: string) =>
+      codeFinders.move(await requireCodeDirectory(directory), from, to),
+    trash: async (directory: string, path: string) =>
+      codeFinders.trash(await requireCodeDirectory(directory), path),
+    trashEmpty: async (directory: string, path: string) =>
+      codeFinders.trashEmpty(await requireCodeDirectory(directory), path),
+    restore: async (directory: string, path: string, name: string) =>
+      codeFinders.restore(await requireCodeDirectory(directory), path, name),
+    listed: async (directory: string, path: string) =>
+      codeFinders.listed(await requireCodeDirectory(directory), path),
+    changes: async (directory: string) =>
+      codeFinders.changes(await requireCodeDirectory(directory)),
   };
 };

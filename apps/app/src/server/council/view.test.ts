@@ -20,7 +20,7 @@ Object.assign(process.env, {
 const cleanup: string[] = [];
 
 afterEach(async () => {
-  for (const folder of cleanup.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of cleanup.splice(0)) await rm(directory, { recursive: true, force: true });
 });
 
 const run = (change: Partial<StoredCouncilRun>): StoredCouncilRun => ({

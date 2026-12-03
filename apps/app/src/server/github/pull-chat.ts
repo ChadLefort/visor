@@ -83,17 +83,17 @@ const rankHotSpots = (files: FileStat[], churn: Map<string, number>): HotSpot[] 
 
 // How often each file changed lately, in the owner's checkout of the repository. Without one, or
 // with git failing, nothing has churn.
-const readChurn = async (folder: string | undefined, paths: string[], signal?: AbortSignal) => {
+const readChurn = async (directory: string | undefined, paths: string[], signal?: AbortSignal) => {
   const counts = new Map<string, number>();
 
-  if (!folder || !paths.length) return counts;
+  if (!directory || !paths.length) return counts;
 
   const result = await captureGit(
     [
       '-c',
       'core.quotePath=false',
       '-C',
-      folder,
+      directory,
       'log',
       '--since=6.months.ago',
       '--format=',
@@ -187,7 +187,7 @@ export const createPullChat =
     guided: boolean,
     signal?: AbortSignal,
   ): Promise<GithubPullChat> => {
-    const [detail, { patch }, folder] = await Promise.all([
+    const [detail, { patch }, directory] = await Promise.all([
       github.readPull(repository, number, signal),
       github.readPullDiff(repository, number, signal),
       checkout(projects, repository),
@@ -196,7 +196,7 @@ export const createPullChat =
     const files = patchStats(patch);
 
     const churn = await readChurn(
-      folder,
+      directory,
       files.map(({ path }) => path),
       signal,
     );
@@ -204,6 +204,6 @@ export const createPullChat =
     return {
       content: firstMessage(detail.pull, guided),
       context: pullChatContext(detail, rankHotSpots(files, churn), patch, guided),
-      ...(folder ? { folder } : {}),
+      ...(directory ? { folder: directory } : {}),
     };
   };

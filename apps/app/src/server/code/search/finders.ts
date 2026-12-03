@@ -14,11 +14,13 @@ import { isMissing } from '@visor/shared/fs-errors';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { LRUCache } from 'lru-cache';
 
+import { directoryIdentity } from '../directories';
+import { createChangeHub } from '../directory-changes';
 import { isCodePath, refuseIgnored } from '../files/code-access';
-import { findEmptyFolders } from '../files/empty-folders';
+import { findEmptyDirectories } from '../files/empty-directories';
 import {
+  createCodeDirectory,
   createCodeFile,
-  createCodeFolder,
   duplicateCodeFile,
   moveCodeEntry,
   restoreCodeEntry,
@@ -27,8 +29,6 @@ import {
 } from '../files/file-ops';
 import { readCodeFile, readCodeImage, readLargeCodeFile, writeCodeFile } from '../files/files';
 import type { CodeFileSave } from '../files/files';
-import { createChangeHub } from '../folder-changes';
-import { folderIdentity } from '../folders';
 import { blameHeadLine, readHeadText } from '../git';
 import { formatCodeText } from '../lint-and-format/format';
 import { lintCodeText } from '../lint-and-format/lint';
@@ -118,15 +118,15 @@ type IndexOptions = { timing: WatchTiming; open: OpenCodeIndex };
 
 // Git reports real paths, so a folder behind a symlink is indexed where it really is.
 const openIndex = async (
-  folder: string,
+  directory: string,
   { timing, open }: IndexOptions,
   gaveUp: () => void,
 ): Promise<Indexed> => {
-  const basePath = await realpath(folder).catch(() => {
-    throw new WorkflowControlError('unavailable', `${folder} no longer exists.`);
+  const basePath = await realpath(directory).catch(() => {
+    throw new WorkflowControlError('unavailable', `${directory} no longer exists.`);
   });
 
-  const identity = await folderIdentity(basePath);
+  const identity = await directoryIdentity(basePath);
   const finder = open(basePath);
 
   // A slow first scan still answers from what it has found so far.
@@ -222,18 +222,18 @@ const closeIndex = (indexed: Promise<Indexed>) =>
     () => {},
   );
 
-const indexFolder = (indexes: OpenIndexes, folder: string, options: IndexOptions) => {
-  const existing = indexes.get(folder);
+const indexDirectory = (indexes: OpenIndexes, directory: string, options: IndexOptions) => {
+  const existing = indexes.get(directory);
 
   if (existing) return existing;
 
-  const started: Promise<Indexed> = openIndex(folder, options, () => {
-    if (indexes.peek(folder) === started) indexes.delete(folder);
+  const started: Promise<Indexed> = openIndex(directory, options, () => {
+    if (indexes.peek(directory) === started) indexes.delete(directory);
   });
 
-  indexes.set(folder, started);
+  indexes.set(directory, started);
   started.catch(() => {
-    if (indexes.peek(folder) === started) indexes.delete(folder);
+    if (indexes.peek(directory) === started) indexes.delete(directory);
   });
 
   return started;
@@ -241,7 +241,7 @@ const indexFolder = (indexes: OpenIndexes, folder: string, options: IndexOptions
 
 // A walk starts when the last one's old, and only the first has to be waited for: a look at a large
 // repository shouldn't hold up every listing that comes after it.
-const emptyFolders = (entry: Indexed, fresh = false): Promise<string[]> => {
+const emptyDirectories = (entry: Indexed, fresh = false): Promise<string[]> => {
   const { empties } = entry;
 
   if (!fresh && empties && Date.now() - empties.at < EMPTY_REFRESH_MS) {
@@ -250,17 +250,17 @@ const emptyFolders = (entry: Indexed, fresh = false): Promise<string[]> => {
 
   const walking =
     (!fresh && entry.walking) ||
-    findEmptyFolders(
+    findEmptyDirectories(
       entry.root,
       listing(entry).map(({ path }) => path),
-    ).then((folders) => {
+    ).then((directories) => {
       // A change since it started has dropped it, and it's already out of date.
       if (entry.walking === walking) {
-        entry.empties = { at: Date.now(), folders };
+        entry.empties = { at: Date.now(), folders: directories };
         entry.walking = undefined;
       }
 
-      return folders;
+      return directories;
     });
 
   entry.walking = walking;
@@ -286,7 +286,7 @@ const codeTree = async (entry: Indexed, now: () => number): Promise<CodeTree> =>
   // A slow first scan answers with what it has so far, which isn't everything that's there.
   return {
     files,
-    folders: await emptyFolders(entry),
+    folders: await emptyDirectories(entry),
     truncated: false,
     ...(entry.finder.isScanning() ? { scanning: true } : {}),
   };
@@ -330,10 +330,10 @@ const grepLines = (
   };
 };
 
-const onDisk = async (folder: string, path: string) => {
+const onDisk = async (directory: string, path: string) => {
   if (!isCodePath(path)) return false;
 
-  const root = await realpath(folder);
+  const root = await realpath(directory);
   const absolute = join(root, path);
 
   const found = await stat(absolute).catch((error: unknown) => {
@@ -351,10 +351,10 @@ const onDisk = async (folder: string, path: string) => {
 
 // Only files FFF indexed, so ignored files like .env stay out of reach. A file written a moment ago,
 // like one an agent links to, can be on disk before the watcher tells the index, so that one waits.
-const requireListed = async (entry: Indexed, folder: string, path: string) => {
+const requireListed = async (entry: Indexed, directory: string, path: string) => {
   if (isListed(entry, path)) return;
 
-  if (await onDisk(folder, path)) {
+  if (await onDisk(directory, path)) {
     await reindexed(entry, { listed: [path] });
 
     if (isListed(entry, path)) return;
@@ -362,62 +362,62 @@ const requireListed = async (entry: Indexed, folder: string, path: string) => {
 
   throw new WorkflowControlError(
     'invalid-request',
-    'That file is not in this folder, or Git ignores it.',
+    'That file is not in this directory, or Git ignores it.',
   );
 };
 
-const readListed = async (entry: Indexed, folder: string, path: string) => {
-  await requireListed(entry, folder, path);
+const readListed = async (entry: Indexed, directory: string, path: string) => {
+  await requireListed(entry, directory, path);
 
-  return readCodeFile(folder, path);
+  return readCodeFile(directory, path);
 };
 
-const imageListed = async (entry: Indexed, folder: string, path: string) => {
-  await requireListed(entry, folder, path);
+const imageListed = async (entry: Indexed, directory: string, path: string) => {
+  await requireListed(entry, directory, path);
 
-  return readCodeImage(folder, path);
+  return readCodeImage(directory, path);
 };
 
-const headOfListed = async (entry: Indexed, folder: string, path: string) => {
-  await requireListed(entry, folder, path);
+const headOfListed = async (entry: Indexed, directory: string, path: string) => {
+  await requireListed(entry, directory, path);
 
-  return readHeadText(folder, path);
+  return readHeadText(directory, path);
 };
 
-const blameListed = async (entry: Indexed, folder: string, path: string, line: number) => {
-  await requireListed(entry, folder, path);
+const blameListed = async (entry: Indexed, directory: string, path: string, line: number) => {
+  await requireListed(entry, directory, path);
 
-  return blameHeadLine(folder, path, line);
+  return blameHeadLine(directory, path, line);
 };
 
-const largeListed = async (entry: Indexed, folder: string, path: string) => {
-  await requireListed(entry, folder, path);
+const largeListed = async (entry: Indexed, directory: string, path: string) => {
+  await requireListed(entry, directory, path);
 
-  return readLargeCodeFile(folder, path);
+  return readLargeCodeFile(directory, path);
 };
 
 type ProjectTools = { lint: typeof lintCodeText; format: typeof formatCodeText };
 
 const lintListed = async (
   entry: Indexed,
-  folder: string,
+  directory: string,
   { path, text }: { path: string; text: string },
   lint: ProjectTools['lint'],
 ) => {
-  await requireListed(entry, folder, path);
+  await requireListed(entry, directory, path);
 
-  return lint(folder, path, text);
+  return lint(directory, path, text);
 };
 
 const saveListed = async (
   entry: Indexed,
-  folder: string,
+  directory: string,
   save: CodeFileSave,
   format: ProjectTools['format'],
 ) => {
-  await requireListed(entry, folder, save.path);
+  await requireListed(entry, directory, save.path);
 
-  return writeCodeFile(folder, save, format);
+  return writeCodeFile(directory, save, format);
 };
 
 const isOrHolds = (entry: string, path: string) => entry === path || entry.startsWith(`${path}/`);
@@ -430,11 +430,11 @@ const requireEntry = async (entry: Indexed, path: string) => {
   if (listing(entry).some((file) => isOrHolds(file.path, path))) return;
 
   // Looked at again now rather than trusted from earlier, since what it says lets a move go ahead.
-  if ((await emptyFolders(entry, true)).some((folder) => isOrHolds(folder, path))) return;
+  if ((await emptyDirectories(entry, true)).some((directory) => isOrHolds(directory, path))) return;
 
   throw new WorkflowControlError(
     'invalid-request',
-    'That is not in this folder, or Git ignores it.',
+    'That is not in this directory, or Git ignores it.',
   );
 };
 
@@ -449,13 +449,13 @@ const reindexed = async (entry: Indexed, landed?: Landed) => {
 
 const replaceListed = async (
   entry: Indexed,
-  folder: string,
+  directory: string,
   files: readonly CodeReplaceFile[],
   format: ProjectTools['format'],
 ) => {
   const results = await replaceCodeFiles(files, {
-    read: (path) => readListed(entry, folder, path),
-    save: (save) => saveListed(entry, folder, save, format),
+    read: (path) => readListed(entry, directory, path),
+    save: (save) => saveListed(entry, directory, save, format),
   });
 
   // FFF reads a file up to the size it last knew, and the search that follows would miss what's now
@@ -474,10 +474,10 @@ const replaceListed = async (
 };
 
 // Still the folder it indexed, rather than something renamed into its place since.
-const sameFolder = async (entry: Indexed, folder: string) =>
-  (await realpath(folder).catch(
+const sameDirectory = async (entry: Indexed, directory: string) =>
+  (await realpath(directory).catch(
     () => /* A folder that no longer resolves cannot reuse the old index. */ undefined,
-  )) === entry.root && (await folderIdentity(entry.root)) === entry.identity;
+  )) === entry.root && (await directoryIdentity(entry.root)) === entry.identity;
 
 export type CodeFinderOptions = {
   limit?: number;
@@ -503,112 +503,116 @@ export const createCodeFinders = ({
 
   // Reads and writes go through the folder the index is of, so one replaced by a symlink or another
   // folder since gets an index of its own before anything in it is listed, read or written.
-  const index = async (folder: string) => {
-    const indexing = indexFolder(indexes, folder, options);
+  const index = async (directory: string) => {
+    const indexing = indexDirectory(indexes, directory, options);
     const entry = await indexing;
 
-    if (await sameFolder(entry, folder)) return entry;
+    if (await sameDirectory(entry, directory)) return entry;
 
-    if (indexes.peek(folder) === indexing) indexes.delete(folder);
+    if (indexes.peek(directory) === indexing) indexes.delete(directory);
 
-    return indexFolder(indexes, folder, options);
+    return indexDirectory(indexes, directory, options);
   };
 
   const finders = {
-    finder: async (folder: string) => (await index(folder)).finder,
-    tree: async (folder: string): Promise<CodeTree> => codeTree(await index(folder), now),
-    files: async (folder: string, query: string, pageSize: number) =>
-      findFiles(await index(folder), query, pageSize),
+    finder: async (directory: string) => (await index(directory)).finder,
+    tree: async (directory: string): Promise<CodeTree> => codeTree(await index(directory), now),
+    files: async (directory: string, query: string, pageSize: number) =>
+      findFiles(await index(directory), query, pageSize),
     grep: async (
-      folder: string,
+      directory: string,
       query: string,
       mode: GrepMode,
       pageSize: number,
       options: CodeGrepOptions = {},
-    ) => grepLines(await index(folder), query, mode, pageSize, options),
-    read: async (folder: string, path: string) => readListed(await index(folder), folder, path),
-    image: async (folder: string, path: string) => imageListed(await index(folder), folder, path),
-    large: async (folder: string, path: string) => largeListed(await index(folder), folder, path),
-    head: async (folder: string, path: string) => headOfListed(await index(folder), folder, path),
-    blame: async (folder: string, path: string, line: number) =>
-      blameListed(await index(folder), folder, path, line),
-    listed: async (folder: string, path: string) => isListed(await index(folder), path),
-    lint: async (folder: string, path: string, text: string) =>
-      lintListed(await index(folder), folder, { path, text }, tools.lint),
-    save: async (folder: string, save: CodeFileSave) =>
-      saveListed(await index(folder), folder, save, tools.format),
-    replace: async (folder: string, files: readonly CodeReplaceFile[]) =>
-      replaceListed(await index(folder), folder, files, tools.format),
-    create: async (folder: string, path: string) => {
-      const [entry, file] = await Promise.all([index(folder), createCodeFile(folder, path)]);
+    ) => grepLines(await index(directory), query, mode, pageSize, options),
+    read: async (directory: string, path: string) =>
+      readListed(await index(directory), directory, path),
+    image: async (directory: string, path: string) =>
+      imageListed(await index(directory), directory, path),
+    large: async (directory: string, path: string) =>
+      largeListed(await index(directory), directory, path),
+    head: async (directory: string, path: string) =>
+      headOfListed(await index(directory), directory, path),
+    blame: async (directory: string, path: string, line: number) =>
+      blameListed(await index(directory), directory, path, line),
+    listed: async (directory: string, path: string) => isListed(await index(directory), path),
+    lint: async (directory: string, path: string, text: string) =>
+      lintListed(await index(directory), directory, { path, text }, tools.lint),
+    save: async (directory: string, save: CodeFileSave) =>
+      saveListed(await index(directory), directory, save, tools.format),
+    replace: async (directory: string, files: readonly CodeReplaceFile[]) =>
+      replaceListed(await index(directory), directory, files, tools.format),
+    create: async (directory: string, path: string) => {
+      const [entry, file] = await Promise.all([index(directory), createCodeFile(directory, path)]);
 
       await reindexed(entry, { listed: [path] });
 
       return file;
     },
-    createFolder: async (folder: string, path: string) => {
-      const entry = await index(folder);
+    createDirectory: async (directory: string, path: string) => {
+      const entry = await index(directory);
 
-      await createCodeFolder(folder, path);
+      await createCodeDirectory(directory, path);
       await reindexed(entry);
     },
-    duplicate: async (folder: string, path: string) => {
-      const entry = await index(folder);
+    duplicate: async (directory: string, path: string) => {
+      const entry = await index(directory);
 
-      await requireListed(entry, folder, path);
+      await requireListed(entry, directory, path);
 
-      const copy = await duplicateCodeFile(folder, path);
+      const copy = await duplicateCodeFile(directory, path);
 
       await reindexed(entry, { listed: [copy] });
 
       return copy;
     },
-    move: async (folder: string, from: string, to: string) => {
-      const entry = await index(folder);
+    move: async (directory: string, from: string, to: string) => {
+      const entry = await index(directory);
 
       await requireEntry(entry, from);
 
       // Only files are listed, so an empty folder's move has nothing to show.
       const files = holdsListed(entry, from);
 
-      await moveCodeEntry(folder, from, to);
+      await moveCodeEntry(directory, from, to);
       await reindexed(entry, files ? { gone: [from], listed: [to] } : {});
     },
-    trash: async (folder: string, path: string) => {
-      const entry = await index(folder);
+    trash: async (directory: string, path: string) => {
+      const entry = await index(directory);
 
       await requireEntry(entry, path);
 
       const files = holdsListed(entry, path);
-      const done = await trashCodeEntry(folder, path, trashHome);
+      const done = await trashCodeEntry(directory, path, trashHome);
 
       await reindexed(entry, files ? { gone: [path] } : {});
 
       return done;
     },
-    trashEmpty: async (folder: string, path: string) => {
-      const entry = await index(folder);
+    trashEmpty: async (directory: string, path: string) => {
+      const entry = await index(directory);
 
       await requireEntry(entry, path);
 
-      const done = await trashEmptyEntry(folder, path, trashHome);
+      const done = await trashEmptyEntry(directory, path, trashHome);
 
       await reindexed(entry);
 
       return done;
     },
-    restore: async (folder: string, path: string, name: string) => {
-      const entry = await index(folder);
+    restore: async (directory: string, path: string, name: string) => {
+      const entry = await index(directory);
 
-      await restoreCodeEntry(folder, path, name, trashHome);
+      await restoreCodeEntry(directory, path, name, trashHome);
       await reindexed(entry);
     },
     /**
      * What listens for changes in this folder, for as long as its index stays open, once its watcher
      * is up, so nothing that changes after this answers goes unheard.
      */
-    changes: async (folder: string): Promise<Indexed['changes']['watch']> => {
-      const entry = await index(folder);
+    changes: async (directory: string): Promise<Indexed['changes']['watch']> => {
+      const entry = await index(directory);
 
       try {
         await entry.watching();
@@ -618,7 +622,7 @@ export const createCodeFinders = ({
         // An index closed while this waited, as one pushed out of the cache is, has been replaced.
         if (!(error instanceof WatchStopped) || closed) throw error;
 
-        return finders.changes(folder);
+        return finders.changes(directory);
       }
     },
     close: () => {

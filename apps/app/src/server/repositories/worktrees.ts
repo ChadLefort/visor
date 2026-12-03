@@ -28,11 +28,11 @@ const usedAt = async (path: string) => {
 
   if (!gitdir) return undefined;
 
-  const folder = isAbsolute(gitdir) ? gitdir : resolve(path, gitdir);
+  const directory = isAbsolute(gitdir) ? gitdir : resolve(path, gitdir);
 
   const times = await Promise.all(
     ['index', 'HEAD'].map((file) =>
-      stat(join(folder, file)).then(
+      stat(join(directory, file)).then(
         ({ mtimeMs }) => mtimeMs,
         () => 0,
       ),

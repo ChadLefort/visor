@@ -10,10 +10,12 @@ import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
 import { artifactSource } from './artifact-files';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
-  await Promise.all(folders.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+  await Promise.all(
+    directories.splice(0).map((path) => rm(path, { recursive: true, force: true })),
+  );
 });
 
 const encoded = (text: string) => Buffer.from(text).toString('base64');
@@ -23,7 +25,7 @@ const fixture = async () => {
   const profile = join(home, '.config', 'visor');
   const pages = join(home, 'work', 'report');
 
-  folders.push(home);
+  directories.push(home);
   await mkdir(profile, { recursive: true });
   await mkdir(join(pages, 'shots'), { recursive: true });
   await writeFile(join(profile, 'state.sqlite'), 'secret database');
@@ -81,7 +83,7 @@ test('publishes a file and embeds the pictures its page names on disk', async ()
   expect(missing).toEqual(['shots/gone.png']);
 });
 
-test('content finds its pictures from the working folder, and other kinds stay as written', async () => {
+test('content finds its pictures from the working directory, and other kinds stay as written', async () => {
   const { options } = await fixture();
 
   expect(

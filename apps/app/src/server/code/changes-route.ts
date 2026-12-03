@@ -9,7 +9,7 @@ import type { ApiEnv } from '~/lib/http/middleware.server';
 import { ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
 
-import type { ChangeListener } from './folder-changes';
+import type { ChangeListener } from './directory-changes';
 import type { createCodeView } from './view';
 
 type Code = ReturnType<typeof createCodeView>;
@@ -21,10 +21,10 @@ const MAX_BACKLOG_BYTES = 256 * 1024;
 // A named event, unlike the terminal's comment, since the page's stream goes by what it hears.
 const PING = `event: ${SSE_EVENTS.ping}\ndata:\n\n`;
 
-const oneFolder = { error: 'Provide one folder.' };
+const oneDirectory = { error: 'Provide one directory.' };
 
 const ChangesQuerySchema = z.object({
-  folder: z.string(oneFolder).min(1, oneFolder).max(4096, oneFolder),
+  folder: z.string(oneDirectory).min(1, oneDirectory).max(4096, oneDirectory),
 });
 
 type Watch = (listener: ChangeListener) => () => void;

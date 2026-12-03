@@ -7,18 +7,20 @@ import { CLI_CAPABILITIES_VERSION } from '@visor/shared/cli/cli-capabilities';
 
 import { capabilitiesProbe, createCliCapabilities } from './capabilities';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
-  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of directories.splice(0)) {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 // A stand-in visor at a path of its own, so the real CLI is never asked.
 const fakeCli = async (script: string) => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-capabilities-'));
-  const command = join(folder, 'visor');
+  const directory = await mkdtemp(join(tmpdir(), 'visor-capabilities-'));
+  const command = join(directory, 'visor');
 
-  folders.push(folder);
+  directories.push(directory);
   await writeFile(command, `#!/bin/sh\n${script}\n`, { mode: 0o755 });
 
   return command;
@@ -62,12 +64,12 @@ test('an older CLI with no probe offers nothing', async () => {
 });
 
 test('a probe that hangs or never starts is asked again, not remembered as missing', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-capabilities-'));
+  const directory = await mkdtemp(join(tmpdir(), 'visor-capabilities-'));
 
-  folders.push(folder);
+  directories.push(directory);
 
   // Hangs while the marker is there, as a CLI can on a busy machine, then answers.
-  const hanging = join(folder, 'hanging');
+  const hanging = join(directory, 'hanging');
 
   const command = await fakeCli(
     `if [ -e '${hanging}' ]; then sleep 30; fi\necho '${JSON.stringify({ ...reply, capabilities: ['deploy'] })}'`,

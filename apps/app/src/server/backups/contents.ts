@@ -32,7 +32,7 @@ export const piLeftOut = ({ home, agent }: BackupSources) =>
   agent === home || !contains(home, agent);
 
 export const piLeftOutNote = ({ agent }: BackupSources) =>
-  `Pi's folder, ${agent}, is outside your home, so it was left out.`;
+  `Pi's directory, ${agent}, is outside your home, so it was left out.`;
 
 export const backupParts = (sources: BackupSources): BackupPart[] => {
   const profile = join(sources.home, VISOR_PROFILE);
@@ -47,8 +47,8 @@ export const backupParts = (sources: BackupSources): BackupPart[] => {
   ];
 };
 
-export const entriesOf = async (folder: string, part: BackupPart) =>
-  (await readdir(folder).catch((): string[] => [])).filter(part.holds).sort();
+export const entriesOf = async (directory: string, part: BackupPart) =>
+  (await readdir(directory).catch((): string[] => [])).filter(part.holds).sort();
 
 export const sizeOf = async (path: string): Promise<number> => {
   const info = await lstat(path);
@@ -60,12 +60,12 @@ export const sizeOf = async (path: string): Promise<number> => {
   return info.size + sizes.reduce((total, next) => total + next, 0);
 };
 
-export const copySize = async (parts: BackupPart[], folderOf: (part: BackupPart) => string) => {
+export const copySize = async (parts: BackupPart[], directoryOf: (part: BackupPart) => string) => {
   let total = 0;
 
   for (const part of parts) {
-    for (const entry of await entriesOf(folderOf(part), part)) {
-      total += await sizeOf(join(folderOf(part), entry));
+    for (const entry of await entriesOf(directoryOf(part), part)) {
+      total += await sizeOf(join(directoryOf(part), entry));
     }
   }
 

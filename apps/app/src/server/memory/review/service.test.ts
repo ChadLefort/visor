@@ -69,7 +69,7 @@ const open = async (database: string, options: { signedIn?: boolean; badModel?: 
   return { harness, root, service, review, close: () => harness.close(context) };
 };
 
-const folder = async () => {
+const directory = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-memory-review-'));
 
   cleanup.push(() => rm(root, { recursive: true, force: true }));
@@ -78,7 +78,7 @@ const folder = async () => {
 };
 
 const opened = async (options?: Parameters<typeof open>[1]) => {
-  const app = await open(await folder(), options);
+  const app = await open(await directory(), options);
 
   cleanup.push(app.close);
 
@@ -180,7 +180,7 @@ for (const [when, cut] of [
   ['during', crashTask],
 ] as const) {
   test(`the review comes back when its task is cut off ${when} a restart`, async () => {
-    const database = await folder();
+    const database = await directory();
     const first = await open(database);
 
     await first.service.save({ ...defaultMemoryReview('UTC'), enabled: true, days: later() });
@@ -216,7 +216,7 @@ for (const [when, cut] of [
 }
 
 test('a restart leaves a review that’s still going running', async () => {
-  const database = await folder();
+  const database = await directory();
   const first = await open(database);
 
   await first.service.save({ ...defaultMemoryReview('UTC'), enabled: true, days: later() });

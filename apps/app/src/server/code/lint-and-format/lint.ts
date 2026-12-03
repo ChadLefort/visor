@@ -94,7 +94,7 @@ const messagesIn = (output: string) => {
  * all for code that doesn't parse yet, which says nothing about what was marked before.
  */
 export const lintCodeText = async (
-  folder: string,
+  directory: string,
   path: string,
   text: string,
   timeout = LINT_TIMEOUT_MS,
@@ -102,7 +102,7 @@ export const lintCodeText = async (
   if (!LINTED.test(path)) return [];
 
   try {
-    const cwd = dirname(join(folder, path));
+    const cwd = dirname(join(directory, path));
 
     if (!(await hasSettings(cwd, timeout))) return [];
 

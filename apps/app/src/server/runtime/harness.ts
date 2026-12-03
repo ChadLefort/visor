@@ -27,7 +27,7 @@ import type { RunStats } from '~/server/error-reports/run-stats';
 import { chatShell } from '~/server/processes/environment';
 import type { Config } from '~/server/runtime/config';
 import { durableId } from '~/server/runtime/durable-ids';
-import { folderOrHome } from '~/server/runtime/home';
+import { directoryOrHome } from '~/server/runtime/home';
 import { BoardDoc } from '~/server/workflow/documents';
 
 const context = BACKGROUND_CONTEXT;
@@ -99,7 +99,7 @@ export const openHarness = async (
         progress: { partialIntervalMs: 80 },
         compaction: { enabled: true },
       },
-      env: async ({ cwd }) => shell(await folderOrHome(cwd)),
+      env: async ({ cwd }) => shell(await directoryOrHome(cwd)),
       now,
       onReport: (report) => logDurableReport(report, runStats),
     },

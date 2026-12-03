@@ -43,7 +43,7 @@ const setUp = () => {
 const typed = (skills: ReturnType<typeof readAgentSkills>) =>
   skills.map(({ typed: text, description }) => `${text} ${description}`);
 
-test("each agent lists the skills and commands it would load from the pane's folder, typed its own way, past its own commands", () => {
+test("each agent lists the skills and commands it would load from the pane's directory, typed its own way, past its own commands", () => {
   const { home, cwd } = setUp();
 
   expect(typed(readAgentSkills('claude', cwd, home))).toEqual([

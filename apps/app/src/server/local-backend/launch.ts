@@ -13,7 +13,7 @@ import { appBundle, bundleEnvironment, runningBundle } from '~/server/runtime/ap
 import type { AppBundle } from '~/server/runtime/app-bundle';
 
 import { readyFlagSpawnedAt } from '../runtime/startup-timing';
-import { installFolders } from '../setup/search-path';
+import { installDirectories } from '../setup/search-path';
 import { connectBackend, daemonFile } from './control';
 import type { BackendClient } from './control';
 import { loadOwnerEnvironment, resolveOwnerAccount } from './owner-environment';
@@ -86,7 +86,7 @@ export const backendEnvironment = (
     // The folders Visor looks for tools in, as setup does, so what it finds is what runs.
     PATH: [
       dirname(executable),
-      ...installFolders(home),
+      ...installDirectories(home),
       join(home, '.bun/bin'),
       '/usr/bin',
       '/bin',

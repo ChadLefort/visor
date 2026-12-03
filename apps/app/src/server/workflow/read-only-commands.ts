@@ -898,7 +898,7 @@ const writesFile = (target: string) =>
     (contains(tmpdir(), target) || contains('/tmp', target))
   );
 
-const REDIRECT = 'writes a file through a redirect outside the temporary folder';
+const REDIRECT = 'writes a file through a redirect outside the temporary directory';
 
 // The first word of a refused command, and of the tools that take one, the words that say what
 // it does, like `bun install` or `git stash`; never what comes after, which could be anything.

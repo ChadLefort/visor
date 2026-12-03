@@ -7,7 +7,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 
 import { chatShell, safeEnvironment } from './environment';
 
-const folders: string[] = [];
+const directories: string[] = [];
 const BACKEND_ONLY = ['VISOR_CLI_PATH', 'VISOR_CLI_ENTRY', 'VISOR_CLI_OUT'] as const;
 const before = BACKEND_ONLY.map((name) => process.env[name]);
 
@@ -19,14 +19,16 @@ afterEach(async () => {
     else process.env[name] = value;
   });
 
-  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of directories.splice(0)) {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 test("a chat's shell never inherits which visor the backend runs or builds", async () => {
   const cwd = await mkdtemp(join(tmpdir(), 'visor-chat-shell-'));
   let output = '';
 
-  folders.push(cwd);
+  directories.push(cwd);
 
   for (const name of BACKEND_ONLY) process.env[name] = `/owner/${name}`;
 

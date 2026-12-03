@@ -22,7 +22,7 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
-const skillsFolder = async () => {
+const skillsDirectory = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-skills-'));
 
   roots.push(root);
@@ -55,8 +55,8 @@ const render = async (root: string, disabledSkills: string[], tools: string[]) =
   return section?.render(input, BACKGROUND_CONTEXT);
 };
 
-it('lists the skills folder in name order with manual-only skills marked', async () => {
-  const root = await skillsFolder();
+it('lists the skills directory in name order with manual-only skills marked', async () => {
+  const root = await skillsDirectory();
 
   expect(readSkills(root).map((skill) => skillInfo(skill))).toEqual([
     {
@@ -73,7 +73,7 @@ it('lists the skills folder in name order with manual-only skills marked', async
 });
 
 it('shows agents the skills left on, with where to read them', async () => {
-  const root = await skillsFolder();
+  const root = await skillsDirectory();
   const text = await render(root, ['docs-cli'], ['read', 'bash']);
 
   expect(text).toContain('<name>pr-description</name>');
@@ -86,7 +86,7 @@ it('shows agents the skills left on, with where to read them', async () => {
 });
 
 it("expands /skill:name into the skill's text and the request, as Visor does", async () => {
-  const root = await skillsFolder();
+  const root = await skillsDirectory();
   const text = expandSkillCommand('/skill:bug-hunter find the 500s', root);
 
   expect(text).toBe(
@@ -98,7 +98,7 @@ it("expands /skill:name into the skill's text and the request, as Visor does", a
 });
 
 it("sets and clears a skill's slash-only field in its own file, and leaves the rest as written", async () => {
-  const root = await skillsFolder();
+  const root = await skillsDirectory();
   const file = join(root, 'docs-cli/SKILL.md');
   const before = await readFile(file, 'utf8');
 
@@ -124,7 +124,7 @@ it("sets and clears a skill's slash-only field in its own file, and leaves the r
 });
 
 it("clears the field however its line is spaced, and puts back a file it can't change", async () => {
-  const root = await skillsFolder();
+  const root = await skillsDirectory();
   const file = join(root, 'docs-cli/SKILL.md');
   const head = '---\nname: docs-cli\ndescription: Use it.\n';
   const rest = '---\n\n# docs-cli\n';

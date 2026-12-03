@@ -73,7 +73,7 @@ const findXcode = async ({
     ...applications().map((app) => join(app, XCODE_DEVELOPER)),
   ];
 
-  return candidates.find((folder) => exists(simctlPath(folder)));
+  return candidates.find((directory) => exists(simctlPath(directory)));
 };
 
 const findSdk = ({ env = process.env, home = homeDirectory(), exists = existsSync }: Probe) => {

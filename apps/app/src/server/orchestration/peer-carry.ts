@@ -16,11 +16,11 @@ const FALLBACK = 'something went wrong on this instance.';
  */
 export const plainReason = (
   error: unknown,
-  folders: readonly (string | undefined)[] = [],
+  directories: readonly (string | undefined)[] = [],
   fallback = FALLBACK,
 ) =>
   error instanceof RequestError &&
-  ![...folders, homedir()].some((folder) => folder && error.message.includes(folder))
+  ![...directories, homedir()].some((directory) => directory && error.message.includes(directory))
     ? error.message
     : fallback;
 

@@ -347,7 +347,7 @@ describe('parseClaudeTranscript', () => {
 });
 
 describe('claudeAdapter.discover', () => {
-  test('matches encoded project folder, falls back to entry cwd, and skips symlinks', async () => {
+  test('matches encoded project directory, falls back to entry cwd, and skips symlinks', async () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-claude-'));
 
     try {
@@ -598,26 +598,26 @@ describe('Claude Code subagents', () => {
     message: { role: type, content },
   });
 
-  test("lists a session's subagents from the folder beside it, finished, working or stopped", async () => {
+  test("lists a session's subagents from the directory beside it, finished, working or stopped", async () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-claude-agents-'));
 
     try {
       const project = join(home, '.claude', 'projects', '-work-visor');
-      const folder = join(project, 'sess-1', 'subagents');
+      const directory = join(project, 'sess-1', 'subagents');
 
       const agent = (id: string, meta: object, last: object) =>
         Promise.all([
           writeFile(
-            join(folder, `agent-${id}.jsonl`),
+            join(directory, `agent-${id}.jsonl`),
             jsonl(sidechain(id, `${id}-u`, 'user', 'Look into it'), last),
           ),
-          writeFile(join(folder, `agent-${id}.meta.json`), JSON.stringify(meta)),
+          writeFile(join(directory, `agent-${id}.meta.json`), JSON.stringify(meta)),
         ]);
 
       const working = (id: string) =>
         sidechain(id, `${id}-a`, 'assistant', [{ type: 'text', text: 'On it.' }]);
 
-      await mkdir(folder, { recursive: true });
+      await mkdir(directory, { recursive: true });
       await writeFile(
         join(project, 'sess-1.jsonl'),
         jsonl({

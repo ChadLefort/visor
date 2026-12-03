@@ -23,15 +23,15 @@ const runBun = async (args: string[], cwd: string, input?: string) => {
  * is left alone, since Bun's defaults could rewrite every line of it. So is what can't be formatted,
  * like a language Bun doesn't know or code that doesn't parse yet, which still has to save.
  */
-export const formatCodeText = async (folder: string, path: string, text: string) => {
+export const formatCodeText = async (directory: string, path: string, text: string) => {
   try {
-    const settings = await runBun(['fmt', '--doctor'], dirname(join(folder, path)));
+    const settings = await runBun(['fmt', '--doctor'], dirname(join(directory, path)));
 
     if (!settings?.startsWith('Using ')) return text;
 
     const formatted = await runBun(
       ['fmt', `--stdin-filepath=${path}`, '--end-of-line=auto'],
-      folder,
+      directory,
       text,
     );
 

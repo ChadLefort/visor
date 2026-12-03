@@ -338,7 +338,7 @@ test('detached daemon receives no inherited secrets or dotenv, and argv preserve
   // Less the refusing stand-ins the test harness puts ahead of any real CLI on a child's PATH.
   expect(
     result.env.PATH.split(':')
-      .filter((folder: string) => !folder.endsWith('/.refusing-bin'))
+      .filter((directory: string) => !directory.endsWith('/.refusing-bin'))
       .join(':'),
   ).toBe(
     [

@@ -10,9 +10,9 @@ const cleanup: string[] = [];
 const locked: string[] = [];
 
 afterEach(async () => {
-  for (const folder of locked.splice(0)) await chmod(folder, 0o755);
+  for (const directory of locked.splice(0)) await chmod(directory, 0o755);
 
-  for (const folder of cleanup.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of cleanup.splice(0)) await rm(directory, { recursive: true, force: true });
 });
 
 const git = (cwd: string, ...args: string[]) => {
@@ -27,32 +27,32 @@ const git = (cwd: string, ...args: string[]) => {
 };
 
 const repositories = async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-bundle-'));
-  const run = join(folder, 'run');
-  const home = join(folder, 'home');
+  const directory = await mkdtemp(join(tmpdir(), 'visor-bundle-'));
+  const run = join(directory, 'run');
+  const home = join(directory, 'home');
 
-  cleanup.push(folder);
+  cleanup.push(directory);
   Bun.spawnSync(['mkdir', '-p', run]);
   git(run, 'init', '-q', '-b', 'main');
   await Bun.write(join(run, 'a.txt'), 'one\n');
   git(run, 'add', '.');
   git(run, 'commit', '-q', '-m', 'Start');
-  git(folder, 'clone', '-q', run, home);
+  git(directory, 'clone', '-q', run, home);
   git(run, 'checkout', '-q', '-b', 'PROJ-1-api');
   await Bun.write(join(run, 'a.txt'), 'two\n');
   git(run, 'commit', '-q', '-am', 'The API part');
   git(run, 'checkout', '-q', 'main');
 
   // Bundles wait in the test's own folder, never the machine's temp folder a live Visor uses.
-  const temp = join(folder, 'transfers');
+  const temp = join(directory, 'transfers');
 
   Bun.spawnSync(['mkdir', '-p', temp]);
 
-  return { folder, run, home, temp, head: git(run, 'rev-parse', 'PROJ-1-api') };
+  return { folder: directory, run, home, temp, head: git(run, 'rev-parse', 'PROJ-1-api') };
 };
 
-const saved = async (folder: string, reply: Response, name = 'run.bundle') => {
-  const file = join(folder, name);
+const saved = async (directory: string, reply: Response, name = 'run.bundle') => {
+  const file = join(directory, name);
 
   await Bun.write(file, await reply.arrayBuffer());
 
@@ -60,8 +60,8 @@ const saved = async (folder: string, reply: Response, name = 'run.bundle') => {
 };
 
 test("a run's branch travels as a bundle and lands as a new branch under the orchestrator's key", async () => {
-  const { folder, run, home, head, temp } = await repositories();
-  const file = await saved(folder, await bundleReply(run, 'refs/heads/PROJ-1-api', false, temp));
+  const { folder: directory, run, home, head, temp } = await repositories();
+  const file = await saved(directory, await bundleReply(run, 'refs/heads/PROJ-1-api', false, temp));
 
   expect(
     await landBundle({
@@ -95,8 +95,8 @@ test("a run's branch travels as a bundle and lands as a new branch under the orc
 });
 
 test('a bundle with another branch, onto the default branch, or with a base missing here is refused', async () => {
-  const { folder, run, home, temp } = await repositories();
-  const file = await saved(folder, await bundleReply(run, 'refs/heads/PROJ-1-api', false, temp));
+  const { folder: directory, run, home, temp } = await repositories();
+  const file = await saved(directory, await bundleReply(run, 'refs/heads/PROJ-1-api', false, temp));
 
   expect(
     await landBundle({ repository: home, file, ref: 'refs/heads/PROJ-1-web', local: 'PROJ-1-web' }),
@@ -105,7 +105,7 @@ test('a bundle with another branch, onto the default branch, or with a base miss
     await landBundle({ repository: home, file, ref: 'refs/heads/PROJ-1-api', local: 'main' }),
   ).toMatchObject({ refused: expect.stringContaining('main') });
 
-  const stranger = join(folder, 'stranger');
+  const stranger = join(directory, 'stranger');
 
   Bun.spawnSync(['mkdir', '-p', stranger]);
   git(stranger, 'init', '-q', '-b', 'main');
@@ -119,7 +119,7 @@ test('a bundle with another branch, onto the default branch, or with a base miss
   ).toEqual({ thin: true });
 
   const full = await saved(
-    folder,
+    directory,
     await bundleReply(run, 'refs/heads/PROJ-1-api', true, temp),
     'full.bundle',
   );
@@ -142,30 +142,30 @@ test('a branch with nothing past its base sends no bundle', async () => {
 });
 
 test("a bundle never lands on the branch origin's HEAD names, even one not checked out here", async () => {
-  const { folder, run, home, temp } = await repositories();
+  const { folder: directory, run, home, temp } = await repositories();
 
   // Origin's default is trunk, which this checkout has no local branch of yet.
   git(home, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk');
 
-  const file = await saved(folder, await bundleReply(run, 'refs/heads/PROJ-1-api', false, temp));
+  const file = await saved(directory, await bundleReply(run, 'refs/heads/PROJ-1-api', false, temp));
 
   expect(
     await landBundle({ repository: home, file, ref: 'refs/heads/PROJ-1-api', local: 'trunk' }),
   ).toEqual({ refused: "trunk is the default branch, which a run's work never lands on." });
 });
 
-const bundleFolders = async (temp: string) =>
+const bundleDirectories = async (temp: string) =>
   (await readdir(temp)).filter((name) => name.startsWith('visor-run-bundle-'));
 
 test('a transfer cut short leaves no bundle behind', async () => {
   const { run, temp } = await repositories();
-  const before = await bundleFolders(temp);
+  const before = await bundleDirectories(temp);
   const reply = await bundleReply(run, 'refs/heads/PROJ-1-api', true, temp);
 
-  expect((await bundleFolders(temp)).length).toBe(before.length + 1);
+  expect((await bundleDirectories(temp)).length).toBe(before.length + 1);
 
   await reply.body?.cancel();
-  expect(await bundleFolders(temp)).toEqual(before);
+  expect(await bundleDirectories(temp)).toEqual(before);
 });
 
 test("a bundle Git can't make is an error, never an empty branch", async () => {
@@ -182,10 +182,10 @@ test("a bundle Git can't make is an error, never an empty branch", async () => {
 });
 
 test("a bundle with a malformed object fails Git's checks and lands nothing", async () => {
-  const { folder, run, home, temp } = await repositories();
+  const { folder: directory, run, home, temp } = await repositories();
   const tree = git(run, 'rev-parse', 'main^{tree}');
   const parent = git(run, 'rev-parse', 'main');
-  const commit = join(folder, 'bad-commit');
+  const commit = join(directory, 'bad-commit');
 
   // A commit whose author has no email, which fsck refuses and a plain fetch would take.
   await Bun.write(
@@ -197,7 +197,7 @@ test("a bundle with a malformed object fails Git's checks and lands nothing", as
 
   git(run, 'update-ref', 'refs/heads/PROJ-1-bad', bad);
 
-  const file = await saved(folder, await bundleReply(run, 'refs/heads/PROJ-1-bad', false, temp));
+  const file = await saved(directory, await bundleReply(run, 'refs/heads/PROJ-1-bad', false, temp));
 
   expect(
     await landBundle({ repository: home, file, ref: 'refs/heads/PROJ-1-bad', local: 'PROJ-1-bad' }),
@@ -205,7 +205,7 @@ test("a bundle with a malformed object fails Git's checks and lands nothing", as
   expect(() => git(home, 'rev-parse', '--verify', 'PROJ-1-bad')).toThrow();
 });
 
-test("an old transfer folder that won't go never stops a branch being sent", async () => {
+test("an old transfer directory that won't go never stops a branch being sent", async () => {
   const { run, temp } = await repositories();
   const stale = join(temp, 'visor-run-bundle-old');
   const stuck = join(stale, 'stuck');

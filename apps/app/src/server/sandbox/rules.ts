@@ -2,7 +2,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 
 import { contains } from '@visor/shared/profile/paths.node';
 
-import { profileFolders } from '~/server/database/profile-paths';
+import { profileDirectories } from '~/server/database/profile-paths';
 import { canonicalPath } from '~/server/files/access';
 
 export type SandboxRule = { path: string; access: 'hidden' | 'open' | 'read'; owned?: true };
@@ -23,7 +23,7 @@ type RuleInputs = {
   configHome?: string;
   /** `ZDOTDIR`, where zsh reads its startup files from when it's set. */
   shellFolder?: string;
-  searchFolders?: readonly string[];
+  searchDirectories?: readonly string[];
   /** The SSH agent's socket, where `SSH_AUTH_SOCK` puts it. */
   agentSocket?: string;
   /** `XDG_RUNTIME_DIR`, where Linux keeps the session bus and the keyring's sockets. */
@@ -132,7 +132,15 @@ const bitwardenFolders = ({ home, platform, bitwardenData, configHome }: RuleInp
  * since the app loads the packages its settings name, and its sign-ins stay hidden.
  */
 export const sandboxRules = (inputs: RuleInputs): SandboxRule[] => {
-  const { profile, home, agentDir, codexHome, claudeConfigDir, shellFolder } = inputs;
+  const {
+    profile,
+    home,
+    agentDir,
+    codexHome,
+    claudeConfigDir,
+    shellFolder: shellDirectory,
+  } = inputs;
+
   const hidden = (path: string) => ({ path, access: 'hidden' as const });
   const read = (path: string) => ({ path, access: 'read' as const });
 
@@ -140,17 +148,17 @@ export const sandboxRules = (inputs: RuleInputs): SandboxRule[] => {
     // The read-only rules come first, so that wherever one of these folders is put, even around
     // the profile, what's hidden stays so.
     ...programRoots(inputs.platform).map(read),
-    ...(inputs.searchFolders ?? []).map(read),
+    ...(inputs.searchDirectories ?? []).map(read),
     ...HOME_STARTUP.map((path) => read(join(home, path))),
     ...ANTIGRAVITY_RUNTIME.map((path) => ({ ...read(join(home, path)), owned: true as const })),
-    ...(shellFolder ? ZSH_STARTUP.map((path) => read(join(shellFolder, path))) : []),
+    ...(shellDirectory ? ZSH_STARTUP.map((path) => read(join(shellDirectory, path))) : []),
     read(join(home, '.pi', 'agent')),
     ...(agentDir ? [read(agentDir)] : []),
     hidden(profile),
-    { path: profileFolders(profile).chats, access: 'open' },
-    { path: profileFolders(profile).memory, access: 'read' },
-    { path: profileFolders(profile).scripts, access: 'read' },
-    hidden(join(profileFolders(profile).scripts, '.env')),
+    { path: profileDirectories(profile).chats, access: 'open' },
+    { path: profileDirectories(profile).memory, access: 'read' },
+    { path: profileDirectories(profile).scripts, access: 'read' },
+    hidden(join(profileDirectories(profile).scripts, '.env')),
     ...HOME_SECRETS.map((path) => hidden(join(home, path))),
     { ...hidden(join(home, ANTIGRAVITY_STATE)), owned: true },
     ...HOME_LOGINS.map((path) => hidden(join(home, path))),
@@ -177,7 +185,8 @@ export const sandboxRules = (inputs: RuleInputs): SandboxRule[] => {
 // macOS file systems ignore case, so a differently cased path still lands on a hidden one.
 const fold = (path: string) => (process.platform === 'darwin' ? path.toLowerCase() : path);
 
-const foldedContains = (folder: string, target: string) => contains(fold(folder), fold(target));
+const foldedContains = (directory: string, target: string) =>
+  contains(fold(directory), fold(target));
 
 // Where a path really is. One that opens something is never followed through a link of its own: a
 // conversation can write inside what's open to it, and a link put in an open folder's place would

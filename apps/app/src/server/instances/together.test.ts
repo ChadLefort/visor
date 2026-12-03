@@ -70,9 +70,9 @@ const browsed = () =>
 
 const openssl = (args: string[]) => execFileSync('openssl', args, { stdio: 'ignore' });
 
-const selfSigned = (folder: string, host: string) => {
-  const certificate = join(folder, 'visor.pem');
-  const key = join(folder, 'visor-key.pem');
+const selfSigned = (directory: string, host: string) => {
+  const certificate = join(directory, 'visor.pem');
+  const key = join(directory, 'visor-key.pem');
 
   openssl([
     'req',
@@ -284,11 +284,11 @@ const instance = async (name: string, url: string, hostname: string) => {
 };
 
 const publicAddress = async (node: Node, host: string) => {
-  const folder = join(world.dir, host);
+  const directory = join(world.dir, host);
 
-  await mkdir(folder, { recursive: true });
+  await mkdir(directory, { recursive: true });
 
-  const made = selfSigned(folder, host);
+  const made = selfSigned(directory, host);
   const cert = await Bun.file(made.certificate).text();
 
   world.publicRoots.push(cert);

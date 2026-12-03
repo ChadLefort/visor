@@ -9,19 +9,19 @@ import type { PromptInput } from '@earendil-works/pi-durable';
 import { ItemDoc } from '~/server/workflow/documents';
 
 import {
-  createFolderInstructionsNote,
+  createDirectoryInstructionsNote,
   createProjectInstructionsExtension,
-  folderInstructionFiles,
+  directoryInstructionFiles,
   projectInstructionFiles,
   ProjectInstructionsDoc,
   projectRootOf,
 } from './project-instructions';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
@@ -36,7 +36,7 @@ const fixture = async () => {
   const repo = join(home, 'dev', 'site');
   const worktree = join(home, 'dev', 'site.worktrees', 'fix');
 
-  folders.push(home);
+  directories.push(home);
   await mkdir(join(repo, '.git'), { recursive: true });
   await write(join(worktree, '.git'), 'gitdir: elsewhere\n');
   await mkdir(profile, { recursive: true });
@@ -62,7 +62,7 @@ test('a project is the nearest repository, a worktree included, and never home o
   expect(await projectRootOf(join(f.profile, 'chats', 'one'), f.places)).toBeUndefined();
 });
 
-test("reads the root's file and each folder's down to where the conversation works, AGENTS.md first", async () => {
+test("reads the root's file and each directory's down to where the conversation works, AGENTS.md first", async () => {
   const f = await fixture();
   const ui = join(f.repo, 'packages', 'ui');
 
@@ -83,7 +83,7 @@ test("reads the root's file and each folder's down to where the conversation wor
   expect(await projectInstructionFiles(f.home, f.places)).toEqual({ root: undefined, files: [] });
 });
 
-test("finds the folders' files between the conversation's folder and a file it used", async () => {
+test("finds the directories' files between the conversation's directory and a file it used", async () => {
   const f = await fixture();
   const file = join(f.repo, 'packages', 'ui', 'src', 'button.ts');
 
@@ -92,19 +92,19 @@ test("finds the folders' files between the conversation's folder and a file it u
   await write(join(f.repo, 'packages', 'ui', 'src', 'CLAUDE.md'), 'Source.');
   await write(file, 'export {};');
 
-  expect(await folderInstructionFiles(f.repo, file, f.places)).toEqual([
+  expect(await directoryInstructionFiles(f.repo, file, f.places)).toEqual([
     join('packages', 'AGENTS.md'),
     join('packages', 'ui', 'src', 'CLAUDE.md'),
   ]);
   // The root's own is the project's, a file beside it reaches no folder, and neither does one outside.
-  expect(await folderInstructionFiles(f.repo, join(f.repo, 'README.md'), f.places)).toEqual([]);
-  expect(await folderInstructionFiles(f.repo, join(f.worktree, 'a.ts'), f.places)).toEqual([]);
-  expect(await folderInstructionFiles(join(f.repo, 'packages'), file, f.places)).toEqual([
+  expect(await directoryInstructionFiles(f.repo, join(f.repo, 'README.md'), f.places)).toEqual([]);
+  expect(await directoryInstructionFiles(f.repo, join(f.worktree, 'a.ts'), f.places)).toEqual([]);
+  expect(await directoryInstructionFiles(join(f.repo, 'packages'), file, f.places)).toEqual([
     join('packages', 'ui', 'src', 'CLAUDE.md'),
   ]);
 });
 
-test('a folder Git ignores brings no instructions, while an ignored file in a kept folder does', async () => {
+test('a directory Git ignores brings no instructions, while an ignored file in a kept directory does', async () => {
   const f = await fixture();
   const repo = join(f.home, 'dev', 'app');
 
@@ -117,13 +117,13 @@ test('a folder Git ignores brings no instructions, while an ignored file in a ke
   await write(join(repo, 'src', 'main.ts'), '');
 
   expect(
-    await folderInstructionFiles(
+    await directoryInstructionFiles(
       repo,
       join(repo, 'node_modules', 'left-pad', 'index.js'),
       f.places,
     ),
   ).toEqual([]);
-  expect(await folderInstructionFiles(repo, join(repo, 'src', 'main.ts'), f.places)).toEqual([
+  expect(await directoryInstructionFiles(repo, join(repo, 'src', 'main.ts'), f.places)).toEqual([
     join('src', 'AGENTS.md'),
   ]);
 });
@@ -147,7 +147,7 @@ const conversation = (sandboxed = false) => {
       commits += 1;
       await change({ doc: async () => doc });
     },
-  } as unknown as Parameters<ReturnType<typeof createFolderInstructionsNote>>[2];
+  } as unknown as Parameters<ReturnType<typeof createDirectoryInstructionsNote>>[2];
 
   const input = (cwd: string) =>
     ({
@@ -178,10 +178,10 @@ const sections = async (
   );
 };
 
-test("a folder's file joins once a file under it is used, and is written down only when new", async () => {
+test("a directory's file joins once a file under it is used, and is written down only when new", async () => {
   const f = await fixture();
   const chat = conversation();
-  const note = createFolderInstructionsNote(f.places);
+  const note = createDirectoryInstructionsNote(f.places);
 
   await write(join(f.repo, 'AGENTS.md'), 'Root rules.\n');
   await write(join(f.repo, 'packages', 'ui', 'AGENTS.md'), 'UI rules.\n');
@@ -190,7 +190,7 @@ test("a folder's file joins once a file under it is used, and is written down on
   const [project, waiting] = await sections(f, chat, f.repo);
 
   expect(project).toContain('From AGENTS.md:\n\nRoot rules.');
-  expect(waiting).toContain('once you use read, edit or write on a file under that folder');
+  expect(waiting).toContain('once you use read, edit or write on a file under that directory');
 
   await note(f.repo, 'README.md', chat.api, BACKGROUND_CONTEXT);
   expect(chat.commits()).toBe(0);

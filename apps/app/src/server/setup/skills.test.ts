@@ -11,7 +11,7 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
-const folder = async (skills: [string, string][]) => {
+const directory = async (skills: [string, string][]) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-setup-skills-'));
 
   roots.push(root);
@@ -28,14 +28,14 @@ const folder = async (skills: [string, string][]) => {
   return root;
 };
 
-test('setup installs the missing skills into the owner folder and leaves theirs alone', async () => {
-  const bundled = await folder([
+test('setup installs the missing skills into the owner directory and leaves theirs alone', async () => {
+  const bundled = await directory([
     ['pr-description', 'The app copy.'],
     ['gh-stack', 'Manage stacked pull requests.'],
     ['docs-cli', 'Run the docs commands.'],
   ]);
 
-  const owner = await folder([['pr-description', 'My own copy.']]);
+  const owner = await directory([['pr-description', 'My own copy.']]);
 
   expect(checkSkills(owner, bundled).skills).toEqual([
     { name: 'docs-cli', description: 'Run the docs commands.', installed: false },
@@ -58,13 +58,13 @@ test('setup installs the missing skills into the owner folder and leaves theirs 
   );
 });
 
-test('a leftover folder that is not a skill is named instead of silently skipped', async () => {
-  const bundled = await folder([
+test('a leftover directory that is not a skill is named instead of silently skipped', async () => {
+  const bundled = await directory([
     ['gh-stack', 'Manage stacked pull requests.'],
     ['pr-babysit', 'Drive a pull request to green.'],
   ]);
 
-  const owner = await folder([]);
+  const owner = await directory([]);
 
   await mkdir(join(owner, 'gh-stack'));
 
@@ -77,16 +77,16 @@ test('a leftover folder that is not a skill is named instead of silently skipped
 });
 
 test('a checkout carries no skills, so there is nothing to install', async () => {
-  const owner = await folder([]);
+  const owner = await directory([]);
 
   expect(checkSkills(owner, undefined, '/nowhere')).toEqual({ folder: owner, skills: [] });
   expect(checkSkills(join(owner, 'skills'), undefined, owner).folder).toBe('~/skills');
   await expect(installSkills(owner, undefined, ['gh-stack'])).rejects.toThrow("doesn't carry");
 });
 
-test('installing creates the skills folder when the owner has none yet', async () => {
-  const bundled = await folder([['gh-stack', 'Manage stacked pull requests.']]);
-  const owner = join(await folder([]), 'missing', 'skills');
+test('installing creates the skills directory when the owner has none yet', async () => {
+  const bundled = await directory([['gh-stack', 'Manage stacked pull requests.']]);
+  const owner = join(await directory([]), 'missing', 'skills');
 
   expect((await installSkills(owner, bundled, ['gh-stack'])).skills[0]?.installed).toBe(true);
 });

@@ -12,15 +12,15 @@ import {
   saveCopilotOrganization,
 } from './copilot-source';
 
-let folder: string;
+let directory: string;
 let path: string;
 
 beforeEach(async () => {
-  folder = await mkdtemp(join(tmpdir(), 'visor-copilot-source-'));
-  path = join(folder, 'visor', 'usage-accounts.json');
+  directory = await mkdtemp(join(tmpdir(), 'visor-copilot-source-'));
+  path = join(directory, 'visor', 'usage-accounts.json');
 });
 
-afterEach(() => rm(folder, { recursive: true, force: true }));
+afterEach(() => rm(directory, { recursive: true, force: true }));
 
 // GitHub as the owner's gh login sees it, by path; anything else is a request it shouldn't make.
 const github =

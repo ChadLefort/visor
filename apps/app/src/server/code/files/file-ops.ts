@@ -21,8 +21,8 @@ const invalid = (message: string) => new WorkflowControlError('invalid-request',
 const PROBLEMS: Record<string, string> = {
   EEXIST: 'Something with that name is already there.',
   ENOTEMPTY: 'Something with that name is already there.',
-  ENOTDIR: 'Part of that path is a file, not a folder.',
-  ELOOP: 'Choose a path inside this folder, without links.',
+  ENOTDIR: 'Part of that path is a file, not a directory.',
+  ELOOP: 'Choose a path inside this directory, without links.',
   EACCES: "Visor doesn't have permission to change that.",
   EPERM: "Visor doesn't have permission to change that.",
   ENAMETOOLONG: 'That name is too long.',
@@ -42,10 +42,10 @@ const explained = async <T>(change: () => Promise<T>) => {
   }
 };
 
-export const createCodeFile = (folder: string, path: string) =>
-  oneAtATime(folder, () =>
+export const createCodeFile = (root: string, path: string) =>
+  oneAtATime(root, () =>
     explained(async (): Promise<CodeFile> => {
-      const { directory: parent, name } = await codeEntry(folder, path, 'file');
+      const { directory: parent, name } = await codeEntry(root, path, 'file');
       using directory = parent;
 
       directory.open(name, 'wx', 0o666).close();
@@ -54,27 +54,27 @@ export const createCodeFile = (folder: string, path: string) =>
     }),
   );
 
-export const createCodeFolder = (folder: string, path: string) =>
-  oneAtATime(folder, () =>
+export const createCodeDirectory = (root: string, path: string) =>
+  oneAtATime(root, () =>
     explained(async () => {
-      const { directory: parent, name } = await codeEntry(folder, path, 'folder');
+      const { directory: parent, name } = await codeEntry(root, path, 'folder');
       using directory = parent;
 
       directory.mkdir(name);
     }),
   );
 
-export const duplicateCodeFile = (folder: string, path: string) =>
-  oneAtATime(folder, () =>
+export const duplicateCodeFile = (root: string, path: string) =>
+  oneAtATime(root, () =>
     explained(async () => {
-      const source = await codeEntry(folder, path);
+      const source = await codeEntry(root, path);
       using directory = source.directory;
       using file = directory.open(source.name);
       const { dir, name, ext } = parse(path);
 
       for (let copy = 1; copy <= 100; copy += 1) {
         const to = join(dir, `${name} copy${copy > 1 ? ` ${copy}` : ''}${ext}`);
-        const target = await codeEntry(folder, to);
+        const target = await codeEntry(root, to);
         using parent = target.directory;
         const temporary = `.pi-copy-${randomUUID()}`;
 
@@ -96,18 +96,18 @@ export const duplicateCodeFile = (folder: string, path: string) =>
     }),
   );
 
-export const moveCodeEntry = (folder: string, from: string, to: string) =>
-  oneAtATime(folder, () =>
+export const moveCodeEntry = (root: string, from: string, to: string) =>
+  oneAtATime(root, () =>
     explained(async () => {
       if (to === from || to.startsWith(`${from}${sep}`)) {
         throw invalid('Choose somewhere outside what’s moving.');
       }
 
-      const source = await codeEntry(folder, from);
+      const source = await codeEntry(root, from);
       using directory = source.directory;
 
       const target = await codeEntry(
-        folder,
+        root,
         to,
         directory.isDirectory(source.name) ? 'folder' : 'file',
       );
@@ -183,17 +183,17 @@ const sendToTrash = async (source: Entry, target: string, dataHome?: string) => 
   }
 };
 
-export const trashCodeEntry = (folder: string, path: string, dataHome?: string) =>
-  oneAtATime(folder, async () => {
-    const { directory: parent, name } = await codeEntry(folder, path);
+export const trashCodeEntry = (root: string, path: string, dataHome?: string) =>
+  oneAtATime(root, async () => {
+    const { directory: parent, name } = await codeEntry(root, path);
     using directory = parent;
 
-    return await sendToTrash({ directory, name }, join(folder, path), dataHome);
+    return await sendToTrash({ directory, name }, join(root, path), dataHome);
   });
 
-export const trashEmptyEntry = (folder: string, path: string, dataHome?: string) =>
-  oneAtATime(folder, async () => {
-    const source = await codeEntry(folder, path).catch((error: unknown) => {
+export const trashEmptyEntry = (root: string, path: string, dataHome?: string) =>
+  oneAtATime(root, async () => {
+    const source = await codeEntry(root, path).catch((error: unknown) => {
       if (isMissing(error)) throw invalid('That isn’t empty any more, so it stays.');
 
       throw error;
@@ -215,17 +215,17 @@ export const trashEmptyEntry = (folder: string, path: string, dataHome?: string)
     }
 
     // Trash preserves contents added by external writers, who do not share Visor's lock.
-    return await sendToTrash(source, join(folder, path), dataHome);
+    return await sendToTrash(source, join(root, path), dataHome);
   });
 
-export const restoreCodeEntry = (folder: string, path: string, name: string, dataHome?: string) =>
-  oneAtATime(folder, () =>
+export const restoreCodeEntry = (root: string, path: string, name: string, dataHome?: string) =>
+  oneAtATime(root, () =>
     explained(async () => {
       if (!dataHome && process.platform === 'darwin') {
         throw invalid('This system’s Trash has no way back, so put it back from there.');
       }
 
-      const destination = await codeEntry(folder, path, 'file');
+      const destination = await codeEntry(root, path, 'file');
       using directory = destination.directory;
       const unknown = invalid('That’s no longer in the Trash, so Visor can’t put it back.');
 
@@ -246,14 +246,14 @@ export const restoreCodeEntry = (folder: string, path: string, name: string, dat
         !description
           .toString()
           .split('\n')
-          .includes(`Path=${encodedPath(join(folder, path))}`)
+          .includes(`Path=${encodedPath(join(root, path))}`)
       ) {
         throw unknown;
       }
 
-      using root = await openDirectory(trash);
-      using files = root.child('files');
-      using info = root.child('info');
+      using trashRoot = await openDirectory(trash);
+      using files = trashRoot.child('files');
+      using info = trashRoot.child('info');
 
       files.move(name, directory, destination.name);
       info.remove(`${name}.trashinfo`);

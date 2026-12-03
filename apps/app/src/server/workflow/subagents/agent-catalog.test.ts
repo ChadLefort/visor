@@ -27,7 +27,10 @@ const temporary = async () => {
 const definition =
   '---\nname: ignored\ndescription: Actual project agent\n---\nInspect source, never grant permissions.';
 
-const folders = (agentsRoot: string) => ({ agentsRoot, profileAgents: `${agentsRoot}-profile` });
+const agentDirectories = (agentsRoot: string) => ({
+  agentsRoot,
+  profileAgents: `${agentsRoot}-profile`,
+});
 
 const writeAgent = async (directory: string, name = 'Explore', content = definition) => {
   await mkdir(directory, { recursive: true });
@@ -44,27 +47,30 @@ it('combines global and project definitions, with project overrides and no cross
   await writeAgent(globalDirectory, 'Explore', '---\ndescription: Global explorer\n---\nGlobal');
   await writeAgent(join(project, '.pi', 'agents'));
   expect(
-    (await loadAgentCatalog({ workspace: project }, folders(globalDirectory))).definitions.map(
-      (item) => item.name,
-    ),
+    (
+      await loadAgentCatalog({ workspace: project }, agentDirectories(globalDirectory))
+    ).definitions.map((item) => item.name),
   ).toEqual(['Explore', 'Global']);
   expect(
-    (await loadAgentCatalog({ workspace: other }, folders(globalDirectory))).definitions.map(
-      (item) => item.name,
-    ),
+    (
+      await loadAgentCatalog({ workspace: other }, agentDirectories(globalDirectory))
+    ).definitions.map((item) => item.name),
   ).toEqual(['Explore', 'Global']);
   await mkdir(join(other, '.pi', 'agents'), { recursive: true });
 
-  const combined = await loadAgentCatalog({ workspace: project }, folders(globalDirectory));
+  const combined = await loadAgentCatalog(
+    { workspace: project },
+    agentDirectories(globalDirectory),
+  );
 
   expect(combined.definitions.find((item) => item.name === 'Explore')).toMatchObject({
     source: 'project',
     description: 'Actual project agent',
   });
   expect(
-    (await loadAgentCatalog({ workspace: other }, folders(globalDirectory))).definitions.every(
-      (item) => item.source === 'global',
-    ),
+    (
+      await loadAgentCatalog({ workspace: other }, agentDirectories(globalDirectory))
+    ).definitions.every((item) => item.source === 'global'),
   ).toBe(true);
 });
 
@@ -81,18 +87,18 @@ it('supports a trusted directory symlink and source-project fallback for an othe
   const globalDirectory = join(root, 'empty-global');
 
   expect(
-    (await loadAgentCatalog({ workspace, sourceProject }, folders(globalDirectory))).definitions[0]
-      ?.name,
+    (await loadAgentCatalog({ workspace, sourceProject }, agentDirectories(globalDirectory)))
+      .definitions[0]?.name,
   ).toBe('Explore');
   await writeAgent(join(workspace, '.pi', 'agents'), 'Worktree');
   expect(
     (
-      await loadAgentCatalog({ workspace, sourceProject }, folders(globalDirectory))
+      await loadAgentCatalog({ workspace, sourceProject }, agentDirectories(globalDirectory))
     ).definitions.map((item) => item.name),
   ).toEqual(['Worktree']);
 });
 
-it("reads Visor's folders beside Pi's, and prefers Visor's for a name both define", async () => {
+it("reads Visor's directories beside Pi's, and prefers Visor's for a name both define", async () => {
   const root = await temporary();
   const globalDirectory = join(root, 'global');
   const project = join(root, 'project');
@@ -100,10 +106,14 @@ it("reads Visor's folders beside Pi's, and prefers Visor's for a name both defin
 
   await writeAgent(globalDirectory, 'Coder', agent('Pi coder'));
   await writeAgent(globalDirectory, 'Reviewer', agent('Pi reviewer'));
-  await writeAgent(folders(globalDirectory).profileAgents, 'Reviewer', agent('Visor reviewer'));
-  await writeAgent(folders(globalDirectory).profileAgents, 'Scout', agent('Visor scout'));
+  await writeAgent(
+    agentDirectories(globalDirectory).profileAgents,
+    'Reviewer',
+    agent('Visor reviewer'),
+  );
+  await writeAgent(agentDirectories(globalDirectory).profileAgents, 'Scout', agent('Visor scout'));
   expect(
-    (await loadAgentCatalog({}, folders(globalDirectory))).definitions.map(
+    (await loadAgentCatalog({}, agentDirectories(globalDirectory))).definitions.map(
       ({ name, description, source }) => [name, description, source],
     ),
   ).toEqual([
@@ -115,9 +125,9 @@ it("reads Visor's folders beside Pi's, and prefers Visor's for a name both defin
   await writeAgent(join(project, '.pi', 'agents'), 'Scout', agent('Project Pi scout'));
   await writeAgent(join(project, '.visor', 'agents'), 'Scout', agent('Project Visor scout'));
   expect(
-    (await loadAgentCatalog({ workspace: project }, folders(globalDirectory))).definitions.map(
-      ({ name, description, source }) => [name, description, source],
-    ),
+    (
+      await loadAgentCatalog({ workspace: project }, agentDirectories(globalDirectory))
+    ).definitions.map(({ name, description, source }) => [name, description, source]),
   ).toEqual([
     ['Coder', 'Project Pi coder', 'project'],
     ['Reviewer', 'Visor reviewer', 'global'],
@@ -134,13 +144,13 @@ it("keeps a worktree's own catalog when it has only .visor/agents", async () => 
   await writeAgent(join(sourceProject, '.visor', 'agents'), 'Source');
   expect(
     (
-      await loadAgentCatalog({ workspace, sourceProject }, folders(globalDirectory))
+      await loadAgentCatalog({ workspace, sourceProject }, agentDirectories(globalDirectory))
     ).definitions.map((item) => item.name),
   ).toEqual(['Source']);
   await writeAgent(join(workspace, '.visor', 'agents'), 'Worktree');
   expect(
     (
-      await loadAgentCatalog({ workspace, sourceProject }, folders(globalDirectory))
+      await loadAgentCatalog({ workspace, sourceProject }, agentDirectories(globalDirectory))
     ).definitions.map((item) => item.name),
   ).toEqual(['Worktree']);
 });
@@ -152,28 +162,28 @@ it('never falls back to global for malformed, disabled, or unsafe symlinked defi
 
   await writeAgent(globalDirectory, 'Global');
   await writeAgent(directory, 'Bad', '---\ntools: [\n---\nBad');
-  await expect(loadAgentCatalog({ workspace: root }, folders(globalDirectory))).rejects.toThrow(
-    'Malformed',
-  );
+  await expect(
+    loadAgentCatalog({ workspace: root }, agentDirectories(globalDirectory)),
+  ).rejects.toThrow('Malformed');
   await writeAgent(directory, 'Bad', '---\nenabled: false\n---\nDisabled');
 
-  const catalog = await loadAgentCatalog({ workspace: root }, folders(globalDirectory));
+  const catalog = await loadAgentCatalog({ workspace: root }, agentDirectories(globalDirectory));
 
   expect(catalog.definitions[0]?.source).toBe('project');
   expect(catalog.definitions[0]?.enabled).toBe(false);
   await rm(join(directory, 'Bad.md'));
   await symlink(join(globalDirectory, 'Global.md'), join(directory, 'Link.md'));
   expect(
-    (await loadAgentCatalog({ workspace: root }, folders(globalDirectory))).definitions.find(
-      (item) => item.name === 'Link',
-    )?.name,
+    (
+      await loadAgentCatalog({ workspace: root }, agentDirectories(globalDirectory))
+    ).definitions.find((item) => item.name === 'Link')?.name,
   ).toBe('Link');
   await rm(join(directory, 'Link.md'));
   await writeFile(join(root, 'credentials.json'), '{}');
   await symlink(join(root, 'credentials.json'), join(directory, 'Link.md'));
-  await expect(loadAgentCatalog({ workspace: root }, folders(globalDirectory))).rejects.toThrow(
-    'regular Markdown',
-  );
+  await expect(
+    loadAgentCatalog({ workspace: root }, agentDirectories(globalDirectory)),
+  ).rejects.toThrow('regular Markdown');
 });
 
 it('loads a Stow-style global catalog of individually linked Markdown files', async () => {
@@ -189,7 +199,7 @@ it('loads a Stow-style global catalog of individually linked Markdown files', as
 
   const catalog = await loadAgentCatalog(
     { workspace: join(root, 'project') },
-    folders(globalDirectory),
+    agentDirectories(globalDirectory),
   );
 
   expect(catalog.definitions.every((item) => item.source === 'global')).toBe(true);

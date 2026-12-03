@@ -20,19 +20,19 @@ import * as native from '~/server/files/native';
 import { duplicateCodeFile, trashCodeEntry } from './file-ops';
 import { readCodeFile, readCodeImage, readLargeCodeFile, writeCodeFile } from './files';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   mock.restore();
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
 const fixture = async () => {
   const root = await mkdtemp(join(tmpdir(), 'pi-code-files-'));
 
-  folders.push(root);
+  directories.push(root);
   await mkdir(join(root, 'src'));
   await mkdir(join(root, 'outside'));
   await writeFile(join(root, 'src', 'file.txt'), 'original');
@@ -132,8 +132,8 @@ test('text links cannot reach outside, ignored paths or .git, and images and sav
   await symlink('/etc/passwd', join(root, 'escape.txt'));
   await symlink('src/file.txt', join(root, 'safe.png'));
   await expect(readCodeFile(root, 'ignored.txt')).rejects.toThrow('Git ignores');
-  await expect(readCodeFile(root, 'config.txt')).rejects.toThrow('inside this folder');
-  await expect(readCodeFile(root, 'escape.txt')).rejects.toThrow('inside this folder');
+  await expect(readCodeFile(root, 'config.txt')).rejects.toThrow('inside this directory');
+  await expect(readCodeFile(root, 'escape.txt')).rejects.toThrow('inside this directory');
   await expect(readCodeImage(root, 'safe.png')).rejects.toThrow('link to another file');
   await expect(writeCodeFile(root, { path: 'safe.png', text: 'no' })).rejects.toThrow(
     'link to another file',

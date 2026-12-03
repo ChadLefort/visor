@@ -18,13 +18,13 @@ const safeName = (name: string) => {
   return plain && plain !== '.' && plain !== '..' ? plain : 'file';
 };
 
-export const createUploads = (folder: string) => {
-  const terminals = join(folder, 'terminal');
+export const createUploads = (directory: string) => {
+  const terminals = join(directory, 'terminal');
 
   return {
     save: async ({ name, body, terminal }: Upload): Promise<UploadedFile> => {
       const id = randomUUID().replaceAll('-', '');
-      const path = join(terminal ? terminals : folder, id, safeName(name));
+      const path = join(terminal ? terminals : directory, id, safeName(name));
 
       await mkdir(dirname(path), { recursive: true });
 
@@ -46,15 +46,15 @@ export const createUploads = (folder: string) => {
       if (!UPLOAD_ID.test(id)) return undefined;
 
       try {
-        const [name] = readdirSync(join(folder, id));
+        const [name] = readdirSync(join(directory, id));
 
-        return name ? join(folder, id, name) : undefined;
+        return name ? join(directory, id, name) : undefined;
       } catch {
         return undefined;
       }
     },
     remove: async (id: string) => {
-      if (UPLOAD_ID.test(id)) await rm(join(folder, id), { recursive: true, force: true });
+      if (UPLOAD_ID.test(id)) await rm(join(directory, id), { recursive: true, force: true });
     },
     terminalUsage: async (): Promise<TerminalUploads> => {
       const files = await readdir(terminals, { recursive: true, withFileTypes: true }).catch(

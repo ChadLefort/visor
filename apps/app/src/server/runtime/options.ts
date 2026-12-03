@@ -60,7 +60,7 @@ export type ApplicationOptions = {
   execMinuteMs?: number;
   cloneRepository?: CloneRepository;
   runCommand?: RunCommand;
-  transferFolder?: string;
+  transferDirectory?: string;
   turnParts?: TurnParts;
   cliCapabilities?: CliCapabilitiesReader;
   cliInUse?: () => Promise<CliInUse>;

@@ -44,7 +44,7 @@ export const profileRules = (
     ...(env.ZDOTDIR ? { shellFolder: env.ZDOTDIR } : {}),
     ...(env.SSH_AUTH_SOCK ? { agentSocket: env.SSH_AUTH_SOCK } : {}),
     ...(env.XDG_RUNTIME_DIR ? { runtimeFolder: env.XDG_RUNTIME_DIR } : {}),
-    searchFolders: searchPath(env.PATH).split(delimiter),
+    searchDirectories: searchPath(env.PATH).split(delimiter),
   }),
 ];
 

@@ -6,10 +6,12 @@ import { join } from 'node:path';
 import { profileRules, visorCliRules } from './profile';
 import { accessTo, hiddenBy, sandboxRules } from './rules';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
-  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of directories.splice(0)) {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 // The backend runs that file outside the sandbox, so a chat that could rewrite it could run anything.
@@ -18,7 +20,7 @@ test("a sandboxed chat can read the owner's own visor but not rewrite it, throug
   const target = join(root, 'builds', 'visor-9');
   const link = join(root, 'bin', 'visor');
 
-  folders.push(root);
+  directories.push(root);
   await mkdir(join(root, 'builds'));
   await mkdir(join(root, 'bin'));
   await writeFile(target, '#!/bin/sh\n', { mode: 0o755 });
@@ -38,7 +40,7 @@ test("naming a hidden file as the owner's visor doesn't open it to a sandboxed c
   const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-sandbox-cli-')));
   const database = join(root, 'visor', 'state.sqlite');
 
-  folders.push(root);
+  directories.push(root);
 
   expect(hiddenBy(profileRules({ database }, { VISOR_CLI_PATH: database }), database)).toBe(true);
   expect(
@@ -63,7 +65,7 @@ test('a config.json stowed from dotfiles can be read by a sandboxed chat but not
   const database = join(root, 'profile', 'state.sqlite');
   const target = join(root, 'dotfiles', 'config.json');
 
-  folders.push(root);
+  directories.push(root);
   await mkdir(join(root, 'profile'));
   await mkdir(join(root, 'dotfiles'));
   await writeFile(target, '{}');

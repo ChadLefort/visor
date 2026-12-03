@@ -3,7 +3,7 @@ import { isChat } from '@visor/shared/types';
 import { createProjectActions } from '~/server/chats/projects';
 import type { ProjectActions } from '~/server/chats/projects';
 import { readBoardItems } from '~/server/conversations/board-items';
-import type { FolderRules } from '~/server/folders/owner-folders';
+import type { DirectoryRules } from '~/server/directories/owner-directories';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { createProjectIcons } from './project-icon';
@@ -42,7 +42,7 @@ export const createProfileProjects = ({
   removeChat,
   ...feature
 }: FeatureContext & {
-  folderRules: () => FolderRules;
+  directoryRules: () => DirectoryRules;
   removeChat: (key: string) => Promise<void>;
 }) =>
   createProjectActions({

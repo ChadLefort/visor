@@ -40,8 +40,8 @@ const git = async (args: readonly string[]) => {
  * Where a worker's worktree goes: beside the project's other worktrees, named after its run. The
  * end of the run's id differs per run; a stage council's id starts the same every time.
  */
-export const workerPath = (folder: string, primary: string, run: string, number: number) =>
-  join(folder, `${basename(primary)}-council-${run.slice(-6)}-${number}`);
+export const workerPath = (directory: string, primary: string, run: string, number: number) =>
+  join(directory, `${basename(primary)}-council-${run.slice(-6)}-${number}`);
 
 const DIFF = ['diff', '--no-ext-diff', '--no-textconv', '--no-color', '--binary'];
 

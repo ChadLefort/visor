@@ -25,7 +25,7 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-const folder = async () => {
+const directory = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-immich-'));
 
   cleanup.push(() => rm(root, { recursive: true, force: true }));
@@ -95,7 +95,7 @@ const fakeImmich = (options: { status?: number; preview?: Uint8Array<ArrayBuffer
 const connected = async (fake = fakeImmich()) => {
   const immich = openImmich({
     row: createMemorySecretRows({ immich: { url: URL_, key: KEY } })('immich'),
-    folder: await folder(),
+    folder: await directory(),
     fetch: fake.fetch,
   });
 
@@ -132,7 +132,7 @@ test('the settings view says a key is saved without ever holding it', async () =
 
   const rejected = openImmich({
     row: createMemorySecretRows({ immich: { url: URL_, key: KEY } })('immich'),
-    folder: await folder(),
+    folder: await directory(),
     fetch: fakeImmich({ status: 403 }).fetch,
   });
 
@@ -208,7 +208,7 @@ test('a big album is capped at what the frame holds', async () => {
 
   const immich = openImmich({
     row: createMemorySecretRows({ immich: { url: URL_, key: KEY } })('immich'),
-    folder: await folder(),
+    folder: await directory(),
     fetch,
   });
 
@@ -249,7 +249,7 @@ test("recent photos are the library's newest on its timeline, and only so many",
 
   const immich = openImmich({
     row: createMemorySecretRows({ immich: { url: URL_, key: KEY } })('immich'),
-    folder: await folder(),
+    folder: await directory(),
     fetch,
   });
 
@@ -285,7 +285,7 @@ test("a key that can't search is refused clearly, until one that can lists photo
 
   const immich = openImmich({
     row: createMemorySecretRows({ immich: { url: URL_, key: KEY } })('immich'),
-    folder: await folder(),
+    folder: await directory(),
     fetch,
   });
 
@@ -343,7 +343,7 @@ test('a small photo keeps its size, and a bad id never reaches Immich or the dis
 });
 
 test('the disk cache drops the least recently shown photos past its cap', async () => {
-  const where = await folder();
+  const where = await directory();
   const previews: string[] = [];
 
   const cache = createPhotoCache({
@@ -374,7 +374,7 @@ test('the disk cache drops the least recently shown photos past its cap', async 
 });
 
 test("a portrait photo fits the screen's height, and photos made at an older size go", async () => {
-  const where = await folder();
+  const where = await directory();
 
   await mkdir(where, { recursive: true });
   await writeFile(join(where, `${asset(9)}-w1280.jpg`), 'older size');
@@ -414,7 +414,7 @@ test('a broken preview is refused without logging the key', async () => {
 });
 
 test('a new address clears the cached photos', async () => {
-  const where = await folder();
+  const where = await directory();
   const fake = fakeImmich();
 
   const immich = openImmich({
@@ -457,7 +457,7 @@ test('a redirect is refused, so the key never reaches another server', async () 
     row: createMemorySecretRows({
       immich: { url: `http://127.0.0.1:${redirecting.port}`, key: KEY },
     })('immich'),
-    folder: await folder(),
+    folder: await directory(),
   });
 
   await expect(immich.albums()).rejects.toMatchObject({ code: 'unavailable' });

@@ -28,11 +28,11 @@ afterEach(async () => {
 
 const fixture = async () => {
   const f = await openPlanningFixture();
-  const folder = await mkdtemp(join(tmpdir(), 'pi-planning-chat-'));
+  const directory = await mkdtemp(join(tmpdir(), 'pi-planning-chat-'));
 
   cleanup.push(async () => {
     await f.close();
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   });
 
   // Like the engine: the link runs in the commit that would create the item.
@@ -51,16 +51,16 @@ const fixture = async () => {
     engine: () => ({ admit }) as unknown as Engine,
     settings: async () => ({
       workflow: DEFAULT_WORKFLOW,
-      skillsRoot: folder,
-      agentsRoot: folder,
+      skillsRoot: directory,
+      agentsRoot: directory,
     }),
-    profileAgents: join(folder, 'no-fixture-agents'),
-    projects: async () => [join(folder, 'project')],
+    profileAgents: join(directory, 'no-fixture-agents'),
+    projects: async () => [join(directory, 'project')],
     owner: planningOwner,
     linkAdmittedChat: f.planning.linkAdmittedChat,
   };
 
-  return { ...f, folder, admit, options, createChat: createChatStarter(options) };
+  return { ...f, folder: directory, admit, options, createChat: createChatStarter(options) };
 };
 
 test('a source chat links as it is admitted, recorded only on its todo or event', async () => {
@@ -133,7 +133,7 @@ test('projects and attached files are checked before any source link', async () 
       fileMentions: [{ folder: f.folder, path: 'notes.md' }],
       planningSource: source,
     }),
-  ).rejects.toThrow('folder changed');
+  ).rejects.toThrow('directory changed');
 
   const project = join(f.folder, 'project');
   const readError = new Error('File read failed');

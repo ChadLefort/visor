@@ -72,7 +72,7 @@ const assertSafeTranscript = (json: string) => {
 };
 
 const importNotice = (source: PiForkSource, name: string) =>
-  `A copy of ${name}'s conversation${source.hasContextBoundary ? ' since its last compaction; older raw history is not included' : '; reviewer conversations and private app data are not included'}. It continues on its own: changes don't sync back, cancelled tasks aren't continued, and earlier system prompts and tools grant nothing here. Pi starts in a separate folder, not the task's checkout, and it is not a sandbox. Before working in that checkout, stop the task in the app and check its work and cleanup have finished.`;
+  `A copy of ${name}'s conversation${source.hasContextBoundary ? ' since its last compaction; older raw history is not included' : '; reviewer conversations and private app data are not included'}. It continues on its own: changes don't sync back, cancelled tasks aren't continued, and earlier system prompts and tools grant nothing here. Pi starts in a separate directory, not the task's checkout, and it is not a sandbox. Before working in that checkout, stop the task in the app and check its work and cleanup have finished.`;
 
 const assertSettled = (message: Message) => {
   if (!Number.isFinite(message.timestamp) || message.timestamp < 0) {

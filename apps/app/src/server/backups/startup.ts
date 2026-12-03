@@ -3,8 +3,8 @@ import { statfs } from 'node:fs/promises';
 import { getLogger } from '@logtape/logtape';
 import { knownCommit } from '@visor/shared/build/build-version';
 import type { BackupMade, BackupResult } from '@visor/shared/profile/backups';
+import { backupsDirectory } from '@visor/shared/profile/profile-directories.node';
 import type { Platform } from '@visor/shared/profile/profile-files.node';
-import { backupsFolder } from '@visor/shared/profile/profile-folders.node';
 
 import { PROFILE_LOCK_STALE_MS, profileHeld } from '~/server/database/owned-store';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
@@ -13,11 +13,11 @@ import { configureLogging } from '~/server/logging/logging';
 import { createBackup, pruneAutomatic, removeUnfinished } from './backups';
 import type { BackupPlace } from './backups';
 import { backupParts, copySize, piLeftOutNote } from './contents';
-import { piAgentFolder } from './place';
+import { piAgentDirectory } from './place';
 import { restoreFromBackup, restoreSize } from './restore';
 import {
   clearPending,
-  ensureBackupsFolder,
+  ensureBackupsDirectory,
   readPending,
   readSettings,
   readState,
@@ -42,7 +42,7 @@ export type StartupBackups = {
   build: string;
   agent?: () => Promise<string>;
   profileHeld?: () => Promise<boolean>;
-  freeBytes?: (folder: string) => Promise<number>;
+  freeBytes?: (directory: string) => Promise<number>;
   sleep?: (ms: number) => Promise<void>;
 };
 
@@ -52,8 +52,8 @@ type Outcome = Pick<BackupResult, 'outcome' | 'message'>;
 
 const knownBuild = (build: string | undefined) => (knownCommit(build) ? build : undefined);
 
-const volumeFree = async (folder: string) => {
-  const { bavail, bsize } = await statfs(folder);
+const volumeFree = async (directory: string) => {
+  const { bavail, bsize } = await statfs(directory);
 
   return bavail * bsize;
 };
@@ -63,9 +63,9 @@ const volumeFree = async (folder: string) => {
  * Clones on a Mac cost almost nothing until files change; elsewhere a copy may be whole.
  */
 const tooLittleRoom = async ({ place, options }: Work, bytes: () => Promise<number>) => {
-  await ensureBackupsFolder(place.home);
+  await ensureBackupsDirectory(place.home);
 
-  const free = await (options.freeBytes ?? volumeFree)(backupsFolder(place.home));
+  const free = await (options.freeBytes ?? volumeFree)(backupsDirectory(place.home));
 
   if (place.platform === 'darwin') return free < GB ? 'Under 1 GB of disk is free.' : undefined;
 
@@ -221,7 +221,7 @@ export const backUpAtStart = async (options: StartupBackups) => {
       return;
     }
 
-    const agent = await (options.agent ?? piAgentFolder)();
+    const agent = await (options.agent ?? piAgentDirectory)();
     const results = await runAll({ options, place: { ...options, agent } }, pending, update);
 
     for (const result of results) await report(result);

@@ -16,11 +16,11 @@ type GitFailure = 'over-limit' | 'answered' | 'busy';
 // touches the working tree or its clean filters, and neither read asks for a textconv. A partial
 // clone would fetch a missing object from whatever its config names, so that's off too.
 const runGit = async (
-  folder: string,
+  directory: string,
   args: string[],
 ): Promise<{ stdout: Uint8Array } | { failed: GitFailure }> => {
   const result = await captureBytes(gitCommand(['--literal-pathspecs', ...args]), {
-    cwd: folder,
+    cwd: directory,
     env: { ...gitEnvironment(), GIT_NO_LAZY_FETCH: '1' },
     timeout: GIT_TIMEOUT_MS,
     maxBuffer: MAX_FILE_BYTES,
@@ -42,10 +42,10 @@ const inHead = (path: string) => `HEAD:./${path}`;
 
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 
-export const readHeadText = async (folder: string, path: string): Promise<CodeHead> => {
-  (await openCodeFile(folder, path)).close();
+export const readHeadText = async (directory: string, path: string): Promise<CodeHead> => {
+  (await openCodeFile(directory, path)).close();
 
-  const read = await runGit(folder, ['cat-file', 'blob', inHead(path)]);
+  const read = await runGit(directory, ['cat-file', 'blob', inHead(path)]);
 
   if ('failed' in read) {
     if (read.failed === 'over-limit') return { unavailable: OVER_LIMIT };
@@ -98,13 +98,13 @@ const blameFailure = (failed: GitFailure, line: number) => {
 };
 
 export const blameHeadLine = async (
-  folder: string,
+  directory: string,
   path: string,
   line: number,
 ): Promise<CodeBlame> => {
-  (await openCodeFile(folder, path)).close();
+  (await openCodeFile(directory, path)).close();
 
-  const size = await runGit(folder, ['cat-file', '-s', inHead(path)]);
+  const size = await runGit(directory, ['cat-file', '-s', inHead(path)]);
 
   if ('failed' in size) throw blameFailure(size.failed, line);
 
@@ -112,7 +112,7 @@ export const blameHeadLine = async (
     throw new WorkflowControlError('invalid-request', OVER_LIMIT);
   }
 
-  const blame = await runGit(folder, [
+  const blame = await runGit(directory, [
     'blame',
     '--porcelain',
     '--no-textconv',

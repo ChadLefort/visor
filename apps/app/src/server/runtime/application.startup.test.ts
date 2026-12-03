@@ -139,16 +139,16 @@ test('turning Jira off stops the watcher a profile already has, and on starts it
   await rm(root, { recursive: true, force: true });
 });
 
-test("a copied profile's general chats move to this computer's chats folder", async () => {
+test("a copied profile's general chats move to this computer's chats directory", async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-relink-'));
   const owner = { id: 'owner', username: 'owner', name: 'Owner' };
 
-  const open = (folder: string) =>
+  const open = (directory: string) =>
     openFixtureApplication({
       config: {
         ...loadConfig({}),
         jiraProjects: { PROJ: [root] },
-        database: join(root, folder, 'state.sqlite'),
+        database: join(root, directory, 'state.sqlite'),
       },
       modelOptions: createFixtureModels().options,
     });

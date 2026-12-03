@@ -5,7 +5,7 @@ import { createAgentLauncher } from './agents';
 const launcher = (installed: string[]) =>
   createAgentLauncher({
     projects: async () => ['/work/visor'],
-    folderOf: (terminal) => (terminal === 'home' ? '/Users/owner/notes' : undefined),
+    directoryOf: (terminal) => (terminal === 'home' ? '/Users/owner/notes' : undefined),
     find: (command) => (installed.includes(command) ? `/bin/${command}` : undefined),
     home: () => '/Users/owner',
   });

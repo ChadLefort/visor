@@ -329,15 +329,15 @@ describe('parsePiTranscript', () => {
 });
 
 describe('piAdapter.discover', () => {
-  test('finds sessions by encoded folder and header cwd', async () => {
+  test('finds sessions by encoded directory and header cwd', async () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-pi-'));
 
     try {
-      const folder = join(home, '.pi', 'agent', 'sessions', '--work-visor--');
+      const directory = join(home, '.pi', 'agent', 'sessions', '--work-visor--');
 
-      await mkdir(folder, { recursive: true });
+      await mkdir(directory, { recursive: true });
       await writeFile(
-        join(folder, '2026-11-26_abc.jsonl'),
+        join(directory, '2026-11-26_abc.jsonl'),
         jsonl(
           { type: 'session', id: 'pi-session-123', cwd: '/work/visor' },
           { type: 'message', id: 'm1', message: { role: 'user', content: 'Refactor router' } },
@@ -358,11 +358,11 @@ describe('piAdapter.discover', () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-pi-big-'));
 
     try {
-      const folder = join(home, '.pi', 'agent', 'sessions', '--work-project--');
+      const directory = join(home, '.pi', 'agent', 'sessions', '--work-project--');
 
-      await mkdir(folder, { recursive: true });
+      await mkdir(directory, { recursive: true });
       await writeFile(
-        join(folder, '2026-11-10_named.jsonl'),
+        join(directory, '2026-11-10_named.jsonl'),
         jsonl(
           { type: 'session', id: 'pi-named-1', cwd: '/work/project' },
           {

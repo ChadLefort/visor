@@ -71,7 +71,7 @@ const invalid = (cause?: unknown) =>
 const otherBranch = () =>
   new CiViewError(
     'unavailable',
-    "The folder this works in isn't on the pull request's branch, so its checks can't be read here.",
+    "The directory this works in isn't on the pull request's branch, so its checks can't be read here.",
   );
 
 const stale = () =>

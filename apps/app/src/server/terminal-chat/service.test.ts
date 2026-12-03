@@ -27,9 +27,9 @@ test('a screen read still running when the pane stops working leaves no thought 
   let status: RexStatus = 'working';
   let onStatus: ((next: RexStatus) => void) | undefined;
 
-  mkdirSync(claudeFolder(home), { recursive: true });
+  mkdirSync(claudeDirectory(home), { recursive: true });
   writeFileSync(
-    join(claudeFolder(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl'),
+    join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl'),
     harnesses[0]?.started ?? '',
   );
 
@@ -125,7 +125,7 @@ test("shows a Claude Code question only its screen holds, and follows it as it's
 test('says the transcript could not be read instead of going quiet', async () => {
   const service = createTerminalChatService({
     home: () => {
-      throw new Error('The home folder went away.');
+      throw new Error('The home directory went away.');
     },
     openFiles: async () => [],
   });
@@ -177,12 +177,12 @@ const follow = (home: string, program: string) => {
   return { service, snapshots, stop, queued, send };
 };
 
-const claudeFolder = (home: string) => join(home, '.claude', 'projects', encodePathSegment(cwd));
+const claudeDirectory = (home: string) => join(home, '.claude', 'projects', encodePathSegment(cwd));
 
 const harnesses = [
   {
     program: 'claude',
-    folder: claudeFolder,
+    folder: claudeDirectory,
     started: line({
       uuid: 'u1',
       type: 'user',
@@ -220,11 +220,11 @@ const harnesses = [
 
 test.each(harnesses)(
   'shows a message sent from the $program chat as queued until the agent takes it',
-  async ({ program, folder, started, takes }) => {
+  async ({ program, folder: directory, started, takes }) => {
     const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
-    const transcript = join(folder(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
+    const transcript = join(directory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
 
-    mkdirSync(folder(home), { recursive: true });
+    mkdirSync(directory(home), { recursive: true });
     writeFileSync(transcript, started);
 
     const { service, snapshots, stop, queued, send } = follow(home, program);
@@ -256,7 +256,7 @@ test.each(harnesses)(
 test("keeps the first message to a new session queued until that session's transcript has it", async () => {
   const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
 
-  mkdirSync(claudeFolder(home), { recursive: true });
+  mkdirSync(claudeDirectory(home), { recursive: true });
 
   const { snapshots, stop, queued, send } = follow(home, 'claude');
 
@@ -266,7 +266,7 @@ test("keeps the first message to a new session queued until that session's trans
     await eventually(() => queued()?.join('|') === 'Start the build');
 
     writeFileSync(
-      join(claudeFolder(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl'),
+      join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl'),
       line({
         uuid: 'u1',
         type: 'user',
@@ -285,7 +285,7 @@ test("keeps the first message to a new session queued until that session's trans
 test('clears a message a working subagent took, which the main transcript never shows', async () => {
   const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
   const session = 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1';
-  const agents = join(claudeFolder(home), session, 'subagents');
+  const agents = join(claudeDirectory(home), session, 'subagents');
   const agent = join(agents, 'agent-a1.jsonl');
 
   const sidechain = (uuid: string, content: string, extra: object = {}) =>
@@ -299,7 +299,7 @@ test('clears a message a working subagent took, which the main transcript never 
     });
 
   mkdirSync(agents, { recursive: true });
-  writeFileSync(join(claudeFolder(home), `${session}.jsonl`), harnesses[0]?.started ?? '');
+  writeFileSync(join(claudeDirectory(home), `${session}.jsonl`), harnesses[0]?.started ?? '');
   writeFileSync(
     join(agents, 'agent-a1.meta.json'),
     JSON.stringify({ agentType: 'Explore', description: 'Measure the pages' }),
@@ -331,10 +331,10 @@ test('clears a message a working subagent took, which the main transcript never 
 
 test('shows the thinking a working Claude Code pane has on screen until its transcript writes it', async () => {
   const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
-  const transcript = join(claudeFolder(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
+  const transcript = join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
   const thought = 'Two commits are in, and the bench work is still uncommitted.';
 
-  mkdirSync(claudeFolder(home), { recursive: true });
+  mkdirSync(claudeDirectory(home), { recursive: true });
   writeFileSync(transcript, harnesses[0]?.started ?? '');
 
   const service = createTerminalChatService({
@@ -388,9 +388,9 @@ test('shows the thinking a working Claude Code pane has on screen until its tran
 
 test('shows the reply a working Claude Code pane has on screen once, until its transcript writes it', async () => {
   const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
-  const transcript = join(claudeFolder(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
+  const transcript = join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
 
-  mkdirSync(claudeFolder(home), { recursive: true });
+  mkdirSync(claudeDirectory(home), { recursive: true });
   writeFileSync(transcript, harnesses[0]?.started ?? '');
 
   const service = createTerminalChatService({

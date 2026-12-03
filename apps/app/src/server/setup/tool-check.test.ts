@@ -14,7 +14,7 @@ afterEach(async () => {
   for (const path of cleanup.splice(0)) await rm(path, { recursive: true, force: true });
 });
 
-const folder = async () => {
+const directory = async () => {
   const path = await mkdtemp(join(tmpdir(), 'visor-tools-'));
 
   cleanup.push(path);
@@ -74,8 +74,8 @@ test('on Linux, a missing tool points at the system’s packages rather than Xco
 const manifest: AppManifest = { providers: ['anthropic', 'github-copilot'] };
 
 test('a release offers its visor for Terminal', async () => {
-  const bundled = await folder();
-  const home = await folder();
+  const bundled = await directory();
+  const home = await directory();
 
   await writeFile(join(bundled, 'visor'), '');
 
@@ -100,8 +100,8 @@ test('a release offers its visor for Terminal', async () => {
 });
 
 test("runs the owner's VISOR_CLI_PATH visor, and reports one it can't use", async () => {
-  const bundled = await folder();
-  const own = join(await folder(), 'visor');
+  const bundled = await directory();
+  const own = join(await directory(), 'visor');
 
   await writeFile(join(bundled, 'visor'), '');
   await writeFile(own, '#!/bin/sh\n', { mode: 0o755 });
@@ -127,8 +127,8 @@ test("runs the owner's VISOR_CLI_PATH visor, and reports one it can't use", asyn
 });
 
 test("with ~/.local/bin already on Terminal's PATH, the link needs nothing more", async () => {
-  const bundled = await folder();
-  const home = await folder();
+  const bundled = await directory();
+  const home = await directory();
 
   await writeFile(join(bundled, 'visor'), '');
 
@@ -142,7 +142,7 @@ test("with ~/.local/bin already on Terminal's PATH, the link needs nothing more"
 });
 
 test('a release without providers offers its visor for Terminal, and a checkout lists it', async () => {
-  const bundled = await folder();
+  const bundled = await directory();
 
   await writeFile(join(bundled, 'visor'), '');
 

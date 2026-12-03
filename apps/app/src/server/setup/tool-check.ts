@@ -10,7 +10,7 @@ import { cliExecutable, namedCli } from '~/server/cli/executable';
 import { capture } from '~/server/processes/capture';
 import { homeDirectory } from '~/server/runtime/home';
 
-import { userBinFolder } from './search-path';
+import { userBinDirectory } from './search-path';
 
 export type ToolRunner = (
   command: string,
@@ -175,8 +175,8 @@ export const linkTool = async (
     throw new Error(`This app doesn't offer ${tool} for Terminal.`);
   }
 
-  const folder = userBinFolder(home);
-  const target = join(folder, tool);
+  const directory = userBinDirectory(home);
+  const target = join(directory, tool);
 
   if (
     existsSync(target) ||
@@ -188,14 +188,14 @@ export const linkTool = async (
     throw new Error(`~/.local/bin/${tool} already exists.`);
   }
 
-  await mkdir(folder, { recursive: true });
+  await mkdir(directory, { recursive: true });
   await symlink(source, target);
 
   const path = await readPath().catch(
     () => /* An unreadable shell PATH cannot confirm that the terminal link is on it. */ undefined,
   );
 
-  if (path?.split(':').includes(folder)) return { path: target };
+  if (path?.split(':').includes(directory)) return { path: target };
 
   return {
     path: target,

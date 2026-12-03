@@ -136,7 +136,7 @@ it("keeps a chat's background out of its first message and title, for Visor to r
   });
 });
 
-it('starts a folder chat in a worktree on the board, but not in any other folder', async () => {
+it('starts a directory chat in a worktree on the board, but not in any other directory', async () => {
   const worktree = await mkdtemp(join(tmpdir(), 'visor-chat-worktree-'));
   const admitted: Parameters<Engine['admit']>[0][] = [];
 
@@ -572,7 +572,7 @@ it("starts a chat in a project's worktree, as the project's, linked from the fir
   }
 });
 
-it("starts the owner's chat in any folder of theirs, plain or a repository, and refuses the rest", async () => {
+it("starts the owner's chat in any directory of theirs, plain or a repository, and refuses the rest", async () => {
   // A home of the test's own, which the app is told is the owner's: never the one the process has.
   const home = await realpath(await mkdtemp(join(tmpdir(), 'visor-owner-home-')));
   const { app, requests } = await openWithWorktree(home);
@@ -595,14 +595,14 @@ it("starts the owner's chat in any folder of theirs, plain or a repository, and 
     expect(requests).toHaveLength(1);
     expect(JSON.stringify(requests[0])).toContain('It is not a git repository');
 
-    for (const [folder, reason] of [
-      ['~/.ssh', 'Hidden folders'],
-      ['~/keys', 'Hidden folders'],
+    for (const [directory, reason] of [
+      ['~/.ssh', 'Hidden directories'],
+      ['~/keys', 'Hidden directories'],
       ['~', 'is too broad'],
       ['/etc', "not one of the system's"],
     ]) {
       await expect(
-        app.chats.createChat({ content: 'No', folder, mode: 'folder' }, FIXTURE_OWNER),
+        app.chats.createChat({ content: 'No', folder: directory, mode: 'folder' }, FIXTURE_OWNER),
       ).rejects.toThrow(reason);
     }
   } finally {
@@ -610,7 +610,7 @@ it("starts the owner's chat in any folder of theirs, plain or a repository, and 
   }
 });
 
-it("never lets an agent's or a cron's starter work in a folder outside the owner's projects", async () => {
+it("never lets an agent's or a cron's starter work in a directory outside the owner's projects", async () => {
   const plain = await realpath(await mkdtemp(join(tmpdir(), 'visor-agent-chosen-')));
   const admitted: unknown[] = [];
 

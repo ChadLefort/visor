@@ -10,16 +10,16 @@ import type { VoiceClip } from '@visor/shared/speech/speech';
  * Voice messages and Visor's spoken replies, kept as AAC with their length and waveform so the app
  * can draw them before playing. Recordings keep their own id; replies are named for their words.
  */
-export const createClips = (folder: string) => {
+export const createClips = (directory: string) => {
   const path = (id: string, extension: 'm4a' | 'json') => {
     if (!UPLOAD_ID.test(id)) throw new Error('That voice clip doesn’t exist.');
 
-    return join(folder, `${id}.${extension}`);
+    return join(directory, `${id}.${extension}`);
   };
 
   return {
     save: async (clip: VoiceClip, audio: Uint8Array) => {
-      await mkdir(folder, { recursive: true });
+      await mkdir(directory, { recursive: true });
       await Bun.write(path(clip.id, 'm4a'), audio);
       await Bun.write(path(clip.id, 'json'), JSON.stringify(clip));
 

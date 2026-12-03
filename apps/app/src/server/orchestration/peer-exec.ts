@@ -126,9 +126,11 @@ const land = async (
   return { project, folder: join(dependencies.temp, `visor-exec-${request.exec}`) };
 };
 
-const checkOut = async ({ project, folder }: Placed, request: StartExec) => {
-  const added = await removeWorktree(project, folder)
-    .then(() => git(['-C', project, 'worktree', 'add', '--detach', folder, localBranch(request)]))
+const checkOut = async ({ project, folder: directory }: Placed, request: StartExec) => {
+  const added = await removeWorktree(project, directory)
+    .then(() =>
+      git(['-C', project, 'worktree', 'add', '--detach', directory, localBranch(request)]),
+    )
     .finally(() => dropBranch(project, request));
 
   if (added.code !== 0) {
@@ -140,7 +142,7 @@ type ExecutionEnv = NonNullable<Awaited<ReturnType<Runtime['env']>>>;
 
 const runCommand = async (
   env: ExecutionEnv,
-  folder: string,
+  directory: string,
   request: StartExec,
   minuteMs: number,
   context: Context,
@@ -150,7 +152,7 @@ const runCommand = async (
   const ran = await env.exec(
     request.command,
     {
-      cwd: folder,
+      cwd: directory,
       timeout: (request.minutes * minuteMs) / 1000,
       onOutput: (text) => {
         tail = (tail + text).slice(-EXEC_TAIL_LIMIT);
@@ -198,9 +200,9 @@ const cleanUp = (where: Placed | undefined) =>
   );
 
 const failure = async (dependencies: CloneDependencies, error: unknown): Promise<Settled> => {
-  const { cloneFolder } = await dependencies.readSettings();
+  const { cloneFolder: cloneDirectory } = await dependencies.readSettings();
 
-  return { state: 'failed', note: plainReason(error, [cloneFolder, dependencies.temp]) };
+  return { state: 'failed', note: plainReason(error, [cloneDirectory, dependencies.temp]) };
 };
 
 type ExecTaskDependencies = {

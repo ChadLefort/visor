@@ -7,7 +7,7 @@ import type { RemovableRuns, RemoveConversation } from '@visor/shared/chats/chat
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { Message } from '@visor/shared/types';
 
-import { generatedImagesFolder } from '~/server/images/folder';
+import { generatedImagesDirectory } from '~/server/images/directory';
 import { SplitDoc } from '~/server/orchestration/documents';
 import type { StoredRun } from '~/server/orchestration/documents';
 import type { Config } from '~/server/runtime/config';
@@ -170,7 +170,7 @@ export const createChatRemoval = ({
     await removeMessageUploads(uploads, messages);
 
     if (conversation) {
-      await rm(generatedImagesFolder(config, String(conversation.id)), {
+      await rm(generatedImagesDirectory(config, String(conversation.id)), {
         recursive: true,
         force: true,
       }).catch(() => {

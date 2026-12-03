@@ -20,8 +20,8 @@ export const ownsRepository = (path: string) =>
     () => false,
   );
 
-export const folderRepositories = async (folder: string): Promise<FoundRepository[]> => {
-  const entries = await readdir(folder, { withFileTypes: true }).catch(
+export const directoryRepositories = async (directory: string): Promise<FoundRepository[]> => {
+  const entries = await readdir(directory, { withFileTypes: true }).catch(
     () => /* An unreadable folder has no repositories to offer. */ [],
   );
 
@@ -29,7 +29,7 @@ export const folderRepositories = async (folder: string): Promise<FoundRepositor
     entries
       .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
       .map(async ({ name }) => {
-        const path = join(folder, name);
+        const path = join(directory, name);
 
         return (await ownsRepository(path)) ? { path, name } : undefined;
       }),

@@ -6,16 +6,18 @@ import { join } from 'node:path';
 import { createFrameAppFile } from './app-file';
 
 const FIXTURES = join(import.meta.dir, 'apk-fixtures');
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
-  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of directories.splice(0)) {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
-const folder = async () => {
+const directory = async () => {
   const made = await mkdtemp(join(tmpdir(), 'visor-frame-app-'));
 
-  folders.push(made);
+  directories.push(made);
 
   return join(made, 'frame-app');
 };
@@ -24,7 +26,7 @@ const body = (name: string) => Bun.file(join(FIXTURES, name)).stream();
 
 describe('the frame app Visor holds', () => {
   test('keeps an APK only once it’s whole, the frame’s and still wanted', async () => {
-    const at = await folder();
+    const at = await directory();
     const file = createFrameAppFile(at);
 
     expect(await file.held()).toBeUndefined();
@@ -39,7 +41,7 @@ describe('the frame app Visor holds', () => {
   });
 
   test('reads a held APK again once it changes on disk', async () => {
-    const at = await folder();
+    const at = await directory();
     const file = createFrameAppFile(at);
 
     await file.save(body('frame.apk'));

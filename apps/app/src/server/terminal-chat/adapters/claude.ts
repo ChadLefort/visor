@@ -195,7 +195,7 @@ const discoverClaude = (cwd: string | undefined, home: string) =>
   discoverProjectJsonls({
     root: claudeRoot(home),
     cwd,
-    encodeFolder: encodePathSegment,
+    encodeDirectory: encodePathSegment,
     readMeta: claudeMeta,
   });
 
@@ -429,12 +429,12 @@ const endedByInterruption = metaByModification(async (filePath: string) => {
 
 // Claude Code keeps each subagent as `agent-<id>.jsonl`, with what it was asked in `agent-<id>.meta.json`,
 // in a folder named for the session beside the session's own transcript.
-const subagentFolder = (session: TranscriptCandidate) =>
+const subagentDirectory = (session: TranscriptCandidate) =>
   join(dirname(session.filePath), session.id, 'subagents');
 
 const readSubagent = async (
   root: string,
-  folder: string,
+  directory: string,
   metaName: string,
 ): Promise<TranscriptSubagent | undefined> => {
   const id = sanitizeSessionId(metaName.slice('agent-'.length, -'.meta.json'.length));
@@ -442,8 +442,8 @@ const readSubagent = async (
   if (!id) return undefined;
 
   const [transcript, metaFile] = await Promise.all([
-    assertSafeTranscriptFile(root, join(folder, `agent-${id}.jsonl`)),
-    assertSafeTranscriptFile(root, join(folder, metaName)),
+    assertSafeTranscriptFile(root, join(directory, `agent-${id}.jsonl`)),
+    assertSafeTranscriptFile(root, join(directory, metaName)),
   ]);
 
   const meta = await readAgentMeta(metaFile.path, metaFile.mtimeMs);
@@ -479,18 +479,18 @@ const listClaudeSubagents = async (
   session: TranscriptCandidate,
   home: string,
 ): Promise<SubagentListing> => {
-  const folder = subagentFolder(session);
-  const names = await readdir(folder).catch((): string[] => []);
+  const directory = subagentDirectory(session);
+  const names = await readdir(directory).catch((): string[] => []);
 
   const agents = await Promise.all(
     names
       .filter((name) => name.startsWith('agent-') && name.endsWith('.meta.json'))
-      .map((name) => readSubagent(claudeRoot(home), folder, name).catch(() => undefined)),
+      .map((name) => readSubagent(claudeRoot(home), directory, name).catch(() => undefined)),
   );
 
   return {
     agents: agents.filter((agent): agent is TranscriptSubagent => agent !== undefined),
-    watchPaths: [folder],
+    watchPaths: [directory],
   };
 };
 

@@ -220,17 +220,17 @@ test('a chat run stays while the conversation that started it does', async () =>
 
 test("a chat stays while Git can't read its worktree, and goes once the worktree is gone", async () => {
   const app = await openApp();
-  const folder = await mkdtemp(join(tmpdir(), 'visor-prune-unreadable-'));
+  const directory = await mkdtemp(join(tmpdir(), 'visor-prune-unreadable-'));
 
-  cleanup.push(() => rm(folder, { recursive: true, force: true }));
+  cleanup.push(() => rm(directory, { recursive: true, force: true }));
 
   const project = { sourceRepo: '/projects/site' };
-  const unreadable = await chat(app, 60, { ...project, workspace: folder });
-  const gone = await chat(app, 60, { ...project, workspace: join(folder, 'removed') });
+  const unreadable = await chat(app, 60, { ...project, workspace: directory });
+  const gone = await chat(app, 60, { ...project, workspace: join(directory, 'removed') });
 
   expect(await prune(app)).toEqual([gone]);
 
-  await rm(folder, { recursive: true, force: true });
+  await rm(directory, { recursive: true, force: true });
 
   expect(await prune(app)).toEqual([unreadable]);
 });

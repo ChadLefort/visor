@@ -27,17 +27,17 @@ const withOrigin = async () => {
 
 test('pull fast-forwards, and offers rebase or merge once both sides have moved', async () => {
   const { path, other, panel } = await withOrigin();
-  const folder = { folder: path };
+  const directory = { folder: path };
 
   await commitIn(other, 'From elsewhere', { 'elsewhere.txt': 'x\n' });
   gitAt(other, 'push', '-q');
 
-  const preview = await panel.git.preview(folder, { kind: 'pull' });
+  const preview = await panel.git.preview(directory, { kind: 'pull' });
 
   expect(preview).toMatchObject({ summary: 'Fast-forward main by 1 commit from origin/main' });
   expect(preview.details[0]).toEndWith('From elsewhere');
   expect(
-    await panel.git.action(folder, { action: { kind: 'pull' }, override: false }),
+    await panel.git.action(directory, { action: { kind: 'pull' }, override: false }),
   ).toMatchObject({ outcome: 'done' });
   expect(gitAt(path, 'log', '-1', '--format=%s')).toBe('From elsewhere');
 
@@ -45,7 +45,7 @@ test('pull fast-forwards, and offers rebase or merge once both sides have moved'
   gitAt(other, 'push', '-q');
   await commitIn(path, 'Mine', { 'mine.txt': 'x\n' });
 
-  const diverged = await panel.git.preview(folder, { kind: 'pull' });
+  const diverged = await panel.git.preview(directory, { kind: 'pull' });
 
   expect(diverged.refused).toContain('have both moved on');
   expect(diverged.alternatives).toEqual([
@@ -84,7 +84,7 @@ test("the owner's push of the default branch from a Visor worktree names its com
 
 test('a push the remote has moved past offers force, which says what goes and uses a lease', async () => {
   const { path, other, panel } = await withOrigin();
-  const folder = { folder: path };
+  const directory = { folder: path };
 
   gitAt(path, 'switch', '-q', '-c', 'topic');
   await commitIn(path, 'Topic', { 'topic.txt': 'x\n' });
@@ -103,7 +103,7 @@ test('a push the remote has moved past offers force, which says what goes and us
     force: false,
   };
 
-  const refused = await panel.git.preview(folder, plain);
+  const refused = await panel.git.preview(directory, plain);
 
   expect(refused.refused).toContain('origin/topic has 2 commits this branch doesn');
   expect(refused.alternatives[0]).toMatchObject({
@@ -111,7 +111,7 @@ test('a push the remote has moved past offers force, which says what goes and us
     action: { force: true },
   });
 
-  const forced = await panel.git.preview(folder, { ...plain, force: true });
+  const forced = await panel.git.preview(directory, { ...plain, force: true });
 
   expect(forced.lost.map((line) => line.slice(8))).toEqual([
     'Theirs, only on origin',

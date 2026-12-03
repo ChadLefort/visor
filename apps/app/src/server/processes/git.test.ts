@@ -109,20 +109,22 @@ test('shared Git commands allow normal partial-clone lazy fetching', () => {
 });
 
 test('glob pathspecs match when the parent environment makes pathspecs literal', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'git-pathspecs-'));
+  const directory = await mkdtemp(join(tmpdir(), 'git-pathspecs-'));
 
   process.env.GIT_LITERAL_PATHSPECS = '1';
 
   try {
-    await Bun.write(join(folder, 'app/icon.svg'), '<svg />');
-    await captureGit(['init', '-q'], { cwd: folder });
-    await captureGit(['add', '.'], { cwd: folder });
+    await Bun.write(join(directory, 'app/icon.svg'), '<svg />');
+    await captureGit(['init', '-q'], { cwd: directory });
+    await captureGit(['add', '.'], { cwd: directory });
 
-    const { stdout } = await captureGit(['ls-files', '--', ':(glob)**/icon.svg'], { cwd: folder });
+    const { stdout } = await captureGit(['ls-files', '--', ':(glob)**/icon.svg'], {
+      cwd: directory,
+    });
 
     expect(stdout.trim()).toBe('app/icon.svg');
   } finally {
     delete process.env.GIT_LITERAL_PATHSPECS;
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 });

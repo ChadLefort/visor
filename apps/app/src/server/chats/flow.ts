@@ -21,12 +21,12 @@ export const createFlowActions = (
   { root, engine }: FlowDependencies,
   projects: ProjectActions,
 ) => ({
-  moveToProject: async (key: string, { folder }: MoveToProjectInput) => {
-    if (!(await projects.readProjects()).some((project) => project.path === folder)) {
+  moveToProject: async (key: string, { folder: directory }: MoveToProjectInput) => {
+    if (!(await projects.readProjects()).some((project) => project.path === directory)) {
       throw new WorkflowControlError('invalid-request', 'Choose one of your projects.');
     }
 
-    return engine.moveToProject(key, folder);
+    return engine.moveToProject(key, directory);
   },
   link: async (key: string, links: ItemLinks) => {
     const ticket = await engine.link(key, links);

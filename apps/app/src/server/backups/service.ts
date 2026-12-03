@@ -4,7 +4,13 @@ import { RequestError } from '@visor/shared/responses';
 
 import type { BackendRestart } from '~/server/local-backend/restart';
 
-import { backupFolder, backupSize, deleteBackup, readBackups, refuseDuringTrial } from './backups';
+import {
+  backupDirectory,
+  backupSize,
+  deleteBackup,
+  readBackups,
+  refuseDuringTrial,
+} from './backups';
 import { isSharedProfile } from './place';
 import {
   clearPending,
@@ -137,7 +143,7 @@ export const createBackupService = ({
   };
 
   const found = async (name: string) => {
-    await backupFolder(home, name).catch(() => {
+    await backupDirectory(home, name).catch(() => {
       throw new RequestError('not-found', `There is no backup named ${name}.`);
     });
   };

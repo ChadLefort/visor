@@ -19,7 +19,7 @@ import type { RunLook } from './run-report';
 const cleanup: string[] = [];
 
 afterEach(async () => {
-  for (const folder of cleanup.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of cleanup.splice(0)) await rm(directory, { recursive: true, force: true });
 });
 
 const git = (cwd: string, ...args: string[]) => {
@@ -34,11 +34,11 @@ const git = (cwd: string, ...args: string[]) => {
 };
 
 const repositories = async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-landing-'));
-  const run = join(folder, 'run');
-  const home = join(folder, 'home');
+  const directory = await mkdtemp(join(tmpdir(), 'visor-landing-'));
+  const run = join(directory, 'run');
+  const home = join(directory, 'home');
 
-  cleanup.push(folder);
+  cleanup.push(directory);
 
   for (const repository of [run, home]) {
     Bun.spawnSync(['mkdir', '-p', repository]);
@@ -49,7 +49,7 @@ const repositories = async () => {
   git(run, 'checkout', '-q', '-b', 'PROJ-1-api');
   git(run, 'commit', '-q', '--allow-empty', '-m', 'The API part');
 
-  return { run, home, temp: folder, head: git(run, 'rev-parse', 'PROJ-1-api') };
+  return { run, home, temp: directory, head: git(run, 'rev-parse', 'PROJ-1-api') };
 };
 
 const ITEM = { key: 'PROJ-1', kind: 'coding' } as StoredItem;
