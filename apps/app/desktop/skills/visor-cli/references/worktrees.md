@@ -20,7 +20,7 @@ Creation runs these steps:
 2. It links every `AGENTS.md`, `.claude/`, `.codex/`, `.pi/`, `.tasks/`, `.vscode/` and `react-doctor.config.json` to the source checkout, unless the new checkout already has it. An edit through one of these links changes the source checkout and every other worktree.
 3. It copies `.env`, `.env.test` and `.env*.local` files, then every other untracked file that Git doesn't ignore. It never overwrites a file the branch has. Don't leave secrets or scratch data in untracked paths of the source checkout.
 4. It installs dependencies with the repository's package manager and rebuilds any native packages the repository needs.
-5. It opens a Herdr workspace or tmux session with tabs for `nvim`, a shell and the `pi` coding agent. Outside both, the shell wrapper moves the shell into the new worktree.
+5. Inside Rex, it opens a tab with panes for `nvim`, a shell running the start command and the `pi` coding agent. Outside Rex, the shell wrapper moves the shell into the new worktree.
 
 ## Remove
 

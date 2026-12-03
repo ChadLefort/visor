@@ -8,6 +8,7 @@ import { absoluteFolders, installFolders } from '~/server/setup/search-path';
 const APP_CLIS: Readonly<Record<string, string | undefined>> = {
   code: 'Visual Studio Code.app/Contents/Resources/app/bin/code',
   zed: 'Zed.app/Contents/MacOS/cli',
+  MultiplexerLinks: 'Multiplexer Links.app/Contents/MacOS/MultiplexerLinks',
 };
 
 const executable = (path: string) =>

@@ -283,8 +283,6 @@ describe("the owner's environment", () => {
   const owner = {
     REX_SERVER: 'unix:///owner/rex/server.sock',
     REX_BLOCK: 'owner-pane',
-    HERDR_ENV: '1',
-    HERDR_PANE_ID: 'w1:p1',
     SSH_AUTH_SOCK: '/owner/ssh/agent.sock',
     DOCKER_HOST: 'unix:///owner/docker.sock',
     GH_TOKEN: 'owner-token',
@@ -489,16 +487,14 @@ describe('the desktop and the keychain', () => {
     expectRefused('Bun.secrets reached the keychain');
   });
 
-  test('refuses desktop tools, and answers Rex, Herdr and tmux by name with a stand-in', () => {
+  test('refuses desktop tools, and answers Rex by name with a stand-in', () => {
     expect(() => Bun.spawn(['/usr/bin/osascript', '-e', 'beep'])).toThrow('apps on the desktop');
     expectRefused('started the real /usr/bin/osascript');
 
-    for (const tool of ['rex', 'herdr', 'tmux']) {
-      const result = Bun.spawnSync([tool, 'list']);
+    const result = Bun.spawnSync(['rex', 'list']);
 
-      expect(result.exitCode).toBe(97);
-      expect(result.stderr.toString()).toContain(`Tests never run the real ${tool}`);
-    }
+    expect(result.exitCode).toBe(97);
+    expect(result.stderr.toString()).toContain('Tests never run the real rex');
 
     expectRefused();
   });

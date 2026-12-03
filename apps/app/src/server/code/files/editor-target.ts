@@ -1,4 +1,5 @@
 import { realpath, stat } from 'node:fs/promises';
+import { hostname } from 'node:os';
 import { join } from 'node:path';
 
 import { EditorLineSchema, EditorTargetSchema } from '@visor/shared/code/editor';
@@ -18,7 +19,13 @@ export const resolveEditorTarget = async (
 
   const project = await realpath(folder);
   const file = path ? await realpath(join(project, path)) : undefined;
-  const target = { project, ...(file ? { file } : {}), ...(line ? { line: Number(line) } : {}) };
+
+  const target = {
+    project,
+    ...(file ? { file } : {}),
+    ...(line ? { line: Number(line) } : {}),
+    host: hostname(),
+  };
 
   if (!z.validate(EditorTargetSchema, target) || !(await stat(project)).isDirectory()) {
     throw new WorkflowControlError('invalid-request', 'Choose a project and a file inside it.');

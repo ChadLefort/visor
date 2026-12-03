@@ -1,5 +1,6 @@
 import { errorMessage } from '@visor/cli-shared/error-message';
-import { isInsideTmux, tmuxNewWindow } from '@visor/cli-shared/features/github/tmux';
+import { insideRex, openRexTab, rexTerminal } from '@visor/cli-shared/features/rex/rex';
+import type { RexRunner } from '@visor/cli-shared/features/rex/rex';
 import { runCapture } from '@visor/cli-shared/process/shell';
 import type { Result } from '@visor/cli-shared/result';
 import {
@@ -322,39 +323,37 @@ export const fetchJobLog = async (jobId: number, repo: string): Promise<Result<s
   return { ok: true, data: result.data };
 };
 
-/**
- * Open a PR's diff locally in codediff.nvim's multi-file revision explorer, inside a new multiplexer window.
- * It fetches the PR into FETCH_HEAD only, so no branch or worktree is made and the working tree is
- * untouched. The TUI keeps running in the current tab.
- */
-export const openPRDiff = async (prNumber: number, baseRefName: string): Promise<Result> => {
-  if (!isInsideTmux()) {
-    return {
-      ok: false,
-      error: 'Not inside tmux or Herdr. Run visor from a multiplexer session to open the PR diff.',
-    };
+export const openPRDiff = async (
+  prNumber: number,
+  baseRefName: string,
+  run?: RexRunner,
+): Promise<Result> => {
+  if (!insideRex()) {
+    return { ok: false, error: 'Not inside Rex. Run visor in a Rex terminal to open the PR diff.' };
   }
 
   const base = baseRefName || 'main';
   const quotedOriginBase = singleQuote(`origin/${base}`);
   const quotedBase = singleQuote(base);
-  const quotedBaseForMessage = singleQuote(base);
 
   const script = [
     `echo 'Fetching pull/${prNumber}/head...'`,
     `git fetch --no-tags origin pull/${prNumber}/head`,
     `BASE=$(git merge-base FETCH_HEAD ${quotedOriginBase} 2>/dev/null || git merge-base FETCH_HEAD ${quotedBase})`,
-    `if [ -z "$BASE" ]; then echo 'Could not resolve merge base against' ${quotedBaseForMessage}; exit 1; fi`,
+    `if [ -z "$BASE" ]; then echo 'Could not resolve merge base against' ${quotedBase}; exit 1; fi`,
     `echo "Opening CodeDiff $BASE...FETCH_HEAD"`,
     `nvim -c "CodeDiff $BASE...FETCH_HEAD"`,
   ].join(' && ');
 
-  const windowId = await tmuxNewWindow('sh', ['-c', script], {
-    windowName: `pr-${prNumber}-diff`,
+  const layout = rexTerminal({
+    label: 'diff',
+    cwd: process.cwd(),
+    command: ['sh', '-c', script],
+    keepOpen: true,
   });
 
-  if (!windowId) {
-    return { ok: false, error: 'Failed to open diff in multiplexer window' };
+  if (!(await openRexTab(`pr-${prNumber}-diff`, layout, run))) {
+    return { ok: false, error: 'Rex could not open the diff tab.' };
   }
 
   return { ok: true, data: undefined };

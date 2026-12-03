@@ -105,7 +105,7 @@ const SECTION_LIST = [
       { id: 'editor.vimMappings', label: 'Vim mappings' },
       { id: 'editor.preferred', label: 'Preferred editor' },
     ],
-    terms: ['code', 'indent', 'ssh', 'herdr'],
+    terms: ['code', 'indent', 'ssh', 'neovim'],
   },
   {
     id: 'notifications',

@@ -43,7 +43,7 @@ const findCheck = async (label: string, handlers: CommandHandlers = {}) => {
   mockDiagnostics(handlers);
 
   const results: Awaited<ReturnType<typeof runAllDiagnostics>> = await runAllDiagnostics({
-    tools: ['op', 'nx', 'tmux'],
+    tools: ['op', 'nx', 'jq'],
     databaseHost: 'localhost',
   });
 
@@ -112,10 +112,10 @@ describe('runAllDiagnostics', () => {
   });
 
   it('returns warn when a global tool is missing', async () => {
-    const [tmuxCheck, opCheck] = await Promise.all([
-      findCheck('tmux', {
+    const [jqCheck, opCheck] = await Promise.all([
+      findCheck('jq', {
         which: ([tool]) => {
-          if (tool === 'tmux') return { exitCode: 1, stdout: '', stderr: '' };
+          if (tool === 'jq') return { exitCode: 1, stdout: '', stderr: '' };
 
           return { exitCode: 0, stdout: `/usr/local/bin/${tool}`, stderr: '' };
         },
@@ -123,8 +123,8 @@ describe('runAllDiagnostics', () => {
       findCheck('op'),
     ]);
 
-    expect(tmuxCheck.check.status).toBe('warn');
-    expect(tmuxCheck.check.detail).toBe('not installed');
+    expect(jqCheck.check.status).toBe('warn');
+    expect(jqCheck.check.detail).toBe('not installed');
     expect(opCheck.check.status).toBe('ok');
   });
 

@@ -10,7 +10,7 @@ const KEY = ['desktop-editor-preferences'] as const;
 
 const prepared = (value: EditorPreferences) => ({
   ...value,
-  hosts: value.hosts.filter((host) => host.ssh || host.herdrMachine),
+  hosts: value.hosts.filter((host) => host.ssh),
 });
 
 export const useEditorQuery = () => {
@@ -57,7 +57,7 @@ export const useEditorPreferences = () => {
     if (!dirty || !value) return undefined;
 
     if (!z.validate(EditorPreferencesSchema, prepared(value))) {
-      return 'Enter a valid SSH alias and Herdr machine name.';
+      return 'Enter a valid SSH alias.';
     }
 
     if (!installed.includes(value.editor)) return 'Choose an installed editor.';

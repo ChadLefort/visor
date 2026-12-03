@@ -11,7 +11,7 @@ import {
   truncate,
   writeFile,
 } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { hostname, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
@@ -307,6 +307,7 @@ it('reads only indexed files in folders the dashboard names, for a signed-in own
   expect((await request(`/api/code/editor-target?folder=${folder}`)).status).toBe(401);
   expect(await (await request(`/api/code/editor-target?folder=${folder}`, cookie)).json()).toEqual({
     project: await realpath(repository),
+    host: hostname(),
   });
   expect(
     await (
@@ -316,6 +317,7 @@ it('reads only indexed files in folders the dashboard names, for a signed-in own
     project: await realpath(repository),
     file: join(await realpath(repository), 'src/app.ts'),
     line: 12,
+    host: hostname(),
   });
 
   for (const suffix of [

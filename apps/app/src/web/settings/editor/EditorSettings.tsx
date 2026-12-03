@@ -148,7 +148,7 @@ const RemoteEditors: FC<EditorSettingsProps> = ({ editor, saving }) => {
 
   if (!value) return null;
 
-  const { remote, remoteNeeds, machine } = editorInfo(value.editor);
+  const { remoteOverSsh, remoteNeeds } = editorInfo(value.editor);
 
   const origins = [
     ...new Set([...(native?.origins ?? []), ...value.hosts.map((host) => host.origin)]),
@@ -166,7 +166,7 @@ const RemoteEditors: FC<EditorSettingsProps> = ({ editor, saving }) => {
   return (
     <>
       {' '}
-      {origins.length > 0 && remote && (
+      {origins.length > 0 && remoteOverSsh && (
         <div className="settings-editor-hosts">
           <h3>Remote projects</h3>
           <p className="settings-section-description">
@@ -179,7 +179,6 @@ const RemoteEditors: FC<EditorSettingsProps> = ({ editor, saving }) => {
               key={origin}
               origin={origin}
               mapping={value.hosts.find((item) => item.origin === origin)}
-              machine={machine}
               saving={saving}
               onChange={(patch) => host(origin, patch)}
             />
@@ -228,18 +227,11 @@ const EditorChoice: FC<EditorChoiceProps> = ({ value, installed, saving, onChang
 type EditorHostFieldsProps = {
   origin: string;
   mapping?: EditorHost;
-  machine?: boolean;
   saving: boolean;
   onChange: (patch: Partial<EditorHost>) => void;
 };
 
-const EditorHostFields: FC<EditorHostFieldsProps> = ({
-  origin,
-  mapping,
-  machine,
-  saving,
-  onChange,
-}) => (
+const EditorHostFields: FC<EditorHostFieldsProps> = ({ origin, mapping, saving, onChange }) => (
   <div className="settings-editor-host">
     <TextField
       className="field"
@@ -251,17 +243,5 @@ const EditorHostFields: FC<EditorHostFieldsProps> = ({
       <Label>SSH host for {origin}</Label>
       <Input placeholder="my-ssh-alias" />
     </TextField>
-    {machine && (
-      <TextField
-        className="field"
-        value={mapping?.herdrMachine ?? ''}
-        onChange={(herdrMachine) => onChange({ herdrMachine: herdrMachine || undefined })}
-        isDisabled={saving}
-        data-setting-field
-      >
-        <Label>Herdr machine (optional)</Label>
-        <Input placeholder="Existing machine name" />
-      </TextField>
-    )}
   </div>
 );
