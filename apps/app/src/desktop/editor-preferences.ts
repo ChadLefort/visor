@@ -1,17 +1,26 @@
 import { join } from 'node:path';
 
-import { DEFAULT_EDITOR_PREFERENCES, EditorPreferencesSchema } from '@visor/shared/code/editor';
+import {
+  DEFAULT_EDITOR_PREFERENCES,
+  EditorIdSchema,
+  EditorPreferencesSchema,
+} from '@visor/shared/code/editor';
 import type { EditorPreferences } from '@visor/shared/code/editor';
-import * as z from 'zod';
+import * as z from 'zod/mini';
 
 import { writeFileAtomic } from '~/server/files/write-atomic';
 
 // Desktop-owned, never part of linked profile settings or a remote page's browser storage.
 const FILE = 'desktop-editor.json';
 
+const SavedPreferencesSchema = z.object({
+  ...EditorPreferencesSchema.shape,
+  editor: z.catch(EditorIdSchema, DEFAULT_EDITOR_PREFERENCES.editor),
+});
+
 export const readEditorPreferences = async (root: string): Promise<EditorPreferences> => {
   try {
-    const saved = z.safeParse(EditorPreferencesSchema, await Bun.file(join(root, FILE)).json());
+    const saved = z.safeParse(SavedPreferencesSchema, await Bun.file(join(root, FILE)).json());
 
     if (saved.success) return saved.data;
   } catch {
