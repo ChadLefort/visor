@@ -1,3 +1,4 @@
+import { formatTokens } from '../models/usage-labels';
 import type { COUNCIL_CHOICES, CouncilMember, CouncilPhase, CouncilRun } from './council';
 
 type CouncilChoice = (typeof COUNCIL_CHOICES)[number];
@@ -63,8 +64,6 @@ const elapsedText = (milliseconds: number) => {
 const count = (value: number | undefined, one: string) =>
   value === undefined ? undefined : `${value} ${value === 1 ? one : `${one}s`}`;
 
-const tokens = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
-
 export const memberMeta = (member: CouncilMember, now?: number) => {
   const end = member.endedAt ?? now;
 
@@ -75,7 +74,7 @@ export const memberMeta = (member: CouncilMember, now?: number) => {
   const parts = [
     count(member.turns, 'turn'),
     count(member.tools, 'tool'),
-    member.tokens === undefined ? undefined : `${tokens.format(member.tokens)} tokens`,
+    member.tokens === undefined ? undefined : `${formatTokens(member.tokens)} tokens`,
     member.startedAt === undefined || end === undefined
       ? undefined
       : elapsedText(end - member.startedAt),
