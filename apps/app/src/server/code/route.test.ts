@@ -60,8 +60,6 @@ const fixture = async () => {
     secrets: createMemorySecretRows(),
     storage: new MemoryStorage(),
     modelOptions: createFixtureModels().options,
-    // oxlint-disable-next-line visor/comments
-    // The temp directory stands for the owner's home, so the repository can be a project.
     home: dirname(repository),
     codeFinders: { open: fakeCodeIndexes().open },
   });
@@ -292,8 +290,6 @@ it('reads only indexed files in directories the dashboard names, for a signed-in
     expect.objectContaining({ path: repository, terminal: expect.stringMatching(/^code-/) }),
   );
 
-  // oxlint-disable-next-line visor/comments
-  // A Code terminal opens only in a directory the dashboard names; any other id is refused unopened.
   const unknownTerminal = await request('/api/terminals/code-0000000000000000/open', cookie, {
     method: 'POST',
     body: JSON.stringify({ cols: 80, rows: 24 }),

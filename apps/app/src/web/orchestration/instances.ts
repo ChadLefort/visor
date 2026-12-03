@@ -24,8 +24,6 @@ export const repositoryInstancesOptions = (project: string | undefined) =>
     // An instance that answers again, or gets the repository, frees a line it held up. The server
     // keeps each answer 10 seconds.
     refetchInterval: 15_000,
-    // oxlint-disable-next-line visor/comments
-    // A directory that isn't one of the owner's projects is refused; every instance reads "Can't tell".
     retry: false,
   });
 

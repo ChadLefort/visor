@@ -54,7 +54,12 @@ const openApp = async () => {
           kind: 'html',
           content: page('Second', `\n// ${'x'.repeat(3 * 1024 * 1024)}`),
         }),
-        fauxToolCall('stage_report', { stage: 'research', outcome: 'completed', summary: 'Done.' }),
+        fauxToolCall('stage', {
+          action: 'finish',
+          stage: 'research',
+          outcome: 'completed',
+          summary: 'Done.',
+        }),
       ][step - 1];
 
       return call

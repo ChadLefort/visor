@@ -69,8 +69,6 @@ const createReminderWatch = () => {
 
     for (const id of reminded) if (reminded.size > 500) reminded.delete(id);
 
-    // oxlint-disable-next-line visor/comments
-    // A reminder notifies only near its time, but it still applies while it's in Needs you.
     return { fresh, live: calendarNeeds(calendar).map((need) => need.id) };
   };
 };
@@ -121,10 +119,6 @@ const chatReply = (before: ChatLook | undefined, chat: Ticket) => {
   return { look: { status: chat.status, heard: held }, news: (ended && !heard) || missed };
 };
 
-// oxlint-disable-next-line visor/comments
-// What still applies of what the watch could have notified: a ticket's need while it's pending, a
-// reminder while it's due, a fallback while it stands, and a chat's reply until the owner opens
-// it or writes again. What the owner has in view no longer needs a notice.
 const stillApplies = (
   dashboard: Dashboard,
   quiet: ReadonlySet<string>,

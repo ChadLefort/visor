@@ -209,8 +209,6 @@ const fileMessageAllowed = async (
   return path !== undefined && listed(path);
 };
 
-// oxlint-disable-next-line visor/comments
-// Copilot's identity and directory come from the backend, never from page-supplied options.
 const copilotInitialize = (message: Message, directory: string) => {
   const { params } = message;
 

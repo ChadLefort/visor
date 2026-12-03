@@ -22,7 +22,6 @@ import { browserSection, createBrowserTools, vaultSection } from '~/server/brows
 import type { LinkedReportTask } from '~/server/chats/linked-chats';
 import { nothingToAddTool } from '~/server/chats/nothing-to-add-tool';
 import type { ChatPruner } from '~/server/chats/prune';
-import { createStartChatTools } from '~/server/chats/start-chat-tool';
 import type { StartChat, StartChatOn } from '~/server/chats/start-chat-tool';
 import { targetsSection } from '~/server/chats/targets-section';
 import type { Targets } from '~/server/chats/targets-section';
@@ -71,9 +70,10 @@ import type { PlanningContext } from '~/server/planning/context';
 import { createOwnerPlanningExtension } from '~/server/planning/owner-tools';
 import type { OwnerPlanning } from '~/server/planning/owner-tools';
 import { createPlanningExtension } from '~/server/planning/tools';
-import { codemodeGuidanceExtension } from '~/server/runtime/codemode-guidance';
+import { codemodeGuidanceExtension, codemodeListing } from '~/server/runtime/codemode-guidance';
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory } from '~/server/runtime/home';
+import { toolOrderExtension } from '~/server/runtime/tool-order';
 import { toolSearchExtension } from '~/server/runtime/tool-search';
 import { enabledTools, installExtensions } from '~/server/runtime/tool-settings';
 import type { NativeToolsGate } from '~/server/sandbox/native-tools';
@@ -89,31 +89,18 @@ import { createVoiceNoteExtension } from '~/server/speech/tool';
 import type { Vault } from '~/server/vault/bitwarden';
 import { createWebTools } from '~/server/web/tools';
 import { createArtifactTool } from '~/server/workflow/artifacts';
+import { askHook, askSection, askTool } from '~/server/workflow/ask';
 import { checklistTool } from '~/server/workflow/checklist';
 import { createChooseWorkflowTool } from '~/server/workflow/choose-workflow';
 import { createCommentTool } from '~/server/workflow/comment-tools';
 import type { Engine } from '~/server/workflow/engine';
 import { createGuardExtension } from '~/server/workflow/guard';
+import { createHandOffTools } from '~/server/workflow/hand-off';
 import { repeatedBlocksHook } from '~/server/workflow/repeated-blocks';
-import { createReturnToStageTool } from '~/server/workflow/return-stage';
 import type { SendNow } from '~/server/workflow/send-now';
-import {
-  createAgentsSection,
-  createDelegateTool,
-  subagentTasks,
-} from '~/server/workflow/subagents/delegation';
-import {
-  suggestRepliesHook,
-  suggestRepliesSection,
-  suggestRepliesTool,
-} from '~/server/workflow/suggest-replies';
-import {
-  askQuestionTool,
-  createStageReportTool,
-  createWorkspaceTools,
-  linkTool,
-  tidyUpTool,
-} from '~/server/workflow/tools';
+import { createStageTool } from '~/server/workflow/stage-tool';
+import { createAgentsSection, subagentTasks } from '~/server/workflow/subagents/delegation';
+import { createWorkspaceTools, linkTool, tidyUpTool } from '~/server/workflow/tools';
 import { prepareWorkspaceExecution } from '~/server/workspaces/execution';
 import type { Workspaces } from '~/server/workspaces/managed';
 
@@ -170,29 +157,29 @@ type ExtensionDependencies = {
 const readWorkflows = (readSettings: ReadSettings) => async () =>
   workflowLookup(await readSettings());
 
-const agentSources = ({ readSettings, config }: ExtensionDependencies) => ({
+const agentSources = ({
+  readSettings,
+  config,
+}: Pick<ExtensionDependencies, 'readSettings' | 'config'>) => ({
   settings: readSettings,
   profileAgents: profilePaths(config.database).agents,
 });
 
-type StartChatTools = ReturnType<typeof createStartChatTools>;
+type HandOffTools = ReturnType<typeof createHandOffTools>;
 
-const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat: StartChatTools) =>
+const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: HandOffTools) =>
   defineExtension({
     name: 'durable.workflow',
     tools: [
-      createStageReportTool(readWorkflows(dependencies.readSettings), dependencies.engine),
-      createReturnToStageTool(readWorkflows(dependencies.readSettings), dependencies.engine),
+      createStageTool(readWorkflows(dependencies.readSettings), dependencies.engine),
       createChooseWorkflowTool(dependencies.readSettings, dependencies.engine),
-      askQuestionTool,
+      askTool,
       checklistTool,
-      suggestRepliesTool,
       nothingToAddTool,
       tidyUpTool,
       createArtifactTool(dependencies.rules),
       linkTool,
-      createDelegateTool(agentSources(dependencies)),
-      startChat.local,
+      handOff.local,
       ...createWorkspaceTools(
         dependencies.workspaces,
         dependencies.readSettings,
@@ -212,14 +199,14 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
       ...dependencies.council.tasks,
     ],
     sections: [
-      suggestRepliesSection,
+      askSection,
       targetsSection(dependencies.targets),
       createAgentsSection(agentSources(dependencies)),
     ],
-    hooks: [suggestRepliesHook, repeatedBlocksHook],
+    hooks: [askHook, repeatedBlocksHook],
   });
 
-const createExtensions = (dependencies: ExtensionDependencies, startChat: StartChatTools) => {
+const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffTools) => {
   const { config, readSettings, desktopBrowsers, panes, mcp, codeFinders, rules } = dependencies;
   const places = { home: homeDirectory(), profile: profilePaths(config.database).root };
 
@@ -248,7 +235,7 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
     createAvailabilityWatch(dependencies.modelAvailability),
     imageLabelsExtension,
     createRunStatsExtension(dependencies.runStats, (tool) => toolName(tool)),
-    createWorkflowExtension(dependencies, startChat),
+    createWorkflowExtension(dependencies, handOff),
     defineExtension({ name: 'durable.crons', tasks: [dependencies.cronTask] }),
     createCronToolsExtension(dependencies.crons),
     createPlanningExtension(dependencies.planning),
@@ -290,11 +277,14 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
     createConnectedTabExtension(dependencies.connectedTabs),
     createSkillsExtension(readSettings),
     toolSearchExtension,
-    createCodemodeExtension({
-      sandbox: dependencies.codemodeSandbox,
-      namespaces: mcp.namespaces(),
-    }),
+    codemodeListing(
+      createCodemodeExtension({
+        sandbox: dependencies.codemodeSandbox,
+        namespaces: mcp.namespaces(),
+      }),
+    ),
     codemodeGuidanceExtension,
+    toolOrderExtension,
   ];
 
   // After the list, which holds the extension that asks it.
@@ -350,13 +340,14 @@ export const createToolRegistry = async (
   const panes = createChatPanes(desktopBrowsers, dependencies.relayedPanes);
   const services: ToolServices = { desktopBrowsers, panes, mcp, codemodeSandbox, codeFinders };
 
-  const startChat = createStartChatTools(
+  const handOff = createHandOffTools(
+    agentSources(dependencies),
     dependencies.startChat,
     dependencies.startChatOn,
     readWorkflows(readSettings),
   );
 
-  const extensions = createExtensions({ ...dependencies, ...services }, startChat);
+  const extensions = createExtensions({ ...dependencies, ...services }, handOff);
 
   let disabledTools = (await readSettings()).disabledTools;
   let linked = false;
@@ -365,7 +356,7 @@ export const createToolRegistry = async (
     const codemode = !disabledTools?.includes(TOOL_NAMES.codemode);
 
     const offered = scriptedScreens(
-      linked ? withTool(extensions, startChat.linked) : extensions,
+      linked ? withTool(extensions, handOff.linked) : extensions,
       codemode,
     );
 

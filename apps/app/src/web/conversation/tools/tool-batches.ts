@@ -1,12 +1,13 @@
 import {
   callAction,
+  hiddenCall,
   mcpToolParts,
-  toolDisplayInfo,
+  toolInfo,
   toolKind,
 } from '@visor/shared/tools/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
 
-import { finishedAttachment } from './tool-details';
+import { callArguments, finishedAttachment } from './tool-details';
 
 export type ToolCall = { message: Message; liveTool?: LiveTool };
 
@@ -27,20 +28,21 @@ const liveMessage = (tool: LiveTool): Message => ({
   toolPhase: 'call',
 });
 
-const actionStandsAlone = (actions: readonly string[] | undefined, message: Message) => {
-  const action = actions && callAction(message.toolName ?? '', message.toolArguments);
+const actionStandsAlone = (actions: readonly string[] | undefined, args: string | undefined) => {
+  const action = actions && callAction(args);
 
   return Boolean(action && actions.includes(action));
 };
 
-export const standsAlone = (message: Message) => {
-  const info = toolDisplayInfo(message.toolName ?? '');
+export const standsAlone = (message: Message, callArguments?: string) => {
+  const info = toolInfo(message.toolName ?? '');
+  const args = callArguments ?? message.toolArguments;
 
   return (
-    info?.standalone ||
-    actionStandsAlone(info?.standaloneActions, message) ||
+    (info?.standalone && !hiddenCall(message.toolName ?? '', message.toolArguments)) ||
+    actionStandsAlone(info?.standaloneActions, args) ||
     Boolean(message.images?.length) ||
-    finishedAttachment(message)
+    finishedAttachment(message, args)
   );
 };
 
@@ -48,17 +50,18 @@ export const timelineItems = (messages: Message[], tools: LiveTool[]) => {
   const live = new Map(tools.map((tool) => [tool.id, tool]));
   const shown = new Set(messages.map((message) => message.toolCallId));
   const started = tools.filter((tool) => !shown.has(tool.id)).map(liveMessage);
+  const called = callArguments(messages);
   const items: TimelineItem[] = [];
 
   for (const [index, message] of [...messages, ...started].entries()) {
     // Its replies show as buttons above the composer instead; a refused call shows like any failure.
-    if (toolDisplayInfo(message.toolName ?? '')?.hidden && !message.error) continue;
+    if (hiddenCall(message.toolName ?? '', message.toolArguments) && !message.error) continue;
 
     const liveTool = message.toolPhase === 'call' ? live.get(message.toolCallId ?? '') : undefined;
 
     const last = items.at(-1);
 
-    if (message.role !== 'tool' || standsAlone(message)) {
+    if (message.role !== 'tool' || standsAlone(message, called.get(message.toolCallId ?? ''))) {
       items.push({ type: 'message', message, liveTool, index });
     } else if (last?.type === 'batch') last.calls.push({ message, liveTool });
     else {
@@ -104,7 +107,7 @@ const PHRASES: Record<string, (total: number) => string> = {
 const groupOf = (name: string) => {
   const server = mcpToolParts(name)?.server;
 
-  return server ? `used ${server}` : (toolDisplayInfo(name)?.batch ?? 'tool');
+  return server ? `used ${server}` : (toolInfo(name)?.batch ?? 'tool');
 };
 
 /** A finished batch in a line, like "Searched the web · read 2 files". */

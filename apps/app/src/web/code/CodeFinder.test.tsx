@@ -14,10 +14,6 @@ import { FILES, finderProject } from './code-finder-server.fixture';
 import { editorHost } from './editor-host';
 import { HostedCodeFinder } from './HostedCodeFinder';
 
-// oxlint-disable-next-line visor/comments
-// Replacing through the real route and FFF on a real directory. The picker's Vim keys, the leader keys,
-// real clicks and open editors stay in CodeFinder.browser.ts.
-
 type Options = { editingOff?: boolean; files?: Record<string, string> };
 
 const mod = (key: string) => (isMac() ? `{Meta>}${key}{/Meta}` : `{Control>}${key}{/Control}`);
@@ -179,8 +175,6 @@ const test = (name: string, run: (page: Page) => Promise<void>, options: Options
     try {
       await run(page);
     } finally {
-      // oxlint-disable-next-line visor/comments
-      // Unmounted first, so reads still on their way are called off before the directory goes.
       page.unmount();
       await page.close();
     }

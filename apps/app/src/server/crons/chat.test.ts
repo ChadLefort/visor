@@ -442,7 +442,7 @@ test("a chat asking the owner something skips scheduled runs, and Run now there 
     id: 'asked',
     role: 'tool',
     text: '',
-    toolName: 'ask_question',
+    toolName: 'ask',
     toolPhase: 'call',
     toolArguments: JSON.stringify({ question: 'Which one?', options: [{ label: 'This' }] }),
   };

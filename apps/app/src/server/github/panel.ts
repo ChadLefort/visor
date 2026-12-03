@@ -1013,8 +1013,7 @@ const THREAD_CHANGES = {
 type ThreadChange = keyof typeof THREAD_CHANGES;
 
 // oxlint-disable-next-line visor/comments
-// A thread's id names it anywhere on GitHub, so it's checked to be this pull request's, and still
-// open to the change for the viewer, before it's changed.
+// A thread id names it anywhere on GitHub, so it's checked to belong to this pull request first.
 const changeThread = async (
   command: GhCommand,
   repository: string,

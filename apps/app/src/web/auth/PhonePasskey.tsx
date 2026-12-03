@@ -38,7 +38,6 @@ export const PhonePasskey: FC<PhonePasskeyProps> = ({ codeChallenge }) => {
           <ErrorNotice>This sign-in link isn't valid. Start again in the Visor app.</ErrorNotice>
         )}
         {signIn.error && <ErrorNotice>{errorText(signIn.error)}</ErrorNotice>}
-        {/* oxlint-disable-next-line visor/comments */}
         {/* Safari asks for a passkey only after a tap, so the page doesn't start on its own. */}
         {codeChallenge && (
           <Button

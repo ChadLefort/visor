@@ -417,8 +417,6 @@ export const CapabilitySettings: FC<CapabilitySettingsProps> = ({
     },
   );
 
-  // oxlint-disable-next-line visor/comments
-  // A skills directory Visor can't read is put right here, so its field stays when the lists fail.
   if (capabilities.error) {
     return (
       <div className="settings-group">

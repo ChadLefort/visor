@@ -46,7 +46,7 @@ Staged runs execute in Auto mode under the line's workflow, falling back to the 
 
 Lines set to **Chat** run without stages in a new worktree or directory and hand back when their turn ends without a question.
 
-Runs can use subagents and inherit the orchestrator's guard rules, but cannot split or call `start_chat`. Each run's header links back to its orchestrator.
+Runs can use subagents and inherit the orchestrator's guard rules, but cannot split or start chats. Each run's header links back to its orchestrator.
 
 ## Steer the runs
 

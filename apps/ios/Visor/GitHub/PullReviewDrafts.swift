@@ -5,8 +5,6 @@ import VisorKit
 @Observable
 final class PullReviewDrafts {
   private struct Draft {
-    // oxlint-disable-next-line visor/comments
-    // The commit the first comment was written against, so a push while drafting can't move the review.
     let head: String?
     var comments: [GithubReviewComment]
   }

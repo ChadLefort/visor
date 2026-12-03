@@ -51,8 +51,9 @@ const instanceWords = (instance: TargetInstance) => {
   return `${instance.name} (${facts.filter(Boolean).join(', ')})`;
 };
 
+// oxlint-disable-next-line visor/comments
 /**
- * What `start_chat`'s `instance` and `model` and `delegate`'s `model` can name, read fresh for each
+ * What `hand_off`'s `instance` and `model` can name, read fresh for each
  * conversation, as tool descriptions can't change.
  */
 export const targetsSection = (targets: Targets) =>
@@ -68,10 +69,10 @@ export const targetsSection = (targets: Targets) =>
 
     const lines = [
       instances.length &&
-        `Linked Visor instances, for start_chat's and run's instance: ${capped(instances.map(instanceWords))}.`,
+        `Linked Visor instances, for hand_off's and run's instance: ${capped(instances.map(instanceWords))}.`,
       listed.length && own && `This conversation runs on ${own}.`,
       listed.length &&
-        `Models for start_chat's and delegate's model, as provider/model and its thinking levels: ${capped(listed.map(({ model, name, thinkingLevels }) => `${model} ${name} [${thinkingLevels.join(', ')}]`))}.`,
+        `Models for hand_off's model, as provider/model and its thinking levels: ${capped(listed.map(({ model, name, thinkingLevels }) => `${model} ${name} [${thinkingLevels.join(', ')}]`))}.`,
     ].filter(Boolean);
 
     return lines.length ? lines.join('\n') : undefined;

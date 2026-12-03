@@ -143,9 +143,6 @@ const matchOpenFile = async (
   return candidates.find((candidate) => pathSet.has(candidate.filePath));
 };
 
-// oxlint-disable-next-line visor/comments
-// A harness that records each process's session settles it outright. A session it names with no
-// transcript yet is new, so a session busy in the same directory can't stand in for it.
 const matchProcessSession = async (
   adapter: TranscriptAdapter,
   pid: number | undefined,

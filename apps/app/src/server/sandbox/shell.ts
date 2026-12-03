@@ -54,8 +54,7 @@ export const findSandbox = (platform: NodeJS.Platform = process.platform): Sandb
   if (platform !== 'linux') return undefined;
 
   // oxlint-disable-next-line visor/comments
-  // The PATH as it is now, which Bun.which alone wouldn't read, and none of the directories the owner
-  // can write to, so nothing planted there stands in for the sandbox.
+  // Bun.which alone wouldn't read the PATH as it is now.
   const binary = Bun.which('bwrap', { PATH: absoluteDirectories().join(delimiter) });
 
   if (!binary) return undefined;
@@ -91,17 +90,14 @@ const directoriesAbove = (path: string): string[] => {
 };
 
 // oxlint-disable-next-line visor/comments
-// A protected path under another name is no longer protected, and renaming or replacing any directory
-// above one would give it that other name. So those directories are held in place, while what's inside
-// them stays writable. So is each directory opened inside a hidden one, which a link in its place would
-// turn into a way to the rest.
+// Renaming any directory above a protected path would unprotect it, so those are held in place, as is each
+// directory opened inside a hidden one, which a link in its place would turn into a way out.
 const heldDirectories = (rules: readonly SandboxRule[]) => [
   ...new Set(
     rules.flatMap(({ path, access }) => (access === 'open' ? [path] : directoriesAbove(path))),
   ),
 ];
 
-// oxlint-disable-next-line visor/comments
 // A directory mounted onto itself can't be renamed, removed or replaced. Outermost first, so a mount
 // never covers one made before it.
 const bwrapHeld = (rules: readonly SandboxRule[]) =>
@@ -157,7 +153,6 @@ const KEYCHAIN_TOOL = '/usr/bin/security';
 
 const KEYCHAIN_SERVICES = ['com.apple.SecurityServer', 'com.apple.securityd', 'com.apple.secd'];
 
-// oxlint-disable-next-line visor/comments
 // Seatbelt judges a path as it is spelled, so each held directory refuses writes to itself.
 const seatbeltHeld = (rules: readonly SandboxRule[]) =>
   heldDirectories(rules).map(

@@ -79,14 +79,14 @@ const call = (name: string, args: JsonObject) =>
 const macAgent = (transcript: Transcript) => {
   const last = lastOf(transcript);
 
-  if (last?.toolName === 'stage_report' && !said(last).includes('## Stage:')) {
+  if (last?.toolName === 'stage' && !said(last).includes('## Stage:')) {
     return fauxAssistantMessage('Handed back.');
   }
 
-  if (last?.toolName === 'ask_question') return fauxAssistantMessage('Waiting.');
+  if (last?.toolName === 'ask') return fauxAssistantMessage('Waiting.');
 
-  if (!transcript.messages.some((message) => message.toolName === 'ask_question')) {
-    return call('ask_question', {
+  if (!transcript.messages.some((message) => message.toolName === 'ask')) {
+    return call('ask', {
       question: 'Which API version?',
       options: [{ label: 'v1' }, { label: 'v2' }],
     });
@@ -95,7 +95,12 @@ const macAgent = (transcript: Transcript) => {
   const stage = stageOf(transcript);
 
   return stage
-    ? call('stage_report', { stage, outcome: 'completed', summary: `Finished ${stage}.` })
+    ? call('stage', {
+        action: 'finish',
+        stage,
+        outcome: 'completed',
+        summary: `Finished ${stage}.`,
+      })
     : fauxAssistantMessage('Done.');
 };
 
@@ -129,7 +134,7 @@ const agentFor = (lines?: readonly JsonObject[]) => async (transcript: Transcrip
   await runGate.held;
 
   if (runGate.askOnMove && askedToMove(transcript)) {
-    return call('ask_question', { question: 'Where should it go?', options: [{ label: 'Mac' }] });
+    return call('ask', { question: 'Where should it go?', options: [{ label: 'Mac' }] });
   }
 
   return macAgent(transcript);
@@ -160,10 +165,7 @@ const towerAgent = (transcript: Transcript, lines: readonly JsonObject[] = LINES
     return loaded ? call('run', exec) : call('tool_search', { query: 'runs' });
   }
 
-  if (
-    last?.role === 'toolResult' &&
-    (last.toolName !== 'stage_report' || text.includes('Not recorded'))
-  ) {
+  if (last?.role === 'toolResult' && (last.toolName !== 'stage' || text.includes('Not recorded'))) {
     return fauxAssistantMessage('Waiting.');
   }
 
@@ -182,12 +184,20 @@ const towerAgent = (transcript: Transcript, lines: readonly JsonObject[] = LINES
   }
 
   if (stage === 'research') {
-    return call('stage_report', { stage, outcome: 'completed', summary: 'One part.', split: true });
+    return call('stage', {
+      action: 'finish',
+      stage,
+      outcome: 'completed',
+      summary: 'One part.',
+      split: true,
+    });
   }
 
   if (stage === 'split') return call('tool_search', { query: 'runs' });
 
-  if (stage === 'run') return call('stage_report', { stage, outcome: 'completed', summary: 'In.' });
+  if (stage === 'run') {
+    return call('stage', { action: 'finish', stage, outcome: 'completed', summary: 'In.' });
+  }
 
   return fauxAssistantMessage('Later.');
 };

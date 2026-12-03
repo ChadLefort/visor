@@ -1,10 +1,25 @@
-import { toolDisplayInfo } from '@visor/shared/tools/tool-catalog';
+import { callAction, toolInfo } from '@visor/shared/tools/tool-catalog';
 import type { Message } from '@visor/shared/types';
 
-export const finishedAttachment = (message: Message) =>
-  Boolean(toolDisplayInfo(message.toolName ?? '')?.attachment) &&
-  message.toolPhase === 'result' &&
-  !message.error;
+export const callArguments = (messages: readonly Message[]) =>
+  new Map(
+    messages.flatMap((message) =>
+      message.toolPhase === 'call' && message.toolCallId
+        ? [[message.toolCallId, message.toolArguments] as const]
+        : [],
+    ),
+  );
+
+export const finishedAttachment = (message: Message, callArguments = message.toolArguments) => {
+  const info = toolInfo(message.toolName ?? '');
+  const action = info?.attachmentActions && callAction(callArguments);
+
+  return (
+    Boolean(info?.attachment || (action && info?.attachmentActions?.includes(action))) &&
+    message.toolPhase === 'result' &&
+    !message.error
+  );
+};
 
 export type SubjectParts = { lead: string; strong: string; rest: string };
 

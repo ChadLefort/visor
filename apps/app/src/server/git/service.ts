@@ -96,8 +96,6 @@ const exists = (path: string) =>
 const opener = (dependencies: GitDependencies) => async (target: GitTarget) => {
   const checkout = await dependencies.checkoutOf(target);
 
-  // oxlint-disable-next-line visor/comments
-  // Return 404 for deleted directories instead of a retryable 503 from spawning git in a missing cwd.
   if (!(await exists(checkout.path))) {
     throw new RequestError(
       'not-found',

@@ -27,8 +27,6 @@ import { parseSubscription, UnsubscribeSchema } from '~/server/push/config';
 
 import type { createPushService } from './service';
 
-// oxlint-disable-next-line visor/comments
-// A few notices a minute at most; a page that leaves this much unread is gone.
 const NOTICE_BACKLOG = 64 * 1024;
 
 export const createPushRoutes = (
@@ -37,8 +35,6 @@ export const createPushRoutes = (
 ) =>
   new Hono<ApiEnv>()
     .get('/push', (c) => c.json(push.settings()))
-    // oxlint-disable-next-line visor/comments
-    // Whether the owner is at a Mac is read on this host, so only the desktop app on it counts.
     .get('/push/notices', (c) =>
       ownedEventStream(c.req.raw, hooks(c), { backlog: NOTICE_BACKLOG }, (events) =>
         push.listen({

@@ -160,7 +160,7 @@ const findOpenMenuQuestion = (
   openTools: ReadonlyMap<string, OpenTool>,
 ): TerminalChatQuestion | undefined => {
   for (const [callId, tool] of [...openTools.entries()].reverse()) {
-    if (tool.name !== TOOL_NAMES.ask_question) continue;
+    if (tool.name !== TOOL_NAMES.ask) continue;
 
     const parsed = parseQuestionInput(callId, tool.args, 'tui-menu');
 
@@ -191,7 +191,7 @@ const findOpenPromptQuestion = (messages: readonly Message[]): TerminalChatQuest
 
     if (msg.role === 'user') return undefined;
 
-    if (msg.toolName !== TOOL_NAMES.ask_question || msg.toolPhase !== 'call') continue;
+    if (msg.toolName !== TOOL_NAMES.ask || msg.toolPhase !== 'call') continue;
 
     if (msg.toolCallId && settledIds.has(msg.toolCallId)) continue;
 

@@ -739,7 +739,6 @@ const showWebkit = (key: string, slot: Slot, url: string, handlers: ViewHandlers
   engines.setState({ [engineKey(key, slot.tab)]: 'native' });
 };
 
-// oxlint-disable-next-line visor/comments
 // Electrobun 2.0.6's toggle crashes the app while WebKit's inspector is open (it sends a message to
 // the BOOL isVisible returns), so a WebKit tab only opens it, in its own window, which closes it.
 export const toggleTabDevTools = (key: string, tab: string) => {

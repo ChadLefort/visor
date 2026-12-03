@@ -249,17 +249,12 @@ struct PullFilesView: View {
     let content: Content
   }
 
-  // oxlint-disable-next-line visor/comments
-  // One lazy stack holds every file, so each row's id names its file and hunk to stay unique.
-  // Outdated threads point at lines that moved, so only current ones sit on the diff.
   private func rows(_ file: PatchFile) -> [Row] {
     var index = 0
 
     return file.hunks.enumerated().flatMap { number, hunk in
       let prefix = "\(file.path):\(number)"
 
-      // oxlint-disable-next-line visor/comments
-      // Notes like "No newline at end of file" aren't code, so they're neither shown nor colored.
       return [Row(id: prefix, content: .hunk(hunk.header))]
         + hunk.lines.filter { $0.kind != .note }.flatMap { line in
           let here = threads.filter { $0.sits(on: line, in: file.path) }

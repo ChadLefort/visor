@@ -17,8 +17,6 @@ export const SkillInfoSchema = z.object({
   path: z.string(),
   /** The skill's own frontmatter keeps it out of the agent's list. */
   manualOnly: z.boolean(),
-  // oxlint-disable-next-line visor/comments
-  /** Visor carries a skill by this name, which setup copies into the skills directory. */
   bundled: z.boolean(),
   tokens: z.number(),
 });

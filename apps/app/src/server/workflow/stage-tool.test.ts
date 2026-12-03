@@ -37,7 +37,7 @@ const said = (message: Transcript['messages'][number] | undefined) => {
 
 const PR = { number: 12, url: 'https://github.com/example/site/pull/12' };
 
-const openApp = async (args: Parameters<typeof fauxToolCall>[1], tool = 'return_to_stage') => {
+const openApp = async (args: Parameters<typeof fauxToolCall>[1]) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-return-'));
   const { options, faux } = createFixtureModels();
   const replies: string[] = [];
@@ -53,7 +53,7 @@ const openApp = async (args: Parameters<typeof fauxToolCall>[1], tool = 'return_
       }
 
       return said(last).includes('Go back')
-        ? fauxAssistantMessage(fauxToolCall(tool, args), { stopReason: 'toolUse' })
+        ? fauxAssistantMessage(fauxToolCall('stage', args), { stopReason: 'toolUse' })
         : fauxAssistantMessage('Waiting.');
     }),
   );
@@ -111,6 +111,7 @@ const goBack = async (app: Application, key = 'PROJ-1') => {
 
 test('a finished part starts the next on a stacked branch, after the owner approves', async () => {
   const { app, root } = await openApp({
+    action: 'return',
     stage: 'implement',
     reason: 'Part one is green; on to part two.',
     nextBranch: 'PROJ-1-part-two',
@@ -138,7 +139,7 @@ test('a finished part starts the next on a stacked branch, after the owner appro
   });
 
   const reply = (await app.conversations.snapshot('PROJ-1')).messages.findLast(
-    (message) => message.toolName === 'return_to_stage' && message.toolPhase === 'result',
+    (message) => message.toolName === 'stage' && message.toolPhase === 'result',
   )?.text;
 
   expect(reply).toContain('approves going back to implement');
@@ -147,6 +148,7 @@ test('a finished part starts the next on a stacked branch, after the owner appro
 
 test('a completed ticket, through babysit, starts its next part', async () => {
   const { app, root } = await openApp({
+    action: 'return',
     stage: 'implement',
     reason: 'Part one is through babysit; on to part two.',
     nextBranch: 'PROJ-1-part-two',
@@ -159,6 +161,7 @@ test('a completed ticket, through babysit, starts its next part', async () => {
 
 test('at a Manual pause the owner can send the work back, and approves going back', async () => {
   const { app, root } = await openApp({
+    action: 'return',
     stage: 'implement',
     reason: 'The owner wants the empty state handled before publishing.',
   });
@@ -170,6 +173,7 @@ test('at a Manual pause the owner can send the work back, and approves going bac
 
 test('rework goes straight back to implement in auto mode, with its instructions', async () => {
   const { app, replies, root } = await openApp({
+    action: 'return',
     stage: 'implement',
     reason: 'The second acceptance criterion was missed.',
   });
@@ -185,26 +189,80 @@ test('rework goes straight back to implement in auto mode, with its instructions
   expect(replies.at(-1)).toContain('## Stage: implement');
 });
 
+test('the same return twice, as a rerun of the call makes it, goes back once', async () => {
+  const { app, root, replies } = await openApp({
+    action: 'return',
+    stage: 'implement',
+    reason: 'Missed the empty case.',
+  });
+
+  await ticketAt(app, root, { stage: 'review' });
+  expect((await goBack(app)).stage).toBe('implement');
+
+  const ticket = await goBack(app);
+
+  expect(ticket.stage).toBe('implement');
+  expect(ticket.results.filter(({ outcome }) => outcome === 'returned')).toHaveLength(1);
+  expect(replies.at(-1)).not.toContain('Back to implement.');
+});
+
+test.each([
+  [{ action: 'return', stage: 'implement' }, 'A return needs `reason`.'],
+  [
+    { action: 'return', stage: 'implement', reason: 'Short.', outcome: 'completed' },
+    'Leave out `outcome` for a return.',
+  ],
+  [
+    { action: 'finish', stage: 'review', summary: 'Done.' },
+    'A finish needs `outcome` and `summary`.',
+  ],
+  [
+    { action: 'finish', stage: 'review', outcome: 'completed', summary: 'Done.', reason: 'Why.' },
+    'Leave out `reason` for a finish.',
+  ],
+])('a stage call with arguments its action lacks hears which: %o', async (args, refusal) => {
+  const { app, root, replies } = await openApp(args);
+
+  await ticketAt(app, root, { stage: 'review' });
+  expect((await goBack(app)).stage).toBe('review');
+  expect(replies.at(-1)).toContain(refusal);
+});
+
 test('going back is refused forward, and a next part before its pull request, off the ticket key or past a held push', async () => {
-  const forward = await openApp({ stage: 'publish', reason: 'Skip ahead.' });
+  const forward = await openApp({ action: 'return', stage: 'publish', reason: 'Skip ahead.' });
 
   await ticketAt(forward.app, forward.root, { stage: 'validate' });
   expect((await goBack(forward.app)).stage).toBe('validate');
   expect(forward.replies.at(-1)).toContain('Go back to a stage before validate');
 
-  const early = await openApp({ stage: 'implement', reason: 'Next.', nextBranch: 'PROJ-1-two' });
+  const early = await openApp({
+    action: 'return',
+    stage: 'implement',
+    reason: 'Next.',
+    nextBranch: 'PROJ-1-two',
+  });
 
   await ticketAt(early.app, early.root, { stage: 'publish', pullRequest: undefined });
   expect((await goBack(early.app)).stage).toBe('publish');
   expect(early.replies.at(-1)).toContain('Publish this part as a pull request');
 
-  const unnamed = await openApp({ stage: 'implement', reason: 'Next.', nextBranch: 'part-two' });
+  const unnamed = await openApp({
+    action: 'return',
+    stage: 'implement',
+    reason: 'Next.',
+    nextBranch: 'part-two',
+  });
 
   await ticketAt(unnamed.app, unnamed.root, { stage: 'babysit' });
   expect((await goBack(unnamed.app)).stage).toBe('babysit');
   expect(unnamed.replies.at(-1)).toContain("Name the next part's branch PROJ-1-<description>");
 
-  const held = await openApp({ stage: 'implement', reason: 'Next.', nextBranch: 'PROJ-1-two' });
+  const held = await openApp({
+    action: 'return',
+    stage: 'implement',
+    reason: 'Next.',
+    nextBranch: 'PROJ-1-two',
+  });
 
   await ticketAt(held.app, held.root, {
     stage: 'babysit',
@@ -226,14 +284,20 @@ test('going back is refused forward, and a next part before its pull request, of
 });
 
 test('Publish is recorded only once its pull request is linked', async () => {
-  const report = { stage: 'publish', outcome: 'completed', summary: 'Opened the pull request.' };
-  const unlinked = await openApp(report, 'stage_report');
+  const report = {
+    action: 'finish',
+    stage: 'publish',
+    outcome: 'completed',
+    summary: 'Opened the pull request.',
+  };
+
+  const unlinked = await openApp(report);
 
   await ticketAt(unlinked.app, unlinked.root, { stage: 'publish', pullRequest: undefined });
   expect((await goBack(unlinked.app)).stage).toBe('publish');
   expect(unlinked.replies.at(-1)).toContain('`link`');
 
-  const linked = await openApp(report, 'stage_report');
+  const linked = await openApp(report);
 
   await ticketAt(linked.app, linked.root, { stage: 'publish' });
   expect((await goBack(linked.app)).stage).toBe('babysit');

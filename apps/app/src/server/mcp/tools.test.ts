@@ -45,7 +45,7 @@ it("lists what the chat's own tools and the token's tier both allow, and nothing
   const { listed } = open([
     named('web_search'),
     named('todos'),
-    named('start_chat'),
+    named('hand_off'),
     named('vault'),
     // A harness has its own, a workflow's mean nothing outside it, and one unknown to the catalog stays in.
     named('bash'),
@@ -58,7 +58,7 @@ it("lists what the chat's own tools and the token's tier both allow, and nothing
 
   expect(await names('read')).toEqual(['todos', 'web_search']);
   expect(await names('act')).toEqual(['todos', 'web_search']);
-  expect(await names('automation')).toEqual(['start_chat', 'todos', 'vault', 'web_search']);
+  expect(await names('automation')).toEqual(['hand_off', 'todos', 'vault', 'web_search']);
 });
 
 it("runs a call in the caller's chat through the gate, saying which tools take turns", async () => {

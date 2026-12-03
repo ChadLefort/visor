@@ -18,8 +18,7 @@ export const visorCliRules = (named?: string): SandboxRule[] =>
   named ? [{ path: named, access: 'read' }] : [];
 
 // oxlint-disable-next-line visor/comments
-// A config.json stowed from a dotfiles repo lives outside the hidden profile, maybe in a directory a
-// chat can write. It holds which tools and workflow a chat gets, so it stays read-only.
+// A config.json stowed from a dotfiles repo can sit where a chat writes, and it sets what chats get.
 const stowedConfigRules = (profile: string): SandboxRule[] => [
   { path: join(profile, 'config.json'), access: 'read' },
 ];

@@ -158,8 +158,6 @@ const startAction = async (
   const id = api.conversationId;
   const item = await trackedItem(api, context);
 
-  // oxlint-disable-next-line visor/comments
-  // The ticket's text and other senders can ask for anything; only the owner's word starts one.
   if (!item.ownerReplied) {
     throw new Error(
       "Only the owner starts a council, and they haven't written since this work or its last council started. Propose it instead, so they start it from its card.",
@@ -170,8 +168,6 @@ const startAction = async (
     (each) => each.name.toLowerCase() === args.council.toLowerCase(),
   );
 
-  // oxlint-disable-next-line visor/comments
-  // A project's own council files come with the code under work, so they never run unseen.
   if (found?.scope === 'project') {
     throw new Error(
       `The ${found.name} council comes from this project's own files, so only the owner starts it. Propose it instead, so they start it from its card.`,

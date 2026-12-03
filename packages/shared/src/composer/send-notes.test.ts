@@ -194,7 +194,7 @@ test('a workflow the message named reads as a line of the note, and the page kee
 });
 
 const delegateCall = (sent: string): unknown => {
-  const [, call] = /Call delegate with (\{.*?\}), choosing the role/.exec(sent) ?? [];
+  const [, call] = /Call hand_off with (\{.*?\}), choosing the role/.exec(sent) ?? [];
 
   return call ? JSON.parse(call) : undefined;
 };
@@ -233,7 +233,13 @@ test('a model leading a subagent reaches delegate on the server, which knows onl
     delegateCall(
       withSendNote('x', { ...note, models: [...models, { ...models[0], thinkingLevel: 'low' }] }),
     ),
-  ).toEqual({ ...note.delegate, background: true });
+  ).toEqual({
+    action: 'subagent',
+    agent: 'Reviewer',
+    prompt: 'inspect this',
+    background: true,
+    model: 'anthropic/claude-opus-5-5:high',
+  });
 });
 
 test('a subagent named beside a model mid-message tells the agent to delegate to it on that model', () => {
@@ -266,9 +272,9 @@ test('a subagent named beside a model mid-message tells the agent to delegate to
   const sent = withSendNote(text, note);
 
   expect(sent).toContain(
-    '- [agent] @Reviewer is named with @anthropic/claude-opus-5-5:high: when you delegate to Reviewer, pass model "anthropic/claude-opus-5-5:high".',
+    '- [agent] @Reviewer is named with @anthropic/claude-opus-5-5:high: when you hand off to Reviewer, pass model "anthropic/claude-opus-5-5:high".',
   );
-  expect(sent).toContain('when you delegate to Tester, pass model "anthropic/claude-opus-5-5:low"');
+  expect(sent).toContain('when you hand off to Tester, pass model "anthropic/claude-opus-5-5:low"');
   expect(messageSendNote(sent).ids).toEqual([]);
   expect(withSendNote('x', { pairs: [{ model: 'anthropic/claude-opus-5-5' }] })).toContain(
     '- [agent] A new subagent is named with @anthropic/claude-opus-5-5: when you start that subagent, pass model "anthropic/claude-opus-5-5".',
@@ -286,8 +292,9 @@ test("a model paired with another subagent isn't the leading subagent's", () => 
   const sent = withSendNote(text, agentMentionNote(text, definitions, { models }));
 
   expect(delegateCall(sent)).toEqual({
+    action: 'subagent',
     agent: 'Reviewer',
-    assignment: 'check auth, then ask @Explorer @anthropic/claude-sonnet-5',
+    prompt: 'check auth, then ask @Explorer @anthropic/claude-sonnet-5',
     background: true,
   });
 
@@ -296,8 +303,9 @@ test("a model paired with another subagent isn't the leading subagent's", () => 
 
   expect(delegateCall(withSendNote(both, agentMentionNote(both, definitions, { models })))).toEqual(
     {
+      action: 'subagent',
       agent: 'Reviewer',
-      assignment:
+      prompt:
         'check auth with @anthropic/claude-sonnet-5, then ask @Explorer @anthropic/claude-sonnet-5',
       background: true,
       model: 'anthropic/claude-sonnet-5',

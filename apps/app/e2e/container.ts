@@ -68,9 +68,6 @@ chown -R "$HOST_USER" /out
 exit $status
 `;
 
-// oxlint-disable-next-line visor/comments
-// A scratch directory under the ignored test-results, so ignored files like .env and .data stay out
-// of reach of the install scripts, the build, the demo and the tests.
 const out = resolve(root, 'test-results/container');
 
 await rm(out, { recursive: true, force: true });

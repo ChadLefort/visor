@@ -17,7 +17,6 @@ export const rexSocket = (
 
   if (platform === 'darwin') return join(home, 'Library/Application Support/rex/server.sock');
 
-  // oxlint-disable-next-line visor/comments
   // A service Visor runs under systemd may not inherit XDG_RUNTIME_DIR; the directory is still the uid's.
   const runtime =
     environment.XDG_RUNTIME_DIR ?? (uid === undefined ? undefined : `/run/user/${uid}`);

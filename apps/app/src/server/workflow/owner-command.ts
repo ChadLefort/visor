@@ -1,5 +1,4 @@
-import { readAskedQuestion } from '@visor/shared/agents/ask-question';
-import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
+import { askMode, readAskedQuestion } from '@visor/shared/agents/ask-question';
 import type { Message } from '@visor/shared/types';
 
 import { capture } from '~/server/processes/capture';
@@ -53,7 +52,7 @@ const argumentsOf = (call: Message) => {
 
 export const openCommand = (messages: readonly Message[]) => {
   const at = messages.findLastIndex(
-    (message) => message.toolName === TOOL_NAMES.ask_question && message.toolPhase === 'call',
+    (message) => askMode(message) === 'waiting' && message.toolPhase === 'call',
   );
 
   const call = messages[at];

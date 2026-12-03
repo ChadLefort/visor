@@ -5,9 +5,6 @@ import { join } from 'node:path';
 
 import { checkReactCompiler } from './react-compiler';
 
-// oxlint-disable-next-line visor/comments
-// Fixture modules live only as text here and in a temporary directory, so neither the build nor lint
-// ever reads them as product code.
 const FIXTURES = {
   'LayoutCanvas.tsx': `export function LayoutCanvas({ changes }: { changes: { dragging?: boolean }[] }) {
   const onChanges = () => {

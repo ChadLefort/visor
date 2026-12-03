@@ -251,7 +251,7 @@ const listSessions = async (control: RexControl) => {
 };
 
 // oxlint-disable-next-line visor/comments
-// Claude Code's full-screen mode keeps no scrollback, and the chat view reads replies off the screen, so an open chat view holds the pane this tall.
+// Claude Code's full-screen mode keeps no scrollback, and the chat view reads replies off the screen.
 const CHAT_SIZE: TerminalSize = { cols: 120, rows: 400 };
 
 // Each size the phone asks for claims the pane on the stream's control socket, so it takes the pane

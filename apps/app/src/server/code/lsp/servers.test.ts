@@ -112,8 +112,6 @@ it('won’t take a server from a relative PATH entry, which would be the project
     executable: async (path) => path.endsWith('gopls') && !path.startsWith('/nobody'),
   });
 
-  // oxlint-disable-next-line visor/comments
-  // Homebrew's directories are always looked in, and that's fine. A relative one never is.
   expect(found?.command[0]).toMatch(/^\//);
   expect(found?.command[0]).not.toContain('node_modules');
 });

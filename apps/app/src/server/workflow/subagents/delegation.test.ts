@@ -151,7 +151,8 @@ const waitingPrimary =
 
     const last = transcript.messages.at(-1);
 
-    const report = call('stage_report', {
+    const report = call('stage', {
+      action: 'finish',
       stage: 'research',
       outcome: 'completed',
       summary: 'Ok.',
@@ -159,15 +160,20 @@ const waitingPrimary =
 
     if (last?.role === 'toolResult') replies.push(said(last));
 
-    if (last?.role === 'toolResult' && last.toolName === 'delegate') return report;
+    if (last?.role === 'toolResult' && last.toolName === 'hand_off') return report;
 
-    if (last?.role === 'toolResult' && last.toolName === 'stage_report') {
+    if (last?.role === 'toolResult' && last.toolName === 'stage') {
       return reply(said(last).includes('Not recorded') ? 'Waiting for the review.' : 'Done.');
     }
 
     if (last?.role === 'user' && said(last).includes('Looks good to me.')) return report;
 
-    return call('delegate', { role: 'reviewer', assignment: ASSIGNMENT, background: true });
+    return call('hand_off', {
+      action: 'subagent',
+      role: 'reviewer',
+      prompt: ASSIGNMENT,
+      background: true,
+    });
   };
 
 const removedTools = (tools: Awaited<ReturnType<typeof scope>>['tools']) =>
@@ -261,7 +267,12 @@ test('a background report still arrives, once, after a restart while the subagen
 
     if (last?.role === 'user' && said(last).includes('Looks good to me.')) return reply('Thanks.');
 
-    return call('delegate', { role: 'reviewer', assignment: ASSIGNMENT, background: true });
+    return call('hand_off', {
+      action: 'subagent',
+      role: 'reviewer',
+      prompt: ASSIGNMENT,
+      background: true,
+    });
   });
 
   const chat = await app().chats.createChat(
@@ -311,7 +322,8 @@ test('a report that came in while the primary worked holds the stage until it is
 
     const last = transcript.messages.at(-1);
 
-    const report = call('stage_report', {
+    const report = call('stage', {
+      action: 'finish',
       stage: 'research',
       outcome: 'completed',
       summary: 'Ok.',
@@ -319,17 +331,22 @@ test('a report that came in while the primary worked holds the stage until it is
 
     if (last?.role === 'toolResult') replies.push(said(last));
 
-    if (last?.role === 'toolResult' && last.toolName === 'delegate') {
+    if (last?.role === 'toolResult' && last.toolName === 'hand_off') {
       return primary.reviewer(options?.signal).then(() => report);
     }
 
-    if (last?.role === 'toolResult' && last.toolName === 'stage_report') {
+    if (last?.role === 'toolResult' && last.toolName === 'stage') {
       return reply(said(last).includes('Not recorded') ? 'Reading the report.' : 'Done.');
     }
 
     if (last?.role === 'user' && said(last).includes('Looks good to me.')) return report;
 
-    return call('delegate', { role: 'reviewer', assignment: ASSIGNMENT, background: true });
+    return call('hand_off', {
+      action: 'subagent',
+      role: 'reviewer',
+      prompt: ASSIGNMENT,
+      background: true,
+    });
   });
 
   await app().jira.createTicket({
@@ -366,11 +383,16 @@ test('a report waiting when the owner stops the item is still there for their re
 
     const last = transcript.messages.at(-1);
 
-    if (last?.role === 'toolResult' && last.toolName === 'delegate') {
+    if (last?.role === 'toolResult' && last.toolName === 'hand_off') {
       return primary.reviewer(options?.signal).then(() => reply('Still going.'));
     }
 
-    return call('delegate', { role: 'reviewer', assignment: ASSIGNMENT, background: true });
+    return call('hand_off', {
+      action: 'subagent',
+      role: 'reviewer',
+      prompt: ASSIGNMENT,
+      background: true,
+    });
   });
 
   await app().jira.createTicket({
@@ -406,9 +428,10 @@ test.each([false, true])(
 
       if (first.includes(ASSIGNMENT)) {
         if (last?.role !== 'toolResult') {
-          return call('delegate', {
+          return call('hand_off', {
+            action: 'subagent',
             role: 'investigator',
-            assignment: 'Check one detail.',
+            prompt: 'Check one detail.',
             background,
           });
         }
@@ -420,7 +443,7 @@ test.each([false, true])(
 
       return last?.role === 'toolResult'
         ? reply('Done.')
-        : call('delegate', { role: 'reviewer', assignment: ASSIGNMENT });
+        : call('hand_off', { action: 'subagent', role: 'reviewer', prompt: ASSIGNMENT });
     });
 
     const chat = await app().chats.createChat(
@@ -459,7 +482,12 @@ test('a named agent keeps its disallowed tools out even as an implementer', asyn
 
     return transcript.messages.at(-1)?.role === 'toolResult'
       ? reply('Done.')
-      : call('delegate', { role: 'implementer', agent: 'Explore', assignment: ASSIGNMENT });
+      : call('hand_off', {
+          action: 'subagent',
+          role: 'implementer',
+          agent: 'Explore',
+          prompt: ASSIGNMENT,
+        });
   });
 
   await mkdir(join(root, '.pi', 'agents'), { recursive: true });
@@ -508,7 +536,12 @@ test('stopping the item stops its background subagent, and nothing reports after
 
     return transcript.messages.at(-1)?.role === 'toolResult'
       ? reply('Waiting for the review.')
-      : call('delegate', { role: 'reviewer', assignment: ASSIGNMENT, background: true });
+      : call('hand_off', {
+          action: 'subagent',
+          role: 'reviewer',
+          prompt: ASSIGNMENT,
+          background: true,
+        });
   });
 
   const chat = await app().chats.createChat(
@@ -548,7 +581,11 @@ const openDelegationApp = async () => {
 
   faux.setResponses([
     fauxAssistantMessage(
-      fauxToolCall('delegate', { role: 'investigator', assignment: 'Look around.' }),
+      fauxToolCall('hand_off', {
+        action: 'subagent',
+        role: 'investigator',
+        prompt: 'Look around.',
+      }),
       { stopReason: 'toolUse' },
     ),
     (_context, streamOptions) =>
@@ -647,10 +684,11 @@ test("a model the owner names wins over a named agent's own, which applies other
 
     const model = /Model: (\S+)/.exec(first)?.[1];
 
-    return call('delegate', {
+    return call('hand_off', {
+      action: 'subagent',
       role: 'reviewer',
       agent: 'Explore',
-      assignment: ASSIGNMENT,
+      prompt: ASSIGNMENT,
       ...(model ? { model } : {}),
     });
   });
@@ -763,15 +801,20 @@ test.each([
       if (first.includes(ASSIGNMENT)) {
         return last?.role === 'toolResult'
           ? reply('Review done.')
-          : call('delegate', { role: 'implementer', assignment: 'Write the file.' });
+          : call('hand_off', {
+              action: 'subagent',
+              role: 'implementer',
+              prompt: 'Write the file.',
+            });
       }
 
       if (last?.role === 'toolResult') return reply('Done.');
 
       if (said(last).includes('Run the delegation.')) {
-        return call('delegate', {
+        return call('hand_off', {
+          action: 'subagent',
           role: 'reviewer',
-          assignment: nested ? ASSIGNMENT : 'Write the file.',
+          prompt: nested ? ASSIGNMENT : 'Write the file.',
         });
       }
 
@@ -880,7 +923,7 @@ const delegatedTurn = async (subagent: SubagentRoute, background = false) => {
 
     return transcript.messages.some((message) => message.role === 'toolResult')
       ? reply('Waiting.')
-      : call('delegate', { role: 'reviewer', assignment: ASSIGNMENT, background });
+      : call('hand_off', { action: 'subagent', role: 'reviewer', prompt: ASSIGNMENT, background });
   });
 
   await app().jira.createTicket({
@@ -896,7 +939,7 @@ const delegatedTurn = async (subagent: SubagentRoute, background = false) => {
   return { heard, offered, app };
 };
 
-const REPORT = { stage: 'research', outcome: 'completed', summary: 'Reviewed.' };
+const REPORT = { action: 'finish', stage: 'research', outcome: 'completed', summary: 'Reviewed.' };
 
 const subagentDo = async <T>(
   app: Application,
@@ -920,26 +963,35 @@ const primaryOnlyCall = (tool: string, input: Parameters<typeof fauxToolCall>[1]
 
 // Finding: a subagent that reports the stage reads "Ticket not found.", which real ones retried.
 test('a subagent that reports the stage hears that only the primary does', async () => {
-  const { heard, offered } = await primaryOnlyCall('stage_report', REPORT);
+  const { heard, offered } = await primaryOnlyCall('stage', REPORT);
 
-  expect(offered.primary).toEqual(expect.arrayContaining(['stage_report', 'ask_question']));
-  expect(offered.subagent).toEqual(expect.arrayContaining(['bash', 'checklist', 'delegate']));
+  expect(offered.primary).toEqual(expect.arrayContaining(['stage', 'ask']));
+  expect(offered.subagent).toEqual(expect.arrayContaining(['bash', 'checklist', 'hand_off']));
 
   for (const tool of Object.keys(PRIMARY_ONLY)) expect(offered.subagent).not.toContain(tool);
 
   expect(heard.subagent[1]).not.toContain('Ticket not found');
-  expect(heard.subagent[1]).toContain(PRIMARY_ONLY.stage_report);
+  expect(heard.subagent[1]).toContain(PRIMARY_ONLY.stage);
 });
 
 test.each([
-  ['return_to_stage', { stage: 'research', reason: 'The fix fell short.' }],
+  ['stage', { action: 'return', stage: 'research', reason: 'The fix fell short.' }],
   ['prepare_workspace', { branch: 'fix-it', services: [] }],
-  ['ask_question', { question: 'Which one?', options: [{ label: 'This' }, { label: 'That' }] }],
-  ['start_chat', { prompt: 'Look into the flaky test.' }],
+  ['ask', { question: 'Which one?', options: [{ label: 'This' }, { label: 'That' }] }],
 ] as const)('a subagent that calls %s hears what to do instead', async (tool, input) => {
   const { heard } = await primaryOnlyCall(tool, input);
 
   expect(heard.subagent[1]).toContain(PRIMARY_ONLY[tool]);
+  expect(heard.primary).toEqual(['Reviewed.']);
+});
+
+test('a subagent that hands off a chat hears that only the primary starts chats', async () => {
+  const { heard } = await primaryOnlyCall('hand_off', {
+    action: 'chat',
+    prompt: 'Look into the flaky test.',
+  });
+
+  expect(heard.subagent[1]).toContain('Only the primary starts chats.');
   expect(heard.primary).toEqual(['Reviewed.']);
 });
 
@@ -1021,11 +1073,11 @@ test("a subagent's checklist leaves its primary's items in place", async () => {
     if (last?.role === 'user') return call('checklist', step('mine', 'completed'));
 
     if (last?.role === 'toolResult' && last.toolName === 'checklist') {
-      return call('delegate', { role: 'reviewer', assignment: ASSIGNMENT });
+      return call('hand_off', { action: 'subagent', role: 'reviewer', prompt: ASSIGNMENT });
     }
 
-    return last?.role === 'toolResult' && last.toolName === 'delegate'
-      ? call('stage_report', REPORT)
+    return last?.role === 'toolResult' && last.toolName === 'hand_off'
+      ? call('stage', REPORT)
       : reply('Done.');
   });
 
@@ -1050,19 +1102,22 @@ test("a subagent's checklist leaves its primary's items in place", async () => {
   expect(replies.some((text) => text.includes('Not recorded yet'))).toBe(false);
 });
 
-test('a stored list naming a tool from before it merged keeps the merged tool out', () => {
+test('a stored list naming a tool Visor no longer has leaves the rest as they were', () => {
   const api = {
     registry: {
       tools: () => ['read', 'cron', 'screen', 'vault'].map((name) => ({ tool: { name } })),
     },
   } as unknown as Parameters<typeof toolsFor>[0];
 
-  const definition = { disallowedTools: ['vault_save_login'] } as unknown as AgentDefinition;
-  const tools = toolsFor(api, { remove: ['cron_save', 'screen_click'] }, definition, ['cron_run']);
+  const definition = { disallowedTools: ['gone_tool', 'vault'] } as unknown as AgentDefinition;
+  const removed = toolsFor(api, { remove: ['cron', 'older_tool'] }, definition, ['lost_tool']);
+  const allowed = toolsFor(api, ['read', 'older_tool', 'screen']);
 
-  expect(tools && 'remove' in tools ? tools.remove.map(({ name }) => name) : tools).toEqual([
-    'cron',
+  expect(removed && 'remove' in removed ? removed.remove.map(({ name }) => name) : removed).toEqual(
+    ['cron', 'vault'],
+  );
+  expect(Array.isArray(allowed) ? allowed.map(({ name }) => name) : allowed).toEqual([
+    'read',
     'screen',
-    'vault',
   ]);
 });

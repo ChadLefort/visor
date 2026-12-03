@@ -7,9 +7,8 @@ const canScroll = (node: Element, towards: 'start' | 'end' | undefined) => {
 };
 
 // oxlint-disable-next-line visor/comments
-// Chrome lets a swipe back through code that is already at its start, so given the way a gesture
-// scrolls, only something that can still scroll that way counts. Code and diffs draw inside a shadow
-// root, so this takes the composed path rather than parent elements.
+// Chrome turns a sideways swipe over code already at its start into Back, so only a scroller that
+// can still move that way counts. Code and diffs render in shadow roots, hence the composed path.
 export const overSideScroller = (path: readonly EventTarget[], towards?: 'start' | 'end') =>
   path.some(
     (node) =>

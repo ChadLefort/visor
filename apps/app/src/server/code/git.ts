@@ -38,7 +38,7 @@ const gitBusy = () => new WorkflowControlError('unavailable', 'Git could not ans
 const OVER_LIMIT = `This file was over ${MAX_FILE_SIZE} in HEAD, so it is not compared.`;
 
 // oxlint-disable-next-line visor/comments
-// From `./` since a directory can be part of a repository, and past the colon it's only ever a path.
+// `HEAD:./path` resolves from the current directory rather than the repository root.
 const inHead = (path: string) => `HEAD:./${path}`;
 
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);

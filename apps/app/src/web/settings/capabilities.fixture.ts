@@ -35,7 +35,7 @@ export const capabilitiesFixture: Capabilities = {
   tools: [
     tool('bash', 180, { description: 'Run a command. It streams output.' }),
     tool('read', 160),
-    tool('stage_report', 200, { required: true }),
+    tool('stage', 200, { required: true }),
     tool('memory', 120),
     tool('screen', 140, { deferred: true }),
     tool('cron', 60, { deferred: true }),

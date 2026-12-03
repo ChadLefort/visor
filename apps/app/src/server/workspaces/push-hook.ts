@@ -7,9 +7,8 @@ import { DEFAULT_BRANCHES, PUSH_HOOKS } from './git-policy';
 import { ManagedError } from './managed-cli';
 
 // oxlint-disable-next-line visor/comments
-// The hooks git runs from its hooks directory in a working copy. Each passes on to the repository's
-// own; reference-transaction and post-index-change, which run on every ref and index write, aren't
-// taken over.
+// The hooks git runs from a working copy's hooks directory. reference-transaction and post-index-change
+// run on every ref and index write, so they aren't taken over.
 const HOOKS = [
   'applypatch-msg',
   'pre-applypatch',

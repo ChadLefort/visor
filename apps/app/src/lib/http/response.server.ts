@@ -55,8 +55,6 @@ export const json = (status: number, value: unknown, extra?: HeadersInit) => {
   return Response.json(value, { status, headers });
 };
 
-// oxlint-disable-next-line visor/comments
-// Real paths, so a link inside the directory can't lead out of it.
 const outside = async (path: string, within: string) =>
   !contains(await realpath(within).catch(() => within), await realpath(path).catch(() => path));
 

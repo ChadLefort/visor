@@ -364,7 +364,6 @@ const stageMutationBlock = (
   workflow: WorkflowConfig,
   refused: string | undefined,
 ) => {
-  // A pause holds even for a script that carries on after its stage_report.
   if (needsOwnerDecision(item)) {
     return explained(
       `The ${item.stage} stage is waiting for the owner. Stop here until they answer.`,

@@ -222,8 +222,7 @@ private struct ArtifactWebView: UIViewRepresentable {
     }
 
     // oxlint-disable-next-line visor/comments
-    // The cookie carries no SameSite, so anything the page sent back to Visor would carry the session too. It
-    // leaves the store before the page runs.
+    // The session cookie carries no SameSite, so it leaves the store before the page can send it back.
     func webView(
       _ webView: WKWebView, decidePolicyFor response: WKNavigationResponse
     ) async -> WKNavigationResponsePolicy {

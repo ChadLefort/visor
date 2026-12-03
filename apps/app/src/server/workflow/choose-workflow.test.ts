@@ -64,7 +64,12 @@ const choosingAgent = (heard: string[], results: string[]) => (transcript: Trans
   if (results.length === 2) return call('choose_workflow', { workflow: 'SPIKE' });
 
   if (results.length === 3) {
-    return call('stage_report', { stage: 'explore', outcome: 'completed', summary: 'Explored.' });
+    return call('stage', {
+      action: 'finish',
+      stage: 'explore',
+      outcome: 'completed',
+      summary: 'Explored.',
+    });
   }
 
   if (results.length === 4) return call('choose_workflow', { workflow: 'default' });

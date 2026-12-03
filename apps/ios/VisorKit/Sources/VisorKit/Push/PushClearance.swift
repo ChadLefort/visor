@@ -1,9 +1,8 @@
 import Foundation
 
 // oxlint-disable-next-line visor/comments
-// iOS lets only the app take a delivered notification away, so a silent push carries the ids the
-// phone's Visor cleared, sealed like an alert since they name chats and tickets. It carries the
-// app icon's count too when that moved without an alert.
+// iOS lets only the app take a delivered notification away, so a silent push carries the cleared
+// ids, sealed like an alert since they name chats and tickets.
 public enum PushClearance {
   struct Content: Decodable {
     let cleared: [String]?

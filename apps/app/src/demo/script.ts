@@ -73,11 +73,8 @@ const todo = (say: string, items: [string, string, 'pending' | 'in_progress' | '
     items: items.map(([id, subject, status]) => ({ id, subject, status })),
   });
 
-const delegate = (
-  say: string,
-  role: 'investigator' | 'reviewer' | 'implementer',
-  assignment: string,
-) => step(say, 'delegate', { role, assignment });
+const delegate = (say: string, role: 'investigator' | 'reviewer' | 'implementer', prompt: string) =>
+  step(say, 'hand_off', { action: 'subagent', role, prompt });
 
 const CHAMBER_INVESTIGATION =
   'Find every place the chamber grid width is set and list the breakpoints the site already uses.';
@@ -581,7 +578,7 @@ const longReply = Array.from(
 const CHANGELOG = /changelog/i;
 
 const changelogSteps: Step[] = [
-  step('One question first.', 'ask_question', {
+  step('One question first.', 'ask', {
     question: 'How should I group the changelog entries?',
     options: [
       { label: 'By area', description: 'Checkout, Account, Pricing and so on' },
@@ -631,8 +628,13 @@ const chatReply = (scenarios: Scenario[], messages: Message[]) => {
   if (changelog && !scenario && owners.length === 2 && last?.role === 'user') {
     return reply(
       changelogDraft(textOf(last)),
-      fauxToolCall('suggest_replies', {
-        replies: ['Make it shorter', 'Add a Fixes section', 'Looks good, ship it'],
+      fauxToolCall('ask', {
+        waiting: false,
+        options: [
+          { label: 'Make it shorter' },
+          { label: 'Add a Fixes section' },
+          { label: 'Looks good, ship it' },
+        ],
       }),
     );
   }
@@ -683,14 +685,15 @@ const reply = (say: string, call?: ToolCall) =>
     : fauxAssistantMessage(say);
 
 const report = (stage: string, result: Report) =>
-  reply(result.summary.split('\n')[0] ?? '', fauxToolCall('stage_report', { stage, ...result }));
+  reply(
+    result.summary.split('\n')[0] ?? '',
+    fauxToolCall('stage', { action: 'finish', stage, ...result }),
+  );
 
 const lastReport = (messages: Message[]) =>
   messages
     .flatMap((message) => (message.role === 'assistant' ? message.content : []))
-    .filter(
-      (block): block is ToolCall => block.type === 'toolCall' && block.name === 'stage_report',
-    )
+    .filter((block): block is ToolCall => block.type === 'toolCall' && block.name === 'stage')
     .at(-1)?.arguments.outcome;
 
 const subagentReply = async (subagent: Subagent, assignment: string, messages: Message[]) => {
@@ -802,7 +805,7 @@ export const createDemoResponder = (scenarios: Scenario[]) => (transcript: Trans
 
   if (subagent) return subagentReply(subagent[1], subagent[0], messages);
 
-  if (last?.role === 'toolResult' && last.toolName === 'stage_report' && !stageIn(last)) {
+  if (last?.role === 'toolResult' && last.toolName === 'stage' && !stageIn(last)) {
     return reply(
       last.isError ? `I could not report the stage: ${textOf(last)}` : 'Waiting for you.',
     );

@@ -108,9 +108,6 @@ const directoryRoot = async (path: string) => {
   }
 };
 
-// oxlint-disable-next-line visor/comments
-// Says in the list that a directory had more than its walk read, so councils past it aren't missed
-// in silence.
 const limitEntry = (directory: CouncilDirectory, root: string): CouncilEntry => ({
   name: `more-in-${directory.source}-${directory.scope}`,
   source: directory.source,
@@ -149,9 +146,6 @@ export const councilOf = (
   }
 };
 
-// oxlint-disable-next-line visor/comments
-// Named by its file's own name in the directory, a link's rather than what it leads to, as a
-// subagent is.
 const definitionOf = (
   directory: CouncilDirectory,
   { real: path, file, parsed }: FoundCouncil,

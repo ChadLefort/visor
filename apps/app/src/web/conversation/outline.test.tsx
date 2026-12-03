@@ -12,7 +12,7 @@ it('outlines actual user turns and recognized visible stage contexts, not tools 
   const messages: Message[] = [
     { id: 'u', role: 'user', text: '{"keep":"literal"}\n\n**my text**' },
     { id: 'a', role: 'assistant', text: 'Review complete' },
-    { id: 't', role: 'tool', text: 'Review complete', toolName: 'stage_report' },
+    { id: 't', role: 'tool', text: 'Review complete', toolName: 'stage' },
     {
       id: 'stage',
       role: 'user',

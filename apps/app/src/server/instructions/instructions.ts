@@ -79,8 +79,6 @@ export const createInstructions = (directory: string) => {
       ...(target ? { target } : {}),
       state,
       text,
-      // oxlint-disable-next-line visor/comments
-      // A first save creates the file in its directory, or in the directory the link points into.
       writable: await canWrite(state === 'missing' ? dirname(target ?? path) : path),
     };
   };

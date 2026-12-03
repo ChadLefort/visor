@@ -1,10 +1,3 @@
-// oxlint-disable-next-line visor/comments
-// Copies Visor's integration into a Home Assistant config directory, here or over SSH, replacing the
-// copy already there. Restart Home Assistant afterwards to load it.
-//
-//   bun run home-assistant:copy -- /path/to/homeassistant/config
-//   bun run home-assistant:copy -- user@host:/path/to/homeassistant/config
-
 import { cp, readdir, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 

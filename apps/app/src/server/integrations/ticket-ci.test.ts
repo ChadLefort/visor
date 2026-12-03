@@ -114,8 +114,6 @@ test.each([
   }
 });
 
-// oxlint-disable-next-line visor/comments
-// Which directory a chat's checks are read in: everything after choosing it is stubbed to stop there.
 const checkoutFor = async (item: Record<string, unknown>) => {
   const directories: string[] = [];
 

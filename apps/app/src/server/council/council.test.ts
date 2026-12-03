@@ -168,7 +168,12 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
     }
 
     return fauxAssistantMessage(
-      fauxToolCall('stage_report', { stage: 'research', outcome: 'completed', summary: 'Done.' }),
+      fauxToolCall('stage', {
+        action: 'finish',
+        stage: 'research',
+        outcome: 'completed',
+        summary: 'Done.',
+      }),
       { stopReason: 'toolUse' },
     );
   }
@@ -418,9 +423,9 @@ test('a council runs its workers, then its reviewer on their answers, and report
 
     // Nor can they start a helper of their own, which wouldn't keep to the council's rules.
     if (Array.isArray(tools)) {
-      expect(names.filter((name) => name === 'edit' || name === 'delegate')).toEqual([]);
+      expect(names.filter((name) => name === 'edit' || name === 'hand_off')).toEqual([]);
     } else {
-      expect(names).toEqual(expect.arrayContaining(['edit', 'write', 'delegate', 'start_chat']));
+      expect(names).toEqual(expect.arrayContaining(['edit', 'write', 'hand_off']));
     }
   }
 });
@@ -704,9 +709,6 @@ const gitIn = (cwd: string, ...args: string[]) =>
     .stdout.toString()
     .trim();
 
-// oxlint-disable-next-line visor/comments
-// The chat's worktree: a repository with one commit, one level inside a temporary directory so the
-// workers' worktrees land in it too.
 const withWorktree = async (app: Application, key: string, guarded = false) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-repo-'));
   const repo = join(root, 'repo');

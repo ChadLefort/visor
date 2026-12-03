@@ -350,7 +350,6 @@ const blockedPrompt = async (
 
 const letters = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{N}]/gu, '');
 
-// oxlint-disable-next-line visor/comments
 // Claude Code's screen drops Markdown's marks and wraps lines to the pane, so only its letters can match the transcript.
 const SCREEN_MATCH_LETTERS = 60;
 

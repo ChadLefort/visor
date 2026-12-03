@@ -47,8 +47,7 @@ afterEach(async () => {
 test('a real conversation is only offered the tool once this machine has an image sign-in', async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-image-gate-'));
   // oxlint-disable-next-line visor/comments
-  // Pi's directory is one this test makes, since a sign-in is written there: Pi reads the variable on
-  // every call.
+  // Pi reads PI_CODING_AGENT_DIR on every call.
   const agentDir = join(root, 'agent');
   const previous = process.env.PI_CODING_AGENT_DIR;
 

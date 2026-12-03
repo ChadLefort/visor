@@ -119,9 +119,6 @@ const strayCleanup = (cwd: string) => {
       try {
         rmdirSync(directory);
       } catch {
-        // oxlint-disable-next-line visor/comments
-        // Something else is in it now, so it and the directories above it stay.
-
         return;
       }
     }

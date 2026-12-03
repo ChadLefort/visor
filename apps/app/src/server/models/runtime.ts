@@ -65,8 +65,6 @@ const BACKGROUND_REFRESH_MS = USAGE_TTL_MS / 5;
 export const createUsageReader = (config: Config, modelOptions?: ApplicationModelsOptions) => {
   const providerUsage = createProviderUsage({
     cacheFile: profilePaths(config.database).providerUsage,
-    // oxlint-disable-next-line visor/comments
-    // Antigravity's limits come from its own CLI, read only once the owner signs in through the app.
     appReader: (_family, signal) =>
       readAntigravityUsage(createDiscoveryCredentials(), signal, () => which('agy')),
     ...modelOptions?.providerUsage,

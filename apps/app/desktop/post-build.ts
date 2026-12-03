@@ -85,8 +85,8 @@ const USAGE_REASONS = {
 };
 
 // oxlint-disable-next-line visor/comments
-// App Transport Security lets WebKit load plain HTTP only from localhost itself, so a browser tab in
-// WebKit would load nothing from a dev server on a *.localhost name or any other http:// site.
+// App Transport Security lets WebKit load plain HTTP only from localhost itself, not from a
+// *.localhost dev server or any other http:// site.
 const WEB_CONTENT_LOADS = { NSAppTransportSecurity: { NSAllowsArbitraryLoadsInWebContent: true } };
 
 const finishMacBundle = async () => {

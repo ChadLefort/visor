@@ -6,8 +6,6 @@ struct JiraDescriptionSheet: View {
   @Environment(\.dismiss) private var dismiss
   let key: String
   let onSaved: () async -> Void
-  // oxlint-disable-next-line visor/comments
-  // State, so a reread of the issue behind the sheet doesn't move what it started from.
   @State private var base: String
   @State private var text: String
   @State private var saving = false

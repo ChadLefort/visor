@@ -1158,6 +1158,8 @@ const clearFailureTests = () => {
     const tools = createBrowserTools({ chromeEndpoint: undefined });
 
     const agent = {
+      conversationId: 'conversation-1',
+      snapshot: async () => undefined,
       agent: async () => ({ deferred: tools, tools: [] }),
     } as unknown as ToolExecutionApi;
 

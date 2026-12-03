@@ -7,9 +7,6 @@ import { justRecipes, makeTargets, packageScripts, taskCommands, taskFiles } fro
 import { namePattern, shellQuote, testCommand } from './test-commands';
 import type { TestName } from './test-names';
 
-// oxlint-disable-next-line visor/comments
-// The shell runs in a directory of its own with one file in it, so a pattern that got through would
-// expand to that file and show.
 const directory = mkdtempSync(join(tmpdir(), 'visor-shell-quote-'));
 
 writeFileSync(join(directory, 'matched.ts'), '');

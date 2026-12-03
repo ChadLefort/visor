@@ -9,34 +9,49 @@ public struct ToolInfo: Decodable, Sendable, Hashable {
   public let standalone: Bool?
   public let standaloneActions: [String]?
   public let hidden: Bool?
+  public let hiddenUnless: String?
   public let attachment: Bool?
+  public let attachmentActions: [String]?
   public let actionLabels: [String: String]?
-}
-
-struct SavedTool: Decodable, Sendable {
-  let name: String
-  let action: String?
 }
 
 public enum ToolCatalog {
   private static var file: Contract { Contract.shared }
 
   public static func info(_ name: String) -> ToolInfo? {
-    file.tools[file.renamed[name]?.name ?? name]
+    file.tools[name]
+  }
+
+  static func flag(_ message: Message, _ flag: String) -> Bool? {
+    JSONValue.parse(message.toolArguments ?? "")?[flag]?.bool
+  }
+
+  public static func hidden(_ message: Message) -> Bool {
+    guard let info = info(message.toolName ?? "") else { return false }
+
+    return info.hidden == true || info.hiddenUnless.map { flag(message, $0) == false } ?? false
+  }
+
+  // oxlint-disable-next-line visor/comments
+  /// Questions from other agents' transcripts carry no `waiting` flag, and every one of them waits.
+  static func waits(_ message: Message) -> Bool? {
+    guard message.toolName == "ask" else { return nil }
+
+    return flag(message, "waiting") != false
   }
 
   public static func action(_ message: Message) -> String? {
-    action(message.toolName ?? "", arguments: message.toolArguments ?? "")
+    action(message.toolArguments ?? "")
   }
 
-  static func action(_ name: String, arguments: String) -> String? {
-    file.renamed[name]?.action ?? JSONValue.parse(arguments)?["action"]?.string
+  static func action(_ arguments: String) -> String? {
+    JSONValue.parse(arguments)?["action"]?.string
   }
 
   public static func label(_ name: String, arguments: String) -> String? {
     let info = info(name)
 
-    return action(name, arguments: arguments).flatMap { info?.actionLabels?[$0] } ?? info?.label
+    return action(arguments).flatMap { info?.actionLabels?[$0] } ?? info?.label
   }
 
   public static func mcpParts(_ name: String) -> (server: String, tool: String)? {

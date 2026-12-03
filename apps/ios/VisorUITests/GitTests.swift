@@ -208,8 +208,7 @@ final class GitTests: DemoTestCase {
   }
 
   // oxlint-disable-next-line visor/comments
-  // Asking Visor from a Code directory starts a chat there, which opens. Its name sorts it after the
-  // tests that read the worktree's changes, since the chat may commit them.
+  // XCTest runs tests by name, so this sorts after the ones reading the worktree's changes, which the chat may commit.
   func testVisorAskedFromADirectoryOpensItsChat() throws {
     try requireWritableDemo()
     openDirectory()

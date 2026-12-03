@@ -52,7 +52,6 @@ const GIT_LOCATION = /^GIT_(?:DIR|WORK_TREE|COMMON_DIR|NAMESPACE|EXEC_PATH)=/;
 
 const CHECKED_OUT = new Set(['HEAD', '@']);
 
-// oxlint-disable-next-line visor/comments
 // `git push`, `git push origin` and `git push origin HEAD` send the branch checked out, which is
 // the default branch when the directory is on it. `--tags` alone sends only tags.
 const pushesCheckedOut = (args: string[]) => {
@@ -215,13 +214,8 @@ export const rerunTargets = (script: string): RerunTarget[] => {
   return [...fromGh, ...fromApi];
 };
 
-// oxlint-disable-next-line visor/comments
-/** A push and the directory it runs in, undefined when the script moves somewhere it can't follow. */
 type ScriptPush = { dir: string | undefined; checkedOut: boolean; targets: string[] };
 
-// oxlint-disable-next-line visor/comments
-// Where `cd` or `pushd` lands; `cd -`, a bare `pushd` and `popd` go back to a directory it doesn't
-// track.
 const movedTo = (dir: string | undefined, name: string, args: string[]) => {
   const [target] = args.filter((arg) => arg === '-' || !arg.startsWith('-'));
 
@@ -232,7 +226,6 @@ const movedTo = (dir: string | undefined, name: string, args: string[]) => {
   return dir === undefined ? undefined : resolve(dir, expandHome(target ?? '~'));
 };
 
-// oxlint-disable-next-line visor/comments
 // A wrapper's option that runs the command in another directory: env's `-C` and sudo's `-D`.
 const movesDirectory = (wrappers: string[]) =>
   wrappers.some((word) => /^-[a-zA-Z]*[CD]/.test(word) || has([word], '--chdir'));

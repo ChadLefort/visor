@@ -18,7 +18,7 @@ export const installDirectories = (home = homeDirectory(), platform = process.pl
 ];
 
 // oxlint-disable-next-line visor/comments
-// A relative directory would find a project's own file wherever Visor started, and `Bun.which` follows one.
+// `Bun.which` follows a relative PATH entry, which would find a project's own file.
 export const absoluteDirectories = (path = process.env.PATH ?? '') =>
   path.split(delimiter).filter((directory) => isAbsolute(directory));
 

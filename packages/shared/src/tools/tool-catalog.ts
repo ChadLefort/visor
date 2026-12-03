@@ -34,7 +34,9 @@ export type ToolMetadata = {
   readOnly?: boolean;
   standalone?: boolean;
   standaloneActions?: readonly string[];
+  attachmentActions?: readonly string[];
   hidden?: boolean;
+  hiddenUnless?: string;
   attachment?: boolean;
   /** The least an MCP token's tier must be to get the tool; without one it never leaves Visor. */
   mcp?: McpTier;
@@ -55,24 +57,22 @@ export const TOOL_CATALOG = {
   },
   find_files: {},
   grep: { kind: 'file' },
-  stage_report: {
+  stage: {
     label: 'Stage report',
     icon: 'flag',
     required: true,
     scope: 'development',
-    standalone: true,
+    standaloneActions: ['finish'],
+    actions: { finish: {}, return: { label: 'Return to stage' } },
   },
-  return_to_stage: { scope: 'development' },
   link: { scope: 'development' },
   comment: { scope: 'development' },
   // Antigravity's own turn, which the provider asks for in place of a model's reply.
   antigravity: { hidden: true, deferred: true },
-  ask_question: { label: 'Ask a question', icon: 'question', standalone: true },
-  suggest_replies: { hidden: true },
+  ask: { label: 'Ask a question', icon: 'question', standalone: true, hiddenUnless: 'waiting' },
   nothing_to_add: { hidden: true, required: true, deferred: true },
   checklist: { label: 'Update checklist', icon: 'checklist' },
   tidy_up: { label: 'Tidy up', deferred: true },
-  list_services: { label: 'List services', required: true, scope: 'development' },
   prepare_workspace: {
     label: 'Prepare worktree',
     icon: 'folder',
@@ -113,8 +113,13 @@ export const TOOL_CATALOG = {
     deferred: true,
     scope: 'development',
   },
-  delegate: { label: 'Delegate to agent', icon: 'agent', batch: 'agent' },
-  start_chat: { attachment: true, mcp: 'automation' },
+  hand_off: {
+    label: 'Delegate to agent',
+    icon: 'agent',
+    batch: 'agent',
+    attachmentActions: ['chat'],
+    actions: { subagent: {}, chat: { label: 'Start a chat', mcp: 'automation' } },
+  },
   create_artifact: { attachment: true },
   web_search: {
     label: 'Search',
@@ -247,53 +252,6 @@ export const offeredByVisor = (name: string) => {
   return Boolean(info?.hidden && info.deferred);
 };
 
-// Saved conversations still hold calls to the tools these names replaced.
-export const SAVED_TOOLS = new Map<string, { name: ToolName; action?: string }>([
-  ['read_file', { name: 'read' }],
-  ['write_file', { name: 'write' }],
-  ['edit_file', { name: 'edit' }],
-  ['run_command', { name: 'bash' }],
-  ['terminal', { name: 'bash' }],
-  ['git', { name: 'bash' }],
-  ['todo', { name: 'checklist' }],
-  ['todo_list', { name: 'todos', action: 'list' }],
-  ['todo_add', { name: 'todos', action: 'add' }],
-  ['todo_complete', { name: 'todos', action: 'complete' }],
-  ['calendar_list', { name: 'calendar', action: 'list' }],
-  ['calendar_add', { name: 'calendar', action: 'add' }],
-  ['cron_list', { name: 'cron', action: 'list' }],
-  ['cron_save', { name: 'cron', action: 'save' }],
-  ['cron_run', { name: 'cron', action: 'run' }],
-  ['cron_delete', { name: 'cron', action: 'delete' }],
-  ...objectKeys(TOOL_CATALOG.connected_tab.actions).map(
-    (action) => [`connected_tab_${action}`, { name: 'connected_tab', action }] as const,
-  ),
-  ['chrome_pages', { name: 'screen', action: 'list' }],
-  ['chrome_snapshot', { name: 'screen', action: 'snapshot' }],
-  ['chrome_screenshot', { name: 'screen', action: 'screenshot' }],
-  ['chrome_open', { name: 'screen', action: 'open' }],
-  ['chrome_navigate', { name: 'screen', action: 'navigate' }],
-  ['chrome_click', { name: 'screen', action: 'click' }],
-  ['chrome_fill', { name: 'screen', action: 'type' }],
-  ['chrome_fill_credential', { name: 'screen', action: 'fill_credential' }],
-  ...objectKeys(TOOL_CATALOG.screen.actions).map(
-    (action) => [`screen_${action}`, { name: 'screen', action }] as const,
-  ),
-  ['chrome_fill_login', { name: 'vault', action: 'fill_login' }],
-  ['vault_logins', { name: 'vault', action: 'logins' }],
-  ['screen_fill_login', { name: 'vault', action: 'fill_login' }],
-  ['vault_save_login', { name: 'vault', action: 'save_login' }],
-  ['propose_split', { name: 'run', action: 'start' }],
-  ['message_run', { name: 'run', action: 'message' }],
-  ['carry_on_run', { name: 'run', action: 'continue' }],
-  ['move_run', { name: 'run', action: 'move' }],
-  ['stop_run', { name: 'run', action: 'stop' }],
-  ['propose_council', { name: 'council', action: 'propose' }],
-  ['start_council', { name: 'council', action: 'start' }],
-  ['council_status', { name: 'council', action: 'status' }],
-  ['stop_council', { name: 'council', action: 'stop' }],
-]);
-
 export const toolActions = (name: string) => objectKeys(toolInfo(name)?.actions ?? {});
 
 const actionInfo = (info: ToolMetadata, action: unknown): ActionMetadata => {
@@ -318,28 +276,40 @@ export const callInfo = (
 export const writesFile = (name: string, args: { readonly [key: string]: unknown }) =>
   name === TOOL_NAMES.screen && args.path !== undefined;
 
-export const currentToolName = (name: string) => SAVED_TOOLS.get(name)?.name ?? name;
+const ArgumentsSchema = z.record(z.string(), z.unknown());
 
-export const toolDisplayInfo = (name: string) => toolInfo(currentToolName(name));
-
-const ArgumentsSchema = z.object({ action: z.string() });
-
-export const callAction = (name: string, args: string | undefined) => {
-  const saved = SAVED_TOOLS.get(name)?.action;
-
-  if (saved) return saved;
-
+const callArguments = (args: string | undefined) => {
   try {
-    return ArgumentsSchema.safeParse(JSON.parse(args ?? '')).data?.action;
+    return ArgumentsSchema.safeParse(JSON.parse(args ?? '')).data;
   } catch {
     return undefined;
   }
 };
 
-export const callLabel = (name: string, args: string | undefined) => {
-  const info = toolDisplayInfo(name);
+export const callAction = (args: string | undefined) => {
+  const action = callArguments(args)?.action;
 
-  return info && (actionInfo(info, callAction(name, args)).label ?? info.label);
+  return typeof action === 'string' ? action : undefined;
+};
+
+export const callFlag = (args: string | undefined, flag: string) => {
+  const value = callArguments(args)?.[flag];
+
+  return typeof value === 'boolean' ? value : undefined;
+};
+
+export const hiddenCall = (name: string, args: string | undefined) => {
+  const info = toolInfo(name);
+
+  return Boolean(
+    info?.hidden || (info?.hiddenUnless && callFlag(args, info.hiddenUnless) === false),
+  );
+};
+
+export const callLabel = (name: string, args: string | undefined) => {
+  const info = toolInfo(name);
+
+  return info && (actionInfo(info, callAction(args)).label ?? info.label);
 };
 
 export const toolRegistration = <Name extends ToolName>(name: Name) => ({
@@ -348,7 +318,7 @@ export const toolRegistration = <Name extends ToolName>(name: Name) => ({
 });
 
 export const toolKind = (name: string): ToolKind =>
-  toolDisplayInfo(name)?.kind ?? (name.startsWith('mcp__') ? 'mcp' : 'other');
+  toolInfo(name)?.kind ?? (name.startsWith('mcp__') ? 'mcp' : 'other');
 
 export const mcpToolParts = (name: string) => {
   const match = /^mcp__([\w-]{1,40}?)__(.+)$/.exec(name);

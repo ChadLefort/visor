@@ -56,8 +56,6 @@ final class AppModel {
   private(set) var viewing: LinkMember?
   var returnedToInstance = false
   private(set) var homeName: String?
-  // oxlint-disable-next-line visor/comments
-  /// This phone's own Visor while another is shown: its sign-in and push stay there.
   @ObservationIgnored private var ownVisor: VisorClient?
   @ObservationIgnored private var ownURL: String?
   @ObservationIgnored private var loading: Task<Void, Never>?

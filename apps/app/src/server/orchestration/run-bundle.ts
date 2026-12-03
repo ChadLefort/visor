@@ -21,10 +21,6 @@ const mergeBase = async (repository: string, ref: string) => {
 const BUNDLE_PREFIX = 'visor-run-';
 const STALE_MS = 60 * 60_000;
 
-// oxlint-disable-next-line visor/comments
-// Directories a transfer cut short by a restart left behind: no transfer lasts an hour.
-// Only this account's: a shared temp directory holds other people's, which aren't Visor's to touch.
-// A directory that won't go is left for the next sweep; it never stops a bundle being sent.
 const sweepStale = async (root: string) => {
   const names = await readdir(root).catch(() => []);
   const uid = process.getuid?.();

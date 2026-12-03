@@ -658,9 +658,6 @@ const cachedDesks = (state: LinkState) => {
   return () => asked.read(JSON.stringify(state.config?.group), () => askDesks(state));
 };
 
-// oxlint-disable-next-line visor/comments
-// Each Mac's desktop app shows the whole group's notices, as the phone does, so the instance that
-// leads hands each one on, naming where it came from.
 const tellDesktops = async (state: LinkState, notice: ShownNotice, except?: string) => {
   const current = state.config;
 
@@ -693,9 +690,6 @@ const tellDesktops = async (state: LinkState, notice: ShownNotice, except?: stri
   return told.flat();
 };
 
-// oxlint-disable-next-line visor/comments
-// A cleared notice goes to the instance that leads, which tells every other one, so it closes on
-// every Mac and phone once. Nothing goes back to where it came from.
 const clearElsewhere = async (state: LinkState, cleared: PushCleared, except?: string) => {
   const current = state.config;
 

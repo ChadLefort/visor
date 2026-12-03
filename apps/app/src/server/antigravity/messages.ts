@@ -19,7 +19,6 @@ const StepInputSchema = z.object({
   url: OptionalTextSchema,
 });
 
-// oxlint-disable-next-line visor/comments
 // agy titles an MCP call `<server>_<tool>`.
 export const visorTool = (title: string) => {
   const name = title.startsWith(`${AGENT_MCP_SERVER}_`)
@@ -64,7 +63,6 @@ const visorCall = (step: ToolStep) => {
     default: {
       const name = visorTool(step.title);
 
-      // oxlint-disable-next-line visor/comments
       // agy nests what an MCP call was called with under `arguments`.
       return name
         ? { name, args: JsonObjectSchema.safeParse(input.arguments).data ?? input }

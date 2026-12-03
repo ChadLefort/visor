@@ -85,8 +85,6 @@ export const refreshCouncils = (client: QueryClient) =>
 export const subagentFileId = (file: Pick<SubagentFile, 'folder' | 'name'>) =>
   `${file.folder}/${file.name}`;
 
-// oxlint-disable-next-line visor/comments
-/** A council's, which never reads as a subagent's while no subagent directory is named `council`. */
 export const councilFileId = (file: Pick<CouncilFile, 'folder' | 'file'>) =>
   `council/${file.folder}/${file.file}`;
 

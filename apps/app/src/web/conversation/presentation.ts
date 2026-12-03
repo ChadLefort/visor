@@ -1,13 +1,8 @@
 import { getFiletypeFromFileName } from '@pierre/diffs';
-import { readAskedQuestion } from '@visor/shared/agents/ask-question';
+import { askMode, readAskedQuestion } from '@visor/shared/agents/ask-question';
 import type { AskedQuestion } from '@visor/shared/agents/ask-question';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
-import {
-  callLabel,
-  mcpToolParts,
-  TOOL_NAMES,
-  toolDisplayInfo,
-} from '@visor/shared/tools/tool-catalog';
+import { callLabel, mcpToolParts, TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
 import { stageNameOf } from '@visor/shared/types';
 import type { Message, TicketStage } from '@visor/shared/types';
 import { JsonObjectSchema, MAX_PARSE_LENGTH } from '@visor/shared/wire';
@@ -19,6 +14,7 @@ import { skillDocument } from './messages/skill-presentation';
 import type { Yaml } from './messages/skill-presentation';
 import { standsAlone } from './tools/tool-batches';
 import {
+  callArguments,
   commandParts,
   editStats,
   failureLine,
@@ -115,7 +111,7 @@ const toolNote = (name: string, fields: Fields, text: string, error: boolean) =>
     return short(failureLine(text));
   }
 
-  if (name !== TOOL_NAMES.stage_report || typeof fields.outcome !== 'string') {
+  if (name !== TOOL_NAMES.stage || typeof fields.outcome !== 'string') {
     return '';
   }
 
@@ -124,10 +120,7 @@ const toolNote = (name: string, fields: Fields, text: string, error: boolean) =>
 
 const SUBJECT_FIELDS = ['path', 'skill', 'url', 'command', 'stage', 'question', 'query', 'prompt'];
 
-const STAGE_TOOLS: ReadonlySet<string> = new Set([
-  TOOL_NAMES.stage_report,
-  TOOL_NAMES.return_to_stage,
-]);
+const STAGE_TOOLS: ReadonlySet<string> = new Set([TOOL_NAMES.stage]);
 
 const toolSubject = (name: string, fields: Fields, stages: readonly TicketStage[]) => {
   const subject = SUBJECT_FIELDS.map((field) => fields[field]).find(
@@ -163,10 +156,10 @@ const lineNumber = (value: unknown) =>
 type ToolRoles = { terminal: boolean; reading: boolean; writing: boolean; editing: boolean };
 
 const toolRoles = (name: string, isSkill: boolean): ToolRoles => ({
-  terminal: toolDisplayInfo(name)?.role === 'command',
-  reading: toolDisplayInfo(name)?.role === 'read' && !isSkill,
-  writing: toolDisplayInfo(name)?.role === 'write',
-  editing: toolDisplayInfo(name)?.role === 'edit',
+  terminal: toolInfo(name)?.role === 'command',
+  reading: toolInfo(name)?.role === 'read' && !isSkill,
+  writing: toolInfo(name)?.role === 'write',
+  editing: toolInfo(name)?.role === 'edit',
 });
 
 type FileViewOptions = {
@@ -263,7 +256,7 @@ export const openQuestion = (activity: Message[]): Question | undefined => {
     // A background subagent's report doesn't answer the owner's question.
     (item) =>
       (item.role === 'user' && item.source !== 'agent') ||
-      (item.toolName === TOOL_NAMES.ask_question && !item.error),
+      (askMode(item) === 'waiting' && !item.error),
   );
 
   if (message?.role !== 'tool') {
@@ -282,10 +275,14 @@ const assistantText = (message: Message | undefined) =>
 // the same turn.
 const placeAttachments = (messages: Message[]) => {
   const output: Message[] = [];
+  const called = callArguments(messages);
   let held: Message[] = [];
 
   for (const message of messages) {
-    if (finishedAttachment(message) && !assistantText(output.at(-1))) {
+    if (
+      finishedAttachment(message, called.get(message.toolCallId ?? '')) &&
+      !assistantText(output.at(-1))
+    ) {
       held.push(message);
       continue;
     }
@@ -306,8 +303,11 @@ const placeAttachments = (messages: Message[]) => {
   return [...output, ...held];
 };
 
-const answers = (message: Message) =>
-  assistantText(message) || (message.role === 'tool' && !message.error && standsAlone(message));
+const answers = (message: Message, called: ReturnType<typeof callArguments>) =>
+  assistantText(message) ||
+  (message.role === 'tool' &&
+    !message.error &&
+    standsAlone(message, called.get(message.toolCallId ?? '')));
 
 export const withEmptyTurnNotice = (activity: Message[], settled: boolean): Message[] => {
   if (!settled) {
@@ -317,7 +317,11 @@ export const withEmptyTurnNotice = (activity: Message[], settled: boolean): Mess
   const start = activity.findLastIndex((message) => message.role === 'user' && !message.shell);
   const asked = activity[start];
 
-  if (!asked || asked.source || activity.slice(start + 1).some(answers)) {
+  if (
+    !asked ||
+    asked.source ||
+    activity.slice(start + 1).some((message) => answers(message, callArguments(activity)))
+  ) {
     return activity;
   }
 

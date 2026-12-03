@@ -160,9 +160,6 @@ test("a project's AGENTS.md is in every conversation there, and a directory's jo
 
   const [first, second] = requests.map(({ sections }) => sections.map(([key]) => key));
 
-  // oxlint-disable-next-line visor/comments
-  // The project's own come first, with the directories' place held from the start, so the directory's
-  // file arrives as that one section rather than every section again.
   expect(first?.slice(0, 2)).toEqual(['project_instructions', 'folder_instructions']);
   expect(second?.slice(first?.length)).toEqual(['folder_instructions']);
   expect(requests[1]?.sections.at(-1)?.[1]).toContain('From packages/ui/AGENTS.md:\n\nUI-RULES');
@@ -185,7 +182,11 @@ test("a subagent gets the project's instructions too, working in the same direct
 
   const answers = [
     fauxAssistantMessage(
-      fauxToolCall('delegate', { role: 'investigator', assignment: 'Look around.' }),
+      fauxToolCall('hand_off', {
+        action: 'subagent',
+        role: 'investigator',
+        prompt: 'Look around.',
+      }),
       { stopReason: 'toolUse' },
     ),
     fauxAssistantMessage('Nothing to report.'),

@@ -382,9 +382,6 @@ const desktopHere = ({ listeners }: PushState) =>
 
 const leads = ({ options }: PushState) => !options.link?.forward();
 
-// oxlint-disable-next-line visor/comments
-// A Visor that leads hands notices on to the other Macs' desktop apps, so it reads its dashboard
-// while any of them listens, even with nothing of its own to send to.
 const hears = async (state: PushState) =>
   audience(state) || (leads(state) && (await linkedDesks(state)).some((desk) => desk.visor));
 
@@ -401,9 +398,7 @@ type Told = { where: string; teller: 'Visor' | 'Rex' };
 type Sender = { url: string; name: string; told: boolean };
 
 // oxlint-disable-next-line visor/comments
-// The phone waits only for a Mac that took the notice while the owner was at it: this Mac's
-// desktop app, the sender's (it says so as it forwards), or one the leader handed it to and that
-// answered in time. Rex tells the owner only about panes on its own Mac, and never through Visor.
+// Rex tells the owner only about panes on its own Mac, and never through Visor.
 const whoTells = async (
   state: PushState,
   notice: ShownNotice,
@@ -450,9 +445,6 @@ const selfOf = ({ options }: PushState) => options.link?.self?.() ?? '';
 
 type NoticeRef = PushCleared['notices'][number];
 
-// oxlint-disable-next-line visor/comments
-// Each Visor names a notice by its tag when it's its own, and by where it came from and its tag
-// when a linked one sent it, as its phones, browsers and desktop app all show it.
 const localId = (state: PushState, { origin, tag }: NoticeRef) =>
   origin === selfOf(state) ? tag : `${origin} ${tag}`;
 
@@ -467,9 +459,6 @@ const refOf = async (state: PushState, id: string): Promise<NoticeRef> => {
 
 const CLEARED_KEEP_MS = 24 * 60 * 60_000;
 
-// oxlint-disable-next-line visor/comments
-// Kept with the push settings, so a notice shown before a restart still clears when it's handled,
-// and a phone coming to the front still hears what was cleared before it.
 const remember = async (state: PushState, ids: string[], now: number) => {
   const gone = new Set(ids);
 
@@ -499,9 +488,7 @@ const showing = async (state: PushState, tags: string[]) => {
 type ClearedBy = { instance?: string; device?: string };
 
 // oxlint-disable-next-line visor/comments
-// A silent push the phone wakes for, sealed like an alert since the ids name chats and tickets; a
-// phone that said it dismissed them hears nothing back. iOS may hold silent pushes back, so the app
-// also asks what was cleared as it comes to the front.
+// iOS may hold silent pushes back, so the app also asks what was cleared as it comes to the front.
 const quietPhones = async (
   state: PushState,
   batches: Omit<ApnsBackgroundContent, 'exp'>[],
@@ -546,9 +533,6 @@ const inTurn = (state: PushState, work: () => Promise<void>) => {
 const hasPhones = (state: PushState) =>
   Boolean(apnsRelayOf(state)) && state.config.apnsDevices.length > 0;
 
-// oxlint-disable-next-line visor/comments
-// The count rides on the cleared push; the phone that dismissed hears nothing back, so it gets the
-// count alone, and only when it moved.
 const clearPhones = (state: PushState, ids: string[], except?: string) =>
   inTurn(state, async () => {
     if (!hasPhones(state)) return;
@@ -573,7 +557,6 @@ const clearPhones = (state: PushState, ids: string[], except?: string) =>
     ]);
   });
 
-// oxlint-disable-next-line visor/comments
 // iOS keeps the count the last push carried, so a change nothing else brings goes as a silent push.
 const syncBadge = (state: PushState) =>
   inTurn(state, async () => {
@@ -587,9 +570,6 @@ const syncBadge = (state: PushState) =>
     await quietPhones(state, [{ badge }], () => true);
   });
 
-// oxlint-disable-next-line visor/comments
-// The one place a notice ends: it closes on every page here, and goes on to the other instances,
-// which close it on theirs, so dismissing it anywhere dismisses it everywhere.
 const clear = async (state: PushState, notices: NoticeRef[], by: ClearedBy = {}) => {
   if (!notices.length) return;
 
@@ -622,8 +602,6 @@ const notify = async (state: PushState, said: PushNotice, dashboard?: Dashboard)
   const notice = masked(said);
   const told = await heldAtDesk(state, notice);
 
-  // oxlint-disable-next-line visor/comments
-  // The instance that leads still hears of it, to hand it on to the other Macs' desktop apps.
   if (told) {
     if (told.teller === 'Visor') await forward(state, notice, true);
 
@@ -647,14 +625,8 @@ const notify = async (state: PushState, said: PushNotice, dashboard?: Dashboard)
   ]);
 };
 
-// oxlint-disable-next-line visor/comments
-// A run that began while the owner was at a Mac starts its Live Activity once they leave, which
-// this often is soon enough.
 const DESK_RECHECK_MS = 30_000;
 
-// oxlint-disable-next-line visor/comments
-// Live Activities follow their conversations even while the owner has them open, so one is there
-// once the app closes; only a start, which alerts, waits for the owner to be away from the desk.
 type Looked = { dashboard: Dashboard; linked: LinkedNow; now: number; quiet: ReadonlySet<string> };
 
 const syncActivities = async (state: PushState, { dashboard, linked, now, quiet }: Looked) => {
@@ -772,8 +744,7 @@ const readAgainAt = (dashboard: Dashboard, now: number, external: boolean) =>
 const heldNow = ({ options }: PushState) => JSON.stringify(options.link?.held?.() ?? {});
 
 // oxlint-disable-next-line visor/comments
-// A linked instance that misses one brief call usually answers the next, so what it last said
-// stands in for a while rather than ending its runs in the activity and starting them again.
+// A linked instance that misses one brief call usually answers the next, so its last answer stands this long.
 const LINKED_HOLD_MS = 2 * 60_000;
 
 const holding = (state: PushState, linked: LinkedNow, now: number): LinkedNow => {
@@ -1037,17 +1008,12 @@ const setApnsEnabled = async (state: PushState, enabled: boolean) => {
   return view(state);
 };
 
-// oxlint-disable-next-line visor/comments
-// What the pages, phones and other Macs say of notices: what's open, what they took, what they
-// dismissed, and what a linked instance cleared or hands on.
 const pagesAndMacs = (state: PushState) => ({
   presence: (report: PushPresence) => {
     const before = [...state.presence.viewing()].join(' ');
 
     state.presence.report(report);
 
-    // oxlint-disable-next-line visor/comments
-    // Opening what a notice is about clears it, which only a fresh read of the dashboard sees.
     if ([...state.presence.viewing()].join(' ') !== before) state.read = undefined;
   },
   dismissed: (input: PushDismissed) => dismissed(state, input),

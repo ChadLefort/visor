@@ -2,8 +2,8 @@ import { readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 // oxlint-disable-next-line visor/comments
-// Chromium falls back to en-US, its own language, when it has no strings for the user's, so only
-// English ships. The gendered directories hold the forms it picks when macOS sets a term of address.
+// Chromium falls back to en-US when it has no strings for the user's language. The gendered
+// directories hold the forms Chromium picks when macOS sets a term of address.
 const ENGLISH = /^en(?:_(?:FEMININE|MASCULINE|NEUTER))?\.lproj$/;
 
 export const keepEnglishLocales = async (framework: string) => {

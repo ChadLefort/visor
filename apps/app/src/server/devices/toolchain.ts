@@ -5,7 +5,6 @@ import { capture } from '~/server/processes/capture';
 import { homeDirectory } from '~/server/runtime/home';
 
 export type DeviceToolchain = {
-  // oxlint-disable-next-line visor/comments
   /** The Xcode developer directory, even when `xcode-select` points at the Command Line Tools. */
   developerDir?: string;
   xcodeProblem?: string;

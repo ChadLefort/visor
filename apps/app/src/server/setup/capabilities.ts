@@ -8,9 +8,6 @@ import { toolCatalog } from '~/server/runtime/tool-settings';
 import type { ReadSettings } from '~/server/settings/repository';
 import { readSkills, skillInfo } from '~/server/skills/catalog';
 
-// oxlint-disable-next-line visor/comments
-// What Settings can turn on and off: every tool, the skills directory and which web keys exist. A
-// skill is bundled when the app carries one by its name, as setup sees it; a checkout carries none.
 export const createCapabilitiesReader =
   (
     {

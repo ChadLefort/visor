@@ -44,8 +44,6 @@ export const useCodeDirectory = (enabled = true) => {
   const [view] = useDashboardView();
   const [key] = useSelectedTicket();
   const search: { folder?: string; project?: string } = useSearch({ strict: false });
-  // oxlint-disable-next-line visor/comments
-  // Other views keep the Code view's search when the owner moves on, so only it reads the directory.
   const viewing = view === 'code' ? search.folder : undefined;
   const directories = useQuery({ ...codeDirectoriesOptions, enabled });
   const remembered = useStore(workspace, (state) => state.folder);

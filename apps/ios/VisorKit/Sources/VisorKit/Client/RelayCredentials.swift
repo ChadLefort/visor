@@ -24,10 +24,6 @@ public struct RelayCredentials {
     kept.map { PushRelay.renews(issuedAt: $0.issuedAt, now: now) } ?? true
   }
 
-  // oxlint-disable-next-line visor/comments
-  /// The credential to hand Visor for `token`: the kept one until it's due, then a new one from
-  /// `attest`, or the kept one still when that fails. `renew`, after the relay refused the kept one,
-  /// asks for a new one outright, and leaves the kept one due should that fail.
   public func credential(
     relay: URL, token: String, environment: String, renew: Bool, now: Date = .now,
     attest: () async throws -> String

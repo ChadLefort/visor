@@ -279,9 +279,6 @@ const FileSurface: FC<FileSurfaceProps> = ({ directory, file, isPlaceholder, edi
   const inApp = useStore(editorSettings, ({ inApp }) => inApp);
   const { theme } = useSyntaxTheme();
 
-  // oxlint-disable-next-line visor/comments
-  // While the next file loads this is still the last one, and it might be from another directory, so
-  // it mustn't open under this one's name.
   if (editor && isPlaceholder) return <CodeFileSkeleton label="Opening the file" editor />;
 
   if (editor) {

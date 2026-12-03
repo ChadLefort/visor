@@ -65,8 +65,6 @@ const STATUS: Record<string, CodeStatus> = {
 
 type Indexed = {
   root: string;
-  // oxlint-disable-next-line visor/comments
-  /** What `root` was when it was indexed, so a directory replaced since isn't answered for. */
   identity: string | undefined;
   finder: CodeIndex;
   files?: CodeTreeFile[];
@@ -74,7 +72,7 @@ type Indexed = {
   paths?: { files: CodeTreeFile[]; set: Set<string> };
   statusAt?: number;
   // oxlint-disable-next-line visor/comments
-  /** The empty directories last found, and when, since the watcher only reports files. */
+  /** The watcher reports only files, so empty directories need a walk. */
   empties?: { at: number; folders: string[] };
   walking?: Promise<string[]>;
   changes: ReturnType<typeof createChangeHub>;
@@ -118,7 +116,6 @@ const lineMatch = (match: GrepMatch): CodeLineMatch => ({
 
 type IndexOptions = { timing: WatchTiming; open: OpenCodeIndex };
 
-// oxlint-disable-next-line visor/comments
 // Git reports real paths, so a directory behind a symlink is indexed where it really is.
 const openIndex = async (
   directory: string,
@@ -174,8 +171,6 @@ const openIndex = async (
 
   const heard = (events: WatchEvent[]) => {
     entry.files = undefined;
-    // oxlint-disable-next-line visor/comments
-    // A change to .gitignore, or a file in a directory that was empty, changes those too.
     entry.empties = undefined;
     entry.walking = undefined;
     entry.changes.note(events);
@@ -429,8 +424,6 @@ const isOrHolds = (entry: string, path: string) => entry === path || entry.start
 const holdsListed = (entry: Indexed, path: string) =>
   listing(entry).some((file) => isOrHolds(file.path, path));
 
-// oxlint-disable-next-line visor/comments
-// A file, or a directory holding one or an empty directory, so nothing here reaches what Git ignores.
 const requireEntry = async (entry: Indexed, path: string) => {
   if (listing(entry).some((file) => isOrHolds(file.path, path))) return;
 
@@ -478,14 +471,9 @@ const replaceListed = async (
   return results;
 };
 
-// oxlint-disable-next-line visor/comments
-// Still the directory it indexed, rather than something renamed into its place since.
 const sameDirectory = async (entry: Indexed, directory: string) =>
-  (await realpath(directory).catch(
-    () =>
-      // oxlint-disable-next-line visor/comments
-      /* A directory that no longer resolves cannot reuse the old index. */ undefined,
-  )) === entry.root && (await directoryIdentity(entry.root)) === entry.identity;
+  (await realpath(directory).catch(() => undefined)) === entry.root &&
+  (await directoryIdentity(entry.root)) === entry.identity;
 
 export type CodeFinderOptions = {
   limit?: number;
@@ -496,8 +484,6 @@ export type CodeFinderOptions = {
   trashHome?: string;
 };
 
-// oxlint-disable-next-line visor/comments
-/** One FFF index per directory, shared by the Code view and the agent. The least recently used close first. */
 export const createCodeFinders = ({
   limit = OPEN_LIMIT,
   timing = WATCH_TIMING,
@@ -510,9 +496,6 @@ export const createCodeFinders = ({
   const indexes: OpenIndexes = new LRUCache({ max: limit, dispose: closeIndex });
   let closed = false;
 
-  // oxlint-disable-next-line visor/comments
-  // Reads and writes go through the directory the index is of, so one replaced by a symlink or another
-  // directory since gets an index of its own before anything in it is listed, read or written.
   const index = async (directory: string) => {
     const indexing = indexDirectory(indexes, directory, options);
     const entry = await indexing;
@@ -582,8 +565,6 @@ export const createCodeFinders = ({
 
       await requireEntry(entry, from);
 
-      // oxlint-disable-next-line visor/comments
-      // Only files are listed, so an empty directory's move has nothing to show.
       const files = holdsListed(entry, from);
 
       await moveCodeEntry(directory, from, to);

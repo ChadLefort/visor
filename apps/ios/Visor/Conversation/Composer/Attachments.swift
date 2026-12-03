@@ -286,8 +286,7 @@ struct PickedMovie: Transferable {
   }
 
   // oxlint-disable-next-line visor/comments
-  // The picker's copy goes once it's handed over, so keep one, in its own directory under its own name and
-  // container, mp4 or mov.
+  // The picker deletes its copy once it's handed over.
   static func keep(_ file: URL) throws -> PickedMovie {
     let directory = FileManager.default.temporaryDirectory.appending(path: "picked-\(UUID().uuidString)")
 

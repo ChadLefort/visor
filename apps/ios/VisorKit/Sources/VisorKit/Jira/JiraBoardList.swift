@@ -30,8 +30,6 @@ public struct JiraBoardList: Decodable, Sendable, Hashable {
   }
 
   public let boards: [JiraBoardSummary]
-  // oxlint-disable-next-line visor/comments
-  /// False when Jira has more boards than one read lists, so finding one searches Jira.
   public let complete: Bool
   public let failed: [String]?
 

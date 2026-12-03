@@ -70,7 +70,6 @@ const leaves = (value: unknown): { block: string; rect: Node['rect'] }[] => {
   return at.block_id ? [{ block: at.block_id, rect: at.rect }] : [];
 };
 
-// oxlint-disable-next-line visor/comments
 // Rex names an unlabelled window or block from its ID, like "Window 89abcdef", which says nothing to read.
 const ownLabel = (kind: 'Window' | 'Block', id: string | null, label = '') =>
   label === `${kind} ${id?.slice(-8)}` ? '' : label;

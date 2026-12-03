@@ -136,9 +136,9 @@ it('reads a profile saved before there were several workflows as the default and
   expect(workflowLookup(read)('research-only').stages).toEqual(RESEARCH_ONLY_WORKFLOW.stages);
 });
 
-it('reads a tool turned off under its old name as the tool that took it over', () => {
-  expect(
-    readStoredSettings({ disabledTools: ['cron_run', 'cron_list', 'bash', 'todo_add'] })
-      .disabledTools,
-  ).toEqual(['cron', 'bash', 'todos']);
+it('keeps a turned-off tool Visor no longer has', () => {
+  expect(readStoredSettings({ disabledTools: ['gone_tool', 'bash'] }).disabledTools).toEqual([
+    'gone_tool',
+    'bash',
+  ]);
 });

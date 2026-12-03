@@ -30,6 +30,7 @@ import type { WorkflowMode } from '@visor/shared/workflow/workflow-policy';
 
 import { isArchived } from '~/server/archive/archive';
 import type { OwnerPrincipal } from '~/server/auth/principal';
+import { STAGED_TOOLS } from '~/server/chats/scope';
 import type { ChatScopes } from '~/server/chats/scope';
 import { readTicket } from '~/server/conversations/tickets';
 import { CouncilDoc } from '~/server/council/documents';
@@ -42,6 +43,7 @@ import type { StoredRun } from '~/server/orchestration/documents';
 import { splitStageNote } from '~/server/orchestration/stages';
 import { PlanningSourcesSchema } from '~/server/planning/sources';
 import type { FeatureContext } from '~/server/runtime/feature-context';
+import { offerTools } from '~/server/runtime/offer-tools';
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 import type { Workspaces } from '~/server/workspaces/managed';
 
@@ -140,18 +142,18 @@ const whereToEdit = (mode: Ticket['workspaceMode'], plainDirectory?: true) => {
 };
 
 const SPLIT_GUIDANCE =
-  'When the owner asks to start runs for parts of the work, to spin one off, or to split it into runs, propose them by calling `run` with `start`, loaded with tool_search: each run is a conversation of its own, in its own worktree when it has a project, that follows its own workflow and stops after the stage its line says, then reports back here. This chat stays a chat. When work clearly comes apart and they haven\'t asked, end your turn with `suggest_replies` and a question like "Split this into 3 runs?" instead. Nothing starts until the owner presses Start.';
+  'When the owner asks to start runs for parts of the work, to spin one off, or to split it into runs, propose them by calling `run` with `start`, loaded with tool_search: each run is a conversation of its own, in its own worktree when it has a project, that follows its own workflow and stops after the stage its line says, then reports back here. This chat stays a chat. When work clearly comes apart and they haven\'t asked, end your turn with `ask`, `waiting: false` and a question like "Split this into 3 runs?" instead. Nothing starts until the owner presses Start.';
 
 const splitsHere = (chat: Pick<StoredItem, 'origin' | 'sandboxed' | 'runOf' | 'readOnly'>) =>
   chat.origin !== 'agent' && !chat.sandboxed && !chat.readOnly && !chat.runOf;
 
 const chatInstructions = (mode: Ticket['workspaceMode'], splits: boolean, plainDirectory?: true) =>
   [
-    'This is an open conversation with the owner, without workflow stages. Never call `stage_report`.',
+    'This is an open conversation with the owner, without workflow stages. Never call `stage`.',
     whereToEdit(mode, plainDirectory),
     !plainDirectory &&
       'Create worktrees only with `prepare_workspace`, not with git or `visor` yourself, so the owner sees their diff in the app. Manage their services as its report says.',
-    'When the work concerns a Jira ticket, call `link` with kind `ticket` and its key as `target`. After you open a pull request, call `link` with kind `pull_request` and its URL as `target`. Use `link` with kind `url` or `container` for other URLs or Docker names; optional `title` labels them and `remove: true` removes them. Managed services and containers appear automatically. The owner sees these links beside the conversation.',
+    'When the work concerns a Jira ticket, call `link` with kind `ticket` and its key as `target`. After you open a pull request, call `link` with kind `pull_request` and its URL as `target`, and use kind `url` or `container` for other URLs or Docker names. The owner sees these links beside the conversation.',
     ARTIFACT_GUIDANCE,
     splits && SPLIT_GUIDANCE,
   ]
@@ -406,6 +408,8 @@ const createItem = async (
       ...(general ? generalScope(options.scopes, input.origin) : options.scopes.work),
       ...admissionInstructions(input, splits),
     });
+
+    if (!isChat(input)) await offerTools(tx, conversation.id, STAGED_TOOLS);
 
     if (agent.fast) (await tx.doc(FastDoc, conversation.id)).on = true;
 
@@ -1060,6 +1064,7 @@ const startStages = async (
       instructions: null,
       ...(general ? options.scopes.work : {}),
     });
+    await offerTools(tx, conversation.id, STAGED_TOOLS);
 
     return { ticket: await readTicket(tx, conversation.id, workflowOf), kind: staged };
   }, options.context);

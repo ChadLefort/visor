@@ -21,8 +21,7 @@ const ChatDirectoryDoc = defineDoc<{ folder?: string }>({
 });
 
 // oxlint-disable-next-line visor/comments
-// A profile copied from another computer, like the Mac's onto Tower, brings general chats that
-// still work in that computer's chats directory. They move to this one's.
+// A profile copied from another computer brings general chats still in that computer's chats directory.
 export const relinkGeneralChats = async (
   harness: Harness,
   root: Conversation,

@@ -314,9 +314,6 @@ it('renders real owner metadata, each section on its page, and honest saved vers
   expect(workflow).not.toContain('type="password"');
   expect(workflow).not.toContain('name="database"');
 
-  // oxlint-disable-next-line visor/comments
-  // The agents directory sits with the subagents it feeds (the skills directory is on the Skills tab of
-  // Tools, skills and MCP), and ports stay under Advanced.
   const instructions = await renderPage(owner, { section: 'instructions' });
 
   expect(instructions).toContain('name="agentsRoot"');

@@ -53,13 +53,9 @@ extension View {
   }
 }
 
-// oxlint-disable-next-line visor/comments
-// The system's drag rather than a hold of our own, so holding still opens the row's context menu and
-// moving from there lifts the pane out, as on the Home Screen. The overlay is the drop destination.
 extension AppModel {
   // oxlint-disable-next-line visor/comments
-  // Both the drop and the drag's own end call this, in whichever order the system sends them, and the
-  // first one moves the pane.
+  // The system sends the drop and the drag's end in either order.
   func endPaneMove(dropped: Bool) {
     guard let mover = paneMove else { return }
 
@@ -235,8 +231,6 @@ struct RexPaneMoveView: View {
   private func strip(_ session: RexSessions.Session) -> some View {
     let move = mover.move
 
-    // oxlint-disable-next-line visor/comments
-    // The strip keeps its place while it has nothing to say, so letting go there still puts the pane back.
     return HStack(spacing: 12) {
       if let move {
         if let tiles = session.layout(after: move, of: mover.block) {

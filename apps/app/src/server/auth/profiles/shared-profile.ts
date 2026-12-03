@@ -18,13 +18,9 @@ import { prepareLocalProfile } from './prepared-profile';
 const deviceCredentialPath = (credentials: string, canonicalDatabase: string) =>
   join(credentials, `${hashKey(canonicalDatabase)}.json`);
 
-// oxlint-disable-next-line visor/comments
-// Every profile on this machine keeps its device key in the shared profile's credentials directory.
 export const sharedDeviceCredential = (canonicalDatabase: string) =>
   deviceCredentialPath(sharedProfilePaths().credentials, canonicalDatabase);
 
-// oxlint-disable-next-line visor/comments
-// The profile's private directory and its credentials directory, owned by this user and nobody else.
 const privateProfileRoot = async (path: string) => {
   if (!isAbsolute(path) || /\p{Cc}/u.test(path)) {
     throw new Error('Shared profiles require an absolute private directory.');

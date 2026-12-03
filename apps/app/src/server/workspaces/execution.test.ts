@@ -141,7 +141,7 @@ test('host tools stay on the host, mixed scripts require separate calls, and oth
     "sh -lc 'git status && bun test'",
   ]) {
     await expect(prepare(execution(command), api, BACKGROUND_CONTEXT)).rejects.toThrow(
-      'separate bash calls',
+      'separate shell calls',
     );
   }
 

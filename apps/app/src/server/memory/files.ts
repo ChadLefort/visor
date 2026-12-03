@@ -36,8 +36,6 @@ type Place = { path: string; limit: number; name: string };
 
 const isFile = (id: string): id is MemoryFile => Object.hasOwn(NAMES, id);
 
-// oxlint-disable-next-line visor/comments
-// A project's directory is named for it, with a hash of its path so two of one name stay apart.
 const projectDirectory = (project: string) => {
   const name =
     basename(project)
@@ -83,8 +81,7 @@ const writeMemoryFile = async ({ path, limit, name }: Place, text: string) => {
 };
 
 // oxlint-disable-next-line visor/comments
-// The memory files read as their entries. Chats can change this directory, so a link is never
-// followed: one to a secret would put it in every prompt.
+// Chats can change this directory, so a link is never followed: one to a secret would land in every prompt.
 const readMemoryText = async (directory: string, file: string) => {
   try {
     const handle = await open(

@@ -31,9 +31,6 @@ export const seedProjects = (app: Application, paths: readonly string[]) =>
     for (const path of paths) projects[path] ??= { addedAt: new Date(0).toISOString() };
   }, BACKGROUND_CONTEXT);
 
-// oxlint-disable-next-line visor/comments
-// The temp directory tests make their directories in stands for the owner's home, so a project or directory
-// chat can be one of them, and nothing reaches the process's own home.
 const FIXTURE_HOME = realpathSync(tmpdir());
 
 /**

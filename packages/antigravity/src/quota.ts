@@ -21,7 +21,7 @@ const BucketSchema = z.object({
 const GroupSchema = z.object({ name: z.string(), buckets: z.array(BucketSchema) });
 
 // oxlint-disable-next-line visor/comments
-// What `agy usage --json` prints. A failed read has no `command`.
+// A failed `agy usage --json` read has no `command`.
 export const AgyUsageSchema = z.object({
   status: z.string(),
   command: z.optional(

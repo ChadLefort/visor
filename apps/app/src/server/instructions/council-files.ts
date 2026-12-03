@@ -87,8 +87,6 @@ const placeOf = ({ source, scope, path }: CouncilDirectory): SubagentDirectory =
   path,
 });
 
-// oxlint-disable-next-line visor/comments
-// Where it is through the directory as the owner set it, so a link in it is seen as one.
 const pathOf = (directory: CouncilDirectory, found: FoundCouncil) =>
   join(directory.path, `${found.file}.md`);
 

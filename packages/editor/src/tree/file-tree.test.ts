@@ -5,9 +5,6 @@ import { FileTree } from '@pierre/trees';
 import cases from './file-tree.fixtures.json';
 import { TREE_ROWS } from './rows';
 
-// oxlint-disable-next-line visor/comments
-// The rows the web's tree shows with every directory open, or for a search, as the iPhone's
-// `FileTree` in VisorKit lays them out from the same fixture.
 const rowsOf = ({
   paths,
   folders: directories = [],

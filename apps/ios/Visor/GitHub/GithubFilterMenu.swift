@@ -37,8 +37,6 @@ struct GithubFilterMenu: View {
     .accessibilityIdentifier("github-filters")
   }
 
-  // oxlint-disable-next-line visor/comments
-  // One value narrows nothing, so it's offered only while it's still chosen.
   @ViewBuilder
   private func values(
     _ title: String, _ values: [FilterOption], _ field: WritableKeyPath<GithubListFilter, Set<String>>

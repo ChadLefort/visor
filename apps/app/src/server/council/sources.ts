@@ -33,8 +33,6 @@ export type CouncilDependencies = FeatureContext & {
   install?: ((worktree: string, signal?: AbortSignal) => Promise<boolean>) | undefined;
 };
 
-// oxlint-disable-next-line visor/comments
-// A subagent directory with a mistake leaves councils with no subagents to name, not with no list.
 const agentsOf = async (
   dependencies: CouncilDependencies,
   scope: DefinitionScope,

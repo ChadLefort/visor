@@ -203,7 +203,7 @@ test('a cron run archives once it finishes cleanly, but not with a question or a
     fauxAssistantMessage('All clean.'),
     fauxAssistantMessage(
       [
-        fauxToolCall('ask_question', {
+        fauxToolCall('ask', {
           question: 'Which one?',
           options: [{ label: 'This' }, { label: 'That' }],
         }),
@@ -241,7 +241,7 @@ test('a continued cron chat archives again only when its latest run finishes cle
     fauxAssistantMessage('Clean again.'),
     fauxAssistantMessage(
       [
-        fauxToolCall('ask_question', {
+        fauxToolCall('ask', {
           question: 'Which one?',
           options: [{ label: 'This' }, { label: 'That' }],
         }),
@@ -293,7 +293,7 @@ test('a shipped chat waits while its question is unanswered', async () => {
   models.faux.setResponses([
     fauxAssistantMessage(
       [
-        fauxToolCall('ask_question', {
+        fauxToolCall('ask', {
           question: 'Which one?',
           options: [{ label: 'This' }, { label: 'That' }],
         }),

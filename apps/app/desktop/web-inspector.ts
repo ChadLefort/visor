@@ -1,9 +1,8 @@
 import { dlopen, FFIType, ptr } from 'bun:ffi';
 
 // oxlint-disable-next-line visor/comments
-// WebKit docks Web Inspector across the bottom of the inspected view's superview, which for a browser
-// tab is the window's whole content view. WebKit reads where it opens from this default. The argument
-// domain outranks the value the inspector saves when docked, and lives only in memory.
+// WebKit docks Web Inspector across the inspected view's superview, a tab's whole window. This
+// default sets where it opens; the argument domain outranks the saved value and lives only in memory.
 const STARTS_ATTACHED = '__WebInspectorPageGroupLevel1__.WebKit2InspectorStartsAttached';
 
 const load = () => {

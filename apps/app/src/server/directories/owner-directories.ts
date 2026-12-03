@@ -40,8 +40,7 @@ const refused = (message: string) => new WorkflowControlError('invalid-request',
 const outsideOf = (within: string) => `This Visor works only in directories inside ${within}.`;
 
 // oxlint-disable-next-line visor/comments
-// Real paths, so a link can't lead a chat into a directory the rules keep it out of. On macOS /etc
-// is really /private/etc, so both spellings count.
+// On macOS /etc is really /private/etc, so both spellings count.
 const realRules = async ({ home, profile, within }: DirectoryRules) => ({
   home: await realpath(home).catch(() => resolve(home)),
   profile: await realpath(profile).catch(() => resolve(profile)),
@@ -54,9 +53,6 @@ const realRules = async ({ home, profile, within }: DirectoryRules) => ({
   ],
 });
 
-// oxlint-disable-next-line visor/comments
-// Inside home, hidden directories and ~/Library hold settings and secrets; outside it, the system's
-// directories are off limits. Home itself, and anything holding it or Visor's data, never is one.
 const refusal = (directory: string, rules: Awaited<ReturnType<typeof realRules>>) => {
   if (contains(rules.profile, directory)) {
     return "That's Visor's own data directory, so nothing works there.";
@@ -90,8 +86,7 @@ const expand = (path: string, home: string) => {
 };
 
 // oxlint-disable-next-line visor/comments
-// Checked as written before anything on disk is looked at, so a path outside the one directory says
-// nothing about whether it's there. Its real path is checked again after, for links leading out.
+// Checked as written before touching the disk, so a path outside doesn't reveal whether it exists.
 const requireWithin = async (path: string, { home, within }: DirectoryRules) => {
   if (!within) return;
 

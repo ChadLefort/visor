@@ -45,7 +45,6 @@ self.addEventListener('push', (event) => {
     data: { url: text(data.url) }
   }));
 });
-// Opening or dismissing one here clears it on the owner's other devices.
 const dismissed = (event) => {
   const tag = text(event.notification.tag);
   if (!tag) return;

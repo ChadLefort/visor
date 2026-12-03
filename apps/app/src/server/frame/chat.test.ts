@@ -81,7 +81,7 @@ test("shows a linked instance's report in its place, under its name and badge, w
     chat,
     [
       { id: 'm1', role: 'user', text: '@glados @wheatley is the porch camera dark by sunset?' },
-      { id: 'm2', role: 'tool', text: '', toolName: 'start_chat', toolPhase: 'call' },
+      { id: 'm2', role: 'tool', text: '', toolName: 'hand_off', toolPhase: 'call' },
       report('r1', GLADOS, 'GLaDOS', 'Yes, from about **20 minutes** after sunset.'),
       { id: 'm3', role: 'user', text: 'A subagent says hello.', source: 'agent', agent: 'Scout' },
       report('r2', WHEATLEY, 'Wheatley', 'It was stopped there.'),

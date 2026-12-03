@@ -85,8 +85,6 @@ const seal = (text: string, pushKey: string) => {
 export const sealAlert = (content: ApnsAlertContent, pushKey: string) =>
   seal(fitted(content), pushKey);
 
-// oxlint-disable-next-line visor/comments
-// What a phone should take off its screen, sealed like an alert, since the ids name chats and tickets.
 export const sealBackground = (content: ApnsBackgroundContent, pushKey: string) =>
   seal(JSON.stringify(content), pushKey);
 

@@ -7,8 +7,7 @@ public indirect enum RexSplit: Equatable, Sendable {
   case split(Axis, ratio: Double, first: RexSplit, second: RexSplit)
 
   // oxlint-disable-next-line visor/comments
-  // Rex sends each pane's rectangle, not its split tree, so the tree is rebuilt from cuts that run
-  // across the whole area. Several cuts in one direction pair up around the one nearest the middle.
+  // Rex sends each pane's rectangle, not its split tree, so the tree is rebuilt from cuts across the whole area.
   public init?(tiling tiles: [(id: String, frame: CGRect)], in bounds: CGRect = RexSplit.whole) {
     if tiles.count == 1, let only = tiles.first {
       self = .pane(only.id)
