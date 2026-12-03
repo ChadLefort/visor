@@ -1,15 +1,10 @@
 import type { DiffLineAnnotation, FileDiffMetadata, SelectedLineRange } from '@pierre/diffs';
-import { CodeView, useWorkerPool, WorkerPoolContextProvider } from '@pierre/diffs/react';
+import { CodeView, useWorkerPool } from '@pierre/diffs/react';
 import type { CodeViewDiffItem, CodeViewHandle, CodeViewReactOptions } from '@pierre/diffs/react';
+import { DiffWorkerPool } from '@visor/editor/code-view/DiffWorkerPool';
 import { hashText } from '@visor/editor/code-view/hash-text';
-import {
-  HIGHLIGHT_OPTIONS,
-  markCodePreview,
-  METRICS,
-  WORKER_OPTIONS,
-} from '@visor/editor/code-view/pierre';
+import { markCodePreview, METRICS } from '@visor/editor/code-view/pierre';
 import { TreeResize } from '@visor/editor/code-view/TreeResize';
-import { WorkerSyntaxTheme } from '@visor/editor/code-view/worker';
 import { commentLocation } from '@visor/editor/comments/review';
 import { OpenInEditor } from '@visor/editor/open-in/OpenInEditor';
 import { cssVars } from '@visor/shared/appearance/css-vars';
@@ -363,10 +358,9 @@ const useTreeCommand = (fullScreen: boolean, tree: ReturnType<typeof useDiffTree
   );
 
 export const DiffBrowser: FC<DiffBrowserProps> = (props) => (
-  <WorkerPoolContextProvider poolOptions={WORKER_OPTIONS} highlighterOptions={HIGHLIGHT_OPTIONS}>
-    <WorkerSyntaxTheme />
+  <DiffWorkerPool>
     <DiffPanes {...props} />
-  </WorkerPoolContextProvider>
+  </DiffWorkerPool>
 );
 
 const showing = (ready: boolean, selected: boolean, drawable: boolean, pending: boolean) => ({

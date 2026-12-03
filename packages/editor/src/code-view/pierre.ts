@@ -1,17 +1,24 @@
 import { DEFAULT_CODE_VIEW_FILE_METRICS } from '@pierre/diffs';
 import type { WorkerInitializationRenderOptions, WorkerPoolOptions } from '@pierre/diffs/worker';
 import DiffWorker from '@pierre/diffs/worker/worker.js?worker';
+import type { SyntaxTheme } from '@visor/shared/appearance/themes';
+
+const diffPoolSize = () => {
+  const cores = typeof navigator === 'undefined' ? 4 : navigator.hardwareConcurrency || 4;
+
+  return Math.min(4, Math.max(2, Math.floor(cores / 2)));
+};
 
 export const WORKER_OPTIONS = {
   workerFactory: () => new DiffWorker(),
-  poolSize: 1,
+  poolSize: diffPoolSize(),
 } satisfies WorkerPoolOptions;
 
-export const HIGHLIGHT_OPTIONS = {
-  theme: 'dark-plus',
-  preferredHighlighter: 'shiki-js',
+export const highlightOptions = (theme: SyntaxTheme): WorkerInitializationRenderOptions => ({
+  theme,
+  preferredHighlighter: 'highlights',
   lineDiffType: 'word-alt',
-} satisfies WorkerInitializationRenderOptions;
+});
 
 // CodeView's own metrics move the drawn window a line at a time. The standalone file metrics move
 // it 50 lines at once, which a phone draws in one hitch as it scrolls into them. Lines are 23px, as

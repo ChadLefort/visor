@@ -6,13 +6,16 @@ import {
   parsePatchFiles,
   renderDiffWithHighlighter,
 } from '@pierre/diffs';
+import { isSupportedLanguage } from '@pierre/highlights';
+import { SYNTAX_THEMES } from '@visor/shared/appearance/themes';
 
 import {
   getHighlightLanguage,
   isBundledLanguage,
   withHighlightLanguage,
 } from './highlight-language';
-import { bundledLanguages, createHighlighter } from './shiki';
+import { highlightHtml, highlightTokens, themeForeground } from './highlights';
+import { HIGHLIGHT_LANGUAGES } from './languages';
 
 const patch = (name: string) => `diff --git a/${name} b/${name}
 --- a/${name}
@@ -26,7 +29,9 @@ const patch = (name: string) => `diff --git a/${name} b/${name}
 const parseFile = (name: string) => {
   const file = parsePatchFiles(patch(name), { throwOnError: true })[0]?.files[0];
 
-  if (!file) throw new Error('Expected a parsed fixture diff.');
+  if (!file) {
+    throw new Error('Expected a parsed fixture diff.');
+  }
 
   return file;
 };
@@ -37,52 +42,55 @@ const textContent = (node: TextTree): string =>
   node.value ?? node.children?.map(textContent).join('') ?? '';
 
 const checkBundledLanguages = async () => {
-  const highlighter = await createHighlighter({
-    langs: Object.keys(bundledLanguages),
-    themes: ['dark-plus'],
-  });
+  for (const language of HIGHLIGHT_LANGUAGES) {
+    expect(isSupportedLanguage(language)).toBe(true);
+    expect(isBundledLanguage(language)).toBe(true);
+  }
 
-  try {
-    expect(highlighter.getTheme('dark-plus').type).toBe('dark');
+  for (const language of ['typescript', 'tsx', 'python', 'rust', 'swift', 'bash', 'cpp', 'ruby']) {
+    const result = await highlightTokens('const value = 42', {
+      lang: language,
+      theme: 'dark-plus',
+    });
 
-    for (const language of Object.keys(bundledLanguages).filter(isBundledLanguage)) {
-      const result = highlighter.codeToTokens('const value = 42', {
-        lang: language,
-        theme: 'dark-plus',
-      });
+    expect(
+      result.tokens
+        .flat()
+        .map((token) => token.content)
+        .join(''),
+    ).toBe('const value = 42');
+  }
 
-      expect(
-        result.tokens
-          .flat()
-          .map((token) => token.content)
-          .join(''),
-      ).toBe('const value = 42');
-    }
+  const tokens = (
+    await highlightTokens('const value = 42', {
+      lang: 'typescript',
+      theme: 'dark-plus',
+    })
+  ).tokens.flat();
 
-    const tokens = highlighter
-      .codeToTokens('const value = 42', {
-        lang: 'typescript',
-        theme: 'dark-plus',
-      })
-      .tokens.flat();
+  expect(new Set(tokens.map((token) => token.color)).size).toBeGreaterThan(1);
+};
 
-    expect(new Set(tokens.map((token) => token.color)).size).toBeGreaterThan(1);
-  } finally {
-    highlighter.dispose();
+const checkThemes = async () => {
+  for (const [id] of SYNTAX_THEMES) {
+    const foreground = await themeForeground(id);
+    const result = await highlightTokens('const value = 42;', { lang: 'typescript', theme: id });
+
+    expect(foreground.toLowerCase()).toBe((result.fg ?? '').toLowerCase());
+    expect(new Set(result.tokens.flat().map((token) => token.color)).size).toBeGreaterThan(1);
   }
 };
 
 const checkPlainTextFallback = async () => {
-  const original = parseFile('example.cpp');
+  const original = parseFile('example.unrecognized');
   const file = withHighlightLanguage(original);
 
   expect(file).toEqual({ ...original, lang: 'text' });
-  expect(original.lang).not.toBe('text');
 
   const highlighter = await getSharedHighlighter({
     langs: [],
     themes: ['dark-plus'],
-    preferredHighlighter: 'shiki-js',
+    preferredHighlighter: 'highlights',
   });
 
   try {
@@ -121,26 +129,35 @@ describe('local diff highlighting', () => {
     ['init.lua', 'lua'],
     ['lib/main.dart', 'dart'],
     ['build.zig', 'zig'],
-    ['example.cpp', 'text'],
-    ['example.el', 'text'],
-    ['example.rb', 'text'],
+    ['example.cpp', 'cpp'],
+    ['example.rb', 'ruby'],
     ['unknown.unrecognized', 'text'],
   ])('%s uses %s', (name, language) => {
-    expect(getHighlightLanguage(parseFile(name))).toBe(language);
+    expect<string>(getHighlightLanguage(parseFile(name))).toBe(language);
   });
 
   test('unknown explicit languages and prototype names fall back safely', () => {
     const file = parseFile('example.ts');
 
-    expect(getHighlightLanguage({ ...file, lang: 'cpp' })).toBe('text');
+    expect(getHighlightLanguage({ ...file, lang: 'notalang' })).toBe('text');
     expect(getHighlightLanguage({ ...file, lang: 'constructor' })).toBe('text');
     expect(getHighlightLanguage({ ...file, lang: 'text' })).toBe('text');
   });
 
-  test(
-    'every bundled language and alias loads with the JavaScript engine and Dark Plus',
-    checkBundledLanguages,
-  );
+  test('every listed language is supported by @pierre/highlights', checkBundledLanguages);
+
+  test('every Visor syntax theme loads and resolves a foreground color', checkThemes);
+
+  test('highlightHtml wraps lines for CSS line counters and escapes HTML', async () => {
+    const html = await highlightHtml('const a = 1;\n<script>alert(1)</script>', {
+      lang: 'typescript',
+      theme: 'dark-plus',
+    });
+
+    expect(html.match(/class="line"/g)).toHaveLength(2);
+    expect(html).toContain('&lt;');
+    expect(html).not.toContain('<script>');
+  });
 
   test(
     'plain-text fallback preserves hunks, both sides, Unicode, and escaped markup',

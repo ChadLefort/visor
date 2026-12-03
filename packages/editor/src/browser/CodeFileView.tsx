@@ -1,14 +1,14 @@
 import { getFiletypeFromFileName } from '@pierre/diffs';
-import { CodeView, WorkerPoolContextProvider } from '@pierre/diffs/react';
+import { CodeView } from '@pierre/diffs/react';
 import type { CodeViewFileItem, CodeViewHandle, CodeViewReactOptions } from '@pierre/diffs/react';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FC, RefObject } from 'react';
 
+import { DiffWorkerPool } from '../code-view/DiffWorkerPool';
 import { hashText } from '../code-view/hash-text';
 import { isBundledLanguage } from '../code-view/highlight-language';
-import { HIGHLIGHT_OPTIONS, markCodePreview, METRICS, WORKER_OPTIONS } from '../code-view/pierre';
-import { WorkerSyntaxTheme } from '../code-view/worker';
+import { markCodePreview, METRICS } from '../code-view/pierre';
 
 import selectionCss from '../code-view/assets/review-selection.css?inline';
 import '../code-view/assets/diff.css';
@@ -72,8 +72,7 @@ const CodeSurface: FC<CodeSurfaceProps> = ({
   }, [view, path, line]);
 
   return (
-    <WorkerPoolContextProvider poolOptions={WORKER_OPTIONS} highlighterOptions={HIGHLIGHT_OPTIONS}>
-      <WorkerSyntaxTheme />
+    <DiffWorkerPool>
       <CodeView
         ref={view}
         className="diff-preview code-file"
@@ -83,7 +82,7 @@ const CodeSurface: FC<CodeSurfaceProps> = ({
         selectedLines={selection}
         onSelectedLinesChange={onSelect}
       />
-    </WorkerPoolContextProvider>
+    </DiffWorkerPool>
   );
 };
 

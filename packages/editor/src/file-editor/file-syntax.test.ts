@@ -1,21 +1,21 @@
 import { expect, test } from 'bun:test';
 
-import { Text } from '@codemirror/state';
+import { ChangeSet, Text } from '@codemirror/state';
 
-import { coloredText, seedOf, syntaxDecorations } from './file-syntax';
+import { changesToSyntaxEdits, seedOf, syntaxDecorations } from './file-syntax';
 import type { SyntaxLine } from './file-syntax';
 
-const ranges = (doc: Text, lines: SyntaxLine[], foreground = '#D4D4D4') => {
+const ranges = (doc: Text, lines: SyntaxLine[], foreground = '#D4D4D4', startLine = 0) => {
   const found: [string, string | undefined][] = [];
 
-  syntaxDecorations(doc, lines, foreground).between(0, doc.length, (from, to, value) => {
+  syntaxDecorations(doc, lines, foreground, startLine).between(0, doc.length, (from, to, value) => {
     found.push([doc.sliceString(from, to), value.spec.attributes?.style]);
   });
 
   return found;
 };
 
-test('colors each run where Shiki put it, across lines', () => {
+test('colors each run where the highlighter put it, across lines', () => {
   const doc = Text.of(['const a', 'return b']);
 
   expect(
@@ -52,6 +52,24 @@ test('leaves plain text unmarked, whatever case the theme writes its colors in',
     ['a', 'color:#9cdcfe'],
     ['1', 'color:#B5CEA8'],
   ]);
+});
+
+test('applies windowed runs at their starting line offset', () => {
+  const doc = Text.of(['line 0', 'const a = 1', 'return a']);
+
+  expect(
+    ranges(
+      doc,
+      [
+        [
+          [5, '#569CD6'],
+          [6, '#D4D4D4'],
+        ],
+      ],
+      '#D4D4D4',
+      1,
+    ),
+  ).toEqual([['const', 'color:#569CD6']]);
 });
 
 test('ignores lines a stale result has beyond the end of the document', () => {
@@ -91,11 +109,25 @@ test("reads the server's runs by their colors' places, the foreground first", ()
   });
 });
 
-test('sends at most the first half million characters to be colored', () => {
-  const small = Text.of(['const a = 1']);
-  const big = Text.of(Array.from({ length: 100_000 }, () => 'const value = 12345;'));
+test('converts CodeMirror changes into line and column edits for incremental tokenization', () => {
+  const doc = Text.of(['const a = 1;', 'return a;']);
 
-  expect(coloredText(small)).toBe('const a = 1');
-  expect(big.length).toBeGreaterThan(2_000_000);
-  expect(coloredText(big)).toHaveLength(500_000);
+  const changes = ChangeSet.of(
+    [
+      { from: 6, to: 7, insert: 'value' },
+      { from: 13, to: 19, insert: 'export\nreturn' },
+    ],
+    doc.length,
+  );
+
+  expect(changesToSyntaxEdits(doc, changes)).toEqual([
+    {
+      range: { start: { line: 0, character: 6 }, end: { line: 0, character: 7 } },
+      newText: 'value',
+    },
+    {
+      range: { start: { line: 1, character: 0 }, end: { line: 1, character: 6 } },
+      newText: 'export\nreturn',
+    },
+  ]);
 });

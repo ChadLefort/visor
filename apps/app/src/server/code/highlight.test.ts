@@ -58,8 +58,9 @@ test("colors a file's lines by its path, in the owner's theme, as compact runs",
   expect(highlight.background).toMatch(/^#[\da-f]{6}$/i);
   expect(highlight.lines[1]).toEqual([]);
   expect(runs.map((line) => line.map(({ text }) => text).join(''))).toEqual(SOURCE.split('\n'));
-  expect(runs[0]?.[0]?.text).toBe('import');
-  expect(runs[2]?.[0]).toEqual({ text: 'export', color: runs[0]?.[0]?.color });
+  expect(runs[0]?.[0]?.text.trim()).toBe('import');
+  expect(runs[2]?.[0]?.text.trim()).toBe('export');
+  expect(runs[2]?.[0]?.color).toBe(runs[0]?.[0]?.color);
   expect(runs[0]?.[0]?.color).not.toBe(highlight.colors[0]);
 });
 
@@ -88,7 +89,7 @@ test('a file comes with its colors in the theme it names, laid over its own text
   const highlight = 'text' in file ? file.highlight : undefined;
 
   expect(highlight?.theme).toBe('one-dark-pro');
-  expect(highlight && runsOver(SOURCE, highlight)[0]?.[0]?.text).toBe('import');
+  expect(highlight && runsOver(SOURCE, highlight)[0]?.[0]?.text.trim()).toBe('import');
 });
 
 test('a file not colored before is colored for it when there is time', async () => {
@@ -99,7 +100,7 @@ test('a file not colored before is colored for it when there is time', async () 
 });
 
 test('a file comes without colors when none are asked for, it is large or they take too long', async () => {
-  const long = { ...onDisk, text: `${SOURCE}\n`.repeat(2000) };
+  const long = { ...onDisk, text: `${SOURCE}\n`.repeat(4000) };
   const large = { ...onDisk, large: true as const };
   // Coloring always yields between slices, so text it hasn't seen can't be done before a zero wait.
   const slow = { ...onDisk, text: `${SOURCE}\n// not colored yet` };

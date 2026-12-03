@@ -1,8 +1,8 @@
 import { highlightLanguage } from '@visor/editor/code-view/highlight-language';
-import { codeToTokens } from '@visor/editor/code-view/shiki';
+import { createStreamTokenizer } from '@visor/editor/code-view/highlights';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import type { CodeFile } from '@visor/shared/code/code';
-import { CodeHighlightInputSchema } from '@visor/shared/code/highlight';
+import { CodeHighlightInputSchema, MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import type { CodeHighlight } from '@visor/shared/code/highlight';
 import { EDITOR_API_PATHS } from '@visor/shared/code/paths';
 import { Hono } from 'hono';
@@ -35,6 +35,7 @@ export const highlightTarget = ({ text, path = '', language, theme }: Highlighti
 // Recent answers by ETag, so a file opened again, or on another device, isn't colored twice. Bounded
 // by about how many bytes their runs take, since one large file outweighs many small ones.
 const recent = new Map<string, { runs: HighlightRuns; bytes: number }>();
+const inFlight = new Map<string, Promise<HighlightRuns>>();
 const RECENT_BYTES = 16 * 1024 * 1024;
 let recentBytes = 0;
 
@@ -45,32 +46,42 @@ const remember = (etag: string, runs: HighlightRuns) => {
   recentBytes += bytes;
 
   for (const [old, entry] of recent) {
-    if (recentBytes <= RECENT_BYTES) break;
+    if (recentBytes <= RECENT_BYTES) {
+      break;
+    }
 
     recent.delete(old);
     recentBytes -= entry.bytes;
   }
 };
 
-// About how much Shiki colors between pauses, a few milliseconds' work, so a large file never
-// holds up other requests and streams for long. Each slice is whole lines, and carries on from the
-// grammar's state at the end of the one before, so a string or comment across them stays one.
-const SLICE = 8000;
+const SLICE = 32_000;
 
 const slices = (text: string) => {
-  const lines = text.split('\n');
+  if (text.length <= SLICE) {
+    return [text];
+  }
+
   const found: string[] = [];
   let start = 0;
-  let size = 0;
 
-  for (const [at, line] of lines.entries()) {
-    size += line.length + 1;
+  while (start < text.length) {
+    const cut = start + SLICE;
 
-    if (size >= SLICE || at === lines.length - 1) {
-      found.push(lines.slice(start, at + 1).join('\n'));
-      start = at + 1;
-      size = 0;
+    if (cut >= text.length) {
+      found.push(text.slice(start));
+      break;
     }
+
+    const newline = text.indexOf('\n', cut);
+
+    if (newline < 0) {
+      found.push(text.slice(start));
+      break;
+    }
+
+    found.push(text.slice(start, newline + 1));
+    start = newline + 1;
   }
 
   return found;
@@ -81,17 +92,22 @@ const tokenize = async ({
   language,
   theme,
 }: Omit<Target, 'etag'>): Promise<HighlightRuns> => {
-  const colors: string[] = [];
-  const index = new Map<string, number>();
-  const lines: HighlightRuns['lines'] = [];
-  let background = '';
-  let grammarState: Awaited<ReturnType<typeof codeToTokens>>['grammarState'];
+  const { tokenizer, foreground, background } = await createStreamTokenizer({
+    lang: language,
+    theme,
+  });
 
-  const colorOf = (color = colors[0] ?? '') => {
+  const colors: string[] = [foreground];
+  const index = new Map<string, number>([[foreground.toLowerCase(), 0]]);
+  const lines: HighlightRuns['lines'] = [];
+
+  const colorOf = (color = foreground) => {
     const key = color.toLowerCase();
     const found = index.get(key);
 
-    if (found !== undefined) return found;
+    if (found !== undefined) {
+      return found;
+    }
 
     index.set(key, colors.length);
     colors.push(color);
@@ -99,19 +115,10 @@ const tokenize = async ({
     return colors.length - 1;
   };
 
-  for (const slice of slices(text)) {
-    const result = await codeToTokens(slice, {
-      lang: language,
-      theme,
-      ...(grammarState ? { grammarState } : {}),
-    });
-
-    if (!colors.length) colorOf(result.fg ?? '');
-
-    background = result.bg ?? '';
-    grammarState = result.grammarState;
-
-    for (const line of result.tokens) {
+  const pushLines = (
+    tokenLines: readonly (readonly { content: string; color?: string; fontStyle?: number }[])[],
+  ) => {
+    for (const line of tokenLines) {
       lines.push(
         line.map(({ content, color, fontStyle }): [number, number] | [number, number, number] =>
           fontStyle && Number(fontStyle) > 0
@@ -120,8 +127,17 @@ const tokenize = async ({
         ),
       );
     }
+  };
 
-    await Bun.sleep(0);
+  try {
+    for (const slice of slices(text)) {
+      pushLines(tokenizer.pushCode(slice));
+      await Bun.sleep(0);
+    }
+
+    pushLines(tokenizer.end());
+  } finally {
+    tokenizer.dispose();
   }
 
   return { background, colors, lines };
@@ -137,21 +153,31 @@ export const highlightCode = async (target: Target): Promise<CodeHighlight> => {
     return { language: target.language, theme: target.theme, ...known.runs };
   }
 
-  const runs = await tokenize({
-    text: target.text,
-    language: target.language,
-    theme: target.theme,
-  });
+  let running = inFlight.get(target.etag);
 
-  remember(target.etag, runs);
+  if (!running) {
+    running = tokenize({
+      text: target.text,
+      language: target.language,
+      theme: target.theme,
+    })
+      .then((runs) => {
+        remember(target.etag, runs);
+
+        return runs;
+      })
+      .finally(() => {
+        inFlight.delete(target.etag);
+      });
+    inFlight.set(target.etag, running);
+  }
+
+  const runs = await running;
 
   return { language: target.language, theme: target.theme, ...runs };
 };
 
-// Shiki colors about 700 characters a millisecond once a language is loaded, so a file this long takes
-// under 100 ms. Loading a language takes a few hundred the first time; the file opens without colors
-// then and keeps them for the next read.
-const QUICK_LENGTH = 60_000;
+const QUICK_LENGTH = MAX_HIGHLIGHT_LENGTH;
 const QUICK_WAIT_MS = 100;
 
 export const withQuickColors = async (
@@ -159,7 +185,9 @@ export const withQuickColors = async (
   theme: SyntaxTheme | undefined,
   waitMs = QUICK_WAIT_MS,
 ): Promise<CodeFile> => {
-  if (!theme || !('text' in file) || file.large || file.text.length > QUICK_LENGTH) return file;
+  if (!theme || !('text' in file) || file.large || file.text.length > QUICK_LENGTH) {
+    return file;
+  }
 
   const coloring = highlightCode(highlightTarget({ text: file.text, path: file.path, theme }));
 
@@ -176,7 +204,9 @@ const answer = async (c: Context<ApiEnv>, target: Target) => {
   c.header('ETag', target.etag);
   c.header('Cache-Control', 'private, no-cache');
 
-  if (c.req.header('If-None-Match') === target.etag) return c.body(null, 304);
+  if (c.req.header('If-None-Match') === target.etag) {
+    return c.body(null, 304);
+  }
 
   return c.json(await highlightCode(target));
 };

@@ -70,11 +70,11 @@ const siteDeclares = new Set(['react', 'lucide-react']);
 
 it.each([
   ['apps/site/src/App.tsx', '../../app/src/web/app'],
-  ['apps/site/src/App.tsx', '@visor/editor/code-view/shiki'],
+  ['apps/site/src/App.tsx', '@visor/editor/code-view/highlights'],
   ['apps/site/src/App.tsx', '@visor/cli/src/index'],
   ['apps/site/src/App.tsx', 'zod'],
   ['apps/site/src/docs/SiteTitle.astro', '../../../app/src/web/app'],
-  ['apps/site/src/docs/code-themes.ts', '@visor/editor/code-view/shiki'],
+  ['apps/site/src/docs/code-themes.ts', '@visor/editor/code-view/highlights'],
 ])(
   'keeps the site and docs off the app, the editor, the CLIs and undeclared packages: %s to %s',
   (file, specifier) => {
@@ -136,7 +136,7 @@ it('lets tests, fixtures, test setup and test tooling use the harness, and the h
 
 it.each([
   ['apps/frame/src/App.tsx', '@visor/ui/marks/MascotMark'],
-  ['apps/frame/src/App.tsx', '@visor/editor/code-view/shiki'],
+  ['apps/frame/src/App.tsx', '@visor/editor/code-view/highlights'],
   ['apps/frame/src/data/store.ts', '@visor/testing/render.fixture'],
 ])(
   'keeps the frame on the contract, the brand and the design system: %s to %s',

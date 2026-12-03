@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { codeToHtml } from '@visor/editor/code-view/shiki';
+import { highlightHtml } from '@visor/editor/code-view/highlights';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { conciseResult } from '~/web/runs/result-summary';
@@ -10,12 +10,12 @@ import { toolPresentation } from '../presentation';
 
 // Terminal output goes into the page as the highlighter's own HTML, so what it escapes matters.
 it('keeps terminal colors without letting terminal output in as HTML', async () => {
-  const terminal = await codeToHtml('\u001b[31m<script>failed</script>\u001b[0m', {
+  const terminal = await highlightHtml('\u001b[31m<script>failed</script>\u001b[0m', {
     lang: 'ansi',
     theme: 'dark-plus',
   });
 
-  expect(terminal).toContain('&#x3C;script>');
+  expect(terminal).toContain('&lt;script&gt;');
   expect(terminal).not.toContain('<script>');
   expect(terminal).not.toContain('\u001b');
   expect(terminal).toContain('color:');

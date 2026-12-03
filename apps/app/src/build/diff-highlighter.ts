@@ -1,40 +1,53 @@
 import type { Plugin } from 'vite';
 
-const SHIKI_ENGINE =
-  /\/node_modules\/@pierre\/diffs\/dist\/(?:highlighter\/backends\/shiki|worker\/shiki-[\w-]+)\.js$/;
-
-const ENGINE_CHOICE =
-  'name === "shiki-wasm" ? (await import("shiki/engine/oniguruma")).createOnigurumaEngine(import("shiki/wasm")) : (await import("shiki/engine/javascript")).createJavaScriptRegexEngine()';
-
-const JAVASCRIPT_ENGINE = '(await import("shiki/engine/javascript")).createJavaScriptRegexEngine()';
-
 const HIGHLIGHTER_CHOICE =
   /\/node_modules\/@pierre\/diffs\/dist\/(?:highlighter\/shared_highlighter|worker\/worker)\.js$/;
 
-const HIGHLIGHTS_IMPORT = /await import\("\.\/(?:backends\/highlights|highlights-[\w-]+)\.js"\)/;
+const SHIKI_IMPORT = /await import\("\.\/(?:backends\/shiki|shiki-[\w-]+)\.js"\)/;
 
-const NO_HIGHLIGHTS =
-  'await Promise.reject(new Error("Visor builds only the shiki-js highlighter."))';
+const THEME_RESOLVER =
+  /\/node_modules\/@pierre\/diffs\/dist\/(?:highlighter\/themes\/themeResolver|worker\/stream-tokenizer-[\w-]+)\.js$/;
+
+const LANGUAGE_RESOLVER_PATH =
+  '/node_modules/@pierre/diffs/dist/highlighter/languages/resolveLanguage.js';
+
+const LANGUAGE_RESOLVER =
+  /\/node_modules\/@pierre\/diffs\/dist\/highlighter\/languages\/resolveLanguage\.js$/;
+
+const NO_SHIKI = 'Promise.reject(new Error("Visor builds only the highlights highlighter."))';
 
 const replaceOnce = (source: string, from: string | RegExp, to: string) => {
   if (source.split(from).length !== 2) {
-    throw new Error('The Pierre highlighter changed; review the JavaScript-only integration.');
+    throw new Error('The Pierre highlighter changed; review the Highlights-only integration.');
   }
 
-  return { code: source.replace(from, to), map: null };
+  return source.replace(from, to);
 };
 
-// Pierre keeps dynamic imports of the WASM engine and of its own highlights backend in both
-// renderers even when callers select shiki-js, so each would ship unused.
-export const diffJavaScriptHighlighter = (): Plugin => ({
-  name: 'visor-diff-javascript-highlighter',
+export const diffHighlightsHighlighter = (): Plugin => ({
+  name: 'visor-diff-highlights-highlighter',
   enforce: 'pre',
   transform: {
-    filter: { id: [SHIKI_ENGINE, HIGHLIGHTER_CHOICE] },
+    filter: { id: [HIGHLIGHTER_CHOICE, THEME_RESOLVER, LANGUAGE_RESOLVER] },
     handler(source, id) {
-      if (SHIKI_ENGINE.test(id)) return replaceOnce(source, ENGINE_CHOICE, JAVASCRIPT_ENGINE);
+      if (HIGHLIGHTER_CHOICE.test(id)) {
+        return { code: replaceOnce(source, SHIKI_IMPORT, `await ${NO_SHIKI}`), map: null };
+      }
 
-      if (HIGHLIGHTER_CHOICE.test(id)) return replaceOnce(source, HIGHLIGHTS_IMPORT, NO_HIGHLIGHTS);
+      if (THEME_RESOLVER.test(id)) {
+        let code = replaceOnce(source, 'import("@pierre/theming/themes")', NO_SHIKI);
+
+        code = replaceOnce(code, 'import("shiki/core")', NO_SHIKI);
+
+        return { code, map: null };
+      }
+
+      if (id.endsWith(LANGUAGE_RESOLVER_PATH)) {
+        return {
+          code: replaceOnce(source, 'await import("shiki/langs")', `await ${NO_SHIKI}`),
+          map: null,
+        };
+      }
     },
   },
 });

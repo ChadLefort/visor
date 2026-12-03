@@ -2,7 +2,7 @@ import { parsePatchFiles } from '@pierre/diffs';
 import type { EditDiffInput } from '@visor/shared/code/edit-diff';
 
 const OPTIONS = {
-  preferredHighlighter: 'shiki-js',
+  preferredHighlighter: 'highlights',
   diffStyle: 'unified',
   diffIndicators: 'classic',
   lineDiffType: 'word-alt',

@@ -1,12 +1,10 @@
-import { fileURLToPath } from 'node:url';
-
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import type { Connect, Plugin, UserConfig } from 'vite';
 
 import { cssOptions } from './src/build/css.ts';
-import { diffJavaScriptHighlighter, diffWorkerSingleCopy } from './src/build/diff-highlighter.ts';
+import { diffHighlightsHighlighter, diffWorkerSingleCopy } from './src/build/diff-highlighter.ts';
 import { ghosttyWebFixes } from './src/build/ghostty-web.ts';
 import { reactCompilerOptions } from './src/build/react-compiler.ts';
 import { externalizeServerPackages, RESOURCE_PACKAGES } from './src/build/server-externals.ts';
@@ -81,14 +79,6 @@ const lifecyclePlugin = (
 
 const resolveOptions = (): UserConfig['resolve'] => ({
   tsconfigPaths: true,
-  alias: [
-    {
-      find: /^shiki(?:\/langs)?$/,
-      replacement: fileURLToPath(
-        new URL('../../packages/editor/src/code-view/shiki.ts', import.meta.url),
-      ),
-    },
-  ],
 });
 
 // The d3 modules React Flow's canvas uses to drag and zoom, with what they need.
@@ -97,6 +87,12 @@ const D3_INTERACTION =
 
 const CHARTS =
   /\/node_modules\/(?:@tanstack\/charts|d3-[a-z]+|internmap|delaunator|robust-predicates)\//;
+
+const HIGHLIGHTS_WASM_GROUP = {
+  name: 'highlights-wasm',
+  test: /\/node_modules\/@pierre\/highlights\/dist\/highlights\.wasm\.mjs$/,
+  includeDependenciesRecursively: false,
+};
 
 // A top-level await anywhere in client code turns off Rolldown's merging of small common
 // chunks for the whole build, and pages then fetch a fifth more files. Load a module lazily
@@ -191,6 +187,7 @@ const CHUNK_GROUPS = [
     name: 'diff-languages',
     test: /\/node_modules\/@pierre\/diffs\/dist\/utils\/getFiletypeFromFileName\.js$/,
   },
+  HIGHLIGHTS_WASM_GROUP,
   {
     name: 'diff-renderer',
     test: /\/node_modules\/@pierre\/diffs\//,
@@ -246,7 +243,7 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
     plugins: [
       tanstackStart(),
       react({ compiler: reactCompilerOptions }),
-      diffJavaScriptHighlighter(),
+      diffHighlightsHighlighter(),
       diffWorkerSingleCopy(),
       ghosttyWebFixes(),
       sqlText(),
@@ -279,7 +276,15 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
         '!**/*.stories.tsx',
       ],
     },
-    worker: { format: 'es', plugins: () => [diffJavaScriptHighlighter()] },
+    worker: {
+      format: 'es',
+      plugins: () => [diffHighlightsHighlighter()],
+      rolldownOptions: {
+        output: {
+          codeSplitting: { groups: [HIGHLIGHTS_WASM_GROUP] },
+        },
+      },
+    },
     server: serverOptions(config),
   };
 });

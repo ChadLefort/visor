@@ -1,13 +1,14 @@
 import { getFiletypeFromFileName } from '@pierre/diffs';
 import type { FileDiffMetadata } from '@pierre/diffs';
+import type { Lang } from '@pierre/highlights';
 
-import { bundledLanguages } from './languages';
+import { HIGHLIGHT_LANGUAGES } from './languages';
 
-export const isBundledLanguage = (language: string): language is keyof typeof bundledLanguages =>
-  Object.hasOwn(bundledLanguages, language);
+export const isBundledLanguage = (language: string): language is Lang =>
+  HIGHLIGHT_LANGUAGES.has(language.toLowerCase());
 
-export const highlightLanguage = (name: string, named?: string) => {
-  const language = named ?? getFiletypeFromFileName(name);
+export const highlightLanguage = (name: string, named?: string): Lang => {
+  const language = (named ?? getFiletypeFromFileName(name)).toLowerCase();
 
   return isBundledLanguage(language) ? language : 'text';
 };

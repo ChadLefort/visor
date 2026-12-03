@@ -1,22 +1,78 @@
 import { Facet, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state';
-import type { Extension, Text } from '@codemirror/state';
-import { Decoration, EditorView, ViewPlugin } from '@codemirror/view';
-import type { DecorationSet, ViewUpdate } from '@codemirror/view';
-import { Debouncer } from '@tanstack/pacer/debouncer';
+import type { ChangeSet, Extension, Text } from '@codemirror/state';
+import { Decoration, ViewPlugin } from '@codemirror/view';
+import type { DecorationSet, EditorView, ViewUpdate } from '@codemirror/view';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import type { CodeHighlight } from '@visor/shared/code/highlight';
 
-export type SyntaxRequest = { id: number; code: string; language: string; theme: SyntaxTheme };
+export type SyntaxEdit = {
+  range: {
+    start: { line: number; character: number };
+    end: { line: number; character: number };
+  };
+  newText: string;
+};
+
+export type CompactRun = [length: number, colorIndex: number];
+
+export type SyntaxRequest =
+  | {
+      type: 'open';
+      id: number;
+      docId: number;
+      code: string;
+      language: string;
+      theme: SyntaxTheme;
+      startLine: number;
+      endLine: number;
+    }
+  | {
+      type: 'edit';
+      id: number;
+      docId: number;
+      edits: SyntaxEdit[];
+      startLine: number;
+      endLine: number;
+    }
+  | {
+      type: 'viewport';
+      id: number;
+      docId: number;
+      startLine: number;
+      endLine: number;
+    }
+  | { type: 'close'; docId: number }
+  | { type: 'snippet'; id: number; code: string; language: string; theme: SyntaxTheme }
+  | { type: 'html'; id: number; code: string; language: string; theme: SyntaxTheme }
+  | { type: 'warm'; theme: SyntaxTheme };
 
 export type SyntaxLine = [length: number, color: string][];
 
-export type SyntaxResult = {
+export type SyntaxLinesResult = {
+  type: 'lines';
   id: number;
   foreground: string;
-  lines: SyntaxLine[];
+  colors: string[];
+  startLine: number;
+  lines: CompactRun[][];
 };
 
-export type SyntaxSeed = Pick<SyntaxResult, 'foreground' | 'lines'>;
+export type SyntaxHtmlResult = {
+  type: 'html';
+  id: number;
+  html: string;
+};
+
+export type SyntaxResult = SyntaxLinesResult | SyntaxHtmlResult;
+
+export type SyntaxSeed = { foreground: string; lines: SyntaxLine[] };
+
+export type SyntaxSource = { language: string; theme: SyntaxTheme };
+
+const VIEWPORT_BUFFER = 60;
+const MIN_WINDOW_LINES = 120;
+const MAX_CACHED_LINES = 4000;
+const CODE_WAIT_MS = 200;
 
 export const seedOf = ({ colors, lines }: Pick<CodeHighlight, 'colors' | 'lines'>): SyntaxSeed => ({
   foreground: colors[0] ?? '',
@@ -25,9 +81,11 @@ export const seedOf = ({ colors, lines }: Pick<CodeHighlight, 'colors' | 'lines'
   ),
 });
 
-const DEBOUNCE_MS = 120;
-// Each pause in typing sends this much again, so past it a big file stays plain.
-const MAX_COLORED = 500_000;
+const unpackLines = (colors: readonly string[], lines: readonly CompactRun[][]): SyntaxLine[] =>
+  lines.map((runs) =>
+    runs.map(([length, color]): [number, string] => [length, colors[color] ?? '']),
+  );
+
 const marks = new Map<string, Decoration>();
 
 const mark = (color: string) => {
@@ -41,127 +99,521 @@ const mark = (color: string) => {
   return decoration;
 };
 
-export const syntaxDecorations = (doc: Text, lines: SyntaxLine[], foreground: string) => {
-  const builder = new RangeSetBuilder<Decoration>();
+const addLineRuns = (
+  builder: RangeSetBuilder<Decoration>,
+  doc: Text,
+  lineIndex: number,
+  runs: SyntaxLine,
+  foregroundLower: string,
+) => {
+  if (lineIndex < 0 || lineIndex >= doc.lines) {
+    return;
+  }
 
-  for (const [index, line] of lines.entries()) {
-    if (index >= doc.lines) break;
+  const { from, to } = doc.line(lineIndex + 1);
+  let at = from;
 
-    const { from, to } = doc.line(index + 1);
-    let at = from;
+  // Runs that don't fit the line, like a Windows line's \r, stop at its end.
+  for (const [length, color] of runs) {
+    const end = Math.min(at + length, to);
 
-    // Runs that don't fit the line, like a Windows line's \r, stop at its end.
-    for (const [length, color] of line) {
-      const end = Math.min(at + length, to);
-
-      if (end > at && color && color.toLowerCase() !== foreground.toLowerCase()) {
-        builder.add(at, end, mark(color));
-      }
-
-      at = end;
+    if (end > at && color && color.toLowerCase() !== foregroundLower) {
+      builder.add(at, end, mark(color));
     }
+
+    at = end;
+  }
+};
+
+export const syntaxDecorations = (
+  doc: Text,
+  lines: SyntaxLine[],
+  foreground: string,
+  startLine = 0,
+) => {
+  const builder = new RangeSetBuilder<Decoration>();
+  const foregroundLower = foreground.toLowerCase();
+
+  for (const [offset, line] of lines.entries()) {
+    const lineIndex = startLine + offset;
+
+    if (lineIndex >= doc.lines) {
+      break;
+    }
+
+    addLineRuns(builder, doc, lineIndex, line, foregroundLower);
   }
 
   return builder.finish();
 };
 
-const setColors = StateEffect.define<DecorationSet>();
+export const changesToSyntaxEdits = (startDoc: Text, changes: ChangeSet): SyntaxEdit[] => {
+  const edits: SyntaxEdit[] = [];
 
-const colors = StateField.define<DecorationSet>({
-  create: () => Decoration.none,
-  update: (value, transaction) =>
-    transaction.effects.reduce(
-      (current, effect) => (effect.is(setColors) ? effect.value : current),
-      value.map(transaction.changes),
-    ),
-  provide: (field) => EditorView.decorations.from(field),
+  changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
+    const start = startDoc.lineAt(fromA);
+    const end = startDoc.lineAt(toA);
+
+    edits.push({
+      range: {
+        start: { line: start.number - 1, character: fromA - start.from },
+        end: { line: end.number - 1, character: toA - end.from },
+      },
+      newText: inserted.toString(),
+    });
+  });
+
+  return edits;
+};
+
+type SyntaxCache = {
+  foreground: string;
+  lines: ReadonlyMap<number, SyntaxLine>;
+};
+
+const EMPTY_CACHE: SyntaxCache = { foreground: '', lines: new Map() };
+
+type SyntaxUpdate = {
+  foreground: string;
+  startLine: number;
+  lines: SyntaxLine[];
+  replace: boolean;
+};
+
+const setSyntax = StateEffect.define<SyntaxUpdate>();
+
+const cacheFromSeed = (seed: SyntaxSeed): SyntaxCache => {
+  const lines = new Map<number, SyntaxLine>();
+
+  for (const [index, runs] of seed.lines.entries()) {
+    lines.set(index, runs);
+  }
+
+  return { foreground: seed.foreground, lines };
+};
+
+const mergeCache = (current: SyntaxCache, update: SyntaxUpdate): SyntaxCache => {
+  const next = update.replace ? new Map<number, SyntaxLine>() : new Map(current.lines);
+
+  if (!update.replace && next.size + update.lines.length > MAX_CACHED_LINES) {
+    next.clear();
+  }
+
+  for (const [offset, runs] of update.lines.entries()) {
+    next.set(update.startLine + offset, runs);
+  }
+
+  return { foreground: update.foreground || current.foreground, lines: next };
+};
+
+const syntaxCache = StateField.define<SyntaxCache>({
+  create: () => EMPTY_CACHE,
+  update: (value, transaction) => {
+    let next = transaction.docChanged ? { foreground: value.foreground, lines: new Map() } : value;
+
+    for (const effect of transaction.effects) {
+      if (effect.is(setSyntax)) {
+        next = mergeCache(next, effect.value);
+      }
+    }
+
+    return next;
+  },
 });
 
-export type SyntaxSource = { language: string; theme: SyntaxTheme };
-
-const source = Facet.define<SyntaxSource, SyntaxSource>({
+export const syntaxSource = Facet.define<SyntaxSource, SyntaxSource>({
   combine: (values) => values[0] ?? { language: 'text', theme: 'dark-plus' },
 });
 
+const sameSource = (left: SyntaxSource, right: SyntaxSource) =>
+  left.language === right.language && left.theme === right.theme;
+
 const pending = new Map<number, (result: SyntaxResult) => void>();
 let worker: Worker | undefined;
+let workerEpoch = 0;
 let nextId = 0;
+let nextDocId = 0;
 
-const startWorker = () => {
-  const started = new Worker(new URL('./file-syntax.worker.ts', import.meta.url), {
-    type: 'module',
-  });
+const resetWorker = () => {
+  const failed = worker;
 
-  started.onmessage = ({ data }: MessageEvent<SyntaxResult>) => {
-    pending.get(data.id)?.(data);
-    pending.delete(data.id);
-  };
+  worker = undefined;
+  failed?.terminate();
 
-  return started;
+  for (const [id, resolve] of pending) {
+    pending.delete(id);
+    resolve({ type: 'lines', id, foreground: '', colors: [], startLine: 0, lines: [] });
+  }
 };
 
-const tokenize = (code: string, { language, theme }: SyntaxSource) => {
+const ensureWorker = () => {
+  if (typeof Worker === 'undefined') {
+    return undefined;
+  }
+
+  if (!worker) {
+    workerEpoch += 1;
+
+    const started = new Worker(new URL('./file-syntax.worker.ts', import.meta.url), {
+      type: 'module',
+    });
+
+    started.onmessage = ({ data }: MessageEvent<SyntaxResult>) => {
+      pending.get(data.id)?.(data);
+      pending.delete(data.id);
+    };
+    started.onerror = () => {
+      if (worker === started) {
+        resetWorker();
+      }
+    };
+    worker = started;
+  }
+
+  return worker;
+};
+
+const sendRequest = (
+  build: (id: number) => SyntaxRequest,
+  fallback: (id: number) => SyntaxResult,
+): Promise<SyntaxResult> => {
+  const running = ensureWorker();
   const id = (nextId += 1);
 
-  worker ??= startWorker();
-
-  const running = worker;
+  if (!running) {
+    return Promise.resolve(fallback(id));
+  }
 
   return new Promise<SyntaxResult>((resolve) => {
     pending.set(id, resolve);
-    running.postMessage({ id, code, language, theme } satisfies SyntaxRequest);
+    running.postMessage(build(id));
   });
 };
 
-export const coloredText = (doc: Text) => doc.sliceString(0, MAX_COLORED);
+const emptyLines = (id: number, startLine = 0): SyntaxLinesResult => ({
+  type: 'lines',
+  id,
+  foreground: '',
+  colors: [],
+  startLine,
+  lines: [],
+});
 
-let painting = false;
-let nextPaint: EditorView | undefined;
+const requestLines = async (
+  build: (id: number) => SyntaxRequest,
+  startLine = 0,
+): Promise<SyntaxLinesResult> => {
+  const result = await sendRequest(build, (id) => emptyLines(id, startLine));
 
-// A whole file can take a while, and each tab opened or pause in typing asks for one. Only the
-// latest is worth doing next, so moving through tabs doesn't keep the one landed on waiting.
-const paintWhenFree = async (view: EditorView) => {
-  if (painting) {
-    nextPaint = view;
-
-    return;
-  }
-
-  painting = true;
-
-  const { doc } = view.state;
-  const result = await tokenize(coloredText(doc), view.state.facet(source));
-
-  if (view.dom.isConnected) paint(view, doc, result);
-
-  painting = false;
-
-  const next = nextPaint;
-
-  nextPaint = undefined;
-
-  if (next?.dom.isConnected) void paintWhenFree(next);
+  return result.type === 'lines' ? result : emptyLines(result.id, startLine);
 };
 
-const CODE_WAIT_MS = 200;
+export const preloadSyntaxWorker = (theme: SyntaxTheme) => {
+  ensureWorker()?.postMessage({ type: 'warm', theme } satisfies SyntaxRequest);
+};
+
+export const highlightHtmlInWorker = async (
+  code: string,
+  language: string,
+  theme: SyntaxTheme,
+): Promise<string> => {
+  const result = await sendRequest(
+    (id) => ({ type: 'html', id, code, language, theme }),
+    (id) => ({ type: 'html', id, html: '' }),
+  );
+
+  return result.type === 'html' ? result.html : '';
+};
+
+const visibleLineSpan = (view: EditorView) => {
+  const { doc } = view.state;
+  const ranges = view.visibleRanges;
+
+  if (!ranges.length) {
+    return { startLine: 0, endLine: Math.min(doc.lines, MIN_WINDOW_LINES) };
+  }
+
+  const first = ranges[0];
+  const last = ranges.at(-1);
+
+  if (!first || !last) {
+    return { startLine: 0, endLine: Math.min(doc.lines, MIN_WINDOW_LINES) };
+  }
+
+  const startLine = doc.lineAt(first.from).number - 1;
+  const endLine = doc.lineAt(last.to).number;
+
+  return { startLine, endLine };
+};
+
+const bufferedWindow = (view: EditorView) => {
+  const total = view.state.doc.lines;
+  const { startLine, endLine } = visibleLineSpan(view);
+  const bufferedStart = Math.max(0, startLine - VIEWPORT_BUFFER);
+
+  const bufferedEnd = Math.min(
+    total,
+    Math.max(endLine + VIEWPORT_BUFFER, bufferedStart + MIN_WINDOW_LINES),
+  );
+
+  return { startLine: bufferedStart, endLine: bufferedEnd };
+};
+
+const hasVisibleLines = (view: EditorView, cache: SyntaxCache) => {
+  if (!view.state.doc.lines) {
+    return true;
+  }
+
+  const { startLine, endLine } = visibleLineSpan(view);
+
+  for (let line = startLine; line < endLine; line += 1) {
+    if (!cache.lines.has(line)) {
+      return false;
+    }
+  }
+
+  return true;
+};
+
+const buildVisibleDecorations = (view: EditorView, cache: SyntaxCache): DecorationSet => {
+  if (!cache.lines.size) {
+    return Decoration.none;
+  }
+
+  const builder = new RangeSetBuilder<Decoration>();
+  const { doc } = view.state;
+  const foregroundLower = cache.foreground.toLowerCase();
+  let lastLine = -1;
+
+  for (const { from, to } of view.visibleRanges) {
+    const startLine = Math.max(lastLine + 1, doc.lineAt(from).number - 1);
+    const endLine = doc.lineAt(to).number;
+
+    for (let line = startLine; line < endLine; line += 1) {
+      const runs = cache.lines.get(line);
+
+      if (runs) {
+        addLineRuns(builder, doc, line, runs, foregroundLower);
+      }
+    }
+
+    lastLine = Math.max(lastLine, endLine - 1);
+  }
+
+  return builder.finish();
+};
+
+const syntaxPainter = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+    readonly docId = (nextDocId += 1);
+    revision = 0;
+    openedEpoch = 0;
+    requestedRange?: { revision: number; startLine: number; endLine: number };
+
+    constructor(readonly view: EditorView) {
+      const cache = view.state.field(syntaxCache);
+
+      if (cache.foreground) {
+        view.dom.style.setProperty('--file-editor-fg', cache.foreground);
+      }
+
+      this.decorations = buildVisibleDecorations(view, cache);
+
+      if (!hasVisibleLines(view, cache)) {
+        queueMicrotask(() => {
+          if (this.view.dom.isConnected && !this.isOpen()) {
+            this.open();
+          }
+        });
+      }
+    }
+
+    isOpen() {
+      return this.openedEpoch !== 0 && this.openedEpoch === workerEpoch;
+    }
+
+    apply(result: SyntaxLinesResult, revision: number, replace: boolean) {
+      if (!this.view.dom.isConnected || revision !== this.revision) {
+        return;
+      }
+
+      if (result.foreground) {
+        this.view.dom.style.setProperty('--file-editor-fg', result.foreground);
+      }
+
+      if (!result.lines.length && !result.foreground) {
+        return;
+      }
+
+      this.view.dispatch({
+        effects: setSyntax.of({
+          foreground: result.foreground,
+          startLine: result.startLine,
+          lines: unpackLines(result.colors, result.lines),
+          replace,
+        }),
+      });
+    }
+
+    open() {
+      const revision = (this.revision += 1);
+      const { language, theme } = this.view.state.facet(syntaxSource);
+      const { startLine, endLine } = bufferedWindow(this.view);
+      const code = this.view.state.doc.toString();
+
+      this.requestedRange = { revision, startLine, endLine };
+      ensureWorker();
+      this.openedEpoch = workerEpoch;
+
+      void requestLines(
+        (id) => ({
+          type: 'open',
+          id,
+          docId: this.docId,
+          code,
+          language,
+          theme,
+          startLine,
+          endLine,
+        }),
+        startLine,
+      ).then((result) => this.apply(result, revision, true));
+    }
+
+    edit(startDoc: Text, changes: ChangeSet) {
+      if (!this.isOpen()) {
+        this.open();
+
+        return;
+      }
+
+      const edits = changesToSyntaxEdits(startDoc, changes);
+
+      if (!edits.length) {
+        return;
+      }
+
+      const revision = (this.revision += 1);
+      const { startLine, endLine } = bufferedWindow(this.view);
+
+      this.requestedRange = { revision, startLine, endLine };
+
+      void requestLines(
+        (id) => ({
+          type: 'edit',
+          id,
+          docId: this.docId,
+          edits,
+          startLine,
+          endLine,
+        }),
+        startLine,
+      ).then((result) => this.apply(result, revision, true));
+    }
+
+    fetchViewport() {
+      if (!this.isOpen()) {
+        this.open();
+
+        return;
+      }
+
+      const { startLine, endLine } = bufferedWindow(this.view);
+      const pendingRange = this.requestedRange;
+
+      if (
+        pendingRange &&
+        pendingRange.revision === this.revision &&
+        pendingRange.startLine <= startLine &&
+        pendingRange.endLine >= endLine
+      ) {
+        return;
+      }
+
+      const revision = this.revision;
+
+      this.requestedRange = { revision, startLine, endLine };
+
+      void requestLines(
+        (id) => ({ type: 'viewport', id, docId: this.docId, startLine, endLine }),
+        startLine,
+      ).then((result) => this.apply(result, revision, false));
+    }
+
+    update(update: ViewUpdate) {
+      const sourceChanged = !sameSource(
+        update.startState.facet(syntaxSource),
+        update.state.facet(syntaxSource),
+      );
+
+      const cache = update.state.field(syntaxCache);
+
+      const syntaxApplied = update.transactions.some((transaction) =>
+        transaction.effects.some((effect) => effect.is(setSyntax)),
+      );
+
+      if (sourceChanged) {
+        this.decorations = Decoration.none;
+        this.open();
+
+        return;
+      }
+
+      if (update.docChanged) {
+        this.decorations = this.decorations.map(update.changes);
+        this.edit(update.startState.doc, update.changes);
+
+        return;
+      }
+
+      if (syntaxApplied || update.viewportChanged) {
+        this.decorations = buildVisibleDecorations(update.view, cache);
+      }
+
+      if (update.viewportChanged && !hasVisibleLines(update.view, cache)) {
+        this.fetchViewport();
+      }
+    }
+
+    destroy() {
+      this.revision += 1;
+
+      if (this.isOpen()) {
+        worker?.postMessage({ type: 'close', docId: this.docId } satisfies SyntaxRequest);
+      }
+    }
+  },
+  { decorations: (plugin) => plugin.decorations },
+);
 
 export const colorCode = async (view: EditorView, code: Element, language?: string) => {
-  const syntax = view.state.facet(source);
+  const syntax = view.state.facet(syntaxSource);
   const text = (code.textContent ?? '').replace(/\n$/, '');
 
   const result = await Promise.race([
-    tokenize(text, { ...syntax, language: language ?? syntax.language }),
+    requestLines((id) => ({
+      type: 'snippet',
+      id,
+      code: text,
+      language: language ?? syntax.language,
+      theme: syntax.theme,
+    })),
     new Promise<undefined>((resolve) => {
       setTimeout(resolve, CODE_WAIT_MS);
     }),
   ]);
 
-  if (!result?.lines.length) return;
+  if (!result?.lines.length) {
+    return;
+  }
 
   const lines = text.split('\n');
+  const unpacked = unpackLines(result.colors, result.lines);
+  const foregroundLower = result.foreground.toLowerCase();
 
   code.replaceChildren(
-    ...result.lines.flatMap((runs, index) => {
+    ...unpacked.flatMap((runs, index) => {
       const line = lines[index] ?? '';
       let at = 0;
 
@@ -171,7 +623,7 @@ export const colorCode = async (view: EditorView, code: Element, language?: stri
         span.textContent = line.slice(at, at + length);
         at += length;
 
-        if (color && color.toLowerCase() !== result.foreground.toLowerCase()) {
+        if (color && color.toLowerCase() !== foregroundLower) {
           span.style.color = color;
         }
 
@@ -183,49 +635,7 @@ export const colorCode = async (view: EditorView, code: Element, language?: stri
   );
 };
 
-const paint = (view: EditorView, doc: Text, result: SyntaxResult) => {
-  if (view.state.doc !== doc) return;
-
-  view.dom.style.setProperty('--file-editor-fg', result.foreground);
-  view.dispatch({
-    effects: setColors.of(syntaxDecorations(doc, result.lines, result.foreground)),
-  });
-};
-
-const painterFor = (seed?: SyntaxSeed) =>
-  ViewPlugin.fromClass(
-    class {
-      paintLater = new Debouncer(() => void paintWhenFree(this.view), { wait: 0 });
-
-      constructor(readonly view: EditorView) {
-        if (seed) view.dom.style.setProperty('--file-editor-fg', seed.foreground);
-        else this.request(0);
-      }
-
-      update(update: ViewUpdate) {
-        const changed = update.startState.facet(source) !== update.state.facet(source);
-
-        if (update.docChanged || changed) this.request(changed ? 0 : DEBOUNCE_MS);
-      }
-
-      request(wait: number) {
-        this.paintLater.setOptions({ wait });
-        this.paintLater.maybeExecute();
-      }
-
-      destroy() {
-        this.paintLater.cancel();
-      }
-    },
-  );
-
-const painter = painterFor();
-
 export const fileSyntax = (value: SyntaxSource, seed?: SyntaxSeed): Extension =>
   seed
-    ? [
-        source.of(value),
-        colors.init((state) => syntaxDecorations(state.doc, seed.lines, seed.foreground)),
-        painterFor(seed),
-      ]
-    : [source.of(value), colors, painter];
+    ? [syntaxSource.of(value), syntaxCache.init(() => cacheFromSeed(seed)), syntaxPainter]
+    : [syntaxSource.of(value), syntaxCache, syntaxPainter];

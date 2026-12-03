@@ -2,7 +2,9 @@ import SwiftUI
 import VisorKit
 
 enum Highlighter {
+  private static let limit = 128
   private static var known: [Int: CodeHighlight] = [:]
+  private static var order: [Int] = []
   private static var unsupported: Set<URL> = []
 
   static func highlight(_ request: CodeHighlight.Request, client: VisorClient?) async -> CodeHighlight? {
@@ -17,14 +19,16 @@ enum Highlighter {
 
     let key = hasher.finalize()
 
-    if let highlight = known[key] { return highlight }
+    if let highlight = known[key] {
+      touch(key)
+
+      return highlight
+    }
 
     do {
       let highlight = try await client.highlight(request)
 
-      if known.count > 100 { known.removeAll() }
-
-      known[key] = highlight
+      remember(highlight, for: key)
 
       return highlight
     } catch let error as VisorError where error.status == 404 {
@@ -35,11 +39,32 @@ enum Highlighter {
       return nil
     }
   }
+
+  private static func touch(_ key: Int) {
+    if let existing = order.firstIndex(of: key) { order.remove(at: existing) }
+
+    order.append(key)
+  }
+
+  private static func remember(_ highlight: CodeHighlight, for key: Int) {
+    known[key] = highlight
+    touch(key)
+
+    while order.count > limit {
+      let oldest = order.removeFirst()
+
+      known.removeValue(forKey: oldest)
+    }
+  }
 }
 
 extension CodeHighlight {
   func attributed(line index: Int, text: String, fontSize: CGFloat = 13) -> AttributedString? {
-    tokens(line: index, text: text)?.reduce(into: AttributedString()) { shown, token in
+    guard let tokens = tokens(line: index, text: text) else { return nil }
+
+    var shown = AttributedString()
+
+    for token in tokens {
       var run = AttributedString(token.text)
 
       // A theme may give #rrggbbaa; the run takes its color without the alpha.
@@ -51,8 +76,10 @@ extension CodeHighlight {
 
       if token.underline { run.underlineStyle = .single }
 
-      shown += run
+      shown.append(run)
     }
+
+    return shown
   }
 
   func attributedDocument(_ text: String, fontSize: CGFloat = 13) -> AttributedString {
@@ -60,9 +87,9 @@ extension CodeHighlight {
     var out = AttributedString()
 
     for (index, line) in lines.enumerated() {
-      if index > 0 { out += AttributedString("\n") }
+      if index > 0 { out.append(AttributedString("\n")) }
 
-      out += attributed(line: index, text: line, fontSize: fontSize) ?? AttributedString(line)
+      out.append(attributed(line: index, text: line, fontSize: fontSize) ?? AttributedString(line))
     }
 
     return out

@@ -1,7 +1,6 @@
-import { PatchDiff, WorkerPoolContextProvider } from '@pierre/diffs/react';
+import { PatchDiff } from '@pierre/diffs/react';
 import { useQuery } from '@tanstack/react-query';
-import { HIGHLIGHT_OPTIONS, WORKER_OPTIONS } from '@visor/editor/code-view/pierre';
-import { WorkerSyntaxTheme } from '@visor/editor/code-view/worker';
+import { DiffWorkerPool } from '@visor/editor/code-view/DiffWorkerPool';
 import type { GitAction, GitHunk, GitTarget } from '@visor/shared/git/git';
 import { errorText } from '@visor/ui/api';
 import { Button, SegmentToggle } from '@visor/ui/controls/controls';
@@ -191,11 +190,7 @@ export const ChangeView: FC<ChangeViewProps> = ({ target, path, side, onSide, ho
         {diff.data && !diff.data.binary && !patches.length && (
           <p className="git-note">Nothing {side} in this file.</p>
         )}
-        <WorkerPoolContextProvider
-          poolOptions={WORKER_OPTIONS}
-          highlighterOptions={HIGHLIGHT_OPTIONS}
-        >
-          <WorkerSyntaxTheme />
+        <DiffWorkerPool>
           {diff.data?.hunks.map((hunk, index) => (
             <div key={hunk.id} className="git-hunk">
               <HunkBar
@@ -210,7 +205,7 @@ export const ChangeView: FC<ChangeViewProps> = ({ target, path, side, onSide, ho
               )}
             </div>
           ))}
-        </WorkerPoolContextProvider>
+        </DiffWorkerPool>
       </div>
       <GitDialogs {...actions.dialogs} />
     </section>

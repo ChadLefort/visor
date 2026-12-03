@@ -58,6 +58,7 @@ import {
 import type { FileUndo } from './drafts';
 import type { OtherFiles } from './file-edits';
 import type { EditorNavigation } from './file-opener';
+import { syntaxSource } from './file-syntax';
 import type { SyntaxSeed } from './file-syntax';
 import { indentCompartment, SAMPLE_LINES } from './indent';
 import {
@@ -642,9 +643,15 @@ export const fileRemoved = (session: FileSession) => {
 };
 
 export const setSessionTheme = (session: FileSession, theme: SyntaxTheme) => {
+  if (theme === session.theme) {
+    return;
+  }
+
   session.theme = theme;
 
-  if (session.large) return;
+  if (session.large) {
+    return;
+  }
 
   session.view?.dispatch({ effects: showSyntax(session.path, theme) });
 };
@@ -1019,6 +1026,10 @@ const openView = (session: FileSession, parent: HTMLElement, events: SessionEven
   viewHandlers.set(view, handlersOf(session, view, events));
 
   if (draft && draft.vim !== session.vim) view.dispatch({ effects: editingMode(session.vim) });
+
+  if (draft && !session.large && draft.state.facet(syntaxSource).theme !== session.theme) {
+    view.dispatch({ effects: showSyntax(session.path, session.theme) });
+  }
 
   view.dispatch({ effects: applyReadOnly(session.readOnly) });
 
