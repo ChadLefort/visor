@@ -18,6 +18,7 @@ struct ConversationView: View {
   @State private var atLatest = true
   @State private var commitLinks: CommitLinks
   @State private var openedCommit: GitCommitRef?
+  @State private var voice = ReplyVoice()
 
   private let draftKey: String
 
@@ -50,6 +51,7 @@ struct ConversationView: View {
   var body: some View {
     ScrollViewReader { proxy in
       transcript
+        .environment(readsAloud ? voice : nil)
         .onChange(of: model.earlierRevision) { _, _ in
           let anchor = model.earlierAnchor
 
@@ -345,7 +347,14 @@ struct ConversationView: View {
     .onDisappear {
       app.presence.leave(onScreen, on: model.client)
       model.stop()
+      voice.stop()
     }
+  }
+
+  private var readsAloud: Bool {
+    guard model.instance == nil, let speech = app.dashboard?.speech else { return false }
+
+    return speech.speaking && speech.listen
   }
 
   private var onScreen: OnScreen { OnScreen(.chat(model.key), on: model.instance?.url ?? app.viewing?.url) }
