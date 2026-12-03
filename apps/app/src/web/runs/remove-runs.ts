@@ -1,24 +1,28 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RemovableRunsSchema, RemovedSchema } from '@visor/shared/chats/chats';
 import { post, request, ticketPath } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 
 import { refreshDashboard } from '~/web/data/update-dashboard';
 
-export const useRemovableRuns = (key: string) =>
-  useQuery({
+export const removableRunsOptions = (key: string) =>
+  queryOptions({
     queryKey: ['remove-runs', key],
     queryFn: ({ signal }) => request(`${ticketPath(key)}/remove`, RemovableRunsSchema, { signal }),
     select: ({ runs, choice }) => ({ keys: runs.map((run) => run.key), choice }),
   });
+
+export const useRemovableRuns = (key: string) => useQuery(removableRunsOptions(key));
+
+export const removeWithRuns = (key: string, body: { runs: boolean; seen: string[] }) =>
+  post(`${ticketPath(key)}/remove`, RemovedSchema, body);
 
 export const useRemoveWithRuns = (key: string) => {
   const client = useQueryClient();
 
   return useMutation({
     retry: false,
-    mutationFn: (body: { runs: boolean; seen: string[] }) =>
-      post(`${ticketPath(key)}/remove`, RemovedSchema, body),
+    mutationFn: (body: { runs: boolean; seen: string[] }) => removeWithRuns(key, body),
     onSuccess: ({ stayed }) => {
       if (stayed.length) toast.warning(stayed.join(' '));
     },

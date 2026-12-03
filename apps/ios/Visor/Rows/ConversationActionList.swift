@@ -23,6 +23,7 @@ struct ConversationAction: Identifiable {
   var symbol: String?
   var destructive = false
   let perform: Perform
+  var request: ClientRequest?
 
   var runsAtOnce: Bool {
     if case .run = perform { return true }
@@ -35,14 +36,14 @@ extension AppModel {
   func actions(for item: Ticket) -> [[ConversationAction]] {
     let pinned = dashboard?.pinned(item.key) ?? false
     var marking = [
-      ConversationAction(
-        id: ConversationAction.Ids.pin, label: pinned ? "Unpin" : "Pin", symbol: pinned ? "pin.slash" : "pin",
-        perform: .run { self.pin(item.key, !pinned) }),
+      requesting(
+        ConversationAction.Ids.pin, pinned ? "Unpin" : "Pin", symbol: pinned ? "pin.slash" : "pin",
+        .pin(item.key, !pinned)),
       item.snoozed == nil
         ? snoozeAction(item.key)
-        : ConversationAction(
-          id: ConversationAction.Ids.unsnooze, label: "Unsnooze", symbol: "alarm.waves.left.and.right",
-          perform: .run { self.unsnooze(item.key) }),
+        : requesting(
+          ConversationAction.Ids.unsnooze, "Unsnooze", symbol: "alarm.waves.left.and.right",
+          .snooze(item.key, until: nil)),
     ]
 
     if item.isChat {
@@ -58,10 +59,17 @@ extension AppModel {
     return [marking, flowActions(item), endingActions(item)]
   }
 
+  private func requesting(
+    _ id: String, _ label: String, symbol: String?, _ request: ClientRequest
+  )
+    -> ConversationAction
+  {
+    ConversationAction(id: id, label: label, symbol: symbol, perform: .run { self.perform(request) }, request: request)
+  }
+
   private func snoozeAction(_ key: String) -> ConversationAction {
     let presets = SnoozePreset.all.map { preset in
-      ConversationAction(
-        id: "snooze-\(preset.id)", label: preset.label, perform: .run { self.snooze(key, until: preset.until()) })
+      requesting("snooze-\(preset.id)", preset.label, symbol: nil, .snooze(key, preset: preset))
     }
     let pick = ConversationAction(id: "snooze-pick", label: "Pick a time", symbol: "calendar", perform: .ask(.snooze))
 
@@ -75,9 +83,7 @@ extension AppModel {
       let carry = ConversationAction(
         id: "continue", label: "Continue as chat", symbol: "bubble.left.and.bubble.right",
         perform: .run { self.continueAsChat(item.key) })
-      let done = ConversationAction(
-        id: ConversationAction.Ids.done, label: "Mark done", symbol: "checkmark.circle",
-        perform: .run { self.markDone(item.key) })
+      let done = requesting(ConversationAction.Ids.done, "Mark done", symbol: "checkmark.circle", .markDone(item.key))
 
       return item.status == .completed ? [carry] : [carry, done]
     }
@@ -100,10 +106,9 @@ extension AppModel {
   }
 
   private func endingActions(_ item: Ticket) -> [ConversationAction] {
-    let archive = ConversationAction(
-      id: ConversationAction.Ids.archive, label: item.isArchived ? "Unarchive" : "Archive",
-      symbol: item.isArchived ? "tray.and.arrow.up" : "archivebox",
-      perform: .run { self.archive(item.key, !item.isArchived) })
+    let archive = requesting(
+      ConversationAction.Ids.archive, item.isArchived ? "Unarchive" : "Archive",
+      symbol: item.isArchived ? "tray.and.arrow.up" : "archivebox", .archive(item.key, !item.isArchived))
     let remove =
       dashboard?.localTask(item.key) != nil
       ? ConversationAction(

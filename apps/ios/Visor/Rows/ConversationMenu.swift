@@ -2,15 +2,23 @@ import SwiftUI
 import VisorKit
 
 extension View {
-  func conversationMenu(_ item: Ticket, swipes: ConversationSwipes? = nil) -> some View {
+  func conversationMenu(_ item: Ticket, swipes: ConversationList? = nil) -> some View {
     modifier(ConversationMenu(item: item, swipes: swipes))
   }
 }
 
-enum ConversationSwipes {
+enum ConversationList {
   case chats, work, archived
 
   private typealias Ids = ConversationAction.Ids
+
+  var bulk: [[String]] {
+    switch self {
+    case .chats: [[Ids.pin], [Ids.snooze, Ids.unsnooze], [Ids.archive]]
+    case .work: [[Ids.pin], [Ids.snooze, Ids.unsnooze], [Ids.done], [Ids.archive]]
+    case .archived: [[Ids.archive]]
+    }
+  }
 
   fileprivate var leading: [String] {
     switch self {
@@ -34,7 +42,7 @@ enum ConversationSwipes {
 private struct ConversationMenu: ViewModifier {
   @Environment(AppModel.self) private var app
   let item: Ticket
-  let swipes: ConversationSwipes?
+  let swipes: ConversationList?
   @State private var prompt: ConversationPrompt?
 
   func body(content: Content) -> some View {
