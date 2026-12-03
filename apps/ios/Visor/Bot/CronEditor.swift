@@ -7,6 +7,7 @@ struct CronEditor: View {
   let cron: Cron?
   @State private var draft: CronDraft
   @State private var saving = false
+  @State private var discord = Resource<DiscordSettings>()
 
   init(cron: Cron?) {
     self.cron = cron
@@ -42,6 +43,7 @@ struct CronEditor: View {
       }
       .scrollContentBackground(.hidden)
       .navigationTitle(cron == nil ? "New cron" : "Edit cron")
+      .task { await discord.load(app.client) { try await $0.discord() } }
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
@@ -64,7 +66,7 @@ struct CronEditor: View {
         ForEach(projects, id: \.self) { Text(ProjectGroups.repositoryName($0)).tag(Optional($0)) }
       }
 
-      if let discord = app.dashboard?.discord, discord.connected || draft.discord != .off {
+      if let discord = discord.value?.status, discord.connected || draft.discord != .off {
         Picker("Post replies to Discord", selection: $draft.discord) {
           Text("Off").tag(CronDraft.Discord.off)
           if discord.home == true || draft.discord == .channel { Text("Home channel").tag(CronDraft.Discord.channel) }
