@@ -3,9 +3,11 @@ import { expect, it, mock } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
 import type { Message } from '@visor/shared/types';
+import { chatRunWorkflows } from '@visor/shared/workflow/orchestration';
 import type { Run } from '@visor/shared/workflow/orchestration';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
+import { publicSplit } from '~/server/orchestration/documents';
 import { snapshotKey } from '~/web/data/query-keys';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
@@ -115,7 +117,7 @@ it("draws a run's report under its title with the way to open it", async () => {
   await waitFor(() => expect(router.state.location.pathname).toEndWith('/chat-tests'));
 });
 
-const chatRuns: Run[] = [
+const stored: Run[] = [
   {
     key: 'chat-api',
     line: 'api',
@@ -138,6 +140,13 @@ const chatRuns: Run[] = [
   })),
 ];
 
+const chatSplit = publicSplit(
+  { mode: 'chat', runs: stored },
+  chatRunWorkflows(settingsFixture.settings),
+);
+
+const chatRuns = chatSplit?.runs ?? [];
+
 const renderChatRuns = async () => {
   const sent: { path: string; body: unknown }[] = [];
   const queryClient = testQueryClient();
@@ -145,7 +154,12 @@ const renderChatRuns = async () => {
   queryClient.setQueryData(SETTINGS_KEY, settingsFixture);
 
   const view = await renderWebComponent(
-    <RunsPanel orchestrator={orchestrator} runs={chatRuns} onAddRun={() => {}} />,
+    <RunsPanel
+      orchestrator={orchestrator}
+      runs={chatRuns}
+      combinable={chatSplit?.combinable}
+      onAddRun={() => {}}
+    />,
     {
       queryClient,
       handleRequest: async (request) => {

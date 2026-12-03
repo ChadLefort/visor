@@ -176,7 +176,7 @@ export const readSnapshot = async (
   const live = await tx.doc(LiveDoc, id);
   const inbox = await tx.doc(InboxDoc, id);
   const agents = Object.values((await tx.doc(AgentsDoc, id)).agents);
-  const split = publicSplit(await tx.doc(SplitDoc, id));
+  const split = publicSplit(await tx.doc(SplitDoc, id), workflowOf);
   const council = await readCouncilView(tx, id);
 
   return {

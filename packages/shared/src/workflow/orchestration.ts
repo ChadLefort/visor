@@ -88,6 +88,7 @@ export const RunSchema = z.object({
   stopsAfter: z.optional(z.string()),
   /** The stage it last handed back after, by id, while it stays handed back. */
   stoppedAt: z.optional(z.string()),
+  carryOn: z.optional(z.array(z.object({ id: z.string(), name: z.string() }))),
 });
 
 export type Run = z.infer<typeof RunSchema>;
@@ -100,6 +101,7 @@ export const SplitSchema = z.object({
   mode: z.enum(['chat', 'orchestrator']),
   proposal: z.optional(z.object({ lines: z.array(SplitLineSchema) })),
   runs: z.array(RunSchema),
+  combinable: z.optional(z.array(z.string())),
 });
 
 export type Split = z.infer<typeof SplitSchema>;
@@ -134,16 +136,31 @@ export const runsWaitingReason = ({ runsWaiting }: Pick<Ticket, 'runsWaiting'>) 
   return rest.length ? `${reason} and ${rest.length} more` : reason;
 };
 
+export const InstanceAnswerSchema = z.object({
+  url: z.string(),
+  name: z.string(),
+  online: z.boolean(),
+  repository: z.enum(['has', 'missing', 'unknown']),
+  canClone: z.boolean(),
+});
+
+export type InstanceAnswer = z.infer<typeof InstanceAnswerSchema>;
+
+const InstanceVerdictSchema = z.object({ status: z.string(), pickable: z.boolean() });
+
+export type InstanceVerdict = z.infer<typeof InstanceVerdictSchema>;
+
+export const ADD_RUN = 'Add a run: ';
+
+export const UNASKED_INSTANCE: InstanceVerdict = { status: "Can't tell", pickable: true };
+
 export const RunInstancesSchema = z.object({
   /** The repository by its origin remote, like github.com/acme/site; none for a project without one. */
   repository: z.optional(z.string()),
   instances: z.array(
-    z.object({
-      url: z.string(),
-      name: z.string(),
-      online: z.boolean(),
-      repository: z.enum(['has', 'missing', 'unknown']),
-      canClone: z.boolean(),
+    z.extend(InstanceAnswerSchema, {
+      run: InstanceVerdictSchema,
+      todo: InstanceVerdictSchema,
     }),
   ),
 });

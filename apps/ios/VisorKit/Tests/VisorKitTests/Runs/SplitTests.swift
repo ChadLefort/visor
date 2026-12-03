@@ -58,13 +58,6 @@ private let settings: [String: JSONValue] = [
   #expect(workflows.stopStages("gone")?.map(\.id) == workflows.stopStages(nil)?.map(\.id))
 }
 
-@Test func aRunCarriesOnToTheStagesAfterTheOneItStoppedAfter() {
-  let workflows = RunWorkflows(settings: settings)
-
-  #expect(workflows.laterStages(nil, after: "implement")?.map(\.id) == ["review", "publish"])
-  #expect(workflows.laterStages(nil, after: "publish")?.isEmpty == true)
-}
-
 @Test func withoutSavedWorkflowsTheShippedOnesAreOffered() throws {
   let unsaved: [String: JSONValue] = ["workflow": settings["workflow"] ?? .null]
   let shipped = try #require(Contract.shared.shippedWorkflows.first)

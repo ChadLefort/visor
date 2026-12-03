@@ -10,6 +10,7 @@ import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { calendarInput, isTimely } from '@visor/shared/needs-you/needs-you-calendar';
 import {
   activeDismissals,
+  dismissedNeed,
   dismissKey,
   muteKey,
   needDismissal,
@@ -170,9 +171,9 @@ export const needDismissals = (input: DismissalsInput) => {
       : [];
 
   return {
-    dismissed: activeDismissals(dashboard.needDismissals, clock.now).filter(
-      ({ key }) => !stale.includes(key),
-    ),
+    dismissed: activeDismissals(dashboard.needDismissals, clock.now)
+      .filter(({ key }) => !stale.includes(key))
+      .map((dismissal) => dismissedNeed(dismissal, clock.timeZone)),
     stale,
   };
 };

@@ -149,11 +149,3 @@ export const needMenu = (
     },
   ],
 ];
-
-const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
-
-export const dismissalText = ({ mode, until }: NeedDismissal) => {
-  if (mode === 'mute') return 'Not suggesting';
-
-  return until ? `Dismissed until ${day.format(Date.parse(until))}` : 'Dismissed until it changes';
-};

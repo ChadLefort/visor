@@ -1,6 +1,6 @@
-import { useMessageQuote } from '~/web/conversation/QuoteContext';
+import { ADD_RUN } from '@visor/shared/workflow/orchestration';
 
-const ADD_RUN = 'Add a run: ';
+import { useMessageQuote } from '~/web/conversation/QuoteContext';
 
 const withAddRun = (content: string) =>
   content.startsWith(ADD_RUN) ? content : `${ADD_RUN}${content}`;

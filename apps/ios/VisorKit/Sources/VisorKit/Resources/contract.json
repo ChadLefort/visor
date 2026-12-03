@@ -6970,7 +6970,12 @@
       "approval": "needs your approval",
       "blocked": "is blocked",
       "failure": "hit an error"
-    }
+    },
+    "unasked": {
+      "status": "Can't tell",
+      "pickable": true
+    },
+    "addRun": "Add a run: "
   },
   "serverStatuses": [
     "up",

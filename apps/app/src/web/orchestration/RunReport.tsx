@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Message } from '@visor/shared/types';
-import { canCarryOn } from '@visor/shared/workflow/orchestration';
 import type { Run } from '@visor/shared/workflow/orchestration';
 import { StatusIcon } from '@visor/ui/feedback/ui';
 import { useState } from 'react';
@@ -32,7 +31,7 @@ const CarryOnLink: FC<CarryOnLinkProps> = ({ ticketKey, runKey }) => {
     select: (snapshot) => snapshot.split?.runs.find((run) => run.key === runKey),
   }).data;
 
-  if (!current || !canCarryOn(current)) return null;
+  if (!current?.carryOn) return null;
 
   return (
     <>

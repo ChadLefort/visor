@@ -11,9 +11,10 @@ import {
   TodoStartInputSchema,
 } from '@visor/shared/todos/todo-requests';
 import { sameWords } from '@visor/shared/todos/todo-start';
-import type { RunInstances } from '@visor/shared/workflow/orchestration';
+import type { InstanceAnswer } from '@visor/shared/workflow/orchestration';
 import * as z from 'zod/mini';
 
+import { withVerdicts } from '~/server/orchestration/instance-verdicts';
 import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
@@ -30,7 +31,7 @@ export type TodosSeed = {
   held?: Promise<void>;
   settings?: Partial<SettingsValues>;
   link?: LinkView;
-  repository?: RunInstances['instances'];
+  repository?: InstanceAnswer[];
   work?: Record<string, TodoWork>;
   /** Each planning read answers only once what this gives settles; a write's settling waits for it. */
   planningHeld?: () => Promise<void> | undefined;
@@ -90,7 +91,9 @@ const read = async (
 
   if (path === '/api/link') return Response.json(link ?? { linked: false });
 
-  if (path === '/api/link/repository') return Response.json({ instances: repository });
+  if (path === '/api/link/repository') {
+    return Response.json({ instances: repository.map(withVerdicts) });
+  }
 
   if (path.startsWith('/api/calendar/todos/')) return Response.json([]);
 

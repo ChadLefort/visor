@@ -132,7 +132,12 @@ type ConversationProgressProps = {
   todos: ConversationTodo[];
   agents: StageAgentProgress[];
   review?: { folder: string; files: ReviewFile[] };
-  runs?: { orchestrator: Pick<Ticket, 'key' | 'repository'>; runs: Run[]; onAddRun: () => void };
+  runs?: {
+    orchestrator: Pick<Ticket, 'key' | 'repository'>;
+    runs: Run[];
+    combinable?: string[];
+    onAddRun: () => void;
+  };
   council?: CouncilRun;
 };
 

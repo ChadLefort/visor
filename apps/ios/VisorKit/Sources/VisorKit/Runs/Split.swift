@@ -71,14 +71,6 @@ public struct RunWorkflows: Sendable {
     }
   }
 
-  public func laterStages(_ workflow: String?, after stage: String) -> [TicketStage]? {
-    guard let stages = stopStages(workflow) else { return nil }
-
-    let at = stages.firstIndex { $0.id == stage }
-
-    return Array(stages[(at.map { $0 + 1 } ?? 0)...])
-  }
-
   public var choices: [WorkflowName] { WorkflowName.all(settings) }
 
   public func name(of workflow: String) -> String? { choices.first { $0.id == workflow }?.name }

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
-import { repositoryAnswer } from './instances-data.fixture';
+import { answeredBy } from './instances-data.fixture';
 
 // Where the card and the panel sit, what fits a phone and Vim's panes need a browser;
 // SplitCard.test.tsx and RunsPanel.test.tsx cover what they send.
@@ -129,16 +129,11 @@ test("a part on an instance that doesn't answer holds Start until it answers aga
   page,
   openFixture,
 }) => {
-  const answer = { online: false, repository: 'unknown', canClone: false };
+  const answer = { online: false, repository: 'unknown' as const, canClone: false };
 
   const handleRequest = (request: Request) =>
     new URL(request.url).pathname === '/api/link/repository'
-      ? Response.json({
-          ...repositoryAnswer,
-          instances: repositoryAnswer.instances.map((item) =>
-            item.url === GLADOS ? { ...item, ...answer } : item,
-          ),
-        })
+      ? Response.json(answeredBy(GLADOS, answer))
       : notHere();
 
   await page.clock.install();
@@ -169,14 +164,7 @@ test('a part on an instance with no checkout and no clone folder holds Start, sa
 }) => {
   const handleRequest = (request: Request) =>
     new URL(request.url).pathname === '/api/link/repository'
-      ? Response.json({
-          ...repositoryAnswer,
-          instances: repositoryAnswer.instances.map((item) =>
-            item.url === GLADOS
-              ? { ...item, online: true, repository: 'missing', canClone: false }
-              : item,
-          ),
-        })
+      ? Response.json(answeredBy(GLADOS, { online: true, repository: 'missing', canClone: false }))
       : notHere();
 
   await page.clock.install();

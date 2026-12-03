@@ -16,6 +16,8 @@ import {
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createUploads } from '~/server/uploads/uploads';
 
+import { runsChoice } from './remove';
+
 const cleanup: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
@@ -71,4 +73,44 @@ test('a chat whose transcript cannot be read is still removed', async () => {
   await app.chats.remove(key);
   commit.mockRestore();
   await expect(app.conversations.conversationId(key)).rejects.toThrow();
+});
+
+const here = { key: 'chat-here', title: 'Note from this Mac', live: false };
+const studio = { key: 'chat-studio', title: 'Note from Studio', live: false, instance: 'Studio' };
+
+test('finished runs are named, with their instance, and go unless the owner unticks them', () => {
+  expect(runsChoice([here, studio])).toEqual({
+    label: 'Remove its 2 runs too',
+    description:
+      'Note from this Mac and Note from Studio (on Studio) leave their lists as well. Their files, worktrees and branches stay on disk.',
+    off: 'Left off, its runs stay as conversations of their own.',
+    ticked: true,
+  });
+});
+
+test('one run reads in the singular', () => {
+  expect(runsChoice([studio])).toMatchObject({
+    label: 'Remove its run too',
+    description:
+      'Note from Studio (on Studio) leaves its list as well. Its files, worktree and branch stay on disk.',
+  });
+});
+
+test('a run still working leaves the box off and says ticking it stops that run', () => {
+  const choice = runsChoice([{ ...here, live: true }, studio]);
+
+  expect(choice.ticked).toBe(false);
+  expect(choice.description).toEndWith(' 1 run is still working and stops.');
+  expect(
+    runsChoice([
+      { ...here, live: true },
+      { ...studio, live: true },
+    ]).description,
+  ).toEndWith(' 2 runs are still working and stop.');
+});
+
+test('past two runs, the rest are counted', () => {
+  const runs = ['A', 'B', 'C', 'D'].map((title) => ({ key: title, title, live: false }));
+
+  expect(runsChoice(runs).description).toStartWith('A, B, and 2 more leave their lists as well.');
 });

@@ -1,7 +1,6 @@
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
-import { isTimely } from '@visor/shared/needs-you/needs-you-calendar';
 import { dismissKey, muteKey } from '@visor/shared/needs-you/needs-you-dismissals';
-import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
+import type { DismissedNeed } from '@visor/shared/needs-you/needs-you-dismissals';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Button } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -13,12 +12,8 @@ import { Disclosure, DisclosurePanel, GridList, GridListItem } from 'react-aria-
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
-import { dismissalText, useWriteDismissals } from './need-dismissals';
+import { useWriteDismissals } from './need-dismissals';
 import { NeedKindIcon } from './NeedIcon';
-
-// A calendar row's action, like In 10 min, was only true when it was dismissed.
-const lead = (dismissal: NeedDismissal) =>
-  isTimely(dismissal) ? dismissal.label : dismissal.action;
 
 type Restoring = { key: string; index: number; waiting?: boolean };
 
@@ -31,7 +26,7 @@ const focusFree = (gone: Restoring, grid: string) => {
   return !active || active === document.body || (gone.waiting === true && active === heading(grid));
 };
 
-const useKeepFocus = (dismissed: NeedDismissal[], handoffs: NeedsYouItem[], grid: string) => {
+const useKeepFocus = (dismissed: DismissedNeed[], handoffs: NeedsYouItem[], grid: string) => {
   const list = useRef<HTMLDivElement>(null);
   const restoring = useRef<Restoring>(undefined);
   const keys = dismissed.map(({ key }) => key).join('\n');
@@ -77,21 +72,20 @@ const useKeepFocus = (dismissed: NeedDismissal[], handoffs: NeedsYouItem[], grid
 };
 
 type DismissedNeedProps = {
-  dismissal: NeedDismissal;
+  dismissal: DismissedNeed;
   restoreHint: string;
   onRestore: () => void;
 };
 
 const DismissedNeed: FC<DismissedNeedProps> = ({ dismissal, restoreHint, onRestore }) => {
   const openMenu = useContextMenu();
-  const { kind, label, title, subject } = dismissal;
-  const when = dismissalText(dismissal);
+  const { kind, lead, reference, status, title, subject } = dismissal;
 
   return (
     <GridListItem
       id={dismissal.key}
-      textValue={`${lead(dismissal)}, ${title}`}
-      aria-label={`${lead(dismissal)} ${title}, ${when}`}
+      textValue={`${lead}, ${title}`}
+      aria-label={`${lead} ${title}, ${status}`}
       // React Aria's row leaves out aria-describedby, so it goes on the element itself.
       ref={(row) => row?.setAttribute('aria-describedby', restoreHint)}
       className="ticket-item needs-you-item dismissed-need"
@@ -104,7 +98,7 @@ const DismissedNeed: FC<DismissedNeedProps> = ({ dismissal, restoreHint, onResto
       <ConversationRowContent
         header={
           <>
-            {!isTimely({ kind }) && <span className="mono">{label}</span>}
+            {reference && <span className="mono">{reference}</span>}
             <span className="ticket-item-marks">
               <NeedKindIcon
                 kind={kind}
@@ -116,19 +110,19 @@ const DismissedNeed: FC<DismissedNeedProps> = ({ dismissal, restoreHint, onResto
         }
         summary={
           <>
-            <span className="needs-you-action">{lead(dismissal)}</span> {title}
+            <span className="needs-you-action">{lead}</span> {title}
           </>
         }
-        title={when}
+        title={status}
         detailClassName="needs-you-reason"
-        detail={when}
+        detail={status}
       />
     </GridListItem>
   );
 };
 
 type DismissedNeedsProps = {
-  dismissed: NeedDismissal[];
+  dismissed: DismissedNeed[];
   handoffs: NeedsYouItem[];
   grid: string;
 };

@@ -158,7 +158,12 @@ import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/ter
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 import { WorkspaceRuntimeSchema } from '@visor/shared/types';
-import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/workflow/orchestration';
+import {
+  ADD_RUN,
+  RUN_STATE_LABELS,
+  RUN_WAITING_WORDS,
+  UNASKED_INSTANCE,
+} from '@visor/shared/workflow/orchestration';
 import { SHIPPED_WORKFLOWS } from '@visor/shared/workflow/workflow-config';
 import { PROVIDER_MARKS } from '@visor/ui/marks/BrandIcons';
 import * as z from 'zod/mini';
@@ -452,7 +457,12 @@ export const iosContract = () =>
       burdenTones: BURDEN_TONES,
       stageColors: STAGE_COLORS,
       git: git(),
-      runs: { labels: RUN_STATE_LABELS, waiting: RUN_WAITING_WORDS },
+      runs: {
+        labels: RUN_STATE_LABELS,
+        waiting: RUN_WAITING_WORDS,
+        unasked: UNASKED_INSTANCE,
+        addRun: ADD_RUN,
+      },
       serverStatuses: ServerStatusSchema.options,
       workspaceRuntimes: WorkspaceRuntimeSchema.options,
       workflowModes: SETTINGS.workflowDefaultMode.schema.options,
