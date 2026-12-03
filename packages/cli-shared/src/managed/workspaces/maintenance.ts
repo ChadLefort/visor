@@ -3,13 +3,13 @@ import { lstat, mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/prom
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import type { Result } from '@visor/cli-shared/types/result';
 import {
   ownsProcess,
   ProcessOwnerSchema,
   readProcessOwner,
-} from '@visor/cli-shared/utils/process-owner';
-import type { ProcessOwner } from '@visor/cli-shared/utils/process-owner';
+} from '@visor/cli-shared/process/process-owner';
+import type { ProcessOwner } from '@visor/cli-shared/process/process-owner';
+import type { Result } from '@visor/cli-shared/result';
 import { isMissing } from '@visor/shared/fs-errors';
 
 type WorkspaceMaintenanceRelease = () => Promise<void>;

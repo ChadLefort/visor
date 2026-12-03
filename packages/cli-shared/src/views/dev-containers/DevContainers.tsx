@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 
 import { TextAttributes } from '@opentui/core';
+import type { View } from '@visor/cli-shared/app/view';
 import { Confirm } from '@visor/cli-shared/components/Confirm';
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { SelectMenu } from '@visor/cli-shared/components/SelectMenu';
@@ -10,7 +11,6 @@ import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import type { View } from '@visor/cli-shared/types/view';
 
 import { WorktreeCreate } from '../worktrees/create/WorktreeCreate';
 import { Endpoints, FailureDetails, Progress, Screen, useRetryKeys, WorktreeOption } from './parts';

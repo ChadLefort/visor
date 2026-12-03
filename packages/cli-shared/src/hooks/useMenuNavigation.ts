@@ -2,7 +2,7 @@ import {
   clampFocusIndex,
   getJumpNavigationAction,
   getMenuWindow,
-} from '@visor/cli-shared/utils/menu-navigation';
+} from '@visor/cli-shared/navigation/menu-navigation';
 import type { Dispatch, SetStateAction } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 

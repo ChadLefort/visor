@@ -1,6 +1,5 @@
-import { restoreIndex } from '@visor/cli-shared/utils/navigation-restore';
-
-import type { NavigationRestore } from '../types/common';
+import { restoreIndex } from '@visor/cli-shared/navigation/navigation-restore';
+import type { NavigationRestore } from '@visor/cli-shared/navigation/navigation-restore';
 
 export type SelectMenuAction = 'next' | 'prev' | 'select' | 'back' | 'jump' | null;
 

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import type { AppDefinition } from '@visor/cli-shared/app/definition';
 import { usePane } from '@visor/cli-shared/app/pane';
+import type { View } from '@visor/cli-shared/app/view';
 import {
   getSelectMenuAction,
   runSelectMenuAction,
@@ -9,9 +10,8 @@ import {
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { useMenuNavigation } from '@visor/cli-shared/hooks/useMenuNavigation';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
-import type { NavigationRestore } from '@visor/cli-shared/types/common';
-import type { View } from '@visor/cli-shared/types/view';
-import { restoreIndex } from '@visor/cli-shared/utils/navigation-restore';
+import type { NavigationRestore } from '@visor/cli-shared/navigation/navigation-restore';
+import { restoreIndex } from '@visor/cli-shared/navigation/navigation-restore';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import { NEEDS_YOU_SHOWN, needsYouItems } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';

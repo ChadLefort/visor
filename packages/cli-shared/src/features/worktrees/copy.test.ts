@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 
-await mock.module('@visor/cli-shared/utils/shell', () => ({
+await mock.module('@visor/cli-shared/process/shell', () => ({
   runCapture: mock(),
 }));
 
@@ -14,7 +14,7 @@ describe('copySetupFiles', () => {
   });
 
   it('leaves what the branch already has alone, and never writes through a link it tracks', async () => {
-    const { runCapture } = await import('@visor/cli-shared/utils/shell');
+    const { runCapture } = await import('@visor/cli-shared/process/shell');
 
     (runCapture as ReturnType<typeof mock>).mockResolvedValue({
       exitCode: 0,
@@ -45,7 +45,7 @@ describe('copySetupFiles', () => {
   });
 
   it('copies local env files and symlinks bootstrap directories from the main repo', async () => {
-    const { runCapture } = await import('@visor/cli-shared/utils/shell');
+    const { runCapture } = await import('@visor/cli-shared/process/shell');
     const mockRunCapture = runCapture as ReturnType<typeof mock>;
 
     mockRunCapture.mockResolvedValue({

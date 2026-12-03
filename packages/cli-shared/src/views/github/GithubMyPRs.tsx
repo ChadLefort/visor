@@ -1,6 +1,6 @@
+import type { View } from '@visor/cli-shared/app/view';
 import { fetchMyPRs } from '@visor/cli-shared/features/github/api';
-import type { NavigationRestore } from '@visor/cli-shared/types/common';
-import type { View } from '@visor/cli-shared/types/view';
+import type { NavigationRestore } from '@visor/cli-shared/navigation/navigation-restore';
 
 import { GithubPrList } from './GithubPrList';
 import { GithubRepoFlow } from './GithubRepoFlow';

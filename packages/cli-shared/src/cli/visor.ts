@@ -6,7 +6,7 @@ import type { AppDefinition } from '../app/definition';
 import type { EnvCheckGroup } from '../features/env-tools/env-files';
 import { selectProvider } from '../managed/client';
 import type { CliProviders } from '../managed/client';
-import type { CliConfig } from '../types/config';
+import type { CliConfig } from './config';
 import { forwardedCommand } from './forwarded';
 import type { CommandContext } from './program';
 

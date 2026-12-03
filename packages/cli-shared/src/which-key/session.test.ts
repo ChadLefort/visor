@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, mock, setSystemTime, vi } from 'bun:test';
 
-import { SEQUENCE_TIMEOUT, WHICH_KEY_DELAY } from '@visor/cli-shared/utils/keybind-sequences';
-import type { SequenceBuffer } from '@visor/cli-shared/utils/keybind-sequences';
-import { createWhichKeySession } from '@visor/cli-shared/utils/which-key/session';
+import { SEQUENCE_TIMEOUT, WHICH_KEY_DELAY } from '@visor/cli-shared/which-key/keybind-sequences';
+import type { SequenceBuffer } from '@visor/cli-shared/which-key/keybind-sequences';
+import { createWhichKeySession } from '@visor/cli-shared/which-key/session';
 
 const NOW = 1_000_000;
 

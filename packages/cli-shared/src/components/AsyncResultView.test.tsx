@@ -6,7 +6,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { act } from 'react';
 
 import { resultQuery } from '../query-client';
-import type { Result } from '../types/result';
+import type { Result } from '../result';
 import { AsyncResultView } from './AsyncResultView';
 
 const cleanups: (() => void)[] = [];

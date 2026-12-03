@@ -1,7 +1,7 @@
 import { TextAttributes } from '@opentui/core';
+import type { RunningProcess } from '@visor/cli-shared/process/process';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import type { RunningProcess } from '@visor/cli-shared/types/common';
 
 import { getPortColor } from './kill-process-colors';
 

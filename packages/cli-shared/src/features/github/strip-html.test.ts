@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { stripHtml } from '@visor/cli-shared/utils/strip-html';
+import { stripHtml } from '@visor/cli-shared/features/github/strip-html';
 
 describe('stripHtml', () => {
   it('returns empty string unchanged', () => {

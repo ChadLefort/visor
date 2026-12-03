@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import {
   normalizeSubprocessColorEnv,
   stripConflictingColorEnv,
-} from '@visor/cli-shared/utils/color-env';
+} from '@visor/cli-shared/process/color-env';
 
 const baseEnv = {
   PATH: '/usr/bin',

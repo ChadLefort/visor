@@ -8,8 +8,8 @@ import {
   leaderTree,
   processKeybind,
   SEQUENCE_TIMEOUT,
-} from '@visor/cli-shared/utils/keybind-sequences';
-import type { SequenceBuffer } from '@visor/cli-shared/utils/keybind-sequences';
+} from '@visor/cli-shared/which-key/keybind-sequences';
+import type { SequenceBuffer } from '@visor/cli-shared/which-key/keybind-sequences';
 
 import { definition } from '~/definition';
 

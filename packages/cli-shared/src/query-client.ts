@@ -1,7 +1,7 @@
 import { QueryClient, queryOptions } from '@tanstack/react-query';
 
-import { resultData } from './types/result';
-import type { Result } from './types/result';
+import { resultData } from './result';
+import type { Result } from './result';
 
 export const queryClient = new QueryClient({
   defaultOptions: {

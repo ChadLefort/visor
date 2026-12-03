@@ -1,9 +1,9 @@
 import type { SelectMenuItem } from '@visor/cli-shared/components/SelectMenu';
 import { useInputLock } from '@visor/cli-shared/hooks/useInputLock';
 import { useScrollNavigation } from '@visor/cli-shared/hooks/useScrollNavigation';
-import type { NavigationRestore } from '@visor/cli-shared/types/common';
-import { clampFocusIndex } from '@visor/cli-shared/utils/menu-navigation';
-import { resolveRestoreIndex } from '@visor/cli-shared/utils/navigation-restore';
+import { clampFocusIndex } from '@visor/cli-shared/navigation/menu-navigation';
+import type { NavigationRestore } from '@visor/cli-shared/navigation/navigation-restore';
+import { resolveRestoreIndex } from '@visor/cli-shared/navigation/navigation-restore';
 import { useRef, useState } from 'react';
 
 import { createFuzzySelectActions } from './actions';

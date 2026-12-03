@@ -1,5 +1,5 @@
-import { SEQUENCE_TIMEOUT, WHICH_KEY_DELAY } from '@visor/cli-shared/utils/keybind-sequences';
-import type { SequenceBuffer } from '@visor/cli-shared/utils/keybind-sequences';
+import { SEQUENCE_TIMEOUT, WHICH_KEY_DELAY } from '@visor/cli-shared/which-key/keybind-sequences';
+import type { SequenceBuffer } from '@visor/cli-shared/which-key/keybind-sequences';
 
 type WhichKeySessionOptions = {
   onPrefixChange: (prefix: string | null) => void;

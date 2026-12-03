@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
-import type { View } from '@visor/cli-shared/types/view';
+import type { View } from '@visor/cli-shared/app/view';
 import { z } from 'zod';
 
 const exec = promisify(execFile);

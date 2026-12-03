@@ -37,7 +37,7 @@ let answers: Partial<UsageHost> = {};
 const host = () => fakeUsageHost(answers)();
 
 await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic', () => auth);
-await mock.module('@visor/cli-shared/utils/shell', () => auth);
+await mock.module('@visor/cli-shared/process/shell', () => auth);
 await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic-cache', () => ({
   readAnthropicUsageCache: auth.readAnthropicUsageCache,
   recordAnthropicSuccess: auth.recordAnthropicSuccess,

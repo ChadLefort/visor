@@ -1,10 +1,16 @@
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import type { PortRange } from '@visor/shared/network';
 
-import type { RunningProcess } from '../types/common';
-import type { Result } from '../types/result';
+import type { Result } from '../result';
 import { isRunning, ownsProcess, readProcessOwner } from './process-owner';
 import { runCapture } from './shell';
+
+export type RunningProcess = {
+  port: number;
+  pid: number;
+  process: string;
+  detail: string;
+};
 
 const detectProcessDetail = (fullCmd: string): string => {
   if (fullCmd.includes('--inspect') || fullCmd.includes('--debug')) {

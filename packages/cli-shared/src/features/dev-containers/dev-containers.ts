@@ -1,16 +1,16 @@
 import { basename, dirname, join } from 'node:path';
 
+import { errorMessage } from '@visor/cli-shared/error-message';
 import type { ManagedClient } from '@visor/cli-shared/managed/client';
 import { DEVCONTAINER_CONFIGS } from '@visor/cli-shared/managed/containers/devcontainer';
 import { exists } from '@visor/cli-shared/managed/files';
 import { describeWorkspace } from '@visor/cli-shared/managed/workspaces/services';
-import type { Worktree } from '@visor/cli-shared/types/common';
-import { errorMessage } from '@visor/cli-shared/utils/error-message';
 import type { ManagedResult } from '@visor/shared/cli/managed-protocol';
 import { workspaceHost } from '@visor/shared/cli/managed-workspace';
 import { JIRA_KEY_PREFIX } from '@visor/shared/jira/jira-panel';
 
 import { listWorktrees } from '../worktrees/git';
+import type { Worktree } from '../worktrees/git';
 
 export type WorktreeMode = 'container' | 'host' | 'new';
 
