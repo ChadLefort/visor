@@ -87,9 +87,9 @@ const alwaysSent = async (kind: Kind, codemode: boolean) => {
 };
 
 const BUDGETS: Record<Kind, { codemode: number; plain: number }> = {
-  general: { codemode: 9250, plain: 7300 },
-  project: { codemode: 10_500, plain: 8550 },
-  staged: { codemode: 10_100, plain: 8150 },
+  general: { codemode: 9250, plain: 4350 },
+  project: { codemode: 10_500, plain: 5700 },
+  staged: { codemode: 10_100, plain: 5300 },
 };
 
 describe('the tokens every request sends', () => {

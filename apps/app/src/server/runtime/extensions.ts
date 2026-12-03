@@ -303,19 +303,29 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
   return extensions;
 };
 
-export const scriptedScreens = (extensions: readonly Extension[], codemode: boolean) =>
-  codemode
-    ? extensions.map((extension) => ({
-        ...extension,
-        tools: extension.tools?.map((tool): ToolRegistration => {
-          if (tool.name !== TOOL_NAMES.screen) return tool;
+const scriptedScreens = (extensions: readonly Extension[]) =>
+  extensions.map((extension) => ({
+    ...extension,
+    tools: extension.tools?.map((tool): ToolRegistration => {
+      if (tool.name !== TOOL_NAMES.screen) return tool;
 
-          const { deferred: _deferred, ...scripted } = tool;
+      const { deferred: _deferred, ...scripted } = tool;
 
-          return scripted;
-        }),
-      }))
-    : extensions;
+      return scripted;
+    }),
+  }));
+
+// oxlint-disable-next-line visor/comments
+// Pi Durable renders code mode's section of script-callable tools whether or not its tool is offered.
+const withoutCodemode = (extensions: readonly Extension[]) =>
+  extensions.map((extension) =>
+    extension.tools?.some((tool) => tool.name === TOOL_NAMES.codemode)
+      ? { ...extension, tools: [], sections: [] }
+      : extension,
+  );
+
+export const fitCodemode = (extensions: readonly Extension[], codemode: boolean) =>
+  codemode ? scriptedScreens(extensions) : withoutCodemode(extensions);
 
 const withTool = (extensions: readonly Extension[], tool: ToolRegistration) =>
   extensions.map((extension) =>
@@ -364,7 +374,7 @@ export const createToolRegistry = async (
   const install = () => {
     const codemode = !disabledTools?.includes(TOOL_NAMES.codemode);
 
-    const offered = scriptedScreens(
+    const offered = fitCodemode(
       linked ? withTool(extensions, startChat.linked) : extensions,
       codemode,
     );
