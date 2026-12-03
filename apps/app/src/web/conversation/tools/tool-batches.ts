@@ -28,20 +28,21 @@ const liveMessage = (tool: LiveTool): Message => ({
   toolPhase: 'call',
 });
 
-const actionStandsAlone = (actions: readonly string[] | undefined, message: Message) => {
-  const action = actions && callAction(message.toolArguments);
+const actionStandsAlone = (actions: readonly string[] | undefined, args: string | undefined) => {
+  const action = actions && callAction(args);
 
   return Boolean(action && actions.includes(action));
 };
 
 export const standsAlone = (message: Message, callArguments?: string) => {
   const info = toolInfo(message.toolName ?? '');
+  const args = callArguments ?? message.toolArguments;
 
   return (
     (info?.standalone && !hiddenCall(message.toolName ?? '', message.toolArguments)) ||
-    actionStandsAlone(info?.standaloneActions, message) ||
+    actionStandsAlone(info?.standaloneActions, args) ||
     Boolean(message.images?.length) ||
-    finishedAttachment(message, callArguments ?? message.toolArguments)
+    finishedAttachment(message, args)
   );
 };
 

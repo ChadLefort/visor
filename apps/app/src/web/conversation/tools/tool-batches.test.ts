@@ -79,6 +79,24 @@ it("shows a started chat on its own, reading the action from the result's call, 
   ]);
 });
 
+it('shows a stage finish and its result on their own, reading the action from the call, but batches a return', () => {
+  const stage = (id: string, action: string): Message[] => [
+    call(`${id}-call`, 'stage', {
+      toolCallId: id,
+      toolPhase: 'call',
+      toolArguments: JSON.stringify({ action, stage: 'implement' }),
+    }),
+    call(`${id}-result`, 'stage', { toolCallId: id }),
+  ];
+
+  expect(shape([call('a'), ...stage('finish', 'finish'), ...stage('back', 'return')])).toEqual([
+    ['a'],
+    'finish-call',
+    'finish-result',
+    ['back-call', 'back-result'],
+  ]);
+});
+
 it('leaves suggested replies out, since they show above the composer, but not a refused call', () => {
   const offer = { toolArguments: '{"waiting":false}' };
 
