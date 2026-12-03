@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { claudeScreenQuestion, claudeScreenThought } from './claude-screen';
+import { claudeScreenParts, claudeScreenQuestion } from './claude-screen';
 
 // Shapes copied from Claude Code's menu as a narrow Rex pane draws it.
 const firstTab = [
@@ -136,7 +136,7 @@ describe('claudeScreenQuestion', () => {
   });
 });
 
-describe('claudeScreenThought', () => {
+describe('claudeScreenParts', () => {
   test('reads the latest thinking summary, wrapped or not', () => {
     const screen = [
       '⏺ An earlier thought. · summary',
@@ -151,12 +151,51 @@ describe('claudeScreenThought', () => {
       '* Stewing… (1h 31m 55s)',
     ].join('\n');
 
-    expect(claudeScreenThought(screen)).toBe(
-      'Two accessibility commits are in, and the timing bench work is still uncommitted, so I will check nothing unfinished goes out on the next push.',
-    );
+    expect(claudeScreenParts(screen)).toEqual([
+      {
+        thinking:
+          'Two accessibility commits are in, and the timing bench work is still uncommitted, so I will check nothing unfinished goes out on the next push.',
+      },
+    ]);
   });
 
-  test('finds nothing on a screen without one', () => {
-    expect(claudeScreenThought('⏺ Bash(ls)\n  ⎿  README.md\n> ')).toBeUndefined();
+  test('reads a reply written before a running tool call, keeping its lists', () => {
+    const screen = [
+      '❯ What should we ship next?',
+      '',
+      '⏺ Read(apps/app/package.json)',
+      '  ⎿  Read 40 lines',
+      '',
+      '⏺ Weighing the release against the open bugs. · summary',
+      '',
+      '⏺ Here is the plan:',
+      '',
+      '  1. Cut the release branch',
+      '     - bump the version',
+      '     - tag it',
+      '  2. Deploy to staging',
+      '',
+      '⏺ REPL(Wait for the build)',
+      '  ⎿  Running…',
+      '',
+      '✻ Stewing… (2m 3s)',
+      '──────────',
+      '❯ ',
+      '──────────',
+      '  ⏺ main',
+    ].join('\n');
+
+    expect(claudeScreenParts(screen)).toEqual([
+      { thinking: 'Weighing the release against the open bugs.' },
+      {
+        text: 'Here is the plan:\n\n1. Cut the release branch\n   - bump the version\n   - tag it\n2. Deploy to staging',
+      },
+    ]);
+  });
+
+  test('finds nothing on a screen with only tool calls', () => {
+    expect(
+      claudeScreenParts('⏺ Bash(ls)\n  ⎿  README.md\n\n⏺ fff - grep (MCP)(query: "x")\n> '),
+    ).toEqual([]);
   });
 });

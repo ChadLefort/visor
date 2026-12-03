@@ -47,6 +47,8 @@ export type TranscriptEnrichContext = {
   limit: number;
 };
 
+export type ScreenPart = { thinking: string } | { text: string };
+
 type TranscriptAdapterBase = {
   harness: TerminalChatHarness;
   rootDir: (home: string) => string;
@@ -57,7 +59,7 @@ type TranscriptAdapterBase = {
     context: TranscriptEnrichContext,
   ) => Promise<ParsedTranscript>;
   screenQuestion?: (screen: string) => TerminalChatQuestion | undefined;
-  screenThought?: (screen: string) => string | undefined;
+  screenParts?: (screen: string) => ScreenPart[];
   subagents?: (session: TranscriptCandidate, home: string) => Promise<SubagentListing>;
   /** The session a running CLI process is in, for a harness that records it per process. */
   processSession?: (pid: number, home: string) => Promise<string | undefined>;

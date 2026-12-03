@@ -42,6 +42,19 @@ import Testing
     ])
 }
 
+@Test func nestsBulletsUnderANumberedItem() {
+  let blocks = MarkdownBlocks.read("1. Build\n   - check the logs\n2. Ship")
+
+  #expect(
+    blocks == [
+      .list([
+        MarkdownListItem(marker: "1.", text: "Build", depth: 0),
+        MarkdownListItem(marker: "◦", text: "check the logs", depth: 1),
+        MarkdownListItem(marker: "2.", text: "Ship", depth: 0),
+      ])
+    ])
+}
+
 @Test func standsAPictureApartFromItsParagraph() {
   #expect(
     MarkdownBlocks.read("Before ![chart](/p/chart.png) after") == [
