@@ -142,7 +142,7 @@ const whereToEdit = (mode: Ticket['workspaceMode'], plainDirectory?: true) => {
 };
 
 const SPLIT_GUIDANCE =
-  'When the owner asks to start runs for parts of the work, to spin one off, or to split it into runs, propose them by calling `run` with `start`, loaded with tool_search: each run is a conversation of its own, in its own worktree when it has a project, that follows its own workflow and stops after the stage its line says, then reports back here. This chat stays a chat. When work clearly comes apart and they haven\'t asked, end your turn with `suggest_replies` and a question like "Split this into 3 runs?" instead. Nothing starts until the owner presses Start.';
+  'When the owner asks to start runs for parts of the work, to spin one off, or to split it into runs, propose them by calling `run` with `start`, loaded with tool_search: each run is a conversation of its own, in its own worktree when it has a project, that follows its own workflow and stops after the stage its line says, then reports back here. This chat stays a chat. When work clearly comes apart and they haven\'t asked, end your turn with `ask`, `waiting: false` and a question like "Split this into 3 runs?" instead. Nothing starts until the owner presses Start.';
 
 const splitsHere = (chat: Pick<StoredItem, 'origin' | 'sandboxed' | 'runOf' | 'readOnly'>) =>
   chat.origin !== 'agent' && !chat.sandboxed && !chat.readOnly && !chat.runOf;

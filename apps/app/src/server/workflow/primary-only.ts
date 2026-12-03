@@ -22,8 +22,7 @@ export const PRIMARY_ONLY = {
     'Only the primary chooses the workflow. End your turn and say in your answer which workflow the owner asked for.',
   prepare_workspace:
     'Only the primary prepares the workspace. End your turn and say in your answer that the work needs a prepared worktree or services.',
-  ask_question:
-    'Only the primary asks the owner. End your turn with the question and its choices in your answer.',
+  ask: 'Only the primary asks the owner. End your turn with the question and its choices in your answer.',
   start_chat:
     'Only the primary starts chats. End your turn and say in your answer what the chat should do.',
   tidy_up: 'Only the main conversation tidies its panels.',

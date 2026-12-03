@@ -130,11 +130,13 @@ public struct SuggestedReplies: Codable, Sendable, Hashable {
 }
 
 extension Message {
-  /// The agent's last `ask_question`, while the owner hasn't answered it. A background subagent's
+  // oxlint-disable-next-line visor/comments
+  /// The agent's last waiting `ask`, while the owner hasn't answered it. A background subagent's
   /// report doesn't answer it.
   public static func openQuestion(_ messages: [Message]) -> Question? {
     guard
-      let (id, input) = lastCall("ask_question", in: messages, until: { $0.role == .user && !$0.isReport }),
+      let (asked, input) = lastCall(
+        in: messages, matching: { ToolCatalog.waits($0) == true }, until: { $0.role == .user && !$0.isReport }),
       let question = input["question"]?.string
     else { return nil }
 
@@ -143,13 +145,13 @@ extension Message {
         Question.Option(label: $0, description: nil)
       }
 
-      return Question(id: id, question: question, options: options, command: command)
+      return Question(id: asked.id, question: question, options: options, command: command)
     }
 
     guard let options = input["options"]?.array else { return nil }
 
     return Question(
-      id: id, question: question,
+      id: asked.id, question: question,
       options: options.compactMap { option in
         option["label"]?.string.map { .init(label: $0, description: option["description"]?.string) }
       },
@@ -158,8 +160,12 @@ extension Message {
 
   public static func suggestedReplies(_ messages: [Message]) -> SuggestedReplies? {
     guard
-      let (id, input) = lastCall("suggest_replies", in: messages, until: { $0.role == .user }),
-      let offered = input["replies"]?.array
+      let (asked, input) = lastCall(
+        in: messages, matching: { ToolCatalog.waits($0) != nil }, until: { $0.role == .user }),
+      ToolCatalog.waits(asked) == false,
+      // oxlint-disable-next-line visor/comments
+      // Saved suggest_replies calls list `replies`; ask calls list `options` with labels.
+      let offered = input["replies"]?.array ?? input["options"]?.array?.compactMap({ $0["label"] })
     else { return nil }
 
     // A question that isn't text makes the whole offer unreadable, as the web's schema has it.
@@ -172,16 +178,17 @@ extension Message {
 
     guard !replies.isEmpty else { return nil }
 
-    return SuggestedReplies(id: id, question: question?.isEmpty == false ? question : nil, replies: replies)
+    return SuggestedReplies(id: asked.id, question: question?.isEmpty == false ? question : nil, replies: replies)
   }
 
-  /// The agent's last call to `tool` that didn't fail, with what it was called with, unless a message
-  /// `answers` came after it. The stream sends a call's result as its own message without the
+  // oxlint-disable-next-line visor/comments
+  /// The agent's last call that `matches` and didn't fail, with what it was called with, unless a
+  /// message `answers` came after it. The stream sends a call's result as its own message without the
   /// arguments, so a result is read with its call, as `conversationMessages` folds them on the web.
   private static func lastCall(
-    _ tool: String, in messages: [Message], until answers: (Message) -> Bool
+    in messages: [Message], matching matches: (Message) -> Bool, until answers: (Message) -> Bool
   ) -> (
-    id: String, input: JSONValue
+    message: Message, input: JSONValue
   )? {
     let pair = { (message: Message) in message.toolCallId.map { [$0, message.toolName ?? ""] } }
     let called = Set(messages.filter { $0.toolPhase == "call" }.compactMap(pair))
@@ -189,7 +196,7 @@ extension Message {
     let last = messages.last { message in
       if answers(message) { return true }
 
-      guard message.toolName == tool, !message.failed else { return false }
+      guard matches(message), !message.failed else { return false }
 
       guard let key = pair(message) else { return true }
 
@@ -199,6 +206,6 @@ extension Message {
 
     guard let last, last.role == .tool, let input = JSONValue.parse(last.toolArguments ?? "") else { return nil }
 
-    return (last.id, input)
+    return (last, input)
   }
 }

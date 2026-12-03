@@ -31,11 +31,13 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
+const offered = (replies: string[]) => replies.map((label) => ({ label }));
+
 const suggest = (replies: string[]) =>
   fauxAssistantMessage(
     [
       fauxText('I can keep the fix small or refactor the module.'),
-      fauxToolCall('suggest_replies', { question: 'Which way?', replies }),
+      fauxToolCall('ask', { waiting: false, question: 'Which way?', options: offered(replies) }),
     ],
     { stopReason: 'toolUse' },
   );
@@ -78,7 +80,7 @@ const settledChat = async (app: Application) => {
 
 const suggestions = async (app: Application, key: string, phase: 'call' | 'result' = 'call') =>
   (await app.conversations.snapshot(key)).messages.filter(
-    (message) => message.toolName === 'suggest_replies' && message.toolPhase === phase,
+    (message) => message.toolName === 'ask' && message.toolPhase === phase,
   );
 
 test('suggested replies end the turn and stay in the transcript after a restart', async () => {
@@ -95,13 +97,14 @@ test('suggested replies end the turn and stay in the transcript after a restart'
   expect(requests).toHaveLength(1);
   expect(
     JSON.stringify(requests[0]?.messages.filter((message) => message.role === 'system')),
-  ).toContain('call `suggest_replies` with the likely answers');
+  ).toContain('call `ask` with `waiting: false`, the likely answers');
 
   const [call] = await suggestions(app, key);
 
   expect(JSON.parse(call?.toolArguments ?? '{}')).toEqual({
+    waiting: false,
     question: 'Which way?',
-    replies: REPLIES,
+    options: offered(REPLIES),
   });
   expect((await app.conversations.snapshot(key)).ticket.status).not.toBe('running');
 
@@ -147,7 +150,7 @@ const unwritten = () =>
     [
       fauxThinking('You can keep the fix small or refactor the module.'),
       fauxText('  '),
-      fauxToolCall('suggest_replies', { question: 'Which way?', replies: REPLIES }),
+      fauxToolCall('ask', { waiting: false, question: 'Which way?', options: offered(REPLIES) }),
     ],
     { stopReason: 'toolUse' },
   );
@@ -173,11 +176,12 @@ test('replies without a written answer are kept while the model writes its answe
 
   expect(requests).toHaveLength(2);
   expect(kept).toContain('write your full answer now as ordinary message text');
-  expect(kept).toContain('without calling suggest_replies again');
+  expect(kept).toContain('without calling ask again');
   expect(await refusals(app, key)).toEqual([false]);
   expect(JSON.parse(call?.toolArguments ?? '{}')).toEqual({
+    waiting: false,
     question: 'Which way?',
-    replies: REPLIES,
+    options: offered(REPLIES),
   });
   expect(messages.at(-1)).toMatchObject({ role: 'assistant', text: 'Keep it small.' });
   expect(ticket.status).not.toBe('running');
@@ -207,7 +211,7 @@ test('a second call without an answer ends the turn on its replies, until the ne
   expect(await refusals(app, key)).toEqual([false, false, false, false]);
 });
 
-test("a subagent's replies get the tool's own refusal, with or without an answer", async () => {
+test('a subagent is made without ask, as it answers its primary rather than the owner', async () => {
   const seen: string[] = [];
   const assignment = 'Review the change.';
 
@@ -234,5 +238,50 @@ test("a subagent's replies get the tool's own refusal, with or without an answer
 
   await settledChat(app);
 
-  expect(seen).toEqual([expect.stringContaining('Only the main conversation suggests replies.')]);
+  expect(seen).toEqual([expect.stringContaining('Tool ask is not available')]);
+});
+
+test.each([
+  [
+    { waiting: false, options: offered(REPLIES), command: 'jira issue view PROJ-1' },
+    'Only a waiting ask passes a command.',
+  ],
+  [
+    {
+      waiting: false,
+      options: [
+        { label: 'Yes', description: 'Go on.' },
+        { label: 'No', description: 'Stop.' },
+      ],
+    },
+    'without descriptions',
+  ],
+  [{ waiting: false, options: offered(['A', 'B', 'C', 'D', 'E']) }, 'Offer 2 to 4 replies'],
+  [{ options: offered(REPLIES) }, 'Give the question you wait on.'],
+  [
+    { question: 'Which way?', options: offered(REPLIES), command: 'jira issue view PROJ-1' },
+    'Leave out options',
+  ],
+])('refuses an ask that mixes its modes: %p', async (input, refusal) => {
+  const results: string[] = [];
+
+  const { app } = await openApp((transcript) => {
+    const last = transcript.messages.at(-1);
+
+    if (last?.role !== 'toolResult') {
+      return fauxAssistantMessage([fauxText('Which way?'), fauxToolCall('ask', input)], {
+        stopReason: 'toolUse',
+      });
+    }
+
+    results.push(JSON.stringify(last.content));
+
+    return fauxAssistantMessage('Which way?');
+  });
+
+  cleanup.push(() => app.close());
+
+  await settledChat(app);
+
+  expect(results).toEqual([expect.stringContaining(refusal)]);
 });

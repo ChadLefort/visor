@@ -172,7 +172,7 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
 
   expect(tools).toContain('web_search');
   expect(tools).not.toContain('bash');
-  expect(tools).not.toContain('ask_question');
+  expect(tools).not.toContain('ask');
   expect(tools).not.toContain('delegate');
   expect(tools).toEqual(expect.arrayContaining(['screen', 'voice_note', 'start_chat']));
 

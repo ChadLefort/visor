@@ -71,16 +71,16 @@ const runAgent = (transcript: TranscriptContext, asks?: string) => {
     return fauxAssistantMessage('Handed back.');
   }
 
-  if (last?.role === 'toolResult' && last.toolName === 'ask_question') {
+  if (last?.role === 'toolResult' && last.toolName === 'ask') {
     return fauxAssistantMessage('Waiting for the answer.');
   }
 
   const asked = transcript.messages.some(
-    (message) => message.role === 'toolResult' && message.toolName === 'ask_question',
+    (message) => message.role === 'toolResult' && message.toolName === 'ask',
   );
 
   if (asks && kickoff.includes(asks) && !asked) {
-    return call('ask_question', {
+    return call('ask', {
       question: 'Which API version?',
       options: [{ label: 'v1' }, { label: 'v2' }],
     });

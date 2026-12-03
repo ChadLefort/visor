@@ -581,7 +581,7 @@ const longReply = Array.from(
 const CHANGELOG = /changelog/i;
 
 const changelogSteps: Step[] = [
-  step('One question first.', 'ask_question', {
+  step('One question first.', 'ask', {
     question: 'How should I group the changelog entries?',
     options: [
       { label: 'By area', description: 'Checkout, Account, Pricing and so on' },
@@ -631,8 +631,13 @@ const chatReply = (scenarios: Scenario[], messages: Message[]) => {
   if (changelog && !scenario && owners.length === 2 && last?.role === 'user') {
     return reply(
       changelogDraft(textOf(last)),
-      fauxToolCall('suggest_replies', {
-        replies: ['Make it shorter', 'Add a Fixes section', 'Looks good, ship it'],
+      fauxToolCall('ask', {
+        waiting: false,
+        options: [
+          { label: 'Make it shorter' },
+          { label: 'Add a Fixes section' },
+          { label: 'Looks good, ship it' },
+        ],
       }),
     );
   }

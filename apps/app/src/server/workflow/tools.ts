@@ -38,7 +38,6 @@ import type { StoredItem } from './documents';
 import type { Engine } from './engine';
 import { itemWorkflow } from './item-workflow';
 import { relinkTickets } from './linked-tickets';
-import { askableCommand } from './owner-command';
 import { PRIMARY_ONLY, refuseSubagent } from './primary-only';
 import { switchPull } from './pulls';
 import { backgroundAgentsWorking, clearFinishedAgents } from './subagents/documents';
@@ -207,53 +206,6 @@ export const linkTool = defineTool({
     }, context);
 
     return textOutput(reply);
-  },
-});
-
-export const askQuestionTool = defineTool({
-  ...toolRegistration('ask_question'),
-  description:
-    'Ask the owner one question with a few short answers to pick from, then stop and wait. Their answer arrives as the next message. They can always type their own answer, so leave out an "Other" option. Use it when a choice is theirs to make; keep blockers for `stage_report`. To ask permission for a Jira change Visor refused, pass the exact command as `command`, with --no-input so jira never stops to prompt, and leave out options: the owner sees it with Allow and Decline, and if they allow it Visor runs it once and tells you what it printed. Never run it yourself.',
-  parameters: obj({
-    question: text(1000),
-    options: opt(
-      arr(obj({ label: text(120), description: opt(text(300)) }), {
-        minItems: 2,
-        maxItems: 6,
-      }),
-    ),
-    command: opt(text(4000)),
-  }),
-  replay: 'safe',
-  execute: async (args, api, context) => {
-    await refuseSubagent(api, api.conversationId, 'ask_question', context);
-
-    if (args.command !== undefined) {
-      if (args.options) throw new Error('Leave out options when you pass a command.');
-
-      askableCommand(args.command);
-    } else {
-      const options = args.options ?? [];
-      const labels = new Set(options.map((option) => option.label.trim().toLowerCase()));
-
-      if (options.length < 2) throw new Error('Give at least two options, or a command.');
-
-      if (labels.size !== options.length) throw new Error('Give each option a different label.');
-    }
-
-    await api.commit(async (tx) => {
-      const item = await requireItem(tx, api.conversationId);
-
-      if (args.command === undefined) delete item.permission;
-      else item.permission = { command: args.command };
-    }, context);
-
-    return {
-      output: [
-        { type: 'text', text: 'Asked the owner. Stop here; their answer is the next message.' },
-      ],
-      control: { terminate: true },
-    };
   },
 });
 

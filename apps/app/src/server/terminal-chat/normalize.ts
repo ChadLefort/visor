@@ -57,10 +57,11 @@ const TOOL_NAME_MAP: Record<string, string> = {
   send_message: TOOL_NAMES.delegate,
   update_steps: TOOL_NAMES.checklist,
   todowrite: TOOL_NAMES.checklist,
-  AskUserQuestion: TOOL_NAMES.ask_question,
-  ask_user_question: TOOL_NAMES.ask_question,
-  request_user_input: TOOL_NAMES.ask_question,
-  question: TOOL_NAMES.ask_question,
+  AskUserQuestion: TOOL_NAMES.ask,
+  ask_question: TOOL_NAMES.ask,
+  ask_user_question: TOOL_NAMES.ask,
+  request_user_input: TOOL_NAMES.ask,
+  question: TOOL_NAMES.ask,
 };
 
 export const normalizeToolName = (name: string): string =>

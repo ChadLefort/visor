@@ -250,6 +250,7 @@ const SHOWN = new Set([
   'standalone',
   'standaloneActions',
   'hidden',
+  'hiddenUnless',
   'attachment',
 ]);
 

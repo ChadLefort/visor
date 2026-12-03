@@ -43,13 +43,11 @@
     "antigravity": {
       "hidden": true
     },
-    "ask_question": {
+    "ask": {
       "label": "Ask a question",
       "icon": "question",
-      "standalone": true
-    },
-    "suggest_replies": {
-      "hidden": true
+      "standalone": true,
+      "hiddenUnless": "waiting"
     },
     "nothing_to_add": {
       "hidden": true
@@ -231,6 +229,18 @@
     },
     "todo": {
       "name": "checklist"
+    },
+    "ask_question": {
+      "name": "ask",
+      "flags": {
+        "waiting": true
+      }
+    },
+    "suggest_replies": {
+      "name": "ask",
+      "flags": {
+        "waiting": false
+      }
     },
     "todo_list": {
       "name": "todos",

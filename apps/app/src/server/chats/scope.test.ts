@@ -8,7 +8,7 @@ const extension = (name: string, tools: string[]) =>
   ({ name, tools: tools.map((tool) => ({ name: tool })) }) as unknown as Extension;
 
 const EXTENSIONS = [
-  extension('durable.workflow', ['stage_report', 'ask_question']),
+  extension('durable.workflow', ['stage_report', 'ask']),
   extension('durable.browser', ['screen', 'vault']),
   extension('durable.google', ['google_workspace']),
   extension('durable.home-assistant', ['home_assistant']),

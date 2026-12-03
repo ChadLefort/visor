@@ -90,6 +90,7 @@ import { createVoiceNoteExtension } from '~/server/speech/tool';
 import type { Vault } from '~/server/vault/bitwarden';
 import { createWebTools } from '~/server/web/tools';
 import { createArtifactTool } from '~/server/workflow/artifacts';
+import { askHook, askSection, askTool } from '~/server/workflow/ask';
 import { checklistTool } from '~/server/workflow/checklist';
 import { createChooseWorkflowTool } from '~/server/workflow/choose-workflow';
 import { createCommentTool } from '~/server/workflow/comment-tools';
@@ -104,12 +105,6 @@ import {
   subagentTasks,
 } from '~/server/workflow/subagents/delegation';
 import {
-  suggestRepliesHook,
-  suggestRepliesSection,
-  suggestRepliesTool,
-} from '~/server/workflow/suggest-replies';
-import {
-  askQuestionTool,
   createStageReportTool,
   createWorkspaceTools,
   linkTool,
@@ -185,9 +180,8 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
       createStageReportTool(readWorkflows(dependencies.readSettings), dependencies.engine),
       createReturnToStageTool(readWorkflows(dependencies.readSettings), dependencies.engine),
       createChooseWorkflowTool(dependencies.readSettings, dependencies.engine),
-      askQuestionTool,
+      askTool,
       checklistTool,
-      suggestRepliesTool,
       nothingToAddTool,
       tidyUpTool,
       createArtifactTool(dependencies.rules),
@@ -213,11 +207,11 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
       ...dependencies.council.tasks,
     ],
     sections: [
-      suggestRepliesSection,
+      askSection,
       targetsSection(dependencies.targets),
       createAgentsSection(agentSources(dependencies)),
     ],
-    hooks: [suggestRepliesHook, repeatedBlocksHook],
+    hooks: [askHook, repeatedBlocksHook],
   });
 
 const createExtensions = (dependencies: ExtensionDependencies, startChat: StartChatTools) => {

@@ -1,5 +1,6 @@
 import {
   callAction,
+  hiddenCall,
   mcpToolParts,
   toolDisplayInfo,
   toolKind,
@@ -37,7 +38,7 @@ export const standsAlone = (message: Message) => {
   const info = toolDisplayInfo(message.toolName ?? '');
 
   return (
-    info?.standalone ||
+    (info?.standalone && !hiddenCall(message.toolName ?? '', message.toolArguments)) ||
     actionStandsAlone(info?.standaloneActions, message) ||
     Boolean(message.images?.length) ||
     finishedAttachment(message)
@@ -52,7 +53,7 @@ export const timelineItems = (messages: Message[], tools: LiveTool[]) => {
 
   for (const [index, message] of [...messages, ...started].entries()) {
     // Its replies show as buttons above the composer instead; a refused call shows like any failure.
-    if (toolDisplayInfo(message.toolName ?? '')?.hidden && !message.error) continue;
+    if (hiddenCall(message.toolName ?? '', message.toolArguments) && !message.error) continue;
 
     const liveTool = message.toolPhase === 'call' ? live.get(message.toolCallId ?? '') : undefined;
 

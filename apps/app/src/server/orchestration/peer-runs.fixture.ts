@@ -83,10 +83,10 @@ const macAgent = (transcript: Transcript) => {
     return fauxAssistantMessage('Handed back.');
   }
 
-  if (last?.toolName === 'ask_question') return fauxAssistantMessage('Waiting.');
+  if (last?.toolName === 'ask') return fauxAssistantMessage('Waiting.');
 
-  if (!transcript.messages.some((message) => message.toolName === 'ask_question')) {
-    return call('ask_question', {
+  if (!transcript.messages.some((message) => message.toolName === 'ask')) {
+    return call('ask', {
       question: 'Which API version?',
       options: [{ label: 'v1' }, { label: 'v2' }],
     });
@@ -129,7 +129,7 @@ const agentFor = (lines?: readonly JsonObject[]) => async (transcript: Transcrip
   await runGate.held;
 
   if (runGate.askOnMove && askedToMove(transcript)) {
-    return call('ask_question', { question: 'Where should it go?', options: [{ label: 'Mac' }] });
+    return call('ask', { question: 'Where should it go?', options: [{ label: 'Mac' }] });
   }
 
   return macAgent(transcript);

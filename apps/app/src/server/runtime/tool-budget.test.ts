@@ -90,9 +90,9 @@ const alwaysSent = async (kind: Kind, codemode: boolean) => {
 };
 
 const BUDGETS: Record<Kind, { codemode: number; plain: number }> = {
-  general: { codemode: 9350, plain: 4350 },
-  project: { codemode: 10_600, plain: 5700 },
-  staged: { codemode: 10_200, plain: 6350 },
+  general: { codemode: 9150, plain: 4250 },
+  project: { codemode: 10_600, plain: 5600 },
+  staged: { codemode: 10_200, plain: 6250 },
 };
 
 const SUBAGENT_BUDGET = 1250;
@@ -384,8 +384,7 @@ describe('what the model is offered', () => {
       TOOL_NAMES.return_to_stage,
       TOOL_NAMES.link,
       TOOL_NAMES.comment,
-      TOOL_NAMES.ask_question,
-      TOOL_NAMES.suggest_replies,
+      TOOL_NAMES.ask,
       TOOL_NAMES.checklist,
       TOOL_NAMES.delegate,
       TOOL_NAMES.start_chat,

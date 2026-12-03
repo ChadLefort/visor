@@ -922,7 +922,7 @@ const primaryOnlyCall = (tool: string, input: Parameters<typeof fauxToolCall>[1]
 test('a subagent that reports the stage hears that only the primary does', async () => {
   const { heard, offered } = await primaryOnlyCall('stage_report', REPORT);
 
-  expect(offered.primary).toEqual(expect.arrayContaining(['stage_report', 'ask_question']));
+  expect(offered.primary).toEqual(expect.arrayContaining(['stage_report', 'ask']));
   expect(offered.subagent).toEqual(expect.arrayContaining(['bash', 'checklist', 'delegate']));
 
   for (const tool of Object.keys(PRIMARY_ONLY)) expect(offered.subagent).not.toContain(tool);
@@ -934,7 +934,7 @@ test('a subagent that reports the stage hears that only the primary does', async
 test.each([
   ['return_to_stage', { stage: 'research', reason: 'The fix fell short.' }],
   ['prepare_workspace', { branch: 'fix-it', services: [] }],
-  ['ask_question', { question: 'Which one?', options: [{ label: 'This' }, { label: 'That' }] }],
+  ['ask', { question: 'Which one?', options: [{ label: 'This' }, { label: 'That' }] }],
   ['start_chat', { prompt: 'Look into the flaky test.' }],
 ] as const)('a subagent that calls %s hears what to do instead', async (tool, input) => {
   const { heard } = await primaryOnlyCall(tool, input);

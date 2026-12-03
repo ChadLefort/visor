@@ -9,6 +9,7 @@ public struct ToolInfo: Decodable, Sendable, Hashable {
   public let standalone: Bool?
   public let standaloneActions: [String]?
   public let hidden: Bool?
+  public let hiddenUnless: String?
   public let attachment: Bool?
   public let actionLabels: [String: String]?
 }
@@ -16,13 +17,37 @@ public struct ToolInfo: Decodable, Sendable, Hashable {
 struct SavedTool: Decodable, Sendable {
   let name: String
   let action: String?
+  let flags: [String: Bool]?
 }
 
 public enum ToolCatalog {
   private static var file: Contract { Contract.shared }
 
+  static func current(_ name: String) -> String {
+    file.renamed[name]?.name ?? name
+  }
+
   public static func info(_ name: String) -> ToolInfo? {
-    file.tools[file.renamed[name]?.name ?? name]
+    file.tools[current(name)]
+  }
+
+  static func flag(_ message: Message, _ flag: String) -> Bool? {
+    file.renamed[message.toolName ?? ""]?.flags?[flag] ?? JSONValue.parse(message.toolArguments ?? "")?[flag]?.bool
+  }
+
+  public static func hidden(_ message: Message) -> Bool {
+    guard let info = info(message.toolName ?? "") else { return false }
+
+    return info.hidden == true || info.hiddenUnless.map { flag(message, $0) == false } ?? false
+  }
+
+  // oxlint-disable-next-line visor/comments
+  /// Whether an `ask` call waits for the owner, or nil for any other tool. Questions from other
+  /// agents' transcripts carry no flag, and every one of them waits.
+  static func waits(_ message: Message) -> Bool? {
+    guard current(message.toolName ?? "") == "ask" else { return nil }
+
+    return flag(message, "waiting") != false
   }
 
   public static func action(_ message: Message) -> String? {

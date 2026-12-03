@@ -3,6 +3,7 @@ import { expect, it } from 'bun:test';
 import type { ToolMetadata } from './tool-catalog';
 import {
   callInfo,
+  hiddenCall,
   mcpToolParts,
   SAVED_TOOLS,
   TOOL_CATALOG,
@@ -152,4 +153,15 @@ it('keeps each action of the merged tools at its MCP tier, reading only where it
       expect([name, action, callInfo(name, action)]).toEqual([name, action, { readOnly, mcp }]);
     }
   }
+});
+
+it.each([
+  ['suggest_replies', undefined, true],
+  ['ask_question', undefined, false],
+  ['ask', '{"waiting":false}', true],
+  ['ask', '{"waiting":true}', false],
+  ['ask', '{}', false],
+  ['ask', '{', false],
+])('hides a %s call with %p: %p', (name, args, hidden) => {
+  expect(hiddenCall(name, args)).toBe(hidden);
 });

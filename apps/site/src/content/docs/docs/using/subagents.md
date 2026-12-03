@@ -9,7 +9,7 @@ A subagent is a helper conversation started for one assignment. It shares the pa
 
 - Agents spawn subagents with `delegate`, or you can request one directly by starting a message with `@<Name>` or `@subagent`. See [mentions](/docs/using/conversations/#subagents).
 - Foreground subagents block until they reply; background subagents report back as a message and prevent a workflow stage from ending until finished.
-- Subagents inherit the parent's tools, optionally narrowed by definition, and read-only stage limits, but never receive conversation-only tools like `stage_report` or `ask_question`. See [agent tools](/docs/using/agent-tools/#chats-on-other-instances).
+- Subagents inherit the parent's tools, optionally narrowed by definition, and read-only stage limits, but never receive conversation-only tools like `stage_report` or `ask`. See [agent tools](/docs/using/agent-tools/#chats-on-other-instances).
 - Each subagent appears in the Agents panel and opens in its own sheet.
 
 Without a definition, a subagent runs as a general helper using the conversation's model and tools.

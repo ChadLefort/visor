@@ -35,6 +35,7 @@ export type ToolMetadata = {
   standalone?: boolean;
   standaloneActions?: readonly string[];
   hidden?: boolean;
+  hiddenUnless?: string;
   attachment?: boolean;
   /** The least an MCP token's tier must be to get the tool; without one it never leaves Visor. */
   mcp?: McpTier;
@@ -67,8 +68,7 @@ export const TOOL_CATALOG = {
   comment: { scope: 'development' },
   // Antigravity's own turn, which the provider asks for in place of a model's reply.
   antigravity: { hidden: true, deferred: true },
-  ask_question: { label: 'Ask a question', icon: 'question', standalone: true },
-  suggest_replies: { hidden: true },
+  ask: { label: 'Ask a question', icon: 'question', standalone: true, hiddenUnless: 'waiting' },
   nothing_to_add: { hidden: true, required: true, deferred: true },
   checklist: { label: 'Update checklist', icon: 'checklist' },
   tidy_up: { label: 'Tidy up', deferred: true },
@@ -248,7 +248,10 @@ export const offeredByVisor = (name: string) => {
 };
 
 // Saved conversations still hold calls to the tools these names replaced.
-export const SAVED_TOOLS = new Map<string, { name: ToolName; action?: string }>([
+export const SAVED_TOOLS = new Map<
+  string,
+  { name: ToolName; action?: string; flags?: { readonly [flag: string]: boolean } }
+>([
   ['read_file', { name: 'read' }],
   ['write_file', { name: 'write' }],
   ['edit_file', { name: 'edit' }],
@@ -256,6 +259,8 @@ export const SAVED_TOOLS = new Map<string, { name: ToolName; action?: string }>(
   ['terminal', { name: 'bash' }],
   ['git', { name: 'bash' }],
   ['todo', { name: 'checklist' }],
+  ['ask_question', { name: 'ask', flags: { waiting: true } }],
+  ['suggest_replies', { name: 'ask', flags: { waiting: false } }],
   ['todo_list', { name: 'todos', action: 'list' }],
   ['todo_add', { name: 'todos', action: 'add' }],
   ['todo_complete', { name: 'todos', action: 'complete' }],
@@ -322,18 +327,34 @@ export const currentToolName = (name: string) => SAVED_TOOLS.get(name)?.name ?? 
 
 export const toolDisplayInfo = (name: string) => toolInfo(currentToolName(name));
 
-const ArgumentsSchema = z.object({ action: z.string() });
+const ArgumentsSchema = z.record(z.string(), z.unknown());
 
-export const callAction = (name: string, args: string | undefined) => {
-  const saved = SAVED_TOOLS.get(name)?.action;
-
-  if (saved) return saved;
-
+const callArguments = (args: string | undefined) => {
   try {
-    return ArgumentsSchema.safeParse(JSON.parse(args ?? '')).data?.action;
+    return ArgumentsSchema.safeParse(JSON.parse(args ?? '')).data;
   } catch {
     return undefined;
   }
+};
+
+export const callAction = (name: string, args: string | undefined) => {
+  const action = SAVED_TOOLS.get(name)?.action ?? callArguments(args)?.action;
+
+  return typeof action === 'string' ? action : undefined;
+};
+
+export const callFlag = (name: string, args: string | undefined, flag: string) => {
+  const value = SAVED_TOOLS.get(name)?.flags?.[flag] ?? callArguments(args)?.[flag];
+
+  return typeof value === 'boolean' ? value : undefined;
+};
+
+export const hiddenCall = (name: string, args: string | undefined) => {
+  const info = toolDisplayInfo(name);
+
+  return Boolean(
+    info?.hidden || (info?.hiddenUnless && callFlag(name, args, info.hiddenUnless) === false),
+  );
 };
 
 export const callLabel = (name: string, args: string | undefined) => {

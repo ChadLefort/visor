@@ -37,7 +37,7 @@ public enum Timeline {
     let action = info?.standaloneActions == nil ? nil : ToolCatalog.action(message)
     let actionAlone = action.map { info?.standaloneActions?.contains($0) == true } ?? false
 
-    return info?.standalone == true || actionAlone || !(message.images ?? []).isEmpty
+    return (info?.standalone == true && !ToolCatalog.hidden(message)) || actionAlone || !(message.images ?? []).isEmpty
       || (info?.attachment == true && message.toolPhase == "result" && !message.failed)
   }
 
@@ -56,9 +56,7 @@ public enum Timeline {
     var items: [TimelineItem] = []
 
     for message in withoutShownImages(messages) + started {
-      let info = ToolCatalog.info(message.toolName ?? "")
-
-      if info?.hidden == true && !message.failed { continue }
+      if ToolCatalog.hidden(message) && !message.failed { continue }
 
       if message.role == .tool, message.toolPhase == "result", let id = message.toolCallId, called.contains(id) {
         continue

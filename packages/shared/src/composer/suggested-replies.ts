@@ -1,19 +1,31 @@
 import * as z from 'zod/mini';
 
-import { TOOL_NAMES } from '../tools/tool-catalog';
+import { askMode } from '../agents/ask-question';
 import type { Message } from '../types';
 import { MAX_PARSE_LENGTH } from '../wire';
 
-const OfferSchema = z.object({ question: z.optional(z.string()), replies: z.array(z.unknown()) });
+// oxlint-disable-next-line visor/comments
+// Saved suggest_replies calls list `replies`; ask calls list `options` with labels.
+const OfferSchema = z.object({
+  question: z.optional(z.string()),
+  replies: z.optional(z.array(z.unknown())),
+  options: z.optional(z.array(z.unknown())),
+});
+
+const LabelSchema = z.object({ label: z.string() });
+
+const replyText = (reply: unknown) => {
+  const text = typeof reply === 'string' ? reply : LabelSchema.safeParse(reply).data?.label;
+
+  return text?.trim() ? [text.trim()] : [];
+};
 
 export const readSuggestedReplies = (input: unknown) => {
   const parsed = OfferSchema.safeParse(input);
 
   if (!parsed.success) return undefined;
 
-  const replies = parsed.data.replies.flatMap((reply) =>
-    typeof reply === 'string' && reply.trim() ? [reply.trim()] : [],
-  );
+  const replies = (parsed.data.replies ?? parsed.data.options ?? []).flatMap(replyText);
 
   const question = parsed.data.question?.trim();
 
@@ -35,7 +47,7 @@ export type SuggestedReplies = { id: string; replies: string[]; question?: strin
 const callIds = (messages: readonly Message[], phase: 'call' | 'result', failed: boolean) =>
   new Set(
     messages.flatMap((message) =>
-      message.toolName === TOOL_NAMES.suggest_replies &&
+      askMode(message) &&
       message.toolPhase === phase &&
       Boolean(message.error) === failed &&
       message.toolCallId
@@ -52,7 +64,7 @@ export const suggestedReplies = (messages: readonly Message[]): SuggestedReplies
   const message = messages.findLast((item) => {
     if (item.role === 'user') return true;
 
-    if (item.toolName !== TOOL_NAMES.suggest_replies || item.error) return false;
+    if (!askMode(item) || item.error) return false;
 
     if (!item.toolCallId) return true;
 
@@ -61,7 +73,7 @@ export const suggestedReplies = (messages: readonly Message[]): SuggestedReplies
       : !refused.has(item.toolCallId);
   });
 
-  if (message?.role !== 'tool') return undefined;
+  if (message?.role !== 'tool' || askMode(message) !== 'replies') return undefined;
 
   const offer = readSuggestedReplies(parse(message.toolArguments));
 

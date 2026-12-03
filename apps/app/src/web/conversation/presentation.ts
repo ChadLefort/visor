@@ -1,5 +1,5 @@
 import { getFiletypeFromFileName } from '@pierre/diffs';
-import { readAskedQuestion } from '@visor/shared/agents/ask-question';
+import { askMode, readAskedQuestion } from '@visor/shared/agents/ask-question';
 import type { AskedQuestion } from '@visor/shared/agents/ask-question';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
 import {
@@ -263,7 +263,7 @@ export const openQuestion = (activity: Message[]): Question | undefined => {
     // A background subagent's report doesn't answer the owner's question.
     (item) =>
       (item.role === 'user' && item.source !== 'agent') ||
-      (item.toolName === TOOL_NAMES.ask_question && !item.error),
+      (askMode(item) === 'waiting' && !item.error),
   );
 
   if (message?.role !== 'tool') {

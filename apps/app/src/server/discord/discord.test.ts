@@ -268,7 +268,7 @@ const dinnerQuestion = (transcript: TranscriptContext) => {
   if (last?.role === 'toolResult') return fauxAssistantMessage('');
 
   return fauxAssistantMessage(
-    fauxToolCall('ask_question', {
+    fauxToolCall('ask', {
       question: 'What kind of dinner?',
       options: [
         { label: 'Something vegetarian.', description: 'No meat tonight' },
@@ -740,12 +740,9 @@ describe('discord questions', () => {
     }));
 
     const { discord } = await openDiscordApp(undefined, [
-      fauxAssistantMessage(
-        fauxToolCall('ask_question', { question: 'Which plan? '.repeat(80), options }),
-        {
-          stopReason: 'toolUse',
-        },
-      ),
+      fauxAssistantMessage(fauxToolCall('ask', { question: 'Which plan? '.repeat(80), options }), {
+        stopReason: 'toolUse',
+      }),
       fauxAssistantMessage(''),
     ]);
 

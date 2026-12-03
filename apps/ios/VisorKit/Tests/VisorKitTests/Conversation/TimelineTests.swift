@@ -39,6 +39,17 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
   #expect(Message.suggestedReplies(messages)?.replies == ["Yes", "No"])
 }
 
+@Test func hidesAnAskThatOffersRepliesAndShowsOneThatWaits() {
+  let offer = call("b", "ask", args: #"{"waiting":false,"options":[{"label":"Yes"},{"label":"No"}]}"#)
+  let asked = call("q", "ask", args: #"{"question":"Which?","options":[{"label":"A"},{"label":"B"}]}"#)
+
+  #expect(Timeline.items([offer], tools: []).isEmpty)
+  #expect(Message.suggestedReplies([offer])?.replies == ["Yes", "No"])
+  #expect(Timeline.items([offer, asked], tools: []).map(\.id) == ["tool:q"])
+  #expect(Message.suggestedReplies([offer, asked]) == nil)
+  #expect(Message.openQuestion([offer, asked])?.question == "Which?")
+}
+
 @Test func aQuestionShowsOnItsOwnAndFinishesWithItsResult() {
   let items = Timeline.items(
     [call("a", "read"), result("a", "read"), call("q", "ask_question"), result("q", "ask_question", "Asked.")],
