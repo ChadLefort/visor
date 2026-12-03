@@ -149,7 +149,7 @@ const splitsHere = (chat: Pick<StoredItem, 'origin' | 'sandboxed' | 'runOf' | 'r
 
 const chatInstructions = (mode: Ticket['workspaceMode'], splits: boolean, plainDirectory?: true) =>
   [
-    'This is an open conversation with the owner, without workflow stages. Never call `stage_report`.',
+    'This is an open conversation with the owner, without workflow stages. Never call `stage`.',
     whereToEdit(mode, plainDirectory),
     !plainDirectory &&
       'Create worktrees only with `prepare_workspace`, not with git or `visor` yourself, so the owner sees their diff in the app. Manage their services as its report says.',

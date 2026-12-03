@@ -12,7 +12,6 @@ import {
   MANAGED_RESTART_GUIDANCE,
   STAGE_ID,
   STAGE_ID_LIMIT,
-  STAGE_LIMIT,
 } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow/workflow-policy';
@@ -20,12 +19,12 @@ import { stageRefusal } from '@visor/shared/workflow/workflow-policy';
 import { cliExecutable } from '~/server/cli/executable';
 import { councilWait } from '~/server/council/coordinator';
 import { ticketProjects } from '~/server/jira/ticket-projects';
-import { splitWait, withSplitNote } from '~/server/orchestration/stages';
+import { splitWait } from '~/server/orchestration/stages';
 import type { ReadSettings } from '~/server/settings/repository';
 import { textOutput } from '~/server/tools/text-output';
 import type { Workspaces } from '~/server/workspaces/managed';
 
-import { clearCompletedTodos, openTodosReminder } from './checklist';
+import { clearCompletedTodos } from './checklist';
 import {
   ItemDoc,
   readOwnedItem,
@@ -35,14 +34,12 @@ import {
   WorkspaceDoc,
 } from './documents';
 import type { StoredItem } from './documents';
-import type { Engine } from './engine';
 import { itemWorkflow } from './item-workflow';
 import { relinkTickets } from './linked-tickets';
 import { PRIMARY_ONLY, refuseSubagent } from './primary-only';
 import { switchPull } from './pulls';
-import { backgroundAgentsWorking, clearFinishedAgents } from './subagents/documents';
-import { recordStageReport } from './transitions';
-import type { ReadWorkflows, StageMove } from './transitions';
+import { clearFinishedAgents } from './subagents/documents';
+import type { ReadWorkflows } from './transitions';
 
 const text = (maxLength: number) => str({ minLength: 1, maxLength });
 
@@ -62,68 +59,6 @@ export const stageWait = async (
 ) =>
   (leaving === 'report' ? await splitWait(tx, id, item, workflow) : undefined) ??
   (await councilWait(tx, id));
-
-export const createStageReportTool = (readWorkflows: ReadWorkflows, engine: () => Engine) =>
-  defineTool({
-    ...toolRegistration('stage_report'),
-    description:
-      'Finish the current stage. Use outcome "completed" when its work is done, or "blocked" with the blockers you need the owner to resolve. When the first stage finishes, list in skipStages the ids of stages its instructions say the work may leave out and that it doesn\'t need. Set noChangeNeeded at any stage, before a pull request is linked, when the ticket turns out to need no code change: the work completes and the later stages show as not needed. Set split only when its instructions offer it.',
-    parameters: obj({
-      stage: stageId,
-      outcome: StringEnum(['completed', 'blocked'] as const),
-      summary: text(6000),
-      blockers: opt(arr(text(2000), { maxItems: 20 })),
-      skipStages: opt(arr(stageId, { maxItems: STAGE_LIMIT })),
-      noChangeNeeded: opt(bool()),
-      split: opt(bool()),
-    }),
-    replay: 'safe',
-    execute: async (args, api, context) => {
-      await refuseSubagent(api, api.conversationId, 'stage_report', context);
-
-      const workflowOf = await readWorkflows();
-
-      const { reply, ends, began } = await api.commit(async (tx): Promise<StageMove> => {
-        const item = await requireItem(tx, api.conversationId);
-        const workflow = itemWorkflow(workflowOf, item);
-
-        const waits = await stageWait(tx, api.conversationId, item, workflow, 'report');
-
-        if (waits) return { reply: waits, ends: false };
-
-        const working = await backgroundAgentsWorking(tx, api.conversationId);
-
-        if (working.length) {
-          return {
-            reply: `Not recorded yet: ${working.join(', ')} ${working.length === 1 ? 'is' : 'are'} still working in the background. End your turn to wait; each report arrives as a message. Then report the stage.`,
-            ends: false,
-          };
-        }
-
-        const reminder =
-          args.outcome === 'completed'
-            ? await openTodosReminder(tx, api.conversationId, item)
-            : undefined;
-
-        if (reminder) return { reply: reminder, ends: false };
-
-        return withSplitNote(
-          tx,
-          api.conversationId,
-          item,
-          workflow,
-          recordStageReport(item, args, workflow),
-        );
-      }, context);
-
-      const text = began ? await engine().beginStage(api.conversationId, began, reply) : reply;
-
-      return {
-        output: [{ type: 'text' as const, text }],
-        ...(ends ? { control: { terminate: true as const } } : {}),
-      };
-    },
-  });
 
 type LinkInput = {
   kind: 'ticket' | 'pull_request' | 'url' | 'container';

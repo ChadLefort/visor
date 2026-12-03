@@ -99,7 +99,7 @@ test('a rerun of a hand-off finds the chat it started instead of starting a seco
 });
 
 test.each([
-  [{ action: 'subagent', prompt: BRIEF }, 'Give the subagent a `role`.'],
+  [{ action: 'subagent', prompt: BRIEF }, 'A subagent needs `role`.'],
   [
     { action: 'subagent', role: 'investigator', prompt: BRIEF, workspace: 'worktree' },
     'Leave out `workspace` for a subagent.',

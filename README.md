@@ -49,7 +49,7 @@ Visor uses its own built `visor` CLI, your existing `jira` and `gh` logins, and 
 ## How it works
 
 - Each task is one Pi Durable conversation, with its stage, mode and results stored on that conversation (`apps/app/src/server/workflow`).
-- The agent finishes each stage with `stage_report`. Manual mode pauses for approval; Auto mode advances to the next stage. A blocked stage waits for your reply.
+- The agent finishes each stage with `stage`. Manual mode pauses for approval; Auto mode advances to the next stage. A blocked stage waits for your reply.
 - `prepare_workspace` creates a worktree via the CLI, installs dependencies, starts dev servers and moves the agent into it (`apps/app/src/server/workspaces/managed.ts`).
 - `apps/app/src/server/workflow/guard.ts` keeps Research and Branch read-only, requires a worktree for edits, blocks merges and default-branch pushes, and limits Jira writes to the Publish and Babysit handoff.
 - Pi Durable handles persistence, recovery and cancellation.

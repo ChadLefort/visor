@@ -65,7 +65,7 @@ const scriptedFirst = (transcript: TranscriptContext, block: ScriptedBlock) => {
   const last = transcript.messages.at(-1);
   const result = last?.role === 'toolResult' ? last : undefined;
 
-  if (result?.toolName === 'stage_report' && !textOf(result).includes('## Stage:')) {
+  if (result?.toolName === 'stage' && !textOf(result).includes('## Stage:')) {
     return fauxAssistantMessage('Waiting for the owner.');
   }
 
@@ -108,7 +108,8 @@ const openScriptedApp = async (
 
       if (shouldBlock) blocked = true;
 
-      const report = fauxToolCall('stage_report', {
+      const report = fauxToolCall('stage', {
+        action: 'finish',
         stage,
         outcome: 'completed',
         summary: `Finished ${stage}.`,
@@ -122,7 +123,8 @@ const openScriptedApp = async (
       }
 
       return toolUse(
-        fauxToolCall('stage_report', {
+        fauxToolCall('stage', {
+          action: 'finish',
           stage,
           outcome: shouldBlock ? 'blocked' : 'completed',
           summary:
@@ -728,7 +730,8 @@ describe('todos', () => {
       if (last?.role === 'toolResult') replies.push(textOf(last));
 
       return fauxAssistantMessage(
-        fauxToolCall('stage_report', {
+        fauxToolCall('stage', {
+          action: 'finish',
           stage: 'research',
           outcome: 'completed',
           summary: 'Found it.',

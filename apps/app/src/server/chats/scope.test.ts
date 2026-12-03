@@ -8,7 +8,7 @@ const extension = (name: string, tools: string[]) =>
   ({ name, tools: tools.map((tool) => ({ name: tool })) }) as unknown as Extension;
 
 const EXTENSIONS = [
-  extension('durable.workflow', ['stage_report', 'ask']),
+  extension('durable.workflow', ['stage', 'ask']),
   extension('durable.browser', ['screen', 'vault']),
   extension('durable.google', ['google_workspace']),
   extension('durable.home-assistant', ['home_assistant']),
@@ -40,7 +40,7 @@ test('general chats keep the bot and lose only the development tools', () => {
   const { general } = createChatScopes(EXTENSIONS);
 
   expect(general.extensions).toBeNull();
-  expect(removed(general.tools)).toEqual(['stage_report']);
+  expect(removed(general.tools)).toEqual(['stage']);
 });
 
 test("the day's voice chat is a general one that starts with home and planning tools loaded", () => {

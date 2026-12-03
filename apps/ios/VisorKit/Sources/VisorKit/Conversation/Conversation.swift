@@ -86,7 +86,10 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
   public var isToolCall: Bool { toolPhase == "call" }
 
   public var stageReport: StageReport? {
-    guard toolName == "stage_report", let fields = JSONValue.parse(toolArguments ?? "") else { return nil }
+    guard toolName == "stage", let fields = JSONValue.parse(toolArguments ?? ""), fields["action"]?.string == "finish"
+    else {
+      return nil
+    }
 
     return StageReport(
       stage: fields["stage"]?.string, outcome: fields["outcome"]?.string ?? "", summary: fields["summary"]?.string)

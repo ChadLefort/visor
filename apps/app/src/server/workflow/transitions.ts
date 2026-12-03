@@ -62,7 +62,7 @@ const stageGuidance = (stage: WorkflowStage, workflow: WorkflowConfig) =>
     .join(' ');
 
 const REMOVED_GUIDANCE =
-  'This stage was removed from the workflow, so there is nothing left to do in it. Call `stage_report` with outcome "completed" so the work moves on.';
+  'This stage was removed from the workflow, so there is nothing left to do in it. Call `stage` with action "finish" and outcome "completed" so the work moves on.';
 
 const optionalStages = (workflow: WorkflowConfig, current: Stage) =>
   stageOutline(workflow, current)
@@ -126,7 +126,7 @@ export const stageInstructions = (
     stagePolicyInstructions(stage),
     followsPullRequest(workflow, id) ? pullsNote(pulls) : undefined,
     NARRATION,
-    `When the stage is done, call \`stage_report\` with stage "${id}". If you cannot finish it, call \`stage_report\` with outcome "blocked" and say exactly what you need from the owner. If you need a quick answer, you can also just ask in your reply and wait.`,
+    `When the stage is done, call \`stage\` with action "finish" and stage "${id}". If you cannot finish it, finish it with outcome "blocked" and say exactly what you need from the owner. If you need a quick answer, you can also just ask in your reply and wait.`,
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -137,9 +137,9 @@ const stageLabel = (stage: WorkflowStage) =>
 
 const STAGE_OVERVIEW = {
   coding: (workflow: WorkflowConfig) =>
-    `The work moves through these stages: ${enabledStages(workflow).map(stageLabel).join(', ')}. Each stage ends with a \`stage_report\` call. The owner may pause between stages and talk to you at any point; treat their messages as direction for the current stage.`,
+    `The work moves through these stages: ${enabledStages(workflow).map(stageLabel).join(', ')}. Each stage ends with a \`stage\` finish. The owner may pause between stages and talk to you at any point; treat their messages as direction for the current stage.`,
   general: (workflow: WorkflowConfig) =>
-    `This task has no repository, so it is read-only research, planning or writing, outside every project: no worktree, branch or pull request. Put the finished work in your reply, then call \`stage_report\` for ${firstStage(workflow).id}; that completes the task. The owner may talk to you at any point; treat their messages as direction.`,
+    `This task has no repository, so it is read-only research, planning or writing, outside every project: no worktree, branch or pull request. Put the finished work in your reply, then finish ${firstStage(workflow).id} with \`stage\`; that completes the task. The owner may talk to you at any point; treat their messages as direction.`,
 };
 
 const TICKET_TEXT =
@@ -169,7 +169,7 @@ const workflowChoiceNote = (
 
   const name = choices.find((choice) => choice.id === current)?.name ?? DEFAULT_WORKFLOW_NAME;
 
-  return `This work follows the ${name} workflow. The owner's workflows are ${choices.map((choice) => `${choice.name} (${code(choice.id)})`).join(', ')}. Only when the owner says in plain words to use another one, load \`choose_workflow\` with tool_search and call it with that workflow before your first \`stage_report\`. Once the first stage is reported the workflow can't change.`;
+  return `This work follows the ${name} workflow. The owner's workflows are ${choices.map((choice) => `${choice.name} (${code(choice.id)})`).join(', ')}. Only when the owner says in plain words to use another one, load \`choose_workflow\` with tool_search and call it with that workflow before you first finish a stage. Once the first stage is reported the workflow can't change.`;
 };
 
 type SplitFields = Pick<StoredItem, 'kind' | 'stage' | 'lane' | 'runOf' | 'sandboxed'>;
@@ -255,7 +255,7 @@ export const runKickoffPrompt = (
   return [
     `You are working on "${item.summary}", one part of ${item.runOf.key}: ${item.runOf.summary}. That conversation split its work into parts that run at the same time, each in a conversation of its own like this one, and brings them together once they hand back.`,
     `### Your part\n\n${item.description.trim()}`,
-    `Your part moves through these stages: ${stages.map(stageLabel).join(', ')}. Each stage ends with a \`stage_report\` call. Reporting the last one hands your work back. ${publishes ? RUN_PUBLISHES : RUN_NEVER_PUBLISHES}`,
+    `Your part moves through these stages: ${stages.map(stageLabel).join(', ')}. Each stage ends with a \`stage\` finish. Finishing the last one hands your work back. ${publishes ? RUN_PUBLISHES : RUN_NEVER_PUBLISHES}`,
     item.carry
       ? `Carry on from the branch \`${item.carry}\`, where an earlier run of this part left its work: call \`prepare_workspace\` with exactly that branch and build on what is there rather than starting over. Commit your work on it before you report your last stage: only what is committed goes back.`
       : item.kind === 'coding'

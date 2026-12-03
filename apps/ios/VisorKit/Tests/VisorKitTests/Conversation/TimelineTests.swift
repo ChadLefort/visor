@@ -33,7 +33,8 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
 
 @Test func keepsStandaloneAndHidesHiddenTools() {
   let messages = [
-    call("a", "stage_report"), call("b", "ask", args: #"{"waiting":false,"options":[{"label":"Yes"},{"label":"No"}]}"#),
+    call("a", "stage", args: #"{"action":"finish"}"#),
+    call("b", "ask", args: #"{"waiting":false,"options":[{"label":"Yes"},{"label":"No"}]}"#),
   ]
   let items = Timeline.items(messages, tools: [])
 

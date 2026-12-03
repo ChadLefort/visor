@@ -151,8 +151,8 @@ it('formats SDK arrays, nested outcomes, ticket ADF, errors and malformed live o
   );
 
   const report = toolPresentation(
-    'stage_report',
-    '{"outcome":"blocked","summary":"Tests failed","stage":"validate"}',
+    'stage',
+    '{"action":"finish","outcome":"blocked","summary":"Tests failed","stage":"validate"}',
     '',
   );
 
@@ -164,8 +164,8 @@ it('formats SDK arrays, nested outcomes, ticket ADF, errors and malformed live o
 
   const named = (args: object) =>
     toolPresentation(
-      'return_to_stage',
-      JSON.stringify(args),
+      'stage',
+      JSON.stringify({ action: 'return', ...args }),
       '',
       false,
       undefined,

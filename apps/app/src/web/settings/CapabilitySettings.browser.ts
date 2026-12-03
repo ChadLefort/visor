@@ -105,7 +105,7 @@ test.describe('on a wide screen', () => {
     await page.keyboard.press('Control+j');
     await expect.poll(() => focusedRow(page)).toBe('Sent with every chat');
 
-    for (const name of ['bash', 'read', 'stage_report', 'memory', 'Loaded on demand', 'screen']) {
+    for (const name of ['bash', 'read', 'stage', 'memory', 'Loaded on demand', 'screen']) {
       await page.keyboard.press('j').then(() => expect.poll(() => focusedRow(page)).toBe(name));
     }
 
@@ -135,12 +135,12 @@ test.describe('on a wide screen', () => {
     openFixture,
   }) => {
     await openTools(page, openFixture);
-    await row(page, 'stage_report').locator('.capability-row-name').click();
+    await row(page, 'stage').locator('.capability-row-name').click();
     await expect(detail(page)).toContainText('Always on: Visor needs it.');
     await detail(page).getByRole('button', { name: 'Close' }).click();
     await expect(detail(page)).toHaveCount(0);
-    await expect(row(page, 'stage_report')).toBeFocused();
-    await expect(row(page, 'stage_report').locator('.capability-row-brief')).toBeVisible();
+    await expect(row(page, 'stage')).toBeFocused();
+    await expect(row(page, 'stage').locator('.capability-row-brief')).toBeVisible();
   });
 });
 

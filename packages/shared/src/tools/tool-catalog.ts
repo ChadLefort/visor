@@ -57,14 +57,14 @@ export const TOOL_CATALOG = {
   },
   find_files: {},
   grep: { kind: 'file' },
-  stage_report: {
+  stage: {
     label: 'Stage report',
     icon: 'flag',
     required: true,
     scope: 'development',
-    standalone: true,
+    standaloneActions: ['finish'],
+    actions: { finish: {}, return: { label: 'Return to stage' } },
   },
-  return_to_stage: { scope: 'development' },
   link: { scope: 'development' },
   comment: { scope: 'development' },
   // Antigravity's own turn, which the provider asks for in place of a model's reply.

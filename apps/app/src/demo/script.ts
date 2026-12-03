@@ -685,14 +685,15 @@ const reply = (say: string, call?: ToolCall) =>
     : fauxAssistantMessage(say);
 
 const report = (stage: string, result: Report) =>
-  reply(result.summary.split('\n')[0] ?? '', fauxToolCall('stage_report', { stage, ...result }));
+  reply(
+    result.summary.split('\n')[0] ?? '',
+    fauxToolCall('stage', { action: 'finish', stage, ...result }),
+  );
 
 const lastReport = (messages: Message[]) =>
   messages
     .flatMap((message) => (message.role === 'assistant' ? message.content : []))
-    .filter(
-      (block): block is ToolCall => block.type === 'toolCall' && block.name === 'stage_report',
-    )
+    .filter((block): block is ToolCall => block.type === 'toolCall' && block.name === 'stage')
     .at(-1)?.arguments.outcome;
 
 const subagentReply = async (subagent: Subagent, assignment: string, messages: Message[]) => {
@@ -804,7 +805,7 @@ export const createDemoResponder = (scenarios: Scenario[]) => (transcript: Trans
 
   if (subagent) return subagentReply(subagent[1], subagent[0], messages);
 
-  if (last?.role === 'toolResult' && last.toolName === 'stage_report' && !stageIn(last)) {
+  if (last?.role === 'toolResult' && last.toolName === 'stage' && !stageIn(last)) {
     return reply(
       last.isError ? `I could not report the stage: ${textOf(last)}` : 'Waiting for you.',
     );

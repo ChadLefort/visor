@@ -151,7 +151,8 @@ const waitingPrimary =
 
     const last = transcript.messages.at(-1);
 
-    const report = call('stage_report', {
+    const report = call('stage', {
+      action: 'finish',
       stage: 'research',
       outcome: 'completed',
       summary: 'Ok.',
@@ -161,7 +162,7 @@ const waitingPrimary =
 
     if (last?.role === 'toolResult' && last.toolName === 'hand_off') return report;
 
-    if (last?.role === 'toolResult' && last.toolName === 'stage_report') {
+    if (last?.role === 'toolResult' && last.toolName === 'stage') {
       return reply(said(last).includes('Not recorded') ? 'Waiting for the review.' : 'Done.');
     }
 
@@ -321,7 +322,8 @@ test('a report that came in while the primary worked holds the stage until it is
 
     const last = transcript.messages.at(-1);
 
-    const report = call('stage_report', {
+    const report = call('stage', {
+      action: 'finish',
       stage: 'research',
       outcome: 'completed',
       summary: 'Ok.',
@@ -333,7 +335,7 @@ test('a report that came in while the primary worked holds the stage until it is
       return primary.reviewer(options?.signal).then(() => report);
     }
 
-    if (last?.role === 'toolResult' && last.toolName === 'stage_report') {
+    if (last?.role === 'toolResult' && last.toolName === 'stage') {
       return reply(said(last).includes('Not recorded') ? 'Reading the report.' : 'Done.');
     }
 
@@ -937,7 +939,7 @@ const delegatedTurn = async (subagent: SubagentRoute, background = false) => {
   return { heard, offered, app };
 };
 
-const REPORT = { stage: 'research', outcome: 'completed', summary: 'Reviewed.' };
+const REPORT = { action: 'finish', stage: 'research', outcome: 'completed', summary: 'Reviewed.' };
 
 const subagentDo = async <T>(
   app: Application,
@@ -961,19 +963,19 @@ const primaryOnlyCall = (tool: string, input: Parameters<typeof fauxToolCall>[1]
 
 // Finding: a subagent that reports the stage reads "Ticket not found.", which real ones retried.
 test('a subagent that reports the stage hears that only the primary does', async () => {
-  const { heard, offered } = await primaryOnlyCall('stage_report', REPORT);
+  const { heard, offered } = await primaryOnlyCall('stage', REPORT);
 
-  expect(offered.primary).toEqual(expect.arrayContaining(['stage_report', 'ask']));
+  expect(offered.primary).toEqual(expect.arrayContaining(['stage', 'ask']));
   expect(offered.subagent).toEqual(expect.arrayContaining(['bash', 'checklist', 'hand_off']));
 
   for (const tool of Object.keys(PRIMARY_ONLY)) expect(offered.subagent).not.toContain(tool);
 
   expect(heard.subagent[1]).not.toContain('Ticket not found');
-  expect(heard.subagent[1]).toContain(PRIMARY_ONLY.stage_report);
+  expect(heard.subagent[1]).toContain(PRIMARY_ONLY.stage);
 });
 
 test.each([
-  ['return_to_stage', { stage: 'research', reason: 'The fix fell short.' }],
+  ['stage', { action: 'return', stage: 'research', reason: 'The fix fell short.' }],
   ['prepare_workspace', { branch: 'fix-it', services: [] }],
   ['ask', { question: 'Which one?', options: [{ label: 'This' }, { label: 'That' }] }],
 ] as const)('a subagent that calls %s hears what to do instead', async (tool, input) => {
@@ -1075,7 +1077,7 @@ test("a subagent's checklist leaves its primary's items in place", async () => {
     }
 
     return last?.role === 'toolResult' && last.toolName === 'hand_off'
-      ? call('stage_report', REPORT)
+      ? call('stage', REPORT)
       : reply('Done.');
   });
 

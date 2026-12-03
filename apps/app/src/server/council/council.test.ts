@@ -168,7 +168,12 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
     }
 
     return fauxAssistantMessage(
-      fauxToolCall('stage_report', { stage: 'research', outcome: 'completed', summary: 'Done.' }),
+      fauxToolCall('stage', {
+        action: 'finish',
+        stage: 'research',
+        outcome: 'completed',
+        summary: 'Done.',
+      }),
       { stopReason: 'toolUse' },
     );
   }

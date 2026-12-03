@@ -189,7 +189,7 @@ test('the first stage hears which stages it may leave out, by id and name', () =
     DEFAULT_WORKFLOW,
   );
 
-  expect(general).toContain('call `stage_report` for research; that completes the task.');
+  expect(general).toContain('then finish research with `stage`; that completes the task.');
   expect(general).not.toContain('skipStages');
 });
 
@@ -545,7 +545,7 @@ test('work in a stage removed from the workflow is read-only and told to report 
 
   expect(instructions).toStartWith('## Stage: check\n\nThis stage was removed from the workflow');
   expect(instructions).toContain('This stage is read-only');
-  expect(instructions).toContain('with stage "check"');
+  expect(instructions).toContain('and stage "check"');
 
   report(item, withoutCheck);
   expect(stageOf(item)).toBe('ship');
@@ -709,11 +709,11 @@ test('a run never publishes, unless its chat sends it past publishing', () => {
   const publishing = runKickoffPrompt(run, DEFAULT_WORKFLOW, plan, true);
 
   expect(held).toContain(
-    "Reporting the last one hands your work back. Don't publish it, open a pull request or move a Jira ticket: the conversation that split the work does that for every part together.",
+    "Finishing the last one hands your work back. Don't publish it, open a pull request or move a Jira ticket: the conversation that split the work does that for every part together.",
   );
   expect(held).not.toContain('open your own for your part');
   expect(publishing).toContain(
-    'Reporting the last one hands your work back. Your part goes on through publishing: when you reach a stage that opens a pull request, open your own for your part as that stage says.',
+    'Finishing the last one hands your work back. Your part goes on through publishing: when you reach a stage that opens a pull request, open your own for your part as that stage says.',
   );
   expect(publishing).not.toContain("Don't publish it");
 });

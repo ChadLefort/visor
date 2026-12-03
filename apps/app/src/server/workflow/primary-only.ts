@@ -10,9 +10,8 @@ import { readOwner } from './documents';
  * were left out still has them, and says what to do instead.
  */
 export const PRIMARY_ONLY = {
-  stage_report: 'Only the primary reports the stage. End your turn with your findings as text.',
-  return_to_stage:
-    'Only the primary goes back to an earlier stage. End your turn and say in your answer which stage the work should go back to, and why.',
+  stage:
+    'Only the primary finishes the stage or goes back to an earlier one. End your turn with your findings as text, and say in your answer which stage the work should go back to, if any, and why.',
   choose_project:
     "Only the primary chooses the ticket's project. End your turn and say in your answer which repository the work belongs in.",
   run: 'Only the primary starts and steers runs and runs commands on other instances. End your turn and say in your answer what should happen.',

@@ -97,15 +97,10 @@ import type { Engine } from '~/server/workflow/engine';
 import { createGuardExtension } from '~/server/workflow/guard';
 import { createHandOffTools } from '~/server/workflow/hand-off';
 import { repeatedBlocksHook } from '~/server/workflow/repeated-blocks';
-import { createReturnToStageTool } from '~/server/workflow/return-stage';
 import type { SendNow } from '~/server/workflow/send-now';
+import { createStageTool } from '~/server/workflow/stage-tool';
 import { createAgentsSection, subagentTasks } from '~/server/workflow/subagents/delegation';
-import {
-  createStageReportTool,
-  createWorkspaceTools,
-  linkTool,
-  tidyUpTool,
-} from '~/server/workflow/tools';
+import { createWorkspaceTools, linkTool, tidyUpTool } from '~/server/workflow/tools';
 import { prepareWorkspaceExecution } from '~/server/workspaces/execution';
 import type { Workspaces } from '~/server/workspaces/managed';
 
@@ -176,8 +171,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: H
   defineExtension({
     name: 'durable.workflow',
     tools: [
-      createStageReportTool(readWorkflows(dependencies.readSettings), dependencies.engine),
-      createReturnToStageTool(readWorkflows(dependencies.readSettings), dependencies.engine),
+      createStageTool(readWorkflows(dependencies.readSettings), dependencies.engine),
       createChooseWorkflowTool(dependencies.readSettings, dependencies.engine),
       askTool,
       checklistTool,

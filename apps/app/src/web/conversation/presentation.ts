@@ -111,7 +111,7 @@ const toolNote = (name: string, fields: Fields, text: string, error: boolean) =>
     return short(failureLine(text));
   }
 
-  if (name !== TOOL_NAMES.stage_report || typeof fields.outcome !== 'string') {
+  if (name !== TOOL_NAMES.stage || typeof fields.outcome !== 'string') {
     return '';
   }
 
@@ -120,10 +120,7 @@ const toolNote = (name: string, fields: Fields, text: string, error: boolean) =>
 
 const SUBJECT_FIELDS = ['path', 'skill', 'url', 'command', 'stage', 'question', 'query', 'prompt'];
 
-const STAGE_TOOLS: ReadonlySet<string> = new Set([
-  TOOL_NAMES.stage_report,
-  TOOL_NAMES.return_to_stage,
-]);
+const STAGE_TOOLS: ReadonlySet<string> = new Set([TOOL_NAMES.stage]);
 
 const toolSubject = (name: string, fields: Fields, stages: readonly TicketStage[]) => {
   const subject = SUBJECT_FIELDS.map((field) => fields[field]).find(

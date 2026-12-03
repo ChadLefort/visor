@@ -484,7 +484,7 @@ export const DEFAULT_WORKFLOW: WorkflowConfig = {
     ),
     stage(
       'review',
-      "Get an independent review of the full branch diff, using a reviewer agent your instructions list when one exists. Address the findings that matter and say which ones you left and why. Then read every comment the branch adds and delete the ones that restate what the code plainly does; keep a comment only when it says why, or something a reader couldn't tell from the code. Leave comments the branch didn't add alone. If the review shows the change misses an acceptance criterion or needs real rework, go back to implement with `return_to_stage` instead of patching it here.",
+      "Get an independent review of the full branch diff, using a reviewer agent your instructions list when one exists. Address the findings that matter and say which ones you left and why. Then read every comment the branch adds and delete the ones that restate what the code plainly does; keep a comment only when it says why, or something a reader couldn't tell from the code. Leave comments the branch didn't add alone. If the review shows the change misses an acceptance criterion or needs real rework, go back to implement with `stage` action `return` instead of patching it here.",
       { returnsTo: ['implement', 'validate'] },
     ),
     stage(
@@ -498,7 +498,7 @@ export const DEFAULT_WORKFLOW: WorkflowConfig = {
     ),
     stage(
       'babysit',
-      'Read the `pr-babysit` skill and follow it to drive the PR to green: watch `gh pr checks` and `gh pr view`, fix CI failures and actionable review feedback, and push again until checks pass. If the branch needs a rebase, do it with the `merge-conflict` skill, which also resolves its conflicts. Never merge the PR. If feedback or a re-read of the ticket shows a missed acceptance criterion, go back with `return_to_stage` rather than patching it here. When the ticket ships as stacked parts and this part is green, start the next one with `return_to_stage` to implement and `nextBranch`.',
+      'Read the `pr-babysit` skill and follow it to drive the PR to green: watch `gh pr checks` and `gh pr view`, fix CI failures and actionable review feedback, and push again until checks pass. If the branch needs a rebase, do it with the `merge-conflict` skill, which also resolves its conflicts. Never merge the PR. If feedback or a re-read of the ticket shows a missed acceptance criterion, go back with `stage` action `return` rather than patching it here. When the ticket ships as stacked parts and this part is green, start the next one by returning to implement with `nextBranch`.',
       { movesJira: true, returnsTo: ['implement', 'validate', 'review', 'publish'] },
     ),
   ],

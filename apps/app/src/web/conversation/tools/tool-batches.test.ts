@@ -49,7 +49,7 @@ it('leaves out what is meant to be seen: questions, reports, images and finished
       call('a'),
       call('question', 'ask'),
       call('b'),
-      call('report', 'stage_report'),
+      call('report', 'stage', { toolArguments: '{"action":"finish"}' }),
       call('c'),
       call('shot', 'screen', image),
       call('d'),

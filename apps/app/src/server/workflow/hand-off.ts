@@ -9,6 +9,7 @@ import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { startChatFor } from '~/server/chats/start-chat-tool';
 import type { ChatArgs, StartChat, StartChatOn } from '~/server/chats/start-chat-tool';
 
+import { refuseOtherActions } from './action-arguments';
 import { delegateTo, ROLES } from './subagents/delegation';
 import type { AgentSources, DelegateArgs } from './subagents/delegation';
 import type { ReadWorkflows } from './transitions';
@@ -60,14 +61,6 @@ const LINKED_PARAMETERS = {
 type HandOffArgs = Omit<DelegateArgs, 'role' | 'assignment'> &
   ChatArgs & { action: 'subagent' | 'chat'; role?: DelegateArgs['role'] };
 
-const leaveOut = (args: HandOffArgs, names: readonly (keyof HandOffArgs)[], action: string) => {
-  const given = names.filter((name) => args[name] !== undefined);
-
-  if (given.length) {
-    throw new Error(`Leave out ${given.map((name) => `\`${name}\``).join(', ')} for a ${action}.`);
-  }
-};
-
 type Run = (
   args: HandOffArgs,
   api: ToolExecutionApi,
@@ -78,16 +71,16 @@ const handOff =
   (subagent: ReturnType<typeof delegateTo>, chat: ReturnType<typeof startChatFor>): Run =>
   async (args, api, context) => {
     if (args.action === 'chat') {
-      leaveOut(args, ['role', 'agent', 'background'], 'chat');
+      refuseOtherActions(args, 'chat', ['role', 'agent', 'background']);
 
       return chat(args, api, context);
     }
 
-    leaveOut(args, ['workspace', 'instance', 'chat'], 'subagent');
+    refuseOtherActions(args, 'subagent', ['workspace', 'instance', 'chat']);
 
     const { action: _action, prompt, role, ...rest } = args;
 
-    if (!role) throw new Error('Give the subagent a `role`.');
+    if (!role) throw new Error('A subagent needs `role`.');
 
     return subagent({ ...rest, role, assignment: prompt }, api, context);
   };

@@ -32,12 +32,16 @@
     "grep": {
       "kind": "file"
     },
-    "stage_report": {
+    "stage": {
       "label": "Stage report",
       "icon": "flag",
-      "standalone": true
+      "standaloneActions": [
+        "finish"
+      ],
+      "actionLabels": {
+        "return": "Return to stage"
+      }
     },
-    "return_to_stage": {},
     "link": {},
     "comment": {},
     "antigravity": {
