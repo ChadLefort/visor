@@ -31,6 +31,9 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
   public let instance: LinkMember?
   public let linkedKey: String?
   public let overdue: Bool?
+  let mark: String?
+  public let calendar: CalendarMark?
+  let source: Source?
   public let actions: [Action]
 
   public var primary: Action? { actions.first { $0.primary == true } }
@@ -48,6 +51,20 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
   /// Where the row opens directly on this Visor from a widget or Siri; nil for a linked instance's
   /// row, which must open through the app so it can switch instances first.
   public var localLink: DeepLink? { instance == nil ? link : nil }
+}
+
+extension NeedRow {
+  struct Source: Decodable, Sendable, Hashable {
+    struct Need: Decodable, Sendable, Hashable {
+      let state: String
+    }
+
+    let need: Need?
+  }
+
+  public var needMark: NeedMark? { mark.flatMap(NeedMark.init) }
+
+  public var needState: String? { source?.need?.state }
 }
 
 struct NeedActions: Decodable, Sendable {

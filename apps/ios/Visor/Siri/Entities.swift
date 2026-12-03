@@ -159,6 +159,7 @@ struct NeedEntity: TransientAppEntity {
   @Property(title: "Detail") var detail: String
   @Property(title: "Conversation") var conversation: ConversationEntity?
   @Property(title: "URL") var url: URL?
+  private var mark: NeedMark?
 
   init() {
     title = ""
@@ -171,6 +172,7 @@ struct NeedEntity: TransientAppEntity {
   init(_ row: NeedRow, conversation: ConversationEntity? = nil) {
     title = row.title
     kind = row.need.rawValue
+    mark = row.needMark
     detail = row.subtitle
     self.conversation = conversation
     url = row.localLink?.url
@@ -180,6 +182,7 @@ struct NeedEntity: TransientAppEntity {
     DisplayRepresentation(
       title: "\(title)",
       subtitle: "\(detail)",
-      image: .init(systemName: (NeedKind(rawValue: kind) ?? .other).symbol))
+      image: mark?.brand.map { .init(named: $0.rawValue, isTemplate: true) }
+        ?? .init(systemName: mark?.symbol ?? (NeedKind(rawValue: kind) ?? .other).symbol))
   }
 }

@@ -45,7 +45,11 @@ import {
   REMINDER_LABELS,
   REMINDERS,
 } from '@visor/shared/calendar/calendar';
-import { PICKED_CALENDAR_COLORS, ROSE_RED_SHARE } from '@visor/shared/calendar/calendar-sources';
+import {
+  CALENDAR_ICONS,
+  PICKED_CALENDAR_COLORS,
+  ROSE_RED_SHARE,
+} from '@visor/shared/calendar/calendar-sources';
 import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
 import { ARTIFACT_KIND_LABELS, SAVED_ARTIFACT } from '@visor/shared/chats/artifacts';
 import { CHAT_FILTERS } from '@visor/shared/chats/chat-filters';
@@ -118,6 +122,7 @@ import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/links';
 import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
 import { USAGE_LEVELS } from '@visor/shared/models/provider-usage';
 import { DEFAULT_RAIL, DIVIDER, PLACES } from '@visor/shared/navigation/views';
+import { NEED_MARKS } from '@visor/shared/needs-you/needs-you';
 import {
   NEED_ACTIONS,
   NEED_ROW_KINDS,
@@ -525,6 +530,8 @@ export const iosContract = () =>
       events: contractEvents(),
       terminal: terminalContract(),
       needKinds: NEED_ROW_KINDS,
+      needMarks: NEED_MARKS,
+      calendarIcons: CALENDAR_ICONS,
       needActions: { ids: NEED_ACTIONS, snoozeSeconds: NEED_SNOOZE_SECONDS },
       permission: { allow: PERMISSION_ALLOW, decline: PERMISSION_DECLINE },
       serverRanges: SERVER_RANGES,

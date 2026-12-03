@@ -5796,6 +5796,33 @@
     "completed",
     "other"
   ],
+  "needMarks": [
+    "github",
+    "jira",
+    "google",
+    "home",
+    "calendar",
+    "todo",
+    "model",
+    "server"
+  ],
+  "calendarIcons": [
+    "calendar",
+    "cake",
+    "trash",
+    "recycle",
+    "party",
+    "users",
+    "user",
+    "briefcase",
+    "school",
+    "trophy",
+    "plane",
+    "health",
+    "pet",
+    "receipt",
+    "church"
+  ],
   "needActions": {
     "ids": {
       "approve": "approve",

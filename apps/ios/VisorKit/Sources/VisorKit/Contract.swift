@@ -10,6 +10,8 @@ struct Contract: Decodable, Sendable {
   let events: [String]
   let terminal: TerminalContract
   let needKinds: [String]
+  let needMarks: [String]
+  let calendarIcons: [String]
   let needActions: NeedActions
   let permission: PermissionWords
   let serverRanges: [String]
