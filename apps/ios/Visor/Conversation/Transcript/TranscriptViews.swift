@@ -10,7 +10,9 @@ struct TimelineRow: View {
   var body: some View {
     let ask: (String) -> Void = { model.send($0) }
     let comment = ReplyComment(conversation: model.key) { model.quote = Quote.kept($0) }
-    let listen = { (message: Message) in voice?.listening(to: message, on: model.client) }
+    let listen = { (message: Message) in
+      model.voiceRoles[message.id] == nil ? nil : voice?.listening(to: message.id, on: model.client)
+    }
 
     switch item {
     case .batch(_, let calls):

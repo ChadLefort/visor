@@ -7,11 +7,32 @@ final class ReplyVoice {
     case idle, loading, playing
   }
 
+  let chat: String
+  private(set) var choice: Bool?
   private(set) var reply: String?
   private(set) var failed: String?
   private var loading = false
   private let playback = ClipPlayback()
   @ObservationIgnored private var task: Task<Void, Never>?
+
+  init(chat: String) {
+    self.chat = chat
+    choice = Self.choices[chat]
+  }
+
+  private static var choices: [String: Bool] {
+    UserDefaults.standard.dictionary(forKey: AppPreferences.chatVoices) as? [String: Bool] ?? [:]
+  }
+
+  func choose(_ on: Bool) {
+    var all = Self.choices
+
+    all[chat] = on
+    UserDefaults.standard.set(all, forKey: AppPreferences.chatVoices)
+    choice = on
+
+    if !on { stop() }
+  }
 
   func state(of reply: String) -> State {
     guard self.reply == reply else { return .idle }
@@ -72,11 +93,14 @@ extension EnvironmentValues {
 }
 
 extension ReplyVoice {
-  func listening(to message: Message, on client: VisorClient?) -> ReplyListen? {
-    guard let client, message.error != true else { return nil }
-
-    return ReplyListen(voice: self, client: client, reply: message.id)
+  func listening(to reply: String, on client: VisorClient?) -> ReplyListen? {
+    client.map { ReplyListen(voice: self, client: $0, reply: reply) }
   }
+}
+
+struct ChatVoiceSwitch {
+  let on: Bool
+  let toggle: () -> Void
 }
 
 struct ListenButton: View {

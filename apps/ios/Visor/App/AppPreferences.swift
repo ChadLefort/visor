@@ -11,6 +11,7 @@ enum AppPreferences {
   static let slideOutOrder = "slideOutOrder"
   static let pushDevice = "apnsDevice"
   static let speakReplies = "speakReplies"
+  static let chatVoices = "chatVoices"
   static let speaksRepliesByDefault = true
   static var speaksReplies: Bool {
     UserDefaults.standard.object(forKey: speakReplies) as? Bool ?? speaksRepliesByDefault

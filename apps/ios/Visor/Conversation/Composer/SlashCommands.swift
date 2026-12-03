@@ -2,7 +2,7 @@ import SwiftUI
 import VisorKit
 
 // oxlint-disable-next-line visor/comments
-/// Mirrors the web's `composer/commands.ts`, leaving out /code, /diff, /fork, /keys, /vim, /progress and /voice.
+/// Mirrors the web's `composer/commands.ts`, leaving out /code, /diff, /fork, /keys, /vim and /progress.
 struct SlashCommand: Identifiable {
   let name: String
   var typed: String?
@@ -29,6 +29,7 @@ struct ComposerCommandSources {
   let openURL: OpenURLAction
   let btw: (String) -> Void
   let showContext: () -> Void
+  let voice: ChatVoiceSwitch?
 }
 
 enum SlashCommands {
@@ -141,6 +142,13 @@ enum SlashCommands {
     }
 
     commands.append(.init(name: "resume", description: "Find another conversation") { _ in app.paletteOpen = true })
+
+    if let voice = sources.voice {
+      let words = SlashCommandWords.of("voice")?.description ?? ""
+
+      commands.append(
+        .init(name: "voice", description: "\(voice.on ? "Hide" : "Show") \(words)") { _ in voice.toggle() })
+    }
 
     return commands
   }

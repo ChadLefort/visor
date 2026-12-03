@@ -8,7 +8,7 @@ import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import { ARCHIVED_PAGE } from '@visor/shared/chats/archive';
-import { voiceMessage } from '@visor/shared/speech';
+import { voiceMessage } from '@visor/shared/speech/speech';
 import { needsOwner } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod';

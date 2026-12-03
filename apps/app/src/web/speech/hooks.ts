@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { SpeechStatus, VoiceId } from '@visor/shared/speech';
+import type { SpeechStatus, VoiceId } from '@visor/shared/speech/speech';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
