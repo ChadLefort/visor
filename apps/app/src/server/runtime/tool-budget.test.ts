@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Message } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import { getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import { objectKeys } from '@visor/shared/object-keys';
@@ -287,5 +288,65 @@ describe('what a tool search loads', () => {
 
     expect(offered).toContain(TOOL_NAMES.planning_context);
     expect(offered.filter((name) => PERSONAL.includes(name))).toEqual([]);
+  });
+});
+
+const offeredTools = ({ messages }: Transcript) => getCurrentTools(messages);
+
+const bashDescription = (tools: readonly { name: string; description: string }[]) =>
+  tools.find((tool) => tool.name === TOOL_NAMES.bash)?.description ?? '';
+
+const firstRequest = async (codemode: boolean) => {
+  const { app, faux, root } = await open(codemode);
+  const seen: ReturnType<typeof offeredTools>[] = [];
+
+  faux.setResponses([
+    (transcript) => {
+      seen.push(offeredTools(transcript));
+
+      return fauxAssistantMessage('Done.');
+    },
+  ]);
+  await settleChat(app, await start(app, root, 'project'));
+
+  return seen[0] ?? [];
+};
+
+describe('what the model is offered', () => {
+  it('tells bash about codemode only where codemode is offered, in about 30 tokens', async () => {
+    const [on, off] = await Promise.all([firstRequest(true), firstRequest(false)]);
+    const nudged = bashDescription(on);
+
+    expect(nudged).toContain('use codemode, which can call bash');
+    expect(bashDescription(off)).not.toContain('codemode');
+    expect(nudged).toStartWith(bashDescription(off));
+    expect((nudged.length - bashDescription(off).length) / 4).toBeLessThanOrEqual(35);
+  });
+
+  it('leaves bash alone for a subagent whose agent leaves out codemode', async () => {
+    const { app, faux, root } = await open(true);
+    const seen: ReturnType<typeof offeredTools>[] = [];
+
+    await mkdir(join(root, '.pi', 'agents'), { recursive: true });
+    await writeFile(
+      join(root, '.pi', 'agents', 'Reader.md'),
+      '---\ndescription: Reads.\ntools: read, grep, bash\n---\n\nRead.\n',
+    );
+    faux.setResponses([
+      fauxAssistantMessage(
+        fauxToolCall('delegate', { role: 'investigator', agent: 'Reader', assignment: 'Look.' }),
+        { stopReason: 'toolUse' },
+      ),
+      (transcript) => {
+        seen.push(offeredTools(transcript));
+
+        return fauxAssistantMessage('Nothing to report.');
+      },
+      fauxAssistantMessage('Done.'),
+    ]);
+    await settleChat(app, await start(app, root, 'project'));
+
+    expect(seen[0]?.map((tool) => tool.name)).toContain(TOOL_NAMES.bash);
+    expect(bashDescription(seen[0] ?? [])).not.toContain('codemode');
   });
 });

@@ -1,5 +1,7 @@
+import type { Message } from '@earendil-works/pi-ai';
+import { getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
 import { renderToolSample } from '@earendil-works/pi-codemode/declarations';
-import { defineExtension, section } from '@earendil-works/pi-durable';
+import { defineExtension, GenerationTask, hook, section } from '@earendil-works/pi-durable';
 import type { Extension, PromptInput } from '@earendil-works/pi-durable';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
@@ -14,9 +16,34 @@ const GUIDANCE = [
 const offersCodemode = (input: PromptInput) =>
   input.agent.tools.some((tool) => tool.name === TOOL_NAMES.codemode);
 
+const BASH_NUDGE =
+  'One command per call. For several dependent commands, loops, polling or JSON filtering, use codemode, which can call bash.';
+
+const nudgeBash = (message: Message): Message =>
+  message.role === 'system' && message.toolsAdded?.some((tool) => tool.name === TOOL_NAMES.bash)
+    ? {
+        ...message,
+        toolsAdded: message.toolsAdded.map((tool) =>
+          tool.name === TOOL_NAMES.bash
+            ? { ...tool, description: `${tool.description}\n\n${BASH_NUDGE}` }
+            : tool,
+        ),
+      }
+    : message;
+
+// oxlint-disable-next-line visor/comments
+// A tool's description is the same in every conversation, so bash learns about codemode per request.
 export const codemodeGuidanceExtension = defineExtension({
   name: 'durable.codemode-guidance',
   sections: [section('codemode_use', (input) => (offersCodemode(input) ? GUIDANCE : undefined))],
+  hooks: [
+    hook(GenerationTask, {
+      beforeRequest: ({ messages }) =>
+        getCurrentTools(messages).some((tool) => tool.name === TOOL_NAMES.codemode)
+          ? { messages: messages.map(nudgeBash) }
+          : undefined,
+    }),
+  ],
 });
 
 const BASH_HEADING = `### \`${TOOL_NAMES.bash}\``;
