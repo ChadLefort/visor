@@ -650,7 +650,22 @@ export const createTodoStart = (
     const principal = ownerOf(options, OWNER_REQUIRED, owner);
     const todos = await ownersTodos(options, principal, (todo) => !todo.completedAt, context);
 
-    return { items: await workThere(options, todos, principal, context) };
+    const there = await workThere(options, todos, principal, context);
+
+    const here = await progressHere(
+      options,
+      todos.filter(({ id }) => Object.hasOwn(there, id)),
+      context,
+    );
+
+    return {
+      items: Object.fromEntries(
+        Object.entries(there).map(([id, work]): [string, TodoWork] => [
+          id,
+          preferredWork(here[id], work),
+        ]),
+      ),
+    };
   },
   fromPeer: createTodoPeer(peerDependencies(options)),
 });

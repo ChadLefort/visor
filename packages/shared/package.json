@@ -131,6 +131,7 @@
     "./integrations/beszel": "./src/integrations/beszel.ts",
     "./integrations/beszel-format": "./src/integrations/beszel-format.ts",
     "./integrations/beszel-system": "./src/integrations/beszel-system.ts",
+    "./integrations/connection": "./src/integrations/connection.ts",
     "./integrations/discord": "./src/integrations/discord.ts",
     "./integrations/google": "./src/integrations/google.ts",
     "./integrations/home-assistant": "./src/integrations/home-assistant.ts",

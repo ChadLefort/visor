@@ -39,7 +39,12 @@ import {
   TWO_FACTOR_METHODS,
 } from '@visor/shared/auth/auth';
 import { MOBILE_SSO_CALLBACK, OIDC_PRESET_IDS } from '@visor/shared/auth/oidc';
-import { MAX_CALENDAR_RANGE_DAYS } from '@visor/shared/calendar/calendar';
+import {
+  DEFAULT_REMINDER,
+  MAX_CALENDAR_RANGE_DAYS,
+  REMINDER_LABELS,
+  REMINDERS,
+} from '@visor/shared/calendar/calendar';
 import { PICKED_CALENDAR_COLORS, ROSE_RED_SHARE } from '@visor/shared/calendar/calendar-sources';
 import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
 import { ARTIFACT_KIND_LABELS, SAVED_ARTIFACT } from '@visor/shared/chats/artifacts';
@@ -53,6 +58,14 @@ import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import { MAX_QUOTE_LENGTH } from '@visor/shared/composer/quote';
 import { SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
 import { MAX_UPLOADS } from '@visor/shared/composer/uploads';
+import {
+  MAX_CRON_TIMES,
+  MAX_INTERVAL_HOURS,
+  MAX_INTERVAL_MINUTES,
+  MAX_SCRIPT_TIMEOUT_MINUTES,
+  MIN_INTERVAL_MINUTES,
+  SCRIPT_TIMEOUT_MINUTES,
+} from '@visor/shared/crons/crons';
 import {
   HEARTBEAT_DEFAULTS,
   HEARTBEAT_EVERY,
@@ -144,7 +157,12 @@ import {
   SEARCH_WAIT,
   SUGGESTED,
 } from '@visor/shared/search';
-import { SETTINGS } from '@visor/shared/settings/settings';
+import {
+  DEFAULT_PROMPT_CACHE,
+  PROMPT_CACHE_LABELS,
+  PROMPT_CACHES,
+  SETTINGS,
+} from '@visor/shared/settings/settings';
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 import { SITE_ORIGIN } from '@visor/shared/site';
 import { SITE_TICKET_PARAM, VISOR_TITLE } from '@visor/shared/sites/sites';
@@ -171,11 +189,17 @@ import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog
 import { TICKET_KINDS, WorkspaceRuntimeSchema } from '@visor/shared/types';
 import {
   ADD_RUN,
+  CRON_THINKING_LEVEL,
   RUN_STATE_LABELS,
   RUN_WAITING_WORDS,
+  SPLIT_THINKING_LEVEL,
   UNASKED_INSTANCE,
 } from '@visor/shared/workflow/orchestration';
-import { SHIPPED_WORKFLOWS } from '@visor/shared/workflow/workflow-config';
+import {
+  DEFAULT_WORKFLOW_ID,
+  DEFAULT_WORKFLOW_NAME,
+  SHIPPED_WORKFLOWS,
+} from '@visor/shared/workflow/workflow-config';
 import { PROVIDER_MARKS } from '@visor/ui/marks/BrandIcons';
 import * as z from 'zod/mini';
 
@@ -285,6 +309,28 @@ const shippedWorkflows = () =>
     name,
     stages: stages.map(({ id, name, enabled, lane }) => ({ id, name, enabled, lane })),
   }));
+
+const crons = () => ({
+  maxTimes: MAX_CRON_TIMES,
+  minutes: { min: MIN_INTERVAL_MINUTES, max: MAX_INTERVAL_MINUTES },
+  hours: { min: 1, max: MAX_INTERVAL_HOURS },
+  scriptMinutes: { min: 1, max: MAX_SCRIPT_TIMEOUT_MINUTES, default: SCRIPT_TIMEOUT_MINUTES },
+});
+
+const planningContract = () => ({
+  crons: crons(),
+  reminders: {
+    choices: REMINDERS.map((id) => ({ id, label: REMINDER_LABELS[id] })),
+    default: { id: DEFAULT_REMINDER, label: REMINDER_LABELS[DEFAULT_REMINDER] },
+  },
+  promptCaches: {
+    choices: PROMPT_CACHES.map((id) => ({ id, label: PROMPT_CACHE_LABELS[id] })),
+    default: { id: DEFAULT_PROMPT_CACHE, label: PROMPT_CACHE_LABELS[DEFAULT_PROMPT_CACHE] },
+  },
+  defaultWorkflow: { id: DEFAULT_WORKFLOW_ID, name: DEFAULT_WORKFLOW_NAME },
+  splitThinkingLevel: SPLIT_THINKING_LEVEL,
+  cronThinkingLevel: CRON_THINKING_LEVEL,
+});
 
 const railPlaces = () =>
   PLACES.map(({ id, locked = false, needs, phone = false }) => ({ id, locked, needs, phone }));
@@ -502,6 +548,7 @@ export const iosContract = () =>
       workspaceRuntimes: WorkspaceRuntimeSchema.options,
       workflowModes: SETTINGS.workflowDefaultMode.schema.options,
       shippedWorkflows: shippedWorkflows(),
+      ...planningContract(),
       jiraInterval: jiraInterval(),
       slashCommands: SLASH_COMMANDS,
       reviewerStates: GithubReviewerSchema.shape.state.options,

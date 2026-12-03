@@ -92,8 +92,7 @@ struct ModelDefaultsSection: View {
         ))
 
       Picker("Keep cached for", selection: cache) {
-        Text("5 minutes").tag("5m")
-        Text("1 hour").tag("1h")
+        ForEach(PromptCache.choices) { Text($0.label).tag($0.id) }
       }
     } footer: {
       Text(
@@ -126,7 +125,7 @@ struct ModelDefaultsSection: View {
 
   private var cache: Binding<String> {
     Binding(
-      get: { store.value(.promptCache)?.string ?? "1h" },
+      get: { store.value(.promptCache)?.string ?? PromptCache.standard },
       set: { cache in Task { await store.save(app.client, now: [.promptCache: .string(cache)]) } }
     )
   }

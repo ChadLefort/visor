@@ -115,7 +115,7 @@ struct BeszelStatusSection: View {
 
   var body: some View {
     Section {
-      LabeledContent("Status", value: ConnectorState.text(saved.tokenSet ? saved.status?.connected : nil))
+      LabeledContent("Status", value: saved.connection.text)
 
       if let systems = saved.status?.systems {
         LabeledContent("Systems", value: "\(systems)")

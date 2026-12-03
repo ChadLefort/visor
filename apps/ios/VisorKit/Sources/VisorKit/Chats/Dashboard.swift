@@ -44,7 +44,6 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   public let appearance: Appearance?
   public let homeAssistant: HomeAssistantStatus?
   public let crons: [Cron]?
-  public let discord: DiscordStatus?
   public let todos: [OwnerTodo]?
   public let home: Home?
   public let sidebar: Sidebar?
@@ -112,7 +111,6 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     appearance = nil
     homeAssistant = nil
     crons = nil
-    discord = nil
     todos = nil
     home = nil
     jira = nil

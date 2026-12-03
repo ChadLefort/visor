@@ -52,5 +52,6 @@
   "packages/shared/src/terminal/terminal-chat-commands.fixtures.json",
   "packages/shared/src/terminal/terminal-chat-questions.fixtures.json",
   "packages/shared/src/todos/planning-links.fixtures.json",
-  "packages/shared/src/todos/todo-groups.fixtures.json"
+  "packages/shared/src/todos/todo-groups.fixtures.json",
+  "packages/shared/src/todos/todo-project.fixtures.json"
 ]

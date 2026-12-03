@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 public struct PushSettings: Decodable, Sendable, Hashable {
@@ -15,10 +14,11 @@ public struct PushDevice: Decodable, Sendable, Hashable, Identifiable {
   public let addedAt: String?
 
   public var name: String { kind == "phone" ? "iPhone app" : "Browser through \(service ?? "a push service")" }
+}
 
-  public static func id(token: String) -> String {
-    String(SHA256.hash(data: Data(token.utf8)).map { String(format: "%02x", $0) }.joined().prefix(16))
-  }
+public struct PushRegistration: Sendable {
+  public let pushKey: String
+  public let device: String
 }
 
 extension VisorClient {
@@ -28,9 +28,10 @@ extension VisorClient {
   /// registers once more with `credential(true)`, a new one.
   public func registerPush(
     _ token: String, environment: String, credential: @Sendable (_ renew: Bool) async throws -> String
-  ) async throws -> String {
+  ) async throws -> PushRegistration {
     nonisolated struct Answer: Decodable {
       let pushKey: String
+      let device: String
       let attest: Bool?
     }
 
@@ -42,7 +43,9 @@ extension VisorClient {
 
     let answer = try await register(credential(false))
 
-    return answer.attest == true ? try await register(credential(true)).pushKey : answer.pushKey
+    let kept = answer.attest == true ? try await register(credential(true)) : answer
+
+    return PushRegistration(pushKey: kept.pushKey, device: kept.device)
   }
 
   public func pushRelay() async throws -> URL? {

@@ -15,19 +15,12 @@ public enum Connector: String, CaseIterable, Sendable, Identifiable {
 
   public struct Settings: Decodable, Sendable, Hashable {
     public struct Status: Decodable, Sendable, Hashable {
-      public let connected: Bool
-      public let account: String?
-      public let scopes: [String]?
-      public let albums: Int?
-      public let logins: Int?
       public let error: String?
     }
 
-    public let keySet: Bool?
-    public let clientId: String?
-    public let secretSet: Bool?
-    public let passwordSet: Bool?
     public let status: Status?
+    public let connection: Connection
+    public let facts: [String]
   }
 
   public struct State: Sendable, Hashable {
@@ -36,49 +29,15 @@ public enum Connector: String, CaseIterable, Sendable, Identifiable {
     public let problem: String?
   }
 
-  public func state(_ settings: Settings) -> State {
-    let fact = fact(settings.status)
-    let problem = settings.status?.error
-
-    guard set(settings), let status = settings.status else {
-      return State(text: "Not set up", fact: fact, problem: problem)
-    }
-
-    guard status.connected else { return State(text: failure, fact: fact, problem: problem) }
-
-    let text = self == .immich ? "Connected" : "Signed in as \(status.account ?? "the agent")"
-
-    return State(text: text, fact: fact, problem: problem)
+  public static func state(_ settings: Settings) -> State {
+    State(
+      text: settings.connection.text, fact: settings.facts.isEmpty ? nil : settings.facts.joined(separator: " · "),
+      problem: settings.status?.error)
   }
+}
 
-  private func set(_ settings: Settings) -> Bool {
-    switch self {
-    case .google: true
-    case .immich: settings.keySet == true
-    case .vault: settings.clientId != nil && settings.secretSet == true && settings.passwordSet == true
-    }
-  }
-
-  private var failure: String {
-    switch self {
-    case .google: "Can't sign in"
-    case .immich: "Can't reach it"
-    case .vault: "Can't unlock it"
-    }
-  }
-
-  private func fact(_ status: Settings.Status?) -> String? {
-    switch self {
-    case .google:
-      let services = (status?.scopes ?? []).compactMap { $0.split(separator: ".").first.map(String.init) }
-      var seen = Set<String>()
-      let unique = services.filter { seen.insert($0).inserted }
-
-      return unique.isEmpty ? nil : unique.joined(separator: ", ")
-    case .immich: return status?.albums.map { $0 == 1 ? "1 album" : "\($0) albums" }
-    case .vault: return status?.logins.map { $0 == 1 ? "1 login" : "\($0) logins" }
-    }
-  }
+public struct Connection: Decodable, Sendable, Hashable {
+  public let text: String
 }
 
 extension VisorClient {

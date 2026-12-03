@@ -44,7 +44,8 @@ export const BeszelConnector: FC<BeszelConnectorProps> = ({
     }
     url={saved.url}
     secretSet={saved.tokenSet}
-    status={saved.status}
+    connection={saved.connection}
+    problem={saved.status?.error}
     facts={facts(saved)}
     placeholder="https://beszel.example.com"
     secretLabel="API token"

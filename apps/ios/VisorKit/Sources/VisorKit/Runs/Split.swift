@@ -31,6 +31,8 @@ public struct SplitLine: Codable, Sendable, Hashable, Identifiable {
     stopsAfter = nil
   }
 
+  public static var startingThinking: ThinkingLevel { Contract.shared.splitThinkingLevel }
+
   public static func newId(_ title: String, taken: Set<String>) -> String {
     let dashed = title.lowercased().replacing(/[^a-z0-9]+/, with: "-")
     let trimmed = dashed.drop { $0 == "-" }.reversed().drop { $0 == "-" }.reversed()

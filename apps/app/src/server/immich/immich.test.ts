@@ -121,7 +121,13 @@ test('the settings view says a key is saved without ever holding it', async () =
   const { immich } = await connected();
   const view = await immich.settings();
 
-  expect(view).toEqual({ url: URL_, keySet: true, status: { connected: true, albums: 2 } });
+  expect(view).toEqual({
+    url: URL_,
+    keySet: true,
+    status: { connected: true, albums: 2 },
+    connection: { state: 'on', text: 'Connected' },
+    facts: ['2 albums'],
+  });
   expect(JSON.stringify(view)).not.toContain(KEY);
 
   const rejected = openImmich({
@@ -136,8 +142,13 @@ test('the settings view says a key is saved without ever holding it', async () =
     connected: false,
     error: 'The Immich API key needs the album.read, asset.read and asset.view permissions.',
   });
+  expect(refused.connection).toEqual({ state: 'error', text: "Can't reach it" });
   expect(JSON.stringify(refused)).not.toContain(KEY);
-  expect(await rejected.save({ remove: true })).toEqual({ keySet: false });
+  expect(await rejected.save({ remove: true })).toEqual({
+    keySet: false,
+    connection: { state: 'off', text: 'Not set up' },
+    facts: [],
+  });
 });
 
 test('albums are listed by name, and an album gives its photos in order without videos', async () => {

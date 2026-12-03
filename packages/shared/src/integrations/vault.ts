@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
 import { WebUrlSchema } from '../wire';
+import { ConnectionSchema } from './connection';
 
 export const VaultStatusSchema = z.object({
   connected: z.boolean(),
@@ -19,6 +20,8 @@ export const VaultSettingsViewSchema = z.object({
   secretSet: z.boolean(),
   passwordSet: z.boolean(),
   status: z.optional(VaultStatusSchema),
+  connection: ConnectionSchema,
+  facts: z.array(z.string()),
 });
 
 export type VaultSettingsView = z.infer<typeof VaultSettingsViewSchema>;
