@@ -1,11 +1,11 @@
-import { FRAME_IDLE_KINDS } from '@visor/shared/frame';
+import { FRAME_IDLE_KINDS } from '@visor/shared/frame/frame';
 import type {
   FrameCard,
   FrameCardKind,
   FrameEntityCatalog,
   FrameEntityOption,
-} from '@visor/shared/frame';
-import { Input } from '@visor/ui/controls';
+} from '@visor/shared/frame/frame';
+import { Input } from '@visor/ui/controls/controls';
 import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

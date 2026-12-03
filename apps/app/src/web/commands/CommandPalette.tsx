@@ -1,6 +1,6 @@
-import { SHELL_COMMANDS } from '@visor/shared/web-shell';
+import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
 import { runShortcut, useCommands } from '@visor/ui/commands/registry';
-import { Modal } from '@visor/ui/controls';
+import { Modal } from '@visor/ui/controls/controls';
 /* oxlint-disable react-doctor/only-export-components -- The open helper sits beside the palette. */
 import { Search } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';

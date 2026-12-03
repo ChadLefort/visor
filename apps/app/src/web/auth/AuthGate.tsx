@@ -1,5 +1,5 @@
-import type { Session } from '@visor/shared/auth';
-import { StartupLoading } from '@visor/ui/ui';
+import type { Session } from '@visor/shared/auth/auth';
+import { StartupLoading } from '@visor/ui/feedback/ui';
 import { Terminal } from 'lucide-react';
 import { Suspense } from 'react';
 import type { FC, ReactNode } from 'react';

@@ -1,5 +1,5 @@
 import { EDITOR_API_PATHS } from '@visor/shared/code/paths';
-import { SSE_EVENTS } from '@visor/shared/transport';
+import { SSE_EVENTS } from '@visor/shared/streams/transport';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import * as z from 'zod';

@@ -5,8 +5,8 @@ import {
   DEFAULT_WORKFLOW,
   RESEARCH_ONLY_WORKFLOW,
   workflowLookup,
-} from '@visor/shared/workflow-config';
-import type { WorkflowConfig, WorkflowStage } from '@visor/shared/workflow-config';
+} from '@visor/shared/workflow/workflow-config';
+import type { WorkflowConfig, WorkflowStage } from '@visor/shared/workflow/workflow-config';
 
 import type { StoredItem } from './documents';
 import {

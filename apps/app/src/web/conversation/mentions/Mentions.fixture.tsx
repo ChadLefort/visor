@@ -6,11 +6,11 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import type { AgentStatus } from '@visor/shared/chats/conversation';
+import type { HandOff } from '@visor/shared/chats/hand-offs';
 import { fileContext } from '@visor/shared/code/file-context';
-import type { AgentStatus } from '@visor/shared/conversation';
-import type { HandOff } from '@visor/shared/hand-offs';
-import type { LinkView, RemoteChat } from '@visor/shared/link';
-import type { StageAgentProgress } from '@visor/shared/stage-agents';
+import type { LinkView, RemoteChat } from '@visor/shared/link/link';
 import type { Message, Ticket } from '@visor/shared/types';
 import { createRoot } from 'react-dom/client';
 

@@ -3,7 +3,7 @@ import {
   MemoryKeepSchema,
   MemoryReviewInputSchema,
   MemorySwitchSchema,
-} from '@visor/shared/memory';
+} from '@visor/shared/agents/memory';
 import { parseRequest } from '@visor/shared/responses';
 import { Hono } from 'hono';
 

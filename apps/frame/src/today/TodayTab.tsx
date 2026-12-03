@@ -1,7 +1,7 @@
-import type { FrameToday } from '@visor/shared/frame';
-import { eventsVariant } from '@visor/shared/frame-cards';
-import type { CardSize } from '@visor/shared/frame-cards';
-import type { FrameIconName } from '@visor/shared/frame-icons';
+import type { FrameToday } from '@visor/shared/frame/frame';
+import { eventsVariant } from '@visor/shared/frame/frame-cards';
+import type { CardSize } from '@visor/shared/frame/frame-cards';
+import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 import { useId, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 

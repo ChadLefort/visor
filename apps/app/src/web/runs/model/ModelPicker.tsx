@@ -1,10 +1,10 @@
 import type { ModelMark } from '@visor/shared/models/model-availability';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import type { ModelOption } from '@visor/shared/types';
-import { ProviderIcon } from '@visor/ui/BrandIcons';
-import { Button } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { Button } from '@visor/ui/controls/controls';
+import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { ChevronDown, Cpu } from 'lucide-react';
 import type * as React from 'react';
 import { useId, useState } from 'react';

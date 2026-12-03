@@ -11,7 +11,7 @@ import {
   splitRepository,
   statusState,
   uniquePulls,
-} from '@visor/shared/github';
+} from '@visor/shared/github/github';
 import type {
   GithubComment,
   GithubJobLog,
@@ -34,11 +34,11 @@ import type {
   GithubRunDetail,
   GithubStack,
   GithubStackPlace,
-} from '@visor/shared/github';
-import { withStage } from '@visor/shared/github-stage';
+} from '@visor/shared/github/github';
+import { withStage } from '@visor/shared/github/github-stage';
 import { githubImageUrl } from '@visor/shared/images/github-images';
 import { WorkflowControlError } from '@visor/shared/responses';
-import type { GithubRepositories } from '@visor/shared/settings';
+import type { GithubRepositories } from '@visor/shared/settings/settings';
 import { lenient, LooseCountSchema, looseList, LooseTextSchema } from '@visor/shared/wire';
 import { LRUCache } from 'lru-cache';
 import * as z from 'zod/mini';

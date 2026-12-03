@@ -1,6 +1,6 @@
 # Disclosure
 
-Storybook: [`packages/ui/src/controls.Disclosure.stories.tsx`](../../../../packages/ui/src/controls.Disclosure.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/controls/controls.Disclosure.stories.tsx`](../../../../packages/ui/src/controls/controls.Disclosure.stories.tsx) (`bun run storybook`).
 
 An expandable section that keeps logs, tool output and secondary details one click away.
 

@@ -1,5 +1,5 @@
-import type { Cron } from '@visor/shared/crons';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Cron } from '@visor/shared/crons/crons';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
 
 import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';

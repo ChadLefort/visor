@@ -1,4 +1,4 @@
-import type { FrameEntity } from '@visor/shared/frame';
+import type { FrameEntity } from '@visor/shared/frame/frame';
 
 import type { IconName } from '../ui/Icon';
 

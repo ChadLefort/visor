@@ -1,7 +1,7 @@
 import type { LocalTask } from '@visor/shared/tasks/local-tasks';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { IconButton } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { IconButton } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

@@ -3,9 +3,9 @@ import type { QueryClient } from '@tanstack/react-query';
 import { ApiError } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import type { Command } from '@visor/ui/commands/registry';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
-import { IconButton } from '@visor/ui/controls';
+import { IconButton } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import {
   ArrowLeftRight,
   ChevronLeft,

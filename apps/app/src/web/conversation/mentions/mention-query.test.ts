@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import { conversationFolder } from '@visor/shared/code/file-mentions';
-import { findMentions } from '@visor/shared/mentions';
+import { findMentions } from '@visor/shared/composer/mentions';
 
 import { bareMention, mentionQuery, replaceMentionQuery } from './mention-query';
 

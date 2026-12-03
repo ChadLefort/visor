@@ -2,10 +2,10 @@
 import { expect, it } from 'bun:test';
 
 import { act, screen, waitFor } from '@testing-library/react';
-import type { ModelCatalog } from '@visor/shared/conversation';
+import type { ModelCatalog } from '@visor/shared/chats/conversation';
 import type { ModelOption } from '@visor/shared/types';
 import { renderComponent, testQueryClient } from '@visor/testing/render.fixture';
-import { toastViews } from '@visor/ui/toast';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { modelCatalogKey } from '~/web/data/query-keys';
 

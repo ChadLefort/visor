@@ -1,7 +1,7 @@
 import { Link, Outlet } from '@tanstack/react-router';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { DiscordIcon, HomeAssistantIcon } from '@visor/ui/BrandIcons';
-import { Bone } from '@visor/ui/Skeleton';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { Bone } from '@visor/ui/feedback/Skeleton';
+import { DiscordIcon, HomeAssistantIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { AudioLines, CalendarClock, HeartPulse, Plug, Sparkles } from 'lucide-react';
 import type { FC } from 'react';

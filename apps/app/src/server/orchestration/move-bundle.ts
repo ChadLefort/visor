@@ -1,4 +1,4 @@
-import type { LinkedRunBundleRequest } from '@visor/shared/linked-runs';
+import type { LinkedRunBundleRequest } from '@visor/shared/link/linked-runs';
 
 import { json } from '~/lib/http/response.server';
 import { repositoryIdentity } from '~/server/chats/repository-identity';

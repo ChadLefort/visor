@@ -2,7 +2,10 @@ import { release } from 'node:os';
 
 import { getLogger } from '@logtape/logtape';
 import type * as SentryBun from '@sentry/bun';
-import { REPORT_DATA_COLLECTION, scrubReport } from '@visor/shared/error-report-scrub';
+import {
+  REPORT_DATA_COLLECTION,
+  scrubReport,
+} from '@visor/shared/error-reports/error-report-scrub';
 
 import { sampleTrace, scrubSpan } from './tracing';
 import { neverInferringIp } from './transport';

@@ -1,5 +1,5 @@
-import type { AuthenticationMetadata } from '@visor/shared/auth';
-import { Button } from '@visor/ui/controls';
+import type { AuthenticationMetadata } from '@visor/shared/auth/auth';
+import { Button } from '@visor/ui/controls/controls';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

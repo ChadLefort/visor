@@ -1,9 +1,9 @@
 import { TERMINAL_KEYS, terminalVariable } from '@visor/shared/appearance/themes';
-import { SSE_EVENTS } from '@visor/shared/transport';
+import { SSE_EVENTS } from '@visor/shared/streams/transport';
 import { call, errorText } from '@visor/ui/api';
 import { runShortcut } from '@visor/ui/commands/registry';
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { VIM_ATTRIBUTE } from '@visor/ui/vim/dom';
 import { FitAddon, Ghostty, Terminal } from 'ghostty-web';
 import wasm from 'ghostty-web/ghostty-vt.wasm?url';

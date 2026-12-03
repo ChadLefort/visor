@@ -1,5 +1,8 @@
-import { encodeExtensionCode, ExtensionCaptureSchema } from '@visor/shared/browser-extension';
-import type { ExtensionInstance } from '@visor/shared/browser-extension';
+import {
+  encodeExtensionCode,
+  ExtensionCaptureSchema,
+} from '@visor/shared/browser/browser-extension';
+import type { ExtensionInstance } from '@visor/shared/browser/browser-extension';
 
 import { installDomCapture } from '../capture/dom';
 import { cancelPicker, installPicker } from '../capture/picker';

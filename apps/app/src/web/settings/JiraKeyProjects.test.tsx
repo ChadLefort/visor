@@ -2,8 +2,8 @@
 import { expect, it } from 'bun:test';
 
 import { screen, within } from '@testing-library/react';
-import type { SettingsValues } from '@visor/shared/settings';
-import { DEFAULT_WORKFLOW, RESEARCH_ONLY_WORKFLOW } from '@visor/shared/workflow-config';
+import type { SettingsValues } from '@visor/shared/settings/settings';
+import { DEFAULT_WORKFLOW, RESEARCH_ONLY_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 
 import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '~/web/testing/render.fixture';

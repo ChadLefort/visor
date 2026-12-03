@@ -1,4 +1,4 @@
-import type { SubagentFile, SubagentLook } from '@visor/shared/subagent-files';
+import type { SubagentFile, SubagentLook } from '@visor/shared/agents/subagent-files';
 import type { FC } from 'react';
 
 import { AgentGlyph } from '~/web/runs/agents/agent-identity';

@@ -1,12 +1,12 @@
-import { chatRunWorkflows, stopName, stoppedAfter } from '@visor/shared/orchestration';
 import type { Project } from '@visor/shared/types';
+import { chatRunWorkflows, stopName, stoppedAfter } from '@visor/shared/workflow/orchestration';
 import {
   DEFAULT_WORKFLOW_ID,
   DEFAULT_WORKFLOW_NAME,
   storedWorkflowId,
   workflowChoices,
-} from '@visor/shared/workflow-config';
-import type { WorkflowSettings } from '@visor/shared/workflow-config';
+} from '@visor/shared/workflow/workflow-config';
+import type { WorkflowSettings } from '@visor/shared/workflow/workflow-config';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 import { useSettings } from '~/web/settings/useSettings';

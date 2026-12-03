@@ -1,5 +1,5 @@
 import { getLogger } from '@logtape/logtape';
-import type { Instance } from '@visor/shared/instances';
+import type { Instance } from '@visor/shared/link/instances';
 
 import { createAwayWatch } from '~/server/cache/away';
 import { createPromiseCache } from '~/server/cache/promises';

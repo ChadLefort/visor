@@ -1,5 +1,5 @@
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import { useEffect, useRef } from 'react';
 
 import {

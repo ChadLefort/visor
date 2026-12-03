@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { backendCaughtUp } from '@visor/testing/browser.fixture';
+import { backendCaughtUp } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod';
 
 import { command, expect, status, test } from './file-editor-page.fixture';

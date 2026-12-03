@@ -2,8 +2,8 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
-import type { PushSettingsView } from '@visor/shared/push';
-import { Toasts } from '@visor/ui/Toasts';
+import type { PushSettingsView } from '@visor/shared/notifications/push';
+import { Toasts } from '@visor/ui/toasts/Toasts';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 

@@ -7,13 +7,13 @@ import {
   CalendarDateSchema,
   CalendarEventInputSchema,
   CalendarRangeSchema,
-} from '@visor/shared/calendar';
-import type { CalendarEventInput } from '@visor/shared/calendar';
-import type { CalendarSources } from '@visor/shared/calendar-sources';
-import { TimeZoneSchema } from '@visor/shared/crons';
-import { TODO_ID, TodoInputSchema } from '@visor/shared/todo-list';
-import type { Todo } from '@visor/shared/todo-list';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+} from '@visor/shared/calendar/calendar';
+import type { CalendarEventInput } from '@visor/shared/calendar/calendar';
+import type { CalendarSources } from '@visor/shared/calendar/calendar-sources';
+import { TimeZoneSchema } from '@visor/shared/crons/crons';
+import { TODO_ID, TodoInputSchema } from '@visor/shared/todos/todo-list';
+import type { Todo } from '@visor/shared/todos/todo-list';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';

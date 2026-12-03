@@ -1,14 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MemorySwitchSchema } from '@visor/shared/memory';
+import { MemorySwitchSchema } from '@visor/shared/agents/memory';
 import type {
   MemoryEntryChange,
   MemoryKeep,
   MemoryOverview,
   MemoryReviewInput,
   MemorySwitch,
-} from '@visor/shared/memory';
+} from '@visor/shared/agents/memory';
 import { ApiError, call } from '@visor/ui/api';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
 
 import type { MemoryApp } from '~/server/memory/route';

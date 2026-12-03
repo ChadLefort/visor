@@ -7,7 +7,7 @@ import { StringEnum } from '@earendil-works/pi-ai';
 import { defineTool } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
 import { isLoopbackHost } from '@visor/shared/network';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import type { LoginField } from '~/server/vault/bitwarden';
 

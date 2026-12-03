@@ -5,8 +5,8 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
-import type { Split } from '@visor/shared/orchestration';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { Split } from '@visor/shared/workflow/orchestration';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';

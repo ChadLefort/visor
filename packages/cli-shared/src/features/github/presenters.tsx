@@ -11,7 +11,7 @@ import type {
   GithubJob,
   GithubPull,
   GithubRun,
-} from '@visor/shared/github';
+} from '@visor/shared/github/github';
 import type { ReactNode } from 'react';
 
 import type { GithubPullChecks, GithubRepo } from './api';

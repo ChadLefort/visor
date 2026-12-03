@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { captureOrigin } from '@visor/shared/browser-extension';
+import { captureOrigin } from '@visor/shared/browser/browser-extension';
 import { useEffect, useState } from 'react';
 import type * as z from 'zod/mini';
 

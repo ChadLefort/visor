@@ -1,4 +1,4 @@
-import type { GitAuthorPerson } from '@visor/shared/git';
+import type { GitAuthorPerson } from '@visor/shared/git/git';
 import { useState } from 'react';
 import type { FC } from 'react';
 

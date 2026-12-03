@@ -1,6 +1,6 @@
-import { DEFAULT_FRAME_LAYOUT, FRAME_GRID } from '@visor/shared/frame';
-import type { FrameCard, FrameEntity, FrameHome, FrameLayout } from '@visor/shared/frame';
-import type { FrameCameras } from '@visor/shared/frame-camera';
+import { DEFAULT_FRAME_LAYOUT, FRAME_GRID } from '@visor/shared/frame/frame';
+import type { FrameCard, FrameEntity, FrameHome, FrameLayout } from '@visor/shared/frame/frame';
+import type { FrameCameras } from '@visor/shared/frame/frame-camera';
 import type { CSSProperties } from 'react';
 
 import { useFrame } from './store';

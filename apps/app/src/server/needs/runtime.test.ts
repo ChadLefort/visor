@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
+import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
 
 import { issue, jiraDashboard, pulls } from './needs.fixture';
 import { openNeeds } from './runtime';

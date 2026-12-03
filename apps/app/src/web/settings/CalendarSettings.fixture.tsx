@@ -6,7 +6,7 @@ import '@visor/ui/assets/styles/components.css';
 import './assets/settings.css';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 

@@ -1,6 +1,6 @@
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import type { FC } from 'react';
 
 import { PermissionRow } from './PermissionRow';

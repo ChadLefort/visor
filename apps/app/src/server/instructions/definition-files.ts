@@ -10,7 +10,7 @@ import {
 } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
 
-import { DEFINITION_FILE_LIMIT } from '@visor/shared/definition-files';
+import { DEFINITION_FILE_LIMIT } from '@visor/shared/agents/definition-files';
 import { isMissing } from '@visor/shared/fs-errors';
 import { RequestError } from '@visor/shared/responses';
 

@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
-import type { TodayEvent } from '@visor/shared/needs-you-calendar';
-import { Button } from '@visor/ui/controls';
+import type { TodayEvent } from '@visor/shared/needs-you/needs-you-calendar';
+import { Button } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { CalendarCheck } from 'lucide-react';
 import type { FC } from 'react';

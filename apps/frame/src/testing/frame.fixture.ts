@@ -1,6 +1,6 @@
 import type { CDPSession, Page } from '@playwright/test';
 import { FRAME_BUILD_ENV } from '@visor/frame/browser-setup';
-import { expect, test as base } from '@visor/testing/browser.fixture';
+import { expect, test as base } from '@visor/testing/browser/browser.fixture';
 
 import { FIXTURE_CODE, startFrameServer } from './server.fixture';
 import type { FrameServer } from './server.fixture';

@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import type { MemorySummary } from '@visor/shared/memory';
+import type { MemorySummary } from '@visor/shared/agents/memory';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight } from 'lucide-react';
 import type { FC } from 'react';

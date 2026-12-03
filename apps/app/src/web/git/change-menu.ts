@@ -1,6 +1,6 @@
-import type { GIT_CHANGES, GitAction, GitFileChange } from '@visor/shared/git';
+import type { GIT_CHANGES, GitAction, GitFileChange } from '@visor/shared/git/git';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
-import { copyText } from '@visor/ui/useCopy';
+import { copyText } from '@visor/ui/controls/useCopy';
 import { Copy, FileDiff, Minus, Plus, Undo2 } from 'lucide-react';
 
 import type { GitSide } from './git-api';

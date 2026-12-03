@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 
 import { DEFAULT_APPEARANCE, resolveTheme } from '@visor/shared/appearance/themes';
-import { MAX_INSTANCES, RECOVERY_KEY } from '@visor/shared/instances';
-import { APP_ICON } from '@visor/shared/web-shell';
+import { MAX_INSTANCES, RECOVERY_KEY } from '@visor/shared/link/instances';
+import { APP_ICON } from '@visor/shared/navigation/web-shell';
 import { storedStateScript } from '@visor/ui/state/persisted';
 
 /**

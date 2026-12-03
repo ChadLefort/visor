@@ -16,7 +16,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { bundleLayout, desktopPlatform } from '@visor/shared/desktop-runtime';
+import { bundleLayout, desktopPlatform } from '@visor/shared/build/desktop-runtime';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { defaultDesktopApp } from './identity';

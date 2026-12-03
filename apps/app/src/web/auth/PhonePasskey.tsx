@@ -1,8 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { MascotMark } from '@visor/ui/MascotMark';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { Fingerprint, Smartphone } from 'lucide-react';
 import type { FC } from 'react';
 

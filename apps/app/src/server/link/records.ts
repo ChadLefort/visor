@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
-import { LINK_RECORDS_PATH, LINK_VERSION, LinkSyncSchema } from '@visor/shared/link';
-import type { LinkSync } from '@visor/shared/link';
-import type { HeldReminders } from '@visor/shared/needs-you-calendar';
+import { LINK_RECORDS_PATH, LINK_VERSION, LinkSyncSchema } from '@visor/shared/link/link';
+import type { LinkSync } from '@visor/shared/link/link';
+import type { HeldReminders } from '@visor/shared/needs-you/needs-you-calendar';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 

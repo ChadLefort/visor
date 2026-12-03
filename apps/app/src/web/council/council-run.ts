@@ -1,4 +1,9 @@
-import type { CouncilMember, CouncilMode, CouncilPhase, CouncilRun } from '@visor/shared/council';
+import type {
+  CouncilMember,
+  CouncilMode,
+  CouncilPhase,
+  CouncilRun,
+} from '@visor/shared/agents/council';
 
 import { formatTokens } from '~/web/runs/session-usage-format';
 

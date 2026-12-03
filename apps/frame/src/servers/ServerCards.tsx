@@ -1,7 +1,7 @@
-import type { FrameCard } from '@visor/shared/frame';
-import { busyRows } from '@visor/shared/frame-cards';
-import type { CardSize } from '@visor/shared/frame-cards';
-import type { FrameServer } from '@visor/shared/frame-servers';
+import type { FrameCard } from '@visor/shared/frame/frame';
+import { busyRows } from '@visor/shared/frame/frame-cards';
+import type { CardSize } from '@visor/shared/frame/frame-cards';
+import type { FrameServer } from '@visor/shared/frame/frame-servers';
 import { formatPercent, formatUsage, statusText } from '@visor/shared/integrations/beszel-format';
 import { useId } from 'react';
 

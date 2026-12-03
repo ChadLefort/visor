@@ -1,6 +1,6 @@
-import type { JiraBoard } from '@visor/shared/jira-panel';
-import { Input } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
+import { Input } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Check } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';

@@ -2,9 +2,9 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import type { Cron } from '@visor/shared/crons';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { toastViews } from '@visor/ui/toast';
+import type { Cron } from '@visor/shared/crons/crons';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { useDashboard } from '~/web/data/dashboard';
 import { dashboard } from '~/web/local-tasks/test-fixtures';

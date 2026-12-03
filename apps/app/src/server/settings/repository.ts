@@ -1,7 +1,11 @@
 import { RequestError } from '@visor/shared/responses';
-import { restartSettings, SettingsUpdateSchema } from '@visor/shared/settings';
-import type { SettingsSnapshot, SettingsUpdate, SettingsValues } from '@visor/shared/settings';
-import type { SettingsFile } from '@visor/shared/settings-file';
+import { restartSettings, SettingsUpdateSchema } from '@visor/shared/settings/settings';
+import type {
+  SettingsSnapshot,
+  SettingsUpdate,
+  SettingsValues,
+} from '@visor/shared/settings/settings';
+import type { SettingsFile } from '@visor/shared/settings/settings-file';
 import * as z from 'zod/mini';
 
 import type { OwnedStore } from '~/server/database/owned-store';

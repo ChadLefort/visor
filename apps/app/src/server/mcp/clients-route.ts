@@ -1,4 +1,4 @@
-import { McpClientNameSchema, NewMcpClientSchema } from '@visor/shared/agent-mcp';
+import { McpClientNameSchema, NewMcpClientSchema } from '@visor/shared/tools/agent-mcp';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import * as z from 'zod/mini';

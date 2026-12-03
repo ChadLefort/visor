@@ -5,9 +5,9 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import { ARCHIVED_PAGE } from '@visor/shared/archive';
-import { conversationsOf } from '@visor/shared/dashboard';
-import { priorityItems } from '@visor/shared/priority';
+import { ARCHIVED_PAGE } from '@visor/shared/chats/archive';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import { priorityItems } from '@visor/shared/needs-you/priority';
 import type { Ticket } from '@visor/shared/types';
 
 import { createDesktopBrowsers } from '~/server/browser/desktop';

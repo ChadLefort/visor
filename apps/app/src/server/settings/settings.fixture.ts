@@ -3,8 +3,8 @@ import type { Appearance } from '@visor/shared/appearance/themes';
 import { ChosenModelsSchema, ModelReferenceSchema } from '@visor/shared/models/model-preferences';
 import type { ChosenModels } from '@visor/shared/models/model-preferences';
 import { RequestError } from '@visor/shared/responses';
-import { restartSettings } from '@visor/shared/settings';
-import type { SettingsValues } from '@visor/shared/settings';
+import { restartSettings } from '@visor/shared/settings/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import * as z from 'zod/mini';
 
 import type { ChosenModelRepository } from '~/server/models/settings/chosen-models';

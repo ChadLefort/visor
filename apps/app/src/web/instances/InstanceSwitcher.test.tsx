@@ -1,8 +1,8 @@
 import { afterEach, expect, it } from 'bun:test';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { instanceColor } from '@visor/shared/instances';
-import type { SettingsSnapshot } from '@visor/shared/settings';
+import { instanceColor } from '@visor/shared/link/instances';
+import type { SettingsSnapshot } from '@visor/shared/settings/settings';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { SETTINGS_KEY } from '~/web/settings/data';

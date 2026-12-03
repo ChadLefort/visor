@@ -1,8 +1,8 @@
 import { noop, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createLink, useNavigate } from '@tanstack/react-router';
-import { boardStatusNames, JIRA_KEY, onLane } from '@visor/shared/jira-panel';
-import type { JiraIssue, JiraLane } from '@visor/shared/jira-panel';
-import { reachableStatuses } from '@visor/shared/jira-reachable';
+import { boardStatusNames, JIRA_KEY, onLane } from '@visor/shared/jira/jira-panel';
+import type { JiraIssue, JiraLane } from '@visor/shared/jira/jira-panel';
+import { reachableStatuses } from '@visor/shared/jira/jira-reachable';
 import { errorText } from '@visor/ui/api';
 import { Link2, ListChecks } from 'lucide-react';
 import { useState } from 'react';

@@ -1,4 +1,4 @@
-import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you';
+import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you/needs-you';
 import { objectKeys } from '@visor/shared/object-keys';
 import { persistedStore } from '@visor/ui/state/persisted';
 import { useEffect } from 'react';

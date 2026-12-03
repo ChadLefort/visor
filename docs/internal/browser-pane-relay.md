@@ -46,10 +46,10 @@ None of these are filed upstream yet:
 
 Shared (`packages/shared/src`):
 
-- [`browser-pane-relay.ts`](../../packages/shared/src/browser-pane-relay.ts) for `PANE_LINK_PATH`, `PANE_OPERATIONS`, schemas, limits, and deadlines
-- [`browser-partition.ts`](../../packages/shared/src/browser-partition.ts) for `LINKED_PARTITION` and `linkedPartitionName`
-- [`browser-pane-check.ts`](../../packages/shared/src/browser-pane-check.ts) for the check URL, timeout, and `PaneSeenSchema`
-- [`browser-pane-refusal.ts`](../../packages/shared/src/browser-pane-refusal.ts) for refusal codes and HTTP statuses
+- [`browser-pane-relay.ts`](../../packages/shared/src/browser/browser-pane-relay.ts) for `PANE_LINK_PATH`, `PANE_OPERATIONS`, schemas, limits, and deadlines
+- [`browser-partition.ts`](../../packages/shared/src/browser/browser-partition.ts) for `LINKED_PARTITION` and `linkedPartitionName`
+- [`browser-pane-check.ts`](../../packages/shared/src/browser/browser-pane-check.ts) for the check URL, timeout, and `PaneSeenSchema`
+- [`browser-pane-refusal.ts`](../../packages/shared/src/browser/browser-pane-refusal.ts) for refusal codes and HTTP statuses
 
 Mac side (`apps/app/src/server/browser/relay`):
 
@@ -62,7 +62,7 @@ Cake side:
 - [`link/member-call.ts`](../../apps/app/src/server/link/member-call.ts) and [`link/pane.ts`](../../apps/app/src/server/link/pane.ts) for signed member calls
 - [`relay/client.ts`](../../apps/app/src/server/browser/relay/client.ts) for remote pane calls and [`panes.ts`](../../apps/app/src/server/browser/panes.ts) for local vs. relayed selection
 - [`tools.ts`](../../apps/app/src/server/browser/tools.ts), [`relay/tools.ts`](../../apps/app/src/server/browser/relay/tools.ts), and [`relay/refusal-messages.ts`](../../apps/app/src/server/browser/relay/refusal-messages.ts)
-- [`transport.ts`](../../packages/shared/src/transport.ts) for dashboard stream window state (`'own'` or `{ paneHost }`)
+- [`transport.ts`](../../packages/shared/src/streams/transport.ts) for dashboard stream window state (`'own'` or `{ paneHost }`)
 
 Desktop host and page:
 

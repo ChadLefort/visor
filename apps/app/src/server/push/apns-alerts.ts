@@ -1,12 +1,12 @@
-import type { Dashboard } from '@visor/shared/dashboard';
-import { notificationUrl } from '@visor/shared/notices';
-import { APNS_ALERT_LIFETIME_S } from '@visor/shared/push';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { notificationUrl } from '@visor/shared/notifications/notices';
+import { APNS_ALERT_LIFETIME_S } from '@visor/shared/notifications/push';
 import type {
   ApnsAlertContent,
   ApnsCategory,
   ApnsRelayRequest,
   PushNotice,
-} from '@visor/shared/push';
+} from '@visor/shared/notifications/push';
 import { needsOwnerDecision } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 

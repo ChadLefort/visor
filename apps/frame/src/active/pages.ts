@@ -1,6 +1,6 @@
-import type { FrameCard, FrameEntity, FrameScreen } from '@visor/shared/frame';
-import type { FrameCameras } from '@visor/shared/frame-camera';
-import { packCards, tabCards } from '@visor/shared/frame-layout';
+import type { FrameCard, FrameEntity, FrameScreen } from '@visor/shared/frame/frame';
+import type { FrameCameras } from '@visor/shared/frame/frame-camera';
+import { packCards, tabCards } from '@visor/shared/frame/frame-layout';
 
 import { cardArea } from '../data/layout';
 

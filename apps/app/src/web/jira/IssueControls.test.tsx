@@ -3,8 +3,8 @@ import { expect, it } from 'bun:test';
 
 import { useQuery } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
-import type { JiraTransition } from '@visor/shared/jira-panel';
-import { toastViews } from '@visor/ui/toast';
+import type { JiraTransition } from '@visor/shared/jira/jira-panel';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { DashboardSearchSchema } from '~/web/router/search';
 import { renderWebComponent } from '~/web/testing/render.fixture';

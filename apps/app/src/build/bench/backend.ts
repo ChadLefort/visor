@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
+import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
 
 import { freePort } from '~/lib/ports.server';
 import { connectBackend } from '~/server/local-backend/control';

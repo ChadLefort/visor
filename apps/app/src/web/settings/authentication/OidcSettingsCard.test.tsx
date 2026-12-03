@@ -2,9 +2,9 @@
 import { expect, it, mock } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import { OIDC_CALLBACK_PATH } from '@visor/shared/auth';
-import { EMPTY_OIDC_STATUS } from '@visor/shared/oidc';
-import type { OidcStatus } from '@visor/shared/oidc';
+import { OIDC_CALLBACK_PATH } from '@visor/shared/auth/auth';
+import { EMPTY_OIDC_STATUS } from '@visor/shared/auth/oidc';
+import type { OidcStatus } from '@visor/shared/auth/oidc';
 import { renderComponent } from '@visor/testing/render.fixture';
 
 import { OidcSettingsCard } from './OidcSettingsCard';

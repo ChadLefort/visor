@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
+import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import * as z from 'zod';
 
 import type { DesktopNotificationPermission } from '../src/desktop/interactions';

@@ -2,8 +2,8 @@ import { join } from 'node:path';
 
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import type { ConversationId } from '@earendil-works/pi-durable';
-import type { ApplyCouncil, EditCouncil } from '@visor/shared/council';
-import type { WorkflowStage } from '@visor/shared/workflow-config';
+import type { ApplyCouncil, EditCouncil } from '@visor/shared/agents/council';
+import type { WorkflowStage } from '@visor/shared/workflow/workflow-config';
 
 import { profilePaths } from '~/server/database/profile-paths';
 import type { ApplicationModelState } from '~/server/models/application-models';

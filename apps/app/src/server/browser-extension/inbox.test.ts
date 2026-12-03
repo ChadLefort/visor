@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import type { ExtensionDelivery } from '@visor/shared/browser-extension';
+import type { ExtensionDelivery } from '@visor/shared/browser/browser-extension';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createExtensionInbox } from './inbox';

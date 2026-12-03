@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { decodeExtensionCode } from '@visor/shared/browser-extension';
+import { decodeExtensionCode } from '@visor/shared/browser/browser-extension';
 import { useState } from 'react';
 
 import { logFailure } from '../log';

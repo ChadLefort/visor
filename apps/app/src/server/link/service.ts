@@ -2,15 +2,16 @@ import { getLogger } from '@logtape/logtape';
 import type {
   ExtensionLinkedOperation,
   ExtensionLinkedRequest,
-} from '@visor/shared/browser-extension-linked';
-import type { PaneOperation, PaneRequest } from '@visor/shared/browser-pane-relay';
+} from '@visor/shared/browser/browser-extension-linked';
+import type { PaneOperation, PaneRequest } from '@visor/shared/browser/browser-pane-relay';
+import { instanceHandle } from '@visor/shared/composer/mentions';
 import type {
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
   LINK_REPORT_PATH,
   LinkSync,
   LinkView,
-} from '@visor/shared/link';
+} from '@visor/shared/link/link';
 import {
   isSafeNext,
   LINK_ACCEPT_PATH,
@@ -28,20 +29,19 @@ import {
   LinkClaimSchema,
   LinkedItemsSchema,
   linkedSignInPage,
-} from '@visor/shared/link';
-import { SharedNeedsSchema } from '@visor/shared/linked-needs';
-import type { LinkedNeedsNow } from '@visor/shared/linked-needs';
-import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
-import type { LinkedTodoRequest } from '@visor/shared/linked-todos';
-import { instanceHandle } from '@visor/shared/mentions';
+} from '@visor/shared/link/link';
+import { SharedNeedsSchema } from '@visor/shared/link/linked-needs';
+import type { LinkedNeedsNow } from '@visor/shared/link/linked-needs';
+import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/link/linked-runs';
+import type { LinkedTodoRequest } from '@visor/shared/link/linked-todos';
 import {
   PUSH_CLEARED_PATH,
   PUSH_DESK_PATH,
   PUSH_DESKTOP_PATH,
   PushDeskSchema,
   PushDesktopAnswerSchema,
-} from '@visor/shared/push';
-import type { PushCleared, ShownNotice } from '@visor/shared/push';
+} from '@visor/shared/notifications/push';
+import type { PushCleared, ShownNotice } from '@visor/shared/notifications/push';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 

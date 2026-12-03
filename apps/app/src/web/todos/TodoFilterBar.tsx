@@ -1,5 +1,5 @@
 import type { Project } from '@visor/shared/types';
-import { Segment } from '@visor/ui/controls';
+import { Segment } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { ComponentType, FC } from 'react';
 import { RadioGroup } from 'react-aria-components';

@@ -1,8 +1,8 @@
-import type { FrameForecast } from '@visor/shared/frame';
-import { cardBox, nowLook, weatherNowVariant } from '@visor/shared/frame-cards';
-import type { CardSize } from '@visor/shared/frame-cards';
-import { sunDown } from '@visor/shared/frame-conditions';
-import { backdropFor, FRAME_BACKDROP_SIZE } from '@visor/shared/frame-weather';
+import type { FrameForecast } from '@visor/shared/frame/frame';
+import { cardBox, nowLook, weatherNowVariant } from '@visor/shared/frame/frame-cards';
+import type { CardSize } from '@visor/shared/frame/frame-cards';
+import { sunDown } from '@visor/shared/frame/frame-conditions';
+import { backdropFor, FRAME_BACKDROP_SIZE } from '@visor/shared/frame/frame-weather';
 
 import { rgba } from '../theme/derived';
 import { conditionIcon, conditionLabel, conditionTone, degrees } from '../today/weather';

@@ -1,9 +1,9 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
-import { plainFingerprint } from '@visor/shared/certificates';
-import { FRAME_LIMITS, FRAME_SETUP_VERSION } from '@visor/shared/frame';
-import type { FrameDevice, FrameSetup, FrameSetupCreated } from '@visor/shared/frame';
+import { FRAME_LIMITS, FRAME_SETUP_VERSION } from '@visor/shared/frame/frame';
+import type { FrameDevice, FrameSetup, FrameSetupCreated } from '@visor/shared/frame/frame';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { plainFingerprint } from '@visor/shared/sharing/certificates';
 import * as z from 'zod';
 
 import { hashKey } from '~/server/auth/key-hash';

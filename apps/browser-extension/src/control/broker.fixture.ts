@@ -1,17 +1,17 @@
 // A test may load another app as it ships: the extension's fakes answer with the app's own broker.
 import { createExtensionControl } from '@visor/app/src/server/browser-extension/control';
-import { EXTENSION_CLIENT_OPERATIONS } from '@visor/shared/browser-extension-client';
+import { EXTENSION_CLIENT_OPERATIONS } from '@visor/shared/browser/browser-extension-client';
 import {
   ExtensionControlGrantIdSchema,
   ExtensionControlGrantSchema,
   ExtensionControlPollRequestSchema,
   ExtensionControlRefusedError,
   ExtensionControlResultSchema,
-} from '@visor/shared/browser-extension-control';
+} from '@visor/shared/browser/browser-extension-control';
 import type {
   ExtensionControlAction,
   ExtensionControlOutput,
-} from '@visor/shared/browser-extension-control';
+} from '@visor/shared/browser/browser-extension-control';
 
 type Endpoint = 'control-grant' | 'control-poll' | 'control-result' | 'control-revoke';
 

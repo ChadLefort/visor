@@ -1,5 +1,5 @@
 import type { Stage, Ticket } from '@visor/shared/types';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { createRoot } from 'react-dom/client';
 
 import { generalTicket } from '~/web/local-tasks/test-fixtures';

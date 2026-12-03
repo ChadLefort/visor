@@ -2,7 +2,7 @@ import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 
 import { LOOPBACK_HOSTS } from '@visor/shared/network';
-import { isPrivateIPv4 } from '@visor/shared/sites';
+import { isPrivateIPv4 } from '@visor/shared/sites/sites';
 
 // The IPv4 address inside an IPv4-mapped IPv6 host, which URL writes as two hex groups.
 const mappedIpv4 = (host: string) => {

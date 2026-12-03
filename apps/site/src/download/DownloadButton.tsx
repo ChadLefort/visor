@@ -1,4 +1,4 @@
-import { InstanceGlyph } from '@visor/ui/instance-icons';
+import { InstanceGlyph } from '@visor/ui/marks/instance-icons';
 import { Download } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { Link } from 'react-aria-components';

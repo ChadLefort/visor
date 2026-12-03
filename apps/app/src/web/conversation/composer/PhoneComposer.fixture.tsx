@@ -9,8 +9,8 @@ import {
 import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
-import { toast } from '@visor/ui/toast';
-import { Toasts } from '@visor/ui/Toasts';
+import { toast } from '@visor/ui/toasts/toast';
+import { Toasts } from '@visor/ui/toasts/Toasts';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 

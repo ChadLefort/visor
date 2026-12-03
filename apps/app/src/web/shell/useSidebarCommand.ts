@@ -1,6 +1,6 @@
-import { SHELL_COMMANDS } from '@visor/shared/web-shell';
+import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
 import { useCommands } from '@visor/ui/commands/registry';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { PanelLeft } from 'lucide-react';
 
 import type { useSidebarLayout } from './useSidebarLayout';

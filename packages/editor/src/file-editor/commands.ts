@@ -1,8 +1,8 @@
 import type { EditorView } from '@codemirror/view';
 import type { Command } from '@visor/ui/commands/registry';
 import type { ContextMenuItem, ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
+import { copyText } from '@visor/ui/controls/useCopy';
 import { isMac, keyLabel } from '@visor/ui/keys/keymap';
-import { copyText } from '@visor/ui/useCopy';
 import {
   ArrowDown,
   ArrowUp,

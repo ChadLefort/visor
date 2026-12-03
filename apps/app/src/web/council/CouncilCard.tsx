@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { memberTitle } from '@visor/shared/council';
+import { memberTitle } from '@visor/shared/agents/council';
 import type {
   CouncilLineup,
   CouncilProposal,
   CouncilSlot,
   EditCouncil,
-} from '@visor/shared/council';
-import { Button, IconButton, TextArea } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { UnitNumberField } from '@visor/ui/UnitNumberField';
+} from '@visor/shared/agents/council';
+import { Button, IconButton, TextArea } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Bot, Check, ChevronRight, Plus, Users, X } from 'lucide-react';
 import { useId } from 'react';

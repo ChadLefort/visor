@@ -1,5 +1,5 @@
-import type { HandOff } from '@visor/shared/hand-offs';
-import type { StageAgentProgress } from '@visor/shared/stage-agents';
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import type { HandOff } from '@visor/shared/chats/hand-offs';
 import { createContext, use } from 'react';
 
 export const ConversationMentions = createContext<

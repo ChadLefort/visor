@@ -1,11 +1,11 @@
-import { FRAME_GRID, FRAME_IDLE_AFTER_DEFAULT, FRAME_PAGES_MAX } from '@visor/shared/frame';
+import { FRAME_GRID, FRAME_IDLE_AFTER_DEFAULT, FRAME_PAGES_MAX } from '@visor/shared/frame/frame';
 import type {
   FrameCard,
   FrameCardKind,
   FrameEntityCatalog,
   FrameLayout,
   FrameScreen,
-} from '@visor/shared/frame';
+} from '@visor/shared/frame/frame';
 import {
   cameraVariant,
   climateVariant,
@@ -13,8 +13,8 @@ import {
   sensorVariant,
   serverParts,
   weatherNowVariant,
-} from '@visor/shared/frame-cards';
-import type { CardSize } from '@visor/shared/frame-cards';
+} from '@visor/shared/frame/frame-cards';
+import type { CardSize } from '@visor/shared/frame/frame-cards';
 import {
   centerOffset,
   clampCard,
@@ -23,7 +23,7 @@ import {
   findSpot,
   firstRow,
   overlaps,
-} from '@visor/shared/frame-layout';
+} from '@visor/shared/frame/frame-layout';
 import type { CSSProperties } from 'react';
 
 import { stepBox } from '~/web/shared/grid-edit';

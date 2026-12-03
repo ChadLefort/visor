@@ -1,9 +1,9 @@
 import type { Ticket } from '@visor/shared/types';
-import { ProviderIcon } from '@visor/ui/BrandIcons';
-import { Button } from '@visor/ui/controls';
-import { reflow } from '@visor/ui/disclosure-motion';
+import { Button } from '@visor/ui/controls/controls';
+import { reflow } from '@visor/ui/controls/disclosure-motion';
+import { StatusIcon } from '@visor/ui/feedback/ui';
+import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { useWorkingPet } from '@visor/ui/pets/useWorkingPet';
-import { StatusIcon } from '@visor/ui/ui';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, GitFork } from 'lucide-react';
 import type { FC, ReactNode } from 'react';

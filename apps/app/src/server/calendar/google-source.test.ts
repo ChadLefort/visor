@@ -4,7 +4,7 @@ import type {
   CalendarStyle,
   GoogleCalendarEvent,
   GoogleEventInput,
-} from '@visor/shared/calendar-sources';
+} from '@visor/shared/calendar/calendar-sources';
 
 import type { GoogleCalendar } from '~/server/google/calendar';
 

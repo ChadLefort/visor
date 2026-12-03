@@ -1,4 +1,4 @@
-import type { GithubHotSpot, GithubPullReview } from '@visor/shared/github';
+import type { GithubHotSpot, GithubPullReview } from '@visor/shared/github/github';
 import type { Project } from '@visor/shared/types';
 
 import { captureGit } from '~/server/processes/git';

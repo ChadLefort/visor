@@ -1,5 +1,5 @@
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { Pin } from '@visor/shared/pins';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { Pin } from '@visor/shared/home/pins';
 import type { Project } from '@visor/shared/types';
 import { useState } from 'react';
 import type { FC } from 'react';

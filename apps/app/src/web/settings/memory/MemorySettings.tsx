@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { MemoryOverview } from '@visor/shared/memory';
+import type { MemoryOverview } from '@visor/shared/agents/memory';
 import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useEffect, useRef, useState } from 'react';
 import type { FC } from 'react';
 import { SwitchButton, SwitchField } from 'react-aria-components';

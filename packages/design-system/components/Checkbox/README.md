@@ -1,6 +1,6 @@
 # Checkbox
 
-Storybook: [`packages/ui/src/controls.Checkbox.stories.tsx`](../../../../packages/ui/src/controls.Checkbox.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/controls/controls.Checkbox.stories.tsx`](../../../../packages/ui/src/controls/controls.Checkbox.stories.tsx) (`bun run storybook`).
 
 A labelled checkbox for confirming one thing, as in the Mac sign-in confirmation in Settings.
 

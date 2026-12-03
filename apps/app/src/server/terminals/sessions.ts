@@ -1,8 +1,8 @@
 import { basename } from 'node:path';
 
-import { chatHarnessForProgram } from '@visor/shared/terminal-chat';
-import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
-import type { TerminalSize } from '@visor/shared/terminals';
+import { chatHarnessForProgram } from '@visor/shared/terminal/terminal-chat';
+import type { TerminalChatStatus } from '@visor/shared/terminal/terminal-harness';
+import type { TerminalSize } from '@visor/shared/terminal/terminals';
 import type { Subprocess } from 'bun';
 
 import { createHarnessWatch } from './harness-watch';

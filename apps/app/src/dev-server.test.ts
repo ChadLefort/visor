@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { childHome, removeChildHomes } from './lib/bun-child.fixture';
+import { childHome, removeChildHomes } from './lib/processes/bun-child.fixture';
 
 afterEach(removeChildHomes);
 

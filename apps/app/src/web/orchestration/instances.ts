@@ -1,9 +1,9 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import type { LinkView } from '@visor/shared/link';
-import { mentionInstances } from '@visor/shared/mentions';
-import type { MentionInstance } from '@visor/shared/mentions';
-import { RunInstancesSchema } from '@visor/shared/orchestration';
-import type { RunInstances } from '@visor/shared/orchestration';
+import { mentionInstances } from '@visor/shared/composer/mentions';
+import type { MentionInstance } from '@visor/shared/composer/mentions';
+import type { LinkView } from '@visor/shared/link/link';
+import { RunInstancesSchema } from '@visor/shared/workflow/orchestration';
+import type { RunInstances } from '@visor/shared/workflow/orchestration';
 import { request } from '@visor/ui/api';
 
 import { linkOptions } from '~/web/settings/instances/link-hooks';

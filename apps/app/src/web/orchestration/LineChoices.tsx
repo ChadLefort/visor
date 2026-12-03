@@ -1,10 +1,10 @@
 import { settingsForModel } from '@visor/shared/models/model-settings';
-import type { SplitLine } from '@visor/shared/orchestration';
 import { modelReference } from '@visor/shared/types';
 import type { ModelChoice, ThinkingLevel, Ticket } from '@visor/shared/types';
-import { workflowChoices } from '@visor/shared/workflow-config';
-import { Button } from '@visor/ui/controls';
-import { ResponsiveSelectPopover } from '@visor/ui/ResponsivePopover';
+import type { SplitLine } from '@visor/shared/workflow/orchestration';
+import { workflowChoices } from '@visor/shared/workflow/workflow-config';
+import { Button } from '@visor/ui/controls/controls';
+import { ResponsiveSelectPopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Brain, ChevronDown, FolderGit2, Workflow } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { ListBox, ListBoxItem, Select, SelectValue } from 'react-aria-components';

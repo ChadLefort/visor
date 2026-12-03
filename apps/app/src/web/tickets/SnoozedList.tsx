@@ -1,6 +1,6 @@
-import type { RemoteItem } from '@visor/shared/priority';
+import type { RemoteItem } from '@visor/shared/needs-you/priority';
 import type { Ticket } from '@visor/shared/types';
-import { IconButton } from '@visor/ui/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { AlarmClockOff } from 'lucide-react';
 import type { FC } from 'react';

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import type { ManagedService } from '@visor/shared/managed-services';
+import type { ManagedService } from '@visor/shared/cli/managed-services';
 import type { Ticket } from '@visor/shared/types';
 
 import { proxyRoutes } from '~/server/browser/dev-servers';

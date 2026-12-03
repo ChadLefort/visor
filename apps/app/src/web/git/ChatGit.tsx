@@ -1,4 +1,4 @@
-import { commitScope } from '@visor/shared/diff-scopes';
+import { commitScope } from '@visor/shared/git/diff-scopes';
 import type { DiffScope } from '@visor/shared/types';
 import { FolderGit2 } from 'lucide-react';
 import { useState } from 'react';

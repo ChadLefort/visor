@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { taskNotices } from '@visor/shared/notices';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { taskNotices } from '@visor/shared/notifications/notices';
 import { call, errorText } from '@visor/ui/api';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
 import { useEffect, useState } from 'react';
 import { useStore } from 'zustand';

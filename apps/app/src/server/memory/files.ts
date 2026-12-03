@@ -3,15 +3,15 @@ import { constants } from 'node:fs';
 import { mkdir, open } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
-import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import {
   ALL_PROJECTS_MEMORY,
   entriesOf,
   isProjectMemory,
   joinEntries,
   MemoryChangeSchema,
-} from '@visor/shared/memory';
-import type { MemoryFiles } from '@visor/shared/memory';
+} from '@visor/shared/agents/memory';
+import type { MemoryFiles } from '@visor/shared/agents/memory';
+import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import { parseRequest } from '@visor/shared/responses';
 
 import { writeFileAtomic } from '~/server/files/write-atomic';

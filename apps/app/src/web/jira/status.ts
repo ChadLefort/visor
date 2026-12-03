@@ -1,7 +1,7 @@
-import { namedStage } from '@visor/shared/jira-boards';
-import { boardLanes } from '@visor/shared/jira-panel';
-import type { JiraBoard, JiraStatusCategory } from '@visor/shared/jira-panel';
-import type { WorkStage } from '@visor/shared/work-stage';
+import type { WorkStage } from '@visor/shared/github/work-stage';
+import { namedStage } from '@visor/shared/jira/jira-boards';
+import { boardLanes } from '@visor/shared/jira/jira-panel';
+import type { JiraBoard, JiraStatusCategory } from '@visor/shared/jira/jira-panel';
 
 const CATEGORY_STAGES: Record<JiraStatusCategory, WorkStage> = {
   new: 'new',

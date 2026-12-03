@@ -1,7 +1,7 @@
 // In a real browser: happy-dom doesn't retarget events out of the tree's shadow root, so React
 // never sees a row's clicks, keys or right-clicks.
 import type { Page } from '@playwright/test';
-import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod';
 
 type Change = { path: string; body: Record<string, string> };

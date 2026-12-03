@@ -1,4 +1,4 @@
-import type { SendNote } from '@visor/shared/send-notes';
+import type { SendNote } from '@visor/shared/composer/send-notes';
 import type { AgentSettings, ChatOrigin } from '@visor/shared/types';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';

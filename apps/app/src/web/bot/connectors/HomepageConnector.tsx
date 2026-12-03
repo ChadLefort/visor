@@ -1,8 +1,8 @@
 import type { HomepageSettingsView } from '@visor/shared/integrations/homepage';
 import { HOMEPAGE_STATUS_PATH } from '@visor/shared/integrations/homepage';
-import { HomepageIcon } from '@visor/ui/BrandIcons';
-import { Button } from '@visor/ui/controls';
-import { toast } from '@visor/ui/toast';
+import { Button } from '@visor/ui/controls/controls';
+import { HomepageIcon } from '@visor/ui/marks/BrandIcons';
+import { toast } from '@visor/ui/toasts/toast';
 import type { FC } from 'react';
 
 import { CopyCode } from '~/web/shared/CopyCode';

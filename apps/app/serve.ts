@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import { isApiPath } from '@visor/shared/web-shell';
+import { isApiPath } from '@visor/shared/navigation/web-shell';
 import * as z from 'zod/mini';
 
 import { clientAssetResponse } from '~/lib/http/client-assets.server';

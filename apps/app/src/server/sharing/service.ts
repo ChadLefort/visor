@@ -1,18 +1,18 @@
 import { hostname as machineName } from 'node:os';
 
 import { getLogger } from '@logtape/logtape';
-import { plainFingerprint } from '@visor/shared/certificates';
-import type { FrameAuthorities } from '@visor/shared/frame-authorities';
-import { instanceColor } from '@visor/shared/instances';
+import type { FrameAuthorities } from '@visor/shared/frame/frame-authorities';
+import { instanceColor } from '@visor/shared/link/instances';
+import { WorkflowControlError } from '@visor/shared/responses';
+import { plainFingerprint } from '@visor/shared/sharing/certificates';
 import {
   isLocalHostname,
   localLabel,
   networkHostname,
   shortNameOf,
-} from '@visor/shared/network-names';
-import { WorkflowControlError } from '@visor/shared/responses';
-import { isOwnAddress, nearbyKey } from '@visor/shared/sharing';
-import type { Nearby, SharingAuthority, SharingView } from '@visor/shared/sharing';
+} from '@visor/shared/sharing/network-names';
+import { isOwnAddress, nearbyKey } from '@visor/shared/sharing/sharing';
+import type { Nearby, SharingAuthority, SharingView } from '@visor/shared/sharing/sharing';
 import { renderSVG } from 'uqr';
 
 import type { SecretRow } from '~/server/database/secret-rows';

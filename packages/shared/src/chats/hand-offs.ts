@@ -1,0 +1,43 @@
+import * as z from 'zod/mini';
+
+import { LinkedChatSchema } from '../link/link';
+import { ModelChoiceSchema } from '../types';
+import { MAX_MESSAGE_LENGTH } from './messages';
+
+const UrlSchema = z.string().check(z.maxLength(300));
+
+export const HandOffInputSchema = z
+  .object({
+    instances: z.array(UrlSchema).check(z.maxLength(5)),
+    chats: z.optional(
+      z
+        .array(z.object({ url: UrlSchema, key: z.string().check(z.maxLength(200)) }))
+        .check(z.maxLength(5)),
+    ),
+    model: z.optional(ModelChoiceSchema),
+    prompt: z.string().check(z.minLength(1), z.maxLength(MAX_MESSAGE_LENGTH)),
+  })
+  .check(
+    z.refine((input) => input.instances.length + (input.chats?.length ?? 0) > 0, {
+      error: 'Mention an instance or a chat on one.',
+    }),
+  );
+
+export type HandOffInput = z.infer<typeof HandOffInputSchema>;
+
+export const HandOffSchema = z.object({
+  id: z.string(),
+  instance: z.object({ url: z.string(), name: z.string() }),
+  model: z.optional(ModelChoiceSchema),
+  status: z.enum(['started', 'failed']),
+  chat: z.optional(LinkedChatSchema),
+  continued: z.optional(z.literal(true)),
+  error: z.optional(z.string()),
+});
+
+export type HandOff = z.infer<typeof HandOffSchema>;
+
+export const HandOffRetrySchema = z.object({
+  id: z.string().check(z.minLength(1), z.maxLength(200)),
+  withoutModel: z.optional(z.literal(true)),
+});

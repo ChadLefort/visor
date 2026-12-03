@@ -4,8 +4,8 @@ import { join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import { BoundedBodyError, pumpBounded } from '@visor/shared/bounded-body';
-import { FRAME_APK_MAX_BYTES, FRAME_APP_PACKAGE } from '@visor/shared/frame-update';
-import type { FrameApp } from '@visor/shared/frame-update';
+import { FRAME_APK_MAX_BYTES, FRAME_APP_PACKAGE } from '@visor/shared/frame/frame-update';
+import type { FrameApp } from '@visor/shared/frame/frame-update';
 import { RequestError } from '@visor/shared/responses';
 
 import { BODY_TIMEOUT, bodyDeadline } from '~/lib/http/response.server';

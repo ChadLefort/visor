@@ -1,8 +1,8 @@
 import type { EntryRecord } from '@earendil-works/pi-durable';
+import { readSendMessage } from '@visor/shared/composer/send-notes';
 import { ImageAttachmentSchema } from '@visor/shared/images/attachments';
-import { readSendMessage } from '@visor/shared/send-notes';
-import type { ShellCommand } from '@visor/shared/shell-command';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import type { ShellCommand } from '@visor/shared/terminal/shell-command';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import {
   CouncilReportSchema,
   LinkedWaitingSchema,

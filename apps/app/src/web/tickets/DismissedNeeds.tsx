@@ -1,9 +1,9 @@
-import type { NeedsYouItem } from '@visor/shared/needs-you';
-import { isTimely } from '@visor/shared/needs-you-calendar';
-import { dismissKey, muteKey } from '@visor/shared/needs-you-dismissals';
-import type { NeedDismissal } from '@visor/shared/needs-you-dismissals';
+import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
+import { isTimely } from '@visor/shared/needs-you/needs-you-calendar';
+import { dismissKey, muteKey } from '@visor/shared/needs-you/needs-you-dismissals';
+import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Undo2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';

@@ -1,5 +1,5 @@
 import { getLogger } from '@logtape/logtape';
-import type { RexAction, RexActionName, RexActionResult } from '@visor/shared/rex';
+import type { RexAction, RexActionName, RexActionResult } from '@visor/shared/rex/rex';
 import * as z from 'zod/mini';
 
 import type { AgentLaunch } from '~/server/terminals/agents';

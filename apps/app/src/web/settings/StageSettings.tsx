@@ -1,16 +1,16 @@
 import { useSelector } from '@tanstack/react-form';
 import { CatchBoundary } from '@tanstack/react-router';
-import type { JiraBoard } from '@visor/shared/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import {
   DEFAULT_WORKFLOW,
   DEFAULT_WORKFLOW_ID,
   namedWorkflows,
-} from '@visor/shared/workflow-config';
+} from '@visor/shared/workflow/workflow-config';
 import { BottomSheet } from '@visor/ui/bottom-sheet/BottomSheet';
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { draftProblem, onDraftSubmit } from '@visor/ui/form';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { draftProblem, onDraftSubmit } from '@visor/ui/forms/form';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { FileDown, FileUp, RotateCcw } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';
 import type { ComponentProps, FC } from 'react';

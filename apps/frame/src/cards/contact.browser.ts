@@ -2,9 +2,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { Page } from '@playwright/test';
-import { DEFAULT_FRAME_LAYOUT, FRAME_GRID } from '@visor/shared/frame';
-import type { FrameCard, FrameEntity } from '@visor/shared/frame';
-import { findSpot } from '@visor/shared/frame-layout';
+import { DEFAULT_FRAME_LAYOUT, FRAME_GRID } from '@visor/shared/frame/frame';
+import type { FrameCard, FrameEntity } from '@visor/shared/frame/frame';
+import { findSpot } from '@visor/shared/frame/frame-layout';
 
 import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
 import { fixtureHome, fixtureSheetEntities } from '../testing/sections.fixture';

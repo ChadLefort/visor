@@ -3,9 +3,9 @@ import { basename, isAbsolute, relative } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
 import type { BashExecution } from '@earendil-works/pi-durable/tools';
+import { ManagedRequests } from '@visor/shared/cli/managed-protocol';
 import { isMissing } from '@visor/shared/fs-errors';
-import { ManagedRequests } from '@visor/shared/managed-protocol';
-import { singleQuote } from '@visor/shared/shell-quote';
+import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
 import { cliExecutable } from '~/server/cli/executable';
 import type { ShellPreparationApi } from '~/server/sandbox/tools';

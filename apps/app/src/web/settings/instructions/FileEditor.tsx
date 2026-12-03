@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { INSTRUCTIONS_LIMIT } from '@visor/shared/instructions';
-import type { InstructionsFile } from '@visor/shared/instructions';
+import { INSTRUCTIONS_LIMIT } from '@visor/shared/agents/instructions';
+import type { InstructionsFile } from '@visor/shared/agents/instructions';
 import type { Project } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { toast } from '@visor/ui/toast';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useId, useState } from 'react';
 import type { FC, ReactNode } from 'react';

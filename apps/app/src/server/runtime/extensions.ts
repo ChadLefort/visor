@@ -5,9 +5,9 @@ import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import { createRegistry, defineExtension } from '@earendil-works/pi-durable';
 import type { ConversationId, Extension, ToolRegistration } from '@earendil-works/pi-durable';
 import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
-import type { SettingsValues } from '@visor/shared/settings';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
-import { workflowLookup } from '@visor/shared/workflow-config';
+import type { SettingsValues } from '@visor/shared/settings/settings';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
+import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import type { Antigravity } from '~/server/antigravity/antigravity';
 import { createConnectedTabExtension } from '~/server/browser-extension/tools';

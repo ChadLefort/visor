@@ -1,6 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, DocumentReader } from '@earendil-works/pi-durable';
-import type { ToolName } from '@visor/shared/tool-catalog';
+import type { ToolName } from '@visor/shared/tools/tool-catalog';
 
 import { readOwner } from './documents';
 

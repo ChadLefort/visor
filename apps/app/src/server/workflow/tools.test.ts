@@ -8,8 +8,8 @@ import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
-import { DEFAULT_WORKFLOW, workflowLookup } from '@visor/shared/workflow-config';
-import type { NamedWorkflow } from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW, workflowLookup } from '@visor/shared/workflow/workflow-config';
+import type { NamedWorkflow } from '@visor/shared/workflow/workflow-config';
 
 import {
   createFixtureModels,

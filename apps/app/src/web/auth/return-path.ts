@@ -1,4 +1,4 @@
-import { FRAME_PAGE_PATH } from '@visor/shared/frame';
+import { FRAME_PAGE_PATH } from '@visor/shared/frame/frame';
 
 // A scheme like `https:` or `javascript:` at the start, which a path never has.
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;

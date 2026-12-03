@@ -1,6 +1,6 @@
 import { ClipboardPaste, Copy, ExternalLink, Link, Scissors, TextSelect } from 'lucide-react';
 
-import { copyText } from '../useCopy';
+import { copyText } from '../controls/useCopy';
 import type { ContextMenuItem } from './ContextMenu';
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;

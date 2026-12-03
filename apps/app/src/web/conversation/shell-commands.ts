@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { ShellCommandInput } from '@visor/shared/shell-command';
+import type { ShellCommandInput } from '@visor/shared/terminal/shell-command';
 import { call } from '@visor/ui/api';
 import { useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';

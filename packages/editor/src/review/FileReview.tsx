@@ -1,4 +1,4 @@
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton } from '@visor/ui/controls/controls';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { FC } from 'react';
 import { createPortal } from 'react-dom';

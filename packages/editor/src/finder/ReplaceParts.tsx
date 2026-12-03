@@ -1,5 +1,5 @@
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { KeyHint } from '@visor/ui/keys/KeyHint';
 /* oxlint-disable react-doctor/only-export-components -- The row renderer sits beside the rows it draws. */
 import { Check, Replace as ReplaceIcon } from 'lucide-react';

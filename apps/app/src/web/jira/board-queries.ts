@@ -1,8 +1,8 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import type { JiraBoardOpened } from '@visor/shared/jira-boards';
+import type { JiraBoardOpened } from '@visor/shared/jira/jira-boards';
 import { call } from '@visor/ui/api';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import { useEffect, useRef } from 'react';
 
 import { settingsOptions } from '~/web/settings/data';

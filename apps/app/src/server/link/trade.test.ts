@@ -5,7 +5,7 @@ import {
   LINK_NONCE_HEADER,
   LINK_SIGNATURE_HEADER,
   LINK_TIMESTAMP_HEADER,
-} from '@visor/shared/link';
+} from '@visor/shared/link/link';
 
 import { createSerial } from '~/server/runtime/serialize';
 import { createAuthority } from '~/server/sharing/authority';

@@ -1,4 +1,4 @@
-import type { CliCapabilities, CliCapability } from '@visor/shared/cli-capabilities';
+import type { CliCapabilities, CliCapability } from '@visor/shared/cli/cli-capabilities';
 import { Hono } from 'hono';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';

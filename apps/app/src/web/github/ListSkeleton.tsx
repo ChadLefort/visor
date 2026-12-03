@@ -1,4 +1,4 @@
-import { Bone, lineWidth, skeleton, TextBone, wave } from '@visor/ui/Skeleton';
+import { Bone, lineWidth, skeleton, TextBone, wave } from '@visor/ui/feedback/Skeleton';
 import { ChevronRight } from 'lucide-react';
 import type { FC } from 'react';
 

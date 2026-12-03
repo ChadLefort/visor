@@ -1,4 +1,4 @@
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import type { FC, ReactNode } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 

@@ -1,5 +1,5 @@
-import { SPLIT_LINE_LIMIT, SplitLinesSchema } from '@visor/shared/orchestration';
-import type { SplitLine } from '@visor/shared/orchestration';
+import { SPLIT_LINE_LIMIT, SplitLinesSchema } from '@visor/shared/workflow/orchestration';
+import type { SplitLine } from '@visor/shared/workflow/orchestration';
 
 // The server's ids come from the title the same way; any id it takes is checked again there.
 const slug = (title: string) =>

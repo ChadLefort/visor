@@ -1,4 +1,4 @@
-import { JIRA_KEY, ticketProjectKey } from '@visor/shared/jira-panel';
+import { JIRA_KEY, ticketProjectKey } from '@visor/shared/jira/jira-panel';
 
 // A key standing on its own in text, or starting a branch name like `TEST-12-fix-login`, as
 // `JIRA_KEY_PREFIX` reads one; not part of a longer word or number, like `XAP-12` or `TEST-12-3`.

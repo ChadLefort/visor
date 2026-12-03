@@ -4,13 +4,13 @@ import {
   applyPatch,
   SnapshotPatchSchema,
   StreamSnapshotSchema,
-} from '@visor/shared/snapshot-patch';
+} from '@visor/shared/streams/snapshot-patch';
 import {
   SSE_BACKOFF_FIRST_MS,
   SSE_BACKOFF_MAX_MS,
   SSE_EVENTS,
   SSE_STALE_MS,
-} from '@visor/shared/transport';
+} from '@visor/shared/streams/transport';
 import { useEffect, useId, useState } from 'react';
 import * as z from 'zod/mini';
 

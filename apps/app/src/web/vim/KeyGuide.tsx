@@ -5,9 +5,14 @@ import {
   EDITOR_KEYS,
   TEXT_OBJECT_KEYS,
 } from '@visor/editor/vim/editor-keys';
-import { definition, KEY_GROUPS, keyActions, keyLabelOf } from '@visor/shared/keybindings';
+import {
+  definition,
+  KEY_GROUPS,
+  keyActions,
+  keyLabelOf,
+} from '@visor/shared/navigation/keybindings';
 import { objectKeys } from '@visor/shared/object-keys';
-import { IconButton, Modal } from '@visor/ui/controls';
+import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { isMac, keysFor, useKeybindings } from '@visor/ui/keys/keymap';
 import { CodeXml, X } from 'lucide-react';
 import type { FC } from 'react';

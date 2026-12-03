@@ -1,5 +1,5 @@
-import { cssVars } from '@visor/shared/css-vars';
-import { MascotMark } from '@visor/ui/MascotMark';
+import { cssVars } from '@visor/shared/appearance/css-vars';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { Check, Minus } from 'lucide-react';
 import { useRef } from 'react';
 

@@ -1,4 +1,4 @@
-import { scrubMessage } from '@visor/shared/error-report-scrub';
+import { scrubMessage } from '@visor/shared/error-reports/error-report-scrub';
 import * as z from 'zod/mini';
 
 const KEPT_ATTRIBUTES = new Set([

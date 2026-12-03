@@ -1,4 +1,4 @@
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton } from '@visor/ui/controls/controls';
 import { GitBranch, X } from 'lucide-react';
 import { useRef } from 'react';
 import type { FC, MouseEvent } from 'react';

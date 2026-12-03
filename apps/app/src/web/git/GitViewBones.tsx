@@ -1,5 +1,5 @@
 import { CodeLinesSkeleton } from '@visor/editor/code-view/CodeLinesSkeleton';
-import { Bone, skeleton } from '@visor/ui/Skeleton';
+import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
 
 import { IconSlot } from './GitSkeletons';

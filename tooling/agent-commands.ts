@@ -1,9 +1,9 @@
 import { realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { TERMINAL_CHAT_COMMANDS } from '@visor/shared/terminal-chat';
-import type { TerminalChatHarness } from '@visor/shared/terminal-chat';
-import { CHAT_HARNESS_IDS } from '@visor/shared/terminals';
+import { TERMINAL_CHAT_COMMANDS } from '@visor/shared/terminal/terminal-chat';
+import type { TerminalChatHarness } from '@visor/shared/terminal/terminal-chat';
+import { CHAT_HARNESS_IDS } from '@visor/shared/terminal/terminals';
 import { z } from 'zod';
 
 type Read = () => Promise<Set<string> | string>;

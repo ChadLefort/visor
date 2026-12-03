@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { CouncilLineup } from '@visor/shared/council';
+import type { CouncilLineup } from '@visor/shared/agents/council';
 
 import {
   addApply,

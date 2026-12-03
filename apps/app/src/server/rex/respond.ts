@@ -1,11 +1,11 @@
-import { rexPaneKey } from '@visor/shared/rex';
-import type { RexRespond, RexRespondResult } from '@visor/shared/rex';
-import { encodeQuestionAnswers } from '@visor/shared/terminal-chat';
+import { rexPaneKey } from '@visor/shared/rex/rex';
+import type { RexRespond, RexRespondResult } from '@visor/shared/rex/rex';
+import { encodeQuestionAnswers } from '@visor/shared/terminal/terminal-chat';
 import type {
   TerminalChatKeyStep,
   TerminalChatQuestion,
   TerminalChatQuestionItem,
-} from '@visor/shared/terminal-chat';
+} from '@visor/shared/terminal/terminal-chat';
 
 import { readPromptId } from '~/server/terminal-chat/prompt';
 import type { TerminalChatService } from '~/server/terminal-chat/service';

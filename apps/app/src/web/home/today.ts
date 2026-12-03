@@ -1,8 +1,8 @@
-import type { Cron } from '@visor/shared/crons';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { todayEvents } from '@visor/shared/needs-you-calendar';
+import type { Cron } from '@visor/shared/crons/crons';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { ITEM_PATHS } from '@visor/shared/navigation/web-shell';
+import { todayEvents } from '@visor/shared/needs-you/needs-you-calendar';
 import type { Ticket } from '@visor/shared/types';
-import type { ITEM_PATHS } from '@visor/shared/web-shell';
 
 import { useArchivedLookup } from '~/web/archive/archive';
 import { chatView } from '~/web/router/workspace-state';

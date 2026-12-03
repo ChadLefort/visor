@@ -1,4 +1,4 @@
-import type { GitAction, GitPreview } from '@visor/shared/git';
+import type { GitAction, GitPreview } from '@visor/shared/git/git';
 
 const VERBS: Record<GitAction['kind'], string> = {
   stage: 'Stage',

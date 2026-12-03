@@ -1,6 +1,6 @@
-import { DIVIDER, railOrder, viewById } from '@visor/shared/views';
-import type { RailEntry, ViewId } from '@visor/shared/views';
-import { Button } from '@visor/ui/controls';
+import { DIVIDER, railOrder, viewById } from '@visor/shared/navigation/views';
+import type { RailEntry, ViewId } from '@visor/shared/navigation/views';
+import { Button } from '@visor/ui/controls/controls';
 import { GripVertical, Plus, X } from 'lucide-react';
 import type { FC, KeyboardEvent } from 'react';
 import {

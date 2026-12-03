@@ -1,4 +1,4 @@
-import type { JiraPerson } from '@visor/shared/jira-panel';
+import type { JiraPerson } from '@visor/shared/jira/jira-panel';
 import { UserRound } from 'lucide-react';
 import type { FC } from 'react';
 

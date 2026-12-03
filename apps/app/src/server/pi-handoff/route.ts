@@ -1,4 +1,4 @@
-import { PiForkInputSchema } from '@visor/shared/pi-handoff';
+import { PiForkInputSchema } from '@visor/shared/chats/pi-handoff';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';

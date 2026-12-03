@@ -1,7 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
-import { ExternalReminderSchema } from '@visor/shared/calendar';
-import type { ExternalReminder, Reminder } from '@visor/shared/calendar';
+import { ExternalReminderSchema } from '@visor/shared/calendar/calendar';
+import type { ExternalReminder, Reminder } from '@visor/shared/calendar/calendar';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
 import { ownerOf } from '~/server/auth/owner';

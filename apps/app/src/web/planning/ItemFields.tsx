@@ -1,4 +1,4 @@
-import { TextArea } from '@visor/ui/controls';
+import { TextArea } from '@visor/ui/controls/controls';
 import type { FC, ReactNode } from 'react';
 import { TextField } from 'react-aria-components';
 

@@ -1,5 +1,5 @@
-import { TodoInputSchema } from '@visor/shared/todo-list';
-import type { Todo, TodoInput } from '@visor/shared/todo-list';
+import { TodoInputSchema } from '@visor/shared/todos/todo-list';
+import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 
 import { tryParse } from '~/web/shared/try-parse';
 

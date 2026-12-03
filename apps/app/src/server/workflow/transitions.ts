@@ -1,5 +1,5 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
-import { ticketDescription } from '@visor/shared/ticket-description';
+import { ticketDescription } from '@visor/shared/jira/ticket-description';
 import { canReportStage, canReturnStage, hasPlanningStep, hasStages } from '@visor/shared/types';
 import type { Stage, WorkflowContext } from '@visor/shared/types';
 import {
@@ -12,18 +12,18 @@ import {
   splitStage,
   stageNeedsApproval,
   stageOutline,
-} from '@visor/shared/workflow-config';
+} from '@visor/shared/workflow/workflow-config';
 import type {
   WorkflowChoice,
   WorkflowConfig,
   WorkflowOf,
   WorkflowStage,
-} from '@visor/shared/workflow-config';
+} from '@visor/shared/workflow/workflow-config';
 import {
   pushHoldRefusal,
   stagePolicyInstructions,
   workflowRestrictions,
-} from '@visor/shared/workflow-policy';
+} from '@visor/shared/workflow/workflow-policy';
 
 import { fenced } from '~/server/scripts/scripts';
 

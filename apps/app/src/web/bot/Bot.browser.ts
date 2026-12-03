@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
-import type { Cron } from '@visor/shared/crons';
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { HeartbeatView } from '@visor/shared/heartbeat';
-import type { MemorySettings } from '@visor/shared/memory';
+import type { MemorySettings } from '@visor/shared/agents/memory';
+import type { Cron } from '@visor/shared/crons/crons';
+import type { HeartbeatView } from '@visor/shared/crons/heartbeat';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { SpeechStatus } from '@visor/shared/speech';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
 import { dashboard } from '~/web/local-tasks/test-fixtures';

@@ -2,8 +2,8 @@ import {
   EXTENSION_PICK_LIMITS,
   ExtensionPickSchema,
   MAX_EXTENSION_IMAGE,
-} from '@visor/shared/browser-extension';
-import type { BrowserPick } from '@visor/shared/browser-pick';
+} from '@visor/shared/browser/browser-extension';
+import type { BrowserPick } from '@visor/shared/browser/browser-pick';
 
 import { decodeScreenshot, encodeScreenshot, validateImagePixels } from './image';
 

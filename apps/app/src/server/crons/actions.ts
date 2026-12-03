@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto';
 
 import type { TaskId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { nextRun } from '@visor/shared/cron-schedule';
-import { CronInputSchema } from '@visor/shared/crons';
-import type { CronEdit, CronEnabled, CronInput } from '@visor/shared/crons';
+import { nextRun } from '@visor/shared/crons/cron-schedule';
+import { CronInputSchema } from '@visor/shared/crons/crons';
+import type { CronEdit, CronEnabled, CronInput } from '@visor/shared/crons/crons';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 

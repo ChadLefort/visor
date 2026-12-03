@@ -78,7 +78,7 @@ Visor is dark first. The default theme, **One Dark**, comes from the owner's One
 ## Iconography
 
 - Interface icons are **Lucide** (`lucide-react`): 24px grid, 2px stroke, round caps and joins, drawn in `currentColor` at 14 to 18px. Icons take the color of their text; status icons take the status token (`teal` running, `warning` approval, `danger` blocked, `dim` queued).
-- **Brand marks** for providers, editors and services (Claude, OpenAI, GitHub, Jira, VS Code, Zed, Neovim and others) are Simple Icons paths in `packages/ui/src/BrandIcons.tsx`, padded to match Lucide's visual size and drawn in `currentColor` unless shown in their brand color.
+- **Brand marks** for providers, editors and services (Claude, OpenAI, GitHub, Jira, VS Code, Zed, Neovim and others) are Simple Icons paths in `packages/ui/src/marks/BrandIcons.tsx`, padded to match Lucide's visual size and drawn in `currentColor` unless shown in their brand color.
 - The **Visor mark** identifies the agent (see Logos). The owner is shown by their photo or initials in `Avatar`.
 - No emoji as icons, no illustrations, no decorative icon badges.
 

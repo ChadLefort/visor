@@ -2,7 +2,7 @@
 import { expect, test } from 'bun:test';
 
 import { act, screen, waitFor, within } from '@testing-library/react';
-import type { StoredHomeCard } from '@visor/shared/home-cards';
+import type { StoredHomeCard } from '@visor/shared/home/home-cards';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { renderSettings } from '~/web/settings/settings-page.fixture';

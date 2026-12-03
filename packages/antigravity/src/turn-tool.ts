@@ -5,8 +5,8 @@ import { defineTool, ProviderDoc } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { arr, obj, opt, str } from '@earendil-works/pi-schema';
 import { getLogger } from '@logtape/logtape';
-import type { TurnDetails, TurnStep } from '@visor/shared/agent-turn';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+import type { TurnDetails, TurnStep } from '@visor/shared/agents/agent-turn';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import type { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
 
 import type { LiveSessions } from './live';

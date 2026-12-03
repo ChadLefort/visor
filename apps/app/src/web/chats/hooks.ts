@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import type { PlanningSource } from '@visor/shared/planning';
+import type { PlanningSource } from '@visor/shared/todos/planning';
 import type { AgentSettings } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 

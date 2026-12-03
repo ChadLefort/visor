@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
-import { LocalOwnerNameSchema, PASSWORD_LENGTH, PasswordSchema } from '@visor/shared/auth';
-import type { SettingsValues } from '@visor/shared/settings';
+import { LocalOwnerNameSchema, PASSWORD_LENGTH, PasswordSchema } from '@visor/shared/auth/auth';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import { hashPassword } from 'better-auth/crypto';
 import { eq } from 'drizzle-orm';
 import * as z from 'zod/mini';

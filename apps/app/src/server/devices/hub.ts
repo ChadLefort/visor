@@ -4,7 +4,7 @@ import { getLogger } from '@logtape/logtape';
 import * as z from 'zod/mini';
 
 import { freePort } from '~/lib/ports.server';
-import { killWithGrace } from '~/lib/process-termination.server';
+import { killWithGrace } from '~/lib/processes/process-termination.server';
 
 const logger = getLogger(['visor', 'devices', 'hub']);
 

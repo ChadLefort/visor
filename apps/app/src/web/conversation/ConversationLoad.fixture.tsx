@@ -8,12 +8,12 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
-import type { Keybindings } from '@visor/shared/keybindings';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
+import type { Keybindings } from '@visor/shared/navigation/keybindings';
 import type { Ticket } from '@visor/shared/types';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import { createRoot } from 'react-dom/client';
 

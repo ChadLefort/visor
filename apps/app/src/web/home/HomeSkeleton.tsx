@@ -1,5 +1,5 @@
-import type { HomeCard as Card, HomeCardKind } from '@visor/shared/home-cards';
-import { Bone, skeleton } from '@visor/ui/Skeleton';
+import type { HomeCard as Card, HomeCardKind } from '@visor/shared/home/home-cards';
+import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
 
 import { QuickCaptureBone } from '~/web/todos/QuickCapture';

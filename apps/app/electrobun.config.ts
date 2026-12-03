@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 
 // Hutch's config bundler cannot resolve workspace package aliases.
-import { APP_NAME, BUNDLE_ID } from '../../packages/shared/src/desktop-runtime';
+import { APP_NAME, BUNDLE_ID } from '../../packages/shared/src/build/desktop-runtime';
 import type { ElectrobunConfig } from './.hutch/devkit/api/config/ElectrobunConfig';
 import { ARTIFACTS, BUILD, STAGED } from './desktop/stage-layout';
 import { runtimePackages, STAGE_RESOURCES } from './desktop/stage-manifest';

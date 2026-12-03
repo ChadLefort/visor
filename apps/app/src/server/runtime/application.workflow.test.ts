@@ -7,13 +7,13 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { AgentDoc, InboxDoc, MemoryStorage } from '@earendil-works/pi-durable';
-import { RenameChatSchema } from '@visor/shared/chats';
+import { RenameChatSchema } from '@visor/shared/chats/chats';
+import { withSendNote } from '@visor/shared/composer/send-notes';
 import { parseRequest } from '@visor/shared/responses';
-import { withSendNote } from '@visor/shared/send-notes';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import type { Ticket } from '@visor/shared/types';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
-import type { NamedWorkflow } from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
+import type { NamedWorkflow } from '@visor/shared/workflow/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { normalizedLinks } from '~/server/chats/links';

@@ -1,7 +1,7 @@
-import { conversationToken, modelToken, workflowToken } from '@visor/shared/mentions';
-import type { Mention, MentionConversation } from '@visor/shared/mentions';
-import { ProviderIcon } from '@visor/ui/BrandIcons';
-import { InstanceBadge } from '@visor/ui/InstanceBadge';
+import { conversationToken, modelToken, workflowToken } from '@visor/shared/composer/mentions';
+import type { Mention, MentionConversation } from '@visor/shared/composer/mentions';
+import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
+import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { MessagesSquare, Users, Workflow } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';

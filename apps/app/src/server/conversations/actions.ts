@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Harness } from '@earendil-works/pi-durable';
-import type { PermissionAnswerSchema } from '@visor/shared/agent-turn';
+import type { PermissionAnswerSchema } from '@visor/shared/agents/agent-turn';
 import type * as z from 'zod/mini';
 
 import type { Antigravity } from '~/server/antigravity/antigravity';

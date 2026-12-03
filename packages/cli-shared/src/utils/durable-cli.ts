@@ -8,7 +8,7 @@ import {
   DEFAULT_APPLICATIONS,
   DESKTOP_RUNTIME,
   MAC_APP,
-} from '@visor/shared/desktop-runtime';
+} from '@visor/shared/build/desktop-runtime';
 import { execa } from 'execa';
 
 const bundledBackend = async (applications: string) => {

@@ -22,7 +22,7 @@ const XcodeMetricSchema = z.object({
 
 type XcodeMetric = z.infer<typeof XcodeMetricSchema>;
 
-/** What `tooling/ios-bench.ts test` writes to its `--out` file. */
+/** What `tooling/ios/ios-bench.ts test` writes to its `--out` file. */
 const MeasurementsSchema = z.object({
   destination: z.object({ platform: z.string(), name: z.string(), os: z.string() }),
   appBytes: z.number(),

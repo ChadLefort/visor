@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { screen } from '@testing-library/react';
-import type { RemoteItem } from '@visor/shared/priority';
+import type { RemoteItem } from '@visor/shared/needs-you/priority';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { generalTicket } from '~/web/local-tasks/test-fixtures';

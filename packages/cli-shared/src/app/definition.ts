@@ -1,4 +1,4 @@
-import type { JiraBoard, JiraIssue } from '@visor/shared/jira-panel';
+import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
 import type { ReactNode } from 'react';
 
 import type { ManagedProvider } from '../managed/provider';

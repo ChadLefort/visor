@@ -1,5 +1,5 @@
-import { boardProjects, boardStatuses, orList } from '@visor/shared/jira-panel';
-import type { JiraBoard } from '@visor/shared/jira-panel';
+import { boardProjects, boardStatuses, orList } from '@visor/shared/jira/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import type { CreateTicket } from '@visor/shared/types';
 
 import { JIRA_PAGE_LIMIT, jiraReadMessage } from './jira';

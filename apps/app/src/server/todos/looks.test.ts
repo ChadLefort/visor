@@ -1,8 +1,8 @@
 import { expect, it } from 'bun:test';
 
-import type { LinkedTodoRequest } from '@visor/shared/linked-todos';
-import { preferredWork as preferred } from '@visor/shared/todo-list';
-import type { Todo } from '@visor/shared/todo-list';
+import type { LinkedTodoRequest } from '@visor/shared/link/linked-todos';
+import { preferredWork as preferred } from '@visor/shared/todos/todo-list';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createForwards, createLooks, startThere } from './peer-start';

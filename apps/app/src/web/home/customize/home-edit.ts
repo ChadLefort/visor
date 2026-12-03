@@ -1,5 +1,5 @@
-import { DEFAULT_HOME_CARDS, HOME_CARDS_MAX, HOME_GRID } from '@visor/shared/home-cards';
-import type { HomeCard, HomeCardKind, HomeWeatherShows } from '@visor/shared/home-cards';
+import { DEFAULT_HOME_CARDS, HOME_CARDS_MAX, HOME_GRID } from '@visor/shared/home/home-cards';
+import type { HomeCard, HomeCardKind, HomeWeatherShows } from '@visor/shared/home/home-cards';
 import {
   clampHomeBox,
   findSpot,
@@ -8,8 +8,8 @@ import {
   moveInReadingOrder,
   overlaps,
   placeHomeCards,
-} from '@visor/shared/home-grid';
-import type { HomeBox, HomeCardPreset, PlacedHomeCard } from '@visor/shared/home-grid';
+} from '@visor/shared/home/home-grid';
+import type { HomeBox, HomeCardPreset, PlacedHomeCard } from '@visor/shared/home/home-grid';
 
 export const HOME_CARD_DRAG = 'application/x-visor-home-card';
 

@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
-import type { SettingsValues } from '@visor/shared/settings';
-import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { morph } from '@visor/ui/disclosure-motion';
+import type { SettingsValues } from '@visor/shared/settings/settings';
+import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { morph } from '@visor/ui/controls/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ArrowLeft, ChevronRight, Search, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';

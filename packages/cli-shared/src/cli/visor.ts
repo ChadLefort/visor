@@ -1,5 +1,5 @@
-import { CLI_CAPABILITIES_VERSION } from '@visor/shared/cli-capabilities';
-import type { CliCapabilitiesReply, CliCapability } from '@visor/shared/cli-capabilities';
+import { CLI_CAPABILITIES_VERSION } from '@visor/shared/cli/cli-capabilities';
+import type { CliCapabilitiesReply, CliCapability } from '@visor/shared/cli/cli-capabilities';
 import type { SubCommandsDef } from 'citty';
 
 import type { AppDefinition } from '../app/definition';

@@ -1,5 +1,5 @@
-import type { CronRun } from '@visor/shared/crons';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { CronRun } from '@visor/shared/crons/crons';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { hasAnswered, needsOwnerDecision } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 

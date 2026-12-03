@@ -36,7 +36,7 @@ private struct UploadCases: Decodable {
 }
 
 @Test func listsUploadsLikeTypeScript() throws {
-  let cases = try sharedFixture("packages/shared/src/uploads.fixtures.json", as: UploadCases.self)
+  let cases = try sharedFixture("packages/shared/src/composer/uploads.fixtures.json", as: UploadCases.self)
 
   try #require(!cases.sizes.isEmpty && !cases.lists.isEmpty && !cases.reads.isEmpty)
 
@@ -74,7 +74,7 @@ private struct TodoCase: Decodable {
 }
 
 @Test func groupsTodosLikeTypeScript() throws {
-  let cases = try sharedFixture("packages/shared/src/todo-groups.fixtures.json", as: [TodoCase].self)
+  let cases = try sharedFixture("packages/shared/src/todos/todo-groups.fixtures.json", as: [TodoCase].self)
 
   try #require(!cases.isEmpty)
 
@@ -138,7 +138,7 @@ private struct HomeCases: Decodable {
 }
 
 @Test func laysOutHomeLikeTypeScript() throws {
-  let cases = try sharedFixture("packages/shared/src/home-grid.fixtures.json", as: HomeCases.self)
+  let cases = try sharedFixture("packages/shared/src/home/home-grid.fixtures.json", as: HomeCases.self)
 
   try #require(!cases.places.isEmpty && !cases.moves.isEmpty && !cases.presets.isEmpty)
 

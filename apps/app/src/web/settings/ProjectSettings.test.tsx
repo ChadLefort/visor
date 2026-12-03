@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { screen, within } from '@testing-library/react';
-import type { CliCapabilities } from '@visor/shared/cli-capabilities';
+import type { CliCapabilities } from '@visor/shared/cli/cli-capabilities';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
 import type { InstalledTools } from '~/server/integrations/installed-tools-route';

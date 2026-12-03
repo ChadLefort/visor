@@ -1,8 +1,8 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { effectiveStages } from '@visor/shared/workflow-config';
-import type { WorkflowConfig, WorkflowStage } from '@visor/shared/workflow-config';
-import { draftForm, resetDraft } from '@visor/ui/form';
-import { toast } from '@visor/ui/toast';
+import { effectiveStages } from '@visor/shared/workflow/workflow-config';
+import type { WorkflowConfig, WorkflowStage } from '@visor/shared/workflow/workflow-config';
+import { draftForm, resetDraft } from '@visor/ui/forms/form';
+import { toast } from '@visor/ui/toasts/toast';
 import { useEffect, useEffectEvent } from 'react';
 
 import type { SectionProps } from './sections';

@@ -2,8 +2,8 @@ import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { modelReference } from '@visor/shared/types';
 import type { ModelOption, ThinkingLevel } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
-import { Button, Input } from '@visor/ui/controls';
-import { Bone } from '@visor/ui/Skeleton';
+import { Button, Input } from '@visor/ui/controls/controls';
+import { Bone } from '@visor/ui/feedback/Skeleton';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import {

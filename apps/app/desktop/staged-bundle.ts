@@ -6,7 +6,7 @@ import {
   bundleLayout,
   DESKTOP_RUNTIME,
   desktopPlatform,
-} from '@visor/shared/desktop-runtime';
+} from '@visor/shared/build/desktop-runtime';
 
 import { readInfoPlist } from './info-plist';
 import { inspectResources } from './resources';

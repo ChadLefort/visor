@@ -1,16 +1,16 @@
 /* oxlint-disable react-doctor/only-export-components -- Kind icons and labels sit beside the viewer that defines them. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ARTIFACT_KIND_LABELS, artifactPath } from '@visor/shared/artifacts';
-import type { ArtifactKind, ArtifactSummary } from '@visor/shared/artifacts';
-import { cssVars } from '@visor/shared/css-vars';
+import { cssVars } from '@visor/shared/appearance/css-vars';
+import { ARTIFACT_KIND_LABELS, artifactPath } from '@visor/shared/chats/artifacts';
+import type { ArtifactKind, ArtifactSummary } from '@visor/shared/chats/artifacts';
 import { ApiError, call, errorText } from '@visor/ui/api';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button, IconButton, Modal } from '@visor/ui/controls';
+import { Button, IconButton, Modal } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { displayTime } from '@visor/ui/display-time';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { Bone, Lines, skeleton } from '@visor/ui/feedback/Skeleton';
 import { preloadable } from '@visor/ui/preloadable';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
-import { Bone, Lines, skeleton } from '@visor/ui/Skeleton';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import {
   Check,
   Download,

@@ -1,5 +1,5 @@
 import type { EditorSelection } from '@visor/shared/code/editor';
-import { Button, IconButton, Modal } from '@visor/ui/controls';
+import { Button, IconButton, Modal } from '@visor/ui/controls/controls';
 import { X } from 'lucide-react';
 import type { FC } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';

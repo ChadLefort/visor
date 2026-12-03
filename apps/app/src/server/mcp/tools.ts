@@ -1,6 +1,6 @@
 import type { ConversationId, ToolRegistration } from '@earendil-works/pi-durable';
-import { mcpEntry, tierAllows } from '@visor/shared/agent-mcp';
-import type { McpTier } from '@visor/shared/tool-catalog';
+import { mcpEntry, tierAllows } from '@visor/shared/tools/agent-mcp';
+import type { McpTier } from '@visor/shared/tools/tool-catalog';
 
 import type { McpSession, McpTool } from './agent-mcp';
 import type { McpGate } from './gate';

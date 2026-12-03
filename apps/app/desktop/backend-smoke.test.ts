@@ -4,7 +4,11 @@ import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { bundleLayout, DESKTOP_RUNTIME, desktopPlatform } from '@visor/shared/desktop-runtime';
+import {
+  bundleLayout,
+  DESKTOP_RUNTIME,
+  desktopPlatform,
+} from '@visor/shared/build/desktop-runtime';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 const directories: string[] = [];

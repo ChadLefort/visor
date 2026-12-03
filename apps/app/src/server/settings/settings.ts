@@ -1,12 +1,12 @@
 import { join, resolve } from 'node:path';
 
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
-import { storedHomeCards } from '@visor/shared/home-cards';
+import { storedHomeCards } from '@visor/shared/home/home-cards';
+import { isRailEntry, isViewId } from '@visor/shared/navigation/views';
 import { isLoopbackHost } from '@visor/shared/network';
 import { RequestError } from '@visor/shared/responses';
-import { settingsDefaults, SettingsValuesSchema } from '@visor/shared/settings';
-import type { SettingsValues } from '@visor/shared/settings';
-import { isRailEntry, isViewId } from '@visor/shared/views';
+import { settingsDefaults, SettingsValuesSchema } from '@visor/shared/settings/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import * as z from 'zod/mini';
 
 import { homeDirectory } from '~/server/runtime/home';

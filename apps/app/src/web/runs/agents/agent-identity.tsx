@@ -1,5 +1,5 @@
 /* oxlint-disable react-doctor/only-export-components -- The labels sit beside the glyphs they name. */
-import type { StageAgentProgress } from '@visor/shared/stage-agents';
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import { Bot, Circle, CircleCheck, CirclePause } from 'lucide-react';
 import type { FC } from 'react';
 

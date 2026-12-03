@@ -8,14 +8,14 @@ import {
   ExtensionControlGrantIdSchema,
   ExtensionControlOutputSchema,
   ExtensionControlRefusedError,
-} from '@visor/shared/browser-extension-control';
+} from '@visor/shared/browser/browser-extension-control';
 import type {
   ExtensionControlAction,
   ExtensionControlOutput,
   ExtensionControlTab,
-} from '@visor/shared/browser-extension-control';
+} from '@visor/shared/browser/browser-extension-control';
 import { objectKeys } from '@visor/shared/object-keys';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
 
 import { screenshotResult } from '~/server/images/screenshot';

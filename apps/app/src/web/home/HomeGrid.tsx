@@ -1,12 +1,12 @@
-import type { HomeCard } from '@visor/shared/home-cards';
+import type { HomeCard } from '@visor/shared/home/home-cards';
 import {
   clampHomeBox,
   homeBoxOf,
   inReadingOrder,
   phoneHeight,
   placeHomeCards,
-} from '@visor/shared/home-grid';
-import type { HomeBox } from '@visor/shared/home-grid';
+} from '@visor/shared/home/home-grid';
+import type { HomeBox } from '@visor/shared/home/home-grid';
 import { useState } from 'react';
 import type { ComponentProps, FC, ReactNode } from 'react';
 

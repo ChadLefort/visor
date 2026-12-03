@@ -1,4 +1,4 @@
-import { NeovimIcon, VscodeIcon, ZedIcon } from '@visor/ui/BrandIcons';
+import { NeovimIcon, VscodeIcon, ZedIcon } from '@visor/ui/marks/BrandIcons';
 import { ExternalLink } from 'lucide-react';
 import type { FC } from 'react';
 

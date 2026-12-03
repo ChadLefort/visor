@@ -1,5 +1,5 @@
-import { cardBox, hoursShown } from '@visor/shared/frame-cards';
-import type { HomeWeatherShows } from '@visor/shared/home-cards';
+import { cardBox, hoursShown } from '@visor/shared/frame/frame-cards';
+import type { HomeWeatherShows } from '@visor/shared/home/home-cards';
 import type { FC, ReactNode } from 'react';
 
 import { useForecast } from './forecast';

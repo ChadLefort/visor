@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 import { defineTool } from '@earendil-works/pi-durable';
 import type { ConversationId, ToolRegistration } from '@earendil-works/pi-durable';
 import { obj, str } from '@earendil-works/pi-schema';
-import type { McpTier } from '@visor/shared/tool-catalog';
+import type { McpTier } from '@visor/shared/tools/tool-catalog';
 
 import { textOutput } from '~/server/tools/text-output';
 

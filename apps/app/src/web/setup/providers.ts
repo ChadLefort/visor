@@ -1,4 +1,4 @@
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import type { ModelLoginStatus } from '@visor/shared/setup';
 
 /**

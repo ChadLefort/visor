@@ -1,13 +1,16 @@
 import { CODE_TERMINAL } from '@visor/shared/code/code';
+import { SSE_EVENTS } from '@visor/shared/streams/transport';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
-import { TERMINAL_CHAT_EVENTS, TerminalChatKeyStepsSchema } from '@visor/shared/terminal-chat';
+import {
+  TERMINAL_CHAT_EVENTS,
+  TerminalChatKeyStepsSchema,
+} from '@visor/shared/terminal/terminal-chat';
 import {
   AGENT_TERMINAL,
   StartAgentSchema,
   TerminalInputSchema,
   TerminalSizeSchema,
-} from '@visor/shared/terminals';
-import { SSE_EVENTS } from '@visor/shared/transport';
+} from '@visor/shared/terminal/terminals';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 

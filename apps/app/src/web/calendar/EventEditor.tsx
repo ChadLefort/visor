@@ -1,6 +1,6 @@
 import { useSelector } from '@tanstack/react-form';
 import type { Ticket } from '@visor/shared/types';
-import { FormModal } from '@visor/ui/FormModal';
+import { FormModal } from '@visor/ui/dialogs/FormModal';
 import type { FC } from 'react';
 
 import { AgentRow } from '~/web/planning/AgentRow';

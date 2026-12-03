@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
-import { entriesOf } from '@visor/shared/memory';
-import { defaultWorktreeFolder } from '@visor/shared/projects';
+import { entriesOf } from '@visor/shared/agents/memory';
+import { defaultWorktreeFolder } from '@visor/shared/projects/projects';
 import type { Project } from '@visor/shared/types';
 
 import { archiveWhenFinished } from '~/server/archive/archive';

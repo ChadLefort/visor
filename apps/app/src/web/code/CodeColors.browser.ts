@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 // No Shiki worker is served here, so any color in the editor came from the server.
 

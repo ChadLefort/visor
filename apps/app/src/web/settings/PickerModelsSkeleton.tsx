@@ -1,4 +1,4 @@
-import { Bone, range, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import { Search } from 'lucide-react';
 import type { FC } from 'react';
 

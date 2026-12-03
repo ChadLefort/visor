@@ -1,7 +1,7 @@
-import { isLocalHostname } from '@visor/shared/network-names';
-import { nearbyKey } from '@visor/shared/sharing';
-import { foundFrom } from '@visor/shared/sharing-adverts';
-import type { Found } from '@visor/shared/sharing-adverts';
+import { isLocalHostname } from '@visor/shared/sharing/network-names';
+import { nearbyKey } from '@visor/shared/sharing/sharing';
+import { foundFrom } from '@visor/shared/sharing/sharing-adverts';
+import type { Found } from '@visor/shared/sharing/sharing-adverts';
 
 // "12:00:00.000  Add  3  6 local.  _visor._tcp.  Lab Mac": the name is the rest of the row.
 export const browsedNames = (output: string) => [

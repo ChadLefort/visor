@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
-import type { FrameLayout, FrameSettingsView } from '@visor/shared/frame';
-import { Button } from '@visor/ui/controls';
+import type { FrameLayout, FrameSettingsView } from '@visor/shared/frame/frame';
+import { Button } from '@visor/ui/controls/controls';
 import { LayoutGrid, Plus } from 'lucide-react';
 import { useId } from 'react';
 import type { FC, ReactNode } from 'react';

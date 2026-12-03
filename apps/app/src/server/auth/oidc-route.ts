@@ -8,9 +8,9 @@ import {
   OidcSaveSchema,
   OidcStartSchema,
   PkceCodeChallengeSchema,
-} from '@visor/shared/auth';
-import { isSafeNext } from '@visor/shared/link';
-import { MICROSOFT_TENANT_ISSUER_ERROR } from '@visor/shared/oidc';
+} from '@visor/shared/auth/auth';
+import { MICROSOFT_TENANT_ISSUER_ERROR } from '@visor/shared/auth/oidc';
+import { isSafeNext } from '@visor/shared/link/link';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
 

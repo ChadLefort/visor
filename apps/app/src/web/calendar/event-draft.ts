@@ -6,10 +6,10 @@ import {
   toCalendarDateTime,
   toZoned,
 } from '@internationalized/date';
-import { CalendarEventInputSchema, CalendarLinksSchema } from '@visor/shared/calendar';
-import type { CalendarEvent, CalendarEventInput, Reminder } from '@visor/shared/calendar';
-import type { GoogleEventInput } from '@visor/shared/calendar-sources';
-import type { Todo } from '@visor/shared/todo-list';
+import { CalendarEventInputSchema, CalendarLinksSchema } from '@visor/shared/calendar/calendar';
+import type { CalendarEvent, CalendarEventInput, Reminder } from '@visor/shared/calendar/calendar';
+import type { GoogleEventInput } from '@visor/shared/calendar/calendar-sources';
+import type { Todo } from '@visor/shared/todos/todo-list';
 
 import { tryParse } from '~/web/shared/try-parse';
 

@@ -1,4 +1,4 @@
-import { dueDays, dueLabel } from '@visor/shared/frame-format';
+import { dueDays, dueLabel } from '@visor/shared/frame/frame-format';
 
 import { dueInText, fromKey, shortDateText, weekdayText } from '../time/format';
 

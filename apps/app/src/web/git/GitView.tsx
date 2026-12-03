@@ -1,4 +1,4 @@
-import type { GitTarget } from '@visor/shared/git';
+import type { GitTarget } from '@visor/shared/git/git';
 import type { FC } from 'react';
 
 import type { OutsideTree } from '~/web/diff/DiffBrowser';

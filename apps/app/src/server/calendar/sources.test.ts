@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import type { CalendarEvent } from '@visor/shared/calendar';
+import type { CalendarEvent } from '@visor/shared/calendar/calendar';
 
 import { homeCalendar } from '~/server/heartbeat/collect';
 

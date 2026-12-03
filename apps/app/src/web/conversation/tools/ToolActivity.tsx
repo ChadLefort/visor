@@ -1,6 +1,6 @@
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import { toolDisplayInfo, toolKind } from '@visor/shared/tool-catalog';
-import type { ToolKind, ToolMetadata } from '@visor/shared/tool-catalog';
+import { toolDisplayInfo, toolKind } from '@visor/shared/tools/tool-catalog';
+import type { ToolKind, ToolMetadata } from '@visor/shared/tools/tool-catalog';
 import type { LiveTool, Message, TicketStage } from '@visor/shared/types';
 import {
   Bot,

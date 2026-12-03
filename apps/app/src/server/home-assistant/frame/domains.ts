@@ -3,7 +3,7 @@ import type {
   FrameEntityOption,
   FrameHomeCall,
   FrameMediaControl,
-} from '@visor/shared/frame';
+} from '@visor/shared/frame/frame';
 
 type FrameArmMode = NonNullable<FrameEntity['armModes']>[number];
 

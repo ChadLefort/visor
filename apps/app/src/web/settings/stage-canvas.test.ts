@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { DEFAULT_WORKFLOW, withSplitLane } from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW, withSplitLane } from '@visor/shared/workflow/workflow-config';
 
 import {
   canvasEdges,

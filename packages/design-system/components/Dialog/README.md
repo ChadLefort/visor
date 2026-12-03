@@ -1,10 +1,10 @@
 # Dialog
 
-Storybook: [`packages/ui/src/ConfirmDialog.stories.tsx`](../../../../packages/ui/src/ConfirmDialog.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/dialogs/ConfirmDialog.stories.tsx`](../../../../packages/ui/src/dialogs/ConfirmDialog.stories.tsx) (`bun run storybook`).
 
 The light confirm dialog: a flat panel over a faint tint and blur, asking one question with two answers.
 
-**Use it** before something that cannot be undone or that stops work: Remove, Stop, Discard. `ConfirmDialog` in `packages/ui/src/ConfirmDialog.tsx` is a React Aria alert dialog in a `Modal`. Longer forms use `FormModal` (the same panel with a header, a scrolling body and a footer rule, full screen on phones).
+**Use it** before something that cannot be undone or that stops work: Remove, Stop, Discard. `ConfirmDialog` in `packages/ui/src/dialogs/ConfirmDialog.tsx` is a React Aria alert dialog in a `Modal`. Longer forms use `FormModal` (the same panel with a header, a scrolling body and a footer rule, full screen on phones).
 
 - Overlay: `overlay-tint` under `overlay-blur` (6px). No darkening.
 - Panel: `panel` fill, 1px `border`, `radius-xl`, 24px padding, at most 560px wide, **no shadow**.

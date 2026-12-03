@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { LINK_RUN_BUNDLE_PATH } from '@visor/shared/link';
+import { LINK_RUN_BUNDLE_PATH } from '@visor/shared/link/link';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod/mini';

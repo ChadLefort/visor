@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { MemoryReviewView } from '@visor/shared/memory';
+import type { MemoryReviewView } from '@visor/shared/agents/memory';
 
 import { entryCount, reviewStatus, whenSaid } from './memory-words';
 

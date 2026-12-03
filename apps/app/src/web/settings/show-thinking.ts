@@ -1,4 +1,4 @@
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 
 import { turnFailure, useSettingChanges } from './setting-changes';
 import { useSettings } from './useSettings';

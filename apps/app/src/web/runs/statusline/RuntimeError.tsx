@@ -1,4 +1,4 @@
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { AlertCircle, LoaderCircle, RotateCcw } from 'lucide-react';
 import type * as React from 'react';
 

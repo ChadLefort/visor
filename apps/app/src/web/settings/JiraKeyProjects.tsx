@@ -1,9 +1,9 @@
-import { repositoryName } from '@visor/shared/project-groups';
+import { repositoryName } from '@visor/shared/projects/project-groups';
 import type { Project } from '@visor/shared/types';
-import { DEFAULT_WORKFLOW_ID, workflowChoices } from '@visor/shared/workflow-config';
-import type { WorkflowChoice } from '@visor/shared/workflow-config';
-import { Button } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { DEFAULT_WORKFLOW_ID, workflowChoices } from '@visor/shared/workflow/workflow-config';
+import type { WorkflowChoice } from '@visor/shared/workflow/workflow-config';
+import { Button } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, FolderGit2, Plus } from 'lucide-react';
 import type { FC } from 'react';
 import {

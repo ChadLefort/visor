@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
 import type { Application } from '~/server/runtime/application';
 import {

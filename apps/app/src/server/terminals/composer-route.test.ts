@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { requireTestHome } from '@visor/testing/isolation';
+import { requireTestHome } from '@visor/testing/isolation/isolation';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 

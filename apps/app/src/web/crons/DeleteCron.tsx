@@ -1,6 +1,6 @@
-import type { Cron } from '@visor/shared/crons';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button } from '@visor/ui/controls';
+import type { Cron } from '@visor/shared/crons/crons';
+import { Button } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

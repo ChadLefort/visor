@@ -10,8 +10,8 @@ import type {
   ProviderUsageSnapshot,
 } from '@visor/shared/models/provider-usage';
 import { bankedLabel, usageStaleLabel, windowLabel } from '@visor/shared/models/usage-labels';
-import { ProviderIcon } from '@visor/ui/BrandIcons';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
+import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { CalendarDays, ChevronDown, Clock, Coins, Gauge } from 'lucide-react';
 import type * as React from 'react';
 import { Dialog, DialogTrigger, Heading, Meter, Popover } from 'react-aria-components';

@@ -1,5 +1,5 @@
-import type { FrameEntityOption } from '@visor/shared/frame';
-import { readingText } from '@visor/shared/frame-format';
+import type { FrameEntityOption } from '@visor/shared/frame/frame';
+import { readingText } from '@visor/shared/frame/frame-format';
 import {
   ArrowUpDown,
   Bot,

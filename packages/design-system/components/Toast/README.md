@@ -1,10 +1,10 @@
 # Toast
 
-Storybook: [`packages/ui/src/Toasts.stories.tsx`](../../../../packages/ui/src/Toasts.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/toasts/Toasts.stories.tsx`](../../../../packages/ui/src/toasts/Toasts.stories.tsx) (`bun run storybook`).
 
 Brief news about something the owner just did, or that happened in the background, while the page stays put.
 
-**Use it** through `toast` in `packages/ui/src/toast.ts`: `toast.show` (neutral), `toast.success`, `toast.info`, `toast.warning`, `toast.error`, and `toast.promise` for working that becomes a success or an error in place. `Toasts` in `packages/ui/src/Toasts.tsx` is the one React Aria toast region, mounted in the app's root.
+**Use it** through `toast` in `packages/ui/src/toasts/toast.ts`: `toast.show` (neutral), `toast.success`, `toast.info`, `toast.warning`, `toast.error`, and `toast.promise` for working that becomes a success or an error in place. `Toasts` in `packages/ui/src/toasts/Toasts.tsx` is the one React Aria toast region, mounted in the app's root.
 
 - Fill `panel` for every kind, 1px `border`, `radius-lg`, `shadow-popover`, up to 420px wide. Padding 8px, 8px, 8px and 16px on one line; 12px top and bottom with a detail line.
 - Icon at 18px: none for neutral, circle check in `green`, spinner in `teal`, info in `info`, triangle alert in `warning`, circle alert in `danger`.

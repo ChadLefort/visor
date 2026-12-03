@@ -1,11 +1,11 @@
-import { NewChatSchema, RemoveConversationSchema } from '@visor/shared/chats';
-import type { RemovableRuns, RemoveConversation } from '@visor/shared/chats';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
+import { NewChatSchema, RemoveConversationSchema } from '@visor/shared/chats/chats';
+import type { RemovableRuns, RemoveConversation } from '@visor/shared/chats/chats';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { sideChatContext } from '@visor/shared/chats/side-chat';
+import { messageIntent } from '@visor/shared/composer/mentions';
+import type { MentionInstance } from '@visor/shared/composer/mentions';
 import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
-import { messageIntent } from '@visor/shared/mentions';
-import type { MentionInstance } from '@visor/shared/mentions';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { sideChatContext } from '@visor/shared/side-chat';
 import { Hono } from 'hono';
 
 import { jsonBody } from '~/lib/http/middleware.server';

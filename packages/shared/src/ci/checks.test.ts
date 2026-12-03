@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import type { GithubCheck } from '../github';
+import type { GithubCheck } from '../github/github';
 import { checksByWorkflow, overallCiState, pullsCiState } from './checks';
 import byWorkflow from './checks-by-workflow.fixtures.json';
 

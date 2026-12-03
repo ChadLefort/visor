@@ -62,12 +62,12 @@ import { EditorHostContext } from '@visor/editor/host';
 
 - Keep code editing and reading features here. Reusable controls go in [`@visor/ui`](../../packages/ui/README.md); client/server shared rules go in [`@visor/shared`](../../packages/shared/README.md).
 - Use relative imports internally. Export only files needed by app code in `package.json`; app tests and fixtures access internal modules via `@visor/editor/testing/<path with extension>`.
-- Pass new app dependencies through `EditorHost`, never by importing `apps/app/src/` (enforced by `tooling/package-boundaries.test.ts`).
+- Pass new app dependencies through `EditorHost`, never by importing `apps/app/src/` (enforced by `tooling/lint/package-boundaries.test.ts`).
 - Put each new feature in its own folder (see [`AGENTS.md`](../../AGENTS.md)).
 
 ### Keys, read-only mode and tests
 
-- Owner keybindings live in `@visor/shared/keybindings`. Register Space shortcuts via `leader` metadata on commands; Vim bindings and guide labels share `vim/bindings.ts`.
+- Owner keybindings live in `@visor/shared/navigation/keybindings`. Register Space shortcuts via `leader` metadata on commands; Vim bindings and guide labels share `vim/bindings.ts`.
 - Every feature must work or hide itself when **Edit files in Visor** is off. Read-only mode still supports navigation, comments, and reviews.
 - Colocate editor browser tests beside components, Vim, and LSP modules using a neutral `EditorHost` fixture. App integration tests (leaders, comment delivery, terminal, routes) stay in `apps/app/src/web/code` using package browser fixtures.
 

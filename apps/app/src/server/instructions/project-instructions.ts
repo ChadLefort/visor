@@ -5,8 +5,8 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineDoc, defineExtension, section } from '@earendil-works/pi-durable';
 import type { DocumentReader, PromptInput, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { INSTRUCTIONS_LIMIT } from '@visor/shared/instructions';
-import { contains } from '@visor/shared/paths.node';
+import { INSTRUCTIONS_LIMIT } from '@visor/shared/agents/instructions';
+import { contains } from '@visor/shared/profile/paths.node';
 
 import { refuseIgnored } from '~/server/code/files/code-access';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';

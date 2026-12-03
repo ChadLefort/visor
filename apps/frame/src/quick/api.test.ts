@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import type { FramePhotoChoices } from '@visor/shared/frame';
+import type { FramePhotoChoices } from '@visor/shared/frame/frame';
 
 import { createStore } from '../data/store';
 import { changeBrightness, choosePhotos, photoChoices } from './api';

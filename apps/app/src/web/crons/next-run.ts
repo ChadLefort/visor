@@ -1,4 +1,4 @@
-import type { Cron } from '@visor/shared/crons';
+import type { Cron } from '@visor/shared/crons/crons';
 import { displayTime } from '@visor/ui/display-time';
 
 export const nextLabel = (cron: Cron) => {

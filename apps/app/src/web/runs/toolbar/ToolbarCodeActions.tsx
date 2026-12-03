@@ -1,5 +1,5 @@
 import { EditorIcon } from '@visor/editor/open-in/EditorIcon';
-import { IconButton, ToggleIconButton } from '@visor/ui/controls';
+import { IconButton, ToggleIconButton } from '@visor/ui/controls/controls';
 import { FolderCode, GitBranch, GitFork } from 'lucide-react';
 import { use } from 'react';
 import type { FC } from 'react';

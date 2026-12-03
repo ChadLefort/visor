@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
+import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/link/linked-runs';
 import { RequestError } from '@visor/shared/responses';
 
 import type { Peer } from './peer-starts';

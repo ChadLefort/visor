@@ -1,11 +1,11 @@
 import { useLocation } from '@tanstack/react-router';
-import type { LinkMember } from '@visor/shared/link';
-import { needPage } from '@visor/shared/needs-you';
-import type { NeedsYouItem } from '@visor/shared/needs-you';
-import type { NeedDismissalMode } from '@visor/shared/needs-you-dismissals';
+import type { LinkMember } from '@visor/shared/link/link';
+import { needPage } from '@visor/shared/needs-you/needs-you';
+import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
+import type { NeedDismissalMode } from '@visor/shared/needs-you/needs-you-dismissals';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
-import { Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { InstanceMark } from '@visor/ui/InstanceMark';
+import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { InstanceMark } from '@visor/ui/marks/InstanceMark';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useRef, useState } from 'react';
 import type { FC, RefObject } from 'react';

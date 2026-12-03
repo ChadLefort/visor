@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import type { ArtifactKind } from '@visor/shared/artifacts';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import type { ArtifactKind } from '@visor/shared/chats/artifacts';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { artifactResponse } from '~/server/workflow/artifacts';
 

@@ -1,6 +1,6 @@
-import type { Cron } from '@visor/shared/crons';
-import { moveTarget } from '@visor/shared/todo-groups';
-import type { Todo } from '@visor/shared/todo-list';
+import type { Cron } from '@visor/shared/crons/crons';
+import { moveTarget } from '@visor/shared/todos/todo-groups';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import type { Ticket } from '@visor/shared/types';
 import { GripVertical } from 'lucide-react';
 import type { FC } from 'react';

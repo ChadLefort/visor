@@ -1,10 +1,10 @@
-import { Modal } from '@visor/ui/controls';
+import { Modal } from '@visor/ui/controls/controls';
 
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import '~/web/assets/styles/styles.css';
 import '~/web/assets/styles/desktop-frame.css';
 import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/form-modal.css';
+import '@visor/ui/dialogs/assets/form-modal.css';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ImageAttachment } from '@visor/shared/images/attachments';

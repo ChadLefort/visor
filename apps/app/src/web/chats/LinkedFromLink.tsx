@@ -1,5 +1,5 @@
 import type { LinkedFrom } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { CornerUpLeft } from 'lucide-react';
 import type { FC } from 'react';
 

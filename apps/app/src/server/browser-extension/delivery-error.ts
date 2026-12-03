@@ -1,5 +1,5 @@
-import { ExtensionDeliveryError } from '@visor/shared/browser-extension';
-import { ExtensionControlRefusedError } from '@visor/shared/browser-extension-control';
+import { ExtensionDeliveryError } from '@visor/shared/browser/browser-extension';
+import { ExtensionControlRefusedError } from '@visor/shared/browser/browser-extension-control';
 import type { ErrorHandler } from 'hono';
 
 import { failure } from '~/lib/http/middleware.server';

@@ -8,21 +8,21 @@ import {
   ExtensionDeliveryError,
   ExtensionDeliveryFailureSchema,
   ExtensionInboxSchema,
-} from '@visor/shared/browser-extension';
+} from '@visor/shared/browser/browser-extension';
 import {
   EXTENSION_CLIENT_OPERATIONS,
   EXTENSION_CLIENT_PATH,
   isExtensionClientOperation,
-} from '@visor/shared/browser-extension-client';
+} from '@visor/shared/browser/browser-extension-client';
 import {
   ExtensionControlGrantedSchema,
   ExtensionControlPollSchema,
-} from '@visor/shared/browser-extension-control';
+} from '@visor/shared/browser/browser-extension-control';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
 
 import { failure } from '~/lib/http/middleware.server';
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { createLocalFixture } from '~/server/auth/local.fixture';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';

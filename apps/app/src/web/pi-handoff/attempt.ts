@@ -1,4 +1,4 @@
-import type { PiForkInput, PiForkPreparation, PiForkResult } from '@visor/shared/pi-handoff';
+import type { PiForkInput, PiForkPreparation, PiForkResult } from '@visor/shared/chats/pi-handoff';
 
 export type PiForkAttempt = { request?: PiForkInput; result?: PiForkResult };
 

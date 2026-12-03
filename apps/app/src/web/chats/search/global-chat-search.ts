@@ -1,6 +1,6 @@
-import { isArchived, matchesConversation } from '@visor/shared/archive';
-import { conversationsOf } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
+import { isArchived, matchesConversation } from '@visor/shared/chats/archive';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { isChat } from '@visor/shared/types';
 import type { Project, Ticket } from '@visor/shared/types';
 

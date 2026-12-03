@@ -2,7 +2,7 @@
 import { expect, test } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
-import type { PairingSide } from '@visor/shared/link';
+import type { PairingSide } from '@visor/shared/link/link';
 import { renderComponent } from '@visor/testing/render.fixture';
 
 import { PairingDialog } from './PairingDialog';

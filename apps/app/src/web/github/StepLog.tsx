@@ -1,5 +1,5 @@
 import { stepLogs } from '@visor/shared/ci/log';
-import type { GithubCheckState } from '@visor/shared/github';
+import type { GithubCheckState } from '@visor/shared/github/github';
 import type * as React from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 

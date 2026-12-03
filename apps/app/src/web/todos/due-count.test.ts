@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import { groupTodos } from '@visor/shared/todo-groups';
+import { groupTodos } from '@visor/shared/todos/todo-groups';
 
 import { dueTodayCount } from './due-count';
 

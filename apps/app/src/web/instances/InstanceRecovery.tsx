@@ -1,6 +1,6 @@
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { StartupLoading } from '@visor/ui/ui';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { StartupLoading } from '@visor/ui/feedback/ui';
 import { useState } from 'react';
 import type { FC } from 'react';
 

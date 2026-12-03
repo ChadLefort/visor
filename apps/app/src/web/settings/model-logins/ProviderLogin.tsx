@@ -1,10 +1,10 @@
 import type { ModelLoginState } from '@visor/shared/setup';
 import { errorText } from '@visor/ui/api';
-import { Button, IconButton, Input } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { MascotMark } from '@visor/ui/MascotMark';
-import { PasswordInput } from '@visor/ui/PasswordField';
-import { copyText } from '@visor/ui/useCopy';
+import { Button, IconButton, Input } from '@visor/ui/controls/controls';
+import { copyText } from '@visor/ui/controls/useCopy';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { PasswordInput } from '@visor/ui/forms/PasswordField';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { CircleCheck, Copy, ExternalLink, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

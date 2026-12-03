@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings';
+import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
 import * as z from 'zod/mini';
 
 import { useOptimisticChanges, usePendingChanges } from '~/web/shared/useOptimisticChanges';

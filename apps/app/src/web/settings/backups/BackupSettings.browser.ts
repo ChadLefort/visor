@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import type { BackupsView } from '@visor/shared/backups';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import type { BackupsView } from '@visor/shared/profile/backups';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { openSettingsLayout } from '../settings-layout.fixture';
 

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 // Animations, computed colors and reduced motion need a real browser; Activity.test.tsx covers the
 // states.

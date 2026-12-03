@@ -6,7 +6,7 @@ import { defineTool } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { int, obj, opt, str } from '@earendil-works/pi-schema';
 import type { GrepMatch } from '@ff-labs/fff-bun';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { hiddenBy } from '~/server/sandbox/rules';
 import type { SandboxRule } from '~/server/sandbox/rules';

@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { InstanceOnlineSchema, InstanceStatusSchema } from '@visor/shared/instances';
-import type { Instance } from '@visor/shared/instances';
-import { isSafeNext, LinkedNowSchema, LinkSignInSchema } from '@visor/shared/link';
+import { InstanceOnlineSchema, InstanceStatusSchema } from '@visor/shared/link/instances';
+import type { Instance } from '@visor/shared/link/instances';
+import { isSafeNext, LinkedNowSchema, LinkSignInSchema } from '@visor/shared/link/link';
+import { settingsPage } from '@visor/shared/navigation/web-shell';
 import { isLoopbackHost } from '@visor/shared/network';
-import { settingsPage } from '@visor/shared/web-shell';
 import { post, request } from '@visor/ui/api';
 import { useEffect } from 'react';
 import * as z from 'zod/mini';

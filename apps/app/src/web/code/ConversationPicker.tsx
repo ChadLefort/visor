@@ -1,4 +1,4 @@
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { Check, ChevronDown, MessageSquarePlus } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

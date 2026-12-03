@@ -1,7 +1,7 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { WorkspaceRuntime } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import { useState } from 'react';
 
 import { conversations, keyed } from '~/web/data/conversations';

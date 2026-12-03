@@ -1,6 +1,6 @@
 import { errorText } from '@visor/ui/api';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Input } from '@visor/ui/controls';
+import { Input } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { FilePlus, FolderInput, FolderPlus } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';

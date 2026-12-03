@@ -3,8 +3,8 @@ import {
   COMMIT_RESOLVE_LIMIT,
   COMMIT_RESOLVE_PATH,
   GitResolvedSchema,
-} from '@visor/shared/commit-ids';
-import type { GitResolvedCommit } from '@visor/shared/commit-ids';
+} from '@visor/shared/git/commit-ids';
+import type { GitResolvedCommit } from '@visor/shared/git/commit-ids';
 import { post } from '@visor/ui/api';
 
 type Waiting = { resolve: (commit: GitResolvedCommit) => void; reject: (error: unknown) => void };

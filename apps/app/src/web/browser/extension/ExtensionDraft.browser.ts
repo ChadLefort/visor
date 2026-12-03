@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { backendCaughtUp } from '@visor/testing/browser.fixture';
+import { backendCaughtUp } from '@visor/testing/browser/browser.fixture';
 
 import { expect, test } from './extension-draft-page.fixture';
 import { extensionPick } from './extension-draft.fixture';

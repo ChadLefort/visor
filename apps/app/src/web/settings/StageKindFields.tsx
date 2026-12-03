@@ -1,6 +1,6 @@
 import { useSelector } from '@tanstack/react-form';
-import { Button, Segment } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { Button, Segment } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import {

@@ -1,7 +1,7 @@
 // It proves CodeMirror's virtual viewport, wrapping, selection and scrolling.
 import type { Page } from '@playwright/test';
-import { moveTouches } from '@visor/testing/browser-touch.fixture';
-import { expect, test } from '@visor/testing/browser.fixture';
+import { moveTouches } from '@visor/testing/browser/browser-touch.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 const holds = (page: Page, expression: string) =>
   expect.poll(() => page.evaluate(expression)).toBe(true);

@@ -1,5 +1,5 @@
-import { cardBox } from '@visor/shared/frame-cards';
-import type { CardSize } from '@visor/shared/frame-cards';
+import { cardBox } from '@visor/shared/frame/frame-cards';
+import type { CardSize } from '@visor/shared/frame/frame-cards';
 
 export const DIAL = { width: 200, height: 181, cx: 100, cy: 100, r: 80 } as const;
 

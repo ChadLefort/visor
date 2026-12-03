@@ -1,7 +1,7 @@
 import { lstat } from 'node:fs/promises';
 
 import { isMissing } from '@visor/shared/fs-errors';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 
 import { openOwnedStore } from '~/server/database/owned-store';
 import { createSettingsRepository } from '~/server/settings/repository';

@@ -1,6 +1,6 @@
 # RadioGroup
 
-Storybook: [`packages/ui/src/controls.RadioGroup.stories.tsx`](../../../../packages/ui/src/controls.RadioGroup.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/controls/controls.RadioGroup.stories.tsx`](../../../../packages/ui/src/controls/controls.RadioGroup.stories.tsx) (`bun run storybook`).
 
 A vertical list of mutually exclusive choices, one option per row.
 

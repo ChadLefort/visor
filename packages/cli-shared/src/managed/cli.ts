@@ -1,8 +1,8 @@
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 
-import { ManagedRequests as COMMANDS, ManagedResults } from '@visor/shared/managed-protocol';
-import type { ManagedCommand as Command } from '@visor/shared/managed-protocol';
+import { ManagedRequests as COMMANDS, ManagedResults } from '@visor/shared/cli/managed-protocol';
+import type { ManagedCommand as Command } from '@visor/shared/cli/managed-protocol';
 import { ownKey } from '@visor/shared/object-keys';
 import * as z from 'zod/mini';
 

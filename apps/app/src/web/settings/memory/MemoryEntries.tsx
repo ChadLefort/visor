@@ -1,7 +1,7 @@
-import { isFlagged } from '@visor/shared/memory';
-import type { MemoryEntry, MemorySummary } from '@visor/shared/memory';
-import { Button } from '@visor/ui/controls';
-import { toast } from '@visor/ui/toast';
+import { isFlagged } from '@visor/shared/agents/memory';
+import type { MemoryEntry, MemorySummary } from '@visor/shared/agents/memory';
+import { Button } from '@visor/ui/controls/controls';
+import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Check, Plus, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef } from 'react';

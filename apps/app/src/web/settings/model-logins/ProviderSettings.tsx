@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Loading } from '@visor/ui/ui';
+import { Loading } from '@visor/ui/feedback/ui';
 import type { FC } from 'react';
 
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';

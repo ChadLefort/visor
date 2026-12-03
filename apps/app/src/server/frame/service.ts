@@ -1,7 +1,10 @@
 import { getLogger } from '@logtape/logtape';
-import { ARCHIVED_KEYS_MAX } from '@visor/shared/archive';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { FRAME_ALBUMS_MAX, FRAME_LIMITS, FRAME_RECENT_PHOTOS_NAME } from '@visor/shared/frame';
+import { ARCHIVED_KEYS_MAX } from '@visor/shared/chats/archive';
+import {
+  FRAME_ALBUMS_MAX,
+  FRAME_LIMITS,
+  FRAME_RECENT_PHOTOS_NAME,
+} from '@visor/shared/frame/frame';
 import type {
   FrameAlbum,
   FrameBrightness,
@@ -22,20 +25,21 @@ import type {
   FrameTheme,
   FrameVoice,
   FrameWeather,
-} from '@visor/shared/frame';
-import type { FrameAuthorities } from '@visor/shared/frame-authorities';
-import type { FrameCameraChange, FrameRing } from '@visor/shared/frame-camera';
+} from '@visor/shared/frame/frame';
+import type { FrameAuthorities } from '@visor/shared/frame/frame-authorities';
+import type { FrameCameraChange, FrameRing } from '@visor/shared/frame/frame-camera';
 import type {
   FrameMediaQueue,
   FrameSensorDays,
   FrameSensorHistory,
-} from '@visor/shared/frame-devices';
-import type { FrameIconName } from '@visor/shared/frame-icons';
-import { NO_FRAME_SERVERS } from '@visor/shared/frame-servers';
-import type { FrameServers } from '@visor/shared/frame-servers';
-import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/shared/frame-vacuum';
-import type { LinkedNow, LinkMember } from '@visor/shared/link';
-import { dayOf, dayStart } from '@visor/shared/needs-you-calendar';
+} from '@visor/shared/frame/frame-devices';
+import type { FrameIconName } from '@visor/shared/frame/frame-icons';
+import { NO_FRAME_SERVERS } from '@visor/shared/frame/frame-servers';
+import type { FrameServers } from '@visor/shared/frame/frame-servers';
+import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/shared/frame/frame-vacuum';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { LinkedNow, LinkMember } from '@visor/shared/link/link';
+import { dayOf, dayStart } from '@visor/shared/needs-you/needs-you-calendar';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import type { Message, Ticket } from '@visor/shared/types';
 

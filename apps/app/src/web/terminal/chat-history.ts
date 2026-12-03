@@ -1,5 +1,5 @@
-import { TERMINAL_CHAT_LIMITS } from '@visor/shared/terminal-chat';
-import type { TerminalChatSnapshot } from '@visor/shared/terminal-chat';
+import { TERMINAL_CHAT_LIMITS } from '@visor/shared/terminal/terminal-chat';
+import type { TerminalChatSnapshot } from '@visor/shared/terminal/terminal-chat';
 import { useState } from 'react';
 
 type ChatHistory = Pick<TerminalChatSnapshot, 'sessionId' | 'agentId' | 'messages'>;

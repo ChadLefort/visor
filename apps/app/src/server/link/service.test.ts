@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'bun:test';
 
-import type { FrameChat } from '@visor/shared/frame';
+import type { FrameChat } from '@visor/shared/frame/frame';
 import {
   LINK_ACCEPT_PATH,
   LINK_BACKEND_PATH,
@@ -10,11 +10,15 @@ import {
   LINK_NOW_PATH,
   LINK_SYNC_PATH,
   LINK_VERSION,
-} from '@visor/shared/link';
-import type { LinkedItem, LinkMember } from '@visor/shared/link';
-import type { NeedsYouItem } from '@visor/shared/needs-you';
-import { PUSH_CLEARED_PATH, PUSH_DESK_PATH, PUSH_DESKTOP_PATH } from '@visor/shared/push';
-import type { PushDesk } from '@visor/shared/push';
+} from '@visor/shared/link/link';
+import type { LinkedItem, LinkMember } from '@visor/shared/link/link';
+import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
+import {
+  PUSH_CLEARED_PATH,
+  PUSH_DESK_PATH,
+  PUSH_DESKTOP_PATH,
+} from '@visor/shared/notifications/push';
+import type { PushDesk } from '@visor/shared/notifications/push';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { createLocalFixture } from '~/server/auth/local.fixture';

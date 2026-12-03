@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { TerminalChatHarness, TerminalChatModel } from '@visor/shared/terminal-chat';
+import type { TerminalChatHarness, TerminalChatModel } from '@visor/shared/terminal/terminal-chat';
 import { LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

@@ -1,6 +1,6 @@
+import { CommentChangeSchema } from '@visor/shared/chats/conversation';
+import type { CommentChange } from '@visor/shared/chats/conversation';
 import { commentIdsIn } from '@visor/shared/code/comment-ids';
-import { CommentChangeSchema } from '@visor/shared/conversation';
-import type { CommentChange } from '@visor/shared/conversation';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
 import type { StoredItem } from './documents';

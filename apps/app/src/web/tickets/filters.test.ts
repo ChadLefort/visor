@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import type { Dashboard } from '@visor/shared/dashboard';
-import { priorityItems } from '@visor/shared/priority';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { priorityItems } from '@visor/shared/needs-you/priority';
 import type { Ticket } from '@visor/shared/types';
 
 import { sidebarItems, TICKET_FILTERS } from './filters';

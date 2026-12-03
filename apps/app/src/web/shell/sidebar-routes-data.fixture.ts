@@ -1,7 +1,7 @@
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { GithubPull, GithubPulls } from '@visor/shared/github';
-import type { JiraIssue } from '@visor/shared/jira-panel';
-import { LinkedNowSchema } from '@visor/shared/link';
+import type { GithubPull, GithubPulls } from '@visor/shared/github/github';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { JiraIssue } from '@visor/shared/jira/jira-panel';
+import { LinkedNowSchema } from '@visor/shared/link/link';
 import type { Ticket } from '@visor/shared/types';
 import * as z from 'zod/mini';
 

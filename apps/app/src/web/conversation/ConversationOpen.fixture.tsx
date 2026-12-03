@@ -12,9 +12,9 @@ import {
   useRouterState,
 } from '@tanstack/react-router';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';

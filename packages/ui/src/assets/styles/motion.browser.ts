@@ -1,4 +1,4 @@
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 test('a click beside the page lands while the page fades in', async ({ page, openFixture }) => {
   await openFixture(new URL('./motion.fixture.tsx', import.meta.url));

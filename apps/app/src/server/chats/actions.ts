@@ -1,14 +1,14 @@
 import { getLogger } from '@logtape/logtape';
-import { chatTickets, MAX_CHAT_LINKS, NewChatSchema } from '@visor/shared/chats';
-import type { ItemLinks, NewChatInput } from '@visor/shared/chats';
-import type { HandOff } from '@visor/shared/hand-offs';
-import type { MentionInstance } from '@visor/shared/mentions';
-import { PlanningSourceSchema } from '@visor/shared/planning';
+import { chatTickets, MAX_CHAT_LINKS, NewChatSchema } from '@visor/shared/chats/chats';
+import type { ItemLinks, NewChatInput } from '@visor/shared/chats/chats';
+import type { HandOff } from '@visor/shared/chats/hand-offs';
+import type { MentionInstance } from '@visor/shared/composer/mentions';
+import { agentMentionNote } from '@visor/shared/composer/send-notes';
+import type { SendNote } from '@visor/shared/composer/send-notes';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
-import { agentMentionNote } from '@visor/shared/send-notes';
-import type { SendNote } from '@visor/shared/send-notes';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
+import { PlanningSourceSchema } from '@visor/shared/todos/planning';
 import type { ChatOrigin, Ticket } from '@visor/shared/types';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';

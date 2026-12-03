@@ -1,7 +1,7 @@
 import { readFile, realpath } from 'node:fs/promises';
 
-import { AGENT_MCP_SERVER } from '@visor/shared/agent-mcp';
 import { isMissing } from '@visor/shared/fs-errors';
+import { AGENT_MCP_SERVER } from '@visor/shared/tools/agent-mcp';
 import { applyEdits, modify, parse } from 'jsonc-parser';
 import type { ParseError } from 'jsonc-parser';
 import * as z from 'zod';

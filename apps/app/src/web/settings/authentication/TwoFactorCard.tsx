@@ -4,15 +4,15 @@ import {
   CurrentPasswordSchema,
   TOTP_CODE_LENGTH,
   TwoFactorVerifyTotpSchema,
-} from '@visor/shared/auth';
-import type { TwoFactorSetupResponse } from '@visor/shared/auth';
+} from '@visor/shared/auth/auth';
+import type { TwoFactorSetupResponse } from '@visor/shared/auth/auth';
 import { errorText } from '@visor/ui/api';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button, Input } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { draftForm, onDraftSubmit, resetDraft, submitDraft } from '@visor/ui/form';
-import { PasswordField } from '@visor/ui/PasswordField';
-import { useCopy } from '@visor/ui/useCopy';
+import { Button, Input } from '@visor/ui/controls/controls';
+import { useCopy } from '@visor/ui/controls/useCopy';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { draftForm, onDraftSubmit, resetDraft, submitDraft } from '@visor/ui/forms/form';
+import { PasswordField } from '@visor/ui/forms/PasswordField';
 import { Check, Copy, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

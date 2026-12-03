@@ -10,11 +10,11 @@ import {
   keysOf,
   MAX_CHORDS,
   parseKeybindings,
-} from '@visor/shared/keybindings';
-import type { Chord, KeyAction, Keybindings, KeyGroup } from '@visor/shared/keybindings';
+} from '@visor/shared/navigation/keybindings';
+import type { Chord, KeyAction, Keybindings, KeyGroup } from '@visor/shared/navigation/keybindings';
+import { offActions, sidebarLayout } from '@visor/shared/navigation/views';
 import { objectKeys } from '@visor/shared/object-keys';
-import { offActions, sidebarLayout } from '@visor/shared/views';
-import { Button, IconButton, Input } from '@visor/ui/controls';
+import { Button, IconButton, Input } from '@visor/ui/controls/controls';
 import { isMac, pressedChord } from '@visor/ui/keys/keymap';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { KeyGroupIcon } from '@visor/ui/vim/KeyGroupIcon';

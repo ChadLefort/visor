@@ -1,5 +1,5 @@
-import { FRAME_LIMITS, FRAME_RECENT_PHOTOS } from '@visor/shared/frame';
-import type { FrameAlbum } from '@visor/shared/frame';
+import { FRAME_LIMITS, FRAME_RECENT_PHOTOS } from '@visor/shared/frame/frame';
+import type { FrameAlbum } from '@visor/shared/frame/frame';
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 

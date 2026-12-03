@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 // Stays in a browser: it checks the timeline's scroll position as content grows, folds and the
 // reader scrolls.

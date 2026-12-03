@@ -1,6 +1,6 @@
 import { hc } from 'hono/client';
 
-import type { ConversationsApp } from '~/server/api';
+import type { ConversationsApp } from '~/server/api/api';
 
 export const conversations = hc<ConversationsApp>('/api');
 

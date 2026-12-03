@@ -4,13 +4,13 @@ import { dirname, join, resolve } from 'node:path';
 
 import { defineExtension, section } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import {
   INSTRUCTIONS_LIMIT,
   INSTRUCTIONS_NAMES,
   InstructionsChangeSchema,
-} from '@visor/shared/instructions';
-import type { InstructionsFile, InstructionsName } from '@visor/shared/instructions';
+} from '@visor/shared/agents/instructions';
+import type { InstructionsFile, InstructionsName } from '@visor/shared/agents/instructions';
+import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 
 const logger = getLogger(['visor', 'instructions']);

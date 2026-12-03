@@ -17,7 +17,7 @@ import {
   LINK_RUN_PATH,
   LINK_SYNC_PATH,
   LINK_TODO_PATH,
-} from '@visor/shared/link';
+} from '@visor/shared/link/link';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 

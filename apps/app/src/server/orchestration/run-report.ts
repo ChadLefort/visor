@@ -1,13 +1,13 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineTask } from '@earendil-works/pi-durable';
 import type { Conversation, Tx } from '@earendil-works/pi-durable';
-import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
-import { canCarryOn, runWaitingWords } from '@visor/shared/orchestration';
+import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { RequestError } from '@visor/shared/responses';
 import { hasStages } from '@visor/shared/types';
 import type { LinkedWaiting, Message, RunState, TicketState } from '@visor/shared/types';
-import { fallbackStageName, findStage } from '@visor/shared/workflow-config';
-import type { WorkflowOf } from '@visor/shared/workflow-config';
+import { canCarryOn, runWaitingWords } from '@visor/shared/workflow/orchestration';
+import { fallbackStageName, findStage } from '@visor/shared/workflow/workflow-config';
+import type { WorkflowOf } from '@visor/shared/workflow/workflow-config';
 
 import { clip } from '~/server/chats/text';
 import { lastAssistantText, pendingQuestion } from '~/server/chats/turn-end';

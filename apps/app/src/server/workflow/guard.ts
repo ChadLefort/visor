@@ -1,9 +1,9 @@
 import { defineExtension, hook, ToolTask } from '@earendil-works/pi-durable';
 import type { ToolHookCall } from '@earendil-works/pi-durable';
-import { TOOL_NAMES, toolInfo } from '@visor/shared/tool-catalog';
+import { TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
 import { hasStages, isChat, needsOwnerDecision, supportsRepository } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
-import type { WorkflowConfig } from '@visor/shared/workflow-config';
+import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 import {
   JIRA_ASK,
   jiraHandoff,
@@ -12,7 +12,7 @@ import {
   pushHoldRefusal,
   stageRefusal,
   WORKFLOW_RESTRICTIONS,
-} from '@visor/shared/workflow-policy';
+} from '@visor/shared/workflow/workflow-policy';
 
 import { councilMemberRule, ownWorktree } from '~/server/council/access';
 import type { MemberRule } from '~/server/council/access';

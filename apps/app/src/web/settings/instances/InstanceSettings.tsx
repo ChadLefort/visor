@@ -1,6 +1,6 @@
-import { MAX_INSTANCES } from '@visor/shared/instances';
-import type { Instance } from '@visor/shared/instances';
-import { Button, IconButton, Input } from '@visor/ui/controls';
+import { MAX_INSTANCES } from '@visor/shared/link/instances';
+import type { Instance } from '@visor/shared/link/instances';
+import { Button, IconButton, Input } from '@visor/ui/controls/controls';
 import { Plus, X } from 'lucide-react';
 import type { FC } from 'react';
 import { Label, Text, TextField } from 'react-aria-components';

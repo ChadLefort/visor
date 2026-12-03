@@ -1,10 +1,10 @@
 import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { DEFAULT_MCP_TIER, MCP_TIER_INFO } from '@visor/shared/agent-mcp';
-import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
+import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
 import { docsUrl } from '@visor/shared/site';
-import { MCP_TIERS } from '@visor/shared/tool-catalog';
+import { DEFAULT_MCP_TIER, MCP_TIER_INFO } from '@visor/shared/tools/agent-mcp';
+import { MCP_TIERS } from '@visor/shared/tools/tool-catalog';
 
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { formatInstancesReport } from '~/server/instances/check-report';

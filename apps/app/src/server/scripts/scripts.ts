@@ -4,9 +4,9 @@ import { readdir } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { parseEnv } from 'node:util';
 
-import { SCRIPT_TIMEOUT_MINUTES } from '@visor/shared/crons';
+import { SCRIPT_TIMEOUT_MINUTES } from '@visor/shared/crons/crons';
 
-import { killWithGrace, signalGroup } from '~/lib/process-termination.server';
+import { killWithGrace, signalGroup } from '~/lib/processes/process-termination.server';
 
 const OUTPUT_LIMIT = 64_000;
 const TIMEOUT_MS = SCRIPT_TIMEOUT_MINUTES * 60_000;

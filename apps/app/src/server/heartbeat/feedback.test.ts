@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import type { GithubPull, GithubPullDetail, GithubThread } from '@visor/shared/github';
+import type { GithubPull, GithubPullDetail, GithubThread } from '@visor/shared/github/github';
 import type { Ticket } from '@visor/shared/types';
 
 import { feedbackSignals } from './feedback';

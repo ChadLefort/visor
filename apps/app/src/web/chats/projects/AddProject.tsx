@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { MAX_PROJECTS_AT_ONCE } from '@visor/shared/projects';
-import type { FoundRepository } from '@visor/shared/repositories';
+import { MAX_PROJECTS_AT_ONCE } from '@visor/shared/projects/projects';
+import type { FoundRepository } from '@visor/shared/projects/repositories';
 import type { Project } from '@visor/shared/types';
 import { call, errorText } from '@visor/ui/api';
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
-import { Loading } from '@visor/ui/ui';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { Loading } from '@visor/ui/feedback/ui';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { Check, FolderGit2, FolderPlus, FolderSearch } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

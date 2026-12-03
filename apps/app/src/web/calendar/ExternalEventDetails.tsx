@@ -1,8 +1,11 @@
 import { parseAbsolute, parseDate, toCalendarDateTime } from '@internationalized/date';
-import type { Reminder } from '@visor/shared/calendar';
-import type { GoogleCalendarEvent, HomeCalendarEvent } from '@visor/shared/calendar-sources';
-import { IconButton, Modal } from '@visor/ui/controls';
-import { PropertyChips } from '@visor/ui/PropertyChip';
+import type { Reminder } from '@visor/shared/calendar/calendar';
+import type {
+  GoogleCalendarEvent,
+  HomeCalendarEvent,
+} from '@visor/shared/calendar/calendar-sources';
+import { IconButton, Modal } from '@visor/ui/controls/controls';
+import { PropertyChips } from '@visor/ui/controls/PropertyChip';
 import { CalendarDays, ExternalLink, MapPin, X } from 'lucide-react';
 import type { FC } from 'react';
 import { Dialog, Heading, Link, ModalOverlay } from 'react-aria-components';
@@ -20,7 +23,7 @@ import { useExternalReminder } from './hooks';
 import { ReminderChip } from './ReminderChip';
 import { richTextPlain } from './rich-text';
 import { SafeRichText } from './SafeRichText';
-import '@visor/ui/assets/form-modal.css';
+import '@visor/ui/dialogs/assets/form-modal.css';
 import '~/web/planning/assets/planning.css';
 
 type ExternalEvent = HomeCalendarEvent | GoogleCalendarEvent;

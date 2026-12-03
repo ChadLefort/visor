@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { GitAction } from '@visor/shared/git';
+import type { GitAction } from '@visor/shared/git/git';
 
 import {
   commitIn,

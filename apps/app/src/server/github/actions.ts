@@ -3,7 +3,7 @@ import {
   ACTION_RUN_FIELDS,
   parseActionJobsPage,
   parseActionRun,
-} from '@visor/shared/github';
+} from '@visor/shared/github/github';
 import * as z from 'zod/mini';
 
 const RunsSchema = z.catch(z.array(z.unknown()), []);

@@ -1,5 +1,5 @@
-import { ArchivedQuerySchema, ExistQuerySchema } from '@visor/shared/archive';
-import type { ArchivedPage, ArchivedQuery } from '@visor/shared/archive';
+import { ArchivedQuerySchema, ExistQuerySchema } from '@visor/shared/chats/archive';
+import type { ArchivedPage, ArchivedQuery } from '@visor/shared/chats/archive';
 import { Hono } from 'hono';
 
 import { parsedBody, queryOf } from '~/lib/http/middleware.server';

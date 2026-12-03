@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { screen } from '@testing-library/react';
-import type { NeedsYouItem } from '@visor/shared/needs-you';
+import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { GridList } from 'react-aria-components';
 
 import { NeedsYouCard } from '~/web/home/NeedsYouCard';

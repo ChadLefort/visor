@@ -1,6 +1,6 @@
 import { lstat, open, realpath } from 'node:fs/promises';
 
-import { contains } from '@visor/shared/paths.node';
+import { contains } from '@visor/shared/profile/paths.node';
 
 export const DEFAULT_MAX_BYTES = 16 * 1024 * 1024;
 

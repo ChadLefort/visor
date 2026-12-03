@@ -5,12 +5,12 @@ import {
   ExtensionControlRefusedError,
   ExtensionControlResultSchema,
   MAX_CONTROL_GRANTS,
-} from '@visor/shared/browser-extension-control';
+} from '@visor/shared/browser/browser-extension-control';
 import type {
   ExtensionControlAction,
   ExtensionControlOutput,
   ExtensionControlTab,
-} from '@visor/shared/browser-extension-control';
+} from '@visor/shared/browser/browser-extension-control';
 
 type Pending = {
   id: string;

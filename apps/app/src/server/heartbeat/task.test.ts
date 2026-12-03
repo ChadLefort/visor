@@ -8,7 +8,7 @@ import {
   Harness,
   MemoryStorage,
 } from '@earendil-works/pi-durable';
-import { defaultHeartbeat } from '@visor/shared/heartbeat';
+import { defaultHeartbeat } from '@visor/shared/crons/heartbeat';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { HeartbeatDoc } from './documents';

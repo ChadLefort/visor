@@ -8,7 +8,7 @@ import {
   toCalendarDateTime,
   toZoned,
 } from '@internationalized/date';
-import type { Todo, TodoInput } from '@visor/shared/todo-list';
+import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 
 const LOCALE = new Intl.DateTimeFormat().resolvedOptions().locale;
 

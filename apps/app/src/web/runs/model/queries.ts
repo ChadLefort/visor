@@ -1,8 +1,12 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import type { Session } from '@visor/shared/auth';
-import { ModelCatalogSchema } from '@visor/shared/conversation';
-import type { AgentStatus, ConversationSnapshot, ModelCatalog } from '@visor/shared/conversation';
+import type { Session } from '@visor/shared/auth/auth';
+import { ModelCatalogSchema } from '@visor/shared/chats/conversation';
+import type {
+  AgentStatus,
+  ConversationSnapshot,
+  ModelCatalog,
+} from '@visor/shared/chats/conversation';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import { settingsForModel } from '@visor/shared/models/model-settings';
 import { selectModelUsage } from '@visor/shared/models/provider-usage';

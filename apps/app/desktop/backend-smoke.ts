@@ -2,7 +2,11 @@ import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { constants } from 'node:os';
 import { join } from 'node:path';
 
-import { bundleLayout, DESKTOP_RUNTIME, desktopPlatform } from '@visor/shared/desktop-runtime';
+import {
+  bundleLayout,
+  DESKTOP_RUNTIME,
+  desktopPlatform,
+} from '@visor/shared/build/desktop-runtime';
 
 import { freePort } from '../src/lib/ports.server';
 import { capture } from '../src/server/processes/capture';

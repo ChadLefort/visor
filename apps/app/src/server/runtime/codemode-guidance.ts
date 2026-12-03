@@ -1,5 +1,5 @@
 import { defineExtension, section } from '@earendil-works/pi-durable';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
 // The Pi coding agent's rule for code mode, which Pi Durable's copy leaves out, with the cases
 // models pass over most.

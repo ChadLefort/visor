@@ -1,4 +1,4 @@
-import type { FrameVoice } from '@visor/shared/frame';
+import type { FrameVoice } from '@visor/shared/frame/frame';
 import type { CSSProperties } from 'react';
 
 import { usePanelLook } from '../idle/panel';

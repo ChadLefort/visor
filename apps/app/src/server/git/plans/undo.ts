@@ -1,4 +1,4 @@
-import type { GitActionResult } from '@visor/shared/git';
+import type { GitActionResult } from '@visor/shared/git/git';
 
 import { deletedRef, tag } from '../reflog';
 import type { UndoEntry } from '../reflog';

@@ -1,8 +1,8 @@
-import { relinkedTickets } from '@visor/shared/chats';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
-import { ticketPulls } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { PULL_REQUEST_URL } from '@visor/shared/github';
+import { relinkedTickets } from '@visor/shared/chats/chats';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { PULL_REQUEST_URL } from '@visor/shared/github/github';
+import { ticketPulls } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import * as z from 'zod/mini';

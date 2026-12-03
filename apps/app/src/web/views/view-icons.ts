@@ -1,5 +1,5 @@
-import type { ViewId } from '@visor/shared/views';
-import { GithubIcon, JiraIcon } from '@visor/ui/BrandIcons';
+import type { ViewId } from '@visor/shared/navigation/views';
+import { GithubIcon, JiraIcon } from '@visor/ui/marks/BrandIcons';
 import {
   Bot,
   CalendarDays,

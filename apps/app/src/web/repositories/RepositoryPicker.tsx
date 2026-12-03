@@ -1,5 +1,5 @@
-import { repositoryName } from '@visor/shared/project-groups';
-import { Button } from '@visor/ui/controls';
+import { repositoryName } from '@visor/shared/projects/project-groups';
+import { Button } from '@visor/ui/controls/controls';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import { Label, ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';

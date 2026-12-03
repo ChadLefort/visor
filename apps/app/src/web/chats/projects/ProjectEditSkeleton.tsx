@@ -1,6 +1,6 @@
-import { repositoryName } from '@visor/shared/project-groups';
-import { PROJECT_COLORS, PROJECT_ICONS } from '@visor/shared/projects';
-import { Bone, lineWidth, skeleton, wave } from '@visor/ui/Skeleton';
+import { repositoryName } from '@visor/shared/projects/project-groups';
+import { PROJECT_COLORS, PROJECT_ICONS } from '@visor/shared/projects/projects';
+import { Bone, lineWidth, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC, ReactNode } from 'react';
 
 import { projectStyle } from './project-style';

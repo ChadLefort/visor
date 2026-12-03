@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { GithubPullSchema } from '@visor/shared/github';
+import { GithubPullSchema } from '@visor/shared/github/github';
 import * as z from 'zod/mini';
 
 import cases from './stack-entries.fixtures.json';

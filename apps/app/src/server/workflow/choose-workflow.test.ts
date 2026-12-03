@@ -7,8 +7,8 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { JsonObject, TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
-import type { NamedWorkflow } from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
+import type { NamedWorkflow } from '@visor/shared/workflow/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';

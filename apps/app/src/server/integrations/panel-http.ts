@@ -1,5 +1,5 @@
 import { getLogger } from '@logtape/logtape';
-import { JIRA_KEY } from '@visor/shared/jira-panel';
+import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { ErrorHandler } from 'hono';
 import * as z from 'zod';

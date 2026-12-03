@@ -1,5 +1,5 @@
-import { chatHarnessForProgram, chatHarnessInfo } from '@visor/shared/terminal-chat';
-import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
+import { chatHarnessForProgram, chatHarnessInfo } from '@visor/shared/terminal/terminal-chat';
+import type { TerminalChatStatus } from '@visor/shared/terminal/terminal-harness';
 
 const SETTLE_MS = 300;
 

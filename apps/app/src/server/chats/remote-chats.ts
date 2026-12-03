@@ -1,9 +1,14 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
-import { LINK_CHATS_PATH, LinkedChatStatesSchema } from '@visor/shared/link';
-import type { LinkedChatState, LinkedReport, LinkMember, RemoteChat } from '@visor/shared/link';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { LINK_CHATS_PATH, LinkedChatStatesSchema } from '@visor/shared/link/link';
+import type {
+  LinkedChatState,
+  LinkedReport,
+  LinkMember,
+  RemoteChat,
+} from '@visor/shared/link/link';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import type { LinkedWaiting } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';

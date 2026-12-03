@@ -1,5 +1,5 @@
 import { redirect } from '@tanstack/react-router';
-import { MemoryIdSchema } from '@visor/shared/memory';
+import { MemoryIdSchema } from '@visor/shared/agents/memory';
 import { param } from '@visor/ui/search-params';
 import * as z from 'zod/mini';
 

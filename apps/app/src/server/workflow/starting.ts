@@ -1,5 +1,5 @@
-import type { SettingsValues } from '@visor/shared/settings';
-import { startingWorkflow, workflowChoices } from '@visor/shared/workflow-config';
+import type { SettingsValues } from '@visor/shared/settings/settings';
+import { startingWorkflow, workflowChoices } from '@visor/shared/workflow/workflow-config';
 
 export const workflowStart = (
   settings: Pick<SettingsValues, 'workflow' | 'workflows' | 'jiraWorkflows'>,

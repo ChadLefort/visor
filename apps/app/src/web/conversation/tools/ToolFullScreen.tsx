@@ -1,4 +1,4 @@
-import { IconButton, Modal } from '@visor/ui/controls';
+import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Maximize2, X } from 'lucide-react';
 import { useState } from 'react';

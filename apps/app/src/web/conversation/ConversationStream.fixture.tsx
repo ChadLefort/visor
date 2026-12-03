@@ -1,8 +1,8 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { ConversationSnapshotSchema } from '@visor/shared/conversation';
-import { splitChanges } from '@visor/shared/snapshot-patch';
-import type { HeldValue } from '@visor/shared/snapshot-patch';
+import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
+import { splitChanges } from '@visor/shared/streams/snapshot-patch';
+import type { HeldValue } from '@visor/shared/streams/snapshot-patch';
 
 import { openEventStream } from '~/web/data/event-stream';
 import { modelCatalogKey } from '~/web/data/query-keys';

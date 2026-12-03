@@ -1,7 +1,7 @@
-import { AuthenticationMetadataSchema } from '@visor/shared/auth';
-import type { AuthenticationMetadata, AuthenticationSource } from '@visor/shared/auth';
-import { Button } from '@visor/ui/controls';
-import { Bone } from '@visor/ui/Skeleton';
+import { AuthenticationMetadataSchema } from '@visor/shared/auth/auth';
+import type { AuthenticationMetadata, AuthenticationSource } from '@visor/shared/auth/auth';
+import { Button } from '@visor/ui/controls/controls';
+import { Bone } from '@visor/ui/feedback/Skeleton';
 import { ChevronRight } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';
 import type { FC } from 'react';

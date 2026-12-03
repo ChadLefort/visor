@@ -7,7 +7,7 @@ import { arr, obj, opt, str } from '@earendil-works/pi-schema';
 import { MAX_IMAGE_LENGTH } from '@visor/shared/images/attachments';
 import { imageType } from '@visor/shared/images/local-images';
 import { savedImageSentence } from '@visor/shared/images/saved-image';
-import { TOOL_NAMES, toolRegistration } from '@visor/shared/tool-catalog';
+import { TOOL_NAMES, toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import type { SandboxRule } from '~/server/sandbox/rules';
 import { conversationEnvironment } from '~/server/sandbox/tools';

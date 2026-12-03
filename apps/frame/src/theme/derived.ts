@@ -1,4 +1,4 @@
-import { FRAME_WEATHER_COLORS as WEATHER_COLORS } from '@visor/shared/frame-weather-colors';
+import { FRAME_WEATHER_COLORS as WEATHER_COLORS } from '@visor/shared/frame/frame-weather-colors';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 

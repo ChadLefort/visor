@@ -1,14 +1,14 @@
 import { hostname as machineName } from 'node:os';
 
+import { WorkflowControlError } from '@visor/shared/responses';
 import {
   localLabel,
   networkHostname,
   SHORT_NAME,
   SHORT_NAME_MAX,
   shortNameFrom,
-} from '@visor/shared/network-names';
-import { WorkflowControlError } from '@visor/shared/responses';
-import type { NameCheck } from '@visor/shared/sharing';
+} from '@visor/shared/sharing/network-names';
+import type { NameCheck } from '@visor/shared/sharing/sharing';
 
 import type { Mdns } from './mdns';
 

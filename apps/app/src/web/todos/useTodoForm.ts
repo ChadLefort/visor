@@ -1,6 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import type { Todo } from '@visor/shared/todo-list';
-import { draftForm, draftProblem } from '@visor/ui/form';
+import type { Todo } from '@visor/shared/todos/todo-list';
+import { draftForm, draftProblem } from '@visor/ui/forms/form';
 import { useState } from 'react';
 
 import { useConversationsWith } from '~/web/archive/archive';

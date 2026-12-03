@@ -1,7 +1,7 @@
 import { Markdown as MarkdownRenderer } from '@tanstack/markdown/react';
-import { ticketDescription } from '@visor/shared/ticket-description';
-import { IconButton } from '@visor/ui/controls';
-import { useCopy } from '@visor/ui/useCopy';
+import { ticketDescription } from '@visor/shared/jira/ticket-description';
+import { IconButton } from '@visor/ui/controls/controls';
+import { useCopy } from '@visor/ui/controls/useCopy';
 import { Clipboard, ClipboardCheck } from 'lucide-react';
 import type * as React from 'react';
 import { Children, createElement, useContext } from 'react';

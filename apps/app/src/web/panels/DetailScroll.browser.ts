@@ -1,8 +1,8 @@
 // It proves where detail pages scroll and what keeps focus, on phones and desktop, around
 // CodeMirror's comment box.
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod';
 
 import { scrollIssue, scrollPull } from './detail-scroll-data.fixture';

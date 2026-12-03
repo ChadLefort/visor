@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import type { FrameRing } from '@visor/shared/frame-camera';
+import type { FrameRing } from '@visor/shared/frame/frame-camera';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { changeHeard, FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';

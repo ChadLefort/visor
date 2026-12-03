@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { Conversation, TaskId, Tx } from '@earendil-works/pi-durable';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { hasStages } from '@visor/shared/types';
-import { findStage, workflowLookup } from '@visor/shared/workflow-config';
+import { findStage, workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import { durableId } from '~/server/runtime/durable-ids';
 import { ItemDoc, requireItem } from '~/server/workflow/documents';

@@ -15,7 +15,7 @@ import {
   createWriteTool,
 } from '@earendil-works/pi-durable/tools';
 import type { BashExecution, ImageProcessor } from '@earendil-works/pi-durable/tools';
-import { contains } from '@visor/shared/paths.node';
+import { contains } from '@visor/shared/profile/paths.node';
 import * as z from 'zod/mini';
 
 import { memoPromise } from '~/server/cache/promises';

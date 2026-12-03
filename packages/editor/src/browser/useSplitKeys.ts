@@ -1,4 +1,4 @@
-import type { KeyAction } from '@visor/shared/keybindings';
+import type { KeyAction } from '@visor/shared/navigation/keybindings';
 import { objectKeys } from '@visor/shared/object-keys';
 import { runCommand } from '@visor/ui/commands/registry';
 import { createKeyReader, matchesAction } from '@visor/ui/keys/keymap';

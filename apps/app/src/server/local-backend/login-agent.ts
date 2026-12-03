@@ -3,7 +3,7 @@ import { mkdir, rm, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
 import type { BackgroundStatus } from '@visor/shared/background';
-import { BUNDLE_ID, DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
+import { BUNDLE_ID, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 

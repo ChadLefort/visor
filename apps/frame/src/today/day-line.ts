@@ -1,4 +1,4 @@
-import type { FrameToday } from '@visor/shared/frame';
+import type { FrameToday } from '@visor/shared/frame/frame';
 
 import { hourText } from '../weather/forecast';
 import { todaysEvents } from './agenda';

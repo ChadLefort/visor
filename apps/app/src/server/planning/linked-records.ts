@@ -1,8 +1,8 @@
 import type { Tx } from '@earendil-works/pi-durable';
-import { CALENDAR_EVENT_ID, CalendarEventSchema } from '@visor/shared/calendar';
-import { TODO_ID, TodoSchema } from '@visor/shared/todo-list';
-import type { Todo } from '@visor/shared/todo-list';
-import { sameWords } from '@visor/shared/todo-start';
+import { CALENDAR_EVENT_ID, CalendarEventSchema } from '@visor/shared/calendar/calendar';
+import { TODO_ID, TodoSchema } from '@visor/shared/todos/todo-list';
+import type { Todo } from '@visor/shared/todos/todo-list';
+import { sameWords } from '@visor/shared/todos/todo-start';
 import { ObjectOrEmptySchema } from '@visor/shared/wire';
 import type * as z from 'zod/mini';
 

@@ -1,7 +1,7 @@
+import { formatSize, MAX_UPLOADS } from '@visor/shared/composer/uploads';
+import type { UploadedFile } from '@visor/shared/composer/uploads';
 import { IMAGE_TYPES, MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import { formatSize, MAX_UPLOADS } from '@visor/shared/uploads';
-import type { UploadedFile } from '@visor/shared/uploads';
 import { useState } from 'react';
 import type { Dispatch, DragEvent, SetStateAction } from 'react';
 

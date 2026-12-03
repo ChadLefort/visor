@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { DeployEvent } from '@visor/shared/deploy';
+import type { DeployEvent } from '@visor/shared/cli/deploy';
 
 import { createDeploy, DeployError, deployJson } from './deploy';
 import type { DeployJson } from './deploy';

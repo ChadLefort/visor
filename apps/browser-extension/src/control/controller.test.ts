@@ -1,6 +1,9 @@
 import { afterEach, expect, setSystemTime, test, vi } from 'bun:test';
 
-import { CONTROL_COMMAND_MS, CONTROL_POLL_MS } from '@visor/shared/browser-extension-control';
+import {
+  CONTROL_COMMAND_MS,
+  CONTROL_POLL_MS,
+} from '@visor/shared/browser/browser-extension-control';
 
 import { screenshotFixture } from '../capture/crop.fixture';
 import { createWorker } from '../worker';

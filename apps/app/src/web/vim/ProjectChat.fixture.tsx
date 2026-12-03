@@ -6,9 +6,9 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import type { AgentStatus } from '@visor/shared/conversation';
+import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { createRoot } from 'react-dom/client';
 

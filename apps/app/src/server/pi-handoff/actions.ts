@@ -1,4 +1,4 @@
-import type { PiForkInput, PiForkPreparation } from '@visor/shared/pi-handoff';
+import type { PiForkInput, PiForkPreparation } from '@visor/shared/chats/pi-handoff';
 
 import { PiForkRejected } from './artifacts';
 import type { PiForkArtifacts } from './artifacts';

@@ -3,8 +3,8 @@ import {
   FrameEventNames,
   framePath,
   FrameStreamSchemas,
-} from '@visor/shared/frame';
-import { FRAME_RING_EVENT } from '@visor/shared/frame-camera';
+} from '@visor/shared/frame/frame';
+import { FRAME_RING_EVENT } from '@visor/shared/frame/frame-camera';
 import type * as z from 'zod/mini';
 
 import { parseRing } from '../camera/ring';

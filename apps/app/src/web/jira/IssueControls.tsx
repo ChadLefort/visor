@@ -1,10 +1,10 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { JiraIssueDetail, JiraPerson } from '@visor/shared/jira-panel';
+import type { JiraIssueDetail, JiraPerson } from '@visor/shared/jira/jira-panel';
 import { call, errorText } from '@visor/ui/api';
-import { keepDeleteKeys } from '@visor/ui/autocomplete-keys';
-import { Button, Input } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { keepDeleteKeys } from '@visor/ui/controls/autocomplete-keys';
+import { Button, Input } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, UserMinus, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

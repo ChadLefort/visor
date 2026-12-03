@@ -1,4 +1,4 @@
-import { PANE_CHECK_PATH, paneCheckPathNonce } from '@visor/shared/browser-pane-check';
+import { PANE_CHECK_PATH, paneCheckPathNonce } from '@visor/shared/browser/browser-pane-check';
 import { Hono } from 'hono';
 
 /**

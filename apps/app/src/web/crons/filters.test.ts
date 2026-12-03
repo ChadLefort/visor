@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { Cron, CronRun } from '@visor/shared/crons';
+import type { Cron, CronRun } from '@visor/shared/crons/crons';
 
 import { CRON_FILTERS } from './filters';
 

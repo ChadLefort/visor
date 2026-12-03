@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { jiraImages } from '@visor/shared/jira-attachments';
+import { jiraImages } from '@visor/shared/jira/jira-attachments';
 
 import { markdownToAdf } from './adf';
 import { descriptionEdit, descriptionMedia } from './description';

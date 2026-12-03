@@ -4,9 +4,9 @@ import { dirname, join } from 'node:path';
 import type { Appearance } from '@visor/shared/appearance/themes';
 import { isMissing } from '@visor/shared/fs-errors';
 import { RequestError } from '@visor/shared/responses';
-import type { SettingsValues } from '@visor/shared/settings';
-import { settingsFileProblem } from '@visor/shared/settings-file';
-import type { SettingsFile } from '@visor/shared/settings-file';
+import type { SettingsValues } from '@visor/shared/settings/settings';
+import { settingsFileProblem } from '@visor/shared/settings/settings-file';
+import type { SettingsFile } from '@visor/shared/settings/settings-file';
 import { JsonObjectSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

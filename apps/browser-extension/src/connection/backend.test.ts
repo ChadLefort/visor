@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test';
 
-import { encodeExtensionCode, EXTENSION_DELIVERY_ERRORS } from '@visor/shared/browser-extension';
+import {
+  encodeExtensionCode,
+  EXTENSION_DELIVERY_ERRORS,
+} from '@visor/shared/browser/browser-extension';
 
 import { chromeFixture } from '../testing/chrome.fixture';
 import { createWorker } from '../worker';

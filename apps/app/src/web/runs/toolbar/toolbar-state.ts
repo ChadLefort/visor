@@ -1,9 +1,9 @@
 import { gitJumpCommands } from '@visor/editor/git-jump';
 import { useEditorLaunch } from '@visor/editor/open-in/useEditorLaunch';
 import { OPEN_GIT } from '@visor/editor/tab-commands';
-import { isArchived } from '@visor/shared/archive';
-import { conversationsOf } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
+import { isArchived } from '@visor/shared/chats/archive';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { hasRepository, isChat } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 import { useCommands } from '@visor/ui/commands/registry';

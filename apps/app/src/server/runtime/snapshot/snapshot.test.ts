@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { createRegistry, Harness, LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
-import { sendEntry } from '@visor/shared/send-notes';
+import { sendEntry } from '@visor/shared/composer/send-notes';
 
 import { WORKFLOW_ENTRY } from '~/server/workflow/documents';
 import { workflowContext } from '~/server/workflow/transitions';

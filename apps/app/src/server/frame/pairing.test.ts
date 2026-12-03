@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { FRAME_LIMITS, FrameSetupSchema } from '@visor/shared/frame';
+import { FRAME_LIMITS, FrameSetupSchema } from '@visor/shared/frame/frame';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 

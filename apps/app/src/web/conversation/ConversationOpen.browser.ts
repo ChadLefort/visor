@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 // Opening an idle chat, or switching to one, shows its latest message however its content arrives,
 // on the chat's page and in the side chat drawer, with the router putting back what scrolled.

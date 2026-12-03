@@ -14,7 +14,7 @@ Root `build` excludes the site because Astro's native compiler requires an AVX-c
 
 Static HTML powers the nav, tour, install, and footer with zero client JavaScript. Animated scenes are React islands hydrated with `client:visible` (hero uses `client:load`), compiled with `oxc-transform-react` instead of Babel.
 
-The site imports One Dark tokens, fonts, buttons, and `MascotMark` from `@visor/ui`, the tagline and video thumbnails from `@visor/brand`, and `@visor/shared` beneath them. `tooling/package-boundaries.ts` blocks imports from the app, editor, or CLIs.
+The site imports One Dark tokens, fonts, buttons, and `MascotMark` from `@visor/ui`, the tagline and video thumbnails from `@visor/brand`, and `@visor/shared` beneath them. `tooling/lint/package-boundaries.ts` blocks imports from the app, editor, or CLIs.
 
 Each scene runs a pure timeline (`factory-timeline.ts`, `needs-timeline.ts`, `machines-timeline.ts`, `split-timeline.ts`, `mascot-look.ts`) ticked only while centered in the viewport, unit-tested without a browser, and frozen on a final frame under reduced motion. `src/media` holds hashed tour frames. Download buttons resolve the latest release assets when `GITHUB_TOKEN` is set (linking the releases page offline) and auto-select DMG or `.deb` in the browser, linking to the [docs](#the-docs) for install steps.
 

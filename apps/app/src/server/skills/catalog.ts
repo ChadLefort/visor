@@ -8,10 +8,10 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import type { Skill } from '@earendil-works/pi-coding-agent';
 import { defineExtension, section } from '@earendil-works/pi-durable';
-import type { SkillInfo } from '@visor/shared/capabilities';
 import { RequestError } from '@visor/shared/responses';
-import type { SettingsValues } from '@visor/shared/settings';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import type { SettingsValues } from '@visor/shared/settings/settings';
+import type { SkillInfo } from '@visor/shared/tools/capabilities';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
 export const readSkills = (root: string): Skill[] => {
   const skills = new Map<string, Skill>();

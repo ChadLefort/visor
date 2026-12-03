@@ -4,7 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import type { NeedDismissal, NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
+import type {
+  NeedDismissal,
+  NeedDismissalInput,
+} from '@visor/shared/needs-you/needs-you-dismissals';
 import { Hono } from 'hono';
 
 import { failure } from '~/lib/http/middleware.server';

@@ -4,7 +4,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
-import type { CalendarSources } from '@visor/shared/calendar-sources';
+import type { CalendarSources } from '@visor/shared/calendar/calendar-sources';
 
 import { createCalendarActions } from '~/server/calendar/actions';
 import { createTodoActions } from '~/server/todos/actions';

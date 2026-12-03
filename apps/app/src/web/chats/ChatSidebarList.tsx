@@ -1,5 +1,5 @@
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { RemoteItem } from '@visor/shared/priority';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { RemoteItem } from '@visor/shared/needs-you/priority';
 
 import type { ProjectSplit } from '~/web/orchestration/fold';
 

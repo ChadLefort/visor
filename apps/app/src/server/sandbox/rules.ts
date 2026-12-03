@@ -1,6 +1,6 @@
 import { basename, dirname, join, resolve } from 'node:path';
 
-import { contains } from '@visor/shared/paths.node';
+import { contains } from '@visor/shared/profile/paths.node';
 
 import { profileFolders } from '~/server/database/profile-paths';
 import { canonicalPath } from '~/server/files/access';

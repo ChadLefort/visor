@@ -12,8 +12,8 @@ import { piLeftOutNote } from '@visor/app/src/server/backups/contents';
 import { piAgentFolder } from '@visor/app/src/server/backups/place';
 import { restoreFromBackup } from '@visor/app/src/server/backups/restore';
 import { formatBytes } from '@visor/shared/bytes';
-import { backupsFolder } from '@visor/shared/profile-folders.node';
-import { PI_AGENT } from '@visor/shared/profile-layout';
+import { backupsFolder } from '@visor/shared/profile/profile-folders.node';
+import { PI_AGENT } from '@visor/shared/profile/profile-layout';
 
 import type { Profile } from './files';
 

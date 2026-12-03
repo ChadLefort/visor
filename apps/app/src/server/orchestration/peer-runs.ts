@@ -1,27 +1,27 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
-import type { LinkMember } from '@visor/shared/link';
+import type { LinkMember } from '@visor/shared/link/link';
 import {
   LinkedRepositoryRequestSchema,
   LinkedRunBundleRequestSchema,
   LinkedRunRequestSchema,
-} from '@visor/shared/linked-runs';
+} from '@visor/shared/link/linked-runs';
 import type {
   LinkedRunBundleRequest,
   LinkedRunLook,
   LinkedRunReply,
   LinkedRunRequest,
-} from '@visor/shared/linked-runs';
+} from '@visor/shared/link/linked-runs';
+import { itemPage } from '@visor/shared/navigation/web-shell';
 import { parseRequest, RequestError } from '@visor/shared/responses';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import type { AgentSettings, ModelChoice, RunState } from '@visor/shared/types';
-import { itemPage } from '@visor/shared/web-shell';
 import {
   runStages,
   startingWorkflow,
   storedWorkflowId,
   workflowLookup,
-} from '@visor/shared/workflow-config';
+} from '@visor/shared/workflow/workflow-config';
 
 import { json } from '~/lib/http/response.server';
 import type { OwnerPrincipal } from '~/server/auth/principal';

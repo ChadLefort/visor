@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import type { Page } from '@playwright/test';
-import { expandMedia } from '@visor/testing/browser-builds.fixture';
-import { expect, test, typeSequence } from '@visor/testing/browser.fixture';
+import { expandMedia } from '@visor/testing/browser/browser-builds.fixture';
+import { expect, test, typeSequence } from '@visor/testing/browser/browser.fixture';
 
 const control = (page: Page, text: string) =>
   page.locator('button, a').filter({ hasText: new RegExp(`^${text}$`) });

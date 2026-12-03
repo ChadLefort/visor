@@ -9,7 +9,7 @@ import { configure, MemoryStorage } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 import type { BashExecution } from '@earendil-works/pi-durable/tools';
-import { singleQuote } from '@visor/shared/shell-quote';
+import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';

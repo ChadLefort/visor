@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, scrollEnd, test } from '@visor/testing/browser.fixture';
+import { expect, scrollEnd, test } from '@visor/testing/browser/browser.fixture';
 
 const view = (page: Page) => page.locator('#viewport');
 

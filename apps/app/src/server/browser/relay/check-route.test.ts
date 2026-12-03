@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { PANE_CHECK_PATH } from '@visor/shared/browser-pane-check';
+import { PANE_CHECK_PATH } from '@visor/shared/browser/browser-pane-check';
 
 import { createPaneCheckRoutes } from './check-route';
 

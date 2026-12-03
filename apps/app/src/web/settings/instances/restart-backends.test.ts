@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, spyOn, test, vi } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
-import type { BackendStatus } from '@visor/shared/link';
+import type { BackendStatus } from '@visor/shared/link/link';
 
 import { restartLinkedBackends } from './restart-backends';
 

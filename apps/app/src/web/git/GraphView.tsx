@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import type { GitAuthorPerson, GitGraphRow, GitTarget } from '@visor/shared/git';
-import { Button } from '@visor/ui/controls';
+import type { GitAuthorPerson, GitGraphRow, GitTarget } from '@visor/shared/git/git';
+import { Button } from '@visor/ui/controls/controls';
 import { X } from 'lucide-react';
 import { use, useState } from 'react';
 import type { FC, ReactNode } from 'react';

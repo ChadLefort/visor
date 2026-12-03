@@ -1,7 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { Button, Input } from '@visor/ui/controls';
-import { draftForm, onDraftSubmit, resetDraft, submitDraft } from '@visor/ui/form';
-import { toast } from '@visor/ui/toast';
+import { Button, Input } from '@visor/ui/controls/controls';
+import { draftForm, onDraftSubmit, resetDraft, submitDraft } from '@visor/ui/forms/form';
+import { toast } from '@visor/ui/toasts/toast';
 import { Camera, Trash2 } from 'lucide-react';
 import type { FC } from 'react';
 import { FileTrigger, Form, Label, Text, TextField } from 'react-aria-components';

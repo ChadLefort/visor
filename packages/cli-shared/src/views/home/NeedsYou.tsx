@@ -3,7 +3,7 @@ import { selectionColor, usePaneFocused } from '@visor/cli-shared/app/focus';
 import { paint, providerColors, useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColor, Paint } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import type { NeedsYouItem, NeedsYouState } from '@visor/shared/needs-you';
+import type { NeedsYouItem, NeedsYouState } from '@visor/shared/needs-you/needs-you';
 
 const STATE_COLORS: Record<NeedsYouState, CliColor> = {
   upcoming: 'blue',

@@ -3,8 +3,8 @@ import {
   EXTENSION_LIMITS,
   EXTENSION_PICK_LIMITS,
   EXTENSION_PICKER_MS,
-} from '@visor/shared/browser-extension';
-import { MAX_PICK_HTML } from '@visor/shared/browser-pick';
+} from '@visor/shared/browser/browser-extension';
+import { MAX_PICK_HTML } from '@visor/shared/browser/browser-pick';
 
 import manifest from '../manifest.json';
 import { prepareDomCapture } from './capture/dom';

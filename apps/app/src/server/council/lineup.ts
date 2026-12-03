@@ -1,5 +1,5 @@
-import { APPLY_SLOT, CouncilLineupSchema, slotId } from '@visor/shared/council';
-import type { CouncilLineup, CouncilSlot } from '@visor/shared/council';
+import { APPLY_SLOT, CouncilLineupSchema, slotId } from '@visor/shared/agents/council';
+import type { CouncilLineup, CouncilSlot } from '@visor/shared/agents/council';
 import { parseModelReference, THINKING_LEVELS } from '@visor/shared/types';
 import type { ThinkingLevel } from '@visor/shared/types';
 import * as z from 'zod';

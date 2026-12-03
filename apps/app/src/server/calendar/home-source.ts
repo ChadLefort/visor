@@ -1,6 +1,6 @@
-import type { CalendarRange } from '@visor/shared/calendar';
-import { HomeCalendarEventSchema } from '@visor/shared/calendar-sources';
-import type { CalendarSources, HomeCalendarEvent } from '@visor/shared/calendar-sources';
+import type { CalendarRange } from '@visor/shared/calendar/calendar';
+import { HomeCalendarEventSchema } from '@visor/shared/calendar/calendar-sources';
+import type { CalendarSources, HomeCalendarEvent } from '@visor/shared/calendar/calendar-sources';
 import * as z from 'zod/mini';
 
 import type { HomeAssistantClient } from '~/server/home-assistant/client';

@@ -7,11 +7,11 @@ import {
   TERMINAL_CHAT_EVENTS,
   TERMINAL_CHAT_LIMITS,
   TerminalChatKeyStepsSchema,
-} from '@visor/shared/terminal-chat';
-import type { TerminalChatSnapshot } from '@visor/shared/terminal-chat';
-import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
+} from '@visor/shared/terminal/terminal-chat';
+import type { TerminalChatSnapshot } from '@visor/shared/terminal/terminal-chat';
+import type { TerminalChatStatus } from '@visor/shared/terminal/terminal-harness';
 import { testQueryClient } from '@visor/testing/render.fixture';
-import { toastViews } from '@visor/ui/toast';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 

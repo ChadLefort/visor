@@ -15,7 +15,7 @@ import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 
 import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { DashboardSearchSchema } from '~/web/router/search';

@@ -1,5 +1,5 @@
-import type { GitAction, GitFileChange, GitStatus } from '@visor/shared/git';
-import { Button, ToggleIconButton } from '@visor/ui/controls';
+import type { GitAction, GitFileChange, GitStatus } from '@visor/shared/git/git';
+import { Button, ToggleIconButton } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { GitCommitHorizontal, List, ListTree } from 'lucide-react';
 import type { FC, ReactNode } from 'react';

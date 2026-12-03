@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { EXTENSION_RECEIVER_POLICY } from '@visor/shared/browser-extension';
-import type { ExtensionDelivery } from '@visor/shared/browser-extension';
+import { EXTENSION_RECEIVER_POLICY } from '@visor/shared/browser/browser-extension';
+import type { ExtensionDelivery } from '@visor/shared/browser/browser-extension';
 
 import { addPick, clearPicks, pendingPicks } from '../picks';
 import { createExtensionDraftReceiver } from './draft-receiver';

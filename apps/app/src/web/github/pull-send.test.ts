@@ -1,7 +1,7 @@
 import { expect, spyOn, test } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 
 import { closeSideChat, NEW_SIDE_CHAT } from '~/web/side-chats/side-chat';
 

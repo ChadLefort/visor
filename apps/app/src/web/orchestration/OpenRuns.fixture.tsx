@@ -7,10 +7,10 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { EditorHostContext } from '@visor/editor/host';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { Run } from '@visor/shared/orchestration';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
+import type { Run } from '@visor/shared/workflow/orchestration';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { createRoot } from 'react-dom/client';
 

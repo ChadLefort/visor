@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import type { NeedsYouItem } from '../needs-you';
+import type { NeedsYouItem } from '../needs-you/needs-you';
 import { WebUrlSchema } from '../wire';
 import {
   BUSY_CONTAINERS,

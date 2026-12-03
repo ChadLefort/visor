@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 import { calendarsFixture } from './fixtures.test-utils';
 import { expectSectionStill, openHeldSection, rememberCounts } from './settings-layout.fixture';

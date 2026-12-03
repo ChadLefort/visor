@@ -1,5 +1,5 @@
 import { pullsCiState } from '@visor/shared/ci/checks';
-import type { GithubCheckState, GithubPull } from '@visor/shared/github';
+import type { GithubCheckState, GithubPull } from '@visor/shared/github/github';
 
 import { needsAttention } from './filters';
 

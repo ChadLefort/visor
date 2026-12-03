@@ -4,7 +4,7 @@ import { defineDoc, defineTask } from '@earendil-works/pi-durable';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import { isMissing } from '@visor/shared/fs-errors';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import { isChat, isGeneralChat, isSettledChat } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';

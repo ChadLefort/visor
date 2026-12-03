@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 const FIRST = 'The Enrichment Center reminds you';
 const REST = ` that the Weighted Companion Cube will never threaten to stab you. ${'It cannot speak, and if it does, disregard its advice. '.repeat(6)}`;

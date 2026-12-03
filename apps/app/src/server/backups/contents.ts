@@ -1,9 +1,9 @@
 import { lstat, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { contains } from '@visor/shared/paths.node';
-import { checkInside } from '@visor/shared/profile-files.node';
-import { PI_AGENT, VISOR_PROFILE } from '@visor/shared/profile-layout';
+import { contains } from '@visor/shared/profile/paths.node';
+import { checkInside } from '@visor/shared/profile/profile-files.node';
+import { PI_AGENT, VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
 
 export type BackupSources = { home: string; agent: string };
 

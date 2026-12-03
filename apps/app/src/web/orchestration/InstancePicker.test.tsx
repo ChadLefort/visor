@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
-import type { SplitLine } from '@visor/shared/orchestration';
+import type { SplitLine } from '@visor/shared/workflow/orchestration';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import { useState } from 'react';
 import type { FC } from 'react';

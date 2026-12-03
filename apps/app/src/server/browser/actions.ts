@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Harness } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import type { BrowserFrameInput, BrowserTabInput } from '@visor/shared/conversation';
+import type { BrowserFrameInput, BrowserTabInput } from '@visor/shared/chats/conversation';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { disposeChromeContext } from '~/server/browser/context';

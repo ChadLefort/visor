@@ -1,14 +1,14 @@
-import type { PermissionRequest } from '@visor/shared/agent-access';
+import type { PermissionRequest } from '@visor/shared/agents/agent-access';
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { conversationFolder } from '@visor/shared/code/file-mentions';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
-import type { StageAgentProgress } from '@visor/shared/stage-agents';
 import { supportsRepository } from '@visor/shared/types';
 import type { PendingMessage } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { MascotMark } from '@visor/ui/MascotMark';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { scrollDistance } from '@visor/ui/vim/scroll-distance';
 import {

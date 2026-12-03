@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { DEFAULT_APPEARANCE, parseAppearance } from '@visor/shared/appearance/themes';
 import type { Appearance } from '@visor/shared/appearance/themes';
-import { expect, fakeBackend, test as base } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test as base } from '@visor/testing/browser/browser.fixture';
 
 type AppearanceState = {
   appearance: Appearance;

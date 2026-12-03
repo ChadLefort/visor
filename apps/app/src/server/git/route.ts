@@ -1,4 +1,4 @@
-import { GIT_API_ROOT, GIT_AVATAR_PATH, GIT_ROUTES, GitTargetSchema } from '@visor/shared/git';
+import { GIT_API_ROOT, GIT_AVATAR_PATH, GIT_ROUTES, GitTargetSchema } from '@visor/shared/git/git';
 import { parseRequest } from '@visor/shared/responses';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';

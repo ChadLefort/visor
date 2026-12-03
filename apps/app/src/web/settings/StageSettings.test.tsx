@@ -3,16 +3,20 @@ import { expect, it, spyOn } from 'bun:test';
 
 import { EditorView } from '@codemirror/view';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import type { CouncilDefinition } from '@visor/shared/council';
-import type { JiraBoard } from '@visor/shared/jira-panel';
-import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
-import type { SettingsSnapshot } from '@visor/shared/settings';
+import type { CouncilDefinition } from '@visor/shared/agents/council';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
+import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
+import type { SettingsSnapshot } from '@visor/shared/settings/settings';
 import {
   DEFAULT_WORKFLOW,
   RESEARCH_ONLY_WORKFLOW,
   withSplitLane,
-} from '@visor/shared/workflow-config';
-import type { NamedWorkflow, WorkflowConfig, WorkflowStage } from '@visor/shared/workflow-config';
+} from '@visor/shared/workflow/workflow-config';
+import type {
+  NamedWorkflow,
+  WorkflowConfig,
+  WorkflowStage,
+} from '@visor/shared/workflow/workflow-config';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { renderSettings } from './settings-page.fixture';

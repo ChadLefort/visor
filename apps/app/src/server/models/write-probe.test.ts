@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'bun:test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { childHome, removeChildHomes, runBun } from '~/lib/bun-child.fixture';
+import { childHome, removeChildHomes, runBun } from '~/lib/processes/bun-child.fixture';
 
 import { WRITE_CHECK } from './write-probe.fixture';
 

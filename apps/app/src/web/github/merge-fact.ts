@@ -1,4 +1,4 @@
-import type { GithubMerge, GithubPull } from '@visor/shared/github';
+import type { GithubMerge, GithubPull } from '@visor/shared/github/github';
 import { relativeTime } from '@visor/ui/display-time';
 
 // GitHub works out conflicts after each push, so for a moment it doesn't know yet.

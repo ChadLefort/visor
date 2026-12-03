@@ -1,5 +1,5 @@
-import type { GitAction, GitStatus } from '@visor/shared/git';
-import { IconButton } from '@visor/ui/controls';
+import type { GitAction, GitStatus } from '@visor/shared/git/git';
+import { IconButton } from '@visor/ui/controls/controls';
 import { ArrowDown, ArrowUp, Ellipsis, GitPullRequestArrow, Undo2 } from 'lucide-react';
 import type { FC } from 'react';
 import { Menu, MenuItem, MenuTrigger, Popover, Separator, Text } from 'react-aria-components';

@@ -7,9 +7,9 @@ import type {
   TaskId,
   UserInput,
 } from '@earendil-works/pi-durable';
+import { readSendMessage, SEND_ENTRY, SendEntrySchema } from '@visor/shared/composer/send-notes';
+import type { SendEntryData } from '@visor/shared/composer/send-notes';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { readSendMessage, SEND_ENTRY, SendEntrySchema } from '@visor/shared/send-notes';
-import type { SendEntryData } from '@visor/shared/send-notes';
 
 import { abortTask, startBackgroundTask } from '~/server/runtime/harness';
 

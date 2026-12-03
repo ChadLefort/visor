@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import type { GitGraphRow } from '@visor/shared/git';
+import type { GitGraphRow } from '@visor/shared/git/git';
 
 import { fixtureStatus } from './git-backend.fixture';
 import { joinCommit, pillDrops, reorderCommit, rowDrops } from './graph-drops';

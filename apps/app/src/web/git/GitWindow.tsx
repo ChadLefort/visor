@@ -1,13 +1,13 @@
 import { OPEN_GIT, SHOW_GIT, SHOW_GIT_HISTORY } from '@visor/editor/tab-commands';
-import { cssVars } from '@visor/shared/css-vars';
-import { conversationsOf } from '@visor/shared/dashboard';
-import { commitScope } from '@visor/shared/diff-scopes';
+import { cssVars } from '@visor/shared/appearance/css-vars';
+import { commitScope } from '@visor/shared/git/diff-scopes';
+import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { DiffScope } from '@visor/shared/types';
 import { useCommands } from '@visor/ui/commands/registry';
-import { IconButton, Modal, ToggleIconButton } from '@visor/ui/controls';
-import { morph } from '@visor/ui/disclosure-motion';
+import { IconButton, Modal, ToggleIconButton } from '@visor/ui/controls/controls';
+import { morph } from '@visor/ui/controls/disclosure-motion';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { persistedStore } from '@visor/ui/state/persisted';
-import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { jumpOnceShown } from '@visor/ui/vim/pending-jump';
 import {

@@ -1,6 +1,6 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import type { GitGraphRow, GitTarget } from '@visor/shared/git';
+import type { GitGraphRow, GitTarget } from '@visor/shared/git/git';
 import { useState } from 'react';
 
 import { graphQuery } from './git-api';

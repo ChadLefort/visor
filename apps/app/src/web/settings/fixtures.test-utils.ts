@@ -1,7 +1,7 @@
-import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
-import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
-import type { SettingsSnapshot } from '@visor/shared/settings';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
+import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
+import type { SettingsSnapshot } from '@visor/shared/settings/settings';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 
 export const settingsFixture: SettingsSnapshot = {
   revision: 4,

@@ -1,5 +1,5 @@
-import { FrameCallResultSchema, framePath } from '@visor/shared/frame';
-import type { FrameCallResult, FrameHomeCall } from '@visor/shared/frame';
+import { FrameCallResultSchema, framePath } from '@visor/shared/frame/frame';
+import type { FrameCallResult, FrameHomeCall } from '@visor/shared/frame/frame';
 
 import { FrameRequestError, post } from './api';
 import { showNotice, store as frameStore } from './store';

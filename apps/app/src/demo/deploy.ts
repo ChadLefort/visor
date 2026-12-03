@@ -4,7 +4,7 @@ import type {
   DeployJsonEvent,
   DeployRun,
   DeploySelection,
-} from '@visor/shared/deploy';
+} from '@visor/shared/cli/deploy';
 
 import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
 import type { CliInUse } from '~/server/cli/executable';

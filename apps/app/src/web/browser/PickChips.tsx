@@ -1,6 +1,6 @@
-import { selectorName } from '@visor/shared/browser-pick';
-import type { BrowserPick } from '@visor/shared/browser-pick';
-import { Button, IconButton } from '@visor/ui/controls';
+import { selectorName } from '@visor/shared/browser/browser-pick';
+import type { BrowserPick } from '@visor/shared/browser/browser-pick';
+import { Button, IconButton } from '@visor/ui/controls/controls';
 import { PenLine, X } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import type { FC } from 'react';

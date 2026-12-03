@@ -1,6 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
-import type { LinkedPlanning } from '@visor/shared/planning';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
+import type { LinkedPlanning } from '@visor/shared/todos/planning';
 import { Hono } from 'hono';
 import * as z from 'zod';
 

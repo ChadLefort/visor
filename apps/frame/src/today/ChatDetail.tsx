@@ -1,4 +1,4 @@
-import type { FrameChat } from '@visor/shared/frame';
+import type { FrameChat } from '@visor/shared/frame/frame';
 import { useEffect, useRef, useState } from 'react';
 
 import { FrameRequestError } from '../data/api';

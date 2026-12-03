@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 const FOLDER = '/repo/test-chambers';
 

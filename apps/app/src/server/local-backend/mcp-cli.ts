@@ -1,5 +1,5 @@
-import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
-import type { McpClient } from '@visor/shared/agent-mcp';
+import { AGENT_MCP_PATH } from '@visor/shared/tools/agent-mcp';
+import type { McpClient } from '@visor/shared/tools/agent-mcp';
 
 import type { BackendClient } from './control';
 

@@ -1,5 +1,5 @@
-import { REX_STATUSES } from '@visor/shared/rex';
-import type { RexStatus } from '@visor/shared/rex';
+import { REX_STATUSES } from '@visor/shared/rex/rex';
+import type { RexStatus } from '@visor/shared/rex/rex';
 import * as z from 'zod/mini';
 
 import type { RexStatusListener } from './bridge';

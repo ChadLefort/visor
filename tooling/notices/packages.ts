@@ -3,8 +3,8 @@ import { dirname, join, relative } from 'node:path';
 
 import * as z from 'zod/mini';
 
-import { namedBeside } from '../import-graph';
-import { packageOf } from '../package-boundaries';
+import { packageOf } from '../lint/package-boundaries';
+import { namedBeside } from '../test-lanes/import-graph';
 
 export type Platform = { os: string; cpu: string; libc?: string };
 

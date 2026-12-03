@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 
-import type { TerminalChatQuestion, TerminalChatQuestionOption } from '@visor/shared/terminal-chat';
+import type {
+  TerminalChatQuestion,
+  TerminalChatQuestionOption,
+} from '@visor/shared/terminal/terminal-chat';
 
 // Claude Code's AskUserQuestion menu as Rex draws it; only one at the very bottom counts, not the scrollback.
 const SCREEN_LINES = 120;

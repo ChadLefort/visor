@@ -1,4 +1,4 @@
-import type { GitAction, GitPreview } from '@visor/shared/git';
+import type { GitAction, GitPreview } from '@visor/shared/git/git';
 import { useState } from 'react';
 
 import type { GitActions } from './git-actions';

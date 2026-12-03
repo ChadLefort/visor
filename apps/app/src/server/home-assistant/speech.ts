@@ -1,4 +1,4 @@
-import type { AskedQuestion } from '@visor/shared/ask-question';
+import type { AskedQuestion } from '@visor/shared/agents/ask-question';
 import type { Message } from '@visor/shared/types';
 
 import { lastAssistantText } from '~/server/chats/turn-end';

@@ -1,4 +1,4 @@
-import type { FrameServer } from '@visor/shared/frame-servers';
+import type { FrameServer } from '@visor/shared/frame/frame-servers';
 import { formatRate } from '@visor/shared/integrations/beszel-format';
 
 export const serverFoot = (system: FrameServer, room = 3) =>

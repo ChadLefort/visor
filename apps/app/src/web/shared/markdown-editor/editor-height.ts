@@ -1,4 +1,4 @@
-import { cssVars } from '@visor/shared/css-vars';
+import { cssVars } from '@visor/shared/appearance/css-vars';
 import { persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';

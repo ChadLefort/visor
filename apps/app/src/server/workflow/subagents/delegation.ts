@@ -9,11 +9,11 @@ import type {
   Tx,
 } from '@earendil-works/pi-durable';
 import { bool, obj, opt, str } from '@earendil-works/pi-schema';
-import type { SettingsValues } from '@visor/shared/settings';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+import type { SettingsValues } from '@visor/shared/settings/settings';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { hasStages, modelReference } from '@visor/shared/types';
-import { workflowLookup } from '@visor/shared/workflow-config';
-import { stageRefusal } from '@visor/shared/workflow-policy';
+import { workflowLookup } from '@visor/shared/workflow/workflow-config';
+import { stageRefusal } from '@visor/shared/workflow/workflow-policy';
 
 import { configureModel } from '~/server/models/agent-model';
 import { abortTask, startBackgroundTask } from '~/server/runtime/harness';

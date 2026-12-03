@@ -1,7 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
+import type { AgentTranscript } from '@visor/shared/agents/stage-agents';
 import { WorkflowControlError } from '@visor/shared/responses';
-import type { AgentTranscript } from '@visor/shared/stage-agents';
 
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 

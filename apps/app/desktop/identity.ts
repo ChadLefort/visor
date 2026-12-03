@@ -1,7 +1,7 @@
 import { lstat, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { DEFAULT_APPLICATIONS, MAC_APP } from '@visor/shared/desktop-runtime';
+import { DEFAULT_APPLICATIONS, MAC_APP } from '@visor/shared/build/desktop-runtime';
 
 // launcher.c needs a native copy of the system PATH.
 export const SYSTEM_PATH = '/usr/bin:/bin:/usr/sbin:/sbin';

@@ -1,6 +1,6 @@
 import { useMatch } from '@tanstack/react-router';
-import { repositoryName } from '@visor/shared/project-groups';
-import { Empty } from '@visor/ui/ui';
+import { repositoryName } from '@visor/shared/projects/project-groups';
+import { Empty } from '@visor/ui/feedback/ui';
 import { lazy, Suspense } from 'react';
 
 import { useChatProject } from '~/web/chats/hooks';

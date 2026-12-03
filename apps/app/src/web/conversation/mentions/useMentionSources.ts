@@ -1,20 +1,20 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import type { CouncilDefinition } from '@visor/shared/council';
-import { RemoteChatsSchema } from '@visor/shared/link';
-import type { RemoteChat } from '@visor/shared/link';
-import { mentionInstances, resolveMention } from '@visor/shared/mentions';
+import type { CouncilDefinition } from '@visor/shared/agents/council';
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import { mentionInstances, resolveMention } from '@visor/shared/composer/mentions';
 import type {
   CouncilChoice,
   MentionAgentDefinition,
   MentionConversation,
   MentionInstance,
   MentionSources,
-} from '@visor/shared/mentions';
-import type { StageAgentProgress } from '@visor/shared/stage-agents';
+} from '@visor/shared/composer/mentions';
+import { RemoteChatsSchema } from '@visor/shared/link/link';
+import type { RemoteChat } from '@visor/shared/link/link';
 import { modelReference } from '@visor/shared/types';
 import type { ModelOption } from '@visor/shared/types';
-import { workflowChoices } from '@visor/shared/workflow-config';
-import type { WorkflowChoice } from '@visor/shared/workflow-config';
+import { workflowChoices } from '@visor/shared/workflow/workflow-config';
+import type { WorkflowChoice } from '@visor/shared/workflow/workflow-config';
 import { request } from '@visor/ui/api';
 
 import { councilsOptions } from '~/web/council/council-api';

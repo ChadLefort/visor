@@ -3,10 +3,10 @@ import { StringEnum } from '@earendil-works/pi-ai';
 import { defineTool } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
-import { startedChatText } from '@visor/shared/chats';
-import type { LinkedChat, LinkedChatRequest, LinkMember } from '@visor/shared/link';
-import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+import { startedChatText } from '@visor/shared/chats/chats';
+import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
+import type { LinkedChat, LinkedChatRequest, LinkMember } from '@visor/shared/link/link';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import {
   hasStages,
   isChat,
@@ -15,8 +15,8 @@ import {
   TICKET_KINDS,
 } from '@visor/shared/types';
 import type { ModelChoice, Ticket } from '@visor/shared/types';
-import type { WorkflowConfig } from '@visor/shared/workflow-config';
-import { pushHoldRefusal, stageRefusal } from '@visor/shared/workflow-policy';
+import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
+import { pushHoldRefusal, stageRefusal } from '@visor/shared/workflow/workflow-policy';
 
 import { isUnattended } from '~/server/automation/gate';
 import { readOwnedItem } from '~/server/workflow/documents';

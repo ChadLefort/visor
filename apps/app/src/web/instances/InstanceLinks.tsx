@@ -1,4 +1,4 @@
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import type { FC, ReactNode } from 'react';
 
 import { LinkOpener } from '~/web/shared/markdown/link-opener';

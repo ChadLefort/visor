@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you-rows';
-import type { Needs } from '@visor/shared/needs-you-rows';
+import { NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you/needs-you-rows';
+import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { NOW, ticket } from '~/server/frame/today.fixture';

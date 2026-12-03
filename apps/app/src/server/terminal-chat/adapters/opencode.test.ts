@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { TerminalChatSnapshot } from '@visor/shared/terminal-chat';
+import type { TerminalChatSnapshot } from '@visor/shared/terminal/terminal-chat';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createSessionMatcher } from '../match';

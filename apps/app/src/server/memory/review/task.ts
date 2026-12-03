@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 import type { Context } from '@earendil-works/chord/context';
 import { defineTask } from '@earendil-works/pi-durable';
 import type { TaskRuntime } from '@earendil-works/pi-durable';
-import { isFlaggedVerdict } from '@visor/shared/memory';
-import type { MemoryReviewRun, MemoryReviewSettings } from '@visor/shared/memory';
+import { isFlaggedVerdict } from '@visor/shared/agents/memory';
+import type { MemoryReviewRun, MemoryReviewSettings } from '@visor/shared/agents/memory';
 import { RequestError } from '@visor/shared/responses';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 

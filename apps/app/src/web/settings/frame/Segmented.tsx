@@ -1,4 +1,4 @@
-import { Segment } from '@visor/ui/controls';
+import { Segment } from '@visor/ui/controls/controls';
 import { Label, RadioGroup } from 'react-aria-components';
 
 type Option<T extends string> = { id: T; label: string };

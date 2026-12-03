@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { BUNDLE_ID } from '@visor/shared/desktop-runtime';
+import { BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
 
 const caches =
   process.platform === 'darwin'

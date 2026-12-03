@@ -2,7 +2,7 @@ import { join, normalize } from 'node:path';
 
 import type { Page } from '@playwright/test';
 import { SITE_ORIGIN } from '@visor/shared/site';
-import { expect, test as base } from '@visor/testing/browser.fixture';
+import { expect, test as base } from '@visor/testing/browser/browser.fixture';
 
 import { SITE_BUILD_ENV } from './browser-setup';
 

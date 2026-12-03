@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { PlanningSource } from '@visor/shared/planning';
+import type { PlanningSource } from '@visor/shared/todos/planning';
 
 import { calendarDraft } from '~/server/calendar/calendar.fixture';
 

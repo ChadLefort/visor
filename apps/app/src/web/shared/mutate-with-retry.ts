@@ -1,4 +1,4 @@
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 
 type Mutate<Variables> = (
   variables: Variables,

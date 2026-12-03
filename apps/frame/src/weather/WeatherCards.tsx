@@ -1,6 +1,6 @@
-import type { FrameForecast } from '@visor/shared/frame';
-import { hoursShown } from '@visor/shared/frame-cards';
-import type { CardSize } from '@visor/shared/frame-cards';
+import type { FrameForecast } from '@visor/shared/frame/frame';
+import { hoursShown } from '@visor/shared/frame/frame-cards';
+import type { CardSize } from '@visor/shared/frame/frame-cards';
 
 import { useMinute } from '../time/clock';
 import type { CardLabel, CardOpens } from '../today/TodayTab';

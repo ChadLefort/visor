@@ -3,13 +3,13 @@ import { createHash } from 'node:crypto';
 import type { Context } from '@earendil-works/chord/context';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import type { Conversation } from '@earendil-works/pi-durable';
-import { LinkedChatsRequestSchema } from '@visor/shared/link';
+import { LinkedChatsRequestSchema } from '@visor/shared/link/link';
 import type {
   LinkedChat,
   LinkedChatRequest,
   LinkedChatState,
   LinkMember,
-} from '@visor/shared/link';
+} from '@visor/shared/link/link';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import { modelReference } from '@visor/shared/types';
 import type {

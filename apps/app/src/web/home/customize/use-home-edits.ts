@@ -1,6 +1,6 @@
-import { HomeCardKindSchema } from '@visor/shared/home-cards';
-import type { HomeCard, HomeCardKind } from '@visor/shared/home-cards';
-import { toast } from '@visor/ui/toast';
+import { HomeCardKindSchema } from '@visor/shared/home/home-cards';
+import type { HomeCard, HomeCardKind } from '@visor/shared/home/home-cards';
+import { toast } from '@visor/ui/toasts/toast';
 import { useEffect, useRef, useState } from 'react';
 import * as z from 'zod/mini';
 

@@ -2,7 +2,7 @@ import { basename } from 'node:path';
 
 import { EditorPreferencesSchema, EDITORS, EditorTargetSchema } from '@visor/shared/code/editor';
 import type { EditorId, EditorPreferences, EditorTarget } from '@visor/shared/code/editor';
-import { singleQuote } from '@visor/shared/shell-quote';
+import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import * as z from 'zod';
 
 import { capture } from '~/server/processes/capture';

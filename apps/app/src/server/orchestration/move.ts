@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
-import { cantCloneWords } from '@visor/shared/instance-refusal';
-import { LinkedRepositoryReplySchema, PENDING_MARK } from '@visor/shared/linked-runs';
+import { cantCloneWords } from '@visor/shared/link/instance-refusal';
+import { LinkedRepositoryReplySchema, PENDING_MARK } from '@visor/shared/link/linked-runs';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 
 import { captureGit } from '~/server/processes/git';

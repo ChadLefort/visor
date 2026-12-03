@@ -1,7 +1,7 @@
 import { checkVimMapping, VIM_MAPPING_MODES } from '@visor/shared/code/vim-mappings';
 import type { VimMapping, VimMappingMode } from '@visor/shared/code/vim-mappings';
-import { definition, parseKeybindings } from '@visor/shared/keybindings';
-import { Button, IconButton, Input } from '@visor/ui/controls';
+import { definition, parseKeybindings } from '@visor/shared/navigation/keybindings';
+import { Button, IconButton, Input } from '@visor/ui/controls/controls';
 import { keyLabel } from '@visor/ui/keys/keymap';
 import { leaderKeysTaken } from '@visor/ui/keys/vim-leader';
 import { ChevronDown, X } from 'lucide-react';

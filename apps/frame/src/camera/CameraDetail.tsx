@@ -1,4 +1,4 @@
-import type { FrameCameraChange, FrameCameraToday } from '@visor/shared/frame-camera';
+import type { FrameCameraChange, FrameCameraToday } from '@visor/shared/frame/frame-camera';
 import { useEffect, useState } from 'react';
 
 import { useLayout } from '../data/layout';

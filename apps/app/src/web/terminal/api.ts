@@ -4,13 +4,13 @@ import {
   modelSwitchCommand,
   resumePickerCommand,
   resumeSessionCommand,
-} from '@visor/shared/terminal-chat';
+} from '@visor/shared/terminal/terminal-chat';
 import type {
   TerminalChatHarness,
   TerminalChatKeyStep,
   TerminalChatSent,
-} from '@visor/shared/terminal-chat';
-import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
+} from '@visor/shared/terminal/terminal-chat';
+import type { TerminalChatStatus } from '@visor/shared/terminal/terminal-harness';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 

@@ -1,11 +1,11 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { groupTodos } from '@visor/shared/todo-groups';
-import type { Todo } from '@visor/shared/todo-list';
-import { todoConversationKeys } from '@visor/shared/todo-start';
+import { groupTodos } from '@visor/shared/todos/todo-groups';
+import type { Todo } from '@visor/shared/todos/todo-list';
+import { todoConversationKeys } from '@visor/shared/todos/todo-start';
 import type { Project } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
-import { toast } from '@visor/ui/toast';
+import { Button } from '@visor/ui/controls/controls';
+import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { lazy, Suspense, useState } from 'react';
 import type { FC, ReactNode } from 'react';

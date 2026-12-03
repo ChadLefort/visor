@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { NewChatInput } from '@visor/shared/chats';
+import type { NewChatInput } from '@visor/shared/chats/chats';
 import type { Message } from '@visor/shared/types';
 import { Hono } from 'hono';
 

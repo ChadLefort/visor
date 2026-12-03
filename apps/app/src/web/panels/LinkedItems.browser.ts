@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 // Ordering and refusals beside other links are in LinkedItems.test.tsx; here is what linking and
 // unlinking show on the page while the backend is still saving.

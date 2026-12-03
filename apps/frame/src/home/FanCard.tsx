@@ -1,7 +1,7 @@
-import type { FrameEntity } from '@visor/shared/frame';
-import { cardBox } from '@visor/shared/frame-cards';
-import type { CardSize } from '@visor/shared/frame-cards';
-import type { FrameIconName } from '@visor/shared/frame-icons';
+import type { FrameEntity } from '@visor/shared/frame/frame';
+import { cardBox } from '@visor/shared/frame/frame-cards';
+import type { CardSize } from '@visor/shared/frame/frame-cards';
+import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 
 import type { View } from '../active/view';
 import { CardIcon } from '../ui/OwnerIcon';

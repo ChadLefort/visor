@@ -1,4 +1,4 @@
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 test('shows and hides a password without losing it or submitting the form', async ({
   page,

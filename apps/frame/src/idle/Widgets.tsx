@@ -1,12 +1,12 @@
-import type { FrameCard, FrameToday } from '@visor/shared/frame';
+import type { FrameCard, FrameToday } from '@visor/shared/frame/frame';
 import {
   eventsVariant,
   needsVariant,
   nowLook,
   titled,
   weatherNowVariant,
-} from '@visor/shared/frame-cards';
-import type { CardSize } from '@visor/shared/frame-cards';
+} from '@visor/shared/frame/frame-cards';
+import type { CardSize } from '@visor/shared/frame/frame-cards';
 import { useId } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 

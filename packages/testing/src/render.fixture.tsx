@@ -8,7 +8,7 @@ import { act, cleanup, configure, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { setDesktopKeys, setKeybindings } from '@visor/ui/keys/keymap';
 import { resetPersistedStores } from '@visor/ui/state/persisted';
-import { toastQueue } from '@visor/ui/toast';
+import { toastQueue } from '@visor/ui/toasts/toast';
 import type { ComponentType, ReactElement, ReactNode } from 'react';
 import { I18nProvider } from 'react-aria-components';
 import { destroyAnnouncer } from 'react-aria/private/live-announcer/LiveAnnouncer';

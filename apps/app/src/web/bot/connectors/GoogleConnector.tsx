@@ -1,6 +1,6 @@
 import type { GoogleSettingsView } from '@visor/shared/integrations/google';
-import { GoogleIcon } from '@visor/ui/BrandIcons';
-import { Button, TextArea } from '@visor/ui/controls';
+import { Button, TextArea } from '@visor/ui/controls/controls';
+import { GoogleIcon } from '@visor/ui/marks/BrandIcons';
 import type { FC } from 'react';
 import { Label, Text, TextField } from 'react-aria-components';
 

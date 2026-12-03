@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { formatReview } from '@visor/editor/comments/review';
 import { call } from '@visor/ui/api';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import { useEffect, useEffectEvent } from 'react';
 
 import { conversation, keyed } from '~/web/data/conversations';

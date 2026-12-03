@@ -7,14 +7,14 @@ import {
   EXTENSION_RESPONSE_BYTES,
   EXTENSION_SETTINGS,
   ExtensionCapabilitySchema,
-} from '@visor/shared/browser-extension';
-import type { ExtensionPickSchema } from '@visor/shared/browser-extension';
-import { EXTENSION_CLIENT_OPERATIONS } from '@visor/shared/browser-extension-client';
+} from '@visor/shared/browser/browser-extension';
+import type { ExtensionPickSchema } from '@visor/shared/browser/browser-extension';
+import { EXTENSION_CLIENT_OPERATIONS } from '@visor/shared/browser/browser-extension-client';
 import type {
   ExtensionClientOperation,
   ExtensionClientRequest,
   ExtensionClientResponse,
-} from '@visor/shared/browser-extension-client';
+} from '@visor/shared/browser/browser-extension-client';
 import { JsonObjectSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

@@ -1,5 +1,5 @@
-import { FRAME_ICONS } from '@visor/shared/frame-icons';
-import type { FrameIconName } from '@visor/shared/frame-icons';
+import { FRAME_ICONS } from '@visor/shared/frame/frame-icons';
+import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 
 import { drawGlyph } from './draw-glyph';
 import { Glyph } from './Glyph';

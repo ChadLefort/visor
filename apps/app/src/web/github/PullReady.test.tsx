@@ -3,8 +3,8 @@ import { expect, it } from 'bun:test';
 
 import { Outlet } from '@tanstack/react-router';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import type { GithubMergeStatus, GithubPullDetail } from '@visor/shared/github';
-import { toastViews } from '@visor/ui/toast';
+import type { GithubMergeStatus, GithubPullDetail } from '@visor/shared/github/github';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 

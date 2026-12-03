@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
 
 import { VISUAL } from './apps/app/e2e/visual/capture.fixture';
 import { DEMO_NOW } from './apps/app/src/demo/clock';
-import { sharedConfig } from './tooling/playwright-shared';
+import { sharedConfig } from './tooling/test-lanes/playwright-shared';
 
 const shared = sharedConfig('e2e');
 
@@ -40,7 +40,7 @@ export default defineConfig({
       name: 'demo',
       command: [
         `bun --bun vite build --configLoader native --outDir ${build} --logLevel warn`,
-        `env -u NODE_ENV bun --no-env-file --preload ../../packages/testing/src/isolation-preload.ts --preload ./src/build/bench/production-preload.ts src/dev-demo.ts --no-open --no-chrome --clock ${DEMO_NOW} --port 0`,
+        `env -u NODE_ENV bun --no-env-file --preload ../../packages/testing/src/isolation/isolation-preload.ts --preload ./src/build/bench/production-preload.ts src/dev-demo.ts --no-open --no-chrome --clock ${DEMO_NOW} --port 0`,
       ].join(' && '),
       wait: { stdout: /^Visor demo: (?<visor_e2e_origin>http:\S+)$[\s\S]*^Visor demo is idle\.$/m },
       env: { TZ: 'UTC', DEMO_PRODUCTION_BUILD: build },

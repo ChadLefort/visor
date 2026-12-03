@@ -1,4 +1,4 @@
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 
 import { useNeeds } from '~/web/tickets/needs-you';
 

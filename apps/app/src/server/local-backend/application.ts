@@ -2,8 +2,8 @@ import { isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { getLogger } from '@logtape/logtape';
-import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
-import type { isApiPath } from '@visor/shared/web-shell';
+import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
+import type { isApiPath } from '@visor/shared/navigation/web-shell';
 
 import type { DesktopApplication } from '~/desktop/host';
 import { ownedOrigin } from '~/desktop/navigation';

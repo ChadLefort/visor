@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import type { FileMention } from '@visor/shared/code/file-mentions';
-import { greeting } from '@visor/shared/greeting';
+import { messageIntent } from '@visor/shared/composer/mentions';
+import { withFiles } from '@visor/shared/composer/uploads';
+import type { UploadedFile } from '@visor/shared/composer/uploads';
+import { greeting } from '@visor/shared/home/greeting';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import { messageIntent } from '@visor/shared/mentions';
 import type { AgentSettings, Project } from '@visor/shared/types';
-import { withFiles } from '@visor/shared/uploads';
-import type { UploadedFile } from '@visor/shared/uploads';
 import { useVimToggle } from '@visor/ui/vim/preference';
 import { useEffect, useRef, useState } from 'react';
 import type { FC, SyntheticEvent } from 'react';

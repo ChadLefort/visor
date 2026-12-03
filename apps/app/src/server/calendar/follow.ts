@@ -1,5 +1,5 @@
 import { parseDate, parseDateTime, toCalendarDateTime, toZoned } from '@internationalized/date';
-import type { CalendarEvent } from '@visor/shared/calendar';
+import type { CalendarEvent } from '@visor/shared/calendar/calendar';
 
 /**
  * Where a run scheduled once beside an event goes when the event moves, so "30 minutes before"

@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { dashboard } from '~/web/local-tasks/test-fixtures';

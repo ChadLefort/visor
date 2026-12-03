@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
-import type { ShellCommand } from '@visor/shared/shell-command';
+import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 
 import { SHELL_ENTRY } from '~/server/conversation-shell/documents';
 import { createChatSearch } from '~/server/conversations/search';

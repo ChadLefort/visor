@@ -1,4 +1,4 @@
-import type { PaneRefusal } from '@visor/shared/browser-pane-refusal';
+import type { PaneRefusal } from '@visor/shared/browser/browser-pane-refusal';
 
 export class BrowserRefusal extends Error {
   constructor(

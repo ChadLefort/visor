@@ -1,13 +1,13 @@
-import { TimeZoneSchema } from '@visor/shared/crons';
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { GithubPulls } from '@visor/shared/github';
-import type { JiraBoard, JiraIssue } from '@visor/shared/jira-panel';
-import type { LinkedNeedsNow, SharedNeeds } from '@visor/shared/linked-needs';
-import { needsRevision } from '@visor/shared/needs-you-rows';
-import type { Needs } from '@visor/shared/needs-you-rows';
-import type { Todo } from '@visor/shared/todo-list';
+import { TimeZoneSchema } from '@visor/shared/crons/crons';
+import type { GithubPulls } from '@visor/shared/github/github';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
+import type { LinkedNeedsNow, SharedNeeds } from '@visor/shared/link/linked-needs';
+import { sidebarLayout, viewById, viewShown } from '@visor/shared/navigation/views';
+import { needsRevision } from '@visor/shared/needs-you/needs-you-rows';
+import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import type { Message } from '@visor/shared/types';
-import { sidebarLayout, viewById, viewShown } from '@visor/shared/views';
 
 import { createPromiseCache, within } from '~/server/cache/promises';
 import { BRIEF_CALL_MS } from '~/server/link/peer-call';

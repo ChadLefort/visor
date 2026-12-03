@@ -4,8 +4,13 @@ import {
   InstanceIconSchema,
   InstanceNameSchema,
   InstanceSchema,
-} from '@visor/shared/instances';
-import type { Instance, InstanceColor, InstanceIcon, InstanceList } from '@visor/shared/instances';
+} from '@visor/shared/link/instances';
+import type {
+  Instance,
+  InstanceColor,
+  InstanceIcon,
+  InstanceList,
+} from '@visor/shared/link/instances';
 import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

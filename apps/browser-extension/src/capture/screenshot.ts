@@ -4,7 +4,7 @@ import {
   EXTENSION_LIMITS,
   EXTENSION_PICK_LIMITS,
   ExtensionPickSchema,
-} from '@visor/shared/browser-extension';
+} from '@visor/shared/browser/browser-extension';
 import * as z from 'zod/mini';
 
 import type { Binding } from '../protocol';

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { SessionSchema } from '@visor/shared/auth';
+import { SessionSchema } from '@visor/shared/auth/auth';
 import { request } from '@visor/ui/api';
 
 import { waitForLocalLaunch } from '~/web/auth/local-launch';

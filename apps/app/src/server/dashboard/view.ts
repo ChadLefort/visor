@@ -1,13 +1,13 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
-import { withCompletionView } from '@visor/shared/completion-views';
-import type { Cron } from '@visor/shared/crons';
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { HeldReminders } from '@visor/shared/needs-you-calendar';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { Cron } from '@visor/shared/crons/crons';
+import { withCompletionView } from '@visor/shared/home/completion-views';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { HeldReminders } from '@visor/shared/needs-you/needs-you-calendar';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import { isChat } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
-import { workflowLookup } from '@visor/shared/workflow-config';
+import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { Beszel } from '~/server/beszel/service';

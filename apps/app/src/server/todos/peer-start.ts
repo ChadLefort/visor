@@ -1,21 +1,21 @@
 import { createHash } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
-import type { LinkMember } from '@visor/shared/link';
+import type { LinkMember } from '@visor/shared/link/link';
 import {
   LinkedTodoReplySchema,
   LinkedTodoRequestSchema,
   LOOK_MAX,
-} from '@visor/shared/linked-todos';
+} from '@visor/shared/link/linked-todos';
 import type {
   LinkedTodoProgress,
   LinkedTodoReply,
   LinkedTodoRequest,
-} from '@visor/shared/linked-todos';
+} from '@visor/shared/link/linked-todos';
 import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/responses';
-import { isGoing } from '@visor/shared/todo-list';
-import type { Todo, TodoWork } from '@visor/shared/todo-list';
-import { sameWords, todoStartKind } from '@visor/shared/todo-start';
+import { isGoing } from '@visor/shared/todos/todo-list';
+import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
+import { sameWords, todoStartKind } from '@visor/shared/todos/todo-start';
 import * as z from 'zod/mini';
 
 import { createPromiseCache } from '~/server/cache/promises';

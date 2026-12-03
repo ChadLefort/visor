@@ -1,5 +1,5 @@
-import type { FrameToday } from '@visor/shared/frame';
-import { frameCondition } from '@visor/shared/frame-conditions';
+import type { FrameToday } from '@visor/shared/frame/frame';
+import { frameCondition } from '@visor/shared/frame/frame-conditions';
 
 type Condition = Pick<NonNullable<FrameToday['weather']>, 'condition'>;
 

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { boardStatusNames, DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
-import type { JiraBoard } from '@visor/shared/jira-panel';
+import { boardStatusNames, DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 
 import { statusStage } from './status';
 

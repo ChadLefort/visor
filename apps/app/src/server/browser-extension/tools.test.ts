@@ -6,11 +6,11 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { PromptInput, ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
-import { ExtensionControlRefusedError } from '@visor/shared/browser-extension-control';
+import { ExtensionControlRefusedError } from '@visor/shared/browser/browser-extension-control';
 import type {
   ExtensionControlAction,
   ExtensionControlOutput,
-} from '@visor/shared/browser-extension-control';
+} from '@visor/shared/browser/browser-extension-control';
 
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';

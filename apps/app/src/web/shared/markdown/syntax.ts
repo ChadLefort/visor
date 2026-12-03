@@ -6,7 +6,7 @@ import type {
   UrlTransform,
 } from '@tanstack/markdown';
 import { streamingMarkdownExtension } from '@tanstack/markdown/extensions/streaming';
-import { fileAt, MENTION_TOKEN, mentionStartsAt } from '@visor/shared/mentions';
+import { fileAt, MENTION_TOKEN, mentionStartsAt } from '@visor/shared/composer/mentions';
 import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 
 // TanStack's own screen drops executable schemes but keeps tel:, so links also have to be web,

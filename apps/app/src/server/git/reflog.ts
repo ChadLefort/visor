@@ -2,7 +2,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
-import type { GitUndoEntry } from '@visor/shared/git';
+import type { GitUndoEntry } from '@visor/shared/git/git';
 
 import { checkedOutElsewhere } from './refs';
 import { READ_TIMEOUT_MS } from './run';

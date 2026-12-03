@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
-import { GIT_AVATAR_PATH } from '@visor/shared/git';
-import type { GitAuthorPerson } from '@visor/shared/git';
+import { GIT_AVATAR_PATH } from '@visor/shared/git/git';
+import type { GitAuthorPerson } from '@visor/shared/git/git';
 
 import { memoPromise } from '~/server/cache/promises';
 import type { SecretRow } from '~/server/database/secret-rows';

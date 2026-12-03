@@ -1,6 +1,6 @@
 # Meter
 
-Storybook: [`packages/ui/src/controls.Meter.stories.tsx`](../../../../packages/ui/src/controls.Meter.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/controls/controls.Meter.stories.tsx`](../../../../packages/ui/src/controls/controls.Meter.stories.tsx) (`bun run storybook`).
 
 Horizontal gauges for readings against a known capacity (`Meter`) and ongoing work (`ProgressBar`).
 

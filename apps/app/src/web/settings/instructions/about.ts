@@ -1,4 +1,4 @@
-import type { InstructionsFile } from '@visor/shared/instructions';
+import type { InstructionsFile } from '@visor/shared/agents/instructions';
 
 type About = { description: string; placeholder: string };
 

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
-import { forgetOwnerEnvironment, sealConnections } from '@visor/testing/isolation';
+import { forgetOwnerEnvironment, sealConnections } from '@visor/testing/isolation/isolation';
 
 import { freePort } from '~/lib/ports.server';
 import { AWAY } from '~/server/push/desk';
@@ -97,7 +97,7 @@ try {
   if (sealed) sealConnections(() => fixturePorts);
 
   // Imported after HOME changes so nothing resolves the owner's real profile.
-  const runtime = await import('./lib/runtime.server');
+  const runtime = await import('./lib/runtime/runtime.server');
 
   stopRuntime = runtime.closeRuntime;
 
@@ -164,7 +164,7 @@ try {
     import('./demo/nearby'),
     import('./demo/long-chat'),
     import('./demo/sealed'),
-    import('@visor/testing/chrome'),
+    import('@visor/testing/browser/chrome'),
   ]);
 
   const startChrome = async () => {

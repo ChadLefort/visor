@@ -1,11 +1,11 @@
-import { isArchived } from '@visor/shared/archive';
-import { conversationsOf } from '@visor/shared/dashboard';
+import { isArchived } from '@visor/shared/chats/archive';
+import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import { isChatKind } from '@visor/shared/types';
 import { useCommands } from '@visor/ui/commands/registry';
-import { IconButton } from '@visor/ui/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { relativeTime } from '@visor/ui/display-time';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { MessageSquare, MessagesSquare } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

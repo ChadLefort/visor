@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import { moveTouches } from '@visor/testing/browser-touch.fixture';
-import { expect, test } from '@visor/testing/browser.fixture';
+import { moveTouches } from '@visor/testing/browser/browser-touch.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 // Stays in a browser: it checks layout against the phone's visual viewport, touch scrolling and
 // native focus.

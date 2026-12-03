@@ -1,5 +1,5 @@
-import type { ConversationSnapshot } from '@visor/shared/conversation';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { hasRepository } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';

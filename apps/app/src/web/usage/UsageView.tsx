@@ -9,9 +9,9 @@ import type {
   ProviderUsageSnapshot,
 } from '@visor/shared/models/provider-usage';
 import { windowLabel } from '@visor/shared/models/usage-labels';
-import { ProviderIcon } from '@visor/ui/BrandIcons';
-import { RefreshButton } from '@visor/ui/controls';
-import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
+import { RefreshButton } from '@visor/ui/controls/controls';
+import { Bone, skeleton, wave } from '@visor/ui/feedback/Skeleton';
+import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { persistedStore } from '@visor/ui/state/persisted';
 import { useEffect, useState } from 'react';
 import type { FC } from 'react';

@@ -15,7 +15,7 @@ The iPhone app's terminal runs Visor backend login shells in conversation folder
 bun run ios:ghostty
 ```
 
-- Run once per Mac (or copy `ghostty-vt.xcframework`) to build the commit pinned in `tooling/ios-ghostty.ts` into git-ignored `apps/ios/GhosttyVT/ghostty-vt.xcframework/` (along with `.build/`; ~3 min, ~51 MB).
+- Run once per Mac (or copy `ghostty-vt.xcframework`) to build the commit pinned in `tooling/ios/ios-ghostty.ts` into git-ignored `apps/ios/GhosttyVT/ghostty-vt.xcframework/` (along with `.build/`; ~3 min, ~51 MB).
 - Requires Zig 0.17.1 (`zig` via Homebrew) and Xcode (set `DEVELOPER_DIR` if `xcode-select` points to Command Line Tools).
 - `apps/ios/GhosttyVT` wraps the Swift module `GhosttyVt` as `TerminalCore` (tested by `bun run test:swift`).
 - Licensed MIT (Mitchell Hashimoto and Ghostty contributors); include in app notices before shipping.

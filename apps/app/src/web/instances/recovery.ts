@@ -1,6 +1,6 @@
-import { InstanceSchema, MAX_INSTANCES, RECOVERY_KEY } from '@visor/shared/instances';
-import type { Instance } from '@visor/shared/instances';
-import { isSafeNext } from '@visor/shared/link';
+import { InstanceSchema, MAX_INSTANCES, RECOVERY_KEY } from '@visor/shared/link/instances';
+import type { Instance } from '@visor/shared/link/instances';
+import { isSafeNext } from '@visor/shared/link/link';
 import { latest, persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 

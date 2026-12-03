@@ -1,4 +1,4 @@
-import { FolderPathSchema, FolderQuerySchema } from '@visor/shared/folders';
+import { FolderPathSchema, FolderQuerySchema } from '@visor/shared/projects/folders';
 import { Hono } from 'hono';
 
 import { queryOf } from '~/lib/http/middleware.server';

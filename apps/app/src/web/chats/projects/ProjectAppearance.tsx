@@ -4,7 +4,7 @@ import {
   PROJECT_ICONS,
   ProjectColorSchema,
   ProjectIconSchema,
-} from '@visor/shared/projects';
+} from '@visor/shared/projects/projects';
 import type { Project } from '@visor/shared/types';
 import { Check } from 'lucide-react';
 import type { FC } from 'react';

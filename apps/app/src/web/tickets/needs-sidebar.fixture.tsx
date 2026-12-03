@@ -2,7 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { createRoute } from '@tanstack/react-router';
 import type { AnyRootRoute } from '@tanstack/react-router';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
-import { Toasts } from '@visor/ui/Toasts';
+import { Toasts } from '@visor/ui/toasts/Toasts';
 
 import { archivedBackend, manyArchivedChats } from '~/web/archive/archived-backend.fixture';
 import { BulkActions } from '~/web/conversation-actions/BulkActions';

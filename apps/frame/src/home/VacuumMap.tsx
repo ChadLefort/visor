@@ -1,5 +1,5 @@
-import type { FrameHomeCall } from '@visor/shared/frame';
-import type { FrameVacuumMap } from '@visor/shared/frame-vacuum';
+import type { FrameHomeCall } from '@visor/shared/frame/frame';
+import type { FrameVacuumMap } from '@visor/shared/frame/frame-vacuum';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 

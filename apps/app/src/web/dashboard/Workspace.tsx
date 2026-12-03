@@ -1,9 +1,9 @@
 import { Outlet } from '@tanstack/react-router';
-import { cssVars } from '@visor/shared/css-vars';
+import { cssVars } from '@visor/shared/appearance/css-vars';
 import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { NavigationSheet } from '@visor/ui/navigation-sheet';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { NavigationSheet } from '@visor/ui/responsive/navigation-sheet';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { lazy, Suspense, useEffect } from 'react';
 
 import { useConversationRow } from '~/web/archive/archive';

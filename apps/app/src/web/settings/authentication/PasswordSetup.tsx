@@ -1,9 +1,9 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { PASSWORD_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@visor/shared/auth';
-import type { AuthenticationMetadata } from '@visor/shared/auth';
-import { Button } from '@visor/ui/controls';
-import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
-import { PasswordField } from '@visor/ui/PasswordField';
+import { PASSWORD_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@visor/shared/auth/auth';
+import type { AuthenticationMetadata } from '@visor/shared/auth/auth';
+import { Button } from '@visor/ui/controls/controls';
+import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
+import { PasswordField } from '@visor/ui/forms/PasswordField';
 import type { FC } from 'react';
 import { Form } from 'react-aria-components';
 

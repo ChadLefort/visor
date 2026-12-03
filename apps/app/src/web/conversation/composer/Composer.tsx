@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePendingSnippets } from '@visor/editor/comments/snippets';
+import type { AgentStatus } from '@visor/shared/chats/conversation';
 import { conversationFolder } from '@visor/shared/code/file-mentions';
 import type { FileMention } from '@visor/shared/code/file-mentions';
-import type { AgentStatus } from '@visor/shared/conversation';
+import { agentToken, messageIntent } from '@visor/shared/composer/mentions';
+import type { MessageIntent } from '@visor/shared/composer/mentions';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import { agentToken, messageIntent } from '@visor/shared/mentions';
-import type { MessageIntent } from '@visor/shared/mentions';
-import type { ShellCommand } from '@visor/shared/shell-command';
+import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 import { isChat } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';

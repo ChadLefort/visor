@@ -2,7 +2,7 @@ import {
   BrowserFrameInputSchema,
   BrowserPickInputSchema,
   BrowserTabInputSchema,
-} from '@visor/shared/conversation';
+} from '@visor/shared/chats/conversation';
 import { Hono } from 'hono';
 
 import { jsonBody } from '~/lib/http/middleware.server';

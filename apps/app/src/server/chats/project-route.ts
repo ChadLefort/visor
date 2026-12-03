@@ -1,4 +1,4 @@
-import { RepositoryFolderQuerySchema } from '@visor/shared/repositories';
+import { RepositoryFolderQuerySchema } from '@visor/shared/projects/repositories';
 import { Hono } from 'hono';
 
 import { parsedBody, queryOf } from '~/lib/http/middleware.server';

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 const FIXTURE = new URL('./ComposerSend.fixture.tsx', import.meta.url);
 

@@ -1,8 +1,8 @@
-import { PULL_REQUEST_URL } from '@visor/shared/github';
-import { JIRA_KEY } from '@visor/shared/jira-panel';
+import { PULL_REQUEST_URL } from '@visor/shared/github/github';
+import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
 import { WebUrlsSchema } from '@visor/shared/links';
-import type { PlanningEvent } from '@visor/shared/planning';
 import { SUGGESTED } from '@visor/shared/search';
+import type { PlanningEvent } from '@visor/shared/todos/planning';
 import type { Project } from '@visor/shared/types';
 import * as z from 'zod/mini';
 

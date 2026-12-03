@@ -1,9 +1,9 @@
 import { expect, it } from 'bun:test';
 
-import { suggestedReplies } from '@visor/shared/suggested-replies';
-import { toolKind } from '@visor/shared/tool-catalog';
+import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
+import { toolKind } from '@visor/shared/tools/tool-catalog';
 import type { Message } from '@visor/shared/types';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 
 import { kickoffPrompt, stageInstructions, workflowContext } from '~/server/workflow/transitions';
 

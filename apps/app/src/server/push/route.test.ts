@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { PRESENCE_EVERY_MS } from '@visor/shared/push';
-import type { PushPresence } from '@visor/shared/push';
+import { PRESENCE_EVERY_MS } from '@visor/shared/notifications/push';
+import type { PushPresence } from '@visor/shared/notifications/push';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { transportHeaders } from '~/server/auth/request-policy';

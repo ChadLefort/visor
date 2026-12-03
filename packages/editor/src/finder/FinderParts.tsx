@@ -1,5 +1,5 @@
 import type { CodeFolder, CodeSearchMode } from '@visor/shared/code/code';
-import { IconButton, Input, Modal, Segment } from '@visor/ui/controls';
+import { IconButton, Input, Modal, Segment } from '@visor/ui/controls/controls';
 import { KeyHint } from '@visor/ui/keys/KeyHint';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { VimMode } from '@visor/ui/vim/VimMode';

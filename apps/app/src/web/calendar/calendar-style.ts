@@ -1,5 +1,13 @@
-import { CALENDAR_ICONS, calendarColor, ROSE_RED_SHARE } from '@visor/shared/calendar-sources';
-import type { CalendarColor, CalendarIcon, CalendarStyle } from '@visor/shared/calendar-sources';
+import {
+  CALENDAR_ICONS,
+  calendarColor,
+  ROSE_RED_SHARE,
+} from '@visor/shared/calendar/calendar-sources';
+import type {
+  CalendarColor,
+  CalendarIcon,
+  CalendarStyle,
+} from '@visor/shared/calendar/calendar-sources';
 import {
   Briefcase,
   Cake,

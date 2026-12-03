@@ -2,7 +2,7 @@
 import { expect, test } from 'bun:test';
 
 import { screen } from '@testing-library/react';
-import type { ContextBurden } from '@visor/shared/context-burden';
+import type { ContextBurden } from '@visor/shared/chats/context-burden';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 

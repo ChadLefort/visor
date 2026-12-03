@@ -2,14 +2,14 @@
 import { afterEach, expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import type { CalendarEvent } from '@visor/shared/calendar';
-import { planningEvent } from '@visor/shared/planning';
-import type { LinkedPlanning } from '@visor/shared/planning';
-import type { Todo } from '@visor/shared/todo-list';
+import type { CalendarEvent } from '@visor/shared/calendar/calendar';
+import { planningEvent } from '@visor/shared/todos/planning';
+import type { LinkedPlanning } from '@visor/shared/todos/planning';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import type { Ticket } from '@visor/shared/types';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { displayDay } from '@visor/ui/display-time';
-import { toastQueue, toastViews } from '@visor/ui/toast';
+import { toastQueue, toastViews } from '@visor/ui/toasts/toast';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';

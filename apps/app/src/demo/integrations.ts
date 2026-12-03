@@ -1,4 +1,4 @@
-import { jiraInProgressJql } from '@visor/shared/jira-panel';
+import { jiraInProgressJql } from '@visor/shared/jira/jira-panel';
 import { objectKeys, ownKey } from '@visor/shared/object-keys';
 import * as z from 'zod';
 

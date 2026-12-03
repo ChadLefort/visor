@@ -1,5 +1,5 @@
 import { CHECK_STATE } from '@visor/shared/ci/checks';
-import type { GithubCheckState } from '@visor/shared/github';
+import type { GithubCheckState } from '@visor/shared/github/github';
 import { CircleCheck, CircleDashed, CircleMinus, CircleX, LoaderCircle } from 'lucide-react';
 import type * as React from 'react';
 

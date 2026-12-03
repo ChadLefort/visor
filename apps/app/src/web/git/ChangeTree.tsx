@@ -1,7 +1,7 @@
 import type { GitStatus as TreeStatus } from '@pierre/trees';
 import { FileTree, useFileTree } from '@pierre/trees/react';
 import { TREE_CSS } from '@visor/editor/tree/tree-css';
-import type { GitAction, GitFileChange, GitStatus } from '@visor/shared/git';
+import type { GitAction, GitFileChange, GitStatus } from '@visor/shared/git/git';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { FC } from 'react';
 

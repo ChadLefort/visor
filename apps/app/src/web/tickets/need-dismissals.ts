@@ -1,15 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import type { NeedsYouItem } from '@visor/shared/needs-you';
-import { needDismissal } from '@visor/shared/needs-you-dismissals';
+import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
+import { needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import type {
   NeedDismissal,
   NeedDismissalMode,
   NeedDismissalsRequest,
-} from '@visor/shared/needs-you-dismissals';
+} from '@visor/shared/needs-you/needs-you-dismissals';
 import { call } from '@visor/ui/api';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
 import { BellOff, EyeOff } from 'lucide-react';
 import { useEffect, useRef } from 'react';

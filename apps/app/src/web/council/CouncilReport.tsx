@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Message } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { Check, Users } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

@@ -1,5 +1,5 @@
-import { GithubReviewerChangeSchema } from '@visor/shared/github';
-import type { GithubReviewer } from '@visor/shared/github';
+import { GithubReviewerChangeSchema } from '@visor/shared/github/github';
+import type { GithubReviewer } from '@visor/shared/github/github';
 import * as z from 'zod/mini';
 
 export const reviewerSelection = (reviewers: GithubReviewer[], author: string) => {

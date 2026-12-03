@@ -1,9 +1,13 @@
 import { lstat } from 'node:fs/promises';
 
-import { AuthenticationSourceSchema, isPasskeyOriginSupported } from '@visor/shared/auth';
-import type { AuthenticationMetadata, AuthenticationSource, AuthMethods } from '@visor/shared/auth';
+import { AuthenticationSourceSchema, isPasskeyOriginSupported } from '@visor/shared/auth/auth';
+import type {
+  AuthenticationMetadata,
+  AuthenticationSource,
+  AuthMethods,
+} from '@visor/shared/auth/auth';
+import type { OidcConfigInput } from '@visor/shared/auth/oidc';
 import { isLoopbackHost } from '@visor/shared/network';
-import type { OidcConfigInput } from '@visor/shared/oidc';
 import { RequestError } from '@visor/shared/responses';
 import { isWebOrigin } from '@visor/shared/wire';
 import { APIError } from 'better-auth/api';

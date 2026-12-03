@@ -1,6 +1,6 @@
-import type { CalendarIcon, CalendarInfo } from '@visor/shared/calendar-sources';
-import type { Cron } from '@visor/shared/crons';
-import { Button } from '@visor/ui/controls';
+import type { CalendarIcon, CalendarInfo } from '@visor/shared/calendar/calendar-sources';
+import type { Cron } from '@visor/shared/crons/crons';
+import { Button } from '@visor/ui/controls/controls';
 import { Check, Minus } from 'lucide-react';
 import { useRef } from 'react';
 import type { CSSProperties, FC, ReactNode } from 'react';

@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import type { BeszelSettingsView } from '@visor/shared/integrations/beszel';
-import { BeszelIcon } from '@visor/ui/BrandIcons';
+import { BeszelIcon } from '@visor/ui/marks/BrandIcons';
 import type { FC } from 'react';
 
 import type { ConnectorForm } from './ConnectorSection';

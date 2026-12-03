@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { NeedDismissalInput } from '@visor/shared/needs-you/needs-you-dismissals';
 
 import { createFrameActions } from './actions';
 import type { FrameOperations } from './actions';

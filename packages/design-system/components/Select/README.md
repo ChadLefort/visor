@@ -1,6 +1,6 @@
 # Select
 
-Storybook: [`packages/ui/src/controls.Select.stories.tsx`](../../../../packages/ui/src/controls.Select.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/controls/controls.Select.stories.tsx`](../../../../packages/ui/src/controls/controls.Select.stories.tsx) (`bun run storybook`).
 
 A picker: a field-shaped trigger showing the current choice, opening a list box in a popover.
 

@@ -1,4 +1,4 @@
-import type { TerminalChatKey, TerminalChatKeyStep } from '@visor/shared/terminal-chat';
+import type { TerminalChatKey, TerminalChatKeyStep } from '@visor/shared/terminal/terminal-chat';
 
 const KEY_BYTES = {
   enter: '\r',

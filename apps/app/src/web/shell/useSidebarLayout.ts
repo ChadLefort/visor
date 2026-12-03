@@ -1,4 +1,4 @@
-import { morph } from '@visor/ui/disclosure-motion';
+import { morph } from '@visor/ui/controls/disclosure-motion';
 import { useStore } from 'zustand';
 
 import { layout, setFold } from '~/web/preferences/layout';

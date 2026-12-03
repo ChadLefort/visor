@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { FRAME_ICON_NAMES } from '@visor/shared/frame-icon-names';
+import { FRAME_ICON_NAMES } from '@visor/shared/frame/frame-icon-names';
 
 import { findIcons, iconLabel } from './icon-search';
 

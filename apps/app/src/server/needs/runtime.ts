@@ -1,7 +1,7 @@
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { JiraBoard } from '@visor/shared/jira-panel';
-import type { LinkView } from '@visor/shared/link';
-import type { LinkedNeedsNow } from '@visor/shared/linked-needs';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
+import type { LinkView } from '@visor/shared/link/link';
+import type { LinkedNeedsNow } from '@visor/shared/link/linked-needs';
 import type { Message } from '@visor/shared/types';
 
 import { machineTimeZone } from '~/server/chats/day-chats';

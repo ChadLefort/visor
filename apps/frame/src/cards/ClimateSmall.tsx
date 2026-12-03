@@ -1,5 +1,5 @@
-import type { FrameEntity } from '@visor/shared/frame';
-import type { FrameIconName } from '@visor/shared/frame-icons';
+import type { FrameEntity } from '@visor/shared/frame/frame';
+import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 
 import type { View } from '../active/view';
 import { climateStatus } from '../home/climate';

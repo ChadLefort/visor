@@ -3,7 +3,7 @@ import { isAbsolute } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
 import type { ExecutionEnv, ShellExecOptions } from '@earendil-works/pi-durable/env';
-import { branchBelongsTo, OBJECT_ID } from '@visor/shared/github';
+import { branchBelongsTo, OBJECT_ID } from '@visor/shared/github/github';
 import { CHAT_ID, isTaskKey } from '@visor/shared/tasks/local-tasks';
 
 import { capture } from '~/server/processes/capture';

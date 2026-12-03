@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { CalendarEventSchema } from '@visor/shared/calendar';
+import { CalendarEventSchema } from '@visor/shared/calendar/calendar';
 import { Hono } from 'hono';
 
 import { failure } from '~/lib/http/middleware.server';

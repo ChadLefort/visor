@@ -2,8 +2,8 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineTool, section } from '@earendil-works/pi-durable';
 import type { PromptSection, ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
 import { bool, obj, opt, str } from '@earendil-works/pi-schema';
-import { PANE_ADDRESS_CHARS, PANE_TYPE_CHARS } from '@visor/shared/browser-pane-relay';
-import { TOOL_NAMES, toolInfo, toolRegistration } from '@visor/shared/tool-catalog';
+import { PANE_ADDRESS_CHARS, PANE_TYPE_CHARS } from '@visor/shared/browser/browser-pane-relay';
+import { TOOL_NAMES, toolInfo, toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { LRUCache } from 'lru-cache';
 
 import { personalSection } from '~/server/chats/capabilities';

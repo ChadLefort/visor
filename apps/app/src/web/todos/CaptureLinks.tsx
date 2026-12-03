@@ -1,5 +1,5 @@
 import { MAX_LINKS } from '@visor/shared/links';
-import { JiraIcon } from '@visor/ui/BrandIcons';
+import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import type { FC } from 'react';
 
 import { useConversationsWith } from '~/web/archive/archive';

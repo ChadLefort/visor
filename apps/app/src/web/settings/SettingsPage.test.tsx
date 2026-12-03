@@ -9,7 +9,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import type { Session } from '@visor/shared/auth';
+import type { Session } from '@visor/shared/auth/auth';
 import { Children, isValidElement } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';

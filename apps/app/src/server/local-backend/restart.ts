@@ -1,5 +1,5 @@
 import { getLogger } from '@logtape/logtape';
-import type { BackendStatus } from '@visor/shared/link';
+import type { BackendStatus } from '@visor/shared/link/link';
 
 const logger = getLogger(['visor', 'backend']);
 

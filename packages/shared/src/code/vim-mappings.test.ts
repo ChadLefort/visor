@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { parseKeybindings } from '../keybindings';
+import { parseKeybindings } from '../navigation/keybindings';
 import { checkVimMapping, mappingKeys, parseVimMappings } from './vim-mappings';
 import type { VimMapping } from './vim-mappings';
 

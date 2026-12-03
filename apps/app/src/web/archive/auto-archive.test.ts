@@ -1,8 +1,8 @@
 import { expect, it } from 'bun:test';
 
-import type { GithubPull, GithubPulls } from '@visor/shared/github';
-import type { JiraBoard, JiraIssue } from '@visor/shared/jira-panel';
-import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
+import type { GithubPull, GithubPulls } from '@visor/shared/github/github';
+import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
+import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
 import type { Ticket } from '@visor/shared/types';
 
 import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';

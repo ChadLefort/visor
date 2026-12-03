@@ -1,4 +1,4 @@
-import type { TerminalChatQueued as Queued } from '@visor/shared/terminal-chat';
+import type { TerminalChatQueued as Queued } from '@visor/shared/terminal/terminal-chat';
 import { Clock3 } from 'lucide-react';
 import type { FC } from 'react';
 

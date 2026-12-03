@@ -1,5 +1,5 @@
 import { parseDate } from '@internationalized/date';
-import type { HomeCalendarEvent } from '@visor/shared/calendar-sources';
+import type { HomeCalendarEvent } from '@visor/shared/calendar/calendar-sources';
 
 type SourceTime = { dateTime?: string; date?: string };
 

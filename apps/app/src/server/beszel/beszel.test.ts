@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 
 import { configure, getConfig } from '@logtape/logtape';
 import type { LogRecord } from '@logtape/logtape';
-import { FRAME_SYSTEMS_MAX, FrameServersSchema } from '@visor/shared/frame-servers';
+import { FRAME_SYSTEMS_MAX, FrameServersSchema } from '@visor/shared/frame/frame-servers';
 import { serverNeeds, ServersOverviewSchema } from '@visor/shared/integrations/beszel';
 import {
   DISK_FULL_PERCENT,

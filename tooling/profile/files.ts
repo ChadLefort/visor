@@ -3,8 +3,8 @@ import {
   checkPlainPath,
   makePrivateFolder,
   moveEntry,
-} from '@visor/shared/profile-files.node';
-import type { Platform } from '@visor/shared/profile-files.node';
+} from '@visor/shared/profile/profile-files.node';
+import type { Platform } from '@visor/shared/profile/profile-files.node';
 
 export type Stopped = { app: boolean; service: boolean; backend: boolean };
 

@@ -1,8 +1,8 @@
 import type { SpeechStatus, VoiceId, VoiceInfo } from '@visor/shared/speech';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Bone, skeleton } from '@visor/ui/Skeleton';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
 import { AudioLines, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

@@ -5,7 +5,7 @@ import { Heading, MenuContext } from 'react-aria-components';
 import type { DialogProps } from 'react-aria-components';
 import { Sheet, SheetBackdrop, SheetContent, SheetOverlay } from 'react-aria-components/Sheet';
 
-import { Button } from '../controls';
+import { Button } from '../controls/controls';
 import { BottomSheetReadyContext } from './bottom-sheet-state';
 import './assets/bottom-sheet.css';
 

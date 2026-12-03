@@ -6,9 +6,9 @@ import { exists } from '@visor/cli-shared/managed/files';
 import { describeWorkspace } from '@visor/cli-shared/managed/workspaces/services';
 import type { Worktree } from '@visor/cli-shared/types/common';
 import { errorMessage } from '@visor/cli-shared/utils/error-message';
-import { JIRA_KEY_PREFIX } from '@visor/shared/jira-panel';
-import type { ManagedResult } from '@visor/shared/managed-protocol';
-import { workspaceHost } from '@visor/shared/managed-workspace';
+import type { ManagedResult } from '@visor/shared/cli/managed-protocol';
+import { workspaceHost } from '@visor/shared/cli/managed-workspace';
+import { JIRA_KEY_PREFIX } from '@visor/shared/jira/jira-panel';
 
 import { listWorktrees } from '../worktrees/git';
 

@@ -1,16 +1,16 @@
 import { afterEach, expect, test } from 'bun:test';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { PANE_CHECK_PATH } from '@visor/shared/browser-pane-check';
-import type { PaneSeen } from '@visor/shared/browser-pane-check';
-import { PANE_LINK_PATH, PANE_OPERATIONS } from '@visor/shared/browser-pane-relay';
-import type { PaneOperation } from '@visor/shared/browser-pane-relay';
+import { PANE_CHECK_PATH } from '@visor/shared/browser/browser-pane-check';
+import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
+import { PANE_LINK_PATH, PANE_OPERATIONS } from '@visor/shared/browser/browser-pane-relay';
+import type { PaneOperation } from '@visor/shared/browser/browser-pane-relay';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
 
 import { failure } from '~/lib/http/middleware.server';
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { createLocalFixture } from '~/server/auth/local.fixture';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';

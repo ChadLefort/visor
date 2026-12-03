@@ -1,5 +1,5 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { Button, Input } from '@visor/ui/controls';
+import { Button, Input } from '@visor/ui/controls/controls';
 import { useRef } from 'react';
 import type { FC } from 'react';
 import { FieldError, Form, Label, Text, TextField } from 'react-aria-components';

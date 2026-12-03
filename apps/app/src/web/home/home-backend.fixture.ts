@@ -1,13 +1,13 @@
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { FrameForecast } from '@visor/shared/frame';
-import type { HomeCard } from '@visor/shared/home-cards';
+import type { FrameForecast } from '@visor/shared/frame/frame';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { HomeCard } from '@visor/shared/home/home-cards';
 import type { ServerCard, ServersOverview } from '@visor/shared/integrations/beszel';
-import type { LinkedNow } from '@visor/shared/link';
-import type { NeedDismissal } from '@visor/shared/needs-you-dismissals';
-import { TodoInputSchema } from '@visor/shared/todo-list';
-import type { Todo } from '@visor/shared/todo-list';
+import type { LinkedNow } from '@visor/shared/link/link';
+import type { ViewId } from '@visor/shared/navigation/views';
+import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
+import { TodoInputSchema } from '@visor/shared/todos/todo-list';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import type { Ticket } from '@visor/shared/types';
-import type { ViewId } from '@visor/shared/views';
 
 import { fixtureEvent } from '~/web/calendar/event.fixture';
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';

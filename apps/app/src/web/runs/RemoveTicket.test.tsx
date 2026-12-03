@@ -3,7 +3,7 @@ import { expect, mock, test } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
 import type { Ticket } from '@visor/shared/types';
-import { Toasts } from '@visor/ui/Toasts';
+import { Toasts } from '@visor/ui/toasts/Toasts';
 
 import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '~/web/testing/render.fixture';

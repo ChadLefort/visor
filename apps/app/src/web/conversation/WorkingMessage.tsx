@@ -1,6 +1,6 @@
-import type { ConversationSnapshot } from '@visor/shared/conversation';
-import { WORKING_SHIMMER } from '@visor/shared/working-shimmer';
-import { MascotMark } from '@visor/ui/MascotMark';
+import { WORKING_SHIMMER } from '@visor/shared/appearance/working-shimmer';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 

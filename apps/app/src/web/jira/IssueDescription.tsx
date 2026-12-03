@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
-import type { JiraIssueDetail } from '@visor/shared/jira-panel';
+import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
 import { call } from '@visor/ui/api';
-import { IconButton } from '@visor/ui/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import type { ComponentProps, FC } from 'react';

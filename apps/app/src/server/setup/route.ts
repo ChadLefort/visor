@@ -1,5 +1,3 @@
-import { SkillSlashOnlySchema } from '@visor/shared/capabilities';
-import type { Capabilities } from '@visor/shared/capabilities';
 import { parseRequest } from '@visor/shared/responses';
 import {
   ModelLoginAnswerSchema,
@@ -8,6 +6,8 @@ import {
   SkillInstallSchema,
   ToolLinkInputSchema,
 } from '@visor/shared/setup';
+import { SkillSlashOnlySchema } from '@visor/shared/tools/capabilities';
+import type { Capabilities } from '@visor/shared/tools/capabilities';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 

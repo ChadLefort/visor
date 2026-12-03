@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';

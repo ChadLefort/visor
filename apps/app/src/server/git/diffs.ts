@@ -1,4 +1,4 @@
-import type { GitFileChange, GitFileDiff, GitHunk } from '@visor/shared/git';
+import type { GitFileChange, GitFileDiff, GitHunk } from '@visor/shared/git/git';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 
 import { pillsByCommit, readRefs } from './refs';

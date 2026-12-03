@@ -1,4 +1,4 @@
-import { stageLanes } from '@visor/shared/workflow-config';
+import { stageLanes } from '@visor/shared/workflow/workflow-config';
 import { getSmoothStepPath, Position } from '@xyflow/react';
 import type { Connection, Edge, Node, NodeChange, XYPosition } from '@xyflow/react';
 

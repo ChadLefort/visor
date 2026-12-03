@@ -1,7 +1,7 @@
 import { getLogger } from '@logtape/logtape';
-import { conversationsOf } from '@visor/shared/dashboard';
+import { conversationsOf } from '@visor/shared/home/dashboard';
 import { LOOPBACK_HOSTS } from '@visor/shared/network';
-import { siteId } from '@visor/shared/sites';
+import { siteId } from '@visor/shared/sites/sites';
 import type { Ticket } from '@visor/shared/types';
 
 import type { DevServer } from '~/server/browser/dev-servers';

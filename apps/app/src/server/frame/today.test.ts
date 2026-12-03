@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
-import type { CalendarSources } from '@visor/shared/calendar-sources';
-import { FRAME_LIMITS, FrameTodaySchema } from '@visor/shared/frame';
-import type { LinkedNow } from '@visor/shared/link';
+import type { CalendarSources } from '@visor/shared/calendar/calendar-sources';
+import { FRAME_LIMITS, FrameTodaySchema } from '@visor/shared/frame/frame';
+import type { LinkedNow } from '@visor/shared/link/link';
 import * as z from 'zod/mini';
 
 import {

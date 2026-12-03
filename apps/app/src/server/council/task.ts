@@ -1,6 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineTask } from '@earendil-works/pi-durable';
-import { memberTitle } from '@visor/shared/council';
+import { memberTitle } from '@visor/shared/agents/council';
 import { hasStages } from '@visor/shared/types';
 import type { CouncilReport } from '@visor/shared/types';
 

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import { RECOVERY_KEY } from '@visor/shared/instances';
-import { expect, test as base } from '@visor/testing/browser.fixture';
+import { RECOVERY_KEY } from '@visor/shared/link/instances';
+import { expect, test as base } from '@visor/testing/browser/browser.fixture';
 
 import { serviceWorker } from './documents';
 import { pwaResponse } from './routes.server';

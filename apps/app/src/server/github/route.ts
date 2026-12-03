@@ -9,8 +9,8 @@ import {
   GithubReviewInputSchema,
   GithubThreadResolveSchema,
   GithubViewedInputSchema,
-} from '@visor/shared/github';
-import type { GithubPull, GithubPulls, GithubPullsQuery } from '@visor/shared/github';
+} from '@visor/shared/github/github';
+import type { GithubPull, GithubPulls, GithubPullsQuery } from '@visor/shared/github/github';
 import { Hono } from 'hono';
 import * as z from 'zod';
 

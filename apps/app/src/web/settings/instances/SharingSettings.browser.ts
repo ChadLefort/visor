@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
-import { networkHostname } from '@visor/shared/network-names';
-import type { SharingView } from '@visor/shared/sharing';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import { networkHostname } from '@visor/shared/sharing/network-names';
+import type { SharingView } from '@visor/shared/sharing/sharing';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { openSettingsLayout } from '../settings-layout.fixture';
 

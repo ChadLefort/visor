@@ -1,5 +1,5 @@
 import type { Ticket, TicketStatus } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import {
   Check,
   ChevronRight,

@@ -6,9 +6,17 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { JsonObject } from '@earendil-works/pi-ai';
 import type { HookApi, ToolHooks } from '@earendil-works/pi-durable';
-import { DEFAULT_WORKFLOW, workflowLookup } from '@visor/shared/workflow-config';
-import type { NamedWorkflow, WorkflowConfig, WorkflowOf } from '@visor/shared/workflow-config';
-import { JIRA_ASK, jiraHandoff, WORKFLOW_RESTRICTIONS } from '@visor/shared/workflow-policy';
+import { DEFAULT_WORKFLOW, workflowLookup } from '@visor/shared/workflow/workflow-config';
+import type {
+  NamedWorkflow,
+  WorkflowConfig,
+  WorkflowOf,
+} from '@visor/shared/workflow/workflow-config';
+import {
+  JIRA_ASK,
+  jiraHandoff,
+  WORKFLOW_RESTRICTIONS,
+} from '@visor/shared/workflow/workflow-policy';
 
 import { pushesCode } from './command-analysis';
 import type { RerunTarget } from './command-analysis';

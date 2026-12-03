@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { SSE_EVENTS } from '@visor/shared/transport';
+import { SSE_EVENTS } from '@visor/shared/streams/transport';
 import { createRoot } from 'react-dom/client';
 import * as z from 'zod/mini';
 

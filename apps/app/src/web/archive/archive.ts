@@ -6,11 +6,11 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
-import { ARCHIVED_KEYS_MAX, isArchived } from '@visor/shared/archive';
-import type { ArchivedPage, ArchiveRequest } from '@visor/shared/archive';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
-import { conversationsOf } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
+import { ARCHIVED_KEYS_MAX, isArchived } from '@visor/shared/chats/archive';
+import type { ArchivedPage, ArchiveRequest } from '@visor/shared/chats/archive';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { isChat } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';

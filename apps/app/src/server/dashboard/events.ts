@@ -1,11 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { LiveDoc } from '@earendil-works/pi-durable';
 import type { ConversationId } from '@earendil-works/pi-durable';
-import type { AgentStatus } from '@visor/shared/conversation';
-import { INSTANCES_EVENT } from '@visor/shared/instances';
-import type { TerminalHarnessEvent } from '@visor/shared/terminal-harness';
-import { SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/transport';
-import type { DashboardWindow } from '@visor/shared/transport';
+import type { AgentStatus } from '@visor/shared/chats/conversation';
+import { INSTANCES_EVENT } from '@visor/shared/link/instances';
+import { SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
+import type { DashboardWindow } from '@visor/shared/streams/transport';
+import type { TerminalHarnessEvent } from '@visor/shared/terminal/terminal-harness';
 import type { Message } from '@visor/shared/types';
 
 import { viewStream } from '~/lib/http/view-stream.server';

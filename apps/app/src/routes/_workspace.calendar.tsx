@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { TODO_ID } from '@visor/shared/todo-list';
+import { TODO_ID } from '@visor/shared/todos/todo-list';
 import { param, searchSchema } from '@visor/ui/search-params';
 import * as z from 'zod/mini';
 

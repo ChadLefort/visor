@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { ManagedCommand } from '@visor/shared/managed-protocol';
+import type { ManagedCommand } from '@visor/shared/cli/managed-protocol';
 import { execa } from 'execa';
 
 import { managedReply } from './cli';

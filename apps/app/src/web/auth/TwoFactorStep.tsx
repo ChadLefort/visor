@@ -6,12 +6,12 @@ import {
   TRUST_DEVICE_DAYS,
   TwoFactorVerifyBackupSchema,
   TwoFactorVerifyTotpSchema,
-} from '@visor/shared/auth';
-import type { Session, TwoFactorChallenge, TwoFactorMethod } from '@visor/shared/auth';
+} from '@visor/shared/auth/auth';
+import type { Session, TwoFactorChallenge, TwoFactorMethod } from '@visor/shared/auth/auth';
 import { errorText } from '@visor/ui/api';
-import { Button, Input } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
+import { Button, Input } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
 import { ArrowLeft, ArrowRight, Check, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

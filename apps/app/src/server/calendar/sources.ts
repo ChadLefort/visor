@@ -1,15 +1,15 @@
 import type { Context } from '@earendil-works/chord/context';
 import { fromAbsolute, toCalendarDate } from '@internationalized/date';
-import { DEFAULT_REMINDER } from '@visor/shared/calendar';
-import type { CalendarEvent, CalendarRange, Reminder } from '@visor/shared/calendar';
-import { calendarHidden, calendarKey } from '@visor/shared/calendar-sources';
+import { DEFAULT_REMINDER } from '@visor/shared/calendar/calendar';
+import type { CalendarEvent, CalendarRange, Reminder } from '@visor/shared/calendar/calendar';
+import { calendarHidden, calendarKey } from '@visor/shared/calendar/calendar-sources';
 import type {
   CalendarInfo,
   CalendarList,
   CalendarSource,
   CalendarSources,
   CalendarStyle,
-} from '@visor/shared/calendar-sources';
+} from '@visor/shared/calendar/calendar-sources';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { createPromiseCache, within } from '~/server/cache/promises';

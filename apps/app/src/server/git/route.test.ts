@@ -2,9 +2,9 @@ import { afterEach, expect, it } from 'bun:test';
 import { dirname } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { GIT_ROUTES } from '@visor/shared/git';
+import { GIT_ROUTES } from '@visor/shared/git/git';
 
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import type { RemoteImage } from '~/server/images/remote-image';

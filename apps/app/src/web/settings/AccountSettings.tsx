@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { Session } from '@visor/shared/auth';
-import { Button } from '@visor/ui/controls';
+import type { Session } from '@visor/shared/auth/auth';
+import { Button } from '@visor/ui/controls/controls';
 import { LogOut } from 'lucide-react';
 import type { FC } from 'react';
 

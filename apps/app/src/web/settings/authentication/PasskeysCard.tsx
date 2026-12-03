@@ -4,14 +4,14 @@ import {
   isPasskeyOriginSupported,
   PASSKEY_NAME_MAX_LENGTH,
   PasskeyRenameSchema,
-} from '@visor/shared/auth';
-import type { PasskeySummary } from '@visor/shared/auth';
+} from '@visor/shared/auth/auth';
+import type { PasskeySummary } from '@visor/shared/auth/auth';
 import { errorText } from '@visor/ui/api';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button, Input } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
-import { PasswordField } from '@visor/ui/PasswordField';
+import { Button, Input } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
+import { PasswordField } from '@visor/ui/forms/PasswordField';
 import { Fingerprint, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

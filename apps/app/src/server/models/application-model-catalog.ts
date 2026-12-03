@@ -1,6 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
-import type { ModelCatalog, ModelVisibility } from '@visor/shared/conversation';
+import type { ModelCatalog, ModelVisibility } from '@visor/shared/chats/conversation';
 import type {
   ChosenModels,
   ModelFavorite,

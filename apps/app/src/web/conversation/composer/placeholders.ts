@@ -1,4 +1,4 @@
-import { GREETINGS, timeSlot } from '@visor/shared/greeting';
+import { GREETINGS, timeSlot } from '@visor/shared/home/greeting';
 import { useState } from 'react';
 
 const NEW_CHAT = [

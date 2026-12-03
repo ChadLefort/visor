@@ -1,6 +1,6 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import type { GitAuthorPerson, GitTarget } from '@visor/shared/git';
+import type { GitAuthorPerson, GitTarget } from '@visor/shared/git/git';
 import { Check } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

@@ -1,4 +1,4 @@
-import { isSafeNext } from '@visor/shared/link';
+import { isSafeNext } from '@visor/shared/link/link';
 import * as z from 'zod/mini';
 import { createStore, useStore } from 'zustand';
 

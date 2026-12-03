@@ -1,4 +1,4 @@
-import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame';
+import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
 
 import { runHomeCall } from '../data/actions';
 import { useHeld } from './useHeld';

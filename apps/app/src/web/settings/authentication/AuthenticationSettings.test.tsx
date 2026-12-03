@@ -2,8 +2,8 @@
 import { expect, it, mock } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@visor/shared/auth';
-import type { AuthenticationMetadata } from '@visor/shared/auth';
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@visor/shared/auth/auth';
+import type { AuthenticationMetadata } from '@visor/shared/auth/auth';
 import { renderComponent, testQueryClient } from '@visor/testing/render.fixture';
 import { useState } from 'react';
 

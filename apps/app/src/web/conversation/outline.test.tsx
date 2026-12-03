@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import type { Message } from '@visor/shared/types';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ConversationOutline } from './ConversationOutline';

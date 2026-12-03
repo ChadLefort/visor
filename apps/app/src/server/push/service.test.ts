@@ -1,14 +1,14 @@
 import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { LinkedNow } from '@visor/shared/link';
-import { ApnsRelayRequestSchema } from '@visor/shared/push';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { LinkedNow } from '@visor/shared/link/link';
+import { ApnsRelayRequestSchema } from '@visor/shared/notifications/push';
 import type {
   ApnsRelayRequest,
   LinkedActivity,
   PushCleared,
   ShownNotice,
-} from '@visor/shared/push';
+} from '@visor/shared/notifications/push';
 import type { Ticket } from '@visor/shared/types';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';

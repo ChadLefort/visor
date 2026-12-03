@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
-import type { ErrorReportsStatus } from '@visor/shared/error-reports';
+import type { ErrorReportsStatus } from '@visor/shared/error-reports/error-reports';
 
 import type * as ReporterModule from './reporter';
 

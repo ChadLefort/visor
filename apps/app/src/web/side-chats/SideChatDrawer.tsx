@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { errorText } from '@visor/ui/api';
-import { IconButton, Modal } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { IconButton, Modal } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Maximize2, X } from 'lucide-react';
 import type { FC, MouseEvent } from 'react';
 import { Dialog, ModalOverlay } from 'react-aria-components';

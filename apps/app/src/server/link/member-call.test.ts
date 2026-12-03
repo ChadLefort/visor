@@ -4,8 +4,8 @@ import {
   EXTENSION_DELIVERY_ERRORS,
   LINK_EXTENSION_CAPTURE,
   LINK_EXTENSION_CONVERSATIONS,
-} from '@visor/shared/browser-extension';
-import { PANE_OPERATIONS } from '@visor/shared/browser-pane-relay';
+} from '@visor/shared/browser/browser-extension';
+import { PANE_OPERATIONS } from '@visor/shared/browser/browser-pane-relay';
 
 import { extensionRequest } from './browser-extension';
 import { linkedState, REMOTE } from './link-state.fixture';

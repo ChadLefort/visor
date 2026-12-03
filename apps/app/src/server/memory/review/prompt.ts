@@ -1,5 +1,5 @@
-import { MAX_VERDICT_REASON, MEMORY_VERDICTS } from '@visor/shared/memory';
-import type { MemoryVerdict } from '@visor/shared/memory';
+import { MAX_VERDICT_REASON, MEMORY_VERDICTS } from '@visor/shared/agents/memory';
+import type { MemoryVerdict } from '@visor/shared/agents/memory';
 import * as z from 'zod/mini';
 
 import type { ReviewMemory } from './task';

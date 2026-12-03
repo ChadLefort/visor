@@ -3,10 +3,14 @@ import { cp, mkdir, mkdtemp, readdir, realpath, rename, rm, writeFile } from 'no
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 
-import { describeBuild } from '@visor/shared/build-version';
-import { bundleLayout, DESKTOP_RUNTIME, desktopPlatform } from '@visor/shared/desktop-runtime';
+import { describeBuild } from '@visor/shared/build/build-version';
+import {
+  bundleLayout,
+  DESKTOP_RUNTIME,
+  desktopPlatform,
+} from '@visor/shared/build/desktop-runtime';
+import { PRODUCTION_DEFINE, REACT_DEVELOPMENT } from '@visor/shared/build/production-build';
 import { isMissing } from '@visor/shared/fs-errors';
-import { PRODUCTION_DEFINE, REACT_DEVELOPMENT } from '@visor/shared/production-build';
 import * as z from 'zod/mini';
 
 import { FRAME_APP } from '~/server/frame/page-root';
@@ -175,7 +179,7 @@ const builder = await createBuilder({
           .filter((item) => item.type === 'chunk')
           .flatMap((chunk) => Object.keys(chunk.modules))
           .filter((id) =>
-            /\/src\/server\/|\/src\/lib\/[^/]+\.server\.|\/@earendil-works\/pi-coding-agent\//.test(
+            /\/src\/server\/|\/src\/lib\/(?:(?:runtime|processes)\/)?[^/]+\.server\.|\/@earendil-works\/pi-coding-agent\//.test(
               id,
             ),
           );

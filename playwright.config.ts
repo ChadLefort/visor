@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 
 import { defineConfig } from '@playwright/test';
 
-import { sharedConfig } from './tooling/playwright-shared';
+import { sharedConfig } from './tooling/test-lanes/playwright-shared';
 
 const shared = sharedConfig('browser');
 
@@ -17,7 +17,7 @@ export default defineConfig({
   testMatch: '**/*.browser.ts',
   testIgnore: ['**/node_modules/**', agentFiles, '.cache/**', '**/dist/**'],
   globalSetup: [
-    './packages/testing/src/browser-setup.fixture.ts',
+    './packages/testing/src/browser/browser-setup.fixture.ts',
     './apps/site/src/browser-setup.ts',
     './apps/frame/browser-setup.ts',
   ],

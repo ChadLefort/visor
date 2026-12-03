@@ -3,8 +3,8 @@ import { StringEnum } from '@earendil-works/pi-ai';
 import { defineExtension, defineTool, section } from '@earendil-works/pi-durable';
 import type { ConversationId, DocumentReader } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
-import { ALL_PROJECTS_MEMORY, entriesOf, joinEntries } from '@visor/shared/memory';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+import { ALL_PROJECTS_MEMORY, entriesOf, joinEntries } from '@visor/shared/agents/memory';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { isGeneralChat } from '@visor/shared/types';
 
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';

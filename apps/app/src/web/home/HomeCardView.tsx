@@ -1,7 +1,7 @@
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { CardSize } from '@visor/shared/frame-cards';
-import type { HomeCard, HomeCardKind } from '@visor/shared/home-cards';
-import { placeHomeCards } from '@visor/shared/home-grid';
+import type { CardSize } from '@visor/shared/frame/frame-cards';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { HomeCard, HomeCardKind } from '@visor/shared/home/home-cards';
+import { placeHomeCards } from '@visor/shared/home/home-grid';
 import { lazy, Suspense } from 'react';
 import type { FC } from 'react';
 

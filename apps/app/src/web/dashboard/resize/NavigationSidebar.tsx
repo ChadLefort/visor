@@ -1,4 +1,4 @@
-import { cssVars } from '@visor/shared/css-vars';
+import { cssVars } from '@visor/shared/appearance/css-vars';
 import type { FC, ReactNode, Ref } from 'react';
 
 import { useSidebarWidth } from '~/web/preferences/sidebar-widths';

@@ -1,6 +1,6 @@
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { NoticeTarget, TaskNotice } from '@visor/shared/notices';
-import { Button } from '@visor/ui/controls';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { NoticeTarget, TaskNotice } from '@visor/shared/notifications/notices';
+import { Button } from '@visor/ui/controls/controls';
 import { Bell, CheckCheck, CircleAlert } from 'lucide-react';
 import { useRef } from 'react';
 import type { FC } from 'react';

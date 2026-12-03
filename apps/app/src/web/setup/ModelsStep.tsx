@@ -1,9 +1,9 @@
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import type { ModelLoginStatus } from '@visor/shared/setup';
-import { ClaudeCodeIcon } from '@visor/ui/BrandIcons';
-import { IconButton } from '@visor/ui/controls';
-import { Loading } from '@visor/ui/ui';
-import { copyText } from '@visor/ui/useCopy';
+import { IconButton } from '@visor/ui/controls/controls';
+import { copyText } from '@visor/ui/controls/useCopy';
+import { Loading } from '@visor/ui/feedback/ui';
+import { ClaudeCodeIcon } from '@visor/ui/marks/BrandIcons';
 import { Copy } from 'lucide-react';
 import type { FC } from 'react';
 

@@ -1,4 +1,4 @@
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { BaseEdge, Handle, Position, useConnection } from '@xyflow/react';
 import type { EdgeProps, NodeProps } from '@xyflow/react';
 import { Plus } from 'lucide-react';

@@ -1,5 +1,5 @@
 import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import type { FC } from 'react';
 
 import { AuthGate } from '~/web/auth/AuthGate';

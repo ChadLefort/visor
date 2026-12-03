@@ -15,7 +15,7 @@ import { splitFailure } from '@visor/cli-shared/managed/containers/failure';
 import type { Failure } from '@visor/cli-shared/managed/containers/failure';
 import type { View } from '@visor/cli-shared/types/view';
 import { errorMessage } from '@visor/cli-shared/utils/error-message';
-import type { ManagedService } from '@visor/shared/managed-services';
+import type { ManagedService } from '@visor/shared/cli/managed-services';
 import { useEffect, useEffectEvent } from 'react';
 
 import { performAction, stagesFor } from './actions';

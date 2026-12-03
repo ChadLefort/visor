@@ -1,10 +1,10 @@
-import { isArchived } from '@visor/shared/archive';
-import { conversationsOf } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { priorityItems } from '@visor/shared/priority';
+import { isArchived } from '@visor/shared/chats/archive';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { ViewId } from '@visor/shared/navigation/views';
+import { priorityItems } from '@visor/shared/needs-you/priority';
 import { needsOwner } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
-import type { ViewId } from '@visor/shared/views';
 
 import { runsUnder, runsUnderLinked, sidebarRows } from '~/web/orchestration/fold';
 import type { LinkedOrchestratorRow } from '~/web/orchestration/fold';

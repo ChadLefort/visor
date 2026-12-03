@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
 import { ImageAttachmentsSchema } from '../images/attachments';
-import { JIRA_KEY } from '../jira-panel';
+import { JIRA_KEY } from '../jira/jira-panel';
 import type { WorkspaceRuntime } from '../types';
 
 export const LOCAL_TASK_ID =

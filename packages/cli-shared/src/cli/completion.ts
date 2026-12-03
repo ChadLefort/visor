@@ -1,4 +1,4 @@
-import { singleQuote } from '@visor/shared/shell-quote';
+import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import type { ArgDef, ArgsDef, CommandDef, SubCommandsDef } from 'citty';
 
 import { resolveValue } from './resolve';

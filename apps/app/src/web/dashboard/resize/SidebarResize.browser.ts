@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
-import { stampedKeys } from '@visor/testing/browser.fixture';
+import { stampedKeys } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod';
 
 import {

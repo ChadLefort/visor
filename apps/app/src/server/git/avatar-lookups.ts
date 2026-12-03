@@ -1,5 +1,5 @@
 import { getLogger } from '@logtape/logtape';
-import { GITHUB_REPOSITORY } from '@visor/shared/github';
+import { GITHUB_REPOSITORY } from '@visor/shared/github/github';
 import { lenient, looseList, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

@@ -1,8 +1,8 @@
-import type { RemoteItem } from '@visor/shared/priority';
-import { ProviderIcon } from '@visor/ui/BrandIcons';
-import { InstanceMark } from '@visor/ui/InstanceMark';
+import type { RemoteItem } from '@visor/shared/needs-you/priority';
+import { StatusIcon } from '@visor/ui/feedback/ui';
+import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
+import { InstanceMark } from '@visor/ui/marks/InstanceMark';
 import { useWorkingPet } from '@visor/ui/pets/useWorkingPet';
-import { StatusIcon } from '@visor/ui/ui';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { FC } from 'react';
 import { GridListItem } from 'react-aria-components';

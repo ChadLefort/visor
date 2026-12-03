@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { fileURLToPath } from 'node:url';
 
 import { CLOSE_OTHER_TABS, CLOSE_TAB } from '@visor/editor/testing/tab-commands.ts';
-import { definition, keyActions } from '@visor/shared/keybindings';
+import { definition, keyActions } from '@visor/shared/navigation/keybindings';
 import type { Command } from '@visor/ui/commands/registry';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import type { KeyPress } from '@visor/ui/keys/keymap';

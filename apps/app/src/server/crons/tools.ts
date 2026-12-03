@@ -1,10 +1,10 @@
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import { obj } from '@earendil-works/pi-schema';
 import type { Schema } from '@earendil-works/pi-schema';
-import { describeSchedule } from '@visor/shared/cron-schedule';
-import { CRON_ID, CronInputSchema, SCRIPT_TIMEOUT_MINUTES } from '@visor/shared/crons';
-import type { Cron } from '@visor/shared/crons';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+import { describeSchedule } from '@visor/shared/crons/cron-schedule';
+import { CRON_ID, CronInputSchema, SCRIPT_TIMEOUT_MINUTES } from '@visor/shared/crons/crons';
+import type { Cron } from '@visor/shared/crons/crons';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
 
 import { isUnattended } from '~/server/automation/gate';

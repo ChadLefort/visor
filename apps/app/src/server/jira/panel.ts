@@ -1,26 +1,26 @@
 import { RASTER_IMAGE_TYPES } from '@visor/shared/images/local-images';
-import { JIRA_ATTACHMENT_ID, jiraImages } from '@visor/shared/jira-attachments';
-import { jiraLinkSuggestionsJql } from '@visor/shared/jira-boards';
+import { JIRA_ATTACHMENT_ID, jiraImages } from '@visor/shared/jira/jira-attachments';
+import { jiraLinkSuggestionsJql } from '@visor/shared/jira/jira-boards';
 import {
   jiraName,
   jiraPerson,
   jiraStatusCategory,
   parseJiraIssue,
   parseJiraIssueDetail,
-} from '@visor/shared/jira-issues';
+} from '@visor/shared/jira/jira-issues';
 import {
   JIRA_KEY,
   jiraBoardJql,
   jiraBoardSubtasksJql,
   jiraProjectJql,
-} from '@visor/shared/jira-panel';
+} from '@visor/shared/jira/jira-panel';
 import type {
   JiraBoard,
   JiraDescriptionInput,
   JiraIssue,
   JiraIssueDetail,
   JiraTransition,
-} from '@visor/shared/jira-panel';
+} from '@visor/shared/jira/jira-panel';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { SUGGESTED } from '@visor/shared/search';
 import { lenient, looseList, LooseTextSchema, ObjectOrEmptySchema } from '@visor/shared/wire';

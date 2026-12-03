@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { useNavigate } from '@tanstack/react-router';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { ITEM_PATHS } from '@visor/shared/web-shell';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { ITEM_PATHS } from '@visor/shared/navigation/web-shell';
 
 import { cachedConversation } from '~/web/archive/archive';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';

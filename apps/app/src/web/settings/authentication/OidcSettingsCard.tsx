@@ -1,21 +1,21 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation } from '@tanstack/react-query';
-import { OIDC_CALLBACK_PATH } from '@visor/shared/auth';
-import { cssVars } from '@visor/shared/css-vars';
+import { cssVars } from '@visor/shared/appearance/css-vars';
+import { OIDC_CALLBACK_PATH } from '@visor/shared/auth/auth';
 import {
   EMPTY_OIDC_STATUS,
   OIDC_FIELD_LIMITS,
   OIDC_PRESETS,
   OidcConfigInputSchema,
   oidcPreset,
-} from '@visor/shared/oidc';
-import type { OidcPresetId, OidcStatus } from '@visor/shared/oidc';
+} from '@visor/shared/auth/oidc';
+import type { OidcPresetId, OidcStatus } from '@visor/shared/auth/oidc';
 import { errorText } from '@visor/ui/api';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button, Input } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { draftForm, onDraftSubmit } from '@visor/ui/form';
-import { PasswordField } from '@visor/ui/PasswordField';
+import { Button, Input } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { draftForm, onDraftSubmit } from '@visor/ui/forms/form';
+import { PasswordField } from '@visor/ui/forms/PasswordField';
 import { Check, ChevronDown, ExternalLink, Link2Off, Trash2 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import type { FC } from 'react';

@@ -1,6 +1,6 @@
-import { outsidePrompt, readAskedQuestion } from '@visor/shared/ask-question';
-import { suggestedReplies } from '@visor/shared/suggested-replies';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { outsidePrompt, readAskedQuestion } from '@visor/shared/agents/ask-question';
+import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import type { Message, Ticket } from '@visor/shared/types';
 import { MAX_PARSE_LENGTH } from '@visor/shared/wire';
 

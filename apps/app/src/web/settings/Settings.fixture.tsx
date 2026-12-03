@@ -15,12 +15,12 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { AnyRootRoute } from '@tanstack/react-router';
-import type { Session } from '@visor/shared/auth';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { VIEWS } from '@visor/shared/views';
+import type { Session } from '@visor/shared/auth/auth';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { VIEWS } from '@visor/shared/navigation/views';
+import { TooltipInset } from '@visor/ui/controls/tooltip-inset';
 import { keysFor } from '@visor/ui/keys/keymap';
-import { Toasts } from '@visor/ui/Toasts';
-import { TooltipInset } from '@visor/ui/tooltip-inset';
+import { Toasts } from '@visor/ui/toasts/Toasts';
 import { createRoot } from 'react-dom/client';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';

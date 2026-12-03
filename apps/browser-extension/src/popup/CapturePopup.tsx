@@ -1,7 +1,7 @@
-import { Button, IconButton } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { MascotMark } from '@visor/ui/MascotMark';
-import { useTabFocus } from '@visor/ui/tab-focus';
+import { Button, IconButton } from '@visor/ui/controls/controls';
+import { useTabFocus } from '@visor/ui/controls/tab-focus';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
 import {
   ArrowRight,
   Camera,

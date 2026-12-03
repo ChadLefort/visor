@@ -1,7 +1,7 @@
 import { use } from 'react';
 
 import { UiPreferencesContext } from '../preferences/context';
-import { useIsMobile } from '../useIsMobile';
+import { useIsMobile } from '../responsive/useIsMobile';
 
 export const useVimPreference = () => {
   const saved = use(UiPreferencesContext).vim;

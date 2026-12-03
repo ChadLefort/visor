@@ -6,13 +6,13 @@ import {
   LINK_EXTENSION_AUTHORIZE,
   LINK_EXTENSION_CAPTURE,
   LINK_EXTENSION_CONVERSATIONS,
-} from '@visor/shared/browser-extension';
-import type { ExtensionCapture } from '@visor/shared/browser-extension';
+} from '@visor/shared/browser/browser-extension';
+import type { ExtensionCapture } from '@visor/shared/browser/browser-extension';
 import {
   LINK_EXTENSION_CONTROL_EXECUTE,
   LINK_EXTENSION_CONTROL_LIST,
-} from '@visor/shared/browser-extension-control';
-import type { LinkView } from '@visor/shared/link';
+} from '@visor/shared/browser/browser-extension-control';
+import type { LinkView } from '@visor/shared/link/link';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';

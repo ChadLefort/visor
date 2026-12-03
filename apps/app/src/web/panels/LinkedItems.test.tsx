@@ -2,8 +2,8 @@
 import { afterEach, expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { toastQueue, toastViews } from '@visor/ui/toast';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { toastQueue, toastViews } from '@visor/ui/toasts/toast';
 
 import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { DashboardSearchSchema } from '~/web/router/search';

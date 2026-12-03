@@ -7,7 +7,7 @@ import {
   createRouter,
   RouterContextProvider,
 } from '@tanstack/react-router';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Conversation } from '~/web/conversation/Conversation';

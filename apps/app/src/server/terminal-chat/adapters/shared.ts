@@ -5,8 +5,8 @@ import { basename, join } from 'node:path';
 import type {
   TerminalChatQuestion,
   TerminalChatQuestionSubmitMode,
-} from '@visor/shared/terminal-chat';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+} from '@visor/shared/terminal/terminal-chat';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { ThinkingLevelSchema } from '@visor/shared/types';
 import type { Message, ThinkingLevel } from '@visor/shared/types';
 import { JsonObjectSchema, LooseTextSchema } from '@visor/shared/wire';

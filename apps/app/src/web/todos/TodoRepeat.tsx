@@ -1,7 +1,7 @@
 import { getDayOfWeek, parseDateTime } from '@internationalized/date';
-import { EVERY_DAY } from '@visor/shared/cron-schedule';
-import type { TodoInput } from '@visor/shared/todo-list';
-import { Segment } from '@visor/ui/controls';
+import { EVERY_DAY } from '@visor/shared/crons/cron-schedule';
+import type { TodoInput } from '@visor/shared/todos/todo-list';
+import { Segment } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
 import { Label, RadioGroup, Text } from 'react-aria-components';
 

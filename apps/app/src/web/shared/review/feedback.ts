@@ -5,8 +5,8 @@ import {
   snippetMessage,
 } from '@visor/editor/comments/review';
 import type { ReviewItem } from '@visor/editor/comments/review';
+import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import type { CodeComment } from '@visor/shared/code/comments';
-import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
 
 const snippetWhere = ({ whole, replyTo }: CodeComment) => {
   if (replyTo) return { where: `replying to “${replyTo.text}”` };

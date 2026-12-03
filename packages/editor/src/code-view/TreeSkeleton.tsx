@@ -1,4 +1,4 @@
-import { Bone, range, wave } from '@visor/ui/Skeleton';
+import { Bone, range, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
 
 import { rowsToFill } from './rows-to-fill';

@@ -1,4 +1,4 @@
-import { IconButton, Input } from '@visor/ui/controls';
+import { IconButton, Input } from '@visor/ui/controls/controls';
 import { ArrowLeft, ArrowRight, RotateCw } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

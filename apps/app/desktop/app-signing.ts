@@ -1,6 +1,6 @@
 import { isAbsolute, join } from 'node:path';
 
-import { bundleLayout, DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
+import { bundleLayout, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 
 import { signCode, verifySignature } from './codesign';
 import type { CodesignRun, SigningIdentity } from './codesign';

@@ -3,11 +3,11 @@ import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import { QueryObserver } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
-import type { LinkView } from '@visor/shared/link';
-import type { Todo, TodoProgress } from '@visor/shared/todo-list';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
+import type { LinkView } from '@visor/shared/link/link';
+import type { Todo, TodoProgress } from '@visor/shared/todos/todo-list';
 import { isMac } from '@visor/ui/keys/keymap';
-import { toastViews } from '@visor/ui/toast';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';

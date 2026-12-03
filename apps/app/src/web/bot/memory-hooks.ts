@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { MemoryFiles } from '@visor/shared/memory';
+import type { MemoryFiles } from '@visor/shared/agents/memory';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 

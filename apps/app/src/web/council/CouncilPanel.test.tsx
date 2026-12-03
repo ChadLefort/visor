@@ -2,8 +2,8 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import type { CouncilRun } from '@visor/shared/council';
-import type { StageAgentProgress } from '@visor/shared/stage-agents';
+import type { CouncilRun } from '@visor/shared/agents/council';
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 
 import { ConversationProgress } from '~/web/conversation/ConversationProgress';
 import { renderWebComponent } from '~/web/testing/render.fixture';

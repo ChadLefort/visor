@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
-import type { SettingsSnapshot } from '@visor/shared/settings';
-import { toast } from '@visor/ui/toast';
+import type { SettingsSnapshot } from '@visor/shared/settings/settings';
+import { toast } from '@visor/ui/toasts/toast';
 
 import { useSaveSettings } from './useSettings';
 

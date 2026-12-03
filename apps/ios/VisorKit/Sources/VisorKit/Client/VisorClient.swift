@@ -429,7 +429,7 @@ public enum ServerTrust {
   }
 }
 
-/// `SharingAuthority` in packages/shared/src/sharing.ts: the authority behind a Visor's and its linked
+/// `SharingAuthority` in packages/shared/src/sharing/sharing.ts: the authority behind a Visor's and its linked
 /// group's LAN certificates, DER as base64 with its SHA-256.
 struct SharingAuthority: Decodable {
   struct Held: Decodable {

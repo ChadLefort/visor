@@ -8,9 +8,9 @@ import {
   isFolder,
   makePrivateFolder,
   moveEntry,
-} from '@visor/shared/profile-files.node';
-import { backupsFolder } from '@visor/shared/profile-folders.node';
-import { REPLACED, stamp } from '@visor/shared/profile-layout';
+} from '@visor/shared/profile/profile-files.node';
+import { backupsFolder } from '@visor/shared/profile/profile-folders.node';
+import { REPLACED, stamp } from '@visor/shared/profile/profile-layout';
 
 import { backupFolder, refuseDuringTrial } from './backups';
 import type { BackupPlace } from './backups';

@@ -3,7 +3,7 @@ import { chmod, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { entriesOf, joinEntries } from '@visor/shared/memory';
+import { entriesOf, joinEntries } from '@visor/shared/agents/memory';
 
 import { createMemoryFiles } from './files';
 

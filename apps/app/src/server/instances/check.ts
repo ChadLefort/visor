@@ -1,5 +1,5 @@
-import type { BackendStatus, LinkMember, LinkView } from '@visor/shared/link';
-import type { Nearby } from '@visor/shared/sharing';
+import type { BackendStatus, LinkMember, LinkView } from '@visor/shared/link/link';
+import type { Nearby } from '@visor/shared/sharing/sharing';
 
 import { knock } from '~/server/link/peer-call';
 import { certificateError } from '~/server/link/tls-errors';

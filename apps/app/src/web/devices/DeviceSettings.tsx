@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { skeleton } from '@visor/ui/Skeleton';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { skeleton } from '@visor/ui/feedback/Skeleton';
 import { Fragment } from 'react';
 import type { FC } from 'react';
 

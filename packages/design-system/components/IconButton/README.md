@@ -1,10 +1,10 @@
 # IconButton
 
-Storybook: [`packages/ui/src/controls.IconButton.stories.tsx`](../../../../packages/ui/src/controls.IconButton.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/controls/controls.IconButton.stories.tsx`](../../../../packages/ui/src/controls/controls.IconButton.stories.tsx) (`bun run storybook`).
 
 An icon-only button whose label is both its accessible name and its tooltip.
 
-**Use it** for toolbar and row actions where an icon is clear: refresh, copy, close, search, toggles. `IconButton` in `packages/ui/src/controls.tsx` wraps React Aria's `Button` in a `TooltipTrigger` (100ms delay) and shows `label` in a `Tooltip` below it by default.
+**Use it** for toolbar and row actions where an icon is clear: refresh, copy, close, search, toggles. `IconButton` in `packages/ui/src/controls/controls.tsx` wraps React Aria's `Button` in a `TooltipTrigger` (100ms delay) and shows `label` in a `Tooltip` below it by default.
 
 - At rest the glyph is `dim` on no fill; hover fills `surface-hover` and turns the glyph `text`.
 - A toggle that is on (`aria-pressed="true"`) shows `accent` on `accent-soft`.

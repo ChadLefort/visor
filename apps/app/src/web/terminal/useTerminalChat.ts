@@ -1,7 +1,10 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
-import { TERMINAL_CHAT_EVENTS, TerminalChatSnapshotSchema } from '@visor/shared/terminal-chat';
-import type { TerminalChatSnapshot } from '@visor/shared/terminal-chat';
-import type { TerminalHarnessEvent } from '@visor/shared/terminal-harness';
+import {
+  TERMINAL_CHAT_EVENTS,
+  TerminalChatSnapshotSchema,
+} from '@visor/shared/terminal/terminal-chat';
+import type { TerminalChatSnapshot } from '@visor/shared/terminal/terminal-chat';
+import type { TerminalHarnessEvent } from '@visor/shared/terminal/terminal-harness';
 
 import { useEventStream } from '~/web/data/event-stream';
 

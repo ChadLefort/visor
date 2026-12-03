@@ -1,7 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, DocumentReader } from '@earendil-works/pi-durable';
-import type { CouncilMember, CouncilProposal, CouncilRun } from '@visor/shared/council';
+import type { CouncilMember, CouncilProposal, CouncilRun } from '@visor/shared/agents/council';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 

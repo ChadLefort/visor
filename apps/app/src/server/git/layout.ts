@@ -1,5 +1,5 @@
-import { GIT_LANE_COLORS } from '@visor/shared/git';
-import type { GitLaneColor, GitSegment } from '@visor/shared/git';
+import { GIT_LANE_COLORS } from '@visor/shared/git/git';
+import type { GitLaneColor, GitSegment } from '@visor/shared/git/git';
 
 export type LaneState = {
   lanes: (string | null)[];

@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 // Stays in Chrome: truncation is layout.
 

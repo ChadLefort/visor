@@ -21,7 +21,7 @@ The caller a token names reaches the SDK as `authInfo.extra.identity` and from t
 
 ## Which tools a token gets
 
-Each catalog entry (`packages/shared/src/tool-catalog.ts`) may carry `mcp: 'read' | 'act' | 'automation'`. A tool with no tier never leaves Visor, so a new tool is unexposed until someone gives it one. `mcpEntry` (`packages/shared/src/agent-mcp.ts`) turns an entry into its MCP title and hints, which default to the worst case unless `HINTS` or `readOnly` say otherwise.
+Each catalog entry (`packages/shared/src/tools/tool-catalog.ts`) may carry `mcp: 'read' | 'act' | 'automation'`. A tool with no tier never leaves Visor, so a new tool is unexposed until someone gives it one. `mcpEntry` (`packages/shared/src/tools/agent-mcp.ts`) turns an entry into its MCP title and hints, which default to the worst case unless `HINTS` or `readOnly` say otherwise.
 
 A token gets the tools at or below its tier (`tierAllows`) that are also among its chat's own callable tools (`agent.callable`), so tools turned off in Settings and tools outside the chat's scope stay out. `start_chat`, the `cron_` tools, `run_script` and the vault's login tools are `automation`. New client tokens default to `act`. A chat token is `automation`, so only its chat's own tool set limits it.
 

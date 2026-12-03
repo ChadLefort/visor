@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import type { MemorySummary } from '@visor/shared/memory';
+import type { MemorySummary } from '@visor/shared/agents/memory';
 import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';

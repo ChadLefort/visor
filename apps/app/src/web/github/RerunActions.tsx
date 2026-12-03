@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { call } from '@visor/ui/api';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { Button } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, Play, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';

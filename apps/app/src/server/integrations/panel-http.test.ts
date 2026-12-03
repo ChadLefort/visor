@@ -6,7 +6,7 @@ import type {
   GithubRerunInput,
   GithubReviewerChange,
   GithubReviewInput,
-} from '@visor/shared/github';
+} from '@visor/shared/github/github';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';

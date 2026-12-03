@@ -1,5 +1,5 @@
 import type { Project, Ticket } from '@visor/shared/types';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import type { FC } from 'react';
 
 import { useArchivedMatches } from '~/web/archive/archive';

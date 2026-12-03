@@ -3,8 +3,8 @@ import {
   InstanceIconSchema,
   InstanceNameSchema,
   instanceOrigin,
-} from '@visor/shared/instances';
-import type { LinkMember } from '@visor/shared/link';
+} from '@visor/shared/link/instances';
+import type { LinkMember } from '@visor/shared/link/link';
 import { objectKeys } from '@visor/shared/object-keys';
 import * as z from 'zod';
 

@@ -1,6 +1,6 @@
-import type { GithubPull } from '@visor/shared/github';
-import type { JiraIssue } from '@visor/shared/jira-panel';
-import type { PlanningEvent, PlanningTodo } from '@visor/shared/planning';
+import type { GithubPull } from '@visor/shared/github/github';
+import type { JiraIssue } from '@visor/shared/jira/jira-panel';
+import type { PlanningEvent, PlanningTodo } from '@visor/shared/todos/planning';
 
 export type LinkChoice =
   | { kind: 'ticket'; key: string; summary?: string }

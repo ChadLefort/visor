@@ -1,4 +1,4 @@
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { useEffect, useRef, useState } from 'react';
 import type { FC } from 'react';
 

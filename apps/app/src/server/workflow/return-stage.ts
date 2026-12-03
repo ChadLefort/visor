@@ -1,7 +1,7 @@
 import { defineTool } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
-import { BRANCH_NAME } from '@visor/shared/github';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+import { BRANCH_NAME } from '@visor/shared/github/github';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { withSplitNote } from '~/server/orchestration/stages';
 

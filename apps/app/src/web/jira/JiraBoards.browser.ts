@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
-import type { JiraBoard } from '@visor/shared/jira-panel';
-import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
+import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 import { z } from 'zod';
 
 import { demoJiraRest } from '~/demo/integrations';

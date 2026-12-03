@@ -1,7 +1,7 @@
 import { expect } from 'bun:test';
 
 import { waitFor } from '@testing-library/react';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { RenderOptions } from '@visor/testing/render.fixture';
 
 import type { DesktopBrowserBridge } from '~/desktop/interactions';

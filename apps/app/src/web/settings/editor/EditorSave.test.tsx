@@ -5,7 +5,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import { OpenInEditor } from '@visor/editor/open-in/OpenInEditor';
 import { renderComponent } from '@visor/testing/render.fixture';
-import { toastViews } from '@visor/ui/toast';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 

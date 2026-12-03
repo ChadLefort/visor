@@ -1,7 +1,7 @@
 import { lstat, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { BRANCH_NAME } from '@visor/shared/github';
+import { BRANCH_NAME } from '@visor/shared/github/github';
 
 import { json, securityHeaders } from '~/lib/http/response.server';
 import { captureGit } from '~/server/processes/git';

@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { HomeCard } from '@visor/shared/home-cards';
+import type { HomeCard } from '@visor/shared/home/home-cards';
 import { useSyncExternalStore } from 'react';
 import type { FC } from 'react';
 import * as z from 'zod/mini';

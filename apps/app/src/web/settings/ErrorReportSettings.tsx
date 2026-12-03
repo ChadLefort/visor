@@ -1,9 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { ERROR_REPORT_FACTS, REPORTING_OFF_VARIABLES } from '@visor/shared/error-reports';
-import type { ErrorReportsStatus } from '@visor/shared/error-reports';
+import {
+  ERROR_REPORT_FACTS,
+  REPORTING_OFF_VARIABLES,
+} from '@visor/shared/error-reports/error-reports';
+import type { ErrorReportsStatus } from '@visor/shared/error-reports/error-reports';
 import { errorText } from '@visor/ui/api';
-import { CopyButton } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { CopyButton } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import type { FC } from 'react';
 import { SwitchButton, SwitchField } from 'react-aria-components';
 

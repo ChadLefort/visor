@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import { isPasskeyOriginSupported } from '@visor/shared/auth';
+import { isPasskeyOriginSupported } from '@visor/shared/auth/auth';
 import { eq } from 'drizzle-orm';
 
 import { passkey, session } from '~/server/database/schema';

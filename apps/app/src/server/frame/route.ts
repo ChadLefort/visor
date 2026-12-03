@@ -17,19 +17,19 @@ import {
   FrameSettingsUpdateSchema,
   FrameShowingSchema,
   FrameTodoDoneSchema,
-} from '@visor/shared/frame';
-import { FRAME_AUTHORITIES_MAX } from '@visor/shared/frame-authorities';
-import { FRAME_RING_EVENT } from '@visor/shared/frame-camera';
-import { FrameSensorDaysSchema } from '@visor/shared/frame-devices';
+} from '@visor/shared/frame/frame';
+import { FRAME_AUTHORITIES_MAX } from '@visor/shared/frame/frame-authorities';
+import { FRAME_RING_EVENT } from '@visor/shared/frame/frame-camera';
+import { FrameSensorDaysSchema } from '@visor/shared/frame/frame-devices';
 import {
   FRAME_BUILD_HEADER,
   FRAME_SIGNER_HEADER,
   FRAME_UPDATE_EVENT,
   FrameUpdateReportSchema,
   FrameUpdateSendSchema,
-} from '@visor/shared/frame-update';
+} from '@visor/shared/frame/frame-update';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
-import { TODO_ID } from '@visor/shared/todo-list';
+import { TODO_ID } from '@visor/shared/todos/todo-list';
 import { Hono } from 'hono';
 import type { Context, MiddlewareHandler } from 'hono';
 import { generateCookie, getCookie } from 'hono/cookie';

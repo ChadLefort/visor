@@ -1,4 +1,4 @@
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import type { ModelLogin, PermissionCheck, SetupTool } from '@visor/shared/setup';
 
 import { memoPromise } from '~/server/cache/promises';

@@ -1,4 +1,4 @@
-import type { FramePhotos } from '@visor/shared/frame';
+import type { FramePhotos } from '@visor/shared/frame/frame';
 
 export type PhotoOrder = FramePhotos['order'];
 

@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { FRAME_HISTORY, FrameHistorySchema } from '@visor/shared/frame';
-import { FRAME_SENSOR_RANGES, FrameSensorHistorySchema } from '@visor/shared/frame-devices';
+import { FRAME_HISTORY, FrameHistorySchema } from '@visor/shared/frame/frame';
+import { FRAME_SENSOR_RANGES, FrameSensorHistorySchema } from '@visor/shared/frame/frame-devices';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';

@@ -1,5 +1,5 @@
 import { getLogger } from '@logtape/logtape';
-import type { BrowserFrameInput } from '@visor/shared/conversation';
+import type { BrowserFrameInput } from '@visor/shared/chats/conversation';
 import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 import { LRUCache } from 'lru-cache';
 import * as z from 'zod/mini';

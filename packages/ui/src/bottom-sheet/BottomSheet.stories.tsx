@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { DialogTrigger, Menu, MenuItem } from 'react-aria-components';
 import { expect, userEvent, within } from 'storybook/test';
 
-import { Button } from '../controls';
-import { ResponsivePopover } from '../ResponsivePopover';
+import { Button } from '../controls/controls';
+import { ResponsivePopover } from '../responsive/ResponsivePopover';
 import { BottomSheet } from './BottomSheet';
 
 const meta = {

@@ -2,8 +2,8 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
-import type { ArchiveRequest } from '@visor/shared/archive';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { ArchiveRequest } from '@visor/shared/chats/archive';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import { testQueryClient } from '@visor/testing/render.fixture';
 

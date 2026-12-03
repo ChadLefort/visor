@@ -1,4 +1,4 @@
-import { MCP_TIERS } from '@visor/shared/tool-catalog';
+import { MCP_TIERS } from '@visor/shared/tools/tool-catalog';
 import { sql } from 'drizzle-orm';
 import { check, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 

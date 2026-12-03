@@ -5,8 +5,8 @@ import type {
   GitActionResult,
   GitPreview,
   GitTarget,
-} from '@visor/shared/git';
-import { toast } from '@visor/ui/toast';
+} from '@visor/shared/git/git';
+import { toast } from '@visor/ui/toasts/toast';
 import { useState } from 'react';
 
 import { gitCalls, refreshGit } from './git-api';

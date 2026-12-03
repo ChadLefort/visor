@@ -8,9 +8,9 @@ import {
   ARTIFACT_KINDS,
   MERMAID_SCRIPT_PATH,
   savedArtifactSentence,
-} from '@visor/shared/artifacts';
-import type { ArtifactKind } from '@visor/shared/artifacts';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+} from '@visor/shared/chats/artifacts';
+import type { ArtifactKind } from '@visor/shared/chats/artifacts';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import mermaidScript from 'mermaid/dist/mermaid.min.js' with { type: 'text' };
 
 import type { SandboxRule } from '~/server/sandbox/rules';

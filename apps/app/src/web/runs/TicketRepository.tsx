@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { repositoryName } from '@visor/shared/project-groups';
+import { repositoryName } from '@visor/shared/projects/project-groups';
 import { requiresRepository } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import type * as React from 'react';
 
 import { conversation, keyed } from '~/web/data/conversations';

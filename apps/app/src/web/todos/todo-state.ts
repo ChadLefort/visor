@@ -1,8 +1,8 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { linkedProjectKeys, ticketProjectKey } from '@visor/shared/jira-panel';
-import type { SettingsValues } from '@visor/shared/settings';
-import { preferredWork } from '@visor/shared/todo-list';
-import type { Todo, TodoWork } from '@visor/shared/todo-list';
+import { linkedProjectKeys, ticketProjectKey } from '@visor/shared/jira/jira-panel';
+import type { SettingsValues } from '@visor/shared/settings/settings';
+import { preferredWork } from '@visor/shared/todos/todo-list';
+import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 

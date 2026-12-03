@@ -1,7 +1,7 @@
 // Chrome for what happy-dom can't give: trusted key events, which the palette's Vim prompt
 // and picker keys answer only to, the Vim pane moves' layout and the narrow viewport's geometry.
 import type { Page } from '@playwright/test';
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 const search = (page: Page) => page.locator('.command-palette-search input');
 const row = (page: Page, key: string) => page.locator(`[data-key="${key}"]`);

@@ -1,5 +1,5 @@
-import { DeploySelectionSchema } from '@visor/shared/deploy';
-import type { DeployEvent, DeploySelection } from '@visor/shared/deploy';
+import { DeploySelectionSchema } from '@visor/shared/cli/deploy';
+import type { DeployEvent, DeploySelection } from '@visor/shared/cli/deploy';
 import { Hono } from 'hono';
 
 import { failure, jsonBody } from '~/lib/http/middleware.server';

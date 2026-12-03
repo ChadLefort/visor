@@ -5,7 +5,7 @@ import {
   fakeBackend,
   test,
   typeSequence,
-} from '@visor/testing/browser.fixture';
+} from '@visor/testing/browser/browser.fixture';
 
 type Save = { path: string; text: string; revision?: string };
 

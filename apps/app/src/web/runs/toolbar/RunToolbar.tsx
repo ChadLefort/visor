@@ -1,9 +1,9 @@
 import { EditorLaunchError } from '@visor/editor/open-in/OpenInEditor';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
-import { IconButton } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { IconButton } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { Ellipsis, Pencil, Search, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FC, ReactNode, RefObject } from 'react';

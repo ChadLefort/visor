@@ -1,5 +1,5 @@
-import { cssVars } from '@visor/shared/css-vars';
-import type { GithubLabel, GithubPull, GithubStackPlace } from '@visor/shared/github';
+import { cssVars } from '@visor/shared/appearance/css-vars';
+import type { GithubLabel, GithubPull, GithubStackPlace } from '@visor/shared/github/github';
 import {
   PULL_REVIEWS,
   pullConflicts,
@@ -7,8 +7,8 @@ import {
   pullStage,
   pullState,
   pullStatusLabel,
-} from '@visor/shared/github-stage';
-import type { PullLike } from '@visor/shared/github-stage';
+} from '@visor/shared/github/github-stage';
+import type { PullLike } from '@visor/shared/github/github-stage';
 import { Layers } from 'lucide-react';
 import type { FC } from 'react';
 

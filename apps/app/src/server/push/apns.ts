@@ -1,6 +1,6 @@
 import { getLogger } from '@logtape/logtape';
-import { APNS_RELAY_PUSH_PATH, ApnsRelayResponseSchema } from '@visor/shared/push';
-import type { ApnsRelayRequest } from '@visor/shared/push';
+import { APNS_RELAY_PUSH_PATH, ApnsRelayResponseSchema } from '@visor/shared/notifications/push';
+import type { ApnsRelayRequest } from '@visor/shared/notifications/push';
 
 import { unreachableReason } from '~/server/link/peer-call';
 

@@ -2,7 +2,7 @@ import { dlopen, FFIType } from 'bun:ffi';
 import { resolve } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import { BUNDLE_ID } from '@visor/shared/desktop-runtime';
+import { BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
 import * as z from 'zod';
 
 import { runningBundle } from '~/server/runtime/app-bundle';

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
-import type { PushSettingsView } from '@visor/shared/push';
+import type { PushSettingsView } from '@visor/shared/notifications/push';
 import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { use } from 'react';
 import type { FC } from 'react';
 import { Form, SwitchButton, SwitchField } from 'react-aria-components';

@@ -3,7 +3,7 @@ import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import { waitFor } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
-import { toastViews } from '@visor/ui/toast';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 

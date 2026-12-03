@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import type { MemoryOverview, MemoryReviewInput, MemorySwitch } from '@visor/shared/memory';
-import { expect, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import type { MemoryOverview, MemoryReviewInput, MemorySwitch } from '@visor/shared/agents/memory';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from '../fixtures.test-utils';
 import { expectSectionStill, openHeldSection, openSettings } from '../settings-layout.fixture';

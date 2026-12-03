@@ -1,4 +1,4 @@
-import type { JiraStatusCategory } from '@visor/shared/jira-panel';
+import type { JiraStatusCategory } from '@visor/shared/jira/jira-panel';
 import type { FC } from 'react';
 
 import { StatusMark } from '~/web/shared/StatusMark';

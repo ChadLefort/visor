@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { GitTarget } from '@visor/shared/git';
+import type { GitTarget } from '@visor/shared/git/git';
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import type { FC } from 'react';
 

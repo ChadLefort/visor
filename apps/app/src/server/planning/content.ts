@@ -1,5 +1,5 @@
-import type { CalendarEvent } from '@visor/shared/calendar';
-import type { Todo } from '@visor/shared/todo-list';
+import type { CalendarEvent } from '@visor/shared/calendar/calendar';
+import type { Todo } from '@visor/shared/todos/todo-list';
 
 export const todoContext = (todo: Todo) => ({
   id: todo.id,

@@ -1,7 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { GithubHotSpot, GithubPullDetail, GithubPullReview } from '@visor/shared/github';
-import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
-import { toast } from '@visor/ui/toast';
+import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
+import type {
+  GithubHotSpot,
+  GithubPullDetail,
+  GithubPullReview,
+} from '@visor/shared/github/github';
+import { toast } from '@visor/ui/toasts/toast';
 
 import { useDashboard } from '~/web/data/dashboard';
 import { useLinkedConversations } from '~/web/panels/LinkedItems';

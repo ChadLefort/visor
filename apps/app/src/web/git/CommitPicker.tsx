@@ -1,7 +1,7 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import type { GitGraphRow, GitTarget } from '@visor/shared/git';
-import { Input } from '@visor/ui/controls';
+import type { GitGraphRow, GitTarget } from '@visor/shared/git/git';
+import { Input } from '@visor/ui/controls/controls';
 import { relativeTime } from '@visor/ui/display-time';
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { FC, RefObject } from 'react';

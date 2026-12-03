@@ -1,8 +1,8 @@
 import { useRouter } from '@tanstack/react-router';
-import { isNoticePath } from '@visor/shared/notices';
-import type { NoticeTarget } from '@visor/shared/notices';
+import { INSTANCE_QUERY, WORKER_MESSAGE } from '@visor/shared/navigation/web-shell';
+import { isNoticePath } from '@visor/shared/notifications/notices';
+import type { NoticeTarget } from '@visor/shared/notifications/notices';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
-import { INSTANCE_QUERY, WORKER_MESSAGE } from '@visor/shared/web-shell';
 import { useEffect, useEffectEvent, useRef } from 'react';
 import * as z from 'zod/mini';
 

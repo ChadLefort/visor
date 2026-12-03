@@ -1,8 +1,8 @@
-import { isArchived } from '@visor/shared/archive';
-import { conversationsOf } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
+import { isArchived } from '@visor/shared/chats/archive';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { ViewId } from '@visor/shared/navigation/views';
 import type { Ticket } from '@visor/shared/types';
-import type { ViewId } from '@visor/shared/views';
 
 type Listed = {
   key?: string;

@@ -1,4 +1,4 @@
-import type { FrameEntity } from '@visor/shared/frame';
+import type { FrameEntity } from '@visor/shared/frame/frame';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 

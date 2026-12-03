@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
-import { GithubCheckStateSchema } from '../github';
-import { JIRA_BROWSE_PATH } from '../jira-panel';
+import { GithubCheckStateSchema } from '../github/github';
+import { JIRA_BROWSE_PATH } from '../jira/jira-panel';
 import { CHAT_ID, isTaskKey, LOCAL_TASK_ID } from '../tasks/local-tasks';
 import { isIsoInstant } from '../wire';
 import { ExternalLinkSchema, plainText } from './external-links';

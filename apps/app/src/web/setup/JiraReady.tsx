@@ -1,4 +1,4 @@
-import { boardStatuses, linkedProjectKeys, orList } from '@visor/shared/jira-panel';
+import { boardStatuses, linkedProjectKeys, orList } from '@visor/shared/jira/jira-panel';
 import { Check } from 'lucide-react';
 import type { FC } from 'react';
 import { SwitchButton, SwitchField } from 'react-aria-components';

@@ -4,8 +4,12 @@ import type { ExecutionEnv, ShellExecOptions } from '@earendil-works/pi-durable/
 import { getLogger } from '@logtape/logtape';
 import { githubLink, repositoryLink, unavailableLink } from '@visor/shared/ci/external-links';
 import type { CiIdentity, CiJob, CiJobsView, CiLogView, CiView } from '@visor/shared/ci/view';
-import { ACTION_STEPS_LIMIT, checkState, GithubCheckStateSchema } from '@visor/shared/github';
-import type { ActionJob } from '@visor/shared/github';
+import {
+  ACTION_STEPS_LIMIT,
+  checkState,
+  GithubCheckStateSchema,
+} from '@visor/shared/github/github';
+import type { ActionJob } from '@visor/shared/github/github';
 import { PositiveIdSchema, shownText, UNSAFE_NAME_CHARACTERS } from '@visor/shared/shown-text';
 import { JsonObjectSchema, keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';

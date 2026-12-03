@@ -6,7 +6,7 @@ import { basename, join } from 'node:path';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import * as z from 'zod/mini';
 
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import type { Config } from '~/server/runtime/config';

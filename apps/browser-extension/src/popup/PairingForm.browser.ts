@@ -7,8 +7,8 @@ import {
   buildLoadedExtension,
   pressAction,
 } from '@visor/browser-extension/loaded-extension.fixture';
-import { encodeExtensionCode } from '@visor/shared/browser-extension';
-import { expect, test as base } from '@visor/testing/browser.fixture';
+import { encodeExtensionCode } from '@visor/shared/browser/browser-extension';
+import { expect, test as base } from '@visor/testing/browser/browser.fixture';
 
 const SOURCE = '<!doctype html><title>Pairing source</title><h1>Pairing source</h1>';
 

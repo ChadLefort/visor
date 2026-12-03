@@ -2,7 +2,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { basename } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
-import { readOwnedJson } from '@visor/shared/owned-json.node';
+import { readOwnedJson } from '@visor/shared/profile/owned-json.node';
 
 /**
  * JSON from one of Pi's settings files, or undefined when there's none. These hold no secrets, so

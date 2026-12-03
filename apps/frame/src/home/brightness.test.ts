@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { FRAME_LIGHT_STEPS as DEFAULT_STEPS } from '@visor/shared/frame';
+import { FRAME_LIGHT_STEPS as DEFAULT_STEPS } from '@visor/shared/frame/frame';
 
 import { activeStep, dragLevel, tapLevel } from './brightness';
 

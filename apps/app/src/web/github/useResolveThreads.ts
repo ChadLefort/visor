@@ -1,4 +1,4 @@
-import type { GithubPull, GithubPullDetail, GithubThread } from '@visor/shared/github';
+import type { GithubPull, GithubPullDetail, GithubThread } from '@visor/shared/github/github';
 import { call } from '@visor/ui/api';
 import * as z from 'zod/mini';
 

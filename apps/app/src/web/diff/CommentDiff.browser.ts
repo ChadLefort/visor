@@ -1,5 +1,5 @@
 // Pierre's diff renders its files with a worker and a shadow root.
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 const PATCH = [
   'diff --git a/src/app.ts b/src/app.ts',

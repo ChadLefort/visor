@@ -1,8 +1,13 @@
 import { realpath, stat } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 
-import type { Platform } from '@visor/shared/profile-files.node';
-import { BACKUPS_FOLDER, PI_AGENT, REPLACED, VISOR_PROFILE } from '@visor/shared/profile-layout';
+import type { Platform } from '@visor/shared/profile/profile-files.node';
+import {
+  BACKUPS_FOLDER,
+  PI_AGENT,
+  REPLACED,
+  VISOR_PROFILE,
+} from '@visor/shared/profile/profile-layout';
 
 import { ROOT } from '../repo';
 import { backup, listBackups, prune, restoreBackup } from './backups';

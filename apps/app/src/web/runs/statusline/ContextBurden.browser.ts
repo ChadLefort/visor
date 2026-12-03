@@ -1,5 +1,5 @@
-import type { ContextBurden } from '@visor/shared/context-burden';
-import { animationsDone, expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { ContextBurden } from '@visor/shared/chats/context-burden';
+import { animationsDone, expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 const FIXTURE = new URL('./ContextBurden.fixture.tsx', import.meta.url);
 

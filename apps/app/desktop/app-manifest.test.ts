@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { parseAppManifest } from '@visor/shared/app-manifest';
+import { parseAppManifest } from '@visor/shared/build/app-manifest';
 
 import { bundleAppManifest } from './app-manifest';
 

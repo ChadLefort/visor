@@ -1,4 +1,4 @@
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Pin } from 'lucide-react';
 import type { FC } from 'react';

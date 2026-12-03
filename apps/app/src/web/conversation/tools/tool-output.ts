@@ -1,6 +1,6 @@
-import { JIRA_KEY } from '@visor/shared/jira-panel';
-import { adfMarkdown } from '@visor/shared/ticket-description';
-import { toolDisplayInfo } from '@visor/shared/tool-catalog';
+import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
+import { adfMarkdown } from '@visor/shared/jira/ticket-description';
+import { toolDisplayInfo } from '@visor/shared/tools/tool-catalog';
 import { JsonObjectSchema, MAX_PARSE_LENGTH } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

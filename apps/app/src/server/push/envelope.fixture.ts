@@ -1,6 +1,6 @@
 import { createDecipheriv, hkdfSync } from 'node:crypto';
 
-import { PUSH_ENVELOPE } from '@visor/shared/push';
+import { PUSH_ENVELOPE } from '@visor/shared/notifications/push';
 
 export const envelopeKey = (pushKey: string) =>
   Buffer.from(

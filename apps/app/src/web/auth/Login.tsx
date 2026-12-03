@@ -1,14 +1,18 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PASSWORD_MAX_LENGTH, USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH } from '@visor/shared/auth';
-import type { AuthMethods, Session, TwoFactorChallenge } from '@visor/shared/auth';
-import { cssVars } from '@visor/shared/css-vars';
+import { cssVars } from '@visor/shared/appearance/css-vars';
+import {
+  PASSWORD_MAX_LENGTH,
+  USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
+} from '@visor/shared/auth/auth';
+import type { AuthMethods, Session, TwoFactorChallenge } from '@visor/shared/auth/auth';
 import { errorText } from '@visor/ui/api';
-import { Button, Input } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { draftForm, onDraftSubmit } from '@visor/ui/form';
-import { MascotMark } from '@visor/ui/MascotMark';
-import { PasswordField } from '@visor/ui/PasswordField';
+import { Button, Input } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { draftForm, onDraftSubmit } from '@visor/ui/forms/form';
+import { PasswordField } from '@visor/ui/forms/PasswordField';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { ArrowRight, Check, Fingerprint, KeyRound } from 'lucide-react';
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import type { FC } from 'react';

@@ -1,8 +1,14 @@
 import { join } from 'node:path';
 
 import type { Locator, Page } from '@playwright/test';
-import { expect, fakeBackend, scrollEnd, sheetSettled, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import {
+  expect,
+  fakeBackend,
+  scrollEnd,
+  sheetSettled,
+  test,
+} from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 test.use({
   viewport: { width: 390, height: 844 },

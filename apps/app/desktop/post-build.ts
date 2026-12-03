@@ -1,10 +1,10 @@
 import { chmodSync, copyFileSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 
-import { RELEASE_VERSION } from '@visor/shared/build-version';
-import { bundleLayout, DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
-import type { DesktopPlatform } from '@visor/shared/desktop-runtime';
-import { HTTPS_SERVICE, VISOR_SERVICE } from '@visor/shared/network-names';
+import { RELEASE_VERSION } from '@visor/shared/build/build-version';
+import { bundleLayout, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
+import type { DesktopPlatform } from '@visor/shared/build/desktop-runtime';
+import { HTTPS_SERVICE, VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 import * as z from 'zod/mini';
 
 import {

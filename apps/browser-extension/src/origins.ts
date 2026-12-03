@@ -1,4 +1,4 @@
-import { ExtensionOriginSchema } from '@visor/shared/browser-extension';
+import { ExtensionOriginSchema } from '@visor/shared/browser/browser-extension';
 
 export const visorOrigin = (value: string) => {
   if (!ExtensionOriginSchema.safeParse(value).success) {

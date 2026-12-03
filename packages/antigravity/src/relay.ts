@@ -9,9 +9,9 @@ import type {
   SimpleStreamOptions,
   TranscriptContext,
 } from '@earendil-works/pi-ai';
-import { TurnDetailsSchema } from '@visor/shared/agent-turn';
-import { readSendMessage } from '@visor/shared/send-notes';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { TurnDetailsSchema } from '@visor/shared/agents/agent-turn';
+import { readSendMessage } from '@visor/shared/composer/send-notes';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
 import type { TurnRequest } from './turn';
 

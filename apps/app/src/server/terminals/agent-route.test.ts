@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { AGENT_TERMINAL } from '@visor/shared/terminals';
+import { AGENT_TERMINAL } from '@visor/shared/terminal/terminals';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 

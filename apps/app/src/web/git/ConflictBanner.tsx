@@ -1,5 +1,5 @@
-import type { GitAction, GitOperation } from '@visor/shared/git';
-import { Button } from '@visor/ui/controls';
+import type { GitAction, GitOperation } from '@visor/shared/git/git';
+import { Button } from '@visor/ui/controls/controls';
 import { Sparkles, TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
 

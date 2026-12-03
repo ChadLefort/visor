@@ -1,5 +1,5 @@
-import { Button, IconButton } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { Button, IconButton } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Check, ChevronDown, ListFilter, X } from 'lucide-react';
 import { useRef } from 'react';
 import type { FC, Ref } from 'react';

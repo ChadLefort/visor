@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
-import type { startedChat } from '@visor/shared/chats';
-import { Button } from '@visor/ui/controls';
-import { InstanceBadge } from '@visor/ui/InstanceBadge';
+import type { startedChat } from '@visor/shared/chats/chats';
+import { Button } from '@visor/ui/controls/controls';
+import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ArrowRight, MessagesSquare } from 'lucide-react';
 import type { FC } from 'react';
 

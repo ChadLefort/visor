@@ -1,4 +1,7 @@
-import { activeDismissals, NeedDismissalsRequestSchema } from '@visor/shared/needs-you-dismissals';
+import {
+  activeDismissals,
+  NeedDismissalsRequestSchema,
+} from '@visor/shared/needs-you/needs-you-dismissals';
 import { parseRequest } from '@visor/shared/responses';
 
 import type { FeatureContext } from '~/server/runtime/feature-context';

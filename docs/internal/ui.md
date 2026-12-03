@@ -5,14 +5,14 @@ Shared controls, overlays, keybindings, Vim navigation, themes, and styles built
 ## Rules
 
 - Add a component here only when multiple features need it, with zero dependency on tickets, conversations, or dashboard state.
-- Import modules by subpath (`@visor/ui/controls`, `@visor/ui/commands/registry`); expose paths in `package.json` `exports` only for cross-package consumers.
+- Import modules by subpath (`@visor/ui/controls/controls`, `@visor/ui/commands/registry`); expose paths in `package.json` `exports` only for cross-package consumers.
 - Use design tokens, never raw hex colors. Global styles and fonts live in `packages/ui/src/assets/`; feature CSS stays with its feature.
 - `api.ts` exports `call` for feature Hono clients, plus schema-validated `request` and `post`.
 - Register commands in `commands/registry.ts` so the palette, leader keys, and which-key share one source.
 
 ## Forms
 
-Build forms with TanStack Form, React Aria fields, and [`packages/ui/src/form.ts`](../../packages/ui/src/form.ts):
+Build forms with TanStack Form, React Aria fields, and [`packages/ui/src/forms/form.ts`](../../packages/ui/src/forms/form.ts):
 
 - Bind fields with `form.Field` (`field.state.value`, `field.handleChange`) and read other render state via `useSelector(form.store, ...)`, never `form.state`.
 - Spread `draftForm(defaults, check)` into `useForm` so shared validation computes `canSubmit` on first render.
@@ -24,7 +24,7 @@ Build forms with TanStack Form, React Aria fields, and [`packages/ui/src/form.ts
 
 ## Toasts
 
-Call `toast` from [`toast.ts`](../../packages/ui/src/toast.ts). The app root mounts `Toasts` once so notifications survive unmounts:
+Call `toast` from [`toast.ts`](../../packages/ui/src/toasts/toast.ts). The app root mounts `Toasts` once so notifications survive unmounts:
 
 - Supports `show`, `success`, `info`, `warning`, and `error` (warnings and errors persist until dismissed).
 - Plain text only. Pass `error` (formatted via `errorText`) or `detail`, and at most one action (`retry` adds "Try again").
@@ -44,7 +44,7 @@ Call `toast` from [`toast.ts`](../../packages/ui/src/toast.ts). The app root mou
 
 ## Keyboard navigation
 
-Editable shortcuts live in [the shared keymap](../../packages/shared/src/keybindings.ts). Match keys via `keys/keymap.ts`, never `event.key`.
+Editable shortcuts live in [the shared keymap](../../packages/shared/src/navigation/keybindings.ts). Match keys via `keys/keymap.ts`, never `event.key`.
 
 ### How Vim finds panes
 

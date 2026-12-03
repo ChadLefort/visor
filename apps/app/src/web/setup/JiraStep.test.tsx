@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
-import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 
 import { SESSION_KEY } from '~/web/data/query-keys';
 import { jiraBackend } from '~/web/jira/jira-backend.fixture';

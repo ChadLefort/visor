@@ -1,4 +1,4 @@
-import type { KeyAction } from '@visor/shared/keybindings';
+import type { KeyAction } from '@visor/shared/navigation/keybindings';
 import type { FC } from 'react';
 
 import { keyLabel, useKeybindings } from './keymap';

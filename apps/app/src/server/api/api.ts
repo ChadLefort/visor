@@ -1,0 +1,531 @@
+import { EXTENSION_CLIENT_PATH } from '@visor/shared/browser/browser-extension-client';
+import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
+import { EDITOR_API_ROOT } from '@visor/shared/code/paths';
+import { mentionInstances } from '@visor/shared/composer/mentions';
+import { GIT_API_ROOT } from '@visor/shared/git/git';
+import { linkedPullUrls } from '@visor/shared/home/dashboard';
+import { isApiPath } from '@visor/shared/navigation/web-shell';
+import { isLoopbackAddress } from '@visor/shared/network';
+import { Hono } from 'hono';
+import type { Context } from 'hono';
+import { createMiddleware } from 'hono/factory';
+
+import { apiHeaders, failure, requestLog } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { json } from '~/lib/http/response.server';
+import type { StreamHooks } from '~/lib/http/response.server';
+import { createKeyedRoutes } from '~/server/api/keyed-routes';
+import { readSyntaxTheme } from '~/server/appearance/appearance';
+import { createAppearanceRoutes } from '~/server/appearance/route';
+import { createArchiveRoutes } from '~/server/archive/route';
+import {
+  handleLocalLaunch,
+  LOCAL_LAUNCH_COMPLETE_PATH,
+  LOCAL_LAUNCH_PATH,
+} from '~/server/auth/launch/local-launch-route';
+import type { OwnerSession } from '~/server/auth/principal';
+import { requestPolicy, transportHeaders } from '~/server/auth/request-policy';
+import { createAuthRoutes } from '~/server/auth/route';
+import type { ProfileAuthentication } from '~/server/auth/service';
+import { createBackupRoutes } from '~/server/backups/route';
+import { createBeszelRoutes } from '~/server/beszel/route';
+import {
+  createExtensionClientRoutes,
+  createExtensionOwnerRoutes,
+} from '~/server/browser-extension/route';
+import { createConversationBrowserRoutes } from '~/server/browser/conversation-route';
+import { createPaneCheckRoutes } from '~/server/browser/relay/check-route';
+import { createBrowserRoutes } from '~/server/browser/route';
+import { createCalendarRoutes } from '~/server/calendar/route';
+import { createFlowRoutes } from '~/server/chats/flow-route';
+import { createProjectRoutes } from '~/server/chats/project-route';
+import { createChatRemovalRoutes, createChatRoutes } from '~/server/chats/route';
+import { createCodeChangeRoutes } from '~/server/code/changes-route';
+import { createEditDiffRoutes } from '~/server/code/edit-diff';
+import { createHighlightRoutes } from '~/server/code/highlight';
+import { createCopilotServerRoutes } from '~/server/code/lsp/copilot-route';
+import { createLspRoutes } from '~/server/code/lsp/route';
+import { createCodeRoutes } from '~/server/code/route';
+import { knownKey, TICKET } from '~/server/conversations/paths';
+import { createCouncilListRoutes } from '~/server/council/route';
+import { createCronRoutes } from '~/server/crons/route';
+import { createEvents } from '~/server/dashboard/events';
+import type { Events } from '~/server/dashboard/events';
+import { createDashboardRoutes } from '~/server/dashboard/route';
+import { createDeployRoutes } from '~/server/deploy/route';
+import { createDeviceRoutes } from '~/server/devices/route';
+import { createDiscordRoutes } from '~/server/discord/route';
+import { createErrorReportsRoutes } from '~/server/error-reports/route';
+import { createFolderRoutes } from '~/server/folders/route';
+import { createFrameClientRoutes, createFrameOwnerRoutes } from '~/server/frame/route';
+import { createGitRoutes } from '~/server/git/route';
+import { createGithubImageRoutes, createGithubRoutes } from '~/server/github/route';
+import { createGoogleRoutes } from '~/server/google/route';
+import { createHeartbeatRoutes } from '~/server/heartbeat/route';
+import { createHomeAssistantRoutes } from '~/server/home-assistant/route';
+import { createHomepageRoutes } from '~/server/homepage/route';
+import { createImmichRoutes } from '~/server/immich/route';
+import {
+  createCouncilFileRoutes,
+  createInstructionsRoutes,
+  createProjectInstructionsRoutes,
+  createSubagentFileRoutes,
+} from '~/server/instructions/route';
+import { createInstalledToolsRoutes } from '~/server/integrations/installed-tools-route';
+import { createTicketCiRoutes } from '~/server/integrations/ticket-ci-route';
+import { createAssignedRoutes, createTicketAdmissionRoutes } from '~/server/jira/assigned-route';
+import { createJiraImageRoutes, createJiraRoutes } from '~/server/jira/route';
+import { createKeybindingRoutes } from '~/server/keybindings/route';
+import { createLinkRoutes } from '~/server/link/route';
+import { createBackgroundRoutes } from '~/server/local-backend/background-route';
+import { forgetEnvironmentOnSignOut } from '~/server/local-backend/environment-copy';
+import { createLocalTaskRoutes } from '~/server/local-tasks/route';
+import { createMcpClientRoutes } from '~/server/mcp/clients-route';
+import { createMcpRoute } from '~/server/mcp/route';
+import { createMemoryRoutes } from '~/server/memory/route';
+import { createAgentDefinitionRoutes, createModelRoutes } from '~/server/models/route';
+import { createNeedsRoutes } from '~/server/needs/route';
+import { createNoticeRoutes } from '~/server/notices/route';
+import { createPiForkRoutes } from '~/server/pi-handoff/route';
+import { createPinRoutes } from '~/server/pins/route';
+import { createPlanningRoutes } from '~/server/planning/route';
+import { createPushRoutes } from '~/server/push/route';
+import { createRepositoryRoutes } from '~/server/repositories/route';
+import { createRexRoutes } from '~/server/rex/route';
+import type { Application } from '~/server/runtime/application.ts';
+import type { Config } from '~/server/runtime/config.ts';
+import { createSettingsRoutes } from '~/server/settings/route';
+import { createCapabilityRoutes, createSetupRoutes } from '~/server/setup/route';
+import { createSharingRoutes } from '~/server/sharing/route';
+import { sharingClient } from '~/server/sharing/sharing';
+import { createSiteRoutes } from '~/server/sites/route';
+import { createSpeechRoutes } from '~/server/speech/route';
+import { createTerminalRoutes } from '~/server/terminals/route';
+import { createTodoRoutes } from '~/server/todos/route';
+import { createUploadRoutes } from '~/server/uploads/route';
+import { createVaultRoutes } from '~/server/vault/route';
+import { mermaidScriptResponse } from '~/server/workflow/artifacts';
+import { createTicketRoutes } from '~/server/workflow/route';
+import { createWorkspaceRoutes } from '~/server/workspaces/route';
+
+const discardBody = (request: Request) => {
+  if (request.body && !request.body.locked) {
+    void request.body.cancel().catch(() => {
+      // A refused request may already have an aborted or closed body.
+    });
+  }
+};
+
+type AuthRoutes = ReturnType<typeof createAuthRoutes>;
+
+type ApiContext = {
+  app: Application;
+  config: Config;
+  auth: ProfileAuthentication;
+  streams: Set<() => void>;
+  reads: Set<Promise<void>>;
+  controllers: Set<AbortController>;
+  operations: Set<Promise<Response>>;
+  finishes: WeakMap<Request, () => void>;
+  kept: WeakSet<Request>;
+  authRoutes: AuthRoutes;
+  closed: boolean;
+  heartbeat?: number;
+};
+
+const authenticated = async (context: ApiContext, request: Request) => {
+  try {
+    return !context.closed && Boolean(await context.auth.session(request.headers, request.signal));
+  } catch {
+    return false;
+  }
+};
+
+const authorized = (context: ApiContext, request: Request, session: OwnerSession) => async () => {
+  if (context.closed || request.signal.aborted) return false;
+
+  const current = await context.auth.session(request.headers, request.signal);
+
+  return current?.sessionId === session.sessionId && current.owner.id === session.owner.id;
+};
+
+const closeStreams = (streams: Set<() => void>) => {
+  for (const close of streams) close();
+};
+
+// The LAN proxy runs in this process and names the client it passes along; nothing else can,
+// since the name must arrive on loopback with this process's secret.
+const clientAddress = (request: Request, address: string) =>
+  (isLoopbackAddress(address) && sharingClient(request.headers)) || address;
+
+const gate = (reject: (request: Request, origin: string) => Response | undefined, config: Config) =>
+  createMiddleware(async (c, next) => {
+    const rejected = reject(c.req.raw, config.origin);
+
+    if (rejected) return rejected;
+
+    await next();
+  });
+
+const signedIn = (context: ApiContext) =>
+  createMiddleware<ApiEnv>(async (c, next) => {
+    const request = c.req.raw;
+
+    if (!isApiPath(new URL(request.url).pathname)) return c.notFound();
+
+    const session = await context.auth.session(request.headers, request.signal);
+
+    if (!session) return c.json({ error: 'Sign in to control agents.' }, 401);
+
+    c.set('session', session);
+    c.set('authorized', authorized(context, request, session));
+    await next();
+  });
+
+type Hooks = (c: Context<ApiEnv>) => StreamHooks;
+
+const conversationRoutes = (app: Application, events: Events) =>
+  new Hono<ApiEnv>()
+    .route('/', createAssignedRoutes(app.jira))
+    .route('/', createAgentDefinitionRoutes(app.models))
+    .route('/', createCouncilListRoutes(app))
+    .route('/', createProjectRoutes(app.projects))
+    .route(
+      '/',
+      createChatRoutes({
+        createChat: app.chats.createChat,
+        snapshot: app.conversations.snapshot,
+        instances: () => mentionInstances(app.link.view()),
+      }),
+    )
+    .route('/', createTicketAdmissionRoutes(app.jira))
+    .use(`${TICKET}/*`, knownKey)
+    .route('/', createPiForkRoutes(app.piFork))
+    .route('/', createTicketCiRoutes(app.ticketCi))
+    .route('/', createTicketRoutes(app, events.snapshot))
+    .route('/', createWorkspaceRoutes(app.workspaces))
+    .route('/', createConversationBrowserRoutes(app.browser))
+    .route('/', createChatRemovalRoutes(app.chats))
+    .route('/', createFlowRoutes(app.conversations));
+
+export type ConversationsApp = ReturnType<typeof conversationRoutes>;
+
+const settingsRoutes = (app: Application, auth: ProfileAuthentication, authRoutes: AuthRoutes) =>
+  new Hono<ApiEnv>()
+    .route('/', createSettingsRoutes({ actions: app.settings, auth }))
+    .route(
+      '/',
+      createRepositoryRoutes(
+        async () => (await app.projects.readProjects()).map(({ path }) => path),
+        app.repositoryProvider,
+        app.jira.findTicket,
+      ),
+    )
+    .route('/', createFolderRoutes(app.folders.rules))
+    .route('/', createErrorReportsRoutes(app.errorReports))
+    .route('/', createModelRoutes(app.models))
+    .route(
+      '/',
+      createCapabilityRoutes({
+        read: app.setup.capabilities,
+        setSkillSlashOnly: app.setup.setSkillSlashOnly,
+      }),
+    )
+    .route('/', createSetupRoutes(app.setup))
+    .route('/', createMemoryRoutes(app.memory))
+    .route('/', createInstructionsRoutes(app.instructions))
+    .route(
+      '/',
+      createProjectInstructionsRoutes(async () =>
+        (await app.projects.readProjects()).map(({ path }) => path),
+      ),
+    )
+    .route('/', createSubagentFileRoutes(app.subagentFiles))
+    .route('/', createCouncilFileRoutes(app.councilFiles))
+    .route('/', createPinRoutes(app.pins))
+    .route('/', createArchiveRoutes(app.context, app.archived))
+    .route('/', createAppearanceRoutes(app.settings.appearance))
+    .route('/', createKeybindingRoutes(app.context))
+    .route('/', createNoticeRoutes(app.notices))
+    .route('/', createDiscordRoutes(app.discord))
+    .route('/', createBackgroundRoutes())
+    .route('/', createHeartbeatRoutes(app.heartbeat))
+    .route('/', createVaultRoutes(app.vault))
+    .route('/', createGoogleRoutes(app.google))
+    .route('/', createHomeAssistantRoutes(app.homeAssistant))
+    .route('/', createImmichRoutes(app.immich))
+    .route('/', createBeszelRoutes(app.beszel))
+    .route('/', createFrameOwnerRoutes(app.frame))
+    .route('/', createHomepageRoutes(app.homepage))
+    .route('/', createLinkRoutes(app.link, app.instances, app.pairing))
+    .route('/', createSharingRoutes(app.sharing))
+    .route('/', createBackupRoutes(app.backups))
+    .route('/', createMcpClientRoutes(app.mcpTokens.clients, authRoutes.confirmPassword));
+
+const workRoutes = (app: Application, hooks: Hooks) =>
+  new Hono<ApiEnv>()
+    .route('/', createExtensionOwnerRoutes(app.browserExtension))
+    .route('/', createBrowserRoutes(app.browser))
+    .route('/', createSiteRoutes(app.sites))
+    .route('/', createDeviceRoutes(app.devices, hooks))
+    .route('/', createPushRoutes(app.push, hooks))
+    .route('/', createSpeechRoutes(app.speech, app.context))
+    .route('/', createCopilotServerRoutes(app.copilot))
+    .route('/', createUploadRoutes(app.uploads))
+    .route('/', createLocalTaskRoutes(app.localTasks))
+    .route('/', createCronRoutes(app.crons))
+    .route('/', createTodoRoutes(app.todos))
+    .route('/', createCalendarRoutes(app.calendar))
+    .route('/', createPlanningRoutes(app.planning))
+    .route('/', createTerminalRoutes(app, app.terminals, hooks, app.terminalChat, app.code.allowed))
+    .route('/', createRexRoutes(app.rex, hooks, app.agents, app.terminalChat, app.code.allowed))
+    .route('/', createInstalledToolsRoutes(app.installedTools))
+    .route('/', createDeployRoutes(app))
+    .route('/', createGithubImageRoutes(app.panels))
+    .route('/', createJiraImageRoutes(app.panels))
+    .route(
+      '/',
+      createGithubRoutes(
+        app.panels,
+        () => app.needs.forget('pulls'),
+        async () => linkedPullUrls(await app.dashboard()),
+      ),
+    )
+    .route(
+      '/',
+      createJiraRoutes(app.panels, () => app.needs.forget('issues')),
+    );
+
+const codeRoutes = (app: Application, hooks: Hooks) =>
+  new Hono<ApiEnv>()
+    .route('/', createLspRoutes(app.code, app.lspSessions, hooks, app.languageServer))
+    .route('/', createCodeChangeRoutes(app.code, hooks))
+    .route(
+      '/',
+      createHighlightRoutes(() => readSyntaxTheme(app.settings.appearance)),
+    )
+    .route('/', createEditDiffRoutes())
+    .route('/', createCodeRoutes(app.code));
+
+const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
+  const { app, auth, config } = context;
+
+  // This capability route has its own exact Host/Origin/body checks, inside admission/drain.
+  const launch = createMiddleware(async (c, next) => {
+    const response = await handleLocalLaunch(c.req.raw, auth, config.origin);
+
+    if (response) return response;
+
+    await next();
+  });
+
+  api.route(
+    '/',
+    createMcpRoute(app.agentMcp, {
+      origin: config.origin,
+      tokens: app.mcpTokens,
+      finish: (request) => context.finishes.get(request),
+    }),
+  );
+  api.all(LOCAL_LAUNCH_PATH, launch);
+  api.all(LOCAL_LAUNCH_COMPLETE_PATH, launch);
+
+  api.use(gate(requestPolicy.host, config));
+  // Extension requests need their own Origin and capability checks before the page's Origin gate.
+  api.route(EXTENSION_CLIENT_PATH, createExtensionClientRoutes(app.browserExtension));
+  // A pane sent here is a cross-site navigation, which the gates below would answer with a page.
+  api.route('/', createPaneCheckRoutes());
+  // OIDC callbacks and mobile handoff arrive from the identity provider with sec-fetch-site: cross-site.
+  api.route('/', context.authRoutes.crossSiteApp);
+  // A diagram artifact's opaque origin loads this cross-site, with no session.
+  api.get(MERMAID_SCRIPT_PATH, () => mermaidScriptResponse());
+  api.use(gate(requestPolicy.foreignOrigin, config));
+
+  api.route('/', createKeyedRoutes(app));
+  api.use(gate(requestPolicy.crossOrigin, config));
+  // A paired frame's cookie reaches only its own routes; the owner's browser opens them by session.
+  api.route(
+    '/',
+    createFrameClientRoutes(
+      app.frame,
+      (request, authorized) => {
+        context.kept.add(request);
+
+        return {
+          streams: context.streams,
+          authorized,
+          finish: context.finishes.get(request),
+          ...(context.heartbeat ? { heartbeat: context.heartbeat } : {}),
+        };
+      },
+      async (request) =>
+        context.closed
+          ? undefined
+          : (await context.auth.session(request.headers, request.signal))?.sessionId,
+    ),
+  );
+  api.route('/', context.authRoutes.app);
+};
+
+const createApi = (context: ApiContext) => {
+  const { app, auth, streams, reads, finishes, kept } = context;
+  const api = new Hono<ApiEnv>();
+
+  const streamed = {
+    streams,
+    reads,
+    authenticated: (request: Request) => authenticated(context, request),
+    finish: (request: Request) => finishes.get(request),
+  };
+
+  const events = createEvents({ app, ...streamed });
+
+  const hooks: Hooks = (c) => {
+    kept.add(c.req.raw);
+
+    return { streams, authorized: c.var.authorized, finish: finishes.get(c.req.raw) };
+  };
+
+  api.onError(failure);
+  api.notFound(() => json(404, { error: 'Endpoint not found.' }));
+  api.use(requestLog, apiHeaders);
+  mountPublic(api, context);
+
+  api.use(signedIn(context));
+  api.route('/api', createDashboardRoutes(app, events));
+  api.route(
+    '/api',
+    createNeedsRoutes(app.needs, { commits: () => app.commits.settled, ...streamed }),
+  );
+  api.route('/api', settingsRoutes(app, auth, context.authRoutes));
+  api.route('/api', workRoutes(app, hooks));
+  api.route(EDITOR_API_ROOT, codeRoutes(app, hooks));
+  api.route(GIT_API_ROOT, createGitRoutes(app.git));
+  api.route('/api', conversationRoutes(app, events));
+
+  return api;
+};
+
+type Api = ReturnType<typeof createApi>;
+
+const handle = async (context: ApiContext, api: Api, request: Request, address: string) => {
+  if (context.closed) return json(503, { error: 'Dashboard is shutting down.' });
+
+  return api.fetch(request, { address: clientAddress(request, address) });
+};
+
+const admitRequest = ({ controllers, finishes }: ApiContext, request: Request, address: string) => {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+
+  request.signal.addEventListener('abort', abort, { once: true });
+
+  if (request.signal.aborted) abort();
+
+  controllers.add(controller);
+
+  // Bun tees Request(Request) bodies, leaving an uncancelled original branch. Hono runs HEAD as
+  // GET, but no API route answers HEAD, so it goes in as OPTIONS, a method none answers either.
+  const admitted = new Request(request.url, {
+    method: request.method === 'HEAD' ? 'OPTIONS' : request.method,
+    headers: transportHeaders(request.headers, clientAddress(request, address)),
+    body: request.body,
+    signal: controller.signal,
+  });
+
+  const finish = () => {
+    discardBody(request);
+    controllers.delete(controller);
+    request.signal.removeEventListener('abort', abort);
+    finishes.delete(admitted);
+  };
+
+  finishes.set(admitted, finish);
+
+  return { admitted, finish };
+};
+
+const admit = async (context: ApiContext, api: Api, request: Request, address = 'unknown') => {
+  const { operations } = context;
+
+  if (context.closed || operations.size >= 256) {
+    discardBody(request);
+
+    return json(503, {
+      error: context.closed
+        ? 'Dashboard is shutting down.'
+        : 'The service is busy. Try again shortly.',
+    });
+  }
+
+  const { admitted, finish } = admitRequest(context, request, address);
+  const operation = handle(context, api, admitted, address);
+
+  operations.add(operation);
+  let streaming = false;
+
+  try {
+    const response = await operation;
+
+    streaming =
+      response.headers.get('Content-Type') === 'text/event-stream' || context.kept.has(admitted);
+
+    return response;
+  } finally {
+    operations.delete(operation);
+
+    if (!streaming) finish();
+  }
+};
+
+const closeApi = async (context: ApiContext) => {
+  context.closed = true;
+
+  for (const controller of context.controllers) controller.abort();
+
+  closeStreams(context.streams);
+  context.authRoutes.clearAttempts();
+  await Promise.allSettled([...context.operations, ...context.reads]);
+};
+
+export const createApiHandler = (
+  app: Application,
+  config: Config,
+  auth: ProfileAuthentication,
+  { heartbeat }: { heartbeat?: number } = {},
+) => {
+  const streams = new Set<() => void>();
+  const closeAll = () => closeStreams(streams);
+  let closing: Promise<void> | undefined;
+
+  const context: ApiContext = {
+    app,
+    config,
+    auth,
+    streams,
+    reads: new Set(),
+    controllers: new Set(),
+    operations: new Set(),
+    finishes: new WeakMap(),
+    kept: new WeakSet(),
+    authRoutes: createAuthRoutes(
+      auth,
+      (request) => authenticated(context, request),
+      closeAll,
+      () => {
+        forgetEnvironmentOnSignOut();
+        app.sites.endSessions();
+      },
+      () => app.sharing.trustedOrigins(),
+    ),
+    closed: false,
+    ...(heartbeat ? { heartbeat } : {}),
+  };
+
+  const api = createApi(context);
+
+  return {
+    fetch: (request: Request, address?: string) => admit(context, api, request, address),
+    close: () => (closing ??= closeApi(context)),
+  };
+};

@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { RestoredMessageSchema } from '@visor/shared/conversation';
-import type { RestoredMessage } from '@visor/shared/conversation';
-import type { WorkflowMode } from '@visor/shared/workflow-policy';
+import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
+import type { RestoredMessage } from '@visor/shared/chats/conversation';
+import type { WorkflowMode } from '@visor/shared/workflow/workflow-policy';
 import { call } from '@visor/ui/api';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import * as z from 'zod/mini';
 
 import { conversation, keyed } from '~/web/data/conversations';

@@ -3,7 +3,7 @@ import { mkdir, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import { FRAME_PHOTO_FOCUS } from '@visor/shared/frame';
+import { FRAME_PHOTO_FOCUS } from '@visor/shared/frame/frame';
 import * as z from 'zod';
 
 import { within } from '~/server/cache/promises';

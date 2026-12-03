@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { commitScope } from '@visor/shared/diff-scopes';
+import { commitScope } from '@visor/shared/git/diff-scopes';
 import type { Ticket } from '@visor/shared/types';
 
 import { linkedWorktree, readWorkspaceDiff } from './diff';

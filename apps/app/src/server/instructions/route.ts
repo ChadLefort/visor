@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 
+import { ProjectInstructionsSchema } from '@visor/shared/agents/subagent-files';
 import { parseRequest } from '@visor/shared/responses';
-import { ProjectInstructionsSchema } from '@visor/shared/subagent-files';
 import { Hono } from 'hono';
 import * as z from 'zod';
 

@@ -1,12 +1,12 @@
-import type { RemoteItem } from '@visor/shared/priority';
-import { projectGroups } from '@visor/shared/project-groups';
+import type { RemoteItem } from '@visor/shared/needs-you/priority';
+import { projectGroups } from '@visor/shared/projects/project-groups';
 import type { Project, Ticket } from '@visor/shared/types';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { reflow } from '@visor/ui/disclosure-motion';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
-import { StatusIcon } from '@visor/ui/ui';
+import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { reflow } from '@visor/ui/controls/disclosure-motion';
+import { StatusIcon } from '@visor/ui/feedback/ui';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';

@@ -1,5 +1,5 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
-import { PermissionAnswerSchema } from '@visor/shared/agent-turn';
+import { PermissionAnswerSchema } from '@visor/shared/agents/agent-turn';
 import {
   AgentMessageSchema,
   ApproveInputSchema,
@@ -9,12 +9,12 @@ import {
   PendingMessageInputSchema,
   SendAllMessagesInputSchema,
   TodoInputSchema,
-} from '@visor/shared/conversation';
-import { HandOffRetrySchema } from '@visor/shared/hand-offs';
+} from '@visor/shared/chats/conversation';
+import { HandOffRetrySchema } from '@visor/shared/chats/hand-offs';
+import { mentionInstances } from '@visor/shared/composer/mentions';
+import { agentMentionNote } from '@visor/shared/composer/send-notes';
 import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
-import { mentionInstances } from '@visor/shared/mentions';
-import { agentMentionNote } from '@visor/shared/send-notes';
-import { ShellCommandInputSchema } from '@visor/shared/shell-command';
+import { ShellCommandInputSchema } from '@visor/shared/terminal/shell-command';
 import { DiffScopeSchema } from '@visor/shared/types';
 import type { DiffScope } from '@visor/shared/types';
 import { Hono } from 'hono';

@@ -1,5 +1,5 @@
-import type { FrameListening } from '@visor/shared/frame';
-import type { FrameIconName } from '@visor/shared/frame-icons';
+import type { FrameListening } from '@visor/shared/frame/frame';
+import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { machineTimeZone } from '~/server/chats/day-chats';

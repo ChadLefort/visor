@@ -1,8 +1,8 @@
 import { createRoute, Outlet } from '@tanstack/react-router';
 import type { AnyRootRoute } from '@tanstack/react-router';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { GithubPullReview } from '@visor/shared/github';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { GithubPullReview } from '@visor/shared/github/github';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 

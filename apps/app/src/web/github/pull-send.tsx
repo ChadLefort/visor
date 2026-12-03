@@ -2,9 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { snippetMessage } from '@visor/editor/comments/review';
 import type { CodeComment } from '@visor/shared/code/comments';
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { GithubPull } from '@visor/shared/github';
-import { toast } from '@visor/ui/toast';
+import type { GithubPull } from '@visor/shared/github/github';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { toast } from '@visor/ui/toasts/toast';
 import { useState } from 'react';
 
 import { postToConversation } from '~/web/code/ask-agent';

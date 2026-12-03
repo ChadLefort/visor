@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
-import { encodeExtensionCode } from '@visor/shared/browser-extension';
+import { encodeExtensionCode } from '@visor/shared/browser/browser-extension';
 import { renderComponent, restoreAfterTest } from '@visor/testing/render.fixture';
 
 import type { PopupRequest } from '../popup-protocol';

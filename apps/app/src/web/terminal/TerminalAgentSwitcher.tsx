@@ -1,7 +1,7 @@
-import type { TerminalChatAgent } from '@visor/shared/terminal-chat';
-import { Button } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import type { TerminalChatAgent } from '@visor/shared/terminal/terminal-chat';
+import { Button } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { Check, ChevronDown, Workflow } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

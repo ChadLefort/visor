@@ -1,4 +1,4 @@
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { CircleHelp } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { Dialog, DialogTrigger, Popover } from 'react-aria-components';

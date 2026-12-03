@@ -2,8 +2,8 @@
 import { expect, it, mock } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import type { Run } from '@visor/shared/orchestration';
 import type { Message } from '@visor/shared/types';
+import type { Run } from '@visor/shared/workflow/orchestration';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
 import { snapshotKey } from '~/web/data/query-keys';

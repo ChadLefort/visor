@@ -1,5 +1,5 @@
 import type { Result } from '@visor/cli-shared/types/result';
-import type { GithubPulls } from '@visor/shared/github';
+import type { GithubPulls } from '@visor/shared/github/github';
 
 import { fetchMyPRs, fetchReviewRequests } from './api';
 

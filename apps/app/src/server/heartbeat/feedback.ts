@@ -3,7 +3,7 @@ import type {
   GithubPull,
   GithubPullDetail,
   GithubPulls,
-} from '@visor/shared/github';
+} from '@visor/shared/github/github';
 import { acceptsFeedback } from '@visor/shared/types';
 import type { TicketState } from '@visor/shared/types';
 

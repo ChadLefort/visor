@@ -1,6 +1,6 @@
 import type { TicketStage } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
-import { reflow, toggleSection } from '@visor/ui/disclosure-motion';
+import { Button } from '@visor/ui/controls/controls';
+import { reflow, toggleSection } from '@visor/ui/controls/disclosure-motion';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 

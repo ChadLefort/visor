@@ -1,4 +1,4 @@
-import { IconButton } from '@visor/ui/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { LoaderCircle, Mic, Square } from 'lucide-react';
 import type { FC } from 'react';
 

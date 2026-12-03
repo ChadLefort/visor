@@ -1,4 +1,4 @@
-import type { Todo, TodoProgress } from '@visor/shared/todo-list';
+import type { Todo, TodoProgress } from '@visor/shared/todos/todo-list';
 
 import { includesText } from '~/web/shared/filters/filters';
 

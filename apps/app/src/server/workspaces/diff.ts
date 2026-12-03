@@ -1,8 +1,8 @@
 import { realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { scopeCommit } from '@visor/shared/diff-scopes';
-import { branchBelongsTo, OBJECT_ID } from '@visor/shared/github';
+import { scopeCommit } from '@visor/shared/git/diff-scopes';
+import { branchBelongsTo, OBJECT_ID } from '@visor/shared/github/github';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { isChat } from '@visor/shared/types';
 import type { DiffScope, TicketState, WorkspaceDiff } from '@visor/shared/types';

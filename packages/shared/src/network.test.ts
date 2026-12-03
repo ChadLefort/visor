@@ -2,9 +2,9 @@ import { expect, test } from 'bun:test';
 
 import * as z from 'zod/mini';
 
-import { ManagedRequests } from './managed-protocol';
+import { ManagedRequests } from './cli/managed-protocol';
 import { isLoopbackAddress, isLoopbackHost, parsePortRange, PortSchema } from './network';
-import { SettingsValuesSchema } from './settings';
+import { SettingsValuesSchema } from './settings/settings';
 
 test('exact IPv4, IPv6 and localhost hosts establish loopback trust', () => {
   for (const host of ['localhost', '127.0.0.1', '::1', '[::1]']) {

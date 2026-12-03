@@ -5,7 +5,7 @@ import Observation
 import dnssd
 
 /// Another Visor sharing on this network, as its Bonjour advert describes it (`foundFrom` in
-/// `packages/shared/src/sharing-adverts.ts`). Nothing here is trusted: signing in checks the
+/// `packages/shared/src/sharing/sharing-adverts.ts`). Nothing here is trusted: signing in checks the
 /// address and the CA against `caHash`.
 public struct NearbyVisor: Sendable, Hashable, Identifiable {
   public let id: String

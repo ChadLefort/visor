@@ -2,8 +2,8 @@ import {
   AuthenticationMetadataSchema,
   ChangePasswordSchema,
   PasswordSchema,
-} from '@visor/shared/auth';
-import type { AuthenticationMetadata } from '@visor/shared/auth';
+} from '@visor/shared/auth/auth';
+import type { AuthenticationMetadata } from '@visor/shared/auth/auth';
 import { ApiError } from '@visor/ui/api';
 
 export type SetOwnerPassword = (password: string) => Promise<void>;

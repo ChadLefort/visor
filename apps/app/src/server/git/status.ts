@@ -1,7 +1,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { GitFileChange, GitOperation, GitStatus } from '@visor/shared/git';
+import type { GitFileChange, GitOperation, GitStatus } from '@visor/shared/git/git';
 
 import { defaultBranch } from '~/server/workspaces/git-policy';
 

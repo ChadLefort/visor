@@ -1,5 +1,5 @@
-import { PHONE_QUERY } from '@visor/ui/breakpoints';
-import { toastQueue } from '@visor/ui/toast';
+import { PHONE_QUERY } from '@visor/ui/responsive/breakpoints';
+import { toastQueue } from '@visor/ui/toasts/toast';
 import { useEffect } from 'react';
 
 const NEAR_FOOT = 48;

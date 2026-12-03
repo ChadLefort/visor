@@ -13,7 +13,7 @@ bun run typecheck
 
 ## Where it fits
 
-This sits at the bottom of the package graph and imports no other Visor package and no React. Everything here must stay safe for client bundles except `*.node.ts` files, which may use Node and Bun APIs. `tooling/package-boundaries.ts` enforces this rule. Keep credentials and execution code out.
+This sits at the bottom of the package graph and imports no other Visor package and no React. Everything here must stay safe for client bundles except `*.node.ts` files, which may use Node and Bun APIs. `tooling/lint/package-boundaries.ts` enforces this rule. Keep credentials and execution code out.
 
 ## Docs
 

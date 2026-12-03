@@ -1,6 +1,6 @@
-import type { FrameHome, FrameScreen } from '@visor/shared/frame';
-import type { FrameIconName } from '@visor/shared/frame-icons';
-import { tabCards } from '@visor/shared/frame-layout';
+import type { FrameHome, FrameScreen } from '@visor/shared/frame/frame';
+import type { FrameIconName } from '@visor/shared/frame/frame-icons';
+import { tabCards } from '@visor/shared/frame/frame-layout';
 import { useContext, useEffect, useRef, useState } from 'react';
 import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 

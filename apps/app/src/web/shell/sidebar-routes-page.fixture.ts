@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, test as base } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test as base } from '@visor/testing/browser/browser.fixture';
 
 import { sidebarRoutesBackend } from './sidebar-routes-backend.fixture';
 import { expectedRows } from './sidebar-routes-data.fixture';

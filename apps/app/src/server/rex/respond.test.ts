@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import type { RexRespond, RexStatus } from '@visor/shared/rex';
-import type { TerminalChatQuestion } from '@visor/shared/terminal-chat';
+import type { RexRespond, RexStatus } from '@visor/shared/rex/rex';
+import type { TerminalChatQuestion } from '@visor/shared/terminal/terminal-chat';
 import type { LiveTool } from '@visor/shared/types';
 
 import type { RexPaneInfo } from './bridge';

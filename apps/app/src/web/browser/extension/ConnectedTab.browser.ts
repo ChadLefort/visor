@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 const TABS_PATH = '/api/browser-extension/tabs/chat:fixture';
 const encoder = new TextEncoder();

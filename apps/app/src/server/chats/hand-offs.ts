@@ -1,8 +1,8 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { Conversation } from '@earendil-works/pi-durable';
-import type { HandOff, HandOffInput } from '@visor/shared/hand-offs';
-import type { LinkedChat, LinkedChatRequest, LinkMember } from '@visor/shared/link';
+import type { HandOff, HandOffInput } from '@visor/shared/chats/hand-offs';
+import type { LinkedChat, LinkedChatRequest, LinkMember } from '@visor/shared/link/link';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { ModelChoice } from '@visor/shared/types';
 

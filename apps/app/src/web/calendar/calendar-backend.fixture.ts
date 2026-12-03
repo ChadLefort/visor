@@ -2,9 +2,9 @@ import {
   CalendarEventEditSchema,
   CalendarEventInputSchema,
   ExternalReminderSchema,
-} from '@visor/shared/calendar';
-import type { Reminder } from '@visor/shared/calendar';
-import { GoogleEventInputSchema } from '@visor/shared/calendar-sources';
+} from '@visor/shared/calendar/calendar';
+import type { Reminder } from '@visor/shared/calendar/calendar';
+import { GoogleEventInputSchema } from '@visor/shared/calendar/calendar-sources';
 
 import {
   fixtureDashboard,

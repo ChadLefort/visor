@@ -1,4 +1,8 @@
-import { LocalOwnerNameSchema, USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH } from '@visor/shared/auth';
+import {
+  LocalOwnerNameSchema,
+  USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
+} from '@visor/shared/auth/auth';
 import { RequestError } from '@visor/shared/responses';
 
 export const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60;

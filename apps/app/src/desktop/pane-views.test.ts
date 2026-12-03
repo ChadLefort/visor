@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { PANE_CHECK_PATH, PANE_CHECK_WAIT_MS } from '@visor/shared/browser-pane-check';
-import type { PaneSeen } from '@visor/shared/browser-pane-check';
+import { PANE_CHECK_PATH, PANE_CHECK_WAIT_MS } from '@visor/shared/browser/browser-pane-check';
+import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
 
 import { createPaneViews, PANE_SEEN_KEEP_MS } from './pane-views';
 

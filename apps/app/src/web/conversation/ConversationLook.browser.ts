@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
-import { expect, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 import { themeCss } from '@visor/ui/themes/css';
 
 const main = (page: Page) => page.locator('main .conversation-panel');

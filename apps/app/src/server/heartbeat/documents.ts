@@ -6,13 +6,13 @@ import {
   HeartbeatBeatSchema,
   HeartbeatInputSchema,
   HeartbeatViewSchema,
-} from '@visor/shared/heartbeat';
+} from '@visor/shared/crons/heartbeat';
 import type {
   HeartbeatBeat,
   HeartbeatInput,
   HeartbeatSettings,
   HeartbeatView,
-} from '@visor/shared/heartbeat';
+} from '@visor/shared/crons/heartbeat';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import { keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 

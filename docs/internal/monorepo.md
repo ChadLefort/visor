@@ -32,7 +32,7 @@ Packages export TypeScript source directly with no build step.
 | [`@visor/design-system`](../../packages/design-system/README.md) | Tokens, brand book, guidelines, and logos (readable anywhere)                        | nothing (tooling: shared, ui)  |
 | `@visor/app`                                                     | Everything else                                                                      | all of the above               |
 
-- `tooling/package-boundaries.test.ts` enforces this table, blocks package imports into `apps/app/src/`, checks declared npm deps, and blocks shipping code from importing `@visor/testing`.
+- `tooling/lint/package-boundaries.test.ts` enforces this table, blocks package imports into `apps/app/src/`, checks declared npm deps, and blocks shipping code from importing `@visor/testing`.
 - Export only cross-package entrypoints in `package.json`; use relative imports internally. `@visor/editor` exposes internal test helpers to app tests via one `testing/*` export.
 - `bun run brand:build` generates committed brand files, verified by `bun run brand:check` (in `bun run check`). `MascotMark` stays in `@visor/ui` because it uses theme tokens.
 - Group code by feature, drop redundant folder prefixes from filenames, and avoid generic `utils` or `helpers` folders.
@@ -42,8 +42,8 @@ Packages export TypeScript source directly with no build step.
 
 ### HTTP and wire data
 
-- [`apps/app/src/server/api.ts`](../../apps/app/src/server/api.ts) is the Hono composition root behind TanStack Start's `/api/$` route, owning admission limits, aborts, and shutdown drain. [`apps/app/src/lib/http`](../../apps/app/src/lib/http) provides HTTP helpers and imports no feature code beyond types.
-- Preserve middleware order (logging, security headers, Host, keyed routes, Origin, sign-in/out, owner session) and central error handling. [`request-policy.ts`](../../apps/app/src/server/auth/request-policy.ts) owns Host, Origin, and Sec-Fetch-Site rules; [`keyed-routes.ts`](../../apps/app/src/server/keyed-routes.ts) mounts key-authenticated routes.
+- [`apps/app/src/server/api/api.ts`](../../apps/app/src/server/api/api.ts) is the Hono composition root behind TanStack Start's `/api/$` route, owning admission limits, aborts, and shutdown drain. [`apps/app/src/lib/http`](../../apps/app/src/lib/http) provides HTTP helpers and imports no feature code beyond types.
+- Preserve middleware order (logging, security headers, Host, keyed routes, Origin, sign-in/out, owner session) and central error handling. [`request-policy.ts`](../../apps/app/src/server/auth/request-policy.ts) owns Host, Origin, and Sec-Fetch-Site rules; [`keyed-routes.ts`](../../apps/app/src/server/api/keyed-routes.ts) mounts key-authenticated routes.
 - Each feature's `route.ts` mounts full paths under `/api` so clients always use `hc<FeatureApp>('/api')`. Inject narrow services only, never `Application`.
 - Validate HTTP, linked-instance, and URL data with `zod/mini` schemas in `packages/shared`, deriving types via `z.infer`.
 - Use [shared middleware](../../apps/app/src/lib/http/middleware.server.ts) (`jsonBody`, `parsedBody` with byte limits, `queryOf`, `paramOf`, `c.req.valid`, and `requestContext(c)` for aborts).
@@ -58,7 +58,7 @@ Packages export TypeScript source directly with no build step.
 
 ### Error reports
 
-Error reporting is opt-in to Sentry. [`apps/app/src/server/error-reports`](../../apps/app/src/server/error-reports) owns activation logic; `@visor/shared/error-reports` owns client status shapes and scrubbing.
+Error reporting is opt-in to Sentry. [`apps/app/src/server/error-reports`](../../apps/app/src/server/error-reports) owns activation logic; `@visor/shared/error-reports/error-reports` owns client status shapes and scrubbing.
 
 - **Activation and DSNs.** `status.ts` decides activation from local `errorReports`, blocked whenever `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING` is truthy (not empty, `0`, or `false`). Release builds like `0.1.0 (abc123)` use `addresses.ts` DSNs; `VISOR_SENTRY_DSN_SERVER`, `_WEB`, and `_IOS` override them (and are the only DSNs used from source; dev/tests set none).
 - **Client status and lazy load.** `GET /api/error-reports` returns `unavailable`, `blocked` (with env var name), `off`, or `on` with that client's DSN. Page `connect-src` allows the web DSN origin when possible so toggling needs no reload.
@@ -85,7 +85,7 @@ Error reporting is opt-in to Sentry. [`apps/app/src/server/error-reports`](../..
 ## CLI boundaries
 
 - The app and other packages never import `apps/cli` or `@visor/cli-shared`. The CLI imports only `packages/shared`, `packages/brand`, and `packages/cli-shared` ([shared implementation](cli.md#shared-implementation)).
-- `packages/shared/src/managed-protocol.ts` owns managed schemas ([managed commands](managed-protocol.md)).
+- `packages/shared/src/cli/managed-protocol.ts` owns managed schemas ([managed commands](managed-protocol.md)).
 - Visor runs its checkout binary, `Resources/app/bin`, or `VISOR_CLI_PATH`, never PATH. Rebuild after CLI changes ([build and install](cli.md#build-and-install)).
 
 ## Marketing site
@@ -93,7 +93,7 @@ Error reporting is opt-in to Sentry. [`apps/app/src/server/error-reports`](../..
 [`apps/site/README.md`](../../apps/site/README.md) covers site dev (Astro static site with Starlight docs at `/docs`).
 
 - `bun run site:dev` runs on port 3180, and `bun run check` runs `bun run site:typecheck`. Root `build` and `typecheck` skip the site because deploy machines don't serve it and Astro requires AVX.
-- `tooling/package-boundaries.ts` restricts site imports to `@visor/design-system`, `@visor/ui`, `@visor/brand`, `@visor/shared`, and its own packages.
+- `tooling/lint/package-boundaries.ts` restricts site imports to `@visor/design-system`, `@visor/ui`, `@visor/brand`, `@visor/shared`, and its own packages.
 - Commit encoded web media under `apps/site/src/media`; keep masters out of Git. Deploy manually to Cloudflare (`apps/site/wrangler.jsonc`) with `bun run site:deploy` or the manual Site workflow.
 
 ## Chrome extension

@@ -15,7 +15,7 @@ import type { ApplicationOptions } from '~/server/runtime/options';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { BoardDoc } from '~/server/workflow/documents';
 
-import { createApiHandler } from './api';
+import { createApiHandler } from './api/api';
 
 export type Work = {
   storage: Record<string, number>;

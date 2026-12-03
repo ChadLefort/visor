@@ -1,7 +1,7 @@
-import type { FrameLayout } from '@visor/shared/frame';
-import { FrameRingSchema } from '@visor/shared/frame-camera';
-import type { FrameCameras, FrameRing } from '@visor/shared/frame-camera';
-import type { FrameIconName } from '@visor/shared/frame-icons';
+import type { FrameLayout } from '@visor/shared/frame/frame';
+import { FrameRingSchema } from '@visor/shared/frame/frame-camera';
+import type { FrameCameras, FrameRing } from '@visor/shared/frame/frame-camera';
+import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 
 export type HeardRing = FrameRing & { heard: number };
 

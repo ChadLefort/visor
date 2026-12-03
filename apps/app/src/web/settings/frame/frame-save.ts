@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { FrameSettingsUpdateSchema } from '@visor/shared/frame';
-import type { FrameSettingsUpdate, FrameSettingsView } from '@visor/shared/frame';
+import { FrameSettingsUpdateSchema } from '@visor/shared/frame/frame';
+import type { FrameSettingsUpdate, FrameSettingsView } from '@visor/shared/frame/frame';
 import { call } from '@visor/ui/api';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import * as z from 'zod/mini';
 
 import { useOptimisticChanges, usePendingChanges } from '~/web/shared/useOptimisticChanges';

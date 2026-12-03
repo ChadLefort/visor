@@ -11,18 +11,18 @@ import {
 } from 'node:fs/promises';
 import { delimiter, isAbsolute, join, normalize } from 'node:path';
 
-import { BUNDLE_ID } from '@visor/shared/desktop-runtime';
-import { contains } from '@visor/shared/paths.node';
-import { exists } from '@visor/shared/profile-files.node';
-import type { Platform } from '@visor/shared/profile-files.node';
+import { BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
+import { contains } from '@visor/shared/profile/paths.node';
+import { exists } from '@visor/shared/profile/profile-files.node';
+import type { Platform } from '@visor/shared/profile/profile-files.node';
 import {
   currentStash,
   freshFolder,
   keptTrials,
   stashFolder,
   trialFolder,
-} from '@visor/shared/profile-folders.node';
-import { PI_AGENT, PI_FOLDER, VISOR_PROFILE } from '@visor/shared/profile-layout';
+} from '@visor/shared/profile/profile-folders.node';
+import { PI_AGENT, PI_FOLDER, VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
 import { JsonObjectSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

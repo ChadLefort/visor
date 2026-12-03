@@ -1,6 +1,6 @@
-import type { StageAgentProgress } from '@visor/shared/stage-agents';
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { TicketStage } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight } from 'lucide-react';
 import type * as React from 'react';

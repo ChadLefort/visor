@@ -1,13 +1,13 @@
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { GithubPulls } from '@visor/shared/github';
-import { withInstanceColor } from '@visor/shared/instances';
+import type { GithubPulls } from '@visor/shared/github/github';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { serverNeeds } from '@visor/shared/integrations/beszel';
-import type { JiraBoard, JiraIssue } from '@visor/shared/jira-panel';
-import type { LinkedNow } from '@visor/shared/link';
+import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
+import { withInstanceColor } from '@visor/shared/link/instances';
+import type { LinkedNow } from '@visor/shared/link/link';
 import { modelNeeds } from '@visor/shared/models/model-availability';
-import { byUrgency, needPage, needsYouItems } from '@visor/shared/needs-you';
-import type { NeedsYouItem } from '@visor/shared/needs-you';
-import { calendarInput, isTimely } from '@visor/shared/needs-you-calendar';
+import { byUrgency, needPage, needsYouItems } from '@visor/shared/needs-you/needs-you';
+import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
+import { calendarInput, isTimely } from '@visor/shared/needs-you/needs-you-calendar';
 import {
   activeDismissals,
   dismissKey,
@@ -16,13 +16,13 @@ import {
   needSubject,
   staleDismissals,
   undismissedNeeds,
-} from '@visor/shared/needs-you-dismissals';
-import { NEED_ACTIONS } from '@visor/shared/needs-you-rows';
-import type { NeedAction, NeedRow } from '@visor/shared/needs-you-rows';
-import { waitingWords } from '@visor/shared/needs-you-words';
-import { linkedPlace, priorityItems, remoteItems } from '@visor/shared/priority';
-import type { RemoteItem } from '@visor/shared/priority';
-import type { Todo } from '@visor/shared/todo-list';
+} from '@visor/shared/needs-you/needs-you-dismissals';
+import { NEED_ACTIONS } from '@visor/shared/needs-you/needs-you-rows';
+import type { NeedAction, NeedRow } from '@visor/shared/needs-you/needs-you-rows';
+import { waitingWords } from '@visor/shared/needs-you/needs-you-words';
+import { linkedPlace, priorityItems, remoteItems } from '@visor/shared/needs-you/priority';
+import type { RemoteItem } from '@visor/shared/needs-you/priority';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import { isChat, stageNameOf } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 

@@ -1,10 +1,13 @@
 import { getLogger } from '@logtape/logtape';
-import { FrameCameraCandidateSchema, FrameCameraConfigSchema } from '@visor/shared/frame-camera';
+import {
+  FrameCameraCandidateSchema,
+  FrameCameraConfigSchema,
+} from '@visor/shared/frame/frame-camera';
 import type {
   FrameCameraCandidate,
   FrameCameraConfig,
   FrameCameraEvent,
-} from '@visor/shared/frame-camera';
+} from '@visor/shared/frame/frame-camera';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 

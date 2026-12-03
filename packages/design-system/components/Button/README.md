@@ -1,6 +1,6 @@
 # Button
 
-Storybook: [`packages/ui/src/controls.stories.tsx`](../../../../packages/ui/src/controls.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/controls/controls.stories.tsx`](../../../../packages/ui/src/controls/controls.stories.tsx) (`bun run storybook`).
 
 One shared button with four looks: primary (teal) for the next action, secondary (the default), quiet for low-stakes actions, and danger for destructive ones.
 
@@ -13,7 +13,7 @@ One shared button with four looks: primary (teal) for the next action, secondary
 
 **Shape.** `control-height` (40px) tall, `space-4` side padding, `space-2` icon gap, `radius-sm`, `text-sm` at 500. Disabled is 50% opacity with a not-allowed cursor.
 
-**The consumer provides** a short verb label in sentence case ("Approve", "Open pull request"), an optional 16px Lucide icon before it, and `onPress`. Render React Aria's `Button` (`packages/ui/src/controls.tsx`), which sets `data-hovered`, `data-pressed`, `data-focus-visible` and `data-disabled` for these styles.
+**The consumer provides** a short verb label in sentence case ("Approve", "Open pull request"), an optional 16px Lucide icon before it, and `onPress`. Render React Aria's `Button` (`packages/ui/src/controls/controls.tsx`), which sets `data-hovered`, `data-pressed`, `data-focus-visible` and `data-disabled` for these styles.
 
 **Focus.** Keyboard focus draws the 2px `info` ring inside the button (`focus-ring-offset` -2px).
 

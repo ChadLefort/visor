@@ -4,8 +4,8 @@ import { expect, it } from 'bun:test';
 import { EditorView } from '@codemirror/view';
 import { useQuery } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
-import type { JiraIssueDetail } from '@visor/shared/jira-panel';
-import { toastViews } from '@visor/ui/toast';
+import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
+import { toastViews } from '@visor/ui/toasts/toast';
 import type { FC } from 'react';
 
 // Loaded up front, so the card's own import of the editor resolves within openEditor's act.

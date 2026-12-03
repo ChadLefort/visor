@@ -2,8 +2,8 @@ import {
   PiForkCommandSchema,
   PiForkPreparationSchema,
   PiForkResultSchema,
-} from '@visor/shared/pi-handoff';
-import type { PiForkInput } from '@visor/shared/pi-handoff';
+} from '@visor/shared/chats/pi-handoff';
+import type { PiForkInput } from '@visor/shared/chats/pi-handoff';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 

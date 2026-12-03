@@ -3,7 +3,7 @@ import { afterEach, expect, it } from 'bun:test';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';

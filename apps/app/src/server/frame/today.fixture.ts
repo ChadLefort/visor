@@ -1,5 +1,5 @@
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { Todo } from '@visor/shared/todo-list';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import type { Ticket } from '@visor/shared/types';
 
 export const NOW = Date.parse('2026-11-11T12:00:00Z');

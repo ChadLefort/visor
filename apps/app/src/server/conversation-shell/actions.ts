@@ -1,6 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness, TaskId } from '@earendil-works/pi-durable';
-import type { ShellCommand, ShellCommandInput } from '@visor/shared/shell-command';
+import type { ShellCommand, ShellCommandInput } from '@visor/shared/terminal/shell-command';
 
 import { durableId } from '~/server/runtime/durable-ids';
 import { startBackgroundTask } from '~/server/runtime/harness';

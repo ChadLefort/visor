@@ -1,12 +1,12 @@
-import { shortFingerprint } from '@visor/shared/certificates';
-import { hostnameOf } from '@visor/shared/network-names';
-import { nearbyKey } from '@visor/shared/sharing';
-import type { Nearby } from '@visor/shared/sharing';
+import { shortFingerprint } from '@visor/shared/sharing/certificates';
+import { hostnameOf } from '@visor/shared/sharing/network-names';
+import { nearbyKey } from '@visor/shared/sharing/sharing';
+import type { Nearby } from '@visor/shared/sharing/sharing';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { InstanceBadge } from '@visor/ui/InstanceBadge';
-import { skeleton } from '@visor/ui/Skeleton';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { skeleton } from '@visor/ui/feedback/Skeleton';
+import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
 

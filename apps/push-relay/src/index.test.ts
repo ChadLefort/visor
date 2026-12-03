@@ -8,8 +8,8 @@ import {
   APNS_RELAY_REGISTER_PATH,
   PUSH_ENVELOPE,
   RELAY_CREDENTIAL,
-} from '@visor/shared/push';
-import type { ApnsEnvironment } from '@visor/shared/push';
+} from '@visor/shared/notifications/push';
+import type { ApnsEnvironment } from '@visor/shared/notifications/push';
 
 import { createTestAuthority } from './app-attest.fixture';
 import { credentialFor } from './credentials';

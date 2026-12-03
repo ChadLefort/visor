@@ -1,8 +1,8 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, Harness, TaskId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { ticketProjectKey } from '@visor/shared/jira-panel';
-import type { JiraBoard } from '@visor/shared/jira-panel';
+import { ticketProjectKey } from '@visor/shared/jira/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { AgentSettings, CreateTicket, WorkspaceRuntime } from '@visor/shared/types';
 

@@ -1,4 +1,4 @@
-import type { GitGraphRow, GitSegment } from '@visor/shared/git';
+import type { GitGraphRow, GitSegment } from '@visor/shared/git/git';
 
 export const LANE_WIDTH = 16;
 

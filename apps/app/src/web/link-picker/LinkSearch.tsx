@@ -1,7 +1,7 @@
-import type { PlanningEvent } from '@visor/shared/planning';
+import type { PlanningEvent } from '@visor/shared/todos/planning';
 import type { Project } from '@visor/shared/types';
-import { keepDeleteKeys } from '@visor/ui/autocomplete-keys';
-import { Input } from '@visor/ui/controls';
+import { keepDeleteKeys } from '@visor/ui/controls/autocomplete-keys';
+import { Input } from '@visor/ui/controls/controls';
 import { displayDay, displayTime, relativeTime } from '@visor/ui/display-time';
 import {
   CalendarDays,

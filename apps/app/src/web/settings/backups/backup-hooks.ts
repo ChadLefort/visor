@@ -1,5 +1,5 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { BackupSettings, BackupsView } from '@visor/shared/backups';
+import type { BackupSettings, BackupsView } from '@visor/shared/profile/backups';
 import { ApiError, call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 

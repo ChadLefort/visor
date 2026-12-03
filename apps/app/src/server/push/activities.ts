@@ -1,14 +1,18 @@
 import { getLogger } from '@logtape/logtape';
-import { isArchived } from '@visor/shared/archive';
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { LinkedNow } from '@visor/shared/link';
-import { statusLine } from '@visor/shared/needs-you-words';
+import { isArchived } from '@visor/shared/chats/archive';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { LinkedNow } from '@visor/shared/link/link';
+import { statusLine } from '@visor/shared/needs-you/needs-you-words';
 import {
   LIVE_ACTIVITY_DISMISS_S,
   LIVE_ACTIVITY_HIDDEN_ORIGINS,
   LIVE_ACTIVITY_LIMITS,
-} from '@visor/shared/push';
-import type { ApnsRelayRequest, LinkedActivity, LiveActivityContent } from '@visor/shared/push';
+} from '@visor/shared/notifications/push';
+import type {
+  ApnsRelayRequest,
+  LinkedActivity,
+  LiveActivityContent,
+} from '@visor/shared/notifications/push';
 import { maskSecrets } from '@visor/shared/secret-text';
 import { isChat, stageNameOf } from '@visor/shared/types';
 import type { ChatOrigin, Ticket } from '@visor/shared/types';

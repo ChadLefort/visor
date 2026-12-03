@@ -1,7 +1,7 @@
-import type { AgentStatus } from '@visor/shared/conversation';
+import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { windowLabel } from '@visor/shared/models/usage-labels';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Suspense } from 'react';
 import type { ReactNode } from 'react';
 import { Button, DialogTrigger } from 'react-aria-components';

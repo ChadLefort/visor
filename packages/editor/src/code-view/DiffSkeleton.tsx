@@ -1,4 +1,4 @@
-import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC, ReactNode } from 'react';
 
 import { CodeLinesSkeleton } from './CodeLinesSkeleton';

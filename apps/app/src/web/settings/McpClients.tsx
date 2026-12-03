@@ -6,19 +6,19 @@ import {
   MAX_MCP_CLIENT_NAME,
   MCP_TIER_INFO,
   McpClientNameSchema,
-} from '@visor/shared/agent-mcp';
-import type { CreatedMcpClient, McpClient } from '@visor/shared/agent-mcp';
-import { MCP_TIERS } from '@visor/shared/tool-catalog';
-import type { McpTier } from '@visor/shared/tool-catalog';
+} from '@visor/shared/tools/agent-mcp';
+import type { CreatedMcpClient, McpClient } from '@visor/shared/tools/agent-mcp';
+import { MCP_TIERS } from '@visor/shared/tools/tool-catalog';
+import type { McpTier } from '@visor/shared/tools/tool-catalog';
 import { errorText } from '@visor/ui/api';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button, Input } from '@visor/ui/controls';
+import { Button, Input } from '@visor/ui/controls/controls';
+import { useCopy } from '@visor/ui/controls/useCopy';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { displayTime } from '@visor/ui/display-time';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
-import { PasswordField } from '@visor/ui/PasswordField';
-import { range, skeleton } from '@visor/ui/Skeleton';
-import { useCopy } from '@visor/ui/useCopy';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { range, skeleton } from '@visor/ui/feedback/Skeleton';
+import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
+import { PasswordField } from '@visor/ui/forms/PasswordField';
 import { Check, Copy, KeyRound, Trash2, TriangleAlert } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';

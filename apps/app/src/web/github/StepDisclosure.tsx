@@ -1,5 +1,5 @@
-import type { GithubCheckState } from '@visor/shared/github';
-import { Button } from '@visor/ui/controls';
+import type { GithubCheckState } from '@visor/shared/github/github';
+import { Button } from '@visor/ui/controls/controls';
 import { ChevronRight } from 'lucide-react';
 import type * as React from 'react';
 import { useState } from 'react';

@@ -1,7 +1,7 @@
 import type { useEditorPreferences } from '@visor/editor/open-in/preferences';
-import type { Session } from '@visor/shared/auth';
-import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings';
-import { VIEWS } from '@visor/shared/views';
+import type { Session } from '@visor/shared/auth/auth';
+import { VIEWS } from '@visor/shared/navigation/views';
+import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
 
 import { lendPaneLabel } from '~/web/browser/this-computer';
 

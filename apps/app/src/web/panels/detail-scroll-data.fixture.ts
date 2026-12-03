@@ -1,5 +1,5 @@
-import type { GithubPullDetail } from '@visor/shared/github';
-import type { JiraIssueDetail } from '@visor/shared/jira-panel';
+import type { GithubPullDetail } from '@visor/shared/github/github';
+import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
 
 const description = Array.from(
   { length: 30 },

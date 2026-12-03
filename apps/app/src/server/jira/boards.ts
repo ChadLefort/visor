@@ -1,7 +1,11 @@
-import { reconcileBoard, savedBoard } from '@visor/shared/jira-boards';
-import type { JiraBoardList, JiraBoardRead } from '@visor/shared/jira-boards';
-import type { JiraBoard } from '@visor/shared/jira-panel';
-import type { SettingsSnapshot, SettingsUpdate, SettingsValues } from '@visor/shared/settings';
+import { reconcileBoard, savedBoard } from '@visor/shared/jira/jira-boards';
+import type { JiraBoardList, JiraBoardRead } from '@visor/shared/jira/jira-boards';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
+import type {
+  SettingsSnapshot,
+  SettingsUpdate,
+  SettingsValues,
+} from '@visor/shared/settings/settings';
 
 import type { JiraView } from './board-reads';
 

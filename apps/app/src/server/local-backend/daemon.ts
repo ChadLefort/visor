@@ -1,5 +1,5 @@
 import { getLogger } from '@logtape/logtape';
-import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
+import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import * as z from 'zod/mini';
 
 import {
@@ -69,7 +69,7 @@ const loadDaemonModules = async () => {
     import('~/server/backups/startup'),
     import('~/server/backups/place'),
     import('~/server/runtime/home'),
-    import('@visor/shared/profile-files.node'),
+    import('@visor/shared/profile/profile-files.node'),
   ]);
 
   markStartup('daemon code');

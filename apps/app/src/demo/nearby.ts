@@ -1,4 +1,4 @@
-import { VISOR_SERVICE } from '@visor/shared/network-names';
+import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 
 import { ADVERT_VERSION } from '~/server/sharing/advertise';
 import type { MdnsTools } from '~/server/sharing/mdns';

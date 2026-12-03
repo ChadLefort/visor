@@ -1,4 +1,4 @@
-import { DeployJsonEventSchema } from '@visor/shared/deploy';
+import { DeployJsonEventSchema } from '@visor/shared/cli/deploy';
 import type {
   DeployEvent,
   DeployJsonEvent,
@@ -7,9 +7,9 @@ import type {
   DeployPlan,
   DeployRun,
   DeploySelection,
-} from '@visor/shared/deploy';
+} from '@visor/shared/cli/deploy';
 
-import { killWithGrace } from '~/lib/process-termination.server';
+import { killWithGrace } from '~/lib/processes/process-termination.server';
 import { cliExecutable } from '~/server/cli/executable';
 
 export class DeployError extends Error {}

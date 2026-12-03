@@ -1,7 +1,7 @@
 // In a real browser: a dismissed row lines up with Needs you's own; what it does is in
 // NeedsDismiss.test.tsx.
 import type { Locator, Page } from '@playwright/test';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 import { sidebarRoutesBackend } from '~/web/shell/sidebar-routes-backend.fixture';
 

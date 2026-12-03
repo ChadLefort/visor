@@ -1,8 +1,8 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import type { CouncilFile } from '@visor/shared/council-files';
-import type { InstructionsFile } from '@visor/shared/instructions';
-import type { SubagentFile } from '@visor/shared/subagent-files';
+import type { CouncilFile } from '@visor/shared/agents/council-files';
+import type { InstructionsFile } from '@visor/shared/agents/instructions';
+import type { SubagentFile } from '@visor/shared/agents/subagent-files';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 

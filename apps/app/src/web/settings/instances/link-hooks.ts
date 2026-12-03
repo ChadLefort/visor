@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LinkedBackendsSchema, LinkViewSchema } from '@visor/shared/link';
-import type { LinkSync, LinkView } from '@visor/shared/link';
+import { LinkedBackendsSchema, LinkViewSchema } from '@visor/shared/link/link';
+import type { LinkSync, LinkView } from '@visor/shared/link/link';
 import { post, request } from '@visor/ui/api';
 import { useState } from 'react';
 import * as z from 'zod/mini';

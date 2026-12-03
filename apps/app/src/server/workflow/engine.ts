@@ -2,14 +2,19 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc, configure, InboxDoc } from '@earendil-works/pi-durable';
 import type { Conversation, ConversationId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { PERMISSION_ALLOW } from '@visor/shared/agent-access';
-import type { ItemLinks } from '@visor/shared/chats';
-import { RestoredMessageSchema } from '@visor/shared/conversation';
-import type { CommentChange, RestoredMessage } from '@visor/shared/conversation';
+import { PERMISSION_ALLOW } from '@visor/shared/agents/agent-access';
+import type { ItemLinks } from '@visor/shared/chats/chats';
+import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
+import type { CommentChange, RestoredMessage } from '@visor/shared/chats/conversation';
+import {
+  readSendMessage,
+  SEND_ENTRY,
+  sendEntry,
+  withSendNote,
+} from '@visor/shared/composer/send-notes';
+import type { SendNote } from '@visor/shared/composer/send-notes';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/responses';
-import { readSendMessage, SEND_ENTRY, sendEntry, withSendNote } from '@visor/shared/send-notes';
-import type { SendNote } from '@visor/shared/send-notes';
 import {
   acceptsFeedback,
   hasStages,
@@ -19,9 +24,9 @@ import {
   requiresRepository,
 } from '@visor/shared/types';
 import type { AgentSettings, Stage, Ticket, WorkflowContext } from '@visor/shared/types';
-import { findStage, firstStage, stageNeedsApproval } from '@visor/shared/workflow-config';
-import type { WorkflowChoice, WorkflowStage } from '@visor/shared/workflow-config';
-import type { WorkflowMode } from '@visor/shared/workflow-policy';
+import { findStage, firstStage, stageNeedsApproval } from '@visor/shared/workflow/workflow-config';
+import type { WorkflowChoice, WorkflowStage } from '@visor/shared/workflow/workflow-config';
+import type { WorkflowMode } from '@visor/shared/workflow/workflow-policy';
 
 import { isArchived } from '~/server/archive/archive';
 import type { OwnerPrincipal } from '~/server/auth/principal';

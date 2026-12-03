@@ -14,7 +14,7 @@ import {
   test,
 } from '@visor/editor/testing/file-editor/file-review-page.fixture.ts';
 import type { ReviewDisk } from '@visor/editor/testing/file-editor/file-review-page.fixture.ts';
-import { backendCaughtUp, typeSequence } from '@visor/testing/browser.fixture';
+import { backendCaughtUp, typeSequence } from '@visor/testing/browser/browser.fixture';
 
 const reviewTest = test.extend<{ disk: ReviewDisk }>({
   disk: async ({ openReview }, use) =>

@@ -4,10 +4,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
-import { SKIPPED } from './check-output';
-import { git, ROOT } from './repo';
-import { analyzeSwift, fetchSwiftLint, lintSwift } from './swiftlint';
-import type { AnalyzedModule } from './swiftlint';
+import { SKIPPED } from './check/check-output';
+import { analyzeSwift, fetchSwiftLint, lintSwift } from './ios/swiftlint';
+import type { AnalyzedModule } from './ios/swiftlint';
 import {
   appWarnings,
   GHOSTTY_PACKAGE as GHOSTTY,
@@ -16,7 +15,8 @@ import {
   swiftFiles,
   WHISPER_PACKAGE as WHISPER,
   xcodeEnv,
-} from './xcode';
+} from './ios/xcode';
+import { git, ROOT } from './repo';
 
 const env = xcodeEnv();
 

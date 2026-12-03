@@ -1,6 +1,6 @@
 # Visor frame app
 
-Native Android app for Visor's wall photo frame. It displays crossfading photos with time, weather, upcoming items, and alerts, dims to a night clock, opens Today, Home, and Weather tabs on tap, and renders the mascot during Home Assistant voice phases. The owner menu can switch to the **web version**, which loads `<origin>/frame/` in a WebView against the same stream (`packages/shared/src/frame.ts`).
+Native Android app for Visor's wall photo frame. It displays crossfading photos with time, weather, upcoming items, and alerts, dims to a night clock, opens Today, Home, and Weather tabs on tap, and renders the mascot during Home Assistant voice phases. The owner menu can switch to the **web version**, which loads `<origin>/frame/` in a WebView against the same stream (`packages/shared/src/frame/frame.ts`).
 
 The app supports Android 6 (API 23) and later and targets API 28. It uses Kotlin with Android Views and Canvas only (no Jetpack Compose or AndroidX in production code; instrumented tests use the AndroidX test runner). OkHttp and its SSE module are the only runtime dependencies.
 

@@ -1,7 +1,12 @@
 // What a person does with the picker's own keys, which need trusted events, the leader keys, real
 // clicks and open editors stays here. CodeFinder.test.tsx covers the rest in-process.
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, test as base, typeSequence } from '@visor/testing/browser.fixture';
+import {
+  expect,
+  fakeBackend,
+  test as base,
+  typeSequence,
+} from '@visor/testing/browser/browser.fixture';
 
 import { FILES, finderProject } from './code-finder-server.fixture';
 

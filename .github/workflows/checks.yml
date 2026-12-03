@@ -138,7 +138,7 @@ jobs:
       - name: Test
         env:
           BASE: ${{ needs.plan.outputs.base }}
-        run: bun tooling/test-lanes.ts --parallel=1 ${BASE:+--changed "$BASE"} --shard=${{ matrix.shard }}/2
+        run: bun tooling/test-lanes/test-lanes.ts --parallel=1 ${BASE:+--changed "$BASE"} --shard=${{ matrix.shard }}/2
 
   browser:
     needs: plan

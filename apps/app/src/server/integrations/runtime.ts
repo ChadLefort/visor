@@ -1,7 +1,7 @@
-import { CLI_CAPABILITIES, offers } from '@visor/shared/cli-capabilities';
-import type { CliCapabilities } from '@visor/shared/cli-capabilities';
-import { savedBoard } from '@visor/shared/jira-boards';
-import { linkedProjectKeys } from '@visor/shared/jira-panel';
+import { CLI_CAPABILITIES, offers } from '@visor/shared/cli/cli-capabilities';
+import type { CliCapabilities } from '@visor/shared/cli/cli-capabilities';
+import { savedBoard } from '@visor/shared/jira/jira-boards';
+import { linkedProjectKeys } from '@visor/shared/jira/jira-panel';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { Project } from '@visor/shared/types';
 

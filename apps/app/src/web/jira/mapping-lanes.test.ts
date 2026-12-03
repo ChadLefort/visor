@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import type { JiraBoard } from '@visor/shared/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 
 import { mappingCards, placeStatus, warningText } from './mapping-lanes';
 

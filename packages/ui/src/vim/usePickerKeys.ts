@@ -1,8 +1,8 @@
-import type { KeyAction } from '@visor/shared/keybindings';
+import type { KeyAction } from '@visor/shared/navigation/keybindings';
 import { objectKeys } from '@visor/shared/object-keys';
 import type { FocusEvent, KeyboardEvent } from 'react';
 
-import { keepDeleteKeys } from '../autocomplete-keys';
+import { keepDeleteKeys } from '../controls/autocomplete-keys';
 import { matchesAction } from '../keys/keymap';
 import { deepActiveElement, pressMotion } from './keys';
 import { useVimPreference } from './preference';

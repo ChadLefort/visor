@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
 import { turnLimits } from './limits';
 

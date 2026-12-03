@@ -9,7 +9,7 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { createFakeTurn } from '@visor/antigravity/fake-turn';
 import type { TurnParts } from '@visor/antigravity/turn-tool';
-import { PermissionRequestSchema } from '@visor/shared/agent-access';
+import { PermissionRequestSchema } from '@visor/shared/agents/agent-access';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod';
 
@@ -21,7 +21,7 @@ import { seedProjects } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 
-import { createApiHandler } from '../api';
+import { createApiHandler } from '../api/api';
 
 const cleanups: (() => Promise<void>)[] = [];
 

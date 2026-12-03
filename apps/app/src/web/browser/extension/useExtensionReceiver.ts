@@ -1,12 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Session } from '@visor/shared/auth';
+import type { Session } from '@visor/shared/auth/auth';
 import {
   EXTENSION_LIMITS,
   EXTENSION_RECEIVER_POLICY,
   ExtensionAcknowledgedSchema,
   ExtensionInboxSchema,
   ExtensionReceiverSchema,
-} from '@visor/shared/browser-extension';
+} from '@visor/shared/browser/browser-extension';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { useLayoutEffect, useRef, useState } from 'react';

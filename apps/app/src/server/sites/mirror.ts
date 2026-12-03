@@ -1,6 +1,6 @@
 import { getLogger } from '@logtape/logtape';
-import { FRAME_COOKIE } from '@visor/shared/frame';
-import { SITE_TICKET_PARAM } from '@visor/shared/sites';
+import { FRAME_COOKIE } from '@visor/shared/frame/frame';
+import { SITE_TICKET_PARAM } from '@visor/shared/sites/sites';
 import type { Server, ServerWebSocket } from 'bun';
 
 import { AUTH_COOKIE_PREFIX } from '~/server/auth/engine-options';

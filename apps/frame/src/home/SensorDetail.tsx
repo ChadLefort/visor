@@ -1,5 +1,5 @@
-import type { FrameEntity } from '@visor/shared/frame';
-import { readingText } from '@visor/shared/frame-format';
+import type { FrameEntity } from '@visor/shared/frame/frame';
+import { readingText } from '@visor/shared/frame/frame-format';
 import { useState } from 'react';
 
 import type { DetailKind } from '../active/view';

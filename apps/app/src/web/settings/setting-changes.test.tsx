@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import { toastViews } from '@visor/ui/toast';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { renderSettings } from './settings-page.fixture';
 import { fakeSettings } from './settings-server.fixture';

@@ -1,5 +1,5 @@
 import type { SkillCheck } from '@visor/shared/setup';
-import { Loading } from '@visor/ui/ui';
+import { Loading } from '@visor/ui/feedback/ui';
 import { Check, CircleCheck } from 'lucide-react';
 import type { FC } from 'react';
 import { CheckboxButton, CheckboxField, Meter } from 'react-aria-components';

@@ -6,7 +6,7 @@ import {
   toZoned,
 } from '@internationalized/date';
 import type { CalendarDate } from '@internationalized/date';
-import type { HeartbeatSettings, HeartbeatWindow } from '@visor/shared/heartbeat';
+import type { HeartbeatSettings, HeartbeatWindow } from '@visor/shared/crons/heartbeat';
 
 const MINUTE = 60_000;
 

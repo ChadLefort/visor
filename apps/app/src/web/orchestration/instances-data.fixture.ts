@@ -1,4 +1,4 @@
-import type { LinkView } from '@visor/shared/link';
+import type { LinkView } from '@visor/shared/link/link';
 
 export const linkedView: LinkView = {
   linked: true,

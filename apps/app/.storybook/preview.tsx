@@ -1,6 +1,6 @@
 import type { Preview } from '@storybook/react-vite';
 import { BUILT_IN_THEMES, DEFAULT_THEME_ID, resolveTheme } from '@visor/shared/appearance/themes';
-import { useTabFocus } from '@visor/ui/tab-focus';
+import { useTabFocus } from '@visor/ui/controls/tab-focus';
 import { themeCss } from '@visor/ui/themes/css';
 import { setSyntaxTheme } from '@visor/ui/themes/syntax';
 import { useLayoutEffect } from 'react';

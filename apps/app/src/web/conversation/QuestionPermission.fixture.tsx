@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { PERMISSION_OPTIONS } from '@visor/shared/ask-question';
+import { PERMISSION_OPTIONS } from '@visor/shared/agents/ask-question';
 import { createRoot } from 'react-dom/client';
 
 import { SESSION_KEY } from '~/web/data/query-keys';

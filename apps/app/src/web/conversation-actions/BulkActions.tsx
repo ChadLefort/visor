@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
-import { copyText } from '@visor/ui/useCopy';
+import { copyText } from '@visor/ui/controls/useCopy';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
 

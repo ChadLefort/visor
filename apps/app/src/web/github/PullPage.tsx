@@ -1,25 +1,25 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
-import { pullTicket } from '@visor/shared/github';
+import { pullTicket } from '@visor/shared/github/github';
 import type {
   GithubCheck,
   GithubComment,
   GithubPull,
   GithubPullDetail,
   GithubThread,
-} from '@visor/shared/github';
+} from '@visor/shared/github/github';
 import { call } from '@visor/ui/api';
-import { GithubIcon } from '@visor/ui/BrandIcons';
 import {
   Button,
   CopyButton,
   IconButton,
   RefreshButton,
   ToggleIconButton,
-} from '@visor/ui/controls';
-import { morph } from '@visor/ui/disclosure-motion';
+} from '@visor/ui/controls/controls';
+import { morph } from '@visor/ui/controls/disclosure-motion';
 import { displayTime, relativeTime } from '@visor/ui/display-time';
+import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import {
   FileDiff,

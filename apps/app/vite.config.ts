@@ -12,7 +12,7 @@ import { reactCompilerOptions } from './src/build/react-compiler.ts';
 import { externalizeServerPackages, RESOURCE_PACKAGES } from './src/build/server-externals.ts';
 import { sqlText } from './src/build/sql-text.ts';
 import { textImports } from './src/build/text-imports.ts';
-import type * as RuntimeModule from './src/lib/runtime.server.ts';
+import type * as RuntimeModule from './src/lib/runtime/runtime.server.ts';
 import { isLocalLaunchPath } from './src/server/auth/launch/local-launch-route.ts';
 import { rejectUntrustedRequest } from './src/server/auth/request-policy.ts';
 
@@ -234,7 +234,8 @@ const serverOptions = (runtimeConfig: RuntimeConfig | undefined): UserConfig['se
 });
 
 export default defineConfig(async ({ command }): Promise<UserConfig> => {
-  const runtime = command === 'serve' ? await import('./src/lib/runtime.server.ts') : undefined;
+  const runtime =
+    command === 'serve' ? await import('./src/lib/runtime/runtime.server.ts') : undefined;
 
   const config = runtime
     ? await runtime.getRuntime().then(() => runtime.getRuntimeConfig())

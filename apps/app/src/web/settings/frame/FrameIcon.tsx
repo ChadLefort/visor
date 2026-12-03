@@ -1,12 +1,12 @@
-import { frameCondition } from '@visor/shared/frame-conditions';
-import { FRAME_ICONS } from '@visor/shared/frame-icons';
-import type { FrameIconElement, FrameIconName } from '@visor/shared/frame-icons';
-import { backdropFor, backdropParts } from '@visor/shared/frame-weather';
-import { FRAME_WEATHER_COLORS } from '@visor/shared/frame-weather-colors';
+import { frameCondition } from '@visor/shared/frame/frame-conditions';
+import { FRAME_ICONS } from '@visor/shared/frame/frame-icons';
+import type { FrameIconElement, FrameIconName } from '@visor/shared/frame/frame-icons';
+import { backdropFor, backdropParts } from '@visor/shared/frame/frame-weather';
+import { FRAME_WEATHER_COLORS } from '@visor/shared/frame/frame-weather-colors';
 import {
   FRAME_WEATHER_GLYPH_PARTS,
   FRAME_WEATHER_GLYPHS,
-} from '@visor/shared/frame-weather-glyphs';
+} from '@visor/shared/frame/frame-weather-glyphs';
 import { createElement } from 'react';
 import type { FC } from 'react';
 

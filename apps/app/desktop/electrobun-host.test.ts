@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test';
 
-import { linkedSignInPage } from '@visor/shared/link';
+import { linkedSignInPage } from '@visor/shared/link/link';
 
 import type { DesktopApplication } from '../src/desktop/host';
 

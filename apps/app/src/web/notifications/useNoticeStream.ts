@@ -1,7 +1,7 @@
-import { isNoticePath } from '@visor/shared/notices';
-import type { NoticeTarget } from '@visor/shared/notices';
-import { PUSH_NOTICES_PATH, ShownNoticeSchema } from '@visor/shared/push';
-import { toast } from '@visor/ui/toast';
+import { isNoticePath } from '@visor/shared/notifications/notices';
+import type { NoticeTarget } from '@visor/shared/notifications/notices';
+import { PUSH_NOTICES_PATH, ShownNoticeSchema } from '@visor/shared/notifications/push';
+import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
 import { useEffect, useEffectEvent } from 'react';
 import * as z from 'zod/mini';

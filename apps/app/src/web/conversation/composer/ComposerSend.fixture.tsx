@@ -7,8 +7,8 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import type { AgentStatus, ModelCatalog } from '@visor/shared/conversation';
-import type { StageAgentProgress } from '@visor/shared/stage-agents';
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import type { AgentStatus, ModelCatalog } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/types';
 import { createRoot } from 'react-dom/client';
 

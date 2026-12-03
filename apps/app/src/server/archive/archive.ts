@@ -1,8 +1,8 @@
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
-import { ArchiveRequestSchema, AutoArchiveRequestSchema } from '@visor/shared/archive';
-import type { ArchiveRequest, AutoArchiveRequest } from '@visor/shared/archive';
-import { ticketNoticeId } from '@visor/shared/notices';
+import { ArchiveRequestSchema, AutoArchiveRequestSchema } from '@visor/shared/chats/archive';
+import type { ArchiveRequest, AutoArchiveRequest } from '@visor/shared/chats/archive';
+import { ticketNoticeId } from '@visor/shared/notifications/notices';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import { needsOwnerDecision, waitsOnOwner } from '@visor/shared/types';
 import type { TicketState } from '@visor/shared/types';

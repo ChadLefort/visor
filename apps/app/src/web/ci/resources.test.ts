@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import type { Site } from '@visor/shared/sites';
+import type { Site } from '@visor/shared/sites/sites';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 

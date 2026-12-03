@@ -1,4 +1,4 @@
-import type { CardSize } from '@visor/shared/frame-cards';
+import type { CardSize } from '@visor/shared/frame/frame-cards';
 import { createContext, use } from 'react';
 
 /** Home's grid in px, as home.css draws it. */

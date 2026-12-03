@@ -1,5 +1,5 @@
-import { splitStage, withSplitLane } from '@visor/shared/workflow-config';
-import type { WorkflowConfig, WorkflowOf } from '@visor/shared/workflow-config';
+import { splitStage, withSplitLane } from '@visor/shared/workflow/workflow-config';
+import type { WorkflowConfig, WorkflowOf } from '@visor/shared/workflow/workflow-config';
 
 /**
  * The workflow an item follows. Work on the split lane keeps the lane whatever the Orchestrator

@@ -7,8 +7,8 @@ import {
   parsePullChecks,
   parseWorkflowRuns,
   WORKFLOW_RUN_FIELDS,
-} from '@visor/shared/github';
-import type { PullCheck, WorkflowRun } from '@visor/shared/github';
+} from '@visor/shared/github/github';
+import type { PullCheck, WorkflowRun } from '@visor/shared/github/github';
 import { PositiveIdSchema, shownText, UNSAFE_NAME_CHARACTERS } from '@visor/shared/shown-text';
 import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';

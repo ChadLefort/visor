@@ -1,9 +1,9 @@
 import { getLogger } from '@logtape/logtape';
-import { PANE_CHECK_WAIT_MS } from '@visor/shared/browser-pane-check';
-import type { PaneRefusal } from '@visor/shared/browser-pane-refusal';
-import { PANE_OPERATIONS } from '@visor/shared/browser-pane-relay';
-import type { PaneOperation, PaneResponse } from '@visor/shared/browser-pane-relay';
-import type { SettingsValues } from '@visor/shared/settings';
+import { PANE_CHECK_WAIT_MS } from '@visor/shared/browser/browser-pane-check';
+import type { PaneRefusal } from '@visor/shared/browser/browser-pane-refusal';
+import { PANE_OPERATIONS } from '@visor/shared/browser/browser-pane-relay';
+import type { PaneOperation, PaneResponse } from '@visor/shared/browser/browser-pane-relay';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import { LRUCache } from 'lru-cache';
 import type * as z from 'zod/mini';
 

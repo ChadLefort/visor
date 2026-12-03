@@ -5,8 +5,8 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc } from '@earendil-works/pi-durable';
-import type { Todo } from '@visor/shared/todo-list';
-import { SHIPPED_WORKFLOWS } from '@visor/shared/workflow-config';
+import type { Todo } from '@visor/shared/todos/todo-list';
+import { SHIPPED_WORKFLOWS } from '@visor/shared/workflow/workflow-config';
 
 import { setArchived } from '~/server/archive/archive';
 import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';

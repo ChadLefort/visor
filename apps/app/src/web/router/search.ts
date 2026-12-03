@@ -1,6 +1,6 @@
-import { parseChatLink } from '@visor/shared/chats';
-import { viewById, VIEWS } from '@visor/shared/views';
-import type { ViewId } from '@visor/shared/views';
+import { parseChatLink } from '@visor/shared/chats/chats';
+import { viewById, VIEWS } from '@visor/shared/navigation/views';
+import type { ViewId } from '@visor/shared/navigation/views';
 import { param, searchSchema } from '@visor/ui/search-params';
 import * as z from 'zod/mini';
 

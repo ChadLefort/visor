@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Message } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { useState } from 'react';

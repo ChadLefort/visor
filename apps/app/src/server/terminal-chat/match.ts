@@ -1,7 +1,7 @@
 import { realpath } from 'node:fs/promises';
 
-import { contains } from '@visor/shared/paths.node';
-import type { TerminalChatState } from '@visor/shared/terminal-chat';
+import { contains } from '@visor/shared/profile/paths.node';
+import type { TerminalChatState } from '@visor/shared/terminal/terminal-chat';
 
 import { runBoundedCommand } from '~/server/terminals/run-bounded';
 

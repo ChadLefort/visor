@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import type { FrameForecast } from '@visor/shared/frame';
-import { FRAME_WEATHER_COLORS } from '@visor/shared/frame-weather-colors';
+import type { FrameForecast } from '@visor/shared/frame/frame';
+import { FRAME_WEATHER_COLORS } from '@visor/shared/frame/frame-weather-colors';
 
 import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
 import { fixtureTheme, fixtureWeather } from '../testing/sections.fixture';

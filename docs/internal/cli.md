@@ -6,7 +6,7 @@ How the `visor` CLI builds, advertises capabilities, and talks to Visor. For use
 
 This repo builds one `visor` binary from `apps/cli/src/index.ts` with shared commands and the generic managed provider. Its id is `default`, storing config and history in `~/.config/visor/default/`. External CLIs built on [`@visor/cli-shared`](../../packages/cli-shared/README.md#building-your-own-visor) can add commands, providers, deploys, and capabilities, and run via [`VISOR_CLI_PATH`](#using-your-own-visor).
 
-The app queries `visor capabilities` instead of checking which CLI is installed, gating features on what the CLI advertises (`packages/shared/src/cli-capabilities.ts`):
+The app queries `visor capabilities` instead of checking which CLI is installed, gating features on what the CLI advertises (`packages/shared/src/cli/cli-capabilities.ts`):
 
 ```json
 {
@@ -61,7 +61,7 @@ Visor invokes these subcommands with stable arguments and JSON shapes:
 - `visor --ai-usage-json` for sanitized provider account limits ([usage protocol v4](../../apps/cli/USAGE-PROTOCOL.md))
 - `visor durable <start|status|stop|share|unshare|instances|usage>` for backend control and JSON output, and `visor durable appearance [--theme ID]` for JSON appearance output
 - `visor durable mcp token <create NAME [--tier TIER]|list|revoke NAME> [--json]` and `visor durable mcp status [--json]` for the owner's MCP clients over the control socket. `visor mcp` forwards to these and adds `connect`, which writes a harness's own config ([Visor's MCP server](mcp.md#other-harnesses))
-- `visor deploy-json` for Deploy tab planning and dispatch when `deployJson` is defined (schemas in `packages/shared/src/deploy.ts`)
+- `visor deploy-json` for Deploy tab planning and dispatch when `deployJson` is defined (schemas in `packages/shared/src/cli/deploy.ts`)
 
 Workflow agents cannot deploy. `visorDeploys` (`apps/app/src/server/workflow/command-analysis.ts`) blocks `deploy` or `deploy-json` as the first argument after:
 
@@ -82,7 +82,7 @@ A renamed copy of the file, a runner flag taking a value before the script (`nod
 - Uses `tsconfig.json` paths (`@visor/cli-shared/*` -> `src/*`) with no `exports` map; the app never imports it.
 - External visor exports across `@visor/cli-shared`, `@visor/shared`, `@visor/brand`, and `@visor/testing` are listed in `.fallowrc.jsonc` (`ignoreExports`) and guarded by `tooling/outside-visor-surface.test.ts`.
 - `bun bin/visor.ts` runs from source via `runVisor`; `genericProvider` lives in `packages/cli-shared/src/managed/generic-provider.ts`.
-- Managed schemas live in [`packages/shared/src/managed-protocol.ts`](../../packages/shared/src/managed-protocol.ts), with implementation under `src/managed/{workspaces,containers,proxy}`. Providers needing fixed proxy names declare `hosts` instead of branching on names.
+- Managed schemas live in [`packages/shared/src/cli/managed-protocol.ts`](../../packages/shared/src/cli/managed-protocol.ts), with implementation under `src/managed/{workspaces,containers,proxy}`. Providers needing fixed proxy names declare `hosts` instead of branching on names.
 - State lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/visor`) in one folder per visor id, never in the app's `config.json`. All visors share `managed-ports.json` and `managed-proxy/` there; usage caches live in `$XDG_CACHE_HOME/visor`.
 
 ### Checks

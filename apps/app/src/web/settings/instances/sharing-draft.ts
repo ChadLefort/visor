@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { SHORT_NAME } from '@visor/shared/network-names';
-import { isOwnAddress } from '@visor/shared/sharing';
+import { SHORT_NAME } from '@visor/shared/sharing/network-names';
+import { isOwnAddress } from '@visor/shared/sharing/sharing';
 import { useState } from 'react';
 
 import { checkedTaken, useSetNetworkName, useSetOwnAddress } from './sharing-hooks';

@@ -1,6 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, DocumentReader } from '@earendil-works/pi-durable';
-import type { CouncilMode } from '@visor/shared/council';
+import type { CouncilMode } from '@visor/shared/agents/council';
 
 import { AgentsDoc } from '~/server/workflow/subagents/documents';
 

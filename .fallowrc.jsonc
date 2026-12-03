@@ -35,22 +35,22 @@
     // Tests run these in a Bun process of their own, by path.
     "apps/app/desktop/backend-smoke.fixture.ts",
     "apps/app/src/build/bench/cli.fixture.ts",
-    "apps/cli/src/containers-driver.fixture.tsx",
-    "apps/cli/src/shell-driver.fixture.tsx",
+    "apps/cli/src/containers/containers-driver.fixture.tsx",
+    "apps/cli/src/shell/shell-driver.fixture.tsx",
     "packages/antigravity/src/fake-agent.fixture.ts",
     "packages/cli-shared/src/cli/visor.fixture.ts",
-    "packages/testing/src/owner-environment.fixture.ts",
+    "packages/testing/src/isolation/owner-environment.fixture.ts",
     // The CLI's build test compiles and bundles these by path.
     "apps/cli/tooling/progress-bar.fixture.tsx",
     "apps/cli/tooling/highlight.fixture.ts",
     "apps/cli/tooling/shared-react.fixture.ts",
     // The end-to-end demo preloads it, the site's screenshots run the frame's, and the Android
     // tests run the fake Visor, each by path.
-    "packages/testing/src/isolation-preload.ts",
+    "packages/testing/src/isolation/isolation-preload.ts",
     "apps/frame/shots.ts",
     "apps/frame/android/tools/fake-visor.fixture.ts",
     // Playwright's config runs these global setups, and the first loads a page's own plugins by path.
-    "packages/testing/src/browser-setup.fixture.ts",
+    "packages/testing/src/browser/browser-setup.fixture.ts",
     "apps/site/src/browser-setup.ts",
     "apps/frame/browser-setup.ts",
     "**/*.plugins.fixture.ts",
@@ -254,7 +254,7 @@
       ],
     },
     {
-      "file": "packages/shared/src/deploy.ts",
+      "file": "packages/shared/src/cli/deploy.ts",
       "exports": [
         "DEPLOY_LIMITS",
         "DeployAppKind",
@@ -267,13 +267,13 @@
       ],
     },
     { "file": "packages/shared/src/fs-errors.ts", "exports": ["isMissing"] },
-    { "file": "packages/shared/src/github.ts", "exports": ["GithubPull"] },
+    { "file": "packages/shared/src/github/github.ts", "exports": ["GithubPull"] },
     {
-      "file": "packages/shared/src/jira-issues.ts",
+      "file": "packages/shared/src/jira/jira-issues.ts",
       "exports": ["parseJiraIssue", "parseJiraIssueDetail"],
     },
     {
-      "file": "packages/shared/src/jira-panel.ts",
+      "file": "packages/shared/src/jira/jira-panel.ts",
       "exports": [
         "DEFAULT_JIRA_BOARD",
         "JiraIssue",
@@ -283,9 +283,12 @@
         "jiraProjectJql",
       ],
     },
-    { "file": "packages/shared/src/managed-services.ts", "exports": ["ManagedEndpoint"] },
+    { "file": "packages/shared/src/cli/managed-services.ts", "exports": ["ManagedEndpoint"] },
     { "file": "packages/shared/src/network.ts", "exports": ["LOOPBACK_HOSTS"] },
-    { "file": "packages/shared/src/shell-quote.ts", "exports": ["shellWord", "singleQuote"] },
+    {
+      "file": "packages/shared/src/terminal/shell-quote.ts",
+      "exports": ["shellWord", "singleQuote"],
+    },
     { "file": "packages/testing/src/eventually.fixture.ts", "exports": ["eventually"] },
     // Names two modules export on purpose, kept out of Fallow's duplicate-export check (which only
     // this setting reaches) on one side of each pair. The extension's two Playwright fixtures each
@@ -311,9 +314,9 @@
     "apps/ios/**",
   ],
   "rules": {
-    // tooling/package-boundaries.ts enforces the package boundaries, so Fallow's unconfigured check would only report 0.
+    // tooling/lint/package-boundaries.ts enforces the package boundaries, so Fallow's unconfigured check would only report 0.
     "boundary-violation": "off",
-    // No rule packs: the lint lanes and tooling/package-boundaries.ts hold the banned imports and
+    // No rule packs: the lint lanes and tooling/lint/package-boundaries.ts hold the banned imports and
     // calls, so Fallow's policy check has nothing to run.
     "policy-violation": "off",
   },
@@ -404,7 +407,7 @@
       "name": "visor-react-doctor",
       "enablers": ["oxlint-plugin-react-doctor"],
       "configPatterns": ["doctor.config.mjs"],
-      // Lint loads its rules in tooling/lint.ts.
+      // Lint loads its rules in tooling/lint/lint.ts.
       "toolingDependencies": ["oxlint-plugin-react-doctor"],
     },
     {

@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import { RECOVERY_KEY } from '@visor/shared/instances';
+import { RECOVERY_KEY } from '@visor/shared/link/instances';
 import { memoryStorage } from '@visor/testing/memory-storage.fixture';
 
 import { framedPage, showInstance } from './frame';

@@ -1,5 +1,5 @@
-import type { PaneOperation, PaneResponse } from '@visor/shared/browser-pane-relay';
-import type { LinkView } from '@visor/shared/link';
+import type { PaneOperation, PaneResponse } from '@visor/shared/browser/browser-pane-relay';
+import type { LinkView } from '@visor/shared/link/link';
 
 import { createRelayedPanes } from './client';
 

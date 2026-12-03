@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import type { GitSelection } from '@visor/shared/git';
+import type { GitSelection } from '@visor/shared/git/git';
 
 import { refuseIgnored } from '~/server/code/files/code-access';
 

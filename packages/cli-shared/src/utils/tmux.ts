@@ -1,4 +1,4 @@
-import { singleQuote } from '@visor/shared/shell-quote';
+import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

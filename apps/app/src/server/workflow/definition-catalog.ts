@@ -2,7 +2,7 @@ import { constants } from 'node:fs';
 import { lstat, open } from 'node:fs/promises';
 
 import { parseFrontmatter } from '@earendil-works/pi-coding-agent';
-import { DEFINITION_FILE_LIMIT } from '@visor/shared/definition-files';
+import { DEFINITION_FILE_LIMIT } from '@visor/shared/agents/definition-files';
 import { parseDocument } from 'yaml';
 
 import type { StoredItem } from './documents';

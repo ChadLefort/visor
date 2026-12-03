@@ -1,15 +1,15 @@
 import type { Models } from '@earendil-works/pi-ai/models';
 import { InboxDoc, LiveDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, InboxItem, LiveState, Tx } from '@earendil-works/pi-durable';
-import type { PermissionRequest } from '@visor/shared/agent-access';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
+import type { PermissionRequest } from '@visor/shared/agents/agent-access';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { readSendMessage } from '@visor/shared/composer/send-notes';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
-import { readSendMessage } from '@visor/shared/send-notes';
-import { ShellCommandSchema } from '@visor/shared/shell-command';
-import type { ShellCommand } from '@visor/shared/shell-command';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { ShellCommandSchema } from '@visor/shared/terminal/shell-command';
+import type { ShellCommand } from '@visor/shared/terminal/shell-command';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import type { LiveTool, Message, PendingMessage, Ticket } from '@visor/shared/types';
-import type { WorkflowOf } from '@visor/shared/workflow-config';
+import type { WorkflowOf } from '@visor/shared/workflow/workflow-config';
 
 import { readTurnPending, turnTools } from '~/server/antigravity/messages';
 import { HandOffsDoc, visibleHandOffs } from '~/server/chats/hand-offs';

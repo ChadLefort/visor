@@ -1,9 +1,9 @@
 import { X509Certificate } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
-import { PEM_MAX } from '@visor/shared/certificates';
-import { isLocalHostname } from '@visor/shared/network-names';
 import { WorkflowControlError } from '@visor/shared/responses';
+import { PEM_MAX } from '@visor/shared/sharing/certificates';
+import { isLocalHostname } from '@visor/shared/sharing/network-names';
 import * as z from 'zod';
 
 import { AuthoritySchema, certificateFingerprint, publicKeyOf } from './authority';

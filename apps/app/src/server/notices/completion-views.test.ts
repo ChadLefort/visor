@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import { priorityItems } from '@visor/shared/priority';
+import { priorityItems } from '@visor/shared/needs-you/priority';
 import type { Ticket } from '@visor/shared/types';
 
 import { readTicketStates } from '~/server/conversations/tickets';

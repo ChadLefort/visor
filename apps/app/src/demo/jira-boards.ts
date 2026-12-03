@@ -1,5 +1,5 @@
-import { boardStatusNames } from '@visor/shared/jira-panel';
-import type { JiraBoard, JiraStatusCategory } from '@visor/shared/jira-panel';
+import { boardStatusNames } from '@visor/shared/jira/jira-panel';
+import type { JiraBoard, JiraStatusCategory } from '@visor/shared/jira/jira-panel';
 
 const STATUSES = {
   '10000': ['To Do', 'new'],

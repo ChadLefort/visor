@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 
-import type { GithubPulls } from '@visor/shared/github';
-import type { NeedsYouItem } from '@visor/shared/needs-you';
-import { needDismissal } from '@visor/shared/needs-you-dismissals';
-import { NeedsSchema } from '@visor/shared/needs-you-rows';
+import type { GithubPulls } from '@visor/shared/github/github';
+import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
+import { needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
+import { NeedsSchema } from '@visor/shared/needs-you/needs-you-rows';
 
 import { NOW, ticket, todo } from '~/server/frame/today.fixture';
 

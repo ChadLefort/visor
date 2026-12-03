@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { touchIconPng } from '@visor/brand/image.node';
-import { plainFingerprint } from '@visor/shared/certificates';
+import { plainFingerprint } from '@visor/shared/sharing/certificates';
 
 const xml = (text: string) =>
   text

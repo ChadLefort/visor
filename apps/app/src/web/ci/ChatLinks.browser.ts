@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { planningEvent } from '@visor/shared/planning';
-import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser.fixture';
+import { planningEvent } from '@visor/shared/todos/planning';
+import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
 
 // Stays in a browser: hover and touch, where the picker opens, and real keys in its search.
 

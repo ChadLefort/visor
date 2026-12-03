@@ -1,5 +1,5 @@
-import { PRESENCE_EVERY_MS } from '@visor/shared/push';
-import type { PushPresence } from '@visor/shared/push';
+import { PRESENCE_EVERY_MS } from '@visor/shared/notifications/push';
+import type { PushPresence } from '@visor/shared/notifications/push';
 
 // A page that closed or crashed stops counting once it misses two reports.
 const FRESH_MS = PRESENCE_EVERY_MS * 2 + 5000;

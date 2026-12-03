@@ -3,7 +3,7 @@ import {
   BACKUP_NAME,
   BackupRequestSchema,
   BackupSettingsSchema,
-} from '@visor/shared/backups';
+} from '@visor/shared/profile/backups';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
 

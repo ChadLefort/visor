@@ -1,6 +1,6 @@
 import { getLogger } from '@logtape/logtape';
-import { EMPTY_OIDC_STATUS, oidcPreset, OidcPresetIdSchema } from '@visor/shared/oidc';
-import type { OidcConfigInput, OidcPublicMethod, OidcStatus } from '@visor/shared/oidc';
+import { EMPTY_OIDC_STATUS, oidcPreset, OidcPresetIdSchema } from '@visor/shared/auth/oidc';
+import type { OidcConfigInput, OidcPublicMethod, OidcStatus } from '@visor/shared/auth/oidc';
 import { and, eq } from 'drizzle-orm';
 import * as z from 'zod/mini';
 

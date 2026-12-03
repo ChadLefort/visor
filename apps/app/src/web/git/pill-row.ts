@@ -1,4 +1,4 @@
-import type { GitPill } from '@visor/shared/git';
+import type { GitPill } from '@visor/shared/git/git';
 
 const ORDER: Record<GitPill['kind'], number> = { head: 0, branch: 1, remote: 2, tag: 3 };
 

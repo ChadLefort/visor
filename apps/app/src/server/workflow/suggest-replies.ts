@@ -3,7 +3,7 @@ import type { AssistantMessage } from '@earendil-works/pi-ai';
 import { defineTool, hook, section, ToolTask } from '@earendil-works/pi-durable';
 import type { Cursor, HookApi } from '@earendil-works/pi-durable';
 import { arr, obj, opt, str } from '@earendil-works/pi-schema';
-import { TOOL_NAMES, toolRegistration } from '@visor/shared/tool-catalog';
+import { TOOL_NAMES, toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { readOwner } from './documents';
 import { startsTurn } from './repeated-blocks';

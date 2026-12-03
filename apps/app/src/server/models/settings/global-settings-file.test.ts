@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
 import { anthropicProvider } from '@earendil-works/pi-ai/providers/anthropic';
 
-import { childHome, removeChildHomes, runBun } from '~/lib/bun-child.fixture';
+import { childHome, removeChildHomes, runBun } from '~/lib/processes/bun-child.fixture';
 
 import { WRITE_CHECK } from '../write-probe.fixture';
 import { readPiJson, readSettingsJson } from './global-settings-file';

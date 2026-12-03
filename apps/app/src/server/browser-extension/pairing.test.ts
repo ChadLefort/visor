@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 
-import { decodeExtensionCode, encodeExtensionCode } from '@visor/shared/browser-extension';
+import { decodeExtensionCode, encodeExtensionCode } from '@visor/shared/browser/browser-extension';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';

@@ -1,4 +1,4 @@
-import { COMMIT_ID } from '@visor/shared/commit-ids';
+import { COMMIT_ID } from '@visor/shared/git/commit-ids';
 
 import type { GitSide } from './git-api';
 

@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { CouncilFiles } from '@visor/shared/council-files';
+import type { CouncilFiles } from '@visor/shared/agents/council-files';
 
 import { loadCouncilCatalog } from '~/server/council/catalog';
 import { CO_REVIEW } from '~/server/council/co-review.fixture';

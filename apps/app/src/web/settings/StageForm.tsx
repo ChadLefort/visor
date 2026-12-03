@@ -1,7 +1,7 @@
 import { useSelector } from '@tanstack/react-form';
-import { STAGE_INSTRUCTIONS_LIMIT } from '@visor/shared/workflow-config';
-import { Button, IconButton, Input } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { STAGE_INSTRUCTIONS_LIMIT } from '@visor/shared/workflow/workflow-config';
+import { Button, IconButton, Input } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ArrowDown, ArrowUp, Check, Copy, Trash2 } from 'lucide-react';
 import { use, useId, useState } from 'react';
 import type { FC } from 'react';

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Toasts } from '@visor/ui/Toasts';
+import { Toasts } from '@visor/ui/toasts/Toasts';
 import { createRoot } from 'react-dom/client';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';

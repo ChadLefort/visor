@@ -1,5 +1,5 @@
 import { EditorView } from '@codemirror/view';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { useLayoutEffect, useState } from 'react';
 import { Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';

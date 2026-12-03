@@ -1,8 +1,8 @@
 import { join } from 'node:path';
 
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { fixtureEvent } from '~/web/calendar/event.fixture';
 

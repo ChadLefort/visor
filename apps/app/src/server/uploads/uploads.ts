@@ -3,9 +3,9 @@ import { readdirSync } from 'node:fs';
 import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
+import { messageFiles, UPLOAD_ID } from '@visor/shared/composer/uploads';
+import type { TerminalUploads, UploadedFile } from '@visor/shared/composer/uploads';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { messageFiles, UPLOAD_ID } from '@visor/shared/uploads';
-import type { TerminalUploads, UploadedFile } from '@visor/shared/uploads';
 
 type Upload = { name: string; body: BodyInit | null; terminal?: boolean };
 

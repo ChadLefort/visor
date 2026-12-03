@@ -1,5 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
-import { backendCaughtUp, expect, fakeBackend, test as base } from '@visor/testing/browser.fixture';
+import {
+  backendCaughtUp,
+  expect,
+  fakeBackend,
+  test as base,
+} from '@visor/testing/browser/browser.fixture';
 
 import { crowdingFrameButtons } from '~/desktop/frame-buttons.fixture';
 

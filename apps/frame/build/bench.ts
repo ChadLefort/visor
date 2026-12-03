@@ -4,7 +4,11 @@ import { join } from 'node:path';
 
 import { chromium } from '@playwright/test';
 import type { CDPSession, Page } from '@playwright/test';
-import { DEFAULT_FRAME_LAYOUT, FramePhotosSchema, FrameTodaySchema } from '@visor/shared/frame';
+import {
+  DEFAULT_FRAME_LAYOUT,
+  FramePhotosSchema,
+  FrameTodaySchema,
+} from '@visor/shared/frame/frame';
 import * as z from 'zod/mini';
 
 import { fixtureHome } from '../src/testing/sections.fixture';

@@ -1,4 +1,4 @@
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 for (const density of ['comfortable', 'compact']) {
   test(`keeps each Bot conversation's metadata and title readable (${density})`, async ({

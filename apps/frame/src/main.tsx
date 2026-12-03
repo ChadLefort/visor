@@ -1,4 +1,4 @@
-import { FRAME_PAGE_PATH, FRAME_SCALES } from '@visor/shared/frame';
+import { FRAME_PAGE_PATH, FRAME_SCALES } from '@visor/shared/frame/frame';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 

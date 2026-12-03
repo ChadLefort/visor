@@ -16,7 +16,7 @@ import { dirname, join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { fakeCodeIndexes } from '~/server/code/search/code-index.fixture';
 import { createMemorySecretRows } from '~/server/database/secret-rows';

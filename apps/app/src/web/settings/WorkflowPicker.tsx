@@ -1,9 +1,9 @@
 import { useSelector } from '@tanstack/react-form';
-import { DEFAULT_WORKFLOW_ID, DEFAULT_WORKFLOW_NAME } from '@visor/shared/workflow-config';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button, Input, SegmentTab } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { DEFAULT_WORKFLOW_ID, DEFAULT_WORKFLOW_NAME } from '@visor/shared/workflow/workflow-config';
+import { Button, Input, SegmentTab } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

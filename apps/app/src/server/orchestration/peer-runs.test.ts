@@ -1,9 +1,13 @@
 import { afterEach, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
-import { LINK_REPOSITORY_PATH } from '@visor/shared/link';
+import { LINK_REPOSITORY_PATH } from '@visor/shared/link/link';
 import { needsOwner } from '@visor/shared/types';
-import { DEFAULT_WORKFLOW, runStages, workflowLookup } from '@visor/shared/workflow-config';
+import {
+  DEFAULT_WORKFLOW,
+  runStages,
+  workflowLookup,
+} from '@visor/shared/workflow/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod/mini';
 

@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { parseChord } from '@visor/shared/keybindings';
+import { parseChord } from '@visor/shared/navigation/keybindings';
 
 import { createMotionReader } from '../vim/motions';
 import {

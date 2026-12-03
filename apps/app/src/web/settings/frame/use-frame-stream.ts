@@ -5,16 +5,16 @@ import {
   FrameHomeSchema,
   FramePhotosSchema,
   FrameTodaySchema,
-} from '@visor/shared/frame';
+} from '@visor/shared/frame/frame';
 import type {
   FrameForecast,
   FrameHistory,
   FrameHome,
   FramePhotos,
   FrameToday,
-} from '@visor/shared/frame';
-import { FrameServersSchema } from '@visor/shared/frame-servers';
-import type { FrameServers } from '@visor/shared/frame-servers';
+} from '@visor/shared/frame/frame';
+import { FrameServersSchema } from '@visor/shared/frame/frame-servers';
+import type { FrameServers } from '@visor/shared/frame/frame-servers';
 import { useEffect, useState } from 'react';
 import * as z from 'zod/mini';
 

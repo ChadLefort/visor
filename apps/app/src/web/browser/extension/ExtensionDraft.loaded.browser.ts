@@ -6,7 +6,10 @@ import { join } from 'node:path';
 
 import type { BrowserContext, Page } from '@playwright/test';
 import { PopupResponseSchema } from '@visor/browser-extension/src/popup-protocol';
-import { EXTENSION_DELIVERY_ERRORS, ExtensionPickSchema } from '@visor/shared/browser-extension';
+import {
+  EXTENSION_DELIVERY_ERRORS,
+  ExtensionPickSchema,
+} from '@visor/shared/browser/browser-extension';
 
 import { expect, test } from './loaded-extension.fixture';
 import type { Loaded } from './loaded-extension.fixture';

@@ -1,5 +1,5 @@
-import { BoxSchema, MAX_PICK_HTML, PickedElementSchema } from '@visor/shared/browser-pick';
-import type { BrowserPick } from '@visor/shared/browser-pick';
+import { BoxSchema, MAX_PICK_HTML, PickedElementSchema } from '@visor/shared/browser/browser-pick';
+import type { BrowserPick } from '@visor/shared/browser/browser-pick';
 import * as z from 'zod/mini';
 
 import { connect, parseReply } from './cdp';

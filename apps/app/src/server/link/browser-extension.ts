@@ -1,11 +1,11 @@
-import { ExtensionDeliveryError } from '@visor/shared/browser-extension';
-import { ExtensionControlRefusedError } from '@visor/shared/browser-extension-control';
-import { EXTENSION_LINK_OPERATIONS } from '@visor/shared/browser-extension-linked';
+import { ExtensionDeliveryError } from '@visor/shared/browser/browser-extension';
+import { ExtensionControlRefusedError } from '@visor/shared/browser/browser-extension-control';
+import { EXTENSION_LINK_OPERATIONS } from '@visor/shared/browser/browser-extension-linked';
 import type {
   ExtensionLinkedOperation,
   ExtensionLinkedRequest,
   ExtensionLinkedResponse,
-} from '@visor/shared/browser-extension-linked';
+} from '@visor/shared/browser/browser-extension-linked';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { JsonObjectSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';

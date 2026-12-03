@@ -12,7 +12,7 @@ import {
   parseActionRun,
   parseGithubCheck,
   splitRepository,
-} from '@visor/shared/github';
+} from '@visor/shared/github/github';
 import type {
   GithubCheck,
   GithubCheckState,
@@ -20,9 +20,9 @@ import type {
   GithubPull,
   GithubPullDetail,
   GithubRun,
-} from '@visor/shared/github';
-import { withStage } from '@visor/shared/github-stage';
-import { singleQuote } from '@visor/shared/shell-quote';
+} from '@visor/shared/github/github';
+import { withStage } from '@visor/shared/github/github-stage';
+import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import {
   JsonObjectSchema,
   lenient,

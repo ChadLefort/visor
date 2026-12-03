@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import { exists } from '@visor/shared/profile-files.node';
-import { freshFolder } from '@visor/shared/profile-folders.node';
+import { exists } from '@visor/shared/profile/profile-files.node';
+import { freshFolder } from '@visor/shared/profile/profile-folders.node';
 
 import { restore, stash } from './fresh';
 import { pretendProfile, recordingVisor, temporaryFolder } from './profile.fixture';

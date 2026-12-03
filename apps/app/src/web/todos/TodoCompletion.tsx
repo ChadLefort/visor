@@ -1,5 +1,5 @@
-import type { Todo } from '@visor/shared/todo-list';
-import { toast } from '@visor/ui/toast';
+import type { Todo } from '@visor/shared/todos/todo-list';
+import { toast } from '@visor/ui/toasts/toast';
 import { Check } from 'lucide-react';
 import type { FC } from 'react';
 import { CheckboxButton, CheckboxField } from 'react-aria-components';

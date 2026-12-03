@@ -1,6 +1,6 @@
-import { LinkedRepositoryReplySchema } from '@visor/shared/linked-runs';
-import type { RunInstances } from '@visor/shared/orchestration';
+import { LinkedRepositoryReplySchema } from '@visor/shared/link/linked-runs';
 import { WorkflowControlError } from '@visor/shared/responses';
+import type { RunInstances } from '@visor/shared/workflow/orchestration';
 
 import { repositoryIdentity } from '~/server/chats/repository-identity';
 import type { LinkService } from '~/server/link/service';

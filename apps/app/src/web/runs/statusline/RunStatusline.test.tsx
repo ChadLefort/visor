@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ModelCatalog } from '@visor/shared/conversation';
+import type { ModelCatalog } from '@visor/shared/chats/conversation';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';

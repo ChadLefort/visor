@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { PlanningSource } from '@visor/shared/planning';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
+import type { PlanningSource } from '@visor/shared/todos/planning';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { CALENDAR_OWNER, openCalendarFixture } from '~/server/calendar/calendar.fixture';

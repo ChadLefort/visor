@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
-import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame';
-import type { FrameLayout } from '@visor/shared/frame';
-import { cameraVariant } from '@visor/shared/frame-cards';
+import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame/frame';
+import type { FrameLayout } from '@visor/shared/frame/frame';
+import { cameraVariant } from '@visor/shared/frame/frame-cards';
 
 import { cameraLabel, lastEvent, parseRing } from './ring';
 

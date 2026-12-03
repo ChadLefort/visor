@@ -1,4 +1,4 @@
-import type { ManagedService } from '@visor/shared/managed-services';
+import type { ManagedService } from '@visor/shared/cli/managed-services';
 
 import { createPromiseCache, within } from '~/server/cache/promises';
 

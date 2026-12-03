@@ -1,4 +1,4 @@
-import type { Todo } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todos/todo-list';
 
 export const todo: Todo = {
   id: 'todo-12345678-1234-4234-8234-123456789abc',

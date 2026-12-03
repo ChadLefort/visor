@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, fakeBackend, test, typeSequence } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test, typeSequence } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod/mini';
 
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';

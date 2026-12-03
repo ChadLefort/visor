@@ -3,14 +3,15 @@ import { networkInterfaces } from 'node:os';
 import { isAbsolute } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import { MERMAID_SCRIPT_PATH } from '@visor/shared/artifacts';
-import { FRAME_API_PATH, FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/shared/frame';
-import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame-update';
+import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
+import { FRAME_API_PATH, FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/shared/frame/frame';
+import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame/frame-update';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
-import { LINK_SIGNED_HEADERS } from '@visor/shared/link';
+import { LINK_SIGNED_HEADERS } from '@visor/shared/link/link';
 
 import { compressResponse } from '~/lib/compression.server';
-import { killWithGrace } from '~/lib/process-termination.server';
+import { killWithGrace } from '~/lib/processes/process-termination.server';
+import { KEYED_PATHS } from '~/server/api/keyed-paths';
 import {
   atHost,
   isOfflineProbe,
@@ -19,7 +20,6 @@ import {
 } from '~/server/auth/request-policy';
 import { privateStat, readPrivateFile } from '~/server/files/private-files';
 import { isFramePagePath } from '~/server/frame/page';
-import { KEYED_PATHS } from '~/server/keyed-paths';
 import type { SiteHost } from '~/server/sites/mirror';
 
 import { bonjourPublisher } from './mdns';

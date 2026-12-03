@@ -1,6 +1,6 @@
-import { cssVars } from '@visor/shared/css-vars';
-import type { IconComponent } from '@visor/ui/BrandIcons';
-import { Button } from '@visor/ui/controls';
+import { cssVars } from '@visor/shared/appearance/css-vars';
+import { Button } from '@visor/ui/controls/controls';
+import type { IconComponent } from '@visor/ui/marks/BrandIcons';
 import { ChevronDown } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { Disclosure, DisclosurePanel, Heading } from 'react-aria-components';

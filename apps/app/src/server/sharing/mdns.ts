@@ -1,9 +1,9 @@
 import { networkInterfaces } from 'node:os';
 
 import { getLogger } from '@logtape/logtape';
-import { HTTPS_SERVICE, VISOR_SERVICE } from '@visor/shared/network-names';
-import { foundFrom } from '@visor/shared/sharing-adverts';
-import type { Found } from '@visor/shared/sharing-adverts';
+import { HTTPS_SERVICE, VISOR_SERVICE } from '@visor/shared/sharing/network-names';
+import { foundFrom } from '@visor/shared/sharing/sharing-adverts';
+import type { Found } from '@visor/shared/sharing/sharing-adverts';
 
 import { capture } from '~/server/processes/capture';
 import { searchPath } from '~/server/setup/search-path';

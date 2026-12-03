@@ -1,4 +1,4 @@
-import type { FrameWeatherNow } from '@visor/shared/frame';
+import type { FrameWeatherNow } from '@visor/shared/frame/frame';
 import type { FC } from 'react';
 
 import { useForecast } from './forecast';

@@ -3,7 +3,7 @@ import { chmod, copyFile, mkdtemp, rename, rm, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { EMPTY_OIDC_STATUS } from '@visor/shared/oidc';
+import { EMPTY_OIDC_STATUS } from '@visor/shared/auth/oidc';
 
 import { hashKey } from '~/server/auth/key-hash';
 

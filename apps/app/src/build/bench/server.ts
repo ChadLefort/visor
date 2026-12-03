@@ -1,4 +1,4 @@
-import { SnapshotPatchSchema } from '@visor/shared/snapshot-patch';
+import { SnapshotPatchSchema } from '@visor/shared/streams/snapshot-patch';
 import * as z from 'zod/mini';
 
 import { PAGES } from './build';

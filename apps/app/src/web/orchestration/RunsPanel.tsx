@@ -1,12 +1,12 @@
-import { canCarryOn } from '@visor/shared/orchestration';
-import type { Run } from '@visor/shared/orchestration';
 import type { Ticket } from '@visor/shared/types';
+import { canCarryOn } from '@visor/shared/workflow/orchestration';
+import type { Run } from '@visor/shared/workflow/orchestration';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
-import { Button, IconButton } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
-import { toast } from '@visor/ui/toast';
-import { StatusIcon } from '@visor/ui/ui';
+import { Button, IconButton } from '@visor/ui/controls/controls';
+import { StatusIcon } from '@visor/ui/feedback/ui';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
+import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import {
   ArrowRightLeft,

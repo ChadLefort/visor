@@ -3,18 +3,18 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 import { createExtensionControl } from '@visor/app/src/server/browser-extension/control';
-import { EXTENSION_CLIENT_OPERATIONS } from '@visor/shared/browser-extension-client';
-import type { ExtensionClientOperation } from '@visor/shared/browser-extension-client';
+import { EXTENSION_CLIENT_OPERATIONS } from '@visor/shared/browser/browser-extension-client';
+import type { ExtensionClientOperation } from '@visor/shared/browser/browser-extension-client';
 import {
   CONTROL_COMMAND_MS,
   ExtensionControlGrantedSchema,
   ExtensionControlPollSchema,
   ExtensionControlRefusedError,
-} from '@visor/shared/browser-extension-control';
+} from '@visor/shared/browser/browser-extension-control';
 import type {
   ExtensionControlAction,
   ExtensionControlOutput,
-} from '@visor/shared/browser-extension-control';
+} from '@visor/shared/browser/browser-extension-control';
 
 import { nextTurn } from './broker.fixture';
 import { controlBackend } from './control-backend.fixture';

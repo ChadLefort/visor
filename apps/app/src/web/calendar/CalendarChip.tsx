@@ -1,6 +1,6 @@
-import type { CalendarInfo } from '@visor/shared/calendar-sources';
-import { GoogleIcon } from '@visor/ui/BrandIcons';
-import { PropertyChip } from '@visor/ui/PropertyChip';
+import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
+import { PropertyChip } from '@visor/ui/controls/PropertyChip';
+import { GoogleIcon } from '@visor/ui/marks/BrandIcons';
 import { CalendarDays } from 'lucide-react';
 import type { FC } from 'react';
 import { Label, RadioButton, RadioField, RadioGroup } from 'react-aria-components';

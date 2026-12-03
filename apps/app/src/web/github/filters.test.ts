@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import { uniquePulls } from '@visor/shared/github';
-import type { GithubPull } from '@visor/shared/github';
+import { uniquePulls } from '@visor/shared/github/github';
+import type { GithubPull } from '@visor/shared/github/github';
 
 import { countFilters } from '~/web/shared/filters/filters';
 

@@ -8,7 +8,7 @@ import {
   createRouter,
   RouterContextProvider,
 } from '@tanstack/react-router';
-import type { LinkedPlanning as Planning } from '@visor/shared/planning';
+import type { LinkedPlanning as Planning } from '@visor/shared/todos/planning';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { LinkedPlanning } from './LinkedPlanning';

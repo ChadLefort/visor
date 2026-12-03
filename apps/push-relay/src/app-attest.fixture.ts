@@ -2,7 +2,7 @@ import 'reflect-metadata';
 
 import { BasicConstraintsExtension, Extension, X509CertificateGenerator } from '@peculiar/x509';
 import type { X509Certificate } from '@peculiar/x509';
-import type { ApnsEnvironment } from '@visor/shared/push';
+import type { ApnsEnvironment } from '@visor/shared/notifications/push';
 import { encode } from 'cborg';
 
 const encoder = new TextEncoder();

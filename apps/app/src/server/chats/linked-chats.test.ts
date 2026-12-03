@@ -15,25 +15,25 @@ import {
   MemoryStorage,
 } from '@earendil-works/pi-durable';
 import type { TaskId } from '@earendil-works/pi-durable';
-import { startedChat } from '@visor/shared/chats';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
+import { startedChat } from '@visor/shared/chats/chats';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import {
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
   LINK_INSTANCE_HEADER,
   LINK_REPORT_PATH,
-} from '@visor/shared/link';
-import { PUSH_DESKTOP_PATH } from '@visor/shared/push';
+} from '@visor/shared/link/link';
+import { PUSH_DESKTOP_PATH } from '@visor/shared/notifications/push';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
-import { toolOutputText } from '@visor/shared/tool-output';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
+import { toolOutputText } from '@visor/shared/tools/tool-output';
 import { needsOwner } from '@visor/shared/types';
 import type { LinkedWaiting } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod/mini';
 
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { setArchived } from '~/server/archive/archive';
 import { createLocalFixture } from '~/server/auth/local.fixture';
 import { SHELL_ENTRY } from '~/server/conversation-shell/documents';

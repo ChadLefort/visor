@@ -1,4 +1,4 @@
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { Columns3 } from 'lucide-react';
 import type { FC } from 'react';
 

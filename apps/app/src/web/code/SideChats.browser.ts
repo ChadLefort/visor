@@ -1,7 +1,7 @@
 // In a real browser: the leader keys bring back the Code view's side chat. The toolbar and its menu
 // are in SideChats.test.tsx; the leader keys need trusted events.
 import type { Page } from '@playwright/test';
-import { expect, test, typeSequence } from '@visor/testing/browser.fixture';
+import { expect, test, typeSequence } from '@visor/testing/browser/browser.fixture';
 
 const button = (page: Page) => page.locator('.code-toolbar [aria-label="Side chats"]');
 

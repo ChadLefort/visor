@@ -1,4 +1,4 @@
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { Menu as MenuIcon } from 'lucide-react';
 
 import { SideSheet } from '~/web/dashboard/sheet/SideSheet';

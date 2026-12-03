@@ -1,4 +1,4 @@
-import type { WorkStage } from '@visor/shared/work-stage';
+import type { WorkStage } from '@visor/shared/github/work-stage';
 import { Check } from 'lucide-react';
 import type { FC } from 'react';
 import './assets/stage.css';

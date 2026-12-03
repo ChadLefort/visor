@@ -1,8 +1,8 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
-import type { GitFileChange, GitGraphRow } from '@visor/shared/git';
+import type { GitFileChange, GitGraphRow } from '@visor/shared/git/git';
 import type { DiffScope } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { GitCommitHorizontal } from 'lucide-react';
 import type { FC } from 'react';
 

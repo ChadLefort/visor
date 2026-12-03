@@ -1,5 +1,5 @@
-import { FRAME_LIMITS } from '@visor/shared/frame';
-import type { FrameEntity } from '@visor/shared/frame';
+import { FRAME_LIMITS } from '@visor/shared/frame/frame';
+import type { FrameEntity } from '@visor/shared/frame/frame';
 import { objectKeys } from '@visor/shared/object-keys';
 
 import type { LiveEntity } from '../live';

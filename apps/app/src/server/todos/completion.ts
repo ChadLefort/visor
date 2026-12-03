@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
-import { nextRun } from '@visor/shared/cron-schedule';
+import { nextRun } from '@visor/shared/crons/cron-schedule';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { TombstonesDoc } from '~/server/planning/tombstones';

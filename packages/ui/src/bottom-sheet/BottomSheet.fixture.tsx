@@ -7,7 +7,7 @@ import '../assets/styles/typography.css';
 import '../assets/styles/tokens.css';
 import '../assets/styles/components.css';
 
-import { Button, Input } from '../controls';
+import { Button, Input } from '../controls/controls';
 import { BottomSheet } from './BottomSheet';
 
 type LateOptionsProps = { options: Promise<string[]> };

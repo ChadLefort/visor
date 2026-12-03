@@ -2,7 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineTool } from '@earendil-works/pi-durable';
 import type { ConversationId, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
-import { COUNCIL_TEXT_LIMIT, memberLabel, memberTitle } from '@visor/shared/council';
+import { COUNCIL_TEXT_LIMIT, memberLabel, memberTitle } from '@visor/shared/agents/council';
 import type {
   Council,
   CouncilMember,
@@ -10,8 +10,8 @@ import type {
   CouncilPhase,
   CouncilRun,
   EditCouncil,
-} from '@visor/shared/council';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+} from '@visor/shared/agents/council';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';

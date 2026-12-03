@@ -1,11 +1,11 @@
-import { EXTENSION_LIMITS } from '@visor/shared/browser-extension';
+import { EXTENSION_LIMITS } from '@visor/shared/browser/browser-extension';
 import {
   CONTROL_LEASE_MS,
   CONTROL_POLL_MS,
   CONTROL_TEXT_LIMIT,
   ExtensionControlCommandSchema,
-} from '@visor/shared/browser-extension-control';
-import type { ExtensionControlOutput } from '@visor/shared/browser-extension-control';
+} from '@visor/shared/browser/browser-extension-control';
+import type { ExtensionControlOutput } from '@visor/shared/browser/browser-extension-control';
 import * as z from 'zod/mini';
 
 import { prepareDomCapture } from '../capture/dom';

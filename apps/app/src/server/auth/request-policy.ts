@@ -1,7 +1,7 @@
-import { AUTH_ENDPOINTS, OIDC_CALLBACK_PATH } from '@visor/shared/auth';
-import { LINKED_SIGN_IN_PATH } from '@visor/shared/link';
+import { AUTH_ENDPOINTS, OIDC_CALLBACK_PATH } from '@visor/shared/auth/auth';
+import { LINKED_SIGN_IN_PATH } from '@visor/shared/link/link';
+import { APP_ICON, isApiPath } from '@visor/shared/navigation/web-shell';
 import { isLoopbackAddress } from '@visor/shared/network';
-import { APP_ICON, isApiPath } from '@visor/shared/web-shell';
 
 import { json } from '~/lib/http/response.server';
 

@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { childHome, removeChildHomes, runBun } from '~/lib/bun-child.fixture';
+import { childHome, removeChildHomes, runBun } from '~/lib/processes/bun-child.fixture';
 
 import { createDiscoveryCredentials } from './discovery-storage';
 import { readPiJson } from './settings/global-settings-file';

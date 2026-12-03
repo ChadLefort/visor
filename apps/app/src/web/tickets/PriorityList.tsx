@@ -1,10 +1,13 @@
-import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you';
-import type { NeedsYouItem } from '@visor/shared/needs-you';
-import type { NeedDismissal, NeedDismissalMode } from '@visor/shared/needs-you-dismissals';
+import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you/needs-you';
+import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
+import type {
+  NeedDismissal,
+  NeedDismissalMode,
+} from '@visor/shared/needs-you/needs-you-dismissals';
 import { isChat } from '@visor/shared/types';
 import type { Project, Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
-import { reflow } from '@visor/ui/disclosure-motion';
+import { Button } from '@visor/ui/controls/controls';
+import { reflow } from '@visor/ui/controls/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';

@@ -1,7 +1,7 @@
 import { parseTime } from '@internationalized/date';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { Link } from '@tanstack/react-router';
-import { EVERY_DAY } from '@visor/shared/cron-schedule';
+import { EVERY_DAY } from '@visor/shared/crons/cron-schedule';
 import {
   HEARTBEAT_EVERY,
   HEARTBEAT_OUTCOME_LABELS,
@@ -10,19 +10,19 @@ import {
   HEARTBEAT_SOURCES,
   MAX_HEARTBEAT_INSTRUCTIONS,
   MAX_HEARTBEAT_WINDOWS,
-} from '@visor/shared/heartbeat';
+} from '@visor/shared/crons/heartbeat';
 import type {
   HeartbeatBeat,
   HeartbeatSettings,
   HeartbeatView,
   HeartbeatWindow,
-} from '@visor/shared/heartbeat';
+} from '@visor/shared/crons/heartbeat';
 import { errorText } from '@visor/ui/api';
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton } from '@visor/ui/controls/controls';
 import { displayTime } from '@visor/ui/display-time';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Bone, range, skeleton } from '@visor/ui/Skeleton';
-import { toast } from '@visor/ui/toast';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { Bone, range, skeleton } from '@visor/ui/feedback/Skeleton';
+import { toast } from '@visor/ui/toasts/toast';
 import { ChevronDown, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, Key, ReactNode } from 'react';

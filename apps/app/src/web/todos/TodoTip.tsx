@@ -1,4 +1,4 @@
-import { Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import type { FC, ReactNode } from 'react';
 
 type TodoTipProps = { anchor: HTMLElement | null; open: boolean; children: ReactNode };

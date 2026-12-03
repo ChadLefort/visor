@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, test as base } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test as base } from '@visor/testing/browser/browser.fixture';
 
 type SaveBody = { text: string; revision?: string; format?: boolean };
 

@@ -1,5 +1,5 @@
 import { EditorView } from '@codemirror/view';
-import { IconButton, Input } from '@visor/ui/controls';
+import { IconButton, Input } from '@visor/ui/controls/controls';
 import { Hash, X } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
 import type { FC, KeyboardEvent } from 'react';

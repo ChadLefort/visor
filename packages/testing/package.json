@@ -4,12 +4,12 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./browser-builds.fixture": "./src/browser-builds.fixture.ts",
-    "./browser-touch.fixture": "./src/browser-touch.fixture.ts",
-    "./browser.fixture": "./src/browser.fixture.ts",
-    "./chrome": "./src/chrome.ts",
+    "./browser/browser-builds.fixture": "./src/browser/browser-builds.fixture.ts",
+    "./browser/browser-touch.fixture": "./src/browser/browser-touch.fixture.ts",
+    "./browser/browser.fixture": "./src/browser/browser.fixture.ts",
+    "./browser/chrome": "./src/browser/chrome.ts",
     "./eventually.fixture": "./src/eventually.fixture.ts",
-    "./isolation": "./src/isolation.ts",
+    "./isolation/isolation": "./src/isolation/isolation.ts",
     "./memory-storage.fixture": "./src/memory-storage.fixture.ts",
     "./render.fixture": "./src/render.fixture.tsx"
   },

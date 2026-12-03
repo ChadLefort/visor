@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { Todo, TodoWork } from '@visor/shared/todo-list';
+import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
 
 // Where todos' work stands, as the cache keeps the server's one answer. Apart from reading it, so
 // writes to a todo, which every page can make, refresh it without loading the screens' code.

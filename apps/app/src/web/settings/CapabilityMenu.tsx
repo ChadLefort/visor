@@ -1,6 +1,6 @@
-import { Button } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { Button } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { ChevronDown, ListFilter } from 'lucide-react';
 import type { FC } from 'react';
 import { Header, Menu, MenuItem, MenuSection, MenuTrigger } from 'react-aria-components';

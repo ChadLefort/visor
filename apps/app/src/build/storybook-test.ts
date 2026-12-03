@@ -1,6 +1,6 @@
 import { resolve, sep } from 'node:path';
 
-import { chromeExecutable } from '@visor/testing/chrome';
+import { chromeExecutable } from '@visor/testing/browser/chrome';
 import { chromium } from 'playwright';
 import * as z from 'zod/mini';
 

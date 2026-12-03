@@ -1,5 +1,5 @@
-import { MascotMark } from '@visor/ui/MascotMark';
-import { StartupLoading } from '@visor/ui/ui';
+import { StartupLoading } from '@visor/ui/feedback/ui';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { useSyncExternalStore } from 'react';
 import type { FC } from 'react';
 

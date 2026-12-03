@@ -1,4 +1,4 @@
-import { ticketKeys } from '@visor/shared/jira-panel';
+import { ticketKeys } from '@visor/shared/jira/jira-panel';
 
 const KNOWN_MS = 60 * 60_000;
 // A Jira that didn't answer is asked again only after this, so a list of worktrees doesn't wait on

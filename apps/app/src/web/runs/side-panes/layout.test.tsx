@@ -3,7 +3,7 @@ import { afterEach, expect, test } from 'bun:test';
 
 import { act, screen, waitFor } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
-import { toastQueue, toastViews } from '@visor/ui/toast';
+import { toastQueue, toastViews } from '@visor/ui/toasts/toast';
 import { useState } from 'react';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';

@@ -1,4 +1,4 @@
-import { FRAME_GLYPHS } from '@visor/shared/frame-glyphs';
+import { FRAME_GLYPHS } from '@visor/shared/frame/frame-glyphs';
 
 import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
 

@@ -1,13 +1,13 @@
+import { isChat } from '@visor/shared/types';
+import type { Ticket, TicketStatus } from '@visor/shared/types';
 import {
   canCombine,
   onInstance,
   RUN_STATE_LABELS,
   runsWaitingReason,
   runWaitingWords,
-} from '@visor/shared/orchestration';
-import type { Run } from '@visor/shared/orchestration';
-import { isChat } from '@visor/shared/types';
-import type { Ticket, TicketStatus } from '@visor/shared/types';
+} from '@visor/shared/workflow/orchestration';
+import type { Run } from '@visor/shared/workflow/orchestration';
 
 type RunState = Run['state'];
 

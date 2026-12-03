@@ -1,4 +1,4 @@
-import { PULL_REQUEST_URL } from '@visor/shared/github';
+import { PULL_REQUEST_URL } from '@visor/shared/github/github';
 import type { PullRequest } from '@visor/shared/types';
 
 /** `repo#12`, short enough for a button; the owner shows when two repositories share a name. */

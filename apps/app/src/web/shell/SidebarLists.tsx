@@ -1,8 +1,8 @@
-import type { Dashboard } from '@visor/shared/dashboard';
-import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you';
-import type { NeedsYouItem } from '@visor/shared/needs-you';
-import { viewById } from '@visor/shared/views';
-import type { ViewId } from '@visor/shared/views';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { viewById } from '@visor/shared/navigation/views';
+import type { ViewId } from '@visor/shared/navigation/views';
+import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you/needs-you';
+import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { List } from 'lucide-react';
 import { useState } from 'react';

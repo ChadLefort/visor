@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 import { gitBackend } from './git-backend.fixture';
 import { HUGE_COMMITS, hugeCommit } from './git-graph.fixture';

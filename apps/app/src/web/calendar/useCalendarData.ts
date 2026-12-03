@@ -1,9 +1,9 @@
 import { today } from '@internationalized/date';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { CalendarInfo } from '@visor/shared/calendar-sources';
-import { conversationsOf } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 
 import { useDashboard } from '~/web/data/dashboard';
 import { browserTimeZone } from '~/web/shared/time-zone';

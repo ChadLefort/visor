@@ -1,4 +1,4 @@
-import { Input } from '@visor/ui/controls';
+import { Input } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
 import { FieldError, Label, SwitchButton, SwitchField, TextField } from 'react-aria-components';
 

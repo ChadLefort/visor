@@ -1,4 +1,4 @@
-import type { ConversationSnapshot } from '@visor/shared/conversation';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { isChat, isIdleChat, stageNameOf } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';

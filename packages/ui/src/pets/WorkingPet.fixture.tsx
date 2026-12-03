@@ -5,8 +5,8 @@ import '../assets/styles/typography.css';
 import '../assets/styles/tokens.css';
 import '../assets/styles/components.css';
 
-import { ProviderIcon } from '../BrandIcons';
-import { StatusIcon } from '../ui';
+import { StatusIcon } from '../feedback/ui';
+import { ProviderIcon } from '../marks/BrandIcons';
 
 const ROWS = [
   { key: 'chat-1', provider: 'anthropic', summary: 'Claude, working' },

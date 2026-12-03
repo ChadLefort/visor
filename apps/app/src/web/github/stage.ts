@@ -1,4 +1,4 @@
-import { PULL_STATE_LABELS } from '@visor/shared/github-stage';
+import { PULL_STATE_LABELS } from '@visor/shared/github/github-stage';
 import { GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft } from 'lucide-react';
 
 export const PULL_STATES = {

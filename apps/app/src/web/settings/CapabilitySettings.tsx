@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import type { Capabilities, McpServerInfo } from '@visor/shared/capabilities';
-import { WEB_FETCH_PROVIDERS, WEB_SEARCH_PROVIDERS } from '@visor/shared/settings';
-import type { SettingsValues } from '@visor/shared/settings';
-import { toolInfo } from '@visor/shared/tool-catalog';
+import { WEB_FETCH_PROVIDERS, WEB_SEARCH_PROVIDERS } from '@visor/shared/settings/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
+import type { Capabilities, McpServerInfo } from '@visor/shared/tools/capabilities';
+import { toolInfo } from '@visor/shared/tools/tool-catalog';
 import { errorText } from '@visor/ui/api';
-import { Segment } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { Segment } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Fragment } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Label, RadioGroup, Text } from 'react-aria-components';

@@ -1,6 +1,6 @@
 import { MAX_PORT, MIN_MANAGED_PORT } from '@visor/shared/network';
-import { SETTINGS } from '@visor/shared/settings';
-import { UnitNumberField } from '@visor/ui/UnitNumberField';
+import { SETTINGS } from '@visor/shared/settings/settings';
+import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
 import { useState } from 'react';
 import type { FC } from 'react';
 

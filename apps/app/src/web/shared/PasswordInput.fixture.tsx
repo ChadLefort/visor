@@ -1,4 +1,4 @@
-import { PasswordInput } from '@visor/ui/PasswordField';
+import { PasswordInput } from '@visor/ui/forms/PasswordField';
 import { Form, Label, TextField } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 

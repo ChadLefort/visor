@@ -3,10 +3,15 @@ import { DEFAULT_LAUNCH_COLORS } from '@visor/shared/appearance/launch-colors';
 import type { LaunchColors } from '@visor/shared/appearance/launch-colors';
 import { DEFAULT_WINDOW_LOOK } from '@visor/shared/appearance/window-look';
 import type { WindowLook } from '@visor/shared/appearance/window-look';
-import type { PaneSeen } from '@visor/shared/browser-pane-check';
+import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
 import { DEFAULT_EDITOR_PREFERENCES } from '@visor/shared/code/editor';
 import type { EditorPreferences } from '@visor/shared/code/editor';
-import type { Instance, InstanceColor, InstanceIcon, InstanceList } from '@visor/shared/instances';
+import type {
+  Instance,
+  InstanceColor,
+  InstanceIcon,
+  InstanceList,
+} from '@visor/shared/link/instances';
 
 import type { LaunchTiming } from '~/server/runtime/launch-timing';
 

@@ -1,7 +1,7 @@
 // The words a council's members get, ported from Pi's `bestOfN` compare prompts
 // (prompt-template-model), with its compact review context for the digest.
-import { memberLabel, memberTitle } from '@visor/shared/council';
-import type { CouncilSlot } from '@visor/shared/council';
+import { memberLabel, memberTitle } from '@visor/shared/agents/council';
+import type { CouncilSlot } from '@visor/shared/agents/council';
 import type { Message } from '@visor/shared/types';
 
 import type { StoredMember } from './documents';

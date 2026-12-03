@@ -1,5 +1,5 @@
 import { commentLocation } from '@visor/editor/comments/review';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { Send, Trash2 } from 'lucide-react';
 import type { FC } from 'react';
 

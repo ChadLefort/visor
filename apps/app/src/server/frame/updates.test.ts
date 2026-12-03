@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import type { FrameUpdatePush } from '@visor/shared/frame-update';
+import type { FrameUpdatePush } from '@visor/shared/frame/frame-update';
 
 import { createFrameUpdates } from './updates';
 

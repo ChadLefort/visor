@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { constants, copyFile, mkdir } from 'node:fs/promises';
 import { dirname, isAbsolute, join, normalize } from 'node:path';
 
-import type { ManagedRequest } from '@visor/shared/managed-protocol';
+import type { ManagedRequest } from '@visor/shared/cli/managed-protocol';
 import { execa } from 'execa';
 
 import { exists } from '../files';

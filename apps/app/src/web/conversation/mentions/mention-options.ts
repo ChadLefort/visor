@@ -1,3 +1,4 @@
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import {
   agentToken,
   conversationToken,
@@ -10,7 +11,7 @@ import {
   modelToken,
   WORKFLOW_PREFIX,
   workflowToken,
-} from '@visor/shared/mentions';
+} from '@visor/shared/composer/mentions';
 import type {
   CouncilChoice,
   Mention,
@@ -18,12 +19,11 @@ import type {
   MentionConversation,
   MentionInstance,
   MentionSources,
-} from '@visor/shared/mentions';
+} from '@visor/shared/composer/mentions';
 import { modelMatches } from '@visor/shared/models/model-search';
-import type { StageAgentProgress } from '@visor/shared/stage-agents';
 import { modelReference, parseModelReference } from '@visor/shared/types';
 import type { ModelOption, ThinkingLevel } from '@visor/shared/types';
-import type { WorkflowChoice } from '@visor/shared/workflow-config';
+import type { WorkflowChoice } from '@visor/shared/workflow/workflow-config';
 
 export type MentionOption =
   | (Exclude<Mention, { kind: 'file' }> & {

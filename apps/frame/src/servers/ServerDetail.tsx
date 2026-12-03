@@ -1,5 +1,5 @@
 import { formatBytes } from '@visor/shared/bytes';
-import type { FrameServer } from '@visor/shared/frame-servers';
+import type { FrameServer } from '@visor/shared/frame/frame-servers';
 import {
   formatPercent,
   formatRate,

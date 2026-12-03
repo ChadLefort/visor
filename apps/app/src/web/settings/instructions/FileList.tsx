@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router';
-import type { CouncilFiles } from '@visor/shared/council-files';
-import type { InstructionsFile } from '@visor/shared/instructions';
-import type { SubagentFile } from '@visor/shared/subagent-files';
+import type { CouncilFiles } from '@visor/shared/agents/council-files';
+import type { InstructionsFile } from '@visor/shared/agents/instructions';
+import type { SubagentFile } from '@visor/shared/agents/subagent-files';
 import type { Project } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { FileText, Plus } from 'lucide-react';
 import type { FC, ReactNode } from 'react';

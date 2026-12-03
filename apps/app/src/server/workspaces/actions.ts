@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
 import { configure } from '@earendil-works/pi-durable';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
-import type { ConversationSnapshot, RepositoryInput } from '@visor/shared/conversation';
+import type { ConversationSnapshot, RepositoryInput } from '@visor/shared/chats/conversation';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { isChat, requiresRepository } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';

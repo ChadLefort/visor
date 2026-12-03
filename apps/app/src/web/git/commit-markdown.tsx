@@ -1,6 +1,6 @@
 import type { MarkdownExtension } from '@tanstack/markdown';
 import type { MarkdownComponents } from '@tanstack/markdown/react';
-import { COMMIT_IN_TEXT, commitCandidates } from '@visor/shared/commit-ids';
+import { COMMIT_IN_TEXT, commitCandidates } from '@visor/shared/git/commit-ids';
 import { createElement } from 'react';
 import type { ComponentPropsWithoutRef, FC, ReactNode } from 'react';
 

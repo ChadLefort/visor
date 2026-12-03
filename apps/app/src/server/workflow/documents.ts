@@ -8,10 +8,10 @@ import type {
   Tx,
   UserInput,
 } from '@earendil-works/pi-durable';
-import type { ArtifactSummary } from '@visor/shared/artifacts';
+import type { ArtifactSummary } from '@visor/shared/chats/artifacts';
+import { SEND_ENTRY } from '@visor/shared/composer/send-notes';
 import { RequestError } from '@visor/shared/responses';
-import { SEND_ENTRY } from '@visor/shared/send-notes';
-import type { ConversationTodo } from '@visor/shared/todos';
+import type { ConversationTodo } from '@visor/shared/todos/todos';
 import type { PullRequest, Stage, Ticket, WorkspaceRuntime } from '@visor/shared/types';
 import * as z from 'zod/mini';
 

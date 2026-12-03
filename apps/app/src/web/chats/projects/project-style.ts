@@ -1,4 +1,4 @@
-import { projectTone } from '@visor/shared/project-groups';
+import { projectTone } from '@visor/shared/projects/project-groups';
 import type { Project } from '@visor/shared/types';
 import type { CSSProperties } from 'react';
 

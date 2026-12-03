@@ -1,5 +1,5 @@
-import { PANE_CHECK_PATH } from '@visor/shared/browser-pane-check';
-import type { PaneSeen } from '@visor/shared/browser-pane-check';
+import { PANE_CHECK_PATH } from '@visor/shared/browser/browser-pane-check';
+import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
 
 import { desktopBrowserMarker } from '~/server/browser/desktop';
 import { createMemorySecretRows } from '~/server/database/secret-rows';

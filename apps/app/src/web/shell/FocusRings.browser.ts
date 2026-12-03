@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { fakeBackend } from '@visor/testing/browser.fixture';
+import { fakeBackend } from '@visor/testing/browser/browser.fixture';
 
 import { calendarBackend } from '~/web/calendar/calendar-backend.fixture';
 import { homeBackend } from '~/web/home/home-backend.fixture';

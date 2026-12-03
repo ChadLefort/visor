@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import type { PaneSeen } from '@visor/shared/browser-pane-check';
-import { LINKED_PARTITION } from '@visor/shared/browser-partition';
+import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
+import { LINKED_PARTITION } from '@visor/shared/browser/browser-partition';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { SCREENSHOT_BYTES } from '~/server/browser/page';

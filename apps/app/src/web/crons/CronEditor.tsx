@@ -1,13 +1,17 @@
 import { DateFormatter } from '@internationalized/date';
 import { useForm, useSelector } from '@tanstack/react-form';
-import { nextRuns } from '@visor/shared/cron-schedule';
-import { CronInputSchema, CronScheduleSchema, SCRIPT_TIMEOUT_MINUTES } from '@visor/shared/crons';
-import type { Cron, CronInput, CronSchedule } from '@visor/shared/crons';
-import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
-import { Input, Segment } from '@visor/ui/controls';
-import { draftForm, draftProblem } from '@visor/ui/form';
-import { FormModal } from '@visor/ui/FormModal';
-import { UnitNumberField } from '@visor/ui/UnitNumberField';
+import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
+import { nextRuns } from '@visor/shared/crons/cron-schedule';
+import {
+  CronInputSchema,
+  CronScheduleSchema,
+  SCRIPT_TIMEOUT_MINUTES,
+} from '@visor/shared/crons/crons';
+import type { Cron, CronInput, CronSchedule } from '@visor/shared/crons/crons';
+import { Input, Segment } from '@visor/ui/controls/controls';
+import { FormModal } from '@visor/ui/dialogs/FormModal';
+import { draftForm, draftProblem } from '@visor/ui/forms/form';
+import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
 import { useState } from 'react';
 import type { FC } from 'react';
 import {

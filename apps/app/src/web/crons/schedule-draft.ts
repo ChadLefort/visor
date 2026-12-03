@@ -6,7 +6,7 @@ import {
   Time,
   toCalendarDateTime,
 } from '@internationalized/date';
-import type { CronSchedule } from '@visor/shared/crons';
+import type { CronSchedule } from '@visor/shared/crons/crons';
 
 export type ScheduleKind = CronSchedule['kind'];
 

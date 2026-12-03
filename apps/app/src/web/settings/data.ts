@@ -3,9 +3,9 @@ import {
   SettingsSnapshotSchema,
   SettingsUpdateSchema,
   SettingsValuesSchema,
-} from '@visor/shared/settings';
-import type { SettingsUpdate, SettingsValues } from '@visor/shared/settings';
-import { SettingsFileSchema } from '@visor/shared/settings-file';
+} from '@visor/shared/settings/settings';
+import type { SettingsUpdate, SettingsValues } from '@visor/shared/settings/settings';
+import { SettingsFileSchema } from '@visor/shared/settings/settings-file';
 import { ApiError, call, request } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import * as z from 'zod/mini';

@@ -3,7 +3,7 @@ import { chmod, copyFile, link, mkdir, mkdtemp, rename, rm, symlink } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { EMPTY_OIDC_STATUS } from '@visor/shared/oidc';
+import { EMPTY_OIDC_STATUS } from '@visor/shared/auth/oidc';
 import { eq } from 'drizzle-orm';
 
 import { hashKey } from '~/server/auth/key-hash';

@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
-import type { GitAction } from '@visor/shared/git';
+import type { GitAction } from '@visor/shared/git/git';
 
 import { commitIn, gitAt, gitPanel, makeRepo, removeRepos, setGitIdentity } from '../repo.fixture';
 

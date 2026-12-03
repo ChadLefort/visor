@@ -1,12 +1,12 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { GithubPulls } from '@visor/shared/github';
-import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
-import type { JiraBoard, JiraIssue } from '@visor/shared/jira-panel';
-import type { LinkedNow } from '@visor/shared/link';
-import type { LinkedNeedsNow } from '@visor/shared/linked-needs';
-import { NEEDS_EVENT } from '@visor/shared/needs-you-rows';
-import type { Todo } from '@visor/shared/todo-list';
+import type { GithubPulls } from '@visor/shared/github/github';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
+import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
+import type { LinkedNow } from '@visor/shared/link/link';
+import type { LinkedNeedsNow } from '@visor/shared/link/linked-needs';
+import { NEEDS_EVENT } from '@visor/shared/needs-you/needs-you-rows';
+import type { Todo } from '@visor/shared/todos/todo-list';
 
 import { needsDependencies } from '~/server/needs/needs.fixture';
 import { createNeeds } from '~/server/needs/service';

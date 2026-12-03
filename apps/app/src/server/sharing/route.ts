@@ -3,7 +3,7 @@ import {
   SharingAddressSchema,
   SharingNameSchema,
   SharingSwitchSchema,
-} from '@visor/shared/sharing';
+} from '@visor/shared/sharing/sharing';
 import { Hono } from 'hono';
 
 import { jsonBody, queryOf } from '~/lib/http/middleware.server';

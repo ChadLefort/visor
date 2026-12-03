@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-router';
 import type { AnyRootRoute, AnyRoute } from '@tanstack/react-router';
 import { act, waitFor } from '@testing-library/react';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import {
   renderComponent,
   restoreAfterTest,

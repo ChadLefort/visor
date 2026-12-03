@@ -1,9 +1,9 @@
 import {
   EXTENSION_RECEIVER_POLICY,
   ExtensionDeliverySchema,
-} from '@visor/shared/browser-extension';
-import type { ExtensionAck } from '@visor/shared/browser-extension';
-import { MAX_PICKS } from '@visor/shared/browser-pick';
+} from '@visor/shared/browser/browser-extension';
+import type { ExtensionAck } from '@visor/shared/browser/browser-extension';
+import { MAX_PICKS } from '@visor/shared/browser/browser-pick';
 
 import { addPick, pendingPicks } from '../picks';
 

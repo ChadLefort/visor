@@ -1,10 +1,10 @@
 # DatePickerField
 
-Storybook: [`packages/ui/src/DatePickerField.stories.tsx`](../../../../packages/ui/src/DatePickerField.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/forms/DatePickerField.stories.tsx`](../../../../packages/ui/src/forms/DatePickerField.stories.tsx) (`bun run storybook`).
 
 A date, or date and time, entered by keyboard segments or chosen from a month calendar in a popover.
 
-**Use it** for due dates, schedules and calendar jumps. `DatePickerField` in `packages/ui/src/DatePickerField.tsx` combines React Aria's `DatePicker`, `DateInput`, `DateSegment` and `Popover` with `MonthCalendar` (`packages/ui/src/MonthCalendar.tsx`).
+**Use it** for due dates, schedules and calendar jumps. `DatePickerField` in `packages/ui/src/forms/DatePickerField.tsx` combines React Aria's `DatePicker`, `DateInput`, `DateSegment` and `Popover` with `MonthCalendar` (`packages/ui/src/forms/MonthCalendar.tsx`).
 
 - Group: `.date-group` shares `.field` geometry (`control-height`, 1px `border`, `radius-sm`, `bg`, tabular numerals) with a trailing `icon-button` calendar trigger.
 - Segments: `.date-segment` highlights the focused segment in `accent` with `on-accent` text; literals and placeholders draw in `dim`.

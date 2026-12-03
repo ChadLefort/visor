@@ -1,5 +1,5 @@
 import { LETTER_MS } from '@visor/brand/intro';
-import { cssVars } from '@visor/shared/css-vars';
+import { cssVars } from '@visor/shared/appearance/css-vars';
 import type { FC } from 'react';
 
 import './assets/typed-text.css';

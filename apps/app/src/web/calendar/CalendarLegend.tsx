@@ -1,7 +1,7 @@
-import type { CalendarInfo } from '@visor/shared/calendar-sources';
-import type { Cron } from '@visor/shared/crons';
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
+import type { Cron } from '@visor/shared/crons/crons';
+import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ListFilter } from 'lucide-react';
 import type { FC } from 'react';
 import { DialogTrigger } from 'react-aria-components';

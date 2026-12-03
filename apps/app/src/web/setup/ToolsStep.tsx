@@ -1,7 +1,7 @@
 import type { LinkedTool, ToolCheck } from '@visor/shared/setup';
-import { Button, IconButton } from '@visor/ui/controls';
-import { Loading } from '@visor/ui/ui';
-import { copyText } from '@visor/ui/useCopy';
+import { Button, IconButton } from '@visor/ui/controls/controls';
+import { copyText } from '@visor/ui/controls/useCopy';
+import { Loading } from '@visor/ui/feedback/ui';
 import {
   CircleAlert,
   CircleCheck,

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import type { GithubPullDetail } from '@visor/shared/github';
-import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import type { GithubPullDetail } from '@visor/shared/github/github';
+import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 // The draft, merge, ordering and unavailable flows are in PullReady.test.tsx.
 const detail = (): GithubPullDetail => ({

@@ -6,12 +6,12 @@ import {
   ExtensionPairingCreateSchema,
   ExtensionReceiverPollSchema,
   ExtensionReceiverSchema,
-} from '@visor/shared/browser-extension';
+} from '@visor/shared/browser/browser-extension';
 import {
   EXTENSION_CLIENT_OPERATIONS,
   isExtensionClientOperation,
-} from '@visor/shared/browser-extension-client';
-import { ExtensionControlLookupSchema } from '@visor/shared/browser-extension-control';
+} from '@visor/shared/browser/browser-extension-client';
+import { ExtensionControlLookupSchema } from '@visor/shared/browser/browser-extension-control';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import * as z from 'zod/mini';

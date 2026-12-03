@@ -1,19 +1,19 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Harness } from '@earendil-works/pi-durable';
-import { messageIntent } from '@visor/shared/mentions';
-import type { SendNote } from '@visor/shared/send-notes';
+import { messageIntent } from '@visor/shared/composer/mentions';
+import type { SendNote } from '@visor/shared/composer/send-notes';
 import { hasStages, isChat } from '@visor/shared/types';
 import {
   enabledStages,
   storedWorkflowId,
   workflowChoices,
   workflowLookup,
-} from '@visor/shared/workflow-config';
+} from '@visor/shared/workflow/workflow-config';
 import type {
   WorkflowChoice,
   WorkflowConfig,
   WorkflowSettings,
-} from '@visor/shared/workflow-config';
+} from '@visor/shared/workflow/workflow-config';
 
 import type { ReadSettings } from '~/server/settings/repository';
 

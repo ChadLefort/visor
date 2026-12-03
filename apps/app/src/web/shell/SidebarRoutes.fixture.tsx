@@ -24,9 +24,9 @@ import { CodeViewSearchSchema } from '@visor/editor/browser/search';
 import { EditorHostContext } from '@visor/editor/host';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
-import { NavigationSheet } from '@visor/ui/navigation-sheet';
+import { NavigationSheet } from '@visor/ui/responsive/navigation-sheet';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { themeCss } from '@visor/ui/themes/css';
-import { useIsMobile } from '@visor/ui/useIsMobile';
 
 import { CodeRoute } from '~/web/code/CodeRoute';
 import { editorHost } from '~/web/code/editor-host';
@@ -38,7 +38,7 @@ import { DashboardSearchSchema } from '~/web/router/search';
 import { ExpandedNavigationProvider } from './ExpandedNavigation';
 import '~/web/dashboard/assets/focus.css';
 import '~/web/dashboard/assets/sidebar-resize.css';
-import { Toasts } from '@visor/ui/Toasts';
+import { Toasts } from '@visor/ui/toasts/Toasts';
 
 import { useDashboard } from '~/web/data/dashboard';
 import { boardIssuesOptions } from '~/web/jira/queries';

@@ -2,7 +2,7 @@
 import { expect, test } from 'bun:test';
 
 import { screen } from '@testing-library/react';
-import type { StageAgentProgress } from '@visor/shared/stage-agents';
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import { renderComponent, testQueryClient } from '@visor/testing/render.fixture';
 
 import { modelCatalogKey } from '~/web/data/query-keys';

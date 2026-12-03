@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 const option = (page: Page, login: string) => page.locator(`[role="option"][data-key="${login}"]`);
 

@@ -1,7 +1,7 @@
-import { suggestedReplies } from '@visor/shared/suggested-replies';
-import type { SuggestedReplies as Suggestions } from '@visor/shared/suggested-replies';
+import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
+import type { SuggestedReplies as Suggestions } from '@visor/shared/composer/suggested-replies';
 import type { Message, TicketStatus } from '@visor/shared/types';
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Reply, X } from 'lucide-react';
 import type * as React from 'react';

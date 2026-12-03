@@ -1,4 +1,4 @@
-import { Bone, ButtonBone, range, skeleton } from '@visor/ui/Skeleton';
+import { Bone, ButtonBone, range, skeleton } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
 
 import { useRememberedCount } from '~/web/settings/remembered-counts';

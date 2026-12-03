@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import type { CouncilRun } from '@visor/shared/council';
+import type { CouncilRun } from '@visor/shared/agents/council';
 import type { Message } from '@visor/shared/types';
 import { testQueryClient } from '@visor/testing/render.fixture';
 

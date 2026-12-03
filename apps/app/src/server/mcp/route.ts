@@ -1,5 +1,5 @@
-import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
 import { isLoopbackHost } from '@visor/shared/network';
+import { AGENT_MCP_PATH } from '@visor/shared/tools/agent-mcp';
 import { Hono } from 'hono';
 
 import type { PublicEnv } from '~/lib/http/middleware.server';

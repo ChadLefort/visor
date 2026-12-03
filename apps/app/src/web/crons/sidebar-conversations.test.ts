@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { priorityItems } from '@visor/shared/priority';
+import { priorityItems } from '@visor/shared/needs-you/priority';
 
 import { cronConversations, cronSidebar } from './sidebar-conversations';
 import { cronFixture, cronSidebarDashboard } from './sidebar-conversations.fixture';

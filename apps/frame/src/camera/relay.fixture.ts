@@ -1,5 +1,5 @@
-import { FRAME_RING_EVENT } from '@visor/shared/frame-camera';
-import type { FrameRing } from '@visor/shared/frame-camera';
+import { FRAME_RING_EVENT } from '@visor/shared/frame/frame-camera';
+import type { FrameRing } from '@visor/shared/frame/frame-camera';
 
 const encoder = new TextEncoder();
 

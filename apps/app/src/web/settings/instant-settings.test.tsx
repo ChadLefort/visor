@@ -2,8 +2,8 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
-import type { Capabilities } from '@visor/shared/capabilities';
-import { toastViews } from '@visor/ui/toast';
+import type { Capabilities } from '@visor/shared/tools/capabilities';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { calendarsFixture } from './fixtures.test-utils';
 import { renderSettings } from './settings-page.fixture';

@@ -7,7 +7,7 @@ import {
   LINK_SYNC_PATH,
   LINK_VERSION,
   LinkViewSchema,
-} from '@visor/shared/link';
+} from '@visor/shared/link/link';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { fakeInterval } from '~/server/interval.fixture';

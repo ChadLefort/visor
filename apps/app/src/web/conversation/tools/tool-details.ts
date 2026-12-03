@@ -1,4 +1,4 @@
-import { toolDisplayInfo } from '@visor/shared/tool-catalog';
+import { toolDisplayInfo } from '@visor/shared/tools/tool-catalog';
 import type { Message } from '@visor/shared/types';
 
 export const finishedAttachment = (message: Message) =>

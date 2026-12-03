@@ -7,8 +7,8 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { AgentDoc, MemoryStorage } from '@earendil-works/pi-durable';
-import type { Council, CouncilLineup } from '@visor/shared/council';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import type { Council, CouncilLineup } from '@visor/shared/agents/council';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';

@@ -1,7 +1,7 @@
 import { getLogger } from '@logtape/logtape';
-import { COUNCIL_PREFIX, messageIntent } from '@visor/shared/mentions';
-import type { CouncilChoice } from '@visor/shared/mentions';
-import type { SendNote } from '@visor/shared/send-notes';
+import { COUNCIL_PREFIX, messageIntent } from '@visor/shared/composer/mentions';
+import type { CouncilChoice } from '@visor/shared/composer/mentions';
+import type { SendNote } from '@visor/shared/composer/send-notes';
 
 import type { DefinitionScope } from '~/server/workflow/definition-catalog';
 

@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { instanceRefusal } from '@visor/shared/instance-refusal';
-import { mentionInstances } from '@visor/shared/mentions';
-import type { RunInstances, SplitLine } from '@visor/shared/orchestration';
+import { mentionInstances } from '@visor/shared/composer/mentions';
+import { instanceRefusal } from '@visor/shared/link/instance-refusal';
+import type { RunInstances, SplitLine } from '@visor/shared/workflow/orchestration';
 
 import { linkOptions } from '~/web/settings/instances/link-hooks';
 

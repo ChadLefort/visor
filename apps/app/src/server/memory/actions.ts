@@ -5,7 +5,7 @@ import {
   joinEntries,
   MemoryReviewRunSchema,
   MemoryReviewSettingsSchema,
-} from '@visor/shared/memory';
+} from '@visor/shared/agents/memory';
 import type {
   MemoryEntryChange,
   MemoryFiles,
@@ -14,7 +14,7 @@ import type {
   MemoryReviewInput,
   MemoryReviewView,
   MemorySwitch,
-} from '@visor/shared/memory';
+} from '@visor/shared/agents/memory';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { Project } from '@visor/shared/types';
 import { keepValid, reportOnce } from '@visor/shared/wire';

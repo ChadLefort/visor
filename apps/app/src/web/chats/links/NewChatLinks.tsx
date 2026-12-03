@@ -1,8 +1,8 @@
-import { pullStatusLabel } from '@visor/shared/github-stage';
-import type { PlanningSource } from '@visor/shared/planning';
-import { linkedTodo } from '@visor/shared/todo-list';
+import { pullStatusLabel } from '@visor/shared/github/github-stage';
+import type { PlanningSource } from '@visor/shared/todos/planning';
+import { linkedTodo } from '@visor/shared/todos/todo-list';
 import type { Project } from '@visor/shared/types';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { CalendarDays, GitPullRequest, ListTodo, LoaderCircle, SquareKanban } from 'lucide-react';
 import type { FC } from 'react';

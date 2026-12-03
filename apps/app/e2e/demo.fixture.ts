@@ -1,8 +1,8 @@
 import { expect, test as base } from '@playwright/test';
 import type { APIRequestContext, Page } from '@playwright/test';
-import { DashboardSchema } from '@visor/shared/dashboard';
-import { SettingsSnapshotSchema } from '@visor/shared/settings';
-import { failIfTouched } from '@visor/testing/isolation';
+import { DashboardSchema } from '@visor/shared/home/dashboard';
+import { SettingsSnapshotSchema } from '@visor/shared/settings/settings';
+import { failIfTouched } from '@visor/testing/isolation/isolation';
 
 import { freezeClock } from './visual/capture.fixture';
 

@@ -1,9 +1,9 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { HOME_GRID } from '@visor/shared/home-cards';
-import { clampHomeBox } from '@visor/shared/home-grid';
-import { viewById } from '@visor/shared/views';
-import type { ViewId } from '@visor/shared/views';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { HOME_GRID } from '@visor/shared/home/home-cards';
+import { clampHomeBox } from '@visor/shared/home/home-grid';
+import { viewById } from '@visor/shared/navigation/views';
+import type { ViewId } from '@visor/shared/navigation/views';
 import type { FC } from 'react';
 import { mergeProps, useFocusRing, usePress } from 'react-aria';
 

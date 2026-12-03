@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
-import type { ModelCatalog } from '@visor/shared/conversation';
-import type { Cron } from '@visor/shared/crons';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { ModelCatalog } from '@visor/shared/chats/conversation';
+import type { Cron } from '@visor/shared/crons/crons';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 
 import { modelCatalogKey } from '~/web/data/query-keys';
 import { dashboard } from '~/web/local-tasks/test-fixtures';

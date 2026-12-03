@@ -1,6 +1,6 @@
-import { instanceOrigin } from '@visor/shared/instances';
-import { ApnsRegisterSchema, ApnsTokenSchema } from '@visor/shared/push';
-import type { ApnsRegister } from '@visor/shared/push';
+import { instanceOrigin } from '@visor/shared/link/instances';
+import { ApnsRegisterSchema, ApnsTokenSchema } from '@visor/shared/notifications/push';
+import type { ApnsRegister } from '@visor/shared/notifications/push';
 import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 

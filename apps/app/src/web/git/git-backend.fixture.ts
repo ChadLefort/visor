@@ -1,4 +1,4 @@
-import { isDiffScope, scopeCommit } from '@visor/shared/diff-scopes';
+import { isDiffScope, scopeCommit } from '@visor/shared/git/diff-scopes';
 import {
   GIT_DEFAULT_LANES,
   GIT_ROUTES,
@@ -9,7 +9,7 @@ import {
   GitPreviewSchema,
   GitRefsPageSchema,
   GitStatusSchema,
-} from '@visor/shared/git';
+} from '@visor/shared/git/git';
 import type {
   GitAction,
   GitActionRequest,
@@ -18,10 +18,10 @@ import type {
   GitGraphRow,
   GitPreview,
   GitStatus,
-} from '@visor/shared/git';
-import fixtures from '@visor/shared/git.fixtures.json';
-import { SettingsUpdateSchema } from '@visor/shared/settings';
-import type { SettingsSnapshot } from '@visor/shared/settings';
+} from '@visor/shared/git/git';
+import fixtures from '@visor/shared/git/git.fixtures.json';
+import { SettingsUpdateSchema } from '@visor/shared/settings/settings';
+import type { SettingsSnapshot } from '@visor/shared/settings/settings';
 import { DiffScopeSchema, WorkspaceDiffSchema } from '@visor/shared/types';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';

@@ -1,6 +1,6 @@
-import type { Todo } from '@visor/shared/todo-list';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { IconButton } from '@visor/ui/controls';
+import type { Todo } from '@visor/shared/todos/todo-list';
+import { IconButton } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

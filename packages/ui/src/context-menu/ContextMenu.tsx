@@ -16,8 +16,8 @@ import {
 
 import { useBottomSheetReady } from '../bottom-sheet/bottom-sheet-state';
 import { BottomSheet } from '../bottom-sheet/BottomSheet';
-import { Button } from '../controls';
-import { useIsMobile } from '../useIsMobile';
+import { Button } from '../controls/controls';
+import { useIsMobile } from '../responsive/useIsMobile';
 import { fallbackSections } from './fallback';
 import { listenForLongPress } from './long-press';
 import { listenForMenuKey } from './menu-key';

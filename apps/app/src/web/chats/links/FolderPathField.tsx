@@ -1,8 +1,8 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { FolderSuggestion } from '@visor/shared/folders';
-import { keepDeleteKeys } from '@visor/ui/autocomplete-keys';
-import { Input } from '@visor/ui/controls';
+import type { FolderSuggestion } from '@visor/shared/projects/folders';
+import { keepDeleteKeys } from '@visor/ui/controls/autocomplete-keys';
+import { Input } from '@visor/ui/controls/controls';
 import { Folder } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

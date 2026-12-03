@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { BuildVersionSchema, describeBuild, knownCommit } from '@visor/shared/build-version';
+import { BuildVersionSchema, describeBuild, knownCommit } from '@visor/shared/build/build-version';
 import * as z from 'zod/mini';
 
 const RecordSchema = z.object({ visorBuild: BuildVersionSchema });

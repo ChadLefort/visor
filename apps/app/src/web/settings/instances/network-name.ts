@@ -1,6 +1,6 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
-import { SHORT_NAME } from '@visor/shared/network-names';
-import type { SharingView } from '@visor/shared/sharing';
+import { SHORT_NAME } from '@visor/shared/sharing/network-names';
+import type { SharingView } from '@visor/shared/sharing/sharing';
 
 import type { SharingDraft } from './sharing-draft';
 import { useNameCheck } from './sharing-hooks';

@@ -2,7 +2,7 @@ import { createModels } from '@earendil-works/pi-ai/models';
 import { getLogger } from '@logtape/logtape';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { WorkflowControlError } from '@visor/shared/responses';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import { modelReference } from '@visor/shared/types';
 import type { AgentSettings } from '@visor/shared/types';
 

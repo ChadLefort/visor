@@ -1,5 +1,9 @@
-import { savedBoard } from '@visor/shared/jira-boards';
-import type { SettingsSnapshot, SettingsUpdate, SettingsValues } from '@visor/shared/settings';
+import { savedBoard } from '@visor/shared/jira/jira-boards';
+import type {
+  SettingsSnapshot,
+  SettingsUpdate,
+  SettingsValues,
+} from '@visor/shared/settings/settings';
 
 import { createJiraView } from './board-reads';
 import { createJiraBoards } from './boards';

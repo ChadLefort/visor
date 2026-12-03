@@ -3,7 +3,7 @@ import { rm } from 'node:fs/promises';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import type { RemovableRuns, RemoveConversation } from '@visor/shared/chats';
+import type { RemovableRuns, RemoveConversation } from '@visor/shared/chats/chats';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { Message } from '@visor/shared/types';
 

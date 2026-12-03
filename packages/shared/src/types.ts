@@ -1,13 +1,13 @@
 import * as z from 'zod/mini';
 
-import { BrowserPartitionSchema } from './browser-partition';
+import { BrowserPartitionSchema } from './browser/browser-partition';
+import { ServiceIdSchema } from './cli/managed-services';
 import { ImageAttachmentsSchema } from './images/attachments';
-import { ServiceIdSchema } from './managed-services';
-import { ProjectColorSchema, ProjectIconSchema } from './projects';
-import { ShellCommandSchema } from './shell-command';
+import { ProjectColorSchema, ProjectIconSchema } from './projects/projects';
+import { ShellCommandSchema } from './terminal/shell-command';
 import { isDateString } from './wire';
-import { fallbackStageName, StageIdSchema } from './workflow-config';
-import { WorkflowModeSchema } from './workflow-policy';
+import { fallbackStageName, StageIdSchema } from './workflow/workflow-config';
+import { WorkflowModeSchema } from './workflow/workflow-policy';
 
 export const StageSchema = StageIdSchema;
 

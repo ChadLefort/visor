@@ -1,4 +1,4 @@
-import { Input } from '@visor/ui/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { usePickerKeys } from '@visor/ui/vim/usePickerKeys';
 import { VimMode } from '@visor/ui/vim/VimMode';

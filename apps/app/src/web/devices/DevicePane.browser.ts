@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod';
 
 import { devicesBackend, phone, tools, UDID } from './devices-backend.fixture';

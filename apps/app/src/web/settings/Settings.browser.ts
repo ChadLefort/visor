@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
-import type { SettingsSnapshot } from '@visor/shared/settings';
-import { expect, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import type { SettingsSnapshot } from '@visor/shared/settings/settings';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';

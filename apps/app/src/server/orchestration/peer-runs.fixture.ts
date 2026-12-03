@@ -8,11 +8,11 @@ import type { JsonObject } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { TaskId } from '@earendil-works/pi-durable';
-import type { SettingsValues } from '@visor/shared/settings';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
-import type { NamedWorkflow } from '@visor/shared/workflow-config';
+import type { SettingsValues } from '@visor/shared/settings/settings';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
+import type { NamedWorkflow } from '@visor/shared/workflow/workflow-config';
 
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { createLocalFixture } from '~/server/auth/local.fixture';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { savedLinks, signedPost } from '~/server/link/link-state.fixture';

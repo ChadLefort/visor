@@ -1,5 +1,5 @@
-import { InstanceBadge } from '@visor/ui/InstanceBadge';
-import { InstanceMark } from '@visor/ui/InstanceMark';
+import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
+import { InstanceMark } from '@visor/ui/marks/InstanceMark';
 import type { FC } from 'react';
 
 import { useLinkMember } from '~/web/settings/instances/link-hooks';

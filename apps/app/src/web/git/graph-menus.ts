@@ -1,6 +1,6 @@
-import type { GitAction, GitGraphRow, GitPill } from '@visor/shared/git';
+import type { GitAction, GitGraphRow, GitPill } from '@visor/shared/git/git';
 import type { ContextMenuItem, ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
-import { copyText } from '@visor/ui/useCopy';
+import { copyText } from '@visor/ui/controls/useCopy';
 import {
   ArrowRightLeft,
   Cherry,

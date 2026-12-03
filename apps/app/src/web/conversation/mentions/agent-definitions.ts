@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import { MentionAgentDefinitionsSchema } from '@visor/shared/mentions';
+import { MentionAgentDefinitionsSchema } from '@visor/shared/composer/mentions';
 import { call } from '@visor/ui/api';
 import * as z from 'zod/mini';
 

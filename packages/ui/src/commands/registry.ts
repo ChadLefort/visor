@@ -1,5 +1,5 @@
-import { parseSequence } from '@visor/shared/keybindings';
-import type { KeyAction, LeaderAction } from '@visor/shared/keybindings';
+import { parseSequence } from '@visor/shared/navigation/keybindings';
+import type { KeyAction, LeaderAction } from '@visor/shared/navigation/keybindings';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import { createStore, useStore } from 'zustand';

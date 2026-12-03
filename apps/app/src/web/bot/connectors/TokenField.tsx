@@ -1,5 +1,5 @@
-import { Button } from '@visor/ui/controls';
-import { PasswordInput } from '@visor/ui/PasswordField';
+import { Button } from '@visor/ui/controls/controls';
+import { PasswordInput } from '@visor/ui/forms/PasswordField';
 import type { FC } from 'react';
 import { Label, Text, TextField } from 'react-aria-components';
 

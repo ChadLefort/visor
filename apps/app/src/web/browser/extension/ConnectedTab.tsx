@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { call } from '@visor/ui/api';
-import { ChromeIcon } from '@visor/ui/BrandIcons';
-import { Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { ChromeIcon } from '@visor/ui/marks/BrandIcons';
 import { hc } from 'hono/client';
 import type { FC } from 'react';
 import { Focusable } from 'react-aria-components';

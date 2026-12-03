@@ -2,10 +2,10 @@ import { mkdir } from 'node:fs/promises';
 
 import type { Page } from '@playwright/test';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
-import type { Capabilities } from '@visor/shared/capabilities';
-import type { SettingsSnapshot } from '@visor/shared/settings';
-import { expect, fakeBackend } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import type { SettingsSnapshot } from '@visor/shared/settings/settings';
+import type { Capabilities } from '@visor/shared/tools/capabilities';
+import { expect, fakeBackend } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 

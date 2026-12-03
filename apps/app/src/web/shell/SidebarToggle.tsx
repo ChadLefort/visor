@@ -1,4 +1,4 @@
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import type { FC } from 'react';
 

@@ -1,5 +1,5 @@
 import type { Ticket } from '@visor/shared/types';
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { Plus } from 'lucide-react';
 import type { FC } from 'react';
 

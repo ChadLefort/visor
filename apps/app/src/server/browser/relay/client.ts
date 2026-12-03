@@ -1,13 +1,13 @@
 import { getLogger } from '@logtape/logtape';
-import { PANE_STATE_BATCH } from '@visor/shared/browser-pane-relay';
+import { PANE_STATE_BATCH } from '@visor/shared/browser/browser-pane-relay';
 import type {
   PANE_OPERATIONS,
   PaneOperation,
   PaneRequest,
   PaneResponse,
-} from '@visor/shared/browser-pane-relay';
-import type { BrowserTabInput } from '@visor/shared/conversation';
-import type { LinkMember } from '@visor/shared/link';
+} from '@visor/shared/browser/browser-pane-relay';
+import type { BrowserTabInput } from '@visor/shared/chats/conversation';
+import type { LinkMember } from '@visor/shared/link/link';
 
 import { PaneMissing } from '~/server/browser/desktop';
 import { PaneRefusedError } from '~/server/link/pane';

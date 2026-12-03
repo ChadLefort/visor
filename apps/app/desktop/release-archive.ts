@@ -1,7 +1,7 @@
 import { lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { MAC_APP } from '@visor/shared/desktop-runtime';
+import { MAC_APP } from '@visor/shared/build/desktop-runtime';
 import { isMissing } from '@visor/shared/fs-errors';
 
 import { capture } from '../src/server/processes/capture';

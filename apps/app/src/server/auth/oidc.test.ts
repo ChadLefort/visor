@@ -3,10 +3,10 @@ import { createHash, createSign, generateKeyPairSync, randomBytes } from 'node:c
 import type { KeyObject } from 'node:crypto';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { EMPTY_OIDC_STATUS } from '@visor/shared/oidc';
+import { EMPTY_OIDC_STATUS } from '@visor/shared/auth/oidc';
 import { eq } from 'drizzle-orm';
 
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { createAuthRoutes } from '~/server/auth/route';
 import { account, secrets, session, user } from '~/server/database/schema';
 import { createMemorySecretRows } from '~/server/database/secret-rows';

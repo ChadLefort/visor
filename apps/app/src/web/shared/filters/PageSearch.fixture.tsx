@@ -11,10 +11,10 @@ import {
 } from '@tanstack/react-router';
 import type { AnyRootRoute } from '@tanstack/react-router';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
-import type { GithubPull, GithubRun } from '@visor/shared/github';
-import type { JiraIssue } from '@visor/shared/jira-panel';
+import type { GithubPull, GithubRun } from '@visor/shared/github/github';
+import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import { runShortcut } from '@visor/ui/commands/registry';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { themeCss } from '@visor/ui/themes/css';
 import { createRoot } from 'react-dom/client';
 

@@ -2,16 +2,16 @@ import { createHash } from 'node:crypto';
 import { dirname } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import type { ContextSnapshot } from '@visor/shared/conversation';
+import type { ContextSnapshot } from '@visor/shared/chats/conversation';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
-import type { RexStatus } from '@visor/shared/rex';
+import type { RexStatus } from '@visor/shared/rex/rex';
 import {
   chatHarnessForProgram,
   chatHarnessInfo,
   TERMINAL_CHAT_LIMITS,
   TerminalChatSessionIdSchema,
-} from '@visor/shared/terminal-chat';
+} from '@visor/shared/terminal/terminal-chat';
 import type {
   TerminalChatAgent,
   TerminalChatHarness,
@@ -21,7 +21,7 @@ import type {
   TerminalChatSession,
   TerminalChatSnapshot,
   TerminalChatState,
-} from '@visor/shared/terminal-chat';
+} from '@visor/shared/terminal/terminal-chat';
 
 import { homeDirectory } from '~/server/runtime/home';
 import { createSerial } from '~/server/runtime/serialize';

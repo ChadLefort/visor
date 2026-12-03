@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { MAX_PROJECTS_AT_ONCE } from '@visor/shared/projects';
+import { MAX_PROJECTS_AT_ONCE } from '@visor/shared/projects/projects';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import type { DesktopBrowserBridge } from '~/desktop/interactions';

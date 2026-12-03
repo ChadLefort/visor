@@ -1,5 +1,5 @@
-import type { GithubPull, GithubPulls } from '@visor/shared/github';
-import { withStage } from '@visor/shared/github-stage';
+import type { GithubPull, GithubPulls } from '@visor/shared/github/github';
+import { withStage } from '@visor/shared/github/github-stage';
 
 const pull = (number: number, state: GithubPull['state'], draft = false): GithubPull =>
   withStage({

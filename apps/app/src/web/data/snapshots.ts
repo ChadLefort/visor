@@ -1,7 +1,7 @@
 import { useDebouncer } from '@tanstack/react-pacer/debouncer';
 import { noop, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ConversationSnapshotSchema } from '@visor/shared/conversation';
-import { VIEW_STREAMS } from '@visor/shared/transport';
+import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
+import { VIEW_STREAMS } from '@visor/shared/streams/transport';
 import { call, ticketPath } from '@visor/ui/api';
 
 import { conversation, keyed } from '~/web/data/conversations';

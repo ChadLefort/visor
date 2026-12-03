@@ -1,5 +1,5 @@
-import { isFlagged } from '@visor/shared/memory';
-import type { MemoryReviewView, MemorySummary } from '@visor/shared/memory';
+import { isFlagged } from '@visor/shared/agents/memory';
+import type { MemoryReviewView, MemorySummary } from '@visor/shared/agents/memory';
 
 const clock = new Intl.DateTimeFormat(undefined, {
   hour: '2-digit',

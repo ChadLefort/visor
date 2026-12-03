@@ -1,8 +1,8 @@
 import { modelMatches } from '@visor/shared/models/model-search';
 import { errorText } from '@visor/ui/api';
-import { ProviderIcon } from '@visor/ui/BrandIcons';
-import { Segment } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { Segment } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useId, useState } from 'react';
 import type { FC } from 'react';

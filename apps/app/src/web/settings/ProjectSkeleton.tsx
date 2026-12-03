@@ -1,4 +1,4 @@
-import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import { FolderGit2, SquareTerminal } from 'lucide-react';
 import type { FC } from 'react';
 

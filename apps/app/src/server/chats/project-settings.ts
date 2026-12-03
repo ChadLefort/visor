@@ -1,5 +1,5 @@
 import { WorkflowControlError } from '@visor/shared/responses';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 
 const linkedPaths = (settings: SettingsValues) =>
   new Set(Object.values(settings.jiraProjects ?? {}).flat());

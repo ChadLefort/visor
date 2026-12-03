@@ -1,5 +1,5 @@
 import { redirect } from '@tanstack/react-router';
-import type { View } from '@visor/shared/views';
+import type { View } from '@visor/shared/navigation/views';
 import type { searchSchema } from '@visor/ui/search-params';
 import * as z from 'zod/mini';
 import { createStore, useStore } from 'zustand';

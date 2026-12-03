@@ -2,9 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { BACKEND_PORT } from '@visor/app/src/lib/ports.server';
-import { knownCommit } from '@visor/shared/build-version';
-import { BUNDLE_ID, DEFAULT_APPLICATIONS, MAC_APP } from '@visor/shared/desktop-runtime';
-import type { Platform } from '@visor/shared/profile-files.node';
+import { knownCommit } from '@visor/shared/build/build-version';
+import { BUNDLE_ID, DEFAULT_APPLICATIONS, MAC_APP } from '@visor/shared/build/desktop-runtime';
+import type { Platform } from '@visor/shared/profile/profile-files.node';
 
 import type { Stopped, VisorControl } from './files';
 

@@ -1,9 +1,9 @@
-import { cssVars } from '@visor/shared/css-vars';
+import { cssVars } from '@visor/shared/appearance/css-vars';
 import { call } from '@visor/ui/api';
-import { ProviderIcon } from '@visor/ui/BrandIcons';
-import { IconButton, ToggleIconButton } from '@visor/ui/controls';
-import { morph } from '@visor/ui/disclosure-motion';
-import { Bone, skeleton } from '@visor/ui/Skeleton';
+import { IconButton, ToggleIconButton } from '@visor/ui/controls/controls';
+import { morph } from '@visor/ui/controls/disclosure-motion';
+import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
+import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Maximize2, Minimize2, Power, SquareTerminal, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';

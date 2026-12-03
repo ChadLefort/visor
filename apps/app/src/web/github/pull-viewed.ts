@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { GithubViewedInputSchema } from '@visor/shared/github';
-import type { GithubViewedFiles } from '@visor/shared/github';
+import { GithubViewedInputSchema } from '@visor/shared/github/github';
+import type { GithubViewedFiles } from '@visor/shared/github/github';
 import { call } from '@visor/ui/api';
 import type * as z from 'zod/mini';
 

@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { AgentStatus } from '@visor/shared/conversation';
+import type { AgentStatus } from '@visor/shared/chats/conversation';
 import { findModel } from '@visor/shared/models/model-search';
 import type { Ticket } from '@visor/shared/types';
 

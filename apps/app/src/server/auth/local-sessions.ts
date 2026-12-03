@@ -1,4 +1,4 @@
-import type { AuthenticationSource } from '@visor/shared/auth';
+import type { AuthenticationSource } from '@visor/shared/auth/auth';
 import { and, eq, inArray, like, ne, notExists } from 'drizzle-orm';
 
 import type { OwnedStore } from '~/server/database/owned-store';

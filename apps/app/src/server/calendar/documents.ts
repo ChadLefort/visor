@@ -4,8 +4,8 @@ import {
   CalendarEventInputSchema,
   CalendarEventSchema,
   CalendarRevisionSchema,
-} from '@visor/shared/calendar';
-import type { CalendarEvent } from '@visor/shared/calendar';
+} from '@visor/shared/calendar/calendar';
+import type { CalendarEvent } from '@visor/shared/calendar/calendar';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';

@@ -17,7 +17,7 @@ import { SideSheet } from '~/web/dashboard/sheet/SideSheet';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { RunTitle } from '~/web/runs/RunHeader';
 import '~/web/dashboard/assets/mobile.css';
-import { IconButton } from '@visor/ui/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 
 import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { SETTINGS_KEY } from '~/web/settings/data';

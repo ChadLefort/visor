@@ -1,14 +1,14 @@
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { TaskId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { describeSchedule } from '@visor/shared/cron-schedule';
+import { describeSchedule } from '@visor/shared/crons/cron-schedule';
 import {
   CronEditSchema,
   CronEnabledSchema,
   CronInputSchema,
   CronSchema,
-} from '@visor/shared/crons';
-import type { Cron, CronContext, CronEdit, CronInput } from '@visor/shared/crons';
+} from '@visor/shared/crons/crons';
+import type { Cron, CronContext, CronEdit, CronInput } from '@visor/shared/crons/crons';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';

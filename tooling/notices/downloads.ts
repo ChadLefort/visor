@@ -135,7 +135,7 @@ export const downloads = async (root: string): Promise<Download[]> => {
   return [
     await desktop(root, reader),
     {
-      file: 'apps/cli/src/THIRD-PARTY-NOTICES.md',
+      file: 'apps/cli/src/licenses/THIRD-PARTY-NOTICES.md',
       title: 'the `visor` CLI',
       where: 'the binary, which prints it with `visor licenses`',
       entries: [bunRuntime(root), ...reader.licensed(reader.bundled(CLI_ENTRIES, [MAC, LINUX]))],

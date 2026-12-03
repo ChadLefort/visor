@@ -1,5 +1,5 @@
-import type { SettingsSnapshot } from '@visor/shared/settings';
-import { Button } from '@visor/ui/controls';
+import type { SettingsSnapshot } from '@visor/shared/settings/settings';
+import { Button } from '@visor/ui/controls/controls';
 import { RotateCcw } from 'lucide-react';
 import type { FC } from 'react';
 

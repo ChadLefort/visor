@@ -1,5 +1,5 @@
-import { dashboardEventsPath } from '@visor/shared/transport';
-import { chromeExecutable } from '@visor/testing/chrome';
+import { dashboardEventsPath } from '@visor/shared/streams/transport';
+import { chromeExecutable } from '@visor/testing/browser/chrome';
 import { ticketPath } from '@visor/ui/api';
 import { chromium, errors } from 'playwright';
 import type { Browser, BrowserContextOptions, CDPSession, Page } from 'playwright';

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 
 import { demoJiraRest } from '~/demo/integrations';
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';

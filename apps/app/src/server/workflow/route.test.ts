@@ -5,13 +5,13 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { mentionInstances, messageIntent } from '@visor/shared/mentions';
+import { mentionInstances, messageIntent } from '@visor/shared/composer/mentions';
+import { withSendNote } from '@visor/shared/composer/send-notes';
+import type { SendNote } from '@visor/shared/composer/send-notes';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
-import { withSendNote } from '@visor/shared/send-notes';
-import type { SendNote } from '@visor/shared/send-notes';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import type { Application } from '~/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';

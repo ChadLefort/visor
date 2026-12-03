@@ -1,10 +1,10 @@
 # FormModal
 
-Storybook: [`packages/ui/src/FormModal.stories.tsx`](../../../../packages/ui/src/FormModal.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/dialogs/FormModal.stories.tsx`](../../../../packages/ui/src/dialogs/FormModal.stories.tsx) (`bun run storybook`).
 
 A create or edit form over the page with a pinned header, a scrolling body and a pinned footer rule. Full screen on phones.
 
-**Use it** for multi-field create and edit flows such as tasks, crons and settings drafts. `FormModal` in `packages/ui/src/FormModal.tsx` wraps React Aria's `ModalOverlay`, `Modal`, `Dialog` and `Form` (isolating `FormContext` so a nested dialog never submits an outer form).
+**Use it** for multi-field create and edit flows such as tasks, crons and settings drafts. `FormModal` in `packages/ui/src/dialogs/FormModal.tsx` wraps React Aria's `ModalOverlay`, `Modal`, `Dialog` and `Form` (isolating `FormContext` so a nested dialog never submits an outer form).
 
 - Overlay: `overlay-tint` under `overlay-blur` (6px). Panel on `panel`, 1px `border`, `radius-xl`, up to `1080px` wide (configurable via `--form-modal-width`), no shadow.
 - Header: `bar-height` tall with `border-subtle` below, `text-lg` weight 600 title (or custom `heading`), optional `actions`, and a Close `IconButton` on the right.

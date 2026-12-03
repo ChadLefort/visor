@@ -1,4 +1,4 @@
-import { DashboardSchema } from '@visor/shared/dashboard';
+import { DashboardSchema } from '@visor/shared/home/dashboard';
 import type { Page } from 'playwright';
 import * as z from 'zod/mini';
 

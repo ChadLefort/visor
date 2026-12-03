@@ -2,8 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { loadSkills, loadSkillsFromDir, parseFrontmatter } from '@earendil-works/pi-coding-agent';
-import { chatHarnessForProgram, terminalMenu } from '@visor/shared/terminal-chat';
-import type { TerminalChatHarness, TerminalMenuItem } from '@visor/shared/terminal-chat';
+import { chatHarnessForProgram, terminalMenu } from '@visor/shared/terminal/terminal-chat';
+import type { TerminalChatHarness, TerminalMenuItem } from '@visor/shared/terminal/terminal-chat';
 
 import type { KnownFolder } from '~/server/code/folders';
 import { homeDirectory } from '~/server/runtime/home';

@@ -1,4 +1,4 @@
-import { calendarHidden } from '@visor/shared/calendar-sources';
+import { calendarHidden } from '@visor/shared/calendar/calendar-sources';
 import { latest, persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';

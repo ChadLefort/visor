@@ -1,5 +1,5 @@
 import { STARTUP_MARK_SIZE } from '@visor/brand/mascot';
-import { MascotMark } from '@visor/ui/MascotMark';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { useEffect, useState } from 'react';
 
 import { launchIntroCss } from './launch-intro';

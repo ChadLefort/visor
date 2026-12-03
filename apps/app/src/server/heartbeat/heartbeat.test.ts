@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
-import { defaultHeartbeat } from '@visor/shared/heartbeat';
-import type { HeartbeatSettings, HeartbeatView } from '@visor/shared/heartbeat';
+import { defaultHeartbeat } from '@visor/shared/crons/heartbeat';
+import type { HeartbeatSettings, HeartbeatView } from '@visor/shared/crons/heartbeat';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';

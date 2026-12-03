@@ -1,7 +1,7 @@
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import type { Agent } from '@earendil-works/pi-durable';
 import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
-import { offeredByVisor, TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { offeredByVisor, TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
 
 type Family = (name: string) => boolean;

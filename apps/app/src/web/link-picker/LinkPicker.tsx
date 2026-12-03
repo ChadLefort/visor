@@ -1,5 +1,5 @@
-import { Button } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { Button } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Plus } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import type { FC } from 'react';

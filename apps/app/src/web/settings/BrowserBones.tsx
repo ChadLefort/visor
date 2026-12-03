@@ -1,4 +1,4 @@
-import { Bone } from '@visor/ui/Skeleton';
+import { Bone } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
 
 import { lendPaneLabel } from '~/web/browser/this-computer';

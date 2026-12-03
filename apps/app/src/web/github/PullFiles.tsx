@@ -1,8 +1,8 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
-import type { GithubPull, GithubThread } from '@visor/shared/github';
-import { Button } from '@visor/ui/controls';
+import type { GithubPull, GithubThread } from '@visor/shared/github/github';
+import { Button } from '@visor/ui/controls/controls';
 import { relativeTime } from '@visor/ui/display-time';
 import { Check, ListOrdered, MessageSquarePlus } from 'lucide-react';
 import type { FC, ReactNode } from 'react';

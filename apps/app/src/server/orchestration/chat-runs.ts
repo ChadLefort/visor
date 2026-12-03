@@ -1,7 +1,11 @@
-import { defaultStopsAfter, opensPullRequest, stopStages } from '@visor/shared/orchestration';
-import type { SplitLine } from '@visor/shared/orchestration';
 import { WorkflowControlError } from '@visor/shared/responses';
-import type { WorkflowConfig } from '@visor/shared/workflow-config';
+import {
+  defaultStopsAfter,
+  opensPullRequest,
+  stopStages,
+} from '@visor/shared/workflow/orchestration';
+import type { SplitLine } from '@visor/shared/workflow/orchestration';
+import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 
 import type { StoredRun } from './documents';
 

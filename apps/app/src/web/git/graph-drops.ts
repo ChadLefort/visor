@@ -1,4 +1,4 @@
-import type { GitAction, GitGraphRow, GitPill, GitStatus } from '@visor/shared/git';
+import type { GitAction, GitGraphRow, GitPill, GitStatus } from '@visor/shared/git/git';
 
 import { remoteOfRef } from './remotes';
 

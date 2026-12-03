@@ -1,5 +1,5 @@
-import type { GitGraphRow } from '@visor/shared/git';
-import { IconButton, Input } from '@visor/ui/controls';
+import type { GitGraphRow } from '@visor/shared/git/git';
+import { IconButton, Input } from '@visor/ui/controls/controls';
 import { ChevronDown, ChevronUp, Search } from 'lucide-react';
 import type { FC } from 'react';
 import { SearchField } from 'react-aria-components';

@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
-import type { GithubJob, GithubRun } from '@visor/shared/github';
+import type { GithubJob, GithubRun } from '@visor/shared/github/github';
 import { errorText } from '@visor/ui/api';
-import { GithubIcon } from '@visor/ui/BrandIcons';
-import { RefreshButton } from '@visor/ui/controls';
+import { RefreshButton } from '@visor/ui/controls/controls';
 import { displayTime, relativeTime } from '@visor/ui/display-time';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

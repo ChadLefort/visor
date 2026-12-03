@@ -5,11 +5,11 @@ import {
   LINK_EXTENSION_AUTHORIZE,
   LINK_EXTENSION_CAPTURE,
   LINK_EXTENSION_CONVERSATIONS,
-} from '@visor/shared/browser-extension';
-import type { ExtensionCapture, ExtensionDelivery } from '@visor/shared/browser-extension';
-import type { Dashboard } from '@visor/shared/dashboard';
+} from '@visor/shared/browser/browser-extension';
+import type { ExtensionCapture, ExtensionDelivery } from '@visor/shared/browser/browser-extension';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { WorkflowControlError } from '@visor/shared/responses';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 
 import type { SecretRow } from '~/server/database/secret-rows';
 import type { LinkCaller } from '~/server/link/group-document';

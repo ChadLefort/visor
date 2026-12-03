@@ -1,22 +1,22 @@
 import { unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { parseRequest, RequestError } from '@visor/shared/responses';
-import type { SettingsValues } from '@visor/shared/settings';
 import {
   SubagentCheckSchema,
   SubagentCreateSchema,
   SubagentRemoveSchema,
   SubagentRenameSchema,
   SubagentSaveSchema,
-} from '@visor/shared/subagent-files';
+} from '@visor/shared/agents/subagent-files';
 import type {
   SubagentCheck,
   SubagentFile,
   SubagentFiles,
   SubagentFolder,
   SubagentFolderKind,
-} from '@visor/shared/subagent-files';
+} from '@visor/shared/agents/subagent-files';
+import { parseRequest, RequestError } from '@visor/shared/responses';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import { modelReference } from '@visor/shared/types';
 
 import { requireProject } from '~/server/repositories/repositories';

@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 
-import { instanceColor } from '@visor/shared/instances';
-import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
-import type { LinkedNow } from '@visor/shared/link';
-import type { NeedsYouItem } from '@visor/shared/needs-you';
-import { needDismissal } from '@visor/shared/needs-you-dismissals';
-import type { NeedDismissal } from '@visor/shared/needs-you-dismissals';
-import { NeedRowSchema } from '@visor/shared/needs-you-rows';
+import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
+import { instanceColor } from '@visor/shared/link/instances';
+import type { LinkedNow } from '@visor/shared/link/link';
+import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
+import { needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
+import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
+import { NeedRowSchema } from '@visor/shared/needs-you/needs-you-rows';
 import * as z from 'zod/mini';
 
 import { CLOCK, NOW, ticket, todo } from '~/server/frame/today.fixture';

@@ -10,7 +10,12 @@ import {
   MemoryStorage,
 } from '@earendil-works/pi-durable';
 import { obj } from '@earendil-works/pi-schema';
-import { offeredByVisor, TOOL_CATALOG, TOOL_NAMES, toolInfo } from '@visor/shared/tool-catalog';
+import {
+  offeredByVisor,
+  TOOL_CATALOG,
+  TOOL_NAMES,
+  toolInfo,
+} from '@visor/shared/tools/tool-catalog';
 
 import { nothingToAddTool } from '~/server/chats/nothing-to-add-tool';
 

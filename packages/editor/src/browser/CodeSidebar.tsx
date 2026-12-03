@@ -1,4 +1,4 @@
-import { useNavigationSheet } from '@visor/ui/navigation-sheet';
+import { useNavigationSheet } from '@visor/ui/responsive/navigation-sheet';
 import type { FC, RefObject } from 'react';
 
 import { codeGrid, FILE_TREE_ID } from './file-tree';

@@ -2,8 +2,8 @@ import type { Models } from '@earendil-works/pi-ai';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import type { AgentState, ConversationId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import type { CouncilLineup, CouncilSlot } from '@visor/shared/council';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { CouncilLineup, CouncilSlot } from '@visor/shared/agents/council';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import { modelReference } from '@visor/shared/types';
 
 import type { FeatureContext } from '~/server/runtime/feature-context';

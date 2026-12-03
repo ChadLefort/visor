@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 
-import { canCombine, SPLIT_TITLE_LIMIT } from '@visor/shared/orchestration';
-import type { CombineRuns, SplitLine } from '@visor/shared/orchestration';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { DEFAULT_WORKFLOW, withSplitLane } from '@visor/shared/workflow-config';
+import { canCombine, SPLIT_TITLE_LIMIT } from '@visor/shared/workflow/orchestration';
+import type { CombineRuns, SplitLine } from '@visor/shared/workflow/orchestration';
+import { DEFAULT_WORKFLOW, withSplitLane } from '@visor/shared/workflow/workflow-config';
 
 import { SplitDoc } from './documents';
 import type { StoredRun } from './documents';

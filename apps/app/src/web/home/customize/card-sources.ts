@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { HomeCard, HomeCardKind } from '@visor/shared/home-cards';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { HomeCard, HomeCardKind } from '@visor/shared/home/home-cards';
 
 import { serversOptions } from '~/web/servers/queries';
 

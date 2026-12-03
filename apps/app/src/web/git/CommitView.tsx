@@ -1,10 +1,10 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
-import type { GitCommit, GitFileDiff, GitTarget } from '@visor/shared/git';
+import type { GitCommit, GitFileDiff, GitTarget } from '@visor/shared/git/git';
 import { errorText } from '@visor/ui/api';
-import { Button, CopyButton, IconButton } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { Button, CopyButton, IconButton } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

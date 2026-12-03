@@ -1,12 +1,15 @@
 import { createHash } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
-import { activeDismissals, NeedDismissalInputSchema } from '@visor/shared/needs-you-dismissals';
+import {
+  activeDismissals,
+  NeedDismissalInputSchema,
+} from '@visor/shared/needs-you/needs-you-dismissals';
 import type {
   NeedDismissal,
   NeedDismissalInput,
   NeedDismissalsRequest,
-} from '@visor/shared/needs-you-dismissals';
+} from '@visor/shared/needs-you/needs-you-dismissals';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 

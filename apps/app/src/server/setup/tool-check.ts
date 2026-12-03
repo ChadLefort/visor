@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { lstat, mkdir, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { AppManifest } from '@visor/shared/app-manifest';
+import type { AppManifest } from '@visor/shared/build/app-manifest';
 import { objectKeys } from '@visor/shared/object-keys';
 import type { SetupTool, ToolCheck } from '@visor/shared/setup';
 

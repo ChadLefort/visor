@@ -1,8 +1,8 @@
 import { useBlocker } from '@tanstack/react-router';
-import type { Session } from '@visor/shared/auth';
-import type { SettingId, SettingsSnapshot } from '@visor/shared/settings';
-import { Button, Modal } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import type { Session } from '@visor/shared/auth/auth';
+import type { SettingId, SettingsSnapshot } from '@visor/shared/settings/settings';
+import { Button, Modal } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';

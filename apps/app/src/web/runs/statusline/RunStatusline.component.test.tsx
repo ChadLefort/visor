@@ -3,10 +3,10 @@ import { expect, it } from 'bun:test';
 
 import { useQuery } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
-import type { ConversationSnapshot, ModelCatalog } from '@visor/shared/conversation';
+import type { ConversationSnapshot, ModelCatalog } from '@visor/shared/chats/conversation';
 import type { AgentSettings } from '@visor/shared/types';
 import { renderComponent, testQueryClient } from '@visor/testing/render.fixture';
-import { toastViews } from '@visor/ui/toast';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 import { DASHBOARD_KEY, modelCatalogKey, snapshotKey } from '~/web/data/query-keys';

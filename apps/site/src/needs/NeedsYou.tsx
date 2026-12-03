@@ -1,5 +1,5 @@
-import { GithubIcon, JiraIcon } from '@visor/ui/BrandIcons';
-import { MascotMark } from '@visor/ui/MascotMark';
+import { GithubIcon, JiraIcon } from '@visor/ui/marks/BrandIcons';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { Calendar } from 'lucide-react';
 import { useRef } from 'react';
 import type { ReactNode } from 'react';

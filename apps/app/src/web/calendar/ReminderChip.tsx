@@ -1,6 +1,6 @@
-import { REMINDER_LABELS, REMINDERS } from '@visor/shared/calendar';
-import type { Reminder } from '@visor/shared/calendar';
-import { PropertyChip } from '@visor/ui/PropertyChip';
+import { REMINDER_LABELS, REMINDERS } from '@visor/shared/calendar/calendar';
+import type { Reminder } from '@visor/shared/calendar/calendar';
+import { PropertyChip } from '@visor/ui/controls/PropertyChip';
 import { Bell, BellOff } from 'lucide-react';
 import type { FC } from 'react';
 import { Label, RadioButton, RadioField, RadioGroup } from 'react-aria-components';

@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 
 import { fireEvent, screen } from '@testing-library/react';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
-import { PHONE_QUERY } from '@visor/ui/breakpoints';
+import { PHONE_QUERY } from '@visor/ui/responsive/breakpoints';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 

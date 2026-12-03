@@ -1,4 +1,4 @@
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 test('a working pet loads its frames and overhangs its row rather than making it taller', async ({
   page,

@@ -1,5 +1,5 @@
-import { RELAY_CREDENTIAL, relayCredentialIssuedAt } from '@visor/shared/push';
-import type { ApnsEnvironment } from '@visor/shared/push';
+import { RELAY_CREDENTIAL, relayCredentialIssuedAt } from '@visor/shared/notifications/push';
+import type { ApnsEnvironment } from '@visor/shared/notifications/push';
 
 const CHALLENGE_LIFETIME_S = 5 * 60;
 

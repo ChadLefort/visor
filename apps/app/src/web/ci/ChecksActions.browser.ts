@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { checksApi, link } from './checks-api.fixture';
 import type { ChecksApiOptions } from './checks-api.fixture';

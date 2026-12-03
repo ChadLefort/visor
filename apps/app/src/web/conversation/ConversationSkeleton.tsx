@@ -1,7 +1,7 @@
 import { useParams } from '@tanstack/react-router';
 import { isTicketKey } from '@visor/shared/tasks/local-tasks';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
-import { Bone, Lines, skeleton, wave } from '@visor/ui/Skeleton';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
+import { Bone, Lines, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import {
   ChevronRight,
   ClipboardList,

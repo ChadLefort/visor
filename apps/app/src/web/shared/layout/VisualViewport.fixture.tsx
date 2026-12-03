@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider, useMutationState } from '@tanstack/react-query';
-import { Input } from '@visor/ui/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { createRoot } from 'react-dom/client';
 
 import { SESSION_KEY } from '~/web/data/query-keys';

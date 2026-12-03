@@ -1,5 +1,5 @@
-import { ExtensionPickSchema } from '@visor/shared/browser-extension';
-import { MAX_CONTROL_IMAGE } from '@visor/shared/browser-extension-control';
+import { ExtensionPickSchema } from '@visor/shared/browser/browser-extension';
+import { MAX_CONTROL_IMAGE } from '@visor/shared/browser/browser-extension-control';
 
 import { decodeScreenshot, encodeScreenshot } from '../capture/image';
 

@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { PlanningSource } from '@visor/shared/planning';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import type { PlanningSource } from '@visor/shared/todos/planning';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { calendarDraft } from '~/server/calendar/calendar.fixture';

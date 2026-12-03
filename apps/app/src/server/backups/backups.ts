@@ -1,19 +1,19 @@
 import { readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { BACKUP_NAME, BackupRecordSchema } from '@visor/shared/backups';
-import type { BackupMade, BackupRecord } from '@visor/shared/backups';
-import { knownCommit } from '@visor/shared/build-version';
+import { knownCommit } from '@visor/shared/build/build-version';
+import { BACKUP_NAME, BackupRecordSchema } from '@visor/shared/profile/backups';
+import type { BackupMade, BackupRecord } from '@visor/shared/profile/backups';
 import {
   checkInside,
   cloneCopy,
   isFolder,
   makePrivateFolder,
   moveEntry,
-} from '@visor/shared/profile-files.node';
-import type { Platform } from '@visor/shared/profile-files.node';
-import { backupsFolder, currentStash } from '@visor/shared/profile-folders.node';
-import { stamp, stampedAt } from '@visor/shared/profile-layout';
+} from '@visor/shared/profile/profile-files.node';
+import type { Platform } from '@visor/shared/profile/profile-files.node';
+import { backupsFolder, currentStash } from '@visor/shared/profile/profile-folders.node';
+import { stamp, stampedAt } from '@visor/shared/profile/profile-layout';
 
 import { backupParts, entriesOf, piLeftOut, sizeOf } from './contents';
 import type { BackupSources } from './contents';

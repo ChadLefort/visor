@@ -7,10 +7,10 @@ import {
   resolveTheme,
 } from '@visor/shared/appearance/themes';
 import type { Appearance, Theme } from '@visor/shared/appearance/themes';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button, Segment } from '@visor/ui/controls';
-import { Bone } from '@visor/ui/Skeleton';
-import { toast } from '@visor/ui/toast';
+import { Button, Segment } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
+import { Bone } from '@visor/ui/feedback/Skeleton';
+import { toast } from '@visor/ui/toasts/toast';
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { FC } from 'react';
 import {

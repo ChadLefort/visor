@@ -1,4 +1,4 @@
-import type { FrameSensorDays } from '@visor/shared/frame-devices';
+import type { FrameSensorDays } from '@visor/shared/frame/frame-devices';
 
 import type { GraphDomain, Point } from '../cards/graph';
 import { midnight, monthDay, shortWeekday } from '../time/format';

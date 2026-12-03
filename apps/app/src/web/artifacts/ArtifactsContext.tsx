@@ -1,6 +1,6 @@
-import { ARTIFACT_KIND_LABELS } from '@visor/shared/artifacts';
-import type { ArtifactSummary } from '@visor/shared/artifacts';
-import { Button } from '@visor/ui/controls';
+import { ARTIFACT_KIND_LABELS } from '@visor/shared/chats/artifacts';
+import type { ArtifactSummary } from '@visor/shared/chats/artifacts';
+import { Button } from '@visor/ui/controls/controls';
 import type * as React from 'react';
 import { createContext, use, useState } from 'react';
 

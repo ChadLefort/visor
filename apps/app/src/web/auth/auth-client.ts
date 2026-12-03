@@ -15,10 +15,10 @@ import {
   TwoFactorBackupCodesResponseSchema,
   TwoFactorDisabledSchema,
   TwoFactorSetupResponseSchema,
-} from '@visor/shared/auth';
-import type { SignInResponse, TwoFactorChallenge } from '@visor/shared/auth';
-import { OidcStatusSchema } from '@visor/shared/oidc';
-import type { OidcConfigInput } from '@visor/shared/oidc';
+} from '@visor/shared/auth/auth';
+import type { SignInResponse, TwoFactorChallenge } from '@visor/shared/auth/auth';
+import { OidcStatusSchema } from '@visor/shared/auth/oidc';
+import type { OidcConfigInput } from '@visor/shared/auth/oidc';
 import { OkSchema } from '@visor/shared/responses';
 import { post, request } from '@visor/ui/api';
 import * as z from 'zod/mini';

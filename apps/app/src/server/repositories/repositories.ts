@@ -1,7 +1,7 @@
 import { access, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { FoundRepository } from '@visor/shared/repositories';
+import type { FoundRepository } from '@visor/shared/projects/repositories';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { cliBuild, cliExecutable } from '~/server/cli/executable';

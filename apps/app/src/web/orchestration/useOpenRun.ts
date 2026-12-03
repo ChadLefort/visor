@@ -1,4 +1,4 @@
-import type { Run } from '@visor/shared/orchestration';
+import type { Run } from '@visor/shared/workflow/orchestration';
 
 import { switchInstance } from '~/web/instances/useInstances';
 import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';

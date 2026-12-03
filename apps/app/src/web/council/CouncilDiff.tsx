@@ -1,4 +1,4 @@
-import type { CouncilMember } from '@visor/shared/council';
+import type { CouncilMember } from '@visor/shared/agents/council';
 import type { FC } from 'react';
 
 import './assets/council.css';

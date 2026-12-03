@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
-import type { Run, Split, SplitLine } from '@visor/shared/orchestration';
+import type { Run, Split, SplitLine } from '@visor/shared/workflow/orchestration';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import type { StoredItem } from '~/server/workflow/documents';

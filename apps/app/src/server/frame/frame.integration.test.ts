@@ -20,20 +20,20 @@ import {
   FrameSettingsViewSchema,
   FrameSetupCreatedSchema,
   FrameSetupSchema,
-} from '@visor/shared/frame';
-import type { FrameToday } from '@visor/shared/frame';
-import { FrameAuthoritiesSchema } from '@visor/shared/frame-authorities';
-import { FRAME_ICON_NAMES } from '@visor/shared/frame-icon-names';
+} from '@visor/shared/frame/frame';
+import type { FrameToday } from '@visor/shared/frame/frame';
+import { FrameAuthoritiesSchema } from '@visor/shared/frame/frame-authorities';
+import { FRAME_ICON_NAMES } from '@visor/shared/frame/frame-icon-names';
 import {
   FRAME_APK_MAX_BYTES,
   FRAME_BUILD_HEADER,
   FRAME_SIGNER_HEADER,
   FRAME_UPDATE_EVENT,
-} from '@visor/shared/frame-update';
+} from '@visor/shared/frame/frame-update';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { encodePng } from '~/server/home-assistant/png.fixture';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';

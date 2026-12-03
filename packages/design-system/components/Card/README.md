@@ -1,6 +1,6 @@
 # Card
 
-Storybook: [`packages/ui/src/assets/styles/components.Card.stories.tsx`](../../../../packages/ui/src/assets/styles/components.Card.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/controls/components.Card.stories.tsx`](../../../../packages/ui/src/controls/components.Card.stories.tsx) (`bun run storybook`).
 
 A raised section: a flat `panel` surface with a faint border, holding one group of content.
 

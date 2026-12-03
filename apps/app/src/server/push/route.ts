@@ -12,7 +12,7 @@ import {
   PushDeviceRemoveSchema,
   PushDismissedSchema,
   PushPresenceSchema,
-} from '@visor/shared/push';
+} from '@visor/shared/notifications/push';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 

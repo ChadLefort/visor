@@ -8,7 +8,7 @@ import {
   mixHex,
   readablePalette,
 } from '@visor/shared/appearance/themes';
-import { PROJECT_COLORS } from '@visor/shared/projects';
+import { PROJECT_COLORS } from '@visor/shared/projects/projects';
 import type { Project, Ticket } from '@visor/shared/types';
 
 import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';

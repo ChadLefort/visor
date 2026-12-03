@@ -1,7 +1,7 @@
 import { open, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { bundleLayout } from '@visor/shared/desktop-runtime';
+import { bundleLayout } from '@visor/shared/build/desktop-runtime';
 
 import { recordedRuntime, recordRuntime, sha256, verifyRuntimeBytes } from './runtime-integrity';
 

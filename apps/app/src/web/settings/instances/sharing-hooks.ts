@@ -1,9 +1,9 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { SHORT_NAME } from '@visor/shared/network-names';
-import type { SharingView } from '@visor/shared/sharing';
+import { SHORT_NAME } from '@visor/shared/sharing/network-names';
+import type { SharingView } from '@visor/shared/sharing/sharing';
 import { call } from '@visor/ui/api';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
 
 import type { SharingApp } from '~/server/sharing/route';

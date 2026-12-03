@@ -1,5 +1,5 @@
-import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame';
-import { readingText } from '@visor/shared/frame-format';
+import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
+import { readingText } from '@visor/shared/frame/frame-format';
 
 import { lastedText, sinceText } from '../time/format';
 import type { IconName } from '../ui/Icon';

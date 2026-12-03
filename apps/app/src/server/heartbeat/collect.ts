@@ -1,6 +1,6 @@
-import type { GithubPulls } from '@visor/shared/github';
-import { HEARTBEAT_SOURCES } from '@visor/shared/heartbeat';
-import type { HeartbeatSettings, HeartbeatSource } from '@visor/shared/heartbeat';
+import { HEARTBEAT_SOURCES } from '@visor/shared/crons/heartbeat';
+import type { HeartbeatSettings, HeartbeatSource } from '@visor/shared/crons/heartbeat';
+import type { GithubPulls } from '@visor/shared/github/github';
 import type { Ticket } from '@visor/shared/types';
 
 import { aroundToday } from '~/server/calendar/sources';

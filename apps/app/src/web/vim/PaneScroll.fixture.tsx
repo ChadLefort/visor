@@ -14,7 +14,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import { useState } from 'react';
 import type { CSSProperties } from 'react';

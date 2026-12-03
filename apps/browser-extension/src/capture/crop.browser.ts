@@ -1,6 +1,6 @@
-import { ExtensionPickSchema } from '@visor/shared/browser-extension';
-import type { BrowserPick } from '@visor/shared/browser-pick';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { ExtensionPickSchema } from '@visor/shared/browser/browser-extension';
+import type { BrowserPick } from '@visor/shared/browser/browser-pick';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod/mini';
 
 const ResultSchema = z.union([

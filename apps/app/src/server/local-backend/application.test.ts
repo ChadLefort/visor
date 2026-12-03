@@ -3,8 +3,8 @@ import { access, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { LINK_SYNC_PATH } from '@visor/shared/link';
-import { isApiPath } from '@visor/shared/web-shell';
+import { LINK_SYNC_PATH } from '@visor/shared/link/link';
+import { isApiPath } from '@visor/shared/navigation/web-shell';
 
 import { prepareDesktopProfile } from '~/desktop/profile';
 import { clientAssetResponse } from '~/lib/http/client-assets.server';

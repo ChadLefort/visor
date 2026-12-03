@@ -1,5 +1,5 @@
 import { useParams } from '@tanstack/react-router';
-import { Bone, ButtonBone, Lines, skeleton, TextBone, wave } from '@visor/ui/Skeleton';
+import { Bone, ButtonBone, Lines, skeleton, TextBone, wave } from '@visor/ui/feedback/Skeleton';
 import { ChevronDown } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 

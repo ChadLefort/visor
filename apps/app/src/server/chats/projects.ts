@@ -4,14 +4,14 @@ import { basename } from 'node:path';
 import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
-import { contains } from '@visor/shared/paths.node';
+import { contains } from '@visor/shared/profile/paths.node';
 import {
   defaultWorktreeFolder,
   EditProjectSchema,
   ProjectPathSchema,
   ProjectPathsSchema,
-} from '@visor/shared/projects';
-import type { EditProjectDto, ProjectMetadata } from '@visor/shared/projects';
+} from '@visor/shared/projects/projects';
+import type { EditProjectDto, ProjectMetadata } from '@visor/shared/projects/projects';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import type { Project, RefusedProject } from '@visor/shared/types';
 

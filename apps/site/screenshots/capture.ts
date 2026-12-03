@@ -1,9 +1,9 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { encodeExtensionCode } from '@visor/shared/browser-extension';
-import { DashboardSchema } from '@visor/shared/dashboard';
-import { chromeExecutable } from '@visor/testing/chrome';
+import { encodeExtensionCode } from '@visor/shared/browser/browser-extension';
+import { DashboardSchema } from '@visor/shared/home/dashboard';
+import { chromeExecutable } from '@visor/testing/browser/chrome';
 import { chromium } from 'playwright';
 import type { Browser, Page } from 'playwright';
 import sharp from 'sharp';

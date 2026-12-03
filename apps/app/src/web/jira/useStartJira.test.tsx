@@ -2,7 +2,7 @@ import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { eventually } from '@visor/testing/eventually.fixture';
-import { toastQueue, toastViews } from '@visor/ui/toast';
+import { toastQueue, toastViews } from '@visor/ui/toasts/toast';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { useStartJira } from './useStartJira';

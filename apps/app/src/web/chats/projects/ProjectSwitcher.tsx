@@ -1,5 +1,5 @@
 import type { Project } from '@visor/shared/types';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Check, ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';

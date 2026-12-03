@@ -2,8 +2,8 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { hostPlatform } from '@visor/shared/profile-files.node';
-import { PI_AGENT } from '@visor/shared/profile-layout';
+import { hostPlatform } from '@visor/shared/profile/profile-files.node';
+import { PI_AGENT } from '@visor/shared/profile/profile-layout';
 
 import type { BackupPlace } from './backups';
 

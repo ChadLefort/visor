@@ -1,6 +1,10 @@
-import { CALENDAR_COLORS, CALENDAR_ICONS } from '@visor/shared/calendar-sources';
-import type { CalendarColor, CalendarInfo, CalendarStyle } from '@visor/shared/calendar-sources';
-import { IconButton } from '@visor/ui/controls';
+import { CALENDAR_COLORS, CALENDAR_ICONS } from '@visor/shared/calendar/calendar-sources';
+import type {
+  CalendarColor,
+  CalendarInfo,
+  CalendarStyle,
+} from '@visor/shared/calendar/calendar-sources';
+import { IconButton } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
 import {
   Dialog,

@@ -19,21 +19,21 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '~/web/assets/styles/desktop-frame.css';
-import type { GithubPull } from '@visor/shared/github';
+import type { GithubPull } from '@visor/shared/github/github';
 
 import { parsePatch } from '~/web/diff/parse-patch';
 import { GitModal } from '~/web/git/GitWindow';
 import { PullFiles } from '~/web/github/PullFiles';
 import { useReviewDraft } from '~/web/shared/review/draft';
 import '~/web/github/assets/github.css';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 
 import { dashboard } from '~/web/local-tasks/test-fixtures';
 
 import { ExpandedNavigationProvider, ExpandedRail } from './ExpandedNavigation';
 import { Sidebar } from './Sidebar';
 import '~/web/terminal/assets/terminal.css';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 
 import { setVimMode } from '~/web/keys/vim-preference';
 import { setSidebarWidth, useSidebarWidth } from '~/web/preferences/sidebar-widths';

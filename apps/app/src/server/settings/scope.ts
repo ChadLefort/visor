@@ -1,5 +1,5 @@
 import { ownKey } from '@visor/shared/object-keys';
-import type { SettingId, SettingsValues } from '@visor/shared/settings';
+import type { SettingId, SettingsValues } from '@visor/shared/settings/settings';
 
 import { defaultSettings } from './settings';
 

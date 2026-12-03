@@ -1,6 +1,6 @@
-import type { GitAction, GitPreview } from '@visor/shared/git';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button } from '@visor/ui/controls';
+import type { GitAction, GitPreview } from '@visor/shared/git/git';
+import { Button } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import type { FC } from 'react';
 
 import { actionVerb, insteadOf } from './action-names';

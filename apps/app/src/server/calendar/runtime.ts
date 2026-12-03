@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { DEFAULT_REMINDER } from '@visor/shared/calendar';
+import { DEFAULT_REMINDER } from '@visor/shared/calendar/calendar';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { createCalendarActions } from '~/server/calendar/actions';

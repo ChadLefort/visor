@@ -1,4 +1,4 @@
-import { decodeExtensionCode, EXTENSION_LIMITS } from '@visor/shared/browser-extension';
+import { decodeExtensionCode, EXTENSION_LIMITS } from '@visor/shared/browser/browser-extension';
 
 import { logFailure } from '../log';
 import { permissionPattern } from '../origins';

@@ -1,4 +1,4 @@
-import { parseChord } from '@visor/shared/keybindings';
+import { parseChord } from '@visor/shared/navigation/keybindings';
 
 import { chordMatches, pressedChord } from './keymap';
 

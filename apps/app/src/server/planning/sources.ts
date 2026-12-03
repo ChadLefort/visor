@@ -1,6 +1,6 @@
-import { CALENDAR_EVENT_ID } from '@visor/shared/calendar';
-import { CronContextSchema } from '@visor/shared/crons';
-import { TODO_ID } from '@visor/shared/todo-list';
+import { CALENDAR_EVENT_ID } from '@visor/shared/calendar/calendar';
+import { CronContextSchema } from '@visor/shared/crons/crons';
+import { TODO_ID } from '@visor/shared/todos/todo-list';
 import * as z from 'zod/mini';
 
 export const PlanningSourcesSchema = z.pipe(

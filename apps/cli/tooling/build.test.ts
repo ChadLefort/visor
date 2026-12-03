@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-import { REACT_DEVELOPMENT } from '@visor/shared/production-build';
+import { REACT_DEVELOPMENT } from '@visor/shared/build/production-build';
 
 import {
   buildCli,

@@ -1,4 +1,4 @@
-import { ToggleIconButton } from '@visor/ui/controls';
+import { ToggleIconButton } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useRef } from 'react';
 import type { FC, ReactNode } from 'react';

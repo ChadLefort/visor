@@ -1,4 +1,4 @@
-import type { FrameForecast } from '@visor/shared/frame';
+import type { FrameForecast } from '@visor/shared/frame/frame';
 
 const HOLD_MS = 5 * 60_000;
 const WAIT_MS = 3000;

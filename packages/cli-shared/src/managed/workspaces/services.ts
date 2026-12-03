@@ -15,12 +15,12 @@ import {
   readProcessOwner,
 } from '@visor/cli-shared/utils/process-owner';
 import type { ProcessOwner as Owner } from '@visor/cli-shared/utils/process-owner';
-import type { ManagedRequest } from '@visor/shared/managed-protocol';
-import { ManagedEndpointSchema } from '@visor/shared/managed-services';
+import type { ManagedRequest } from '@visor/shared/cli/managed-protocol';
+import { ManagedEndpointSchema } from '@visor/shared/cli/managed-services';
 import type {
   ManagedEndpoint as Endpoint,
   ManagedPhone as PhoneEndpoint,
-} from '@visor/shared/managed-services';
+} from '@visor/shared/cli/managed-services';
 import { z } from 'zod';
 
 import { isContainer } from '../containers/container';

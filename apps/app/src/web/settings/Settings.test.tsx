@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { act, waitFor } from '@testing-library/react';
-import type { SettingsSnapshot } from '@visor/shared/settings';
+import type { SettingsSnapshot } from '@visor/shared/settings/settings';
 import { keysFor } from '@visor/ui/keys/keymap';
 
 import { openCommandPalette } from '~/web/commands/CommandPalette';

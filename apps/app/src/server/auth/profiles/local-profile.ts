@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { lstat, open } from 'node:fs/promises';
 
 import { isLoopbackHost } from '@visor/shared/network';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import { eq } from 'drizzle-orm';
 
 import { openOwnedStore } from '~/server/database/owned-store';

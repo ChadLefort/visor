@@ -1,7 +1,7 @@
-import type { GithubPull, GithubPullDetail } from '@visor/shared/github';
-import { pullStage, pullState } from '@visor/shared/github-stage';
-import { Button } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import type { GithubPull, GithubPullDetail } from '@visor/shared/github/github';
+import { pullStage, pullState } from '@visor/shared/github/github-stage';
+import { Button } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import {
   ChevronDown,
   GitPullRequest,

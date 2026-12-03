@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import type { AgentStatus, ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { conversationFolder } from '@visor/shared/code/file-mentions';
-import type { AgentStatus, ConversationSnapshot } from '@visor/shared/conversation';
 import type { ModelOption, Ticket } from '@visor/shared/types';
-import { copyText } from '@visor/ui/useCopy';
+import { copyText } from '@visor/ui/controls/useCopy';
 
 import { jiraKeyOf, pullOf } from '~/web/ci/link-targets';
 import { ticketLinksOptions } from '~/web/ci/queries';

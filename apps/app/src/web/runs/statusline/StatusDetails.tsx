@@ -1,4 +1,4 @@
-import type { AgentStatus } from '@visor/shared/conversation';
+import type { AgentStatus } from '@visor/shared/chats/conversation';
 import { ChevronDown, Coins, Gauge, Ruler } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';

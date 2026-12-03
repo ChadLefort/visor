@@ -3,8 +3,8 @@ import { expect, test } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
-import type { SettingsValues } from '@visor/shared/settings';
-import { toastViews } from '@visor/ui/toast';
+import type { SettingsValues } from '@visor/shared/settings/settings';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { SESSION_KEY } from '~/web/data/query-keys';
 import { SETTINGS_KEY } from '~/web/settings/data';

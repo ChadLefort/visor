@@ -1,7 +1,10 @@
-import type { CalendarEvent } from '@visor/shared/calendar';
-import type { GoogleCalendarEvent, HomeCalendarEvent } from '@visor/shared/calendar-sources';
-import type { Cron } from '@visor/shared/crons';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { CalendarEvent } from '@visor/shared/calendar/calendar';
+import type {
+  GoogleCalendarEvent,
+  HomeCalendarEvent,
+} from '@visor/shared/calendar/calendar-sources';
+import type { Cron } from '@visor/shared/crons/crons';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
 
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';

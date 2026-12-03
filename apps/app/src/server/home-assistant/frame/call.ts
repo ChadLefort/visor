@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-import type { FrameCallResult, FrameHomeCall } from '@visor/shared/frame';
+import type { FrameCallResult, FrameHomeCall } from '@visor/shared/frame/frame';
 import { RequestError } from '@visor/shared/responses';
 
 import type { HomeServiceCall } from '../client';

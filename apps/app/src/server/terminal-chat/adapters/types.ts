@@ -2,7 +2,7 @@ import type {
   TerminalChatAgentState,
   TerminalChatHarness,
   TerminalChatQuestion,
-} from '@visor/shared/terminal-chat';
+} from '@visor/shared/terminal/terminal-chat';
 import type { LiveTool, Message, ThinkingLevel } from '@visor/shared/types';
 
 import type { PendingLocalImage } from '../images';

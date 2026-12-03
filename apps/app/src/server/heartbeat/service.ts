@@ -1,4 +1,4 @@
-import type { HeartbeatInput, HeartbeatSettings } from '@visor/shared/heartbeat';
+import type { HeartbeatInput, HeartbeatSettings } from '@visor/shared/crons/heartbeat';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { AgentSettings } from '@visor/shared/types';
 

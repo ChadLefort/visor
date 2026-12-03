@@ -3,7 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { objectKeys } from '@visor/shared/object-keys';
 
-import { NEAR_FLOOR, SKIPPED } from './check-output';
+import { NEAR_FLOOR, SKIPPED } from './check/check-output';
 import { git } from './repo';
 
 const MARKER = 'Installed by tooling/git-hooks.ts';

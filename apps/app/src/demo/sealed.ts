@@ -8,7 +8,7 @@ import type {
 } from '@earendil-works/pi-durable/env';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 import { WorkflowControlError } from '@visor/shared/responses';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 
 import { createDesktopBrowsers, DESKTOP_ENDPOINT } from '~/server/browser/desktop';
 import { profilePaths } from '~/server/database/profile-paths';

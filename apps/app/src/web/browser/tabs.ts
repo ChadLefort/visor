@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { BrowserFrameInput } from '@visor/shared/conversation';
+import type { BrowserFrameInput } from '@visor/shared/chats/conversation';
 import { call } from '@visor/ui/api';
 import { createStore, useStore } from 'zustand';
 

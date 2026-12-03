@@ -1,4 +1,4 @@
-import { Bone } from '@visor/ui/Skeleton';
+import { Bone } from '@visor/ui/feedback/Skeleton';
 import { Fragment } from 'react';
 import type { FC } from 'react';
 

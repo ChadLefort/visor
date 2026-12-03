@@ -1,5 +1,5 @@
-import { CronContextSchema } from '@visor/shared/crons';
-import type { CronContext } from '@visor/shared/crons';
+import { CronContextSchema } from '@visor/shared/crons/crons';
+import type { CronContext } from '@visor/shared/crons/crons';
 import { parseRequest } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';

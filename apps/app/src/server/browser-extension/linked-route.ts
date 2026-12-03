@@ -2,12 +2,12 @@ import {
   LINK_EXTENSION_AUTHORIZE,
   LINK_EXTENSION_CAPTURE,
   LINK_EXTENSION_CONVERSATIONS,
-} from '@visor/shared/browser-extension';
+} from '@visor/shared/browser/browser-extension';
 import {
   LINK_EXTENSION_CONTROL_EXECUTE,
   LINK_EXTENSION_CONTROL_LIST,
-} from '@visor/shared/browser-extension-control';
-import { EXTENSION_LINK_OPERATIONS } from '@visor/shared/browser-extension-linked';
+} from '@visor/shared/browser/browser-extension-control';
+import { EXTENSION_LINK_OPERATIONS } from '@visor/shared/browser/browser-extension-linked';
 import { Hono } from 'hono';
 
 import { noQuery } from '~/lib/http/middleware.server';

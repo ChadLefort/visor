@@ -2,13 +2,13 @@ import { createHash } from 'node:crypto';
 
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { TaskId } from '@earendil-works/pi-durable';
-import { isFlaggedVerdict } from '@visor/shared/memory';
+import { isFlaggedVerdict } from '@visor/shared/agents/memory';
 import type {
   MemoryEntry,
   MemoryReviewRun,
   MemoryReviewSettings,
   MemoryVerdict,
-} from '@visor/shared/memory';
+} from '@visor/shared/agents/memory';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';

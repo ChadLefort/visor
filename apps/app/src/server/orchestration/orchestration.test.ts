@@ -7,10 +7,10 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { JsonObject, TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { AgentDoc, MemoryStorage } from '@earendil-works/pi-durable';
-import type { Split } from '@visor/shared/orchestration';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import { needsOwner } from '@visor/shared/types';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import type { Split } from '@visor/shared/workflow/orchestration';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';

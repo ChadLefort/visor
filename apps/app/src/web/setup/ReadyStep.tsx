@@ -1,5 +1,5 @@
 import { DEFAULT_APPEARANCE, resolveTheme } from '@visor/shared/appearance/themes';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 

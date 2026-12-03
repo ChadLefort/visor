@@ -2,8 +2,8 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
-import type { JiraBoard } from '@visor/shared/jira-panel';
-import { toastViews } from '@visor/ui/toast';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { DEMO_JIRA_SITE } from '~/demo/integrations';
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';

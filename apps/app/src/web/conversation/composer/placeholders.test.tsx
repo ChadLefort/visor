@@ -2,7 +2,7 @@
 import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test';
 
 import { render } from '@testing-library/react';
-import { GREETINGS } from '@visor/shared/greeting';
+import { GREETINGS } from '@visor/shared/home/greeting';
 import type { FC } from 'react';
 
 import { useNewChatPlaceholder, useReplyPlaceholder } from './placeholders';

@@ -9,7 +9,7 @@ import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 
 import { createCalendarActions } from '~/server/calendar/actions';
 import { CALENDAR_OWNER, calendarDraft } from '~/server/calendar/calendar.fixture';

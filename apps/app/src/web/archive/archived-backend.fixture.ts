@@ -1,4 +1,4 @@
-import { ARCHIVED_PAGE, matchesConversation } from '@visor/shared/archive';
+import { ARCHIVED_PAGE, matchesConversation } from '@visor/shared/chats/archive';
 import { isChat } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 

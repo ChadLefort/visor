@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { screen, within } from '@testing-library/react';
-import type { GithubJob } from '@visor/shared/github';
+import type { GithubJob } from '@visor/shared/github/github';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 

@@ -1,4 +1,4 @@
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 import { phonePage } from './phone-page';
 

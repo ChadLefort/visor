@@ -1,4 +1,4 @@
-import type { FrameInstance } from '@visor/shared/frame';
+import type { FrameInstance } from '@visor/shared/frame/frame';
 
 import { Icon } from '../ui/Icon';
 

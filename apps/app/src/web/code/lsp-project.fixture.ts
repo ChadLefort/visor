@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import type { Page } from '@playwright/test';
-import { SSE_EVENTS } from '@visor/shared/transport';
+import { SSE_EVENTS } from '@visor/shared/streams/transport';
 
 import type { StreamHooks } from '~/lib/http/response.server';
 import { mountRoutes } from '~/lib/http/routes.fixture';

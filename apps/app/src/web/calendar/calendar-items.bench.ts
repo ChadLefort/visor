@@ -1,6 +1,9 @@
 import { parseDate } from '@internationalized/date';
-import type { CalendarEvent } from '@visor/shared/calendar';
-import type { GoogleCalendarEvent, HomeCalendarEvent } from '@visor/shared/calendar-sources';
+import type { CalendarEvent } from '@visor/shared/calendar/calendar';
+import type {
+  GoogleCalendarEvent,
+  HomeCalendarEvent,
+} from '@visor/shared/calendar/calendar-sources';
 
 import { calendarItems } from './calendar-items';
 

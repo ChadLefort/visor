@@ -3,7 +3,7 @@ import {
   CombineRunsSchema,
   EditSplitSchema,
   MoveRunSchema,
-} from '@visor/shared/orchestration';
+} from '@visor/shared/workflow/orchestration';
 import { Hono } from 'hono';
 import * as z from 'zod';
 

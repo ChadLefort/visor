@@ -1,6 +1,6 @@
 import { defineDoc } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import type { FeatureContext } from '~/server/runtime/feature-context';

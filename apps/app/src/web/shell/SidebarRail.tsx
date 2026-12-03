@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { FILE_TREE_ID, toggleFileTree, useFileTreeOpen } from '@visor/editor/browser/file-tree';
-import { railGroups, VIEWS } from '@visor/shared/views';
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { MascotMark } from '@visor/ui/MascotMark';
+import { railGroups, VIEWS } from '@visor/shared/navigation/views';
+import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { PanelLeft, Settings } from 'lucide-react';
 import { Fragment } from 'react';

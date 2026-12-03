@@ -1,4 +1,4 @@
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ReactFlow, ReactFlowProvider, useReactFlow } from '@xyflow/react';
 import type {
   AriaLabelConfig,

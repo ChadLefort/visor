@@ -1,4 +1,4 @@
-import { PushSettingsViewSchema } from '@visor/shared/push';
+import { PushSettingsViewSchema } from '@visor/shared/notifications/push';
 import { call, post } from '@visor/ui/api';
 import { hc } from 'hono/client';
 

@@ -1,5 +1,9 @@
-import { BackendActionSchema, BackendStatusSchema, LINK_BACKEND_PATH } from '@visor/shared/link';
-import type { BackendStatus, LinkedBackend } from '@visor/shared/link';
+import {
+  BackendActionSchema,
+  BackendStatusSchema,
+  LINK_BACKEND_PATH,
+} from '@visor/shared/link/link';
+import type { BackendStatus, LinkedBackend } from '@visor/shared/link/link';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
 import { call } from './trade';

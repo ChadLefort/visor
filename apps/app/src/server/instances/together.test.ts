@@ -5,9 +5,9 @@ import { mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { LINK_CHAT_PATH, LINK_REPORT_PATH } from '@visor/shared/link';
-import type { NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
-import { VISOR_SERVICE } from '@visor/shared/network-names';
+import { LINK_CHAT_PATH, LINK_REPORT_PATH } from '@visor/shared/link/link';
+import type { NeedDismissalInput } from '@visor/shared/needs-you/needs-you-dismissals';
+import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 import { Hono } from 'hono';
 
 import { failure } from '~/lib/http/middleware.server';

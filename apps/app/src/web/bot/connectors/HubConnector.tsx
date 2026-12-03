@@ -1,4 +1,4 @@
-import { Button, Input } from '@visor/ui/controls';
+import { Button, Input } from '@visor/ui/controls/controls';
 import type { FC, ReactNode } from 'react';
 import { Label, Text, TextField } from 'react-aria-components';
 

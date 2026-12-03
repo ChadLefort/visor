@@ -1,6 +1,6 @@
-import { Button } from '@visor/ui/controls';
-import { InstanceBadge } from '@visor/ui/InstanceBadge';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { Button } from '@visor/ui/controls/controls';
+import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronsUpDown } from 'lucide-react';
 import type { FC } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';

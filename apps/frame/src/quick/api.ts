@@ -1,5 +1,5 @@
-import { framePath, FramePhotoChoicesSchema } from '@visor/shared/frame';
-import type { FrameBrightness, FramePhotoChoice } from '@visor/shared/frame';
+import { framePath, FramePhotoChoicesSchema } from '@visor/shared/frame/frame';
+import type { FrameBrightness, FramePhotoChoice } from '@visor/shared/frame/frame';
 
 import { FrameRequestError, post, request } from '../data/api';
 import { showNotice, store as frameStore } from '../data/store';

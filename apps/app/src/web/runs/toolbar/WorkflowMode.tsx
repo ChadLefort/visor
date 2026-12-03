@@ -1,6 +1,6 @@
 import type { Ticket } from '@visor/shared/types';
-import { IconButton } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { IconButton } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Hand, Zap } from 'lucide-react';
 import type { FC } from 'react';
 import { Header, Menu, MenuItem, MenuSection, MenuTrigger, Text } from 'react-aria-components';

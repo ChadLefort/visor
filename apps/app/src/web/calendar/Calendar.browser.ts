@@ -1,7 +1,12 @@
 // What the calendar does is in Calendar.test.tsx; this is its layout, phone widths, native focus and
 // selection, what survives a reload, CodeMirror's prompt and Vim.
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, sheetSettled, test as base } from '@visor/testing/browser.fixture';
+import {
+  expect,
+  fakeBackend,
+  sheetSettled,
+  test as base,
+} from '@visor/testing/browser/browser.fixture';
 import { z } from 'zod';
 
 import { calendarBackend, HOME_CALENDAR } from './calendar-backend.fixture';

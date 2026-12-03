@@ -1,7 +1,7 @@
 import type { Ticket, TicketStatus } from '@visor/shared/types';
-import { ProviderIcon } from '@visor/ui/BrandIcons';
+import { StatusIcon } from '@visor/ui/feedback/ui';
+import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { useWorkingPet } from '@visor/ui/pets/useWorkingPet';
-import { StatusIcon } from '@visor/ui/ui';
 import type { FC } from 'react';
 
 type RowMarksProps = {

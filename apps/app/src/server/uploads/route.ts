@@ -1,6 +1,6 @@
 import { basename } from 'node:path';
 
-import { UPLOAD_ID, UploadQuerySchema } from '@visor/shared/uploads';
+import { UPLOAD_ID, UploadQuerySchema } from '@visor/shared/composer/uploads';
 import { Hono } from 'hono';
 import * as z from 'zod';
 

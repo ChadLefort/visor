@@ -1,4 +1,4 @@
-import { repositoryName } from '@visor/shared/project-groups';
+import { repositoryName } from '@visor/shared/projects/project-groups';
 import type { Project } from '@visor/shared/types';
 
 import { useDashboardPart } from '~/web/data/dashboard';

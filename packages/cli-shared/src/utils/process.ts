@@ -1,4 +1,4 @@
-import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
+import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import type { PortRange } from '@visor/shared/network';
 
 import type { RunningProcess } from '../types/common';

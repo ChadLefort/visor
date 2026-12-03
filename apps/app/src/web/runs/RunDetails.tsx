@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { chatTickets } from '@visor/shared/chats';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { repositoryName } from '@visor/shared/project-groups';
+import { chatTickets } from '@visor/shared/chats/chats';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { repositoryName } from '@visor/shared/projects/project-groups';
 import {
   hasPlanningStep,
   hasStages,
@@ -12,9 +12,9 @@ import {
   supportsRepository,
 } from '@visor/shared/types';
 import type { PullRequest, Ticket } from '@visor/shared/types';
-import { GithubIcon } from '@visor/ui/BrandIcons';
-import { Button, CopyButton } from '@visor/ui/controls';
+import { Button, CopyButton } from '@visor/ui/controls/controls';
 import { displayTime } from '@visor/ui/display-time';
+import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import {
   Check,

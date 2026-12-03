@@ -3,9 +3,9 @@ import { basename, dirname, join } from 'node:path';
 
 import * as z from 'zod';
 
-import { AppManifestSchema } from '../../../packages/shared/src/app-manifest';
+import { AppManifestSchema } from '../../../packages/shared/src/build/app-manifest';
 // Hutch's config bundler cannot resolve workspace package aliases.
-import { DESKTOP_RUNTIME } from '../../../packages/shared/src/desktop-runtime';
+import { DESKTOP_RUNTIME } from '../../../packages/shared/src/build/desktop-runtime';
 import { RESOURCE_PACKAGES } from '../src/build/server-externals';
 import release from './release.json';
 import { STAGED } from './stage-layout';

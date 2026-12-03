@@ -1,11 +1,15 @@
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
-import { CompletionViewSchema } from '@visor/shared/completion-views';
-import type { CompletionView } from '@visor/shared/completion-views';
-import type { NeedDismissal } from '@visor/shared/needs-you-dismissals';
+import { CompletionViewSchema } from '@visor/shared/home/completion-views';
+import type { CompletionView } from '@visor/shared/home/completion-views';
+import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
+import {
+  activeSnooze,
+  conversationSnooze,
+  parseSnoozeRequest,
+} from '@visor/shared/notifications/snooze';
+import type { ConversationSnooze, SnoozeRequest } from '@visor/shared/notifications/snooze';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
-import { activeSnooze, conversationSnooze, parseSnoozeRequest } from '@visor/shared/snooze';
-import type { ConversationSnooze, SnoozeRequest } from '@visor/shared/snooze';
 import type { TicketState } from '@visor/shared/types';
 import * as z from 'zod';
 

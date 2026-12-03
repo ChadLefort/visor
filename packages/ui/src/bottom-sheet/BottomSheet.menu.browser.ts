@@ -1,4 +1,4 @@
-import { expect, sheetSettled, test } from '@visor/testing/browser.fixture';
+import { expect, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
 
 test.use({ viewport: { width: 390, height: 740 } });
 

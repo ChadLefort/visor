@@ -4,12 +4,12 @@ import { rootCertificates } from 'node:tls';
 
 import { getLogger } from '@logtape/logtape';
 import { BoundedBodyError, pumpBounded, readBoundedJson } from '@visor/shared/bounded-body';
-import type { FrameChat } from '@visor/shared/frame';
-import { LINK_SYNC_PATH, LINK_VERSION } from '@visor/shared/link';
-import type { LinkedItems, LinkMember } from '@visor/shared/link';
-import type { SharedNeeds } from '@visor/shared/linked-needs';
-import { isLocalHostname } from '@visor/shared/network-names';
+import type { FrameChat } from '@visor/shared/frame/frame';
+import { LINK_SYNC_PATH, LINK_VERSION } from '@visor/shared/link/link';
+import type { LinkedItems, LinkMember } from '@visor/shared/link/link';
+import type { SharedNeeds } from '@visor/shared/link/linked-needs';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { isLocalHostname } from '@visor/shared/sharing/network-names';
 import * as z from 'zod';
 
 import { MAX_PHOTO_BYTES } from '~/server/auth/owner-photo';

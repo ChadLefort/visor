@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test as base } from '@visor/testing/browser.fixture';
+import { expect, test as base } from '@visor/testing/browser/browser.fixture';
 
 const studioInstance = () => {
   const pages: string[] = [];

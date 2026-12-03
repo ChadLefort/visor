@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryKey } from '@tanstack/react-query';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { LoaderCircle, TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
 import { SwitchButton, SwitchField } from 'react-aria-components';

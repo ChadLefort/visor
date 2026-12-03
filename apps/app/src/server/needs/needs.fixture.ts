@@ -1,6 +1,6 @@
-import type { GithubPull, GithubPulls } from '@visor/shared/github';
-import type { JiraIssue } from '@visor/shared/jira-panel';
-import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
+import type { GithubPull, GithubPulls } from '@visor/shared/github/github';
+import type { JiraIssue } from '@visor/shared/jira/jira-panel';
+import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
 
 import { dashboard } from '~/server/frame/today.fixture';
 

@@ -4,23 +4,23 @@ import type { Stats } from 'node:fs';
 import { open, realpath, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { parseAppearance } from '@visor/shared/appearance/themes';
+import type { Appearance } from '@visor/shared/appearance/themes';
+import { readBoundedJson } from '@visor/shared/bounded-body';
+import { PaneSeenSchema } from '@visor/shared/browser/browser-pane-check';
+import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
+import { isMissing } from '@visor/shared/fs-errors';
+import { InstanceListSchema } from '@visor/shared/link/instances';
+import { ProviderUsageSnapshotSchema } from '@visor/shared/models/provider-usage';
+import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
+import { isLoopbackHost } from '@visor/shared/network';
 import {
   CreatedMcpClientSchema,
   CreateMcpClientSchema,
   McpClientNameSchema,
   McpClientsSchema,
-} from '@visor/shared/agent-mcp';
-import type { CreatedMcpClient, McpClient } from '@visor/shared/agent-mcp';
-import { parseAppearance } from '@visor/shared/appearance/themes';
-import type { Appearance } from '@visor/shared/appearance/themes';
-import { readBoundedJson } from '@visor/shared/bounded-body';
-import { PaneSeenSchema } from '@visor/shared/browser-pane-check';
-import type { PaneSeen } from '@visor/shared/browser-pane-check';
-import { isMissing } from '@visor/shared/fs-errors';
-import { InstanceListSchema } from '@visor/shared/instances';
-import { ProviderUsageSnapshotSchema } from '@visor/shared/models/provider-usage';
-import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
-import { isLoopbackHost } from '@visor/shared/network';
+} from '@visor/shared/tools/agent-mcp';
+import type { CreatedMcpClient, McpClient } from '@visor/shared/tools/agent-mcp';
 import * as z from 'zod';
 
 import type { TaggedInstanceList } from '~/server/settings/instance-list';

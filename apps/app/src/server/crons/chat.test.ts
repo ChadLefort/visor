@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test';
 
-import type { CronInput } from '@visor/shared/crons';
+import type { CronInput } from '@visor/shared/crons/crons';
 import type { Message } from '@visor/shared/types';
 
 import type { ChatTurn } from '~/server/chats/turn';

@@ -1,9 +1,9 @@
 import { useNavigate } from '@tanstack/react-router';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { paletteViews, viewById } from '@visor/shared/navigation/views';
+import type { View, ViewId } from '@visor/shared/navigation/views';
 import { isChat } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
-import { paletteViews, viewById } from '@visor/shared/views';
-import type { View, ViewId } from '@visor/shared/views';
 import { runCommand, useRegisteredCommands } from '@visor/ui/commands/registry';
 import { keyLabel, useKeybindings } from '@visor/ui/keys/keymap';
 import { FolderGit2, MessageSquare, Settings, SquarePen, Ticket as TicketIcon } from 'lucide-react';

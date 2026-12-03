@@ -1,8 +1,8 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation } from '@tanstack/react-query';
-import { Button } from '@visor/ui/controls';
-import { draftForm, onDraftSubmit } from '@visor/ui/form';
-import { toast } from '@visor/ui/toast';
+import { Button } from '@visor/ui/controls/controls';
+import { draftForm, onDraftSubmit } from '@visor/ui/forms/form';
+import { toast } from '@visor/ui/toasts/toast';
 import type { ComponentProps, FC } from 'react';
 import { Form } from 'react-aria-components';
 

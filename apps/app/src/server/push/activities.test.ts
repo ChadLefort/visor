@@ -1,8 +1,8 @@
 import { expect, it } from 'bun:test';
 
-import { LinkedNowSchema } from '@visor/shared/link';
-import { LIVE_ACTIVITY_LIMITS, LiveActivityContentSchema } from '@visor/shared/push';
-import type { LiveActivityContent } from '@visor/shared/push';
+import { LinkedNowSchema } from '@visor/shared/link/link';
+import { LIVE_ACTIVITY_LIMITS, LiveActivityContentSchema } from '@visor/shared/notifications/push';
+import type { LiveActivityContent } from '@visor/shared/notifications/push';
 import { TicketSchema } from '@visor/shared/types';
 import * as z from 'zod/mini';
 

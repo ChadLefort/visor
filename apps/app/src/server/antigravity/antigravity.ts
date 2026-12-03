@@ -4,7 +4,7 @@ import type { ConversationId, ToolExecutionApi } from '@earendil-works/pi-durabl
 import { createLiveSessions } from '@visor/antigravity/live';
 import { createTurnTool } from '@visor/antigravity/turn-tool';
 import type { TurnHost, TurnParts } from '@visor/antigravity/turn-tool';
-import { AGENT_MCP_PATH, AGENT_MCP_SERVER } from '@visor/shared/agent-mcp';
+import { AGENT_MCP_PATH, AGENT_MCP_SERVER } from '@visor/shared/tools/agent-mcp';
 
 import type { RunningTurn } from '~/server/mcp/gate';
 import type { McpTokens } from '~/server/mcp/tokens';

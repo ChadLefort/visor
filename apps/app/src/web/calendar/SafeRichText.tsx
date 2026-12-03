@@ -1,4 +1,4 @@
-import { Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { createElement, Fragment } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Link } from 'react-aria-components';

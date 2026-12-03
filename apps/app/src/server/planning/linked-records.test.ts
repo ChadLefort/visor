@@ -3,7 +3,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
-import type { CalendarEvent } from '@visor/shared/calendar';
+import type { CalendarEvent } from '@visor/shared/calendar/calendar';
 
 import { createCalendarActions } from '~/server/calendar/actions';
 import { calendarDraft } from '~/server/calendar/calendar.fixture';

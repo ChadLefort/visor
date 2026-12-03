@@ -1,7 +1,7 @@
-import type { Dashboard } from '@visor/shared/dashboard';
-import { FRAME_LIMITS } from '@visor/shared/frame';
-import type { FrameChat } from '@visor/shared/frame';
-import type { LinkMember } from '@visor/shared/link';
+import { FRAME_LIMITS } from '@visor/shared/frame/frame';
+import type { FrameChat } from '@visor/shared/frame/frame';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { LinkMember } from '@visor/shared/link/link';
 import { maskSecrets } from '@visor/shared/secret-text';
 import type { Message, Ticket } from '@visor/shared/types';
 

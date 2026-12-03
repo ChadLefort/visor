@@ -1,6 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import type { CalendarEvent, Reminder } from '@visor/shared/calendar';
-import { draftForm, draftProblem } from '@visor/ui/form';
+import type { CalendarEvent, Reminder } from '@visor/shared/calendar/calendar';
+import { draftForm, draftProblem } from '@visor/ui/forms/form';
 import { useState } from 'react';
 
 import { eventDraft, eventInput, googleInput } from './event-draft';

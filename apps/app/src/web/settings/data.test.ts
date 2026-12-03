@@ -1,6 +1,6 @@
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
-import { SettingsSnapshotSchema, SettingsValuesSchema } from '@visor/shared/settings';
+import { SettingsSnapshotSchema, SettingsValuesSchema } from '@visor/shared/settings/settings';
 import { ApiError } from '@visor/ui/api';
 import * as z from 'zod/mini';
 

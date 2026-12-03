@@ -1,4 +1,4 @@
-import { Modal } from '@visor/ui/controls';
+import { Modal } from '@visor/ui/controls/controls';
 import type { FC, ReactNode } from 'react';
 import { Dialog, ModalOverlay } from 'react-aria-components';
 

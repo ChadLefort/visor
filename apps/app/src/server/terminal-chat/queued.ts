@@ -1,4 +1,4 @@
-import type { TerminalChatQueued, TerminalChatSent } from '@visor/shared/terminal-chat';
+import type { TerminalChatQueued, TerminalChatSent } from '@visor/shared/terminal/terminal-chat';
 import type { Message } from '@visor/shared/types';
 
 type QueuedPane = {

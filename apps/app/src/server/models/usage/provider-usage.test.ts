@@ -3,8 +3,8 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { AgentStatusSchema } from '@visor/shared/conversation';
-import type { AgentStatus } from '@visor/shared/conversation';
+import { AgentStatusSchema } from '@visor/shared/chats/conversation';
+import type { AgentStatus } from '@visor/shared/chats/conversation';
 import {
   PROVIDER_USAGE_LABELS,
   PROVIDER_USAGE_PROTOCOL_VERSION,

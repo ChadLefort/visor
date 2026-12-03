@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import { boardStage, boardStatusNames, JIRA_END_STAGES } from '@visor/shared/jira-panel';
-import type { JiraBoard, JiraIssue, JiraStage } from '@visor/shared/jira-panel';
-import type { NeedsYouItem } from '@visor/shared/needs-you';
-import type { WorkStage } from '@visor/shared/work-stage';
+import type { WorkStage } from '@visor/shared/github/work-stage';
+import { boardStage, boardStatusNames, JIRA_END_STAGES } from '@visor/shared/jira/jira-panel';
+import type { JiraBoard, JiraIssue, JiraStage } from '@visor/shared/jira/jira-panel';
+import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { SquareKanban } from 'lucide-react';
 import type { FC } from 'react';

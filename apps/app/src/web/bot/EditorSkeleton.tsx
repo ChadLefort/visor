@@ -1,4 +1,4 @@
-import { Lines } from '@visor/ui/Skeleton';
+import { Lines } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
 
 import { EditorBarBones } from '~/web/shared/markdown-editor/EditorBones';

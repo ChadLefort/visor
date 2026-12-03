@@ -1,10 +1,10 @@
-import { memberTitle } from '@visor/shared/council';
-import type { CouncilMember, CouncilRun } from '@visor/shared/council';
-import type { StageAgentProgress } from '@visor/shared/stage-agents';
+import { memberTitle } from '@visor/shared/agents/council';
+import type { CouncilMember, CouncilRun } from '@visor/shared/agents/council';
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { TicketStage } from '@visor/shared/types';
-import { Button, IconButton } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
-import { toast } from '@visor/ui/toast';
+import { Button, IconButton } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
+import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Check, ChevronRight, CircleDashed, Ellipsis, LoaderCircle, Square, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';

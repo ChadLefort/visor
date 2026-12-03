@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-import { FRAME_PAGE_PATH } from '@visor/shared/frame';
+import { FRAME_PAGE_PATH } from '@visor/shared/frame/frame';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';

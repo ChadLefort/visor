@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import type { PaneSeen } from '@visor/shared/browser-pane-check';
+import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
 
 import { createPaneChecks } from './check';
 import { MAC, PARTITION } from './link.fixture';

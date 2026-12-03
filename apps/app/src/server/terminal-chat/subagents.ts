@@ -1,5 +1,8 @@
-import type { RexStatus } from '@visor/shared/rex';
-import type { TerminalChatAgent, TerminalChatAgentState } from '@visor/shared/terminal-chat';
+import type { RexStatus } from '@visor/shared/rex/rex';
+import type {
+  TerminalChatAgent,
+  TerminalChatAgentState,
+} from '@visor/shared/terminal/terminal-chat';
 
 import type { TranscriptAdapter, TranscriptCandidate, TranscriptSubagent } from './adapters/types';
 

@@ -1,5 +1,5 @@
-import { definition, keyActions, parseSequence } from '@visor/shared/keybindings';
-import type { KeyAction } from '@visor/shared/keybindings';
+import { definition, keyActions, parseSequence } from '@visor/shared/navigation/keybindings';
+import type { KeyAction } from '@visor/shared/navigation/keybindings';
 import { available } from '@visor/ui/commands/registry';
 import type { Command } from '@visor/ui/commands/registry';
 import {

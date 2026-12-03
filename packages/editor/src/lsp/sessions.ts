@@ -2,7 +2,7 @@ import type { LSPClientConfig, Transport } from '@codemirror/lsp-client';
 import { LSP_REQUEST_TIMEOUT_MS, providerOf } from '@visor/shared/code/lsp-providers';
 import { editorApiPath } from '@visor/shared/code/paths';
 import { OkSchema } from '@visor/shared/responses';
-import { SSE_EVENTS } from '@visor/shared/transport';
+import { SSE_EVENTS } from '@visor/shared/streams/transport';
 import { ApiError, request } from '@visor/ui/api';
 
 import { RpcMessageSchema, SessionClient } from './session-client';

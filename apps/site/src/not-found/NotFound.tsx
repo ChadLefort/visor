@@ -1,4 +1,4 @@
-import { MascotMark } from '@visor/ui/MascotMark';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { useRef } from 'react';
 import { Link } from 'react-aria-components';
 

@@ -1,7 +1,7 @@
 import { cp, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
+import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 
 import { FRAME_PAGE_ROOT } from '~/server/frame/page-root';
 

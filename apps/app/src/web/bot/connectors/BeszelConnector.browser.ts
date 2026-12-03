@@ -1,4 +1,4 @@
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import { Hono } from 'hono';
 
 import { createDemoBeszel, DEMO_BESZEL } from '~/demo/beszel';

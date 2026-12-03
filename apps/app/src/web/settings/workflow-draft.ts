@@ -1,4 +1,4 @@
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import {
   DEFAULT_WORKFLOW,
   DEFAULT_WORKFLOW_ID,
@@ -11,14 +11,14 @@ import {
   stageLanes,
   WorkflowConfigSchema,
   WorkflowsSchema,
-} from '@visor/shared/workflow-config';
+} from '@visor/shared/workflow/workflow-config';
 import type {
   NamedWorkflow,
   StageLane,
   WorkflowConfig,
   WorkflowSettings,
   WorkflowStage,
-} from '@visor/shared/workflow-config';
+} from '@visor/shared/workflow/workflow-config';
 import * as z from 'zod/mini';
 
 import { withHiddenLane } from './stage-lanes';

@@ -1,7 +1,7 @@
-import { JIRA_MAPPINGS } from '@visor/shared/jira-panel';
-import type { JiraMapping } from '@visor/shared/jira-panel';
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { JIRA_MAPPINGS } from '@visor/shared/jira/jira-panel';
+import type { JiraMapping } from '@visor/shared/jira/jira-panel';
+import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Check, GripVertical, MoreHorizontal } from 'lucide-react';
 import { useId } from 'react';

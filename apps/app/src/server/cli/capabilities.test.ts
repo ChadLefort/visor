@@ -3,7 +3,7 @@ import { mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { CLI_CAPABILITIES_VERSION } from '@visor/shared/cli-capabilities';
+import { CLI_CAPABILITIES_VERSION } from '@visor/shared/cli/cli-capabilities';
 
 import { capabilitiesProbe, createCliCapabilities } from './capabilities';
 

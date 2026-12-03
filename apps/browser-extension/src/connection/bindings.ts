@@ -1,5 +1,5 @@
 import { DEFAULT_APPEARANCE, resolveTheme } from '@visor/shared/appearance/themes';
-import { captureOrigin } from '@visor/shared/browser-extension';
+import { captureOrigin } from '@visor/shared/browser/browser-extension';
 import * as z from 'zod/mini';
 
 import { cancelPicker } from '../capture/picker';

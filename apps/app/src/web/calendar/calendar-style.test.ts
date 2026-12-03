@@ -6,8 +6,8 @@ import {
   readableColor,
   readablePalette,
 } from '@visor/shared/appearance/themes';
-import { CALENDAR_COLORS, hashedColor } from '@visor/shared/calendar-sources';
-import type { CalendarColor } from '@visor/shared/calendar-sources';
+import { CALENDAR_COLORS, hashedColor } from '@visor/shared/calendar/calendar-sources';
+import type { CalendarColor } from '@visor/shared/calendar/calendar-sources';
 
 import { calendarLook, colorValue, inferredIcon } from './calendar-style';
 

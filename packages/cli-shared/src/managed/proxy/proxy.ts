@@ -6,13 +6,13 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import { HELD_LOCK, SHARED_LOCK_RETRIES, writeJsonFile } from '@visor/cli-shared/utils/json-file';
-import { isMissing } from '@visor/shared/fs-errors';
 import {
   PROXY_DASHBOARD_HOST,
   PROXY_ROUTE_KEY_LENGTH,
   proxyRouteName,
-} from '@visor/shared/managed-services';
-import type { ManagedEndpoint as Endpoint } from '@visor/shared/managed-services';
+} from '@visor/shared/cli/managed-services';
+import type { ManagedEndpoint as Endpoint } from '@visor/shared/cli/managed-services';
+import { isMissing } from '@visor/shared/fs-errors';
 import { JsonObjectSchema, ObjectOrEmptySchema } from '@visor/shared/wire';
 import { execa } from 'execa';
 import lockfile from 'proper-lockfile';

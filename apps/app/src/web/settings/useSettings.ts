@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import type { Session } from '@visor/shared/auth';
-import type { SettingsSnapshot } from '@visor/shared/settings';
+import type { Session } from '@visor/shared/auth/auth';
+import type { SettingsSnapshot } from '@visor/shared/settings/settings';
 
 import { SESSION_KEY } from '~/web/data/query-keys';
 import { updateDashboard } from '~/web/data/update-dashboard';

@@ -1,7 +1,7 @@
 // Stays in Chrome, but for the desktop folder picker: it proves phone sheets, anchored popovers'
 // geometry, native focus and an artifact page loading in its frame.
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
 
 import { dashboard } from '~/web/local-tasks/test-fixtures';
 

@@ -1,5 +1,5 @@
-import { ALL_PROJECTS_MEMORY } from '@visor/shared/memory';
-import type { MemorySummary } from '@visor/shared/memory';
+import { ALL_PROJECTS_MEMORY } from '@visor/shared/agents/memory';
+import type { MemorySummary } from '@visor/shared/agents/memory';
 import type { Project } from '@visor/shared/types';
 
 export type NamedMemory = Pick<MemorySummary, 'id' | 'kind' | 'name'>;

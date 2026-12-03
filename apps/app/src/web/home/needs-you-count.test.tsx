@@ -9,10 +9,10 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
-import { needsYouItems } from '@visor/shared/needs-you';
-import { needDismissal } from '@visor/shared/needs-you-dismissals';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
+import { needsYouItems } from '@visor/shared/needs-you/needs-you';
+import { needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { DevelopmentOverview } from '~/web/dashboard/WorkspaceStatus';

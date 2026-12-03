@@ -6,7 +6,7 @@ import {
   DEFAULT_APPLICATIONS,
   desktopPlatform,
   MAC_APP,
-} from '@visor/shared/desktop-runtime';
+} from '@visor/shared/build/desktop-runtime';
 import { isMissing } from '@visor/shared/fs-errors';
 import lockfile from 'proper-lockfile';
 

@@ -1,5 +1,5 @@
-import { GithubIcon, JiraIcon } from '@visor/ui/BrandIcons';
-import type { IconComponent } from '@visor/ui/BrandIcons';
+import { GithubIcon, JiraIcon } from '@visor/ui/marks/BrandIcons';
+import type { IconComponent } from '@visor/ui/marks/BrandIcons';
 import {
   AppWindow,
   ArchiveRestore,

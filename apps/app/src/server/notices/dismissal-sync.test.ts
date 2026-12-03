@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 
-import type { NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
+import type { NeedDismissalInput } from '@visor/shared/needs-you/needs-you-dismissals';
 
 import { random } from '~/server/todos/start-checks.fixture';
 

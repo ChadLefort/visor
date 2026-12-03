@@ -1,5 +1,5 @@
-import type { GitAction } from '@visor/shared/git';
-import { Button, Input } from '@visor/ui/controls';
+import type { GitAction } from '@visor/shared/git/git';
+import { Button, Input } from '@visor/ui/controls/controls';
 import { Cherry, Combine, FastForward, GitCompareArrows, GitMerge, Upload } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useRef, useState } from 'react';

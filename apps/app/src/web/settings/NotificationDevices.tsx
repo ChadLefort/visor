@@ -1,6 +1,6 @@
-import type { PushDeviceView } from '@visor/shared/push';
+import type { PushDeviceView } from '@visor/shared/notifications/push';
 import { relativeTime } from '@visor/ui/display-time';
-import { range, skeleton } from '@visor/ui/Skeleton';
+import { range, skeleton } from '@visor/ui/feedback/Skeleton';
 import { Trash2 } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';

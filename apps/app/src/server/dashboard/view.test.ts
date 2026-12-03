@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { PANE_LINK_PATH } from '@visor/shared/browser-pane-relay';
+import { PANE_LINK_PATH } from '@visor/shared/browser/browser-pane-relay';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';

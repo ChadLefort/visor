@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import type { GithubStack } from '@visor/shared/github';
+import type { GithubStack } from '@visor/shared/github/github';
 import { GitBranch } from 'lucide-react';
 import type { FC } from 'react';
 

@@ -5,7 +5,7 @@ import {
   fakeBackend,
   test,
   typeSequence,
-} from '@visor/testing/browser.fixture';
+} from '@visor/testing/browser/browser.fixture';
 
 const TEXTS: Record<string, string> = {
   'src/a.ts': 'const one = 1;\nconst two = 2;\nconst three = 3;\n',

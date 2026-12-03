@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import { EditProjectSchema } from '@visor/shared/projects';
-import type { EditProjectDto } from '@visor/shared/projects';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { EditProjectSchema } from '@visor/shared/projects/projects';
+import type { EditProjectDto } from '@visor/shared/projects/projects';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';

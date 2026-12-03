@@ -10,7 +10,7 @@ import type {
   GitOperation,
   GitPreview,
   GitTarget,
-} from '@visor/shared/git';
+} from '@visor/shared/git/git';
 import { RequestError } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';

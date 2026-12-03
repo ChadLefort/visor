@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Project, RefusedProject } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
-import { Button, Input } from '@visor/ui/controls';
+import { Button, Input } from '@visor/ui/controls/controls';
 import { hc } from 'hono/client';
 import { FolderGit2, FolderX, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';

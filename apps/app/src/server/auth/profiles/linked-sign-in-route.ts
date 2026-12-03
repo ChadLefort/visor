@@ -1,4 +1,4 @@
-import { isSafeNext } from '@visor/shared/link';
+import { isSafeNext } from '@visor/shared/link/link';
 
 import type { ProfileAuthentication } from '../service';
 

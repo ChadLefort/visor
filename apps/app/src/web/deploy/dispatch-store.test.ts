@@ -1,6 +1,6 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 
-import type { DeployEvent, DeployPlan, DeploySelection } from '@visor/shared/deploy';
+import type { DeployEvent, DeployPlan, DeploySelection } from '@visor/shared/cli/deploy';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { clearDispatch, dispatchState as read, LOST, startDispatch } from './dispatch-store';

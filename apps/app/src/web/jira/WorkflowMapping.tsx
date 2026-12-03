@@ -1,8 +1,8 @@
-import { boardWarnings } from '@visor/shared/jira-boards';
-import type { BoardWarning } from '@visor/shared/jira-boards';
-import { JIRA_END_STAGES } from '@visor/shared/jira-panel';
-import type { JiraBoard, JiraMapping } from '@visor/shared/jira-panel';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { boardWarnings } from '@visor/shared/jira/jira-boards';
+import type { BoardWarning } from '@visor/shared/jira/jira-boards';
+import { JIRA_END_STAGES } from '@visor/shared/jira/jira-panel';
+import type { JiraBoard, JiraMapping } from '@visor/shared/jira/jira-panel';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';

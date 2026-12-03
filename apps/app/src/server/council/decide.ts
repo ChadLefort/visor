@@ -1,7 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Task } from '@earendil-works/pi-durable';
-import { APPLY_SLOT } from '@visor/shared/council';
-import type { ApplyCouncil } from '@visor/shared/council';
+import { APPLY_SLOT } from '@visor/shared/agents/council';
+import type { ApplyCouncil } from '@visor/shared/agents/council';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { startBackgroundTask } from '~/server/runtime/harness';

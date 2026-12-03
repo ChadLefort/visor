@@ -4,7 +4,7 @@ import {
   DEFAULT_WORKFLOW,
   RESEARCH_ONLY_WORKFLOW,
   WorkflowConfigSchema,
-} from '@visor/shared/workflow-config';
+} from '@visor/shared/workflow/workflow-config';
 
 import { settingsFixture } from './fixtures.test-utils';
 import {

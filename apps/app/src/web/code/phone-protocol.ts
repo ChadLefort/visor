@@ -8,7 +8,7 @@ import {
   SEARCH_CODE,
 } from '@visor/editor/tab-commands';
 import { CodeCommentSchema } from '@visor/shared/code/comments';
-import type { GIT_SIDES } from '@visor/shared/git';
+import type { GIT_SIDES } from '@visor/shared/git/git';
 import { DiffScopeSchema, ResolvedCommentSchema } from '@visor/shared/types';
 import * as z from 'zod/mini';
 

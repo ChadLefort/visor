@@ -1,5 +1,5 @@
-import { PROXY_DASHBOARD_HOST, proxyRouteService } from '@visor/shared/managed-services';
-import { isVisorPage, VISOR_TITLE } from '@visor/shared/sites';
+import { PROXY_DASHBOARD_HOST, proxyRouteService } from '@visor/shared/cli/managed-services';
+import { isVisorPage, VISOR_TITLE } from '@visor/shared/sites/sites';
 import { decodeHTML, decodeHTMLAttribute } from 'entities';
 import * as z from 'zod/mini';
 

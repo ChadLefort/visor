@@ -1,8 +1,8 @@
 import { Link, useLocation, useRouter } from '@tanstack/react-router';
 import type { ErrorComponentProps } from '@tanstack/react-router';
-import { Button } from '@visor/ui/controls';
-import { Bone } from '@visor/ui/Skeleton';
-import { copyText } from '@visor/ui/useCopy';
+import { Button } from '@visor/ui/controls/controls';
+import { copyText } from '@visor/ui/controls/useCopy';
+import { Bone } from '@visor/ui/feedback/Skeleton';
 import { Compass, RotateCcw, TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
 

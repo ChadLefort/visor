@@ -1,5 +1,5 @@
-import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame';
-import type { CardSize } from '@visor/shared/frame-cards';
+import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
+import type { CardSize } from '@visor/shared/frame/frame-cards';
 
 import { runHomeCall } from '../data/actions';
 import { CardIcon, OwnerIcon } from '../ui/OwnerIcon';

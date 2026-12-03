@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { uniquePulls } from '@visor/shared/github';
-import type { GithubPull, GithubPulls, GithubRun } from '@visor/shared/github';
-import { GithubIcon } from '@visor/ui/BrandIcons';
-import { IconButton } from '@visor/ui/controls';
+import { uniquePulls } from '@visor/shared/github/github';
+import type { GithubPull, GithubPulls, GithubRun } from '@visor/shared/github/github';
+import { IconButton } from '@visor/ui/controls/controls';
 import { relativeTime } from '@visor/ui/display-time';
+import { Bone, TextBone } from '@visor/ui/feedback/Skeleton';
+import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { listOf, listValue } from '@visor/ui/search-params';
-import { Bone, TextBone } from '@visor/ui/Skeleton';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { BookMarked, Link2, RefreshCw } from 'lucide-react';
 import { useEffect } from 'react';

@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 import { lstat, mkdir, readdir, readlink, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { exists } from '@visor/shared/profile-files.node';
-import { backupsFolder } from '@visor/shared/profile-folders.node';
+import { exists } from '@visor/shared/profile/profile-files.node';
+import { backupsFolder } from '@visor/shared/profile/profile-folders.node';
 
 import {
   backupFolder,

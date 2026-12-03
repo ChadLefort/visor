@@ -1,8 +1,8 @@
 import { infiniteQueryOptions, useQueries, useQueryClient } from '@tanstack/react-query';
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { recentTodo, TODO_LOOKUP_MAX } from '@visor/shared/todo-list';
-import type { Todo, TodoPage } from '@visor/shared/todo-list';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { recentTodo, TODO_LOOKUP_MAX } from '@visor/shared/todos/todo-list';
+import type { Todo, TodoPage } from '@visor/shared/todos/todo-list';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { useEffect, useRef } from 'react';

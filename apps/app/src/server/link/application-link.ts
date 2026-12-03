@@ -1,6 +1,6 @@
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import { DEFAULT_WINDOW_LOOK, WindowLookSchema } from '@visor/shared/appearance/window-look';
-import type { LinkMember } from '@visor/shared/link';
+import type { LinkMember } from '@visor/shared/link/link';
 import { parseRequest } from '@visor/shared/responses';
 
 import { readWindowLook, writeWindowLook } from '~/desktop/window-look';

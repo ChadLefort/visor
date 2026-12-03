@@ -1,5 +1,5 @@
 import { runCommand } from '@visor/ui/commands/registry';
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton } from '@visor/ui/controls/controls';
 import { VimMode } from '@visor/ui/vim/VimMode';
 import { ListTree, MessageSquarePlus, SquareTerminal, X } from 'lucide-react';
 import type { FC } from 'react';

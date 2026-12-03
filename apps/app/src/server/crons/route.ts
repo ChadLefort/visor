@@ -1,4 +1,4 @@
-import { CRON_ID } from '@visor/shared/crons';
+import { CRON_ID } from '@visor/shared/crons/crons';
 import { Hono } from 'hono';
 import * as z from 'zod';
 

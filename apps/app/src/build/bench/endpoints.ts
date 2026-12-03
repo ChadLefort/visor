@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { refusingTools, testEnvironment } from '@visor/testing/isolation';
+import { refusingTools, testEnvironment } from '@visor/testing/isolation/isolation';
 import * as z from 'zod/mini';
 
 import { root } from './build';

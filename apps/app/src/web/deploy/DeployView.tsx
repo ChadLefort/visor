@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { cssVars } from '@visor/shared/css-vars';
+import { cssVars } from '@visor/shared/appearance/css-vars';
 import type {
   DeployAppKind,
   DeployDispatch,
@@ -9,13 +9,13 @@ import type {
   DeployResult,
   DeployRun,
   DeploySelection,
-} from '@visor/shared/deploy';
-import type { GithubRunDetail } from '@visor/shared/github';
+} from '@visor/shared/cli/deploy';
+import type { GithubRunDetail } from '@visor/shared/github/github';
 import { errorText } from '@visor/ui/api';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button, IconButton, Input } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { Button, IconButton, Input } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import {
   Check,
   ChevronDown,

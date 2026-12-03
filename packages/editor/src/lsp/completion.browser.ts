@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 // Completions ignore accepting for a moment after they open, so the page's clock runs that out.
 const COMPLETION_SETTLES_MS = 100;

@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { PlanningEventSchema, PlanningTodoSchema } from '@visor/shared/planning';
-import type { LinkedPlanning } from '@visor/shared/planning';
-import type { Todo } from '@visor/shared/todo-list';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { PlanningEventSchema, PlanningTodoSchema } from '@visor/shared/todos/planning';
+import type { LinkedPlanning } from '@visor/shared/todos/planning';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import * as z from 'zod/mini';
 
 import { CALENDAR_KEY, linkEventChat } from '~/web/calendar/hooks';

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 // Resolves once the page has drawn past the two frames the hook waits for a painted conversation,
 // and every request it started then has reached the fake backend.

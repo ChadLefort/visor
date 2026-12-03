@@ -1,6 +1,6 @@
-import { FRAME_IDLE_AFTER_DEFAULT } from '@visor/shared/frame';
-import type { FrameEntityCatalog, FrameSettingsView } from '@visor/shared/frame';
-import { centerOffset, tabCards } from '@visor/shared/frame-layout';
+import { FRAME_IDLE_AFTER_DEFAULT } from '@visor/shared/frame/frame';
+import type { FrameEntityCatalog, FrameSettingsView } from '@visor/shared/frame/frame';
+import { centerOffset, tabCards } from '@visor/shared/frame/frame-layout';
 import type { FC } from 'react';
 
 import { CardFace } from './CardFace';

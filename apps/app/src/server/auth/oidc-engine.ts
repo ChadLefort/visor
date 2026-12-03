@@ -5,13 +5,13 @@ import {
   MOBILE_SIGN_IN_ERROR_CODES,
   OIDC_CALLBACK_PATH,
   PkceCodeChallengeSchema,
-} from '@visor/shared/auth';
+} from '@visor/shared/auth/auth';
 import {
   isIssuerUrlAllowed,
   oidcDiscoveryUrl,
   oidcIssuerMatches,
   oidcPreset,
-} from '@visor/shared/oidc';
+} from '@visor/shared/auth/oidc';
 import { keepValid, reportOnce } from '@visor/shared/wire';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import {

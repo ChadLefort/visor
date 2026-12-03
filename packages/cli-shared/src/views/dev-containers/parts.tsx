@@ -10,7 +10,7 @@ import type { Failure } from '@visor/cli-shared/managed/containers/failure';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import type { ManagedEndpoint } from '@visor/shared/managed-services';
+import type { ManagedEndpoint } from '@visor/shared/cli/managed-services';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 

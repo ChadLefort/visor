@@ -2,9 +2,9 @@
 import { expect, test } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
-import type { LinkSync } from '@visor/shared/link';
+import type { LinkSync } from '@visor/shared/link/link';
 import { renderComponent } from '@visor/testing/render.fixture';
-import { toastViews } from '@visor/ui/toast';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { LinkSettings } from './LinkSettings';
 

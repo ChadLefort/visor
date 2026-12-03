@@ -4,7 +4,7 @@ import {
   ExtensionConversationsSchema,
   ExtensionInstancesSchema,
   ExtensionOriginSchema,
-} from '@visor/shared/browser-extension';
+} from '@visor/shared/browser/browser-extension';
 import * as z from 'zod/mini';
 
 import {

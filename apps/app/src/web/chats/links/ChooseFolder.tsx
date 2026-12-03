@@ -1,4 +1,4 @@
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import type { FC, RefObject } from 'react';
 
 import { FolderPathField } from './FolderPathField';

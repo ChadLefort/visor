@@ -1,9 +1,9 @@
 import { getLocalTimeZone, parseDateTime } from '@internationalized/date';
 import { useSelector } from '@tanstack/react-form';
-import { Button } from '@visor/ui/controls';
-import { DatePickerField } from '@visor/ui/DatePickerField';
-import { PropertyChip, PropertyChips } from '@visor/ui/PropertyChip';
-import { TimeZoneField } from '@visor/ui/TimeZoneField';
+import { Button } from '@visor/ui/controls/controls';
+import { PropertyChip, PropertyChips } from '@visor/ui/controls/PropertyChip';
+import { DatePickerField } from '@visor/ui/forms/DatePickerField';
+import { TimeZoneField } from '@visor/ui/forms/TimeZoneField';
 import { CalendarDays, Globe, Repeat2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';

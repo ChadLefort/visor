@@ -7,8 +7,8 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { AgentDoc } from '@earendil-works/pi-durable';
-import { ItemLinksSchema, NewChatSchema } from '@visor/shared/chats';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import { ItemLinksSchema, NewChatSchema } from '@visor/shared/chats/chats';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import type { GhCommand } from '~/server/github/commands';

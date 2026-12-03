@@ -1,12 +1,12 @@
 import { basename } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import type { ApnsCategory, PushNotice } from '@visor/shared/push';
-import { rexNoticePath, rexPaneKey } from '@visor/shared/rex';
-import type { RexStatus } from '@visor/shared/rex';
-import type { TerminalChatQuestion } from '@visor/shared/terminal-chat';
-import { TOOL_CATALOG } from '@visor/shared/tool-catalog';
-import type { ToolMetadata } from '@visor/shared/tool-catalog';
+import type { ApnsCategory, PushNotice } from '@visor/shared/notifications/push';
+import { rexNoticePath, rexPaneKey } from '@visor/shared/rex/rex';
+import type { RexStatus } from '@visor/shared/rex/rex';
+import type { TerminalChatQuestion } from '@visor/shared/terminal/terminal-chat';
+import { TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
+import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
 import type { LiveTool } from '@visor/shared/types';
 import { JsonObjectSchema } from '@visor/shared/wire';
 

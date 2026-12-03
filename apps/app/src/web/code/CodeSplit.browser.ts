@@ -4,7 +4,7 @@ import {
   rightClick,
   whichKey,
 } from '@visor/editor/testing/file-editor/file-editor-page.fixture.ts';
-import { expect, fakeBackend, test as base } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test as base } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod';
 
 import { drawn, ex, keys } from './code-editor-page.fixture';

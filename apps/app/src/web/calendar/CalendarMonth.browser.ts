@@ -1,7 +1,7 @@
 // In a real browser: how many chips a month cell shows depends on how tall the cell is.
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { calendarBackend } from './calendar-backend.fixture';
 

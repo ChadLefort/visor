@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { GIT_ROUTES } from '@visor/shared/git';
+import { GIT_ROUTES } from '@visor/shared/git/git';
 import type {
   GIT_SIDES,
   GitAction,
@@ -11,7 +11,7 @@ import type {
   GitGraphQuery,
   GitRefsPage,
   GitTarget,
-} from '@visor/shared/git';
+} from '@visor/shared/git/git';
 import { ApiError, request } from '@visor/ui/api';
 import type * as z from 'zod/mini';
 

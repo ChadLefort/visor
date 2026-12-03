@@ -1,4 +1,4 @@
-import { repositoryName } from '@visor/shared/project-groups';
+import { repositoryName } from '@visor/shared/projects/project-groups';
 import { Check, Folder, FolderOpen } from 'lucide-react';
 import type { FC } from 'react';
 import { Header, Menu, MenuItem, MenuSection, Text } from 'react-aria-components';

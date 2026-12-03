@@ -1,10 +1,10 @@
-import { DashboardSchema } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { INSTANCES_EVENT } from '@visor/shared/instances';
+import { DashboardSchema } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { INSTANCES_EVENT } from '@visor/shared/link/instances';
+import { viewById } from '@visor/shared/navigation/views';
+import { carriesItem, SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
+import { dashboardEventsPath, VIEW_STREAMS } from '@visor/shared/streams/transport';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
-import { dashboardEventsPath, VIEW_STREAMS } from '@visor/shared/transport';
-import { viewById } from '@visor/shared/views';
-import { carriesItem, SHELL_COMMANDS } from '@visor/shared/web-shell';
 import { useCommands } from '@visor/ui/commands/registry';
 import { RotateCcw, RotateCw } from 'lucide-react';
 import { useState } from 'react';

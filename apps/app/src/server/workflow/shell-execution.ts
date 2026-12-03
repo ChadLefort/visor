@@ -1,4 +1,4 @@
-import { singleQuote } from '@visor/shared/shell-quote';
+import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
 import { has, spells } from './command-options';
 import { gitScripts } from './git-command';

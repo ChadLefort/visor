@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
-import { PEM_MAX } from '@visor/shared/certificates';
-import { SHORT_NAME } from '@visor/shared/network-names';
+import { PEM_MAX } from '@visor/shared/sharing/certificates';
+import { SHORT_NAME } from '@visor/shared/sharing/network-names';
 import * as z from 'zod';
 
 import type { SecretRow } from '~/server/database/secret-rows';

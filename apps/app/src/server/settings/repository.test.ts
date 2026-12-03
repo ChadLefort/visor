@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 

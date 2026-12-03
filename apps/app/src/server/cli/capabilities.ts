@@ -1,5 +1,5 @@
-import { readCliCapabilities } from '@visor/shared/cli-capabilities';
-import type { CliCapabilities } from '@visor/shared/cli-capabilities';
+import { readCliCapabilities } from '@visor/shared/cli/cli-capabilities';
+import type { CliCapabilities } from '@visor/shared/cli/cli-capabilities';
 
 import { cliBuild, cliExecutable } from '~/server/cli/executable';
 import { capture } from '~/server/processes/capture';

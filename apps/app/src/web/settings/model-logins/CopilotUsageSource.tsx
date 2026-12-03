@@ -1,5 +1,5 @@
 import type { CopilotUsageSources } from '@visor/shared/models/provider-usage';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import { Building2, Check, User } from 'lucide-react';
 import type { FC } from 'react';
 import { Header, MenuItem, MenuSection, Text } from 'react-aria-components';

@@ -1,5 +1,5 @@
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { InstanceBadge } from '@visor/ui/InstanceBadge';
+import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { Globe } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FC } from 'react';

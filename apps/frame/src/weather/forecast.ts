@@ -1,4 +1,4 @@
-import type { FrameForecast } from '@visor/shared/frame';
+import type { FrameForecast } from '@visor/shared/frame/frame';
 
 import { clock, fromKey, localDateKey, shortWeekday } from '../time/format';
 import { degrees } from '../today/weather';

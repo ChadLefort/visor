@@ -1,7 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, TRUST_DEVICE_DAYS } from '@visor/shared/auth';
-import type { AuthenticationSource } from '@visor/shared/auth';
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  TRUST_DEVICE_DAYS,
+} from '@visor/shared/auth/auth';
+import type { AuthenticationSource } from '@visor/shared/auth/auth';
 import { APIError, createAuthEndpoint } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
 import { betterAuth } from 'better-auth/minimal';

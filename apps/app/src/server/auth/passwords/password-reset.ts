@@ -1,4 +1,4 @@
-import { PASSWORD_LENGTH, PasswordSchema } from '@visor/shared/auth';
+import { PASSWORD_LENGTH, PasswordSchema } from '@visor/shared/auth/auth';
 import { RequestError } from '@visor/shared/responses';
 import { hashPassword } from 'better-auth/crypto';
 

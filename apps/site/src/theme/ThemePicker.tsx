@@ -1,6 +1,6 @@
 import { BUILT_IN_THEMES, readablePalette } from '@visor/shared/appearance/themes';
 import type { Theme } from '@visor/shared/appearance/themes';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { AUTO_THEME, drawSiteTheme, followSiteTheme, siteTheme } from '@visor/ui/themes/site-theme';
 import { Check, ChevronDown, SunMoon } from 'lucide-react';
 import { useEffect } from 'react';

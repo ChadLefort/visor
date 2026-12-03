@@ -1,20 +1,20 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Tx } from '@earendil-works/pi-durable';
-import type { LinkedTodoProgress } from '@visor/shared/linked-todos';
+import type { LinkedTodoProgress } from '@visor/shared/link/linked-todos';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
-import { isGoing, MAX_STARTS, preferredWork } from '@visor/shared/todo-list';
-import type { Todo, TodoProgress, TodoWork } from '@visor/shared/todo-list';
-import type { TodoStartInput } from '@visor/shared/todo-requests';
+import { isGoing, MAX_STARTS, preferredWork } from '@visor/shared/todos/todo-list';
+import type { Todo, TodoProgress, TodoWork } from '@visor/shared/todos/todo-list';
+import type { TodoStartInput } from '@visor/shared/todos/todo-requests';
 import {
   todoConversationKeys,
   todoMessage,
   todoProgress,
   todoStartKind,
   todoStartRefusal,
-} from '@visor/shared/todo-start';
-import type { TodoStartKind } from '@visor/shared/todo-start';
+} from '@visor/shared/todos/todo-start';
+import type { TodoStartKind } from '@visor/shared/todos/todo-start';
 import type { AgentSettings, ModelChoice } from '@visor/shared/types';
-import { workflowChoices } from '@visor/shared/workflow-config';
+import { workflowChoices } from '@visor/shared/workflow/workflow-config';
 
 import { ownerOf } from '~/server/auth/owner';
 import type { OwnerPrincipal } from '~/server/auth/principal';

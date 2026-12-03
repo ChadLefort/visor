@@ -1,4 +1,4 @@
-import { FRAME_PAGE_PATH } from '@visor/shared/frame';
+import { FRAME_PAGE_PATH } from '@visor/shared/frame/frame';
 import { useEffect, useState } from 'react';
 
 import { tabView } from './active/view';

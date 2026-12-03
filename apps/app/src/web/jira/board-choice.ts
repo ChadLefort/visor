@@ -1,4 +1,4 @@
-import type { JiraBoard } from '@visor/shared/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import { PositiveIdSchema } from '@visor/shared/shown-text';
 import { latest, persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';

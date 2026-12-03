@@ -15,7 +15,7 @@ import {
   useRouterState,
 } from '@tanstack/react-router';
 import type { AnyRootRoute } from '@tanstack/react-router';
-import type { CliCapability } from '@visor/shared/cli-capabilities';
+import type { CliCapability } from '@visor/shared/cli/cli-capabilities';
 import { createRoot } from 'react-dom/client';
 
 import { dashboard } from '~/web/local-tasks/test-fixtures';

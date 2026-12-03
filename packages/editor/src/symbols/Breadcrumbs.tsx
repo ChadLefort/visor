@@ -1,4 +1,4 @@
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { ChevronRight } from 'lucide-react';
 import { Fragment, use } from 'react';
 import type { FC } from 'react';

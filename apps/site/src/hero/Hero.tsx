@@ -1,6 +1,6 @@
 import { TAGLINE } from '@visor/brand/wordmark';
-import { GithubIcon } from '@visor/ui/BrandIcons';
-import { MascotMark } from '@visor/ui/MascotMark';
+import { GithubIcon } from '@visor/ui/marks/BrandIcons';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { useRef } from 'react';
 import { Link } from 'react-aria-components';
 

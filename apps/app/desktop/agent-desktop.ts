@@ -1,7 +1,7 @@
 import { chmod, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
+import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 
 import { capture } from '../src/server/processes/capture';
 import { sha256 } from './runtime-integrity';

@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form';
-import type { ExtensionInstance, ExtensionReceiver } from '@visor/shared/browser-extension';
-import { Button } from '@visor/ui/controls';
-import { InstanceBadge } from '@visor/ui/InstanceBadge';
+import type { ExtensionInstance, ExtensionReceiver } from '@visor/shared/browser/browser-extension';
+import { Button } from '@visor/ui/controls/controls';
+import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ChevronsUpDown } from 'lucide-react';
 import type { FC } from 'react';
 import {

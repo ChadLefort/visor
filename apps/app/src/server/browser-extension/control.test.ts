@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'bun:test';
 
-import { CONTROL_LEASE_MS } from '@visor/shared/browser-extension-control';
+import { CONTROL_LEASE_MS } from '@visor/shared/browser/browser-extension-control';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createExtensionControl } from './control';

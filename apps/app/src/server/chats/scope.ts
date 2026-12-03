@@ -1,5 +1,5 @@
 import type { AgentChange, Extension } from '@earendil-works/pi-durable';
-import { toolInfo } from '@visor/shared/tool-catalog';
+import { toolInfo } from '@visor/shared/tools/tool-catalog';
 
 export type ChatScopes = { general: AgentChange; work: AgentChange; voice: AgentChange };
 

@@ -1,4 +1,4 @@
-import { DAY_NAMES } from '@visor/shared/cron-schedule';
+import { DAY_NAMES } from '@visor/shared/crons/cron-schedule';
 import type { FC } from 'react';
 import { CheckboxButton, CheckboxField, CheckboxGroup, Label } from 'react-aria-components';
 

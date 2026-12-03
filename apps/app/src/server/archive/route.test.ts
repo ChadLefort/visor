@@ -1,8 +1,8 @@
 import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
-import { ArchivedPageSchema } from '@visor/shared/archive';
-import type { ArchivedPage } from '@visor/shared/archive';
-import { DashboardSchema } from '@visor/shared/dashboard';
+import { ArchivedPageSchema } from '@visor/shared/chats/archive';
+import type { ArchivedPage } from '@visor/shared/chats/archive';
+import { DashboardSchema } from '@visor/shared/home/dashboard';
 
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { openCountedApplication, seedChats } from '~/server/work-count.fixture';

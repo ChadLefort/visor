@@ -4,7 +4,7 @@ import { Chart } from '@tanstack/charts/react';
 import { scaleLinear } from '@tanstack/charts/scales/linear';
 import { scaleUtc } from '@tanstack/charts/scales/time';
 import { tooltip } from '@tanstack/charts/tooltip';
-import { Bone } from '@visor/ui/Skeleton';
+import { Bone } from '@visor/ui/feedback/Skeleton';
 import { useId } from 'react';
 import type { FC } from 'react';
 

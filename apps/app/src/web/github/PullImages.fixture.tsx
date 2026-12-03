@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { GithubPullDetail } from '@visor/shared/github';
+import type { GithubPullDetail } from '@visor/shared/github/github';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -9,7 +9,7 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/components.css';
 import '~/web/panels/assets/panels.css';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 
 import { PullDescription } from './PullDescription';
 import { ThreadComments } from './PullFiles';

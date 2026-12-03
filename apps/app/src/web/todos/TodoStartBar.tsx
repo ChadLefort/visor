@@ -1,9 +1,9 @@
 import { useSelector } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
-import type { Todo, TodoStart } from '@visor/shared/todo-list';
-import { sameWords, todoStartKind } from '@visor/shared/todo-start';
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { InstanceName } from '@visor/ui/InstanceMark';
+import type { Todo, TodoStart } from '@visor/shared/todos/todo-list';
+import { sameWords, todoStartKind } from '@visor/shared/todos/todo-start';
+import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { InstanceName } from '@visor/ui/marks/InstanceMark';
 import { ChevronRight, MessageSquare } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

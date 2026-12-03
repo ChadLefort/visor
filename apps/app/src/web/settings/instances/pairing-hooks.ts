@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { PairingView } from '@visor/shared/link';
-import type { Nearby } from '@visor/shared/sharing';
+import type { PairingView } from '@visor/shared/link/link';
+import type { Nearby } from '@visor/shared/sharing/sharing';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 

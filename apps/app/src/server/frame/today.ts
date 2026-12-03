@@ -1,19 +1,24 @@
-import { isArchived } from '@visor/shared/archive';
-import { conversationsOf } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { FRAME_LIMITS } from '@visor/shared/frame';
-import type { FrameInstance, FrameNeed, FrameToday, FrameWeather } from '@visor/shared/frame';
-import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
-import type { LinkedNow, LinkMember } from '@visor/shared/link';
-import type { NeedsYouItem } from '@visor/shared/needs-you';
-import { calendarInput, dayOf, dayStart, todayEvents } from '@visor/shared/needs-you-calendar';
-import { isSnoozed } from '@visor/shared/notices';
-import { linkedPlace, remoteItems } from '@visor/shared/priority';
-import type { RemoteItem } from '@visor/shared/priority';
-import { signature } from '@visor/shared/signature';
+import { isArchived } from '@visor/shared/chats/archive';
+import { FRAME_LIMITS } from '@visor/shared/frame/frame';
+import type { FrameInstance, FrameNeed, FrameToday, FrameWeather } from '@visor/shared/frame/frame';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
+import type { LinkedNow, LinkMember } from '@visor/shared/link/link';
+import { sidebarLayout, viewOn } from '@visor/shared/navigation/views';
+import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
+import {
+  calendarInput,
+  dayOf,
+  dayStart,
+  todayEvents,
+} from '@visor/shared/needs-you/needs-you-calendar';
+import { linkedPlace, remoteItems } from '@visor/shared/needs-you/priority';
+import type { RemoteItem } from '@visor/shared/needs-you/priority';
+import { signature } from '@visor/shared/needs-you/signature';
+import { isSnoozed } from '@visor/shared/notifications/notices';
 import { isChat, needsOwner, stageNameOf } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
-import { sidebarLayout, viewOn } from '@visor/shared/views';
 
 import { clip } from '~/server/chats/text';
 import { badgeOf } from '~/server/frame/badge';

@@ -1,5 +1,5 @@
-import { sidebarLayout, viewOn, VIEWS, viewShown } from '@visor/shared/views';
-import type { View, ViewId } from '@visor/shared/views';
+import { sidebarLayout, viewOn, VIEWS, viewShown } from '@visor/shared/navigation/views';
+import type { View, ViewId } from '@visor/shared/navigation/views';
 import { useEffect } from 'react';
 
 import { useDashboardPart } from '~/web/data/dashboard';

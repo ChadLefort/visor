@@ -1,4 +1,4 @@
-import type { CouncilFile, CouncilLook } from '@visor/shared/council-files';
+import type { CouncilFile, CouncilLook } from '@visor/shared/agents/council-files';
 import { Users } from 'lucide-react';
 import type { FC } from 'react';
 

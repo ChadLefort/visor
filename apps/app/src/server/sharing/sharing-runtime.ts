@@ -1,6 +1,6 @@
 import { isAbsolute } from 'node:path';
 
-import { SHARING_STATES } from '@visor/shared/sharing';
+import { SHARING_STATES } from '@visor/shared/sharing/sharing';
 import * as z from 'zod';
 
 import { createSerial } from '~/server/runtime/serialize';

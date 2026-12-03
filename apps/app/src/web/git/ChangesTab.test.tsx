@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 
 import { screen } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { COLLECTION } from '@visor/ui/vim/dom';
 
 import { changesLayout } from './changes-layout';

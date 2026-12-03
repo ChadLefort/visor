@@ -1,4 +1,4 @@
-import type { KeyGroup, LeaderChain } from '@visor/shared/keybindings';
+import type { KeyGroup, LeaderChain } from '@visor/shared/navigation/keybindings';
 import {
   ArrowRightLeft,
   ArrowUpDown,

@@ -1,6 +1,6 @@
-import { ticketProjectKey } from '@visor/shared/jira-panel';
+import { ticketProjectKey } from '@visor/shared/jira/jira-panel';
 import { WorkflowControlError } from '@visor/shared/responses';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 
 export class NoTicketProject extends WorkflowControlError {
   constructor(projectKey: string) {

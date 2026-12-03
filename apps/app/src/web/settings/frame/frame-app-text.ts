@@ -1,4 +1,4 @@
-import type { FrameApp } from '@visor/shared/frame-update';
+import type { FrameApp } from '@visor/shared/frame/frame-update';
 
 import { shortDay } from './layout-editor';
 

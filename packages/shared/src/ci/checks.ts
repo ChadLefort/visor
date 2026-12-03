@@ -1,4 +1,4 @@
-import type { GithubCheckState } from '../github';
+import type { GithubCheckState } from '../github/github';
 
 export const CHECK_STATE = {
   failed: { label: 'Failed', runLabel: 'Failed', order: 0 },

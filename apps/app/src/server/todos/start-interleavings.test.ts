@@ -2,9 +2,9 @@
 // checked after every step. A failure names the seed and the steps that led to it.
 import { afterEach, expect, test } from 'bun:test';
 
-import { LINK_TODO_PATH } from '@visor/shared/link';
-import type { Todo } from '@visor/shared/todo-list';
-import type { TodoEdit } from '@visor/shared/todo-requests';
+import { LINK_TODO_PATH } from '@visor/shared/link/link';
+import type { Todo } from '@visor/shared/todos/todo-list';
+import type { TodoEdit } from '@visor/shared/todos/todo-requests';
 
 import { setArchived } from '~/server/archive/archive';
 import type { SyncRecord } from '~/server/link/record-store';

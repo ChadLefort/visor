@@ -1,6 +1,6 @@
-import { splitChanges } from '@visor/shared/snapshot-patch';
-import type { HeldValue, Stable } from '@visor/shared/snapshot-patch';
-import { SSE_EVENTS } from '@visor/shared/transport';
+import { splitChanges } from '@visor/shared/streams/snapshot-patch';
+import type { HeldValue, Stable } from '@visor/shared/streams/snapshot-patch';
+import { SSE_EVENTS } from '@visor/shared/streams/transport';
 import * as z from 'zod/mini';
 
 import { publicFailure } from '../public-error.server';
@@ -20,7 +20,7 @@ type StreamSource = {
   commits: () => number;
   /**
    * A large list in the value, like a conversation's messages. After the first whole value, `patch`
-   * events send only its new tail and the other keys that changed (`packages/shared/src/snapshot-patch.ts`).
+   * events send only its new tail and the other keys that changed (`packages/shared/src/streams/snapshot-patch.ts`).
    */
   split?: string;
   /** The split list's items never change once listed with an `id`, so each is serialized once. */

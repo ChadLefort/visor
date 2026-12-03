@@ -1,7 +1,11 @@
 import { createCipheriv, createHmac, hkdfSync, randomBytes } from 'node:crypto';
 
-import { APNS_ENVELOPE_MAX, PUSH_ENVELOPE, PUSH_RUN_MAC } from '@visor/shared/push';
-import type { ApnsAlertContent, ApnsClearedContent, LiveActivityContent } from '@visor/shared/push';
+import { APNS_ENVELOPE_MAX, PUSH_ENVELOPE, PUSH_RUN_MAC } from '@visor/shared/notifications/push';
+import type {
+  ApnsAlertContent,
+  ApnsClearedContent,
+  LiveActivityContent,
+} from '@visor/shared/notifications/push';
 
 import { clip } from '~/server/chats/text';
 

@@ -1,18 +1,18 @@
 import { createHash } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
-import { conversationsOf } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { Instance } from '@visor/shared/instances';
-import type { LinkedNow } from '@visor/shared/link';
-import type { HeldReminders } from '@visor/shared/needs-you-calendar';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { Instance } from '@visor/shared/link/instances';
+import type { LinkedNow } from '@visor/shared/link/link';
+import type { HeldReminders } from '@visor/shared/needs-you/needs-you-calendar';
 import {
   APNS_ALERT_LIFETIME_S,
   PUSH_RELAY_PATH,
   PushClearedSchema,
   RelayedNoticeSchema,
   ShownNoticeSchema,
-} from '@visor/shared/push';
+} from '@visor/shared/notifications/push';
 import type {
   ApnsActivity,
   ApnsActivityStart,
@@ -28,9 +28,9 @@ import type {
   PushPresence,
   PushSettingsView,
   ShownNotice,
-} from '@visor/shared/push';
+} from '@visor/shared/notifications/push';
 import { parseRequest, RequestError } from '@visor/shared/responses';
-import { isRexNoticePath } from '@visor/shared/rex';
+import { isRexNoticePath } from '@visor/shared/rex/rex';
 import { maskSecrets } from '@visor/shared/secret-text';
 
 import type { SecretRow } from '~/server/database/secret-rows';

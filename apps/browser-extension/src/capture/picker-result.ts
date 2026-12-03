@@ -1,4 +1,4 @@
-import { ExtensionPickSchema } from '@visor/shared/browser-extension';
+import { ExtensionPickSchema } from '@visor/shared/browser/browser-extension';
 import * as z from 'zod/mini';
 
 export const PickerResultSchema = z.strictObject({

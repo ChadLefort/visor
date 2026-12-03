@@ -1,5 +1,5 @@
-import { DEFAULT_REMINDER } from '@visor/shared/calendar';
-import type { Cron } from '@visor/shared/crons';
+import { DEFAULT_REMINDER } from '@visor/shared/calendar/calendar';
+import type { Cron } from '@visor/shared/crons/crons';
 import { lazy, Suspense, useState } from 'react';
 import type { FC } from 'react';
 

@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
-import type { JiraIssue } from '@visor/shared/jira-panel';
+import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import { useState } from 'react';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';

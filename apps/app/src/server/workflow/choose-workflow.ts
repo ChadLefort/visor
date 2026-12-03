@@ -1,14 +1,18 @@
 import { defineTool } from '@earendil-works/pi-durable';
 import { obj, str } from '@earendil-works/pi-schema';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { hasStages } from '@visor/shared/types';
 import {
   firstStage,
   storedWorkflowId,
   workflowChoices,
   workflowLookup,
-} from '@visor/shared/workflow-config';
-import type { WorkflowChoice, WorkflowOf, WorkflowSettings } from '@visor/shared/workflow-config';
+} from '@visor/shared/workflow/workflow-config';
+import type {
+  WorkflowChoice,
+  WorkflowOf,
+  WorkflowSettings,
+} from '@visor/shared/workflow/workflow-config';
 
 import type { ReadSettings } from '~/server/settings/repository';
 import { textOutput } from '~/server/tools/text-output';

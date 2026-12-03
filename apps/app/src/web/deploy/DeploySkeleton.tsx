@@ -1,4 +1,4 @@
-import { Bone, ButtonBone, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, ButtonBone, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import { ChevronDown, Rocket } from 'lucide-react';
 import type { FC } from 'react';
 

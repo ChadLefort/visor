@@ -1,8 +1,8 @@
 import { copyFile, lstat, mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { BUILD_COMMIT, RELEASE_VERSION } from '@visor/shared/build-version';
-import { APP_NAME } from '@visor/shared/desktop-runtime';
+import { BUILD_COMMIT, RELEASE_VERSION } from '@visor/shared/build/build-version';
+import { APP_NAME } from '@visor/shared/build/desktop-runtime';
 import { isMissing } from '@visor/shared/fs-errors';
 
 import { assertBundleDirectory, inspectBundleFiles } from './bundle-files';

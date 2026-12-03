@@ -1,5 +1,5 @@
-import type { FrameEntity } from '@visor/shared/frame';
-import type { FrameMediaQueue } from '@visor/shared/frame-devices';
+import type { FrameEntity } from '@visor/shared/frame/frame';
+import type { FrameMediaQueue } from '@visor/shared/frame/frame-devices';
 import { useEffect, useState } from 'react';
 
 import { fetchMediaQueue, mediaArtUrl } from '../data/details-api';

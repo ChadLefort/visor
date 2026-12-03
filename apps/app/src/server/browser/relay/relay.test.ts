@@ -3,12 +3,12 @@ import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import type { Context } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import type { PaneSeen } from '@visor/shared/browser-pane-check';
-import type { SettingsValues } from '@visor/shared/settings';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
+import type { SettingsValues } from '@visor/shared/settings/settings';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { createLocalFixture } from '~/server/auth/local.fixture';
 import { fakeChrome, stopFakeChromes } from '~/server/browser/context.fixture';
 import { createDesktopBrowsers } from '~/server/browser/desktop';

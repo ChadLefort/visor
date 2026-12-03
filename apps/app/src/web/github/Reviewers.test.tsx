@@ -3,9 +3,9 @@ import { expect, it } from 'bun:test';
 
 import { useQuery } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { GithubReviewer, GithubReviewerChange } from '@visor/shared/github';
+import type { GithubReviewer, GithubReviewerChange } from '@visor/shared/github/github';
 import { renderComponent } from '@visor/testing/render.fixture';
-import { toastViews } from '@visor/ui/toast';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 

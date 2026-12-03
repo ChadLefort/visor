@@ -1,5 +1,5 @@
-import { LINKED_PARTITION } from '@visor/shared/browser-partition';
-import type { BrowserFrameInput } from '@visor/shared/conversation';
+import { LINKED_PARTITION } from '@visor/shared/browser/browser-partition';
+import type { BrowserFrameInput } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/types';
 import * as z from 'zod/mini';
 import { createStore, useStore } from 'zustand';

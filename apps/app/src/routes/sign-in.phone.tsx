@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { PkceCodeChallengeSchema } from '@visor/shared/auth';
+import { PkceCodeChallengeSchema } from '@visor/shared/auth/auth';
 import { param, searchSchema } from '@visor/ui/search-params';
 
 import { PhonePasskey } from '~/web/auth/PhonePasskey';

@@ -1,4 +1,4 @@
-import { heldElement, slideStartColumn } from '@visor/ui/disclosure-motion';
+import { heldElement, slideStartColumn } from '@visor/ui/controls/disclosure-motion';
 import { createStore, useStore } from 'zustand';
 
 export const FILE_TREE_ID = 'code-file-tree';

@@ -1,4 +1,7 @@
-import type { ManagedEndpoint as Endpoint, ManagedService } from '@visor/shared/managed-services';
+import type {
+  ManagedEndpoint as Endpoint,
+  ManagedService,
+} from '@visor/shared/cli/managed-services';
 
 export type Launch = {
   service: string;

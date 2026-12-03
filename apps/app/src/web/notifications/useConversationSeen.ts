@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { applyCompletionView } from '@visor/shared/completion-views';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { applyCompletionView } from '@visor/shared/home/completion-views';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { useEffect, useRef } from 'react';

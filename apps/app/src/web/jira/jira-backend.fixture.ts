@@ -1,4 +1,4 @@
-import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings';
+import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
 
 import { demoJiraRest } from '~/demo/integrations';
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';

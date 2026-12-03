@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-router';
 import { EditorHostContext } from '@visor/editor/host';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
-import { Toasts } from '@visor/ui/Toasts';
+import { Toasts } from '@visor/ui/toasts/Toasts';
 import { createRoot } from 'react-dom/client';
 
 import { editorHost } from '~/web/code/editor-host';

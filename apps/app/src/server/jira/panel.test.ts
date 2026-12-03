@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
-import type { JiraBoard } from '@visor/shared/jira-panel';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import * as z from 'zod/mini';
 
 import { createJiraPanel, createJiraRest, JiraRefusal } from './panel';

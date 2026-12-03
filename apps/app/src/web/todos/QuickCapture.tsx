@@ -1,9 +1,9 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { TodoInputSchema } from '@visor/shared/todo-list';
-import { IconButton, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
-import { Bone } from '@visor/ui/Skeleton';
-import { toast } from '@visor/ui/toast';
+import { TodoInputSchema } from '@visor/shared/todos/todo-list';
+import { IconButton, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { Bone } from '@visor/ui/feedback/Skeleton';
+import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
+import { toast } from '@visor/ui/toasts/toast';
 import { useTextFieldVim } from '@visor/ui/vim/useTextFieldVim';
 import { VimMode } from '@visor/ui/vim/VimMode';
 import { Plus } from 'lucide-react';

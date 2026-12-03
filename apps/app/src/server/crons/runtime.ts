@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { mentionInstances } from '@visor/shared/mentions';
+import { mentionInstances } from '@visor/shared/composer/mentions';
 
 import { archiveWhenFinished } from '~/server/archive/archive';
 import type { OwnerPrincipal } from '~/server/auth/principal';

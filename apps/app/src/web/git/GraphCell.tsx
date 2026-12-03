@@ -1,4 +1,4 @@
-import type { GitGraphRow } from '@visor/shared/git';
+import type { GitGraphRow } from '@visor/shared/git/git';
 import type { FC } from 'react';
 
 import { isHead, LANE_WIDTH, laneX, segmentPath } from './graph-cell';

@@ -2,9 +2,9 @@
 import { expect, it } from 'bun:test';
 
 import { waitFor } from '@testing-library/react';
-import type { CouncilFile, CouncilFiles } from '@visor/shared/council-files';
-import type { InstructionsFile } from '@visor/shared/instructions';
-import type { SubagentFile, SubagentFiles } from '@visor/shared/subagent-files';
+import type { CouncilFile, CouncilFiles } from '@visor/shared/agents/council-files';
+import type { InstructionsFile } from '@visor/shared/agents/instructions';
+import type { SubagentFile, SubagentFiles } from '@visor/shared/agents/subagent-files';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { renderSettings } from './settings-page.fixture';

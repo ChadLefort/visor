@@ -1,6 +1,6 @@
 // In a real browser: inside the iPhone app, the web's comments are off and the app's sheets do it.
 import type { Page } from '@playwright/test';
-import { moveTouches } from '@visor/testing/browser-touch.fixture';
+import { moveTouches } from '@visor/testing/browser/browser-touch.fixture';
 
 import { cards, commentBox, expect, keys, lineNumber, test } from './code-editor-page.fixture';
 

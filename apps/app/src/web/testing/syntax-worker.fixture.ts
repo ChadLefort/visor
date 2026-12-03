@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { fakeBackend } from '@visor/testing/browser.fixture';
+import { fakeBackend } from '@visor/testing/browser/browser.fixture';
 
 const worker = Bun.build({
   entrypoints: [

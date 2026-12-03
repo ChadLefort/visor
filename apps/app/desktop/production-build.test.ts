@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { PRODUCTION_DEFINE, REACT_DEVELOPMENT } from '@visor/shared/production-build';
+import { PRODUCTION_DEFINE, REACT_DEVELOPMENT } from '@visor/shared/build/production-build';
 
 const directories: string[] = [];
 

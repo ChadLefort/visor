@@ -1,6 +1,6 @@
 import type { Extension, Registry } from '@earendil-works/pi-durable';
-import type { ToolInfo } from '@visor/shared/capabilities';
-import { offeredByVisor, toolInfo } from '@visor/shared/tool-catalog';
+import type { ToolInfo } from '@visor/shared/tools/capabilities';
+import { offeredByVisor, toolInfo } from '@visor/shared/tools/tool-catalog';
 
 const turnedOff = (disabled: readonly string[]) =>
   new Set(disabled.filter((name) => !toolInfo(name)?.required));

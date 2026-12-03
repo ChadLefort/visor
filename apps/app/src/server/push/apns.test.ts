@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { ApnsRelayRequest } from '@visor/shared/push';
+import type { ApnsRelayRequest } from '@visor/shared/notifications/push';
 
 import { createApnsRelaySender } from './apns';
 

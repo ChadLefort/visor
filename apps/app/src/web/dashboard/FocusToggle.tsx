@@ -1,4 +1,4 @@
-import { ToggleIconButton } from '@visor/ui/controls';
+import { ToggleIconButton } from '@visor/ui/controls/controls';
 
 import { focusToggle } from './layout-toggles';
 

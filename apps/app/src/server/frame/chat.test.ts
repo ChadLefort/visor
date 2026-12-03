@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { FRAME_LIMITS, FrameChatSchema } from '@visor/shared/frame';
+import { FRAME_LIMITS, FrameChatSchema } from '@visor/shared/frame/frame';
 import type { Message } from '@visor/shared/types';
 import * as z from 'zod/mini';
 

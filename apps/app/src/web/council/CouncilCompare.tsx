@@ -1,8 +1,8 @@
-import { COUNCIL_CHOICES, memberLabel, memberTitle } from '@visor/shared/council';
-import type { ApplyCouncil, CouncilMember, CouncilRun } from '@visor/shared/council';
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { toast } from '@visor/ui/toast';
+import { COUNCIL_CHOICES, memberLabel, memberTitle } from '@visor/shared/agents/council';
+import type { ApplyCouncil, CouncilMember, CouncilRun } from '@visor/shared/agents/council';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { toast } from '@visor/ui/toasts/toast';
 import { GitCompare } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

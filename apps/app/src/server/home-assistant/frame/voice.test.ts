@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { FrameVoiceSchema } from '@visor/shared/frame';
+import { FrameVoiceSchema } from '@visor/shared/frame/frame';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { changeHeard, FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';

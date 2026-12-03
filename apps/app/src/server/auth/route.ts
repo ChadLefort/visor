@@ -12,8 +12,8 @@ import {
   SetPasswordSchema,
   SignInSchema,
   TWO_FACTOR_METHODS,
-} from '@visor/shared/auth';
-import { LINKED_SIGN_IN_PATH } from '@visor/shared/link';
+} from '@visor/shared/auth/auth';
+import { LINKED_SIGN_IN_PATH } from '@visor/shared/link/link';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import * as z from 'zod';

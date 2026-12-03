@@ -1,4 +1,4 @@
-import { singleQuote } from '@visor/shared/shell-quote';
+import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { ObjectOrEmptySchema } from '@visor/shared/wire';
 import escapeStringRegexp from 'escape-string-regexp';
 import * as z from 'zod/mini';

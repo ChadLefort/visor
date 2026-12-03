@@ -1,5 +1,5 @@
-import { PANE_CHECK_WAIT_MS, paneCheckNonce } from '@visor/shared/browser-pane-check';
-import type { PaneSeen } from '@visor/shared/browser-pane-check';
+import { PANE_CHECK_WAIT_MS, paneCheckNonce } from '@visor/shared/browser/browser-pane-check';
+import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
 import * as z from 'zod/mini';
 
 /**

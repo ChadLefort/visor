@@ -10,8 +10,8 @@ import {
   TicketSchema,
 } from '@visor/shared/types';
 import type { Ticket, TicketStage, TicketState } from '@visor/shared/types';
-import { fallbackStageName, findStage, stageOutline } from '@visor/shared/workflow-config';
-import type { WorkflowConfig, WorkflowOf } from '@visor/shared/workflow-config';
+import { fallbackStageName, findStage, stageOutline } from '@visor/shared/workflow/workflow-config';
+import type { WorkflowConfig, WorkflowOf } from '@visor/shared/workflow/workflow-config';
 
 import { readPending } from '~/server/antigravity/messages';
 import { ownerQuestion } from '~/server/chats/turn-end';

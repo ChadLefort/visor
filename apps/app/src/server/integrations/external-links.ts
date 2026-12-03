@@ -1,4 +1,4 @@
-import { JIRA_KEY } from '@visor/shared/jira-panel';
+import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
 
 const JIRA_ISSUE_PATH = new RegExp(
   String.raw`^/rest/api/(?:2|3|latest)/issue/(?:[1-9]\d*|` + JIRA_KEY.source.slice(1, -1) + ')$',

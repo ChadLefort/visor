@@ -7,7 +7,7 @@ import {
   openAsKeyboardCloses,
   sheetAtRest,
   test,
-} from '@visor/testing/browser.fixture';
+} from '@visor/testing/browser/browser.fixture';
 
 const TRIGGER = '[aria-label^="Model (applies"]';
 const INPUT = 'input[aria-label="Search models"]';

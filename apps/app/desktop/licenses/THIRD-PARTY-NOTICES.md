@@ -680,12 +680,12 @@ These state a licence but ship no text of it, so none is reproduced here: @aws-s
 
 - agent-desktop: The binary from https://github.com/vercel-labs/agent-desktop releases, in the app’s bin folder.
 - agent-desktop skill: From , changed for Visor as its SKILL.md says.
-- Brand marks: packages/ui/src/BrandIcons.tsx: Simple Icons paths (CC0-1.0), the Immich flower from immich-app/immich and the Beszel mark (MIT). The marks remain their owners’ trademarks.
+- Brand marks: packages/ui/src/marks/BrandIcons.tsx: Simple Icons paths (CC0-1.0), the Immich flower from immich-app/immich and the Beszel mark (MIT). The marks remain their owners’ trademarks.
 - Bun: The Bun that builds the release, 1.4.4 or later. It statically links JavaScriptCore and WebKit (LGPL-2) and tinycc (LGPL-2.1), and the libraries its licence lists.
 - Chromium Embedded Framework: The inline browser pane, bundled by Electrobun. Chromium and its own third-party code come with it; their notices are the CEF distribution’s CREDITS.html, which Electrobun leaves out.
 - Electrobun: The launcher, libNativeWrapper, libElectrobunCore, libasar, process helpers, bspatch, zig-zstd, main.js and the preload scripts.
 - gh-stack skill: From , changed for Visor as its SKILL.md says.
-- Lobe Icons provider marks: packages/ui/src/BrandIcons.tsx: the Fireworks, Vercel and opencode marks, from @lobehub/icons-static-svg. The marks remain their owners’ trademarks.
+- Lobe Icons provider marks: packages/ui/src/marks/BrandIcons.tsx: the Fireworks, Vercel and opencode marks, from @lobehub/icons-static-svg. The marks remain their owners’ trademarks.
 - Working pets: packages/ui/src/pets/assets: animated Clawd (Anthropic), Codex (OpenAI) and Copilot (GitHub) characters. Clawd and Copilot are pixel art drawn for Visor. The Codex pet is OpenAI’s own Codex companion art, from the sprite sheet the Codex app downloads.
 
 ## Licence texts

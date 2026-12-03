@@ -1,5 +1,5 @@
-import { savedBoard } from '@visor/shared/jira-boards';
-import { DEFAULT_JIRA_BOARD, linkedProjectKeys } from '@visor/shared/jira-panel';
+import { savedBoard } from '@visor/shared/jira/jira-boards';
+import { DEFAULT_JIRA_BOARD, linkedProjectKeys } from '@visor/shared/jira/jira-panel';
 
 import { useSettings } from '~/web/settings/useSettings';
 

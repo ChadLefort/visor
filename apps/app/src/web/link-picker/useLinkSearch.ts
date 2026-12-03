@@ -1,9 +1,7 @@
 import { getLocalTimeZone, today } from '@internationalized/date';
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { JIRA_KEY } from '@visor/shared/jira-panel';
-import { planningEvent } from '@visor/shared/planning';
-import type { PlanningEvent } from '@visor/shared/planning';
+import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
 import {
   EVENTS_AFTER,
   EVENTS_BEFORE,
@@ -11,6 +9,8 @@ import {
   SEARCH_WAIT,
   SUGGESTED,
 } from '@visor/shared/search';
+import { planningEvent } from '@visor/shared/todos/planning';
+import type { PlanningEvent } from '@visor/shared/todos/planning';
 
 import { calendarEventsOptions } from '~/web/calendar/hooks';
 import { useDashboardPart } from '~/web/data/dashboard';

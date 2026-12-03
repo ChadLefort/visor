@@ -3,8 +3,8 @@ import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { RexStatus } from '@visor/shared/rex';
-import type { TerminalChatSnapshot } from '@visor/shared/terminal-chat';
+import type { RexStatus } from '@visor/shared/rex/rex';
+import type { TerminalChatSnapshot } from '@visor/shared/terminal/terminal-chat';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { encodePathSegment } from './normalize';

@@ -1,6 +1,6 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
 import type { QueryClient } from '@tanstack/react-query';
-import { isDiffScope, scopeOptions } from '@visor/shared/diff-scopes';
+import { isDiffScope, scopeOptions } from '@visor/shared/git/diff-scopes';
 import type { DiffScope } from '@visor/shared/types';
 
 import { diffComposing, phoneCommentMethods, phoneThreads } from '~/web/code/phone-comments';

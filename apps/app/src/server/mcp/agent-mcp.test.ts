@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'bun:test';
 
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
+import { AGENT_MCP_PATH } from '@visor/shared/tools/agent-mcp';
 
 import { createAgentMcp } from './agent-mcp';
 import type { McpTool } from './agent-mcp';

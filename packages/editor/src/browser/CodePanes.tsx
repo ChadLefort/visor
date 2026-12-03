@@ -1,4 +1,4 @@
-import { cssVars } from '@visor/shared/css-vars';
+import { cssVars } from '@visor/shared/appearance/css-vars';
 import { keyLabel, useKeybindings } from '@visor/ui/keys/keymap';
 import { Suspense, useRef, useState } from 'react';
 import type { FC, ReactNode } from 'react';

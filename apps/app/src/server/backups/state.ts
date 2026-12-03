@@ -6,10 +6,10 @@ import {
   BackupResultSchema,
   BackupSettingsSchema,
   DEFAULT_BACKUP_SETTINGS,
-} from '@visor/shared/backups';
-import type { BackupSettings } from '@visor/shared/backups';
-import { isFolder, makePrivateFolder } from '@visor/shared/profile-files.node';
-import { backupsFolder } from '@visor/shared/profile-folders.node';
+} from '@visor/shared/profile/backups';
+import type { BackupSettings } from '@visor/shared/profile/backups';
+import { isFolder, makePrivateFolder } from '@visor/shared/profile/profile-files.node';
+import { backupsFolder } from '@visor/shared/profile/profile-folders.node';
 import * as z from 'zod/mini';
 
 import { readRecord, writeRecord } from './records';

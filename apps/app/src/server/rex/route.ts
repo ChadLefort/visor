@@ -6,7 +6,7 @@ import {
   rexPaneKey,
   RexRespondSchema,
   RexSessionIdSchema,
-} from '@visor/shared/rex';
+} from '@visor/shared/rex/rex';
 import type {
   RexAction,
   RexNewSession,
@@ -14,9 +14,12 @@ import type {
   RexRespond,
   RexStatus,
   RexStatusEvent,
-} from '@visor/shared/rex';
-import { TERMINAL_CHAT_EVENTS, TerminalChatKeyStepsSchema } from '@visor/shared/terminal-chat';
-import { TerminalInputSchema, TerminalSizeSchema } from '@visor/shared/terminals';
+} from '@visor/shared/rex/rex';
+import {
+  TERMINAL_CHAT_EVENTS,
+  TerminalChatKeyStepsSchema,
+} from '@visor/shared/terminal/terminal-chat';
+import { TerminalInputSchema, TerminalSizeSchema } from '@visor/shared/terminal/terminals';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 

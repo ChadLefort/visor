@@ -1,6 +1,6 @@
-import { commitScope, scopeOptions } from '@visor/shared/diff-scopes';
+import { commitScope, scopeOptions } from '@visor/shared/git/diff-scopes';
 import type { DiffScope } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { ChevronDown } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FC } from 'react';

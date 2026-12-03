@@ -1,4 +1,4 @@
-import type { MemoryOverview, MemorySummary } from '@visor/shared/memory';
+import type { MemoryOverview, MemorySummary } from '@visor/shared/agents/memory';
 
 const FOLDER = '/home/chell/.config/visor/memory';
 

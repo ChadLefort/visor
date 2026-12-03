@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { Device, DeviceInput, DeviceList } from '@visor/shared/devices';
 import { errorText } from '@visor/ui/api';
-import { Button, IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { Bone } from '@visor/ui/Skeleton';
-import { toast } from '@visor/ui/toast';
+import { Button, IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { Bone } from '@visor/ui/feedback/Skeleton';
+import { toast } from '@visor/ui/toasts/toast';
 import {
   AlertCircle,
   Camera,

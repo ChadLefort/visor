@@ -1,6 +1,6 @@
 // Tower and Mac holding the same todos, as the peer tests see them: each instance's records, and
 // a sync round copying one's to the other.
-import type { Todo } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todos/todo-list';
 
 import {
   checkouts,

@@ -1,4 +1,4 @@
-import type { Mention } from '@visor/shared/mentions';
+import type { Mention } from '@visor/shared/composer/mentions';
 import { Cpu } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 

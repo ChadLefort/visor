@@ -1,5 +1,5 @@
-import { JIRA_KEY } from '@visor/shared/jira-panel';
-import type { JiraBoard } from '@visor/shared/jira-panel';
+import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import { CreateTicketSchema, WorkspaceRuntimeInputSchema } from '@visor/shared/types';
 import type { WorkspaceRuntime } from '@visor/shared/types';
 import { Hono } from 'hono';

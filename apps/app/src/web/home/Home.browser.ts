@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
-import type { HomeCard } from '@visor/shared/home-cards';
-import { homeCardPresets } from '@visor/shared/home-grid';
-import type { HomeCardPreset } from '@visor/shared/home-grid';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { HomeCard } from '@visor/shared/home/home-cards';
+import { homeCardPresets } from '@visor/shared/home/home-grid';
+import type { HomeCardPreset } from '@visor/shared/home/home-grid';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 import { todo } from '~/web/todos/todo.fixture';
 

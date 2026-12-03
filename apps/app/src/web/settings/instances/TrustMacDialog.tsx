@@ -1,4 +1,4 @@
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import type { FC } from 'react';
 import { Heading } from 'react-aria-components';

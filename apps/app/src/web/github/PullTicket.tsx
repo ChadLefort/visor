@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { JiraIcon } from '@visor/ui/BrandIcons';
+import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import type { FC } from 'react';
 
 import { JiraStatus } from '~/web/jira/JiraStatus';

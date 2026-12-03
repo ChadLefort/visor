@@ -1,6 +1,6 @@
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { displayTime } from '@visor/ui/display-time';
-import { TICKET_STATUS } from '@visor/ui/status-presentation';
+import { TICKET_STATUS } from '@visor/ui/feedback/status-presentation';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
 

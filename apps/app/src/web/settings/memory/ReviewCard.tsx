@@ -1,12 +1,16 @@
 import { parseTime } from '@internationalized/date';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { Link } from '@tanstack/react-router';
-import { EVERY_DAY } from '@visor/shared/cron-schedule';
-import type { MemoryOverview, MemoryReviewInput, MemoryReviewSettings } from '@visor/shared/memory';
+import type {
+  MemoryOverview,
+  MemoryReviewInput,
+  MemoryReviewSettings,
+} from '@visor/shared/agents/memory';
+import { EVERY_DAY } from '@visor/shared/crons/cron-schedule';
 import type { AgentSettings } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
-import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
-import { toast } from '@visor/ui/toast';
+import { Button } from '@visor/ui/controls/controls';
+import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
+import { toast } from '@visor/ui/toasts/toast';
 import { useEffect, useEffectEvent } from 'react';
 import type { FC } from 'react';
 import {

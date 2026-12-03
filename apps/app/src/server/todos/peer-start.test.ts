@@ -2,8 +2,8 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { LINK_TODO_PATH } from '@visor/shared/link';
-import type { Todo, TodoInput } from '@visor/shared/todo-list';
+import { LINK_TODO_PATH } from '@visor/shared/link/link';
+import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 
 import {
   asOwner,

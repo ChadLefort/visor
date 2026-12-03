@@ -3,8 +3,8 @@ import type {
   GithubLabelChange,
   GithubReviewer,
   GithubReviewerChange,
-} from '@visor/shared/github';
-import type { JiraIssueDetail } from '@visor/shared/jira-panel';
+} from '@visor/shared/github/github';
+import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
 
 import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 

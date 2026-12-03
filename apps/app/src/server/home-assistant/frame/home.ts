@@ -1,13 +1,13 @@
-import { FRAME_LIMITS } from '@visor/shared/frame';
+import { FRAME_LIMITS } from '@visor/shared/frame/frame';
 import type {
   FrameCallResult,
   FrameEntity,
   FrameEntityCatalog,
   FrameHome,
   FrameHomeCall,
-} from '@visor/shared/frame';
-import type { FrameSensorDays, FrameSensorHistory } from '@visor/shared/frame-devices';
-import type { FrameIconName } from '@visor/shared/frame-icons';
+} from '@visor/shared/frame/frame';
+import type { FrameSensorDays, FrameSensorHistory } from '@visor/shared/frame/frame-devices';
+import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 import { RequestError } from '@visor/shared/responses';
 
 import { decodePng } from '~/server/images/png';

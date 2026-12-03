@@ -1,10 +1,10 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { ArchivedPage, ArchivedQuery } from '@visor/shared/archive';
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { FrameChat } from '@visor/shared/frame';
+import type { ArchivedPage, ArchivedQuery } from '@visor/shared/chats/archive';
+import { mentionInstances } from '@visor/shared/composer/mentions';
+import type { FrameChat } from '@visor/shared/frame/frame';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { HomeWeather } from '@visor/shared/integrations/home-assistant';
-import type { LinkedNow, LinkView } from '@visor/shared/link';
-import { mentionInstances } from '@visor/shared/mentions';
+import type { LinkedNow, LinkView } from '@visor/shared/link/link';
 import type { Message } from '@visor/shared/types';
 
 import { readActiveTheme } from '~/server/appearance/appearance';

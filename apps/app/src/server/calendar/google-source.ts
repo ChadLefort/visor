@@ -1,5 +1,5 @@
-import type { CalendarRange } from '@visor/shared/calendar';
-import type { CalendarSources } from '@visor/shared/calendar-sources';
+import type { CalendarRange } from '@visor/shared/calendar/calendar';
+import type { CalendarSources } from '@visor/shared/calendar/calendar-sources';
 
 import type { GoogleCalendar, GoogleCalendarClient } from '~/server/google/calendar';
 

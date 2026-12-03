@@ -1,4 +1,4 @@
-import { DashboardEventsQuerySchema } from '@visor/shared/transport';
+import { DashboardEventsQuerySchema } from '@visor/shared/streams/transport';
 import { Hono } from 'hono';
 
 import { queryOf } from '~/lib/http/middleware.server';

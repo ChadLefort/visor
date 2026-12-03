@@ -1,8 +1,8 @@
-import { linkedProjectKeys } from '@visor/shared/jira-panel';
+import { linkedProjectKeys } from '@visor/shared/jira/jira-panel';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Loading } from '@visor/ui/ui';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { Loading } from '@visor/ui/feedback/ui';
 import { Check, CircleAlert, CircleCheck, RefreshCw } from 'lucide-react';
 import type { FC } from 'react';
 import { Label, RadioButton, RadioField, RadioGroup } from 'react-aria-components';

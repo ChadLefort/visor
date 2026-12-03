@@ -2,7 +2,7 @@
 import { expect, it, mock } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import type { PasskeySummary } from '@visor/shared/auth';
+import type { PasskeySummary } from '@visor/shared/auth/auth';
 import { renderComponent, restoreAfterTest } from '@visor/testing/render.fixture';
 
 import { PasskeysCard } from './PasskeysCard';

@@ -1,6 +1,6 @@
 import { getLogger } from '@logtape/logtape';
-import { GIT_LANE_COLORS, GIT_SEARCH_MATCHES } from '@visor/shared/git';
-import type { GitGraphQuery, GitGraphSearch } from '@visor/shared/git';
+import { GIT_LANE_COLORS, GIT_SEARCH_MATCHES } from '@visor/shared/git/git';
+import type { GitGraphQuery, GitGraphSearch } from '@visor/shared/git/git';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { defaultBranch } from '~/server/workspaces/git-policy';

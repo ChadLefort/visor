@@ -1,5 +1,11 @@
-import { held, isKeyName, keyLabelOf, keysOf, parseSequence } from '@visor/shared/keybindings';
-import type { Chord, KeyAction, Keybindings } from '@visor/shared/keybindings';
+import {
+  held,
+  isKeyName,
+  keyLabelOf,
+  keysOf,
+  parseSequence,
+} from '@visor/shared/navigation/keybindings';
+import type { Chord, KeyAction, Keybindings } from '@visor/shared/navigation/keybindings';
 import { createStore, useStore } from 'zustand';
 
 const keymap = createStore<{ bindings: Keybindings; desktop: boolean }>()(() => ({

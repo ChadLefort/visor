@@ -8,9 +8,14 @@ import {
   FrameHomeCallSchema,
   FramePairSchema,
   FramePhotoChoiceSchema,
-} from '@visor/shared/frame';
-import type { FrameHome, FrameHomeCall, FramePhotoChoices, FramePhotos } from '@visor/shared/frame';
-import type { FrameVacuumUpkeep } from '@visor/shared/frame-vacuum';
+} from '@visor/shared/frame/frame';
+import type {
+  FrameHome,
+  FrameHomeCall,
+  FramePhotoChoices,
+  FramePhotos,
+} from '@visor/shared/frame/frame';
+import type { FrameVacuumUpkeep } from '@visor/shared/frame/frame-vacuum';
 
 import { createFakeRelay, ringEvent } from '../camera/relay.fixture';
 import {

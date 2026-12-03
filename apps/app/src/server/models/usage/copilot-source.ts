@@ -1,7 +1,7 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import { GITHUB_LOGIN } from '@visor/shared/github';
+import { GITHUB_LOGIN } from '@visor/shared/github/github';
 import {
   copilotBillingPath,
   parseUsageAccounts,

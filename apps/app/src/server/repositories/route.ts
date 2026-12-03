@@ -1,4 +1,4 @@
-import { WorktreesQuerySchema } from '@visor/shared/repositories';
+import { WorktreesQuerySchema } from '@visor/shared/projects/repositories';
 import { Hono } from 'hono';
 
 import { queryOf } from '~/lib/http/middleware.server';

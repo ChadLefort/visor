@@ -1,4 +1,4 @@
-import type { GIT_SIDES, GitTarget } from '@visor/shared/git';
+import type { GIT_SIDES, GitTarget } from '@visor/shared/git/git';
 import { param, searchSchema } from '@visor/ui/search-params';
 import * as z from 'zod/mini';
 

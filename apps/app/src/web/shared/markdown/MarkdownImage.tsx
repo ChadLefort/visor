@@ -1,7 +1,7 @@
-import type { GithubPull } from '@visor/shared/github';
+import type { GithubPull } from '@visor/shared/github/github';
 import { githubImageUrl } from '@visor/shared/images/github-images';
 import { localImagePath } from '@visor/shared/images/local-images';
-import { jiraAttachmentId, jiraAttachmentPath } from '@visor/shared/jira-attachments';
+import { jiraAttachmentId, jiraAttachmentPath } from '@visor/shared/jira/jira-attachments';
 import type * as React from 'react';
 import { createContext, useContext, useState } from 'react';
 

@@ -1,7 +1,7 @@
 import { expect, it, mock } from 'bun:test';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import type { ModelOption } from '@visor/shared/types';
 import { renderToStaticMarkup } from 'react-dom/server';
 

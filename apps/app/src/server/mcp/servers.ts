@@ -12,8 +12,8 @@ import {
 import type { McpTransport, Tool } from '@earendil-works/pi-mcp';
 import type { Schema } from '@earendil-works/pi-schema';
 import { getLogger } from '@logtape/logtape';
-import type { McpServerInfo } from '@visor/shared/capabilities';
 import { isLoopbackHost } from '@visor/shared/network';
+import type { McpServerInfo } from '@visor/shared/tools/capabilities';
 import escapeStringRegexp from 'escape-string-regexp';
 import * as z from 'zod';
 

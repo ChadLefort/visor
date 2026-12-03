@@ -1,8 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { FrameHomeSchema } from '@visor/shared/frame';
-import type { FrameHomeCall } from '@visor/shared/frame';
-import { FrameMediaQueueSchema } from '@visor/shared/frame-devices';
+import { FrameHomeSchema } from '@visor/shared/frame/frame';
+import type { FrameHomeCall } from '@visor/shared/frame/frame';
+import { FrameMediaQueueSchema } from '@visor/shared/frame/frame-devices';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { changeHeard, FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';

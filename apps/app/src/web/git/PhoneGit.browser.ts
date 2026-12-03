@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import { GIT_ROUTES } from '@visor/shared/git';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { GIT_ROUTES } from '@visor/shared/git/git';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 import { gitBackend } from './git-backend.fixture';
 

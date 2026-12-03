@@ -3,7 +3,7 @@ import {
   TwoFactorPasswordSchema,
   TwoFactorVerifyBackupSchema,
   TwoFactorVerifyTotpSchema,
-} from '@visor/shared/auth';
+} from '@visor/shared/auth/auth';
 import { Hono } from 'hono';
 import { renderSVG } from 'uqr';
 import * as z from 'zod/mini';

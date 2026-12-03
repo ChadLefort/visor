@@ -1,5 +1,5 @@
-import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame';
-import type { FrameVacuumMap } from '@visor/shared/frame-vacuum';
+import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
+import type { FrameVacuumMap } from '@visor/shared/frame/frame-vacuum';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 

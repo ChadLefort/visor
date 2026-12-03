@@ -1,12 +1,12 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { JiraBoardSummary } from '@visor/shared/jira-boards';
+import type { JiraBoardSummary } from '@visor/shared/jira/jira-boards';
 import { errorText } from '@visor/ui/api';
-import { Button, Input } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
-import { Loading } from '@visor/ui/ui';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { Button, Input } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { Loading } from '@visor/ui/feedback/ui';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { intoResultsPane, usePickerKeys } from '@visor/ui/vim/usePickerKeys';
 import { VimMode } from '@visor/ui/vim/VimMode';

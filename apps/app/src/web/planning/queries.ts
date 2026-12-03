@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { LinkedPlanningSchema } from '@visor/shared/planning';
+import { LinkedPlanningSchema } from '@visor/shared/todos/planning';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 

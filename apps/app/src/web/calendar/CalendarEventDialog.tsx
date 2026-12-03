@@ -1,4 +1,4 @@
-import { DEFAULT_REMINDER } from '@visor/shared/calendar';
+import { DEFAULT_REMINDER } from '@visor/shared/calendar/calendar';
 import { lazy } from 'react';
 import type { FC } from 'react';
 

@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { IconButton, ToggleIconButton } from '@visor/ui/controls';
+import { IconButton, ToggleIconButton } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import {
   Camera,
   CodeXml,

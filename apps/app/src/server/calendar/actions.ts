@@ -3,14 +3,14 @@ import { randomUUID } from 'node:crypto';
 import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { parseDate } from '@internationalized/date';
-import { CALENDAR_EVENT_ID, CalendarRangeSchema } from '@visor/shared/calendar';
+import { CALENDAR_EVENT_ID, CalendarRangeSchema } from '@visor/shared/calendar/calendar';
 import type {
   CalendarEvent,
   CalendarEventEdit,
   CalendarEventInput,
   CalendarRange,
   CalendarRevision,
-} from '@visor/shared/calendar';
+} from '@visor/shared/calendar/calendar';
 import { MAX_LINKS } from '@visor/shared/links';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 

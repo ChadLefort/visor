@@ -1,6 +1,6 @@
 import { useIsMutating, useQueryClient } from '@tanstack/react-query';
 import { parseAppearance } from '@visor/shared/appearance/themes';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import { useState } from 'react';
 import type { FC } from 'react';

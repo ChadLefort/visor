@@ -3,18 +3,18 @@ import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
 import type { Conversation, ConversationId, Task, TaskId } from '@earendil-works/pi-durable';
-import { COUNCIL_STALE, CouncilLineupSchema, memberTitle } from '@visor/shared/council';
+import { COUNCIL_STALE, CouncilLineupSchema, memberTitle } from '@visor/shared/agents/council';
 import type {
   CouncilLineup,
   CouncilOutcome,
   CouncilSlot,
   EditCouncil,
-} from '@visor/shared/council';
+} from '@visor/shared/agents/council';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { hasStages, modelReference } from '@visor/shared/types';
-import { workflowLookup } from '@visor/shared/workflow-config';
-import { stageRefusal } from '@visor/shared/workflow-policy';
+import { workflowLookup } from '@visor/shared/workflow/workflow-config';
+import { stageRefusal } from '@visor/shared/workflow/workflow-policy';
 
 import { projectFolders } from '~/server/chats/projects';
 import { requireProject } from '~/server/repositories/repositories';

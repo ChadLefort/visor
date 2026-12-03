@@ -5,7 +5,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Message } from '@visor/shared/types';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';

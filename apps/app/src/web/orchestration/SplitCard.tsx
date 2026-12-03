@@ -1,7 +1,7 @@
-import type { Split, SplitLine } from '@visor/shared/orchestration';
 import type { Ticket } from '@visor/shared/types';
-import { Button, IconButton, Input, TextArea } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import type { Split, SplitLine } from '@visor/shared/workflow/orchestration';
+import { Button, IconButton, Input, TextArea } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, GitFork, Plus, X } from 'lucide-react';
 import { useId, useState } from 'react';

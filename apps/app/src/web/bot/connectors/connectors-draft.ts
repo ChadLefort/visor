@@ -10,7 +10,7 @@ import type { ImmichSettingsView } from '@visor/shared/integrations/immich';
 import type { VaultSettingsView } from '@visor/shared/integrations/vault';
 import type { AgentSettings } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
-import { onDraftSubmit, submitDraft } from '@visor/ui/form';
+import { onDraftSubmit, submitDraft } from '@visor/ui/forms/form';
 import { useState } from 'react';
 
 import { useSaveConnector } from './connector-hooks';

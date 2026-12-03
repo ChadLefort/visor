@@ -7,8 +7,8 @@ import type {
   MemoryKeep,
   MemoryOverview,
   MemorySummary,
-} from '@visor/shared/memory';
-import { toastViews } from '@visor/ui/toast';
+} from '@visor/shared/agents/memory';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { settingsFixture } from '../fixtures.test-utils';
 import { renderSettings } from '../settings-page.fixture';

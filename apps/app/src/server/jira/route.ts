@@ -1,10 +1,10 @@
-import { JIRA_ATTACHMENT_ID, JIRA_ATTACHMENT_ROUTE } from '@visor/shared/jira-attachments';
+import { JIRA_ATTACHMENT_ID, JIRA_ATTACHMENT_ROUTE } from '@visor/shared/jira/jira-attachments';
 import {
   JiraAssigneeInputSchema,
   JiraCommentInputSchema,
   JiraDescriptionInputSchema,
   JiraTransitionInputSchema,
-} from '@visor/shared/jira-panel';
+} from '@visor/shared/jira/jira-panel';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { Hono } from 'hono';
 import * as z from 'zod';

@@ -1,4 +1,4 @@
-import { cssVars } from '@visor/shared/css-vars';
+import { cssVars } from '@visor/shared/appearance/css-vars';
 import { useRef } from 'react';
 
 import { Machine } from '../motion/Machine';

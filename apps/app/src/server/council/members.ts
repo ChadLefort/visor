@@ -2,8 +2,8 @@ import type { Context } from '@earendil-works/chord/context';
 import { AssistantEntry, defineTask, ToolResultEntry, UsageDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Cursor, TaskId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { APPLY_SLOT } from '@visor/shared/council';
-import type { CouncilMember, CouncilPhase, CouncilSlot } from '@visor/shared/council';
+import { APPLY_SLOT } from '@visor/shared/agents/council';
+import type { CouncilMember, CouncilPhase, CouncilSlot } from '@visor/shared/agents/council';
 
 import { abortTask } from '~/server/runtime/harness';
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';

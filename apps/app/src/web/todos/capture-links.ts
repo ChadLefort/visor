@@ -1,4 +1,4 @@
-import type { TodoInput } from '@visor/shared/todo-list';
+import type { TodoInput } from '@visor/shared/todos/todo-list';
 
 export type CapturedLinks = Pick<TodoInput, 'ticket' | 'project'> & {
   conversationKeys: readonly string[];

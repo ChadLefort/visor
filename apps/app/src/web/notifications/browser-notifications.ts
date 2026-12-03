@@ -1,4 +1,4 @@
-import { NOTIFICATION_ICON } from '@visor/shared/web-shell';
+import { NOTIFICATION_ICON } from '@visor/shared/navigation/web-shell';
 
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 

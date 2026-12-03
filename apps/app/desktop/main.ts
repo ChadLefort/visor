@@ -1,6 +1,6 @@
 import { dirname, join, resolve } from 'node:path';
 
-import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
+import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 
 import { demoHome } from '../src/demo/desktop-home';
 import { readKeepEnvironment } from '../src/desktop/environment-setting';

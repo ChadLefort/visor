@@ -1,7 +1,7 @@
 import { realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
+import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
 import * as z from 'zod/mini';
 
 import { readEditorPreferences, writeEditorPreferences } from '../src/desktop/editor-preferences';

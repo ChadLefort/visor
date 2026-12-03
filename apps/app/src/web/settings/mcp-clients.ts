@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
-import type { McpClient } from '@visor/shared/agent-mcp';
-import type { McpTier } from '@visor/shared/tool-catalog';
+import type { McpClient } from '@visor/shared/tools/agent-mcp';
+import type { McpTier } from '@visor/shared/tools/tool-catalog';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 

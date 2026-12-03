@@ -5,7 +5,7 @@ import {
   status,
   whichKey,
 } from '@visor/editor/testing/file-editor/file-editor-page.fixture.ts';
-import { moveTouches } from '@visor/testing/browser-touch.fixture';
+import { moveTouches } from '@visor/testing/browser/browser-touch.fixture';
 
 import {
   boxFocused,

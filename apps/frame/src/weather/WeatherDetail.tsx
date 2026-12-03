@@ -1,4 +1,4 @@
-import type { FrameForecast } from '@visor/shared/frame';
+import type { FrameForecast } from '@visor/shared/frame/frame';
 
 import { DetailHeader } from '../home/DetailHeader';
 import { useMinute } from '../time/clock';

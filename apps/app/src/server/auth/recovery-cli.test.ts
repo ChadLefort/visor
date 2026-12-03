@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
+import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
 import { eq } from 'drizzle-orm';
 
 import { openOwnedStore } from '~/server/database/owned-store';

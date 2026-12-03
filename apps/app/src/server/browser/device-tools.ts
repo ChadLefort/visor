@@ -1,7 +1,7 @@
 import { StringEnum } from '@earendil-works/pi-ai';
 import { defineTool } from '@earendil-works/pi-durable';
 import { int, obj, opt } from '@earendil-works/pi-schema';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { DEVICE_BUTTONS, isDeviceScreen } from '~/server/devices/screens';
 import type { ScreenPoint } from '~/server/devices/screens';

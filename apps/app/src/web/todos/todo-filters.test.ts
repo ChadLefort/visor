@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { Todo } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todos/todo-list';
 
 import {
   admit,

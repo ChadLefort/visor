@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
-import { plainFingerprint } from '@visor/shared/certificates';
-import { localLabel } from '@visor/shared/network-names';
+import { plainFingerprint } from '@visor/shared/sharing/certificates';
+import { localLabel } from '@visor/shared/sharing/network-names';
 
 import { createRateLimit } from '~/server/runtime/rate-limit';
 

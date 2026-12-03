@@ -8,7 +8,7 @@ import {
   Harness,
   MemoryStorage,
 } from '@earendil-works/pi-durable';
-import { defaultMemoryReview } from '@visor/shared/memory';
+import { defaultMemoryReview } from '@visor/shared/agents/memory';
 import { RequestError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 

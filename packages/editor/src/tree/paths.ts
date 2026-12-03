@@ -1,4 +1,4 @@
-import { copyText } from '@visor/ui/useCopy';
+import { copyText } from '@visor/ui/controls/useCopy';
 
 export const filesIn = (paths: readonly string[], entry: string) =>
   paths.filter((path) => path === entry || path.startsWith(`${entry}/`));

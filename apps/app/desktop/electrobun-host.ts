@@ -4,8 +4,8 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import type { WindowLook } from '@visor/shared/appearance/window-look';
-import type { ViewId } from '@visor/shared/views';
-import { isApiPath } from '@visor/shared/web-shell';
+import type { ViewId } from '@visor/shared/navigation/views';
+import { isApiPath } from '@visor/shared/navigation/web-shell';
 import Electrobun, {
   ApplicationMenu,
   BrowserView,

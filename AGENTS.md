@@ -15,7 +15,7 @@ Visor is a local development agent built on Pi Durable and Bun. The repo covers 
 
 ## Architecture
 
-- Organize by feature (`apps/app/src/server`, `apps/app/src/web`, `apps/app/src/desktop`). Repo-wide tooling goes in `tooling/`; app-specific build tooling stays in its app. Package import boundaries (`packages/*`) are enforced by `tooling/package-boundaries.test.ts` during `bun run test` / `bun run test:affected`.
+- Organize by feature at every level, not just `apps/app/src/server`, `web` and `desktop`. Inside a package, app or Swift module, a feature's code, tests and fixtures live in a folder named for the feature, never in a shared root and never in kind folders (`utils/`, `types/`, `constants/`). A new file joins its feature's folder, or starts one. "Follow nearby code" never means adding to a flat pile. Repo-wide tooling goes in `tooling/`; app-specific build tooling stays in its app. Package import boundaries (`packages/*`) are enforced by `tooling/lint/package-boundaries.test.ts` during `bun run test` / `bun run test:affected`.
 - Pi Durable owns conversation persistence, recovery, scheduling and cancellation. Do not build parallel systems around it.
 - One backend owns the SQLite database. Use the owned store and Drizzle for app data, and Pi Durable's APIs for its data. Generate and embed migrations; never rewrite shipped migrations or use schema push.
 - In `apps/app/src/web`, TanStack Query owns server state, Router search params hold linkable state, and Zustand holds client state. Persist through `persistedStore`, not browser storage directly. Other apps use their own platform storage (`apps/frame` `localStorage`, extension `chrome.storage`, iOS Keychain/UserDefaults, Android SharedPreferences).
@@ -34,7 +34,7 @@ Visor is a local development agent built on Pi Durable and Bun. The repo covers 
 
 Build so no cleanup pass is needed later. For each piece, ask whether it changes together with what it depends on.
 
-- **One owner per rule or value.** Server, web, iOS and Android Frame never keep separate copies. Either the server sends the answer, or `packages/shared` owns it and `tooling/ios-contract.ts` (iOS) or `apps/frame/android/tools/generate.ts` (Android) carries it across platforms. Shared client rules keep a fixture listed in `packages/shared/shared-fixtures.json` that each suite reads.
+- **One owner per rule or value.** Server, web, iOS and Android Frame never keep separate copies. Either the server sends the answer, or `packages/shared` owns it and `tooling/ios/ios-contract.ts` (iOS) or `apps/frame/android/tools/generate.ts` (Android) carries it across platforms. Shared client rules keep a fixture listed in `packages/shared/shared-fixtures.json` that each suite reads.
 - **No hidden links.** Modules never read globals, saved defaults or files set by another module, and callers never rely on call order. Keep a feature's pieces together.
 - **No needless links.** Callers do not reach into internals, and stable code does not import volatile code. General functions take no parameter only one caller understands.
 - **No surplus.** No pass-through wrappers, no options for things that never vary, and delete what you replace.

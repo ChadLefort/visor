@@ -1,4 +1,7 @@
-import type { GoogleCalendarEvent, GoogleEventInput } from '@visor/shared/calendar-sources';
+import type {
+  GoogleCalendarEvent,
+  GoogleEventInput,
+} from '@visor/shared/calendar/calendar-sources';
 import * as z from 'zod/mini';
 
 import { sourceEventTime } from '~/server/calendar/source-time';

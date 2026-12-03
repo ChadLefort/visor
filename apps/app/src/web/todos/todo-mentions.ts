@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { codeSearchOptions } from '@visor/editor/queries';
-import { definitionToken, workflowToken } from '@visor/shared/mentions';
-import { workflowChoices } from '@visor/shared/workflow-config';
+import { definitionToken, workflowToken } from '@visor/shared/composer/mentions';
+import { workflowChoices } from '@visor/shared/workflow/workflow-config';
 
 import { agentDefinitionsOptions } from '~/web/conversation/mentions/agent-definitions';
 import { rankFiles } from '~/web/conversation/mentions/mention-options';

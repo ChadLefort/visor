@@ -1,6 +1,6 @@
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { matchesAction } from '@visor/ui/keys/keymap';
-import { MascotMark } from '@visor/ui/MascotMark';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { MessageSquare, Pencil, Send, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';

@@ -1,5 +1,5 @@
 import { ONE_DARK } from '@visor/shared/appearance/themes';
-import { PHONE_QUERY } from '@visor/ui/breakpoints';
+import { PHONE_QUERY } from '@visor/ui/responsive/breakpoints';
 
 /**
  * A phone's browser tab, which shows no launch image. Safari tints its own bars from the page, by

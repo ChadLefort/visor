@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { MAX_VERDICT_REASON } from '@visor/shared/memory';
+import { MAX_VERDICT_REASON } from '@visor/shared/agents/memory';
 
 import { parseVerdicts, reviewPrompt } from './prompt';
 

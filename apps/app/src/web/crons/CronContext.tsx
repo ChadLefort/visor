@@ -1,6 +1,6 @@
-import type { CronInput } from '@visor/shared/crons';
-import type { PlanningSource } from '@visor/shared/planning';
-import { StatusIcon } from '@visor/ui/ui';
+import type { CronInput } from '@visor/shared/crons/crons';
+import type { PlanningSource } from '@visor/shared/todos/planning';
+import { StatusIcon } from '@visor/ui/feedback/ui';
 import { CalendarDays, ListTodo } from 'lucide-react';
 import type { FC } from 'react';
 

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AgentTranscriptSchema } from '@visor/shared/stage-agents';
+import { AgentTranscriptSchema } from '@visor/shared/agents/stage-agents';
 import { call, request, ticketPath } from '@visor/ui/api';
 
 import { conversation } from '~/web/data/conversations';

@@ -1,4 +1,4 @@
-import { StatusIcon } from '@visor/ui/ui';
+import { StatusIcon } from '@visor/ui/feedback/ui';
 import type { FC } from 'react';
 
 import { waitingOn } from '~/web/conversation-list/waiting-on';

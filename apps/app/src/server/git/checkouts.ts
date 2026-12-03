@@ -1,9 +1,9 @@
 import { realpath } from 'node:fs/promises';
 
-import type { NewChatInput } from '@visor/shared/chats';
-import { conversationsOf } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { GitTarget } from '@visor/shared/git';
+import type { NewChatInput } from '@visor/shared/chats/chats';
+import type { GitTarget } from '@visor/shared/git/git';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';

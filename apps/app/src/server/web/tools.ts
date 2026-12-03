@@ -1,7 +1,7 @@
 import { defineTool } from '@earendil-works/pi-durable';
 import { int, obj, opt, str } from '@earendil-works/pi-schema';
-import type { WebFetchProvider, WebSearchProvider } from '@visor/shared/settings';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+import type { WebFetchProvider, WebSearchProvider } from '@visor/shared/settings/settings';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { webUrl } from '@visor/shared/wire';
 import type { Element, Nodes, Root } from 'hast';
 import { fromHtml } from 'hast-util-from-html';

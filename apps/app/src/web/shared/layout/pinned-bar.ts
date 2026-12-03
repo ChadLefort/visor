@@ -1,4 +1,4 @@
-import { PHONE_QUERY } from '@visor/ui/breakpoints';
+import { PHONE_QUERY } from '@visor/ui/responsive/breakpoints';
 
 import './assets/pinned-bars.css';
 

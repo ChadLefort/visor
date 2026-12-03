@@ -1,8 +1,8 @@
-import { LinkedRunReplySchema } from '@visor/shared/linked-runs';
-import type { LinkedRunLook, LinkedRunRequest } from '@visor/shared/linked-runs';
+import { LinkedRunReplySchema } from '@visor/shared/link/linked-runs';
+import type { LinkedRunLook, LinkedRunRequest } from '@visor/shared/link/linked-runs';
+import { itemPage } from '@visor/shared/navigation/web-shell';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { ModelChoice } from '@visor/shared/types';
-import { itemPage } from '@visor/shared/web-shell';
 
 import { repositoryIdentity } from '~/server/chats/repository-identity';
 import { inheritedBy } from '~/server/chats/start-chat-tool';

@@ -1,6 +1,6 @@
-import { laterStages, stoppedAfter } from '@visor/shared/orchestration';
-import type { Run } from '@visor/shared/orchestration';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
+import { laterStages, stoppedAfter } from '@visor/shared/workflow/orchestration';
+import type { Run } from '@visor/shared/workflow/orchestration';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { FastForward } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

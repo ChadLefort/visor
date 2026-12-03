@@ -1,5 +1,5 @@
-import { NEEDS_EVENT, NeedsQuerySchema } from '@visor/shared/needs-you-rows';
-import type { Needs } from '@visor/shared/needs-you-rows';
+import { NEEDS_EVENT, NeedsQuerySchema } from '@visor/shared/needs-you/needs-you-rows';
+import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
 import { Hono } from 'hono';
 
 import { queryOf } from '~/lib/http/middleware.server';

@@ -1,4 +1,8 @@
-import type { SettingsSnapshot, SettingsUpdate, SettingsValues } from '@visor/shared/settings';
+import type {
+  SettingsSnapshot,
+  SettingsUpdate,
+  SettingsValues,
+} from '@visor/shared/settings/settings';
 
 import { createApplicationModelState } from '~/server/models/application-models';
 import type { ApplicationOptions } from '~/server/runtime/options';

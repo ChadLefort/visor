@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame';
-import { moveTouches } from '@visor/testing/browser-touch.fixture';
+import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame/frame';
+import { moveTouches } from '@visor/testing/browser/browser-touch.fixture';
 
 import { expect, FRAME_SCREEN, pauseClock, photoShown, test } from '../testing/frame.fixture';
 import { fixturePhotos, fixtureVoice } from '../testing/sections.fixture';

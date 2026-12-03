@@ -1,6 +1,6 @@
 import { getLogger } from '@logtape/logtape';
-import { MAX_COMMIT_MESSAGE_LENGTH } from '@visor/shared/git';
-import type { GitCommitMessage, GitCommitMessageRequest } from '@visor/shared/git';
+import { MAX_COMMIT_MESSAGE_LENGTH } from '@visor/shared/git/git';
+import type { GitCommitMessage, GitCommitMessageRequest } from '@visor/shared/git/git';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { PATCH } from './diffs';

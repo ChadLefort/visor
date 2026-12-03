@@ -1,5 +1,5 @@
-import { selectorName } from '@visor/shared/browser-pick';
-import type { MessagePick } from '@visor/shared/browser-pick';
+import { selectorName } from '@visor/shared/browser/browser-pick';
+import type { MessagePick } from '@visor/shared/browser/browser-pick';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { ChevronRight, Monitor } from 'lucide-react';
 import type { FC } from 'react';

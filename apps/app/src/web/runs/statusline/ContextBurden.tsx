@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { BURDEN_TONES } from '@visor/shared/context-burden';
-import type { BurdenPart } from '@visor/shared/context-burden';
+import { BURDEN_TONES } from '@visor/shared/chats/context-burden';
+import type { BurdenPart } from '@visor/shared/chats/context-burden';
 import { call } from '@visor/ui/api';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';

@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 
-import type { PushNotice } from '@visor/shared/push';
-import { rexPaneKey } from '@visor/shared/rex';
-import type { RexSessions, RexStatus } from '@visor/shared/rex';
+import type { PushNotice } from '@visor/shared/notifications/push';
+import { rexPaneKey } from '@visor/shared/rex/rex';
+import type { RexSessions, RexStatus } from '@visor/shared/rex/rex';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import type { RexPaneInfo, RexStatusListener } from './bridge';

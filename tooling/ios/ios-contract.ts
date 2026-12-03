@@ -1,0 +1,484 @@
+// Writes contract.json, every table, limit and pattern the iPhone app shares with the server and the
+// web, and copies the app's fonts from the design system: `bun tooling/ios/ios-contract.ts`.
+import { join } from 'node:path';
+
+import {
+  IDLE_MS,
+  INTRO_FADE_MS,
+  INTRO_MS,
+  introFrame,
+  LETTER_MS,
+  MASCOT_REACH,
+  READ_REACH,
+} from '@visor/brand/intro';
+import { MASCOT_LAYERS, MASCOT_STEEL } from '@visor/brand/mascot-mark';
+import { PERMISSION_ALLOW, PERMISSION_DECLINE } from '@visor/shared/agents/agent-access';
+import { STAGE_COLORS } from '@visor/shared/appearance/stage-colors';
+import {
+  BADGE_INK,
+  BUILT_IN_THEMES,
+  PALETTE_KEYS,
+  READABLE_CONTRAST,
+  READABLE_SURFACES,
+  readablePalette,
+  terminalPalette,
+} from '@visor/shared/appearance/themes';
+import { WORKING_SHIMMER } from '@visor/shared/appearance/working-shimmer';
+import {
+  APP_URL_SCHEME,
+  AUTH_ENDPOINTS,
+  BACKUP_CODE_MIN_LENGTH,
+  MOBILE_SIGN_IN_ERROR_CODES,
+  SERVER_API_LEVEL,
+  SESSION_COOKIE_SUFFIX,
+  TOTP_CODE_LENGTH,
+  TRUST_DEVICE_COOKIE_SUFFIX,
+  TRUST_DEVICE_DAYS,
+  TWO_FACTOR_COOKIE_SUFFIX,
+  TWO_FACTOR_METHODS,
+} from '@visor/shared/auth/auth';
+import { MOBILE_SSO_CALLBACK, OIDC_PRESET_IDS } from '@visor/shared/auth/oidc';
+import { MAX_CALENDAR_RANGE_DAYS } from '@visor/shared/calendar/calendar';
+import { PICKED_CALENDAR_COLORS, ROSE_RED_SHARE } from '@visor/shared/calendar/calendar-sources';
+import { ARTIFACT_KIND_LABELS, SAVED_ARTIFACT } from '@visor/shared/chats/artifacts';
+import { MAX_TICKET_SUMMARY } from '@visor/shared/chats/chats';
+import { BURDEN_TONES } from '@visor/shared/chats/context-burden';
+import { CONTEXT_LEVELS } from '@visor/shared/chats/conversation';
+import { THINKING_FOLD } from '@visor/shared/chats/thinking';
+import { CHECK_STATE } from '@visor/shared/ci/checks';
+import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
+import { SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
+import { MAX_UPLOADS } from '@visor/shared/composer/uploads';
+import {
+  HEARTBEAT_DEFAULTS,
+  HEARTBEAT_EVERY,
+  HEARTBEAT_OUTCOME_LABELS,
+  HEARTBEAT_QUIET,
+  HEARTBEAT_SOURCE_LABELS,
+  HEARTBEAT_SOURCES,
+  MAX_HEARTBEAT_INSTRUCTIONS,
+  MAX_HEARTBEAT_WINDOWS,
+} from '@visor/shared/crons/heartbeat';
+import {
+  KEPT_CONTEXTS,
+  MAX_MESSAGE,
+  MESSAGE_RULES,
+} from '@visor/shared/error-reports/error-report-scrub';
+import {
+  ERROR_REPORT_FACTS,
+  REPORTING_OFF_VARIABLES,
+} from '@visor/shared/error-reports/error-reports';
+import { COMMIT_IN_TEXT, COMMIT_RESOLVE_LIMIT } from '@visor/shared/git/commit-ids';
+import {
+  GIT_LANE_COLORS,
+  GIT_PILLS,
+  GIT_REFUSALS,
+  GIT_ROUTES,
+  MAX_COMMIT_MESSAGE_LENGTH,
+} from '@visor/shared/git/git';
+import { BRANCH_NAME, GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github/github';
+import { PULL_REVIEWS } from '@visor/shared/github/github-stage';
+import { GREETINGS } from '@visor/shared/home/greeting';
+import { MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
+import { GITHUB_IMAGE_PATHS, MAX_GITHUB_IMAGE_URL } from '@visor/shared/images/github-images';
+import { MEDIA_EXTENSIONS } from '@visor/shared/images/local-images';
+import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
+import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
+import { ServerStatusSchema } from '@visor/shared/integrations/beszel-system';
+import { MIN_HOME_ASSISTANT_TOKEN, WEATHER_WORDS } from '@visor/shared/integrations/home-assistant';
+import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira/jira-attachments';
+import { CATEGORY_STAGES, COMMON_STAGES } from '@visor/shared/jira/jira-boards';
+import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
+import { INSTANCE_ICONS } from '@visor/shared/link/instances';
+import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/links';
+import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
+import { USAGE_LEVELS } from '@visor/shared/models/provider-usage';
+import { DEFAULT_RAIL, DIVIDER, PLACES } from '@visor/shared/navigation/views';
+import {
+  NEED_ACTIONS,
+  NEED_ROW_KINDS,
+  NEED_SNOOZE_SECONDS,
+  NEEDS_EVENT,
+} from '@visor/shared/needs-you/needs-you-rows';
+import { LOOPBACK_HOSTS } from '@visor/shared/network';
+import {
+  ALERT_PLACEHOLDER,
+  ALERT_UNREADABLE_BODY,
+  APNS_ACTIONS,
+  APNS_CATEGORIES,
+  APNS_RELAY_CHALLENGE_PATH,
+  APNS_RELAY_REGISTER_PATH,
+  APNS_VERIFIED_KEY,
+  DEFAULT_APNS_RELAY_URL,
+  LIVE_ACTIVITY_DISMISS_S,
+  LIVE_ACTIVITY_HIDDEN_ORIGINS,
+  LIVE_ACTIVITY_LIMITS,
+  PUSH_ENVELOPE,
+  PUSH_RUN_MAC,
+  RELAY_CREDENTIAL,
+} from '@visor/shared/notifications/push';
+import { SNOOZE_MORNING_HOUR, SNOOZE_PRESETS } from '@visor/shared/notifications/snooze';
+import {
+  MAX_PROJECT_NAME,
+  PROJECT_COLORS,
+  PROJECT_ICON_LABELS,
+  PROJECT_ICONS,
+} from '@visor/shared/projects/projects';
+import { REX_EVENTS, REX_STATUSES, RexActionSchema } from '@visor/shared/rex/rex';
+import {
+  EVENTS_AFTER,
+  EVENTS_BEFORE,
+  MENTION_SEARCH_WAIT,
+  SEARCH_MIN,
+  SEARCH_WAIT,
+  SUGGESTED,
+} from '@visor/shared/search';
+import { SETTINGS } from '@visor/shared/settings/settings';
+import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
+import { SITE_ORIGIN } from '@visor/shared/site';
+import { SITE_TICKET_PARAM, VISOR_TITLE } from '@visor/shared/sites/sites';
+import { VOICE_MARKER } from '@visor/shared/speech';
+import {
+  SSE_BACKOFF_FIRST_MS,
+  SSE_BACKOFF_MAX_MS,
+  SSE_EVENTS,
+  SSE_STALE_MS,
+} from '@visor/shared/streams/transport';
+import {
+  CHAT_HARNESS_NAMES,
+  COMPACT_COMMAND,
+  DEFAULT_HARNESS_COMMANDS,
+  TERMINAL_CHAT_COMMANDS,
+  TERMINAL_CHAT_EVENTS,
+  TERMINAL_CHAT_LIMITS,
+  TerminalChatAgentStateSchema,
+  terminalMenu,
+} from '@visor/shared/terminal/terminal-chat';
+import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/terminal/terminals';
+import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
+import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
+import { WorkspaceRuntimeSchema } from '@visor/shared/types';
+import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/workflow/orchestration';
+import { SHIPPED_WORKFLOWS } from '@visor/shared/workflow/workflow-config';
+import { PROVIDER_MARKS } from '@visor/ui/marks/BrandIcons';
+import * as z from 'zod/mini';
+
+import { ROOT } from '../repo';
+
+export const IOS_CONTRACT = 'apps/ios/VisorKit/Sources/VisorKit/Resources/contract.json';
+
+/** The design system's JetBrains Mono, which CoreText reads as it ships, and the copy the app bundles. */
+export const MONO_FONT = 'packages/ui/src/assets/fonts/jetbrains-mono.woff2';
+export const IOS_MONO_FONT = 'apps/ios/Visor/Fonts/jetbrains-mono.woff2';
+
+export const GLYPH_FONT = 'packages/ui/src/assets/fonts/nerd-glyphs.woff2';
+export const IOS_GLYPH_FONT = 'apps/ios/Visor/Fonts/nerd-glyphs.woff2';
+export const GLYPH_LICENSE = 'packages/ui/src/assets/fonts/NerdFonts-LICENSE.txt';
+export const IOS_GLYPH_LICENSE = 'apps/ios/Visor/Fonts/NerdFonts-LICENSE.txt';
+
+const mascot = () =>
+  MASCOT_LAYERS.map(({ tone, d }) => ({
+    tone,
+    color: tone === 'glow' || tone === 'glowdim' ? undefined : MASCOT_STEEL[tone],
+    runs: [...d.matchAll(/M(\d+) (\d+)h(\d+)v1h-\d+z/g)].map((run) => run.slice(1).map(Number)),
+  }));
+
+const terminalFromPalette = () =>
+  terminalPalette(
+    {},
+    z
+      .record(z.enum(PALETTE_KEYS), z.string())
+      .parse(Object.fromEntries(PALETTE_KEYS.map((key) => [key, key]))),
+  );
+
+const rexActions = () =>
+  RexActionSchema.def.options.flatMap(({ shape: { action } }) =>
+    action.def.type === 'enum' ? Object.values(action.def.entries) : action.def.values,
+  );
+
+// A pattern as Swift's Regex reads it, its case-insensitive flag written inline.
+const pattern = (regex: RegExp) => `${regex.flags.includes('i') ? '(?i)' : ''}${regex.source}`;
+
+// Only how a call shows: what a conversation may use stays the server's business.
+const SHOWN = new Set([
+  'label',
+  'kind',
+  'icon',
+  'batch',
+  'role',
+  'standalone',
+  'hidden',
+  'attachment',
+]);
+
+const jiraInterval = () => {
+  const { minimum, maximum } = z.toJSONSchema(SETTINGS.jiraIntervalMs.schema);
+
+  return { defaultMs: SETTINGS.jiraIntervalMs.default, minMs: minimum, maxMs: maximum };
+};
+
+const introSteps = () =>
+  Array.from({ length: INTRO_MS + 1 }, (_, ms) => ({ ms, ...introFrame(ms) })).filter(
+    (step, ms, all) => ms === 0 || step.lit !== all[ms - 1]?.lit || step.eye !== all[ms - 1]?.eye,
+  );
+
+const git = () => ({
+  laneColors: GIT_LANE_COLORS,
+  refusals: GIT_REFUSALS,
+  pills: GIT_PILLS,
+  commitInText: pattern(COMMIT_IN_TEXT),
+  commitResolveLimit: COMMIT_RESOLVE_LIMIT,
+  routes: Object.fromEntries(
+    Object.entries(GIT_ROUTES).map(([name, { method, path }]) => [name, { method, path }]),
+  ),
+});
+
+const search = () => ({
+  waitMs: SEARCH_WAIT,
+  min: SEARCH_MIN,
+  suggested: SUGGESTED,
+  eventsBefore: EVENTS_BEFORE,
+  eventsAfter: EVENTS_AFTER,
+  mentionWaitMs: MENTION_SEARCH_WAIT,
+});
+
+const limits = () => ({
+  todoTitle: MAX_TODO_TITLE,
+  todoNotes: MAX_TODO_NOTES,
+  webLink: MAX_WEB_URL,
+  links: MAX_LINKS,
+  ticketSummary: MAX_TICKET_SUMMARY,
+  homeAssistantToken: MIN_HOME_ASSISTANT_TOKEN,
+  highlight: MAX_HIGHLIGHT_LENGTH,
+  githubImage: MAX_GITHUB_IMAGE_URL,
+  commitMessage: MAX_COMMIT_MESSAGE_LENGTH,
+  modelProvider: MAX_PROVIDER_LENGTH,
+  modelId: MAX_MODEL_ID_LENGTH,
+  calendarRangeDays: MAX_CALENDAR_RANGE_DAYS,
+  attachments: {
+    images: MAX_IMAGES,
+    imageLength: MAX_IMAGE_LENGTH,
+    files: MAX_UPLOADS,
+  },
+});
+
+const shippedWorkflows = () =>
+  SHIPPED_WORKFLOWS.map(({ id, name, stages }) => ({
+    id,
+    name,
+    stages: stages.map(({ id, name, enabled, lane }) => ({ id, name, enabled, lane })),
+  }));
+
+const railPlaces = () =>
+  PLACES.map(({ id, locked = false, needs, phone = false }) => ({ id, locked, needs, phone }));
+
+const heartbeat = () => ({
+  every: HEARTBEAT_EVERY,
+  quiet: HEARTBEAT_QUIET,
+  windows: MAX_HEARTBEAT_WINDOWS,
+  instructions: MAX_HEARTBEAT_INSTRUCTIONS,
+  sources: HEARTBEAT_SOURCES.map((id) => ({ id, label: HEARTBEAT_SOURCE_LABELS[id] })),
+  outcomes: HEARTBEAT_OUTCOME_LABELS,
+  defaults: HEARTBEAT_DEFAULTS,
+});
+
+const errorReportScrub = () => ({
+  max: MAX_MESSAGE,
+  rules: MESSAGE_RULES.map((rule) => ({
+    pattern: pattern(rule.pattern),
+    replacement: rule.replacement,
+  })),
+  contexts: KEPT_CONTEXTS,
+});
+
+const tools = () =>
+  Object.fromEntries(
+    Object.entries(TOOL_CATALOG).map(([name, info]) => [
+      name,
+      Object.fromEntries(Object.entries(info).filter(([key]) => SHOWN.has(key))),
+    ]),
+  );
+
+const terminalContract = () => ({
+  limits: TERMINAL_LIMITS,
+  rexActions: rexActions(),
+  rexStatuses: REX_STATUSES,
+  agentMarks: AGENT_CLIS.map(({ command, mark }) => ({ command, mark })),
+  chatHarnesses: CHAT_HARNESS_IDS,
+  chatHarnessNames: CHAT_HARNESS_NAMES,
+  chatCommands: Object.fromEntries(
+    Object.entries(TERMINAL_CHAT_COMMANDS).map(([id, { menu: _menu, ...commands }]) => [
+      id,
+      commands,
+    ]),
+  ),
+  chatDefaultCommands: DEFAULT_HARNESS_COMMANDS,
+  chatMenus: Object.fromEntries(CHAT_HARNESS_IDS.map((id) => [id, terminalMenu(id)])),
+  chatCompactCommand: COMPACT_COMMAND,
+  chatLimits: TERMINAL_CHAT_LIMITS,
+  chatEvents: TERMINAL_CHAT_EVENTS,
+  chatAgentStates: TerminalChatAgentStateSchema.options,
+  fromPalette: terminalFromPalette(),
+});
+
+const themesContract = () =>
+  BUILT_IN_THEMES.map((theme) => ({
+    id: theme.id,
+    name: theme.name,
+    scheme: theme.scheme,
+    palette: theme.palette,
+    terminal: terminalPalette(theme, readablePalette(theme)),
+  }));
+
+const authContract = () => ({
+  sessionCookieSuffix: SESSION_COOKIE_SUFFIX,
+  trustDeviceCookieSuffix: TRUST_DEVICE_COOKIE_SUFFIX,
+  twoFactorCookieSuffix: TWO_FACTOR_COOKIE_SUFFIX,
+  appUrlScheme: APP_URL_SCHEME,
+  mobileSsoCallback: MOBILE_SSO_CALLBACK,
+  totpCodeLength: TOTP_CODE_LENGTH,
+  backupCodeMinLength: BACKUP_CODE_MIN_LENGTH,
+  trustDeviceDays: TRUST_DEVICE_DAYS,
+  twoFactorMethods: TWO_FACTOR_METHODS,
+  oidcPresetIds: OIDC_PRESET_IDS,
+  mobileSignInErrorCodes: MOBILE_SIGN_IN_ERROR_CODES,
+  authEndpoints: AUTH_ENDPOINTS,
+  serverApiLevel: SERVER_API_LEVEL,
+});
+
+const notificationsContract = () => ({
+  actions: APNS_ACTIONS,
+  categories: APNS_CATEGORIES,
+  placeholder: ALERT_PLACEHOLDER,
+  unreadableBody: ALERT_UNREADABLE_BODY,
+  envelope: PUSH_ENVELOPE,
+  runMac: PUSH_RUN_MAC,
+  verifiedKey: APNS_VERIFIED_KEY,
+  relay: {
+    url: DEFAULT_APNS_RELAY_URL,
+    challengePath: APNS_RELAY_CHALLENGE_PATH,
+    registerPath: APNS_RELAY_REGISTER_PATH,
+    renewAfterS: RELAY_CREDENTIAL.renewAfterS,
+  },
+});
+
+const looksContract = () => ({
+  readable: { surfaces: READABLE_SURFACES, contrast: READABLE_CONTRAST },
+  pickedCalendarColors: PICKED_CALENDAR_COLORS,
+  roseRedShare: ROSE_RED_SHARE,
+  projects: {
+    colors: PROJECT_COLORS,
+    icons: PROJECT_ICONS.map((id) => ({ id, label: PROJECT_ICON_LABELS[id] })),
+    nameLength: MAX_PROJECT_NAME,
+  },
+});
+
+const errorReportsContract = () => ({
+  errorReportScrub: errorReportScrub(),
+  errorReportingOffVariables: REPORTING_OFF_VARIABLES,
+  errorReportFacts: ERROR_REPORT_FACTS,
+});
+
+const contractEvents = () => [
+  ...new Set([
+    ...Object.values(SSE_EVENTS),
+    ...Object.values(REX_EVENTS),
+    ...Object.values(TERMINAL_CHAT_EVENTS),
+    NEEDS_EVENT,
+  ]),
+];
+
+const linkPatterns = () => ({
+  jiraKey: JIRA_KEY.source,
+  pullRequestUrl: PULL_REQUEST_URL.source,
+  branchName: pattern(BRANCH_NAME),
+  jiraAttachment: pattern(JIRA_ATTACHMENT_PATH),
+  githubImages: Object.fromEntries(
+    [...GITHUB_IMAGE_PATHS].map(([host, path]) => [host, pattern(path)]),
+  ),
+});
+
+export const iosContract = () =>
+  `${JSON.stringify(
+    {
+      tools: tools(),
+      renamed: Object.fromEntries(SAVED_TOOL_NAMES),
+      mascot: mascot(),
+      providerMarks: PROVIDER_MARKS.map(({ pattern, name }) => ({ pattern, name })),
+      media: MEDIA_EXTENSIONS,
+      events: contractEvents(),
+      terminal: terminalContract(),
+      needKinds: NEED_ROW_KINDS,
+      needActions: { ids: NEED_ACTIONS, snoozeSeconds: NEED_SNOOZE_SECONDS },
+      permission: { allow: PERMISSION_ALLOW, decline: PERMISSION_DECLINE },
+      serverRanges: SERVER_RANGES,
+      ...linkPatterns(),
+      jiraStages: { named: Object.fromEntries(COMMON_STAGES), categories: CATEGORY_STAGES },
+      limits: limits(),
+      heartbeat: heartbeat(),
+      levels: { usage: USAGE_LEVELS, context: CONTEXT_LEVELS },
+      visorService: VISOR_SERVICE,
+      visorTitle: VISOR_TITLE,
+      siteTicketParam: SITE_TICKET_PARAM,
+      siteOrigin: SITE_ORIGIN,
+      eventStream: {
+        staleMs: SSE_STALE_MS,
+        backoffFirstMs: SSE_BACKOFF_FIRST_MS,
+        backoffMaxMs: SSE_BACKOFF_MAX_MS,
+      },
+      ...authContract(),
+      loopbackHosts: LOOPBACK_HOSTS,
+      themes: themesContract(),
+      checkStates: CHECK_STATE,
+      voiceMarker: pattern(VOICE_MARKER),
+      rail: {
+        views: railPlaces(),
+        defaultOrder: DEFAULT_RAIL,
+        divider: DIVIDER,
+      },
+      weatherWords: WEATHER_WORDS,
+      search: search(),
+      snooze: { presets: SNOOZE_PRESETS, morningHour: SNOOZE_MORNING_HOUR },
+      greetings: GREETINGS,
+      typing: { letterMs: LETTER_MS, idleMs: IDLE_MS, reach: READ_REACH },
+      look: { reach: MASCOT_REACH },
+      intro: { ms: INTRO_MS, fadeMs: INTRO_FADE_MS, steps: introSteps() },
+      liveActivity: {
+        dismissS: LIVE_ACTIVITY_DISMISS_S,
+        limits: LIVE_ACTIVITY_LIMITS,
+        hiddenOrigins: LIVE_ACTIVITY_HIDDEN_ORIGINS,
+      },
+      badgeInk: BADGE_INK,
+      burdenTones: BURDEN_TONES,
+      stageColors: STAGE_COLORS,
+      git: git(),
+      runs: { labels: RUN_STATE_LABELS, waiting: RUN_WAITING_WORDS },
+      serverStatuses: ServerStatusSchema.options,
+      workspaceRuntimes: WorkspaceRuntimeSchema.options,
+      workflowModes: SETTINGS.workflowDefaultMode.schema.options,
+      shippedWorkflows: shippedWorkflows(),
+      jiraInterval: jiraInterval(),
+      slashCommands: SLASH_COMMANDS,
+      reviewerStates: GithubReviewerSchema.shape.state.options,
+      pullReviews: PULL_REVIEWS,
+      shimmer: WORKING_SHIMMER,
+      thinkingFold: THINKING_FOLD,
+      ...looksContract(),
+      // What the app reads for itself before any Visor answers: nearby badges, notifications, and
+      // where generate_image says it saved a picture.
+      instanceIcons: INSTANCE_ICONS,
+      notifications: notificationsContract(),
+      savedImage: pattern(SAVED_IMAGE),
+      artifacts: { saved: pattern(SAVED_ARTIFACT), kinds: ARTIFACT_KIND_LABELS },
+      ...errorReportsContract(),
+    },
+    null,
+    2,
+  )}\n`;
+
+if (import.meta.main) {
+  await Bun.write(join(ROOT, IOS_CONTRACT), iosContract());
+  await Bun.write(join(ROOT, IOS_MONO_FONT), Bun.file(join(ROOT, MONO_FONT)));
+  await Bun.write(join(ROOT, IOS_GLYPH_FONT), Bun.file(join(ROOT, GLYPH_FONT)));
+  await Bun.write(join(ROOT, IOS_GLYPH_LICENSE), Bun.file(join(ROOT, GLYPH_LICENSE)));
+}

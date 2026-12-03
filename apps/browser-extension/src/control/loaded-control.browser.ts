@@ -1,4 +1,4 @@
-import type { ExtensionControlOutput } from '@visor/shared/browser-extension-control';
+import type { ExtensionControlOutput } from '@visor/shared/browser/browser-extension-control';
 
 import { expect, test } from './loaded-control.fixture';
 

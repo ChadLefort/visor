@@ -1,4 +1,4 @@
-import { chromeExecutable } from '@visor/testing/chrome';
+import { chromeExecutable } from '@visor/testing/browser/chrome';
 import * as z from 'zod/mini';
 
 import { root } from './build';

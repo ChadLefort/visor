@@ -1,18 +1,18 @@
-import { shortFingerprint } from '@visor/shared/certificates';
 import { isLoopbackHost } from '@visor/shared/network';
+import { shortFingerprint } from '@visor/shared/sharing/certificates';
 import {
   hostnameOf,
   LOCAL_SUFFIX,
   NAME_PREFIX,
   networkHostname,
   SHORT_NAME,
-} from '@visor/shared/network-names';
-import type { AuthorityChange, SharingView } from '@visor/shared/sharing';
+} from '@visor/shared/sharing/network-names';
+import type { AuthorityChange, SharingView } from '@visor/shared/sharing/sharing';
 import { errorText } from '@visor/ui/api';
-import { Button, IconButton, Input } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { toast } from '@visor/ui/toast';
-import { useCopy } from '@visor/ui/useCopy';
+import { Button, IconButton, Input } from '@visor/ui/controls/controls';
+import { useCopy } from '@visor/ui/controls/useCopy';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { toast } from '@visor/ui/toasts/toast';
 import { Check, ChevronRight, CircleCheck, Copy, ShieldAlert, Smartphone } from 'lucide-react';
 import { use, useId, useState } from 'react';
 import type { FC } from 'react';

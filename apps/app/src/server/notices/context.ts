@@ -1,6 +1,6 @@
-import { conversationsOf } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { taskNoticeIds } from '@visor/shared/notices';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { taskNoticeIds } from '@visor/shared/notifications/notices';
 
 import type { FeatureContext } from '~/server/runtime/feature-context';
 

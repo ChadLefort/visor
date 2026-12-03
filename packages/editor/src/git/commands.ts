@@ -1,6 +1,6 @@
 import { isolateHistory } from '@codemirror/commands';
 import type { EditorView } from '@codemirror/view';
-import { definition } from '@visor/shared/keybindings';
+import { definition } from '@visor/shared/navigation/keybindings';
 import { errorText } from '@visor/ui/api';
 import type { Command } from '@visor/ui/commands/registry';
 import { ArrowDown, ArrowUp, Eye, FileDiff, History, Undo2 } from 'lucide-react';

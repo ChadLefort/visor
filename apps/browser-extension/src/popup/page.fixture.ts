@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 import { buildExtension } from '@visor/browser-extension/build';
-import { encodeExtensionCode } from '@visor/shared/browser-extension';
-import { expect, fakeBackend, test as base } from '@visor/testing/browser.fixture';
+import { encodeExtensionCode } from '@visor/shared/browser/browser-extension';
+import { expect, fakeBackend, test as base } from '@visor/testing/browser/browser.fixture';
 
 import type { ConnectionState } from '../popup-protocol';
 import type { Binding } from '../protocol';

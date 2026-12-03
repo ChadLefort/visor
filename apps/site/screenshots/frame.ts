@@ -11,8 +11,8 @@ import {
   FrameAlbumSchema,
   FrameEntityCatalogSchema,
   FrameSettingsViewSchema,
-} from '@visor/shared/frame';
-import { FrameVacuumMapSchema } from '@visor/shared/frame-vacuum';
+} from '@visor/shared/frame/frame';
+import { FrameVacuumMapSchema } from '@visor/shared/frame/frame-vacuum';
 import type { Page, Route } from 'playwright';
 import * as z from 'zod/mini';
 

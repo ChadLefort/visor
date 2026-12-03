@@ -1,8 +1,8 @@
 import { realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
-import type { InstanceList } from '@visor/shared/instances';
+import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
+import type { InstanceList } from '@visor/shared/link/instances';
 
 import type { DesktopApplication } from '../src/desktop/host';
 import { shareBackend } from '../src/server/local-backend/cli';

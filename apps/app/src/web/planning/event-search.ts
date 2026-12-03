@@ -1,4 +1,4 @@
-import type { PlanningEvent } from '@visor/shared/planning';
+import type { PlanningEvent } from '@visor/shared/todos/planning';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 

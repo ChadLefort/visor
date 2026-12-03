@@ -4,7 +4,7 @@ import type {
   DeployPlan,
   DeployResult,
   DeploySelection,
-} from '@visor/shared/deploy';
+} from '@visor/shared/cli/deploy';
 import { ApiError, errorText } from '@visor/ui/api';
 import { createStore, useStore } from 'zustand';
 

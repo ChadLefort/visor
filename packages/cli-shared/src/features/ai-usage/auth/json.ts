@@ -1,4 +1,4 @@
-import { readOwnedJson } from '@visor/shared/owned-json.node';
+import { readOwnedJson } from '@visor/shared/profile/owned-json.node';
 import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 
 const UNAVAILABLE = 'Usage credential source is unavailable.';

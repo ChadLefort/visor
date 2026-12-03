@@ -1,7 +1,7 @@
 import { CodeChangesSchema } from '@visor/shared/code/code';
 import type { CodeChanges } from '@visor/shared/code/code';
 import { editorApiPath } from '@visor/shared/code/paths';
-import { SSE_EVENTS } from '@visor/shared/transport';
+import { SSE_EVENTS } from '@visor/shared/streams/transport';
 
 import { keepOpen } from '~/web/data/event-stream';
 

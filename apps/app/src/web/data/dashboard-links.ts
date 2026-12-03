@@ -1,7 +1,7 @@
 import { hashKey } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { linkedPullUrls } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
+import { linkedPullUrls } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 
 import { DASHBOARD_KEY } from './query-keys';
 

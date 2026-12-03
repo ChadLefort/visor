@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ModelMark } from '@visor/shared/models/model-availability';
 import type { ModelOption } from '@visor/shared/types';
-import { Toasts } from '@visor/ui/Toasts';
+import { Toasts } from '@visor/ui/toasts/Toasts';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 

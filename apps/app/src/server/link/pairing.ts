@@ -1,16 +1,21 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
-import { plainFingerprint } from '@visor/shared/certificates';
 import {
   InstanceColorSchema,
   InstanceIconSchema,
   InstanceNameSchema,
-} from '@visor/shared/instances';
-import { LINK_PAIR_PATH, LINK_VERSION, PairingIdSchema } from '@visor/shared/link';
-import type { LinkMember, PairingSide, PairingStartSchema, PairingView } from '@visor/shared/link';
+} from '@visor/shared/link/instances';
+import { LINK_PAIR_PATH, LINK_VERSION, PairingIdSchema } from '@visor/shared/link/link';
+import type {
+  LinkMember,
+  PairingSide,
+  PairingStartSchema,
+  PairingView,
+} from '@visor/shared/link/link';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { isOwnAddress } from '@visor/shared/sharing';
+import { plainFingerprint } from '@visor/shared/sharing/certificates';
+import { isOwnAddress } from '@visor/shared/sharing/sharing';
 import * as z from 'zod';
 
 import { createRateLimit } from '~/server/runtime/rate-limit';

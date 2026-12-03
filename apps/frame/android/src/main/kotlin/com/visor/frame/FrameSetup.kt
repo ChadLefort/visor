@@ -8,7 +8,7 @@ import java.security.MessageDigest
 import java.util.Locale
 
 /**
- * Base64url JSON matching `FrameSetupSchema` in `packages/shared/src/frame.ts`. Plain Kotlin
+ * Base64url JSON matching `FrameSetupSchema` in `packages/shared/src/frame/frame.ts`. Plain Kotlin
  * (no Android classes) so JVM tests can run it.
  */
 class FrameSetup private constructor(

@@ -7,8 +7,8 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import type { CalendarEventInput } from '@visor/shared/calendar';
-import { LinkedPlanningSchema } from '@visor/shared/planning';
+import type { CalendarEventInput } from '@visor/shared/calendar/calendar';
+import { LinkedPlanningSchema } from '@visor/shared/todos/planning';
 
 import { CronsDoc, recordRun } from '~/server/crons/documents';
 import {

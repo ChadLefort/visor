@@ -1,4 +1,4 @@
-import type { JiraMapping } from '@visor/shared/jira-panel';
+import type { JiraMapping } from '@visor/shared/jira/jira-panel';
 
 type StageCopy = {
   name: string;

@@ -1,7 +1,7 @@
 import { InboxDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, TaskId, TaskRuntime, Tx } from '@earendil-works/pi-durable';
-import { CouncilSchema } from '@visor/shared/council';
-import type { Council, CouncilRun } from '@visor/shared/council';
+import { CouncilSchema } from '@visor/shared/agents/council';
+import type { Council, CouncilRun } from '@visor/shared/agents/council';
 
 import { durableId } from '~/server/runtime/durable-ids';
 

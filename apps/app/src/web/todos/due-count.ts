@@ -1,4 +1,4 @@
-import type { Todo } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todos/todo-list';
 
 /**
  * How many open todos are due by the end of the owner's day, overdue ones included, as the Todos

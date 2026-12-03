@@ -1,4 +1,4 @@
-import { jiraAttachmentId } from '@visor/shared/jira-attachments';
+import { jiraAttachmentId } from '@visor/shared/jira/jira-attachments';
 import { JsonObjectSchema } from '@visor/shared/wire';
 import type { Link, ListItem, Nodes, PhrasingContent, RootContent } from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';

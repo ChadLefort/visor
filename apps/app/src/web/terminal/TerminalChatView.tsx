@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { ContextSnapshot } from '@visor/shared/conversation';
+import type { ContextSnapshot } from '@visor/shared/chats/conversation';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
 import {
   modelPickerCommand,
@@ -9,18 +9,18 @@ import {
   TERMINAL_CHAT_LIMITS,
   terminalMenu,
   terminalThinkingCommand,
-} from '@visor/shared/terminal-chat';
+} from '@visor/shared/terminal/terminal-chat';
 import type {
   TerminalChatHarness,
   TerminalChatModel,
   TerminalChatSnapshot,
   TerminalMenuItem,
-} from '@visor/shared/terminal-chat';
+} from '@visor/shared/terminal/terminal-chat';
 import type { ModelOption } from '@visor/shared/types';
-import { ProviderIcon } from '@visor/ui/BrandIcons';
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { toast } from '@visor/ui/toast';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
+import { toast } from '@visor/ui/toasts/toast';
 import { ArrowDown, Brain, Gauge } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { FC, ReactNode, RefObject, SyntheticEvent } from 'react';

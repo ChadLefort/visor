@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { groupTodos } from '@visor/shared/todo-groups';
-import type { Todo } from '@visor/shared/todo-list';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { groupTodos } from '@visor/shared/todos/todo-groups';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ListChecks } from 'lucide-react';
 import { useState } from 'react';

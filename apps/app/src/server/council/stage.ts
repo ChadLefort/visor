@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import type { Council, CouncilOutcome, EditCouncil } from '@visor/shared/council';
-import type { WorkflowStage } from '@visor/shared/workflow-config';
+import type { Council, CouncilOutcome, EditCouncil } from '@visor/shared/agents/council';
+import type { WorkflowStage } from '@visor/shared/workflow/workflow-config';
 
 import type { StoredItem } from '~/server/workflow/documents';
 

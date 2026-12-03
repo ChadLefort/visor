@@ -1,5 +1,5 @@
-import { Button, Input } from '@visor/ui/controls';
-import { useCopy } from '@visor/ui/useCopy';
+import { Button, Input } from '@visor/ui/controls/controls';
+import { useCopy } from '@visor/ui/controls/useCopy';
 import { Check, Copy } from 'lucide-react';
 import type { FC } from 'react';
 import { Label, Text, TextField } from 'react-aria-components';

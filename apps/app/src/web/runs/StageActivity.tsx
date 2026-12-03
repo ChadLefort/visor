@@ -1,7 +1,7 @@
 import { hasStages, stageNameOf } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
-import { toast } from '@visor/ui/toast';
+import { Button } from '@visor/ui/controls/controls';
+import { toast } from '@visor/ui/toasts/toast';
 import { CircleDot, CirclePause, MessageCircleQuestion, Play, TriangleAlert } from 'lucide-react';
 import type * as React from 'react';
 

@@ -9,8 +9,8 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
-import type { Todo } from '@visor/shared/todo-list';
-import type { TodoEdit } from '@visor/shared/todo-requests';
+import type { Todo } from '@visor/shared/todos/todo-list';
+import type { TodoEdit } from '@visor/shared/todos/todo-requests';
 
 import { setArchived } from '~/server/archive/archive';
 import type { SyncRecord } from '~/server/link/record-store';

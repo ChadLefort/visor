@@ -6,7 +6,7 @@ import {
   NOTIFICATION_ITEM_PATTERN,
   pwaIconPath,
   WORKER_MESSAGE,
-} from '@visor/shared/web-shell';
+} from '@visor/shared/navigation/web-shell';
 
 import { offlineCsp, offlineHtml } from './offline-page';
 

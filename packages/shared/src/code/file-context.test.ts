@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { startedChat, startedChatText } from '../chats';
+import { startedChat, startedChatText } from '../chats/chats';
 import { fileContext, messageFileContext } from './file-context';
 
 test('a message comes back without the file contents the backend added, naming their paths', () => {

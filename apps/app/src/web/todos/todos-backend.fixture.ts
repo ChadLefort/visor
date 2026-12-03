@@ -1,17 +1,17 @@
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { Instance } from '@visor/shared/instances';
-import type { LinkView } from '@visor/shared/link';
-import type { RunInstances } from '@visor/shared/orchestration';
-import type { SettingsValues } from '@visor/shared/settings';
-import { TodoInputSchema } from '@visor/shared/todo-list';
-import type { Todo, TodoWork } from '@visor/shared/todo-list';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { Instance } from '@visor/shared/link/instances';
+import type { LinkView } from '@visor/shared/link/link';
+import type { SettingsValues } from '@visor/shared/settings/settings';
+import { TodoInputSchema } from '@visor/shared/todos/todo-list';
+import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
 import {
   TodoEditSchema,
   TodoMoveSchema,
   TodoRevisionSchema,
   TodoStartInputSchema,
-} from '@visor/shared/todo-requests';
-import { sameWords } from '@visor/shared/todo-start';
+} from '@visor/shared/todos/todo-requests';
+import { sameWords } from '@visor/shared/todos/todo-start';
+import type { RunInstances } from '@visor/shared/workflow/orchestration';
 import * as z from 'zod/mini';
 
 import { dashboard } from '~/web/local-tasks/test-fixtures';

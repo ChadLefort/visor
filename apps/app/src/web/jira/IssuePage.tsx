@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import { mentionMarkdown } from '@visor/shared/jira-panel';
-import type { JiraComment, JiraIssueDetail, JiraPerson } from '@visor/shared/jira-panel';
+import { mentionMarkdown } from '@visor/shared/jira/jira-panel';
+import type { JiraComment, JiraIssueDetail, JiraPerson } from '@visor/shared/jira/jira-panel';
 import { call } from '@visor/ui/api';
-import { JiraIcon } from '@visor/ui/BrandIcons';
-import { Button, CopyButton, RefreshButton } from '@visor/ui/controls';
+import { Button, CopyButton, RefreshButton } from '@visor/ui/controls/controls';
 import { displayTime, relativeTime } from '@visor/ui/display-time';
+import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Link2, Play, Reply } from 'lucide-react';
 import type { FC } from 'react';

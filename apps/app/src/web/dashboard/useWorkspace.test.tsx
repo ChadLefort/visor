@@ -2,7 +2,7 @@
 import { expect, test } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
-import { INSTANCES_EVENT } from '@visor/shared/instances';
+import { INSTANCES_EVENT } from '@visor/shared/link/instances';
 
 import { InstanceSwitcher } from '~/web/instances/InstanceSwitcher';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';

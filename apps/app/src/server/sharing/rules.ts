@@ -2,7 +2,7 @@ import { X509Certificate } from 'node:crypto';
 import { isIPv4 } from 'node:net';
 import { join } from 'node:path';
 
-import { LABEL_MAX } from '@visor/shared/network-names';
+import { LABEL_MAX } from '@visor/shared/sharing/network-names';
 
 /** A single-label lowercase `.local` name, which is what mDNS advertises. */
 export const LOCAL_HOSTNAME = new RegExp(

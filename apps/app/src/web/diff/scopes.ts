@@ -1,4 +1,4 @@
-import { isNamedScope, scopeCommit } from '@visor/shared/diff-scopes';
+import { isNamedScope, scopeCommit } from '@visor/shared/git/diff-scopes';
 import type { DiffScope, NamedDiffScope } from '@visor/shared/types';
 
 export const DEFAULT_SCOPE: DiffScope = 'working';

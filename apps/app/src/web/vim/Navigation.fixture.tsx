@@ -2,7 +2,7 @@ import { EditorView } from '@codemirror/view';
 import { getCM } from '@replit/codemirror-vim';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { runShortcut, useCommands } from '@visor/ui/commands/registry';
-import { Button, Input } from '@visor/ui/controls';
+import { Button, Input } from '@visor/ui/controls/controls';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';

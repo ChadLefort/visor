@@ -1,5 +1,5 @@
-import { IconButton } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { IconButton } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { keyLabel, useKeybindings } from '@visor/ui/keys/keymap';
 import { Save } from 'lucide-react';
 import type { FC } from 'react';

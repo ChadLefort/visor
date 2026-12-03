@@ -1,4 +1,4 @@
-import { InstanceName } from '@visor/ui/InstanceMark';
+import { InstanceName } from '@visor/ui/marks/InstanceMark';
 import type { FC } from 'react';
 
 import { attentionDetail, isRemote } from './attention';

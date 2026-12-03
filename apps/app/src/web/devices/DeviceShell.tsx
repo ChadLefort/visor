@@ -1,5 +1,5 @@
-import { cssVars } from '@visor/shared/css-vars';
-import { range, wave } from '@visor/ui/Skeleton';
+import { cssVars } from '@visor/shared/appearance/css-vars';
+import { range, wave } from '@visor/ui/feedback/Skeleton';
 import type { LucideIcon } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 

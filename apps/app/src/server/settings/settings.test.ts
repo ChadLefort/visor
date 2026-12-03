@@ -1,14 +1,14 @@
 import { expect, it } from 'bun:test';
 import { resolve } from 'node:path';
 
-import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
-import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
+import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
 import {
   DEFAULT_WORKFLOW,
   RESEARCH_ONLY_WORKFLOW,
   workflowChoices,
   workflowLookup,
-} from '@visor/shared/workflow-config';
+} from '@visor/shared/workflow/workflow-config';
 
 import { defaultSettings, parseSettings, readStoredSettings } from './settings';
 

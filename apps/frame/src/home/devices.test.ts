@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { FrameEntity } from '@visor/shared/frame';
+import type { FrameEntity } from '@visor/shared/frame/frame';
 
 import { fixtureHome } from '../testing/sections.fixture';
 import {

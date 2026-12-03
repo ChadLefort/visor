@@ -1,5 +1,5 @@
-import { RELAY_CREDENTIAL, relayCredentialIssuedAt } from '@visor/shared/push';
-import type { ApnsRelayRequest } from '@visor/shared/push';
+import { RELAY_CREDENTIAL, relayCredentialIssuedAt } from '@visor/shared/notifications/push';
+import type { ApnsRelayRequest } from '@visor/shared/notifications/push';
 
 import type { ApnsDevice } from './config';
 

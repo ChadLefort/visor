@@ -1,8 +1,8 @@
 import { isAbsolute, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 
-import { PASSWORD_LENGTH } from '@visor/shared/auth';
-import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
+import { PASSWORD_LENGTH } from '@visor/shared/auth/auth';
+import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
 import { RequestError } from '@visor/shared/responses';
 import { eq, like } from 'drizzle-orm';
 

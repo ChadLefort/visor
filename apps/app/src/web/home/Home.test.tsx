@@ -2,8 +2,8 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import type { HomeCard } from '@visor/shared/home-cards';
-import type { Todo } from '@visor/shared/todo-list';
+import type { HomeCard } from '@visor/shared/home/home-cards';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';

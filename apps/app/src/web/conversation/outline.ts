@@ -1,8 +1,8 @@
-import { messagePicks } from '@visor/shared/browser-pick';
+import { messagePicks } from '@visor/shared/browser/browser-pick';
 import { hideCommentIds } from '@visor/shared/code/comment-ids';
+import { messageFiles } from '@visor/shared/composer/uploads';
 import { parseVoiceMessage } from '@visor/shared/speech';
 import type { Message, TicketStage } from '@visor/shared/types';
-import { messageFiles } from '@visor/shared/uploads';
 
 import { skillInvocation } from './messages/skill-presentation';
 import { stageContext } from './presentation';

@@ -1,5 +1,5 @@
-import { foldsThinking, THINKING_FOLD } from '@visor/shared/thinking';
-import { Button } from '@visor/ui/controls';
+import { foldsThinking, THINKING_FOLD } from '@visor/shared/chats/thinking';
+import { Button } from '@visor/ui/controls/controls';
 import { useState } from 'react';
 
 import '../assets/thinking.css';

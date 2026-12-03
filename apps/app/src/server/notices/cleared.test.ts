@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { taskNotices } from '@visor/shared/notices';
+import { taskNotices } from '@visor/shared/notifications/notices';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { clearNotices, parseClearNotices } from '~/server/notices/cleared';

@@ -1,9 +1,9 @@
 import { join } from 'node:path';
 
 import type { Locator, Page } from '@playwright/test';
-import type { SettingsSnapshot } from '@visor/shared/settings';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import type { SettingsSnapshot } from '@visor/shared/settings/settings';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { openSettings } from '~/web/settings/settings-layout.fixture';

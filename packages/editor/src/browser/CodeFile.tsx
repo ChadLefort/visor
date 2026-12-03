@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { CodeFile as FileContent } from '@visor/shared/code/code';
 import { codeImageType } from '@visor/shared/images/local-images';
 import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { lazy, Suspense } from 'react';
 import type { FC } from 'react';

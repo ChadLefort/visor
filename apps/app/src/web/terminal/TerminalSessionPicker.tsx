@@ -1,9 +1,12 @@
-import { resumePickerCommand } from '@visor/shared/terminal-chat';
-import type { TerminalChatHarness, TerminalChatSession } from '@visor/shared/terminal-chat';
-import { keepDeleteKeys } from '@visor/ui/autocomplete-keys';
-import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { resumePickerCommand } from '@visor/shared/terminal/terminal-chat';
+import type {
+  TerminalChatHarness,
+  TerminalChatSession,
+} from '@visor/shared/terminal/terminal-chat';
+import { keepDeleteKeys } from '@visor/ui/controls/autocomplete-keys';
+import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { Check, ChevronDown, History, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

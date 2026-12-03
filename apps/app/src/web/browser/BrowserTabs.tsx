@@ -1,4 +1,4 @@
-import { IconButton } from '@visor/ui/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { Plus, X } from 'lucide-react';
 import type { FC } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';

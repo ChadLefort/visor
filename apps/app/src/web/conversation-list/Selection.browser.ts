@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { typeSequence } from '@visor/testing/browser.fixture';
+import { typeSequence } from '@visor/testing/browser/browser.fixture';
 
 import { expect, test } from '~/web/shell/sidebar-routes-page.fixture';
 

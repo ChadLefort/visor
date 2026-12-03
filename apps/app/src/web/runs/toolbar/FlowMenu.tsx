@@ -1,12 +1,12 @@
 /* oxlint-disable react-doctor/only-export-components -- The move hook sits beside the menu. */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { hasStages } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { useBottomSheetReady } from '@visor/ui/bottom-sheet/bottom-sheet-state';
-import { Button } from '@visor/ui/controls';
-import { toast } from '@visor/ui/toast';
+import { Button } from '@visor/ui/controls/controls';
+import { toast } from '@visor/ui/toasts/toast';
 import { ArrowLeft, CircleCheck, FolderGit2, MessagesSquare } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { FC, ReactNode } from 'react';

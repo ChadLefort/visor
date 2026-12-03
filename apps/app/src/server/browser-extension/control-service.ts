@@ -6,8 +6,8 @@ import {
   ExtensionControlRefusedError,
   LINK_EXTENSION_CONTROL_EXECUTE,
   LINK_EXTENSION_CONTROL_LIST,
-} from '@visor/shared/browser-extension-control';
-import type { ExtensionControlAction } from '@visor/shared/browser-extension-control';
+} from '@visor/shared/browser/browser-extension-control';
+import type { ExtensionControlAction } from '@visor/shared/browser/browser-extension-control';
 
 import type { LinkCaller } from '~/server/link/group-document';
 import type { LinkService } from '~/server/link/service';

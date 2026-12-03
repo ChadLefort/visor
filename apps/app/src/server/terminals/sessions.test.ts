@@ -3,7 +3,7 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
+import type { TerminalChatStatus } from '@visor/shared/terminal/terminal-harness';
 
 import { createTerminals } from './sessions';
 import type { Terminals } from './sessions';

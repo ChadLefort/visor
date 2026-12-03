@@ -3,7 +3,7 @@ import { isAbsolute } from 'node:path';
 
 import { BoundedBodyError, readBounded } from '@visor/shared/bounded-body';
 import { imageType } from '@visor/shared/images/local-images';
-import { contains } from '@visor/shared/paths.node';
+import { contains } from '@visor/shared/profile/paths.node';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 

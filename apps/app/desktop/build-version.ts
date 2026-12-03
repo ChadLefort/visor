@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 
-import { BUILD_COMMIT, BuildVersionSchema } from '@visor/shared/build-version';
-import type { BuildVersion } from '@visor/shared/build-version';
+import { BUILD_COMMIT, BuildVersionSchema } from '@visor/shared/build/build-version';
+import type { BuildVersion } from '@visor/shared/build/build-version';
 
 import { capture } from '../src/server/processes/capture';
 import type { CaptureOptions } from '../src/server/processes/capture';

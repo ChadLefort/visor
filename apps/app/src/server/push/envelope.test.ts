@@ -8,8 +8,8 @@ import {
   LiveActivityContentSchema,
   PUSH_ENVELOPE,
   PUSH_RUN_MAC,
-} from '@visor/shared/push';
-import vectors from '@visor/shared/push-envelope.fixtures.json';
+} from '@visor/shared/notifications/push';
+import vectors from '@visor/shared/notifications/push-envelope.fixtures.json';
 import * as z from 'zod/mini';
 
 import { startMessage } from './activities';

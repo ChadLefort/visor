@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { eq } from 'drizzle-orm';
 
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { openOwnedStore } from '~/server/database/owned-store';
 import { session } from '~/server/database/schema';
 import { createMemorySecretRows } from '~/server/database/secret-rows';

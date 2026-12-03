@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
-import type { CalendarEvent, CalendarEventInput } from '@visor/shared/calendar';
+import type { CalendarEvent, CalendarEventInput } from '@visor/shared/calendar/calendar';
 
 import { createCalendarActions } from './actions';
 import { createExternalReminders } from './external-reminders';

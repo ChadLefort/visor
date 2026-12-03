@@ -3,8 +3,8 @@ import {
   ItemLinksSchema,
   RENAME_CHAT_ERROR,
   RenameChatSchema,
-} from '@visor/shared/chats';
-import { MoveToProjectSchema } from '@visor/shared/conversation';
+} from '@visor/shared/chats/chats';
+import { MoveToProjectSchema } from '@visor/shared/chats/conversation';
 import { Hono } from 'hono';
 
 import { jsonBody } from '~/lib/http/middleware.server';

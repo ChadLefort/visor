@@ -1,6 +1,6 @@
 // In a real browser, since the tree draws its rows in a shadow root happy-dom doesn't retarget from.
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 const rows = (page: Page) => page.locator('.code-tree [data-item-path]');
 

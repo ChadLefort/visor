@@ -1,5 +1,5 @@
-import { Modal, ToggleIconButton } from '@visor/ui/controls';
-import { glide } from '@visor/ui/disclosure-motion';
+import { Modal, ToggleIconButton } from '@visor/ui/controls/controls';
+import { glide } from '@visor/ui/controls/disclosure-motion';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { FC, KeyboardEvent, ReactNode, RefObject } from 'react';

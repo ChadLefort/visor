@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 // Visibility by CSS, overflow, scroll position, computed colors and sizes need a browser;
 // ToolBatch.test.tsx covers when the batch opens and folds, and the full screen view.

@@ -1,4 +1,4 @@
-import type { FrameEvent, FrameToday } from '@visor/shared/frame';
+import type { FrameEvent, FrameToday } from '@visor/shared/frame/frame';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 

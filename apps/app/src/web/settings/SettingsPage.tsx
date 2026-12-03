@@ -1,8 +1,8 @@
 import { Navigate, Outlet, useParams } from '@tanstack/react-router';
-import type { Session } from '@visor/shared/auth';
+import type { Session } from '@visor/shared/auth/auth';
 import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { useState } from 'react';
 import type { FC } from 'react';
 

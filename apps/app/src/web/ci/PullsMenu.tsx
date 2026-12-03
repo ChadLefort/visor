@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { ticketPulls } from '@visor/shared/dashboard';
-import { PULL_REQUEST_URL } from '@visor/shared/github';
+import { PULL_REQUEST_URL } from '@visor/shared/github/github';
+import { ticketPulls } from '@visor/shared/home/dashboard';
 import type { PullRequest, Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { Button } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, GitPullRequest, X } from 'lucide-react';
 import type { FC } from 'react';
 import { Menu, MenuItem, MenuSection, MenuTrigger, Separator, Text } from 'react-aria-components';

@@ -6,7 +6,7 @@ import {
 } from '@visor/editor/file-editor/language-settings';
 import { IndentWidthSchema } from '@visor/editor/settings/store';
 import type { LanguageSetting } from '@visor/editor/settings/store';
-import { Button, IconButton, Input } from '@visor/ui/controls';
+import { Button, IconButton, Input } from '@visor/ui/controls/controls';
 import { ChevronDown, X } from 'lucide-react';
 import type { FC } from 'react';
 import {

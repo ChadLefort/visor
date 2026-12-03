@@ -1,21 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { boardBacklog } from '@visor/shared/jira-boards';
+import { boardBacklog } from '@visor/shared/jira/jira-boards';
 import {
   boardColumns,
   boardLanes,
   boardProjects,
   onLane,
   subtaskCards,
-} from '@visor/shared/jira-panel';
-import type { JiraBoard as BoardConfig, JiraIssue } from '@visor/shared/jira-panel';
-import { reachableStatuses } from '@visor/shared/jira-reachable';
+} from '@visor/shared/jira/jira-panel';
+import type { JiraBoard as BoardConfig, JiraIssue } from '@visor/shared/jira/jira-panel';
+import { reachableStatuses } from '@visor/shared/jira/jira-reachable';
 import { call } from '@visor/ui/api';
-import { JiraIcon } from '@visor/ui/BrandIcons';
-import { IconButton } from '@visor/ui/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { relativeTime } from '@visor/ui/display-time';
+import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import { listOf, listValue } from '@visor/ui/search-params';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Link2, RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';

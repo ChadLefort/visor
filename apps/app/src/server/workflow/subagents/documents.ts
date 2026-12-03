@@ -1,6 +1,6 @@
 import { defineDoc, InboxDoc, UsageDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, TaskId, Tx, UsageState } from '@earendil-works/pi-durable';
-import type { StageAgentProgress } from '@visor/shared/stage-agents';
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import * as z from 'zod/mini';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';

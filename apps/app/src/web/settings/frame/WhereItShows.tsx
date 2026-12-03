@@ -1,17 +1,17 @@
 import { Link as RouterLink } from '@tanstack/react-router';
-import { FRAME_LIMITS, FRAME_PAGE_PATH } from '@visor/shared/frame';
+import { FRAME_LIMITS, FRAME_PAGE_PATH } from '@visor/shared/frame/frame';
 import type {
   FrameDevice,
   FrameLayout,
   FrameSettingsView,
   FrameSetupCreated,
-} from '@visor/shared/frame';
+} from '@visor/shared/frame/frame';
 import { errorText } from '@visor/ui/api';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button, Input, Modal } from '@visor/ui/controls';
+import { Button, Input, Modal } from '@visor/ui/controls/controls';
+import { useCopy } from '@visor/ui/controls/useCopy';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { displayTime } from '@visor/ui/display-time';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { useCopy } from '@visor/ui/useCopy';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ChevronRight, Copy, Ellipsis, Globe, Mic, Monitor, Pencil } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import type { FC } from 'react';

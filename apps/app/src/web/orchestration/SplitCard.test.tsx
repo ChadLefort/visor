@@ -3,8 +3,8 @@ import { expect, it } from 'bun:test';
 
 import { useQuery } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
-import type { Split, SplitLine } from '@visor/shared/orchestration';
 import type { Ticket } from '@visor/shared/types';
+import type { Split, SplitLine } from '@visor/shared/workflow/orchestration';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import type { FC } from 'react';
 

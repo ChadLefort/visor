@@ -1,11 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
-import type { SettingsSnapshot } from '@visor/shared/settings';
-import { DEFAULT_WORKFLOW, withSplitLane } from '@visor/shared/workflow-config';
-import type { WorkflowConfig } from '@visor/shared/workflow-config';
-import { moveTouches } from '@visor/testing/browser-touch.fixture';
-import { expect, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import type { SettingsSnapshot } from '@visor/shared/settings/settings';
+import { DEFAULT_WORKFLOW, withSplitLane } from '@visor/shared/workflow/workflow-config';
+import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
+import { moveTouches } from '@visor/testing/browser/browser-touch.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { openSettings, settingsScreenshot } from './settings-layout.fixture';

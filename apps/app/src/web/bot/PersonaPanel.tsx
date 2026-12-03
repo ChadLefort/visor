@@ -1,9 +1,9 @@
-import type { MemorySettings } from '@visor/shared/memory';
+import type { MemorySettings } from '@visor/shared/agents/memory';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Bone, skeleton } from '@visor/ui/Skeleton';
-import { toast } from '@visor/ui/toast';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
+import { toast } from '@visor/ui/toasts/toast';
 import { useState } from 'react';
 import type { FC } from 'react';
 

@@ -1,7 +1,7 @@
 import type { Ticket } from '@visor/shared/types';
-import { GithubIcon } from '@visor/ui/BrandIcons';
-import { Button, CopyButton } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { Button, CopyButton } from '@visor/ui/controls/controls';
+import { GithubIcon } from '@visor/ui/marks/BrandIcons';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, Container, ExternalLink, Smartphone } from 'lucide-react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 

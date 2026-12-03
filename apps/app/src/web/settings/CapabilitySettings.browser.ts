@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import type { Capabilities } from '@visor/shared/capabilities';
-import { offeredByVisor, TOOL_CATALOG } from '@visor/shared/tool-catalog';
-import { expect, sheetSettled, test } from '@visor/testing/browser.fixture';
+import type { Capabilities } from '@visor/shared/tools/capabilities';
+import { offeredByVisor, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
+import { expect, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
 
 import { capabilitiesFixture } from './capabilities.fixture';
 import { settingsFixture } from './fixtures.test-utils';

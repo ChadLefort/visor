@@ -1,4 +1,4 @@
-import type { BrowserPick } from '@visor/shared/browser-pick';
+import type { BrowserPick } from '@visor/shared/browser/browser-pick';
 
 import { chromeFixture } from '../testing/chrome.fixture';
 import { createCapture } from './screenshot';

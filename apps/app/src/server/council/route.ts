@@ -1,4 +1,4 @@
-import { ApplyCouncilSchema, EditCouncilSchema } from '@visor/shared/council';
+import { ApplyCouncilSchema, EditCouncilSchema } from '@visor/shared/agents/council';
 import { Hono } from 'hono';
 import * as z from 'zod';
 

@@ -3,7 +3,7 @@ import type {
   FrameEventNames,
   FrameHomeCall,
   FrameStreamSchemas,
-} from '@visor/shared/frame';
+} from '@visor/shared/frame/frame';
 import { useSyncExternalStore } from 'react';
 import type * as z from 'zod/mini';
 

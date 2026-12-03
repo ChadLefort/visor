@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { SkillInfo } from '@visor/shared/capabilities';
-import { toast } from '@visor/ui/toast';
+import type { SkillInfo } from '@visor/shared/tools/capabilities';
+import { toast } from '@visor/ui/toasts/toast';
 import type { FC } from 'react';
 import { SwitchButton, SwitchField } from 'react-aria-components';
 

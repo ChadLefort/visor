@@ -1,5 +1,10 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, test as base, typeSequence } from '@visor/testing/browser.fixture';
+import {
+  expect,
+  fakeBackend,
+  test as base,
+  typeSequence,
+} from '@visor/testing/browser/browser.fixture';
 
 const PIXEL =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAEAQH/7yMK/gAAAABJRU5ErkJggg==';

@@ -1,4 +1,4 @@
-import { Lines, skeleton } from '@visor/ui/Skeleton';
+import { Lines, skeleton } from '@visor/ui/feedback/Skeleton';
 import type * as React from 'react';
 import { lazy, Suspense } from 'react';
 

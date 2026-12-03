@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, sheetSettled, test } from '@visor/testing/browser.fixture';
+import { expect, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod';
 
 test.use({ reducedMotion: 'reduce' });

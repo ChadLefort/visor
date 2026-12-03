@@ -1,7 +1,7 @@
-import type { Todo } from '@visor/shared/todo-list';
-import { todoStartKind } from '@visor/shared/todo-start';
+import type { Todo } from '@visor/shared/todos/todo-list';
+import { todoStartKind } from '@visor/shared/todos/todo-start';
 import type { Project } from '@visor/shared/types';
-import type { WorkflowChoice } from '@visor/shared/workflow-config';
+import type { WorkflowChoice } from '@visor/shared/workflow/workflow-config';
 
 import { instanceStatus } from '~/web/orchestration/instances';
 

@@ -1,6 +1,6 @@
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
-import { PENDING_MARK } from '@visor/shared/linked-runs';
-import type { LinkedRunReply, LinkedRunRequest } from '@visor/shared/linked-runs';
+import { PENDING_MARK } from '@visor/shared/link/linked-runs';
+import type { LinkedRunReply, LinkedRunRequest } from '@visor/shared/link/linked-runs';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { checkOwnerFolder } from '~/server/folders/owner-folders';

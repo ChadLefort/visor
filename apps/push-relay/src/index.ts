@@ -6,13 +6,13 @@ import {
   ApnsRelayRequestSchema,
   AppAttestRegisterSchema,
   PUSH_ENVELOPE,
-} from '@visor/shared/push';
+} from '@visor/shared/notifications/push';
 import type {
   ApnsEnvironment,
   ApnsRelayRequest,
   AppAttestChallenge,
   AppAttestCredential,
-} from '@visor/shared/push';
+} from '@visor/shared/notifications/push';
 import * as z from 'zod/mini';
 
 import { APPLE_APP_ATTESTATION_ROOT, verifyAttestation } from './app-attest';

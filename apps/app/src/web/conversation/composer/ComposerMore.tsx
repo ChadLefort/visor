@@ -1,6 +1,6 @@
 import { IMAGE_TYPES } from '@visor/shared/images/attachments';
-import { IconButton } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { IconButton } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ImagePlus, Paperclip, Plus, SquareTerminal } from 'lucide-react';
 import { Fragment, useRef, useState } from 'react';
 import type { FC, RefObject } from 'react';

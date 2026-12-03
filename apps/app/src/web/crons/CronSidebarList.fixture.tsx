@@ -18,7 +18,7 @@ import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 
 import { DashboardSearchSchema } from '~/web/router/search';
 import { useSelectedTicket } from '~/web/router/workspace-state';

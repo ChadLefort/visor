@@ -1,12 +1,21 @@
 import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 
+import {
+  PiForkInputSchema,
+  PiForkRejectionSchema,
+  PiForkSchema,
+} from '@visor/shared/chats/pi-handoff';
+import type {
+  PiFork,
+  PiForkCommand,
+  PiForkInput,
+  PiForkRejection,
+} from '@visor/shared/chats/pi-handoff';
 import { isMissing } from '@visor/shared/fs-errors';
-import { contains } from '@visor/shared/paths.node';
-import { PiForkInputSchema, PiForkRejectionSchema, PiForkSchema } from '@visor/shared/pi-handoff';
-import type { PiFork, PiForkCommand, PiForkInput, PiForkRejection } from '@visor/shared/pi-handoff';
-import { singleQuote } from '@visor/shared/shell-quote';
+import { contains } from '@visor/shared/profile/paths.node';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
+import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import * as z from 'zod';
 
 import { buildPiForkJsonl, PI_FORK_MAX_BYTES, sha256 } from './context';

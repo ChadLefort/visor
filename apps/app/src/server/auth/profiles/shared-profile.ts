@@ -2,7 +2,7 @@ import { mkdir, realpath } from 'node:fs/promises';
 import { userInfo } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 
-import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
+import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
 
 import { BACKEND_PORT } from '~/lib/ports.server';
 import { hashKey } from '~/server/auth/key-hash';

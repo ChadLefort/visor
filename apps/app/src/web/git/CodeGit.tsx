@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import type { EditorGit } from '@visor/editor/host';
-import { cssVars } from '@visor/shared/css-vars';
+import { cssVars } from '@visor/shared/appearance/css-vars';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 
 import { SidebarResize } from '~/web/dashboard/resize/SidebarResize';

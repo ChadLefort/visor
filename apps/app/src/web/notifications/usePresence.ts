@@ -1,4 +1,4 @@
-import { PRESENCE_EVERY_MS } from '@visor/shared/push';
+import { PRESENCE_EVERY_MS } from '@visor/shared/notifications/push';
 import { hc } from 'hono/client';
 import { useEffect } from 'react';
 

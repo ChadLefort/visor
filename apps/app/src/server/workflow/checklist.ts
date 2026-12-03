@@ -3,8 +3,8 @@ import { defineTool } from '@earendil-works/pi-durable';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { arr, obj, str } from '@earendil-works/pi-schema';
 import { WorkflowControlError } from '@visor/shared/responses';
-import type { ConversationTodo } from '@visor/shared/todos';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+import type { ConversationTodo } from '@visor/shared/todos/todos';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { textOutput } from '~/server/tools/text-output';
 

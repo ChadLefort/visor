@@ -1,14 +1,14 @@
 import type { Page } from '@playwright/test';
 import type { CopilotUsageSources } from '@visor/shared/models/provider-usage';
-import type { SettingsSnapshot } from '@visor/shared/settings';
+import type { SettingsSnapshot } from '@visor/shared/settings/settings';
 import {
   expect,
   fakeBackend,
   sheetAtRest,
   sheetSettled,
   test,
-} from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+} from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 

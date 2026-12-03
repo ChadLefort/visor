@@ -7,9 +7,9 @@ import {
   buildLoadedExtension,
   pressAction,
 } from '@visor/browser-extension/loaded-extension.fixture';
-import { encodeExtensionCode } from '@visor/shared/browser-extension';
-import type { ExtensionControlAction } from '@visor/shared/browser-extension-control';
-import { expect, test as base } from '@visor/testing/browser.fixture';
+import { encodeExtensionCode } from '@visor/shared/browser/browser-extension';
+import type { ExtensionControlAction } from '@visor/shared/browser/browser-extension-control';
+import { expect, test as base } from '@visor/testing/browser/browser.fixture';
 
 import { PopupResponseSchema } from '../popup-protocol';
 import type { PopupRequest } from '../popup-protocol';

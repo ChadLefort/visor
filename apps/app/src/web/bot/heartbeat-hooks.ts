@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { HeartbeatSettings, HeartbeatView } from '@visor/shared/heartbeat';
+import type { HeartbeatSettings, HeartbeatView } from '@visor/shared/crons/heartbeat';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 

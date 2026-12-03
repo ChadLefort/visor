@@ -7,8 +7,8 @@ import {
   fakeBackend,
   sheetSettled,
   test,
-} from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+} from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 import { themeCss } from '@visor/ui/themes/css';
 
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';

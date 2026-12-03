@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import type { Mock } from 'bun:test';
 
 import type { GithubPullPage } from '@visor/cli-shared/features/github/api';
-import { singleQuote } from '@visor/shared/shell-quote';
+import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
 await mock.module('@visor/cli-shared/utils/shell', () => ({
   runCapture: mock(),

@@ -8,11 +8,11 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { configure, MemoryStorage } from '@earendil-works/pi-durable';
-import type { ShellCommand } from '@visor/shared/shell-command';
-import { applyPatch } from '@visor/shared/snapshot-patch';
+import { applyPatch } from '@visor/shared/streams/snapshot-patch';
+import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import type { Application } from '~/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';

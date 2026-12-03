@@ -1,6 +1,6 @@
-import { cssVars } from '@visor/shared/css-vars';
-import { FRAME_PANEL } from '@visor/shared/frame';
-import { panelLook } from '@visor/shared/frame-cards';
+import { cssVars } from '@visor/shared/appearance/css-vars';
+import { FRAME_PANEL } from '@visor/shared/frame/frame';
+import { panelLook } from '@visor/shared/frame/frame-cards';
 import type { CSSProperties } from 'react';
 
 import { useLayout } from '../data/layout';

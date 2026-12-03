@@ -1,8 +1,8 @@
-import type { AskedQuestion } from '@visor/shared/ask-question';
+import type { AskedQuestion } from '@visor/shared/agents/ask-question';
 import { localImagePath } from '@visor/shared/images/local-images';
 import { parseVoiceMessage } from '@visor/shared/speech';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
-import { toolOutputText } from '@visor/shared/tool-output';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
+import { toolOutputText } from '@visor/shared/tools/tool-output';
 import type { Message } from '@visor/shared/types';
 
 import { clip } from '~/server/chats/text';

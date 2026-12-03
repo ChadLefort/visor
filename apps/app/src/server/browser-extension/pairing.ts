@@ -7,7 +7,7 @@ import {
   ExtensionCapabilitySchema,
   ExtensionClientOriginSchema,
   ExtensionOriginSchema,
-} from '@visor/shared/browser-extension';
+} from '@visor/shared/browser/browser-extension';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 

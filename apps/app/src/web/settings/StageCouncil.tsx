@@ -1,8 +1,8 @@
 import { useSelector } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
-import type { CouncilDefinition } from '@visor/shared/council';
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import type { CouncilDefinition } from '@visor/shared/agents/council';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import {

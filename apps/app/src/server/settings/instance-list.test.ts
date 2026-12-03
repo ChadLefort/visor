@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 
 import { createInstanceList } from './instance-list';
 import { defaultSettings } from './settings';

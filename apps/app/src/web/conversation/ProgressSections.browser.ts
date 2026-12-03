@@ -1,4 +1,4 @@
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 // Stays in a browser: it measures where the folded sections sit at phone width and their dividers'
 // computed styles.

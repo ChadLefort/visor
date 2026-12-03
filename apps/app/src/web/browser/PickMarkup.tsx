@@ -1,4 +1,4 @@
-import { Button, IconButton, Modal } from '@visor/ui/controls';
+import { Button, IconButton, Modal } from '@visor/ui/controls/controls';
 import { MoveUpRight, PenLine, Square, Undo2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC, PointerEvent } from 'react';

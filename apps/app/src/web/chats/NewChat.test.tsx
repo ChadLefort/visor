@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Project } from '@visor/shared/types';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';

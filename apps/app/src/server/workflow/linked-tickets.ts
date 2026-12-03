@@ -1,5 +1,5 @@
-import { relinkedTickets } from '@visor/shared/chats';
-import type { ItemLinks } from '@visor/shared/chats';
+import { relinkedTickets } from '@visor/shared/chats/chats';
+import type { ItemLinks } from '@visor/shared/chats/chats';
 
 import type { StoredItem } from './documents';
 

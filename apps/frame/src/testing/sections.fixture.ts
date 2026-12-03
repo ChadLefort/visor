@@ -1,5 +1,5 @@
 import { colorTokens } from '@visor/frame/build/tokens';
-import { DEFAULT_FRAME_LAYOUT, FRAME_BRIGHTNESS_DEFAULT } from '@visor/shared/frame';
+import { DEFAULT_FRAME_LAYOUT, FRAME_BRIGHTNESS_DEFAULT } from '@visor/shared/frame/frame';
 import type {
   FrameChat,
   FrameEntity,
@@ -12,13 +12,13 @@ import type {
   FrameTheme,
   FrameToday,
   FrameVoice,
-} from '@visor/shared/frame';
-import type { FrameCameraToday } from '@visor/shared/frame-camera';
-import { FRAME_SENSOR_RANGES } from '@visor/shared/frame-devices';
-import type { FrameMediaQueue, FrameSensorHistory } from '@visor/shared/frame-devices';
-import { packEntityCards } from '@visor/shared/frame-layout';
-import type { FrameServers } from '@visor/shared/frame-servers';
-import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/shared/frame-vacuum';
+} from '@visor/shared/frame/frame';
+import type { FrameCameraToday } from '@visor/shared/frame/frame-camera';
+import { FRAME_SENSOR_RANGES } from '@visor/shared/frame/frame-devices';
+import type { FrameMediaQueue, FrameSensorHistory } from '@visor/shared/frame/frame-devices';
+import { packEntityCards } from '@visor/shared/frame/frame-layout';
+import type { FrameServers } from '@visor/shared/frame/frame-servers';
+import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/shared/frame/frame-vacuum';
 
 const HOUR = 3_600_000;
 

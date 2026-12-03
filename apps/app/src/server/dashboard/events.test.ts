@@ -6,10 +6,10 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { ConversationId, Harness } from '@earendil-works/pi-durable';
-import { INSTANCES_EVENT } from '@visor/shared/instances';
+import { INSTANCES_EVENT } from '@visor/shared/link/instances';
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
-import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
-import { dashboardEventsPath, SSE_EVENTS } from '@visor/shared/transport';
+import { dashboardEventsPath, SSE_EVENTS } from '@visor/shared/streams/transport';
+import type { TerminalChatStatus } from '@visor/shared/terminal/terminal-harness';
 
 import { createBrowserActions } from '~/server/browser/actions';
 import { createChatPanes } from '~/server/browser/panes';

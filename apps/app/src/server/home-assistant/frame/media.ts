@@ -1,5 +1,5 @@
-import type { FrameHomeCall } from '@visor/shared/frame';
-import type { FrameMediaQueue } from '@visor/shared/frame-devices';
+import type { FrameHomeCall } from '@visor/shared/frame/frame';
+import type { FrameMediaQueue } from '@visor/shared/frame/frame-devices';
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 

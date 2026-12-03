@@ -1,15 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AUTO_ARCHIVE_MAX, isArchived } from '@visor/shared/archive';
-import { chatTickets } from '@visor/shared/chats';
-import { conversationsOf } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { PULL_REQUEST_URL, pullId } from '@visor/shared/github';
-import type { GithubPulls } from '@visor/shared/github';
-import { boardStage, JIRA_END_STAGES } from '@visor/shared/jira-panel';
-import type { JiraBoard, JiraIssue, JiraStage } from '@visor/shared/jira-panel';
+import { AUTO_ARCHIVE_MAX, isArchived } from '@visor/shared/chats/archive';
+import { chatTickets } from '@visor/shared/chats/chats';
+import { PULL_REQUEST_URL, pullId } from '@visor/shared/github/github';
+import type { GithubPulls } from '@visor/shared/github/github';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { boardStage, JIRA_END_STAGES } from '@visor/shared/jira/jira-panel';
+import type { JiraBoard, JiraIssue, JiraStage } from '@visor/shared/jira/jira-panel';
+import { viewById } from '@visor/shared/navigation/views';
 import { isChat, waitsOnOwner } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
-import { viewById } from '@visor/shared/views';
 import { call } from '@visor/ui/api';
 import { useEffect, useRef } from 'react';
 

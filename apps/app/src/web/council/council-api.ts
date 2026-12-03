@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
-import { CouncilDefinitionSchema, CouncilSchema } from '@visor/shared/council';
-import type { ApplyCouncil, Council, EditCouncil } from '@visor/shared/council';
+import { CouncilDefinitionSchema, CouncilSchema } from '@visor/shared/agents/council';
+import type { ApplyCouncil, Council, EditCouncil } from '@visor/shared/agents/council';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { ApiError, post, request, ticketPath } from '@visor/ui/api';
 import * as z from 'zod/mini';
 

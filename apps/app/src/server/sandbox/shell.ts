@@ -3,7 +3,7 @@ import { delimiter, dirname } from 'node:path';
 
 import type { BashExecution } from '@earendil-works/pi-durable/tools';
 import { getLogger } from '@logtape/logtape';
-import { singleQuote } from '@visor/shared/shell-quote';
+import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
 import { canonicalPath } from '~/server/files/access';
 import { safeEnvironment } from '~/server/processes/environment';

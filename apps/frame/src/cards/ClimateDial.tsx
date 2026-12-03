@@ -1,8 +1,8 @@
-import { FRAME_SCALES } from '@visor/shared/frame';
-import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame';
-import { dialRange } from '@visor/shared/frame-cards';
-import type { CardSize } from '@visor/shared/frame-cards';
-import type { FrameIconName } from '@visor/shared/frame-icons';
+import { FRAME_SCALES } from '@visor/shared/frame/frame';
+import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
+import { dialRange } from '@visor/shared/frame/frame-cards';
+import type { CardSize } from '@visor/shared/frame/frame-cards';
+import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 
 import type { View } from '../active/view';
 import { useLayout } from '../data/layout';

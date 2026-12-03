@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { useState } from 'react';
 import type { FC } from 'react';
 

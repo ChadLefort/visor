@@ -10,8 +10,8 @@ import {
   DEFAULT_WORKFLOW,
   RESEARCH_ONLY_WORKFLOW,
   workflowLookup,
-} from '@visor/shared/workflow-config';
-import type { NamedWorkflow, WorkflowConfig } from '@visor/shared/workflow-config';
+} from '@visor/shared/workflow/workflow-config';
+import type { NamedWorkflow, WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 
 import { publicFailure } from '~/lib/public-error.server';
 import { itemStages, readTicket, readTickets } from '~/server/conversations/tickets';

@@ -11,7 +11,7 @@ import {
   refusingTools,
   requireTestHome,
   testEnvironment,
-} from '@visor/testing/isolation';
+} from '@visor/testing/isolation/isolation';
 import { restoreStorage } from '@visor/testing/memory-storage.fixture';
 
 import { configureLogging } from './server/logging/logging';

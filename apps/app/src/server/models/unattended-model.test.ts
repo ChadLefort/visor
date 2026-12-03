@@ -7,8 +7,8 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
-import { ARCHIVED_PAGE } from '@visor/shared/archive';
-import type { Dashboard } from '@visor/shared/dashboard';
+import { ARCHIVED_PAGE } from '@visor/shared/chats/archive';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { missingReason, modelNeeds } from '@visor/shared/models/model-availability';
 import { eventually } from '@visor/testing/eventually.fixture';
 

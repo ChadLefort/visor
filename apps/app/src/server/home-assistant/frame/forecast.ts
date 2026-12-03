@@ -4,7 +4,7 @@ import type {
   FrameForecastDay,
   FrameForecastHour,
   FrameWeatherNow,
-} from '@visor/shared/frame';
+} from '@visor/shared/frame/frame';
 import { lenient, looseList, ObjectOrEmptySchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

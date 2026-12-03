@@ -1,4 +1,4 @@
-import { Segment } from '@visor/ui/controls';
+import { Segment } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
 import { Label, RadioGroup, Text } from 'react-aria-components';
 

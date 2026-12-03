@@ -7,7 +7,7 @@ import {
   fakeBackend,
   test as base,
   typeSequence,
-} from '@visor/testing/browser.fixture';
+} from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod';
 
 import { keys } from './code-editor-page.fixture';

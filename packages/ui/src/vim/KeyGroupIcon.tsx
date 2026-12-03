@@ -1,4 +1,4 @@
-import type { KeyGroup } from '@visor/shared/keybindings';
+import type { KeyGroup } from '@visor/shared/navigation/keybindings';
 import type { FC } from 'react';
 
 import { groupLook } from './key-looks';

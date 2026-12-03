@@ -1,8 +1,8 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineTask } from '@earendil-works/pi-durable';
 import type { TaskRuntime } from '@earendil-works/pi-durable';
-import { lateRunGrace, nextRun } from '@visor/shared/cron-schedule';
-import type { CronRun } from '@visor/shared/crons';
+import { lateRunGrace, nextRun } from '@visor/shared/crons/cron-schedule';
+import type { CronRun } from '@visor/shared/crons/crons';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
 import type { AutomaticRunGate } from '~/server/automation/gate';

@@ -3,8 +3,11 @@ import { appendFile, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/prom
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { TERMINAL_CHAT_EVENTS, TerminalChatSnapshotSchema } from '@visor/shared/terminal-chat';
-import type { TerminalChatSnapshot } from '@visor/shared/terminal-chat';
+import {
+  TERMINAL_CHAT_EVENTS,
+  TerminalChatSnapshotSchema,
+} from '@visor/shared/terminal/terminal-chat';
+import type { TerminalChatSnapshot } from '@visor/shared/terminal/terminal-chat';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { createRexBridge } from '~/server/rex/bridge';

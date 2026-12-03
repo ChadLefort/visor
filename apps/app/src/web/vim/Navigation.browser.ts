@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test, typeSequence } from '@visor/testing/browser.fixture';
+import { expect, test, typeSequence } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod';
 
 type State = {

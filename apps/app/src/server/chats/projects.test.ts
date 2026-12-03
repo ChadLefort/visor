@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { basename, join, relative } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 
 import { parseEditProject, ProjectsDoc, worktreeFolderOf } from '~/server/chats/projects';
 import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';

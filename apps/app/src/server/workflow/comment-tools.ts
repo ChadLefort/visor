@@ -7,7 +7,7 @@ import { defineTool } from '@earendil-works/pi-durable';
 import type { ConversationId, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { int, obj, opt, str } from '@earendil-works/pi-schema';
 import type { Static } from '@earendil-works/pi-schema';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import type { CodeFinders } from '~/server/code/search/finders';
 import { hiddenBy } from '~/server/sandbox/rules';

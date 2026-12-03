@@ -1,4 +1,4 @@
-import type { MemorySummary } from '@visor/shared/memory';
+import type { MemorySummary } from '@visor/shared/agents/memory';
 
 export const MEMORY_INTRO =
   'Short notes Visor keeps between conversations, so a new one starts with what earlier ones learned.';

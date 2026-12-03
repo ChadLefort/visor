@@ -1,4 +1,4 @@
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 
 import { switchHome } from '~/web/instances/useInstances';
 import { setSidePaneOpen, useSidePaneOpen } from '~/web/runs/side-panes/state';

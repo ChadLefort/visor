@@ -1,15 +1,15 @@
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
-import { TodoInputSchema, TodoSchema, todoSeries } from '@visor/shared/todo-list';
-import type { Todo, TodoInput } from '@visor/shared/todo-list';
+import { TodoInputSchema, TodoSchema, todoSeries } from '@visor/shared/todos/todo-list';
+import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 import {
   TodoEditSchema,
   TodoMoveSchema,
   TodoRevisionSchema,
   TodoStartInputSchema,
-} from '@visor/shared/todo-requests';
-import { todoProgress } from '@visor/shared/todo-start';
+} from '@visor/shared/todos/todo-requests';
+import { todoProgress } from '@visor/shared/todos/todo-start';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';

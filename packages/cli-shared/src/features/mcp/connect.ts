@@ -3,8 +3,8 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
-import { AGENT_MCP_SERVER, CreatedMcpClientSchema } from '@visor/shared/agent-mcp';
 import { isMissing } from '@visor/shared/fs-errors';
+import { AGENT_MCP_SERVER, CreatedMcpClientSchema } from '@visor/shared/tools/agent-mcp';
 import { execa } from 'execa';
 import * as z from 'zod/mini';
 

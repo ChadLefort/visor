@@ -1,5 +1,5 @@
-import { FrameChatSchema } from '@visor/shared/frame';
-import { FrameChatAskSchema, LINK_FRAME_CHAT_PATH } from '@visor/shared/link';
+import { FrameChatSchema } from '@visor/shared/frame/frame';
+import { FrameChatAskSchema, LINK_FRAME_CHAT_PATH } from '@visor/shared/link/link';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import { call, others } from './trade';

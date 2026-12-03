@@ -1,9 +1,9 @@
-import { CALENDAR_SOURCES } from '@visor/shared/calendar-sources';
-import type { CalendarInfo, CalendarStyle } from '@visor/shared/calendar-sources';
+import { CALENDAR_SOURCES } from '@visor/shared/calendar/calendar-sources';
+import type { CalendarInfo, CalendarStyle } from '@visor/shared/calendar/calendar-sources';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Bone } from '@visor/ui/Skeleton';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { Bone } from '@visor/ui/feedback/Skeleton';
 import { ChevronDown } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';

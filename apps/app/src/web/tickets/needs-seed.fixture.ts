@@ -1,8 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { needsRevision } from '@visor/shared/needs-you-rows';
-import type { NeedRow, Needs } from '@visor/shared/needs-you-rows';
-import { priorityItems } from '@visor/shared/priority';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { needsRevision } from '@visor/shared/needs-you/needs-you-rows';
+import type { NeedRow, Needs } from '@visor/shared/needs-you/needs-you-rows';
+import { priorityItems } from '@visor/shared/needs-you/priority';
 
 import { NEEDS_KEY } from '~/web/data/query-keys';
 

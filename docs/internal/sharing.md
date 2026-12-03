@@ -12,7 +12,7 @@ How Visor shares itself on a LAN without a reverse proxy, covering `.local` nami
 | `apps/app/src/server/link/signing.ts`        | Ed25519 keys, signed calls and the nonce memory           |
 | `apps/app/src/server/link/group-document.ts` | The leader-signed group and how a member checks one       |
 | `apps/app/src/web/settings/instances/`       | Sharing, Nearby, pairing dialogs, and Add a phone UI      |
-| `packages/shared/src/sharing.ts`             | Wire schemas and network name validation                  |
+| `packages/shared/src/sharing/sharing.ts`     | Wire schemas and network name validation                  |
 
 Only the real backend runs the LAN listener; dev servers, tests, and the demo report sharing unavailable.
 

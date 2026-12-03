@@ -8,7 +8,7 @@ import { openApplication } from '~/server/runtime/application';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 
-import { createApiHandler } from '../api';
+import { createApiHandler } from '../api/api';
 
 const cleanups: (() => Promise<void>)[] = [];
 const password = 'fixture-mcp-password';

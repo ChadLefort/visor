@@ -1,8 +1,8 @@
 import type { HomeAssistantSettingsView } from '@visor/shared/integrations/home-assistant';
 import type { AgentSettings } from '@visor/shared/types';
-import { HomeAssistantIcon } from '@visor/ui/BrandIcons';
-import { Button, Input } from '@visor/ui/controls';
-import { toast } from '@visor/ui/toast';
+import { Button, Input } from '@visor/ui/controls/controls';
+import { HomeAssistantIcon } from '@visor/ui/marks/BrandIcons';
+import { toast } from '@visor/ui/toasts/toast';
 import type { FC } from 'react';
 import { Label, Text, TextField } from 'react-aria-components';
 

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
-import type { GitAction, GitActionResult, GitTarget } from '@visor/shared/git';
+import type { GitAction, GitActionResult, GitTarget } from '@visor/shared/git/git';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 

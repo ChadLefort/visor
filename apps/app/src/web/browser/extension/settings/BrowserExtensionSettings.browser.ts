@@ -1,4 +1,4 @@
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 const pairing = {
   id: 'fae3d6c9-f928-4aa3-85f2-32c7f3c905cc',

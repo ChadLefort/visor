@@ -1,5 +1,5 @@
-import { Button } from '@visor/ui/controls';
-import { Bone, skeleton } from '@visor/ui/Skeleton';
+import { Button } from '@visor/ui/controls/controls';
+import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
 import { Maximize, Sparkles } from 'lucide-react';
 import type { FC } from 'react';
 

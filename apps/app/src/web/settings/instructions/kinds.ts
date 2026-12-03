@@ -1,6 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { CouncilFile, CouncilLook } from '@visor/shared/council-files';
-import type { SubagentFile, SubagentFolderKind, SubagentLook } from '@visor/shared/subagent-files';
+import type { CouncilFile, CouncilLook } from '@visor/shared/agents/council-files';
+import type {
+  SubagentFile,
+  SubagentFolderKind,
+  SubagentLook,
+} from '@visor/shared/agents/subagent-files';
 import { call } from '@visor/ui/api';
 
 import {

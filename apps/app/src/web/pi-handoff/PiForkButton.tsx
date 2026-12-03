@@ -4,11 +4,11 @@ import type {
   PiForkCommand,
   PiForkInput,
   PiForkPreparation,
-} from '@visor/shared/pi-handoff';
+} from '@visor/shared/chats/pi-handoff';
 import { errorText } from '@visor/ui/api';
-import { Button, IconButton, Modal, TextArea } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { copyText } from '@visor/ui/useCopy';
+import { Button, IconButton, Modal, TextArea } from '@visor/ui/controls/controls';
+import { copyText } from '@visor/ui/controls/useCopy';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Copy, GitFork, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FC } from 'react';

@@ -1,8 +1,8 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame';
-import type { FrameCard } from '@visor/shared/frame';
+import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame/frame';
+import type { FrameCard } from '@visor/shared/frame/frame';
 
 import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
 import { fixtureHome } from '../testing/sections.fixture';

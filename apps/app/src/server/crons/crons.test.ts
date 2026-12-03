@@ -8,9 +8,9 @@ import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { UsageDoc } from '@earendil-works/pi-durable';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
-import { ARCHIVED_PAGE } from '@visor/shared/archive';
-import type { Cron, CronInput } from '@visor/shared/crons';
-import type { Dashboard } from '@visor/shared/dashboard';
+import { ARCHIVED_PAGE } from '@visor/shared/chats/archive';
+import type { Cron, CronInput } from '@visor/shared/crons/crons';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 

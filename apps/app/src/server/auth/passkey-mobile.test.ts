@@ -2,9 +2,9 @@ import { afterEach, expect, it } from 'bun:test';
 import { createHash, randomBytes } from 'node:crypto';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { MOBILE_SSO_CALLBACK } from '@visor/shared/oidc';
+import { MOBILE_SSO_CALLBACK } from '@visor/shared/auth/oidc';
 
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { session } from '~/server/database/schema';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { openApplication } from '~/server/runtime/application';

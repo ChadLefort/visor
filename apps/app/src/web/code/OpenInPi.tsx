@@ -1,5 +1,5 @@
 import type { OpenInPiProps } from '@visor/editor/host';
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton } from '@visor/ui/controls/controls';
 import { SquarePen } from 'lucide-react';
 import type { FC } from 'react';
 

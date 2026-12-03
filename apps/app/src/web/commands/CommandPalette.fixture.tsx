@@ -20,11 +20,11 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { GithubPull } from '@visor/shared/github';
-import type { JiraIssue } from '@visor/shared/jira-panel';
+import type { GithubPull } from '@visor/shared/github/github';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import { useCommands } from '@visor/ui/commands/registry';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 
 import { setVimMode } from '~/web/keys/vim-preference';

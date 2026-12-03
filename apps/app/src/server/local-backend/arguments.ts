@@ -1,8 +1,12 @@
 import { dirname, isAbsolute, resolve } from 'node:path';
 
-import { DEFAULT_MCP_TIER, McpClientNameSchema, McpTierSchema } from '@visor/shared/agent-mcp';
-import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
+import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { PortSchema } from '@visor/shared/network';
+import {
+  DEFAULT_MCP_TIER,
+  McpClientNameSchema,
+  McpTierSchema,
+} from '@visor/shared/tools/agent-mcp';
 
 import { parseSharingOverrides } from '~/server/sharing/sharing-runtime';
 import type { SharingOptions } from '~/server/sharing/sharing-runtime';

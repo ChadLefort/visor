@@ -1,4 +1,4 @@
-import { Input } from '@visor/ui/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Search } from 'lucide-react';
 import { SearchField } from 'react-aria-components';

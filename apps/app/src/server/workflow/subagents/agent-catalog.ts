@@ -3,12 +3,12 @@ import { extname, join } from 'node:path';
 
 import type { parseFrontmatter } from '@earendil-works/pi-coding-agent';
 import type { ModelRef, ToolExecutionApi } from '@earendil-works/pi-durable';
+import { AGENT_COLORS } from '@visor/shared/agents/stage-agents';
+import type { AgentColor } from '@visor/shared/agents/stage-agents';
+import type { SubagentFolder } from '@visor/shared/agents/subagent-files';
+import type { MentionAgentDefinition } from '@visor/shared/composer/mentions';
 import { isMissing } from '@visor/shared/fs-errors';
-import type { MentionAgentDefinition } from '@visor/shared/mentions';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { AGENT_COLORS } from '@visor/shared/stage-agents';
-import type { AgentColor } from '@visor/shared/stage-agents';
-import type { SubagentFolder } from '@visor/shared/subagent-files';
 import { modelReference, parseModelReference, THINKING_LEVELS } from '@visor/shared/types';
 import type { ThinkingLevel } from '@visor/shared/types';
 

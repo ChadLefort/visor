@@ -1,6 +1,6 @@
 import { hashKey, useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import type { MutationKey, QueryClient, QueryKey } from '@tanstack/react-query';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import type * as z from 'zod/mini';
 
 type OptimisticChanges<Change, Result> = {

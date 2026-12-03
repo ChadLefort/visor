@@ -3,7 +3,7 @@ import { mkdtemp, readlink, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { AppManifest } from '@visor/shared/app-manifest';
+import type { AppManifest } from '@visor/shared/build/app-manifest';
 
 import { checkTools, linkTool, shellPath } from './tool-check';
 import type { ToolRunner } from './tool-check';

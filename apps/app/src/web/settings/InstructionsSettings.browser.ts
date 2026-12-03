@@ -1,9 +1,13 @@
 import type { Page } from '@playwright/test';
-import type { CouncilFiles } from '@visor/shared/council-files';
-import type { InstructionsFile } from '@visor/shared/instructions';
-import type { SubagentCheck, SubagentFile, SubagentFiles } from '@visor/shared/subagent-files';
-import { expect, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import type { CouncilFiles } from '@visor/shared/agents/council-files';
+import type { InstructionsFile } from '@visor/shared/agents/instructions';
+import type {
+  SubagentCheck,
+  SubagentFile,
+  SubagentFiles,
+} from '@visor/shared/agents/subagent-files';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 import {

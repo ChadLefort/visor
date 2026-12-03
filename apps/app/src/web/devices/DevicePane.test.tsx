@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 
 import { act, screen, waitFor } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
-import { Toasts } from '@visor/ui/Toasts';
+import { Toasts } from '@visor/ui/toasts/Toasts';
 
 import { DeviceWorkspace, openDevicePanel } from './DevicePane.fixture';
 import { devicesBackend, phone, tools } from './devices-backend.fixture';

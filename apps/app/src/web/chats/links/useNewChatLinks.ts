@@ -1,11 +1,11 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { parseChatLink } from '@visor/shared/chats';
-import type { ChatLink } from '@visor/shared/chats';
-import { PULL_REQUEST_URL } from '@visor/shared/github';
-import type { GithubPull } from '@visor/shared/github';
-import type { PlanningSource } from '@visor/shared/planning';
-import { repositoryName } from '@visor/shared/project-groups';
-import type { Worktree } from '@visor/shared/repositories';
+import { parseChatLink } from '@visor/shared/chats/chats';
+import type { ChatLink } from '@visor/shared/chats/chats';
+import { PULL_REQUEST_URL } from '@visor/shared/github/github';
+import type { GithubPull } from '@visor/shared/github/github';
+import { repositoryName } from '@visor/shared/projects/project-groups';
+import type { Worktree } from '@visor/shared/projects/repositories';
+import type { PlanningSource } from '@visor/shared/todos/planning';
 import type { Project } from '@visor/shared/types';
 import { useState } from 'react';
 

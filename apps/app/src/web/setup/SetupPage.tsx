@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
-import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings';
-import { Button } from '@visor/ui/controls';
-import { MascotMark } from '@visor/ui/MascotMark';
-import { toast } from '@visor/ui/toast';
-import { StartupLoading } from '@visor/ui/ui';
+import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
+import { Button } from '@visor/ui/controls/controls';
+import { StartupLoading } from '@visor/ui/feedback/ui';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
+import { toast } from '@visor/ui/toasts/toast';
 import { ArrowLeft, ArrowRight, Check, Rocket } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC, ReactNode } from 'react';

@@ -1,5 +1,5 @@
-import type { NeedsYouItem } from '@visor/shared/needs-you';
-import { GoogleIcon } from '@visor/ui/BrandIcons';
+import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
+import { GoogleIcon } from '@visor/ui/marks/BrandIcons';
 import {
   CalendarDays,
   CheckSquare,

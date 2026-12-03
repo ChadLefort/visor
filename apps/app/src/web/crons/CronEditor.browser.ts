@@ -1,4 +1,4 @@
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 // A todo's schedule chip loads the editor alone, so it must bring its own stylesheet.
 test('the schedule editor is laid out by its own stylesheet', async ({ page, openFixture }) => {

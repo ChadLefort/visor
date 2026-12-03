@@ -1,5 +1,5 @@
-import { stageLanes } from '@visor/shared/workflow-config';
-import type { WorkflowSettings, WorkflowStage } from '@visor/shared/workflow-config';
+import { stageLanes } from '@visor/shared/workflow/workflow-config';
+import type { WorkflowSettings, WorkflowStage } from '@visor/shared/workflow/workflow-config';
 
 type LaneStage = { enabled: boolean; lane?: 'split' };
 

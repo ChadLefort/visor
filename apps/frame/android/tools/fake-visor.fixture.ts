@@ -4,7 +4,7 @@ import { deflateSync } from 'node:zlib';
 import { fixtureSheetEntities, fixtureTheme } from '@visor/frame/src/testing/sections.fixture';
 import { FIXTURE_CODE, startFrameServer } from '@visor/frame/src/testing/server.fixture';
 import type { FrameServer } from '@visor/frame/src/testing/server.fixture';
-import { FramePhotoChoicesSchema } from '@visor/shared/frame';
+import { FramePhotoChoicesSchema } from '@visor/shared/frame/frame';
 
 /**
  * Fake Visor for Android instrumented tests via `adb reverse`. Wraps `src/testing/server.fixture.ts`,

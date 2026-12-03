@@ -1,5 +1,5 @@
-import type { CalendarIcon } from '@visor/shared/calendar-sources';
-import { GoogleIcon } from '@visor/ui/BrandIcons';
+import type { CalendarIcon } from '@visor/shared/calendar/calendar-sources';
+import { GoogleIcon } from '@visor/ui/marks/BrandIcons';
 import { AlarmClock, CalendarDays, CheckSquare, Clock, House } from 'lucide-react';
 import type { FC } from 'react';
 

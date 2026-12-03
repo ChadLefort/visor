@@ -21,8 +21,8 @@ import {
 } from '@tanstack/react-router';
 import type { AnyRootRoute } from '@tanstack/react-router';
 import { runShortcut } from '@visor/ui/commands/registry';
-import { IconButton } from '@visor/ui/controls';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { IconButton } from '@visor/ui/controls/controls';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { Bell } from 'lucide-react';
 import { createRoot } from 'react-dom/client';
 

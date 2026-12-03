@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
-import { expect, sheetSettled, test } from '@visor/testing/browser.fixture';
+import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
+import { expect, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod';
 
 import { serveSyntaxWorker } from '~/web/testing/syntax-worker.fixture';

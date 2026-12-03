@@ -1,5 +1,5 @@
-import { definition } from '@visor/shared/keybindings';
-import type { LeaderAction } from '@visor/shared/keybindings';
+import { definition } from '@visor/shared/navigation/keybindings';
+import type { LeaderAction } from '@visor/shared/navigation/keybindings';
 import { useCommands } from '@visor/ui/commands/registry';
 import type { Command } from '@visor/ui/commands/registry';
 import { MODAL, VIM_ATTRIBUTE } from '@visor/ui/vim/dom';

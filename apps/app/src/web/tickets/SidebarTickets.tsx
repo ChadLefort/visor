@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { conversationsOf } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { boardStatuses, orList } from '@visor/shared/jira-panel';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { boardStatuses, orList } from '@visor/shared/jira/jira-panel';
 import { call, errorText } from '@visor/ui/api';
-import { Button, IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { Button, IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Info, LoaderCircle, Play, RefreshCw } from 'lucide-react';
 

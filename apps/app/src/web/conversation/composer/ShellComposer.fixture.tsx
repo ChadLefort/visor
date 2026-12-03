@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ShellCommand } from '@visor/shared/shell-command';
+import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';

@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import type { GithubPull } from '@visor/shared/github';
-import type { NeedsYouItem } from '@visor/shared/needs-you';
-import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
+import type { GithubPull } from '@visor/shared/github/github';
+import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
+import { Bone, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useState } from 'react';
 import type { FC } from 'react';

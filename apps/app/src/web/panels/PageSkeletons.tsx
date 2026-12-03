@@ -7,7 +7,7 @@ import {
   skeleton,
   TextBone,
   wave,
-} from '@visor/ui/Skeleton';
+} from '@visor/ui/feedback/Skeleton';
 import { ChevronDown } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 

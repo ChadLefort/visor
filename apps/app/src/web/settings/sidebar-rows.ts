@@ -1,5 +1,5 @@
-import { DIVIDER } from '@visor/shared/views';
-import type { RailEntry } from '@visor/shared/views';
+import { DIVIDER } from '@visor/shared/navigation/views';
+import type { RailEntry } from '@visor/shared/navigation/views';
 
 export type RailRow = { key: string; entry: RailEntry };
 

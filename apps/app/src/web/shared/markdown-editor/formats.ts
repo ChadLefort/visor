@@ -1,4 +1,4 @@
-import type { KeyAction } from '@visor/shared/keybindings';
+import type { KeyAction } from '@visor/shared/navigation/keybindings';
 import {
   Bold,
   Code,

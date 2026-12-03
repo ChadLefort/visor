@@ -7,7 +7,7 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { openApplication } from '~/server/runtime/application';

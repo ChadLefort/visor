@@ -2,14 +2,17 @@ import { open } from 'node:fs/promises';
 
 import { IMAGE_TYPES, MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import { TERMINAL_CHAT_LIMITS, TerminalChatSessionIdSchema } from '@visor/shared/terminal-chat';
+import {
+  TERMINAL_CHAT_LIMITS,
+  TerminalChatSessionIdSchema,
+} from '@visor/shared/terminal/terminal-chat';
 import type {
   TerminalChatQuestion,
   TerminalChatQuestionItem,
   TerminalChatQuestionOption,
   TerminalChatQuestionSubmitMode,
-} from '@visor/shared/terminal-chat';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+} from '@visor/shared/terminal/terminal-chat';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
 import {
   LooseFlagSchema,

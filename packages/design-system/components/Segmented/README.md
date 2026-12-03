@@ -1,10 +1,10 @@
 # Segmented
 
-Storybook: [`packages/ui/src/controls.Segmented.stories.tsx`](../../../../packages/ui/src/controls.Segmented.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/controls/controls.Segmented.stories.tsx`](../../../../packages/ui/src/controls/controls.Segmented.stories.tsx) (`bun run storybook`).
 
 A compact single-choice strip where a raised highlight slides to the selected option.
 
-**Use it** for 2 to 4 short, mutually exclusive views or modes. `packages/ui/src/controls.tsx` exports three React Aria wrappers that share `.segmented`, `.segment` and the sliding `.segment-indicator` (`SelectionIndicator`):
+**Use it** for 2 to 4 short, mutually exclusive views or modes. `packages/ui/src/controls/controls.tsx` exports three React Aria wrappers that share `.segmented`, `.segment` and the sliding `.segment-indicator` (`SelectionIndicator`):
 
 - `Segment`: inside a `RadioGroup` for form choices and settings (Manual / Auto / Paused).
 - `SegmentTab`: inside `Tabs` / `TabList` when each choice switches a `TabPanel` (Overview / Changes / Checks).

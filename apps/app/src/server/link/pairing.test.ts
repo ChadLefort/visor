@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 
-import { plainFingerprint } from '@visor/shared/certificates';
-import { LINK_VERSION } from '@visor/shared/link';
+import { LINK_VERSION } from '@visor/shared/link/link';
+import { plainFingerprint } from '@visor/shared/sharing/certificates';
 
 import { certificateFingerprint, createAuthority } from '~/server/sharing/authority';
 

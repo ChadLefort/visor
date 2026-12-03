@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { LINKED_SIGN_IN_PATH } from '@visor/shared/link';
+import { LINKED_SIGN_IN_PATH } from '@visor/shared/link/link';
 
 import {
   cameOverNetwork,

@@ -1,4 +1,4 @@
-import type { FrameHomeCall } from '@visor/shared/frame';
+import type { FrameHomeCall } from '@visor/shared/frame/frame';
 
 import { Icon } from '../ui/Icon';
 

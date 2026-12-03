@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { withFiles } from '@visor/shared/uploads';
+import { withFiles } from '@visor/shared/composer/uploads';
 
 import { profilePaths } from '~/server/database/profile-paths';
 import {

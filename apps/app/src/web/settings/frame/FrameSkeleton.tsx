@@ -1,5 +1,5 @@
-import { FRAME_PHOTO_ORDERS } from '@visor/shared/frame';
-import { Bone, Lines, lineWidth, range, skeleton } from '@visor/ui/Skeleton';
+import { FRAME_PHOTO_ORDERS } from '@visor/shared/frame/frame';
+import { Bone, Lines, lineWidth, range, skeleton } from '@visor/ui/feedback/Skeleton';
 import { Image, LayoutGrid, Moon, Smartphone, Sun } from 'lucide-react';
 import type { FC } from 'react';
 

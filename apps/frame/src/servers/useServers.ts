@@ -1,5 +1,5 @@
-import { FrameServersSchema } from '@visor/shared/frame-servers';
-import type { FrameServers } from '@visor/shared/frame-servers';
+import { FrameServersSchema } from '@visor/shared/frame/frame-servers';
+import type { FrameServers } from '@visor/shared/frame/frame-servers';
 
 import { useFrame } from '../data/store';
 

@@ -1,6 +1,6 @@
 import { useCommands } from '@visor/ui/commands/registry';
-import { Button, Input } from '@visor/ui/controls';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { Button, Input } from '@visor/ui/controls/controls';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { Search, X } from 'lucide-react';
 import { use, useId, useRef, useState } from 'react';
 import type { FC, FocusEvent, Ref } from 'react';

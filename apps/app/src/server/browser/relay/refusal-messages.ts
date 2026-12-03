@@ -1,5 +1,5 @@
-import type { PaneRefusal } from '@visor/shared/browser-pane-refusal';
-import type { PaneOperation } from '@visor/shared/browser-pane-relay';
+import type { PaneRefusal } from '@visor/shared/browser/browser-pane-refusal';
+import type { PaneOperation } from '@visor/shared/browser/browser-pane-relay';
 
 import {
   ADDRESS_REFUSED,

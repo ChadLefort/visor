@@ -1,5 +1,5 @@
 import type { Extension } from '@earendil-works/pi-durable';
-import type { Capabilities } from '@visor/shared/capabilities';
+import type { Capabilities } from '@visor/shared/tools/capabilities';
 
 import type { McpServers } from '~/server/mcp/servers';
 import { runningBundle } from '~/server/runtime/app-bundle';

@@ -1,5 +1,5 @@
 import type { CDPSession, Page } from '@playwright/test';
-import { animationsDone, expect, test } from '@visor/testing/browser.fixture';
+import { animationsDone, expect, test } from '@visor/testing/browser/browser.fixture';
 
 // Stays in Chrome: it proves touch, iOS focus and sheets on a phone, and where the field opens.
 

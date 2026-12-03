@@ -1,5 +1,5 @@
-import { chordLabel, definition, parseSequence } from '@visor/shared/keybindings';
-import type { KeyAction } from '@visor/shared/keybindings';
+import { chordLabel, definition, parseSequence } from '@visor/shared/navigation/keybindings';
+import type { KeyAction } from '@visor/shared/navigation/keybindings';
 import type { Command } from '@visor/ui/commands/registry';
 import { chordMatches, isMac, keysFor } from '@visor/ui/keys/keymap';
 import type { KeyPress } from '@visor/ui/keys/keymap';

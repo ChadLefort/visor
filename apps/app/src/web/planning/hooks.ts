@@ -1,5 +1,5 @@
-import type { PlanningSource } from '@visor/shared/planning';
-import { linkedTodo } from '@visor/shared/todo-list';
+import type { PlanningSource } from '@visor/shared/todos/planning';
+import { linkedTodo } from '@visor/shared/todos/todo-list';
 import { errorText } from '@visor/ui/api';
 
 import { useCalendarEvent } from '~/web/calendar/hooks';

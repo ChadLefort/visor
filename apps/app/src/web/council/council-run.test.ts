@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { memberTitle } from '@visor/shared/council';
-import type { CouncilMember, CouncilRun } from '@visor/shared/council';
+import { memberTitle } from '@visor/shared/agents/council';
+import type { CouncilMember, CouncilRun } from '@visor/shared/agents/council';
 
 import { changedWorkers, councilWorking, landedWords, memberMeta, roleLine } from './council-run';
 

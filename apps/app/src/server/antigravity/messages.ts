@@ -1,7 +1,7 @@
-import { AGENT_MCP_SERVER, mcpEntry } from '@visor/shared/agent-mcp';
-import { TurnDetailsSchema } from '@visor/shared/agent-turn';
-import type { TurnStep } from '@visor/shared/agent-turn';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { TurnDetailsSchema } from '@visor/shared/agents/agent-turn';
+import type { TurnStep } from '@visor/shared/agents/agent-turn';
+import { AGENT_MCP_SERVER, mcpEntry } from '@visor/shared/tools/agent-mcp';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
 import { JsonObjectSchema } from '@visor/shared/wire';
 import * as z from 'zod';

@@ -249,8 +249,8 @@ ${owner
 `;
 
   return {
-    'packages/shared/src/frame-icon-names.ts': names,
-    'packages/shared/src/frame-icons.ts': icons,
+    'packages/shared/src/frame/frame-icon-names.ts': names,
+    'packages/shared/src/frame/frame-icons.ts': icons,
   };
 };
 
@@ -308,8 +308,8 @@ ${weather
 `;
 
   return {
-    'packages/shared/src/frame-glyphs.ts': frameGlyphs,
-    'packages/shared/src/frame-weather-glyphs.ts': weatherGlyphs,
+    'packages/shared/src/frame/frame-glyphs.ts': frameGlyphs,
+    'packages/shared/src/frame/frame-weather-glyphs.ts': weatherGlyphs,
   };
 };
 

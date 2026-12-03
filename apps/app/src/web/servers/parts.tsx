@@ -1,7 +1,7 @@
 import type { ServerRange } from '@visor/shared/integrations/beszel';
 import { formatRate } from '@visor/shared/integrations/beszel-format';
 import type { ServerSystem } from '@visor/shared/integrations/beszel-system';
-import { Segment } from '@visor/ui/controls';
+import { Segment } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
 import { RadioGroup } from 'react-aria-components';
 

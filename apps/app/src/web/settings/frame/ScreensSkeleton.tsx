@@ -1,4 +1,4 @@
-import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC, ReactNode } from 'react';
 
 import { FrameStage } from './FrameStage';

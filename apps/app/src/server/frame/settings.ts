@@ -8,7 +8,7 @@ import {
   FrameNightSchema,
   FramePhotoOrderSchema,
   FramePhotoSourceSchema,
-} from '@visor/shared/frame';
+} from '@visor/shared/frame/frame';
 import type {
   FrameBrightness,
   FrameCard,
@@ -17,9 +17,9 @@ import type {
   FramePhotoOrder,
   FramePhotoSource,
   FrameSettingsUpdate,
-} from '@visor/shared/frame';
-import type { FrameIconName } from '@visor/shared/frame-icons';
-import { pinnedEntities, tabCards, tidyLayout } from '@visor/shared/frame-layout';
+} from '@visor/shared/frame/frame';
+import type { FrameIconName } from '@visor/shared/frame/frame-icons';
+import { pinnedEntities, tabCards, tidyLayout } from '@visor/shared/frame/frame-layout';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 import * as mini from 'zod/mini';

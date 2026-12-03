@@ -1,4 +1,4 @@
-import type { FrameVoice } from '@visor/shared/frame';
+import type { FrameVoice } from '@visor/shared/frame/frame';
 
 import type { HomeAssistantLive, LiveChange } from '../live';
 import { entityName } from './entity';

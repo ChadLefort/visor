@@ -2,7 +2,7 @@
 import { afterEach, expect, it } from 'bun:test';
 
 import { act, screen } from '@testing-library/react';
-import type { ArtifactSummary } from '@visor/shared/artifacts';
+import type { ArtifactSummary } from '@visor/shared/chats/artifacts';
 import { renderComponent } from '@visor/testing/render.fixture';
 
 import { setFold } from '~/web/preferences/layout';

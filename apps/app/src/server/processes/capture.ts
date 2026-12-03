@@ -1,4 +1,4 @@
-import { killWithGrace, signalGroup } from '~/lib/process-termination.server';
+import { killWithGrace, signalGroup } from '~/lib/processes/process-termination.server';
 export type CaptureOptions = {
   cwd?: string;
   /**

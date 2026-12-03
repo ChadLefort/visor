@@ -7,7 +7,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { AgentDoc, configure, LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import type { ConversationId } from '@earendil-works/pi-durable';
-import { ConversationSnapshotSchema } from '@visor/shared/conversation';
+import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod/mini';
 

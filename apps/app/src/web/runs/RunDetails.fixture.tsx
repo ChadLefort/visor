@@ -5,8 +5,8 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { Button } from '@visor/ui/controls';
-import { Toasts } from '@visor/ui/Toasts';
+import { Button } from '@visor/ui/controls/controls';
+import { Toasts } from '@visor/ui/toasts/Toasts';
 import { createRoot } from 'react-dom/client';
 
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';

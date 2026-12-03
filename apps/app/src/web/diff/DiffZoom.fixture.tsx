@@ -1,6 +1,6 @@
 import { parsePatchFiles } from '@pierre/diffs';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Modal } from '@visor/ui/controls';
+import { Modal } from '@visor/ui/controls/controls';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 

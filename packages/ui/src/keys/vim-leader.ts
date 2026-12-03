@@ -1,7 +1,7 @@
 import { mappingKeys } from '@visor/shared/code/vim-mappings';
 import type { VimMapping } from '@visor/shared/code/vim-mappings';
-import { definition, keyActions } from '@visor/shared/keybindings';
-import type { KeyAction } from '@visor/shared/keybindings';
+import { definition, keyActions } from '@visor/shared/navigation/keybindings';
+import type { KeyAction } from '@visor/shared/navigation/keybindings';
 
 import { VIM_ATTRIBUTE, VIM_SELECTOR } from '../vim/dom';
 import { keysFor, vimMappings } from './keymap';

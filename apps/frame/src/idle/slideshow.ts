@@ -1,4 +1,4 @@
-import { FRAME_PHOTO_FOCUS } from '@visor/shared/frame';
+import { FRAME_PHOTO_FOCUS } from '@visor/shared/frame/frame';
 
 import { createSequence } from './sequence';
 import type { PhotoOrder, Sequence } from './sequence';

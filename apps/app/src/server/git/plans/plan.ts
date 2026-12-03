@@ -1,4 +1,4 @@
-import type { GitAction, GitActionResult, GitPreview, GitStatus } from '@visor/shared/git';
+import type { GitAction, GitActionResult, GitPreview, GitStatus } from '@visor/shared/git/git';
 
 import type { RefEntry, RefMap } from '../refs';
 import { gitWords, READ_TIMEOUT_MS } from '../run';

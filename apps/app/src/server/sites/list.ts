@@ -1,6 +1,6 @@
-import type { ManagedService } from '@visor/shared/managed-services';
-import { siteId } from '@visor/shared/sites';
-import type { Site } from '@visor/shared/sites';
+import type { ManagedService } from '@visor/shared/cli/managed-services';
+import { siteId } from '@visor/shared/sites/sites';
+import type { Site } from '@visor/shared/sites/sites';
 import type { Ticket } from '@visor/shared/types';
 
 import type { DevServer } from '~/server/browser/dev-servers';

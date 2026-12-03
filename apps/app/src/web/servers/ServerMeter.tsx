@@ -1,5 +1,5 @@
 import { formatPercent, meterTone } from '@visor/shared/integrations/beszel-format';
-import { Bone } from '@visor/ui/Skeleton';
+import { Bone } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
 import { Label, Meter } from 'react-aria-components';
 

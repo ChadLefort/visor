@@ -1,7 +1,7 @@
 import { rename, rm } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path';
 
-import { PRODUCTION_DEFINE } from '@visor/shared/production-build';
+import { PRODUCTION_DEFINE } from '@visor/shared/build/production-build';
 import { minify } from 'rolldown/utils';
 import { z } from 'zod';
 

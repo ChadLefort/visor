@@ -12,8 +12,8 @@ import {
   timeLabel,
 } from '@visor/shared/integrations/beszel-format';
 import type { ServerContainer } from '@visor/shared/integrations/beszel-system';
-import { Button } from '@visor/ui/controls';
-import { Bone, skeleton } from '@visor/ui/Skeleton';
+import { Button } from '@visor/ui/controls/controls';
+import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
 import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

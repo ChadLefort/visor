@@ -3,8 +3,8 @@ import { expect, it } from 'bun:test';
 
 import { useQuery } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
-import { EditCouncilSchema } from '@visor/shared/council';
-import type { Council, CouncilProposal, EditCouncil } from '@visor/shared/council';
+import { EditCouncilSchema } from '@visor/shared/agents/council';
+import type { Council, CouncilProposal, EditCouncil } from '@visor/shared/agents/council';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import type { FC } from 'react';
 import * as z from 'zod/mini';

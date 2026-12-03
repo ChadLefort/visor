@@ -1,7 +1,7 @@
-import type { Cron } from '@visor/shared/crons';
-import { Button, IconButton } from '@visor/ui/controls';
+import type { Cron } from '@visor/shared/crons/crons';
+import { Button, IconButton } from '@visor/ui/controls/controls';
 import { preloadable } from '@visor/ui/preloadable';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Clock, MoreHorizontal } from 'lucide-react';
 import { Suspense, useState } from 'react';
 import type { FC } from 'react';

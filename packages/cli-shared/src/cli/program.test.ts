@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { readCliCapabilities } from '@visor/shared/cli-capabilities';
+import { readCliCapabilities } from '@visor/shared/cli/cli-capabilities';
 
 let home: string;
 

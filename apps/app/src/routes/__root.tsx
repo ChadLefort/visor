@@ -7,16 +7,16 @@ import {
   Outlet,
   Scripts,
 } from '@tanstack/react-router';
-import { TOUCH_ICON } from '@visor/shared/web-shell';
+import { TOUCH_ICON } from '@visor/shared/navigation/web-shell';
 import { jitlessScript } from '@visor/ui/api';
 import monoFont from '@visor/ui/assets/fonts/jetbrains-mono.woff2?url';
 import textFont from '@visor/ui/assets/fonts/roboto.woff2?url';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
-import { animateDetails } from '@visor/ui/disclosure-motion';
-import { useTabFocus } from '@visor/ui/tab-focus';
+import { animateDetails } from '@visor/ui/controls/disclosure-motion';
+import { useTabFocus } from '@visor/ui/controls/tab-focus';
+import { TooltipInset } from '@visor/ui/controls/tooltip-inset';
 import { themeScript } from '@visor/ui/themes/cache';
-import { Toasts } from '@visor/ui/Toasts';
-import { TooltipInset } from '@visor/ui/tooltip-inset';
+import { Toasts } from '@visor/ui/toasts/Toasts';
 import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { ExtensionReceiver } from '~/web/browser/extension/ExtensionReceiver';

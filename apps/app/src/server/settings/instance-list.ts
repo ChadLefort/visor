@@ -1,5 +1,5 @@
-import type { InstanceList } from '@visor/shared/instances';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { InstanceList } from '@visor/shared/link/instances';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 
 import type { SettingsRepository } from './repository';
 

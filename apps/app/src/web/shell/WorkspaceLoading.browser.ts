@@ -1,4 +1,4 @@
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 const FIXTURE = new URL('./WorkspaceLoading.fixture.tsx', import.meta.url);
 

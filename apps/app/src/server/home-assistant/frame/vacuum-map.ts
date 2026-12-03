@@ -1,4 +1,4 @@
-import type { FrameVacuumMap } from '@visor/shared/frame-vacuum';
+import type { FrameVacuumMap } from '@visor/shared/frame/frame-vacuum';
 
 import type { Rgba } from '~/server/images/png';
 

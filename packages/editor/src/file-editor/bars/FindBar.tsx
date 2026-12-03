@@ -9,7 +9,7 @@ import {
   setSearchQuery,
 } from '@codemirror/search';
 import type { EditorView } from '@codemirror/view';
-import { IconButton, Input, ToggleIconButton } from '@visor/ui/controls';
+import { IconButton, Input, ToggleIconButton } from '@visor/ui/controls/controls';
 import {
   CaseSensitive,
   ChevronDown,

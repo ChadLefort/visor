@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { Pencil } from 'lucide-react';
 import type { FC } from 'react';
 import { Focusable } from 'react-aria-components';

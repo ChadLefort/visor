@@ -1,4 +1,4 @@
-import type { onDraftSubmit } from '@visor/ui/form';
+import type { onDraftSubmit } from '@visor/ui/forms/form';
 import { useId } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Form } from 'react-aria-components';

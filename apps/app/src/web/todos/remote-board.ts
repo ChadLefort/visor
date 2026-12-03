@@ -1,4 +1,4 @@
-import type { Todo } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import { useState } from 'react';
 
 import { switchInstance } from '~/web/instances/useInstances';

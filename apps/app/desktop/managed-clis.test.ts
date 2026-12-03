@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { bundleLayout, desktopPlatform } from '@visor/shared/desktop-runtime';
+import { bundleLayout, desktopPlatform } from '@visor/shared/build/desktop-runtime';
 
 import { bundleManagedClis } from './managed-clis';
 import { copyProductionDependencies } from './package-assets';

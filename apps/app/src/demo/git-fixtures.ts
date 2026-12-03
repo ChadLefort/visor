@@ -1,11 +1,11 @@
-// Writes packages/shared/src/git.fixtures.json, the Git panel's answers on the demo repository that
+// Writes packages/shared/src/git/git.fixtures.json, the Git panel's answers on the demo repository that
 // the web's and the iPhone app's tests decode: `bun apps/app/src/demo/git-fixtures.ts`.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { commitScope } from '@visor/shared/diff-scopes';
-import type { GitTarget } from '@visor/shared/git';
+import { commitScope } from '@visor/shared/git/diff-scopes';
+import type { GitTarget } from '@visor/shared/git/git';
 import type { TicketState } from '@visor/shared/types';
 
 import { createAvatars } from '~/server/git/avatars';
@@ -18,7 +18,7 @@ import { createDemoRepository } from './workspace';
 
 export const GIT_FIXTURES = resolve(
   import.meta.dir,
-  '../../../../packages/shared/src/git.fixtures.json',
+  '../../../../packages/shared/src/git/git.fixtures.json',
 );
 
 const BRANCH = 'TEST-431-add-greeting-banner';

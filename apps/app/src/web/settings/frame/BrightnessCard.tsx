@@ -1,5 +1,5 @@
-import { FRAME_BRIGHTNESS_RANGE } from '@visor/shared/frame';
-import type { FrameBrightness, FrameSettingsView } from '@visor/shared/frame';
+import { FRAME_BRIGHTNESS_RANGE } from '@visor/shared/frame/frame';
+import type { FrameBrightness, FrameSettingsView } from '@visor/shared/frame/frame';
 import { Sun } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';

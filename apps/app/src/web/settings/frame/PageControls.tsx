@@ -1,6 +1,6 @@
-import type { FrameCard, FrameLayout, FrameScreen } from '@visor/shared/frame';
-import { FRAME_PAGES_MAX } from '@visor/shared/frame';
-import { Button } from '@visor/ui/controls';
+import type { FrameCard, FrameLayout, FrameScreen } from '@visor/shared/frame/frame';
+import { FRAME_PAGES_MAX } from '@visor/shared/frame/frame';
+import { Button } from '@visor/ui/controls/controls';
 import { ChevronDown, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';

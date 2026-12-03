@@ -1,6 +1,6 @@
 # TextField
 
-Storybook: [`packages/ui/src/controls.TextField.stories.tsx`](../../../../packages/ui/src/controls.TextField.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/controls/controls.TextField.stories.tsx`](../../../../packages/ui/src/controls/controls.TextField.stories.tsx) (`bun run storybook`).
 
 A labelled text input: label above, a 40px field on `bg`, optional description and error below.
 
@@ -12,7 +12,7 @@ A labelled text input: label above, a 40px field on `bg`, optional description a
 - Invalid: border `danger`, error text in `danger` at `text-sm`.
 - `field-mono` sets the value in JetBrains Mono for paths, branches and commands.
 
-**Focus.** A field rings only when Tab brought focus there (`data-tab-focus` on the root, from `packages/ui/src/tab-focus.ts`). A clicked field, or one a popover, menu or dialog focused, shows just its caret. A Vim-mode field always rings, in its mode's color. A field made of several parts (search with an icon) rings once around the whole field.
+**Focus.** A field rings only when Tab brought focus there (`data-tab-focus` on the root, from `packages/ui/src/controls/tab-focus.ts`). A clicked field, or one a popover, menu or dialog focused, shows just its caret. A Vim-mode field always rings, in its mode's color. A field made of several parts (search with an icon) rings once around the whole field.
 
 **The consumer provides** a visible label, the value and `onChange` through TanStack Form, an optional description and validation message. Render React Aria's `TextField` with the shared `Input` or `TextArea` from `controls.tsx`, which keeps password managers off non-login fields.
 

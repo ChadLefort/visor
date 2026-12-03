@@ -1,9 +1,13 @@
-import { SplitLinesSchema } from '@visor/shared/orchestration';
-import type { SplitLine } from '@visor/shared/orchestration';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import type { ModelChoice } from '@visor/shared/types';
-import { enabledStages, workflowChoices, workflowLookup } from '@visor/shared/workflow-config';
+import { SplitLinesSchema } from '@visor/shared/workflow/orchestration';
+import type { SplitLine } from '@visor/shared/workflow/orchestration';
+import {
+  enabledStages,
+  workflowChoices,
+  workflowLookup,
+} from '@visor/shared/workflow/workflow-config';
 
 import type { Peers } from './remote-runs';
 

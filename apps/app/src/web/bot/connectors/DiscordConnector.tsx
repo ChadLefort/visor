@@ -1,6 +1,6 @@
 import type { DiscordSettingsView } from '@visor/shared/integrations/discord';
-import { DiscordIcon } from '@visor/ui/BrandIcons';
-import { Input } from '@visor/ui/controls';
+import { Input } from '@visor/ui/controls/controls';
+import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
 import type { FC } from 'react';
 import { Label, Text, TextField } from 'react-aria-components';
 

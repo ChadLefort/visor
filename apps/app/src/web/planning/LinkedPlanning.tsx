@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import type { LinkedPlanning as Planning } from '@visor/shared/planning';
+import type { LinkedPlanning as Planning } from '@visor/shared/todos/planning';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { displayTime } from '@visor/ui/display-time';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { CalendarDays, Check, ChevronRight, ListTodo } from 'lucide-react';
 import type { FC } from 'react';
 

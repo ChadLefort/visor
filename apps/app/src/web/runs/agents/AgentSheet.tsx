@@ -1,10 +1,10 @@
-import type { StageAgentProgress } from '@visor/shared/stage-agents';
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import { modelReference, stageNameOf } from '@visor/shared/types';
 import type { TicketStage } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
-import { ProviderIcon } from '@visor/ui/BrandIcons';
-import { Button, Modal, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { Button, Modal, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { Brain, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FC, SyntheticEvent } from 'react';

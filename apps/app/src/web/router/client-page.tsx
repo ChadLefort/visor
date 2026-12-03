@@ -1,4 +1,4 @@
-import { StartupLoading } from '@visor/ui/ui';
+import { StartupLoading } from '@visor/ui/feedback/ui';
 
 import { DashboardSearchSchema } from './search';
 

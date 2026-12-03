@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
-import { conversationsOf } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { needDismissal } from '@visor/shared/needs-you-dismissals';
-import type { NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
-import { NEED_SNOOZE_SECONDS } from '@visor/shared/needs-you-rows';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
+import type { NeedDismissalInput } from '@visor/shared/needs-you/needs-you-dismissals';
+import { NEED_SNOOZE_SECONDS } from '@visor/shared/needs-you/needs-you-rows';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import type { Ticket } from '@visor/shared/types';
 

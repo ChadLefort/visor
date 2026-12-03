@@ -1,8 +1,8 @@
-import type { Todo } from '@visor/shared/todo-list';
-import { ToggleIconButton } from '@visor/ui/controls';
-import { morph } from '@visor/ui/disclosure-motion';
-import { FormModal } from '@visor/ui/FormModal';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import type { Todo } from '@visor/shared/todos/todo-list';
+import { ToggleIconButton } from '@visor/ui/controls/controls';
+import { morph } from '@visor/ui/controls/disclosure-motion';
+import { FormModal } from '@visor/ui/dialogs/FormModal';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

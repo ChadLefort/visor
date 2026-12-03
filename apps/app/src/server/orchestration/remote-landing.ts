@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
-import type { LinkedRunBundleRequest } from '@visor/shared/linked-runs';
+import type { LinkedRunBundleRequest } from '@visor/shared/link/linked-runs';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { captureGit } from '~/server/processes/git';

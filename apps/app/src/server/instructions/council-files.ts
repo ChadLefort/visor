@@ -7,10 +7,10 @@ import {
   CouncilRemoveSchema,
   CouncilRenameSchema,
   CouncilSaveSchema,
-} from '@visor/shared/council-files';
-import type { CouncilCheck, CouncilFile, CouncilFiles } from '@visor/shared/council-files';
+} from '@visor/shared/agents/council-files';
+import type { CouncilCheck, CouncilFile, CouncilFiles } from '@visor/shared/agents/council-files';
+import type { SubagentFolder } from '@visor/shared/agents/subagent-files';
 import { parseRequest, RequestError } from '@visor/shared/responses';
-import type { SubagentFolder } from '@visor/shared/subagent-files';
 
 import { councilFolders, councilOf, findCouncils, parsePrompt } from '~/server/council/catalog';
 import type { CouncilFolder, CouncilFolders, FoundCouncil } from '~/server/council/catalog';

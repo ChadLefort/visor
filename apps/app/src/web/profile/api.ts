@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { PhotoSavedSchema, RenamedOwnerSchema } from '@visor/shared/auth';
-import type { Session } from '@visor/shared/auth';
+import { PhotoSavedSchema, RenamedOwnerSchema } from '@visor/shared/auth/auth';
+import type { Session } from '@visor/shared/auth/auth';
 import { OkSchema } from '@visor/shared/responses';
 import { post, request } from '@visor/ui/api';
 

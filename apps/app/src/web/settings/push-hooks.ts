@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { PushSettingsView } from '@visor/shared/push';
+import type { PushSettingsView } from '@visor/shared/notifications/push';
 import { call } from '@visor/ui/api';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
 
 import type { PushApp } from '~/server/push/route';

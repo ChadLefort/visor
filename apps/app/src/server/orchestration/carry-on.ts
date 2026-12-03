@@ -1,7 +1,12 @@
-import { laterStages, opensPullRequest, stopName, stoppedAfter } from '@visor/shared/orchestration';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { findStage, workflowLookup } from '@visor/shared/workflow-config';
-import type { WorkflowConfig } from '@visor/shared/workflow-config';
+import {
+  laterStages,
+  opensPullRequest,
+  stopName,
+  stoppedAfter,
+} from '@visor/shared/workflow/orchestration';
+import { findStage, workflowLookup } from '@visor/shared/workflow/workflow-config';
+import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 
 import { requireItem } from '~/server/workflow/documents';
 import { moveItemToStage, stageInstructions } from '~/server/workflow/transitions';

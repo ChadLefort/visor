@@ -1,4 +1,4 @@
-import type { BrowserPick } from '@visor/shared/browser-pick';
+import type { BrowserPick } from '@visor/shared/browser/browser-pick';
 import { call, errorText } from '@visor/ui/api';
 import { useEffect, useRef, useState } from 'react';
 

@@ -1,7 +1,7 @@
-import { boardStatuses, orList } from '@visor/shared/jira-panel';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Segment } from '@visor/ui/controls';
-import { UnitNumberField } from '@visor/ui/UnitNumberField';
+import { boardStatuses, orList } from '@visor/shared/jira/jira-panel';
+import { Segment } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
+import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
 import { useState } from 'react';
 import type { FC } from 'react';
 import { Label, RadioGroup, SwitchButton, SwitchField, Text } from 'react-aria-components';

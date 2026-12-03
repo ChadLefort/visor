@@ -1,8 +1,8 @@
 import { afterEach, expect, setSystemTime, spyOn, test, vi } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
-import { splitChanges } from '@visor/shared/snapshot-patch';
-import type { HeldValue } from '@visor/shared/snapshot-patch';
+import { splitChanges } from '@visor/shared/streams/snapshot-patch';
+import type { HeldValue } from '@visor/shared/streams/snapshot-patch';
 import * as z from 'zod/mini';
 
 import { openEventStream, refetchUnlessStreamed } from '~/web/data/event-stream';

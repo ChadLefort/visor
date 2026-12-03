@@ -16,7 +16,7 @@ The default palette comes from Chad's One Dark Neovim theme. Users can switch to
 
 Themes define the base palette below plus cyan, green, orange and purple. Hover, tint, Git and diff colors derive from those tokens. Feature CSS must use tokens or `color-mix()` of tokens, never hardcoded colors.
 
-The mascot (`packages/ui/src/MascotMark.tsx`) identifies the app and the agent. It is a pixel steel sphere with a glowing accent eye and a soft halo, the only glow Visor draws. Its halo scales with the mark size, fades on light themes and disappears with reduced transparency.
+The mascot (`packages/ui/src/marks/MascotMark.tsx`) identifies the app and the agent. It is a pixel steel sphere with a glowing accent eye and a soft halo, the only glow Visor draws. Its halo scales with the mark size, fades on light themes and disappears with reduced transparency.
 
 Brand assets live in [`packages/brand`](packages/brand/README.md), and `bun run brand:build` generates icons, banners and logos from those templates. Only the mascot's pupil animates, moving one mark pixel at a time. The owner is identified by profile photo or initials (`apps/app/src/web/profile/Avatar.tsx`). Only `apps/app/src/web/runs/statusline/RunStatusline.tsx` uses terminal styling.
 
@@ -59,15 +59,15 @@ Run `bun run storybook` to inspect shared controls. [`packages/design-system`](p
 
 Draw focus rings inside the element with `--focus-ring` and `--focus-ring-offset` so they never overlap neighbors. Elements without their own radius get `--radius-sm` while focused (`base.css`). Inline links and text buttons ring outside the text with `--radius-xs`. Multi-part inputs (like search with an icon) get one ring around the full field. Only Vim-mode fields and composer shell mode (`--purple` with a **bash** badge) change the ring color.
 
-Show rings on keyboard focus using React Aria's `data-focus-visible`, never `:focus` or `data-focused`. Because browsers mark clicked text inputs as focus-visible, fields also check `data-tab-focus` from `packages/ui/src/tab-focus.ts`. Clicked fields and auto-focused dialog inputs show only their caret, while Vim list selections and Vim fields keep their rings.
+Show rings on keyboard focus using React Aria's `data-focus-visible`, never `:focus` or `data-focused`. Because browsers mark clicked text inputs as focus-visible, fields also check `data-tab-focus` from `packages/ui/src/controls/tab-focus.ts`. Clicked fields and auto-focused dialog inputs show only their caret, while Vim list selections and Vim fields keep their rings.
 
-Use `Tooltip` from `packages/ui/src/controls.tsx`. On macOS, tooltips stay clear of the top 48px window-button strip.
+Use `Tooltip` from `packages/ui/src/controls/controls.tsx`. On macOS, tooltips stay clear of the top 48px window-button strip.
 
 Use `useContextMenu` from `packages/ui/src/context-menu` for right-click menus, with grouped items and danger tone for destructive actions. Do not use browser or Electrobun menus. The desktop app suppresses native context menus except Cut, Copy, Paste and link actions on text and links.
 
 ## Toasts
 
-Raise toasts with `toast` from `packages/ui/src/toast.ts` for action results or background events when the page itself is healthy (failed saves that rolled back, copy/import confirmations, reconnected machines). Revert the control to its real state and include **Try again** when retrying is one call.
+Raise toasts with `toast` from `packages/ui/src/toasts/toast.ts` for action results or background events when the page itself is healthy (failed saves that rolled back, copy/import confirmations, reconnected machines). Revert the control to its real state and include **Try again** when retrying is one call.
 
 Keep errors inline instead of in a toast when they belong to on-screen content: field validation, failed page or panel loads, dialog blockers, persistent states (failed runs, disconnected integrations, sandbox warnings) and anything long or containing links.
 

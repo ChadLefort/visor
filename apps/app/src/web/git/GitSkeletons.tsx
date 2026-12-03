@@ -1,5 +1,5 @@
-import { cssVars } from '@visor/shared/css-vars';
-import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
+import { cssVars } from '@visor/shared/appearance/css-vars';
+import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
 
 import { LANE_WIDTH } from './graph-cell';

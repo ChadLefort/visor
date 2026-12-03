@@ -1,4 +1,4 @@
-import type { GitPill } from '@visor/shared/git';
+import type { GitPill } from '@visor/shared/git/git';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Cloud, GitBranch, Tag } from 'lucide-react';
 import { use, useRef, useState } from 'react';

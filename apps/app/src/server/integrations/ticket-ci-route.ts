@@ -7,7 +7,7 @@ import {
   CiViewSchema,
   TicketExternalLinksSchema,
 } from '@visor/shared/ci/view';
-import { PULL_REQUEST_URL } from '@visor/shared/github';
+import { PULL_REQUEST_URL } from '@visor/shared/github/github';
 import { ERROR_STATUS } from '@visor/shared/responses';
 import { Hono } from 'hono';
 import type { Context as RouteContext } from 'hono';

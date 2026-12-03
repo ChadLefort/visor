@@ -1,5 +1,5 @@
-import type { CouncilRun } from '@visor/shared/council';
-import { SegmentTab } from '@visor/ui/controls';
+import type { CouncilRun } from '@visor/shared/agents/council';
+import { SegmentTab } from '@visor/ui/controls/controls';
 import type { FC, ReactNode } from 'react';
 import { TabList, TabPanel, Tabs } from 'react-aria-components';
 

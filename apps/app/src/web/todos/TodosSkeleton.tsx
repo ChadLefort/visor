@@ -1,4 +1,4 @@
-import { Bone, lineWidth, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, lineWidth, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
 
 import { useOutline } from './todos-outline';

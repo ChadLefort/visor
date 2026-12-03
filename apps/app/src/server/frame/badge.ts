@@ -1,9 +1,9 @@
 import { badgeInk } from '@visor/shared/appearance/themes';
-import { FRAME_LIMITS } from '@visor/shared/frame';
-import type { FrameInstance } from '@visor/shared/frame';
-import { instanceColor } from '@visor/shared/instances';
-import type { InstanceIcon } from '@visor/shared/instances';
-import type { LinkMember } from '@visor/shared/link';
+import { FRAME_LIMITS } from '@visor/shared/frame/frame';
+import type { FrameInstance } from '@visor/shared/frame/frame';
+import { instanceColor } from '@visor/shared/link/instances';
+import type { InstanceIcon } from '@visor/shared/link/instances';
+import type { LinkMember } from '@visor/shared/link/link';
 
 import { clip } from '~/server/chats/text';
 

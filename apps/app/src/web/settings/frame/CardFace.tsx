@@ -1,9 +1,9 @@
-import type { FrameCard, FrameEntity, FrameEntityOption } from '@visor/shared/frame';
-import { cardBox, hoursShown, nowLook, stepButtons } from '@visor/shared/frame-cards';
-import { frameCondition, sunDown } from '@visor/shared/frame-conditions';
-import { dueLabel } from '@visor/shared/frame-format';
-import { entityDomain } from '@visor/shared/frame-layout';
-import { bulbColor, dimmable, lightSteps } from '@visor/shared/frame-lights';
+import type { FrameCard, FrameEntity, FrameEntityOption } from '@visor/shared/frame/frame';
+import { cardBox, hoursShown, nowLook, stepButtons } from '@visor/shared/frame/frame-cards';
+import { frameCondition, sunDown } from '@visor/shared/frame/frame-conditions';
+import { dueLabel } from '@visor/shared/frame/frame-format';
+import { entityDomain } from '@visor/shared/frame/frame-layout';
+import { bulbColor, dimmable, lightSteps } from '@visor/shared/frame/frame-lights';
 import { formatPercent, meterTone } from '@visor/shared/integrations/beszel-format';
 import {
   ArrowDown,

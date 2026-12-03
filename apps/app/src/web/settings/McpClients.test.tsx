@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import type { McpClient } from '@visor/shared/agent-mcp';
+import type { McpClient } from '@visor/shared/tools/agent-mcp';
 import { renderComponent } from '@visor/testing/render.fixture';
 
 import { McpClients } from './McpClients';

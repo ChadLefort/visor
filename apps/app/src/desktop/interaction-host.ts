@@ -2,10 +2,10 @@ import { LaunchColorsSchema } from '@visor/shared/appearance/launch-colors';
 import type { LaunchColors } from '@visor/shared/appearance/launch-colors';
 import { WindowLookSchema } from '@visor/shared/appearance/window-look';
 import type { WindowLook } from '@visor/shared/appearance/window-look';
-import { BrowserPartitionSchema } from '@visor/shared/browser-partition';
-import { isLinkedSignInPage } from '@visor/shared/link';
-import type { ViewId } from '@visor/shared/views';
-import { isItemPage, settingsPage } from '@visor/shared/web-shell';
+import { BrowserPartitionSchema } from '@visor/shared/browser/browser-partition';
+import { isLinkedSignInPage } from '@visor/shared/link/link';
+import type { ViewId } from '@visor/shared/navigation/views';
+import { isItemPage, settingsPage } from '@visor/shared/navigation/web-shell';
 import * as z from 'zod';
 
 import {

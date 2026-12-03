@@ -4,13 +4,13 @@ import {
   EXTENSION_DELIVERY_ERRORS,
   LINK_EXTENSION_CAPTURE,
   LINK_EXTENSION_CONVERSATIONS,
-} from '@visor/shared/browser-extension';
+} from '@visor/shared/browser/browser-extension';
 import {
   CONTROL_RESULT_BYTES,
   LINK_EXTENSION_CONTROL_EXECUTE,
   LINK_EXTENSION_CONTROL_LIST,
-} from '@visor/shared/browser-extension-control';
-import { LINK_INSTANCE_HEADER } from '@visor/shared/link';
+} from '@visor/shared/browser/browser-extension-control';
+import { LINK_INSTANCE_HEADER } from '@visor/shared/link/link';
 
 import { extensionRequest } from './browser-extension';
 import { linkedState as fixture, LOCAL, REMOTE } from './link-state.fixture';

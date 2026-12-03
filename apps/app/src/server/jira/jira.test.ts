@@ -11,8 +11,8 @@ import {
   Harness,
   MemoryStorage,
 } from '@earendil-works/pi-durable';
-import { DEFAULT_JIRA_BOARD, jiraInProgressJql } from '@visor/shared/jira-panel';
-import type { JiraBoard } from '@visor/shared/jira-panel';
+import { DEFAULT_JIRA_BOARD, jiraInProgressJql } from '@visor/shared/jira/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import type { CreateTicket } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 

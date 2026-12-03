@@ -1,5 +1,5 @@
-import type { Cron } from '@visor/shared/crons';
-import { DiscordIcon } from '@visor/ui/BrandIcons';
+import type { Cron } from '@visor/shared/crons/crons';
+import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
 
 import type { FilterDef } from '~/web/shared/filters/filters';
 

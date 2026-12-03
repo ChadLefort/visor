@@ -7,21 +7,21 @@ import {
   toCalendarDate,
 } from '@internationalized/date';
 import type { CalendarDate } from '@internationalized/date';
-import { DEFAULT_REMINDER } from '@visor/shared/calendar';
-import type { CalendarEvent, Reminder } from '@visor/shared/calendar';
-import { calendarKey } from '@visor/shared/calendar-sources';
+import { DEFAULT_REMINDER } from '@visor/shared/calendar/calendar';
+import type { CalendarEvent, Reminder } from '@visor/shared/calendar/calendar';
+import { calendarKey } from '@visor/shared/calendar/calendar-sources';
 import type {
   CalendarInfo,
   CalendarSources,
   GoogleCalendarEvent,
   HomeCalendarEvent,
-} from '@visor/shared/calendar-sources';
-import { describeSchedule, nextRun } from '@visor/shared/cron-schedule';
-import { MIN_INTERVAL_MINUTES } from '@visor/shared/crons';
-import type { Cron } from '@visor/shared/crons';
-import { conversationsOf } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { Todo } from '@visor/shared/todo-list';
+} from '@visor/shared/calendar/calendar-sources';
+import { describeSchedule, nextRun } from '@visor/shared/crons/cron-schedule';
+import { MIN_INTERVAL_MINUTES } from '@visor/shared/crons/crons';
+import type { Cron } from '@visor/shared/crons/crons';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import type { Ticket } from '@visor/shared/types';
 
 import { tryParse } from '~/web/shared/try-parse';

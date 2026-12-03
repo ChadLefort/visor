@@ -1,7 +1,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
 
-import type { Worktree } from '@visor/shared/repositories';
+import type { Worktree } from '@visor/shared/projects/repositories';
 
 import { captureGit } from '~/server/processes/git';
 

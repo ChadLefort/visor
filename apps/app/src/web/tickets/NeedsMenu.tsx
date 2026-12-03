@@ -1,5 +1,5 @@
-import { InstanceMark } from '@visor/ui/InstanceMark';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { InstanceMark } from '@visor/ui/marks/InstanceMark';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import type { FC, ReactNode } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 

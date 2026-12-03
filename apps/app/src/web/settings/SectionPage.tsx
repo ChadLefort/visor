@@ -1,5 +1,5 @@
 import { useParams, useSearch } from '@tanstack/react-router';
-import { Empty } from '@visor/ui/ui';
+import { Empty } from '@visor/ui/feedback/ui';
 import { use, useEffect, useRef } from 'react';
 import type { FC, RefObject } from 'react';
 import { Form } from 'react-aria-components';

@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { withChat } from '@visor/shared/links';
-import type { Todo, TodoInput } from '@visor/shared/todo-list';
-import type { TodoEdit, TodoMove, TodoRevision } from '@visor/shared/todo-requests';
+import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
+import type { TodoEdit, TodoMove, TodoRevision } from '@visor/shared/todos/todo-requests';
 import { call } from '@visor/ui/api';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
 
 import type { TodosApp } from '~/server/todos/route';

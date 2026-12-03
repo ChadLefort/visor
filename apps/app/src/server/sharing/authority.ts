@@ -10,7 +10,7 @@ import {
 import type { KeyObject } from 'node:crypto';
 import { isIP } from 'node:net';
 
-import { PEM_MAX } from '@visor/shared/certificates';
+import { PEM_MAX } from '@visor/shared/sharing/certificates';
 import * as z from 'zod';
 
 import {

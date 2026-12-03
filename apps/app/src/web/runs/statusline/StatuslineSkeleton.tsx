@@ -1,4 +1,4 @@
-import { Bone } from '@visor/ui/Skeleton';
+import { Bone } from '@visor/ui/feedback/Skeleton';
 
 export const StatuslineSkeleton = () => (
   <div className="runtime-statusline-container composer-skeleton-status" aria-hidden="true">

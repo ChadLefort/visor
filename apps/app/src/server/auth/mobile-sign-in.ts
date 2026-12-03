@@ -1,5 +1,5 @@
-import type { AuthenticationSource } from '@visor/shared/auth';
-import { MOBILE_SSO_CALLBACK } from '@visor/shared/oidc';
+import type { AuthenticationSource } from '@visor/shared/auth/auth';
+import { MOBILE_SSO_CALLBACK } from '@visor/shared/auth/oidc';
 
 export type MobileClaim = {
   codeChallenge: string;

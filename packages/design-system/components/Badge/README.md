@@ -1,6 +1,6 @@
 # Badge
 
-Storybook: [`packages/ui/src/assets/styles/components.Badge.stories.tsx`](../../../../packages/ui/src/assets/styles/components.Badge.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/controls/components.Badge.stories.tsx`](../../../../packages/ui/src/controls/components.Badge.stories.tsx) (`bun run storybook`).
 
 A small mono pill for a key, count or status word, beside the thing it describes.
 

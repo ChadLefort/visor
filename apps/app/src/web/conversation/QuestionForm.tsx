@@ -1,6 +1,6 @@
-import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
-import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
+import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM, VIM_SELECTOR } from '@visor/ui/vim/dom';
 import { ArrowUp, Check, MessageCircleQuestion, ShieldAlert } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';

@@ -4,12 +4,12 @@ import {
   EXTENSION_LIMITS,
   EXTENSION_RECEIVER_POLICY,
   ExtensionDeliveryError,
-} from '@visor/shared/browser-extension';
+} from '@visor/shared/browser/browser-extension';
 import type {
   ExtensionAck,
   ExtensionDelivery,
   ExtensionReceiver,
-} from '@visor/shared/browser-extension';
+} from '@visor/shared/browser/browser-extension';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 const unavailable = (message: string) => new WorkflowControlError('unavailable', message);

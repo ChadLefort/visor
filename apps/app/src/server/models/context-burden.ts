@@ -1,7 +1,7 @@
 import type { Message, Tool } from '@earendil-works/pi-ai';
 import { getCurrentSystemMessage } from '@earendil-works/pi-ai/utils/transcript';
 import type { ContextView } from '@earendil-works/pi-durable';
-import type { BurdenItem, BurdenPart, ContextBurden } from '@visor/shared/context-burden';
+import type { BurdenItem, BurdenPart, ContextBurden } from '@visor/shared/chats/context-burden';
 
 // The same estimate as the status line's, so the parts add up to the figure it shows.
 const tokens = (characters: number) => Math.ceil(characters / 4);

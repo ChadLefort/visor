@@ -1,12 +1,12 @@
-import type { SkillInfo } from '@visor/shared/capabilities';
-import type { AgentStatus } from '@visor/shared/conversation';
-import { BRANCH_NAME } from '@visor/shared/github';
+import type { AgentStatus } from '@visor/shared/chats/conversation';
+import { readThinkingCommand, SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
+import { BRANCH_NAME } from '@visor/shared/github/github';
 import { findModel } from '@visor/shared/models/model-search';
-import { readThinkingCommand, SLASH_COMMANDS } from '@visor/shared/slash-commands';
+import type { SkillInfo } from '@visor/shared/tools/capabilities';
 import { hasRepository, isChat, stageNameOf } from '@visor/shared/types';
 import type { ModelOption, ThinkingLevel, Ticket } from '@visor/shared/types';
 import { runCommand } from '@visor/ui/commands/registry';
-import { toast } from '@visor/ui/toast';
+import { toast } from '@visor/ui/toasts/toast';
 
 import { choose, preferences } from '~/web/preferences/store';
 import { SHOW_KEYS } from '~/web/vim/command-ids';

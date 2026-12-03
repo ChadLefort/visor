@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { objectKeys } from '@visor/shared/object-keys';
-import { chromeExecutable } from '@visor/testing/chrome';
+import { chromeExecutable } from '@visor/testing/browser/chrome';
 import type { Config } from 'lighthouse';
 import { chromium } from 'playwright';
 import * as z from 'zod/mini';

@@ -1,4 +1,4 @@
-import { DEFAULT_APPLICATIONS } from '@visor/shared/desktop-runtime';
+import { DEFAULT_APPLICATIONS } from '@visor/shared/build/desktop-runtime';
 
 import { applicationsFolder, defaultDesktopApp, SYSTEM_PATH } from './identity';
 import { verifyDesktopBundle } from './staged-bundle';

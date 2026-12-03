@@ -2,13 +2,13 @@ import {
   FRAME_PHOTO_ORDERS,
   FRAME_RECENT_PHOTOS,
   FRAME_RECENT_PHOTOS_NAME,
-} from '@visor/shared/frame';
+} from '@visor/shared/frame/frame';
 import type {
   FramePhotoChoice,
   FramePhotoChoices,
   FramePhotoOrder,
   FramePhotoSource,
-} from '@visor/shared/frame';
+} from '@visor/shared/frame/frame';
 import { useEffect, useRef, useState } from 'react';
 
 import { store, useFrame } from '../data/store';

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'bun:test';
 
-import { CONTROL_POLL_MS } from '@visor/shared/browser-extension-control';
+import { CONTROL_POLL_MS } from '@visor/shared/browser/browser-extension-control';
 
 import { advance, controlFixture, gate, until } from '../control/worker.fixture';
 

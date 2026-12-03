@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { settingsFileProblem } from '@visor/shared/settings-file';
+import { settingsFileProblem } from '@visor/shared/settings/settings-file';
 import type { FC } from 'react';
 
 import { settingsFileOptions } from './data';

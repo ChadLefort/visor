@@ -1,6 +1,6 @@
 import { useEditorPreferences } from '@visor/editor/open-in/preferences';
-import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings';
-import { toast } from '@visor/ui/toast';
+import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
+import { toast } from '@visor/ui/toasts/toast';
 import { useRef, useState } from 'react';
 import type { SyntheticEvent } from 'react';
 

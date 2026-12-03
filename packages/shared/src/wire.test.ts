@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 
 import * as z from 'zod/mini';
 
-import { CalendarInstantSchema } from './calendar';
-import { SnoozeRequestSchema } from './snooze';
+import { CalendarInstantSchema } from './calendar/calendar';
+import { SnoozeRequestSchema } from './notifications/snooze';
 import { isDateString, isIsoInstant, isWebOrigin, keepValid, reportOnce, webUrl } from './wire';
 
 test('canonical instants reject normalized, invalid and offset dates', () => {

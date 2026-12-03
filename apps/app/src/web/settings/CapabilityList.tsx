@@ -1,4 +1,4 @@
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronDown, ChevronRight, Lock } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';

@@ -1,6 +1,6 @@
 import { describeEnvironmentChanges, describeShellProblem } from '@visor/shared/background';
 import type { EnvironmentNotice } from '@visor/shared/background';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
 import { SwitchButton, SwitchField } from 'react-aria-components';
 

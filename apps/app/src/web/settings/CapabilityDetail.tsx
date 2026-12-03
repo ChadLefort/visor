@@ -1,4 +1,4 @@
-import { IconButton } from '@visor/ui/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Lock, X } from 'lucide-react';
 import { useId } from 'react';

@@ -1,7 +1,7 @@
 // In a real browser at the sidebar's own width: the banner's count fits beside the project's name,
 // and its buttons come back under a real pointer and focus. What it says is in ProjectWorking.test.tsx.
 import type { Locator, Page } from '@playwright/test';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 import { sidebarRoutesBackend } from '~/web/shell/sidebar-routes-backend.fixture';
 

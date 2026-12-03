@@ -1,5 +1,8 @@
-import { EXTENSION_PICK_LIMITS, ExtensionPickSchema } from '@visor/shared/browser-extension';
-import type { BrowserPick } from '@visor/shared/browser-pick';
+import {
+  EXTENSION_PICK_LIMITS,
+  ExtensionPickSchema,
+} from '@visor/shared/browser/browser-extension';
+import type { BrowserPick } from '@visor/shared/browser/browser-pick';
 
 const MAX_PIXELS = 64 * 1024 * 1024;
 

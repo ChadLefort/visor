@@ -1,5 +1,5 @@
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { GripVertical, MoreHorizontal } from 'lucide-react';
 import type { FC, Key, ReactNode, Ref } from 'react';

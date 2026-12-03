@@ -1,5 +1,5 @@
-import type { FrameIconName } from '@visor/shared/frame-icons';
-import { Button, IconButton, Input } from '@visor/ui/controls';
+import type { FrameIconName } from '@visor/shared/frame/frame-icons';
+import { Button, IconButton, Input } from '@visor/ui/controls/controls';
 import { ChevronDown, CircleDashed, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

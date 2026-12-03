@@ -2,7 +2,7 @@ import { constants, copyFile, cp, mkdir, rm, stat } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, normalize } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import type { CouncilMember } from '@visor/shared/council';
+import type { CouncilMember } from '@visor/shared/agents/council';
 
 import { capture } from '~/server/processes/capture';
 import { captureGit } from '~/server/processes/git';

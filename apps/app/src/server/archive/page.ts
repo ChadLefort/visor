@@ -1,8 +1,8 @@
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
-import { matchesConversation } from '@visor/shared/archive';
-import type { ArchivedPage, ArchivedQuery } from '@visor/shared/archive';
-import { chatTickets } from '@visor/shared/chats';
-import { withCompletionView } from '@visor/shared/completion-views';
+import { matchesConversation } from '@visor/shared/chats/archive';
+import type { ArchivedPage, ArchivedQuery } from '@visor/shared/chats/archive';
+import { chatTickets } from '@visor/shared/chats/chats';
+import { withCompletionView } from '@visor/shared/home/completion-views';
 import type { Project } from '@visor/shared/types';
 
 import { readArchiveMarks } from '~/server/archive/archive';

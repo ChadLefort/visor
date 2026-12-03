@@ -1,4 +1,4 @@
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 test('an unsaved dependency edit refreshes diagnostics in the importing pane', async ({
   page,

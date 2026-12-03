@@ -6,9 +6,9 @@ import {
   HOME_CARDS_MAX,
   HOME_GRID,
   HOME_WEATHER_SHOWS,
-} from '@visor/shared/home-cards';
-import type { HomeCard } from '@visor/shared/home-cards';
-import { findSpot, homeCardPresets, overlappingHomeCards } from '@visor/shared/home-grid';
+} from '@visor/shared/home/home-cards';
+import type { HomeCard } from '@visor/shared/home/home-cards';
+import { findSpot, homeCardPresets, overlappingHomeCards } from '@visor/shared/home/home-grid';
 
 import {
   addCard,

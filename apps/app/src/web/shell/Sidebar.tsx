@@ -1,5 +1,5 @@
-import type { Dashboard } from '@visor/shared/dashboard';
-import { carriesItem } from '@visor/shared/web-shell';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { carriesItem } from '@visor/shared/navigation/web-shell';
 import { useId } from 'react';
 
 import { useDashboardView } from '~/web/router/workspace-state';

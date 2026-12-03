@@ -21,7 +21,7 @@ import {
   bundleLayout,
   DESKTOP_RUNTIME,
   desktopPlatform,
-} from '@visor/shared/desktop-runtime';
+} from '@visor/shared/build/desktop-runtime';
 import * as z from 'zod/mini';
 
 import { bundleAppManifest } from './app-manifest';

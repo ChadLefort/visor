@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { BUNDLE_ID } from '@visor/shared/desktop-runtime';
+import { BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
 
 import { SYSTEM_PATH } from './identity';
 

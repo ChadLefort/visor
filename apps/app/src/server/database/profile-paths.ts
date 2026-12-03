@@ -1,7 +1,7 @@
 import { dirname, join } from 'node:path';
 
-import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
-import { VISOR_PROFILE } from '@visor/shared/profile-layout';
+import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
+import { VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
 
 import { homeDirectory } from '../runtime/home';
 

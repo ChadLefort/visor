@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 import { DEMO_GITHUB_JOBS, demoGh } from '~/demo/integrations';
 import { createGithubPanel } from '~/server/github/panel';

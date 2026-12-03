@@ -1,6 +1,6 @@
-import { ExtensionCapabilitySchema } from '@visor/shared/browser-extension';
-import type { ExtensionCapture } from '@visor/shared/browser-extension';
-import { EXTENSION_CLIENT_PATH } from '@visor/shared/browser-extension-client';
+import { ExtensionCapabilitySchema } from '@visor/shared/browser/browser-extension';
+import type { ExtensionCapture } from '@visor/shared/browser/browser-extension';
+import { EXTENSION_CLIENT_PATH } from '@visor/shared/browser/browser-extension-client';
 import { Hono } from 'hono';
 
 import { apiHeaders, failure } from '~/lib/http/middleware.server';

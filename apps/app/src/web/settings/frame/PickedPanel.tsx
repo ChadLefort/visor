@@ -1,13 +1,13 @@
-import { FRAME_PANEL } from '@visor/shared/frame';
+import { FRAME_PANEL } from '@visor/shared/frame/frame';
 import type {
   FrameCard,
   FrameCardKind,
   FrameEntityCatalog,
   FrameLayout,
   FrameScreen,
-} from '@visor/shared/frame';
-import { entityDomain, tabCards } from '@visor/shared/frame-layout';
-import { Button } from '@visor/ui/controls';
+} from '@visor/shared/frame/frame';
+import { entityDomain, tabCards } from '@visor/shared/frame/frame-layout';
+import { Button } from '@visor/ui/controls/controls';
 import { Check, ChevronDown, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';

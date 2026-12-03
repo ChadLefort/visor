@@ -1,7 +1,7 @@
-import { FRAME_PAGE_PATH } from '@visor/shared/frame';
-import type { FrameSettingsView } from '@visor/shared/frame';
+import { FRAME_PAGE_PATH } from '@visor/shared/frame/frame';
+import type { FrameSettingsView } from '@visor/shared/frame/frame';
 import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ExternalLink } from 'lucide-react';
 import type { FC } from 'react';
 import { Link } from 'react-aria-components';

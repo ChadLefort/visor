@@ -7,7 +7,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { createRoot } from 'react-dom/client';
 
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';

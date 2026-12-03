@@ -1,4 +1,4 @@
-import { mcpToolParts, toolDisplayInfo, toolKind } from '@visor/shared/tool-catalog';
+import { mcpToolParts, toolDisplayInfo, toolKind } from '@visor/shared/tools/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
 
 import { finishedAttachment } from './tool-details';

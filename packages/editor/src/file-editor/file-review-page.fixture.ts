@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { CodeChanges } from '@visor/shared/code/code';
-import { expect, fakeBackend, test as base } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test as base } from '@visor/testing/browser/browser.fixture';
 
 export const PATH = 'src/app.ts';
 

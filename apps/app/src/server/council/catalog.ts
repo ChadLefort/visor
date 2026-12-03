@@ -2,8 +2,8 @@ import { readdir, realpath } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import type { CouncilDefinition } from '@visor/shared/council';
-import { DEFINITION_NAME } from '@visor/shared/definition-name';
+import type { CouncilDefinition } from '@visor/shared/agents/council';
+import { DEFINITION_NAME } from '@visor/shared/agents/definition-name';
 import { isMissing } from '@visor/shared/fs-errors';
 
 import {

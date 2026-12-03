@@ -1,7 +1,7 @@
-import { repositoryName } from '@visor/shared/project-groups';
+import { viewById } from '@visor/shared/navigation/views';
+import { repositoryName } from '@visor/shared/projects/project-groups';
 import type { Project } from '@visor/shared/types';
-import { viewById } from '@visor/shared/views';
-import { Bone } from '@visor/ui/Skeleton';
+import { Bone } from '@visor/ui/feedback/Skeleton';
 import { ChevronDown, PanelTop } from 'lucide-react';
 
 import { useChatProject, useStartNewChat } from '~/web/chats/hooks';

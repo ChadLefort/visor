@@ -2,8 +2,8 @@ import {
   ManagedReplySchema,
   ManagedRequests,
   ManagedResults,
-} from '@visor/shared/managed-protocol';
-import type { ManagedCommand } from '@visor/shared/managed-protocol';
+} from '@visor/shared/cli/managed-protocol';
+import type { ManagedCommand } from '@visor/shared/cli/managed-protocol';
 import { execa } from 'execa';
 import type * as z from 'zod/mini';
 

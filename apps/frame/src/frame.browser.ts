@@ -1,4 +1,4 @@
-import type { FrameHome } from '@visor/shared/frame';
+import type { FrameHome } from '@visor/shared/frame/frame';
 
 import { expect, FRAME_SCREEN, photoShown, test } from './testing/frame.fixture';
 import { fixtureVoice } from './testing/sections.fixture';

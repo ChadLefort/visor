@@ -1,5 +1,5 @@
-import { pullId, uniquePulls } from '@visor/shared/github';
-import type { GithubPull, GithubPulls } from '@visor/shared/github';
+import { pullId, uniquePulls } from '@visor/shared/github/github';
+import type { GithubPull, GithubPulls } from '@visor/shared/github/github';
 
 import { applyFilter, countFilters, includesText } from '~/web/shared/filters/filters';
 import type { FilterDef } from '~/web/shared/filters/filters';

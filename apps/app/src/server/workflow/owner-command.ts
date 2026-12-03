@@ -1,5 +1,5 @@
-import { readAskedQuestion } from '@visor/shared/ask-question';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { readAskedQuestion } from '@visor/shared/agents/ask-question';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import type { Message } from '@visor/shared/types';
 
 import { capture } from '~/server/processes/capture';

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
 
 import { visibleConversations } from '~/web/chats/search/global-chat-search';

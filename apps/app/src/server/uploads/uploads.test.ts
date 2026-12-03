@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { withFiles } from '@visor/shared/uploads';
+import { withFiles } from '@visor/shared/composer/uploads';
 
 import { createUploadRoutes } from './route';
 import { createUploads, removeMessageUploads } from './uploads';

@@ -6,7 +6,7 @@ import type { ManagedClient } from '@visor/cli-shared/managed/client';
 import { runningWorkspaces } from '@visor/cli-shared/managed/workspaces/services';
 import { queryClient } from '@visor/cli-shared/query-client';
 import { resultData } from '@visor/cli-shared/types/result';
-import type { ManagedEndpoint, ManagedPhone } from '@visor/shared/managed-services';
+import type { ManagedEndpoint, ManagedPhone } from '@visor/shared/cli/managed-services';
 
 // Home reads again only after a minute, so moving along the rail doesn't call gh and Jira each time.
 const STALE_MS = 60_000;

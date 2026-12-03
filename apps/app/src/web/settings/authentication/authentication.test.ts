@@ -1,7 +1,7 @@
 import { expect, it, mock } from 'bun:test';
 
-import { AuthenticationMetadataSchema } from '@visor/shared/auth';
-import type { AuthenticationMetadata } from '@visor/shared/auth';
+import { AuthenticationMetadataSchema } from '@visor/shared/auth/auth';
+import type { AuthenticationMetadata } from '@visor/shared/auth/auth';
 import { ApiError } from '@visor/ui/api';
 import * as z from 'zod/mini';
 

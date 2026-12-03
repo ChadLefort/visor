@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { backendCaughtUp, typeSequence } from '@visor/testing/browser.fixture';
+import { backendCaughtUp, typeSequence } from '@visor/testing/browser/browser.fixture';
 
 import { command, status } from './file-editor-page.fixture';
 import {

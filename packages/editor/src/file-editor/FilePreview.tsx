@@ -1,4 +1,4 @@
-import { IconButton } from '@visor/ui/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { createMotionReader } from '@visor/ui/vim/motions';
 import { scrollPage } from '@visor/ui/vim/regions';
 import { Eye } from 'lucide-react';

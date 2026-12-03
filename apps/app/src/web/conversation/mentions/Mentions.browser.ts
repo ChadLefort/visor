@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import type { Page } from '@playwright/test';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
-import { expect, fakeBackend, test as base } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test as base } from '@visor/testing/browser/browser.fixture';
 import { themeCss } from '@visor/ui/themes/css';
 import { z } from 'zod';
 

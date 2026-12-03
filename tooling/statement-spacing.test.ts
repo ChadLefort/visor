@@ -302,7 +302,7 @@ it('checks and writes only allowlisted source files, skipping generated output a
       'apps/frame/src/App.tsx',
       'apps/frame/build/tokens.ts',
       'apps/app/e2e/home.e2e.ts',
-      'tooling/lint.ts',
+      'tooling/lint/lint.ts',
       'apps/app/vite.config.ts',
       'playwright.config.ts',
       'apps/app/src/web/feature.css',

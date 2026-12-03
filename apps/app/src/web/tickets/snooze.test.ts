@@ -1,7 +1,11 @@
 import { expect, test } from 'bun:test';
 
-import { priorityItems } from '@visor/shared/priority';
-import { activeSnooze, conversationSnooze, parseSnoozeRequest } from '@visor/shared/snooze';
+import { priorityItems } from '@visor/shared/needs-you/priority';
+import {
+  activeSnooze,
+  conversationSnooze,
+  parseSnoozeRequest,
+} from '@visor/shared/notifications/snooze';
 import type { Ticket } from '@visor/shared/types';
 
 import { generalTicket } from '~/web/local-tasks/test-fixtures';

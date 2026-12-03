@@ -1,5 +1,5 @@
-import { CALENDAR_SOURCES } from '@visor/shared/calendar-sources';
-import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
+import { CALENDAR_SOURCES } from '@visor/shared/calendar/calendar-sources';
+import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
 
 import { useRememberedCount } from './remembered-counts';

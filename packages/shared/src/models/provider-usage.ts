@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { GITHUB_LOGIN } from '../github';
+import { GITHUB_LOGIN } from '../github/github';
 import { isDateString } from '../wire';
 import { limitResetText } from './usage-labels';
 

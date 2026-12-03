@@ -1,4 +1,4 @@
-import { repositoryName } from '@visor/shared/project-groups';
+import { repositoryName } from '@visor/shared/projects/project-groups';
 import { isChat } from '@visor/shared/types';
 import type { Project, Ticket } from '@visor/shared/types';
 import type { FC } from 'react';

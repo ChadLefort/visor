@@ -1,7 +1,7 @@
-import { linkedTodo } from '@visor/shared/todo-list';
-import type { Todo } from '@visor/shared/todo-list';
+import { linkedTodo } from '@visor/shared/todos/todo-list';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import type { Ticket } from '@visor/shared/types';
-import { StatusIcon } from '@visor/ui/ui';
+import { StatusIcon } from '@visor/ui/feedback/ui';
 import { Globe, Link2, ListTodo } from 'lucide-react';
 
 import type { LinkChip } from './LinkChips';

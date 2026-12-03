@@ -1,5 +1,5 @@
 import { QueryClient, useQueryClient } from '@tanstack/react-query';
-import type { FrameForecast } from '@visor/shared/frame';
+import type { FrameForecast } from '@visor/shared/frame/frame';
 import type { ServersOverview } from '@visor/shared/integrations/beszel';
 import type { HomeWeather } from '@visor/shared/integrations/home-assistant';
 import { useState } from 'react';

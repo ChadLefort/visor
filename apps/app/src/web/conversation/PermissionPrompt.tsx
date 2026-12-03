@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { PERMISSION_DECLINE } from '@visor/shared/agent-access';
-import type { PermissionRequest } from '@visor/shared/agent-access';
+import { PERMISSION_DECLINE } from '@visor/shared/agents/agent-access';
+import type { PermissionRequest } from '@visor/shared/agents/agent-access';
 import { call } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ShieldQuestion } from 'lucide-react';
 import { useId } from 'react';

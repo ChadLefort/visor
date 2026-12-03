@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
-import type { PaneRefusal } from '@visor/shared/browser-pane-refusal';
+import type { PaneRefusal } from '@visor/shared/browser/browser-pane-refusal';
 
 import { createChatPanes } from '~/server/browser/panes';
 import { BrowserRefusal } from '~/server/browser/refusal';

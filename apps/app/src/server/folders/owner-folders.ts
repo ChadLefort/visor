@@ -2,8 +2,8 @@ import { constants } from 'node:fs';
 import { access, readdir, realpath, stat } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
-import type { FolderSuggestion } from '@visor/shared/folders';
-import { contains } from '@visor/shared/paths.node';
+import { contains } from '@visor/shared/profile/paths.node';
+import type { FolderSuggestion } from '@visor/shared/projects/folders';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { abbreviateHome, expandHome } from '~/server/files/paths';

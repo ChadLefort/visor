@@ -1,10 +1,10 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 import type { ConversationId } from '@earendil-works/pi-durable';
-import { MCP_TOKEN_PREFIX } from '@visor/shared/agent-mcp';
-import type { CreatedMcpClient, McpClient } from '@visor/shared/agent-mcp';
 import { RequestError } from '@visor/shared/responses';
-import type { McpTier } from '@visor/shared/tool-catalog';
+import { MCP_TOKEN_PREFIX } from '@visor/shared/tools/agent-mcp';
+import type { CreatedMcpClient, McpClient } from '@visor/shared/tools/agent-mcp';
+import type { McpTier } from '@visor/shared/tools/tool-catalog';
 
 import type { McpClientRow, McpClientRows } from './client-rows';
 

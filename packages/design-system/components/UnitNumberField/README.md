@@ -1,10 +1,10 @@
 # UnitNumberField
 
-Storybook: [`packages/ui/src/UnitNumberField.stories.tsx`](../../../../packages/ui/src/UnitNumberField.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/forms/UnitNumberField.stories.tsx`](../../../../packages/ui/src/forms/UnitNumberField.stories.tsx) (`bun run storybook`).
 
 A compact numeric input sized to its allowed range, with its unit drawn inside the box on the right and optional steppers at its ends.
 
-**Use it** for durations, limits, ports, counts and caps. `UnitNumberField` in `packages/ui/src/UnitNumberField.tsx` wraps React Aria's `NumberField` and sizes the input in `ch` from `minValue`, `maxValue`, `formatOptions` and `placeholder`.
+**Use it** for durations, limits, ports, counts and caps. `UnitNumberField` in `packages/ui/src/forms/UnitNumberField.tsx` wraps React Aria's `NumberField` and sizes the input in `ch` from `minValue`, `maxValue`, `formatOptions` and `placeholder`.
 
 - Box: `.unit-number-group`, `control-height` tall, `radius-sm`, 1px `border` on `bg`, tabular numerals (`font-variant-numeric: tabular-nums`), clicking anywhere in the box focuses the value.
 - Unit: `dim` text inside the box (`aria-hidden="true"` while still linked via `aria-describedby` so screen readers announce "5 minutes"). Singular and plural forms share one grid cell so the box width and `+` stepper never shift.

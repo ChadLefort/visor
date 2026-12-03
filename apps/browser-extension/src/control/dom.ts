@@ -1,4 +1,4 @@
-import type { ExtensionControlAction } from '@visor/shared/browser-extension-control';
+import type { ExtensionControlAction } from '@visor/shared/browser/browser-extension-control';
 
 export type DomRequest = {
   action: Exclude<ExtensionControlAction, { type: 'screenshot' }>;

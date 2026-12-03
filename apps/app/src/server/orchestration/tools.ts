@@ -2,17 +2,17 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineTool } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { arr, bool, obj, opt, str } from '@earendil-works/pi-schema';
+import type { SettingsValues } from '@visor/shared/settings/settings';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
+import { isChat, parseModelReference } from '@visor/shared/types';
 import {
   SPLIT_BRIEF_LIMIT,
   SPLIT_LINE_LIMIT,
   SPLIT_TITLE_LIMIT,
-} from '@visor/shared/orchestration';
-import type { SplitLine } from '@visor/shared/orchestration';
-import type { SettingsValues } from '@visor/shared/settings';
-import { toolRegistration } from '@visor/shared/tool-catalog';
-import { isChat, parseModelReference } from '@visor/shared/types';
-import { findStage, workflowLookup } from '@visor/shared/workflow-config';
-import type { WorkflowConfig } from '@visor/shared/workflow-config';
+} from '@visor/shared/workflow/orchestration';
+import type { SplitLine } from '@visor/shared/workflow/orchestration';
+import { findStage, workflowLookup } from '@visor/shared/workflow/workflow-config';
+import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 
 import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc, requireItem } from '~/server/workflow/documents';

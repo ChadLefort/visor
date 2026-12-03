@@ -1,6 +1,6 @@
 import { realpath } from 'node:fs/promises';
 
-import type { GitPill, GitRef, GitRefsPage } from '@visor/shared/git';
+import type { GitPill, GitRef, GitRefsPage } from '@visor/shared/git/git';
 
 import { READ_TIMEOUT_MS } from './run';
 import type { Git } from './run';

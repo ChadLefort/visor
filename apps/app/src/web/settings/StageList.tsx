@@ -1,5 +1,5 @@
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Plus } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';

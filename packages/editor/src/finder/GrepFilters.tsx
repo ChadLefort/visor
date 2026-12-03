@@ -1,5 +1,5 @@
 import type { CodeGrepOptions } from '@visor/shared/code/code';
-import { Input, ToggleIconButton } from '@visor/ui/controls';
+import { Input, ToggleIconButton } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { pressMotion } from '@visor/ui/vim/keys';
 import { usePickerKeys } from '@visor/ui/vim/usePickerKeys';

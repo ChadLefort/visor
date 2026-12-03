@@ -1,5 +1,5 @@
-import type { Cron, CronEdit, CronInput } from '@visor/shared/crons';
-import type { Dashboard } from '@visor/shared/dashboard';
+import type { Cron, CronEdit, CronInput } from '@visor/shared/crons/crons';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import * as z from 'zod/mini';

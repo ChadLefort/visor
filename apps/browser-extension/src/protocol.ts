@@ -2,7 +2,7 @@ import {
   EXTENSION_LIMITS,
   ExtensionConversationSchema,
   ExtensionOriginSchema,
-} from '@visor/shared/browser-extension';
+} from '@visor/shared/browser/browser-extension';
 import * as z from 'zod/mini';
 
 export const MessageSchema = z.string().check(z.maxLength(EXTENSION_LIMITS.title));

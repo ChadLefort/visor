@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 import { lazy, Suspense, useState } from 'react';
 import type { FC, ReactNode } from 'react';
 

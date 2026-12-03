@@ -1,6 +1,6 @@
-import { SettingsUpdateSchema } from '@visor/shared/settings';
-import type { SettingsSnapshot } from '@visor/shared/settings';
-import type { SettingsFile } from '@visor/shared/settings-file';
+import { SettingsUpdateSchema } from '@visor/shared/settings/settings';
+import type { SettingsSnapshot } from '@visor/shared/settings/settings';
+import type { SettingsFile } from '@visor/shared/settings/settings-file';
 import * as z from 'zod/mini';
 
 import { settingsFixture } from './fixtures.test-utils';

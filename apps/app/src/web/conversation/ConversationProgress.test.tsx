@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { screen } from '@testing-library/react';
-import type { ConversationTodo } from '@visor/shared/todos';
+import type { ConversationTodo } from '@visor/shared/todos/todos';
 import { renderComponent } from '@visor/testing/render.fixture';
 
 import { ConversationProgress } from './ConversationProgress';

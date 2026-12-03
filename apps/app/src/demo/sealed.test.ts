@@ -8,9 +8,9 @@ import tls from 'node:tls';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { configure } from '@earendil-works/pi-durable';
 import { EDITOR_API_PATHS, EDITOR_API_ROOT } from '@visor/shared/code/paths';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import { eventually } from '@visor/testing/eventually.fixture';
-import { sealConnections } from '@visor/testing/isolation';
+import { sealConnections } from '@visor/testing/isolation/isolation';
 
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 

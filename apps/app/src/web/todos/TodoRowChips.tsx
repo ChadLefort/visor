@@ -1,13 +1,13 @@
 import { Link } from '@tanstack/react-router';
-import type { Cron } from '@visor/shared/crons';
-import { todoSeries } from '@visor/shared/todo-list';
-import type { Todo } from '@visor/shared/todo-list';
+import type { Cron } from '@visor/shared/crons/crons';
+import { todoSeries } from '@visor/shared/todos/todo-list';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import { hasAnswered } from '@visor/shared/types';
 import type { Project, Ticket } from '@visor/shared/types';
-import { JiraIcon } from '@visor/ui/BrandIcons';
-import { Button } from '@visor/ui/controls';
-import { toast } from '@visor/ui/toast';
-import { StatusIcon } from '@visor/ui/ui';
+import { Button } from '@visor/ui/controls/controls';
+import { StatusIcon } from '@visor/ui/feedback/ui';
+import { JiraIcon } from '@visor/ui/marks/BrandIcons';
+import { toast } from '@visor/ui/toasts/toast';
 import { CalendarDays, Check, Clock, Columns3, Link2, Repeat2 } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 

@@ -1,10 +1,10 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { DEFINITION_FILE_LIMIT } from '@visor/shared/definition-files';
+import { DEFINITION_FILE_LIMIT } from '@visor/shared/agents/definition-files';
 import type { Project } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { toast } from '@visor/ui/toast';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Check } from 'lucide-react';
 import { useId, useState } from 'react';

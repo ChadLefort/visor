@@ -1,4 +1,4 @@
-import { expect, fakeBackend, test as base } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test as base } from '@visor/testing/browser/browser.fixture';
 
 import { extensionDraftBackend } from './ExtensionDraftBackend.fixture';
 

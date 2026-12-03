@@ -1,5 +1,10 @@
-import { GIT_DEFAULT_LANES, GIT_LANE_COLORS } from '@visor/shared/git';
-import type { GitCommitSummary, GitGraphPage, GitGraphRow, GitSegment } from '@visor/shared/git';
+import { GIT_DEFAULT_LANES, GIT_LANE_COLORS } from '@visor/shared/git/git';
+import type {
+  GitCommitSummary,
+  GitGraphPage,
+  GitGraphRow,
+  GitSegment,
+} from '@visor/shared/git/git';
 
 const colorOf = (lane: number) => GIT_LANE_COLORS[lane % GIT_LANE_COLORS.length] ?? 'blue';
 

@@ -4,10 +4,10 @@ import type {
   GithubPullDetail,
   GithubReviewer,
   GithubReviewerCandidate,
-} from '@visor/shared/github';
+} from '@visor/shared/github/github';
 import { call } from '@visor/ui/api';
-import { IconButton, Input } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { IconButton, Input } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Check, FileDiff, MessageSquare, RotateCw, UserPlus, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

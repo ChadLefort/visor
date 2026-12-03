@@ -4,9 +4,9 @@ import { dirname, join, posix } from 'node:path';
 
 import { HELD_LOCK, writeJsonFile } from '@visor/cli-shared/utils/json-file';
 import { listeningScript, READY_TIMEOUT_MS } from '@visor/cli-shared/utils/ports';
-import type { ManagedEndpoint as Endpoint } from '@visor/shared/managed-services';
+import type { ManagedEndpoint as Endpoint } from '@visor/shared/cli/managed-services';
 import { MAX_PORT, MIN_MANAGED_PORT } from '@visor/shared/network';
-import { singleQuote } from '@visor/shared/shell-quote';
+import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { execa } from 'execa';
 import lockfile from 'proper-lockfile';
 import { z } from 'zod';

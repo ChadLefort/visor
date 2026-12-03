@@ -6,7 +6,7 @@
 //   bun run desktop:signing remove   delete it; later installs are signed ad hoc again
 import { homedir } from 'node:os';
 
-import { desktopPlatform } from '@visor/shared/desktop-runtime';
+import { desktopPlatform } from '@visor/shared/build/desktop-runtime';
 
 import { runLocalSigning } from './local-signing';
 

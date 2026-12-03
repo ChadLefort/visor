@@ -1,9 +1,9 @@
 import { noop, useQuery, useQueryClient } from '@tanstack/react-query';
-import { GithubLabelSchema } from '@visor/shared/github';
-import type { GithubLabel, GithubPullDetail } from '@visor/shared/github';
+import { GithubLabelSchema } from '@visor/shared/github/github';
+import type { GithubLabel, GithubPullDetail } from '@visor/shared/github/github';
 import { call } from '@visor/ui/api';
-import { IconButton, Input } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { IconButton, Input } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Check, Settings } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

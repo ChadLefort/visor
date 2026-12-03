@@ -6,16 +6,16 @@ import {
   useRouterState,
   useSearch,
 } from '@tanstack/react-router';
-import { conversationsOf } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { ViewId } from '@visor/shared/navigation/views';
+import { carriesItem, ITEM_PATHS } from '@visor/shared/navigation/web-shell';
+import type { ItemView } from '@visor/shared/navigation/web-shell';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { isChat } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
-import type { ViewId } from '@visor/shared/views';
-import { carriesItem, ITEM_PATHS } from '@visor/shared/web-shell';
-import type { ItemView } from '@visor/shared/web-shell';
-import { growOver, shrinkBack } from '@visor/ui/disclosure-motion';
-import { useIsMobile } from '@visor/ui/useIsMobile';
+import { growOver, shrinkBack } from '@visor/ui/controls/disclosure-motion';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { useEffect } from 'react';
 
 import { cachedConversation } from '~/web/archive/archive';

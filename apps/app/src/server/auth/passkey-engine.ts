@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import { isPasskeyOriginSupported } from '@visor/shared/auth';
-import type { PasskeySummary } from '@visor/shared/auth';
+import { isPasskeyOriginSupported } from '@visor/shared/auth/auth';
+import type { PasskeySummary } from '@visor/shared/auth/auth';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import { APIError } from 'better-auth/api';
 import { betterAuth } from 'better-auth/minimal';

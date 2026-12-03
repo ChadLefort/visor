@@ -1,4 +1,4 @@
-import type { KeyAction } from '@visor/shared/keybindings';
+import type { KeyAction } from '@visor/shared/navigation/keybindings';
 import { objectKeys } from '@visor/shared/object-keys';
 import { createKeyReader } from '@visor/ui/keys/keymap';
 import { vimKeyOwner } from '@visor/ui/vim/dom';

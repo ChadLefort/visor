@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
-import { parseAppManifest } from '@visor/shared/app-manifest';
-import type { AppManifest } from '@visor/shared/app-manifest';
+import { parseAppManifest } from '@visor/shared/build/app-manifest';
+import type { AppManifest } from '@visor/shared/build/app-manifest';
 
 import { runningBundle } from '~/server/runtime/app-bundle';
 

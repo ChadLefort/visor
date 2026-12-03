@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { Todo } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import { isActiveTicket } from '@visor/shared/types';
 
 import type { Application } from '~/server/runtime/application';

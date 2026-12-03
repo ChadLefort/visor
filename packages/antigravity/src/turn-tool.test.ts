@@ -12,7 +12,7 @@ import {
   Harness,
   MemoryStorage,
 } from '@earendil-works/pi-durable';
-import type { TurnDetails } from '@visor/shared/agent-turn';
+import type { TurnDetails } from '@visor/shared/agents/agent-turn';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createFakeTurn } from './fake-turn.fixture';

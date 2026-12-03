@@ -1,5 +1,5 @@
 import { useDebouncer } from '@tanstack/react-pacer/debouncer';
-import type { SplitLine } from '@visor/shared/orchestration';
+import type { SplitLine } from '@visor/shared/workflow/orchestration';
 import { errorText } from '@visor/ui/api';
 import { useState } from 'react';
 

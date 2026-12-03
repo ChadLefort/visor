@@ -1,5 +1,5 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { FrameCardKindSchema } from '@visor/shared/frame';
+import { FrameCardKindSchema } from '@visor/shared/frame/frame';
 import type {
   FrameCard,
   FrameCardKind,
@@ -7,10 +7,10 @@ import type {
   FrameLayout,
   FrameScreen,
   FrameSettingsView,
-} from '@visor/shared/frame';
-import { packCards, tabCards } from '@visor/shared/frame-layout';
+} from '@visor/shared/frame/frame';
+import { packCards, tabCards } from '@visor/shared/frame/frame-layout';
 import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

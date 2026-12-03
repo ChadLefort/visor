@@ -1,5 +1,5 @@
-import { PinInputSchema, samePin } from '@visor/shared/pins';
-import type { Pin, PinInput } from '@visor/shared/pins';
+import { PinInputSchema, samePin } from '@visor/shared/home/pins';
+import type { Pin, PinInput } from '@visor/shared/home/pins';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
 import { ownerDoc } from '~/server/database/owner-doc';

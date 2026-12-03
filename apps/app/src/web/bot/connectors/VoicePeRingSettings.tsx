@@ -1,6 +1,6 @@
 import type { VoicePeRing } from '@visor/shared/integrations/home-assistant';
-import { Segment } from '@visor/ui/controls';
-import { UnitNumberField } from '@visor/ui/UnitNumberField';
+import { Segment } from '@visor/ui/controls/controls';
+import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
 import type { FC } from 'react';
 import { Label, RadioGroup, SwitchButton, SwitchField } from 'react-aria-components';
 

@@ -6,7 +6,7 @@ import {
   toZoned,
 } from '@internationalized/date';
 import type { CalendarDate } from '@internationalized/date';
-import type { MemoryReviewSettings } from '@visor/shared/memory';
+import type { MemoryReviewSettings } from '@visor/shared/agents/memory';
 
 type When = Pick<MemoryReviewSettings, 'time' | 'days' | 'timeZone'>;
 

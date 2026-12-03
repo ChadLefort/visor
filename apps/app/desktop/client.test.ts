@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
-import type { InstanceList } from '@visor/shared/instances';
+import type { InstanceList } from '@visor/shared/link/instances';
 
 import { attachDesktopHost } from '../src/desktop/host';
 import type { DesktopHost } from '../src/desktop/host';

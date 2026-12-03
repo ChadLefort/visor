@@ -1,5 +1,5 @@
-import type { GithubPull, GithubPulls } from '@visor/shared/github';
-import { taskNotices } from '@visor/shared/notices';
+import type { GithubPull, GithubPulls } from '@visor/shared/github/github';
+import { taskNotices } from '@visor/shared/notifications/notices';
 import type { Ticket } from '@visor/shared/types';
 
 /**

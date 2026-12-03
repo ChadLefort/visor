@@ -1,6 +1,6 @@
-import type { Run } from '@visor/shared/orchestration';
 import type { Ticket } from '@visor/shared/types';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
+import type { Run } from '@visor/shared/workflow/orchestration';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { Monitor } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

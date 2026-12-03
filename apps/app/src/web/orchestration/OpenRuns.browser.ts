@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
-import type { OpenFixture } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 // A split's run and its orchestrator open each other from the sidebar and the Runs panel whatever
 // is open now, through the real workspace. Where one is a chat and the other staged work, a press

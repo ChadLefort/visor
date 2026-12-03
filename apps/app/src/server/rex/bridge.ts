@@ -2,10 +2,10 @@ import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import { rexPaneKey } from '@visor/shared/rex';
-import type { RexActionResult, RexScreen, RexSessions, RexStatus } from '@visor/shared/rex';
-import { chatHarnessForProgram } from '@visor/shared/terminal-chat';
-import type { TerminalSize } from '@visor/shared/terminals';
+import { rexPaneKey } from '@visor/shared/rex/rex';
+import type { RexActionResult, RexScreen, RexSessions, RexStatus } from '@visor/shared/rex/rex';
+import { chatHarnessForProgram } from '@visor/shared/terminal/terminal-chat';
+import type { TerminalSize } from '@visor/shared/terminal/terminals';
 import * as z from 'zod/mini';
 
 import { createSerial } from '~/server/runtime/serialize';

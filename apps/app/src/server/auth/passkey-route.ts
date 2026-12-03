@@ -10,7 +10,7 @@ import {
   PasskeyVerifyMobileSchema,
   PasskeyVerifyRegisterSchema,
   PkceCodeChallengeSchema,
-} from '@visor/shared/auth';
+} from '@visor/shared/auth/auth';
 import { isLoopbackHost } from '@visor/shared/network';
 import { Hono } from 'hono';
 

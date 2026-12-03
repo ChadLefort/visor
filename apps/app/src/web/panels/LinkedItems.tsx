@@ -1,12 +1,12 @@
 /* oxlint-disable react-doctor/only-export-components -- The link resolver sits beside the panel. */
-import { chatTickets } from '@visor/shared/chats';
-import { conversationsOf, ticketPulls } from '@visor/shared/dashboard';
-import type { Dashboard } from '@visor/shared/dashboard';
+import { chatTickets } from '@visor/shared/chats/chats';
+import { conversationsOf, ticketPulls } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Project, Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
-import { Button, IconButton } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
-import { StatusIcon } from '@visor/ui/ui';
+import { Button, IconButton } from '@visor/ui/controls/controls';
+import { StatusIcon } from '@visor/ui/feedback/ui';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { MessageSquarePlus, X } from 'lucide-react';
 import type { FC } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';

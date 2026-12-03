@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { exists } from '@visor/shared/profile-files.node';
-import { backupsFolder } from '@visor/shared/profile-folders.node';
+import { exists } from '@visor/shared/profile/profile-files.node';
+import { backupsFolder } from '@visor/shared/profile/profile-folders.node';
 import { Hono } from 'hono';
 
 import { failure } from '~/lib/http/middleware.server';

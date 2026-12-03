@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import type { Todo } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todos/todo-list';
 
 import { occurrenceId } from './completion';
 import { closeTodos, draft, fixture } from './todos.fixture';

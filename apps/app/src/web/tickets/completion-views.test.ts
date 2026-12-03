@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 
-import { applyCompletionView, withCompletionView } from '@visor/shared/completion-views';
-import type { Dashboard } from '@visor/shared/dashboard';
-import { LinkedNowSchema } from '@visor/shared/link';
-import type { LinkedNow } from '@visor/shared/link';
-import { priorityItems } from '@visor/shared/priority';
+import { applyCompletionView, withCompletionView } from '@visor/shared/home/completion-views';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { LinkedNowSchema } from '@visor/shared/link/link';
+import type { LinkedNow } from '@visor/shared/link/link';
+import { priorityItems } from '@visor/shared/needs-you/priority';
 import type { Ticket } from '@visor/shared/types';
 import * as z from 'zod/mini';
 

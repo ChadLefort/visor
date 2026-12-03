@@ -1,11 +1,11 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { DEFINITION_NAME, DEFINITION_NAME_ERROR } from '@visor/shared/definition-name';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Input } from '@visor/ui/controls';
-import { draftForm, draftProblem } from '@visor/ui/form';
-import { FormModal } from '@visor/ui/FormModal';
+import { DEFINITION_NAME, DEFINITION_NAME_ERROR } from '@visor/shared/agents/definition-name';
+import { Input } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
+import { FormModal } from '@visor/ui/dialogs/FormModal';
+import { draftForm, draftProblem } from '@visor/ui/forms/form';
 import { Label, Text, TextField } from 'react-aria-components';
 
 import type { DefinitionFile, DefinitionKind } from './kinds';

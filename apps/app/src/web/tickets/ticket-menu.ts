@@ -1,8 +1,8 @@
 import type { TicketExternalLinks } from '@visor/shared/ci/view';
-import { ticketPulls } from '@visor/shared/dashboard';
+import { ticketPulls } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import type { ContextMenuItem, ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
-import { copyText } from '@visor/ui/useCopy';
+import { copyText } from '@visor/ui/controls/useCopy';
 import {
   Copy,
   GitPullRequest,

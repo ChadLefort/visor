@@ -5,10 +5,10 @@ import type {
   GithubMergeResult,
   GithubPull,
   GithubStack,
-} from '@visor/shared/github';
+} from '@visor/shared/github/github';
 import { call } from '@visor/ui/api';
-import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
+import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ChevronDown, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

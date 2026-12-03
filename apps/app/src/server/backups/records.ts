@@ -1,4 +1,4 @@
-import { readOwnedJson } from '@visor/shared/owned-json.node';
+import { readOwnedJson } from '@visor/shared/profile/owned-json.node';
 import * as z from 'zod/mini';
 
 import { writeFileAtomic } from '../files/write-atomic';

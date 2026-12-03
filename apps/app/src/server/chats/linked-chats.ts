@@ -1,16 +1,21 @@
 import { createHash } from 'node:crypto';
 
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
+import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import {
   LINK_CHAT_PATH,
   LinkedChatRequestSchema,
   LinkedChatSchema,
   LinkedReportSchema,
-} from '@visor/shared/link';
-import type { LinkedChat, LinkedChatRequest, LinkedReport, LinkMember } from '@visor/shared/link';
-import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
+} from '@visor/shared/link/link';
+import type {
+  LinkedChat,
+  LinkedChatRequest,
+  LinkedReport,
+  LinkMember,
+} from '@visor/shared/link/link';
 import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/responses';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import type { LinkedWaiting, Ticket } from '@visor/shared/types';
 
 import type { IdleChatWait } from '~/server/chats/read-turn';

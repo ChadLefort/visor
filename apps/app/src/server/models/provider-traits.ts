@@ -1,6 +1,6 @@
 import { antigravityProvider, signOutAntigravity } from '@visor/antigravity/provider';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
-import type { ToolName } from '@visor/shared/tool-catalog';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
+import type { ToolName } from '@visor/shared/tools/tool-catalog';
 
 type ProviderTraits = {
   /** Its own tools run where the provider does, outside any sandbox. */

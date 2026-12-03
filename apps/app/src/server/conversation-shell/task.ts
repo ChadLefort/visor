@@ -3,7 +3,7 @@ import { OutputBuffer, Progress } from '@earendil-works/chord/output';
 import { defineTask } from '@earendil-works/pi-durable';
 import type { ConversationId, Harness, TaskRuntime } from '@earendil-works/pi-durable';
 import type { BashExecution } from '@earendil-works/pi-durable/tools';
-import type { ShellCommand } from '@visor/shared/shell-command';
+import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 
 import { abortTask } from '~/server/runtime/harness';
 import type { ShellPreparationApi } from '~/server/sandbox/tools';

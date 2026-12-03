@@ -119,7 +119,7 @@ An in-container Bash supervisor wraps installs and agent commands while the CLI 
 
 ## Source and builds
 
-- Schemas live in [`managed-protocol.ts`](../../packages/shared/src/managed-protocol.ts) (`ManagedRequests`, `ManagedResults`, `ManagedReplySchema`) and [`managed-services.ts`](../../packages/shared/src/managed-services.ts); both Visor and the CLI validate against them.
+- Schemas live in [`managed-protocol.ts`](../../packages/shared/src/cli/managed-protocol.ts) (`ManagedRequests`, `ManagedResults`, `ManagedReplySchema`) and [`managed-services.ts`](../../packages/shared/src/cli/managed-services.ts); both Visor and the CLI validate against them.
 - Implementation lives in `packages/cli-shared/src/managed/{workspaces,containers,proxy}` and `generic-provider.ts`. Custom visors pass providers in their entry.
 - `bun run cli:build` compiles with the React Compiler and fails on any diagnostic (`bun run build` includes it).
 - Visor invokes `apps/cli/dist/visor` or its bundled copy, never PATH. `bun run cli:install` updates only the terminal symlink and refuses to overwrite other installs.

@@ -1,5 +1,5 @@
-import type { GitAsk, GitTarget } from '@visor/shared/git';
-import { toast } from '@visor/ui/toast';
+import type { GitAsk, GitTarget } from '@visor/shared/git/git';
+import { toast } from '@visor/ui/toasts/toast';
 
 import { gitCalls } from './git-api';
 

@@ -1,6 +1,9 @@
 import { CancelledError } from '@tanstack/react-query';
-import { REPORT_DATA_COLLECTION, scrubReport } from '@visor/shared/error-report-scrub';
-import type { ErrorReportsStatus } from '@visor/shared/error-reports';
+import {
+  REPORT_DATA_COLLECTION,
+  scrubReport,
+} from '@visor/shared/error-reports/error-report-scrub';
+import type { ErrorReportsStatus } from '@visor/shared/error-reports/error-reports';
 import { ApiError } from '@visor/ui/api';
 
 import { isChunkLoadError } from '~/web/router/new-build';

@@ -1,4 +1,4 @@
-import type { GitAction, GitStatus } from '@visor/shared/git';
+import type { GitAction, GitStatus } from '@visor/shared/git/git';
 import { createContext } from 'react';
 
 import type { Dragged, GraphOption } from './graph-drops';

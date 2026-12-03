@@ -1,14 +1,14 @@
 import { randomUUID } from 'node:crypto';
 
-import { LINK_EXTENSION_CONTROL_LIST } from '@visor/shared/browser-extension-control';
+import { LINK_EXTENSION_CONTROL_LIST } from '@visor/shared/browser/browser-extension-control';
 import {
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
   LINK_REPORT_PATH,
   LinkedChatRequestSchema,
   LinkedChatsRequestSchema,
-} from '@visor/shared/link';
-import type { LinkedChat } from '@visor/shared/link';
+} from '@visor/shared/link/link';
+import type { LinkedChat } from '@visor/shared/link/link';
 
 import { createSecretRows } from '~/server/database/secret-rows';
 import type { SecretRows } from '~/server/database/secret-rows';

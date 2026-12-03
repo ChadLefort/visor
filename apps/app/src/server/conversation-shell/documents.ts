@@ -1,5 +1,5 @@
 import { defineDocFamily } from '@earendil-works/pi-durable';
-import type { ShellCommand } from '@visor/shared/shell-command';
+import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 

@@ -1,5 +1,5 @@
 // Stays in Chrome: it proves Chrome's own KeyboardEvent reports AltGraph, which happy-dom's doesn't.
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 test('reads an AltGr key press from a real KeyboardEvent', async ({ page, openFixture }) => {
   await openFixture(new URL('./keymap.fixture.ts', import.meta.url), { styles: false });

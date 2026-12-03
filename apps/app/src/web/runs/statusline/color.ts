@@ -1,5 +1,5 @@
-import { CONTEXT_LEVELS } from '@visor/shared/conversation';
-import type { AgentStatus } from '@visor/shared/conversation';
+import { CONTEXT_LEVELS } from '@visor/shared/chats/conversation';
+import type { AgentStatus } from '@visor/shared/chats/conversation';
 import { nearUsageLimit, USAGE_LEVELS } from '@visor/shared/models/provider-usage';
 
 const COLORS = {

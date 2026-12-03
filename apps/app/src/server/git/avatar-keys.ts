@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 
-import { GIT_LANE_COLORS } from '@visor/shared/git';
+import { GIT_LANE_COLORS } from '@visor/shared/git/git';
 
 export const AVATAR_HOST = 'https://avatars.githubusercontent.com';
 const SIZE = 64;

@@ -1,8 +1,8 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { CombineRuns, EditSplit, SplitLine } from '@visor/shared/orchestration';
 import { RequestError } from '@visor/shared/responses';
 import type { RunState } from '@visor/shared/types';
-import { workflowLookup } from '@visor/shared/workflow-config';
+import type { CombineRuns, EditSplit, SplitLine } from '@visor/shared/workflow/orchestration';
+import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { createProjectActions, projectFolders } from '~/server/chats/projects';

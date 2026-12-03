@@ -5,8 +5,8 @@ import {
   FrameCameraEntitySchema,
   FrameCameraOfferSchema,
   FrameCameraSessionIdSchema,
-} from '@visor/shared/frame-camera';
-import type { FrameCameraChange, FrameCameraToday } from '@visor/shared/frame-camera';
+} from '@visor/shared/frame/frame-camera';
+import type { FrameCameraChange, FrameCameraToday } from '@visor/shared/frame/frame-camera';
 import { Hono } from 'hono';
 import type { MiddlewareHandler } from 'hono';
 import * as z from 'zod/mini';

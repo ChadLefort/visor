@@ -1,5 +1,5 @@
-import type { BoardWarning } from '@visor/shared/jira-boards';
-import type { JiraBoard, JiraMapping, JiraStage } from '@visor/shared/jira-panel';
+import type { BoardWarning } from '@visor/shared/jira/jira-boards';
+import type { JiraBoard, JiraMapping, JiraStage } from '@visor/shared/jira/jira-panel';
 
 import { STAGE_COPY } from './stage-copy';
 

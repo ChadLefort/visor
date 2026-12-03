@@ -1,4 +1,4 @@
-import { MENTION_START } from '@visor/shared/mentions';
+import { MENTION_START } from '@visor/shared/composer/mentions';
 
 const QUERY = new RegExp(`${MENTION_START.source}([^\\s@]*)$`, 'u');
 

@@ -9,9 +9,9 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import type { Dashboard } from '@visor/shared/dashboard';
-import type { JiraBoard } from '@visor/shared/jira-panel';
-import { priorityItems } from '@visor/shared/priority';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
+import { priorityItems } from '@visor/shared/needs-you/priority';
 import type { Ticket } from '@visor/shared/types';
 import { renderToStaticMarkup } from 'react-dom/server';
 

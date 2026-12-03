@@ -1,4 +1,4 @@
-import { MascotMark } from '@visor/ui/MascotMark';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
 import type * as React from 'react';
 import { useEffect, useState } from 'react';
 

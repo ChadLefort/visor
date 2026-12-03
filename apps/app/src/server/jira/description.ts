@@ -1,6 +1,6 @@
-import { blockImage, jiraAttachmentId } from '@visor/shared/jira-attachments';
-import type { JiraImages } from '@visor/shared/jira-attachments';
-import { adfMarkdown } from '@visor/shared/ticket-description';
+import { blockImage, jiraAttachmentId } from '@visor/shared/jira/jira-attachments';
+import type { JiraImages } from '@visor/shared/jira/jira-attachments';
+import { adfMarkdown } from '@visor/shared/jira/ticket-description';
 import { JsonObjectSchema, looseList, ObjectOrEmptySchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

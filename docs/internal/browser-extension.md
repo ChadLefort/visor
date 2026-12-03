@@ -37,7 +37,7 @@ Tests use scripted models, local fixture backends, and disposable Chrome profile
 Run worker, popup, backend, and receiver unit tests from the root:
 
 ```sh
-bun test --parallel=1 apps/browser-extension/ apps/app/src/server/browser-extension/ apps/app/src/server/link/browser-extension.test.ts apps/app/src/web/browser/extension/ packages/shared/src/browser-extension.test.ts
+bun test --parallel=1 apps/browser-extension/ apps/app/src/server/browser-extension/ apps/app/src/server/link/browser-extension.test.ts apps/app/src/web/browser/extension/ packages/shared/src/browser/browser-extension.test.ts
 ```
 
 Popup, picker, and crop checks run as [browser tests](testing.md#browser-tests):

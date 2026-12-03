@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
-import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
-import { guardIsolation } from '@visor/testing/isolation';
+import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
+import { guardIsolation } from '@visor/testing/isolation/isolation';
 import * as z from 'zod/mini';
 
 import { resolveDatabase } from '~/server/runtime/config';

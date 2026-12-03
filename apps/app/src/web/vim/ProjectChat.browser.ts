@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 const focused = (page: Page, text: string) => expect(page.locator(':focus')).toHaveText(text);
 

@@ -237,7 +237,7 @@ const marks = (root: string) => [
     version: 'art',
     license: 'CC0-1.0',
     copyright: ['Simple Icons contributors', 'Immich', 'Beszel'],
-    note: 'packages/ui/src/BrandIcons.tsx: Simple Icons paths (CC0-1.0), the Immich flower from immich-app/immich and the Beszel mark (MIT). The marks remain their owners’ trademarks.',
+    note: 'packages/ui/src/marks/BrandIcons.tsx: Simple Icons paths (CC0-1.0), the Immich flower from immich-app/immich and the Beszel mark (MIT). The marks remain their owners’ trademarks.',
     flags: [
       flag(
         'unusual',
@@ -251,7 +251,7 @@ const marks = (root: string) => [
     license: 'MIT',
     copyright: ['Copyright (c) 2023 LobeHub'],
     texts: [`${TEXTS}/LobeIcons-MIT.txt`],
-    note: 'packages/ui/src/BrandIcons.tsx: the Fireworks, Vercel and opencode marks, from @lobehub/icons-static-svg. The marks remain their owners’ trademarks.',
+    note: 'packages/ui/src/marks/BrandIcons.tsx: the Fireworks, Vercel and opencode marks, from @lobehub/icons-static-svg. The marks remain their owners’ trademarks.',
   }),
 ];
 
@@ -319,7 +319,7 @@ export const androidLibraries = (root: string) => {
 };
 
 const IOS_PINS = {
-  ghostty: { file: 'tooling/ios-ghostty.ts', version: /const COMMIT = '([0-9a-f]{12})/ },
+  ghostty: { file: 'tooling/ios/ios-ghostty.ts', version: /const COMMIT = '([0-9a-f]{12})/ },
   whisper: {
     file: 'apps/ios/WhisperCore/Package.swift',
     version: /releases\/download\/v([\d.]+)\//,

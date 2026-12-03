@@ -1,4 +1,4 @@
-import { Bone, lineWidth, range, skeleton, TextBone, wave } from '@visor/ui/Skeleton';
+import { Bone, lineWidth, range, skeleton, TextBone, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC, ReactNode } from 'react';
 
 import { CountBone, MenuTriggerBone } from '~/web/panels/PageSkeletons';

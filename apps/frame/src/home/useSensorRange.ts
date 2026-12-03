@@ -1,4 +1,4 @@
-import type { FrameSensorHistory } from '@visor/shared/frame-devices';
+import type { FrameSensorHistory } from '@visor/shared/frame/frame-devices';
 import { useEffect, useState } from 'react';
 
 import { fetchSensorRange } from '../data/details-api';

@@ -6,7 +6,7 @@ import type {
   StandardSchemaWithJSON,
   ToolAnnotations,
 } from '@modelcontextprotocol/server';
-import { AGENT_MCP_SERVER } from '@visor/shared/agent-mcp';
+import { AGENT_MCP_SERVER } from '@visor/shared/tools/agent-mcp';
 import * as z from 'zod/mini';
 
 import { startupBuild } from '~/server/runtime/startup-timing';

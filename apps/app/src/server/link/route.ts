@@ -1,4 +1,4 @@
-import { withInstanceColor } from '@visor/shared/instances';
+import { withInstanceColor } from '@visor/shared/link/instances';
 import {
   LinkInviteSchema,
   LinkJoinSchema,
@@ -7,7 +7,7 @@ import {
   LinkSyncChoiceSchema,
   PairingChoiceSchema,
   PairingStartSchema,
-} from '@visor/shared/link';
+} from '@visor/shared/link/link';
 import { Hono } from 'hono';
 
 import { jsonBody } from '~/lib/http/middleware.server';

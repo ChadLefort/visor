@@ -1,6 +1,6 @@
 # Switch
 
-Storybook: [`packages/ui/src/controls.Switch.stories.tsx`](../../../../packages/ui/src/controls.Switch.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/controls/controls.Switch.stories.tsx`](../../../../packages/ui/src/controls/controls.Switch.stories.tsx) (`bun run storybook`).
 
 An on or off setting that applies at once, with its label on the left and the track on the right.
 

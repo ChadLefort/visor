@@ -1,9 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { modelReference } from '@visor/shared/types';
 import type { CacheMisses, SessionUsage as Usage } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
-import { ProviderIcon } from '@visor/ui/BrandIcons';
+import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import {
   ArrowDownToLine,
   ArrowUpFromLine,

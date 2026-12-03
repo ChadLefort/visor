@@ -1,8 +1,8 @@
-import type { HomeWeatherShows } from '@visor/shared/home-cards';
-import type { HomeCardPreset } from '@visor/shared/home-grid';
-import { viewById } from '@visor/shared/views';
-import type { ViewId } from '@visor/shared/views';
-import { Button } from '@visor/ui/controls';
+import type { HomeWeatherShows } from '@visor/shared/home/home-cards';
+import type { HomeCardPreset } from '@visor/shared/home/home-grid';
+import { viewById } from '@visor/shared/navigation/views';
+import type { ViewId } from '@visor/shared/navigation/views';
+import { Button } from '@visor/ui/controls/controls';
 import { ChevronDown, Trash2 } from 'lucide-react';
 import type { FC } from 'react';
 import {

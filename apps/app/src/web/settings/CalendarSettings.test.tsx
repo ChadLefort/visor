@@ -2,7 +2,7 @@
 import { expect, test } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
-import type { SettingsValues } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import { renderComponent } from '@visor/testing/render.fixture';
 
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';

@@ -1,9 +1,9 @@
-import type { PairingSide } from '@visor/shared/link';
-import { hostnameOf } from '@visor/shared/network-names';
+import type { PairingSide } from '@visor/shared/link/link';
+import { hostnameOf } from '@visor/shared/sharing/network-names';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { InstanceBadge } from '@visor/ui/InstanceBadge';
+import { Button } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import type { FC, ReactNode } from 'react';
 import { Heading } from 'react-aria-components';
 

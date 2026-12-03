@@ -1,8 +1,8 @@
 import { getFiletypeFromFileName } from '@pierre/diffs';
-import { readAskedQuestion } from '@visor/shared/ask-question';
-import type { AskedQuestion } from '@visor/shared/ask-question';
+import { readAskedQuestion } from '@visor/shared/agents/ask-question';
+import type { AskedQuestion } from '@visor/shared/agents/ask-question';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
-import { mcpToolParts, TOOL_NAMES, toolDisplayInfo } from '@visor/shared/tool-catalog';
+import { mcpToolParts, TOOL_NAMES, toolDisplayInfo } from '@visor/shared/tools/tool-catalog';
 import { stageNameOf } from '@visor/shared/types';
 import type { Message, TicketStage } from '@visor/shared/types';
 import { JsonObjectSchema, MAX_PARSE_LENGTH } from '@visor/shared/wire';

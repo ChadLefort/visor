@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
-import type { Todo } from '@visor/shared/todo-list';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import type { CreateTicket } from '@visor/shared/types';
 
-import { createApiHandler } from '~/server/api';
+import { createApiHandler } from '~/server/api/api';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { openApplication } from '~/server/runtime/application';

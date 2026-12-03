@@ -1,6 +1,14 @@
-import type { JiraBoardRead, JiraBoardSummary, JiraConnection } from '@visor/shared/jira-boards';
-import { jiraPerson, jiraStatusCategory } from '@visor/shared/jira-issues';
-import { JiraBoardIdSchema, JiraBoardSchema, JiraStatusIdSchema } from '@visor/shared/jira-panel';
+import type {
+  JiraBoardRead,
+  JiraBoardSummary,
+  JiraConnection,
+} from '@visor/shared/jira/jira-boards';
+import { jiraPerson, jiraStatusCategory } from '@visor/shared/jira/jira-issues';
+import {
+  JiraBoardIdSchema,
+  JiraBoardSchema,
+  JiraStatusIdSchema,
+} from '@visor/shared/jira/jira-panel';
 import { lenient, looseList, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

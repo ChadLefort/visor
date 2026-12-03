@@ -15,7 +15,7 @@ import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
-import { Button } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls/controls';
 
 import { ChatItem } from '~/web/chats/ChatItem';
 import { ConversationList } from '~/web/conversation-list/ConversationList';

@@ -1,7 +1,10 @@
 import type { Page } from '@playwright/test';
-import { EXTENSION_PICK_LIMITS, EXTENSION_PICKER_MS } from '@visor/shared/browser-extension';
-import { MAX_PICK_HTML } from '@visor/shared/browser-pick';
-import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import {
+  EXTENSION_PICK_LIMITS,
+  EXTENSION_PICKER_MS,
+} from '@visor/shared/browser/browser-extension';
+import { MAX_PICK_HTML } from '@visor/shared/browser/browser-pick';
+import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 import { PickerResultSchema } from './picker-result';
 

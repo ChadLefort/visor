@@ -2,8 +2,12 @@ import {
   ManagedReplySchema,
   ManagedRequests,
   ManagedResults,
-} from '@visor/shared/managed-protocol';
-import type { ManagedCommand, ManagedRequest, ManagedResult } from '@visor/shared/managed-protocol';
+} from '@visor/shared/cli/managed-protocol';
+import type {
+  ManagedCommand,
+  ManagedRequest,
+  ManagedResult,
+} from '@visor/shared/cli/managed-protocol';
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 

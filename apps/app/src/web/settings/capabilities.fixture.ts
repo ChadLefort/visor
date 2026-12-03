@@ -1,4 +1,4 @@
-import type { Capabilities } from '@visor/shared/capabilities';
+import type { Capabilities } from '@visor/shared/tools/capabilities';
 
 type Tool = Capabilities['tools'][number];
 

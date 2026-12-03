@@ -1,5 +1,5 @@
-import { Button } from '@visor/ui/controls';
-import { toggleSection } from '@visor/ui/disclosure-motion';
+import { Button } from '@visor/ui/controls/controls';
+import { toggleSection } from '@visor/ui/controls/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight } from 'lucide-react';
 import type { FC } from 'react';

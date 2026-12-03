@@ -1,5 +1,5 @@
 import type { Context } from '@earendil-works/chord/context';
-import { PULL_REQUEST_URL } from '@visor/shared/github';
+import { PULL_REQUEST_URL } from '@visor/shared/github/github';
 
 import type { GithubPanel } from '~/server/github/panel';
 import type { FindTicket } from '~/server/jira/tickets';

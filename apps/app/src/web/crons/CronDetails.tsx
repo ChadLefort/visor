@@ -1,5 +1,5 @@
-import type { Cron } from '@visor/shared/crons';
-import { IconButton, Modal } from '@visor/ui/controls';
+import type { Cron } from '@visor/shared/crons/crons';
+import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
@@ -8,7 +8,7 @@ import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 import { CronCard } from './CronCard';
 import { CronEditor } from './CronEditor';
 import './assets/crons.css';
-import '@visor/ui/assets/form-modal.css';
+import '@visor/ui/dialogs/assets/form-modal.css';
 
 type CronDetailsProps = { cron: Cron; onClose: () => void };
 

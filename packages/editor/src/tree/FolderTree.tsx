@@ -3,7 +3,7 @@ import { FileTree, useFileTree } from '@pierre/trees/react';
 import type { CodeTreeFile } from '@visor/shared/code/code';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, IconButton } from '@visor/ui/controls/controls';
 import { deepActiveElement, pressMotion } from '@visor/ui/vim/keys';
 import { createMotionReader } from '@visor/ui/vim/motions';
 import type { MotionKey } from '@visor/ui/vim/motions';

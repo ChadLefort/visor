@@ -2,10 +2,10 @@ import {
   CALENDAR_EVENT_ID,
   CalendarRangeSchema,
   ExternalReminderSchema,
-} from '@visor/shared/calendar';
-import { GoogleEventInputSchema } from '@visor/shared/calendar-sources';
+} from '@visor/shared/calendar/calendar';
+import { GoogleEventInputSchema } from '@visor/shared/calendar/calendar-sources';
 import { parseRequest } from '@visor/shared/responses';
-import { TODO_ID } from '@visor/shared/todo-list';
+import { TODO_ID } from '@visor/shared/todos/todo-list';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import * as z from 'zod/mini';

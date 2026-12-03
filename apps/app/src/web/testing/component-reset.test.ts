@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 import { fileURLToPath } from 'node:url';
 
-import { runBun } from '~/lib/bun-child.fixture';
+import { runBun } from '~/lib/processes/bun-child.fixture';
 
 const root = fileURLToPath(new URL('../../../../..', import.meta.url));
 

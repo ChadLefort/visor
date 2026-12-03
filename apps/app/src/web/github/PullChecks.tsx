@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { checksByWorkflow } from '@visor/shared/ci/checks';
-import type { GithubCheck, GithubRunDetail } from '@visor/shared/github';
-import { GithubIcon } from '@visor/ui/BrandIcons';
-import { Button } from '@visor/ui/controls';
+import type { GithubCheck, GithubRunDetail } from '@visor/shared/github/github';
+import { Button } from '@visor/ui/controls/controls';
+import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';

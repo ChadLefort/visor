@@ -1,8 +1,8 @@
 import { isSameMonth, today } from '@internationalized/date';
 import type { CalendarDate } from '@internationalized/date';
-import type { CalendarInfo } from '@visor/shared/calendar-sources';
-import type { Cron } from '@visor/shared/crons';
-import { Button, IconButton, Segment } from '@visor/ui/controls';
+import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
+import type { Cron } from '@visor/shared/crons/crons';
+import { Button, IconButton, Segment } from '@visor/ui/controls/controls';
 import { ChevronLeft, ChevronRight, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
 import { useRef } from 'react';
 import type { FC } from 'react';

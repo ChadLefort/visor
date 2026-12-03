@@ -1,6 +1,6 @@
 import { imageUrl } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import { Button, IconButton, Modal } from '@visor/ui/controls';
+import { Button, IconButton, Modal } from '@visor/ui/controls/controls';
 import { Check, Copy, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';

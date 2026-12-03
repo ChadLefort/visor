@@ -2,7 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineExtension, defineTool, section } from '@earendil-works/pi-durable';
 import type { ConversationId, DocumentReader } from '@earendil-works/pi-durable';
 import { obj } from '@earendil-works/pi-schema';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { readOwnedItem } from '~/server/workflow/documents';
 

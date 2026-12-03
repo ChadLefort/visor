@@ -1,8 +1,8 @@
-import type { Todo, TodoWork } from '@visor/shared/todo-list';
+import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
 import { isChat, stageNameOf } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls';
-import { StatusIcon } from '@visor/ui/ui';
+import { Button } from '@visor/ui/controls/controls';
+import { StatusIcon } from '@visor/ui/feedback/ui';
 import { Play } from 'lucide-react';
 import { useId } from 'react';
 import type { FC, ReactNode } from 'react';

@@ -1,6 +1,6 @@
 import { MAX_MANAGED_PORTS } from '@visor/shared/network';
-import { SettingsValuesSchema } from '@visor/shared/settings';
-import type { SettingsValues } from '@visor/shared/settings';
+import { SettingsValuesSchema } from '@visor/shared/settings/settings';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import * as z from 'zod/mini';
 
 export type SettingsGroupProps = {

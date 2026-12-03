@@ -1,7 +1,7 @@
 import { rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 
-import { desktopPlatform } from '@visor/shared/desktop-runtime';
+import { desktopPlatform } from '@visor/shared/build/desktop-runtime';
 
 import { stageDesktop } from './build-artifact';
 import { installDesktop } from './install';

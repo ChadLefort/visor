@@ -1,6 +1,6 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
-import { DeployEventSchema } from '@visor/shared/deploy';
-import type { DeployEvent, DeploySelection } from '@visor/shared/deploy';
+import { DeployEventSchema } from '@visor/shared/cli/deploy';
+import type { DeployEvent, DeploySelection } from '@visor/shared/cli/deploy';
 import { ErrorSchema } from '@visor/shared/responses';
 import { ApiError, call } from '@visor/ui/api';
 import { hc } from 'hono/client';

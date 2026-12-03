@@ -1,6 +1,6 @@
-import { cssVars } from '@visor/shared/css-vars';
-import type { OidcPresetId, OidcPublicMethod } from '@visor/shared/oidc';
-import { Button } from '@visor/ui/controls';
+import { cssVars } from '@visor/shared/appearance/css-vars';
+import type { OidcPresetId, OidcPublicMethod } from '@visor/shared/auth/oidc';
+import { Button } from '@visor/ui/controls/controls';
 import type { FC, ReactNode } from 'react';
 
 type OidcPresetIconProps = {

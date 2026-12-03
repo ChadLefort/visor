@@ -1,5 +1,5 @@
-import type { FrameEntity } from '@visor/shared/frame';
-import type { FrameVacuumMap } from '@visor/shared/frame-vacuum';
+import type { FrameEntity } from '@visor/shared/frame/frame';
+import type { FrameVacuumMap } from '@visor/shared/frame/frame-vacuum';
 import { useEffect, useState } from 'react';
 
 import { fetchVacuumMap } from '../data/details-api';

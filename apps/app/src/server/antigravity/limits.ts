@@ -1,7 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import type { ToolRequest, TurnLimits } from '@visor/antigravity/turn';
-import { toolInfo } from '@visor/shared/tool-catalog';
+import { toolInfo } from '@visor/shared/tools/tool-catalog';
 
 import type { ReadSettings } from '~/server/settings/repository';
 import { readOwnedItem } from '~/server/workflow/documents';

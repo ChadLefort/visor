@@ -1,5 +1,5 @@
-import { Button, Input } from '@visor/ui/controls';
-import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
+import { Button, Input } from '@visor/ui/controls/controls';
+import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { Autocomplete, DialogTrigger, SearchField } from 'react-aria-components';

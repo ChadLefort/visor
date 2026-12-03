@@ -1,9 +1,9 @@
 import type { Context } from '@earendil-works/chord/context';
 import { withAbortSignal } from '@earendil-works/chord/context';
-import type { CronContext } from '@visor/shared/crons';
-import { planningEvent } from '@visor/shared/planning';
-import type { LinkedPlanning } from '@visor/shared/planning';
+import type { CronContext } from '@visor/shared/crons/crons';
 import { WorkflowControlError } from '@visor/shared/responses';
+import { planningEvent } from '@visor/shared/todos/planning';
+import type { LinkedPlanning } from '@visor/shared/todos/planning';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { CalendarDoc, publicCalendarEvent } from '~/server/calendar/documents';

@@ -1,5 +1,5 @@
-import { cssVars } from '@visor/shared/css-vars';
-import { Button, Input } from '@visor/ui/controls';
+import { cssVars } from '@visor/shared/appearance/css-vars';
+import { Button, Input } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Search } from 'lucide-react';
 import { useDeferredValue, useEffect, useRef, useState } from 'react';

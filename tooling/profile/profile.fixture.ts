@@ -2,7 +2,7 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { Platform } from '@visor/shared/profile-files.node';
+import type { Platform } from '@visor/shared/profile/profile-files.node';
 
 import { PRACTICE_VISOR } from './files';
 import type { Profile, Stopped } from './files';

@@ -1,6 +1,6 @@
 import { MAX_PORT } from '@visor/shared/network';
-import { Input } from '@visor/ui/controls';
-import { UnitNumberField } from '@visor/ui/UnitNumberField';
+import { Input } from '@visor/ui/controls/controls';
+import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
 import type { FC } from 'react';
 import { FieldError, Label, TextField } from 'react-aria-components';
 

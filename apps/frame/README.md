@@ -34,16 +34,16 @@ The page targets Android System WebView 106 on a 1 GB ARM board at 1280x800 (DPR
 
 ## Where it fits
 
-`@visor/frame` is a private workspace app built with React and the React Compiler. It imports only `@visor/shared/frame`, `@visor/brand`, and `@visor/design-system` (enforced by `tooling/package-boundaries.ts`), avoiding React Aria and `@visor/ui` because their CSS uses `color-mix()`.
+`@visor/frame` is a private workspace app built with React and the React Compiler. It imports only `@visor/shared/frame/frame`, `@visor/brand`, and `@visor/design-system` (enforced by `tooling/lint/package-boundaries.ts`), avoiding React Aria and `@visor/ui` because their CSS uses `color-mix()`.
 
-- **Icons.** Schema and theme code import lightweight icon-name (`@visor/shared/frame-icon-names`) and weather-color (`frame-weather-colors`) modules so glyph paths load lazily with the dashboard. Run `bun run --cwd apps/frame icons` to regenerate Lucide glyph tables in `@visor/shared` (`frame-glyphs`, `frame-weather-glyphs`, `frame-icons`); `tooling/frame-icons.test.ts` checks for drift.
+- **Icons.** Schema and theme code import lightweight icon-name (`@visor/shared/frame/frame-icon-names`) and weather-color (`frame-weather-colors`) modules so glyph paths load lazily with the dashboard. Run `bun run --cwd apps/frame icons` to regenerate Lucide glyph tables in `@visor/shared` (`frame-glyphs`, `frame-weather-glyphs`, `frame-icons`); `tooling/frame-icons.test.ts` checks for drift.
 - **Themes and fonts.** `build/tokens.ts` emits One Dark CSS variables from `packages/design-system/tokens.json`; live stream `theme` updates replace `:root` variables (`src/theme/`, `src/theme/derived.ts`). `build/fonts.ts` subsets Roboto and JetBrains Mono into `src/assets/fonts/`; rerun `bun run --cwd apps/frame fonts` (requires `uvx`) when app fonts change.
 - **Data store.** `src/data/` owns the store, SSE stream, pairing, and actions, updating only components subscribed to changed sections.
-- **Grid and cards.** Stream `layout` updates arrange each tab and idle overlay on a 16x10 grid of 80 px cells with the header in row 0 (`src/cards/ScreenGrid.tsx`, `src/idle/Widgets.tsx`). Cards adapt to their grid size via `@visor/shared/frame-cards` (thermostat number/row/dial, light brightness bar, sensor day graph from `history`).
+- **Grid and cards.** Stream `layout` updates arrange each tab and idle overlay on a 16x10 grid of 80 px cells with the header in row 0 (`src/cards/ScreenGrid.tsx`, `src/idle/Widgets.tsx`). Cards adapt to their grid size via `@visor/shared/frame/frame-cards` (thermostat number/row/dial, light brightness bar, sensor day graph from `history`).
 - **Scaling and layout verification.** `build/scale.ts` converts CSS pixel lengths into `calc(<n>px * var(--scale))` (keeping hairlines, `rem`, and >=16 px body text intact), while cards size internals with `cq` units, `clamp()`, `dialPlan`, and `nowLook`. `src/cards/contact.browser.ts` renders every card kind from 3x2 to 16x9 and fails on overflow, overlap, clipping (except names), or tap targets under 48 px.
 - **Browser stage and quick controls.** Browsers scale the 1280x800 stage to fit (`src/stage.ts`), prompting for Visor sign-in (or pairing in kiosk mode). Quick controls (`src/quick/`, lazy chunk with inline styles) manage day/night brightness (`POST /api/frame/brightness`, rendered as an up-to-80% black overlay in `src/ui/Dim.tsx`), Stay awake, night clock, photo source/order (`/api/frame/photo-source`), pause, and reload.
 - **Photo playback.** Photos fill the screen only when cropping stays within 10%, otherwise they fit whole; consecutive portraits share a slide (`src/idle/sequence.ts`), and horizontal swipes navigate slides.
 
 ## Docs
 
-The wire contract lives in `packages/shared/src/frame.ts`. Pairing, albums, entities, and night hours are configured in Visor's Settings, Frame.
+The wire contract lives in `packages/shared/src/frame/frame.ts`. Pairing, albums, entities, and night hours are configured in Visor's Settings, Frame.

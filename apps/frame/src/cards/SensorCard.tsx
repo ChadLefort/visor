@@ -1,8 +1,8 @@
-import type { FrameEntity } from '@visor/shared/frame';
-import { sensorVariant } from '@visor/shared/frame-cards';
-import type { CardSize } from '@visor/shared/frame-cards';
-import { readingText } from '@visor/shared/frame-format';
-import type { FrameIconName } from '@visor/shared/frame-icons';
+import type { FrameEntity } from '@visor/shared/frame/frame';
+import { sensorVariant } from '@visor/shared/frame/frame-cards';
+import type { CardSize } from '@visor/shared/frame/frame-cards';
+import { readingText } from '@visor/shared/frame/frame-format';
+import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 
 import type { View } from '../active/view';
 import { useFrame } from '../data/store';

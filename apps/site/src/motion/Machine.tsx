@@ -1,4 +1,4 @@
-import { MascotMark } from '@visor/ui/MascotMark';
+import { MascotMark } from '@visor/ui/marks/MascotMark';
 import type { ReactNode } from 'react';
 
 type State = 'idle' | 'working' | 'done' | 'here';

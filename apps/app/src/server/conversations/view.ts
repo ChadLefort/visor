@@ -1,9 +1,9 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId, Harness } from '@earendil-works/pi-durable';
-import type { ConversationSnapshot } from '@visor/shared/conversation';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { isChat } from '@visor/shared/types';
 import type { DiffScope } from '@visor/shared/types';
-import { workflowLookup } from '@visor/shared/workflow-config';
+import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import { withArchiveMark } from '~/server/archive/archive';
 import { readTicketState } from '~/server/conversations/tickets';

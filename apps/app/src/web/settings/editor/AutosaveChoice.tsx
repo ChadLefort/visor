@@ -1,7 +1,7 @@
 import { setAutosaveMode, useAutosaveMode } from '@visor/editor/file-editor/autosave-mode';
 import { AUTOSAVE_MODES } from '@visor/editor/settings/store';
 import type { AutosaveMode } from '@visor/editor/settings/store';
-import { Segment } from '@visor/ui/controls';
+import { Segment } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
 import { Label, RadioGroup } from 'react-aria-components';
 

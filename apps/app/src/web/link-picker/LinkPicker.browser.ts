@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
 
 // A todo's Link menu in a real browser: rows linked and unlinked in place with real keys, with Vim,
 // and on a phone's sheet. What it lists for each offer is in LinkSearch.test.tsx.

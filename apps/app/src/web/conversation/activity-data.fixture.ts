@@ -1,4 +1,4 @@
-import type { ConversationSnapshot } from '@visor/shared/conversation';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { TicketStatus } from '@visor/shared/types';
 
 import { generalTicket } from '~/web/local-tasks/test-fixtures';

@@ -1,5 +1,5 @@
-import { PULL_REQUEST_PREFIX } from '@visor/shared/github';
-import { JIRA_BROWSE_PATH } from '@visor/shared/jira-panel';
+import { PULL_REQUEST_PREFIX } from '@visor/shared/github/github';
+import { JIRA_BROWSE_PATH } from '@visor/shared/jira/jira-panel';
 
 export const jiraKeyOf = (url: string) => JIRA_BROWSE_PATH.exec(url)?.[1];
 

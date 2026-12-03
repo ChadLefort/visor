@@ -3,7 +3,7 @@ import {
   FrameLayoutSchema,
   FrameRenameSchema,
   FrameSettingsUpdateSchema,
-} from '@visor/shared/frame';
+} from '@visor/shared/frame/frame';
 import type {
   FrameEntityCatalog,
   FrameForecast,
@@ -11,10 +11,10 @@ import type {
   FramePhotos,
   FrameSettingsView,
   FrameToday,
-} from '@visor/shared/frame';
-import type { FrameServers } from '@visor/shared/frame-servers';
-import { FrameUpdateSendSchema } from '@visor/shared/frame-update';
-import type { FrameApp } from '@visor/shared/frame-update';
+} from '@visor/shared/frame/frame';
+import type { FrameServers } from '@visor/shared/frame/frame-servers';
+import { FrameUpdateSendSchema } from '@visor/shared/frame/frame-update';
+import type { FrameApp } from '@visor/shared/frame/frame-update';
 import * as z from 'zod/mini';
 
 const layout = z.parse(FrameLayoutSchema, DEFAULT_FRAME_LAYOUT);

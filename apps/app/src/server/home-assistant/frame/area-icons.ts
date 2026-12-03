@@ -1,4 +1,4 @@
-import type { FrameIconName } from '@visor/shared/frame-icons';
+import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 
 // Home Assistant's Material Design icons for rooms, by name without `mdi:`, to the nearest shared
 // frame icon. Variants like `-outline` or `-variant` fall back to their base name.

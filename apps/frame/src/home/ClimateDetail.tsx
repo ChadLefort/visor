@@ -1,4 +1,4 @@
-import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame';
+import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
 
 import { useFrame } from '../data/store';
 import { degrees } from '../today/weather';

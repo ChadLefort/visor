@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
-import type { ArtifactKind } from '@visor/shared/artifacts';
+import type { ArtifactKind } from '@visor/shared/chats/artifacts';
 import { codeImageType } from '@visor/shared/images/local-images';
 
 import type { SandboxRule } from '~/server/sandbox/rules';

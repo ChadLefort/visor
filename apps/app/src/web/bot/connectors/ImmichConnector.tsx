@@ -1,5 +1,5 @@
 import type { ImmichSettingsView } from '@visor/shared/integrations/immich';
-import { ImmichIcon } from '@visor/ui/BrandIcons';
+import { ImmichIcon } from '@visor/ui/marks/BrandIcons';
 import type { FC } from 'react';
 
 import type { ConnectorForm } from './ConnectorSection';

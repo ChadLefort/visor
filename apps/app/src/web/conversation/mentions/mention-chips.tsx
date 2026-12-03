@@ -1,8 +1,8 @@
 // oxlint-disable-next-line react-doctor/prefer-dynamic-import -- The composer is on screen at once, so CodeMirror loads eagerly.
 import { Decoration, ViewPlugin, WidgetType } from '@codemirror/view';
 import type { DecorationSet, EditorView, ViewUpdate } from '@codemirror/view';
-import { findMentions } from '@visor/shared/mentions';
-import type { Mention, MentionSources } from '@visor/shared/mentions';
+import { findMentions } from '@visor/shared/composer/mentions';
+import type { Mention, MentionSources } from '@visor/shared/composer/mentions';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 

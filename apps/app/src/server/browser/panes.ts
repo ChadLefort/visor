@@ -1,4 +1,4 @@
-import type { BrowserTabInput } from '@visor/shared/conversation';
+import type { BrowserTabInput } from '@visor/shared/chats/conversation';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { PaneRefusedError } from '~/server/link/pane';

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { CLI_CAPABILITIES_VERSION } from '@visor/shared/cli-capabilities';
-import type { CliCapabilities, CliCapability } from '@visor/shared/cli-capabilities';
+import { CLI_CAPABILITIES_VERSION } from '@visor/shared/cli/cli-capabilities';
+import type { CliCapabilities, CliCapability } from '@visor/shared/cli/cli-capabilities';
 import { SquareTerminal } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';

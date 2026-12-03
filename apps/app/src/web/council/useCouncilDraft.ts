@@ -1,6 +1,6 @@
 import { useDebouncer } from '@tanstack/react-pacer/debouncer';
-import { COUNCIL_STALE } from '@visor/shared/council';
-import type { CouncilProposal, EditCouncil } from '@visor/shared/council';
+import { COUNCIL_STALE } from '@visor/shared/agents/council';
+import type { CouncilProposal, EditCouncil } from '@visor/shared/agents/council';
 import { errorText } from '@visor/ui/api';
 import { useState } from 'react';
 

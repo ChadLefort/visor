@@ -1,16 +1,16 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { defaultWorktreeFolder, MAX_PROJECT_NAME } from '@visor/shared/projects';
-import type { EditProjectDto } from '@visor/shared/projects';
+import { defaultWorktreeFolder, MAX_PROJECT_NAME } from '@visor/shared/projects/projects';
+import type { EditProjectDto } from '@visor/shared/projects/projects';
 import type { Project } from '@visor/shared/types';
-import { DEFAULT_WORKFLOW_ID, workflowChoices } from '@visor/shared/workflow-config';
-import type { WorkflowChoice } from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW_ID, workflowChoices } from '@visor/shared/workflow/workflow-config';
+import type { WorkflowChoice } from '@visor/shared/workflow/workflow-config';
 import { call, errorText } from '@visor/ui/api';
-import { Button, Input } from '@visor/ui/controls';
-import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { onDraftSubmit } from '@visor/ui/form';
-import { Bone } from '@visor/ui/Skeleton';
+import { Button, Input } from '@visor/ui/controls/controls';
+import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { Bone } from '@visor/ui/feedback/Skeleton';
+import { onDraftSubmit } from '@visor/ui/forms/form';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import {

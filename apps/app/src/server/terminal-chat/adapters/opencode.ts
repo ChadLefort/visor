@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import type { TerminalChatModel } from '@visor/shared/terminal-chat';
+import type { TerminalChatModel } from '@visor/shared/terminal/terminal-chat';
 import { JsonObjectSchema, LooseFlagSchema, looseList, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

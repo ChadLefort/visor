@@ -1,4 +1,4 @@
-import { RepositoryInputSchema } from '@visor/shared/conversation';
+import { RepositoryInputSchema } from '@visor/shared/chats/conversation';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { PhoneInputSchema, WorkspaceRuntimeInputSchema } from '@visor/shared/types';
 import { Hono } from 'hono';

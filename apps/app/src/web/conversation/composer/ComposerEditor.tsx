@@ -5,7 +5,7 @@ import { Compartment, EditorSelection } from '@codemirror/state';
 import type { Extension, StateCommand } from '@codemirror/state';
 import type { EditorView, KeyBinding } from '@codemirror/view';
 import { fileSyntax } from '@visor/editor/file-editor/file-syntax';
-import type { MentionSources } from '@visor/shared/mentions';
+import type { MentionSources } from '@visor/shared/composer/mentions';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import type { FC, Ref, RefObject } from 'react';

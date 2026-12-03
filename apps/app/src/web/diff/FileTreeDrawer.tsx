@@ -1,5 +1,5 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
-import { Modal } from '@visor/ui/controls';
+import { Modal } from '@visor/ui/controls/controls';
 import { useMemo } from 'react';
 import type { FC } from 'react';
 import { Dialog, ModalOverlay } from 'react-aria-components';

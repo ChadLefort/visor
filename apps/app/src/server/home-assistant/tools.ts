@@ -2,7 +2,7 @@ import { StringEnum } from '@earendil-works/pi-ai';
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import { arr, map, obj, opt, str, union, unknown } from '@earendil-works/pi-schema';
 import type { Static } from '@earendil-works/pi-schema';
-import { toolRegistration } from '@visor/shared/tool-catalog';
+import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
 import { textOutput } from '~/server/tools/text-output';

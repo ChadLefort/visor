@@ -1,4 +1,4 @@
-import type { GitFileChange } from '@visor/shared/git';
+import type { GitFileChange } from '@visor/shared/git/git';
 
 import { PhoneInputs } from '~/web/code/phone-protocol';
 import type { PhoneMessage } from '~/web/code/phone-protocol';
