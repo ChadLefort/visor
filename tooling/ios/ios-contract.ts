@@ -186,6 +186,7 @@ import {
 import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/terminal/terminals';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
 import { SAVED_TOOLS, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
+import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
 import { TICKET_KINDS, WorkspaceRuntimeSchema } from '@visor/shared/types';
 import {
   ADD_RUN,
@@ -355,11 +356,23 @@ const errorReportScrub = () => ({
   contexts: KEPT_CONTEXTS,
 });
 
+const actionLabels = (info: ToolMetadata) =>
+  info.actions && {
+    actionLabels: Object.fromEntries(
+      Object.entries(info.actions).flatMap(([action, { label }]) =>
+        label ? [[action, label]] : [],
+      ),
+    ),
+  };
+
 const tools = () =>
   Object.fromEntries(
-    Object.entries(TOOL_CATALOG).map(([name, info]) => [
+    Object.entries(TOOL_CATALOG).map(([name, info]: [string, ToolMetadata]) => [
       name,
-      Object.fromEntries(Object.entries(info).filter(([key]) => SHOWN.has(key))),
+      {
+        ...Object.fromEntries(Object.entries(info).filter(([key]) => SHOWN.has(key))),
+        ...actionLabels(info),
+      },
     ]),
   );
 

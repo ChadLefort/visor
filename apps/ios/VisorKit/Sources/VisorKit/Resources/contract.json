@@ -85,7 +85,13 @@
       "standaloneActions": [
         "propose",
         "start"
-      ]
+      ],
+      "actionLabels": {
+        "propose": "Propose a council",
+        "start": "Start a council",
+        "status": "Council status",
+        "stop": "Stop a council"
+      }
     },
     "choose_workflow": {
       "label": "Choose workflow",
@@ -132,15 +138,43 @@
       "label": "Screen",
       "icon": "globe",
       "kind": "web",
-      "batch": "browser"
+      "batch": "browser",
+      "actionLabels": {
+        "list": "List screens",
+        "snapshot": "Inspect browser page",
+        "screenshot": "Take screenshot",
+        "open": "Open browser page",
+        "navigate": "Navigate browser",
+        "click": "Click on screen",
+        "type": "Type on screen",
+        "swipe": "Swipe on device",
+        "press": "Press device button",
+        "boot": "Boot device",
+        "fill_credential": "Fill a credential"
+      }
     },
     "vault": {
       "label": "Vault",
       "kind": "web",
-      "batch": "browser"
+      "batch": "browser",
+      "actionLabels": {
+        "logins": "List vault logins",
+        "fill_login": "Fill a login",
+        "save_login": "Save a login"
+      }
     },
     "connected_tab": {
-      "label": "Connected tab"
+      "label": "Connected tab",
+      "actionLabels": {
+        "list": "List connected tabs",
+        "snapshot": "Inspect connected tab",
+        "screenshot": "Screenshot connected tab",
+        "click": "Click in connected tab",
+        "fill": "Fill in connected tab",
+        "scroll": "Scroll connected tab",
+        "navigate": "Navigate connected tab",
+        "submit": "Submit in connected tab"
+      }
     },
     "memory": {},
     "search_chats": {},
@@ -151,14 +185,29 @@
       "attachment": true
     },
     "cron": {
-      "label": "Crons"
+      "label": "Crons",
+      "actionLabels": {
+        "list": "List crons",
+        "save": "Save a cron",
+        "run": "Run a cron",
+        "delete": "Delete a cron"
+      }
     },
     "planning_context": {},
     "todos": {
-      "label": "Todos"
+      "label": "Todos",
+      "actionLabels": {
+        "list": "List todos",
+        "add": "Add a todo",
+        "complete": "Complete a todo"
+      }
     },
     "calendar": {
-      "label": "Calendar"
+      "label": "Calendar",
+      "actionLabels": {
+        "list": "List events",
+        "add": "Add an event"
+      }
     }
   },
   "renamed": {

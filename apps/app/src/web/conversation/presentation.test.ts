@@ -512,9 +512,9 @@ it("moves a voice note made before Visor's reply under that reply too", () => {
 const TOOL_PRESENTATIONS = [
   ['read', 'Read', 'file', 'Read a file'],
   ['todo', 'Update checklist', 'other', 'Used a tool'],
-  ['screen_fill_credential', 'Screen', 'web', 'Used the browser'],
-  ['chrome_fill_credential', 'Screen', 'web', 'Used the browser'],
-  ['connected_tab_click', 'Connected tab', 'other', 'Used a tool'],
+  ['screen_fill_credential', 'Fill a credential', 'web', 'Used the browser'],
+  ['chrome_fill_credential', 'Fill a credential', 'web', 'Used the browser'],
+  ['connected_tab_click', 'Click in connected tab', 'other', 'Used a tool'],
   ['mcp__my_server__some_tool', 'my_server', 'mcp', 'Used my_server'],
   ['unknown_tool', 'unknown tool', 'other', 'Used a tool'],
 ] as const;

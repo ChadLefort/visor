@@ -1,11 +1,10 @@
 import {
+  callAction,
   mcpToolParts,
-  SAVED_TOOLS,
   toolDisplayInfo,
   toolKind,
 } from '@visor/shared/tools/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
-import * as z from 'zod/mini';
 
 import { finishedAttachment } from './tool-details';
 
@@ -28,22 +27,8 @@ const liveMessage = (tool: LiveTool): Message => ({
   toolPhase: 'call',
 });
 
-const ActionSchema = z.object({ action: z.string() });
-
-const actionOf = (message: Message) => {
-  const saved = SAVED_TOOLS.get(message.toolName ?? '')?.action;
-
-  if (saved) return saved;
-
-  try {
-    return ActionSchema.safeParse(JSON.parse(message.toolArguments ?? '')).data?.action;
-  } catch {
-    return undefined;
-  }
-};
-
 const actionStandsAlone = (actions: readonly string[] | undefined, message: Message) => {
-  const action = actions && actionOf(message);
+  const action = actions && callAction(message.toolName ?? '', message.toolArguments);
 
   return Boolean(action && actions.includes(action));
 };

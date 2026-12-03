@@ -180,8 +180,16 @@ private struct BatchCases: Decodable {
     let standsAlone: Bool
   }
 
+  struct Labeled: Decodable {
+    let name: String
+    let toolName: String
+    let toolArguments: String
+    let label: String
+  }
+
   let summaries: [Summary]
   let standsAlone: [Alone]
+  let labels: [Labeled]
 }
 
 private let batchCases = "apps/app/src/web/conversation/tools/tool-batches.fixtures.json"
@@ -213,5 +221,15 @@ private let batchCases = "apps/app/src/web/conversation/tools/tool-batches.fixtu
       toolArguments: item.toolArguments)
 
     #expect(Timeline.standsAlone(message) == item.standsAlone, "\(item.name)")
+  }
+}
+
+@Test func labelsCallsByActionLikeTypeScript() throws {
+  let cases = try sharedFixture(batchCases, as: BatchCases.self).labels
+
+  try #require(!cases.isEmpty)
+
+  for item in cases {
+    #expect(ToolCatalog.label(item.toolName, arguments: item.toolArguments) == item.label, "\(item.name)")
   }
 }

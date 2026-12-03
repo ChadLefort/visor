@@ -1,3 +1,5 @@
+import * as z from 'zod/mini';
+
 import { mirrorKeys, objectKeys, ownKey } from '../object-keys';
 
 export const MCP_TIERS = ['read', 'act', 'automation'] as const;
@@ -6,7 +8,7 @@ export type McpTier = (typeof MCP_TIERS)[number];
 
 export type ToolKind = 'command' | 'file' | 'edit' | 'web' | 'mcp' | 'other';
 
-export type ActionMetadata = { readOnly?: boolean; mcp?: McpTier };
+export type ActionMetadata = { label?: string; readOnly?: boolean; mcp?: McpTier };
 
 export type ToolMetadata = {
   label?: string;
@@ -97,7 +99,12 @@ export const TOOL_CATALOG = {
     required: true,
     deferred: true,
     standaloneActions: ['propose', 'start'],
-    actions: { propose: {}, start: {}, status: {}, stop: {} },
+    actions: {
+      propose: { label: 'Propose a council' },
+      start: { label: 'Start a council' },
+      status: { label: 'Council status' },
+      stop: { label: 'Stop a council' },
+    },
   },
   choose_workflow: {
     label: 'Choose workflow',
@@ -141,17 +148,17 @@ export const TOOL_CATALOG = {
     batch: 'browser',
     deferred: true,
     actions: {
-      list: { readOnly: true, mcp: 'read' },
-      snapshot: { readOnly: true, mcp: 'read' },
-      screenshot: { readOnly: true, mcp: 'read' },
-      open: { mcp: 'act' },
-      navigate: { mcp: 'act' },
-      click: { mcp: 'act' },
-      type: { mcp: 'act' },
-      swipe: { mcp: 'act' },
-      press: { mcp: 'act' },
-      boot: { mcp: 'act' },
-      fill_credential: { mcp: 'act' },
+      list: { label: 'List screens', readOnly: true, mcp: 'read' },
+      snapshot: { label: 'Inspect browser page', readOnly: true, mcp: 'read' },
+      screenshot: { label: 'Take screenshot', readOnly: true, mcp: 'read' },
+      open: { label: 'Open browser page', mcp: 'act' },
+      navigate: { label: 'Navigate browser', mcp: 'act' },
+      click: { label: 'Click on screen', mcp: 'act' },
+      type: { label: 'Type on screen', mcp: 'act' },
+      swipe: { label: 'Swipe on device', mcp: 'act' },
+      press: { label: 'Press device button', mcp: 'act' },
+      boot: { label: 'Boot device', mcp: 'act' },
+      fill_credential: { label: 'Fill a credential', mcp: 'act' },
     },
   },
   vault: {
@@ -161,9 +168,9 @@ export const TOOL_CATALOG = {
     kind: 'web',
     batch: 'browser',
     actions: {
-      logins: { readOnly: true, mcp: 'automation' },
-      fill_login: { mcp: 'automation' },
-      save_login: { mcp: 'automation' },
+      logins: { label: 'List vault logins', readOnly: true, mcp: 'automation' },
+      fill_login: { label: 'Fill a login', mcp: 'automation' },
+      save_login: { label: 'Save a login', mcp: 'automation' },
     },
   },
   connected_tab: {
@@ -171,14 +178,14 @@ export const TOOL_CATALOG = {
     connectedTab: true,
     deferred: true,
     actions: {
-      list: { readOnly: true, mcp: 'read' },
-      snapshot: { readOnly: true, mcp: 'read' },
-      screenshot: { readOnly: true, mcp: 'read' },
-      click: { mcp: 'act' },
-      fill: { mcp: 'act' },
-      scroll: { mcp: 'act' },
-      navigate: { mcp: 'act' },
-      submit: { mcp: 'act' },
+      list: { label: 'List connected tabs', readOnly: true, mcp: 'read' },
+      snapshot: { label: 'Inspect connected tab', readOnly: true, mcp: 'read' },
+      screenshot: { label: 'Screenshot connected tab', readOnly: true, mcp: 'read' },
+      click: { label: 'Click in connected tab', mcp: 'act' },
+      fill: { label: 'Fill in connected tab', mcp: 'act' },
+      scroll: { label: 'Scroll connected tab', mcp: 'act' },
+      navigate: { label: 'Navigate connected tab', mcp: 'act' },
+      submit: { label: 'Submit in connected tab', mcp: 'act' },
     },
   },
   memory: { mcp: 'act' },
@@ -192,10 +199,10 @@ export const TOOL_CATALOG = {
     scope: 'personal',
     deferred: true,
     actions: {
-      list: { readOnly: true, mcp: 'automation' },
-      save: { mcp: 'automation' },
-      run: { mcp: 'automation' },
-      delete: { mcp: 'automation' },
+      list: { label: 'List crons', readOnly: true, mcp: 'automation' },
+      save: { label: 'Save a cron', mcp: 'automation' },
+      run: { label: 'Run a cron', mcp: 'automation' },
+      delete: { label: 'Delete a cron', mcp: 'automation' },
     },
   },
   planning_context: { deferred: true, readOnly: true, mcp: 'read' },
@@ -204,16 +211,19 @@ export const TOOL_CATALOG = {
     scope: 'personal',
     deferred: true,
     actions: {
-      list: { readOnly: true, mcp: 'read' },
-      add: { mcp: 'act' },
-      complete: { mcp: 'act' },
+      list: { label: 'List todos', readOnly: true, mcp: 'read' },
+      add: { label: 'Add a todo', mcp: 'act' },
+      complete: { label: 'Complete a todo', mcp: 'act' },
     },
   },
   calendar: {
     label: 'Calendar',
     scope: 'personal',
     deferred: true,
-    actions: { list: { readOnly: true, mcp: 'read' }, add: { mcp: 'act' } },
+    actions: {
+      list: { label: 'List events', readOnly: true, mcp: 'read' },
+      add: { label: 'Add an event', mcp: 'act' },
+    },
   },
 } as const satisfies Record<string, ToolMetadata>;
 
@@ -286,19 +296,48 @@ export const SAVED_TOOLS = new Map<string, { name: ToolName; action?: string }>(
 
 export const toolActions = (name: string) => objectKeys(toolInfo(name)?.actions ?? {});
 
-export const callInfo = (name: string, action: unknown): ActionMetadata => {
+const actionInfo = (info: ToolMetadata, action: unknown): ActionMetadata => {
+  const own = info.actions && typeof action === 'string' ? ownKey(info.actions, action) : undefined;
+
+  return (own && info.actions?.[own]) || {};
+};
+
+export const callInfo = (
+  name: string,
+  action: unknown,
+): Pick<ActionMetadata, 'readOnly' | 'mcp'> => {
   const info = toolInfo(name);
 
   if (!info?.actions) return { readOnly: info?.readOnly, mcp: info?.mcp };
 
-  const own = typeof action === 'string' ? ownKey(info.actions, action) : undefined;
+  const { readOnly, mcp } = actionInfo(info, action);
 
-  return (own && info.actions[own]) || {};
+  return { readOnly, mcp };
 };
 
 export const currentToolName = (name: string) => SAVED_TOOLS.get(name)?.name ?? name;
 
 export const toolDisplayInfo = (name: string) => toolInfo(currentToolName(name));
+
+const ArgumentsSchema = z.object({ action: z.string() });
+
+export const callAction = (name: string, args: string | undefined) => {
+  const saved = SAVED_TOOLS.get(name)?.action;
+
+  if (saved) return saved;
+
+  try {
+    return ArgumentsSchema.safeParse(JSON.parse(args ?? '')).data?.action;
+  } catch {
+    return undefined;
+  }
+};
+
+export const callLabel = (name: string, args: string | undefined) => {
+  const info = toolDisplayInfo(name);
+
+  return info && (actionInfo(info, callAction(name, args)).label ?? info.label);
+};
 
 export const toolRegistration = <Name extends ToolName>(name: Name) => ({
   name,

@@ -2,6 +2,7 @@ import { expect, it } from 'bun:test';
 
 import type { LiveTool, Message } from '@visor/shared/types';
 
+import { toolPresentation } from '../presentation';
 import {
   batchKinds,
   batchState,
@@ -165,5 +166,11 @@ it('stands calls alone as the phone does, reading a saved name as the action it 
     expect([name, standsAlone(call(name, toolName, { toolPhase: 'call', toolArguments }))]).toEqual(
       [name, alone],
     );
+  }
+});
+
+it('labels a call by its action as the phone does, reading a saved name as its action', () => {
+  for (const { name, toolName, toolArguments, label } of fixtures.labels) {
+    expect([name, toolPresentation(toolName, toolArguments, '').label]).toEqual([name, label]);
   }
 });
