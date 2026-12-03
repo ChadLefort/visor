@@ -77,7 +77,7 @@ const textOf = (result: ToolExecutionResult) =>
 
 describe('tool search', () => {
   it('loads the screen tool for a screen search, without the connected tab', async () => {
-    for (const query of ['screen tools', 'screenshot', 'browser', 'simulator']) {
+    for (const query of ['screen tools', 'screenshot', 'browser', 'simulator', 'navigate']) {
       const loaded = await loadedBy(query);
 
       expect(loaded, query).toContain('screen');

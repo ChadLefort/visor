@@ -82,7 +82,13 @@ export const vaultSection = personalSection(
 const PARAMETERS = obj({
   action: StringEnum(objectKeys(TOOL_CATALOG.screen.actions)),
   screen: opt(screenParameter),
-  url: opt(str({ minLength: 1, maxLength: PANE_ADDRESS_CHARS })),
+  url: opt(
+    str({
+      minLength: 1,
+      maxLength: PANE_ADDRESS_CHARS,
+      description: 'For open and navigate: a web address or a file:// URL.',
+    }),
+  ),
   node: opt(nodeParameter),
   text: opt(str({ maxLength: PANE_TYPE_CHARS })),
   x: pixel('For click on a device: pixels from the left of its latest screenshot.'),
