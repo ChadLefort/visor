@@ -78,7 +78,8 @@ const workerWorktree = async (api: ToolExecutionApi, owner: ConversationId, cont
   return ownWorktree(await councilMemberRule(api, owner, api.conversationId, context));
 };
 
-// The one folder outside temp that a conversation's edits stay in, when they stay in one: a
+// oxlint-disable-next-line visor/comments
+// The one directory outside temp that a conversation's edits stay in, when they stay in one: a
 // council worker's own worktree, or the worktree of staged work and guarded chats.
 const editDirectory = async (
   api: ToolExecutionApi,

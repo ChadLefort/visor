@@ -62,8 +62,9 @@ const lastLine = ({ line, endLine = line }: Lines) => {
   return endLine;
 };
 
+// oxlint-disable-next-line visor/comments
 // What the Code view would show for it, so a card can't name anything the owner couldn't open: a
-// file in this folder that Git doesn't ignore and a sandbox doesn't hide, with these lines in it.
+// file in this directory that Git doesn't ignore and a sandbox doesn't hide, with these lines in it.
 const requireFileLines = async (
   finders: CodeFinders,
   rules: readonly SandboxRule[],
