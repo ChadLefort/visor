@@ -1,6 +1,5 @@
-import { outsidePrompt, readAskedQuestion } from '@visor/shared/agents/ask-question';
+import { askMode, outsidePrompt, readAskedQuestion } from '@visor/shared/agents/ask-question';
 import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
-import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import type { Message } from '@visor/shared/types';
 
 export const lastAssistantText = (messages: readonly Message[]) =>
@@ -20,7 +19,7 @@ const parseQuestion = (value: string | undefined) => {
 
 export const pendingQuestion = (messages: Message[]) => {
   const asked = messages.findLastIndex(
-    (message) => message.toolName === TOOL_NAMES.ask_question && message.toolPhase === 'call',
+    (message) => askMode(message) === 'waiting' && message.toolPhase === 'call',
   );
 
   // A background subagent's report isn't the owner answering.

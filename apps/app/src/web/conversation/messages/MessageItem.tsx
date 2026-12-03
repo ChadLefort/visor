@@ -258,7 +258,7 @@ const ToolMessage = ({ message, liveTool, stages }: ToolMessageProps) => {
   }
 
   const started =
-    message.toolName === TOOL_NAMES.start_chat && message.toolPhase === 'result'
+    message.toolName === TOOL_NAMES.hand_off && message.toolPhase === 'result'
       ? startedChat(toolOutputText(message.text))
       : undefined;
 

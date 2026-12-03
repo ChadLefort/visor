@@ -1,5 +1,5 @@
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import { toolDisplayInfo, toolKind } from '@visor/shared/tools/tool-catalog';
+import { toolInfo, toolKind } from '@visor/shared/tools/tool-catalog';
 import type { ToolKind, ToolMetadata } from '@visor/shared/tools/tool-catalog';
 import type { LiveTool, Message, TicketStage } from '@visor/shared/types';
 import {
@@ -64,7 +64,7 @@ const ToolIcon = ({ name, state }: { name: string; state: ToolState }) => {
 
   if (name.startsWith('mcp__')) return <Plug size={16} aria-hidden="true" />;
 
-  const icon = toolDisplayInfo(name)?.icon;
+  const icon = toolInfo(name)?.icon;
   const Icon = icon ? TOOL_ICONS[icon] : Wrench;
 
   return <Icon size={16} aria-hidden="true" />;
@@ -125,7 +125,7 @@ export const ToolActivity: React.FC<ToolActivityProps> = ({
   earlier,
   stages,
 }) => {
-  const yaml = useSkillYaml(toolDisplayInfo(name)?.role === 'read' && args.includes('SKILL.md'));
+  const yaml = useSkillYaml(toolInfo(name)?.role === 'read' && args.includes('SKILL.md'));
   const [expanded, setExpanded] = useState(false);
   const error = state === 'error';
 

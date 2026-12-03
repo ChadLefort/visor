@@ -65,22 +65,22 @@ const runAgent = (transcript: TranscriptContext, asks?: string) => {
 
   if (
     last?.role === 'toolResult' &&
-    last.toolName === 'stage_report' &&
+    last.toolName === 'stage' &&
     !textOf(last).includes('## Stage:')
   ) {
     return fauxAssistantMessage('Handed back.');
   }
 
-  if (last?.role === 'toolResult' && last.toolName === 'ask_question') {
+  if (last?.role === 'toolResult' && last.toolName === 'ask') {
     return fauxAssistantMessage('Waiting for the answer.');
   }
 
   const asked = transcript.messages.some(
-    (message) => message.role === 'toolResult' && message.toolName === 'ask_question',
+    (message) => message.role === 'toolResult' && message.toolName === 'ask',
   );
 
   if (asks && kickoff.includes(asks) && !asked) {
-    return call('ask_question', {
+    return call('ask', {
       question: 'Which API version?',
       options: [{ label: 'v1' }, { label: 'v2' }],
     });
@@ -89,7 +89,12 @@ const runAgent = (transcript: TranscriptContext, asks?: string) => {
   const stage = currentStage(transcript);
 
   return stage
-    ? call('stage_report', { stage, outcome: 'completed', summary: `Finished ${stage}.` })
+    ? call('stage', {
+        action: 'finish',
+        stage,
+        outcome: 'completed',
+        summary: `Finished ${stage}.`,
+      })
     : fauxAssistantMessage('Done.');
 };
 
@@ -109,17 +114,33 @@ const loopAgent = (transcript: TranscriptContext, stage: string | undefined, loa
   }
 
   const returned = transcript.messages.some(
-    (message) => message.role === 'toolResult' && message.toolName === 'return_to_stage',
+    (message) =>
+      message.role === 'assistant' &&
+      message.content.some(
+        (block) =>
+          block.type === 'toolCall' &&
+          block.name === 'stage' &&
+          block.arguments.action === 'return',
+      ),
   );
 
   if (stage === 'review' && !returned) {
-    return call('return_to_stage', { stage: 'run', reason: 'The API part misses the empty case.' });
+    return call('stage', {
+      action: 'return',
+      stage: 'run',
+      reason: 'The API part misses the empty case.',
+    });
   }
 
   if (stage === 'publish') return fauxAssistantMessage('Stopping before publishing.');
 
   return stage
-    ? call('stage_report', { stage, outcome: 'completed', summary: `Finished ${stage}.` })
+    ? call('stage', {
+        action: 'finish',
+        stage,
+        outcome: 'completed',
+        summary: `Finished ${stage}.`,
+      })
     : undefined;
 };
 
@@ -156,14 +177,14 @@ const orchestratorAgent = (
 
   if (
     last?.role === 'toolResult' &&
-    ((last.toolName !== 'stage_report' && !(loop && last.toolName === 'return_to_stage')) ||
-      lastText.includes('Not recorded'))
+    (last.toolName !== 'stage' || lastText.includes('Not recorded'))
   ) {
     return fauxAssistantMessage('Waiting.');
   }
 
   if (stage === 'research') {
-    return call('stage_report', {
+    return call('stage', {
+      action: 'finish',
       stage,
       outcome: 'completed',
       summary: 'Two parts.',
@@ -197,7 +218,12 @@ const orchestratorAgent = (
   }
 
   if (stage === 'run') {
-    return call('stage_report', { stage, outcome: 'completed', summary: 'Every part is in.' });
+    return call('stage', {
+      action: 'finish',
+      stage,
+      outcome: 'completed',
+      summary: 'Every part is in.',
+    });
   }
 
   return fauxAssistantMessage('Carrying on later.');
@@ -381,7 +407,7 @@ test('a ticket splits, waits for Start, starts one run per line once, and its ru
   await eventually(async () =>
     (await app.conversations.snapshot('PROJ-1')).messages.some(
       (message) =>
-        message.toolName === 'stage_report' &&
+        message.toolName === 'stage' &&
         message.toolPhase === 'result' &&
         message.text.includes('API part'),
     ),

@@ -126,7 +126,7 @@ Single-line fields such as **What needs doing?**, filters, search, and Settings 
 
 Type `@` in the composer, including a chat's first message, to insert chips for linked instances, models, subagents, workflows, councils, or files. Use arrows to browse, Enter or Tab to pick, Shift+Enter for newlines, and Esc to dismiss. Moving the caret onto a chip reveals its raw syntax for editing.
 
-Sent messages keep raw syntax such as `@studio` for an instance, `@studio:2` for a remote chat, `@anthropic/claude-opus-5-5:high` for a model and thinking level, `@agent:7` for an existing subagent, `@workflow:research-only`, `@council:co-review`, and `@src/app.ts`. Visor appends an internal note describing what each mention triggered. Plain-text requests also work via [`start_chat` and `delegate`](/docs/using/agent-tools/#chats-on-other-instances).
+Sent messages keep raw syntax such as `@studio` for an instance, `@studio:2` for a remote chat, `@anthropic/claude-opus-5-5:high` for a model and thinking level, `@agent:7` for an existing subagent, `@workflow:research-only`, `@council:co-review`, and `@src/app.ts`. Visor appends an internal note describing what each mention triggered. Plain-text requests also work via [`hand_off`](/docs/using/agent-tools/#chats-on-other-instances).
 
 #### Models
 
@@ -150,13 +150,13 @@ Example:
 
 Every `@studio` starts a new chat. To continue an existing chat this conversation started on that instance, select it under the instance in the `@` menu or type `@studio:` for mentions like `@studio:2`.
 
-The message appends to that remote chat with its full context, unarchiving it if archived, and any model mention switches that chat's model. The remote chat links back to the parent conversation, and the local agent can also follow up using [`start_chat`'s `chat`](/docs/using/agent-tools/#chats-on-other-instances) parameter.
+The message appends to that remote chat with its full context, unarchiving it if archived, and any model mention switches that chat's model. The remote chat links back to the parent conversation, and the local agent can also follow up using [`hand_off`'s `chat`](/docs/using/agent-tools/#chats-on-other-instances) parameter.
 
 #### Subagents
 
 The `@` menu lists **New subagent**, named definitions from global directories and project `.visor/agents` or `.pi/agents`, with project overriding global, and existing subagents. Projectless chats see global definitions only. See [subagents](/docs/using/subagents/#where-definitions-come-from).
 
-- **Starting a new subagent.** Start a message with `@Reviewer <task>` or `@subagent <task>` to instruct the agent to call `delegate` with `background: true`. Selecting a subagent in the `@` menu offers an optional model override right after it.
+- **Starting a new subagent.** Start a message with `@Reviewer <task>` or `@subagent <task>` to instruct the agent to call `hand_off` with `action: subagent` and `background: true`. Selecting a subagent in the `@` menu offers an optional model override right after it.
 - **Pairing with a model.** A model mention placed directly before or after a subagent with only spaces between overrides the definition's model for that subagent without changing the conversation's model. Words between them break the pairing, except a leading subagent with one model elsewhere in the message like `@Reviewer use @anthropic/claude-opus-5-5:high to review`.
 - **Messaging an existing subagent.** Starting a message with `@agent:7` sends it straight to that running subagent. Finished subagents cannot receive messages. Mentioning an existing subagent elsewhere only references it.
 

@@ -31,7 +31,7 @@ const runsOnHost = (command: string, managed: ReadonlySet<string>) => {
     )
   ) {
     throw new Error(
-      'Run git, gh, jira and managed commands in separate bash calls from container commands.',
+      'Run git, gh, jira and managed commands in separate shell calls from container commands, in code mode too.',
     );
   }
 

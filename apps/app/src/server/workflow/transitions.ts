@@ -31,7 +31,7 @@ import type { StoredItem } from './documents';
 import { pullRequestsOf } from './pulls';
 
 export const ARTIFACT_GUIDANCE =
-  'When something reads better as a page than as a chat message (a research report, a review summary, a comparison, a diagram, a dashboard or anything visual), make it an artifact with `create_artifact`. The owner sees it in the conversation and can open it full screen. Pages have no size limit and can load libraries and data from the web. For a big page, write it to a file and pass its `path`; pictures it names on disk, like screenshots, are embedded. Keep quick answers in chat. Update an artifact by calling `create_artifact` again with its id.';
+  'When something reads better as a page than as a chat message (a research report, a review summary, a comparison, a diagram, a dashboard or anything visual), make it an artifact with `create_artifact`, which the owner can open full screen. Keep quick answers in chat.';
 
 export type ReadWorkflows = () => Promise<WorkflowOf>;
 
@@ -62,7 +62,7 @@ const stageGuidance = (stage: WorkflowStage, workflow: WorkflowConfig) =>
     .join(' ');
 
 const REMOVED_GUIDANCE =
-  'This stage was removed from the workflow, so there is nothing left to do in it. Call `stage_report` with outcome "completed" so the work moves on.';
+  'This stage was removed from the workflow, so there is nothing left to do in it. Call `stage` with action "finish" and outcome "completed" so the work moves on.';
 
 const optionalStages = (workflow: WorkflowConfig, current: Stage) =>
   stageOutline(workflow, current)
@@ -126,7 +126,7 @@ export const stageInstructions = (
     stagePolicyInstructions(stage),
     followsPullRequest(workflow, id) ? pullsNote(pulls) : undefined,
     NARRATION,
-    `When the stage is done, call \`stage_report\` with stage "${id}". If you cannot finish it, call \`stage_report\` with outcome "blocked" and say exactly what you need from the owner. If you need a quick answer, you can also just ask in your reply and wait.`,
+    `When the stage is done, call \`stage\` with action "finish" and stage "${id}". If you cannot finish it, finish it with outcome "blocked" and say exactly what you need from the owner. If you need a quick answer, you can also just ask in your reply and wait.`,
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -137,9 +137,9 @@ const stageLabel = (stage: WorkflowStage) =>
 
 const STAGE_OVERVIEW = {
   coding: (workflow: WorkflowConfig) =>
-    `The work moves through these stages: ${enabledStages(workflow).map(stageLabel).join(', ')}. Each stage ends with a \`stage_report\` call. The owner may pause between stages and talk to you at any point; treat their messages as direction for the current stage.`,
+    `The work moves through these stages: ${enabledStages(workflow).map(stageLabel).join(', ')}. Each stage ends with a \`stage\` finish. The owner may pause between stages and talk to you at any point; treat their messages as direction for the current stage.`,
   general: (workflow: WorkflowConfig) =>
-    `This task has no repository, so it is read-only research, planning or writing, outside every project: no worktree, branch or pull request. Put the finished work in your reply, then call \`stage_report\` for ${firstStage(workflow).id}; that completes the task. The owner may talk to you at any point; treat their messages as direction.`,
+    `This task has no repository, so it is read-only research, planning or writing, outside every project: no worktree, branch or pull request. Put the finished work in your reply, then finish ${firstStage(workflow).id} with \`stage\`; that completes the task. The owner may talk to you at any point; treat their messages as direction.`,
 };
 
 const TICKET_TEXT =
@@ -169,7 +169,7 @@ const workflowChoiceNote = (
 
   const name = choices.find((choice) => choice.id === current)?.name ?? DEFAULT_WORKFLOW_NAME;
 
-  return `This work follows the ${name} workflow. The owner's workflows are ${choices.map((choice) => `${choice.name} (${code(choice.id)})`).join(', ')}. Only when the owner says in plain words to use another one, load \`choose_workflow\` with tool_search and call it with that workflow before your first \`stage_report\`. Once the first stage is reported the workflow can't change.`;
+  return `This work follows the ${name} workflow. The owner's workflows are ${choices.map((choice) => `${choice.name} (${code(choice.id)})`).join(', ')}. Only when the owner says in plain words to use another one, load \`choose_workflow\` with tool_search and call it with that workflow before you first finish a stage. Once the first stage is reported the workflow can't change.`;
 };
 
 type SplitFields = Pick<StoredItem, 'kind' | 'stage' | 'lane' | 'runOf' | 'sandboxed'>;
@@ -192,10 +192,10 @@ const canSplit = (item: Partial<SplitFields>, workflow: WorkflowConfig) => {
 };
 
 const TOOLS_GUIDANCE =
-  'Keep a short checklist with the `checklist` tool; the owner sees it above the conversation. Mark each item completed as soon as it is done, not at the end, and keep the one you are on in_progress. Hand self-contained side work, like a broad code search or an independent review, to a subagent with `delegate`. Pass `background: true` when you have other work meanwhile: it returns at once and the report arrives later as a message. A stage cannot finish until its background subagents report. Your instructions list the global and project agents you can name. The owner can open a subagent and steer it. When finished items and subagents pile up, like between parts of a stack, clear them with `tidy_up`, loaded with tool_search.';
+  'Keep a short checklist with the `checklist` tool; the owner sees it above the conversation. Mark each item completed as soon as it is done, not at the end, and keep the one you are on in_progress. Hand self-contained side work, like a broad code search or an independent review, to a subagent with `hand_off`. Pass `background: true` when you have other work meanwhile: it returns at once and the report arrives later as a message. A stage cannot finish until its background subagents report. Your instructions list the global and project agents you can name. The owner can open a subagent and steer it. When finished items and subagents pile up, like between parts of a stack, clear them with `tidy_up`, loaded with tool_search.';
 
 const SPLIT_NOTE =
-  'When the owner asks for the work to be split into parts that run at the same time, report this stage with `split: true`. The work then goes on through its split stages: you propose the parts, and each runs in a conversation of its own once the owner starts them. When the work clearly comes apart on its own, like a Jira ticket with sub-tasks, ask first: end your turn with `suggest_replies` and a question like "Split this into 3 conversations?", and report `split: true` only once the owner says yes. Otherwise leave `split` out.';
+  'When the owner asks for the work to be split into parts that run at the same time, report this stage with `split: true`. The work then goes on through its split stages: you propose the parts, and each runs in a conversation of its own once the owner starts them. When the work clearly comes apart on its own, like a Jira ticket with sub-tasks, ask first: end your turn with `ask`, `waiting: false` and a question like "Split this into 3 conversations?", and report `split: true` only once the owner says yes. Otherwise leave `split` out.';
 
 export const kickoffPrompt = (
   item: {
@@ -255,7 +255,7 @@ export const runKickoffPrompt = (
   return [
     `You are working on "${item.summary}", one part of ${item.runOf.key}: ${item.runOf.summary}. That conversation split its work into parts that run at the same time, each in a conversation of its own like this one, and brings them together once they hand back.`,
     `### Your part\n\n${item.description.trim()}`,
-    `Your part moves through these stages: ${stages.map(stageLabel).join(', ')}. Each stage ends with a \`stage_report\` call. Reporting the last one hands your work back. ${publishes ? RUN_PUBLISHES : RUN_NEVER_PUBLISHES}`,
+    `Your part moves through these stages: ${stages.map(stageLabel).join(', ')}. Each stage ends with a \`stage\` finish. Finishing the last one hands your work back. ${publishes ? RUN_PUBLISHES : RUN_NEVER_PUBLISHES}`,
     item.carry
       ? `Carry on from the branch \`${item.carry}\`, where an earlier run of this part left its work: call \`prepare_workspace\` with exactly that branch and build on what is there rather than starting over. Commit your work on it before you report your last stage: only what is committed goes back.`
       : item.kind === 'coding'

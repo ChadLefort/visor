@@ -396,12 +396,18 @@ test('a chat that ends asking the owner needs them until they answer, not until 
   const options = [{ label: 'Force push' }, { label: 'Wait' }];
 
   models.faux.setResponses([
-    fauxAssistantMessage([fauxToolCall('ask_question', { question: 'Force push now?', options })], {
+    fauxAssistantMessage([fauxToolCall('ask', { question: 'Force push now?', options })], {
       stopReason: 'toolUse',
     }),
     fauxAssistantMessage('Pushed.'),
     fauxAssistantMessage(
-      [fauxText('Ready.'), fauxToolCall('suggest_replies', { replies: ['Merge it', 'Hold'] })],
+      [
+        fauxText('Ready.'),
+        fauxToolCall('ask', {
+          waiting: false,
+          options: [{ label: 'Merge it' }, { label: 'Hold' }],
+        }),
+      ],
       { stopReason: 'toolUse' },
     ),
     fauxAssistantMessage('Held.'),

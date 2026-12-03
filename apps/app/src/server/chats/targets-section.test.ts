@@ -76,6 +76,6 @@ test("the agent sees each linked instance's reach, this repository and how busy 
 
   expect(asked).toEqual(['/fixture/site']);
   expect(text).toContain(
-    "Linked Visor instances, for start_chat's and run's instance: Tower (online, has this repository, busy); Studio (online, can clone this repository, idle); Attic (online, doesn't have this repository); Laptop (offline).",
+    "Linked Visor instances, for hand_off's and run's instance: Tower (online, has this repository, busy); Studio (online, can clone this repository, idle); Attic (online, doesn't have this repository); Laptop (offline).",
   );
 });

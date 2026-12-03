@@ -47,9 +47,9 @@ it('leaves out what is meant to be seen: questions, reports, images and finished
   expect(
     shape([
       call('a'),
-      call('question', 'ask_question'),
+      call('question', 'ask'),
       call('b'),
-      call('report', 'stage_report'),
+      call('report', 'stage', { toolArguments: '{"action":"finish"}' }),
       call('c'),
       call('shot', 'screen', image),
       call('d'),
@@ -62,9 +62,46 @@ it('leaves out what is meant to be seen: questions, reports, images and finished
   expect(shape([call('a'), call('b', 'create_artifact', { error: true })])).toEqual([['a', 'b']]);
 });
 
+it("shows a started chat on its own, reading the action from the result's call, but batches a subagent", () => {
+  const handOff = (id: string, action: string): Message[] => [
+    call(`${id}-call`, 'hand_off', {
+      toolCallId: id,
+      toolPhase: 'call',
+      toolArguments: JSON.stringify({ action, prompt: 'Look.' }),
+    }),
+    call(`${id}-result`, 'hand_off', { toolCallId: id }),
+  ];
+
+  expect(shape([call('a'), ...handOff('chat', 'chat'), ...handOff('agent', 'subagent')])).toEqual([
+    ['a', 'chat-call'],
+    'chat-result',
+    ['agent-call', 'agent-result'],
+  ]);
+});
+
+it('shows a stage finish and its result on their own, reading the action from the call, but batches a return', () => {
+  const stage = (id: string, action: string): Message[] => [
+    call(`${id}-call`, 'stage', {
+      toolCallId: id,
+      toolPhase: 'call',
+      toolArguments: JSON.stringify({ action, stage: 'implement' }),
+    }),
+    call(`${id}-result`, 'stage', { toolCallId: id }),
+  ];
+
+  expect(shape([call('a'), ...stage('finish', 'finish'), ...stage('back', 'return')])).toEqual([
+    ['a'],
+    'finish-call',
+    'finish-result',
+    ['back-call', 'back-result'],
+  ]);
+});
+
 it('leaves suggested replies out, since they show above the composer, but not a refused call', () => {
-  expect(shape([pi('a'), call('b'), call('offer', 'suggest_replies')])).toEqual(['a', ['b']]);
-  expect(shape([call('b'), call('offer', 'suggest_replies', { error: true })])).toEqual([
+  const offer = { toolArguments: '{"waiting":false}' };
+
+  expect(shape([pi('a'), call('b'), call('offer', 'ask', offer)])).toEqual(['a', ['b']]);
+  expect(shape([call('b'), call('offer', 'ask', { ...offer, error: true })])).toEqual([
     ['b', 'offer'],
   ]);
 });
@@ -166,6 +203,21 @@ it('stands calls alone as the phone does, reading a saved name as the action it 
     expect([name, standsAlone(call(name, toolName, { toolPhase: 'call', toolArguments }))]).toEqual(
       [name, alone],
     );
+  }
+});
+
+it('shows a finished result on its own by its call, as the phone does', () => {
+  for (const { name, toolName, callArguments, error, standsAlone: alone } of fixtures.results) {
+    const messages = [
+      call(`${name}-call`, toolName, {
+        toolCallId: name,
+        toolPhase: 'call',
+        toolArguments: callArguments,
+      }),
+      call(`${name}-result`, toolName, { toolCallId: name, error }),
+    ];
+
+    expect([name, shape(messages).includes(`${name}-result`)]).toEqual([name, alone]);
   }
 });
 

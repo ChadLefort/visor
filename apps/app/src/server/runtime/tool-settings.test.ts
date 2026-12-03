@@ -33,7 +33,7 @@ const tool = (name: string) =>
 
 const extensions = [
   defineExtension({ name: 'one', tools: [tool('read'), tool('bash')] }),
-  defineExtension({ name: 'two', tools: [tool('stage_report'), tool('web_search')] }),
+  defineExtension({ name: 'two', tools: [tool('stage'), tool('web_search')] }),
   defineExtension({ name: 'three', tools: [tool('tool_search')] }),
 ];
 
@@ -46,12 +46,19 @@ const offered = (registry: ReturnType<typeof createRegistry>) =>
 it('leaves turned-off tools out, keeps required ones and brings them back on save', () => {
   const registry = createRegistry();
 
-  installExtensions(registry, extensions, ['bash', 'web_search', 'stage_report', 'tool_search']);
-  expect(offered(registry)).toEqual(['read', 'stage_report', 'tool_search']);
+  installExtensions(registry, extensions, ['bash', 'web_search', 'stage', 'tool_search']);
+  expect(offered(registry)).toEqual(['read', 'stage', 'tool_search']);
 
   installExtensions(registry, extensions, []);
-  expect(offered(registry)).toEqual(['read', 'bash', 'stage_report', 'web_search', 'tool_search']);
+  expect(offered(registry)).toEqual(['read', 'bash', 'stage', 'web_search', 'tool_search']);
   expect(registry.snapshot().installed()).toHaveLength(3);
+});
+
+it('ignores a turned-off tool Visor no longer has', () => {
+  const registry = createRegistry();
+
+  installExtensions(registry, extensions, ['gone_tool']);
+  expect(offered(registry)).toEqual(['read', 'bash', 'stage', 'web_search', 'tool_search']);
 });
 
 it('lists every tool the model calls with whether Visor needs it', () => {
@@ -62,8 +69,8 @@ it('lists every tool the model calls with whether Visor needs it', () => {
 
   expect(toolCatalog([helper])).toEqual([]);
   expect(toolCatalog(extensions)).toContainEqual({
-    name: 'stage_report',
-    description: 'The stage_report tool. More detail.',
+    name: 'stage',
+    description: 'The stage tool. More detail.',
     required: true,
     deferred: false,
     tokens: expect.any(Number),

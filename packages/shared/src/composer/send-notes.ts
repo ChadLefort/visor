@@ -76,7 +76,7 @@ const modelLine = (model: MentionedModel) => {
 
   return noteLine(
     'model',
-    `@${path} is ${model.name} (provider ${model.provider}, model ${model.modelId}${level}). It's for what the owner asks it for, like subagents: pass model "${path}" to delegate.`,
+    `@${path} is ${model.name} (provider ${model.provider}, model ${model.modelId}${level}). It's for what the owner asks it for, like subagents: pass model "${path}" to hand_off.`,
   );
 };
 
@@ -113,7 +113,7 @@ const councilLine = ({ name, outcome }: z.infer<typeof CouncilNoteSchema>) =>
   noteLine('council', COUNCIL_WORDS[outcome](name));
 
 const delegateLine = (
-  { model, ...delegate }: NonNullable<SendNote['delegate']>,
+  { model, agent, assignment }: NonNullable<SendNote['delegate']>,
   models: readonly MentionedModel[],
   pairs: readonly AgentModel[],
 ) => {
@@ -126,7 +126,7 @@ const delegateLine = (
 
   return noteLine(
     'delegate',
-    `The owner asks you to start a NEW subagent. Call delegate with ${JSON.stringify({ ...delegate, background: true, ...(chosen ? { model: chosen } : {}) })}, choosing the role that fits the task. The model override wins over the definition's model. Do not do the assignment yourself. Its report will arrive as a message and it will appear in the Agents panel.`,
+    `The owner asks you to start a NEW subagent. Call hand_off with ${JSON.stringify({ action: 'subagent', ...(agent ? { agent } : {}), prompt: assignment, background: true, ...(chosen ? { model: chosen } : {}) })}, choosing the role that fits the task. The model override wins over the definition's model. Do not do the assignment yourself. Its report will arrive as a message and it will appear in the Agents panel.`,
   );
 };
 
@@ -134,7 +134,7 @@ const pairLine = ({ agent, model }: AgentModel) =>
   agent
     ? noteLine(
         'agent',
-        `@${agent} is named with @${model}: when you delegate to ${agent}, pass model "${model}".`,
+        `@${agent} is named with @${model}: when you hand off to ${agent}, pass model "${model}".`,
       )
     : noteLine(
         'agent',

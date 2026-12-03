@@ -18,7 +18,7 @@ test('a message comes back without the file contents the backend added, naming t
   expect(messageFileContext(`${context.split('\n')[0]}\nnot json`).paths).toEqual([]);
 });
 
-test("start_chat's answer names the chat it started, and the linked instance it's on", () => {
+test("hand_off's chat answer names the chat it started, and the linked instance it's on", () => {
   const here = { key: 'chat-1', summary: 'Fix the "flaky" test' };
   const there = { ...here, instance: { name: 'iMac: home', url: 'https://mac.example.test' } };
 

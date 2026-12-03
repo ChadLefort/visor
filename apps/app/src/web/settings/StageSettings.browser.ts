@@ -258,14 +258,14 @@ test('the prompt is written in the Markdown editor, and Preview shows its code a
   await stageNode(page, 'review').click();
   await selected(page, 'Preview');
   await write(page);
-  await expect(told(page)).toContainText('return_to_stage');
+  await expect(told(page)).toContainText('action `return`');
   expect(await toldScroller(page).evaluate((node) => node.clientHeight)).toBeLessThanOrEqual(600);
   await stageForm(page).evaluate((form) => form.scrollIntoView({ block: 'start' }));
   await settingsScreenshot(page, 'stage-form-desktop');
 
   await stageForm(page).getByRole('tab', { name: 'Preview' }).click();
   await expect(stageForm(page).locator('.markdown-editor-preview code').first()).toHaveText(
-    'return_to_stage',
+    'stage',
   );
   await expect(page.getByRole('region', { name: 'Save workflow' })).toHaveCount(0);
 });
@@ -374,7 +374,7 @@ test("a stage's unsaved instructions show on Preview when it's picked again, and
   await expect(stageForm(page).locator('.markdown-editor-preview')).toContainText('Then stop.');
 
   await write(page);
-  await expect(told(page)).toContainText('return_to_stage');
+  await expect(told(page)).toContainText('action `return`');
   await expect(told(page)).toContainText('Then stop.');
   await expect(page.getByRole('region', { name: 'Save workflow' }).getByRole('status')).toHaveText(
     'Unsaved changes',

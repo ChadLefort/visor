@@ -190,7 +190,7 @@ import {
 } from '@visor/shared/terminal/terminal-chat';
 import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/terminal/terminals';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
-import { SAVED_TOOLS, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
+import { TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
 import { TICKET_KINDS, WorkspaceRuntimeSchema } from '@visor/shared/types';
 import {
@@ -255,7 +255,9 @@ const SHOWN = new Set([
   'standalone',
   'standaloneActions',
   'hidden',
+  'hiddenUnless',
   'attachment',
+  'attachmentActions',
 ]);
 
 const jiraInterval = () => {
@@ -523,7 +525,6 @@ export const iosContract = () =>
   `${JSON.stringify(
     {
       tools: tools(),
-      renamed: Object.fromEntries(SAVED_TOOLS),
       mascot: mascot(),
       providerMarks: PROVIDER_MARKS.map(({ pattern, name }) => ({ pattern, name })),
       media: MEDIA_EXTENSIONS,

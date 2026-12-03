@@ -104,7 +104,7 @@ const openTools = async () => {
   return { ...page, settings, tree, shown, row, choose, detail };
 };
 
-const ALL = 'bash,read,stage_report,memory,screen,cron';
+const ALL = 'bash,read,stage,memory,screen,cron';
 
 it('the menu narrows by on or off and by where tools apply, with the search', async () => {
   const { user, shown, choose, getByRole, findAllByRole, element } = await openTools();
@@ -133,7 +133,7 @@ it('the menu narrows by on or off and by where tools apply, with the search', as
   expect(getByRole('button', { name: 'Show tools: On, general chats' })).toBeTruthy();
 
   await choose('General chats');
-  await shown('read,stage_report,memory,cron');
+  await shown('read,stage,memory,cron');
 
   act(() => element('[aria-label="Filter tools"]').focus());
   await user.keyboard('screen');
@@ -173,11 +173,11 @@ it('picking a row opens its detail, and picking it again, Escape or Close shut i
   await user.click(row('read').querySelector('.capability-row-name') as Element);
   await waitFor(() => expect(detail()).toBeNull());
 
-  await user.click(row('stage_report').querySelector('.capability-row-name') as Element);
+  await user.click(row('stage').querySelector('.capability-row-name') as Element);
   await waitFor(() => expect(detail()?.textContent).toContain('Always on: Visor needs it.'));
   await user.click(getByRole('button', { name: 'Close' }));
   await waitFor(() => expect(detail()).toBeNull());
-  expect(document.activeElement).toBe(row('stage_report'));
+  expect(document.activeElement).toBe(row('stage'));
 
   await user.click(row('memory').querySelector('.capability-row-name') as Element);
   await waitFor(() => expect(detail()?.textContent).toContain('Every chat'));
@@ -206,7 +206,7 @@ it('a group folds from its head, and a search opens it again', async () => {
 
   await shown(ALL);
   await user.click(element('[aria-label^="Loaded on demand"] .capability-group-name'));
-  await shown('bash,read,stage_report,memory');
+  await shown('bash,read,stage,memory');
   expect(element('[aria-label^="Loaded on demand"]').getAttribute('aria-expanded')).toBe('false');
 
   act(() => element('[aria-label="Filter tools"]').focus());

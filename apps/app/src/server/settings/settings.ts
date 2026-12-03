@@ -7,7 +7,6 @@ import { isLoopbackHost } from '@visor/shared/network';
 import { RequestError } from '@visor/shared/responses';
 import { settingsDefaults, SettingsValuesSchema } from '@visor/shared/settings/settings';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import { currentToolName } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
 
 import { homeDirectory } from '~/server/runtime/home';
@@ -64,9 +63,6 @@ export const parseSettings = (input: unknown): SettingsValues => {
     ...values,
     skillsRoot: resolve(values.skillsRoot),
     agentsRoot: resolve(values.agentsRoot),
-    ...(values.disabledTools
-      ? { disabledTools: [...new Set(values.disabledTools.map(currentToolName))] }
-      : {}),
   };
 };
 

@@ -119,6 +119,7 @@ const scriptModel = (results: string[], woken: string[], requests: ModelRequest[
 
       // A cron's prompt comes with notes around it, so the request can stand on a line of its own.
       const handTo = /^Hand it to (\S+)$/m.exec(said(last))?.[1];
+      const rerunTo = /^Hand it to (\S+) once$/.exec(said(last))?.[1];
       const checkOn = /^Check on (\S+)$/.exec(said(last))?.[1];
       const wake = WAKE.exec(said(last))?.[1];
 
@@ -140,9 +141,23 @@ const scriptModel = (results: string[], woken: string[], requests: ModelRequest[
             });
       }
 
+      if (rerunTo) {
+        // oxlint-disable-next-line visor/comments
+        // The same call id each time, as a rerun of the one call after a restart has.
+        return fauxAssistantMessage(
+          fauxToolCall(
+            'hand_off',
+            { action: 'chat', prompt: BRIEF, instance: rerunTo },
+            { id: 'call-hand-off' },
+          ),
+          { stopReason: 'toolUse' },
+        );
+      }
+
       if (handTo) {
         return fauxAssistantMessage(
-          fauxToolCall('start_chat', {
+          fauxToolCall('hand_off', {
+            action: 'chat',
             prompt: BRIEF,
             instance: handTo,
             model: 'fixture/fixture:high',
@@ -153,7 +168,7 @@ const scriptModel = (results: string[], woken: string[], requests: ModelRequest[
 
       if (checkOn) {
         return fauxAssistantMessage(
-          fauxToolCall('start_chat', { prompt: 'How is it going?', chat: checkOn }),
+          fauxToolCall('hand_off', { action: 'chat', prompt: 'How is it going?', chat: checkOn }),
           { stopReason: 'toolUse' },
         );
       }
@@ -161,9 +176,12 @@ const scriptModel = (results: string[], woken: string[], requests: ModelRequest[
       if (said(last) === 'And the views?') return fauxAssistantMessage('Views are fine.');
 
       if (said(last) === 'Split it off') {
-        return fauxAssistantMessage(fauxToolCall('start_chat', { prompt: 'Look at the logs.' }), {
-          stopReason: 'toolUse',
-        });
+        return fauxAssistantMessage(
+          fauxToolCall('hand_off', { action: 'chat', prompt: 'Look at the logs.' }),
+          {
+            stopReason: 'toolUse',
+          },
+        );
       }
 
       return fauxAssistantMessage(
@@ -576,7 +594,7 @@ test('the agent speaks once a report is in when the owner asked it to act on the
   ]);
 });
 
-test('start_chat hands work to a linked instance by name, with the mentioned model', async () => {
+test('hand_off hands a chat to a linked instance by name, with the mentioned model', async () => {
   const { app, owner, sent, results } = await fixture((url) =>
     url === `${MAC}${LINK_CHAT_PATH}` ? { key: 'chat-remote', summary: BRIEF } : undefined,
   );
@@ -592,6 +610,7 @@ test('start_chat hands work to a linked instance by name, with the mentioned mod
   const asked = sent.find((item) => item.url === `${MAC}${LINK_CHAT_PATH}`);
 
   expect(asked?.body).toEqual({
+    idempotencyKey: expect.stringMatching(/^chat-/),
     prompt: BRIEF,
     model: { provider: 'fixture', modelId: 'fixture', thinkingLevel: 'high' },
     origin: { key: chat.key, summary: 'Hand it to mac', path: `/chat/${chat.key}` },
@@ -603,6 +622,29 @@ test('start_chat hands work to a linked instance by name, with the mentioned mod
   await settleChat(app, chat.key);
 
   expect(results[1]).toContain("nowhere isn't a linked instance.");
+});
+
+test('two hand-offs to a linked instance with the same provider call id ask with their own keys', async () => {
+  const { app, owner, sent } = await fixture((url) =>
+    url === `${MAC}${LINK_CHAT_PATH}` ? { key: 'chat-remote', summary: BRIEF } : undefined,
+  );
+
+  const chat = await app.chats.createChat(
+    { content: 'Hand it to mac once', mode: 'folder' },
+    owner,
+  );
+
+  await settleChat(app, chat.key);
+  await app.conversations.message(chat.key, 'Hand it to mac once', 'followUp', 'request-again');
+  await settleChat(app, chat.key);
+
+  const keys = sent
+    .filter((item) => item.url === `${MAC}${LINK_CHAT_PATH}`)
+    .map(({ body }) => (body as { idempotencyKey?: string }).idempotencyKey);
+
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toMatch(/^chat-/);
+  expect(keys[1]).not.toBe(keys[0]);
 });
 
 const offersNothingToAdd = (request: ModelRequest | undefined) =>
@@ -628,7 +670,7 @@ test('nothing_to_add is offered from the first hand-off on, and the report that 
   await settleChat(app, chat.key);
   expect(requests.length).toBeGreaterThan(0);
   expect(requests.some(offersNothingToAdd)).toBe(false);
-  expect(requests.every((item) => item.tools.has(TOOL_NAMES.start_chat))).toBe(true);
+  expect(requests.every((item) => item.tools.has(TOOL_NAMES.hand_off))).toBe(true);
 
   const before = requests.length;
 
@@ -681,7 +723,7 @@ test('a conversation handed off before nothing_to_add was held back gets it as t
 const HAND_OFF_PARAMETERS = new Set(['instance', 'chat']);
 
 const aboutInstances = ({ tools, prompt }: ModelRequest) => {
-  const startChat = tools.get(TOOL_NAMES.start_chat);
+  const startChat = tools.get(TOOL_NAMES.hand_off);
 
   return {
     parameters: parametersOf(startChat).filter((name) => HAND_OFF_PARAMETERS.has(name)),
@@ -705,7 +747,7 @@ test('a linked instance offers the hand-off with no mention, and still starts ch
   if (!first) throw new Error('The chat made no request.');
 
   expect(aboutInstances(first)).toEqual(LINKED);
-  expect(first.prompt).toContain("Linked Visor instances, for start_chat's and run's instance");
+  expect(first.prompt).toContain("Linked Visor instances, for hand_off's and run's instance");
   expect(results[0]).toStartWith('Started the chat');
   expect(results[0]).not.toContain('on Mac');
 });
@@ -760,12 +802,12 @@ test('unlinking takes the hand-off away once, refuses one asked for anyway, and 
   expect(after.map(aboutInstances)).toEqual(after.map(() => UNLINKED));
   // The same declaration every turn since, so the provider's cached prompt changed once.
   expect(
-    new Set(after.map(({ tools }) => JSON.stringify(tools.get(TOOL_NAMES.start_chat)))).size,
+    new Set(after.map(({ tools }) => JSON.stringify(tools.get(TOOL_NAMES.hand_off)))).size,
   ).toBe(1);
   expect(results[1]).toContain("This instance isn't linked to another one now");
 
   const drawn = (await app.conversations.snapshot(chat.key)).messages.flatMap((message) =>
-    message.toolName === TOOL_NAMES.start_chat && message.toolPhase === 'result'
+    message.toolName === TOOL_NAMES.hand_off && message.toolPhase === 'result'
       ? (startedChat(toolOutputText(message.text)) ?? [])
       : [],
   );
@@ -1099,7 +1141,7 @@ test('a linked report says what the chat waits on the owner for there, and nothi
         id: 'ask',
         role: 'assistant',
         text: '',
-        toolName: TOOL_NAMES.ask_question,
+        toolName: 'ask',
         toolPhase: 'call',
         toolArguments: JSON.stringify({ question: 'Which branch?', options: [] }),
       },
@@ -1411,7 +1453,7 @@ test("a report that a chat on another instance waits on the owner makes the aski
   expect((await asking())?.remoteWaiting).toBeUndefined();
 });
 
-test('start_chat carries on a chat this conversation started on another instance, by its key', async () => {
+test('hand_off carries on a chat this conversation started on another instance, by its key', async () => {
   const { app, owner, sent, results } = await fixture((url, body) =>
     url === `${MAC}${LINK_CHAT_PATH}`
       ? { key: (body as { continue?: string }).continue ?? 'chat-remote', summary: BRIEF }

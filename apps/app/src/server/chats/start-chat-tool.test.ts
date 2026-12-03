@@ -65,7 +65,9 @@ const openApp = async () => {
       if (first.startsWith(BRIEF)) {
         if (results.length === 0) return call('bash', { command: 'gh pr merge 12' });
 
-        if (results.length === 1) return call('start_chat', { prompt: 'And another.' });
+        if (results.length === 1) {
+          return call('hand_off', { action: 'chat', prompt: 'And another.' });
+        }
 
         if (results.length === 2) return call('write', { path: 'notes.txt', content: 'Too soon.' });
 
@@ -73,7 +75,7 @@ const openApp = async () => {
       }
 
       return said(last).includes('Split it off.')
-        ? call('start_chat', { prompt: BRIEF })
+        ? call('hand_off', { action: 'chat', prompt: BRIEF })
         : fauxAssistantMessage('Waiting.');
     }),
   );
@@ -247,9 +249,13 @@ test('a conversation on an instance linked to no other hears nothing about insta
 
   if (!request) throw new Error('The chat made no request.');
 
-  expect(parametersOf(request.tools.get(TOOL_NAMES.start_chat)).sort()).toEqual([
+  expect(parametersOf(request.tools.get(TOOL_NAMES.hand_off)).sort()).toEqual([
+    'action',
+    'agent',
+    'background',
     'model',
     'prompt',
+    'role',
     'workspace',
   ]);
   expect(request.tools.has(TOOL_NAMES.nothing_to_add)).toBe(false);

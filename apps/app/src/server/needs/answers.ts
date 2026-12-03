@@ -1,6 +1,5 @@
-import { outsidePrompt, readAskedQuestion } from '@visor/shared/agents/ask-question';
+import { askMode, outsidePrompt, readAskedQuestion } from '@visor/shared/agents/ask-question';
 import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
-import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import type { Message, Ticket } from '@visor/shared/types';
 import { MAX_PARSE_LENGTH } from '@visor/shared/wire';
 
@@ -22,18 +21,20 @@ const questionOptions = (input: unknown) => {
     : [];
 };
 
-export const offeredAnswers = (messages: readonly Message[]): string[] => {
-  const message = messages.findLast(
-    (item) =>
-      item.role === 'user' ||
-      ((item.toolName === TOOL_NAMES.ask_question ||
-        item.toolName === TOOL_NAMES.suggest_replies) &&
-        !item.error),
+const refused = (messages: readonly Message[], call: Message) =>
+  Boolean(call.error) ||
+  messages.some(
+    (item) => item.toolPhase === 'result' && item.toolCallId === call.toolCallId && item.error,
   );
 
-  if (message?.role !== 'tool') return [];
+export const offeredAnswers = (messages: readonly Message[]): string[] => {
+  const message = messages.findLast(
+    (item) => item.role === 'user' || (askMode(item) && item.toolPhase !== 'result'),
+  );
 
-  return message.toolName === TOOL_NAMES.ask_question
+  if (message?.role !== 'tool' || refused(messages, message)) return [];
+
+  return askMode(message) === 'waiting'
     ? questionOptions(parse(message.toolArguments ?? ''))
     : (suggestedReplies(messages)?.replies ?? []);
 };

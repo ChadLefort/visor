@@ -96,7 +96,7 @@ const open = async (responses: FauxResponseStep[], runCommand: RunCommand) => {
 
 const askToComment = () =>
   fauxAssistantMessage(
-    [fauxToolCall('ask_question', { question: 'Post this comment on PROJ-1?', command: COMMENT })],
+    [fauxToolCall('ask', { question: 'Post this comment on PROJ-1?', command: COMMENT })],
     { stopReason: 'toolUse' },
   );
 
@@ -140,8 +140,8 @@ test('a plain question asked after a command leaves nothing for its Allow to run
     [
       fauxAssistantMessage(
         [
-          fauxToolCall('ask_question', { question: 'Post it?', command: COMMENT }),
-          fauxToolCall('ask_question', {
+          fauxToolCall('ask', { question: 'Post it?', command: COMMENT }),
+          fauxToolCall('ask', {
             question: 'Ready?',
             options: [{ label: 'Allow' }, { label: 'Not yet' }],
           }),
@@ -171,8 +171,8 @@ test("an Allow picked from replies the agent offered after asking doesn't run th
     [
       fauxAssistantMessage(
         [
-          fauxToolCall('ask_question', { question: 'Post it?', command: COMMENT }),
-          fauxToolCall('suggest_replies', { replies: ['Allow', 'Wait'] }),
+          fauxToolCall('ask', { question: 'Post it?', command: COMMENT }),
+          fauxToolCall('ask', { waiting: false, options: [{ label: 'Allow' }, { label: 'Wait' }] }),
         ],
         { stopReason: 'toolUse' },
       ),

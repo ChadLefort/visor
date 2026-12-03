@@ -185,7 +185,11 @@ test("a subagent gets the project's instructions too, working in the same direct
 
   const answers = [
     fauxAssistantMessage(
-      fauxToolCall('delegate', { role: 'investigator', assignment: 'Look around.' }),
+      fauxToolCall('hand_off', {
+        action: 'subagent',
+        role: 'investigator',
+        prompt: 'Look around.',
+      }),
       { stopReason: 'toolUse' },
     ),
     fauxAssistantMessage('Nothing to report.'),

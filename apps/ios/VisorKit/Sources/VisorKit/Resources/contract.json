@@ -32,24 +32,26 @@
     "grep": {
       "kind": "file"
     },
-    "stage_report": {
+    "stage": {
       "label": "Stage report",
       "icon": "flag",
-      "standalone": true
+      "standaloneActions": [
+        "finish"
+      ],
+      "actionLabels": {
+        "return": "Return to stage"
+      }
     },
-    "return_to_stage": {},
     "link": {},
     "comment": {},
     "antigravity": {
       "hidden": true
     },
-    "ask_question": {
+    "ask": {
       "label": "Ask a question",
       "icon": "question",
-      "standalone": true
-    },
-    "suggest_replies": {
-      "hidden": true
+      "standalone": true,
+      "hiddenUnless": "waiting"
     },
     "nothing_to_add": {
       "hidden": true
@@ -60,9 +62,6 @@
     },
     "tidy_up": {
       "label": "Tidy up"
-    },
-    "list_services": {
-      "label": "List services"
     },
     "prepare_workspace": {
       "label": "Prepare worktree",
@@ -97,13 +96,16 @@
       "label": "Choose workflow",
       "icon": "flag"
     },
-    "delegate": {
+    "hand_off": {
       "label": "Delegate to agent",
       "icon": "agent",
-      "batch": "agent"
-    },
-    "start_chat": {
-      "attachment": true
+      "batch": "agent",
+      "attachmentActions": [
+        "chat"
+      ],
+      "actionLabels": {
+        "chat": "Start a chat"
+      }
     },
     "create_artifact": {
       "attachment": true
@@ -208,225 +210,6 @@
         "list": "List events",
         "add": "Add an event"
       }
-    }
-  },
-  "renamed": {
-    "read_file": {
-      "name": "read"
-    },
-    "write_file": {
-      "name": "write"
-    },
-    "edit_file": {
-      "name": "edit"
-    },
-    "run_command": {
-      "name": "bash"
-    },
-    "terminal": {
-      "name": "bash"
-    },
-    "git": {
-      "name": "bash"
-    },
-    "todo": {
-      "name": "checklist"
-    },
-    "todo_list": {
-      "name": "todos",
-      "action": "list"
-    },
-    "todo_add": {
-      "name": "todos",
-      "action": "add"
-    },
-    "todo_complete": {
-      "name": "todos",
-      "action": "complete"
-    },
-    "calendar_list": {
-      "name": "calendar",
-      "action": "list"
-    },
-    "calendar_add": {
-      "name": "calendar",
-      "action": "add"
-    },
-    "cron_list": {
-      "name": "cron",
-      "action": "list"
-    },
-    "cron_save": {
-      "name": "cron",
-      "action": "save"
-    },
-    "cron_run": {
-      "name": "cron",
-      "action": "run"
-    },
-    "cron_delete": {
-      "name": "cron",
-      "action": "delete"
-    },
-    "connected_tab_list": {
-      "name": "connected_tab",
-      "action": "list"
-    },
-    "connected_tab_snapshot": {
-      "name": "connected_tab",
-      "action": "snapshot"
-    },
-    "connected_tab_screenshot": {
-      "name": "connected_tab",
-      "action": "screenshot"
-    },
-    "connected_tab_click": {
-      "name": "connected_tab",
-      "action": "click"
-    },
-    "connected_tab_fill": {
-      "name": "connected_tab",
-      "action": "fill"
-    },
-    "connected_tab_scroll": {
-      "name": "connected_tab",
-      "action": "scroll"
-    },
-    "connected_tab_navigate": {
-      "name": "connected_tab",
-      "action": "navigate"
-    },
-    "connected_tab_submit": {
-      "name": "connected_tab",
-      "action": "submit"
-    },
-    "chrome_pages": {
-      "name": "screen",
-      "action": "list"
-    },
-    "chrome_snapshot": {
-      "name": "screen",
-      "action": "snapshot"
-    },
-    "chrome_screenshot": {
-      "name": "screen",
-      "action": "screenshot"
-    },
-    "chrome_open": {
-      "name": "screen",
-      "action": "open"
-    },
-    "chrome_navigate": {
-      "name": "screen",
-      "action": "navigate"
-    },
-    "chrome_click": {
-      "name": "screen",
-      "action": "click"
-    },
-    "chrome_fill": {
-      "name": "screen",
-      "action": "type"
-    },
-    "chrome_fill_credential": {
-      "name": "screen",
-      "action": "fill_credential"
-    },
-    "screen_list": {
-      "name": "screen",
-      "action": "list"
-    },
-    "screen_snapshot": {
-      "name": "screen",
-      "action": "snapshot"
-    },
-    "screen_screenshot": {
-      "name": "screen",
-      "action": "screenshot"
-    },
-    "screen_open": {
-      "name": "screen",
-      "action": "open"
-    },
-    "screen_navigate": {
-      "name": "screen",
-      "action": "navigate"
-    },
-    "screen_click": {
-      "name": "screen",
-      "action": "click"
-    },
-    "screen_type": {
-      "name": "screen",
-      "action": "type"
-    },
-    "screen_swipe": {
-      "name": "screen",
-      "action": "swipe"
-    },
-    "screen_press": {
-      "name": "screen",
-      "action": "press"
-    },
-    "screen_boot": {
-      "name": "screen",
-      "action": "boot"
-    },
-    "screen_fill_credential": {
-      "name": "screen",
-      "action": "fill_credential"
-    },
-    "chrome_fill_login": {
-      "name": "vault",
-      "action": "fill_login"
-    },
-    "vault_logins": {
-      "name": "vault",
-      "action": "logins"
-    },
-    "screen_fill_login": {
-      "name": "vault",
-      "action": "fill_login"
-    },
-    "vault_save_login": {
-      "name": "vault",
-      "action": "save_login"
-    },
-    "propose_split": {
-      "name": "run",
-      "action": "start"
-    },
-    "message_run": {
-      "name": "run",
-      "action": "message"
-    },
-    "carry_on_run": {
-      "name": "run",
-      "action": "continue"
-    },
-    "move_run": {
-      "name": "run",
-      "action": "move"
-    },
-    "stop_run": {
-      "name": "run",
-      "action": "stop"
-    },
-    "propose_council": {
-      "name": "council",
-      "action": "propose"
-    },
-    "start_council": {
-      "name": "council",
-      "action": "start"
-    },
-    "council_status": {
-      "name": "council",
-      "action": "status"
-    },
-    "stop_council": {
-      "name": "council",
-      "action": "stop"
     }
   },
   "mascot": [

@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import {
@@ -18,6 +16,7 @@ import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import type { LinkedWaiting, Ticket } from '@visor/shared/types';
 
+import { chatKeyFor } from '~/server/chats/chat-key';
 import type { IdleChatWait } from '~/server/chats/read-turn';
 import { turnFinished } from '~/server/chats/turn';
 import type { ChatTurn } from '~/server/chats/turn';
@@ -207,21 +206,10 @@ type LinkedChatsOptions = {
   remote: Pick<RemoteChats, 'record' | 'note'>;
 };
 
-// Keep the existing chat UUID shape while deriving one identity for each remote hand-off.
-const handOffKey = (caller: LinkMember, request: LinkedChatRequest) => {
-  if (!request.idempotencyKey) return undefined;
-
-  const hash = createHash('sha256')
-    .update(JSON.stringify([caller.url, request.origin.key, request.idempotencyKey]))
-    .digest();
-
-  hash[6] = (hash.readUInt8(6) & 0x0f) | 0x40;
-  hash[8] = (hash.readUInt8(8) & 0x3f) | 0x80;
-
-  const id = hash.subarray(0, 16).toString('hex');
-
-  return `chat-${id.slice(0, 8)}-${id.slice(8, 12)}-${id.slice(12, 16)}-${id.slice(16, 20)}-${id.slice(20)}`;
-};
+const handOffKey = (caller: LinkMember, request: LinkedChatRequest) =>
+  request.idempotencyKey
+    ? chatKeyFor([caller.url, request.origin.key, request.idempotencyKey])
+    : undefined;
 
 const briefFrom = (caller: LinkMember, { origin }: LinkedChatRequest) =>
   `${caller.name} handed you this from "${origin.summary}" (${caller.url}${origin.path}). Your last answer is shown there to the owner as it is, under this instance's name, so answer the request itself. Don't add a summary of it or a note to that conversation.`;

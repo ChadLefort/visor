@@ -187,9 +187,18 @@ private struct BatchCases: Decodable {
     let label: String
   }
 
+  struct Finished: Decodable {
+    let name: String
+    let toolName: String
+    let callArguments: String
+    let error: Bool
+    let standsAlone: Bool
+  }
+
   let summaries: [Summary]
   let standsAlone: [Alone]
   let labels: [Labeled]
+  let results: [Finished]
 }
 
 private let batchCases = "apps/app/src/web/conversation/tools/tool-batches.fixtures.json"
@@ -221,6 +230,25 @@ private let batchCases = "apps/app/src/web/conversation/tools/tool-batches.fixtu
       toolArguments: item.toolArguments)
 
     #expect(Timeline.standsAlone(message) == item.standsAlone, "\(item.name)")
+  }
+}
+
+@Test func standsResultsAloneByTheirCallLikeTypeScript() throws {
+  let cases = try sharedFixture(batchCases, as: BatchCases.self).results
+
+  try #require(!cases.isEmpty)
+
+  for item in cases {
+    let call = Message(
+      id: "\(item.name)-call", role: .tool, text: "", toolName: item.toolName, toolCallId: item.name,
+      toolPhase: "call", toolArguments: item.callArguments)
+    let result = Message(
+      id: "\(item.name)-result", role: .tool, text: "", toolName: item.toolName, toolCallId: item.name,
+      toolPhase: "result", error: item.error)
+    let items = Timeline.items([call, result], tools: [])
+
+    #expect(items.count == 1, "\(item.name)")
+    #expect(items.first.map { if case .tool = $0 { true } else { false } } == item.standsAlone, "\(item.name)")
   }
 }
 

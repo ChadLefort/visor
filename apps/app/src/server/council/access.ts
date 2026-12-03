@@ -44,7 +44,7 @@ const WRITING_TOOLS = ['edit', 'write'];
  * No member starts agents or chats: one it started wouldn't be a member, so it would escape what
  * its council lets it change.
  */
-const STARTING_TOOLS = ['delegate', 'start_chat', 'cron'];
+const STARTING_TOOLS = ['hand_off', 'cron'];
 
 export const withheldTools = (rule: MemberRule) =>
   rule && 'block' in rule ? [...WRITING_TOOLS, ...STARTING_TOOLS] : STARTING_TOOLS;

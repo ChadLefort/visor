@@ -151,8 +151,8 @@ it('formats SDK arrays, nested outcomes, ticket ADF, errors and malformed live o
   );
 
   const report = toolPresentation(
-    'stage_report',
-    '{"outcome":"blocked","summary":"Tests failed","stage":"validate"}',
+    'stage',
+    '{"action":"finish","outcome":"blocked","summary":"Tests failed","stage":"validate"}',
     '',
   );
 
@@ -164,8 +164,8 @@ it('formats SDK arrays, nested outcomes, ticket ADF, errors and malformed live o
 
   const named = (args: object) =>
     toolPresentation(
-      'return_to_stage',
-      JSON.stringify(args),
+      'stage',
+      JSON.stringify({ action: 'return', ...args }),
       '',
       false,
       undefined,
@@ -346,7 +346,7 @@ it('keeps the last question open until the owner replies', () => {
     role: 'tool',
     text: 'Asked the owner.',
     toolCallId: 'call-1',
-    toolName: 'ask_question',
+    toolName: 'ask',
     toolPhase: 'result',
     toolArguments: JSON.stringify({
       question: 'Which database?',
@@ -384,7 +384,8 @@ it("says so under the owner's message when a finished or stopped turn wrote noth
     id: 'offer',
     role: 'tool',
     text: 'Shown under your answer.',
-    toolName: 'suggest_replies',
+    toolName: 'ask',
+    toolArguments: '{"waiting":false}',
   };
 
   const notices = (activity: Message[], settled = true) =>
@@ -396,13 +397,13 @@ it("says so under the owner's message when a finished or stopped turn wrote noth
 
   expect(notices([asked])).toEqual(unanswered);
   expect(notices([answer, asked, shell, offer])).toEqual(unanswered);
-  expect(notices([asked, { ...shell, toolName: 'ask_question', error: true }])).toEqual(unanswered);
+  expect(notices([asked, { ...shell, toolName: 'ask', error: true }])).toEqual(unanswered);
   expect(
     notices([asked, { id: 'thought', role: 'assistant', text: '', thinking: 'Maybe.' }]),
   ).toEqual(unanswered);
 
   expect(notices([asked, shell, answer, offer])).toEqual([]);
-  expect(notices([asked, { ...shell, toolName: 'ask_question' }])).toEqual([]);
+  expect(notices([asked, { ...shell, toolName: 'ask' }])).toEqual([]);
 
   const run = (action: string) => ({
     ...shell,
@@ -413,12 +414,6 @@ it("says so under the owner's message when a finished or stopped turn wrote noth
   expect(notices([asked, run('start')])).toEqual([]);
   expect(notices([asked, { ...run('start'), error: true }])).toEqual(unanswered);
   expect(notices([asked, run('message')])).toEqual(unanswered);
-  expect(notices([asked, { ...shell, toolName: 'propose_split', toolArguments: '{}' }])).toEqual(
-    [],
-  );
-  expect(notices([asked, { ...shell, toolName: 'message_run', toolArguments: '{}' }])).toEqual(
-    unanswered,
-  );
   expect(notices([asked, shell], false)).toEqual([]);
   expect(notices([{ ...asked, source: 'workflow' }, shell])).toEqual([]);
 });
@@ -511,15 +506,12 @@ it("moves a voice note made before Visor's reply under that reply too", () => {
 
 const TOOL_PRESENTATIONS = [
   ['read', 'Read', 'file', 'Read a file'],
-  ['todo', 'Update checklist', 'other', 'Used a tool'],
-  ['screen_fill_credential', 'Fill a credential', 'web', 'Used the browser'],
-  ['chrome_fill_credential', 'Fill a credential', 'web', 'Used the browser'],
-  ['connected_tab_click', 'Click in connected tab', 'other', 'Used a tool'],
+  ['checklist', 'Update checklist', 'other', 'Used a tool'],
   ['mcp__my_server__some_tool', 'my_server', 'mcp', 'Used my_server'],
   ['unknown_tool', 'unknown tool', 'other', 'Used a tool'],
 ] as const;
 
-it('keeps registered tools, historical checklist calls and external tools readable', () => {
+it('keeps registered, external and unknown tools readable', () => {
   for (const [name, label, kind, summary] of TOOL_PRESENTATIONS) {
     expect(toolPresentation(name, '{}', '').label).toBe(label);
     expect(toolKind(name)).toBe(kind);

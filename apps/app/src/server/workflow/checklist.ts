@@ -61,7 +61,7 @@ export const openTodosReminder = async (
 
   todos.reminded = round;
 
-  return `Not recorded yet. Your checklist still shows ${open.map((todo) => `"${todo.subject}"`).join(', ')} as not done. Update it with \`checklist\`: mark what you finished completed and leave later work pending, then call stage_report again.`;
+  return `Not recorded yet. Your checklist still shows ${open.map((todo) => `"${todo.subject}"`).join(', ')} as not done. Update it with \`checklist\`: mark what you finished completed and leave later work pending, then finish the stage again.`;
 };
 
 export const checklistTool = defineTool({

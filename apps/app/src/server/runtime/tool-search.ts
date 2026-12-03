@@ -4,6 +4,9 @@ import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
 import { offeredByVisor, TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
 
+import { isPersonalConversation } from '~/server/chats/capabilities';
+import { fitsConversation } from '~/server/chats/scope';
+
 const SearchDetailsSchema = z.object({ loaded: z.array(z.unknown()) });
 
 // Visor's own deferred tools wait for the moment they apply, so a search never brings one early.
@@ -17,7 +20,9 @@ const notFound = (offered: readonly string[]) =>
   [
     'No matching tools found.',
     ...(offered.includes(TOOL_NAMES.bash)
-      ? ['Jira and GitHub have no tools here: run the `jira` and `gh` commands with bash.']
+      ? [
+          `Jira and GitHub have no tools here: run the \`jira\` and \`gh\` commands with bash${offered.includes(TOOL_NAMES.codemode) ? ', or a codemode script when several are needed' : ''}.`,
+        ]
       : []),
     ...(offered.includes(TOOL_NAMES.prepare_workspace)
       ? [
@@ -49,7 +54,10 @@ export const toolSearchTool = defineTool({
     const ranked = await search.execute(args, api, context);
     const agent = await api.agent(context);
 
-    const loaded = matchesOf(ranked.details);
+    // oxlint-disable-next-line visor/comments
+    // A stored tool list can name tools Visor no longer has, so scope comes from the conversation itself.
+    const personal = await isPersonalConversation(api, api.conversationId, context);
+    const loaded = matchesOf(ranked.details).filter((name) => fitsConversation(name, personal));
 
     return {
       output: [{ type: 'text', text: answer(loaded, agent) }],

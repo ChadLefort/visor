@@ -1,6 +1,6 @@
 import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
 import { adfMarkdown } from '@visor/shared/jira/ticket-description';
-import { toolDisplayInfo } from '@visor/shared/tools/tool-catalog';
+import { toolInfo } from '@visor/shared/tools/tool-catalog';
 import { JsonObjectSchema, MAX_PARSE_LENGTH } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -161,7 +161,7 @@ const payloadText = (payload: unknown, toolName: string, depth: number) => {
 };
 
 const recordText = (value: Record<string, unknown>, toolName: string, depth: number) => {
-  if (toolDisplayInfo(toolName)?.role === 'read' && typeof value.text === 'string') {
+  if (toolInfo(toolName)?.role === 'read' && typeof value.text === 'string') {
     return value.text;
   }
 
