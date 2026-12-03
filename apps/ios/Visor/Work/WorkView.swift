@@ -38,7 +38,7 @@ struct WorkView: View {
             NavigationLink(value: Route.conversation(ticket.key)) {
               row(ticket)
             }
-            .conversationMenu(ticket)
+            .conversationMenu(ticket, swipes: .work)
           }
         } header: {
           HStack {

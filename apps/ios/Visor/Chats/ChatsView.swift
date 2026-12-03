@@ -209,7 +209,7 @@ struct ChatsView: View {
       ConversationRow(item: item, trailing: trailing, icon: icon)
     }
     .listRowBackground(background)
-    .conversationMenu(item, swipes: true)
+    .conversationMenu(item, swipes: .chats)
   }
 }
 
@@ -271,18 +271,11 @@ struct ArchivedView: View {
     List(archived.value ?? []) { item in
       NavigationLink(value: Route.conversation(item.key)) { ConversationRow(item: item) }
         .listRowBackground(Palette.panel)
-        .conversationMenu(item)
-        .swipeActions {
-          Button("Unarchive", systemImage: "tray.and.arrow.up") {
-            app.archive(item.key, false)
-            archived.set((archived.value ?? []).filter { $0.key != item.key })
-          }
-          .tint(Palette.accent)
-        }
+        .conversationMenu(item, swipes: .archived)
     }
     .listScreen()
     .pageTitle("Archived")
     .overlay { ResourceStatus(resource: archived, failure: "Couldn't load", ghosted: true) }
-    .task { await archived.load(app.client) { try await $0.archived() } }
+    .task(id: app.dashboard?.archivedCount) { await archived.load(app.client) { try await $0.archived() } }
   }
 }

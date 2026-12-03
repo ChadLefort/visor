@@ -20,7 +20,7 @@ import type { usePullStatus } from './usePullStatus';
 import '~/web/runs/assets/toolbar.css';
 
 type PullStatusProps = {
-  data: Pick<GithubPullDetail, 'pull' | 'editable'>;
+  data: Pick<GithubPullDetail, 'pull'>;
   status: ReturnType<typeof usePullStatus>;
 };
 
@@ -32,8 +32,8 @@ const ACTIONS: Record<PullStatusAction, { label: string; icon: LucideIcon }> = {
 };
 
 export const PullStatusMenu: FC<PullStatusProps> = ({ data, status }) => {
-  const { pull, editable } = data;
-  const actions = pullStatusActions(pull, editable);
+  const { pull } = data;
+  const actions = pullStatusActions(pull, pull.editable === true);
 
   if (!actions.length) return <PullStatePill pull={pull} />;
 
@@ -75,7 +75,7 @@ export const PullStatusMenu: FC<PullStatusProps> = ({ data, status }) => {
 };
 
 export const PullReadyButton: FC<PullStatusProps> = ({ data, status }) => {
-  if (!pullStatusActions(data.pull, data.editable).includes('ready')) return null;
+  if (!pullStatusActions(data.pull, data.pull.editable === true).includes('ready')) return null;
 
   return (
     <Button className="button pull-ready-button" onPress={() => status.change('ready')}>

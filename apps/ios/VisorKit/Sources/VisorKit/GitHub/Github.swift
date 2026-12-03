@@ -71,6 +71,7 @@ public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
   public let checks: GithubCheckState
   public let labels: [GithubLabel]
   public let updatedAt: String
+  public let editable: Bool?
   public let stack: StackPlace?
   /// A conversation points at it, which only the lists' answer says.
   public let linked: Bool?
@@ -260,7 +261,6 @@ public struct GithubPullDetail: Decodable, Sendable, Hashable {
   public let authorAvatar: String?
   public let viewer: String
   public let body: String
-  public let editable: Bool?
   // oxlint-disable-next-line visor/comments
   /// Changing labels takes triage access to the repository.
   public let labelable: Bool?

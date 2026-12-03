@@ -89,6 +89,20 @@ test('pull request lists map review, merge and check states, and skip unknown an
   expect(pulls.reviewing[0]).not.toHaveProperty('stack');
 });
 
+test('list pull requests say whether the viewer can change them, as GitHub answers', async () => {
+  const { calls, panel } = fake((args) =>
+    query(args).includes('pullRequests(states: OPEN')
+      ? authored([{ ...node(1), viewerCanUpdate: true }])
+      : requested([{ ...node(2, 'example/api'), viewerCanUpdate: false }, node(3, 'example/api')]),
+  );
+
+  const pulls = await panel.readPulls();
+
+  expect(calls.every((args) => query(args).includes('viewerCanUpdate'))).toBe(true);
+  expect(pulls.authored.map((pull) => pull.editable)).toEqual([true]);
+  expect(pulls.reviewing.map((pull) => pull.editable)).toEqual([false, false]);
+});
+
 // GitHub works mergeability out lazily: a list answers UNKNOWN (or null) until it has, and a push
 // to the base branch can turn a clean pull request CONFLICTING without the pull request changing.
 test('the next poll reads mergeability again, so unknown and clean pull requests can turn conflicting', async () => {
@@ -857,7 +871,7 @@ test('a pull request detail orders the conversation and leaves out empty reviews
     ['PRRT_a', 'src/a.ts', 12, false, true, false, true],
     ['PRRT_b', 'src/b.ts', 4, true, false, true, false],
   ]);
-  expect(detail.editable).toBe(true);
+  expect(detail.pull.editable).toBe(true);
   expect(detail.authorAvatar).toBe('https://avatars.githubusercontent.com/u/9?v=4');
   expect(
     detail.comments.map((comment) => [

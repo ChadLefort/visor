@@ -69,6 +69,7 @@ const pull = (
   repository: { nameWithOwner: options.repository ?? WEB },
   commits: { nodes: [{ commit: { statusCheckRollup: { state: options.checks ?? 'SUCCESS' } } }] },
   labels: labelled(options.labels),
+  viewerCanUpdate: (options.author ?? 'cjohnson') === 'cjohnson',
 });
 
 const STACK = [118, 121, 124];
@@ -259,7 +260,6 @@ const detail = (node: ReturnType<typeof pull>) => ({
   body:
     descriptions.get(node.number) ??
     `## Summary\n\n${node.title}.\n\n- Adds tests for the new path\n- Keeps the old endpoint until the mobile app moves over`,
-  viewerCanUpdate: node.author.login === 'cjohnson',
   comments: {
     nodes: [
       {

@@ -29,6 +29,7 @@ const detail = (): GithubPullDetail => ({
     checks: 'none',
     labels: [],
     updatedAt: '2026-10-30T12:00:00Z',
+    editable: true,
     stage: 'new',
     statusLabel: 'Draft',
     standing: 'draft',
@@ -43,7 +44,6 @@ const detail = (): GithubPullDetail => ({
   },
   reviewers: [],
   viewer: 'fixture',
-  editable: true,
   labelable: false,
   checks: [],
   comments: [],
@@ -446,7 +446,7 @@ it('unavailable pull states remain non-interactive and never write', async () =>
 
     if (state === 'merged') data.pull.state = state;
 
-    if (state === 'readonly') data.editable = false;
+    if (state === 'readonly') data.pull.editable = false;
 
     const f = await openPull(data);
 

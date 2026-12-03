@@ -84,12 +84,7 @@ struct TodoEditor: View {
 
         Section {
           Button("Delete todo", role: .destructive) { deleting = true }
-            .confirmationDialog("Delete this todo?", isPresented: $deleting, titleVisibility: .visible) {
-              Button("Delete", role: .destructive) {
-                app.perform("Couldn't delete the todo") { try await $0.delete(todo) }
-                dismiss()
-              }
-            }
+            .todoDeletion(todo, isPresented: $deleting) { dismiss() }
         }
         .listRowBackground(Palette.panel)
       }

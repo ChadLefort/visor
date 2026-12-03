@@ -27,6 +27,7 @@
       }
     ],
     "updatedAt": "2026-11-22T23:36:37.955Z",
+    "editable": true,
     "stack": {
       "number": 7,
       "position": 2,
@@ -61,7 +62,6 @@
   ],
   "viewer": "cjohnson",
   "body": "## Summary\n\nCompanion cube shows the wrong price at checkout.\n\n- Adds tests for the new path\n- Keeps the old endpoint until the mobile app moves over",
-  "editable": true,
   "labelable": true,
   "threads": [
     {

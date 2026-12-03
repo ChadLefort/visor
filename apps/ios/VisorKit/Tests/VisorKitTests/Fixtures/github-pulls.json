@@ -29,6 +29,7 @@
         }
       ],
       "updatedAt": "2026-11-22T20:36:37.955Z",
+      "editable": true,
       "stack": {
         "number": 7,
         "position": 3,
@@ -68,6 +69,7 @@
         }
       ],
       "updatedAt": "2026-11-22T23:36:37.955Z",
+      "editable": true,
       "stack": {
         "number": 7,
         "position": 2,
@@ -96,6 +98,7 @@
       "checks": "running",
       "labels": [],
       "updatedAt": "2026-11-22T19:36:37.955Z",
+      "editable": true,
       "stack": {
         "number": 7,
         "position": 1,
@@ -130,6 +133,7 @@
         }
       ],
       "updatedAt": "2026-11-22T22:36:37.955Z",
+      "editable": true,
       "stage": "review",
       "statusLabel": "Open",
       "linked": false,
@@ -161,6 +165,7 @@
         }
       ],
       "updatedAt": "2026-11-22T23:36:37.955Z",
+      "editable": false,
       "stage": "changes",
       "statusLabel": "Changes requested",
       "linked": false,

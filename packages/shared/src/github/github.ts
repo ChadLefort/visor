@@ -105,6 +105,9 @@ export const GithubPullSchema = z.object({
   checks: GithubCheckStateSchema,
   labels: z.array(GithubLabelSchema),
   updatedAt: z.string(),
+  // oxlint-disable-next-line visor/comments
+  /** Left out where gh's JSON can't say, as `gh pr list` has no viewerCanUpdate. */
+  editable: z.optional(z.boolean()),
   /** The head commit, so a check that fails again on a new push is a new failure. */
   head: z.optional(z.string()),
   stack: z.optional(GithubStackPlaceSchema),
@@ -290,7 +293,6 @@ export const GithubPullDetailSchema = z.object({
   /** Who gh is signed in as; GitHub doesn't let you approve your own pull request. */
   viewer: z.string(),
   body: z.string(),
-  editable: z.boolean(),
   /** Whether the viewer can change labels, which takes triage access to the repository. */
   labelable: z.boolean(),
   checks: z.array(GithubCheckSchema),

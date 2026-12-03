@@ -62,7 +62,6 @@ const detail = (overrides: Partial<GithubPullDetail>): GithubPullDetail => ({
   reviewers: [],
   viewer: 'owner',
   body: '',
-  editable: false,
   labelable: false,
   checks: [],
   comments: [],

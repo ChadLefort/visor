@@ -2,20 +2,64 @@ import SwiftUI
 import VisorKit
 
 extension View {
-  func conversationMenu(_ item: Ticket, swipes: Bool = false) -> some View {
+  func conversationMenu(_ item: Ticket, swipes: ConversationSwipes? = nil) -> some View {
     modifier(ConversationMenu(item: item, swipes: swipes))
   }
 }
 
+enum ConversationSwipes {
+  case chats, work, archived
+
+  private typealias Ids = ConversationAction.Ids
+
+  fileprivate var leading: [String] {
+    switch self {
+    case .chats: [Ids.pin, Ids.snooze, Ids.unsnooze]
+    case .work: [Ids.pin, Ids.snooze, Ids.unsnooze, Ids.done]
+    case .archived: [Ids.archive]
+    }
+  }
+
+  fileprivate var trailing: [String] {
+    switch self {
+    case .chats: [Ids.remove, Ids.deleteTask, Ids.archive]
+    case .work: [Ids.archive]
+    case .archived: [Ids.remove, Ids.deleteTask]
+    }
+  }
+
+  fileprivate var more: Bool { self != .archived }
+}
+
 private struct ConversationMenu: ViewModifier {
+  @Environment(AppModel.self) private var app
   let item: Ticket
-  let swipes: Bool
+  let swipes: ConversationSwipes?
   @State private var prompt: ConversationPrompt?
 
   func body(content: Content) -> some View {
     Group {
-      if swipes {
-        content.swipeActions { ConversationSwipes(item: item) { prompt = $0 } }
+      if let swipes {
+        let actions = app.actions(for: item).flatMap { $0 }
+        let leading = swipes.leading.compactMap { id in actions.first { $0.id == id } }
+        let trailing = swipes.trailing.compactMap { id in actions.first { $0.id == id } }
+
+        content
+          .swipeActions(edge: .leading, allowsFullSwipe: leading.first?.runsAtOnce ?? false) {
+            ConversationSwipeButtons(actions: leading) { prompt = $0 }
+          }
+          .swipeActions(edge: .trailing, allowsFullSwipe: trailing.first?.runsAtOnce ?? false) {
+            ConversationSwipeButtons(actions: trailing) { prompt = $0 }
+
+            if swipes.more {
+              Menu {
+                ConversationActionItems(item: item) { prompt = $0 }
+              } label: {
+                Label("More", systemImage: "ellipsis.circle")
+              }
+              .tint(Palette.dim)
+            }
+          }
       } else {
         content
       }
@@ -56,17 +100,24 @@ private struct ConversationActionItems: View {
   }
 }
 
-private struct ConversationSwipes: View {
-  @Environment(AppModel.self) private var app
-  let item: Ticket
+private struct ConversationSwipeButtons: View {
+  let actions: [ConversationAction]
   let ask: (ConversationPrompt) -> Void
 
   var body: some View {
-    Button("Archive", systemImage: "archivebox") { app.archive(item.key) }
-      .tint(Palette.blue)
+    ForEach(actions) { action in
+      ConversationActionButton(action: action, ask: ask).tint(tint(action.id))
+    }
+  }
 
-    ConversationActionButton(action: app.snoozeAction(item.key), ask: ask)
-      .tint(Palette.active)
+  private func tint(_ id: String) -> Color {
+    switch id {
+    case ConversationAction.Ids.pin: Palette.yellow
+    case ConversationAction.Ids.done: Palette.green
+    case ConversationAction.Ids.archive: Palette.blue
+    case ConversationAction.Ids.remove, ConversationAction.Ids.deleteTask: Palette.red
+    default: Palette.active
+    }
   }
 }
 
