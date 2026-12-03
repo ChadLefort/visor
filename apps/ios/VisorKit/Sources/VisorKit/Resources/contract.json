@@ -79,23 +79,13 @@
         "start"
       ]
     },
-    "propose_council": {
-      "label": "Propose a council",
+    "council": {
+      "label": "Councils",
       "icon": "agent",
-      "standalone": true
-    },
-    "start_council": {
-      "label": "Start a council",
-      "icon": "agent",
-      "standalone": true
-    },
-    "council_status": {
-      "label": "Council status",
-      "icon": "agent"
-    },
-    "stop_council": {
-      "label": "Stop a council",
-      "icon": "agent"
+      "standaloneActions": [
+        "propose",
+        "start"
+      ]
     },
     "choose_workflow": {
       "label": "Choose workflow",
@@ -338,6 +328,22 @@
     },
     "stop_run": {
       "name": "run",
+      "action": "stop"
+    },
+    "propose_council": {
+      "name": "council",
+      "action": "propose"
+    },
+    "start_council": {
+      "name": "council",
+      "action": "start"
+    },
+    "council_status": {
+      "name": "council",
+      "action": "status"
+    },
+    "stop_council": {
+      "name": "council",
       "action": "stop"
     }
   },

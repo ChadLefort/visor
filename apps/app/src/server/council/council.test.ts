@@ -65,14 +65,14 @@ const writeOnce = (
 const AGENT_CALLS: Record<string, ReturnType<typeof fauxToolCall>[]> = {
   'Run the quick council': [
     fauxToolCall('tool_search', { query: 'start council' }),
-    fauxToolCall('start_council', { council: 'quick', request: 'Take your time.' }),
+    fauxToolCall('council', { action: 'start', council: 'quick', request: 'Take your time.' }),
   ],
-  'How is the council going?': [fauxToolCall('council_status', {})],
-  'Stop Worker 2': [fauxToolCall('stop_council', { member: 'Worker 2' })],
-  'Stop the council': [fauxToolCall('stop_council', {})],
+  'How is the council going?': [fauxToolCall('council', { action: 'status' })],
+  'Stop Worker 2': [fauxToolCall('council', { action: 'stop', member: 'Worker 2' })],
+  'Stop the council': [fauxToolCall('council', { action: 'stop' })],
   'Run the local council': [
     fauxToolCall('tool_search', { query: 'start council' }),
-    fauxToolCall('start_council', { council: 'local', request: 'Take your time.' }),
+    fauxToolCall('council', { action: 'start', council: 'local', request: 'Take your time.' }),
   ],
 };
 
@@ -1005,7 +1005,7 @@ const moveTo = async (app: Application, key: string, stage: string) => {
 };
 
 const RUNS_LINE =
-  "This stage runs the stage-review council. Its card is above the composer. Wait for its report, then act on it within this stage's rules. Don't call propose_council or start_council.";
+  "This stage runs the stage-review council. Its card is above the composer. Wait for its report, then act on it within this stage's rules. Don't propose or start a council with the council tool.";
 
 test('a stage that names a council puts its card up as work reaches it, and in Manual waits', async () => {
   const { app, seen } = await openStageCouncil();

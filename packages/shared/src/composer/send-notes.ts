@@ -98,7 +98,7 @@ const workflowLine = ({ name, outcome }: z.infer<typeof WorkflowNoteSchema>) =>
 
 const COUNCIL_WORDS: Record<CouncilOutcome, (name: string) => string> = {
   proposed: (name) =>
-    `Visor showed the owner the lineup card for the ${name} council. It starts only when the owner presses Start. Don't do the work yourself and don't call propose_council. End your turn.`,
+    `Visor showed the owner the lineup card for the ${name} council. It starts only when the owner presses Start. Don't do the work yourself and don't propose it again with the council tool. End your turn.`,
   missing: (name) =>
     `The owner named the ${name} council, but its file has a problem, so Visor can't show its lineup. Say so, and don't do its work yourself.`,
   busy: (name) =>

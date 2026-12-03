@@ -91,22 +91,14 @@ export const TOOL_CATALOG = {
     deferred: true,
     standaloneActions: ['start'],
   },
-  propose_council: {
-    label: 'Propose a council',
+  council: {
+    label: 'Councils',
     icon: 'agent',
     required: true,
     deferred: true,
-    standalone: true,
+    standaloneActions: ['propose', 'start'],
+    actions: { propose: {}, start: {}, status: {}, stop: {} },
   },
-  start_council: {
-    label: 'Start a council',
-    icon: 'agent',
-    required: true,
-    deferred: true,
-    standalone: true,
-  },
-  council_status: { label: 'Council status', icon: 'agent', required: true, deferred: true },
-  stop_council: { label: 'Stop a council', icon: 'agent', required: true, deferred: true },
   choose_workflow: {
     label: 'Choose workflow',
     icon: 'flag',
@@ -331,6 +323,10 @@ export const SAVED_TOOLS = new Map<string, { name: ToolName; action?: string }>(
   ['carry_on_run', { name: 'run', action: 'continue' }],
   ['move_run', { name: 'run', action: 'move' }],
   ['stop_run', { name: 'run', action: 'stop' }],
+  ['propose_council', { name: 'council', action: 'propose' }],
+  ['start_council', { name: 'council', action: 'start' }],
+  ['council_status', { name: 'council', action: 'status' }],
+  ['stop_council', { name: 'council', action: 'stop' }],
 ]);
 
 export const toolActions = (name: string) => objectKeys(toolInfo(name)?.actions ?? {});

@@ -132,6 +132,30 @@
       "standsAlone": false
     },
     {
+      "name": "council's propose",
+      "toolName": "council",
+      "toolArguments": "{\"action\":\"propose\"}",
+      "standsAlone": true
+    },
+    {
+      "name": "council's status",
+      "toolName": "council",
+      "toolArguments": "{\"action\":\"status\"}",
+      "standsAlone": false
+    },
+    {
+      "name": "a saved start_council, which started one",
+      "toolName": "start_council",
+      "toolArguments": "{}",
+      "standsAlone": true
+    },
+    {
+      "name": "a saved stop_council, which stopped one",
+      "toolName": "stop_council",
+      "toolArguments": "{}",
+      "standsAlone": false
+    },
+    {
       "name": "ask_question",
       "toolName": "ask_question",
       "toolArguments": "{}",

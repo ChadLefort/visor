@@ -16,14 +16,8 @@ export const PRIMARY_ONLY = {
   choose_project:
     "Only the primary chooses the ticket's project. End your turn and say in your answer which repository the work belongs in.",
   run: 'Only the primary starts and steers runs and runs commands on other instances. End your turn and say in your answer what should happen.',
-  propose_council:
-    'Only the primary proposes a council. End your turn and say in your answer which council the owner asked for.',
-  start_council:
-    'Only the primary starts a council. End your turn and say in your answer which council the owner asked for.',
-  council_status:
-    'Only the primary follows its councils. End your turn and say in your answer what you need to know about the council.',
-  stop_council:
-    'Only the primary stops its councils. End your turn and say in your answer what the owner wants stopped.',
+  council:
+    'Only the primary proposes, starts, follows and stops councils. End your turn and say in your answer what the owner asked of the council.',
   choose_workflow:
     'Only the primary chooses the workflow. End your turn and say in your answer which workflow the owner asked for.',
   prepare_workspace:

@@ -328,7 +328,7 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
     run.coordinator = coordinatorRef(await startBackgroundTask(tx, coordinator, { run: run.id }));
     doc.runs.push(run);
     delete doc.proposal;
-    await offerTools(tx, conversation.id, [TOOL_NAMES.council_status, TOOL_NAMES.stop_council]);
+    await offerTools(tx, conversation.id, [TOOL_NAMES.council]);
 
     const { item } = await tx.doc(ItemDoc, conversation.id);
 
