@@ -46,6 +46,7 @@ struct TerminalScreen: View {
 private struct TerminalContent: View {
   @Environment(AppModel.self) private var app
   @Environment(\.scenePhase) private var phase
+  @Environment(\.dismiss) private var dismiss
   let host: TerminalHost
   @AppStorage(TerminalSettings.fontSize) private var fontSize = TerminalSettings.defaultFontSize
   @AppStorage(TerminalSettings.pad) private var showsPad = false
@@ -59,18 +60,21 @@ private struct TerminalContent: View {
   var body: some View {
     @Bindable var keyboard = host.keyboard
     let session = host.session
+    let ended = session.status == .ended
     let choosing = workspace?.switching ?? false
     let currentPane = workspace?.current?.pane
     let currentPaneKey = workspace.map { "\($0.session):\($0.block)" } ?? ""
     let chatAvailable = currentPane?.chatHarness != nil
     let chatKept = showingChat && chatAvailable
     let chatOpen = chatKept && !choosing
-    let footShown = !chatOpen && (keyboard.keyboardShown || composerFocused || keyboard.panelOpen || keyboard.listening)
+    let footShown =
+      !chatOpen && !ended && (keyboard.keyboardShown || composerFocused || keyboard.panelOpen || keyboard.listening)
 
     // A pane moved to is a new terminal, with its own canvas; keeping the id on the surface leaves
     // the quick menu and its tasks intact when a closed pane retargets the terminal behind it.
     TerminalSurface(
-      host: host, fontSize: $fontSize, composing: keyboard.composing, suppressed: chatOpen, focus: $composerFocused
+      host: host, fontSize: $fontSize, composing: keyboard.composing, suppressed: chatOpen, ended: ended,
+      focus: $composerFocused
     )
     .id(ObjectIdentifier(session))
     .padding(.horizontal, 6)
@@ -82,7 +86,7 @@ private struct TerminalContent: View {
     .overlay(alignment: .bottom) {
       if !chatOpen {
         VStack(spacing: 8) {
-          if keyboard.panelOpen {
+          if keyboard.panelOpen && !ended {
             TerminalSnippetsPanel(host: host)
               .transition(.move(edge: .bottom).combined(with: .opacity))
           }
@@ -108,7 +112,7 @@ private struct TerminalContent: View {
       }
     }
     .overlay {
-      if showsPad && !chatOpen {
+      if showsPad && !chatOpen && !ended {
         TerminalNavPad(host: host, showsPad: $showsPad).transition(.scale.combined(with: .opacity))
       }
     }
@@ -205,7 +209,10 @@ private struct TerminalContent: View {
     .sheet(isPresented: $keyboard.editingSnippets) { SnippetsSheet() }
     .dictationFailureAlert(keyboard.dictation)
     .onChange(of: session.status) { _, status in
-      if status == .ended { host.programEnded() }
+      guard status == .ended else { return }
+
+      composerFocused = false
+      host.programEnded()
     }
     .onChange(of: app.wakes) {
       if session.status == .reconnecting { session.reconnect() }
@@ -281,15 +288,37 @@ private struct TerminalContent: View {
       }
 
     if let text {
-      Label(text, systemImage: session.status == .ended ? "power" : "antenna.radiowaves.left.and.right")
-        .font(.footnote.weight(.medium))
-        .foregroundStyle(Palette.text)
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .glassEffect(Palette.glass, in: .capsule)
-        .padding(.top, 8)
+      HStack(spacing: 12) {
+        Label(text, systemImage: session.status == .ended ? "power" : "antenna.radiowaves.left.and.right")
+          .foregroundStyle(Palette.text)
+          .multilineTextAlignment(.center)
+
+        if session.status == .ended {
+          Button("Close", action: close).fontWeight(.semibold).foregroundStyle(Palette.accent)
+        }
+      }
+      .font(.footnote.weight(.medium))
+      .padding(.horizontal, 14)
+      .padding(.vertical, 8)
+      .glassEffect(Palette.glass, in: .capsule)
+      .padding(.top, 8)
     }
+  }
+
+  private func close() {
+    guard case .rex(let workspace) = host.place else {
+      dismiss()
+      return
+    }
+
+    guard workspace.current != nil else {
+      if !workspace.reconcileAfterChange() { dismiss() }
+      return
+    }
+
+    app.rexAct(
+      "Couldn't close the pane", session: workspace.session, block: workspace.block, .command(.close),
+      workspace: workspace)
   }
 }
 
@@ -316,6 +345,7 @@ private struct TerminalSurface: UIViewRepresentable {
   @Binding var fontSize: Double
   let composing: Bool
   let suppressed: Bool
+  let ended: Bool
   var focus: FocusState<Bool>.Binding
 
   func makeUIView(context: Context) -> TerminalCanvas {
@@ -332,6 +362,7 @@ private struct TerminalSurface: UIViewRepresentable {
     let choosing = if case .rex(let workspace) = host.place { workspace.switching } else { false }
 
     canvas.fixedGrid = session.transport.mirrored
+    canvas.acceptsInput = !ended
     canvas.focusesOnAppear = !keyboard.panelOpen && !choosing && !suppressed
     canvas.onKeyboard = { [weak keyboard] in keyboard?.keyboardShown = $0 }
     session.canvas = canvas
@@ -345,6 +376,7 @@ private struct TerminalSurface: UIViewRepresentable {
     let choosing = if case .rex(let workspace) = host.place { workspace.switching } else { false }
 
     canvas.focusesOnAppear = !host.keyboard.panelOpen && !choosing && !suppressed
-    canvas.onTap = composing && !suppressed ? { focus.wrappedValue = true } : nil
+    canvas.acceptsInput = !ended
+    canvas.onTap = composing && !suppressed && !ended ? { focus.wrappedValue = true } : nil
   }
 }
