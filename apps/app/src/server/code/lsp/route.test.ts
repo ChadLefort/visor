@@ -13,19 +13,19 @@ import { createTrackedLspSessions } from './sessions.fixture';
 
 const sessions = createTrackedLspSessions();
 
-let allowedFolders = ['/tmp'];
+let allowedDirectories = ['/tmp'];
 
 afterEach(() => {
   sessions.closeAll();
   streamHooks = hooks();
-  allowedFolders = ['/tmp'];
+  allowedDirectories = ['/tmp'];
 });
 
 const app = {
   code: {
     folders: async () => [{ path: '/tmp', name: 'tmp', detail: '', terminal: 'home' }],
-    allowed: async (folder: string) => allowedFolders.includes(folder),
-    listed: async (_folder: string, path: string) => path === 'app.ts',
+    allowed: async (directory: string) => allowedDirectories.includes(directory),
+    listed: async (_directory: string, path: string) => path === 'app.ts',
   },
 } as unknown as Application;
 
@@ -37,11 +37,14 @@ const routes = mountRoutes(
   createLspRoutes(app.code, sessions, () => streamHooks, withoutCopilot),
 );
 
-const events = (folder: string, language: string, signal?: AbortSignal) =>
+const events = (directory: string, language: string, signal?: AbortSignal) =>
   routes.fetch(
-    new Request(`http://pi/api/code/lsp/events?${new URLSearchParams({ folder, language })}`, {
-      signal,
-    }),
+    new Request(
+      `http://pi/api/code/lsp/events?${new URLSearchParams({ folder: directory, language })}`,
+      {
+        signal,
+      },
+    ),
   );
 
 const refusal = async (response: Response | Promise<Response>) => {
@@ -59,7 +62,7 @@ const firstEvent = async (response: Response | undefined) => {
   return new TextDecoder().decode(value);
 };
 
-it('refuses a folder the Code view doesn’t know', async () => {
+it('refuses a directory the Code view doesn’t know', async () => {
   expect(await refusal(events('/etc', 'typescript'))).toContain('Choose a project');
 });
 
@@ -133,7 +136,7 @@ it('won’t pass on questions about files Code doesn’t serve', async () => {
   leaving.abort();
 });
 
-it('ends a session once its folder leaves the Code view, even for a message naming no file', async () => {
+it('ends a session once its directory leaves the Code view, even for a message naming no file', async () => {
   const stream = await events('/tmp', 'typescript');
   const id = JSON.parse(/data: (.*)/.exec(await firstEvent(stream))?.[1] ?? '""') as string;
 
@@ -149,7 +152,7 @@ it('ends a session once its folder leaves the Code view, even for a message nami
 
   expect((await search()).status).toBe(200);
 
-  allowedFolders = [];
+  allowedDirectories = [];
 
   expect((await search()).status).toBe(410);
   expect(sessions.size()).toBe(0);

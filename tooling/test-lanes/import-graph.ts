@@ -16,12 +16,12 @@ const CODE = /\.(?:[cm]?tsx?|[cm]?jsx?)$/;
 const BESIDE = /new URL\(\s*['"](\.{1,2}\/[^'"]+)['"],\s*import\.meta\.url\s*\)/g;
 const CSS_IMPORT = /@import\s+(?:url\()?['"]([^'"]+)['"]/g;
 
-const IN_FOLDER =
+const IN_DIRECTORY =
   /(?:join|resolve)\(\s*import\.meta\.dir(?:name)?\s*,\s*['"]([^'"]+)['"]\s*\)|import\.meta\.dir(?:name)?\s*\+\s*['"]\/([^'"]+)['"]/g;
 
 export const namedBeside = (source: string) => [
   ...Array.from(source.matchAll(BESIDE), (match) => match[1]),
-  ...Array.from(source.matchAll(IN_FOLDER), (match) => `./${match[1] ?? match[2]}`),
+  ...Array.from(source.matchAll(IN_DIRECTORY), (match) => `./${match[1] ?? match[2]}`),
 ];
 
 // A page's stand-ins for what only Vite knows sit beside it, and are built into it.
@@ -48,9 +48,9 @@ const named = (file: string, source: string) => {
   }
 };
 
-const resolve = (root: string, name: string, folder: string) => {
+const resolve = (root: string, name: string, directory: string) => {
   try {
-    const found = Bun.resolveSync(name.replace(/\?.*$/, ''), folder);
+    const found = Bun.resolveSync(name.replace(/\?.*$/, ''), directory);
 
     return found.startsWith(`${root}/`) && !found.includes('/node_modules/') ? found : undefined;
   } catch {
@@ -58,8 +58,8 @@ const resolve = (root: string, name: string, folder: string) => {
   }
 };
 
-export const changeReach = (folder: string, changed: readonly string[]) => {
-  const root = folder.replace(/\/+$/, '');
+export const changeReach = (directory: string, changed: readonly string[]) => {
+  const root = directory.replace(/\/+$/, '');
   const known = new Map<string, string[]>();
 
   const references = (file: string) => {

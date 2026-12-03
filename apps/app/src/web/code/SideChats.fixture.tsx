@@ -28,7 +28,7 @@ import '@visor/editor/testing/browser/assets/code.css';
 import { startChatWith } from './ask-agent';
 import { SideChats } from './SideChats';
 
-const FOLDER = '/project-a';
+const DIRECTORY = '/project-a';
 const base = activitySnapshot('waiting', '');
 
 const chat = (key: string, summary: string, updatedAt: string, extra: Partial<Ticket> = {}) => ({
@@ -37,7 +37,7 @@ const chat = (key: string, summary: string, updatedAt: string, extra: Partial<Ti
   summary,
   kind: 'chat' as const,
   status: 'completed' as const,
-  repository: FOLDER,
+  repository: DIRECTORY,
   updatedAt,
   ...extra,
 });
@@ -70,7 +70,7 @@ export const sideChatsBackend = () => {
 
   client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
   setChats([
-    chat('chat-elsewhere', 'In another folder', '2026-11-08T09:00:00.000Z', {
+    chat('chat-elsewhere', 'In another directory', '2026-11-08T09:00:00.000Z', {
       repository: '/project-b',
     }),
     chat('chat-archived', 'Put away', '2026-11-08T09:00:00.000Z', {
@@ -97,7 +97,7 @@ export const sideChatsBackend = () => {
   return {
     client,
     handleRequest,
-    startFromCode: () => startChatWith(client, FOLDER, 'why so slow?'),
+    startFromCode: () => startChatWith(client, DIRECTORY, 'why so slow?'),
     addOlderChat: () =>
       setChats([...chats(), chat('chat-older', 'an older question', '2026-11-07T10:00:00.000Z')]),
   };
@@ -106,7 +106,7 @@ export const sideChatsBackend = () => {
 export const SideChatsFixture = () => (
   <>
     <div className="code-toolbar">
-      <SideChats folder={FOLDER} />
+      <SideChats folder={DIRECTORY} />
     </div>
     <SideChat />
     <LeaderKeys />

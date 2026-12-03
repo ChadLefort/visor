@@ -2,20 +2,20 @@ import { createHash } from 'node:crypto';
 import { lstat } from 'node:fs/promises';
 import { basename } from 'node:path';
 
-import type { CodeFolder } from '@visor/shared/code/code';
+import type { CodeDirectory } from '@visor/shared/code/code';
 import type { Project, Ticket } from '@visor/shared/types';
 
 type CodeItem = Pick<Ticket, 'key' | 'workspace' | 'repository' | 'branch'>;
 
-export const codeFolders = (items: CodeItem[], projects: Project[]): CodeFolder[] => {
-  const folders = new Map<string, CodeFolder>();
+export const codeDirectories = (items: CodeItem[], projects: Project[]): CodeDirectory[] => {
+  const directories = new Map<string, CodeDirectory>();
 
   const add = (path: string | undefined, detail: string, terminal?: string, name?: string) => {
-    if (!path || folders.has(path)) return;
+    if (!path || directories.has(path)) return;
 
     const id = terminal ?? `code-${createHash('sha256').update(path).digest('hex').slice(0, 16)}`;
 
-    folders.set(path, { path, name: name ?? basename(path), detail, terminal: id });
+    directories.set(path, { path, name: name ?? basename(path), detail, terminal: id });
   };
 
   // A worktree goes by its branch.
@@ -25,14 +25,14 @@ export const codeFolders = (items: CodeItem[], projects: Project[]): CodeFolder[
 
   for (const item of items) add(item.repository, 'Repository');
 
-  return [...folders.values()];
+  return [...directories.values()];
 };
 
 /**
  * What a folder is, rather than what it's called: the same path renamed away and replaced, by a
  * symlink or another folder, is something else. Undefined for a folder that isn't there.
  */
-export const folderIdentity = (path: string) =>
+export const directoryIdentity = (path: string) =>
   lstat(path, { bigint: true }).then(
     (stats) => `${stats.dev}:${stats.ino}`,
     () => undefined,
@@ -40,10 +40,10 @@ export const folderIdentity = (path: string) =>
 
 const readIdentities = async (paths: string[]) =>
   new Map(
-    await Promise.all(paths.map(async (path) => [path, await folderIdentity(path)] as const)),
+    await Promise.all(paths.map(async (path) => [path, await directoryIdentity(path)] as const)),
   );
 
-export type KnownFolder = (folder: string) => Promise<boolean>;
+export type KnownDirectory = (directory: string) => Promise<boolean>;
 
 /**
  * Whether the Code view may read a folder, asked on every file read, save and language server
@@ -51,7 +51,7 @@ export type KnownFolder = (folder: string) => Promise<boolean>;
  * add or remove one, after `maxAgeMs` for what lives outside the Harness, like a folder renamed on
  * disk, at once after `forget`, or when a folder allowed before is no longer what it was.
  */
-export const codeFolderCheck = (
+export const codeDirectoryCheck = (
   read: () => Promise<string[]>,
   version: () => number,
   maxAgeMs: number,
@@ -63,7 +63,7 @@ export const codeFolderCheck = (
   const current = (entry: Known | undefined): entry is Known =>
     entry !== undefined && entry.version === version() && Date.now() - entry.at < maxAgeMs;
 
-  const folders = () => {
+  const directories = () => {
     if (current(known)) return known.folders;
 
     const reading = read().then(readIdentities);
@@ -78,17 +78,17 @@ export const codeFolderCheck = (
   };
 
   return {
-    allowed: async (folder: string): Promise<boolean> => {
+    allowed: async (directory: string): Promise<boolean> => {
       const reused = current(known) ? known : undefined;
-      const list = await folders();
+      const list = await directories();
 
-      if (!list.has(folder)) return false;
+      if (!list.has(directory)) return false;
 
-      if (!reused || (await folderIdentity(folder)) === list.get(folder)) return true;
+      if (!reused || (await directoryIdentity(directory)) === list.get(directory)) return true;
 
       if (known === reused) known = undefined;
 
-      return (await folders()).has(folder);
+      return (await directories()).has(directory);
     },
     forget: () => {
       known = undefined;

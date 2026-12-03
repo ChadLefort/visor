@@ -22,7 +22,7 @@ const editsByUri = ({ changes, documentChanges }: WorkspaceEdit) => {
   return [...byUri];
 };
 
-export const fileEditsOf = (folder: string, edit: WorkspaceEdit | null | undefined) => {
+export const fileEditsOf = (directory: string, edit: WorkspaceEdit | null | undefined) => {
   const entries = editsByUri(edit ?? {});
 
   if (!entries) return undefined;
@@ -30,7 +30,7 @@ export const fileEditsOf = (folder: string, edit: WorkspaceEdit | null | undefin
   const files: FileEdits[] = [];
 
   for (const [uri, edits] of entries) {
-    const path = relativePath(folder, uri);
+    const path = relativePath(directory, uri);
 
     if (!path) return undefined;
 

@@ -7,7 +7,7 @@ import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
 import { canonicalPath } from '~/server/files/access';
 import { safeEnvironment } from '~/server/processes/environment';
-import { absoluteFolders } from '~/server/setup/search-path';
+import { absoluteDirectories } from '~/server/setup/search-path';
 
 import { compileSandboxRules, everCompiled } from './rules';
 import type { SandboxRule } from './rules';
@@ -55,7 +55,7 @@ export const findSandbox = (platform: NodeJS.Platform = process.platform): Sandb
 
   // The PATH as it is now, which Bun.which alone wouldn't read, and none of the folders the owner
   // can write to, so nothing planted there stands in for the sandbox.
-  const binary = Bun.which('bwrap', { PATH: absoluteFolders().join(delimiter) });
+  const binary = Bun.which('bwrap', { PATH: absoluteDirectories().join(delimiter) });
 
   if (!binary) return undefined;
 
@@ -83,30 +83,32 @@ export const findSandbox = (platform: NodeJS.Platform = process.platform): Sandb
 export const withBlocked = (sandbox: Sandbox, blocked: readonly string[]): Sandbox =>
   sandbox.kind === 'seatbelt' ? { ...sandbox, blocked } : sandbox;
 
-const foldersAbove = (path: string): string[] => {
+const directoriesAbove = (path: string): string[] => {
   const parent = dirname(path);
 
-  return parent === path ? [] : [parent, ...foldersAbove(parent)];
+  return parent === path ? [] : [parent, ...directoriesAbove(parent)];
 };
 
 // A protected path under another name is no longer protected, and renaming or replacing any folder
 // above one would give it that other name. So those folders are held in place, while what's inside
 // them stays writable. So is each folder opened inside a hidden one, which a link in its place would
 // turn into a way to the rest.
-const heldFolders = (rules: readonly SandboxRule[]) => [
+const heldDirectories = (rules: readonly SandboxRule[]) => [
   ...new Set(
-    rules.flatMap(({ path, access }) => (access === 'open' ? [path] : foldersAbove(path))),
+    rules.flatMap(({ path, access }) => (access === 'open' ? [path] : directoriesAbove(path))),
   ),
 ];
 
 // A folder mounted onto itself can't be renamed, removed or replaced. Outermost first, so a mount
 // never covers one made before it.
 const bwrapHeld = (rules: readonly SandboxRule[]) =>
-  heldFolders(rules.filter((rule) => existsSync(rule.path)))
+  heldDirectories(rules.filter((rule) => existsSync(rule.path)))
     // Only real folders: a link's target is held under its own name.
-    .filter((folder) => dirname(folder) !== folder && canonicalPath(folder) === folder)
+    .filter(
+      (directory) => dirname(directory) !== directory && canonicalPath(directory) === directory,
+    )
     .toSorted((first, second) => first.length - second.length)
-    .flatMap((folder) => ['--bind', folder, folder]);
+    .flatMap((directory) => ['--bind', directory, directory]);
 
 const bwrapArguments = (rules: readonly SandboxRule[], alone: readonly string[] = []) => [
   '--dev-bind',
@@ -154,7 +156,9 @@ const KEYCHAIN_SERVICES = ['com.apple.SecurityServer', 'com.apple.securityd', 'c
 
 // Seatbelt judges a path as it is spelled, so each held folder refuses writes to itself.
 const seatbeltHeld = (rules: readonly SandboxRule[]) =>
-  heldFolders(rules).map((folder) => `(deny file-write* (literal ${sbplString(folder)}))`);
+  heldDirectories(rules).map(
+    (directory) => `(deny file-write* (literal ${sbplString(directory)}))`,
+  );
 
 const seatbeltProfile = (rules: readonly SandboxRule[], blocked: readonly string[] = []) =>
   [

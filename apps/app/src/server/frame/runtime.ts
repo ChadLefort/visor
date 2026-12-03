@@ -59,19 +59,19 @@ export const openFrame = (
     secrets,
     lan,
     authorities,
-    appFolder,
+    appDirectory,
   }: {
     secrets: SecretRows;
     lan: () => FrameLan | undefined;
     authorities: FrameAuthoritiesSource;
-    appFolder: string;
+    appDirectory: string;
   },
 ) => {
   return createFrame({
     secrets,
     lan,
     authorities,
-    appFolder,
+    appDirectory,
     dashboard: app.dashboard,
     commits: () => app.commits.settled,
     weather: app.homeAssistant.weather,

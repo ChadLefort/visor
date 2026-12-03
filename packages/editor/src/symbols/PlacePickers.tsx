@@ -18,7 +18,7 @@ const openingFrom =
   };
 
 type PlacePickerProps = {
-  folder: string;
+  directory: string;
   label: string;
   placeholder: string;
   places: PlaceRow[];
@@ -27,7 +27,7 @@ type PlacePickerProps = {
 };
 
 export const PlacePicker: FC<PlacePickerProps> = ({
-  folder,
+  directory,
   label,
   placeholder,
   places,
@@ -35,7 +35,7 @@ export const PlacePicker: FC<PlacePickerProps> = ({
   onClose,
 }) => (
   <LocationPicker
-    folder={folder}
+    directory={directory}
     label={label}
     placeholder={placeholder}
     rows={places}
@@ -45,21 +45,21 @@ export const PlacePicker: FC<PlacePickerProps> = ({
 );
 
 type ProjectSymbolPickerProps = {
-  folder: string;
+  directory: string;
   search: (query: string) => Promise<PlaceRow[]>;
   onOpen: (place: PlaceRow) => void;
   onClose: () => void;
 };
 
 const useListedSymbols = (
-  folder: string,
+  directory: string,
   query: string,
   search: (q: string) => Promise<PlaceRow[]>,
 ) =>
   useListedPlaces(
-    folder,
+    directory,
     useQuery({
-      queryKey: [...codeKeys.symbols(folder), query],
+      queryKey: [...codeKeys.symbols(directory), query],
       queryFn: () => search(query),
       placeholderData: keepPreviousData,
       gcTime: 0,
@@ -68,17 +68,17 @@ const useListedSymbols = (
   );
 
 export const ProjectSymbolPicker: FC<ProjectSymbolPickerProps> = ({
-  folder,
+  directory,
   search,
   onOpen,
   onClose,
 }) => {
   const [query, setQuery] = useState('');
-  const { places, pending, failure } = useListedSymbols(folder, query, search);
+  const { places, pending, failure } = useListedSymbols(directory, query, search);
 
   return (
     <LocationPicker
-      folder={folder}
+      directory={directory}
       label="Symbols in this project"
       placeholder="Search symbols"
       rows={places}

@@ -34,7 +34,7 @@ const run = (
 const propose = (item: Record<string, unknown>, part: Record<string, unknown> = {}) => {
   const dependencies = {
     readSettings: async () => ({ workflow: DEFAULT_WORKFLOW, orchestrator: true }),
-    projectFolders: async () => [],
+    projectDirectories: async () => [],
     checkModel: async () => undefined,
     peers: {
       other: (name: string) =>

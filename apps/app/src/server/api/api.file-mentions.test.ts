@@ -115,7 +115,7 @@ it('delivers indexed file contents, not just @ text, through the authenticated m
   expect(messages.join('\n')).toContain('src/app.ts');
 });
 
-it('refuses ignored, traversal, cross-folder, malformed, binary and excessive file context without delivering it', async () => {
+it('refuses ignored, traversal, cross-directory, malformed, binary and excessive file context without delivering it', async () => {
   const { app, repository, chat, send, request, cookie } = await fixture();
 
   const search = await request(

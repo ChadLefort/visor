@@ -13,7 +13,7 @@ import { pullOptions, pullsOptions } from '~/web/github/queries';
 import { issueOptions } from '~/web/jira/queries';
 import type { LinkChoice } from '~/web/link-picker/link-choice';
 
-import { rememberFolder } from './folders';
+import { rememberDirectory } from './directories';
 
 export type Place =
   | { kind: 'folder' }
@@ -199,7 +199,7 @@ export const useNewChatLinks = (project: Project | undefined, link: string | und
       planningSource: draft.source,
     }),
     remember: () => {
-      if (place.kind === 'chosen') rememberFolder(place.path, place.label);
+      if (place.kind === 'chosen') rememberDirectory(place.path, place.label);
     },
   };
 };
@@ -215,6 +215,6 @@ export const placeLabel = (place: Place, project?: Project) => {
     case 'worktree':
       return 'New worktree';
     default:
-      return project ? 'In the folder' : 'No folder';
+      return project ? 'In the directory' : 'No directory';
   }
 };

@@ -24,7 +24,7 @@ const reviewTest = test.extend<{ disk: ReviewDisk }>({
 const press = (page: Page, label: string) => button(page, label).click();
 
 reviewTest(
-  'names the one conversation running in the folder, and doesn’t guess among several',
+  'names the one conversation running in the directory, and doesn’t guess among several',
   async ({ page, disk }) => {
     await page.evaluate(`window.setRunning(['Fix the login redirect loop'])`);
     disk.agentWrites(AGENT);
@@ -86,7 +86,7 @@ reviewTest(
 );
 
 reviewTest(
-  'there’s one stream for a folder, however many files are looked at',
+  'there’s one stream for a directory, however many files are looked at',
   async ({ page, disk }) => {
     await page.evaluate(`window.showFile('${OTHER}')`);
     await expect.poll(() => doc(page)).toBe('other\n');

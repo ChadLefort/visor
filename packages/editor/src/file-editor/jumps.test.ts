@@ -2,12 +2,12 @@ import { expect, test } from 'bun:test';
 
 import { enteredFile, jumpBack, jumpForward, leftFile, recordJump, setWalking } from './jumps';
 
-let folder = 0;
-const nextFolder = () => `/repo-${(folder += 1)}`;
+let directory = 0;
+const nextDirectory = () => `/repo-${(directory += 1)}`;
 const at = (path: string, line: number) => ({ path, line, column: 1 });
 
 test('back walks across files, and forward returns to where it started', () => {
-  const repo = nextFolder();
+  const repo = nextDirectory();
 
   recordJump(repo, at('a.ts', 10));
   recordJump(repo, at('b.ts', 20));
@@ -21,7 +21,7 @@ test('back walks across files, and forward returns to where it started', () => {
 });
 
 test('a new jump drops what was ahead', () => {
-  const repo = nextFolder();
+  const repo = nextDirectory();
 
   recordJump(repo, at('a.ts', 1));
   recordJump(repo, at('b.ts', 2));
@@ -35,7 +35,7 @@ test('a new jump drops what was ahead', () => {
 });
 
 test('standing where the last jump left from doesn’t count as another step', () => {
-  const repo = nextFolder();
+  const repo = nextDirectory();
 
   recordJump(repo, at('a.ts', 1));
   recordJump(repo, at('b.ts', 2));
@@ -45,14 +45,14 @@ test('standing where the last jump left from doesn’t count as another step', (
 });
 
 test('with nowhere to go, back says so and forward stays put', () => {
-  const repo = nextFolder();
+  const repo = nextDirectory();
 
   expect(jumpBack(repo, at('a.ts', 1))).toBeUndefined();
   expect(jumpForward(repo)).toBeUndefined();
 });
 
 test('opening another file is a jump, unless it’s a step along the list', () => {
-  const repo = nextFolder();
+  const repo = nextDirectory();
 
   leftFile(repo, at('a.ts', 1));
   enteredFile(repo, 'b.ts');
@@ -67,7 +67,7 @@ test('opening another file is a jump, unless it’s a step along the list', () =
 });
 
 test('the same file opening again isn’t a jump, and neither ends a step along the list', () => {
-  const repo = nextFolder();
+  const repo = nextDirectory();
 
   recordJump(repo, at('a.ts', 1));
   jumpBack(repo, at('b.ts', 2));
@@ -80,9 +80,9 @@ test('the same file opening again isn’t a jump, and neither ends a step along 
   expect(jumpForward(repo)).toEqual(at('b.ts', 2));
 });
 
-test('each folder has its own list', () => {
-  const one = nextFolder();
-  const two = nextFolder();
+test('each directory has its own list', () => {
+  const one = nextDirectory();
+  const two = nextDirectory();
 
   recordJump(one, at('a.ts', 1));
 

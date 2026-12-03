@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import * as native from '~/server/files/native';
 
-import { findEmptyFolders } from './empty-folders';
+import { findEmptyDirectories } from './empty-directories';
 
 const cleanups: (() => void)[] = [];
 
@@ -29,7 +29,7 @@ const repository = async () => {
 
 const LISTED = ['.gitignore', 'src/app.ts', 'src/lib/util.ts'];
 
-it('finds real empty folders, however deep, but not what holds something else', async () => {
+it('finds real empty directories, however deep, but not what holds something else', async () => {
   const root = await repository();
 
   await mkdir(join(root, 'empty'));
@@ -40,7 +40,7 @@ it('finds real empty folders, however deep, but not what holds something else', 
   await mkdir(join(root, 'finder'));
   await writeFile(join(root, 'finder/.DS_Store'), 'x');
 
-  expect(await findEmptyFolders(root, LISTED)).toEqual([
+  expect(await findEmptyDirectories(root, LISTED)).toEqual([
     'empty',
     'finder',
     'nested/only/folders',
@@ -59,7 +59,7 @@ it('leaves out what Git ignores, .git in any case, and links', async () => {
   await mkdir(join(root, '.git/empty-in-git'));
   await symlink(outside, join(root, 'out'));
 
-  expect(await findEmptyFolders(root, LISTED)).toEqual([]);
+  expect(await findEmptyDirectories(root, LISTED)).toEqual([]);
 });
 
 it('works outside a repository, where nothing is ignored', async () => {
@@ -69,7 +69,7 @@ it('works outside a repository, where nothing is ignored', async () => {
   await mkdir(join(root, 'empty'));
   await writeFile(join(root, 'file.txt'), 'x');
 
-  expect(await findEmptyFolders(root, ['file.txt'])).toEqual(['empty']);
+  expect(await findEmptyDirectories(root, ['file.txt'])).toEqual(['empty']);
 });
 
 // Frozen time, so the walk's 1.5 second budget is the test's to spend rather than the machine's.
@@ -96,11 +96,13 @@ const countingReads = (onRead: (reads: number) => void = () => {}) => {
 
 const largeTree = async () => {
   const root = await repository();
-  const folders = Array.from({ length: 3000 }, (_, at) => `pkg/${at % 50}/m${at}`);
+  const directories = Array.from({ length: 3000 }, (_, at) => `pkg/${at % 50}/m${at}`);
 
-  await Promise.all(folders.map((folder) => mkdir(join(root, folder), { recursive: true })));
+  await Promise.all(
+    directories.map((directory) => mkdir(join(root, directory), { recursive: true })),
+  );
 
-  const files = folders.map((folder) => `${folder}/index.ts`);
+  const files = directories.map((directory) => `${directory}/index.ts`);
 
   await Promise.all(files.map((file) => writeFile(join(root, file), 'x')));
   await mkdir(join(root, 'pkg/7/fresh'));
@@ -109,11 +111,11 @@ const largeTree = async () => {
 };
 
 // How fast the walk is lives in `empty-folders.bench.ts`; this proves the work it does.
-it('reads each folder of a large tree once', async () => {
+it('reads each directory of a large tree once', async () => {
   const { root, listed } = await largeTree();
   const counted = countingReads();
 
-  expect(await findEmptyFolders(root, listed)).toEqual(['pkg/7/fresh']);
+  expect(await findEmptyDirectories(root, listed)).toEqual(['pkg/7/fresh']);
   // The root, src, src/lib, pkg, its 50 groups, their 3000 packages and the one empty folder.
   expect(counted.reads).toBe(3055);
 });
@@ -125,11 +127,11 @@ it('gives up once its time is spent, rather than holding up the listing', async 
     if (reads === 100) setSystemTime(Date.now() + 1501);
   });
 
-  expect(await findEmptyFolders(root, listed)).toEqual([]);
+  expect(await findEmptyDirectories(root, listed)).toEqual([]);
   expect(counted.reads).toBe(100);
 });
 
-it('lets other work run while it reads a wide level of folders', async () => {
+it('lets other work run while it reads a wide level of directories', async () => {
   const root = await repository();
   const original = native.nativeEntries;
   const seen: number[] = [];
@@ -150,7 +152,7 @@ it('lets other work run while it reads a wide level of folders', async () => {
   const tick = setInterval(() => seen.push(reads), 0);
 
   try {
-    expect(await findEmptyFolders(root, LISTED)).toHaveLength(300);
+    expect(await findEmptyDirectories(root, LISTED)).toHaveLength(300);
   } finally {
     clearInterval(tick);
     entries.mockRestore();

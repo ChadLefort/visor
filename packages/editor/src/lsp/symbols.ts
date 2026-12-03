@@ -133,9 +133,9 @@ export const fileSymbolRows = (
     return [row, ...fileSymbolRows(children, path, symbol, inside)];
   });
 
-export const projectSymbolRows = (symbols: readonly ProjectSymbol[], folder: string) => {
+export const projectSymbolRows = (symbols: readonly ProjectSymbol[], directory: string) => {
   const rows = symbols.flatMap(({ name, kind, containerName, location }) => {
-    const path = relativePath(folder, location.uri);
+    const path = relativePath(directory, location.uri);
 
     return path
       ? [placeRow({ path, name, kind, container: containerName, start: location.range.start })]
@@ -174,7 +174,7 @@ export const fileSymbols = async (view: EditorView, path: string) => {
   return found.ok ? fileSymbolRows(found.value ?? [], path) : found.error.message;
 };
 
-export const projectSymbols = async (view: EditorView, folder: string, query: string) => {
+export const projectSymbols = async (view: EditorView, directory: string, query: string) => {
   const plugin = LSPPlugin.get(view);
 
   if (!plugin) throw new Error(NO_SERVER);
@@ -189,5 +189,5 @@ export const projectSymbols = async (view: EditorView, folder: string, query: st
 
   if (!found.ok) throw found.error;
 
-  return projectSymbolRows(found.value ?? [], folder);
+  return projectSymbolRows(found.value ?? [], directory);
 };

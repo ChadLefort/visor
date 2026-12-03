@@ -15,7 +15,7 @@ afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
-it('hears a real change in a real folder through FFF’s own watcher', async () => {
+it('hears a real change in a real directory through FFF’s own watcher', async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-fff-watch-')));
 
   cleanups.push(() => rm(root, { recursive: true, force: true }));

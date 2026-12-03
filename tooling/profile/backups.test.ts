@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { backupNames } from '@visor/app/src/server/backups/backups';
 
 import { backup, prune, restoreBackup } from './backups';
-import { pretendProfile, recordingVisor, temporaryFolder } from './profile.fixture';
+import { pretendProfile, recordingVisor, temporaryDirectory } from './profile.fixture';
 
 const config = (home: string) => join(home, '.config/visor/config.json');
 
@@ -15,7 +15,7 @@ const withConfig = async (home: string) => {
 };
 
 test('a backup and a restore each stop Visor and start it again', async () => {
-  await using home = await temporaryFolder();
+  await using home = await temporaryDirectory();
 
   await withConfig(home.path);
 
@@ -29,7 +29,7 @@ test('a backup and a restore each stop Visor and start it again', async () => {
 });
 
 test('a backup that fails still starts Visor again', async () => {
-  await using home = await temporaryFolder();
+  await using home = await temporaryDirectory();
 
   const { calls, visor } = recordingVisor();
 
@@ -40,7 +40,7 @@ test('a backup that fails still starts Visor again', async () => {
 });
 
 test('restore checks the name before stopping anything', async () => {
-  await using home = await temporaryFolder();
+  await using home = await temporaryDirectory();
 
   const { calls, visor } = recordingVisor();
   const { profile } = pretendProfile(home.path, { visor });
@@ -50,7 +50,7 @@ test('restore checks the name before stopping anything', async () => {
 });
 
 test('prune asks for a count and deletes backups of either kind', async () => {
-  await using home = await temporaryFolder();
+  await using home = await temporaryDirectory();
 
   await withConfig(home.path);
 

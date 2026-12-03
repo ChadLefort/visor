@@ -32,7 +32,7 @@ const open = async () => {
 
 const look = (path: string) => ({ path, name: 'site', color: 'default', icon: 'auto' }) as const;
 
-it('keeps Pi fork storage out of projects and their worktree folders, as they come and go', async () => {
+it('keeps Pi fork storage out of projects and their worktree directories, as they come and go', async () => {
   const { app, root, site } = await open();
 
   try {

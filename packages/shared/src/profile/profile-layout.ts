@@ -1,14 +1,14 @@
 export const VISOR_PROFILE = '.config/visor';
 
-export const PI_FOLDER = '.pi';
+export const PI_DIRECTORY = '.pi';
 
-export const PI_AGENT = `${PI_FOLDER}/agent`;
+export const PI_AGENT = `${PI_DIRECTORY}/agent`;
 
-export const BACKUPS_FOLDER = '.visor-backups';
+export const BACKUPS_DIRECTORY = '.visor-backups';
 
 export const REPLACED = 'replaced-';
 
-export const FRESH_FOLDER = '.visor-fresh-user';
+export const FRESH_DIRECTORY = '.visor-fresh-user';
 
 export const STASH = 'stash-';
 

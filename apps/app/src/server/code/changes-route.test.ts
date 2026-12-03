@@ -120,22 +120,25 @@ const listening = async (response: Response) => {
   return stream(response);
 };
 
-const changesPath = (folder: string) => `/api/code/changes?folder=${encodeURIComponent(folder)}`;
+const changesPath = (directory: string) =>
+  `/api/code/changes?folder=${encodeURIComponent(directory)}`;
 
-it('refuses anyone signed out, folders it doesn’t know and anything but one folder', async () => {
+it('refuses anyone signed out, directories it doesn’t know and anything but one directory', async () => {
   const { repository, request, cookie } = await fixture();
-  const folder = encodeURIComponent(repository);
+  const directory = encodeURIComponent(repository);
   const status = async (path: string, who?: string) => (await request(path, who)).status;
 
   expect(await status(changesPath(repository))).toBe(401);
   expect(await status(changesPath(tmpdir()), cookie)).toBe(400);
   expect(await status(changesPath('/etc'), cookie)).toBe(400);
   expect(await status('/api/code/changes', cookie)).toBe(400);
-  expect(await status(`/api/code/changes?folder=${folder}&folder=${folder}`, cookie)).toBe(400);
+  expect(await status(`/api/code/changes?folder=${directory}&folder=${directory}`, cookie)).toBe(
+    400,
+  );
   expect(await status(changesPath('x'.repeat(5000)), cookie)).toBe(400);
 });
 
-it('never tells of changes in another folder a link inside the project leads to', async () => {
+it('never tells of changes in another directory a link inside the project leads to', async () => {
   const { repository, request, cookie, heard } = await fixture();
   const outside = await realpath(await mkdtemp(join(tmpdir(), 'visor-linked-folder-')));
 
@@ -220,7 +223,7 @@ it('answers once a slow watcher comes up, so nothing after the answer goes unhea
   await reader.cancel();
 });
 
-it('says it can’t watch a folder whose watcher never comes up, and tries afresh next time', async () => {
+it('says it can’t watch a directory whose watcher never comes up, and tries afresh next time', async () => {
   const { repository, request, cookie, indexes } = await fixture({
     up: false,
     timing: { retry: 1, tries: 3 },
@@ -230,7 +233,7 @@ it('says it can’t watch a folder whose watcher never comes up, and tries afres
 
   expect(refused.status).toBe(503);
   expect(await refused.json()).toMatchObject({
-    error: 'Visor could not watch this folder for changes.',
+    error: 'Visor could not watch this directory for changes.',
   });
 
   indexes.letUp();

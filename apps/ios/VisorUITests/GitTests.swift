@@ -1,13 +1,13 @@
 import XCTest
 
 final class GitTests: DemoTestCase {
-  private func openFolder() {
+  private func openDirectory() {
     visit("visor://code")
 
-    let folder = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
+    let directory = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
 
-    XCTAssertTrue(folder.waitForExistence(timeout: 15))
-    folder.tap()
+    XCTAssertTrue(directory.waitForExistence(timeout: 15))
+    directory.tap()
   }
 
   private func rows(_ side: String) -> XCUIElementQuery {
@@ -15,7 +15,7 @@ final class GitTests: DemoTestCase {
   }
 
   func testChanges() throws {
-    openFolder()
+    openDirectory()
     show("Changes")
 
     let branch = app.buttons["git-branch"]
@@ -87,7 +87,7 @@ final class GitTests: DemoTestCase {
   func testConflict() throws {
     try XCTSkipUnless(
       ProcessInfo.processInfo.environment["VISOR_GIT_CONFLICT"] == "1", "Stop a rebase in the demo first.")
-    openFolder()
+    openDirectory()
     show("Changes")
 
     let banner = app.descendants(matching: .any)["git-operation"]
@@ -106,7 +106,7 @@ final class GitTests: DemoTestCase {
   }
 
   func testFileDiff() {
-    openFolder()
+    openDirectory()
     show("Changes")
 
     let changed = app.buttons.matching(
@@ -130,7 +130,7 @@ final class GitTests: DemoTestCase {
   }
 
   func testHistory() {
-    openFolder()
+    openDirectory()
     show("History")
 
     let commits = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'"))
@@ -156,7 +156,7 @@ final class GitTests: DemoTestCase {
   }
 
   func testHistorySearchAuthorsAndFocus() {
-    openFolder()
+    openDirectory()
     show("History")
 
     let commits = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'"))
@@ -209,9 +209,9 @@ final class GitTests: DemoTestCase {
 
   // Asking Visor from a Code folder starts a chat there, which opens. Its name sorts it after the
   // tests that read the worktree's changes, since the chat may commit them.
-  func testVisorAskedFromAFolderOpensItsChat() throws {
+  func testVisorAskedFromADirectoryOpensItsChat() throws {
     try requireWritableDemo()
-    openFolder()
+    openDirectory()
     show("Changes")
 
     let ask = app.buttons["Ask Visor to commit"].firstMatch
@@ -224,7 +224,7 @@ final class GitTests: DemoTestCase {
 
   func testVisorAskedAboutACommitOpensItsChat() throws {
     try requireWritableDemo()
-    openFolder()
+    openDirectory()
     show("History")
 
     let commit = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'")).firstMatch

@@ -40,11 +40,11 @@ const COPILOT_FILE_METHODS = new Set(['textDocument/inlineCompletion', 'textDocu
 
 const CALL_METHODS = new Set(['callHierarchy/incomingCalls', 'callHierarchy/outgoingCalls']);
 
-const inFolder = (folder: string, uri: unknown) => {
+const inDirectory = (directory: string, uri: unknown) => {
   if (typeof uri !== 'string') return undefined;
 
   try {
-    const root = `file://${folder}/`;
+    const root = `file://${directory}/`;
     const plain = decodeURIComponent(uri);
 
     return plain.startsWith(root) ? plain.slice(root.length) : undefined;
@@ -53,9 +53,9 @@ const inFolder = (folder: string, uri: unknown) => {
   }
 };
 
-const isFolder = (folder: string, uri: unknown) => {
+const isDirectory = (directory: string, uri: unknown) => {
   try {
-    return typeof uri === 'string' && decodeURIComponent(uri) === `file://${folder}`;
+    return typeof uri === 'string' && decodeURIComponent(uri) === `file://${directory}`;
   } catch {
     return false;
   }
@@ -77,18 +77,18 @@ const SuggestionDataSchema = z.looseObject({ fileName: z.optional(z.unknown()) }
 // A suggestion comes back naming its file, as a path for TypeScript and a URI for others. It has to
 // name one, and all of them have to be listed, so it can't be used to ask about any other file.
 const suggestionAllowed = async (
-  folder: string,
+  directory: string,
   data: unknown,
   listed: (path: string) => Promise<boolean>,
 ) => {
   const name = SuggestionDataSchema.safeParse(data).data?.fileName;
 
-  if (name !== undefined && (typeof name !== 'string' || !name.startsWith(`${folder}/`))) {
+  if (name !== undefined && (typeof name !== 'string' || !name.startsWith(`${directory}/`))) {
     return false;
   }
 
-  const uris = urisIn(data).map((uri) => inFolder(folder, uri));
-  const paths = [typeof name === 'string' ? name.slice(folder.length + 1) : undefined, ...uris];
+  const uris = urisIn(data).map((uri) => inDirectory(directory, uri));
+  const paths = [typeof name === 'string' ? name.slice(directory.length + 1) : undefined, ...uris];
   const named = paths.filter((path) => path !== undefined);
 
   if (!named.length || uris.includes(undefined)) return false;
@@ -101,7 +101,7 @@ const FileMovesSchema = z
   .check(z.minLength(1));
 
 const movesAllowed = async (
-  folder: string,
+  directory: string,
   files: unknown,
   listed: (path: string) => Promise<boolean>,
 ) => {
@@ -110,9 +110,13 @@ const movesAllowed = async (
   if (!moves.success) return false;
 
   for (const { oldUri, newUri } of moves.data) {
-    const from = inFolder(folder, oldUri);
+    const from = inDirectory(directory, oldUri);
 
-    if (from === undefined || inFolder(folder, newUri) === undefined || !(await listed(from))) {
+    if (
+      from === undefined ||
+      inDirectory(directory, newUri) === undefined ||
+      !(await listed(from))
+    ) {
       return false;
     }
   }
@@ -179,23 +183,25 @@ const replyAllowed = ({ id, result }: Message, settings: Set<string>) =>
 const fileMessageAllowed = async (
   method: string,
   params: Message['params'],
-  folder: string,
+  directory: string,
   listed: (path: string) => Promise<boolean>,
   copilot: boolean,
 ) => {
-  if (method === 'completionItem/resolve') return suggestionAllowed(folder, params?.data, listed);
+  if (method === 'completionItem/resolve') {
+    return suggestionAllowed(directory, params?.data, listed);
+  }
 
-  if (method === 'workspace/willRenameFiles') return movesAllowed(folder, params?.files, listed);
+  if (method === 'workspace/willRenameFiles') return movesAllowed(directory, params?.files, listed);
 
   if (CALL_METHODS.has(method)) {
-    const path = inFolder(folder, params?.item?.uri);
+    const path = inDirectory(directory, params?.item?.uri);
 
     return path !== undefined && Object.keys(params ?? {}).length === 1 && listed(path);
   }
 
   if (!FILE_METHODS.has(method) && !(copilot && COPILOT_FILE_METHODS.has(method))) return false;
 
-  const path = inFolder(folder, params?.textDocument?.uri);
+  const path = inDirectory(directory, params?.textDocument?.uri);
 
   // Closing asks for nothing, and a file that was just moved or removed is no longer listed.
   if (method === 'textDocument/didClose') return path !== undefined;
@@ -204,7 +210,7 @@ const fileMessageAllowed = async (
 };
 
 // Copilot's identity and folder come from the backend, never from page-supplied options.
-const copilotInitialize = (message: Message, folder: string) => {
+const copilotInitialize = (message: Message, directory: string) => {
   const { params } = message;
 
   return JSON.stringify({
@@ -215,7 +221,7 @@ const copilotInitialize = (message: Message, folder: string) => {
         editorInfo: { name: 'Visor', version: packageJson.version },
         editorPluginInfo: { name: 'visor', version: packageJson.version },
       },
-      workspaceFolders: [{ uri: params?.rootUri, name: basename(folder) }],
+      workspaceFolders: [{ uri: params?.rootUri, name: basename(directory) }],
       capabilities: {
         ...params?.capabilities,
         workspace: { ...params?.capabilities?.workspace, workspaceFolders: true },
@@ -224,7 +230,7 @@ const copilotInitialize = (message: Message, folder: string) => {
   });
 };
 
-export const createMessageAdapter = (provider: LspProvider, folder: string) => {
+export const createMessageAdapter = (provider: LspProvider, directory: string) => {
   const settings = new Set(
     providerSettings(provider, [{ section: 'js/ts' }, { section: 'css' }, {}]).map((value) =>
       JSON.stringify(value),
@@ -244,7 +250,7 @@ export const createMessageAdapter = (provider: LspProvider, folder: string) => {
 
     if (method === 'initialize') {
       if (
-        !isFolder(folder, params?.rootUri) ||
+        !isDirectory(directory, params?.rootUri) ||
         params?.rootPath ||
         params?.workspaceFolders ||
         params?.initializationOptions !== undefined
@@ -254,7 +260,7 @@ export const createMessageAdapter = (provider: LspProvider, folder: string) => {
 
       if (provider !== 'copilot') return text;
 
-      return copilotInitialize(message, folder);
+      return copilotInitialize(message, directory);
     }
 
     if (typeof method !== 'string') return undefined;
@@ -271,7 +277,7 @@ export const createMessageAdapter = (provider: LspProvider, folder: string) => {
         : undefined;
     }
 
-    return (await fileMessageAllowed(method, params, folder, listed, provider === 'copilot'))
+    return (await fileMessageAllowed(method, params, directory, listed, provider === 'copilot'))
       ? text
       : undefined;
   };

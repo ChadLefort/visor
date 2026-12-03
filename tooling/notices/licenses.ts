@@ -149,19 +149,19 @@ const flagsOf = (license: string, chosen: string, texts: Text[]): Flag[] => {
   return flags;
 };
 
-const filesIn = (folder: string, pattern: RegExp, prefix = '') =>
-  readdirSync(folder, { withFileTypes: true })
+const filesIn = (directory: string, pattern: RegExp, prefix = '') =>
+  readdirSync(directory, { withFileTypes: true })
     .filter((item) => item.isFile() && pattern.test(item.name))
     .map((item) => item.name)
     .sort()
     .map((file) => ({
       file: `${prefix}${file}`,
       // Git checks out text with LF endings, so a CRLF licence would make the file differ.
-      text: readFileSync(join(folder, file), 'utf8').replaceAll(/\r\n?/g, '\n').trim(),
+      text: readFileSync(join(directory, file), 'utf8').replaceAll(/\r\n?/g, '\n').trim(),
     }));
 
-const filesMatching = (folder: string, pattern: RegExp) => {
-  const vendor = join(folder, 'vendor');
+const filesMatching = (directory: string, pattern: RegExp) => {
+  const vendor = join(directory, 'vendor');
 
   const vendored = existsSync(vendor)
     ? readdirSync(vendor, { withFileTypes: true })
@@ -171,7 +171,7 @@ const filesMatching = (folder: string, pattern: RegExp) => {
         .flatMap((name) => filesIn(join(vendor, name), pattern, `vendor/${name}/`))
     : [];
 
-  return [...filesIn(folder, pattern), ...vendored];
+  return [...filesIn(directory, pattern), ...vendored];
 };
 
 export const readLicense = (
@@ -179,13 +179,15 @@ export const readLicense = (
   item: Shipped,
   fallback: (name: string) => Text | undefined,
 ): Licensed => {
-  const folder = join(root, item.folder);
+  const directory = join(root, item.folder);
 
-  const data = PackageSchema.parse(JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')));
+  const data = PackageSchema.parse(
+    JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')),
+  );
 
   const license = normalize(stated(data));
   const chosen = choose(license);
-  const own = filesMatching(folder, LICENSE_FILE);
+  const own = filesMatching(directory, LICENSE_FILE);
   const kept = own.length ? undefined : fallback(item.name);
   const texts = kept ? [kept] : own;
   const flags = flagsOf(license, chosen, own).filter((flag) => !(kept && flag.kind === 'no-text'));
@@ -197,7 +199,7 @@ export const readLicense = (
     chosen,
     copyright: copyrightOf(texts, data),
     texts,
-    notices: filesMatching(folder, NOTICE_FILE),
+    notices: filesMatching(directory, NOTICE_FILE),
     flags,
   };
 };

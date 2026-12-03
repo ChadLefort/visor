@@ -4,7 +4,7 @@ import type { FileDiffMetadata } from '@pierre/diffs';
 
 import { fileFingerprint, isTestFile } from './viewed-files';
 
-test('tests and specs are recognized by name or folder', () => {
+test('tests and specs are recognized by name or directory', () => {
   expect(
     [
       'src/web/diff/review.test.ts',

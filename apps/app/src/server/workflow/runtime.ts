@@ -47,11 +47,11 @@ const resolveAgentDefaults = async (
 // General chats live beside the database, away from every repository. Local tasks without a
 // project research there too.
 const chatWorkspace = (config: Config) => async () => {
-  const folder = profilePaths(config.database).chats;
+  const directory = profilePaths(config.database).chats;
 
-  await mkdir(folder, { recursive: true, mode: 0o700 });
+  await mkdir(directory, { recursive: true, mode: 0o700 });
 
-  return folder;
+  return directory;
 };
 
 // The engine and workspaces reach the Harness, and each other, once the application has opened.

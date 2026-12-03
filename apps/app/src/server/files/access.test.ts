@@ -8,12 +8,12 @@ import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
 import { FileAccessDenied, fileEnvironment, openDirectory, readAccess } from './access';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 const fixture = async () => {
   const root = await mkdtemp(join(tmpdir(), 'pi-access-'));
 
-  folders.push(root);
+  directories.push(root);
   await mkdir(join(root, 'inside'));
   await mkdir(join(root, 'outside'));
   await writeFile(join(root, 'inside', 'data'), 'allowed');
@@ -24,7 +24,7 @@ const fixture = async () => {
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 

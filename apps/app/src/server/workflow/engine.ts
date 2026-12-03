@@ -128,8 +128,8 @@ type Admission = {
 /** Runs inside the commit that creates a new item, so whatever it records exists only with it. */
 export type AdmissionLink = (tx: Tx, key: string) => Promise<void>;
 
-const whereToEdit = (mode: Ticket['workspaceMode'], plainFolder?: true) => {
-  if (plainFolder) {
+const whereToEdit = (mode: Ticket['workspaceMode'], plainDirectory?: true) => {
+  if (plainDirectory) {
     return 'Edit directly in the working directory. It is not a git repository, so there are no worktrees: never call `prepare_workspace`.';
   }
 
@@ -144,11 +144,11 @@ const SPLIT_GUIDANCE =
 const splitsHere = (chat: Pick<StoredItem, 'origin' | 'sandboxed' | 'runOf' | 'readOnly'>) =>
   chat.origin !== 'agent' && !chat.sandboxed && !chat.readOnly && !chat.runOf;
 
-const chatInstructions = (mode: Ticket['workspaceMode'], splits: boolean, plainFolder?: true) =>
+const chatInstructions = (mode: Ticket['workspaceMode'], splits: boolean, plainDirectory?: true) =>
   [
     'This is an open conversation with the owner, without workflow stages. Never call `stage_report`.',
-    whereToEdit(mode, plainFolder),
-    !plainFolder &&
+    whereToEdit(mode, plainDirectory),
+    !plainDirectory &&
       'Create worktrees only with `prepare_workspace`, not with git or `visor` yourself, so the owner sees their diff in the app. Manage their services as its report says.',
     'When the work concerns a Jira ticket, call `link` with kind `ticket` and its key as `target`. After you open a pull request, call `link` with kind `pull_request` and its URL as `target`. Use `link` with kind `url` or `container` for other URLs or Docker names; optional `title` labels them and `remove: true` removes them. Managed services and containers appear automatically. The owner sees these links beside the conversation.',
     ARTIFACT_GUIDANCE,
@@ -159,7 +159,7 @@ const chatInstructions = (mode: Ticket['workspaceMode'], splits: boolean, plainF
 
 const generalInstructions = (splits: boolean) =>
   [
-    "This is an open conversation with the owner, without workflow stages. It isn't in a project: you work in your own folder, not in the owner's repositories.",
+    "This is an open conversation with the owner, without workflow stages. It isn't in a project: you work in your own directory, not in the owner's repositories.",
     'When the owner wants changes to a repository, suggest moving this chat into that project, where the development tools are.',
     ARTIFACT_GUIDANCE,
     splits && SPLIT_GUIDANCE,
@@ -890,7 +890,7 @@ const remove = async (options: EngineOptions, starts: ServiceStarts, key: string
   return stayed;
 };
 
-const moveToProject = async (options: EngineOptions, key: string, folder: string) => {
+const moveToProject = async (options: EngineOptions, key: string, directory: string) => {
   const conversation = await conversationFor(options, key);
   const workflowOf = await options.workflows();
 
@@ -901,11 +901,11 @@ const moveToProject = async (options: EngineOptions, key: string, folder: string
       throw new WorkflowControlError('stale', 'Only a chat outside a project can move into one.');
     }
 
-    item.sourceRepo = folder;
+    item.sourceRepo = directory;
     item.workspaceMode = 'folder';
     item.updatedAt = new Date().toISOString();
     await configure(tx, conversation.id, {
-      cwd: folder,
+      cwd: directory,
       instructions: chatInstructions('folder', splitsHere(item)),
       ...options.scopes.work,
     });
@@ -1198,7 +1198,7 @@ export const createEngine = (options: EngineOptions) => {
       send(await conversationFor(options, key), ids, options.context),
     setMode: (key: string, mode: WorkflowMode) => setMode(options, key, mode),
     remove: (key: string, runs?: boolean) => remove(options, starts, key, runs),
-    moveToProject: (key: string, folder: string) => moveToProject(options, key, folder),
+    moveToProject: (key: string, directory: string) => moveToProject(options, key, directory),
     continueAsChat: (key: string, leave: (tx: Tx) => Promise<void>) =>
       continueAsChat(options, key, leave),
     finish: (key: string) => finish(options, key),

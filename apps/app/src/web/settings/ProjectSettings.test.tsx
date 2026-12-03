@@ -15,18 +15,18 @@ import { ProjectSettings } from './ProjectSettings';
 
 const site = { path: '/home/owner/site', name: 'site' };
 
-it('shows a stored project the folder rules refuse, with why, for the owner to remove', async () => {
+it('shows a stored project the directory rules refuse, with why, for the owner to remove', async () => {
   const page = await renderWebComponent(
     <ProjectSettings value={settingsFixture.settings} onChange={() => {}} disabled={false} />,
     {
       dashboard: {
         ...dashboard,
-        projects: [{ ...site, worktreeFolderRefused: 'Hidden folders hold settings.' }],
+        projects: [{ ...site, worktreeFolderRefused: 'Hidden directories hold settings.' }],
         refusedProjects: [
           {
             path: '/home/owner/.dotfiles',
             name: '.dotfiles',
-            reason: 'Hidden folders hold settings.',
+            reason: 'Hidden directories hold settings.',
           },
         ],
       },
@@ -36,10 +36,10 @@ it('shows a stored project the folder rules refuse, with why, for the owner to r
   const unused = await screen.findByRole('region', { name: 'Not used' });
 
   expect(unused.textContent).toContain('.dotfiles');
-  expect(unused.textContent).toContain('Hidden folders hold settings.');
+  expect(unused.textContent).toContain('Hidden directories hold settings.');
   expect(
     within(screen.getByRole('region', { name: 'Projects' })).getByText(
-      /worktree folder isn't used/,
+      /worktree directory isn't used/,
     ),
   ).toBeDefined();
 
@@ -105,7 +105,7 @@ const ready = (
 const text = (panel: HTMLElement, selector: string) =>
   panel.querySelector(selector)?.textContent?.replaceAll(/\s+/g, ' ').trim();
 
-it('names an outside CLI by the name it gives, with its version, home folder as ~ and offers', async () => {
+it('names an outside CLI by the name it gives, with its version, home directory as ~ and offers', async () => {
   const panel = await renderVisor({
     inUse: { source: 'own', path: '/Users/owner/.local/share/acme/bin/visor' },
     capabilities: ready({ id: 'acme', version: '2.0.0', name: 'Acme' }),
@@ -169,7 +169,7 @@ it.each([
   expect(screen.getByRole('status').textContent).toContain(problem);
 });
 
-it('shows the folder clones go to, and unsets it once emptied', async () => {
+it('shows the directory clones go to, and unsets it once emptied', async () => {
   const changes: unknown[] = [];
 
   const { user } = await renderWebComponent(
@@ -181,7 +181,7 @@ it('shows the folder clones go to, and unsets it once emptied', async () => {
     { dashboard: { ...dashboard, projects: [site] } },
   );
 
-  const field = screen.getByRole('textbox', { name: 'Clone folder' });
+  const field = screen.getByRole('textbox', { name: 'Clone directory' });
 
   expect(field).toHaveProperty('value', '/home/owner/clones');
   // Emptied, it's unset, so this instance refuses work it would have to clone.
@@ -189,9 +189,9 @@ it('shows the folder clones go to, and unsets it once emptied', async () => {
   expect(changes.at(-1)).toEqual({ cloneFolder: undefined });
 });
 
-it('setup leaves the clone folder out', async () => {
+it('setup leaves the clone directory out', async () => {
   await renderProjects([site], false);
   await screen.findByText('1 project');
 
-  expect(screen.queryByRole('textbox', { name: 'Clone folder' })).toBeNull();
+  expect(screen.queryByRole('textbox', { name: 'Clone directory' })).toBeNull();
 });

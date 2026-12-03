@@ -338,7 +338,7 @@ test("a definition with a mistake can't be saved until Visor can read it", async
 
   await expect(page.locator('.instructions-editor h2')).toHaveText('Scout');
   await expect(page.locator('.notice-error')).toHaveText(
-    "Agent Scout requires YAML frontmatter. No subagent from this folder loads until it's fixed.",
+    "Agent Scout requires YAML frontmatter. No subagent from this directory loads until it's fixed.",
   );
   await expect(row(page, 'Scout')).toContainText('Has a mistake');
 
@@ -731,7 +731,7 @@ test('Agents directory sits under Subagents for every project, and saves as a se
   });
   await expect(page.locator('.cm-content[contenteditable]')).toBeAttached();
 
-  const folder = page.getByRole('textbox', { name: 'Agents directory' });
+  const directory = page.getByRole('textbox', { name: 'Agents directory' });
   const list = page.getByRole('navigation', { name: 'Files' });
 
   await expect(list.getByRole('textbox', { name: 'Agents directory' })).toHaveValue(
@@ -739,7 +739,7 @@ test('Agents directory sits under Subagents for every project, and saves as a se
   );
 
   await type(page, ' Always.');
-  await folder.fill('/elsewhere/agents');
+  await directory.fill('/elsewhere/agents');
   await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
   await expect(saveButton(page, 'AGENTS.md')).toBeEnabled();
 
@@ -757,7 +757,7 @@ test('Agents directory sits under Subagents for every project, and saves as a se
 
   await page.getByRole('navigation', { name: 'Projects' }).getByRole('link').nth(1).click();
   await expect(page.locator('.instructions-editor h2')).toHaveText('AGENTS.md');
-  await expect(folder).toHaveCount(0);
+  await expect(directory).toHaveCount(0);
 });
 
 test('a settings search for Agents directory opens Instructions and subagents on it', async ({

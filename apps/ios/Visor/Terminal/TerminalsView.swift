@@ -20,7 +20,7 @@ struct TerminalsView: View {
 
               VStack(alignment: .leading, spacing: 2) {
                 Text("Home").font(.body.weight(.medium)).foregroundStyle(Palette.text)
-                Text("A shell in your home folder").font(.caption).foregroundStyle(Palette.muted)
+                Text("A shell in your home directory").font(.caption).foregroundStyle(Palette.muted)
               }
             }
           }

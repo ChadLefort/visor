@@ -103,7 +103,7 @@ struct TerminalSessionPickerSheet: View {
       List {
         if snapshot.candidates.isEmpty {
           Section {
-            Text("No previous sessions found in this folder.").foregroundStyle(Palette.muted)
+            Text("No previous sessions found in this directory.").foregroundStyle(Palette.muted)
           }
           .listRowBackground(Palette.panel)
         } else {

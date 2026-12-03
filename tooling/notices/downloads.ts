@@ -63,11 +63,11 @@ const createReader = (root: string) => {
   const fallback = (name: string) => (name.startsWith('@earendil-works/') ? pi : undefined);
 
   const bundled = (entries: string[], platforms: Platform[], stops = new Set<string>()) => {
-    const folders = [...reachedPackages(root, entries, stops)];
+    const directories = [...reachedPackages(root, entries, stops)];
 
     return [
-      ...folders.map((folder) => install.installed(folder)),
-      ...folders.flatMap((folder) => install.platformBuilds(folder, platforms)),
+      ...directories.map((directory) => install.installed(directory)),
+      ...directories.flatMap((directory) => install.platformBuilds(directory, platforms)),
     ];
   };
 
@@ -124,7 +124,7 @@ const desktop = async (root: string, reader: Reader): Promise<Download> => {
   return {
     file: 'apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md',
     title: 'the Visor desktop app for macOS and Linux',
-    where: 'the app’s `licenses` folder',
+    where: 'the app’s `licenses` directory',
     entries: [...desktopComponents(root), ...reader.licensed(items)],
   };
 };
@@ -143,7 +143,7 @@ export const downloads = async (root: string): Promise<Download[]> => {
     {
       file: 'apps/browser-extension/THIRD-PARTY-NOTICES.md',
       title: 'the Visor browser extension',
-      where: 'the extension’s folder',
+      where: 'the extension’s directory',
       entries: [
         ...fonts(root, FRAME_FONTS),
         ...reader.licensed(reader.bundled(EXTENSION_ENTRIES, [BROWSER])),

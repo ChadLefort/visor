@@ -170,14 +170,14 @@ it("keeps every project's sign-ins when the projects list comes back empty, and 
   Object.assign(window, { visorDesktop: homeBridge(cleared) });
 
   const { handlers } = open();
-  const folders = ['a', 'b', 'c'].map((name) => `/work/${name}-${++tickets}`);
+  const directories = ['a', 'b', 'c'].map((name) => `/work/${name}-${++tickets}`);
 
-  for (const folder of folders) keepBrowserProfile('PROJ-1', projectProfile(folder));
+  for (const directory of directories) keepBrowserProfile('PROJ-1', projectProfile(directory));
 
   syncDesktopBrowsers([], [], handlers, [], undefined, false);
   expect(cleared).toEqual([]);
 
-  const [kept = '', other = '', removed = ''] = folders;
+  const [kept = '', other = '', removed = ''] = directories;
 
   syncDesktopBrowsers([], [], handlers, [kept, other], undefined, false);
   expect(cleared).toEqual([projectProfile(removed)]);

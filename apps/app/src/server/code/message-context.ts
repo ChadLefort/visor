@@ -1,30 +1,30 @@
 import type { CodeFile } from '@visor/shared/code/code';
 import { fileContext } from '@visor/shared/code/file-context';
-import { conversationFolder, MAX_FILE_CONTEXT_BYTES } from '@visor/shared/code/file-mentions';
+import { conversationDirectory, MAX_FILE_CONTEXT_BYTES } from '@visor/shared/code/file-mentions';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { Ticket } from '@visor/shared/types';
 
 const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
 
-export type ContextFileReader = (folder: string, path: string) => Promise<CodeFile>;
+export type ContextFileReader = (directory: string, path: string) => Promise<CodeFile>;
 
-export const withFolderFileContext = async (
+export const withDirectoryFileContext = async (
   read: ContextFileReader | undefined,
-  folder: string | undefined,
+  directory: string | undefined,
   content: string,
   input: FileMention[] | undefined,
 ) => {
   if (!input?.length) return content;
 
-  if (!folder || input.some((file) => file.folder !== folder)) {
-    throw invalid('The conversation folder changed. Remove these files and attach them again.');
+  if (!directory || input.some((file) => file.folder !== directory)) {
+    throw invalid('The conversation directory changed. Remove these files and attach them again.');
   }
 
   if (!read) throw invalid('File inclusion is unavailable for this chat.');
 
   const paths = [...new Set(input.map((file) => file.path))];
-  const files = await Promise.all(paths.map((path) => read(folder, path)));
+  const files = await Promise.all(paths.map((path) => read(directory, path)));
   let size = 0;
 
   const context = files.map((file) => {
@@ -53,7 +53,9 @@ export const withFileContext = async (
   content: string,
   input: FileMention[] | undefined,
 ) => {
-  const folder = input?.length ? conversationFolder((await app.snapshot(key)).ticket) : undefined;
+  const directory = input?.length
+    ? conversationDirectory((await app.snapshot(key)).ticket)
+    : undefined;
 
-  return withFolderFileContext(app.code.file, folder, content, input);
+  return withDirectoryFileContext(app.code.file, directory, content, input);
 };

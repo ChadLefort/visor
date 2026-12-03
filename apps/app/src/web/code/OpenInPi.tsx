@@ -5,9 +5,15 @@ import type { FC } from 'react';
 
 import { useOpenCode } from './hooks';
 
-export const OpenInPi: FC<OpenInPiProps> = ({ compact, isDisabled, folder, path, line }) => {
+export const OpenInPi: FC<OpenInPiProps> = ({
+  compact,
+  isDisabled,
+  folder: directory,
+  path,
+  line,
+}) => {
   const openCode = useOpenCode();
-  const open = () => openCode(folder, path, line);
+  const open = () => openCode(directory, path, line);
 
   if (compact) {
     return (

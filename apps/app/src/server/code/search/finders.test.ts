@@ -82,7 +82,7 @@ it('lists and reads only indexed files, and reports matches by character', async
   });
 
   for (const path of ['.env', 'src/link.txt', '../outside', join(root, 'src/app.ts')]) {
-    await expect(finders.read(root, path)).rejects.toThrow('not in this folder');
+    await expect(finders.read(root, path)).rejects.toThrow('not in this directory');
   }
 
   expect((await finders.files(root, 'ap.ts', 5)).files[0]?.path).toBe('src/app.ts');
@@ -109,7 +109,7 @@ it('reads a file written before the watcher said, as an agent links to one it ju
   });
 });
 
-it("never lists, finds, searches or reads what a folder's link to another folder holds", async () => {
+it("never lists, finds, searches or reads what a directory's link to another directory holds", async () => {
   const root = await repository();
   const outside = await mkdtemp(join(tmpdir(), 'visor-linked-folder-'));
 
@@ -126,7 +126,9 @@ it("never lists, finds, searches or reads what a folder's link to another folder
   expect(paths.filter((path) => path.includes('marker'))).toEqual([]);
   expect((await finders.files(root, 'marker', 20)).files).toEqual([]);
   expect((await finders.grep(root, 'LINKED_MARKER', 'plain', 20)).lines).toEqual([]);
-  await expect(finders.read(root, 'src/vendor/marker.txt')).rejects.toThrow('not in this folder');
+  await expect(finders.read(root, 'src/vendor/marker.txt')).rejects.toThrow(
+    'not in this directory',
+  );
 });
 
 it('narrows a grep by case and whole words, as FFF and its regex can', async () => {
@@ -163,7 +165,7 @@ it('narrows a grep by case and whole words, as FFF and its regex can', async () 
   ]);
 });
 
-it('narrows a grep to paths, with folders, globs and exclusions', async () => {
+it('narrows a grep to paths, with directories, globs and exclusions', async () => {
   const root = await repository();
 
   await mkdir(join(root, 'src/deep'));
@@ -325,7 +327,7 @@ it('closes the least recently used index past its limit', async () => {
   expect((await finders.finder(first)).isDestroyed).toBe(false);
 });
 
-it('indexes a folder afresh once it is renamed away and a symlink takes its place', async () => {
+it('indexes a directory afresh once it is renamed away and a symlink takes its place', async () => {
   const [root, other] = await Promise.all([repository(), repository()]);
   const finders = createCodeFinders({ open });
 
@@ -398,7 +400,7 @@ it('only saves what the Code view could show', async () => {
   expect(readFileSync(join(root, '.env'), 'utf8')).toBe('SECRET=1\n');
 });
 
-it('never writes through a symlink out of the folder', async () => {
+it('never writes through a symlink out of the directory', async () => {
   const { root } = await opened();
 
   await expect(writeCodeFile(root, { path: 'src/link.txt', text: 'nope\n' })).rejects.toThrow(
@@ -406,7 +408,7 @@ it('never writes through a symlink out of the folder', async () => {
   );
 });
 
-it('refuses to save through a link, even to a file inside the folder', async () => {
+it('refuses to save through a link, even to a file inside the directory', async () => {
   const { root } = await opened();
   const secret = join(root, '.env');
   const swapped = join(root, 'src/swapped.ts');
@@ -454,7 +456,7 @@ it('a save whose file changes while formatting stops rather than overwriting it'
   const saving = writeCodeFile(
     root,
     { path, text: 'mine\n', revision, format: true },
-    async (_folder, _path, text) => {
+    async (_directory, _path, text) => {
       formatting.resolve();
       await formatted.promise;
 
@@ -598,7 +600,7 @@ it('says when it gives up on a watcher, rather than going quiet', async () => {
   const { state, finder } = comingUp();
   const { ready } = watchIndex(finder, '/fixture/repo', () => {}, { retry: 1, tries: 4 });
 
-  await expect(ready).rejects.toThrow('Visor could not watch this folder for changes.');
+  await expect(ready).rejects.toThrow('Visor could not watch this directory for changes.');
   expect(state.asked).toBe(4);
   expect(records.map(({ level, properties }) => [level, properties])).toEqual([
     ['error', { folder: '/fixture/repo', tries: 4, error: 'watcher not ready' }],
@@ -651,7 +653,7 @@ it('starts afresh on the next ask once it gave up on a watcher', async () => {
   const refused = await finders.finder(root);
 
   await expect(finders.changes(root)).rejects.toThrow(
-    'Visor could not watch this folder for changes.',
+    'Visor could not watch this directory for changes.',
   );
 
   // The first index may give up before this ask reaches it, and the ask then opens one that gives

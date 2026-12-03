@@ -40,8 +40,12 @@ export const mentionedFiles = (content: string, files: FileMention[]) => {
   return files.filter((file) => named.has(file.path));
 };
 
-const useMentionSearch = (folder: string | undefined, query: string | undefined, open: boolean) => {
-  const search = JSON.stringify([folder, query]);
+const useMentionSearch = (
+  directory: string | undefined,
+  query: string | undefined,
+  open: boolean,
+) => {
+  const search = JSON.stringify([directory, query]);
 
   const [settled, settle] = useDebouncedState<string | undefined>(undefined, {
     // Only the devtools read a key, and each keyed instance keeps a listener for them.
@@ -55,7 +59,7 @@ const useMentionSearch = (folder: string | undefined, query: string | undefined,
   }, [search, open, settle]);
 
   const result = useQuery({
-    ...codeSearchOptions(folder ?? '', 'files', query ?? ''),
+    ...codeSearchOptions(directory ?? '', 'files', query ?? ''),
     enabled: open && settled === search,
     placeholderData: undefined,
   });
@@ -192,11 +196,11 @@ const useMentionItems = (
   sources: MentionSources,
   attachments: ComposerMentions | undefined,
 ) => {
-  const folder = attachments?.folder;
+  const directory = attachments?.folder;
   const offered = offeredAt(content, mention, sources);
   const { step } = offered;
-  const open = Boolean(mention && (folder || offered.options.length));
-  const search = useMentionSearch(folder, mention?.query, open && !step);
+  const open = Boolean(mention && (directory || offered.options.length));
+  const search = useMentionSearch(directory, mention?.query, open && !step);
   const files = step || !mention ? [] : rankFiles(mention.query, search.files);
   const attached = open && attachments ? mentionedFiles(content, attachments.value) : [];
   const limitReached = attached.length >= MAX_FILE_MENTIONS;
@@ -211,7 +215,7 @@ const useMentionItems = (
     items,
     levelsOf: offered.levelsOf,
     modelsFor: offered.modelsFor,
-    files: Boolean(folder) && !step,
+    files: Boolean(directory) && !step,
     loading: search.loading && !step,
     error: search.error,
     limitReached,
@@ -228,7 +232,7 @@ type PickMentionContext = {
 };
 
 const pickMentionItem = (item: MentionItem | undefined, context: PickMentionContext) => {
-  const { content, folder, limitReached, attachments, insert, modelStep } = context;
+  const { content, folder: directory, limitReached, attachments, insert, modelStep } = context;
 
   if (!item || unavailable(item, limitReached)) return;
 
@@ -242,11 +246,11 @@ const pickMentionItem = (item: MentionItem | undefined, context: PickMentionCont
     return;
   }
 
-  if (!folder) return;
+  if (!directory) return;
 
   attachments?.onChange((current) => [
     ...mentionedFiles(content, current).filter((file) => file.path !== item.path),
-    { folder, path: item.path },
+    { folder: directory, path: item.path },
   ]);
   insert(`@${item.path} `);
 };
@@ -276,7 +280,7 @@ type MentionMenuOptions = {
 export const useMentionMenu = (options: MentionMenuOptions) => {
   const { files: attachments, sources = NO_SOURCES, content, field, onChange, typing } = options;
   const menuId = useId();
-  const folder = attachments?.folder;
+  const directory = attachments?.folder;
   const trigger = useMentionTrigger(content, typing);
   const modelStep = useModelStep(content, typing, trigger.selection);
   const mention = trigger.mention ?? modelStep.query;
@@ -292,7 +296,7 @@ export const useMentionMenu = (options: MentionMenuOptions) => {
   const choose = (index: number) =>
     pickMentionItem(items[index], {
       content,
-      folder,
+      folder: directory,
       limitReached,
       attachments,
       insert,

@@ -51,20 +51,20 @@ Markdown editors open saved files in Preview and empty or edited files in Write 
 
 ### Global instructions
 
-**All projects** edits `AGENTS.md` in your profile folder (`~/.config/visor` by default). Visor loads it into the system prompt on every turn for all conversations, including chats, tasks, crons and subagents. More specific instructions take precedence in order: project `AGENTS.md`, conversation instructions, then your message.
+**All projects** edits `AGENTS.md` in your profile directory (`~/.config/visor` by default). Visor loads it into the system prompt on every turn for all conversations, including chats, tasks, crons and subagents. More specific instructions take precedence in order: project `AGENTS.md`, conversation instructions, then your message.
 
-The file can be a symlink, such as to `~/.pi/agent/AGENTS.md` to share it with Pi in the terminal. Saving writes through the symlink and creates the target if it doesn't exist yet. Unreadable or unwritable files disable Save. Sandboxed conversations can't read the profile folder, whereas normal unsandboxed conversations can read it like any local program.
+The file can be a symlink, such as to `~/.pi/agent/AGENTS.md` to share it with Pi in the terminal. Saving writes through the symlink and creates the target if it doesn't exist yet. Unreadable or unwritable files disable Save. Sandboxed conversations can't read the profile directory, whereas normal unsandboxed conversations can read it like any local program.
 
 ### A project's AGENTS.md
 
 A project tab opens `AGENTS.md` at the project root. Visor loads it on every turn for chats, tickets, tasks and subagents in that project, after global instructions.
 
 - Conversations read from their working directory, so worktrees use their own copy. Saving edits your checkout without committing; commit changes for new worktrees to pick them up.
-- If a folder has no `AGENTS.md`, Visor falls back to `CLAUDE.md`. Saving an `AGENTS.md` replaces it.
-- Nested folder instruction files load once the agent reads, edits or writes a file in that folder, and stay loaded for the conversation. Shell commands, `grep` and `find_files` don't trigger them.
-- Git-ignored folders (such as `node_modules`) are skipped. Ignored files inside non-ignored folders still load.
-- **Limits.** 60,000 characters per file, 120,000 characters for project root files and 120,000 characters across up to 30 nested folders per conversation.
-- Chats outside projects or in your home folder load no project instructions. Sandboxed chats skip symlinks pointing outside the sandbox.
+- If a directory has no `AGENTS.md`, Visor falls back to `CLAUDE.md`. Saving an `AGENTS.md` replaces it.
+- Nested directory instruction files load once the agent reads, edits or writes a file in that directory, and stay loaded for the conversation. Shell commands, `grep` and `find_files` don't trigger them.
+- Git-ignored directories (such as `node_modules`) are skipped. Ignored files inside non-ignored directories still load.
+- **Limits.** 60,000 characters per file, 120,000 characters for project root files and 120,000 characters across up to 30 nested directories per conversation.
+- Chats outside projects or in your home directory load no project instructions. Sandboxed chats skip symlinks pointing outside the sandbox.
 
 ### Subagents
 
@@ -84,7 +84,7 @@ A project tab opens `AGENTS.md` at the project root. Visor loads it on every tur
 - **Rename** updates the `@council:` name and **Delete** removes the file; on symlinks, both affect only the link.
 - Project tabs list project councils before global ones, with **Replaced** and **Replaces** badges when names collide. See [where Visor finds them](/docs/using/councils/#where-visor-finds-them).
 
-If a folder exceeds Visor's scan limit, the list notes it below that folder's entries.
+If a directory exceeds Visor's scan limit, the list notes it below that directory's entries.
 
 ## Paths and ports
 
@@ -96,15 +96,15 @@ If a folder exceeds Visor's scan limit, the list notes it below that folder's en
 | Agents directory, under Instructions and subagents | Global subagent definitions offered by `@` and listed for `delegate`                    |
 | Ports, under Advanced                              | The range assigned to dev servers                                                       |
 
-Settings, Projects lists your repositories with **Add a project** and shows the worktree provider from the [`visor` CLI](/docs/settings/cli/#what-it-offers-visor). Worktrees default to a sibling folder such as `~/development/site.worktrees` for `~/development/site`. Use **Edit project** to override a project's worktree folder or workflow. See [projects and worktrees](/docs/using/projects-and-worktrees/).
+Settings, Projects lists your repositories with **Add a project** and shows the worktree provider from the [`visor` CLI](/docs/settings/cli/#what-it-offers-visor). Worktrees default to a sibling directory such as `~/development/site.worktrees` for `~/development/site`. Use **Edit project** to override a project's worktree directory or workflow. See [projects and worktrees](/docs/using/projects-and-worktrees/).
 
-**Clone folder**, below the project list, sets where this instance clones missing repositories for runs sent by linked instances. It's empty by default, which refuses incoming clones. See [the clone folder](/docs/using/orchestration/#the-clone-folder).
+**Clone directory**, below the project list, sets where this instance clones missing repositories for runs sent by linked instances. It's empty by default, which refuses incoming clones. See [the clone directory](/docs/using/orchestration/#the-clone-directory).
 
 Settings, Jira maps each Jira project key to its repositories and workflow. See [Jira](/docs/connect/jira/#intake).
 
 Agents directory lives on the All projects tab of Instructions and subagents (Skills directory lives on Tools, skills and MCP). It defaults to `~/.pi/agent/agents`, or `agents` under `PI_CODING_AGENT_DIR`, and takes effect without restarting. Visor also reads `<profile>/agents`, `.visor/agents` and `.pi/agents`, with project definitions overriding global ones. See [subagents](/docs/using/subagents/#where-definitions-come-from).
 
-Project and folder changes apply immediately to new tasks. Network, browser and Jira intake changes require a restart.
+Project and directory changes apply immediately to new tasks. Network, browser and Jira intake changes require a restart.
 
 ## Workflow
 
@@ -238,9 +238,9 @@ Settings, Jira shows the connected Jira site and account, the **Default board** 
 
 ## Project appearance
 
-Open **Edit project** from a project's menu to set its display name, theme palette bar color and icon. Automatic icons scan the project's ICO, PNG, GIF, WebP and JPEG favicons (preferring root files over nested folders) and fall back to Folder if missing, invalid, oversized or SVG-only. You can also pick Folder, Code, Globe, Terminal or Book manually.
+Open **Edit project** from a project's menu to set its display name, theme palette bar color and icon. Automatic icons scan the project's ICO, PNG, GIF, WebP and JPEG favicons (preferring root files over nested directories) and fall back to Directory if missing, invalid, oversized or SVG-only. You can also pick Directory, Code, Globe, Terminal or Book manually.
 
-Appearance stays local to this instance. Changing a display name doesn't rename the repository folder or affect its Git identity, chats or pins.
+Appearance stays local to this instance. Changing a display name doesn't rename the repository directory or affect its Git identity, chats or pins.
 
 ## Error reports
 
@@ -248,7 +248,7 @@ Visor can send crash and error reports to Sentry (sentry.io). Reporting is off b
 
 Reports include:
 
-- **Errors.** Scrubbed error message (filenames, paths, links, IP addresses, host names, email addresses, ticket keys, quoted text and secret-like strings stripped, capped at 200 characters), stack trace of Visor's own code (without local folders or URLs), Visor version/build, OS and browser.
+- **Errors.** Scrubbed error message (filenames, paths, links, IP addresses, host names, email addresses, ticket keys, quoted text and secret-like strings stripped, capped at 200 characters), stack trace of Visor's own code (without local directories or URLs), Visor version/build, OS and browser.
 - **Agent run stats (backend).** Model, provider, duration, pass/fail and tool durations/outcomes. MCP tools are reported only as `"mcp"`. Only runs started after enabling reports are counted.
 
 Reports never include code, file contents, prompts, chat messages, tool arguments or results, token counts, file paths, IP addresses, user identity, which screens you open or what you click, session recordings, screenshots, HTTP requests, breadcrumbs, hostnames, or the device's name, model or language.

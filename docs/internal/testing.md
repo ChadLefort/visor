@@ -44,9 +44,9 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 
 [`isolation.ts`](../../packages/testing/src/isolation/isolation.ts) enforces this in Bun tests, Playwright, and the demo.
 
-- **Environment by allowlist.** `forgetOwnerEnvironment` keeps only `KEPT` (locale, `TZ`, `TMPDIR`, the account, runner and terminal variables, and test switches like `*_SCREENSHOT_DIR`) and drops the owner's own folders from `PATH`. Everything else (`REX_*`, `SSH_AUTH_SOCK`, tokens, API keys, `VISOR_*`, ...) is gone before any test runs. A test that needs a variable sets it; a new runner switch goes in `KEPT`.
+- **Environment by allowlist.** `forgetOwnerEnvironment` keeps only `KEPT` (locale, `TZ`, `TMPDIR`, the account, runner and terminal variables, and test switches like `*_SCREENSHOT_DIR`) and drops the owner's own directories from `PATH`. Everything else (`REX_*`, `SSH_AUTH_SOCK`, tokens, API keys, `VISOR_*`, ...) is gone before any test runs. A test that needs a variable sets it; a new runner switch goes in `KEPT`.
 - **Home and config.** Temp `HOME`/XDG dirs, `homedir()` and `userInfo().homedir` answer the test home, Git config is cleared, and refusing stubs come first on `PATH`.
-- **Refused, failing the test even when caught:** real CLI spawns (including `rex`, `dns-sd`/`avahi-*`, `osascript`, `open`, `launchctl`, `defaults`), `dscacheutil`/`getent`, daemon launches missing `--owner-environment-ready`, real/missing `HOME`, non-loopback network calls, loopback ports 3141/3142, Unix sockets the test didn't make (one whose folder predates the test process), `Bun.secrets`, and files in the real home outside the checkout through `node:fs`, `Bun.file` or `Bun.write` (lookups of files that aren't there pass).
+- **Refused, failing the test even when caught:** real CLI spawns (including `rex`, `dns-sd`/`avahi-*`, `osascript`, `open`, `launchctl`, `defaults`), `dscacheutil`/`getent`, daemon launches missing `--owner-environment-ready`, real/missing `HOME`, non-loopback network calls, loopback ports 3141/3142, Unix sockets the test didn't make (one whose directory predates the test process), `Bun.secrets`, and files in the real home outside the checkout through `node:fs`, `Bun.file` or `Bun.write` (lookups of files that aren't there pass).
 - **Not covered:** `node:fs` in Playwright and the demo (only Bun's preload can mock it), `bun:sqlite`, `Bun.Glob` and FFI. Product code avoids `Bun.$` because it bypasses this guard; unwrapped child entries need an explicit `env`, and account-lookup code (like `ensureBackend`) takes an injected `account`.
 
 ## Gates
@@ -58,7 +58,7 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 - After an agent CLI updates, run `bun run agent-commands`: it compares the terminal agents' `/` menus in [`terminal-agent-commands.ts`](../../packages/shared/src/terminal/terminal-agent-commands.ts) with the agents installed on this Mac (Codex's from its published source for that version), fails on a listed command the agent dropped, and lists the ones it added.
 - Run `bun run frame:test:kotlin`, E2E/visual tests, `bun run storybook:test`, `bun run build`, bench, and `bun run health:coverage` manually (`health:coverage` writes `coverage/`, reused until deleted). Doc links and paths aren't auto-checked.
 - Fallow fails on `fallow:affected` branch issues, `health` complexity or score <92, and `dead-code` unused code or >55% entry points. Handle false positives with narrow `.fallowrc.jsonc` rules or reasoned `fallow-ignore-next-line`.
-- `bun run lint` fails on warnings (including React Doctor, `swift-format`, and SwiftLint) and on files outside feature folders ([`tooling/lint/feature-folders.ts`](../../tooling/lint/feature-folders.ts)). Disable rules per folder in `bunfig.toml` with a reason, not inline. `max-lines-per-function` is 80 lines; split by responsibility, not line count.
+- `bun run lint` fails on warnings (including React Doctor, `swift-format`, and SwiftLint) and on files outside feature directories ([`tooling/lint/feature-directories.ts`](../../tooling/lint/feature-directories.ts)). Disable rules per directory in `bunfig.toml` with a reason, not inline. `max-lines-per-function` is 80 lines; split by responsibility, not line count.
 - `app:compiler` and `cli:compiler` fail on any React Compiler diagnostic, including skipped components.
 - Storybook's axe audit allows only [`contrast.ts`](../../apps/app/.storybook/contrast.ts) exceptions and doesn't replace manual keyboard/screen-reader checks.
 
@@ -104,7 +104,7 @@ Run in-process on happy-dom (see [`FilterMenu.test.tsx`](../../apps/app/src/web/
 - Send real input, using `typeSequence` for multi-key chords like `gg` (the keymap drops keys >800 ms apart).
 - Use web-first assertions and `expect.poll` (never sleeps, retries, or raised timeouts). Arm `scrollEnd` before scrolling, and await `animationsDone`, `document.fonts.ready`, and `sheetSettled` before measuring.
 - Prove negatives after positives using `backendCaughtUp(page)` and `page.clock`.
-- Load unpacked extensions via `test.use({ extension: folder })` in Playwright Chromium (`bunx playwright install chromium`). Non-test tools resolve Chrome via `chromeExecutable()` ([`chrome.ts`](../../packages/testing/src/browser/chrome.ts)).
+- Load unpacked extensions via `test.use({ extension: directory })` in Playwright Chromium (`bunx playwright install chromium`). Non-test tools resolve Chrome via `chromeExecutable()` ([`chrome.ts`](../../packages/testing/src/browser/chrome.ts)).
 - Verify new browser tests with `--repeat-each=3`.
 
 ## Database migrations
@@ -133,7 +133,7 @@ Never edit shipped migrations or run `drizzle-kit push`. Inspect profiles only o
 - `apps/ios/VisorSnapshotTests` renders key views with pinned `swift-snapshot-testing` against PNGs in `__Snapshots__` (Home greeting/cards, Needs you rows, transcript with tool call, chat/new-chat composers, terminal composer/key bar, Rex pane peek and move overlay, Lock Screen/island Live Activities, usage sheet, chats select mode).
 - Uses `FixtureVisor` over `VisorKit`'s captured fixtures, debug stand-in Live Activities, and a fixed 10:00 AM test clock.
 - Run `bun run ios:snapshots` (`--update` to record). [`ios-snapshots.ts`](../../tooling/ios/ios-snapshots.ts) boots a fresh iPhone 17 on iOS 27.2 (24B8117) in dark mode (One Dark, Reduce Motion on) and deletes it afterward; running outside this script fails. Tolerance allows CIE delta E of 5 per pixel and 1 in 10,000 pixels (~300 px) beyond that for glass antialiasing.
-- Snapshot PNGs sit beside source and are excluded from the app bundle via `EXCLUDED_SOURCE_FILE_NAMES` (Xcode ignores folder exceptions and emits libpng warnings).
+- Snapshot PNGs sit beside source and are excluded from the app bundle via `EXCLUDED_SOURCE_FILE_NAMES` (Xcode ignores directory exceptions and emits libpng warnings).
 - Record and compare on the same Mac, inspect diffs before committing, and check failures in `test-results/ios-snapshots`. The run builds from scratch and fails on any compiler or concurrency warning.
 
 ## Performance

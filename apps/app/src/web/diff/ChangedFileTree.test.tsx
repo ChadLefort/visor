@@ -56,16 +56,16 @@ const state = () => ({
   count: item('docs/c.md')?.querySelector('[data-item-section="decoration"]')?.textContent ?? '',
 });
 
-it('a new comment count shows on its file without opening folders the owner closed', async () => {
+it('a new comment count shows on its file without opening directories the owner closed', async () => {
   const { user } = renderComponent(<Fixture />);
 
   await waitFor(() => expect(state().src).toBe('true'));
 
-  const folder = item('src/');
+  const directory = item('src/');
 
-  if (!folder) throw new Error('The src folder is missing.');
+  if (!directory) throw new Error('The src directory is missing.');
 
-  await user.click(folder);
+  await user.click(directory);
   await waitFor(() => expect(state().src).toBe('false'));
 
   const comment = screen.getByRole('button', { name: 'Comment' });

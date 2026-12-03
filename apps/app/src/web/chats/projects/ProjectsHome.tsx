@@ -146,7 +146,7 @@ export const ProjectsHome: FC<ProjectsHomeProps> = ({ projects, chats, onSelect 
       <div className="projects-home-intro">
         <h1 id="projects-title">Projects</h1>
         <p>
-          Add a repository once, then start chats in it. Each chat edits in the folder or its own
+          Add a repository once, then start chats in it. Each chat edits in the directory or its own
           worktree.
         </p>
       </div>

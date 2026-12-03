@@ -112,7 +112,7 @@ test('j and k move through the history, and Enter opens a commit in its tab', as
   await expect(page.getByRole('region', { name: /^Commit 6663ff8/ })).toBeVisible();
 });
 
-test("the tree's row menu stages a file, and a folder's menu its whole folder", async ({
+test("the tree's row menu stages a file, and a directory's menu its whole directory", async ({
   page,
   openFixture,
 }) => {

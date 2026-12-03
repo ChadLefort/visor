@@ -260,22 +260,22 @@ const ghostKeys = Prec.highest(
   }),
 );
 
-export const copilotExtension = (client: LSPClient, folder: string, path: string) => [
-  copilotFile.of({ client, uri: fileUri(folder, path), path }),
+export const copilotExtension = (client: LSPClient, directory: string, path: string) => [
+  copilotFile.of({ client, uri: fileUri(directory, path), path }),
   ghostField,
   ghostKeys,
   EditorView.theme({ '.cm-copilot-ghost': { color: 'var(--dim)', whiteSpace: 'pre' } }),
 ];
 
-export const holdCopilot = (folder: string, onStopped: () => void) =>
-  holdLspClient(folder, onStopped, 'copilot', {
+export const holdCopilot = (directory: string, onStopped: () => void) =>
+  holdLspClient(directory, onStopped, 'copilot', {
     workspace: fileWorkspaceOf((view) => view.plugin(copilotFile)),
     extensions: [],
     notificationHandlers: {
       didChangeStatus: (_client, params: unknown) => {
         const status = CopilotStatusSchema.safeParse(params);
 
-        if (status.success) noteCopilotStatus(folder, status.data);
+        if (status.success) noteCopilotStatus(directory, status.data);
 
         return true;
       },

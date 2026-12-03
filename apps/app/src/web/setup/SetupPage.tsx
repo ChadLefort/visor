@@ -86,7 +86,7 @@ const STEPS: Step[] = [
     title: 'Skills',
     hint: 'Agent skills',
     heading: 'Install skills',
-    lead: "Visor's stages follow these skills. They go in your skills folder, where you and other agents can use them.",
+    lead: "Visor's stages follow these skills. They go in your skills directory, where you and other agents can use them.",
   },
   {
     id: 'done',

@@ -48,7 +48,7 @@ class AppUpdateTest {
     assertTrue(card(), card()!!.contains(reason))
     waitOff("Visor to hear it failed") { states().lastOrNull() == "failed" }
     assertTrue(reports().last().getString("reason"), reports().last().getString("reason").contains(reason))
-    assertFalse(Installer.folder(InstrumentationRegistry.getInstrumentation().targetContext).listFiles()?.isNotEmpty() == true)
+    assertFalse(Installer.directory(InstrumentationRegistry.getInstrumentation().targetContext).listFiles()?.isNotEmpty() == true)
     Device.tapText("Close")
     waitFor("the card to close") { card() == null }
   }
@@ -116,13 +116,13 @@ class AppUpdateTest {
   @Test
   fun comesBackByItselfAfterTheAppIsReplaced() {
     val context = InstrumentationRegistry.getInstrumentation().targetContext
-    File(Installer.folder(context).apply { mkdirs() }, "frame.apk.part").writeText("half")
+    File(Installer.directory(context).apply { mkdirs() }, "frame.apk.part").writeText("half")
     Device.shell("input keyevent KEYCODE_HOME")
     waitFor("the frame to leave the screen") { Device.activity == null }
     // Android sends MY_PACKAGE_REPLACED only to the new app, and no test may send it: this is the
     // receiver Android would run, given the same intent.
     BootReceiver().onReceive(context, Intent(Intent.ACTION_MY_PACKAGE_REPLACED))
     waitFor("the frame back on screen") { Device.activity != null && described("Time")?.isShown == true }
-    assertFalse(Installer.folder(context).exists())
+    assertFalse(Installer.directory(context).exists())
   }
 }

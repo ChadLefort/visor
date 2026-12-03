@@ -27,7 +27,7 @@ Options:
   --long-chat    Add a chat with 300 turns of history, as the iPhone bench opens.
   --slow-sites MS
                  Answer the phone's site list MS milliseconds late, to see it load.
-  --sealed       Start no shell, project tool or Chrome for a request, and keep every folder
+  --sealed       Start no shell, project tool or Chrome for a request, and keep every directory
                  in the demo's own, for a demo another device reaches.
   -h, --help     Show this help.`;
 

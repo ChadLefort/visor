@@ -88,7 +88,7 @@ const PreviewBody: FC<PreviewBodyProps> = ({ session, kind, takeFocus, onClose }
       onClick={(event) => followLink(event, session)}
     >
       {kind === 'markdown' && <MarkdownPreview text={text} />}
-      {kind === 'image' && <CodePicture folder={session.folder} path={session.path} />}
+      {kind === 'image' && <CodePicture directory={session.folder} path={session.path} />}
     </div>
   );
 };

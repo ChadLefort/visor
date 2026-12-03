@@ -16,7 +16,7 @@ import { hasStages, modelReference } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow/workflow-policy';
 
-import { projectFolders } from '~/server/chats/projects';
+import { projectDirectories } from '~/server/chats/projects';
 import { requireProject } from '~/server/repositories/repositories';
 import { durableId } from '~/server/runtime/durable-ids';
 import { startBackgroundTask } from '~/server/runtime/harness';
@@ -57,27 +57,27 @@ export const listProjectCouncils = async (
   dependencies: CouncilDependencies,
   project: string | undefined,
 ) => {
-  const folder = project
+  const directory = project
     ? requireProject(
-        await projectFolders(dependencies.harness(), dependencies.root(), dependencies.context),
+        await projectDirectories(dependencies.harness(), dependencies.root(), dependencies.context),
         project,
       )
     : undefined;
 
-  return (await projectSources(dependencies, folder ? { workspace: folder } : {})).councils.map(
-    publicDefinition,
-  );
+  return (
+    await projectSources(dependencies, directory ? { workspace: directory } : {})
+  ).councils.map(publicDefinition);
 };
 
 export const listAllCouncils = async (dependencies: CouncilDependencies) => {
-  const folders = await projectFolders(
+  const directories = await projectDirectories(
     dependencies.harness(),
     dependencies.root(),
     dependencies.context,
   );
 
   const lists = await Promise.all(
-    [{}, ...folders.map((workspace) => ({ workspace }))].map((scope) =>
+    [{}, ...directories.map((workspace) => ({ workspace }))].map((scope) =>
       projectSources(dependencies, scope),
     ),
   );

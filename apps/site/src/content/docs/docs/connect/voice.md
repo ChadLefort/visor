@@ -35,7 +35,7 @@ Home Assistant voice assistants can send spoken or typed Assist requests to Viso
 Anyone able to talk or type to that assistant gets an ordinary, unsandboxed Visor chat with a shell and your connected accounts. Pair only trusted assistants.
 
 1. Under Bot, Connectors, Home Assistant, choose **Set up voice** to generate a one-time **Setup code** containing Visor's address, a key and the certificate fingerprint.
-2. Copy `apps/home-assistant/custom_components/visor` into Home Assistant's `custom_components` folder and restart Home Assistant. From a checkout, run `bun run home-assistant:copy -- <config>` where `<config>` is the folder containing `configuration.yaml` (local path or `host:/path` over SSH). Re-run to update.
+2. Copy `apps/home-assistant/custom_components/visor` into Home Assistant's `custom_components` directory and restart Home Assistant. From a checkout, run `bun run home-assistant:copy -- <config>` where `<config>` is the directory containing `configuration.yaml` (local path or `host:/path` over SSH). Re-run to update.
 3. In Home Assistant, open Settings, Devices & services, **Add integration**, choose **Visor** and paste the code.
 4. Under Settings, Voice assistants, set Visor as the assistant's conversation agent.
 

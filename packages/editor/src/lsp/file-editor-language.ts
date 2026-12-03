@@ -101,7 +101,7 @@ export const findReferencesHere = async (session: FileSession) => {
   else if (
     !session.navigation.showEditorDialog({
       kind: 'references',
-      folder: session.folder,
+      directory: session.folder,
       name: name ? view.state.sliceDoc(name.from, name.to) : 'this',
       locations: found,
       onOpen: (target) => goToLocation(session, target),

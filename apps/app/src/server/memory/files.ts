@@ -37,7 +37,7 @@ type Place = { path: string; limit: number; name: string };
 const isFile = (id: string): id is MemoryFile => Object.hasOwn(NAMES, id);
 
 // A project's folder is named for it, with a hash of its path so two of one name stay apart.
-const projectFolder = (project: string) => {
+const projectDirectory = (project: string) => {
   const name =
     basename(project)
       .replaceAll(/[^\w-]+/g, '-')
@@ -46,18 +46,22 @@ const projectFolder = (project: string) => {
   return `${name}-${createHash('sha256').update(project).digest('hex').slice(0, 8)}`;
 };
 
-const placeOf = (folder: string, id: string): Place => {
+const placeOf = (directory: string, id: string): Place => {
   if (isFile(id)) {
-    return { path: join(folder, NAMES[id]), limit: MEMORY_LIMITS[id], name: NAMES[id] };
+    return { path: join(directory, NAMES[id]), limit: MEMORY_LIMITS[id], name: NAMES[id] };
   }
 
   if (id === ALL_PROJECTS_MEMORY) {
-    return { path: join(folder, 'PROJECTS.md'), limit: PROJECT_MEMORY_LIMIT, name: 'PROJECTS.md' };
+    return {
+      path: join(directory, 'PROJECTS.md'),
+      limit: PROJECT_MEMORY_LIMIT,
+      name: 'PROJECTS.md',
+    };
   }
 
   if (isProjectMemory(id)) {
     return {
-      path: join(folder, 'projects', projectFolder(id), 'MEMORY.md'),
+      path: join(directory, 'projects', projectDirectory(id), 'MEMORY.md'),
       limit: PROJECT_MEMORY_LIMIT,
       name: `${basename(id)}'s memory`,
     };
@@ -79,10 +83,10 @@ const writeMemoryFile = async ({ path, limit, name }: Place, text: string) => {
 
 // The memory files read as their entries. Chats can change this folder, so a link is never
 // followed: one to a secret would put it in every prompt.
-const readMemoryText = async (folder: string, file: string) => {
+const readMemoryText = async (directory: string, file: string) => {
   try {
     const handle = await open(
-      placeOf(folder, file).path,
+      placeOf(directory, file).path,
       constants.O_RDONLY | constants.O_NOFOLLOW,
     );
 
@@ -98,10 +102,10 @@ const readMemoryText = async (folder: string, file: string) => {
   }
 };
 
-export const createMemoryFiles = (folder: string) => {
-  const place = (id: string) => placeOf(folder, id);
+export const createMemoryFiles = (directory: string) => {
+  const place = (id: string) => placeOf(directory, id);
 
-  const readText = (file: string) => readMemoryText(folder, file);
+  const readText = (file: string) => readMemoryText(directory, file);
 
   const read = (file: string) => readText(file).catch(() => '');
 
@@ -130,7 +134,7 @@ export const createMemoryFiles = (folder: string) => {
   };
 
   return {
-    folder,
+    folder: directory,
     read,
     update,
     readAll: async (): Promise<MemoryFiles> => ({

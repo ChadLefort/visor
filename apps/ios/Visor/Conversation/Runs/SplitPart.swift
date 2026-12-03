@@ -54,7 +54,7 @@ struct SplitLineChoices: View {
   var body: some View {
     Menu {
       Picker("Project", selection: moving(\.project)) {
-        if !projects.contains(where: { $0.path == home }) { Text("This folder").tag(String?.none) }
+        if !projects.contains(where: { $0.path == home }) { Text("This directory").tag(String?.none) }
         ForEach(projects) { Text($0.name).tag($0.path == home ? nil : Optional($0.path)) }
       }
     } label: {
@@ -106,7 +106,7 @@ struct SplitLineChoices: View {
   private var projects: [Project] { app.dashboard?.projects ?? [] }
 
   private var projectName: String {
-    guard let path = line.project ?? home else { return "This folder" }
+    guard let path = line.project ?? home else { return "This directory" }
 
     return projects.first { $0.path == path }?.name ?? URL(fileURLWithPath: path).lastPathComponent
   }

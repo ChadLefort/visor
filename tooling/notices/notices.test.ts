@@ -21,14 +21,17 @@ const writePackage = (
   data: Record<string, unknown>,
   files: Record<string, string>,
 ) => {
-  const folder = join(root, 'node_modules', name);
+  const directory = join(root, 'node_modules', name);
 
-  mkdirSync(folder, { recursive: true });
-  writeFileSync(join(folder, 'package.json'), JSON.stringify({ name, version: '1.0.0', ...data }));
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(
+    join(directory, 'package.json'),
+    JSON.stringify({ name, version: '1.0.0', ...data }),
+  );
 
   for (const [file, text] of Object.entries(files)) {
-    mkdirSync(join(folder, file, '..'), { recursive: true });
-    writeFileSync(join(folder, file), text);
+    mkdirSync(join(directory, file, '..'), { recursive: true });
+    writeFileSync(join(directory, file), text);
   }
 
   return { name, version: '1.0.0', folder: `node_modules/${name}`, whole: false };

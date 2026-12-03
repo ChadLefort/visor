@@ -160,7 +160,7 @@ test('Space g B blames the line HEAD has, and what a commit says stays text', as
   expect(blames).toHaveLength(1);
 });
 
-test('Space g D says where a diff is, with no diff for a plain folder', async ({
+test('Space g D says where a diff is, with no diff for a plain directory', async ({
   page,
   openCode,
 }) => {

@@ -11,7 +11,7 @@ import { newChatKey } from '@visor/shared/tasks/local-tasks';
 import { ownerOf } from '~/server/auth/owner';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { AutomaticRunGate } from '~/server/automation/gate';
-import { projectFolders } from '~/server/chats/projects';
+import { projectDirectories } from '~/server/chats/projects';
 import { requireProject } from '~/server/repositories/repositories';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { startBackgroundTask } from '~/server/runtime/harness';
@@ -68,7 +68,7 @@ const requireSandboxCron = (
 const checkProject = async (options: CronActionOptions, input: CronInput) => {
   if (input.project) {
     requireProject(
-      await projectFolders(options.harness(), options.root(), options.context),
+      await projectDirectories(options.harness(), options.root(), options.context),
       input.project,
     );
   }

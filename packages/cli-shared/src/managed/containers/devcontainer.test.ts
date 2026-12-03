@@ -71,7 +71,7 @@ import type { ManagedProvider } from '../provider';
 const { ManagedError } = await import('../provider');
 const { proxyDirectory } = await import('../proxy/proxy');
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 const provider: ManagedProvider = {
   name: 'generic',
@@ -83,7 +83,7 @@ const provider: ManagedProvider = {
 const fixture = async (lockfile = 'package-lock.json') => {
   const workspace = await mkdtemp(join(tmpdir(), 'managed-devcontainer-'));
 
-  folders.push(workspace);
+  directories.push(workspace);
   process.env['XDG_CONFIG_HOME'] = join(workspace, 'config');
   await execa('git', ['init', '-b', 'main', workspace]);
   await writeFile(join(workspace, lockfile), '{}');
@@ -136,7 +136,7 @@ const fakeRunner = (configuration = {}) => {
 afterEach(async () => {
   restoreEnv(originalEnv);
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
@@ -365,7 +365,7 @@ it('does not require a GitHub login for a public install', async () => {
 
   const home = await mkdtemp(join(tmpdir(), 'managed-home-'));
 
-  folders.push(home);
+  directories.push(home);
   process.env['HOME'] = home;
 
   const base = fakeRunner();

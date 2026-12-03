@@ -29,7 +29,7 @@ Visor shows **Connected** with the album count and stores the key in its databas
 ## Photos on the frame
 
 - **Selection.** Visor sends only photos, skipping videos and archived, hidden, locked or trashed items. It sends up to 500 photos from an album in album order, or your newest 120 timeline photos. The frame can shuffle either.
-- **Caching.** Each photo uses Immich's preview fitted inside 1280 by 800 pixels as a JPEG, never enlarged, stored in the `frame-photos` folder of Visor's profile. The cache holds up to 400 MB, evicting the oldest-shown photos first, and clears on address change or disconnect.
+- **Caching.** Each photo uses Immich's preview fitted inside 1280 by 800 pixels as a JPEG, never enlarged, stored in the `frame-photos` directory of Visor's profile. The cache holds up to 400 MB, evicting the oldest-shown photos first, and clears on address change or disconnect.
 - **Smart cropping.** When filling the screen, Visor centers crops on faces from Immich (weighting larger faces higher). Without faces, it centers on a prominent subject, or slightly above center if none stands out. Visor caches crop results per photo and rechecks photos without faces once after a day. Without `face.read`, crops center slightly above the middle.
 
 ## Disconnect

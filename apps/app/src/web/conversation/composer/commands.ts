@@ -135,7 +135,7 @@ const openCommands = (ticket: Ticket, actions: CommandActions): SlashCommand[] =
   return [
     { name: 'copy', ...SLASH_COMMANDS.copy, run: actions.copyReply },
     { name: 'context', ...SLASH_COMMANDS.context, run: () => runCommand('context') },
-    ...optional('code', 'Open the code view in this folder', actions.openCode),
+    ...optional('code', 'Open the code view in this directory', actions.openCode),
     ...(coding
       ? [
           { name: 'diff', description: 'Show the diff', run: () => runCommand('diff') },
@@ -248,7 +248,7 @@ export const newChatCommands = (
         },
         {
           name: 'folder',
-          description: 'Start this chat in the project folder',
+          description: 'Start this chat in the project directory',
           run: () => actions.setMode?.('folder'),
         },
       ]

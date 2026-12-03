@@ -17,7 +17,7 @@ const targetOf = (query: Record<string, string>) =>
   parseRequest(
     GitTargetSchema,
     { key: query.key, folder: query.folder },
-    'Name a conversation key or a Code folder.',
+    'Name a conversation key or a Code directory.',
   );
 
 const {

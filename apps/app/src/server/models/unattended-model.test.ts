@@ -32,7 +32,7 @@ type GlobalDefaults = { defaultProvider?: string; defaultModel?: string };
 const openApp = async (
   defaults: GlobalDefaults = { defaultProvider: 'fixture', defaultModel: 'fixture' },
 ) => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-availability-'));
+  const directory = await mkdtemp(join(tmpdir(), 'visor-availability-'));
   const refused = new Set<string>(['luna']);
 
   const faux = fauxProvider({
@@ -63,8 +63,8 @@ const openApp = async (
   const app = await openFixtureApplication({
     config: {
       ...loadConfig({}),
-      jiraProjects: { PROJ: [folder] },
-      database: join(folder, 'state.sqlite'),
+      jiraProjects: { PROJ: [directory] },
+      database: join(directory, 'state.sqlite'),
     },
     storage: new MemoryStorage(),
     modelOptions: {
@@ -76,7 +76,7 @@ const openApp = async (
 
   cleanup.push(async () => {
     await app.close();
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   });
 
   return { app, refused, availability: createModelAvailability(storeOf(app)) };

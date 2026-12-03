@@ -24,7 +24,7 @@ import { RecentFiles } from './RecentFiles';
 editorSettings.setState({ inApp: true });
 Object.assign(window, { setAutosaveMode });
 
-const FOLDER = '/repo';
+const DIRECTORY = '/repo';
 const FILES = ['src/a.ts', 'src/b.ts', 'src/crlf.ts', 'README.md', 'logo.png', 'logo.svg'];
 const client = new QueryClient();
 
@@ -46,8 +46,8 @@ const App = () => {
       return;
     }
 
-    openTab(FOLDER, file);
-    noteRecentFile(FOLDER, file);
+    openTab(DIRECTORY, file);
+    noteRecentFile(DIRECTORY, file);
   }, [file]);
 
   useEffect(() => {
@@ -66,18 +66,18 @@ const App = () => {
   return (
     <div className="code-file-pane" style={{ width: '100%' }} data-code-file-pane>
       <EditorTabs
-        folder={FOLDER}
+        directory={DIRECTORY}
         file={file}
         onOpen={setFile}
         onClosed={setFile}
         onReveal={(path) => Object.assign(window, { revealed: path })}
       />
       <RecentFiles
-        folder={FOLDER}
+        directory={DIRECTORY}
         tree={{ files: FILES.map((path) => ({ path })), truncated: false }}
         onOpen={setFile}
       />
-      {file && <CodeFile folder={FOLDER} path={file} editor autoFocus />}
+      {file && <CodeFile directory={DIRECTORY} path={file} editor autoFocus />}
     </div>
   );
 };

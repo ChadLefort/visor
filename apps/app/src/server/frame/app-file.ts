@@ -41,8 +41,8 @@ const factsOf = async (path: string, sha256: string, size: number, at: Date): Pr
   };
 };
 
-export const createFrameAppFile = (folder: string) => {
-  const path = join(folder, APK);
+export const createFrameAppFile = (directory: string) => {
+  const path = join(directory, APK);
   let known: { key: string; app: FrameApp } | undefined;
 
   const held = async (): Promise<FrameApp | undefined> => {
@@ -75,9 +75,9 @@ export const createFrameAppFile = (folder: string) => {
       signal?: AbortSignal,
       authorized: () => Promise<boolean> = async () => true,
     ) => {
-      await mkdir(folder, { recursive: true, mode: 0o700 });
+      await mkdir(directory, { recursive: true, mode: 0o700 });
 
-      const part = join(folder, `${APK}.${randomUUID()}.part`);
+      const part = join(directory, `${APK}.${randomUUID()}.part`);
       const sink = Bun.file(part).writer();
       const hasher = new Bun.CryptoHasher('sha256');
 

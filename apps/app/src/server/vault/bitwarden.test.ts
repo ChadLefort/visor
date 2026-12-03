@@ -6,11 +6,11 @@ import { join } from 'node:path';
 import { createVault } from './bitwarden';
 import type { VaultConfig } from './config';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
@@ -89,14 +89,14 @@ const ITEMS = [
 ];
 
 const setup = async (config: VaultConfig = {}) => {
-  const folder = await mkdtemp(join(tmpdir(), 'vault-'));
-  const binary = join(folder, 'bw');
+  const directory = await mkdtemp(join(tmpdir(), 'vault-'));
+  const binary = join(directory, 'bw');
 
-  folders.push(folder);
+  directories.push(directory);
   await writeFile(binary, `#!${process.execPath}\n${FAKE_BW}`);
   await chmod(binary, 0o755);
   await writeFile(
-    join(folder, 'state.json'),
+    join(directory, 'state.json'),
     JSON.stringify({
       server: null,
       status: 'unauthenticated',
@@ -114,10 +114,10 @@ const setup = async (config: VaultConfig = {}) => {
     ...config,
   };
 
-  const vault = createVault({ config: async () => current, folder, binary });
+  const vault = createVault({ config: async () => current, folder: directory, binary });
 
   const state = async () =>
-    JSON.parse(await readFile(join(folder, 'state.json'), 'utf8')) as {
+    JSON.parse(await readFile(join(directory, 'state.json'), 'utf8')) as {
       server: string;
       items: { name: string; organizationId?: string; collectionIds?: string[]; login: unknown }[];
       calls: { args: string[]; session: string | null; clientId: string | null; stdin: string }[];

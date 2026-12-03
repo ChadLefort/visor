@@ -70,26 +70,26 @@ const type = async (page: Awaited<ReturnType<typeof open>>, name: string, path: 
   await page.user.keyboard('{Enter}');
 };
 
-it('adds a typed repository folder, and says why a folder is no repository', async () => {
+it('adds a typed repository directory, and says why a directory is no repository', async () => {
   const page = await open();
 
   await page.user.click(await screen.findByRole('button', { name: /Choose a repository/ }));
-  await type(page, 'Repository folder', '/home/owner/notes');
+  await type(page, 'Repository directory', '/home/owner/notes');
 
   expect((await screen.findByRole('alert')).textContent).toContain("isn't a Git repository");
 
-  await type(page, 'Repository folder', '/home/owner/lab');
+  await type(page, 'Repository directory', '/home/owner/lab');
 
   await waitFor(() => expect(page.added).toEqual([['/home/owner/lab']]));
 });
 
-it("offers a folder's repositories that aren't projects yet, all chosen, and adds the ones kept", async () => {
+it("offers a directory's repositories that aren't projects yet, all chosen, and adds the ones kept", async () => {
   const page = await open();
 
   await page.user.click(
-    await screen.findByRole('button', { name: /Add repositories from a folder/ }),
+    await screen.findByRole('button', { name: /Add repositories from a directory/ }),
   );
-  await type(page, 'Folder to look in', '~/development');
+  await type(page, 'Directory to look in', '~/development');
 
   const found = await screen.findAllByRole('checkbox');
 
@@ -102,7 +102,7 @@ it("offers a folder's repositories that aren't projects yet, all chosen, and add
   await waitFor(() => expect(page.added).toEqual([['/home/owner/development/api']]));
 });
 
-it("uses the desktop app's folder dialog in place of typing", async () => {
+it("uses the desktop app's directory dialog in place of typing", async () => {
   const page = await open(fakeDesktopBridge({ chooseFolder: async () => '/home/owner/lab' }));
 
   await page.user.click(await screen.findByRole('button', { name: /Choose a repository/ }));
@@ -121,9 +121,9 @@ it('checks only as many repositories as one add takes, and says so', async () =>
   const page = await open(undefined, many);
 
   await page.user.click(
-    await screen.findByRole('button', { name: /Add repositories from a folder/ }),
+    await screen.findByRole('button', { name: /Add repositories from a directory/ }),
   );
-  await type(page, 'Folder to look in', '~/development');
+  await type(page, 'Directory to look in', '~/development');
 
   const found = await screen.findAllByRole('checkbox');
 

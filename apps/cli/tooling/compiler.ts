@@ -7,11 +7,19 @@ const root = resolve(import.meta.dir, '../../..');
  * `cwd` is the folder whose lint config applies, so a visor outside this repository lints its own.
  */
 export const checkCompiler = async (
-  folders = ['packages/cli-shared/src', 'apps/cli/src'],
+  directories = ['packages/cli-shared/src', 'apps/cli/src'],
   cwd = root,
 ) => {
   const child = Bun.spawn(
-    [process.execPath, '--no-env-file', '--no-script', 'lint', '--max-warnings', '0', ...folders],
+    [
+      process.execPath,
+      '--no-env-file',
+      '--no-script',
+      'lint',
+      '--max-warnings',
+      '0',
+      ...directories,
+    ],
     {
       cwd,
       env: { ...process.env, npm_lifecycle_event: 'lint' },

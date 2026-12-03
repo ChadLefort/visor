@@ -18,9 +18,9 @@ public struct ShellConnection: TerminalTransport {
   public func connect(_ size: TerminalSize) async throws -> AsyncThrowingStream<TerminalOutput, any Error> {
     nonisolated struct Opened: Decodable { let folder: String }
 
-    let folder = try await client.post(path("open"), size, as: Opened.self).folder
+    let directory = try await client.post(path("open"), size, as: Opened.self).folder
 
-    return client.terminalOutput(path("events"), first: .opened(folder: folder), read: Self.output(from:opening:))
+    return client.terminalOutput(path("events"), first: .opened(directory: directory), read: Self.output(from:opening:))
   }
 
   static func output(from event: ServerSentEvent, opening: Bool) -> TerminalOutput? {

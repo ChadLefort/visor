@@ -301,7 +301,7 @@ const shownLists = (page: Page) =>
 
 const address = (page: Page) => page.evaluate('router.state.location.searchStr');
 
-test('each tab shows only its part, with the folders under all three, and the address keeps it', async ({
+test('each tab shows only its part, with the directories under all three, and the address keeps it', async ({
   page,
   openFixture,
 }) => {
@@ -376,22 +376,22 @@ test('a setting found by search opens its tab and takes focus there', async ({
   await expect(tab(page, 'Tools')).toHaveAttribute('aria-current', 'page');
 });
 
-test('an unsaved skills folder keeps its edit across the tabs, and only leaving Settings asks', async ({
+test('an unsaved skills directory keeps its edit across the tabs, and only leaving Settings asks', async ({
   page,
   openFixture,
 }) => {
   await openTools(page, openFixture);
   await tab(page, 'Skills').click();
 
-  const folder = page.getByRole('textbox', { name: 'Skills directory' });
+  const directory = page.getByRole('textbox', { name: 'Skills directory' });
 
-  await folder.fill('/elsewhere/skills');
+  await directory.fill('/elsewhere/skills');
   await tab(page, 'Tools').click();
   await expect(tools(page)).toBeVisible();
   await expect(page.locator('.settings-leave-modal')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
   await tab(page, 'Skills').click();
-  await expect(folder).toHaveValue('/elsewhere/skills');
+  await expect(directory).toHaveValue('/elsewhere/skills');
 
   // Still unsaved, so leaving Settings asks, as it did before the tabs.
   await page.evaluate("void router.navigate({ to: '/chat' })");

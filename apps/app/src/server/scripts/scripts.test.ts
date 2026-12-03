@@ -22,29 +22,29 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-const scriptsFolder = async () => {
+const scriptsDirectory = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-scripts-'));
-  const folder = join(root, 'scripts');
+  const directory = join(root, 'scripts');
 
   cleanup.push(() => rm(root, { recursive: true, force: true }));
-  await mkdir(join(folder, 'lib'), { recursive: true });
+  await mkdir(join(directory, 'lib'), { recursive: true });
   await writeFile(
-    join(folder, 'greet.ts'),
+    join(directory, 'greet.ts'),
     'console.log(`hi ${Bun.argv[2]} from ${Bun.env.HOME_NAME}`);\n',
   );
-  await writeFile(join(folder, 'slow.sh'), 'sleep 5\n');
-  await writeFile(join(folder, 'stubborn.sh'), "trap '' TERM\nsleep 30 &\nwait\n");
-  await writeFile(join(folder, '.env'), "HOME_NAME='the cottage'\n");
-  await writeFile(join(folder, 'lib', 'helper.ts'), 'export {};\n');
-  await writeFile(join(folder, 'greet.test.ts'), 'export {};\n');
-  await writeFile(join(folder, 'tsconfig.json'), '{}\n');
+  await writeFile(join(directory, 'slow.sh'), 'sleep 5\n');
+  await writeFile(join(directory, 'stubborn.sh'), "trap '' TERM\nsleep 30 &\nwait\n");
+  await writeFile(join(directory, '.env'), "HOME_NAME='the cottage'\n");
+  await writeFile(join(directory, 'lib', 'helper.ts'), 'export {};\n');
+  await writeFile(join(directory, 'greet.test.ts'), 'export {};\n');
+  await writeFile(join(directory, 'tsconfig.json'), '{}\n');
 
-  return { root, folder };
+  return { root, folder: directory };
 };
 
 test('scripts run with their arguments and .env, and a slow one is stopped', async () => {
-  const { folder } = await scriptsFolder();
-  const scripts = createScripts({ folder });
+  const { folder: directory } = await scriptsDirectory();
+  const scripts = createScripts({ folder: directory });
 
   expect(await scripts.list()).toEqual(['greet.ts', 'slow.sh', 'stubborn.sh']);
   expect(await scripts.run('greet.ts', { args: ['Chell'] })).toEqual({
@@ -53,17 +53,19 @@ test('scripts run with their arguments and .env, and a slow one is stopped', asy
     stderr: '',
     timedOut: false,
   });
-  expect((await createScripts({ folder, timeoutMs: 200 }).run('slow.sh')).timedOut).toBe(true);
+  expect((await createScripts({ folder: directory, timeoutMs: 200 }).run('slow.sh')).timedOut).toBe(
+    true,
+  );
   await expect(scripts.run('lib/helper.ts')).rejects.toThrow("There's no script");
 });
 
 test('.env reads like a shell profile: export, comments, quotes and multi-line values', async () => {
-  const { folder } = await scriptsFolder();
+  const { folder: directory } = await scriptsDirectory();
 
   // A shell script, since Bun would read the .env in its folder on its own.
-  await writeFile(join(folder, 'vars.sh'), 'printf "%s|" "$A" "$B" "$C" "$D" "$E"\n');
+  await writeFile(join(directory, 'vars.sh'), 'printf "%s|" "$A" "$B" "$C" "$D" "$E"\n');
   await writeFile(
-    join(folder, '.env'),
+    join(directory, '.env'),
     [
       '# a comment',
       'export A=1 # trailing',
@@ -75,14 +77,14 @@ test('.env reads like a shell profile: export, comments, quotes and multi-line v
     ].join('\n'),
   );
 
-  const { stdout } = await createScripts({ folder }).run('vars.sh');
+  const { stdout } = await createScripts({ folder: directory }).run('vars.sh');
 
   expect(stdout).toBe('1|two words|keeps # this|first\nsecond|spaced|');
 });
 
 test('a script that ignores SIGTERM is killed, and an aborted call never starts one', async () => {
-  const { folder } = await scriptsFolder();
-  const scripts = createScripts({ folder, timeoutMs: 100, killGraceMs: 100 });
+  const { folder: directory } = await scriptsDirectory();
+  const scripts = createScripts({ folder: directory, timeoutMs: 100, killGraceMs: 100 });
   const started = Date.now();
 
   expect((await scripts.run('stubborn.sh')).timedOut).toBe(true);
@@ -92,7 +94,7 @@ test('a script that ignores SIGTERM is killed, and an aborted call never starts 
   const controller = new AbortController();
 
   const loading = createScripts({
-    folder,
+    folder: directory,
     env: async () => {
       controller.abort();
 
@@ -111,7 +113,7 @@ const settle = async (app: Application, key: string) => {
 };
 
 test('a chat without a project can run the scripts, and a project chat never sees them', async () => {
-  const { root } = await scriptsFolder();
+  const { root } = await scriptsDirectory();
   const { options, faux } = createFixtureModels();
   const systems: string[] = [];
   const results: string[] = [];
@@ -187,10 +189,10 @@ test.each([
 ])(
   'profile scripts receive connector credentials and tolerate Google refresh failure: $expected',
   async ({ connected, failedGoogle, expected }) => {
-    const { root, folder } = await scriptsFolder();
+    const { root, folder: directory } = await scriptsDirectory();
 
     await writeFile(
-      join(folder, 'env.ts'),
+      join(directory, 'env.ts'),
       `console.log([
     process.env.HASS_URL === 'https://home.fixture.invalid' ? 'home-url' : 'no-home-url',
     process.env.HASS_TOKEN === 'fixture-home-token' ? 'home-token' : 'no-home-token',
@@ -257,16 +259,16 @@ test.each([
 );
 
 test('a run can use a longer or shorter limit without changing the default', async () => {
-  const { folder } = await scriptsFolder();
+  const { folder: directory } = await scriptsDirectory();
 
-  await writeFile(join(folder, 'brief.sh'), 'sleep 0.2\necho finished\n');
+  await writeFile(join(directory, 'brief.sh'), 'sleep 0.2\necho finished\n');
 
-  const scripts = createScripts({ folder, timeoutMs: 100, killGraceMs: 50 });
+  const scripts = createScripts({ folder: directory, timeoutMs: 100, killGraceMs: 50 });
 
   expect((await scripts.run('brief.sh', { timeoutMs: 1000 })).stdout).toBe('finished\n');
   expect((await scripts.run('brief.sh')).timedOut).toBe(true);
 
-  const longerDefault = createScripts({ folder, timeoutMs: 1000, killGraceMs: 50 });
+  const longerDefault = createScripts({ folder: directory, timeoutMs: 1000, killGraceMs: 50 });
 
   expect((await longerDefault.run('brief.sh', { timeoutMs: 20 })).timedOut).toBe(true);
   expect((await longerDefault.run('brief.sh')).timedOut).toBe(false);

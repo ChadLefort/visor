@@ -94,7 +94,7 @@ def main() -> None:
     parser.add_argument("model_path", type=Path, help="Quantized streaming .tflite model")
     parser.add_argument("out", type=Path, help="Output JSON report path")
     parser.add_argument("window", type=int, nargs="?", default=5, help="Sliding window size (default: 5)")
-    parser.add_argument("--generated-dir", type=Path, default=None, help="Directory containing test WAV folders")
+    parser.add_argument("--generated-dir", type=Path, default=None, help="Directory containing test WAV directories")
     args = parser.parse_args(sys.argv[1:])
 
     root, model_path, out = args.root.resolve(), args.model_path.resolve(), args.out

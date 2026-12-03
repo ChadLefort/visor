@@ -14,7 +14,7 @@ const NOT_A_PROJECT = "That isn't one of your projects.";
 
 type AgentOptions = {
   projects: () => Promise<string[]>;
-  folderOf: (terminal: string) => string | undefined;
+  directoryOf: (terminal: string) => string | undefined;
   find?: (command: string) => string | undefined;
   home?: () => string;
 };
@@ -29,20 +29,20 @@ export type AgentLaunch = { line: string; folder?: string };
  */
 export const createAgentLauncher = ({
   projects,
-  folderOf,
+  directoryOf,
   find = which,
   home = homeDirectory,
 }: AgentOptions) => {
   const installed = () => AGENT_CLIS.filter(({ command }) => find(command));
 
-  const folderFor = async (place: AgentPlace, from?: string) => {
+  const directoryFor = async (place: AgentPlace, from?: string) => {
     switch (place.kind) {
       case 'home':
         return home();
       case 'project':
         return (await projects()).includes(place.path) ? place.path : undefined;
       default:
-        return from ? folderOf(from) : undefined;
+        return from ? directoryOf(from) : undefined;
     }
   };
 
@@ -55,11 +55,11 @@ export const createAgentLauncher = ({
 
     if (!found) return { error: MISSING };
 
-    const folder = await folderFor(place, from);
+    const directory = await directoryFor(place, from);
 
-    if (!folder && place.kind !== 'here') return { error: NOT_A_PROJECT };
+    if (!directory && place.kind !== 'here') return { error: NOT_A_PROJECT };
 
-    return { launch: { line: `${found.command}\r`, ...(folder ? { folder } : {}) } };
+    return { launch: { line: `${found.command}\r`, ...(directory ? { folder: directory } : {}) } };
   };
 
   return {
@@ -71,12 +71,12 @@ export const createAgentLauncher = ({
       if ('error' in read) return read;
 
       const terminal = `agent-${randomBytes(8).toString('hex')}`;
-      const folder = read.launch.folder ?? home();
+      const directory = read.launch.folder ?? home();
 
-      terminals.open(terminal, folder, { cols: 80, rows: 24 });
+      terminals.open(terminal, directory, { cols: 80, rows: 24 });
       terminals.write(terminal, read.launch.line);
 
-      return { id: terminal, folder };
+      return { id: terminal, folder: directory };
     },
   };
 };

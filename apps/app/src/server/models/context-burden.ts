@@ -21,7 +21,7 @@ const part = (label: string, items: BurdenItem[]): BurdenPart => {
 const SECTION_LABELS: Record<string, string> = {
   global_instructions: 'Global AGENTS.md',
   project_instructions: 'Project AGENTS.md',
-  folder_instructions: 'Folder AGENTS.md',
+  folder_instructions: 'Directory AGENTS.md',
   instructions: 'Conversation instructions',
   codemode: 'Code mode tools',
   codemode_use: 'Code mode guidance',

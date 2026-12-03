@@ -56,35 +56,35 @@ const RUN_BINARY: Record<PackageManager, string> = {
   npm: 'npx',
 };
 
-export const foldersUp = (path: string) => {
+export const directoriesUp = (path: string) => {
   const parts = path.split('/').slice(0, -1);
 
   return Array.from({ length: parts.length + 1 }, (_, index) =>
     parts.slice(0, parts.length - index).join('/'),
-  ).map((folder) => (folder ? `${folder}/` : ''));
+  ).map((directory) => (directory ? `${directory}/` : ''));
 };
 
-const nearestFolder = (files: ReadonlySet<string>, path: string, names: readonly string[]) =>
-  foldersUp(path).find((folder) => names.some((name) => files.has(folder + name)));
+const nearestDirectory = (files: ReadonlySet<string>, path: string, names: readonly string[]) =>
+  directoriesUp(path).find((directory) => names.some((name) => files.has(directory + name)));
 
 export const packageManagerFor = (files: ReadonlySet<string>, path: string): PackageManager => {
-  const folder = nearestFolder(files, path, Object.keys(LOCKFILES));
-  const entry = Object.entries(LOCKFILES).find(([name]) => files.has(`${folder ?? ''}${name}`));
+  const directory = nearestDirectory(files, path, Object.keys(LOCKFILES));
+  const entry = Object.entries(LOCKFILES).find(([name]) => files.has(`${directory ?? ''}${name}`));
 
   return entry?.[1] ?? 'npm';
 };
 
-export const inFolder = (folder: string, command: string) =>
-  folder ? `(cd ${shellQuote(folder.slice(0, -1))} && ${command})` : command;
+export const inDirectory = (directory: string, command: string) =>
+  directory ? `(cd ${shellQuote(directory.slice(0, -1))} && ${command})` : command;
 
-const fromFolder = (folder: string, path: string) => path.slice(folder.length);
+const fromDirectory = (directory: string, path: string) => path.slice(directory.length);
 
 type JsRunner = 'bun' | 'vitest' | 'jest';
 
 const CONFIG_EXTENSIONS = ['ts', 'js', 'mts', 'mjs', 'cts', 'cjs', 'json'];
 
-const hasConfig = (files: ReadonlySet<string>, folder: string, name: string) =>
-  CONFIG_EXTENSIONS.some((extension) => files.has(`${folder}${name}.config.${extension}`));
+const hasConfig = (files: ReadonlySet<string>, directory: string, name: string) =>
+  CONFIG_EXTENSIONS.some((extension) => files.has(`${directory}${name}.config.${extension}`));
 
 const PackageJsonSchema = z.catch(
   z.object({
@@ -134,10 +134,10 @@ type JsProject = {
   manifest: PackageJson;
 };
 
-const jsRunner = ({ files, folder, manifest }: JsProject, manager: PackageManager) => {
-  if (hasConfig(files, folder, 'vitest')) return 'vitest';
+const jsRunner = ({ files, folder: directory, manifest }: JsProject, manager: PackageManager) => {
+  if (hasConfig(files, directory, 'vitest')) return 'vitest';
 
-  if (hasConfig(files, folder, 'jest')) return 'jest';
+  if (hasConfig(files, directory, 'jest')) return 'jest';
 
   return fromPackage(manifest) ?? (manager === 'bun' ? 'bun' : undefined);
 };
@@ -148,7 +148,7 @@ const jsCommand = (project: JsProject, names: readonly TestName[] | undefined) =
 
   if (!runner) return undefined;
 
-  const file = fromFolder(project.folder, project.path);
+  const file = fromDirectory(project.folder, project.path);
   const name = names ? ` -t ${shellQuote(namePattern(names))}` : '';
 
   const commands: Record<JsRunner, string> = {
@@ -157,7 +157,7 @@ const jsCommand = (project: JsProject, names: readonly TestName[] | undefined) =
     jest: `${RUN_BINARY[manager]} jest --runTestsByPath ${shellQuote(file)}${name}`,
   };
 
-  return inFolder(project.folder, commands[runner]);
+  return inDirectory(project.folder, commands[runner]);
 };
 
 const rustFilter = (file: string) => {
@@ -174,14 +174,14 @@ const rustFilter = (file: string) => {
 };
 
 const rustCommand = (files: ReadonlySet<string>, path: string, names?: readonly TestName[]) => {
-  const folder = nearestFolder(files, path, ['Cargo.toml']);
+  const directory = nearestDirectory(files, path, ['Cargo.toml']);
 
-  if (folder === undefined) return undefined;
+  if (directory === undefined) return undefined;
 
   const name = names?.at(-1)?.parts.join('');
-  const filter = name ? shellQuote(name) : rustFilter(fromFolder(folder, path));
+  const filter = name ? shellQuote(name) : rustFilter(fromDirectory(directory, path));
 
-  return inFolder(folder, filter ? `cargo test ${filter}` : 'cargo test');
+  return inDirectory(directory, filter ? `cargo test ${filter}` : 'cargo test');
 };
 
 const PYTHON_ROOTS = ['pyproject.toml', 'pytest.ini', 'tox.ini', 'setup.cfg', 'setup.py'];
@@ -192,24 +192,28 @@ const PYTHON_RUNNERS = [
 ];
 
 const pythonCommand = (files: ReadonlySet<string>, path: string, names?: readonly TestName[]) => {
-  const folder = nearestFolder(files, path, PYTHON_ROOTS) ?? '';
-  const uses = (name: string) => files.has(`${folder}${name}`) || files.has(name);
+  const directory = nearestDirectory(files, path, PYTHON_ROOTS) ?? '';
+  const uses = (name: string) => files.has(`${directory}${name}`) || files.has(name);
   const start = PYTHON_RUNNERS.find(({ lock }) => uses(lock))?.run ?? '';
-  const target = [fromFolder(folder, path), ...(names ?? []).map(({ parts }) => parts.join(''))];
 
-  return inFolder(folder, `${start}pytest ${shellQuote(target.join('::'))}`);
+  const target = [
+    fromDirectory(directory, path),
+    ...(names ?? []).map(({ parts }) => parts.join('')),
+  ];
+
+  return inDirectory(directory, `${start}pytest ${shellQuote(target.join('::'))}`);
 };
 
 const goCommand = (files: ReadonlySet<string>, path: string, names?: readonly TestName[]) => {
-  const folder = nearestFolder(files, path, ['go.mod']);
+  const moduleRoot = nearestDirectory(files, path, ['go.mod']);
 
-  if (folder === undefined) return undefined;
+  if (moduleRoot === undefined) return undefined;
 
-  const directory = fromFolder(folder, path).split('/').slice(0, -1).join('/');
+  const directory = fromDirectory(moduleRoot, path).split('/').slice(0, -1).join('/');
   const name = names?.at(-1)?.parts.join('');
   const run = name ? ` -run ${shellQuote(`^${name}$`)}` : '';
 
-  return inFolder(folder, `go test ${shellQuote(directory ? `./${directory}` : '.')}${run}`);
+  return inDirectory(moduleRoot, `go test ${shellQuote(directory ? `./${directory}` : '.')}${run}`);
 };
 
 export type TestProject = {
@@ -228,10 +232,10 @@ export const testCommand = async (
 ) => {
   switch (testLanguage(path)) {
     case 'js': {
-      const folder = nearestFolder(files, path, ['package.json']) ?? '';
-      const manifest = readPackageJson(await readText(`${folder}package.json`));
+      const directory = nearestDirectory(files, path, ['package.json']) ?? '';
+      const manifest = readPackageJson(await readText(`${directory}package.json`));
 
-      return jsCommand({ files, path, folder, manifest }, names);
+      return jsCommand({ files, path, folder: directory, manifest }, names);
     }
     case 'rust':
       return rustCommand(files, path, names);

@@ -154,18 +154,18 @@ const cliBundleOptions = (entrypoint: string, outdir: string): Bun.BuildConfig =
 const SHARED_ONCE = new Set(['react', '@opentui/core', '@opentui/react', '@tanstack/react-query']);
 
 export const duplicatePackages = (inputs: readonly string[]) => {
-  const folders = new Map<string, Set<string>>();
+  const directories = new Map<string, Set<string>>();
 
   for (const input of inputs) {
     const match = /^(.*node_modules\/((?:@[^/]+\/)?[^/]+))\//.exec(input);
-    const [, folder, name] = match ?? [];
+    const [, directory, name] = match ?? [];
 
-    if (!folder || !name || !SHARED_ONCE.has(name)) continue;
+    if (!directory || !name || !SHARED_ONCE.has(name)) continue;
 
-    folders.set(name, (folders.get(name) ?? new Set()).add(folder));
+    directories.set(name, (directories.get(name) ?? new Set()).add(directory));
   }
 
-  return [...folders]
+  return [...directories]
     .filter(([, copies]) => copies.size > 1)
     .map(([name, copies]) => ({ name, folders: [...copies].sort() }));
 };
@@ -238,7 +238,7 @@ const checkBuild = (result: Bun.BuildOutput) => {
   if (duplicates.length > 0) {
     throw new Error(
       `Build failed: it carries more than one copy of ${duplicates
-        .map(({ name, folders }) => `${name} (${folders.join(', ')})`)
+        .map(({ name, folders: directories }) => `${name} (${directories.join(', ')})`)
         .join('; ')}. A visor outside this repository has to use this checkout's copies.`,
     );
   }
@@ -310,7 +310,9 @@ if (import.meta.main) {
 
   const target = cliTarget(process.env, out);
 
-  for (const { folders, cwd } of target.preflight) await checkCompiler(folders, cwd);
+  for (const { folders: directories, cwd } of target.preflight) {
+    await checkCompiler(directories, cwd);
+  }
 
   if (bundle) await bundleCli({ entrypoint: target.entrypoint, outdir: target.outfile });
   else await buildCli(target);

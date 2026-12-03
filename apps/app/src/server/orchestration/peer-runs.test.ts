@@ -513,15 +513,15 @@ test('a part counts as stopped here when its instance can not be reached', async
 }, 30_000);
 
 test('a part whose branch can never come home fails, saying why', async () => {
-  const { folder, tower: home, mac: there } = await checkouts();
+  const { folder: directory, tower: home, mac: there } = await checkouts();
   const mac = await openMac(there);
   const tower = await openTower(home);
   const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
   const key = run?.instance?.key ?? '';
 
-  const elsewhere = join(folder, 'elsewhere');
+  const elsewhere = join(directory, 'elsewhere');
 
-  git(folder, 'clone', '-q', there, elsewhere);
+  git(directory, 'clone', '-q', there, elsewhere);
   git(elsewhere, 'remote', 'set-url', 'origin', 'git@github.com:acme/other.git');
   git(elsewhere, 'checkout', '-q', '-b', 'PROJ-1-api');
   await Bun.write(join(elsewhere, 'a.txt'), 'two\n');

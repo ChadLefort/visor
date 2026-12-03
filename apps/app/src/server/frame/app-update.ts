@@ -40,7 +40,7 @@ export const createFrameAppUpdates = (
       if (!file) {
         throw new WorkflowControlError(
           'unavailable',
-          'Visor has no profile folder for the frame app.',
+          'Visor has no profile directory for the frame app.',
         );
       }
 

@@ -39,7 +39,7 @@ VISOR_CLI_ENTRY=/path/to/my-visor/src/index.ts VISOR_CLI_OUT=/path/to/my-visor/b
 
 - `VISOR_CLI_ENTRY` is the absolute path to the external entry file.
 - `VISOR_CLI_OUT` is the absolute output path and is required with `VISOR_CLI_ENTRY`. The build rejects a missing output path or `apps/cli/dist/visor` so an external build never overwrites this checkout's binary.
-- Before compiling, the React Compiler preflight lints this package from the repo root and the entry folder from its own directory so local lint config applies.
+- Before compiling, the React Compiler preflight lints this package from the repo root and the entry directory from its own directory so local lint config applies.
 - The build writes beside `VISOR_CLI_OUT` and moves the binary into place only on success, leaving the previous binary intact if compilation or duplicate-package checks fail.
 
 External shell setups can define `visor_prerun`, which `apps/cli/bin/visor-wrapper.sh` invokes with the CLI arguments before each run. Set `VISOR_CLI_PATH` to point Visor at the compiled binary; see the [CLI docs](../../apps/site/src/content/docs/docs/settings/cli.md#using-your-own-visor).

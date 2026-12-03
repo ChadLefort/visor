@@ -36,12 +36,12 @@ export const runCommand =
     capture(command, { env: { PATH: SYSTEM_PATH, HOME: home }, input });
 
 export const localSigningPaths = (home: string) => {
-  const folder = join(home, 'Library/Application Support', LOCAL_SIGNING_NAME);
+  const directory = join(home, 'Library/Application Support', LOCAL_SIGNING_NAME);
 
   return {
-    folder,
-    keychain: join(folder, 'signing.keychain-db'),
-    password: join(folder, 'keychain-password'),
+    folder: directory,
+    keychain: join(directory, 'signing.keychain-db'),
+    password: join(directory, 'keychain-password'),
   };
 };
 
@@ -155,25 +155,25 @@ const createKeychain = async (run: CommandRun, keychain: string, password: strin
 };
 
 const removeLocalIdentity = async (home: string, run: CommandRun) => {
-  const { folder, keychain } = localSigningPaths(home);
+  const { folder: directory, keychain } = localSigningPaths(home);
 
-  if (!(await exists(folder))) return false;
+  if (!(await exists(directory))) return false;
 
   if (await exists(keychain)) {
     await check(run, [SECURITY, 'delete-keychain', keychain], 'Deleting the keychain');
   }
 
-  await rm(folder, { recursive: true, force: true });
+  await rm(directory, { recursive: true, force: true });
 
   return true;
 };
 
 const createLocalIdentity = async (home: string, run: CommandRun) => {
-  const { folder, keychain, password: passwordFile } = localSigningPaths(home);
+  const { folder: directory, keychain, password: passwordFile } = localSigningPaths(home);
 
-  if (await exists(folder)) return false;
+  if (await exists(directory)) return false;
 
-  await mkdir(folder, { recursive: true, mode: 0o700 });
+  await mkdir(directory, { recursive: true, mode: 0o700 });
 
   try {
     const password = Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString('hex');
@@ -230,21 +230,21 @@ export const unlockLocalIdentity = async (
   home: string,
   run: CommandRun,
 ): Promise<SigningIdentity | undefined> => {
-  const { folder, keychain, password: passwordFile } = localSigningPaths(home);
+  const { folder: directory, keychain, password: passwordFile } = localSigningPaths(home);
 
-  if (!(await exists(folder))) return undefined;
+  if (!(await exists(directory))) return undefined;
 
   const fail = (cause: string) =>
     new Error(`The local signing identity can't sign this build: ${cause} ${LOCAL_SIGNING_FIX}`);
 
-  if (!(await exists(keychain))) throw fail(`its keychain is missing from ${folder}.`);
+  if (!(await exists(keychain))) throw fail(`its keychain is missing from ${directory}.`);
 
   let password: string;
 
   try {
     password = (await readFile(passwordFile, 'utf8')).trim();
   } catch (error) {
-    if (isMissing(error)) throw fail(`its password file is missing from ${folder}.`);
+    if (isMissing(error)) throw fail(`its password file is missing from ${directory}.`);
 
     throw error;
   }
@@ -267,7 +267,7 @@ export const unlockLocalIdentity = async (
 };
 
 const describeLocalIdentity = async (home: string, run: CommandRun) => {
-  const { folder, keychain } = localSigningPaths(home);
+  const { folder: directory, keychain } = localSigningPaths(home);
 
   if (!(await exists(keychain))) return undefined;
 
@@ -284,7 +284,7 @@ const describeLocalIdentity = async (home: string, run: CommandRun) => {
     pem,
   );
 
-  return { folder, keychain, details: details.trim() };
+  return { folder: directory, keychain, details: details.trim() };
 };
 
 export const installSigningIdentity = async (

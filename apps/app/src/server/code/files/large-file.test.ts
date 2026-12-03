@@ -7,37 +7,37 @@ import { openCodeFile } from './code-access';
 import { readLargeCodeFile } from './files';
 import { largeFileBody, largeFileHeader } from './large-file';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
-const folder = async () => {
+const directory = async () => {
   const made = await mkdtemp(join(tmpdir(), 'pi-large-file-'));
 
-  folders.push(made);
+  directories.push(made);
 
   return made;
 };
 
-it('refuses a link or a path that leads out of the folder', async () => {
-  const root = await folder();
-  const outside = join(await folder(), 'outside.txt');
+it('refuses a link or a path that leads out of the directory', async () => {
+  const root = await directory();
+  const outside = join(await directory(), 'outside.txt');
 
   await writeFile(outside, 'secret\n');
   await symlink(outside, join(root, 'big.log'));
 
-  await expect(readLargeCodeFile(root, 'big.log')).rejects.toThrow('inside this folder');
+  await expect(readLargeCodeFile(root, 'big.log')).rejects.toThrow('inside this directory');
   await expect(readLargeCodeFile(root, relative(root, outside))).rejects.toThrow(
-    'inside this folder',
+    'inside this directory',
   );
 });
 
 it('opens an appended log using the opened handle metadata', async () => {
-  const root = await folder();
+  const root = await directory();
   const target = join(root, 'big.log');
 
   await writeFile(target, 'checked\n');
@@ -69,7 +69,7 @@ it('opens an appended log using the opened handle metadata', async () => {
 it.each(['file', 'symlink'])(
   'reads through the checked handle after a swap to a %s',
   async (swap) => {
-    const root = await folder();
+    const root = await directory();
     const target = join(root, 'big.log');
     const outside = join(root, 'outside.txt');
 
@@ -105,7 +105,7 @@ it.each([
 ] as const)(
   'streams %s text without splitting or changing characters',
   async (_encoding, bytes, text) => {
-    const root = await folder();
+    const root = await directory();
 
     await writeFile(join(root, 'text.log'), bytes);
 
@@ -118,7 +118,7 @@ it.each([
 );
 
 it('cancelling a large response closes its pinned file', async () => {
-  const root = await folder();
+  const root = await directory();
 
   await writeFile(join(root, 'text.log'), 'x'.repeat(2 * 1024 * 1024));
 

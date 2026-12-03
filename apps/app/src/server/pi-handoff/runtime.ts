@@ -48,7 +48,7 @@ const openPiForkActions = async ({ config, options, harness, root }: PiForkDepen
   return { actions, storage: artifacts.root };
 };
 
-const isFolder = (path: string | undefined): path is string => Boolean(path && existsSync(path));
+const isDirectory = (path: string | undefined): path is string => Boolean(path && existsSync(path));
 
 export const createPiFork = (core: PiForkDependencies, lifecycle: ApplicationLifecycle) => {
   const piForkActions = memoPromise(() => openPiForkActions(core), { cacheErrors: true });
@@ -61,7 +61,7 @@ export const createPiFork = (core: PiForkDependencies, lifecycle: ApplicationLif
     // Projects and their worktree folders come and go, so they're checked on every use.
     await assertPiStorageOutside(
       storage,
-      (await projectCheckouts(core.harness, core.root, context)).filter(isFolder),
+      (await projectCheckouts(core.harness, core.root, context)).filter(isDirectory),
     );
 
     return actions;

@@ -56,7 +56,7 @@ it('goes to where what’s called is named, once however often it’s called', (
   expect(rows.map(({ path, line, column }) => [path, line, column])).toEqual([['src/b.ts', 7, 5]]);
 });
 
-it('leaves out what’s outside the folder', () => {
+it('leaves out what’s outside the directory', () => {
   const outside: CallItem = { ...item('log', 'x'), uri: 'file:///elsewhere/lib.d.ts' };
 
   expect(callRows([{ to: outside, fromRanges: [] }], '/repo', 'outgoing')).toEqual([]);

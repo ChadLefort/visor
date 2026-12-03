@@ -1164,21 +1164,21 @@ test('runs come from the repositories of open pull requests, triggered by the ow
 });
 
 const failingGh = async (stderr: string, code = 1) => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-gh-failure-'));
-  const gh = join(folder, 'gh');
+  const directory = await mkdtemp(join(tmpdir(), 'visor-gh-failure-'));
+  const gh = join(directory, 'gh');
 
-  folders.push(folder);
+  directories.push(directory);
   await Bun.write(gh, `#!/bin/sh\ncat >&2 <<'GH'\n${stderr}\nGH\nexit ${code}\n`);
   await chmod(gh, 0o755);
 
   return createGithubPanel(ghAt(gh));
 };
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 

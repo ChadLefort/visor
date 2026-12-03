@@ -13,8 +13,8 @@ import { Form } from 'react-aria-components';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { PageTabs } from '~/web/panels/PageTabs';
 
+import { AgentsRootField } from './DirectorySettings';
 import { SettingsDraftContext } from './draft-context';
-import { AgentsRootField } from './FolderSettings';
 import { CouncilEditor } from './instructions/CouncilEditor';
 import {
   councilFileId,
@@ -115,7 +115,7 @@ type FilesProps = {
   councils: CouncilFiles;
   drafts: Readonly<Record<string, string>>;
   onDraft: (key: string, text: string | undefined) => void;
-  folder: ReactNode;
+  directory: ReactNode;
 };
 
 type Opened = {
@@ -147,8 +147,8 @@ const useOpened = (
   return { file, id: file?.name ?? '' };
 };
 
-const visorFolder = (folders: SubagentFiles['folders'], project: Project | undefined) =>
-  folders.find((it) => it.scope === (project ? 'project' : 'global') && it.folder === 'visor')
+const visorDirectory = (directories: SubagentFiles['folders'], project: Project | undefined) =>
+  directories.find((it) => it.scope === (project ? 'project' : 'global') && it.folder === 'visor')
     ?.path ?? '';
 
 type NewFileProps = Pick<FilesProps, 'project' | 'subagents' | 'councils'> & {
@@ -162,7 +162,7 @@ const NewFile: FC<NewFileProps> = ({ kind, project, subagents, councils, onClose
     <NewDefinition
       kind={SUBAGENT_KIND}
       project={project?.path}
-      folder={visorFolder(subagents.folders, project)}
+      directory={visorDirectory(subagents.folders, project)}
       onClose={onClose}
       onCreated={onCreated}
     />
@@ -170,7 +170,7 @@ const NewFile: FC<NewFileProps> = ({ kind, project, subagents, councils, onClose
     <NewDefinition
       kind={COUNCIL_KIND}
       project={project?.path}
-      folder={visorFolder(councils.folders, project)}
+      directory={visorDirectory(councils.folders, project)}
       onClose={onClose}
       onCreated={onCreated}
     />
@@ -183,7 +183,7 @@ const Files: FC<FilesProps> = ({
   councils,
   drafts,
   onDraft,
-  folder,
+  directory,
 }) => {
   const navigate = useNavigate();
   const [adding, setAdding] = useState<'subagent' | 'council'>();
@@ -212,7 +212,7 @@ const Files: FC<FilesProps> = ({
         current={opened.id}
         unsaved={new Set(Object.keys(drafts))}
         onNew={setAdding}
-        folder={folder}
+        directory={directory}
       />
       {opened.subagent && (
         <SubagentEditor
@@ -297,7 +297,7 @@ export const InstructionsSettings: FC<SectionProps> = ({
   // A setting like any other, saved with the page's Save bar, so it's every project's alone. While
   // the files load it's a stand-in of the same shape, which a settings search waits past, since
   // the field that loads takes its place.
-  const folder = (standIn: boolean) =>
+  const directory = (standIn: boolean) =>
     !project && (
       <Form className="instructions-folder" onSubmit={draft?.submit} inert={standIn}>
         <AgentsRootField value={value} onChange={onChange} disabled={disabled} standIn={standIn} />
@@ -321,13 +321,13 @@ export const InstructionsSettings: FC<SectionProps> = ({
           councils={councils.data}
           drafts={drafts}
           onDraft={set}
-          folder={folder(false)}
+          directory={directory(false)}
         />
       ) : error ? (
         // An agents folder Visor can't read is put right here, so its field stays when the files fail.
-        folder(false)
+        directory(false)
       ) : (
-        <InstructionsSkeleton folder={folder(true)} />
+        <InstructionsSkeleton folder={directory(true)} />
       )}
     </>
   );

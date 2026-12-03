@@ -327,20 +327,20 @@ export const metaByModification = <T>(read: (filePath: string) => Promise<T>) =>
   };
 };
 
-const scanProjectFolder = async (
+const scanProjectDirectory = async (
   root: string,
-  folder: string,
+  directory: string,
   expectedCwd: string | undefined,
-  trustFolderMatch: boolean,
+  trustDirectoryMatch: boolean,
   readMeta: CandidateMetaReader,
 ): Promise<TranscriptCandidate[]> => {
-  const entries = await readDirSafe(folder);
+  const entries = await readDirSafe(directory);
   const found: TranscriptCandidate[] = [];
 
   for (const entry of entries) {
     if (!entry.isFile() || !entry.name.endsWith('.jsonl')) continue;
 
-    const safe = await assertSafeTranscriptFile(root, join(folder, entry.name)).catch(
+    const safe = await assertSafeTranscriptFile(root, join(directory, entry.name)).catch(
       () => undefined,
     );
 
@@ -351,7 +351,7 @@ const scanProjectFolder = async (
 
     if (!id) continue;
 
-    if (expectedCwd && !trustFolderMatch && meta.cwd !== expectedCwd) continue;
+    if (expectedCwd && !trustDirectoryMatch && meta.cwd !== expectedCwd) continue;
 
     if (expectedCwd && meta.cwd && meta.cwd !== expectedCwd) continue;
 
@@ -371,7 +371,7 @@ const scanProjectFolder = async (
 type ProjectDiscoveryOptions = {
   root: string;
   cwd: string | undefined;
-  encodeFolder: (normalizedCwd: string) => string;
+  encodeDirectory: (normalizedCwd: string) => string;
   readMeta: CandidateMetaReader;
 };
 
@@ -391,15 +391,15 @@ export const selectCandidatesForCwd = (
 export const discoverProjectJsonls = async ({
   root,
   cwd,
-  encodeFolder,
+  encodeDirectory,
   readMeta,
 }: ProjectDiscoveryOptions): Promise<TranscriptCandidate[]> => {
   const expectedCwd = cwd ? normalizeCwd(cwd) : undefined;
 
   if (expectedCwd) {
-    const direct = await scanProjectFolder(
+    const direct = await scanProjectDirectory(
       root,
-      join(root, encodeFolder(expectedCwd)),
+      join(root, encodeDirectory(expectedCwd)),
       expectedCwd,
       true,
       readMeta,
@@ -415,7 +415,9 @@ export const discoverProjectJsonls = async ({
     .slice(0, MAX_PROJECT_DIRS);
 
   const results = await Promise.all(
-    dirs.map((dir) => scanProjectFolder(root, join(root, dir.name), expectedCwd, false, readMeta)),
+    dirs.map((dir) =>
+      scanProjectDirectory(root, join(root, dir.name), expectedCwd, false, readMeta),
+    ),
   );
 
   return results

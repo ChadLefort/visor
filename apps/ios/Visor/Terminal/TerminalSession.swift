@@ -14,7 +14,7 @@ final class TerminalSession {
   private(set) var terminal: Terminal
   let transport: any TerminalTransport
   private(set) var status: Status = .connecting
-  private(set) var folder: String?
+  private(set) var directory: String?
   private(set) var title = ""
   private(set) var palette: TerminalPalette
   private(set) var selection: TerminalColor
@@ -106,7 +106,7 @@ final class TerminalSession {
 
   private func show(_ output: TerminalOutput) {
     switch output {
-    case .opened(let folder): self.folder = folder
+    case .opened(let directory): self.directory = directory
     case .replay(let bytes):
       replaying = true
       terminal.reset()

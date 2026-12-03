@@ -10,22 +10,22 @@ import {
 } from '@visor/shared/agents/subagent-files';
 import type {
   SubagentCheck,
+  SubagentDirectory,
+  SubagentDirectoryKind,
   SubagentFile,
   SubagentFiles,
-  SubagentFolder,
-  SubagentFolderKind,
 } from '@visor/shared/agents/subagent-files';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { modelReference } from '@visor/shared/types';
 
 import { requireProject } from '~/server/repositories/repositories';
-import { agentFolders, parseAgentDefinition } from '~/server/workflow/subagents/agent-catalog';
+import { agentDirectories, parseAgentDefinition } from '~/server/workflow/subagents/agent-catalog';
 
 import {
   checkSize,
   createFile,
-  distinctFolders,
+  distinctDirectories,
   entriesOf,
   readContent,
   renameFile,
@@ -35,7 +35,7 @@ import {
 } from './definition-files';
 import { linkTarget } from './instructions';
 
-const REQUEST_ERROR = 'Name a subagent, its folder and its text, up to 64 KB.';
+const REQUEST_ERROR = 'Name a subagent, its directory and its text, up to 64 KB.';
 
 export const parseSubagentSave = (input: unknown) =>
   parseRequest(SubagentSaveSchema, input, REQUEST_ERROR);
@@ -73,13 +73,13 @@ export const checkSubagent = (name: string, text: string): SubagentCheck =>
     }
   });
 
-const readRow = async (folder: SubagentFolder, name: string): Promise<SubagentFile> => {
-  const path = join(folder.path, `${name}.md`);
+const readRow = async (directory: SubagentDirectory, name: string): Promise<SubagentFile> => {
+  const path = join(directory.path, `${name}.md`);
   const target = await linkTarget(path);
 
   return {
-    scope: folder.scope,
-    folder: folder.folder,
+    scope: directory.scope,
+    folder: directory.folder,
     name,
     path,
     ...(target ? { target } : {}),
@@ -87,15 +87,15 @@ const readRow = async (folder: SubagentFolder, name: string): Promise<SubagentFi
   };
 };
 
-const readFolder = async (folder: SubagentFolder) =>
+const readDirectory = async (directory: SubagentDirectory) =>
   Promise.all(
-    (await entriesOf(folder.path))
+    (await entriesOf(directory.path))
       .filter((entry) => entry.endsWith('.md') && !entry.startsWith('.'))
       .sort((a, b) => a.localeCompare(b))
-      .map((entry) => readRow(folder, entry.slice(0, -3))),
+      .map((entry) => readRow(directory, entry.slice(0, -3))),
   );
 
-type Place = { project?: string; folder: SubagentFolderKind; name: string };
+type Place = { project?: string; folder: SubagentDirectoryKind; name: string };
 
 type SubagentFileSources = {
   settings: () => Promise<Pick<SettingsValues, 'agentsRoot'>>;
@@ -111,18 +111,18 @@ const requireValid = (name: string, text: string) => requireReadable(checkSubage
  * link itself and leaves what it points to.
  */
 export const createSubagentFiles = ({ settings, profileAgents, projects }: SubagentFileSources) => {
-  const foldersFor = async (project?: string) => {
+  const directoriesFor = async (project?: string) => {
     if (project) requireProject(await projects(), project);
 
-    return agentFolders({ agentsRoot: (await settings()).agentsRoot, profileAgents }, project);
+    return agentDirectories({ agentsRoot: (await settings()).agentsRoot, profileAgents }, project);
   };
 
   // Its folder among the project's, or the global ones without a project, never a path it sent.
-  const locate = async ({ project, folder, name }: Place) => {
+  const locate = async ({ project, folder: directory, name }: Place) => {
     const scope = project ? 'project' : 'global';
 
-    const found = (await foldersFor(project)).find(
-      (it) => it.scope === scope && it.folder === folder,
+    const found = (await directoriesFor(project)).find(
+      (it) => it.scope === scope && it.folder === directory,
     );
 
     if (!found) throw new RequestError('invalid-request', REQUEST_ERROR);
@@ -132,34 +132,37 @@ export const createSubagentFiles = ({ settings, profileAgents, projects }: Subag
 
   return {
     list: async (project?: string): Promise<SubagentFiles> => {
-      const folders = await distinctFolders(await foldersFor(project));
+      const directories = await distinctDirectories(await directoriesFor(project));
 
-      return { folders, files: withPrecedence(await Promise.all(folders.map(readFolder))) };
+      return {
+        folders: directories,
+        files: withPrecedence(await Promise.all(directories.map(readDirectory))),
+      };
     },
     save: async (input: Place & { text: string }) => {
-      const { folder, path } = await locate(input);
+      const { folder: directory, path } = await locate(input);
 
       requireValid(input.name, input.text);
       await requireFile(path, input.name);
       await writeFile(path, input.text);
 
-      return readRow(folder, input.name);
+      return readRow(directory, input.name);
     },
     create: async (input: Place & { text: string }) => {
-      const { folder } = await locate(input);
+      const { folder: directory } = await locate(input);
 
       requireValid(input.name, input.text);
-      await createFile(folder.path, input.name, input.text);
+      await createFile(directory.path, input.name, input.text);
 
-      return readRow(folder, input.name);
+      return readRow(directory, input.name);
     },
     rename: async (input: Place & { to: string }) => {
-      const { folder, path } = await locate(input);
+      const { folder: directory, path } = await locate(input);
 
       await requireFile(path, input.name);
       await renameFile(path, input.to);
 
-      return readRow(folder, input.to);
+      return readRow(directory, input.to);
     },
     remove: async (input: Place) => {
       const { path } = await locate(input);

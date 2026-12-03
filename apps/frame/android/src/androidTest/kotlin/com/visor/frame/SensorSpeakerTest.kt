@@ -41,12 +41,12 @@ class SensorSpeakerTest {
   private fun save(name: String) {
     Device.settle()
     val instrumentation = InstrumentationRegistry.getInstrumentation()
-    val folder = File(instrumentation.targetContext.getExternalFilesDir(null), "devices").apply { mkdirs() }
+    val directory = File(instrumentation.targetContext.getExternalFilesDir(null), "devices").apply { mkdirs() }
     instrumentation.uiAutomation.takeScreenshot()?.let { shot ->
-      FileOutputStream(File(folder, "$name.png")).use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+      FileOutputStream(File(directory, "$name.png")).use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
     Device.shell("mkdir -p /sdcard/Download/visor-contact-sheets")
-    Device.shell("cp ${folder.absolutePath}/$name.png /sdcard/Download/visor-contact-sheets/")
+    Device.shell("cp ${directory.absolutePath}/$name.png /sdcard/Download/visor-contact-sheets/")
   }
 
   private fun calls() = (0 until Fake.calls().length()).map { Fake.calls().getJSONObject(it) }

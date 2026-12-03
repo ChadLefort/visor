@@ -20,7 +20,7 @@ const CodePreview = lazy(() =>
 );
 
 type CodeFileProps = {
-  folder: string;
+  directory: string;
   path: string;
   line?: number;
   editor?: boolean;
@@ -31,17 +31,24 @@ type CodeFileProps = {
 const isSvg = (path: string) => codeImageType(path) === 'image/svg+xml';
 
 export const CodeFile: FC<CodeFileProps> = (props) => {
-  const { folder, path, editor, autoFocus } = props;
+  const { directory, path, editor, autoFocus } = props;
 
   if (codeImageType(path) && !isSvg(path)) {
-    return <CodeImage folder={folder} path={path} editor={editor} takeFocus={autoFocus} />;
+    return <CodeImage directory={directory} path={path} editor={editor} takeFocus={autoFocus} />;
   }
 
   return <CodeFileText {...props} />;
 };
 
-const CodeFileText: FC<CodeFileProps> = ({ folder, path, line, editor, autoFocus, onCursor }) => {
-  const file = useQuery(shownCodeFileOptions(folder, path));
+const CodeFileText: FC<CodeFileProps> = ({
+  directory,
+  path,
+  line,
+  editor,
+  autoFocus,
+  onCursor,
+}) => {
+  const file = useQuery(shownCodeFileOptions(directory, path));
 
   if (file.isPending) return <CodeFileSkeleton label="Opening the file" editor={editor} />;
 
@@ -62,7 +69,7 @@ const CodeFileText: FC<CodeFileProps> = ({ folder, path, line, editor, autoFocus
   if ('unavailable' in file.data) {
     return (
       <FileWithoutText
-        folder={folder}
+        directory={directory}
         file={file.data}
         line={line}
         current={current}
@@ -76,7 +83,7 @@ const CodeFileText: FC<CodeFileProps> = ({ folder, path, line, editor, autoFocus
 
   return (
     <ReadableCodeFile
-      folder={folder}
+      directory={directory}
       file={file.data}
       line={current ? line : undefined}
       isPlaceholder={file.isPlaceholderData}
@@ -89,7 +96,7 @@ const CodeFileText: FC<CodeFileProps> = ({ folder, path, line, editor, autoFocus
   );
 };
 
-type FileWithoutTextProps = Pick<CodeFileProps, 'folder' | 'line' | 'editor' | 'onCursor'> & {
+type FileWithoutTextProps = Pick<CodeFileProps, 'directory' | 'line' | 'editor' | 'onCursor'> & {
   focusEditor?: boolean;
   file: Extract<FileContent, { unavailable: string }>;
   current: boolean;
@@ -97,7 +104,7 @@ type FileWithoutTextProps = Pick<CodeFileProps, 'folder' | 'line' | 'editor' | '
 };
 
 const FileWithoutText: FC<FileWithoutTextProps> = ({
-  folder,
+  directory,
   file,
   line,
   current,
@@ -107,12 +114,19 @@ const FileWithoutText: FC<FileWithoutTextProps> = ({
   isPlaceholder,
 }) => {
   if (isSvg(file.path)) {
-    return <CodeImage folder={folder} path={file.path} editor={editor} takeFocus={focusEditor} />;
+    return (
+      <CodeImage directory={directory} path={file.path} editor={editor} takeFocus={focusEditor} />
+    );
   }
 
   if (!file.largeStamp || !editor) {
     return (
-      <UnavailableCodeFile folder={folder} file={file} line={line} isPlaceholder={isPlaceholder} />
+      <UnavailableCodeFile
+        directory={directory}
+        file={file}
+        line={line}
+        isPlaceholder={isPlaceholder}
+      />
     );
   }
 
@@ -120,7 +134,7 @@ const FileWithoutText: FC<FileWithoutTextProps> = ({
 
   return (
     <LargeCodeFile
-      folder={folder}
+      directory={directory}
       path={file.path}
       stamp={file.largeStamp}
       line={current ? line : undefined}
@@ -130,20 +144,20 @@ const FileWithoutText: FC<FileWithoutTextProps> = ({
   );
 };
 
-type LargeCodeFileProps = Pick<CodeFileProps, 'folder' | 'path' | 'line' | 'onCursor'> & {
+type LargeCodeFileProps = Pick<CodeFileProps, 'directory' | 'path' | 'line' | 'onCursor'> & {
   stamp: string;
   focusEditor?: boolean;
 };
 
 const LargeCodeFile: FC<LargeCodeFileProps> = ({
-  folder,
+  directory,
   path,
   line,
   onCursor,
   stamp,
   focusEditor,
 }) => {
-  const file = useQuery(codeLargeFileOptions(folder, path, stamp));
+  const file = useQuery(codeLargeFileOptions(directory, path, stamp));
 
   if (file.isPending) return <CodeFileSkeleton label="Opening the file" editor />;
 
@@ -161,13 +175,18 @@ const LargeCodeFile: FC<LargeCodeFileProps> = ({
 
   if ('unavailable' in file.data) {
     return (
-      <UnavailableCodeFile folder={folder} file={file.data} line={line} isPlaceholder={false} />
+      <UnavailableCodeFile
+        directory={directory}
+        file={file.data}
+        line={line}
+        isPlaceholder={false}
+      />
     );
   }
 
   return (
     <ReadableCodeFile
-      folder={folder}
+      directory={directory}
       file={file.data}
       line={line}
       isPlaceholder={false}
@@ -178,13 +197,13 @@ const LargeCodeFile: FC<LargeCodeFileProps> = ({
   );
 };
 
-type UnavailableCodeFileProps = Pick<CodeFileProps, 'folder' | 'line'> & {
+type UnavailableCodeFileProps = Pick<CodeFileProps, 'directory' | 'line'> & {
   file: Extract<FileContent, { unavailable: string }>;
   isPlaceholder: boolean;
 };
 
 const UnavailableCodeFile: FC<UnavailableCodeFileProps> = ({
-  folder,
+  directory,
   file,
   line,
   isPlaceholder,
@@ -193,7 +212,7 @@ const UnavailableCodeFile: FC<UnavailableCodeFileProps> = ({
     <div className="editor-file-actions">
       <OpenInEditor
         external
-        folder={folder}
+        folder={directory}
         path={file.path}
         line={line}
         isDisabled={isPlaceholder}
@@ -210,7 +229,7 @@ type ReadableCodeFileProps = Omit<CodeFileProps, 'path' | 'autoFocus'> & {
 };
 
 const ReadableCodeFile: FC<ReadableCodeFileProps> = ({
-  folder,
+  directory,
   file,
   line,
   isPlaceholder,
@@ -223,7 +242,7 @@ const ReadableCodeFile: FC<ReadableCodeFileProps> = ({
       <div className="editor-file-actions">
         <OpenInEditor
           external
-          folder={folder}
+          folder={directory}
           path={file.path}
           line={line}
           isDisabled={isPlaceholder}
@@ -240,7 +259,7 @@ const ReadableCodeFile: FC<ReadableCodeFileProps> = ({
       }
     >
       <FileSurface
-        folder={folder}
+        directory={directory}
         file={file}
         isPlaceholder={isPlaceholder}
         editor={editor}
@@ -250,13 +269,13 @@ const ReadableCodeFile: FC<ReadableCodeFileProps> = ({
   </>
 );
 
-type FileSurfaceProps = Pick<CodeFileProps, 'folder' | 'editor'> & {
+type FileSurfaceProps = Pick<CodeFileProps, 'directory' | 'editor'> & {
   file: Extract<FileContent, { text: string }>;
   isPlaceholder: boolean;
   view: Pick<CodeFileProps, 'line' | 'autoFocus' | 'onCursor'>;
 };
 
-const FileSurface: FC<FileSurfaceProps> = ({ folder, file, isPlaceholder, editor, view }) => {
+const FileSurface: FC<FileSurfaceProps> = ({ directory, file, isPlaceholder, editor, view }) => {
   const inApp = useStore(editorSettings, ({ inApp }) => inApp);
   const { theme } = useSyntaxTheme();
 
@@ -268,8 +287,8 @@ const FileSurface: FC<FileSurfaceProps> = ({ folder, file, isPlaceholder, editor
     return (
       <FileEditor
         // Whether it can be edited is settled as it opens, and a big file's far from worth following.
-        key={`${folder}\0${file.path}\0${file.refused ?? ''}\0${file.large ? file.revision : ''}`}
-        folder={folder}
+        key={`${directory}\0${file.path}\0${file.refused ?? ''}\0${file.large ? file.revision : ''}`}
+        directory={directory}
         file={file}
         colors={file.highlight?.theme === theme ? file.highlight : undefined}
         readOnly={!inApp}
@@ -278,7 +297,7 @@ const FileSurface: FC<FileSurfaceProps> = ({ folder, file, isPlaceholder, editor
     );
   }
 
-  if (isSvg(file.path)) return <CodeImage folder={folder} path={file.path} editor={editor} />;
+  if (isSvg(file.path)) return <CodeImage directory={directory} path={file.path} editor={editor} />;
 
   return <CodePreview path={file.path} text={file.text} line={view.line} />;
 };

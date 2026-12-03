@@ -5,14 +5,14 @@ import { join } from 'node:path';
 
 import { connectHarness } from './connect';
 
-let folder = '';
+let directory = '';
 
 beforeEach(async () => {
-  folder = await mkdtemp(join(tmpdir(), 'visor-mcp-connect-'));
+  directory = await mkdtemp(join(tmpdir(), 'visor-mcp-connect-'));
 });
 
 afterEach(async () => {
-  await rm(folder, { recursive: true, force: true });
+  await rm(directory, { recursive: true, force: true });
 });
 
 const ENDPOINT = 'http://127.0.0.1:4310/api/mcp';
@@ -43,8 +43,8 @@ const backend = () => {
 };
 
 it("adds Visor to Claude Code through Claude Code's own CLI, with the client's token in the header", async () => {
-  const log = join(folder, 'claude.log');
-  const claude = join(folder, 'claude');
+  const log = join(directory, 'claude.log');
+  const claude = join(directory, 'claude');
 
   await writeFile(claude, `#!/bin/sh\nprintf '%s\\n' "$@" '--' >> '${log}'\n`, { mode: 0o700 });
 
@@ -71,7 +71,7 @@ it("adds Visor to Claude Code through Claude Code's own CLI, with the client's t
 });
 
 it('revokes the token it made when the harness could not be given it', async () => {
-  const claude = join(folder, 'claude');
+  const claude = join(directory, 'claude');
 
   await writeFile(claude, '#!/bin/sh\necho "no such scope" >&2\nexit 3\n', { mode: 0o700 });
 
@@ -83,7 +83,7 @@ it('revokes the token it made when the harness could not be given it', async () 
   expect(clients.size).toBe(0);
 
   await expect(
-    connectHarness('claude', undefined, { backend: run, claude: join(folder, 'absent') }),
+    connectHarness('claude', undefined, { backend: run, claude: join(directory, 'absent') }),
   ).rejects.toThrow("isn't on your PATH");
   expect(clients.size).toBe(0);
 });
@@ -105,7 +105,7 @@ model = "gpt-5-mini"
 `;
 
 it("writes Codex's entry beside the rest of its config, replacing the one it wrote before", async () => {
-  const codexHome = join(folder, 'codex');
+  const codexHome = join(directory, 'codex');
   const file = join(codexHome, 'config.toml');
 
   await mkdir(codexHome);
@@ -145,7 +145,7 @@ it("writes Codex's entry beside the rest of its config, replacing the one it wro
 });
 
 it('makes a private config for a Codex that had none, and leaves an inline entry to the owner', async () => {
-  const codexHome = join(folder, 'new-codex');
+  const codexHome = join(directory, 'new-codex');
   const { run, clients } = backend();
 
   await connectHarness('codex', undefined, { backend: run, codexHome });
@@ -164,20 +164,20 @@ it('makes a private config for a Codex that had none, and leaves an inline entry
 });
 
 it("adds Visor to Pi's servers, keeps the others, and writes through a link to the real file", async () => {
-  const piFolder = join(folder, 'pi');
-  const real = join(folder, 'dotfiles', 'mcp.json');
+  const piDirectory = join(directory, 'pi');
+  const real = join(directory, 'dotfiles', 'mcp.json');
 
-  await mkdir(piFolder);
-  await mkdir(join(folder, 'dotfiles'));
+  await mkdir(piDirectory);
+  await mkdir(join(directory, 'dotfiles'));
   await writeFile(
     real,
     JSON.stringify({ mcpServers: { docs: { url: 'https://docs.example/mcp' } }, theme: 'dark' }),
   );
-  await symlink(real, join(piFolder, 'mcp.json'));
+  await symlink(real, join(piDirectory, 'mcp.json'));
 
   const { run, clients } = backend();
 
-  await connectHarness('pi', 'automation', { backend: run, piFolder });
+  await connectHarness('pi', 'automation', { backend: run, piDirectory });
 
   expect(JSON.parse(await readFile(real, 'utf8'))).toEqual({
     mcpServers: {
@@ -189,7 +189,7 @@ it("adds Visor to Pi's servers, keeps the others, and writes through a link to t
 
   await writeFile(real, '{ not json');
 
-  await expect(connectHarness('pi', undefined, { backend: run, piFolder })).rejects.toThrow(
+  await expect(connectHarness('pi', undefined, { backend: run, piDirectory })).rejects.toThrow(
     "isn't valid JSON",
   );
   expect(await readFile(real, 'utf8')).toBe('{ not json');

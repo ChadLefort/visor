@@ -158,7 +158,7 @@ test("a part on an instance that doesn't answer holds Start until it answers aga
   );
 });
 
-test('a part on an instance with no checkout and no clone folder holds Start, saying how to fix it', async ({
+test('a part on an instance with no checkout and no clone directory holds Start, saying how to fix it', async ({
   page,
   openFixture,
 }) => {
@@ -172,7 +172,7 @@ test('a part on an instance with no checkout and no clone folder holds Start, sa
   await page.clock.runFor(16_000);
 
   await expect(card(page).getByRole('status')).toContainText(
-    "GLaDOS hasn't got github.com/acme/chambers and can't clone it. Add it as a project on GLaDOS, or set a Clone folder in GLaDOS's Settings, Projects. Or pick another instance.",
+    "GLaDOS hasn't got github.com/acme/chambers and can't clone it. Add it as a project on GLaDOS, or set a Clone directory in GLaDOS's Settings, Projects. Or pick another instance.",
   );
   await expect(card(page).getByRole('button', { name: 'Start 3 conversations' })).toBeDisabled();
 });

@@ -216,7 +216,7 @@ it('refuses, file by file, what any save would and the others still go', async (
   };
 
   expect(files.map(({ ok }) => ok)).toEqual([false, false, false, false, false, false, true]);
-  expect(files[0]?.message).toContain('not in this folder');
+  expect(files[0]?.message).toContain('not in this directory');
   expect(files[3]?.message).toContain('binary');
   expect(files[4]?.message).toContain('over 2 MB');
   expect(await readFile(join(repository, '.env'), 'utf8')).toBe('SECRET=1\n');
@@ -224,7 +224,7 @@ it('refuses, file by file, what any save would and the others still go', async (
   expect(await readFile(join(repository, 'src/one.ts'), 'utf8')).toBe('const fresh = 1;\n');
 });
 
-it('needs a signed-in owner, a folder it names and a whole request for each file', async () => {
+it('needs a signed-in owner, a directory it names and a whole request for each file', async () => {
   const { repository, request, cookie, send, revision } = await replaceFixture();
   const current = await revision('src/one.ts');
   const file = { path: 'src/one.ts', revision: current, edits: [OLD] };
@@ -260,12 +260,12 @@ it('needs a signed-in owner, a folder it names and a whole request for each file
 
 it('searches by case, whole words and paths, and takes a bigger page for replacing', async () => {
   const { repository, request, cookie } = await fixture();
-  const folder = encodeURIComponent(repository);
+  const directory = encodeURIComponent(repository);
 
   await writeFile(join(repository, 'src/more.ts'), 'answer Answer answers\n'.repeat(100));
 
   const search = async (query: string) => {
-    const reply = await request(`/api/code/search?folder=${folder}&mode=plain&${query}`, cookie);
+    const reply = await request(`/api/code/search?folder=${directory}&mode=plain&${query}`, cookie);
 
     return ((await reply.json()) as { lines: { path: string; ranges: unknown[] }[] }).lines;
   };
@@ -281,12 +281,12 @@ it('searches by case, whole words and paths, and takes a bigger page for replaci
   );
 });
 
-it('reads only indexed files in folders the dashboard names, for a signed-in owner', async () => {
+it('reads only indexed files in directories the dashboard names, for a signed-in owner', async () => {
   const { repository, request, cookie } = await fixture();
-  const folder = encodeURIComponent(repository);
+  const directory = encodeURIComponent(repository);
   const read = async (path: string) => (await request(path, cookie)).status;
 
-  expect((await request(`/api/code/tree?folder=${folder}`)).status).toBe(401);
+  expect((await request(`/api/code/tree?folder=${directory}`)).status).toBe(401);
   expect(await (await request('/api/code/folders', cookie)).json()).toContainEqual(
     expect.objectContaining({ path: repository, terminal: expect.stringMatching(/^code-/) }),
   );
@@ -300,17 +300,19 @@ it('reads only indexed files in folders the dashboard names, for a signed-in own
   expect(unknownTerminal.status).toBe(400);
 
   expect(await read(`/api/code/tree?folder=${encodeURIComponent(tmpdir())}`)).toBe(400);
-  expect(await read(`/api/code/file?folder=${folder}&path=.env`)).toBe(400);
-  expect(await read(`/api/code/file?folder=${folder}&path=..%2F..%2Fetc%2Fhosts`)).toBe(400);
-  expect(await read(`/api/code/search?folder=${folder}&q=answer&mode=everything`)).toBe(400);
-  expect(await read(`/api/code/file?folder=${folder}&path=src%2Fapp.ts`)).toBe(200);
-  expect((await request(`/api/code/editor-target?folder=${folder}`)).status).toBe(401);
-  expect(await (await request(`/api/code/editor-target?folder=${folder}`, cookie)).json()).toEqual({
+  expect(await read(`/api/code/file?folder=${directory}&path=.env`)).toBe(400);
+  expect(await read(`/api/code/file?folder=${directory}&path=..%2F..%2Fetc%2Fhosts`)).toBe(400);
+  expect(await read(`/api/code/search?folder=${directory}&q=answer&mode=everything`)).toBe(400);
+  expect(await read(`/api/code/file?folder=${directory}&path=src%2Fapp.ts`)).toBe(200);
+  expect((await request(`/api/code/editor-target?folder=${directory}`)).status).toBe(401);
+  expect(
+    await (await request(`/api/code/editor-target?folder=${directory}`, cookie)).json(),
+  ).toEqual({
     project: await realpath(repository),
   });
   expect(
     await (
-      await request(`/api/code/editor-target?folder=${folder}&path=src%2Fapp.ts&line=12`, cookie)
+      await request(`/api/code/editor-target?folder=${directory}&path=src%2Fapp.ts&line=12`, cookie)
     ).json(),
   ).toEqual({
     project: await realpath(repository),
@@ -327,12 +329,12 @@ it('reads only indexed files in folders the dashboard names, for a signed-in own
     '&line=2',
     '&path=src%2Fapp.ts&line=1&line=2',
   ]) {
-    expect(await read(`/api/code/editor-target?folder=${folder}${suffix}`)).toBe(400);
+    expect(await read(`/api/code/editor-target?folder=${directory}${suffix}`)).toBe(400);
   }
 
   expect(await read(`/api/code/editor-target?folder=${encodeURIComponent(tmpdir())}`)).toBe(400);
 
-  const grep = await request(`/api/code/search?folder=${folder}&q=answer&mode=plain`, cookie);
+  const grep = await request(`/api/code/search?folder=${directory}&q=answer&mode=plain`, cookie);
 
   expect(await grep.json()).toMatchObject({
     mode: 'grep',
@@ -342,19 +344,19 @@ it('reads only indexed files in folders the dashboard names, for a signed-in own
 
 it('saves only for a signed-in owner, and reports a file that moved on', async () => {
   const { request, repository, cookie } = await fixture();
-  const folder = repository;
+  const directory = repository;
 
   const save = (body: Record<string, unknown>, session: string | undefined = cookie) =>
     request('/api/code/file', session, {
       method: 'POST',
-      body: JSON.stringify({ folder, path: 'src/app.ts', ...body }),
+      body: JSON.stringify({ folder: directory, path: 'src/app.ts', ...body }),
     });
 
   expect(
     (
       await request('/api/code/file', undefined, {
         method: 'POST',
-        body: JSON.stringify({ folder, path: 'src/app.ts', text: 'x' }),
+        body: JSON.stringify({ folder: directory, path: 'src/app.ts', text: 'x' }),
       })
     ).status,
   ).toBe(401);
@@ -365,7 +367,7 @@ it('saves only for a signed-in owner, and reports a file that moved on', async (
   expect(await readFile(join(repository, '.env'), 'utf8')).toBe('SECRET=1\n');
 
   const opened = await (
-    await request(`/api/code/file?folder=${encodeURIComponent(folder)}&path=src/app.ts`, cookie)
+    await request(`/api/code/file?folder=${encodeURIComponent(directory)}&path=src/app.ts`, cookie)
   ).json();
 
   const saved = await save({ text: 'edited\n', revision: opened.revision });
@@ -376,7 +378,7 @@ it('saves only for a signed-in owner, and reports a file that moved on', async (
   expect(await readFile(join(repository, 'src/app.ts'), 'utf8')).toBe('edited\n');
 });
 
-it('makes and moves files for a signed-in owner, in folders the dashboard names', async () => {
+it('makes and moves files for a signed-in owner, in directories the dashboard names', async () => {
   const { repository, request, cookie } = await fixture();
 
   const post = (path: string, input: object, session?: string) =>
@@ -407,11 +409,11 @@ it('makes and moves files for a signed-in owner, in folders the dashboard names'
   expect(await readFile(join(repository, '.env'), 'utf8')).toBe('SECRET=1\n');
 });
 
-it('serves only listed pictures inside the folder, and nothing in them can run', async () => {
+it('serves only listed pictures inside the directory, and nothing in them can run', async () => {
   const { repository, request, cookie } = await fixture();
 
-  const image = (path: string, session?: string, folder = repository) =>
-    request(`/api/code/image?${new URLSearchParams({ folder, path })}`, session);
+  const image = (path: string, session?: string, directory = repository) =>
+    request(`/api/code/image?${new URLSearchParams({ folder: directory, path })}`, session);
 
   expect((await image('logo.png')).status).toBe(401);
 
@@ -447,10 +449,10 @@ it('serves only listed pictures inside the folder, and nothing in them can run',
 it('duplicates a listed file beside itself, never over what’s there', async () => {
   const { repository, request, cookie } = await fixture();
 
-  const duplicate = (path: string, session?: string, folder = repository) =>
+  const duplicate = (path: string, session?: string, directory = repository) =>
     request('/api/code/duplicate', session, {
       method: 'POST',
-      body: JSON.stringify({ folder, path }),
+      body: JSON.stringify({ folder: directory, path }),
     });
 
   expect((await duplicate('src/app.ts')).status).toBe(401);
@@ -488,8 +490,8 @@ const commitAll = (repository: string, subject = 'Add the app') => {
 
 it('reads HEAD and blames a line only for indexed files, for a signed-in owner', async () => {
   const { repository, request, cookie } = await fixture();
-  const folder = encodeURIComponent(repository);
-  const app = `folder=${folder}&path=src%2Fapp.ts`;
+  const directory = encodeURIComponent(repository);
+  const app = `folder=${directory}&path=src%2Fapp.ts`;
 
   commitAll(repository);
 
@@ -500,12 +502,12 @@ it('reads HEAD and blames a line only for indexed files, for a signed-in owner',
 
     for (const query of [
       `folder=${encodeURIComponent(tmpdir())}&path=src%2Fapp.ts`,
-      `folder=${folder}&path=.env`,
-      `folder=${folder}&path=..%2Fsecret`,
-      `folder=${folder}&path=src%2Fescape.ts`,
-      `folder=${folder}&path=--output%3Dpwned`,
-      `folder=${folder}&path=src%2Fapp.ts&path=.env`,
-      `folder=${folder}`,
+      `folder=${directory}&path=.env`,
+      `folder=${directory}&path=..%2Fsecret`,
+      `folder=${directory}&path=src%2Fescape.ts`,
+      `folder=${directory}&path=--output%3Dpwned`,
+      `folder=${directory}&path=src%2Fapp.ts&path=.env`,
+      `folder=${directory}`,
       `path=src%2Fapp.ts`,
     ]) {
       expect((await request(`/api/code/${route}?${query}${line}`, cookie)).status).toBe(400);
@@ -521,16 +523,16 @@ it('reads HEAD and blames a line only for indexed files, for a signed-in owner',
 
 it('answers from HEAD rather than the disk, and hands over what a commit says', async () => {
   const { repository, request, cookie } = await fixture();
-  const folder = encodeURIComponent(repository);
+  const directory = encodeURIComponent(repository);
   const read = async (path: string) => (await request(path, cookie)).json();
-  const app = `folder=${folder}&path=src%2Fapp.ts`;
+  const app = `folder=${directory}&path=src%2Fapp.ts`;
 
   commitAll(repository, '<img src=x onerror=alert(1)> Add the app');
   await writeFile(join(repository, 'src/app.ts'), 'export const answer = 43;\n');
   await writeFile(join(repository, 'src/new.ts'), 'not committed\n');
 
   expect(await read(`/api/code/head?${app}`)).toEqual({ text: 'export const answer = 42;\n' });
-  expect(await read(`/api/code/head?folder=${folder}&path=src%2Fnew.ts`)).toEqual({
+  expect(await read(`/api/code/head?folder=${directory}&path=src%2Fnew.ts`)).toEqual({
     unavailable: expect.any(String),
   });
   expect(await read(`/api/code/blame?${app}&line=1`)).toEqual({
@@ -543,7 +545,7 @@ it('answers from HEAD rather than the disk, and hands over what a commit says', 
 
 it('never reads a path as an option, and refuses what is too big or binary in HEAD', async () => {
   const { repository, request, cookie } = await fixture();
-  const folder = encodeURIComponent(repository);
+  const directory = encodeURIComponent(repository);
 
   await writeFile(join(repository, '--output=pwned'), 'looks like an option\n');
   await writeFile(join(repository, 'big.txt'), 'x'.repeat(2 * 1024 * 1024 + 1));
@@ -552,7 +554,7 @@ it('never reads a path as an option, and refuses what is too big or binary in HE
 
   const read = (route: string, path: string, suffix = '') =>
     request(
-      `/api/code/${route}?folder=${folder}&path=${encodeURIComponent(path)}${suffix}`,
+      `/api/code/${route}?folder=${directory}&path=${encodeURIComponent(path)}${suffix}`,
       cookie,
     );
 
@@ -607,7 +609,7 @@ it('runs nothing a repository’s own config names', async () => {
   expect(existsSync(marker)).toBe(false);
 });
 
-it('compares from a folder inside a repository, and from one with no Git at all', async () => {
+it('compares from a directory inside a repository, and from one with no Git at all', async () => {
   const { repository } = await fixture();
   const plain = await mkdtemp(join(tmpdir(), 'visor-code-no-git-'));
 
@@ -627,15 +629,15 @@ it('compares from a folder inside a repository, and from one with no Git at all'
 const postWith = (request: Fixture['request'], cookie: string) => (path: string, body: object) =>
   request(path, cookie, { method: 'POST', body: JSON.stringify(body) });
 
-it('lists a real empty folder, and makes one, for a signed-in owner', async () => {
+it('lists a real empty directory, and makes one, for a signed-in owner', async () => {
   const { repository, request, cookie } = await fixture();
-  const folder = encodeURIComponent(repository);
+  const directory = encodeURIComponent(repository);
   const post = postWith(request, cookie);
 
   await mkdir(join(repository, 'empty'));
   await mkdir(join(repository, 'ignored.secret.png'));
 
-  const tree = await (await request(`/api/code/tree?folder=${folder}`, cookie)).json();
+  const tree = await (await request(`/api/code/tree?folder=${directory}`, cookie)).json();
 
   expect(tree.folders).toEqual(['empty']);
 
@@ -653,9 +655,9 @@ it('lists a real empty folder, and makes one, for a signed-in owner', async () =
   expect(
     (await post('/api/code/new-folder', { folder: repository, path: 'src/made' })).status,
   ).toBe(200);
-  expect((await (await request(`/api/code/tree?folder=${folder}`, cookie)).json()).folders).toEqual(
-    ['empty', 'src/made'],
-  );
+  expect(
+    (await (await request(`/api/code/tree?folder=${directory}`, cookie)).json()).folders,
+  ).toEqual(['empty', 'src/made']);
 
   const moved = await post('/api/code/move', {
     folder: repository,
@@ -722,10 +724,10 @@ it('shows a file over 2 MB read-only through its own stream, and only to the edi
 
 it('keeps the limits and refusals for what’s too big, binary or ignored', async () => {
   const { repository, request, cookie } = await fixture();
-  const folder = encodeURIComponent(repository);
+  const directory = encodeURIComponent(repository);
 
   const read = (route: string, path: string) =>
-    request(`/api/code/${route}?folder=${folder}&path=${path}`, cookie);
+    request(`/api/code/${route}?folder=${directory}&path=${path}`, cookie);
 
   await writeFile(join(repository, '.gitignore'), '.env\n*.secret.png\nsecret.log\n');
   await writeFile(join(repository, 'secret.log'), 'x'.repeat(3 * 1024 * 1024));
@@ -765,7 +767,7 @@ it('keeps the limits and refusals for what’s too big, binary or ignored', asyn
 
 it('reads other encodings correctly, names them, and still won’t save them', async () => {
   const { repository, request, cookie } = await fixture();
-  const folder = encodeURIComponent(repository);
+  const directory = encodeURIComponent(repository);
   const utf16 = new Uint8Array([0xff, 0xfe, 0x68, 0, 0xe9, 0]);
   const latin = new Uint8Array([0x63, 0x61, 0x66, 0xe9, 0x0a]);
 
@@ -779,7 +781,7 @@ it('reads other encodings correctly, names them, and still won’t save them', a
   await writeFile(join(repository, 'big-latin.txt'), bigLatin);
 
   const read = async (route: string, path: string) =>
-    (await request(`/api/code/${route}?folder=${folder}&path=${path}`, cookie)).json();
+    (await request(`/api/code/${route}?folder=${directory}&path=${path}`, cookie)).json();
 
   expect(await read('file', 'wide.txt')).toMatchObject({
     text: 'hé',
@@ -807,7 +809,7 @@ it('reads other encodings correctly, names them, and still won’t save them', a
   expect(new Uint8Array(await readFile(join(repository, 'latin.txt')))).toEqual(latin);
 });
 
-it('lints only indexed files in folders the dashboard names, for a signed-in owner', async () => {
+it('lints only indexed files in directories the dashboard names, for a signed-in owner', async () => {
   const { repository, request, cookie } = await fixture();
 
   await writeFile(join(repository, 'bunfig.toml'), '[lint.rules]\nno-debugger = "error"\n');
@@ -846,8 +848,8 @@ it('lints only indexed files in folders the dashboard names, for a signed-in own
 
 it('answers what .editorconfig says about a file, and refuses anything else', async () => {
   const { repository, request, cookie } = await fixture();
-  const folder = encodeURIComponent(repository);
-  const route = (rest: string) => `/api/code/editorconfig?folder=${folder}${rest}`;
+  const directory = encodeURIComponent(repository);
+  const route = (rest: string) => `/api/code/editorconfig?folder=${directory}${rest}`;
 
   await writeFile(join(repository, '.editorconfig'), '[*.ts]\nindent_size = 3\nroot = true\n');
   await writeFile(join(repository, '.gitignore'), '.env\n*.secret.png\n.editorconfig\n');

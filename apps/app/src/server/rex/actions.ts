@@ -74,7 +74,7 @@ const shellBeside = async ({ control, session }: Context, block: string | undefi
     ProcessSchema,
   ).catch((error: unknown) => {
     logger.warn(
-      "A Rex pane's folder couldn't be read, so the new one opens in Rex's default: {code}",
+      "A Rex pane's directory couldn't be read, so the new one opens in Rex's default: {code}",
       { code: rexFailure(error).code },
     );
 

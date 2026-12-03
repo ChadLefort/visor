@@ -4,12 +4,12 @@ import type { FC } from 'react';
 import { Header, Menu, MenuItem, MenuSection, Text } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { recentFolders } from './folders';
+import { recentDirectories } from './directories';
 import type { Place } from './useNewChatLinks';
 
-type FolderRowProps = { path: string; label: string; isSelected: boolean };
+type DirectoryRowProps = { path: string; label: string; isSelected: boolean };
 
-const FolderRow: FC<FolderRowProps> = ({ path, label, isSelected }) => (
+const DirectoryRow: FC<DirectoryRowProps> = ({ path, label, isSelected }) => (
   <>
     <FolderOpen size={16} aria-hidden="true" />
     <Text slot="label">{repositoryName(path)}</Text>
@@ -23,11 +23,11 @@ const FolderRow: FC<FolderRowProps> = ({ path, label, isSelected }) => (
 type GlobalPlacesProps = { place: Place; onChange: (place: Place) => void; onChoose: () => void };
 
 export const GlobalPlaces: FC<GlobalPlacesProps> = ({ place, onChange, onChoose }) => {
-  const recent = useStore(recentFolders);
+  const recent = useStore(recentDirectories);
   const chosen = place.kind === 'chosen' ? place : undefined;
   const labels = { ...recent.labels, ...(chosen ? { [chosen.path]: chosen.label } : {}) };
 
-  const folders = [
+  const directories = [
     ...(chosen && !recent.paths.includes(chosen.path) ? [chosen.path] : []),
     ...recent.paths,
   ];
@@ -49,36 +49,36 @@ export const GlobalPlaces: FC<GlobalPlacesProps> = ({ place, onChange, onChoose 
       }}
     >
       <MenuSection
-        aria-label="No folder"
+        aria-label="No directory"
         selectionMode="single"
         selectedKeys={chosen ? [] : ['folder']}
       >
-        <MenuItem id="folder" textValue="No folder">
+        <MenuItem id="folder" textValue="No directory">
           {({ isSelected }) => (
             <>
               <Folder size={16} aria-hidden="true" />
-              <Text slot="label">No folder</Text>
+              <Text slot="label">No directory</Text>
               {isSelected && <Check size={16} className="where-check" aria-hidden="true" />}
             </>
           )}
         </MenuItem>
       </MenuSection>
-      {folders.length > 0 && (
+      {directories.length > 0 && (
         <MenuSection selectionMode="single" selectedKeys={chosen ? [`chosen:${chosen.path}`] : []}>
-          <Header>Recent folders</Header>
-          {folders.map((path) => (
+          <Header>Recent directories</Header>
+          {directories.map((path) => (
             <MenuItem key={path} id={`chosen:${path}`} textValue={path}>
               {({ isSelected }) => (
-                <FolderRow path={path} label={labels[path] ?? path} isSelected={isSelected} />
+                <DirectoryRow path={path} label={labels[path] ?? path} isSelected={isSelected} />
               )}
             </MenuItem>
           ))}
         </MenuSection>
       )}
-      <MenuSection aria-label="Another folder">
-        <MenuItem id="choose" textValue="Choose folder">
+      <MenuSection aria-label="Another directory">
+        <MenuItem id="choose" textValue="Choose directory">
           <FolderOpen size={16} aria-hidden="true" />
-          <Text slot="label">Choose folder…</Text>
+          <Text slot="label">Choose directory…</Text>
         </MenuItem>
       </MenuSection>
     </Menu>

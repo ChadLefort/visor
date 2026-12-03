@@ -324,14 +324,14 @@ export const createLinkedChats = ({
       return chat;
     }
 
-    const folder = request.repository ? await projectFor(request.repository) : undefined;
+    const directory = request.repository ? await projectFor(request.repository) : undefined;
 
     const chat: Ticket = await start(
       {
         content: request.prompt,
         asides: [briefFrom(caller, request)],
         mode: 'folder',
-        ...(folder ? { folder } : {}),
+        ...(directory ? { folder: directory } : {}),
       },
       {
         ...(request.guarded ? { guarded: true } : {}),

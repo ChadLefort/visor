@@ -11,19 +11,19 @@ private enum SharedFixtureError: Error, CustomStringConvertible {
 
   var description: String {
     switch self {
-    case .noRepository: "No folder above this file holds \(sharedFixtureList)."
+    case .noRepository: "No directory above this file holds \(sharedFixtureList)."
     case .unlisted(let path): "\(path) isn't in \(sharedFixtureList), so changing it wouldn't run these tests."
     }
   }
 }
 
 private func repositoryRoot() throws -> URL {
-  var folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+  var directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
 
-  while folder.pathComponents.count > 1 {
-    if FileManager.default.fileExists(atPath: folder.appending(path: sharedFixtureList).path) { return folder }
+  while directory.pathComponents.count > 1 {
+    if FileManager.default.fileExists(atPath: directory.appending(path: sharedFixtureList).path) { return directory }
 
-    folder = folder.deletingLastPathComponent()
+    directory = directory.deletingLastPathComponent()
   }
 
   throw SharedFixtureError.noRepository

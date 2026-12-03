@@ -7,17 +7,19 @@ import { sandboxRules } from '~/server/sandbox/rules';
 
 import { attachable } from './client';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
-  await Promise.all(folders.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+  await Promise.all(
+    directories.splice(0).map((path) => rm(path, { recursive: true, force: true })),
+  );
 });
 
 it('never posts a hidden file, even through a link named like an image', async () => {
   const home = await mkdtemp(join(tmpdir(), 'discord-files-'));
   const profile = join(home, '.config', 'visor');
 
-  folders.push(home);
+  directories.push(home);
   await mkdir(join(profile, 'chats'), { recursive: true });
 
   const secret = join(profile, 'state.sqlite');

@@ -23,7 +23,7 @@ const probe = (home: string, body: string) =>
   );
 
 // The tests that lean on it assert nothing changed, so it has to be able to say something did.
-it('names what was added, rewritten or removed, and nothing when the folder was only read', async () => {
+it('names what was added, rewritten or removed, and nothing when the directory was only read', async () => {
   const home = await childHome('visor-write-probe-');
 
   mkdirSync(join(home, 'kept'));

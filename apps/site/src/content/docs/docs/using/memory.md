@@ -16,7 +16,7 @@ Memory files live in `~/.config/visor/memory`:
 | All projects    | `PROJECTS.md`                      | All project chats, tickets, and local tasks                         |
 | A project's own | `projects/<name>-<hash>/MEMORY.md` | That project's chats, tickets, and local tasks, including worktrees |
 
-Project memory folders append an 8-character path hash to avoid collisions. Bot memory and project memory never mix. Subagents inherit their parent conversation's memory.
+Project memory directories append an 8-character path hash to avoid collisions. Bot memory and project memory never mix. Subagents inherit their parent conversation's memory.
 
 Every enabled memory loads into the prompt with a strict character limit of 1,375 characters for About you and 2,200 for each of the others. When full, Visor merges or drops entries before adding new ones. Static rules belong in [your instructions](/docs/settings/settings/#global-instructions) or `AGENTS.md` rather than memory.
 

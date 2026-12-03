@@ -3,7 +3,7 @@ import { access } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { absoluteFolders, installFolders } from '~/server/setup/search-path';
+import { absoluteDirectories, installDirectories } from '~/server/setup/search-path';
 
 const APP_CLIS: Readonly<Record<string, string | undefined>> = {
   code: 'Visual Studio Code.app/Contents/Resources/app/bin/code',
@@ -33,8 +33,8 @@ export const resolveEditorBinary = async (
 ) => {
   if (binary.startsWith('/')) return binary;
 
-  const candidates = [...installFolders(home), ...absoluteFolders(path)].map((folder) =>
-    join(folder, binary),
+  const candidates = [...installDirectories(home), ...absoluteDirectories(path)].map((directory) =>
+    join(directory, binary),
   );
 
   const bundle = APP_CLIS[binary];

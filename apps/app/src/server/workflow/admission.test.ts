@@ -35,7 +35,7 @@ afterEach(async () => {
 });
 
 const fixture = async (workspaces?: Pick<Workspaces, 'startServices'>) => {
-  const folder = await mkdtemp(join(tmpdir(), 'pi-admission-'));
+  const directory = await mkdtemp(join(tmpdir(), 'pi-admission-'));
   const registry = createRegistry();
   const models = createModels();
 
@@ -52,7 +52,7 @@ const fixture = async (workspaces?: Pick<Workspaces, 'startServices'>) => {
 
   cleanup.push(async () => {
     await harness.close(context);
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   });
 
   const options = { harness: () => harness, root: () => root, owner, context };
@@ -71,12 +71,12 @@ const fixture = async (workspaces?: Pick<Workspaces, 'startServices'>) => {
     agentDefaults: async () => ({ provider: 'fixture', modelId: 'fixture', thinkingLevel: 'off' }),
     defaultMode: async () => 'manual',
     workflows: async () => () => DEFAULT_WORKFLOW,
-    chatWorkspace: async () => folder,
+    chatWorkspace: async () => directory,
     scopes: createChatScopes([]),
   });
 
   return {
-    folder,
+    folder: directory,
     harness,
     root,
     engine,

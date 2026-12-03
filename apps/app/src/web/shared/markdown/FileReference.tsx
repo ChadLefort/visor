@@ -6,22 +6,22 @@ import type { FC, ReactNode } from 'react';
 
 import { REFERENCE, resolveReference } from './file-reference';
 import { InsideLink } from './inside-link';
-import { ToolFolder } from './tool-folder';
+import { ToolDirectory } from './tool-directory';
 
-const FileReference: FC<{ folder: string; text: string }> = ({ folder, text }) => {
+const FileReference: FC<{ folder: string; text: string }> = ({ folder: directory, text }) => {
   // Any message can name files, so this reuses what's there rather than asking for the tree again.
   const tree = useQuery({
-    ...codeTreeOptions(folder),
+    ...codeTreeOptions(directory),
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
   });
 
-  const target = tree.data && resolveReference(folder, tree.data.files, text);
+  const target = tree.data && resolveReference(directory, tree.data.files, text);
 
   if (!target) return <code>{text}</code>;
 
   return (
-    <Link to="/code" search={{ folder, ...target }}>
+    <Link to="/code" search={{ folder: directory, ...target }}>
       <code>{text}</code>
     </Link>
   );
@@ -30,14 +30,14 @@ const FileReference: FC<{ folder: string; text: string }> = ({ folder, text }) =
 type InlineCodeProps = { className?: string; children?: ReactNode };
 
 export const InlineCode: FC<InlineCodeProps> = ({ className, children }) => {
-  const folder = useContext(ToolFolder);
+  const directory = useContext(ToolDirectory);
   const insideLink = useContext(InsideLink);
   const text = typeof children === 'string' ? children : '';
 
   // Inside a link already, like a backticked path that goes to GitHub, that link is the one to keep.
-  if (!folder || className || insideLink || !REFERENCE.test(text)) {
+  if (!directory || className || insideLink || !REFERENCE.test(text)) {
     return <code className={className}>{children}</code>;
   }
 
-  return <FileReference folder={folder} text={text} />;
+  return <FileReference folder={directory} text={text} />;
 };

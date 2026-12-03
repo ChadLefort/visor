@@ -22,7 +22,7 @@ The backend selects binaries and settings by language; page requests cannot pick
 
 ### Indexed-file boundary
 
-Servers only answer queries for indexed files inside the project folder. Definitions in ignored paths like `node_modules` show their path in the status line instead of opening, and references there are omitted. Hover and diagnostics still reflect types imported from ignored files.
+Servers only answer queries for indexed files inside the project directory. Definitions in ignored paths like `node_modules` show their path in the status line instead of opening, and references there are omitted. Hover and diagnostics still reflect types imported from ignored files.
 
 ## Suggestions and navigation
 
@@ -64,7 +64,7 @@ Press Space `c s`, click the status-line button, or use the palette to toggle th
 
 The panel tracks the cursor and refreshes after typing pauses or file switches. It makes no requests unless the panel or breadcrumbs are enabled, and opening it starts the server even in read-only mode. Press Ctrl+L to focus it from the editor, navigate with `j`, `k`, `h`, `l`, `gg`, `G`, filter with `/` or letters, press Enter to jump, and press Esc to return.
 
-Breadcrumbs above the editor share the same server response and show no symbols in read-only mode until a server runs. Click a symbol crumb to jump or a folder crumb to reveal it in the tree. Disable breadcrumbs per device in Settings, Editor or the palette.
+Breadcrumbs above the editor share the same server response and show no symbols in read-only mode until a server runs. Click a symbol crumb to jump or a directory crumb to reveal it in the tree. Disable breadcrumbs per device in Settings, Editor or the palette.
 
 ## Rename, code actions and undo
 
@@ -97,12 +97,12 @@ The desktop app does not bundle the ~100 MB server. Download it during setup Too
 - Alt+→ accepts the next word.
 - Esc or cursor movement dismisses it.
 
-Rebind the first two keys in Settings, Keyboard. Toggle per device in Settings, Editor or via **Toggle Copilot suggestions** in the palette. The status line notes sign-out. Copilot runs up to two folder processes on indexed files only, and page requests cannot alter its sign-in path or settings.
+Rebind the first two keys in Settings, Keyboard. Toggle per device in Settings, Editor or via **Toggle Copilot suggestions** in the palette. The status line notes sign-out. Copilot runs up to two directory processes on indexed files only, and page requests cannot alter its sign-in path or settings.
 
 ## Server lifetime and failures
 
 With editing on, opening a file starts its server. With editing off, only navigation, hover, symbol search, or opening the symbol panel starts one.
 
-Servers stop 1 minute after their last file closes or the page hides. Only one heavy server for TypeScript, Rust, Python, or Go runs at a time, yielding to another folder, window, or language. Up to three lightweight servers for JSON, CSS, and HTML run alongside it.
+Servers stop 1 minute after their last file closes or the page hides. Only one heavy server for TypeScript, Rust, Python, or Go runs at a time, yielding to another directory, window, or language. Up to three lightweight servers for JSON, CSS, and HTML run alongside it.
 
-Crashed servers clear diagnostics and keys and explain why in **Language server status**. Three rapid exits trigger a 5-minute cooldown. Diagnostics refresh on edits, window focus or visibility changes, LSP refresh events, and folder file-watcher changes so agent edits and `git pull` updates appear.
+Crashed servers clear diagnostics and keys and explain why in **Language server status**. Three rapid exits trigger a 5-minute cooldown. Diagnostics refresh on edits, window focus or visibility changes, LSP refresh events, and directory file-watcher changes so agent edits and `git pull` updates appear.

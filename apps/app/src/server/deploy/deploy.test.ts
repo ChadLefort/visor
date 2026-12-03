@@ -169,9 +169,9 @@ const withVisor = async (
   line: string,
   check: (deploy: ReturnType<typeof createDeploy>, pid: () => Promise<number>) => Promise<void>,
 ) => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-deploy-'));
-  const command = join(folder, 'visor');
-  const pidFile = join(folder, 'pid');
+  const directory = await mkdtemp(join(tmpdir(), 'visor-deploy-'));
+  const command = join(directory, 'visor');
+  const pidFile = join(directory, 'pid');
 
   await writeFile(
     command,
@@ -184,7 +184,7 @@ const withVisor = async (
       Number(await readFile(pidFile, 'utf8')),
     );
   } finally {
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 };
 

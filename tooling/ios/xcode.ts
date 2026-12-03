@@ -11,7 +11,7 @@ export const GHOSTTY_PACKAGE = `${IOS}/GhosttyVT`;
 
 export const WHISPER_PACKAGE = `${IOS}/WhisperCore`;
 
-export const IOS_SWIFT_FOLDERS = [
+export const IOS_SWIFT_DIRECTORIES = [
   `${IOS}/Visor`,
   `${IOS}/VisorWidgets`,
   `${IOS}/VisorShare`,
@@ -68,12 +68,12 @@ export const pinnedRuntime = () =>
     (runtime) => runtime.isAvailable && runtime.buildversion === SIMULATOR_RUNTIME_BUILD,
   );
 
-export const swiftFiles = async (folders: readonly string[] = IOS_SWIFT_FOLDERS) => {
+export const swiftFiles = async (directories: readonly string[] = IOS_SWIFT_DIRECTORIES) => {
   const files: string[] = [];
 
-  for (const folder of folders) {
-    for await (const file of new Bun.Glob('**/*.swift').scan({ cwd: `${ROOT}/${folder}` })) {
-      if (!file.startsWith('.build/')) files.push(`${folder}/${file}`);
+  for (const directory of directories) {
+    for await (const file of new Bun.Glob('**/*.swift').scan({ cwd: `${ROOT}/${directory}` })) {
+      if (!file.startsWith('.build/')) files.push(`${directory}/${file}`);
     }
   }
 

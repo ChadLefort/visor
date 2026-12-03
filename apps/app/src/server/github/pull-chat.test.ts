@@ -79,20 +79,20 @@ it('counts lines per file, even removed lines that look like headers', () => {
 });
 
 it('ranks migrations and public API first, then churn, then size, leaving lockfiles out', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'pull-review-'));
+  const directory = await mkdtemp(join(tmpdir(), 'pull-review-'));
 
   try {
-    git(folder, 'init', '-q');
+    git(directory, 'init', '-q');
 
     for (const round of [1, 2, 3]) {
-      await writeFile(join(folder, 'busy.ts'), String(round));
-      git(folder, 'add', '.');
-      git(folder, 'commit', '-qm', `round ${round}`);
+      await writeFile(join(directory, 'busy.ts'), String(round));
+      git(directory, 'add', '.');
+      git(directory, 'commit', '-qm', `round ${round}`);
     }
 
     // The checkout is a plain folder here, so the busy file's path matches at its root.
     const chat = createPullChat(source(patch.replaceAll('src/busy.ts', 'busy.ts')), async () => [
-      { path: folder, name: 'app', color: 'default', icon: 'auto' },
+      { path: directory, name: 'app', color: 'default', icon: 'auto' },
     ]);
 
     const { context, folder: chosen } = await chat('owner/app', 7, false);
@@ -108,13 +108,13 @@ it('ranks migrations and public API first, then churn, then size, leaving lockfi
     );
     expect(context).toContain('busy.ts (+1 -0; 3 commits in six months)');
     expect(context).not.toContain('cut short');
-    expect(chosen).toBe(folder);
+    expect(chosen).toBe(directory);
   } finally {
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 });
 
-it('ranks without churn and starts in no folder when no single project holds the repository', async () => {
+it('ranks without churn and starts in no directory when no single project holds the repository', async () => {
   const twins = async () => [
     { path: '/code/app', name: 'app' },
     { path: '/work/app', name: 'app' },

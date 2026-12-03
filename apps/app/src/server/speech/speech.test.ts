@@ -72,11 +72,11 @@ const script = async (path: string, body: string) => {
 // Stand-ins for ffmpeg, whisper-cli and piper that log their arguments and copy audio through.
 const fakeSpeech = async (voiceSources = VOICE_SOURCES) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-speech-test-'));
-  const folder = join(root, 'voice');
+  const directory = join(root, 'voice');
   const log = join(root, 'calls.log');
 
   cleanup.push(() => rm(root, { recursive: true, force: true }));
-  await mkdir(folder);
+  await mkdir(directory);
   await writeFile(join(root, 'tone.wav'), tone());
 
   const tools = {
@@ -98,7 +98,7 @@ const fakeSpeech = async (voiceSources = VOICE_SOURCES) => {
   let chosen: VoiceId = 'glados';
 
   const speech = createSpeech({
-    folder,
+    folder: directory,
     chosenVoice: async () => chosen,
     tools,
     fetch: (async (url: string | URL | Request) => {
@@ -115,18 +115,18 @@ const fakeSpeech = async (voiceSources = VOICE_SOURCES) => {
     chosen = voice;
   };
 
-  return { speech, choose, folder, root, log, downloads };
+  return { speech, choose, folder: directory, root, log, downloads };
 };
 
 test("Whisper hears a voice message, once it's set up, and the recording stays to play", async () => {
-  const { speech, folder, log } = await fakeSpeech();
+  const { speech, folder: directory, log } = await fakeSpeech();
 
   expect(await speech.status()).toMatchObject({
     hearing: false,
-    missing: [`whisper.bin in ${folder}`],
+    missing: [`whisper.bin in ${directory}`],
   });
 
-  await writeFile(join(folder, 'whisper.bin'), 'model');
+  await writeFile(join(directory, 'whisper.bin'), 'model');
 
   const { text, clip } = await speech.hear(tone());
 
@@ -140,14 +140,14 @@ test("Whisper hears a voice message, once it's set up, and the recording stays t
 });
 
 test("the dashboard's status checks the disk again after a minute or the voice download", async () => {
-  const { speech, folder } = await fakeSpeech();
+  const { speech, folder: directory } = await fakeSpeech();
 
   setSystemTime(new Date('2026-11-01T12:00:00Z'));
-  await rm(join(folder, 'glados.onnx'), { force: true });
+  await rm(join(directory, 'glados.onnx'), { force: true });
   expect(speech.recentStatus()).toMatchObject({ hearing: false });
   expect(speech.recentStatus().voices[0]).toMatchObject({ id: 'glados', installed: false });
 
-  await writeFile(join(folder, 'whisper.bin'), 'model');
+  await writeFile(join(directory, 'whisper.bin'), 'model');
   expect(speech.recentStatus().hearing).toBe(false);
 
   setSystemTime(new Date('2026-11-01T12:01:01Z'));
@@ -167,10 +167,10 @@ test('a spoken reply is made once and replayed from its clip', async () => {
 });
 
 test('Visor speaks as GLaDOS, downloading the voice the first time', async () => {
-  const { speech, folder, root, log, downloads } = await fakeSpeech();
+  const { speech, folder: directory, root, log, downloads } = await fakeSpeech();
 
   // A fresh profile has no voice folder until the first download.
-  await rm(folder, { recursive: true });
+  await rm(directory, { recursive: true });
 
   expect(await speech.status()).toMatchObject({
     voice: 'glados',
@@ -197,7 +197,11 @@ test('Visor speaks as GLaDOS, downloading the voice the first time', async () =>
 });
 
 test('a voice download that fails its checksum is deleted and never used', async () => {
-  const { speech, folder, log } = await fakeSpeech({
+  const {
+    speech,
+    folder: directory,
+    log,
+  } = await fakeSpeech({
     ...VOICE_SOURCES,
     glados: {
       ...VOICE_SOURCES.glados,
@@ -208,8 +212,8 @@ test('a voice download that fails its checksum is deleted and never used', async
   await expect(speech.speak('Hello.', 'ogg')).rejects.toThrow(
     "glados.onnx didn't match its published checksum",
   );
-  expect(existsSync(join(folder, 'glados.onnx'))).toBe(false);
-  expect(existsSync(join(folder, 'glados.onnx.part'))).toBe(false);
+  expect(existsSync(join(directory, 'glados.onnx'))).toBe(false);
+  expect(existsSync(join(directory, 'glados.onnx.part'))).toBe(false);
   expect((await speech.status()).voices[0]?.installed).toBe(false);
   expect(existsSync(log)).toBe(false);
 });
@@ -232,14 +236,14 @@ test('concurrent speech requests share one complete installation', async () => {
 });
 
 test('choosing HAL 9000 downloads it the first time and speaks with its model', async () => {
-  const { speech, choose, folder, log, downloads } = await fakeSpeech();
+  const { speech, choose, folder: directory, log, downloads } = await fakeSpeech();
 
   choose('hal');
   await speech.speak('Good afternoon.', 'ogg');
 
   expect(downloads.map((url) => url.split('/').at(-1))).toEqual(['hal.onnx.json', 'hal.onnx']);
-  expect(existsSync(join(folder, 'hal.onnx.json'))).toBe(true);
-  expect(await readFile(log, 'utf8')).toContain(`-m ${join(folder, 'hal.onnx')}`);
+  expect(existsSync(join(directory, 'hal.onnx.json'))).toBe(true);
+  expect(await readFile(log, 'utf8')).toContain(`-m ${join(directory, 'hal.onnx')}`);
   expect(await speech.status()).toMatchObject({
     voice: 'hal',
     voices: [{ installed: false }, { installed: true }],

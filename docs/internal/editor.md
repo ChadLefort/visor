@@ -8,7 +8,7 @@ For features and shortcuts, see the [Code view docs](https://visor.chadlefort.co
 
 Features live under `src/` with colocated tests and per-feature CSS in `assets/`.
 
-| Folder         | Contents                                                                                                                                                    |
+| Directory      | Contents                                                                                                                                                    |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `browser/`     | Code view (`CodeBrowser`), panes, splits, file opening, and view state                                                                                      |
 | `file-editor/` | `FileEditor`, `useFileEditor`, sessions (`session.ts`), CodeMirror setup (`setup.ts`), saving, drafts, cross-file undo, folds, indent, autosave, and syntax |
@@ -16,7 +16,7 @@ Features live under `src/` with colocated tests and per-feature CSS in `assets/`
 | `lsp/`         | Language server client (`file-editor-lsp.ts`), completion, diagnostics, rename, signature help, and lint                                                    |
 | `symbols/`     | Symbol map, breadcrumbs, and symbol, reference, and call pickers                                                                                            |
 | `finder/`      | File finder, project search, and search-and-replace with preview and undo                                                                                   |
-| `tree/`        | File tree and file/folder actions                                                                                                                           |
+| `tree/`        | File tree and file/directory actions                                                                                                                        |
 | `tabs/`        | Tabs, tab menu, recent/reopened files, and Save all                                                                                                         |
 | `comments/`    | Inline comments and asking an agent about code                                                                                                              |
 | `review/`      | Disk diffs, Accept/Reject, and Compare                                                                                                                      |
@@ -48,7 +48,7 @@ import { EditorHostContext } from '@visor/editor/host';
 </EditorHostContext>;
 ```
 
-[`apps/app/src/web/code/editor-host.ts`](../../apps/app/src/web/code/editor-host.ts) implements `EditorHost`, supplying navigation, agent actions, comment/diff/Markdown views, folder watching, and the terminal pane.
+[`apps/app/src/web/code/editor-host.ts`](../../apps/app/src/web/code/editor-host.ts) implements `EditorHost`, supplying navigation, agent actions, comment/diff/Markdown views, directory watching, and the terminal pane.
 
 ### Routing and backend
 
@@ -63,7 +63,7 @@ import { EditorHostContext } from '@visor/editor/host';
 - Keep code editing and reading features here. Reusable controls go in [`@visor/ui`](../../packages/ui/README.md); client/server shared rules go in [`@visor/shared`](../../packages/shared/README.md).
 - Use relative imports internally. Export only files needed by app code in `package.json`; app tests and fixtures access internal modules via `@visor/editor/testing/<path with extension>`.
 - Pass new app dependencies through `EditorHost`, never by importing `apps/app/src/` (enforced by `tooling/lint/package-boundaries.test.ts`).
-- Put each new feature in its own folder (see [`AGENTS.md`](../../AGENTS.md)).
+- Put each new feature in its own directory (see [`AGENTS.md`](../../AGENTS.md)).
 
 ### Keys, read-only mode and tests
 

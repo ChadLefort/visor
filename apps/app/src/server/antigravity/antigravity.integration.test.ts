@@ -30,10 +30,10 @@ afterEach(async () => {
 });
 
 const start = async (ready: TurnParts['ready'] = async () => undefined, ask = true) => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-antigravity-'));
+  const directory = await mkdtemp(join(tmpdir(), 'visor-antigravity-'));
   const config = loadConfig({});
   const fixture = await createAuthFixture(config.origin);
-  const { parts, log, relay } = createFakeTurn({ folder, ready, ask });
+  const { parts, log, relay } = createFakeTurn({ folder: directory, ready, ask });
   const faux = fauxProvider({ provider: 'antigravity', models: [{ id: 'gemini-fake' }] });
   const models = createModels();
 
@@ -59,7 +59,7 @@ const start = async (ready: TurnParts['ready'] = async () => undefined, ask = tr
     await api.close();
     await app.close();
     await fixture.close();
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   });
 
   await seedProjects(app, [dirname(fixture.database)]);

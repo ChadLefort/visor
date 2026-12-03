@@ -54,7 +54,7 @@ const GroupBones: FC<{ title: string; count: number; first: number; folder?: Rea
   title,
   count,
   first,
-  folder,
+  folder: directory,
 }) => (
   <>
     <div className="instructions-list-head">
@@ -63,7 +63,7 @@ const GroupBones: FC<{ title: string; count: number; first: number; folder?: Rea
         New
       </Button>
     </div>
-    {folder}
+    {directory}
     {count ? (
       <ul>
         {range(count).map((index) => (
@@ -78,7 +78,10 @@ const GroupBones: FC<{ title: string; count: number; first: number; folder?: Rea
   </>
 );
 
-const ListBones: FC<{ inProject: boolean; folder: ReactNode }> = ({ inProject, folder }) => {
+const ListBones: FC<{ inProject: boolean; folder: ReactNode }> = ({
+  inProject,
+  folder: directory,
+}) => {
   const files = useRememberedCount(LIST_COUNTS.files, inProject ? 1 : INSTRUCTIONS_NAMES.length);
   const subagents = useRememberedCount(LIST_COUNTS.subagents, 0);
   const councils = useRememberedCount(LIST_COUNTS.councils, 0);
@@ -91,7 +94,7 @@ const ListBones: FC<{ inProject: boolean; folder: ReactNode }> = ({ inProject, f
           <RowBones key={index} index={index} />
         ))}
       </ul>
-      <GroupBones title="Subagents" count={subagents} first={files} folder={folder} />
+      <GroupBones title="Subagents" count={subagents} first={files} folder={directory} />
       <GroupBones title="Councils" count={councils} first={files + subagents} />
     </div>
   );
@@ -129,14 +132,14 @@ const FileBones: FC<{ name: InstructionsName; inProject: boolean }> = ({ name, i
   );
 };
 
-export const InstructionsSkeleton: FC<{ folder: ReactNode }> = ({ folder }) => {
+export const InstructionsSkeleton: FC<{ folder: ReactNode }> = ({ folder: directory }) => {
   const inProject = useSearch({ strict: false, select: (search) => Boolean(search.project) });
   const file = useSearch({ strict: false, select: (search) => search.file });
   const name = INSTRUCTIONS_NAMES.find((it) => it === file) ?? 'AGENTS.md';
 
   return (
     <div className="instructions-panes" {...skeleton('Loading instructions and subagents')}>
-      <ListBones inProject={inProject} folder={folder} />
+      <ListBones inProject={inProject} folder={directory} />
       <FileBones name={name} inProject={inProject} />
     </div>
   );

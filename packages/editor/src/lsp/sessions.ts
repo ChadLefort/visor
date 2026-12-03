@@ -9,7 +9,7 @@ import { RpcMessageSchema, SessionClient } from './session-client';
 import { noteServerReason, reasonIn } from './status';
 import { fileUri } from './uri';
 
-type FolderServer = {
+type DirectoryServer = {
   client: SessionClient;
   ready: Promise<SessionClient | undefined>;
   end: () => void;
@@ -18,7 +18,7 @@ type FolderServer = {
   idle?: ReturnType<typeof setTimeout>;
 };
 
-const servers = new Map<string, FolderServer>();
+const servers = new Map<string, DirectoryServer>();
 
 type ClientSetup = Pick<LSPClientConfig, 'workspace' | 'extensions' | 'notificationHandlers'>;
 
@@ -40,15 +40,15 @@ const parseStringData = (data: unknown): string | undefined => {
 };
 
 const startServer = (
-  folder: string,
+  directory: string,
   language: string,
   key: string,
   setup?: ClientSetup,
-): FolderServer => {
-  const client = new SessionClient({ rootUri: fileUri(folder), ...setup }, providerOf(language));
+): DirectoryServer => {
+  const client = new SessionClient({ rootUri: fileUri(directory), ...setup }, providerOf(language));
 
   const source = new EventSource(
-    `${editorApiPath('lspEvents')}?${new URLSearchParams({ folder, language })}`,
+    `${editorApiPath('lspEvents')}?${new URLSearchParams({ folder: directory, language })}`,
   );
 
   const stopping = new AbortController();
@@ -58,7 +58,7 @@ const startServer = (
   let session = '';
   const deadline = setTimeout(() => server.end(), LSP_REQUEST_TIMEOUT_MS);
 
-  const server: FolderServer = {
+  const server: DirectoryServer = {
     client,
     ready: ready.promise,
     holders: new Set(),
@@ -155,13 +155,13 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
  * memory on a big project, so it stops a minute after `release`, long enough to outlast tab switches.
  */
 export const holdLspClient = (
-  folder: string,
+  directory: string,
   onStopped: () => void,
   language: string,
   setup?: ClientSetup,
 ) => {
-  const key = `${folder}\0${language}`;
-  const server = servers.get(key) ?? startServer(folder, language, key, setup);
+  const key = `${directory}\0${language}`;
+  const server = servers.get(key) ?? startServer(directory, language, key, setup);
 
   servers.set(key, server);
   clearTimeout(server.idle);
@@ -180,11 +180,11 @@ export const holdLspClient = (
   };
 };
 
-export const stopLspServer = (folder: string, language: string) =>
-  servers.get(`${folder}\0${language}`)?.end();
+export const stopLspServer = (directory: string, language: string) =>
+  servers.get(`${directory}\0${language}`)?.end();
 
-export const refreshFolderDiagnostics = (folder: string) => {
+export const refreshDirectoryDiagnostics = (directory: string) => {
   for (const [key, server] of servers) {
-    if (key.startsWith(`${folder}\0`)) server.client.refreshDiagnostics();
+    if (key.startsWith(`${directory}\0`)) server.client.refreshDiagnostics();
   }
 };

@@ -11,7 +11,7 @@ afterEach(async () => {
 
 // Code's folders come from each conversation's item alone, not its runs or transcript. Every file
 // read checks them again once a commit lands or two seconds pass.
-it("lists Code's folders without reading any conversation's history", async () => {
+it("lists Code's directories without reading any conversation's history", async () => {
   const counted = await openCountedApplication({ config: loadConfig() });
 
   cleanups.push(counted.close);

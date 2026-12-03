@@ -18,7 +18,7 @@ type ChangeRowProps = {
 
 const ChangeRow: FC<ChangeRowProps> = ({ side, change, run, onOpen }) => {
   const name = change.path.split('/').at(-1);
-  const folder = change.path.split('/').slice(0, -1).join('/');
+  const directory = change.path.split('/').slice(0, -1).join('/');
   const selection = { paths: [change.path] };
 
   return (
@@ -26,7 +26,7 @@ const ChangeRow: FC<ChangeRowProps> = ({ side, change, run, onOpen }) => {
       <FileTypeIcon path={change.path} />
       <span className="git-change-name" data-change={change.change}>
         {name}
-        {folder && <small>{folder}</small>}
+        {directory && <small>{directory}</small>}
       </span>
       {run && (
         <span className="git-change-actions">

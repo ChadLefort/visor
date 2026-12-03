@@ -68,7 +68,7 @@ export const ProjectChoice: FC<LineChoiceProps> = ({ line, orchestrator, onChang
   const listed = projects.some((project) => project.path === home);
 
   const choices = [
-    ...(listed ? [] : [{ id: HERE, name: 'This folder' }]),
+    ...(listed ? [] : [{ id: HERE, name: 'This directory' }]),
     ...projects.map((project) => ({ id: project.path, name: project.name })),
   ];
 

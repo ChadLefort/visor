@@ -14,7 +14,7 @@ test('finds the socket REX_SERVER names, and none for a network server', () => {
   expect(rexSocket({ REX_SERVER: 'studio:7400' }, '/home/owner')).toBeUndefined();
 });
 
-test("finds Rex's own socket on a Mac and in the runtime folder on Linux", () => {
+test("finds Rex's own socket on a Mac and in the runtime directory on Linux", () => {
   expect(rexSocket({}, '/Users/owner', 'darwin')).toBe(
     '/Users/owner/Library/Application Support/rex/server.sock',
   );
@@ -25,8 +25,8 @@ test("finds Rex's own socket on a Mac and in the runtime folder on Linux", () =>
 });
 
 test('links a socket whose path has a space from one without', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'rex socket '));
-  const socket = join(folder, 'server.sock');
+  const directory = await mkdtemp(join(tmpdir(), 'rex socket '));
+  const socket = join(directory, 'server.sock');
 
   try {
     const link = await reachableSocket(socket);
@@ -39,23 +39,23 @@ test('links a socket whose path has a space from one without', async () => {
       await rm(dirname(link), { recursive: true, force: true });
     }
   } finally {
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 });
 
 test('says when Rex opens its socket', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-rex-watch-'));
-  const socket = join(folder, 'server.sock');
+  const directory = await mkdtemp(join(tmpdir(), 'visor-rex-watch-'));
+  const socket = join(directory, 'server.sock');
   let appeared = 0;
 
   const stop = watchSocket(socket, () => (appeared += 1));
 
   try {
-    await writeFile(join(folder, 'other.log'), '');
+    await writeFile(join(directory, 'other.log'), '');
     await writeFile(socket, '');
     await eventually(() => appeared > 0);
   } finally {
     stop();
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 });

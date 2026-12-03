@@ -73,7 +73,7 @@ test('a symbol’s name is what stands out in its row', () => {
   expect(row?.text?.slice(from, to)).toBe('run');
 });
 
-test('a project search drops what’s outside the folder, and repeats', () => {
+test('a project search drops what’s outside the directory, and repeats', () => {
   const found = (uri: string, name = 'thing'): ProjectSymbol => ({
     name,
     kind: 12,

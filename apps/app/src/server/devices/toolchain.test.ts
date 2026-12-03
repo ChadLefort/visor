@@ -29,7 +29,7 @@ test('leaves simctl alone while Xcode still has components to install', async ()
     selected: async () => TOOLS,
     applications: () => ['/Applications/Xcode.app'],
     exists: (path) => path === `${XCODE}/usr/bin/simctl`,
-    needsFirstLaunch: async (folder) => folder === XCODE,
+    needsFirstLaunch: async (directory) => directory === XCODE,
   });
 
   expect(toolchain.developerDir).toBeUndefined();
@@ -52,7 +52,7 @@ test('says what to install when there is no Xcode or SDK', async () => {
   expect(toolchain.androidProblem).toContain('No Android SDK');
 });
 
-test('takes the SDK ANDROID_HOME names, and runs tools with only its folders and the system ones', async () => {
+test('takes the SDK ANDROID_HOME names, and runs tools with only its directories and the system ones', async () => {
   const sdk = '/opt/android';
 
   const toolchain = await findToolchain({

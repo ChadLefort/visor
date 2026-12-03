@@ -1,19 +1,19 @@
 import { errorText } from '@visor/ui/api';
 import { useState } from 'react';
 
-import { checkFolder } from './folders';
+import { checkDirectory } from './directories';
 import type { Place } from './useNewChatLinks';
 
-export const useFolderChoice = (onChange: (place: Place) => void) => {
+export const useDirectoryChoice = (onChange: (place: Place) => void) => {
   const [typing, setTyping] = useState(false);
   const [error, setError] = useState<string>();
 
   const choose = async (path: string) => {
     try {
-      const folder = await checkFolder(path);
+      const directory = await checkDirectory(path);
 
       setError(undefined);
-      onChange({ kind: 'chosen', path: folder.path, label: folder.label });
+      onChange({ kind: 'chosen', path: directory.path, label: directory.label });
 
       return true;
     } catch (error) {
@@ -45,4 +45,4 @@ export const useFolderChoice = (onChange: (place: Place) => void) => {
   return { typing, setTyping, error, choose, change, open };
 };
 
-export type FolderChoice = ReturnType<typeof useFolderChoice>;
+export type DirectoryChoice = ReturnType<typeof useDirectoryChoice>;

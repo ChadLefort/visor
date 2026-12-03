@@ -25,7 +25,7 @@ import { useFileEditor } from './useFileEditor';
 import { useFilePreview } from './useFilePreview';
 
 type FileEditorProps = {
-  folder: string;
+  directory: string;
   file: TextFile;
   colors?: CodeHighlight;
   line?: number;
@@ -116,7 +116,7 @@ const FileEditor: FC<FileEditorProps> = ({ readOnly = false, ...props }) => {
         session={session}
         status={status}
         vim={vim}
-        folder={props.folder}
+        folder={props.directory}
         preview={preview}
         save={save}
         overwrite={overwrite}

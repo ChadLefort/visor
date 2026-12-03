@@ -2,7 +2,7 @@ import { join, normalize } from 'node:path';
 
 import type { Server } from 'bun';
 
-import { buildsFolder } from './browser-builds.fixture';
+import { buildsDirectory } from './browser-builds.fixture';
 import type { Built } from './browser-builds.fixture';
 
 export const pageHtml = ({ script, styles }: Built, withStyles: boolean) =>
@@ -19,7 +19,7 @@ export type HandleRequest = (
 ) => Response | undefined | Promise<Response | undefined>;
 
 export const startFixtureServer = () => {
-  const files = join(buildsFolder(), 'files');
+  const files = join(buildsDirectory(), 'files');
   const state: { html: string; handlers: HandleRequest[] } = { html: '', handlers: [] };
 
   const answer = async (request: Request) => {

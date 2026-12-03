@@ -3,14 +3,14 @@ import VisorKit
 
 struct EditorScreen: View {
   @Environment(AppModel.self) private var app
-  let folder: CodeFolder
+  let directory: CodeDirectory
   let path: String
   @State private var editor: EditorBridge
 
-  init(folder: CodeFolder, path: String) {
-    self.folder = folder
+  init(directory: CodeDirectory, path: String) {
+    self.directory = directory
     self.path = path
-    _editor = State(initialValue: EditorBridge(folder: folder.path, menu: [.comment, .explain, .fix]))
+    _editor = State(initialValue: EditorBridge(directory: directory.path, menu: [.comment, .explain, .fix]))
   }
 
   var body: some View {
@@ -83,7 +83,7 @@ struct EditorScreen: View {
             Divider()
           }
 
-          NavigationLink(value: Route.file(folder, path)) {
+          NavigationLink(value: Route.file(directory, path)) {
             Label("Plain view", systemImage: "doc.plaintext")
           }
         }
@@ -99,7 +99,8 @@ struct EditorScreen: View {
     parts?.path = "/code"
     // `phone` has the page leave out what the app's bar replaces from its first paint.
     parts?.queryItems = [
-      .init(name: "folder", value: folder.path), .init(name: "file", value: path), .init(name: "phone", value: "true"),
+      .init(name: "folder", value: directory.path), .init(name: "file", value: path),
+      .init(name: "phone", value: "true"),
     ]
 
     return parts?.url
@@ -138,6 +139,6 @@ private struct OpenFilesMenu: View {
   private func tabLabel(_ tab: EditorTabsReport.Tab, closing: Bool = false) -> some View {
     Text(closing ? "Close \(tab.name)" : tab.name)
 
-    if let folder = tab.folder { Text(folder) }
+    if let directory = tab.folder { Text(directory) }
   }
 }

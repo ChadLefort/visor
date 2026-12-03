@@ -43,13 +43,13 @@ const stale = (name: string) => name.endsWith('.jpg') && !name.endsWith(SUFFIX);
 
 // Photos made at an older size first, then oldest first until the folder fits, never the photo
 // just made; showing a photo marks it used.
-const prune = async (folder: string, maxBytes: number, keep: string) => {
+const prune = async (directory: string, maxBytes: number, keep: string) => {
   // The faces file is tiny and kept for every photo, shown or not.
-  const names = (await readdir(folder).catch(() => [])).filter((name) => name !== FACES_FILE);
+  const names = (await readdir(directory).catch(() => [])).filter((name) => name !== FACES_FILE);
 
   const files = await Promise.all(
     names.map(async (name) => {
-      const info = await stat(join(folder, name)).catch(() => undefined);
+      const info = await stat(join(directory, name)).catch(() => undefined);
 
       return { name, size: info?.size ?? 0, used: info?.mtimeMs ?? 0 };
     }),
@@ -64,13 +64,13 @@ const prune = async (folder: string, maxBytes: number, keep: string) => {
 
     if (file.name === keep) continue;
 
-    await rm(join(folder, file.name), { force: true });
+    await rm(join(directory, file.name), { force: true });
     total -= file.size;
   }
 };
 
 export const createPhotoCache = ({
-  folder,
+  folder: directory,
   preview,
   maxBytes = CACHE_BYTES,
 }: PhotoCacheOptions) => {
@@ -85,14 +85,14 @@ export const createPhotoCache = ({
       throw new RequestError('unavailable', "Immich's photo could not be read.");
     });
 
-    await mkdir(folder, { recursive: true });
+    await mkdir(directory, { recursive: true });
 
     // Written whole, then moved into place, so a reader never sees half a photo.
     const partial = `${path}.${randomUUID()}.part`;
 
     await Bun.write(partial, bytes);
     await rename(partial, path);
-    await prune(folder, maxBytes, basename(path));
+    await prune(directory, maxBytes, basename(path));
 
     return bytes;
   };
@@ -100,7 +100,7 @@ export const createPhotoCache = ({
   const read = async (assetId: string, signal?: AbortSignal) => {
     signal?.throwIfAborted();
 
-    const path = join(folder, fileName(requireImmichId(assetId)));
+    const path = join(directory, fileName(requireImmichId(assetId)));
     const file = Bun.file(path);
 
     if (await file.exists()) {
@@ -140,6 +140,6 @@ export const createPhotoCache = ({
 
       return new Response(bytes, { headers: { ...headers, 'content-type': 'image/jpeg' } });
     },
-    clear: () => rm(folder, { recursive: true, force: true }),
+    clear: () => rm(directory, { recursive: true, force: true }),
   };
 };

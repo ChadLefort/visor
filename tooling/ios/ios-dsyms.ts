@@ -7,7 +7,7 @@ import { sentryCli } from '@visor/app/desktop/sentry-upload';
 type Say = (line: string) => void;
 
 export const uploadDsyms = async (
-  folder: string,
+  directory: string,
   env: NodeJS.ProcessEnv = process.env,
   say: Say = console.log,
 ) => {
@@ -17,18 +17,18 @@ export const uploadDsyms = async (
     return false;
   };
 
-  if (!existsSync(folder)) return refuse(`${folder} isn't there.`);
+  if (!existsSync(directory)) return refuse(`${directory} isn't there.`);
 
   try {
     const run = await sentryCli('visor-ios', env, refuse);
 
     if (!run) return false;
 
-    const { ok, output } = await run(['debug-files', 'upload', '--type', 'dsym', folder]);
+    const { ok, output } = await run(['debug-files', 'upload', '--type', 'dsym', directory]);
 
     if (!ok) return refuse(output.trim().split('\n').at(-1) ?? 'it failed.');
 
-    say(`Uploaded dSYMs to Sentry from ${folder}.`);
+    say(`Uploaded dSYMs to Sentry from ${directory}.`);
 
     return true;
   } catch (error) {
@@ -37,9 +37,9 @@ export const uploadDsyms = async (
 };
 
 if (import.meta.main) {
-  const folder = process.argv[2];
+  const directory = process.argv[2];
 
-  if (!folder) {
-    console.log("Usage: bun run ios:dsyms <the archive's dSYMs folder, or the build products>");
-  } else await uploadDsyms(resolve(folder));
+  if (!directory) {
+    console.log("Usage: bun run ios:dsyms <the archive's dSYMs directory, or the build products>");
+  } else await uploadDsyms(resolve(directory));
 }

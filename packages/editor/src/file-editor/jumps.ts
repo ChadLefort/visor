@@ -5,18 +5,18 @@ type JumpList = { entries: Jump[]; index: number; walking: boolean; left?: Jump 
 const MAX_JUMPS = 100;
 const lists = new Map<string, JumpList>();
 
-const listOf = (folder: string) => {
-  const list = lists.get(folder) ?? { entries: [], index: 0, walking: false };
+const listOf = (directory: string) => {
+  const list = lists.get(directory) ?? { entries: [], index: 0, walking: false };
 
-  lists.set(folder, list);
+  lists.set(directory, list);
 
   return list;
 };
 
 export const sameJump = (a: Jump, b: Jump) => a.path === b.path && a.line === b.line;
 
-export const recordJump = (folder: string, from: Jump) => {
-  const list = listOf(folder);
+export const recordJump = (directory: string, from: Jump) => {
+  const list = listOf(directory);
   const kept = list.entries.slice(0, list.index);
   const last = kept.at(-1);
 
@@ -27,8 +27,8 @@ export const recordJump = (folder: string, from: Jump) => {
   list.index = list.entries.length;
 };
 
-export const jumpBack = (folder: string, here: Jump): Jump | undefined => {
-  const list = listOf(folder);
+export const jumpBack = (directory: string, here: Jump): Jump | undefined => {
+  const list = listOf(directory);
 
   if (list.index === list.entries.length) {
     const last = list.entries.at(-1);
@@ -45,8 +45,8 @@ export const jumpBack = (folder: string, here: Jump): Jump | undefined => {
   return list.entries[list.index];
 };
 
-export const jumpForward = (folder: string): Jump | undefined => {
-  const list = listOf(folder);
+export const jumpForward = (directory: string): Jump | undefined => {
+  const list = listOf(directory);
 
   if (list.index >= list.entries.length - 1) return undefined;
 
@@ -55,20 +55,20 @@ export const jumpForward = (folder: string): Jump | undefined => {
   return list.entries[list.index];
 };
 
-export const setWalking = (folder: string, walking: boolean) => {
-  listOf(folder).walking = walking;
+export const setWalking = (directory: string, walking: boolean) => {
+  listOf(directory).walking = walking;
 };
 
-export const leftFile = (folder: string, from: Jump) => {
-  listOf(folder).left = from;
+export const leftFile = (directory: string, from: Jump) => {
+  listOf(directory).left = from;
 };
 
-export const enteredFile = (folder: string, path: string) => {
-  const list = listOf(folder);
+export const enteredFile = (directory: string, path: string) => {
+  const list = listOf(directory);
 
   if (!list.left || list.left.path === path) return;
 
-  if (!list.walking) recordJump(folder, list.left);
+  if (!list.walking) recordJump(directory, list.left);
 
   list.walking = false;
 };

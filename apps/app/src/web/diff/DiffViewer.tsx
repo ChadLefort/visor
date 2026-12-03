@@ -46,17 +46,17 @@ type DiffReviewOptions = {
   phone?: PhoneDiff;
 };
 
-const useDiffReview = ({ ticketKey, folder, summary, phone }: DiffReviewOptions) => {
+const useDiffReview = ({ ticketKey, folder: directory, summary, phone }: DiffReviewOptions) => {
   const client = useQueryClient();
   const review = useReviewDraft(ticketKey);
-  const sendReview = useSendReview({ ticketKey, folder, summary });
+  const sendReview = useSendReview({ ticketKey, folder: directory, summary });
 
   usePhoneReview(phone, review.draft.comments.length, () => {
     if (review.draft.comments.length && !sendReview.isPending) sendReview.mutate(review.draft);
   });
 
   const sendNow = useMutation({
-    mutationFn: () => sendToConversation(client, folder, { key: ticketKey, summary }, ''),
+    mutationFn: () => sendToConversation(client, directory, { key: ticketKey, summary }, ''),
     // The comments wait for the next message. No Try again: what went would go twice.
     onError: (error) => toast.error("Couldn't send the comments now", { error }),
   });
@@ -83,13 +83,13 @@ const useDiffWorkspace = ({ ticketKey, phone, scope: pickedScope, onScope }: Dif
   const query = useWorkspaceDiff(ticketKey, scope);
   const data = query.data?.snapshot;
   const snapshot = useSnapshot(ticketKey);
-  const folder = snapshot.data?.ticket.workspace ?? snapshot.data?.ticket.repository;
+  const directory = snapshot.data?.ticket.workspace ?? snapshot.data?.ticket.repository;
   const summary = snapshot.data?.ticket.summary ?? ticketKey;
   const files = query.data?.files ?? NO_FILES;
-  const comments = useDiffComments(folder, files, scope);
+  const comments = useDiffComments(directory, files, scope);
 
   const threads = useDiffThreads(phone, {
-    folder,
+    folder: directory,
     scope,
     files,
     unavailable: data?.available === false ? data.reason : undefined,
@@ -98,13 +98,23 @@ const useDiffWorkspace = ({ ticketKey, phone, scope: pickedScope, onScope }: Dif
     refetch: query.refetch,
   });
 
-  return { scope, query, data, folder, summary, files, threads };
+  return { scope, query, data, folder: directory, summary, files, threads };
 };
 
 export const DiffViewer: FC<DiffViewerProps> = (props) => {
   const { ticketKey, file, fullScreen, phone, scopePicker } = props;
-  const { scope, query, data, folder, summary, files, threads } = useDiffWorkspace(props);
-  const { review, sendComment } = useDiffReview({ ticketKey, folder, summary, phone });
+
+  const {
+    scope,
+    query,
+    data,
+    folder: directory,
+    summary,
+    files,
+    threads,
+  } = useDiffWorkspace(props);
+
+  const { review, sendComment } = useDiffReview({ ticketKey, folder: directory, summary, phone });
 
   return (
     <>
@@ -112,7 +122,7 @@ export const DiffViewer: FC<DiffViewerProps> = (props) => {
         files={files}
         firstFile={file}
         fullScreen={fullScreen}
-        folder={folder}
+        directory={directory}
         scope={scope}
         review={review}
         threads={threads}
@@ -135,7 +145,12 @@ export const DiffViewer: FC<DiffViewerProps> = (props) => {
       />
       {data?.available && data.untracked.length > 0 && <UntrackedFiles paths={data.untracked} />}
       {!phone && (
-        <ReviewFooter ticketKey={ticketKey} review={review} folder={folder} summary={summary} />
+        <ReviewFooter
+          ticketKey={ticketKey}
+          review={review}
+          directory={directory}
+          summary={summary}
+        />
       )}
     </>
   );

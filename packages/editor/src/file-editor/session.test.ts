@@ -29,13 +29,13 @@ const stubBackend = () => {
   globalThis.fetch = (async () => Response.json({ ok: true })) as unknown as typeof fetch;
 };
 
-const openEditor = (folder: string, path: string) => {
+const openEditor = (directory: string, path: string) => {
   const parent = document.createElement('div');
 
   document.body.append(parent);
 
   const session = createFileSession({
-    folder,
+    folder: directory,
     file: { path, text: 'const x = 1;\n', revision: 'rev-1', size: 13 },
     theme: 'github-dark',
     vim: false,

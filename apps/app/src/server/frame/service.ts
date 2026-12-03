@@ -161,7 +161,7 @@ export type FrameDependencies = {
   theme: { read: () => Promise<FrameTheme>; watch: (changed: () => void) => () => void };
   timeZone: () => string;
   now?: () => number;
-  appFolder?: string;
+  appDirectory?: string;
 };
 
 const COMMIT_POLL_MS = 1000;
@@ -741,7 +741,7 @@ const createDeviceServices = (
   const presence = createFramePresence();
 
   const appUpdates = createFrameAppUpdates(
-    dependencies.appFolder ? createFrameAppFile(dependencies.appFolder) : undefined,
+    dependencies.appDirectory ? createFrameAppFile(dependencies.appDirectory) : undefined,
     presence,
     now,
   );

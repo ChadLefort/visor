@@ -52,14 +52,14 @@ const card = (page: Page, name: string) =>
 
 const shoot = async (page: Page, name: string) => {
   const png = await page.screenshot();
-  const folder = process.env.FRAME_SHEETS;
+  const directory = process.env.FRAME_SHEETS;
 
   await test.info().attach(`${name}.png`, { body: png, contentType: 'image/png' });
 
-  if (!folder) return;
+  if (!directory) return;
 
-  await mkdir(folder, { recursive: true });
-  await writeFile(join(folder, `screen-${name}.png`), png);
+  await mkdir(directory, { recursive: true });
+  await writeFile(join(directory, `screen-${name}.png`), png);
 };
 
 const homeCalls = (frame: FrameServer) =>

@@ -25,7 +25,7 @@ struct SharedItems {
 
   var isEmpty: Bool { content.isEmpty && pictures.isEmpty && files.isEmpty }
 
-  static func load(_ items: [NSExtensionItem], into folder: URL) async -> SharedItems {
+  static func load(_ items: [NSExtensionItem], into directory: URL) async -> SharedItems {
     var shared = SharedItems()
     let limits = AttachmentLimits.server
 
@@ -54,7 +54,7 @@ struct SharedItems {
         {
           shared.content.add(text: text)
         } else if shared.files.count < limits.files {
-          switch await file(provider, into: folder) {
+          switch await file(provider, into: directory) {
           case .success(let file): shared.files.append(file)
           case .failure(let problem): shared.skipped.append(problem.message)
           }
@@ -95,7 +95,7 @@ struct SharedItems {
   }
 
   private nonisolated static func file(
-    _ provider: NSItemProvider, into folder: URL
+    _ provider: NSItemProvider, into directory: URL
   ) async -> Result<
     SharedFile, Problem
   > {
@@ -107,7 +107,7 @@ struct SharedItems {
 
         let name = url.lastPathComponent
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-        let copy = folder.appending(path: UUID().uuidString)
+        let copy = directory.appending(path: UUID().uuidString)
 
         do {
           try FileManager.default.createDirectory(at: copy, withIntermediateDirectories: true)

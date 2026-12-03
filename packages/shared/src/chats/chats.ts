@@ -147,7 +147,7 @@ export const NewChatSchema = z
   })
   .check(
     z.refine(saysSomething),
-    z.refine(({ mode, folder }) => mode !== 'worktree' || Boolean(folder)),
+    z.refine(({ mode, folder: directory }) => mode !== 'worktree' || Boolean(directory)),
     z.refine(({ mode, worktree }) => worktree === undefined || mode === 'worktree'),
   );
 

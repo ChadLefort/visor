@@ -12,14 +12,14 @@ const SentCommentSchema = z.extend(CodeCommentSchema, {
 
 export type SentComment = z.infer<typeof SentCommentSchema>;
 
-const FolderSnippetsSchema = z.object({
+const DirectorySnippetsSchema = z.object({
   pending: z.array(CodeCommentSchema),
   sent: z.array(SentCommentSchema),
 });
 
-type FolderSnippets = z.infer<typeof FolderSnippetsSchema>;
+type DirectorySnippets = z.infer<typeof DirectorySnippetsSchema>;
 
-const SnippetsSchema = z.object({ folders: z.record(z.string(), FolderSnippetsSchema) });
+const SnippetsSchema = z.object({ folders: z.record(z.string(), DirectorySnippetsSchema) });
 
 type Snippets = z.infer<typeof SnippetsSchema>;
 
@@ -38,14 +38,17 @@ const snippets = persistedStore<Snippets>({
 // Moving comments happens mid-update, where an editor can't be told yet.
 let moving = false;
 
-const change = (folder: string, next: Partial<FolderSnippets>) =>
-  snippets.setState(({ folders }) => {
-    const pending = next.pending ?? folders[folder]?.pending ?? NONE;
-    const sent = next.sent ?? folders[folder]?.sent ?? NONE_SENT;
-    const rest = Object.fromEntries(Object.entries(folders).filter(([other]) => other !== folder));
+const change = (directory: string, next: Partial<DirectorySnippets>) =>
+  snippets.setState(({ folders: directories }) => {
+    const pending = next.pending ?? directories[directory]?.pending ?? NONE;
+    const sent = next.sent ?? directories[directory]?.sent ?? NONE_SENT;
+
+    const rest = Object.fromEntries(
+      Object.entries(directories).filter(([other]) => other !== directory),
+    );
 
     return {
-      folders: pending.length || sent.length ? { ...rest, [folder]: { pending, sent } } : rest,
+      folders: pending.length || sent.length ? { ...rest, [directory]: { pending, sent } } : rest,
     };
   });
 
@@ -55,22 +58,23 @@ export const subscribeSnippets = (listener: () => void) =>
     else listener();
   });
 
-const pendingIn = ({ folders }: Snippets, folder: string | undefined) =>
-  (folder && folders[folder]?.pending) || NONE;
+const pendingIn = ({ folders: directories }: Snippets, directory: string | undefined) =>
+  (directory && directories[directory]?.pending) || NONE;
 
-const sentIn = ({ folders }: Snippets, folder: string | undefined) =>
-  (folder && folders[folder]?.sent) || NONE_SENT;
+const sentIn = ({ folders: directories }: Snippets, directory: string | undefined) =>
+  (directory && directories[directory]?.sent) || NONE_SENT;
 
-export const pendingSnippets = (folder: string | undefined) =>
-  pendingIn(snippets.getState(), folder);
+export const pendingSnippets = (directory: string | undefined) =>
+  pendingIn(snippets.getState(), directory);
 
-export const sentComments = (folder: string | undefined) => sentIn(snippets.getState(), folder);
+export const sentComments = (directory: string | undefined) =>
+  sentIn(snippets.getState(), directory);
 
-export const usePendingSnippets = (folder: string | undefined) =>
-  useStore(snippets, (state) => pendingIn(state, folder));
+export const usePendingSnippets = (directory: string | undefined) =>
+  useStore(snippets, (state) => pendingIn(state, directory));
 
-export const useSentComments = (folder: string | undefined) =>
-  useStore(snippets, (state) => sentIn(state, folder));
+export const useSentComments = (directory: string | undefined) =>
+  useStore(snippets, (state) => sentIn(state, directory));
 
 // A comment was written on purpose and a yank may not have been, so yanks make room first.
 const withRoom = (items: CodeComment[]) => {
@@ -81,7 +85,10 @@ const withRoom = (items: CodeComment[]) => {
   return oldest < 0 ? items : items.filter((_item, index) => index !== oldest);
 };
 
-export const addSnippet = (folder: string, snippet: Omit<CodeComment, 'id'> & { id?: string }) => {
+export const addSnippet = (
+  directory: string,
+  snippet: Omit<CodeComment, 'id'> & { id?: string },
+) => {
   const whole = snippet.text.replace(/\n+$/, '');
 
   const text =
@@ -93,15 +100,15 @@ export const addSnippet = (folder: string, snippet: Omit<CodeComment, 'id'> & { 
 
   // Editing keeps its id. A plain yank of the same lines is the same thing again, but a comment
   // says something of its own, so nothing replaces one but editing it.
-  const others = pendingSnippets(folder).filter(
+  const others = pendingSnippets(directory).filter(
     (item) =>
       item.id !== snippet.id &&
       (item.note || item.path !== snippet.path || item.line !== snippet.line || item.text !== text),
   );
 
-  const replyTo = pendingSnippets(folder).find(({ id }) => id === snippet.id)?.replyTo;
+  const replyTo = pendingSnippets(directory).find(({ id }) => id === snippet.id)?.replyTo;
 
-  change(folder, {
+  change(directory, {
     pending: [
       ...withRoom(others),
       { ...(replyTo ? { replyTo } : {}), ...snippet, text, id: snippet.id ?? crypto.randomUUID() },
@@ -109,20 +116,20 @@ export const addSnippet = (folder: string, snippet: Omit<CodeComment, 'id'> & { 
   });
 };
 
-export const removeSnippets = (folder: string | undefined, gone: CodeComment[]) => {
-  if (!folder) return;
+export const removeSnippets = (directory: string | undefined, gone: CodeComment[]) => {
+  if (!directory) return;
 
   const ids = new Set(gone.map(({ id }) => id));
 
-  change(folder, { pending: pendingSnippets(folder).filter(({ id }) => !ids.has(id)) });
+  change(directory, { pending: pendingSnippets(directory).filter(({ id }) => !ids.has(id)) });
 };
 
 export const markSent = (
-  folder: string | undefined,
+  directory: string | undefined,
   carried: CodeComment[],
   to: { key: string; summary: string },
 ) => {
-  if (!folder || !carried.length) return;
+  if (!directory || !carried.length) return;
 
   // One edited while this was sending isn't what went, so it keeps waiting.
   const went = (item: CodeComment) =>
@@ -132,10 +139,10 @@ export const markSent = (
 
   const sentAt = new Date().toISOString();
 
-  change(folder, {
-    pending: pendingSnippets(folder).filter((item) => !went(item)),
+  change(directory, {
+    pending: pendingSnippets(directory).filter((item) => !went(item)),
     sent: [
-      ...sentComments(folder),
+      ...sentComments(directory),
       ...carried
         .filter(({ note }) => note)
         .map((item) => ({
@@ -149,16 +156,16 @@ export const markSent = (
   });
 };
 
-export const dismissSent = (folder: string, id: string) =>
-  change(folder, {
-    sent: sentComments(folder).filter((item) => item.id !== id && item.replyTo?.id !== id),
+export const dismissSent = (directory: string, id: string) =>
+  change(directory, {
+    sent: sentComments(directory).filter((item) => item.id !== id && item.replyTo?.id !== id),
   });
 
 /**
  * The lines comments are on now, after edits above them. At once, since one command can make several
  * edits in a row, each starting from here. Only the telling waits, since it runs mid-update.
  */
-export const moveComments = (folder: string, lines: ReadonlyMap<string, number>) => {
+export const moveComments = (directory: string, lines: ReadonlyMap<string, number>) => {
   const moved = <T extends CodeComment>(item: T) => {
     const line = lines.get(item.id);
 
@@ -174,20 +181,20 @@ export const moveComments = (folder: string, lines: ReadonlyMap<string, number>)
   moving = true;
 
   try {
-    change(folder, {
-      pending: pendingSnippets(folder).map(moved),
-      sent: sentComments(folder).map(moved),
+    change(directory, {
+      pending: pendingSnippets(directory).map(moved),
+      sent: sentComments(directory).map(moved),
     });
   } finally {
     moving = false;
   }
 };
 
-export const moveSnippetFiles = (folder: string, moved: (path: string) => string) => {
+export const moveSnippetFiles = (directory: string, moved: (path: string) => string) => {
   const along = <T extends CodeComment>(item: T) => ({ ...item, path: moved(item.path) });
 
-  change(folder, {
-    pending: pendingSnippets(folder).map(along),
-    sent: sentComments(folder).map(along),
+  change(directory, {
+    pending: pendingSnippets(directory).map(along),
+    sent: sentComments(directory).map(along),
   });
 };

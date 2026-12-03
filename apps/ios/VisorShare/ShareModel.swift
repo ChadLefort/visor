@@ -26,7 +26,7 @@ final class ShareModel {
   @ObservationIgnored private let inputs: [NSExtensionItem]
   @ObservationIgnored private let done: (_ cancelled: Bool) -> Void
   @ObservationIgnored private var client: VisorClient?
-  @ObservationIgnored private let folder = FileManager.default.temporaryDirectory.appending(
+  @ObservationIgnored private let directory = FileManager.default.temporaryDirectory.appending(
     path: "shared-\(UUID().uuidString)")
 
   init(items: [NSExtensionItem], done: @escaping (_ cancelled: Bool) -> Void) {
@@ -59,7 +59,7 @@ final class ShareModel {
     async let dashboard = client.dashboard()
     async let choice = try? ModelChoice.load(client)
 
-    items = await SharedItems.load(inputs, into: folder)
+    items = await SharedItems.load(inputs, into: directory)
     problem = items.skipped.first
 
     do {
@@ -118,7 +118,7 @@ final class ShareModel {
   }
 
   func finish(cancelled: Bool) {
-    try? FileManager.default.removeItem(at: folder)
+    try? FileManager.default.removeItem(at: directory)
     done(cancelled)
   }
 

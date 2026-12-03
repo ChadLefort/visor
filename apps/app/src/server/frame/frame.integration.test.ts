@@ -59,12 +59,12 @@ const start = async ({
   heartbeat,
   immichFetch,
 }: { lan?: boolean; heartbeat?: number; immichFetch?: typeof fetch } = {}) => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-frame-api-'));
+  const directory = await mkdtemp(join(tmpdir(), 'visor-frame-api-'));
 
   const config = {
     ...loadConfig({}),
-    jiraProjects: { PROJ: [folder] },
-    database: join(folder, 'state.sqlite'),
+    jiraProjects: { PROJ: [directory] },
+    database: join(directory, 'state.sqlite'),
   };
 
   const auth = await createAuthFixture(config.origin);
@@ -74,7 +74,7 @@ const start = async ({
     storage: new MemoryStorage(),
     modelOptions: createFixtureModels().options,
     owner: auth.owner,
-    piForkRoot: join(folder, 'pi-exports'),
+    piForkRoot: join(directory, 'pi-exports'),
     frameLan: () => (lan ? LAN : undefined),
     ...(immichFetch ? { immichFetch } : {}),
   });
@@ -85,7 +85,7 @@ const start = async ({
     await api.close();
     await app.close();
     await auth.close();
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   });
 
   const request = (path: string, init: RequestInit = {}) => {

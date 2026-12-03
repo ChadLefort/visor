@@ -124,7 +124,7 @@ const openTree = async (
   const backend = codeBackend();
 
   await fakeBackend(page, backend.handleRequest);
-  await openFixture(new URL('./FolderTree.fixture.tsx', import.meta.url), { search });
+  await openFixture(new URL('./DirectoryTree.fixture.tsx', import.meta.url), { search });
   await expect(row(page, 'README.md')).toBeAttached();
 
   return backend;
@@ -209,7 +209,7 @@ test('a row offers adding, renaming, moving and the Trash', async ({ page, openF
   await openMenu(page, 'README.md');
   await expect(menuItems(page)).toHaveText([
     'New file…',
-    'New folder…',
+    'New directory…',
     'Duplicate',
     'Rename',
     'Move…',
@@ -243,7 +243,7 @@ test('Duplicate asks the server for a copy, and opens it', async ({ page, openFi
   await expect.poll(() => opened(page)).toContain('README copy.md');
 });
 
-test('a folder can’t be duplicated, and Collapse all closes what’s open', async ({
+test('a directory can’t be duplicated, and Collapse all closes what’s open', async ({
   page,
   openFixture,
 }) => {
@@ -316,7 +316,7 @@ test('Esc cancels the path box, and a taken name says so in place', async ({
   await expect(finder(page)).toHaveCount(0);
 });
 
-test('dragging a row doesn’t open it, and moves it into a folder', async ({
+test('dragging a row doesn’t open it, and moves it into a directory', async ({
   page,
   openFixture,
 }) => {
@@ -332,7 +332,7 @@ test('dragging a row doesn’t open it, and moves it into a folder', async ({
   expect(await opened(page)).toEqual([]);
 });
 
-test('a new file starts in the folder of what was clicked', async ({ page, openFixture }) => {
+test('a new file starts in the directory of what was clicked', async ({ page, openFixture }) => {
   const { changes } = await openTree(page, openFixture);
 
   await click(page, 'src/');
@@ -369,7 +369,10 @@ test('the Trash asks first, says how much goes, and Cancel keeps it', async ({
   expect(changes[0]).toEqual({ path: '/api/code/trash', body: { folder: '/repo', path: 'src' } });
 });
 
-test('an empty folder is a row like any other, and takes files', async ({ page, openFixture }) => {
+test('an empty directory is a row like any other, and takes files', async ({
+  page,
+  openFixture,
+}) => {
   const { changes } = await openTree(page, openFixture);
 
   expect(await rows(page)).toContain('docs/');
@@ -379,7 +382,7 @@ test('an empty folder is a row like any other, and takes files', async ({ page, 
   expect(changes[0]?.body).toEqual({ folder: '/repo', from: 'README.md', to: 'docs/README.md' });
 });
 
-test('an empty folder goes to the Trash by its own name', async ({ page, openFixture }) => {
+test('an empty directory goes to the Trash by its own name', async ({ page, openFixture }) => {
   const { changes } = await openTree(page, openFixture);
 
   await openMenu(page, 'docs/');
@@ -390,7 +393,7 @@ test('an empty folder goes to the Trash by its own name', async ({ page, openFix
   expect(changes[0]).toEqual({ path: '/api/code/trash', body: { folder: '/repo', path: 'docs' } });
 });
 
-test('New folder takes a path, and Undo takes back one that’s still empty', async ({
+test('New directory takes a path, and Undo takes back one that’s still empty', async ({
   page,
   openFixture,
 }) => {
@@ -598,7 +601,7 @@ test('/ filters the tree, Esc clears it and gives the keys back', async ({ page,
     .toBe(true);
 });
 
-test('a folder’s name matches too, and Enter opens the file a filter leaves', async ({
+test('a directory’s name matches too, and Enter opens the file a filter leaves', async ({
   page,
   openFixture,
 }) => {
@@ -648,7 +651,7 @@ test('a changed list doesn’t take the filter away from whoever’s typing', as
   expect(await rows(page)).not.toContain('added.ts');
 });
 
-test('a changed list keeps folders open, and a new file can be chosen', async ({
+test('a changed list keeps directories open, and a new file can be chosen', async ({
   page,
   openFixture,
 }) => {
@@ -719,7 +722,7 @@ test('an unsaved importer keeps its contents while the move completes', async ({
   await expect(page.locator('body')).toContainText('couldn’t update imports.ts');
 });
 
-const folderIcon = (page: Page, path: string) =>
+const directoryIcon = (page: Page, path: string) =>
   row(page, path)
     .locator('[data-item-section="icon"]')
     .evaluate((icon) => {
@@ -731,10 +734,10 @@ const folderIcon = (page: Page, path: string) =>
       };
     });
 
-test('folders show a folder icon, open while they are', async ({ page, openFixture }) => {
+test('directories show a directory icon, open while they are', async ({ page, openFixture }) => {
   await openTree(page, openFixture);
 
-  const closed = await folderIcon(page, 'src/');
+  const closed = await directoryIcon(page, 'src/');
 
   expect(closed.width).toBe('16px');
   expect(closed.mask).not.toBe('none');
@@ -742,7 +745,7 @@ test('folders show a folder icon, open while they are', async ({ page, openFixtu
   await click(page, 'src/');
   await expect(row(page, 'src/app.ts')).toBeAttached();
 
-  const open = await folderIcon(page, 'src/');
+  const open = await directoryIcon(page, 'src/');
 
   expect(open.mask).not.toBe('none');
   expect(open.mask).not.toBe(closed.mask);

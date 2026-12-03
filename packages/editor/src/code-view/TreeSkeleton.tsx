@@ -36,7 +36,7 @@ const TREE: readonly (readonly [number, boolean, number])[] = [
 export const TreeSkeleton: FC<{ rows?: number }> = ({ rows = rowsToFill(TREE_ROW) }) => (
   <div className="tree-skeleton">
     {range(rows).map((row) => {
-      const [depth, folder, name] = TREE[row % TREE.length] ?? [0, false, 8];
+      const [depth, directory, name] = TREE[row % TREE.length] ?? [0, false, 8];
 
       return (
         <div
@@ -44,7 +44,7 @@ export const TreeSkeleton: FC<{ rows?: number }> = ({ rows = rowsToFill(TREE_ROW
           className="tree-skeleton-row"
           style={{ ...wave(row), paddingLeft: `${8 + depth * 22}px` }}
         >
-          {folder && (
+          {directory && (
             <span className="tree-skeleton-chevron">
               <Bone width={8} height={8} />
             </span>

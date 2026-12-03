@@ -83,7 +83,7 @@ A renamed copy of the file, a runner flag taking a value before the script (`nod
 - External visor exports across `@visor/cli-shared`, `@visor/shared`, `@visor/brand`, and `@visor/testing` are listed in `.fallowrc.jsonc` (`ignoreExports`) and guarded by `tooling/outside-visor-surface.test.ts`.
 - `bun bin/visor.ts` runs from source via `runVisor`; `genericProvider` lives in `packages/cli-shared/src/managed/generic-provider.ts`.
 - Managed schemas live in [`packages/shared/src/cli/managed-protocol.ts`](../../packages/shared/src/cli/managed-protocol.ts), with implementation under `src/managed/{workspaces,containers,proxy}`. Providers needing fixed proxy names declare `hosts` instead of branching on names.
-- State lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/visor`) in one folder per visor id, never in the app's `config.json`. All visors share `managed-ports.json` and `managed-proxy/` there; usage caches live in `$XDG_CACHE_HOME/visor`.
+- State lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/visor`) in one directory per visor id, never in the app's `config.json`. All visors share `managed-ports.json` and `managed-proxy/` there; usage caches live in `$XDG_CACHE_HOME/visor`.
 
 ### Checks
 

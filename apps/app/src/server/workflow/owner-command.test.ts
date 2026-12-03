@@ -72,8 +72,8 @@ test('the owner can be asked about one plain jira command that changes Jira', ()
 
 const open = async (responses: FauxResponseStep[], runCommand: RunCommand) => {
   const models = createFixtureModels();
-  const folder = await mkdtemp(join(tmpdir(), 'visor-owner-command-'));
-  const config = { ...loadConfig({}), database: join(folder, 'state.sqlite') };
+  const directory = await mkdtemp(join(tmpdir(), 'visor-owner-command-'));
+  const config = { ...loadConfig({}), database: join(directory, 'state.sqlite') };
 
   models.faux.setResponses(responses);
 
@@ -81,7 +81,7 @@ const open = async (responses: FauxResponseStep[], runCommand: RunCommand) => {
 
   cleanup.push(async () => {
     await app.close();
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   });
 
   const { key } = await app.chats.createChat(

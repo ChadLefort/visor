@@ -4,7 +4,7 @@ import VisorKit
 @MainActor
 @Observable
 final class TerminalPaneMenus {
-  private(set) var folder: String?
+  private(set) var directory: String?
   private(set) var skills: [TerminalMenuItem] = []
 
   func load(_ pane: RexWorkspace?, client: VisorClient?) async {
@@ -12,7 +12,7 @@ final class TerminalPaneMenus {
 
     let found = try? await RexConnection.composer(client, session: pane.session, block: pane.block)
 
-    folder = found?.folder
+    directory = found?.folder
     skills = found?.skills ?? []
   }
 }
@@ -27,14 +27,14 @@ private struct TerminalMenus: ViewModifier {
 
   func body(content: Content) -> some View {
     VStack(spacing: 8) {
-      ComposerMenus(text: $text, commands: commands, mentions: menus.folder == nil ? nil : mentions)
+      ComposerMenus(text: $text, commands: commands, mentions: menus.directory == nil ? nil : mentions)
 
       content
     }
     .task(id: pane.map { "\($0.session) \($0.block)" }) { await menus.load(pane, client: app.client) }
     .task(id: MentionSearch.query(in: text)) {
-      if let folder = menus.folder, let query = MentionSearch.query(in: text) {
-        await mentions.files(query, client: app.client, folder: folder)
+      if let directory = menus.directory, let query = MentionSearch.query(in: text) {
+        await mentions.files(query, client: app.client, directory: directory)
       }
     }
   }

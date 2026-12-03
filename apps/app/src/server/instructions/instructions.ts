@@ -53,7 +53,7 @@ export const canWrite = (path: string) =>
 const saveFailure = (error: unknown) => {
   const code = errorCode(error);
 
-  if (code === 'ENOENT') return "its folder doesn't exist";
+  if (code === 'ENOENT') return "its directory doesn't exist";
 
   if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS') {
     return "Visor doesn't have permission to write it";
@@ -67,9 +67,9 @@ const saveFailure = (error: unknown) => {
  * terminal's copy or a dotfiles one; saving writes through the link to its target, so the link stays
  * a link.
  */
-export const createInstructions = (folder: string) => {
+export const createInstructions = (directory: string) => {
   const read = async (name: InstructionsName): Promise<InstructionsFile> => {
-    const path = join(folder, name);
+    const path = join(directory, name);
     const [target, { state, text }] = await Promise.all([linkTarget(path), readText(path)]);
 
     return {
@@ -86,9 +86,9 @@ export const createInstructions = (folder: string) => {
   return {
     read,
     readAll: () => Promise.all(INSTRUCTIONS_NAMES.map(read)),
-    text: async (name: InstructionsName) => (await readText(join(folder, name))).text.trim(),
+    text: async (name: InstructionsName) => (await readText(join(directory, name))).text.trim(),
     save: async (name: InstructionsName, text: string) => {
-      const path = join(folder, name);
+      const path = join(directory, name);
 
       try {
         await writeFile(path, text);

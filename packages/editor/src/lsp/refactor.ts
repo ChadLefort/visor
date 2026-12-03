@@ -56,7 +56,7 @@ export const prepareRename = async (view: EditorView) => {
   }
 };
 
-export const renameEdits = async (view: EditorView, folder: string, newName: string) => {
+export const renameEdits = async (view: EditorView, directory: string, newName: string) => {
   const plugin = LSPPlugin.get(view);
 
   if (!plugin) return NO_SERVER;
@@ -69,7 +69,7 @@ export const renameEdits = async (view: EditorView, folder: string, newName: str
       newName,
     });
 
-    const files = fileEditsOf(folder, edit);
+    const files = fileEditsOf(directory, edit);
 
     if (!files) return "That would change a file outside this project, so nothing's changed";
 
@@ -81,7 +81,7 @@ export const renameEdits = async (view: EditorView, folder: string, newName: str
 
 type CodeAction = { title: string; edit?: WorkspaceEdit };
 
-export const codeActions = async (view: EditorView, folder: string) => {
+export const codeActions = async (view: EditorView, directory: string) => {
   const plugin = LSPPlugin.get(view);
 
   if (!plugin) return NO_SERVER;
@@ -122,7 +122,7 @@ export const codeActions = async (view: EditorView, folder: string) => {
   const actions = results
     .flatMap((result) => (result.ok ? (result.value ?? []) : []))
     .flatMap(({ title, edit }) => {
-      const edits = fileEditsOf(folder, edit);
+      const edits = fileEditsOf(directory, edit);
 
       return edits?.length ? [{ title, edits }] : [];
     });
@@ -134,7 +134,7 @@ export const codeActions = async (view: EditorView, folder: string) => {
   return failed && !failed.ok ? failed.error.message : 'No actions here';
 };
 
-export const organizeImportsEdits = async (view: EditorView, folder: string) => {
+export const organizeImportsEdits = async (view: EditorView, directory: string) => {
   const plugin = LSPPlugin.get(view);
 
   if (!plugin) return NO_SERVER;
@@ -157,15 +157,15 @@ export const organizeImportsEdits = async (view: EditorView, folder: string) => 
 
   const actions = result.value;
 
-  const edits = fileEditsOf(folder, actions?.[0]?.edit);
+  const edits = fileEditsOf(directory, actions?.[0]?.edit);
 
   if (!edits) return "That would change a file outside this project, so nothing's changed";
 
   return edits.length ? edits : 'No imports to organize';
 };
 
-export const fileMoveEdits = async (folder: string, moves: { from: string; to: string }[]) => {
-  const held = holdLspClient(folder, () => {}, 'typescript');
+export const fileMoveEdits = async (directory: string, moves: { from: string; to: string }[]) => {
+  const held = holdLspClient(directory, () => {}, 'typescript');
 
   try {
     const result = await requestResult<unknown, WorkspaceEdit | null>(
@@ -173,8 +173,8 @@ export const fileMoveEdits = async (folder: string, moves: { from: string; to: s
       'workspace/willRenameFiles',
       {
         files: moves.map(({ from, to }) => ({
-          oldUri: fileUri(folder, from),
-          newUri: fileUri(folder, to),
+          oldUri: fileUri(directory, from),
+          newUri: fileUri(directory, to),
         })),
       },
       { timeout: 10_000 },
@@ -186,7 +186,7 @@ export const fileMoveEdits = async (folder: string, moves: { from: string; to: s
       return { edits: [], problems: [`couldn’t update imports: ${result.error.message}`] };
     }
 
-    const edits = fileEditsOf(folder, result.value);
+    const edits = fileEditsOf(directory, result.value);
 
     return edits
       ? { edits, problems: [] }

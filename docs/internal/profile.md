@@ -16,16 +16,16 @@
 | `bun run profile backup`               | Copies [backup entries](../../apps/site/src/content/docs/docs/install/data.md#backups) to `~/.visor-backups/<YYYYMMDD-HHMMSS>-<commit>` |
 | `bun run profile backups`              | Lists backups and sizes                                                                                                                 |
 | `bun run profile restore <name>`       | Restores entries, moving replaced ones to `~/.visor-backups/replaced-<time>`                                                            |
-| `bun run profile prune --keep <count>` | Keeps the newest N backups total across `manual` and `update`, leaving `replaced-` folders alone                                        |
+| `bun run profile prune --keep <count>` | Keeps the newest N backups total across `manual` and `update`, leaving `replaced-` directories alone                                    |
 
 - Both the CLI and Settings > Backups share `apps/app/src/server/backups`; the CLI only adds stop/start handling.
 - Uses copy-on-write clones (`cp -c` on APFS, `cp --reflink=auto` on Linux) for near-zero initial disk cost, checking free space on the `~/.visor-backups` volume first.
 - `backup.json` records `manual` or `update`, build commit (`CFBundleVersion` on macOS, service checkout on Linux), and timestamp.
-- Pi follows `PI_CODING_AGENT_DIR`; a Pi folder outside your home is skipped and noted.
+- Pi follows `PI_CODING_AGENT_DIR`; a Pi directory outside your home is skipped and noted.
 - In-app backups and restores run only on backend startup before opening the profile. The backend writes `~/.visor-backups/pending.json` (10-minute expiry) and restarts; if another backend holds the lock past stale time, the request waits for the next start.
 - Startup writes an `update` backup when the build differs from `state.json` (unless a manual backup ran in that start) and prunes `update` backups using the machine-local count in `~/.visor-backups/settings.json`.
 - Settings split across `config.json` (portable, may be a dotfiles symlink) and `local.json` (machine-local), owned by `apps/app/src/server/settings/file-settings.ts` and `scope.ts`. Backups preserve a symlinked `config.json` as a symlink and restores put the link back.
-- Restore swaps only entries present in the backup (copying to `<folder>.restoring` then renaming). Mid-restore failures roll everything back, keep partial copies in `replaced-<time>/unfinished`, leave Visor stopped, and leave the backup intact.
+- Restore swaps only entries present in the backup (copying to `<directory>.restoring` then renaming). Mid-restore failures roll everything back, keep partial copies in `replaced-<time>/unfinished`, leave Visor stopped, and leave the backup intact.
 
 ## Try Visor as a fresh user
 
@@ -36,14 +36,14 @@
 | `bun run profile fresh restore`         | Restores files and saves trial output in `trial-<time>`                   |
 | `bun run profile fresh status`          | Shows what is currently stashed                                           |
 
-- Stashes `~/.config/visor`, `~/.cache/visor`, `~/.pi`, `~/.agents`, and on macOS `~/Library/Application Support`, `~/Library/WebKit`, and `~/Library/Caches` app folders. Leaves `gh`, `jira`, Claude Code, Codex, shell profiles, and Keychain untouched.
+- Stashes `~/.config/visor`, `~/.cache/visor`, `~/.pi`, `~/.agents`, and on macOS `~/Library/Application Support`, `~/Library/WebKit`, and `~/Library/Caches` app directories. Leaves `gh`, `jira`, Claude Code, Codex, shell profiles, and Keychain untouched.
 - Renames entries into `~/.visor-fresh-user`, recording each rename in a manifest first so `fresh restore` can recover an interrupted stash without deleting or overwriting anything.
-- Failed `fresh restore` leaves Visor stopped and prints which folders still hold your files.
-- After `--with-pi`, restore copies renewed logins back into your `auth.json`. Delete `trial-` folders manually.
+- Failed `fresh restore` leaves Visor stopped and prints which directories still hold your files.
+- After `--with-pi`, restore copies renewed logins back into your `auth.json`. Delete `trial-` directories manually.
 
 ## Practice on a pretend home
 
-Pass `--practice` with a temporary `HOME` to dry-run without stopping Visor or touching anything outside that folder (including `pi` on `PATH`):
+Pass `--practice` with a temporary `HOME` to dry-run without stopping Visor or touching anything outside that directory (including `pi` on `PATH`):
 
 ```sh
 HOME=$(mktemp -d) bun run profile fresh stash --no-pi --practice

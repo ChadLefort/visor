@@ -73,7 +73,9 @@ const applyMigrations = (db: AppDatabase, migrations: MigrationMeta[], before: n
   try {
     db.run(createMigrationsTable);
 
-    for (const migration of migrations.filter(({ folderMillis }) => folderMillis > last)) {
+    for (const migration of migrations.filter(
+      ({ folderMillis: directoryMillis }) => directoryMillis > last,
+    )) {
       for (const statement of migration.sql) db.run(sql.raw(statement));
 
       db.run(

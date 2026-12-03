@@ -11,11 +11,11 @@ false accepts per hour.
 
 `fetch` downloads one file at a time with curl, capped at RATE (default 8M per second), resuming
 after an interruption; it only needs Python and curl, so it can run on another machine and the
-data folder be copied over. `prepare` decodes, resamples and splits what was fetched.
+data directory be copied over. `prepare` decodes, resamples and splits what was fetched.
 
 `list` prints each source as a URL and its path under <root>, for fetching on another machine.
 
-Usage: python -I download.py <root> fetch|prepare|list   (prepare skips each folder once complete)
+Usage: python -I download.py <root> fetch|prepare|list   (prepare skips each directory once complete)
 """
 
 import concurrent.futures
@@ -181,9 +181,9 @@ def voice_files(data: Path) -> list[tuple[str, Path]]:
     files = []
     for voice in TEST_VOICES:
         language, speaker, quality = voice.split("-")
-        folder = f"{language.split('_')[0]}/{language}/{speaker}/{quality}"
+        directory = f"{language.split('_')[0]}/{language}/{speaker}/{quality}"
         for suffix in (".onnx", ".onnx.json"):
-            files.append((f"{HUGGING_FACE}/rhasspy/piper-voices/resolve/main/{folder}/{voice}{suffix}",
+            files.append((f"{HUGGING_FACE}/rhasspy/piper-voices/resolve/main/{directory}/{voice}{suffix}",
                           data / "piper_voices" / f"{voice}{suffix}"))
     return files
 
@@ -225,13 +225,13 @@ def write_16k(path: Path, audio: np.ndarray, rate: int) -> None:
     wavfile.write(path, RATE, pcm)
 
 
-def done(folder: Path) -> bool:
-    return (folder / ".complete").exists()
+def done(directory: Path) -> bool:
+    return (directory / ".complete").exists()
 
 
-def finish(folder: Path) -> None:
-    (folder / ".complete").touch()
-    print(f"done: {folder}", flush=True)
+def finish(directory: Path) -> None:
+    (directory / ".complete").touch()
+    print(f"done: {directory}", flush=True)
 
 
 def rirs(data: Path) -> None:

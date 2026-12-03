@@ -42,7 +42,7 @@ Each entry in a result's `services` is `{service, port, origin}`. Open `origin`,
 
 ### Logs and state
 
-These live in the folder that `git rev-parse --absolute-git-dir` prints:
+These live in the directory that `git rev-parse --absolute-git-dir` prints:
 
 - `managed-<service>.log` for each service
 - `managed-container.log` for install and container failures in a dev container workspace

@@ -20,9 +20,12 @@ const agentBackend = () => {
     if (pathname === '/api/chats') {
       if (state.chatFails) return Response.json({ error: 'No chats today' }, { status: 500 });
 
-      const { content, folder } = (await request.json()) as { content: string; folder: string };
+      const { content, folder: directory } = (await request.json()) as {
+        content: string;
+        folder: string;
+      };
 
-      started.push({ content, folder });
+      started.push({ content, folder: directory });
 
       return Response.json({ ...generalTicket, key: 'CHAT-1', summary: 'A new chat' });
     }

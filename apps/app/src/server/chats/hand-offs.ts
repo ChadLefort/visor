@@ -103,7 +103,12 @@ const recordsWith = ({
   read: async (key: string) => {
     const conversation = await conversationFor(key);
 
-    const { origin, items, folder, chats } = await conversation.commit(async (tx) => {
+    const {
+      origin,
+      items,
+      folder: directory,
+      chats,
+    } = await conversation.commit(async (tx) => {
       const item = await requireItem(tx, conversation.id);
       const kept = copy((await tx.doc(HandOffsDoc, conversation.id)).items);
 
@@ -120,7 +125,7 @@ const recordsWith = ({
     const summaryOf = (url: string, key: string) =>
       chats.find((chat) => chat.url === url && chat.key === key)?.summary;
 
-    return { origin: { ...origin, ...(await repositoryOf(folder)) }, items, summaryOf };
+    return { origin: { ...origin, ...(await repositoryOf(directory)) }, items, summaryOf };
   },
   keep: async (key: string, handOffs: StoredHandOff[]) => {
     const conversation = await conversationFor(key);

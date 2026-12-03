@@ -31,7 +31,7 @@ import { LeaderKeys } from '~/web/vim/LeaderKeys';
 setVimMode(true);
 
 const search = new URLSearchParams(location.search);
-const folder = search.get('folder') ?? '';
+const directory = search.get('folder') ?? '';
 const revealed: string[] = [];
 const reveal = (path: string) => void revealed.push(path);
 
@@ -51,7 +51,7 @@ Object.assign(window, {
 
 const Editor = () => {
   const [path, setPath] = useState(search.get('path') ?? 'src/app.ts');
-  const { data } = useQuery(codeFileOptions(folder, path));
+  const { data } = useQuery(codeFileOptions(directory, path));
   const mapOpen = useViewPreference('symbolMap');
 
   useEffect(() => {
@@ -82,7 +82,7 @@ const Editor = () => {
         {data && 'text' in data && data.path === path ? (
           <FileEditor
             key={path}
-            folder={folder}
+            directory={directory}
             file={data}
             readOnly={search.has('read-only')}
             autoFocus

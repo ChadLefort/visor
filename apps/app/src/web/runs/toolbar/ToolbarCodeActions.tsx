@@ -26,21 +26,21 @@ const GitToggle = () => {
 type DesktopCodeActionsProps = { toolbar: ToolbarState };
 
 export const DesktopCodeActions: FC<DesktopCodeActionsProps> = ({ toolbar }) => {
-  const { coding, folder, openCode } = toolbar;
+  const { coding, folder: directory, openCode } = toolbar;
 
   return (
     <div data-toolbar-action="code" className="run-toolbar-desktop run-toolbar-code">
       {coding && <GitToggle />}
-      {folder && (
-        <IconButton label="Browse code" onPress={() => openCode(folder)}>
+      {directory && (
+        <IconButton label="Browse code" onPress={() => openCode(directory)}>
           <FolderCode size={18} />
         </IconButton>
       )}
-      {folder && toolbar.editor.native && (
+      {directory && toolbar.editor.native && (
         <IconButton
           label={toolbar.editor.label}
           isDisabled={toolbar.editor.pending}
-          onPress={() => toolbar.editor.open({ folder })}
+          onPress={() => toolbar.editor.open({ folder: directory })}
         >
           <EditorIcon editor={toolbar.editor.editor} size={18} />
         </IconButton>
@@ -52,7 +52,7 @@ export const DesktopCodeActions: FC<DesktopCodeActionsProps> = ({ toolbar }) => 
 type CodeMenuItemsProps = { toolbar: ToolbarState; visible: boolean };
 
 export const CodeMenuItems: FC<CodeMenuItemsProps> = ({ toolbar, visible }) => {
-  const { coding, folder, openCode } = toolbar;
+  const { coding, folder: directory, openCode } = toolbar;
   const panel = use(RunPanelContext);
 
   return (
@@ -63,18 +63,18 @@ export const CodeMenuItems: FC<CodeMenuItemsProps> = ({ toolbar, visible }) => {
           <Text slot="label">Git</Text>
         </MenuItem>
       )}
-      {folder && !visible && (
-        <MenuItem id="code" textValue="Browse code" onAction={() => openCode(folder)}>
+      {directory && !visible && (
+        <MenuItem id="code" textValue="Browse code" onAction={() => openCode(directory)}>
           <FolderCode size={16} aria-hidden="true" />
           <Text slot="label">Browse code</Text>
         </MenuItem>
       )}
-      {folder && !visible && toolbar.editor.native && (
+      {directory && !visible && toolbar.editor.native && (
         <MenuItem
           id="editor"
           textValue={toolbar.editor.label}
           isDisabled={toolbar.editor.pending}
-          onAction={() => toolbar.editor.open({ folder })}
+          onAction={() => toolbar.editor.open({ folder: directory })}
         >
           <EditorIcon editor={toolbar.editor.editor} />
           <Text slot="label">{toolbar.editor.label}</Text>

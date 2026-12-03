@@ -58,14 +58,14 @@ export const entriesOf = async (directory: string) => {
   }
 };
 
-export const distinctFolders = async <F extends { path: string }>(folders: F[]) => {
+export const distinctDirectories = async <F extends { path: string }>(directories: F[]) => {
   const upper = new Map<string, F>();
 
-  for (const folder of folders) {
-    upper.set(await realpath(folder.path).catch(() => folder.path), folder);
+  for (const directory of directories) {
+    upper.set(await realpath(directory.path).catch(() => directory.path), directory);
   }
 
-  return folders.filter((folder) => [...upper.values()].includes(folder));
+  return directories.filter((directory) => [...upper.values()].includes(directory));
 };
 
 type Ranked = { replaced?: true; replaces?: true };
@@ -91,7 +91,7 @@ const taken = async (directory: string, name: string, except?: string) =>
 /** A file that's there, and Markdown: never a link that leads a save to some other file. */
 export const requireFile = async (path: string, name: string) => {
   if (!(await lstat(path).catch(() => undefined))) {
-    throw new RequestError('not-found', `${name}.md isn't in that folder any more.`);
+    throw new RequestError('not-found', `${name}.md isn't in that directory any more.`);
   }
 
   if (extname(await realpath(path).catch(() => path)) !== '.md') {
@@ -103,7 +103,7 @@ export const createFile = async (directory: string, name: string, text: string) 
   await mkdir(directory, { recursive: true });
 
   if (await taken(directory, name)) {
-    throw new RequestError('invalid-request', `${name} is already in that folder.`);
+    throw new RequestError('invalid-request', `${name} is already in that directory.`);
   }
 
   await writeFile(join(directory, `${name}.md`), text, { flag: 'wx' });
@@ -114,7 +114,7 @@ export const renameFile = async (path: string, to: string) => {
   const directory = dirname(path);
 
   if (await taken(directory, to, basename(path, '.md'))) {
-    throw new RequestError('invalid-request', `${to} is already in that folder.`);
+    throw new RequestError('invalid-request', `${to} is already in that directory.`);
   }
 
   await rename(path, join(directory, `${to}.md`));

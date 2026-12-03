@@ -13,7 +13,7 @@ export const GitPageSearchSchema = searchSchema({
 });
 
 export const searchTarget = ({
-  folder,
+  folder: directory,
   key,
 }: {
   folder?: string;
@@ -21,5 +21,5 @@ export const searchTarget = ({
 }): GitTarget | undefined => {
   if (key) return { key };
 
-  if (folder) return { folder };
+  if (directory) return { folder: directory };
 };

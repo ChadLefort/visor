@@ -109,20 +109,20 @@ const git = async (worktree: string, args: string[]) => {
  * push, aliases included. The hooks live in the worktree's private git folder, outside its files.
  */
 export const installPushHook = async (worktree: string, passes: string) => {
-  const folder = join(
+  const directory = join(
     await git(worktree, ['rev-parse', '--path-format=absolute', '--git-dir']),
     PUSH_HOOKS,
   );
 
-  await mkdir(folder, { recursive: true });
+  await mkdir(directory, { recursive: true });
   await Promise.all(
     HOOKS.map(async (name) => {
-      await writeFile(join(folder, name), hookScript(passes));
-      await chmod(join(folder, name), 0o755);
+      await writeFile(join(directory, name), hookScript(passes));
+      await chmod(join(directory, name), 0o755);
     }),
   );
   await git(worktree, ['config', 'extensions.worktreeConfig', 'true']);
-  await git(worktree, ['config', '--worktree', 'core.hooksPath', folder]);
+  await git(worktree, ['config', '--worktree', 'core.hooksPath', directory]);
 };
 
 export const ownerPushPass = async (passes: string) => {

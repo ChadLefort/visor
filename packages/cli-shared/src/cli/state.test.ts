@@ -57,7 +57,7 @@ it('defaults to the standard Visor config and cache directories without XDG over
   expect(cache.failures).toBe(1);
 });
 
-it('reads the usage cache from the Visor cache folder and keeps the last result through a rate limit', async () => {
+it('reads the usage cache from the Visor cache directory and keeps the last result through a rate limit', async () => {
   const root = join(home, 'cache/visor');
 
   const last = {

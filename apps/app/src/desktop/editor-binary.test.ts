@@ -77,7 +77,7 @@ test('explicit CLI installations take precedence and missing applications return
   ).rejects.toThrow('Install the app or its CLI');
 });
 
-test('relative PATH entries are skipped, so a project folder never supplies the editor', async () => {
+test('relative PATH entries are skipped, so a project directory never supplies the editor', async () => {
   const checked: string[] = [];
 
   await expect(

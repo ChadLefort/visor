@@ -13,7 +13,7 @@ import { DashboardSearchSchema } from '~/web/router/search';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 import { todo } from '~/web/todos/todo.fixture';
 
-import { recentFolders } from './links/folders';
+import { recentDirectories } from './links/directories';
 import { NewChat } from './NewChat';
 
 const working = () => document.querySelector('.message-partial[role=status]');
@@ -293,10 +293,10 @@ const openProject = async (extra?: (path: string) => Response | undefined) => {
   return { ...page, answerPulls, where, pick };
 };
 
-it('starts a project chat in a new worktree or back in its folder from the Where chip', async () => {
+it('starts a project chat in a new worktree or back in its directory from the Where chip', async () => {
   const page = await openProject();
 
-  await page.pick('In the folder', 'New worktree');
+  await page.pick('In the directory', 'New worktree');
   expect(page.where('New worktree')).toBeTruthy();
   await page.send();
   expect(page.bodies).toEqual([
@@ -308,7 +308,7 @@ it('starts a project chat in a new worktree or back in its folder from the Where
 it("links a picked worktree's ticket at once, and sends without waiting for its pull request", async () => {
   const page = await openProject();
 
-  await page.pick('In the folder', 'PROJ-5334-settings-update');
+  await page.pick('In the directory', 'PROJ-5334-settings-update');
 
   expect(page.where('PROJ-5334-settings-update')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Remove link to Jira ticket PROJ-5334' })).toBeTruthy();
@@ -328,7 +328,7 @@ it("links a picked worktree's ticket at once, and sends without waiting for its 
 it("adds a worktree's open pull request once GitHub answers, and Backspace drops a chip", async () => {
   const page = await openProject();
 
-  await page.pick('In the folder', 'PROJ-5334-settings-update');
+  await page.pick('In the directory', 'PROJ-5334-settings-update');
   page.answerPulls([openPull]);
 
   const pull = await screen.findByRole('link', { name: /^Pull request bookshop#1329/ });
@@ -356,7 +356,7 @@ it("adds a worktree's open pull request once GitHub answers, and Backspace drops
 it('drops a pull request with its ×, and leaving the worktree takes its ticket too', async () => {
   const page = await openProject();
 
-  await page.pick('In the folder', 'PROJ-5334-settings-update');
+  await page.pick('In the directory', 'PROJ-5334-settings-update');
   page.answerPulls([openPull]);
   await page.user.click(
     await screen.findByRole('button', { name: /^Remove link to Pull request bookshop#1329/ }),
@@ -365,7 +365,7 @@ it('drops a pull request with its ×, and leaving the worktree takes its ticket 
   // A removed pull request stays off, though GitHub still knows it.
   expect(screen.queryByText('finding PR…')).toBeNull();
 
-  await page.pick('PROJ-5334-settings-update', 'In the folder');
+  await page.pick('PROJ-5334-settings-update', 'In the directory');
   expect(screen.queryByRole('button', { name: 'Remove link to Jira ticket PROJ-5334' })).toBeNull();
 
   await page.send();
@@ -397,7 +397,7 @@ it("starts linked to several tickets and pull requests, the worktree's own first
       : undefined,
   );
 
-  await page.pick('In the folder', 'PROJ-5334-settings-update');
+  await page.pick('In the directory', 'PROJ-5334-settings-update');
   page.answerPulls([openPull, other]);
   await screen.findByRole('link', { name: /^Pull request bookshop#1329/ });
   await page.user.click(
@@ -616,21 +616,21 @@ const openGlobal = async (desktop?: Options['desktop']) => {
 
       if (path !== '/api/folders/check') return undefined;
 
-      const folder = url.searchParams.get('path') ?? '';
+      const directory = url.searchParams.get('path') ?? '';
 
-      checked.push(folder);
+      checked.push(directory);
 
-      return folder.includes('.ssh')
+      return directory.includes('.ssh')
         ? Response.json(
             {
               error:
-                'Hidden folders and ~/Library hold settings and secrets, so nothing works there.',
+                'Hidden directories and ~/Library hold settings and secrets, so nothing works there.',
             },
             { status: 400 },
           )
         : Response.json({
-            path: folder.replace('~', '/home/owner'),
-            label: folder.replace('/home/owner', '~'),
+            path: directory.replace('~', '/home/owner'),
+            label: directory.replace('/home/owner', '~'),
           });
     },
   });
@@ -666,11 +666,11 @@ const pressItem = async (
   await page.user.click(item);
 };
 
-it('starts a chat outside projects in a folder typed with suggestions, and remembers it', async () => {
+it('starts a chat outside projects in a directory typed with suggestions, and remembers it', async () => {
   const page = await openGlobal();
 
-  await pressItem(page, await openGlobalMenu(page, 'No folder'), 'Choose folder…');
-  expect(await screen.findByRole('searchbox', { name: 'Folder path' })).toBeTruthy();
+  await pressItem(page, await openGlobalMenu(page, 'No directory'), 'Choose directory…');
+  expect(await screen.findByRole('searchbox', { name: 'Directory path' })).toBeTruthy();
   await page.user.click(await screen.findByRole('menuitem', { name: '~/homelab' }));
 
   await waitFor(() => expect(globalWhere('homelab')).toBeTruthy());
@@ -681,53 +681,57 @@ it('starts a chat outside projects in a folder typed with suggestions, and remem
     expect.objectContaining({ folder: '/home/owner/homelab', mode: 'folder' }),
   ]);
   page.answer(Response.json({ key: 'chat-new', summary: 'Force push now' }));
-  await waitFor(() => expect(recentFolders.getState().paths).toEqual(['/home/owner/homelab']));
-  expect(recentFolders.getState().labels).toEqual({ '/home/owner/homelab': '~/homelab' });
+  await waitFor(() => expect(recentDirectories.getState().paths).toEqual(['/home/owner/homelab']));
+  expect(recentDirectories.getState().labels).toEqual({ '/home/owner/homelab': '~/homelab' });
 });
 
-it('says why a folder is refused, and keeps the chat where it was', async () => {
+it('says why a directory is refused, and keeps the chat where it was', async () => {
   const page = await openGlobal();
 
-  await pressItem(page, await openGlobalMenu(page, 'No folder'), 'Choose folder…');
+  await pressItem(page, await openGlobalMenu(page, 'No directory'), 'Choose directory…');
 
-  const field = await screen.findByRole('searchbox', { name: 'Folder path' });
+  const field = await screen.findByRole('searchbox', { name: 'Directory path' });
 
   act(() => field.focus());
   fireEvent.change(field, { target: { value: '~/.ssh' } });
   await page.user.keyboard('{Enter}');
 
-  expect((await screen.findByRole('alert')).textContent).toContain('Hidden folders');
-  expect(globalWhere('No folder')).toBeTruthy();
+  expect((await screen.findByRole('alert')).textContent).toContain('Hidden directories');
+  expect(globalWhere('No directory')).toBeTruthy();
 
   await page.user.keyboard('{Escape}{Escape}');
-  await waitFor(() => expect(screen.queryByRole('searchbox', { name: 'Folder path' })).toBeNull());
-  expect(screen.getByRole('alert').textContent).toContain('Hidden folders');
-  await pressItem(page, await openGlobalMenu(page, 'No folder'), 'No folder');
+  await waitFor(() =>
+    expect(screen.queryByRole('searchbox', { name: 'Directory path' })).toBeNull(),
+  );
+  expect(screen.getByRole('alert').textContent).toContain('Hidden directories');
+  await pressItem(page, await openGlobalMenu(page, 'No directory'), 'No directory');
   await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
 });
 
 it('choosing again clears the last refusal', async () => {
   const page = await openGlobal();
 
-  await pressItem(page, await openGlobalMenu(page, 'No folder'), 'Choose folder…');
+  await pressItem(page, await openGlobalMenu(page, 'No directory'), 'Choose directory…');
 
-  const field = await screen.findByRole('searchbox', { name: 'Folder path' });
+  const field = await screen.findByRole('searchbox', { name: 'Directory path' });
 
   act(() => field.focus());
   fireEvent.change(field, { target: { value: '~/.ssh' } });
   await page.user.keyboard('{Enter}');
   await screen.findByRole('alert');
   await page.user.keyboard('{Escape}{Escape}');
-  await waitFor(() => expect(screen.queryByRole('searchbox', { name: 'Folder path' })).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByRole('searchbox', { name: 'Directory path' })).toBeNull(),
+  );
 
-  await pressItem(page, await openGlobalMenu(page, 'No folder'), 'Choose folder…');
-  await screen.findByRole('searchbox', { name: 'Folder path' });
+  await pressItem(page, await openGlobalMenu(page, 'No directory'), 'Choose directory…');
+  await screen.findByRole('searchbox', { name: 'Directory path' });
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
-it("lists recent folders, and uses the desktop app's folder dialog in place of typing", async () => {
+it("lists recent directories, and uses the desktop app's directory dialog in place of typing", async () => {
   act(() =>
-    recentFolders.setState({
+    recentDirectories.setState({
       paths: ['/home/owner/notes'],
       labels: { '/home/owner/notes': '~/notes' },
     }),
@@ -735,19 +739,19 @@ it("lists recent folders, and uses the desktop app's folder dialog in place of t
 
   const page = await openGlobal(fakeDesktopBridge({ chooseFolder: async () => '/home/owner/lab' }));
 
-  const menu = await openGlobalMenu(page, 'No folder');
+  const menu = await openGlobalMenu(page, 'No directory');
 
-  expect(menu.getMenu()?.textContent).toContain('Recent folders');
+  expect(menu.getMenu()?.textContent).toContain('Recent directories');
   expect(
     menu
       .getOptions()
       .find((row) => row.textContent?.includes('notes'))
       ?.querySelector('[slot="description"]')?.textContent,
   ).toBe('~/notes');
-  await pressItem(page, menu, 'Choose folder…');
+  await pressItem(page, menu, 'Choose directory…');
 
   await waitFor(() => expect(globalWhere('lab')).toBeTruthy());
-  expect(screen.queryByRole('searchbox', { name: 'Folder path' })).toBeNull();
+  expect(screen.queryByRole('searchbox', { name: 'Directory path' })).toBeNull();
 
   await pressItem(page, await openGlobalMenu(page, 'lab'), 'notes');
   expect(globalWhere('notes')).toBeTruthy();

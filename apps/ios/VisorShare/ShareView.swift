@@ -106,15 +106,15 @@ struct ShareView: View {
 
   private var projectMenu: some View {
     Menu {
-      Button("No folder") { model.project = nil }
+      Button("No directory") { model.project = nil }
 
       ForEach(model.projects) { project in
         Button(project.name) { model.project = project }
       }
     } label: {
-      Chip(model.project?.name ?? "No folder", systemImage: "folder", active: model.project != nil)
+      Chip(model.project?.name ?? "No directory", systemImage: "folder", active: model.project != nil)
     }
-    .accessibilityLabel("Project, \(model.project?.name ?? "no folder")")
+    .accessibilityLabel("Project, \(model.project?.name ?? "no directory")")
   }
 
   private var modelMenu: some View {

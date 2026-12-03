@@ -110,9 +110,9 @@ const SETTINGS = {
 const firstChat = ({ chats }: DemoKeys) => chats[0] && `/chat/${chats[0].key}`;
 
 const project = (path: string) => (dashboard: DemoKeys) => {
-  const folder = dashboard.projects?.[0]?.path;
+  const directory = dashboard.projects?.[0]?.path;
 
-  return folder && `${path}?project=${encodeURIComponent(folder)}`;
+  return directory && `${path}?project=${encodeURIComponent(directory)}`;
 };
 
 const workspace = (
@@ -266,7 +266,7 @@ const PAGES: PageDefinition[] = [
   }),
   workspace('code', '/code', {
     toolbar: '.code-toolbar',
-    'folder picker': '.code-folder-select',
+    'directory picker': '.code-folder-select',
     tree: '.code-tree-pane',
     file: '.code-file-pane',
   }),

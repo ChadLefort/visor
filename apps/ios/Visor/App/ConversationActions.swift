@@ -92,8 +92,8 @@ extension AppModel {
     perform("Couldn't continue it as a chat") { try await $0.continueAsChat(key) }
   }
 
-  func move(_ key: String, toProject folder: String) {
-    perform("Couldn't move it to the project") { try await $0.move(key, toProject: folder) }
+  func move(_ key: String, toProject directory: String) {
+    perform("Couldn't move it to the project") { try await $0.move(key, toProject: directory) }
   }
 
   func restoreNeed(_ key: String) {

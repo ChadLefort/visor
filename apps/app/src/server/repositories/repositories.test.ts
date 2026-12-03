@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import {
   createRepositoryProvider,
-  folderRepositories,
+  directoryRepositories,
   isRepository,
   repositoryProviders,
   requireProject,
@@ -17,7 +17,7 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
-const folder = async () => {
+const directory = async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-projects-')));
 
   roots.push(root);
@@ -31,18 +31,18 @@ const folder = async () => {
   return root;
 };
 
-test("offers a folder's repositories, leaving out worktrees, hidden folders and plain ones", async () => {
-  const root = await folder();
+test("offers a directory's repositories, leaving out worktrees, hidden directories and plain ones", async () => {
+  const root = await directory();
 
-  expect(await folderRepositories(root)).toEqual([
+  expect(await directoryRepositories(root)).toEqual([
     { path: join(root, 'api'), name: 'api' },
     { path: join(root, 'site'), name: 'site' },
   ]);
-  expect(await folderRepositories(join(root, 'missing'))).toEqual([]);
+  expect(await directoryRepositories(join(root, 'missing'))).toEqual([]);
 });
 
 test('a worktree still counts as a repository when picked on its own', async () => {
-  const root = await folder();
+  const root = await directory();
 
   expect(await isRepository(join(root, 'site-fix'))).toBe(true);
   expect(await isRepository(join(root, 'notes'))).toBe(false);
@@ -66,10 +66,10 @@ test('says which provider visor picks for each project', async () => {
 });
 
 test('asks visor about each repository once per build of it, and gives up on a slow answer', async () => {
-  const folder = await realpath(await mkdtemp(join(tmpdir(), 'visor-provider-')));
-  const cli = join(folder, 'visor');
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'visor-provider-')));
+  const cli = join(directory, 'visor');
 
-  roots.push(folder);
+  roots.push(directory);
   await writeFile(cli, 'visor');
 
   const ask = mock(async (path: string, _executable: string, _signal: AbortSignal) =>
@@ -100,7 +100,7 @@ test('asks visor about each repository once per build of it, and gives up on a s
   expect(await slow('/monorepo')).toBeUndefined();
   expect(hung).toHaveBeenCalledTimes(2);
 
-  const unbuilt = createRepositoryProvider({ find: () => join(folder, 'missing'), ask });
+  const unbuilt = createRepositoryProvider({ find: () => join(directory, 'missing'), ask });
 
   expect(await unbuilt('/monorepo')).toBeUndefined();
   expect(ask).toHaveBeenCalledTimes(3);

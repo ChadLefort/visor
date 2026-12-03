@@ -278,7 +278,7 @@ it('resumes its saved session while the owner messages match, and starts a fresh
   expect(text.endsWith('Edited')).toBe(true);
 });
 
-it('takes away the skill file Antigravity leaves in a chat folder with the folders it made, and nothing of the owner’s', async () => {
+it('takes away the skill file Antigravity leaves in a chat directory with the directories it made, and nothing of the owner’s', async () => {
   const store = new AcpSessionStore(join(folder, 'sessions.json'));
   const skills = join(folder, 'work', 'skills');
   const stray = join(skills, 'system', 'run-workflow');
@@ -320,7 +320,7 @@ it('keeps the chat session when the turn is stopped, so the next message continu
   expect(store.get('chat-1')).toMatchObject({ historyFingerprint: 'one' });
 });
 
-it('starts a new session with the kept conversation whenever it leaves a saved one, a changed folder included, and asks for it only then', async () => {
+it('starts a new session with the kept conversation whenever it leaves a saved one, a changed directory included, and asks for it only then', async () => {
   const store = new AcpSessionStore(join(folder, 'sessions.json'));
   let asked = 0;
 

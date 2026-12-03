@@ -250,7 +250,7 @@ jobs:
           --volume "$PWD:/home/builder/pi" visor-desktop-linux
           bash -c 'mkdir -p "$HOME" && bun install --frozen-lockfile && bun run desktop:release'
 
-      # nFPM packs all three from the same folder, so the .deb answers for them. grep reads the whole
+      # nFPM packs all three from the same directory, so the .deb answers for them. grep reads the whole
       # listing, since -q would stop early and fail the step on the pipe.
       - name: Check the notices are in the packages
         env:

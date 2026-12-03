@@ -74,7 +74,7 @@ type Replied = { id: string; path: string; line: number; text: string };
 type Addressee = { key: string; summary: string };
 
 const useReplyBox = (
-  folder: string,
+  directory: string,
   root: Replied,
   to: Addressee | undefined,
   done?: () => void,
@@ -84,14 +84,14 @@ const useReplyBox = (
   const [open, setOpen] = useState(false);
 
   const send = useMutation({
-    mutationFn: (addressee: Addressee) => sendToConversation(client, folder, addressee, ''),
+    mutationFn: (addressee: Addressee) => sendToConversation(client, directory, addressee, ''),
     onSuccess: (_, addressee) => openConversation(navigate, client, addressee.key),
     // The reply waits with the next message. No Try again: one that went would go twice.
     onError: (error) => toast.error("Couldn't send the reply now", { error }),
   });
 
   const add = (note: string) => {
-    addSnippet(folder, {
+    addSnippet(directory, {
       path: root.path,
       line: root.line,
       text: '',
@@ -141,7 +141,7 @@ type SentCommentCardProps = SentCard & {
 };
 
 export const SentCommentCard: FC<SentCommentCardProps> = ({
-  folder,
+  folder: directory,
   comment,
   thread,
   onDismiss,
@@ -149,7 +149,7 @@ export const SentCommentCard: FC<SentCommentCardProps> = ({
 }) => {
   const root = { id: comment.id, path: comment.path, line: comment.line, text: comment.note ?? '' };
   const to = comment.sentKey ? { key: comment.sentKey, summary: comment.sentTo } : undefined;
-  const reply = useReplyBox(folder, root, to, onDone);
+  const reply = useReplyBox(directory, root, to, onDone);
 
   return (
     <ReviewCommentCard
@@ -177,14 +177,14 @@ export const SentCommentCard: FC<SentCommentCardProps> = ({
 
 // Resolving or dismissing shows at once, and a refused change puts the comment back with a toast.
 // The owner's replies in a dismissed thread go only once the server has dismissed it.
-const useAgentCommentChange = (folder: string, key: string) => {
+const useAgentCommentChange = (directory: string, key: string) => {
   const { push } = useOptimisticChanges({
     mutationKey: agentCommentChanges(key),
     schema: AgentCommentChangeSchema,
     send: ({ action, id }: AgentCommentChange) =>
       call(conversation['code-comment'].$post({ ...keyed(key), json: { action, id } })),
     confirm: async (client, change) => {
-      if (change.action === 'dismiss') dismissSent(folder, change.id);
+      if (change.action === 'dismiss') dismissSent(directory, change.id);
 
       await client.cancelQueries({ queryKey: DASHBOARD_KEY, exact: true });
       updateDashboard(client, (dashboard) => ({
@@ -222,15 +222,15 @@ const ResolveButton: FC<{ onPress: () => void }> = (props) => (
 );
 
 export const AgentCommentCard: FC<AgentCommentCardProps> = ({
-  folder,
+  folder: directory,
   comment,
   conversation,
   thread,
   onDone,
 }) => {
   const root = { id: comment.id, path: comment.path, line: comment.endLine, text: comment.text };
-  const reply = useReplyBox(folder, root, conversation, onDone);
-  const change = useAgentCommentChange(folder, conversation.key);
+  const reply = useReplyBox(directory, root, conversation, onDone);
+  const change = useAgentCommentChange(directory, conversation.key);
 
   const actions: ReactNode = !thread.resolved && (
     <>

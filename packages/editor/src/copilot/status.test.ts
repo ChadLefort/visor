@@ -4,7 +4,7 @@ import { copilotProblem, copilotStatus, noteCopilotStatus } from './status';
 
 afterEach(() => copilotStatus.setState({ folders: {} }));
 
-test('keeps each folder’s server status and only reports an error as a problem', () => {
+test('keeps each directory’s server status and only reports an error as a problem', () => {
   noteCopilotStatus('/one', { kind: 'Error', message: 'Sign in' });
   noteCopilotStatus('/two', { kind: 'Normal', message: 'Ready' });
 

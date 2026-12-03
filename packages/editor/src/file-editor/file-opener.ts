@@ -5,7 +5,7 @@ import type { CodeLocation } from '../lsp/file-editor-lsp';
 type FileOpener = (path: string, line?: number) => boolean;
 
 export type ReferenceList = {
-  folder: string;
+  directory: string;
   name: string;
   locations: CodeLocation[];
   onOpen: (location: CodeLocation) => void;
@@ -18,7 +18,7 @@ export type EditorDialog =
   | { kind: 'actions'; label?: string; actions: { title: string; run: () => void }[] }
   | {
       kind: 'places';
-      folder: string;
+      directory: string;
       label: string;
       placeholder: string;
       places: PlaceRow[];
@@ -26,13 +26,13 @@ export type EditorDialog =
     }
   | {
       kind: 'project-symbols';
-      folder: string;
+      directory: string;
       search: (query: string) => Promise<PlaceRow[]>;
       onOpen: (place: PlaceRow) => void;
     }
   | {
       kind: 'calls';
-      folder: string;
+      directory: string;
       name: string;
       asked: string;
       find: (direction: CallDirection) => Promise<PlaceRow[]>;

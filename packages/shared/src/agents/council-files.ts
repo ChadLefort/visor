@@ -7,7 +7,7 @@ import {
   NewDefinitionNameSchema,
   ProjectPathSchema,
 } from './definition-files';
-import type { SubagentFile, SubagentFolder } from './subagent-files';
+import type { SubagentDirectory, SubagentFile } from './subagent-files';
 
 /**
  * A council file by where it is in its folder, without `.md`: `co/co-review` for one Pi keeps in a
@@ -57,10 +57,10 @@ export type CouncilFile = Pick<
   error?: string;
 };
 
-type CouncilFolderLimit = SubagentFolder & { problem: string };
+type CouncilDirectoryLimit = SubagentDirectory & { problem: string };
 
 export type CouncilFiles = {
-  folders: SubagentFolder[];
+  folders: SubagentDirectory[];
   files: CouncilFile[];
-  limits: CouncilFolderLimit[];
+  limits: CouncilDirectoryLimit[];
 };

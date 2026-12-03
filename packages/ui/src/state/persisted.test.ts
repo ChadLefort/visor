@@ -76,7 +76,7 @@ it('keeps what didn’t change the same when it reads another window’s write',
 
   store.setState({ folders: { '/repo': ['a.ts'] } });
 
-  const { folders } = store.getState();
+  const { folders: directories } = store.getState();
 
   saved.set(
     'visor:test:settings',
@@ -85,7 +85,7 @@ it('keeps what didn’t change the same when it reads another window’s write',
   await store.rehydrate();
 
   expect(store.getState().wrap).toBe(true);
-  expect(store.getState().folders).toBe(folders);
+  expect(store.getState().folders).toBe(directories);
 });
 
 it('starts a change from what another window stored, so it can’t undo that window’s change', () => {

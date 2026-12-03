@@ -18,7 +18,7 @@ import { jsonBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json, ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
-import type { KnownFolder } from '~/server/code/folders';
+import type { KnownDirectory } from '~/server/code/directories';
 import { homeDirectory } from '~/server/runtime/home';
 import { paneComposer } from '~/server/terminal-chat/agent-skills';
 import { createTerminalChatService, parseChatStreamQuery } from '~/server/terminal-chat/service';
@@ -33,8 +33,8 @@ const MAX_CHAT_BACKLOG_BYTES = 4 * 1024 * 1024;
 // Named, because the page reopens a stream it hears nothing from.
 const PAGE_PING = `event: ${SSE_EVENTS.ping}\ndata:\n\n`;
 
-type TerminalFolders = {
-  code: { terminalFolder: (terminal: string) => Promise<string | undefined> };
+type TerminalDirectories = {
+  code: { terminalDirectory: (terminal: string) => Promise<string | undefined> };
   conversations: { workingDirectory: (key: string) => Promise<string> };
   agents: Pick<AgentLauncher, 'installed' | 'start'>;
 };
@@ -50,7 +50,7 @@ const kindOf = (id: string) => {
 };
 
 const directory = async (
-  { code, conversations }: TerminalFolders,
+  { code, conversations }: TerminalDirectories,
   id: string,
   terminals: Terminals,
 ) => {
@@ -60,7 +60,7 @@ const directory = async (
     case 'agent':
       return terminals.folder(id);
     case 'code':
-      return code.terminalFolder(id);
+      return code.terminalDirectory(id);
     case 'conversation':
       return conversations.workingDirectory(id);
     default:
@@ -133,7 +133,11 @@ const guardKnownId = async (c: Context<ApiEnv>, next: () => Promise<void>) => {
   await next();
 };
 
-const terminalComposer = async (c: Context<ApiEnv>, terminals: Terminals, known: KnownFolder) => {
+const terminalComposer = async (
+  c: Context<ApiEnv>,
+  terminals: Terminals,
+  known: KnownDirectory,
+) => {
   const id = c.req.param('id') ?? '';
   const active = await terminals.foreground(id);
 
@@ -143,20 +147,20 @@ const terminalComposer = async (c: Context<ApiEnv>, terminals: Terminals, known:
 };
 
 export const createTerminalRoutes = (
-  folders: TerminalFolders,
+  directories: TerminalDirectories,
   terminals: Terminals,
   hooks: (c: Context<ApiEnv>) => StreamHooks,
   terminalChat: TerminalChatService = createTerminalChatService(),
-  known: KnownFolder = async () => false,
+  known: KnownDirectory = async () => false,
 ) =>
   new Hono<ApiEnv>()
     .basePath('/terminals')
-    .get('/agents', (c) => c.json({ agents: folders.agents.installed() }))
+    .get('/agents', (c) => c.json({ agents: directories.agents.installed() }))
     .post(
       '/agents',
       jsonBody(StartAgentSchema, { message: "That isn't an agent to start." }),
       async (c) => {
-        const started = await folders.agents.start(terminals, c.req.valid('json'));
+        const started = await directories.agents.start(terminals, c.req.valid('json'));
 
         return 'error' in started ? c.json(started, 400) : c.json(started);
       },
@@ -170,7 +174,9 @@ export const createTerminalRoutes = (
 
       const id = c.req.param('id');
       const active = await terminals.foreground(id);
-      const cwd = active?.cwd ?? terminals.folder(id) ?? (await directory(folders, id, terminals));
+
+      const cwd =
+        active?.cwd ?? terminals.folder(id) ?? (await directory(directories, id, terminals));
 
       return terminalChatEvents(
         terminalChat,
@@ -223,11 +229,11 @@ export const createTerminalRoutes = (
     })
     .post('/:id/open', sized, async (c) => {
       const id = c.req.param('id');
-      const folder = await directory(folders, id, terminals);
+      const cwd = await directory(directories, id, terminals);
 
-      if (!folder) return c.json(unknownTerminal, 400);
+      if (!cwd) return c.json(unknownTerminal, 400);
 
-      return c.json({ ok: true, folder: terminals.open(id, folder, c.req.valid('json')) });
+      return c.json({ ok: true, folder: terminals.open(id, cwd, c.req.valid('json')) });
     });
 
 export type TerminalsApp = ReturnType<typeof createTerminalRoutes>;

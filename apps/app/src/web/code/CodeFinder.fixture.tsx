@@ -29,7 +29,7 @@ import { useVimNavigation } from '~/web/vim/useVimNavigation';
 import { HostedCodeFinder } from './HostedCodeFinder';
 
 const search = new URLSearchParams(location.search);
-const folder = search.get('folder') ?? '';
+const directory = search.get('folder') ?? '';
 const tabs = search.getAll('tab');
 
 setVimMode(true);
@@ -54,7 +54,7 @@ const App = () => (
     <ContextMenuProvider>
       {tabs.map((path) => (
         <div key={path} data-tab={path} style={{ flex: 1, minWidth: 0 }}>
-          <CodeFile folder={folder} path={path} editor />
+          <CodeFile directory={directory} path={path} editor />
         </div>
       ))}
       <HostedCodeFinder />

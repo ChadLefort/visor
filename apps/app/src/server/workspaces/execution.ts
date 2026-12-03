@@ -55,8 +55,8 @@ export const prepareWorkspaceExecution =
 
     if (!root) return;
 
-    const folder = await realpath(execution.cwd);
-    const cwd = relative(root, folder);
+    const directory = await realpath(execution.cwd);
+    const cwd = relative(root, directory);
 
     if (cwd === '..' || cwd.startsWith('../') || isAbsolute(cwd)) return;
 

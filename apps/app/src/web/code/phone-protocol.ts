@@ -120,7 +120,7 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
 
 export type PhoneMessage = z.infer<typeof PhoneMessageSchema>;
 
-const FolderSchema = z.string();
+const DirectorySchema = z.string();
 const TabInputSchema = z.object({ path: z.string().check(z.minLength(1)) });
 
 export const PhoneInputs = {
@@ -134,8 +134,8 @@ export const PhoneInputs = {
     replyTo: z.optional(z.object({ id: z.string(), text: z.string() })),
     ...DiffSideFields,
   }),
-  sent: z.object({ folder: FolderSchema, comment: CodeCommentSchema, to: ConversationSchema }),
-  dismiss: z.object({ folder: FolderSchema, id: z.string() }),
+  sent: z.object({ folder: DirectorySchema, comment: CodeCommentSchema, to: ConversationSchema }),
+  dismiss: z.object({ folder: DirectorySchema, id: z.string() }),
   refresh: z.unknown(),
   reveal: z.object({ line: z.int().check(z.gt(0)), id: z.optional(z.string()) }),
   openTab: TabInputSchema,

@@ -1,5 +1,5 @@
-export const projectFile = (folder: string, path: string) => {
-  const root = `${folder.replace(/\/+$/, '')}/`;
+export const projectFile = (directory: string, path: string) => {
+  const root = `${directory.replace(/\/+$/, '')}/`;
   const relative = path.startsWith(root) ? path.slice(root.length) : path.replace(/^\.\//, '');
 
   if (!relative || /^[/~]/.test(relative) || relative.split('/').includes('..')) return undefined;
@@ -10,9 +10,9 @@ export const projectFile = (folder: string, path: string) => {
 // `src/app.ts`, `app.ts:12`, `src/app.ts:4-6` or `app.ts:4:2`.
 export const REFERENCE = /^([\w@./+-]*(?:\.\w+|\/[\w.+-]+))(?::(\d+)(?:[-:]\d+)?)?$/;
 
-export const resolveReference = (folder: string, files: { path: string }[], text: string) => {
+export const resolveReference = (directory: string, files: { path: string }[], text: string) => {
   const match = REFERENCE.exec(text);
-  const path = match?.[1] && projectFile(folder, match[1]);
+  const path = match?.[1] && projectFile(directory, match[1]);
 
   if (!match || !path) return undefined;
 

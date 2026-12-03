@@ -14,7 +14,7 @@ import type { ChatOrigin, Ticket } from '@visor/shared/types';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { HandOffs } from '~/server/chats/hand-offs';
 import { linkedContext, normalizedLinks } from '~/server/chats/links';
-import { withFolderFileContext } from '~/server/code/message-context';
+import { withDirectoryFileContext } from '~/server/code/message-context';
 import type { ContextFileReader } from '~/server/code/message-context';
 import type { PlanningActions } from '~/server/planning/actions';
 import { isRepository, PROJECT_ERROR } from '~/server/repositories/repositories';
@@ -33,7 +33,7 @@ import { firstLine } from './text';
 const logger = getLogger(['visor', 'chats', 'start']);
 
 export const NEW_CHAT_ERROR =
-  'Start a chat with a message or an image, an optional repository, and folder or worktree mode. A worktree needs a repository.';
+  'Start a chat with a message or an image, an optional repository, and directory or worktree mode. A worktree needs a repository.';
 
 export const parseNewChat = (input: unknown) => parseRequest(NewChatSchema, input, NEW_CHAT_ERROR);
 
@@ -63,7 +63,7 @@ type ChatActionOptions = {
    * The real path of a folder the owner chose that isn't a repository, or why it can't be a chat's.
    * Only the owner's own starter has it, so nothing an agent or a link controls sets a folder.
    */
-  ownerFolder?: (path: string) => Promise<string>;
+  ownerDirectory?: (path: string) => Promise<string>;
   literal?: true;
 };
 
@@ -89,39 +89,39 @@ const planningLink = (
 
 type Place = { sourceRepo?: string; workspace?: string; branch?: string; plainFolder?: true };
 
-const refuseFolder = () => new WorkflowControlError('invalid-request', PROJECT_ERROR);
+const refuseDirectory = () => new WorkflowControlError('invalid-request', PROJECT_ERROR);
 
-const existingWorktree = async (folder: string, path: string) => {
-  const worktree = (await listWorktrees(folder)).find((item) => item.path === path);
+const existingWorktree = async (directory: string, path: string) => {
+  const worktree = (await listWorktrees(directory)).find((item) => item.path === path);
 
   if (!worktree) {
     throw new WorkflowControlError('invalid-request', "Choose one of the project's worktrees.");
   }
 
-  return { sourceRepo: folder, workspace: worktree.path, branch: worktree.branch };
+  return { sourceRepo: directory, workspace: worktree.path, branch: worktree.branch };
 };
 
 const placeOf = async (
   options: ChatActionOptions,
-  { folder, mode, worktree }: Pick<NewChatInput, 'folder' | 'mode' | 'worktree'>,
+  { folder: directory, mode, worktree }: Pick<NewChatInput, 'folder' | 'mode' | 'worktree'>,
 ): Promise<Place> => {
-  if (!folder) return {};
+  if (!directory) return {};
 
-  const repository = (await options.projects()).includes(folder);
+  const repository = (await options.projects()).includes(directory);
 
   if (worktree !== undefined) {
-    if (!repository) throw refuseFolder();
+    if (!repository) throw refuseDirectory();
 
-    return existingWorktree(folder, worktree);
+    return existingWorktree(directory, worktree);
   }
 
-  if (repository || (mode === 'folder' && (await options.worktrees?.())?.includes(folder))) {
-    return { sourceRepo: folder };
+  if (repository || (mode === 'folder' && (await options.worktrees?.())?.includes(directory))) {
+    return { sourceRepo: directory };
   }
 
-  if (mode !== 'folder' || !options.ownerFolder) throw refuseFolder();
+  if (mode !== 'folder' || !options.ownerDirectory) throw refuseDirectory();
 
-  const chosen = await options.ownerFolder(folder);
+  const chosen = await options.ownerDirectory(directory);
 
   return {
     sourceRepo: chosen,
@@ -152,7 +152,7 @@ const firstMessage = async (
   const text = expandSkillCommand(content, settings.skillsRoot);
 
   return {
-    text: await withFolderFileContext(options.readFile, input.folder, text, input.fileMentions),
+    text: await withDirectoryFileContext(options.readFile, input.folder, text, input.fileMentions),
     note: (handOffs: HandOff[] = []) =>
       agentMentionNote(
         text,

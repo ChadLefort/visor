@@ -304,7 +304,7 @@ test("reads a tall pane's whole screen, though its styled rows run past a card's
   expect(screen.vt).toContain(row(100));
 });
 
-test('formats home folder panes with tilde for shells and running programs', async () => {
+test('formats home directory panes with tilde for shells and running programs', async () => {
   const blockId = 'block:00000000-0000-4000-8000-000000000002';
   const tabId = 'block:00000000-0000-4000-8000-000000000005';
 

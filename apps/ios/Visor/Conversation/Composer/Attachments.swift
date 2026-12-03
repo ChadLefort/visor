@@ -4,11 +4,11 @@ import SwiftUI
 import VisorKit
 
 struct AttachmentSheet: View {
-  enum Choice { case camera, photos, file, link, folder }
+  enum Choice { case camera, photos, file, link, directory }
 
   var choices: Set<Choice> = [.camera, .photos, .file, .link]
   var videos = false
-  var folder: String?
+  var directory: String?
   let choose: (Choice) -> Void
 
   var body: some View {
@@ -40,9 +40,9 @@ struct AttachmentSheet: View {
           }
         }
 
-        if choices.contains(.folder) {
+        if choices.contains(.directory) {
           Section {
-            option("Folder", detail: folder ?? "No folder", systemImage: "folder") { choose(.folder) }
+            option("Directory", detail: directory ?? "No directory", systemImage: "folder") { choose(.directory) }
           }
         }
       }
@@ -288,11 +288,11 @@ struct PickedMovie: Transferable {
   // The picker's copy goes once it's handed over, so keep one, in its own folder under its own name and
   // container, mp4 or mov.
   static func keep(_ file: URL) throws -> PickedMovie {
-    let folder = FileManager.default.temporaryDirectory.appending(path: "picked-\(UUID().uuidString)")
+    let directory = FileManager.default.temporaryDirectory.appending(path: "picked-\(UUID().uuidString)")
 
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
-    let copy = folder.appending(path: file.lastPathComponent)
+    let copy = directory.appending(path: file.lastPathComponent)
 
     try FileManager.default.copyItem(at: file, to: copy)
 
@@ -377,12 +377,13 @@ enum Uploads {
 extension View {
   func attachmentPickers(
     _ attaching: Binding<Bool>, images: Binding<[ImageAttachment]>, files: Binding<[UploadedFile]>,
-    client: VisorClient?, link: @escaping () -> Void, folder: (name: String?, pick: () -> Void)? = nil,
+    client: VisorClient?, link: @escaping () -> Void, directory: (name: String?, pick: () -> Void)? = nil,
     added: @escaping () -> Void = {}
   ) -> some View {
     modifier(
       AttachmentPickers(
-        attaching: attaching, images: images, files: files, client: client, link: link, folder: folder, added: added))
+        attaching: attaching, images: images, files: files, client: client, link: link, directory: directory,
+        added: added))
   }
 }
 
@@ -393,7 +394,7 @@ private struct AttachmentPickers: ViewModifier {
   @Binding var files: [UploadedFile]
   let client: VisorClient?
   let link: () -> Void
-  let folder: (name: String?, pick: () -> Void)?
+  let directory: (name: String?, pick: () -> Void)?
   let added: () -> Void
   @State private var chosen: AttachmentSheet.Choice?
   @State private var picked: [PhotosPickerItem] = []
@@ -406,8 +407,8 @@ private struct AttachmentPickers: ViewModifier {
       // The picker opens once this sheet has gone, since one sheet can't open over another.
       .sheet(isPresented: $attaching, onDismiss: openChosen) {
         AttachmentSheet(
-          choices: folder == nil ? [.camera, .photos, .file, .link] : [.camera, .photos, .file, .link, .folder],
-          folder: folder?.name
+          choices: directory == nil ? [.camera, .photos, .file, .link] : [.camera, .photos, .file, .link, .directory],
+          directory: directory?.name
         ) { choice in
           chosen = choice
           attaching = false
@@ -468,7 +469,7 @@ private struct AttachmentPickers: ViewModifier {
     case .photos: choosingPhotos = true
     case .file: choosingFiles = true
     case .link: link()
-    case .folder: folder?.pick()
+    case .directory: directory?.pick()
     case nil: break
     }
 

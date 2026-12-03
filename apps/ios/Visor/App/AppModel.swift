@@ -679,7 +679,7 @@ struct NotLinked: LocalizedError {
 }
 
 struct NewChatRequest: Equatable {
-  var folder: Project?
+  var directory: Project?
   var instance: LinkMember?
 }
 

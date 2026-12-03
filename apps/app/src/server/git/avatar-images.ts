@@ -15,9 +15,9 @@ const EXTENSIONS: Record<string, string> = {
 
 const MAX_HELD = 1000;
 
-const cachedImage = async (folder: string, key: string) => {
+const cachedImage = async (directory: string, key: string) => {
   for (const [type, extension] of Object.entries(EXTENSIONS)) {
-    const saved = Bun.file(join(folder, `${key}.${extension}`));
+    const saved = Bun.file(join(directory, `${key}.${extension}`));
 
     if (await saved.exists()) {
       return { image: { bytes: await saved.arrayBuffer(), type }, savedAt: saved.lastModified };
@@ -27,12 +27,12 @@ const cachedImage = async (folder: string, key: string) => {
   return undefined;
 };
 
-const saveImage = async (folder: string, key: string, { bytes, type }: RemoteImage) => {
+const saveImage = async (directory: string, key: string, { bytes, type }: RemoteImage) => {
   const extension = EXTENSIONS[type];
-  const path = join(folder, `${key}.${extension}`);
+  const path = join(directory, `${key}.${extension}`);
   const partial = `${path}.${crypto.randomUUID()}.part`;
 
-  await mkdir(folder, { recursive: true, mode: 0o700 });
+  await mkdir(directory, { recursive: true, mode: 0o700 });
   await Bun.write(partial, bytes);
   await rename(partial, path);
 
@@ -40,7 +40,7 @@ const saveImage = async (folder: string, key: string, { bytes, type }: RemoteIma
   await Promise.all(
     Object.values(EXTENSIONS)
       .filter((other) => other !== extension)
-      .map((other) => rm(join(folder, `${key}.${other}`), { force: true })),
+      .map((other) => rm(join(directory, `${key}.${other}`), { force: true })),
   );
 };
 
@@ -49,12 +49,15 @@ export type AvatarImageDependencies = {
   loadImage?: (url: string, signal: AbortSignal) => Promise<RemoteImage | undefined>;
 };
 
-export const createAvatarImages = ({ folder, loadImage = fetchImage }: AvatarImageDependencies) => {
+export const createAvatarImages = ({
+  folder: directory,
+  loadImage = fetchImage,
+}: AvatarImageDependencies) => {
   const loading = new Map<string, Promise<RemoteImage | undefined>>();
   const held = new Map<string, number>();
 
   const load = async (key: string) => {
-    const saved = await cachedImage(folder, key);
+    const saved = await cachedImage(directory, key);
 
     if (saved && Date.now() - saved.savedAt < REFRESH_MS) return saved.image;
 
@@ -63,7 +66,7 @@ export const createAvatarImages = ({ folder, loadImage = fetchImage }: AvatarIma
     const fetched = await loadImage(sourceOf(key), AbortSignal.timeout(10_000));
 
     if (fetched && EXTENSIONS[fetched.type]) {
-      await saveImage(folder, key, fetched);
+      await saveImage(directory, key, fetched);
       held.delete(key);
 
       return fetched;

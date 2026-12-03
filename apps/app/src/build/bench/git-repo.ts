@@ -57,7 +57,7 @@ const timeAll = async (path: string, label: string) => {
 
 const [path] = process.argv.slice(2);
 
-if (!path) throw new Error('Name an empty folder to build the repository in.');
+if (!path) throw new Error('Name an empty directory to build the repository in.');
 
 await mkdir(path, { recursive: true });
 

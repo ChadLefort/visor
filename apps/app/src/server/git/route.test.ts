@@ -84,11 +84,11 @@ const signedIn = async (loadImage?: (url: string) => Promise<RemoteImage | undef
   };
 };
 
-it("reads and changes a Code folder's checkout through the Git routes", async () => {
+it("reads and changes a Code directory's checkout through the Git routes", async () => {
   const { path, request } = await signedIn();
-  const folder = `folder=${encodeURIComponent(path)}`;
+  const directory = `folder=${encodeURIComponent(path)}`;
 
-  const status = await (await request(`${GIT_ROUTES.status.path}?${folder}`)).json();
+  const status = await (await request(`${GIT_ROUTES.status.path}?${directory}`)).json();
 
   expect(status).toMatchObject({
     branch: 'feature',
@@ -96,7 +96,7 @@ it("reads and changes a Code folder's checkout through the Git routes", async ()
   });
 
   const graph = await (
-    await request(`${GIT_ROUTES.graph.path}?${folder}&scope=all&focus=main&focus=feature`)
+    await request(`${GIT_ROUTES.graph.path}?${directory}&scope=all&focus=main&focus=feature`)
   ).json();
 
   expect(graph.rows.map((row: { subject: string }) => row.subject)).toEqual([
@@ -104,7 +104,7 @@ it("reads and changes a Code folder's checkout through the Git routes", async ()
     'First',
   ]);
 
-  const staged = await request(`${GIT_ROUTES.action.path}?${folder}`, {
+  const staged = await request(`${GIT_ROUTES.action.path}?${directory}`, {
     method: GIT_ROUTES.action.method,
     body: { action: { kind: 'stage', selection: { paths: ['change.txt'] } } },
   });
@@ -113,7 +113,7 @@ it("reads and changes a Code folder's checkout through the Git routes", async ()
   expect(gitAt(path, 'diff', '--cached', '--name-only')).toBe('change.txt');
 });
 
-it('refuses a request that names no checkout, or a folder Code does not list', async () => {
+it('refuses a request that names no checkout, or a directory Code does not list', async () => {
   const { path, request } = await signedIn();
 
   expect((await request(GIT_ROUTES.status.path)).status).toBe(400);
@@ -122,7 +122,7 @@ it('refuses a request that names no checkout, or a folder Code does not list', a
   ).toBe(400);
 });
 
-it('asks Visor in a new chat for a Code folder, which works in that folder', async () => {
+it('asks Visor in a new chat for a Code directory, which works in that directory', async () => {
   const { path, request } = await signedIn();
 
   const asked = await request(`${GIT_ROUTES.ask.path}?folder=${encodeURIComponent(path)}`, {
@@ -196,7 +196,7 @@ it("carries each author's picture on the graph, the commit and the author list, 
     return { bytes: PNG.buffer, type: 'image/png' };
   });
 
-  const folder = `folder=${encodeURIComponent(path)}`;
+  const directory = `folder=${encodeURIComponent(path)}`;
 
   gitAt(
     path,
@@ -215,19 +215,19 @@ it("carries each author's picture on the graph, the commit and the author list, 
   };
 
   const owner = { name: 'Owner', email: 'owner@example.com', avatar: null };
-  const graph = await (await request(`${GIT_ROUTES.graph.path}?${folder}`)).json();
+  const graph = await (await request(`${GIT_ROUTES.graph.path}?${directory}`)).json();
 
   expect(graph.rows[0].author).toMatchObject(doug);
   expect(graph.rows.at(-1).author).toMatchObject(owner);
   expect(graph.rows[0].author.tone).not.toBeUndefined();
 
   const commit = await (
-    await request(`${GIT_ROUTES.commit.path}?${folder}&id=${graph.rows[0].id}`)
+    await request(`${GIT_ROUTES.commit.path}?${directory}&id=${graph.rows[0].id}`)
   ).json();
 
   expect(commit.author).toMatchObject(doug);
 
-  const authors = await (await request(`${GIT_ROUTES.authors.path}?${folder}`)).json();
+  const authors = await (await request(`${GIT_ROUTES.authors.path}?${directory}`)).json();
 
   expect(authors.authors).toMatchObject([doug, owner]);
 
@@ -263,8 +263,8 @@ it('answers 404 without asking GitHub for a key that is no picture, and for one 
 
 it('generates a commit message for staged changes and refuses empty staging or partial model refs', async () => {
   const { path, request } = await signedIn();
-  const folder = `folder=${encodeURIComponent(path)}`;
-  const url = `${GIT_ROUTES.commitMessage.path}?${folder}`;
+  const directory = `folder=${encodeURIComponent(path)}`;
+  const url = `${GIT_ROUTES.commitMessage.path}?${directory}`;
 
   const empty = await request(url, { method: GIT_ROUTES.commitMessage.method, body: {} });
 

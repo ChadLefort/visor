@@ -11,16 +11,16 @@ export type CodeStatus = z.infer<typeof CodeStatusSchema>;
  * A folder the Code view can browse: an item's worktree or folder, a project or a repository.
  * `terminal` is the shell that opens there: the item's own for a worktree.
  */
-export const CodeFolderSchema = z.object({
+export const CodeDirectorySchema = z.object({
   path: z.string(),
   name: z.string(),
   detail: z.string(),
   terminal: z.string(),
 });
 
-export type CodeFolder = z.infer<typeof CodeFolderSchema>;
+export type CodeDirectory = z.infer<typeof CodeDirectorySchema>;
 
-export const CodeFoldersSchema = z.array(CodeFolderSchema);
+export const CodeDirectoriesSchema = z.array(CodeDirectorySchema);
 
 export const CodeEditorConfigSchema = z.object({
   indentStyle: z.optional(z.enum(['tab', 'space'])),

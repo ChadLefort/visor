@@ -5,31 +5,31 @@ import { join } from 'node:path';
 
 import { loadPackageProviders } from './package-providers';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
 const piPackage = async (root: string, name: string, source: string) => {
-  const folder = join(root, name);
+  const directory = join(root, name);
 
-  await mkdir(folder, { recursive: true });
+  await mkdir(directory, { recursive: true });
   await writeFile(
-    join(folder, 'package.json'),
+    join(directory, 'package.json'),
     JSON.stringify({ name, type: 'module', pi: { extensions: ['./index.ts'] } }),
   );
-  await writeFile(join(folder, 'index.ts'), source);
+  await writeFile(join(directory, 'index.ts'), source);
 
-  return folder;
+  return directory;
 };
 
 it('loads only the Pi packages that register a provider, and hands over what they register', async () => {
   const agentDir = await mkdtemp(join(tmpdir(), 'pi-agent-'));
 
-  folders.push(agentDir);
+  directories.push(agentDir);
 
   const provider = await piPackage(
     agentDir,
@@ -60,7 +60,7 @@ it('loads only the Pi packages that register a provider, and hands over what the
 it('offers nothing when Pi has no packages', async () => {
   const agentDir = await mkdtemp(join(tmpdir(), 'pi-agent-'));
 
-  folders.push(agentDir);
+  directories.push(agentDir);
 
   expect(await loadPackageProviders(agentDir)).toEqual([]);
 });
@@ -68,7 +68,7 @@ it('offers nothing when Pi has no packages', async () => {
 it('leaves out a package provider Visor ships its own copy of', async () => {
   const agentDir = await mkdtemp(join(tmpdir(), 'pi-agent-'));
 
-  folders.push(agentDir);
+  directories.push(agentDir);
 
   const claudeCode = await piPackage(
     agentDir,
@@ -86,7 +86,7 @@ it('leaves out a package provider Visor ships its own copy of', async () => {
 it('loads the provider a package adds once Pi lists it, without a restart', async () => {
   const agentDir = await mkdtemp(join(tmpdir(), 'pi-agent-'));
 
-  folders.push(agentDir);
+  directories.push(agentDir);
 
   expect(await loadPackageProviders(agentDir)).toEqual([]);
 

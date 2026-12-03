@@ -42,7 +42,7 @@ import { createFlowActions } from '~/server/chats/flow';
 import { createLinkedChatServices } from '~/server/chats/linked-runtime';
 import { createProfileProjects, createProjectActionsView } from '~/server/chats/project-runtime';
 import { checkProjectSettings } from '~/server/chats/project-settings';
-import { readNamedProjects, readProjectFolders } from '~/server/chats/projects';
+import { readNamedProjects, readProjectDirectories } from '~/server/chats/projects';
 import { createChatPruner } from '~/server/chats/prune';
 import { createPullTicketLinker } from '~/server/chats/pull-ticket';
 import { createChatTurnReader } from '~/server/chats/read-turn';
@@ -68,13 +68,13 @@ import { profilePaths, sharedProfilePaths } from '~/server/database/profile-path
 import { createDeviceScreens } from '~/server/devices/screens';
 import type { DeviceScreens } from '~/server/devices/screens';
 import { createDevices } from '~/server/devices/service';
+import { checkOwnerDirectory } from '~/server/directories/owner-directories';
 import { createDiscordReplies } from '~/server/discord/replies';
 import { openDiscord } from '~/server/discord/runtime';
 import type { DiscordService } from '~/server/discord/service';
 import { errorReporter } from '~/server/error-reports/reporter';
 import { createRunStats } from '~/server/error-reports/run-stats';
 import { createErrorReports } from '~/server/error-reports/runtime';
-import { checkOwnerFolder } from '~/server/folders/owner-folders';
 import { readFrameChat } from '~/server/frame/chat';
 import { openFrame } from '~/server/frame/runtime';
 import { createMemoryAvatarRows } from '~/server/git/avatar-rows';
@@ -359,9 +359,9 @@ const createStartedChats = (
     moveWaitMs: options.moveWaitMs,
     execMinuteMs: options.execMinuteMs,
     ...(options.owner ? { owner: options.owner } : {}),
-    folderRules: ownerFolderRules(options),
+    directoryRules: ownerDirectoryRules(options),
     clone: options.cloneRepository ?? cloneRepository,
-    temp: options.transferFolder ?? tmpdir(),
+    temp: options.transferDirectory ?? tmpdir(),
   });
 
   const linked = createLinkedChatServices(
@@ -635,7 +635,7 @@ const prepareServices = async (
         ...agent,
         workspaces: late.workspaces,
         engine: late.engine,
-        projectFolders: readProjectFolders(late),
+        projectDirectories: readProjectDirectories(late),
         connectedTabs: late.connectedTabs,
         deviceScreens: late.deviceScreens,
         home: { client: local.homeClient },
@@ -1031,7 +1031,7 @@ const createInstanceServices = (
   return { link, push, instanceStatus, sharing: shared, pairing, dismissals };
 };
 
-const ownerFolderRules = (options: ApplicationOptions) => () => ({
+const ownerDirectoryRules = (options: ApplicationOptions) => () => ({
   home: options.home ?? homeDirectory(),
   profile: profilePaths(options.config.database).root,
   within: options.confineTo,
@@ -1106,7 +1106,7 @@ const createDeveloperServices = (
     terminals,
     agents: createAgentLauncher({
       projects: async () => (await projects.readProjects()).map(({ path }) => path),
-      folderOf: terminals.folder,
+      directoryOf: terminals.folder,
     }),
     rex: createRexBridge(rexSocket(process.env, homeDirectory())),
     terminalChat: createTerminalChatService({
@@ -1146,7 +1146,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
       removeChat: async (key) => {
         await core.removeChat(key);
       },
-      folderRules: ownerFolderRules(options),
+      directoryRules: ownerDirectoryRules(options),
     }),
   );
 
@@ -1273,7 +1273,7 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
   const settings = createSettingsFeature(
     { ...core, sharing: parts.sharing.available },
     code.forget,
-    checkProjectSettings(readProjectFolders(core.late)),
+    checkProjectSettings(readProjectDirectories(core.late)),
   );
 
   return {
@@ -1354,7 +1354,7 @@ const todoChatStarter = (
 ) => {
   const start = createChatStarter({
     ...chatOptions,
-    ownerFolder: undefined,
+    ownerDirectory: undefined,
     linkAdmittedChat: () => link,
     ...(literal ? { literal: true as const } : {}),
   });
@@ -1399,17 +1399,17 @@ const todoRecords = (core: ApplicationCore) =>
 const ownerChatOptions = (
   core: ApplicationCore,
   parts: ApplicationParts,
-  folderRules: ReturnType<typeof ownerFolderRules>,
+  directoryRules: ReturnType<typeof ownerDirectoryRules>,
 ) => {
   const { readSettings, options } = core;
-  const projectFolders = readProjectFolders(core.late);
+  const projectDirectories = readProjectDirectories(core.late);
 
   return {
-    ownerFolder: (path: string) => checkOwnerFolder(path, folderRules()),
+    ownerDirectory: (path: string) => checkOwnerDirectory(path, directoryRules()),
     engine: core.late.engine,
     settings: readSettings,
     profileAgents: profilePaths(options.config.database).agents,
-    projects: projectFolders,
+    projects: projectDirectories,
     owner: options.owner,
     readFile: core.tools.codeFinders.read,
     handOffs: core.handOffs,
@@ -1419,7 +1419,7 @@ const ownerChatOptions = (
       ...(await readBoardItems(core.harness, core.root)).flatMap((item) =>
         item.workspace ? [item.workspace] : [],
       ),
-      ...(await projectWorktrees(await projectFolders())),
+      ...(await projectWorktrees(await projectDirectories())),
     ],
     linkPullTicket: createPullTicketLinker({
       engine: core.late.engine,
@@ -1439,8 +1439,8 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
   const { readSettings, options } = core;
   const { browser, projects, lifecycle } = parts;
   const localTasks = localTaskActions(core);
-  const folderRules = ownerFolderRules(options);
-  const chatOptions = ownerChatOptions(core, parts, folderRules);
+  const directoryRules = ownerDirectoryRules(options);
+  const chatOptions = ownerChatOptions(core, parts, directoryRules);
 
   return {
     agentMcp: core.agentMcp,
@@ -1494,7 +1494,7 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
     },
     planning: { ...core.planningActions, readPlanning: core.planning.read },
     projects,
-    folders: { rules: folderRules },
+    folders: { rules: directoryRules },
     chats: {
       remove: core.removeChat,
       removableRuns: createRemovableRuns(core.late),
@@ -1518,13 +1518,16 @@ const checkProjects = async (parts: ReturnType<typeof createApplicationParts>) =
   await parts.projects.checkStoredProjects().then(
     (refused) => {
       if (refused) {
-        logger.warning('{refused} stored projects or worktree folders are refused and unused.', {
-          refused,
-        });
+        logger.warning(
+          '{refused} stored projects or worktree directories are refused and unused.',
+          {
+            refused,
+          },
+        );
       }
     },
     (error: unknown) => {
-      logger.warning("Stored projects couldn't be checked against the folder rules: {error}", {
+      logger.warning("Stored projects couldn't be checked against the directory rules: {error}", {
         error,
       });
     },
@@ -1590,7 +1593,7 @@ export const openApplication = async (options: ApplicationOptions) => {
       secrets: core.secrets,
       lan: () => options.frameLan?.(),
       authorities: () => parts.sharing.frameAuthorities(),
-      appFolder: profile.frameApp,
+      appDirectory: profile.frameApp,
     });
 
     const needs = openNeeds(opened, core.integrations.ghInstalled);

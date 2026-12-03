@@ -24,7 +24,7 @@ public enum ProjectGroups {
   ) -> (groups: [Group<Chat>], general: [Chat]) {
     let known = Set(projects.map(\.path))
     var seen = Set<String>()
-    let folders = (chats.compactMap(repository) + elsewhere)
+    let directories = (chats.compactMap(repository) + elsewhere)
       .filter { !known.contains($0) && seen.insert($0).inserted }
       .map(Project.init(path:))
     let order = { (project: Project) in pinned.firstIndex(of: project.path) ?? pinned.count }
@@ -32,7 +32,7 @@ public enum ProjectGroups {
       \.element)
 
     return (
-      (led + folders).map { project in
+      (led + directories).map { project in
         Group(
           project: project, known: known.contains(project.path),
           chats: chats.filter { repository($0) == project.path })

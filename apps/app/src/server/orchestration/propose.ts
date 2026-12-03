@@ -148,7 +148,7 @@ export const proposeSplit = async (
     lines,
     {
       settings: await dependencies.readSettings(),
-      projects: await dependencies.projectFolders(),
+      projects: await dependencies.projectDirectories(),
       checkModel: dependencies.checkModel,
       peers: dependencies.peers,
       repository: item.sourceRepo,

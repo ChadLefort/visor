@@ -840,8 +840,8 @@ const cronAgent =
 
 type ToolApp = Awaited<ReturnType<typeof openFixtureApplication>>;
 
-const chatIn = (app: ToolApp) => async (content: string, folder?: string) => {
-  const { key } = await app.chats.createChat({ content, mode: 'folder', folder }, OWNER);
+const chatIn = (app: ToolApp) => async (content: string, directory?: string) => {
+  const { key } = await app.chats.createChat({ content, mode: 'folder', folder: directory }, OWNER);
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
 
   await (id && (await app.harness.conversation(id, BACKGROUND_CONTEXT)))?.waitForIdle(

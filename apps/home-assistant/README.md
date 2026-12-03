@@ -21,9 +21,9 @@ bun run home-assistant:copy -- /path/to/config
 bun run home-assistant:copy -- user@host:/path/to/config
 ```
 
-Local paths copy directly. For `host:path`, the script verifies `configuration.yaml` over SSH, removes old files in `custom_components/visor` while preserving `__pycache__`, and streams the new folder as a `tar` archive over `ssh`. Only `custom_components/visor` changes.
+Local paths copy directly. For `host:path`, the script verifies `configuration.yaml` over SSH, removes old files in `custom_components/visor` while preserving `__pycache__`, and streams the new directory as a `tar` archive over `ssh`. Only `custom_components/visor` changes.
 
-Restart Home Assistant after copying. On first install, add the integration under Settings, Devices & services and paste the setup code. Without a checkout, copy `custom_components/visor` into Home Assistant's `custom_components` folder manually.
+Restart Home Assistant after copying. On first install, add the integration under Settings, Devices & services and paste the setup code. Without a checkout, copy `custom_components/visor` into Home Assistant's `custom_components` directory manually.
 
 ### Checks
 

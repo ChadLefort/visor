@@ -96,8 +96,8 @@ const setSecret = (name: ReleaseSecret, value: string) => {
 };
 
 const p12Identity = async (p12: string, password: string) => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-p12-'));
-  const keychain = join(folder, 'check.keychain-db');
+  const directory = await mkdtemp(join(tmpdir(), 'visor-p12-'));
+  const keychain = join(directory, 'check.keychain-db');
   const keychainPassword = crypto.randomUUID();
 
   try {
@@ -120,7 +120,7 @@ const p12Identity = async (p12: string, password: string) => {
     );
   } finally {
     Bun.spawnSync(['/usr/bin/security', 'delete-keychain', keychain]);
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 };
 

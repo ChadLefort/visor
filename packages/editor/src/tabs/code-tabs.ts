@@ -2,12 +2,15 @@ import { latest } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
 
 import { workspace } from '../workspace/store';
-import type { FolderTabs } from '../workspace/store';
+import type { DirectoryTabs } from '../workspace/store';
 import { isViewTab } from './view-tabs';
 
-const NONE: FolderTabs = { paths: [] };
+const NONE: DirectoryTabs = { paths: [] };
 
-export const withTab = ({ paths, active, previous }: FolderTabs, path: string): FolderTabs => {
+export const withTab = (
+  { paths, active, previous }: DirectoryTabs,
+  path: string,
+): DirectoryTabs => {
   const before = active && active !== path ? active : previous;
 
   return {
@@ -17,7 +20,10 @@ export const withTab = ({ paths, active, previous }: FolderTabs, path: string): 
   };
 };
 
-export const withoutTab = ({ paths, active, previous }: FolderTabs, path: string): FolderTabs => {
+export const withoutTab = (
+  { paths, active, previous }: DirectoryTabs,
+  path: string,
+): DirectoryTabs => {
   const at = paths.indexOf(path);
   const left = paths.filter((item) => item !== path);
 
@@ -29,7 +35,7 @@ export const withoutTab = ({ paths, active, previous }: FolderTabs, path: string
   };
 };
 
-export const otherTab = ({ paths, previous }: FolderTabs, path: string | undefined) => {
+export const otherTab = ({ paths, previous }: DirectoryTabs, path: string | undefined) => {
   if (previous && previous !== path && paths.includes(previous)) return previous;
 
   const at = path ? paths.indexOf(path) : -1;
@@ -37,7 +43,7 @@ export const otherTab = ({ paths, previous }: FolderTabs, path: string | undefin
   return paths[at + 1] ?? paths[at - 1];
 };
 
-export const withTabMoved = (tabs: FolderTabs, path: string, by: number): FolderTabs => {
+export const withTabMoved = (tabs: DirectoryTabs, path: string, by: number): DirectoryTabs => {
   const at = tabs.paths.indexOf(path);
   const to = at + by;
 
@@ -51,9 +57,9 @@ export const withTabMoved = (tabs: FolderTabs, path: string, by: number): Folder
 };
 
 export const withTabsMoved = (
-  { paths, active, previous, ...rest }: FolderTabs,
+  { paths, active, previous, ...rest }: DirectoryTabs,
   moved: (path: string) => string,
-): FolderTabs => ({
+): DirectoryTabs => ({
   ...rest,
   paths: paths.map(moved),
   ...(active ? { active: moved(active) } : {}),
@@ -66,54 +72,54 @@ export const tabLabels = (paths: string[]) => {
   return new Map(
     paths.map((path) => {
       const shared = paths.some((other) => other !== path && name(other) === name(path));
-      const folder = path.split('/').at(-2);
+      const directory = path.split('/').at(-2);
 
-      return [path, { name: name(path), folder: shared ? folder : undefined }] as const;
+      return [path, { name: name(path), folder: shared ? directory : undefined }] as const;
     }),
   );
 };
 
-export const folderTabs = (folder: string) => workspace.getState().tabs[folder] ?? NONE;
+export const directoryTabs = (directory: string) => workspace.getState().tabs[directory] ?? NONE;
 
 // Read again first, so a change here can't drop one another window just made.
-const currentTabs = (folder: string) => latest(workspace).tabs[folder] ?? NONE;
+const currentTabs = (directory: string) => latest(workspace).tabs[directory] ?? NONE;
 
-const change = (folder: string, next: FolderTabs) =>
-  workspace.setState(({ tabs }) => ({ tabs: { ...tabs, [folder]: next } }));
+const change = (directory: string, next: DirectoryTabs) =>
+  workspace.setState(({ tabs }) => ({ tabs: { ...tabs, [directory]: next } }));
 
-export const useFolderTabs = (folder: string | undefined) =>
-  useStore(workspace, ({ tabs }) => (folder ? (tabs[folder] ?? NONE) : NONE));
+export const useDirectoryTabs = (directory: string | undefined) =>
+  useStore(workspace, ({ tabs }) => (directory ? (tabs[directory] ?? NONE) : NONE));
 
-export const openTab = (folder: string, path: string) => {
-  const current = currentTabs(folder);
+export const openTab = (directory: string, path: string) => {
+  const current = currentTabs(directory);
 
   if (current.active !== path || !current.paths.includes(path)) {
-    change(folder, withTab(current, path));
+    change(directory, withTab(current, path));
   }
 };
 
-export const moveTab = (folder: string, path: string, by: number) =>
-  change(folder, withTabMoved(currentTabs(folder), path, by));
+export const moveTab = (directory: string, path: string, by: number) =>
+  change(directory, withTabMoved(currentTabs(directory), path, by));
 
-export const moveTabFiles = (folder: string, moved: (path: string) => string) =>
-  change(folder, withTabsMoved(currentTabs(folder), moved));
+export const moveTabFiles = (directory: string, moved: (path: string) => string) =>
+  change(directory, withTabsMoved(currentTabs(directory), moved));
 
-export const closeTab = (folder: string, path: string) => {
-  const next = withoutTab(currentTabs(folder), path);
+export const closeTab = (directory: string, path: string) => {
+  const next = withoutTab(currentTabs(directory), path);
 
-  change(folder, next);
+  change(directory, next);
 
   return next.active;
 };
 
 export const missingTabs = (
-  folder: string,
+  directory: string,
   files: { path: string }[],
   isDirty: (path: string) => boolean,
 ) => {
   const exists = new Set(files.map(({ path }) => path));
 
-  return folderTabs(folder).paths.filter(
+  return directoryTabs(directory).paths.filter(
     (path) => !isViewTab(path) && !exists.has(path) && !isDirty(path),
   );
 };

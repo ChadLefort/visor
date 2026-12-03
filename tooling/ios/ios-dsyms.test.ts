@@ -5,30 +5,30 @@ import { join } from 'node:path';
 
 import { uploadDsyms } from './ios-dsyms';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
 const fakeCli = async (signedIn: boolean) => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-sentry-'));
+  const directory = await mkdtemp(join(tmpdir(), 'visor-sentry-'));
 
-  folders.push(folder);
+  directories.push(directory);
 
-  const log = join(folder, 'calls.log');
+  const log = join(directory, 'calls.log');
 
   await writeFile(
-    join(folder, 'sentry'),
+    join(directory, 'sentry'),
     `#!/bin/sh\necho "$SENTRY_ORG/$SENTRY_PROJECT $*" >> '${log}'\n[ "$1 $2" = "auth status" ] && exit ${signedIn ? 0 : 1}\nexit 0\n`,
   );
-  await chmod(join(folder, 'sentry'), 0o755);
+  await chmod(join(directory, 'sentry'), 0o755);
 
   return {
-    env: { PATH: folder },
-    folder,
+    env: { PATH: directory },
+    folder: directory,
     calls: async () =>
       (
         await Bun.file(log)
@@ -53,7 +53,7 @@ test('a signed-in CLI gets the dSYMs for the iOS project', async () => {
   expect(lines).toHaveLength(1);
 });
 
-test('without the CLI, signed in to it, or the folder, one line says so and nothing fails', async () => {
+test('without the CLI, signed in to it, or the directory, one line says so and nothing fails', async () => {
   const lines: string[] = [];
   const say = (line: string) => void lines.push(line);
   const cli = await fakeCli(false);

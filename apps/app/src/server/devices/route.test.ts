@@ -33,7 +33,7 @@ const simctl = (state: string) =>
   });
 
 const opened: Devices[] = [];
-const folders: string[] = [];
+const directories: string[] = [];
 const cleanups: (() => Promise<void>)[] = [];
 
 const ANDROID_TOOLS: Record<string, string> = {
@@ -59,10 +59,10 @@ const mount = async ({
   holdStart = false,
   hubIdleStop,
 }: Mount = {}) => {
-  const folder = await mkdtemp(join(tmpdir(), 'pi-devices-'));
-  const record = join(folder, 'hub.json');
+  const directory = await mkdtemp(join(tmpdir(), 'pi-devices-'));
+  const record = join(directory, 'hub.json');
 
-  folders.push(folder);
+  directories.push(directory);
 
   const commands: string[][] = [];
 
@@ -192,7 +192,7 @@ afterEach(async () => {
   for (const devices of opened.splice(0)) devices.close();
 
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 

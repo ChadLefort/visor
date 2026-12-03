@@ -18,7 +18,7 @@ const routes = (socket: string | undefined) =>
 
 const agents = createAgentLauncher({
   projects: async () => ['/work/visor'],
-  folderOf: () => undefined,
+  directoryOf: () => undefined,
   find: (command) => (command === 'pi' ? '/bin/pi' : undefined),
 });
 

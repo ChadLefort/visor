@@ -10,7 +10,7 @@ export const parentOf = (path: string) => path.split('/').slice(0, -1).join('/')
 
 export const nameOf = (path: string) => path.split('/').at(-1) ?? path;
 
-export const foldersOf = (paths: readonly string[]) => [
+export const directoriesOf = (paths: readonly string[]) => [
   ...new Set(
     paths.flatMap((path) => {
       const parts = path.split('/').slice(0, -1);

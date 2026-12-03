@@ -24,7 +24,7 @@ import { setVimMode } from '~/web/keys/vim-preference';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 
 const asked = new URLSearchParams(location.search);
-const FOLDER = '/repo';
+const DIRECTORY = '/repo';
 const client = new QueryClient();
 
 setVimMode(true);
@@ -34,8 +34,8 @@ const conversation = (summary: string, key: string) => ({
   key,
   summary,
   status: 'running',
-  workspace: FOLDER,
-  repository: FOLDER,
+  workspace: DIRECTORY,
+  repository: DIRECTORY,
 });
 
 const openView = () => {
@@ -60,20 +60,20 @@ const App = () => {
 
   useEffect(() => {
     if (file) {
-      openTab(FOLDER, file);
+      openTab(DIRECTORY, file);
     }
   }, [file]);
 
   return (
     <div className="code-file-pane" style={{ width: '100%' }} data-code-file-pane>
       <EditorTabs
-        folder={FOLDER}
+        directory={DIRECTORY}
         file={file}
         onOpen={setFile}
         onClosed={setFile}
         onReveal={() => {}}
       />
-      {file && <CodeFile folder={FOLDER} path={file} editor autoFocus />}
+      {file && <CodeFile directory={DIRECTORY} path={file} editor autoFocus />}
       <LeaderKeys />
     </div>
   );

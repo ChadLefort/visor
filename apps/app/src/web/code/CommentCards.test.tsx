@@ -12,10 +12,10 @@ import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { WithRouter } from '~/web/router/test-router.fixture';
 
-import { useFolderComments } from './comment-threads';
+import { useDirectoryComments } from './comment-threads';
 import { AgentCommentCard } from './CommentCards';
 
-const FOLDER = '/work/aperture';
+const DIRECTORY = '/work/aperture';
 
 const comment: AgentComment = {
   id: 'c-1',
@@ -26,7 +26,7 @@ const comment: AgentComment = {
   at: '2026-11-13T08:00:00.000Z',
 };
 
-const ticket = { key: 'PROJ-1', summary: 'Test chamber', workspace: FOLDER } as Ticket;
+const ticket = { key: 'PROJ-1', summary: 'Test chamber', workspace: DIRECTORY } as Ticket;
 
 const withComments = (extra: Partial<Ticket> = {}): Dashboard => ({
   ...dashboard,
@@ -71,8 +71,8 @@ const heldComments = () => {
 };
 
 const Cards = () =>
-  useFolderComments(FOLDER).agent.map((card) => (
-    <AgentCommentCard key={card.comment.id} folder={FOLDER} {...card} />
+  useDirectoryComments(DIRECTORY).agent.map((card) => (
+    <AgentCommentCard key={card.comment.id} folder={DIRECTORY} {...card} />
   ));
 
 const renderCards = () => {

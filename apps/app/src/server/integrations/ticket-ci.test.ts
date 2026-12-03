@@ -116,14 +116,14 @@ test.each([
 
 // Which folder a chat's checks are read in: everything after choosing it is stubbed to stop there.
 const checkoutFor = async (item: Record<string, unknown>) => {
-  const folders: string[] = [];
+  const directories: string[] = [];
 
   const readers = createTicketCiReaders({
     harness: { snapshot: async () => ({ item }) },
     resolveOwner: async () => 1 as ConversationId,
     readJobLog: async () => '',
     createEnv: (cwd) => {
-      folders.push(cwd);
+      directories.push(cwd);
 
       return {} as ExecutionEnv;
     },
@@ -135,7 +135,7 @@ const checkoutFor = async (item: Record<string, unknown>) => {
   await readers.ci.view(String(item.key), BACKGROUND_CONTEXT).catch(() => {});
   await readers.close();
 
-  return folders[0];
+  return directories[0];
 };
 
 test("a chat's checks come from the worktree its agent made for the linked ticket", async () => {

@@ -25,8 +25,8 @@ extension XCTestCase {
     attachment.lifetime = .keepAlways
     add(attachment)
 
-    if let folder = Demo.shots {
-      try? image.pngRepresentation.write(to: URL(fileURLWithPath: folder).appending(path: "\(name).png"))
+    if let directory = Demo.shots {
+      try? image.pngRepresentation.write(to: URL(fileURLWithPath: directory).appending(path: "\(name).png"))
     }
   }
 

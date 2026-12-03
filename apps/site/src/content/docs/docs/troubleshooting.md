@@ -94,7 +94,7 @@ If GitHub is missing from the rail, Visor can't find `gh`. Install it and click 
 
 | Message                                                                                               | What to do                                                          |
 | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| _Folder_ isn't a Git repository.                                                                      | Pick the folder containing `.git`.                                  |
+| _Directory_ isn't a Git repository.                                                                   | Pick the directory containing `.git`.                               |
 | Link a project to _key_ in Settings under Jira before its tickets can start.                          | Assign a **Project** beside that key in Settings, Jira.             |
 | _Item_ already has _branch_ checked out in its worktree. Pick another branch, or remove _item_ first. | Choose a different branch or remove the item holding that worktree. |
 

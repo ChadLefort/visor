@@ -294,7 +294,7 @@ struct ConversationView: View {
       openedCommit = nil
     }
     .navigationDestination(isPresented: $showsPanel) {
-      ConversationPanelScreen(key: model.key, folder: checkout)
+      ConversationPanelScreen(key: model.key, directory: checkout)
         .environment(model)
     }
     // The side chat said it was on screen while it was open, so this one says so again once it's gone.

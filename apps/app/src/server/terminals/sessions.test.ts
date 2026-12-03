@@ -45,7 +45,7 @@ const fixture = async (detect?: (pid: number) => Promise<{ pid: number; program:
   return { directory, terminals };
 };
 
-test('a shell runs in its folder and replays recent output to a new viewer', async () => {
+test('a shell runs in its directory and replays recent output to a new viewer', async () => {
   const { directory, terminals } = await fixture();
 
   try {

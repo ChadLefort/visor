@@ -11,12 +11,12 @@ import { buildExtension } from './build';
  * since headless Chromium can't approve the optional-host prompt; the production manifest never has
  * it.
  */
-export const buildLoadedExtension = async (folder: string, grantFixtureHost: boolean) => {
-  await buildExtension(folder);
+export const buildLoadedExtension = async (directory: string, grantFixtureHost: boolean) => {
+  await buildExtension(directory);
 
   if (!grantFixtureHost) return;
 
-  const path = join(folder, 'manifest.json');
+  const path = join(directory, 'manifest.json');
   const manifest: unknown = await Bun.file(path).json();
 
   // Granted beside the optional hosts it asks for as it ships, which a changed manifest may not.

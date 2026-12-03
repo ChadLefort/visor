@@ -75,7 +75,7 @@ it('folds the whole list from its heading and each project from its name', async
   expect(html).toMatch(/<button data-vim-item="true" class="project-toggle/);
 });
 
-it('lists chats in a repository that is not a project under its folder name', async () => {
+it('lists chats in a repository that is not a project under its directory name', async () => {
   const continued: Ticket = {
     ...chat,
     key: 'chat-2',

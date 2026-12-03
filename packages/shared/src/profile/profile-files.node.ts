@@ -23,7 +23,7 @@ export const checkInside = (home: string, path: string) => {
 
 export const exists = async (path: string) => Boolean(await lstat(path).catch(() => undefined));
 
-export const isFolder = async (path: string) =>
+export const isDirectory = async (path: string) =>
   Boolean((await lstat(path).catch(() => undefined))?.isDirectory());
 
 export const moveEntry = async (from: string, to: string) => {
@@ -39,7 +39,7 @@ export const moveEntry = async (from: string, to: string) => {
   }
 };
 
-export const makePrivateFolder = async (path: string) => {
+export const makePrivateDirectory = async (path: string) => {
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
 
   if (await exists(path)) throw new Error(`${path} is in the way; nothing was changed for it.`);

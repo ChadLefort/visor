@@ -54,9 +54,9 @@ import type { Events } from '~/server/dashboard/events';
 import { createDashboardRoutes } from '~/server/dashboard/route';
 import { createDeployRoutes } from '~/server/deploy/route';
 import { createDeviceRoutes } from '~/server/devices/route';
+import { createDirectoryRoutes } from '~/server/directories/route';
 import { createDiscordRoutes } from '~/server/discord/route';
 import { createErrorReportsRoutes } from '~/server/error-reports/route';
-import { createFolderRoutes } from '~/server/folders/route';
 import { createFrameClientRoutes, createFrameOwnerRoutes } from '~/server/frame/route';
 import { createGitRoutes } from '~/server/git/route';
 import { createGithubImageRoutes, createGithubRoutes } from '~/server/github/route';
@@ -221,7 +221,7 @@ const settingsRoutes = (app: Application, auth: ProfileAuthentication, authRoute
         app.jira.findTicket,
       ),
     )
-    .route('/', createFolderRoutes(app.folders.rules))
+    .route('/', createDirectoryRoutes(app.folders.rules))
     .route('/', createErrorReportsRoutes(app.errorReports))
     .route('/', createModelRoutes(app.models))
     .route(

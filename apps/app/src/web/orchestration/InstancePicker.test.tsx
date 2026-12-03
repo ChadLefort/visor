@@ -73,7 +73,7 @@ it("reads Can't tell for every instance when the project can't be asked about", 
   const { aria } = await renderWebComponent(<Line />, {
     handleRequest: (request) =>
       new URL(request.url).pathname === '/api/link/repository'
-        ? Response.json({ error: "That folder isn't one of your projects." }, { status: 400 })
+        ? Response.json({ error: "That directory isn't one of your projects." }, { status: 400 })
         : answerInstances(request),
   });
 

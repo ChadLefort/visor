@@ -192,7 +192,7 @@ const checkOfflineInstanceChoosable = async (page: Page) => {
   }
 };
 
-const openFolders = async (page: Page) => {
+const openDirectories = async (page: Page) => {
   await page.locator('.code-folder-trigger').click();
   await sheetSettled(page);
 };
@@ -344,13 +344,13 @@ test('mobile project actions retain confirmation and add failures stay open for 
   await sheetSettled(page);
   await page.getByRole('button', { name: /Choose a repository/ }).click();
 
-  const folder = page.getByRole('searchbox', { name: 'Repository folder' });
+  const directory = page.getByRole('searchbox', { name: 'Repository directory' });
 
-  await folder.fill('/repos/notes');
-  await folder.press('Enter');
+  await directory.fill('/repos/notes');
+  await directory.press('Enter');
   await expect(page.locator('.bottom-sheet')).toContainText('Could not add project');
   state.failAdd = false;
-  await folder.press('Enter');
+  await directory.press('Enter');
   await sheetClosed(page);
   expect(state.additions).toBe(2);
   expect(state.removals).toBe(0);
@@ -389,10 +389,10 @@ test('mobile deploy tags remain searchable and choosing a tag does not dispatch 
   expect(state.dispatches).toBe(0);
 });
 
-const checkFolderDescriptions = async (page: Page) => {
+const checkDirectoryDescriptions = async (page: Page) => {
   await expect(page.locator('.code-folder-trigger')).toHaveAttribute(
     'aria-label',
-    'Folder: Site · Project',
+    'Directory: Site · Project',
   );
   await expect(page.locator('[role=menuitemradio][data-key="/repos/site"]')).toHaveAttribute(
     'aria-checked',
@@ -404,7 +404,7 @@ const checkFolderDescriptions = async (page: Page) => {
 };
 
 // The desktop popover's folder choices are in NavigationMenus.test.tsx; this is the phone sheet's.
-test('folder navigation at 390px retains names and details and chooses the requested folder', async ({
+test('directory navigation at 390px retains names and details and chooses the requested directory', async ({
   page,
   openFixture,
 }) => {
@@ -412,18 +412,18 @@ test('folder navigation at 390px retains names and details and chooses the reque
 
   const trigger = page.locator('.code-folder-trigger');
 
-  await openFolders(page);
-  await checkFolderDescriptions(page);
+  await openDirectories(page);
+  await checkDirectoryDescriptions(page);
   await page.locator('[role=menuitemradio][data-key="/repos/site"]').click();
   await expect(page.locator('[role=menu]')).toHaveCount(0);
   await expect(output(page)).toHaveAttribute('data-changes', '0');
-  await openFolders(page);
+  await openDirectories(page);
   await page.locator('[role=menuitemradio][data-key="/repos/site/.worktrees/PROJ-1"]').focus();
   await page.keyboard.press('Enter');
   await expect(output(page)).toHaveText('/repos/site/.worktrees/PROJ-1');
   await expect(page.locator('[role=menu]')).toHaveCount(0);
   await expect(trigger).toHaveText('PROJ-1 · Worktree');
-  await expect(trigger).toHaveAttribute('aria-label', 'Folder: PROJ-1 · Worktree');
+  await expect(trigger).toHaveAttribute('aria-label', 'Directory: PROJ-1 · Worktree');
   await expect(output(page)).toHaveAttribute('data-changes', '1');
   await expect(trigger).toBeFocused();
 });

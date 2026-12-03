@@ -19,11 +19,11 @@ import { CO_REVIEW } from '~/server/council/co-review.fixture';
 
 import { checkCouncil, COUNCIL_TEMPLATE, createCouncilFiles } from './council-files';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
@@ -39,7 +39,7 @@ const fixture = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-files-'));
   const project = join(root, 'project');
 
-  folders.push(root);
+  directories.push(root);
   await mkdir(project);
 
   const places = {
@@ -60,8 +60,8 @@ const fixture = async () => {
 };
 
 const rows = (listed: CouncilFiles) =>
-  listed.files.map(({ scope, folder, file, replaced, replaces, error }) =>
-    [scope, folder, file, replaced ? 'replaced' : replaces ? 'replaces' : '', error ?? '']
+  listed.files.map(({ scope, folder: directory, file, replaced, replaces, error }) =>
+    [scope, directory, file, replaced ? 'replaced' : replaces ? 'replaces' : '', error ?? '']
       .join(' ')
       .trim(),
   );
@@ -77,7 +77,7 @@ test('lists councils lowest first, marks which one wins, and passes over other p
 
   const listed = await f.files.list(f.project);
 
-  expect(listed.folders.map((folder) => `${folder.scope} ${folder.folder}`)).toEqual([
+  expect(listed.folders.map((directory) => `${directory.scope} ${directory.folder}`)).toEqual([
     'global pi',
     'global visor',
     'project pi',
@@ -119,15 +119,15 @@ test('a save checks the text first, and keeps a Pi prompt a council', async () =
     look: { description: 'Fresh' },
   });
   await expect(f.files.save({ ...place, file: 'gone', text: council('Gone') })).rejects.toThrow(
-    "gone.md isn't in that folder any more.",
+    "gone.md isn't in that directory any more.",
   );
   await write(f.pi, 'commit', 'Commit it.');
   await expect(f.files.save({ ...place, file: 'commit', text: council('Commit') })).rejects.toThrow(
-    "commit.md isn't in that folder any more.",
+    "commit.md isn't in that directory any more.",
   );
 });
 
-test("a new council starts from the template, in Visor's folder for the scope", async () => {
+test("a new council starts from the template, in Visor's directory for the scope", async () => {
   const f = await fixture();
 
   expect(await f.files.create({ name: 'pair' })).toMatchObject({
@@ -140,7 +140,9 @@ test("a new council starts from the template, in Visor's folder for the scope", 
   expect(await f.files.create({ project: f.project, name: 'pair' })).toMatchObject({
     path: join(f.projectVisor, 'pair.md'),
   });
-  await expect(f.files.create({ name: 'PAIR' })).rejects.toThrow('PAIR is already in that folder.');
+  await expect(f.files.create({ name: 'PAIR' })).rejects.toThrow(
+    'PAIR is already in that directory.',
+  );
   await expect(f.files.create({ project: f.root, name: 'pair' })).rejects.toThrow();
 });
 
@@ -175,14 +177,14 @@ test('a save writes through a link, and a rename or delete moves only the link',
   expect(await readFile(join(dotfiles, 'review.md'), 'utf8')).toBe(council('New'));
 });
 
-test('a rename stays in its subfolder and never lands on a name already there', async () => {
+test('a rename stays in its subdirectory and never lands on a name already there', async () => {
   const f = await fixture();
 
   await write(f.pi, 'co/co-review', CO_REVIEW);
   await write(f.pi, 'co/other');
 
   await expect(f.files.rename({ folder: 'pi', file: 'co/co-review', to: 'OTHER' })).rejects.toThrow(
-    'OTHER is already in that folder.',
+    'OTHER is already in that directory.',
   );
   expect(await f.files.rename({ folder: 'pi', file: 'co/co-review', to: 'pair' })).toMatchObject({
     name: 'pair',
@@ -214,7 +216,7 @@ test('checks text the way the catalog reads a file', () => {
   });
 });
 
-test('a folder with more councils than Visor reads says so beside its files', async () => {
+test('a directory with more councils than Visor reads says so beside its files', async () => {
   const f = await fixture();
 
   for (let index = 0; index <= 100; index++) await write(f.visor, `c${index}`);
@@ -232,7 +234,7 @@ test('a folder with more councils than Visor reads says so beside its files', as
   ]);
 });
 
-test('two councils of one name in one folder: the one conversations get is the one that wins', async () => {
+test('two councils of one name in one directory: the one conversations get is the one that wins', async () => {
   const f = await fixture();
 
   await write(f.pi, 'a/dup', council('First'));

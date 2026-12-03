@@ -1,6 +1,14 @@
 import { git, ROOT } from '../repo';
 
-const KIND_FOLDERS = new Set(['utils', 'util', 'helpers', 'types', 'constants', 'common', 'misc']);
+const KIND_DIRECTORIES = new Set([
+  'utils',
+  'util',
+  'helpers',
+  'types',
+  'constants',
+  'common',
+  'misc',
+]);
 
 const GUARDED_TREES = /^(apps|packages|tooling)\//;
 
@@ -204,29 +212,29 @@ const ROOT_FILES: Record<string, readonly string[]> = {
   ],
 };
 
-const LIST_PATH = 'tooling/lint/feature-folders.ts';
+const LIST_PATH = 'tooling/lint/feature-directories.ts';
 
-type FolderViolation =
+type DirectoryViolation =
   | { kind: 'root-file'; path: string }
   | { kind: 'stale-entry'; path: string }
-  | { kind: 'kind-folder'; path: string };
+  | { kind: 'kind-directory'; path: string };
 
 const parentOf = (file: string) => file.slice(0, Math.max(0, file.lastIndexOf('/')));
 
-const kindFolderOf = (file: string) => {
+const kindDirectoryOf = (file: string) => {
   const segments = file.split('/').slice(0, -1);
-  const index = segments.findIndex((segment) => KIND_FOLDERS.has(segment.toLowerCase()));
+  const index = segments.findIndex((segment) => KIND_DIRECTORIES.has(segment.toLowerCase()));
 
   return index === -1 ? undefined : segments.slice(0, index + 1).join('/');
 };
 
-export const checkFeatureFolders = (
+export const checkFeatureDirectories = (
   files: readonly string[],
   roots: Record<string, readonly string[]> = ROOT_FILES,
 ) => {
   const present = new Set(files);
-  const violations: FolderViolation[] = [];
-  const kindFolders = new Set<string>();
+  const violations: DirectoryViolation[] = [];
+  const kindDirectories = new Set<string>();
 
   for (const file of files) {
     const root = parentOf(file);
@@ -236,10 +244,10 @@ export const checkFeatureFolders = (
       violations.push({ kind: 'root-file', path: file });
     }
 
-    const kindFolder = GUARDED_TREES.test(file) ? kindFolderOf(file) : undefined;
+    const kindDirectory = GUARDED_TREES.test(file) ? kindDirectoryOf(file) : undefined;
 
-    if (kindFolder) {
-      kindFolders.add(kindFolder);
+    if (kindDirectory) {
+      kindDirectories.add(kindDirectory);
     }
   }
 
@@ -251,8 +259,8 @@ export const checkFeatureFolders = (
     }
   }
 
-  for (const path of kindFolders) {
-    violations.push({ kind: 'kind-folder', path });
+  for (const path of kindDirectories) {
+    violations.push({ kind: 'kind-directory', path });
   }
 
   return violations;
@@ -276,26 +284,26 @@ export const treeFiles = (cwd: string) => {
   );
 };
 
-const ADVICE: Record<FolderViolation['kind'], string[]> = {
+const ADVICE: Record<DirectoryViolation['kind'], string[]> = {
   'root-file': [
-    "Put each file in its feature's folder, or start one.",
+    "Put each file in its feature's directory, or start one.",
     `Only a genuinely cross-feature or entry file belongs on ROOT_FILES in ${LIST_PATH}.`,
   ],
   'stale-entry': [`These are gone, so drop them from ROOT_FILES in ${LIST_PATH}.`],
-  'kind-folder': [
-    'Name folders for the feature they hold, not the kind of code (utils, helpers, types, ...).',
-    "Move each file into its feature's folder.",
+  'kind-directory': [
+    'Name directories for the feature they hold, not the kind of code (utils, helpers, types, ...).',
+    "Move each file into its feature's directory.",
   ],
 };
 
-const HEADINGS: Record<FolderViolation['kind'], string> = {
+const HEADINGS: Record<DirectoryViolation['kind'], string> = {
   'root-file': 'Files sitting in a root sorted by feature:',
   'stale-entry': 'Allowed root files that no longer exist:',
-  'kind-folder': 'Folders named for a kind of code instead of a feature:',
+  'kind-directory': 'Directories named for a kind of code instead of a feature:',
 };
 
-export const formatFolderViolations = (violations: readonly FolderViolation[]) =>
-  (['root-file', 'stale-entry', 'kind-folder'] as const)
+export const formatDirectoryViolations = (violations: readonly DirectoryViolation[]) =>
+  (['root-file', 'stale-entry', 'kind-directory'] as const)
     .flatMap((kind) => {
       const paths = violations
         .filter((violation) => violation.kind === kind)
@@ -312,14 +320,14 @@ export const formatFolderViolations = (violations: readonly FolderViolation[]) =
     })
     .join('\n');
 
-export const runFeatureFolderLint = (cwd: string = ROOT) => {
-  const violations = checkFeatureFolders(treeFiles(cwd));
+export const runFeatureDirectoryLint = (cwd: string = ROOT) => {
+  const violations = checkFeatureDirectories(treeFiles(cwd));
 
   if (violations.length === 0) {
     return 0;
   }
 
-  console.error(formatFolderViolations(violations));
+  console.error(formatDirectoryViolations(violations));
 
   return 1;
 };

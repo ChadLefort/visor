@@ -94,7 +94,7 @@ const subagentRow = (file: SubagentFile): DefinitionRowData => ({
   file,
   glyph: <AgentGlyph agent={{ icon: file.look?.icon }} />,
   color: file.look?.color,
-  note: SUBAGENT_KIND.folderLabels[file.scope][file.folder],
+  note: SUBAGENT_KIND.directoryLabels[file.scope][file.folder],
   off: subagentOff(file.look),
 });
 
@@ -102,7 +102,7 @@ const councilRow = (file: CouncilFiles['files'][number]): DefinitionRowData => (
   id: COUNCIL_KIND.fileId(file),
   file,
   glyph: <CouncilGlyph />,
-  note: COUNCIL_KIND.folderLabels[file.scope][file.folder],
+  note: COUNCIL_KIND.directoryLabels[file.scope][file.folder],
 });
 
 type DefinitionGroupProps = {
@@ -191,7 +191,7 @@ type FileListProps = {
   current: string;
   unsaved: ReadonlySet<string>;
   onNew: (kind: 'subagent' | 'council') => void;
-  folder?: ReactNode;
+  directory?: ReactNode;
 };
 
 export const FileList: FC<FileListProps> = ({
@@ -202,7 +202,7 @@ export const FileList: FC<FileListProps> = ({
   current,
   unsaved,
   onNew,
-  folder,
+  directory,
 }) => (
   <nav className="instructions-list" aria-label="Files">
     <h3>Instructions</h3>
@@ -235,7 +235,7 @@ export const FileList: FC<FileListProps> = ({
       current={current}
       unsaved={unsaved}
       onNew={() => onNew('subagent')}
-      before={folder}
+      before={directory}
     />
     <DefinitionGroup
       project={project}

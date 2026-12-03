@@ -137,7 +137,7 @@ const SHELL_PROGRAMS = new Set([
 
 const trimTrailingSlash = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
 
-const folderName = (cwd?: string, home?: string) => {
+const directoryName = (cwd?: string, home?: string) => {
   if (!cwd) return '';
 
   const trimmed = trimTrailingSlash(cwd);
@@ -155,13 +155,13 @@ const paneLabel = (
 
   if (info.title) return info.title;
 
-  const folder = folderName(info.cwd, info.home);
+  const directory = directoryName(info.cwd, info.home);
 
   if (info.program && !SHELL_PROGRAMS.has(info.program)) {
-    return folder ? `${info.program} · ${folder}` : info.program;
+    return directory ? `${info.program} · ${directory}` : info.program;
   }
 
-  return folder || info.program || blockLabel;
+  return directory || info.program || blockLabel;
 };
 
 // Prefer script over argv0/name so node-run CLIs read as themselves; strip leading '-' from login shells.

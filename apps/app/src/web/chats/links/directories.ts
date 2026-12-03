@@ -4,37 +4,37 @@ import { latest, persistedStore } from '@visor/ui/state/persisted';
 import { hc } from 'hono/client';
 import * as z from 'zod/mini';
 
-import type { FoldersApp } from '~/server/folders/route';
+import type { DirectoriesApp } from '~/server/directories/route';
 
-const folders = hc<FoldersApp>('/api').folders;
+const directories = hc<DirectoriesApp>('/api').folders;
 
-export const folderSuggestionsOptions = (query: string) =>
+export const directorySuggestionsOptions = (query: string) =>
   queryOptions({
     queryKey: ['folders', 'suggestions', query],
-    queryFn: ({ signal }) => call(folders.$get({ query: { q: query } }, { init: { signal } })),
+    queryFn: ({ signal }) => call(directories.$get({ query: { q: query } }, { init: { signal } })),
     staleTime: 10_000,
   });
 
-export const checkFolder = (path: string) => call(folders.check.$get({ query: { path } }));
+export const checkDirectory = (path: string) => call(directories.check.$get({ query: { path } }));
 
 const RECENT = 5;
 
-const RecentFoldersSchema = z.object({
+const RecentDirectoriesSchema = z.object({
   paths: z.array(z.string()),
   labels: z.record(z.string(), z.string()),
 });
 
-export const recentFolders = persistedStore<z.infer<typeof RecentFoldersSchema>>({
+export const recentDirectories = persistedStore<z.infer<typeof RecentDirectoriesSchema>>({
   key: 'visor:chats:recent-folders',
   defaults: { paths: [], labels: {} },
-  schema: z.partial(RecentFoldersSchema),
+  schema: z.partial(RecentDirectoriesSchema),
 });
 
-export const rememberFolder = (path: string, label: string) => {
-  const { paths, labels } = latest(recentFolders);
+export const rememberDirectory = (path: string, label: string) => {
+  const { paths, labels } = latest(recentDirectories);
   const kept = [path, ...paths.filter((item) => item !== path)].slice(0, RECENT);
 
-  recentFolders.setState({
+  recentDirectories.setState({
     paths: kept,
     labels: Object.fromEntries(
       kept

@@ -93,8 +93,8 @@ test('sends small bodies, event streams, ranges, HEAD and encoded bodies as they
 });
 
 test('compresses a build asset once and serves the same bytes after', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'pi-assets-'));
-  const path = join(folder, 'index-abc123.js');
+  const directory = await mkdtemp(join(tmpdir(), 'pi-assets-'));
+  const path = join(directory, 'index-abc123.js');
 
   try {
     await writeFile(path, `export const values = ${large};`);
@@ -116,6 +116,6 @@ test('compresses a build asset once and serves the same bytes after', async () =
       null,
     );
   } finally {
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 });

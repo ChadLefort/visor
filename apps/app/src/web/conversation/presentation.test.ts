@@ -199,7 +199,7 @@ it('stays quiet about a successful call and names the error at the end of a fail
   expect(folded('total 6400', false).text).toBe('');
 });
 
-it('reads a command without its leading cd, keeping the folder for the opened view', () => {
+it('reads a command without its leading cd, keeping the directory for the opened view', () => {
   expect(toolPresentation('bash', '{"command":"cd /tmp/a; ls -la"}', '')).toMatchObject({
     subject: 'ls -la',
     command: { folder: '/tmp/a', text: 'ls -la' },

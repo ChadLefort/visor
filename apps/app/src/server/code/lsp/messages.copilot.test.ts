@@ -11,7 +11,7 @@ const passed = (message: object) =>
 
 const command = { command: 'github.copilot.didAcceptCompletionItem', arguments: ['a1b2'] };
 
-it('starts Copilot as Visor, in the session’s folder, whatever the page sends', async () => {
+it('starts Copilot as Visor, in the session’s directory, whatever the page sends', async () => {
   const sent = await passed({
     jsonrpc: '2.0',
     id: 0,

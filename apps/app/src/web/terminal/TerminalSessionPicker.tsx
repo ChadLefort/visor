@@ -109,7 +109,7 @@ const SessionList: FC<SessionListProps> = ({ items, query, selectedId, onSelect,
       selectedKeys={selectedId ? [selectedId] : []}
       renderEmptyState={() => (
         <p className="model-picker-empty">
-          {query.trim() ? 'No matching sessions.' : 'No sessions found in this folder.'}
+          {query.trim() ? 'No matching sessions.' : 'No sessions found in this directory.'}
         </p>
       )}
       onSelectionChange={(keys) => {
@@ -175,7 +175,7 @@ const SessionPickerContent: FC<SessionPickerContentProps> = ({
       {!isMobile && (
         <div className="model-picker-heading">
           <Heading slot="title">Resume session</Heading>
-          <span className="model-picker-hint">Sessions in this folder</span>
+          <span className="model-picker-hint">Sessions in this directory</span>
         </div>
       )}
       <div className="model-picker-filters">

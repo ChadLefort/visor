@@ -53,7 +53,7 @@ const FileReadQuerySchema = FileQuerySchema.extend({
     .optional(),
 });
 
-const FolderQuerySchema = z.object({ folder: param('folder', 4096) });
+const DirectoryQuerySchema = z.object({ folder: param('folder', 4096) });
 
 const EditorTargetQuerySchema = z.object({
   folder: param('folder', 4096),
@@ -87,7 +87,7 @@ const MAX_SAVE_BYTES = 6 * 1024 * 1024;
 const MAX_PATHS_BYTES = 64 * 1024;
 
 const pathBody = jsonBody(CodePathSchema, {
-  message: 'Provide a folder and a path.',
+  message: 'Provide a directory and a path.',
   limit: MAX_PATHS_BYTES,
 });
 
@@ -97,8 +97,8 @@ const fileQuery = queryOf(FileQuerySchema);
 // and this stops it if the address is ever opened as a page.
 const IMAGE_POLICY = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:";
 
-const codeImage = async (code: Code, folder: string, path: string) => {
-  const { type, bytes } = await code.image(folder, path);
+const codeImage = async (code: Code, directory: string, path: string) => {
+  const { type, bytes } = await code.image(directory, path);
 
   return new Response(bytes, {
     headers: {
@@ -111,8 +111,8 @@ const codeImage = async (code: Code, folder: string, path: string) => {
 
 // Nothing on the way holds a stream, and compressing this much text would take longer than sending
 // it, so it goes as it is.
-const largeFile = async (code: Code, folder: string, path: string) => {
-  const file = await code.largeFile(folder, path);
+const largeFile = async (code: Code, directory: string, path: string) => {
+  const file = await code.largeFile(directory, path);
 
   if (!(file instanceof ReadableStream)) return json(200, file);
 
@@ -127,54 +127,54 @@ const largeFile = async (code: Code, folder: string, path: string) => {
 
 const editorTarget = async (
   code: Code,
-  { folder, path, line }: z.output<typeof EditorTargetQuerySchema>,
+  { folder: directory, path, line }: z.output<typeof EditorTargetQuerySchema>,
 ) => {
-  if (path) await code.file(folder, path);
-  else if (!(await code.folders()).some((item) => item.path === folder)) {
+  if (path) await code.file(directory, path);
+  else if (!(await code.folders()).some((item) => item.path === directory)) {
     throw invalid('Choose a project, repository or worktree.');
   }
 
-  return resolveEditorTarget(folder, path, line);
+  return resolveEditorTarget(directory, path, line);
 };
 
 const reads = (code: Code) =>
   new Hono<ApiEnv>()
     .get(EDITOR_API_PATHS.folders, async (c) => c.json(await code.folders()))
     .get(EDITOR_API_PATHS.image, fileQuery, (c) => {
-      const { folder, path } = c.req.valid('query');
+      const { folder: directory, path } = c.req.valid('query');
 
-      return codeImage(code, folder, path);
+      return codeImage(code, directory, path);
     })
     .get(EDITOR_API_PATHS.largeFile, fileQuery, (c) => {
-      const { folder, path } = c.req.valid('query');
+      const { folder: directory, path } = c.req.valid('query');
 
-      return largeFile(code, folder, path);
+      return largeFile(code, directory, path);
     })
     .get(EDITOR_API_PATHS.editorTarget, queryOf(EditorTargetQuerySchema), async (c) =>
       c.json(await editorTarget(code, c.req.valid('query'))),
     )
-    .get(EDITOR_API_PATHS.tree, queryOf(FolderQuerySchema), async (c) =>
+    .get(EDITOR_API_PATHS.tree, queryOf(DirectoryQuerySchema), async (c) =>
       c.json(await code.tree(c.req.valid('query').folder)),
     )
     .get(EDITOR_API_PATHS.file, queryOf(FileReadQuerySchema), async (c) => {
-      const { folder, path, theme } = c.req.valid('query');
+      const { folder: directory, path, theme } = c.req.valid('query');
 
-      return c.json(await withQuickColors(await code.file(folder, path), theme));
+      return c.json(await withQuickColors(await code.file(directory, path), theme));
     })
     .get(EDITOR_API_PATHS.head, fileQuery, async (c) => {
-      const { folder, path } = c.req.valid('query');
+      const { folder: directory, path } = c.req.valid('query');
 
-      return c.json(await code.head(folder, path));
+      return c.json(await code.head(directory, path));
     })
     .get(EDITOR_API_PATHS.editorConfig, fileQuery, async (c) => {
-      const { folder, path } = c.req.valid('query');
+      const { folder: directory, path } = c.req.valid('query');
 
-      return c.json(await code.editorConfig(folder, path));
+      return c.json(await code.editorConfig(directory, path));
     })
     .get(EDITOR_API_PATHS.blame, queryOf(BlameQuerySchema), async (c) => {
-      const { line, folder, path } = c.req.valid('query');
+      const { line, folder: directory, path } = c.req.valid('query');
 
-      return c.json(await code.blame(folder, path, Number(line)));
+      return c.json(await code.blame(directory, path, Number(line)));
     })
     .get(EDITOR_API_PATHS.search, queryOf(SearchQuerySchema), async (c) => {
       const search = c.req.valid('query');
@@ -194,93 +194,93 @@ const contentChanges = (code: Code) =>
     .post(
       EDITOR_API_PATHS.file,
       jsonBody(CodeSaveSchema, {
-        message: 'Provide a folder, a path and the text to save.',
+        message: 'Provide a directory, a path and the text to save.',
         limit: MAX_SAVE_BYTES,
       }),
       async (c) => {
-        const { folder, ...save } = c.req.valid('json');
+        const { folder: directory, ...save } = c.req.valid('json');
 
-        return c.json(await code.save(folder, save));
+        return c.json(await code.save(directory, save));
       },
     )
     .post(
       EDITOR_API_PATHS.lint,
       jsonBody(CodeLintSchema, {
-        message: 'Provide a folder, a path and the text to lint.',
+        message: 'Provide a directory, a path and the text to lint.',
         limit: MAX_SAVE_BYTES,
       }),
       async (c) => {
-        const { folder, path, text } = c.req.valid('json');
+        const { folder: directory, path, text } = c.req.valid('json');
 
-        return c.json({ problems: await code.lint(folder, path, text) });
+        return c.json({ problems: await code.lint(directory, path, text) });
       },
     )
     .post(
       EDITOR_API_PATHS.replace,
       jsonBody(CodeReplaceSchema, {
-        message: 'Provide a folder and, for each file, its path, revision and edits.',
+        message: 'Provide a directory and, for each file, its path, revision and edits.',
         limit: MAX_SAVE_BYTES,
       }),
       async (c) => {
-        const { folder, files } = c.req.valid('json');
+        const { folder: directory, files } = c.req.valid('json');
 
-        return c.json({ files: await code.replace(folder, files) });
+        return c.json({ files: await code.replace(directory, files) });
       },
     );
 
 const entryChanges = (code: Code) =>
   new Hono<ApiEnv>()
     .post(EDITOR_API_PATHS.newFile, pathBody, async (c) => {
-      const { folder, path } = c.req.valid('json');
+      const { folder: directory, path } = c.req.valid('json');
 
-      return c.json(await code.create(folder, path));
+      return c.json(await code.create(directory, path));
     })
     .post(EDITOR_API_PATHS.newFolder, pathBody, async (c) => {
-      const { folder, path } = c.req.valid('json');
+      const { folder: directory, path } = c.req.valid('json');
 
-      await code.createFolder(folder, path);
+      await code.createDirectory(directory, path);
 
       return c.json({ ok: true });
     })
     .post(EDITOR_API_PATHS.duplicate, pathBody, async (c) => {
-      const { folder, path } = c.req.valid('json');
+      const { folder: directory, path } = c.req.valid('json');
 
-      return c.json({ path: await code.duplicate(folder, path) });
+      return c.json({ path: await code.duplicate(directory, path) });
     })
     .post(
       EDITOR_API_PATHS.move,
       jsonBody(CodeMoveSchema, {
-        message: 'Provide a folder, what to move and where to.',
+        message: 'Provide a directory, what to move and where to.',
         limit: MAX_PATHS_BYTES,
       }),
       async (c) => {
-        const { folder, from, to } = c.req.valid('json');
+        const { folder: directory, from, to } = c.req.valid('json');
 
-        await code.move(folder, from, to);
+        await code.move(directory, from, to);
 
         return c.json({ ok: true });
       },
     )
     .post(EDITOR_API_PATHS.trash, pathBody, async (c) => {
-      const { folder, path } = c.req.valid('json');
+      const { folder: directory, path } = c.req.valid('json');
 
-      return c.json({ ok: true, ...(await code.trash(folder, path)) });
+      return c.json({ ok: true, ...(await code.trash(directory, path)) });
     })
     .post(EDITOR_API_PATHS.trashEmpty, pathBody, async (c) => {
-      const { folder, path } = c.req.valid('json');
+      const { folder: directory, path } = c.req.valid('json');
 
-      return c.json({ ok: true, ...(await code.trashEmpty(folder, path)) });
+      return c.json({ ok: true, ...(await code.trashEmpty(directory, path)) });
     })
     .post(
       EDITOR_API_PATHS.restore,
       jsonBody(CodeRestoreSchema, {
-        message: 'Provide a folder, a path and what the Trash called it.',
+        message: 'Provide a directory, a path and what the Trash called it.',
         limit: MAX_PATHS_BYTES,
       }),
       async (c) => {
-        const { folder, path, restore } = c.req.valid('json');
+        const { folder: directory, path, restore } = c.req.valid('json');
 
-        await code.restore(folder, path, restore);
+        await code.restore(directory, path, restore);
 
         return c.json({ ok: true });
       },

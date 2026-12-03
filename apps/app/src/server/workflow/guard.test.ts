@@ -1178,7 +1178,7 @@ describe('pushes of the checked-out branch', () => {
     'env -C /src git push',
     'env --chdir=/src git push',
     'sudo -D /src git push',
-  ])('can’t check a push from a folder it can’t follow: %s', async (command) => {
+  ])('can’t check a push from a directory it can’t follow: %s', async (command) => {
     expect(await pushBlock(command, branches('PROJ-1-fix').checkedOut, '/w')).toContain(
       "couldn't read",
     );

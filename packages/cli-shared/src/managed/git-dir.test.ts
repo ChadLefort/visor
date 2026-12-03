@@ -47,7 +47,7 @@ const orphanedWorktree = async (root: string) => {
   return workspace;
 };
 
-const folders = async () => {
+const directories = async () => {
   const root = await mkdtemp(join(tmpdir(), 'managed-git-dir-'));
 
   roots.push(root);
@@ -63,8 +63,8 @@ const folders = async () => {
 const reply = (command: ManagedCommand, input: object): Promise<unknown> =>
   managedReply(select, command, input);
 
-it('answers that nothing runs in a folder that is gone or not a worktree', async () => {
-  for (const [kind, workspace] of Object.entries(await folders())) {
+it('answers that nothing runs in a directory that is gone or not a worktree', async () => {
+  for (const [kind, workspace] of Object.entries(await directories())) {
     expect({ kind, reply: await reply('stop', { workspace }) }).toEqual({
       kind,
       reply: { ok: true, result: { stopped: 0 } },
@@ -81,10 +81,10 @@ it('answers that nothing runs in a folder that is gone or not a worktree', async
 });
 
 it("refuses to start anything there with a sentence, not Git's error", async () => {
-  const { missing, plain, orphaned } = await folders();
+  const { missing, plain, orphaned } = await directories();
 
   const refusals = {
-    [missing]: `There's no folder at ${missing}.`,
+    [missing]: `There's no directory at ${missing}.`,
     [plain]: `${plain} isn't a Git worktree, so visor can't manage services there.`,
     [orphaned]: `${orphaned} isn't a Git worktree, so visor can't manage services there.`,
   };
@@ -103,8 +103,8 @@ it("refuses to start anything there with a sentence, not Git's error", async () 
   }
 });
 
-it('refuses to prepare from a folder that is not a repository, or over one', async () => {
-  const { missing, plain, orphaned } = await folders();
+it('refuses to prepare from a directory that is not a repository, or over one', async () => {
+  const { missing, plain, orphaned } = await directories();
   const root = join(orphaned, '..');
   const prepare = { root, branch: 'ticket', setupFiles: [] };
 

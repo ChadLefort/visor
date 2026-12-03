@@ -648,7 +648,7 @@ describe('project chats', () => {
   });
 });
 
-test('a general chat works in its own folder without development tools until it joins a project', async () => {
+test('a general chat works in its own directory without development tools until it joins a project', async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-general-'));
   const { options, faux } = createFixtureModels();
   const results: string[] = [];

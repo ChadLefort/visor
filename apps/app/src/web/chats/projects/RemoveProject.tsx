@@ -41,7 +41,7 @@ const ConfirmRemove: FC<ConfirmRemoveProps> = ({ project, count: open, onClose }
     >
       <p>
         {count ? `Its ${count === 1 ? 'chat is' : `${count} chats are`} deleted too. ` : ''}
-        The folder and any worktrees stay on disk.
+        The directory and any worktrees stay on disk.
       </p>
     </ConfirmDialog>
   );

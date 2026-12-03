@@ -57,12 +57,12 @@ const Standing = ({ file, off }: { file: DefinitionFile; off: boolean }) => (
     )}
     {file.replaced && (
       <p className="settings-section-description">
-        A {file.name} in a folder above this one wins, so conversations get that one.
+        A {file.name} in a directory above this one wins, so conversations get that one.
       </p>
     )}
     {file.replaces && (
       <p className="settings-section-description">
-        It replaces the {file.name} from a folder below this one.
+        It replaces the {file.name} from a directory below this one.
       </p>
     )}
     {file.scope === 'project' && (

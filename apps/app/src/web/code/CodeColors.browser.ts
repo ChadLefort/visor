@@ -3,7 +3,7 @@ import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixtur
 
 // No Shiki worker is served here, so any color in the editor came from the server.
 
-const FOLDER = '/repo/test-chambers';
+const DIRECTORY = '/repo/test-chambers';
 
 const serve = async (page: Page, theme?: string) => {
   await fakeBackend(page, (request) => {
@@ -12,7 +12,7 @@ const serve = async (page: Page, theme?: string) => {
     if (pathname === '/api/code/folders') {
       return Response.json([
         {
-          path: FOLDER,
+          path: DIRECTORY,
           name: 'test-chambers',
           detail: 'Project',
           terminal: 'code-0123456789abcdef',

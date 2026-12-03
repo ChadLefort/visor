@@ -12,7 +12,7 @@ import {
 } from '@visor/shared/models/provider-usage';
 import type { AgentSettings } from '@visor/shared/types';
 
-import { projectFolders } from '~/server/chats/projects';
+import { projectDirectories } from '~/server/chats/projects';
 import { cliExecutable } from '~/server/cli/executable';
 import { readTicketState } from '~/server/conversations/tickets';
 import { profilePaths } from '~/server/database/profile-paths';
@@ -180,7 +180,7 @@ const readAgentDefinitions = async (
     ? { workspace: ticket.workspace ?? ticket.repository, sourceProject: ticket.repository }
     : {
         workspace: project
-          ? requireProject(await projectFolders(harness, root, context), project)
+          ? requireProject(await projectDirectories(harness, root, context), project)
           : undefined,
       };
 

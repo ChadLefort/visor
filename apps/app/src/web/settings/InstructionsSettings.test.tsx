@@ -179,11 +179,11 @@ it("a project lists its own definitions over every project's, and opens one with
   expect(element('.instructions-row[aria-current="page"]').textContent).toContain('Has a mistake');
   expect(element('.instructions-editor h2').textContent).toBe('Reviewer');
   expect(element('.notice-error').textContent).toBe(
-    "Agent Reviewer requires YAML frontmatter. No subagent from this folder loads until it's fixed.",
+    "Agent Reviewer requires YAML frontmatter. No subagent from this directory loads until it's fixed.",
   );
   expect(texts('.instructions-editor .settings-section-description')).toEqual([
     `${PROJECT}/.pi/agents/Reviewer.md`,
-    'It replaces the Reviewer from a folder below this one.',
+    'It replaces the Reviewer from a directory below this one.',
     "Saving changes the file in your checkout. New worktrees get it once it's committed.",
   ]);
   expect(button('Save Reviewer.md')?.disabled).toBe(true);
@@ -222,7 +222,7 @@ it('lists councils after subagents, and opens one on its preview with what it ru
   expect(texts('.instructions-row')).toEqual([
     'AGENTS.mdGoes first',
     'co-reviewPi promptsReplaced',
-    'co-reviewProfile folderReplaces',
+    'co-reviewProfile directoryReplaces',
   ]);
   expect(texts('.instructions-list-empty')).toEqual([
     'None yet.',
@@ -263,7 +263,7 @@ it('a council with a mistake shows it and keeps Save off', async () => {
   expect(button('Save broken.md')?.disabled).toBe(true);
 });
 
-it('New under Councils names one, which Visor writes to its folder and opens', async () => {
+it('New under Councils names one, which Visor writes to its directory and opens', async () => {
   const posted: { path: string; body: unknown }[] = [];
   const view = await render('/settings/instructions', { instructions: [AGENTS] }, posted);
   const head = await waitFor(() => view.byText('nav .instructions-list-head', 'Councils'));

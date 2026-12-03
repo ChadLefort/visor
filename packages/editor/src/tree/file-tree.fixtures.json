@@ -1,6 +1,6 @@
 [
   {
-    "name": "folders come first, then names in natural order",
+    "name": "directories come first, then names in natural order",
     "paths": [
       "README.md",
       "a.ts",
@@ -165,7 +165,7 @@
     ]
   },
   {
-    "name": "a folder holding only one folder shares its row",
+    "name": "a directory holding only one directory shares its row",
     "paths": [
       "apps/ios/Visor/Code/a.swift",
       "apps/ios/Visor/Code/b.swift",
@@ -264,7 +264,7 @@
     ]
   },
   {
-    "name": "a search keeps what matches and the folders it sits in",
+    "name": "a search keeps what matches and the directories it sits in",
     "paths": [
       "apps/ios/Visor/Code/a.swift",
       "apps/ios/Visor/Code/b.swift",
@@ -375,7 +375,7 @@
     ]
   },
   {
-    "name": "a search matches a folder by its path",
+    "name": "a search matches a directory by its path",
     "paths": [
       "apps/ios/Visor/Code/a.swift",
       "apps/ios/Visor/Code/b.swift",

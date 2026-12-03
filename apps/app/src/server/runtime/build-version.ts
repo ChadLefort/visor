@@ -5,9 +5,9 @@ import * as z from 'zod/mini';
 
 const RecordSchema = z.object({ visorBuild: BuildVersionSchema });
 
-const checkoutCommit = async (folder: string) => {
+const checkoutCommit = async (directory: string) => {
   try {
-    const git = Bun.spawn(['git', '-C', folder, 'rev-parse', '--short=9', 'HEAD'], {
+    const git = Bun.spawn(['git', '-C', directory, 'rev-parse', '--short=9', 'HEAD'], {
       stdin: 'ignore',
       stdout: 'pipe',
       stderr: 'ignore',

@@ -90,7 +90,7 @@ const stopBackend = async ({ run, listening, tick, say, checkout }: Options) => 
 const plistValue = (plist: string, key: string) =>
   new RegExp(`<key>${key}</key>\\s*<string>([^<]*)</string>`).exec(plist)?.[1];
 
-const serviceFolder = async (home: string) =>
+const serviceDirectory = async (home: string) =>
   /^WorkingDirectory=(.+)$/m
     .exec(
       await readFile(join(home, '.config/systemd/user', `${SERVICE}.service`), 'utf8').catch(
@@ -109,11 +109,18 @@ const runningBuild = async ({ platform, home, run, app = APP }: Options) => {
     );
   }
 
-  const folder = await serviceFolder(home);
+  const directory = await serviceDirectory(home);
 
-  if (!folder) return undefined;
+  if (!directory) return undefined;
 
-  const { exitCode, stdout } = await run(['git', '-C', folder, 'rev-parse', '--short=9', 'HEAD']);
+  const { exitCode, stdout } = await run([
+    'git',
+    '-C',
+    directory,
+    'rev-parse',
+    '--short=9',
+    'HEAD',
+  ]);
 
   return exitCode === 0 ? knownCommit(stdout.trim()) : undefined;
 };

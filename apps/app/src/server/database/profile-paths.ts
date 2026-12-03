@@ -5,7 +5,7 @@ import { VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
 
 import { homeDirectory } from '../runtime/home';
 
-export const profileFolders = (root: string) => ({
+export const profileDirectories = (root: string) => ({
   root,
   chats: join(root, 'chats'),
   agents: join(root, 'agents'),
@@ -25,7 +25,7 @@ export const profileFolders = (root: string) => ({
   gitAvatars: join(root, 'git-avatars'),
 });
 
-export const profilePaths = (database: string) => profileFolders(dirname(database));
+export const profilePaths = (database: string) => profileDirectories(dirname(database));
 
 export const sharedProfilePaths = (home = homeDirectory()) => {
   const root = join(home, VISOR_PROFILE);

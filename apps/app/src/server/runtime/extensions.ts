@@ -47,13 +47,13 @@ import { createGoogleExtension } from '~/server/google/tools';
 import type { HeartbeatTask } from '~/server/heartbeat/task';
 import type { HomeAssistantClient } from '~/server/home-assistant/client';
 import { createHomeAssistantExtension } from '~/server/home-assistant/tools';
-import { generatedImagesFolder } from '~/server/images/folder';
+import { generatedImagesDirectory } from '~/server/images/directory';
 import { imageLabelsExtension } from '~/server/images/labels';
 import { createImageExtension } from '~/server/images/tool';
 import { createInstructionsExtension } from '~/server/instructions/instructions';
 import type { Instructions } from '~/server/instructions/instructions';
 import {
-  createFolderInstructionsNote,
+  createDirectoryInstructionsNote,
   createProjectInstructionsExtension,
 } from '~/server/instructions/project-instructions';
 import type { JiraWatcher } from '~/server/jira/runtime';
@@ -161,7 +161,7 @@ type ExtensionDependencies = {
   gws: GwsRunner;
   workspaces: () => Workspaces;
   engine: () => Engine;
-  projectFolders: () => Promise<string[]>;
+  projectDirectories: () => Promise<string[]>;
   mcp: McpServers;
   codemodeSandbox: CodemodeSandbox;
   codeFinders: ReturnType<typeof createCodeFinders>;
@@ -196,7 +196,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
       ...createWorkspaceTools(
         dependencies.workspaces,
         dependencies.readSettings,
-        dependencies.projectFolders,
+        dependencies.projectDirectories,
         readWorkflows(dependencies.readSettings),
         dependencies.workspaceExecutable,
       ),
@@ -236,7 +236,7 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
       rules,
       sandbox: dependencies.sandbox,
       prepareWorkspace: prepareWorkspaceExecution(dependencies.workspaceExecutable),
-      onFileUse: createFolderInstructionsNote(places),
+      onFileUse: createDirectoryInstructionsNote(places),
     }),
     defineExtension({ name: 'owner-shell', tasks: [dependencies.shellTask] }),
     defineExtension({ name: 'durable.mcp-call', tasks: [mcpCallTask] }),
@@ -269,7 +269,7 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
     createScriptsExtension(dependencies.scripts),
     createVoiceNoteExtension(dependencies.speech),
     createImageExtension({
-      folder: generatedImagesFolder(config),
+      folder: generatedImagesDirectory(config),
       rules,
     }),
     defineExtension({ name: 'durable.web', tools: createWebTools({ preferences: readSettings }) }),

@@ -509,9 +509,9 @@ const ChatFooter: FC<ChatFooterProps> = ({
 }) => {
   const { draft, setDraft, send, submitPrompt, sendVoice } = useChatComposer(terminalId, onSent);
   const composer = useQuery(terminalComposerOptions(terminalId)).data;
-  const folder = composer?.folder ?? undefined;
+  const directory = composer?.folder ?? undefined;
   const skills = composer?.skills ?? [];
-  const fileMentions = useScopedFileMentions(folder);
+  const fileMentions = useScopedFileMentions(directory);
 
   const onSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -549,7 +549,7 @@ const ChatFooter: FC<ChatFooterProps> = ({
           label={`Message ${name}`}
           placeholder={`Message ${name}...`}
           commands={commands(skills)}
-          fileMentions={folder ? fileMentions : undefined}
+          fileMentions={directory ? fileMentions : undefined}
           onVoice={sendVoice}
         >
           {statusline}

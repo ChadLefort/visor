@@ -101,7 +101,7 @@ extension AppModel {
     return [
       ConversationAction(
         id: "move", label: "Move to project", symbol: "folder",
-        perform: .choose(note: "It keeps this conversation and works in the project's folder.", moves))
+        perform: .choose(note: "It keeps this conversation and works in the project's directory.", moves))
     ]
   }
 

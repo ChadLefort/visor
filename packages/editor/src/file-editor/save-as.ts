@@ -12,15 +12,15 @@ export const writeTarget = (argString = '') => {
 
 type NewFile = { folder: string; path: string; text: string };
 
-export const writeNewFile = async ({ folder, path, text }: NewFile) => {
+export const writeNewFile = async ({ folder: directory, path, text }: NewFile) => {
   if (new TextEncoder().encode(text).byteLength > MAX_SAVE_BYTES) {
     throw new Error('Visor can only save files up to 2 MB.');
   }
 
-  const made = await createCodeFile(folder, path.replace(/^\.\//, ''));
+  const made = await createCodeFile(directory, path.replace(/^\.\//, ''));
 
   return saveCodeFile({
-    folder,
+    folder: directory,
     path: made.path,
     text,
     revision: made.revision,

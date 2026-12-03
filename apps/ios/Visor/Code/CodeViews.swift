@@ -3,18 +3,18 @@ import VisorKit
 
 struct CodeView: View {
   @Environment(AppModel.self) private var app
-  @State private var folders = Resource<[CodeFolder]>()
+  @State private var directories = Resource<[CodeDirectory]>()
 
   var body: some View {
     List {
-      ForEach(folders.value ?? []) { folder in
-        NavigationLink(value: Route.folder(folder)) {
+      ForEach(directories.value ?? []) { directory in
+        NavigationLink(value: Route.directory(directory)) {
           HStack(spacing: 12) {
-            RowIcon(symbol: folder.detail?.hasPrefix("Worktree") == true ? "arrow.triangle.branch" : "folder")
+            RowIcon(symbol: directory.detail?.hasPrefix("Worktree") == true ? "arrow.triangle.branch" : "folder")
 
             VStack(alignment: .leading, spacing: 1) {
-              Text(folder.name).font(.mono(15)).foregroundStyle(Palette.text).lineLimit(1)
-              if let detail = folder.detail { Text(detail).font(.caption).foregroundStyle(Palette.dim) }
+              Text(directory.name).font(.mono(15)).foregroundStyle(Palette.text).lineLimit(1)
+              if let detail = directory.detail { Text(detail).font(.caption).foregroundStyle(Palette.dim) }
             }
           }
         }
@@ -24,39 +24,39 @@ struct CodeView: View {
     .listScreen()
     .pageTitle("Code")
     .overlay {
-      if folders.value?.isEmpty == true {
+      if directories.value?.isEmpty == true {
         ContentUnavailableView(
-          "No folders", systemImage: "folder", description: Text("Add a project in Visor to see its files here."))
+          "No directories", systemImage: "folder", description: Text("Add a project in Visor to see its files here."))
       } else {
-        ResourceStatus(resource: folders, failure: "Can't read the folders")
+        ResourceStatus(resource: directories, failure: "Can't read the directories")
       }
     }
-    .task { await folders.load(app.client) { try await $0.codeFolders() } }
+    .task { await directories.load(app.client) { try await $0.codeDirectories() } }
   }
 }
 
-struct FolderView: View {
+struct DirectoryView: View {
   @Environment(AppModel.self) private var app
-  let folder: CodeFolder
+  let directory: CodeDirectory
   @State private var mode = GitMode.files
   @State private var git: GitModel
   @State private var fileQuery = ""
   @State private var historyQuery = ""
 
-  init(folder: CodeFolder) {
-    self.folder = folder
-    _git = State(initialValue: GitModel(target: .folder(folder.path)))
+  init(directory: CodeDirectory) {
+    self.directory = directory
+    _git = State(initialValue: GitModel(target: .directory(directory.path)))
   }
 
   var body: some View {
     Group {
       switch mode {
-      case .files: FolderFiles(folder: folder, query: fileQuery)
+      case .files: DirectoryFiles(directory: directory, query: fileQuery)
       case .changes: GitChangesList(git: git, client: app.client) { git.opening = .file($0.path, staged: $1) }
       case .history: GitHistoryList(git: git, client: app.client, query: historyQuery) { git.opening = .commit($0) }
       }
     }
-    .pageTitle(folder.name, subtitle: folder.detail ?? "")
+    .pageTitle(directory.name, subtitle: directory.detail ?? "")
     .navigationBarTitleDisplayMode(.inline)
     .pinnedBar(.top) { GitModePicker(mode: $mode, git: git) }
     .searchInBar(text: mode == .files ? $fileQuery : $historyQuery, enabled: mode != .changes) {
@@ -92,9 +92,9 @@ struct FolderView: View {
   }
 }
 
-private struct FolderFiles: View {
+private struct DirectoryFiles: View {
   @Environment(AppModel.self) private var app
-  let folder: CodeFolder
+  let directory: CodeDirectory
   let query: String
   @State private var tree = Resource<CodeTree>()
   @State private var layout: FileTree?
@@ -113,7 +113,7 @@ private struct FolderFiles: View {
     }
     .listScreen()
     .onChange(of: query, initial: true) { browsing.query = query }
-    .onChange(of: browsing.open) { OpenFolders.keep(browsing.open, for: folder.path) }
+    .onChange(of: browsing.open) { OpenDirectories.keep(browsing.open, for: directory.path) }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button("Collapse all", systemImage: "rectangle.compress.vertical") { browsing.open = [] }
@@ -124,18 +124,18 @@ private struct FolderFiles: View {
       if layout != nil, browsing.searching, rows.isEmpty {
         ContentUnavailableView.search(text: browsing.query)
       } else {
-        ResourceStatus(resource: tree, failure: "Can't read \(folder.name)")
+        ResourceStatus(resource: tree, failure: "Can't read \(directory.name)")
       }
     }
     .task {
-      browsing.open = OpenFolders.read(folder.path)
+      browsing.open = OpenDirectories.read(directory.path)
       await load()
     }
     .refreshable { await load() }
   }
 
   private func fileRow(_ row: FileTree.Row) -> some View {
-    NavigationLink(value: Route.editor(folder, row.path)) {
+    NavigationLink(value: Route.editor(directory, row.path)) {
       FileTreeLabel(row: row) {
         if let status = row.status {
           Text(FileIcon.letter(status)).font(.mono(12, weight: .bold)).foregroundStyle(FileIcon.tint(status))
@@ -146,7 +146,7 @@ private struct FolderFiles: View {
   }
 
   private func load() async {
-    await tree.load(app.client) { try await $0.codeTree(folder.path) }
+    await tree.load(app.client) { try await $0.codeTree(directory.path) }
 
     guard let read = tree.value else { return }
 
@@ -154,7 +154,7 @@ private struct FolderFiles: View {
   }
 }
 
-enum OpenFolders {
+enum OpenDirectories {
   private struct Kept: Codable {
     let folder: String
     let open: [String]
@@ -163,27 +163,27 @@ enum OpenFolders {
   private static let limit = 30
 
   private static var kept: [Kept] {
-    UserDefaults.standard.data(forKey: AppPreferences.openFolders)
+    UserDefaults.standard.data(forKey: AppPreferences.openDirectories)
       .flatMap { try? JSONDecoder().decode([Kept].self, from: $0) } ?? []
   }
 
-  static func read(_ folder: String) -> Set<String> {
-    Set(kept.first { $0.folder == folder }?.open ?? [])
+  static func read(_ directory: String) -> Set<String> {
+    Set(kept.first { $0.folder == directory }?.open ?? [])
   }
 
-  static func keep(_ open: Set<String>, for folder: String) {
-    let others = kept.filter { $0.folder != folder }
-    let next = (open.isEmpty ? others : [Kept(folder: folder, open: open.sorted())] + others).prefix(limit)
+  static func keep(_ open: Set<String>, for directory: String) {
+    let others = kept.filter { $0.folder != directory }
+    let next = (open.isEmpty ? others : [Kept(folder: directory, open: open.sorted())] + others).prefix(limit)
 
     if let data = try? JSONEncoder().encode(Array(next)) {
-      UserDefaults.standard.set(data, forKey: AppPreferences.openFolders)
+      UserDefaults.standard.set(data, forKey: AppPreferences.openDirectories)
     }
   }
 }
 
 struct FileView: View {
   @Environment(AppModel.self) private var app
-  let folder: CodeFolder
+  let directory: CodeDirectory
   let path: String
   @State private var file = Resource<Contents>()
   @State private var head: String?
@@ -322,7 +322,7 @@ struct FileView: View {
 
   private func load() async {
     await file.load(app.client) {
-      let read = try await $0.codeFile(path, in: folder.path)
+      let read = try await $0.codeFile(path, in: directory.path)
 
       return Contents(text: read.text, revision: read.revision)
     }
@@ -330,7 +330,7 @@ struct FileView: View {
 
   private func save(format: Bool) {
     let body = CodeFileSave(
-      folder: folder.path, path: path, text: draft, revision: file.value?.revision, format: format)
+      folder: directory.path, path: path, text: draft, revision: file.value?.revision, format: format)
 
     saving = true
 
@@ -345,7 +345,7 @@ struct FileView: View {
       file.set(Contents(text: written.text ?? draft, revision: written.revision))
 
       if head == nil, let client = app.client,
-        let read = try? await client.codeHead(path, in: folder.path)
+        let read = try? await client.codeHead(path, in: directory.path)
       {
         head = read.text ?? ""
       }

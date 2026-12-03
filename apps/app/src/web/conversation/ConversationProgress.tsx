@@ -163,7 +163,7 @@ export const ConversationProgress: React.FC<ConversationProgressProps> = ({
       )}
       {todos.length > 0 && <TodoProgress todos={todos} />}
       <StageAgents ticketKey={ticketKey} stages={stages} agents={helpers} />
-      {reviewing && <ReviewProgress folder={review.folder} files={review.files} />}
+      {reviewing && <ReviewProgress directory={review.folder} files={review.files} />}
     </div>
   );
 };

@@ -15,7 +15,7 @@ import type { GitDependencies } from './service';
 import { moveToTrash } from './trash';
 
 type GitSources = {
-  code: { allowed: (folder: string) => Promise<boolean> };
+  code: { allowed: (directory: string) => Promise<boolean> };
   conversations: {
     checkout: (key: string) => Promise<string | undefined>;
     message: (

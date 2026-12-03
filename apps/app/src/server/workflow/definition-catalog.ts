@@ -73,12 +73,12 @@ export const latestByName = <D extends { name: string }>(definitions: Iterable<D
 
 export const loadDefinitions = async <F extends { scope: Level }, D extends { name: string }>(
   scope: DefinitionScope,
-  folders: (project?: string) => F[],
-  read: (folders: F[], level: Level) => Promise<D[]>,
+  directories: (project?: string) => F[],
+  read: (directories: F[], level: Level) => Promise<D[]>,
 ) => {
   const readLevel = (level: Level, project?: string) =>
     read(
-      folders(project).filter((folder) => folder.scope === level),
+      directories(project).filter((directory) => directory.scope === level),
       level,
     );
 

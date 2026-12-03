@@ -1,7 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { defaultWorktreeFolder, MAX_PROJECT_NAME } from '@visor/shared/projects/projects';
+import { defaultWorktreeDirectory, MAX_PROJECT_NAME } from '@visor/shared/projects/projects';
 import type { EditProjectDto } from '@visor/shared/projects/projects';
 import type { Project } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW_ID, workflowChoices } from '@visor/shared/workflow/workflow-config';
@@ -76,11 +76,11 @@ const useProjectForm = (project: Project) => {
       worktreeFolder: project.worktreeFolder ?? '',
       workflow: project.workflow ?? DEFAULT_WORKFLOW_ID,
     },
-    onSubmit: ({ value: { worktreeFolder, workflow, ...value } }) =>
+    onSubmit: ({ value: { worktreeFolder: worktreeDirectory, workflow, ...value } }) =>
       save.mutateAsync({
         path: project.path,
         ...value,
-        ...(worktreeFolder.trim() ? { worktreeFolder: worktreeFolder.trim() } : {}),
+        ...(worktreeDirectory.trim() ? { worktreeFolder: worktreeDirectory.trim() } : {}),
         ...savedWorkflow(workflow, choices),
       }),
   });
@@ -146,7 +146,7 @@ const EditProjectHeading: FC<EditProjectProps> = ({ project }) => (
     <h1 id="edit-project-title">Edit project</h1>
     <details className="project-edit-folder">
       <summary>
-        Project folder
+        Project directory
         <span className="mono" title={project.path}>
           {project.path.split('/').filter(Boolean).at(-1) ?? project.path}
         </span>
@@ -201,11 +201,11 @@ export const EditProject: FC<EditProjectProps> = ({ project }) => {
               validate={(value) =>
                 !value.trim() || value.trim().startsWith('/')
                   ? null
-                  : 'Give the worktree folder as a full path.'
+                  : 'Give the worktree directory as a full path.'
               }
             >
-              <Label>Worktree folder</Label>
-              <Input placeholder={defaultWorktreeFolder(project.path)} />
+              <Label>Worktree directory</Label>
+              <Input placeholder={defaultWorktreeDirectory(project.path)} />
               <Text slot="description">
                 Where this project's worktrees go. Leave it empty to keep them beside the project.
               </Text>

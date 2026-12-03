@@ -71,7 +71,7 @@ test('only general chats get the vault, in either browser', async () => {
   }
 });
 
-test('a project chat working in its folder fills credentials from that folder', async () => {
+test('a project chat working in its directory fills credentials from that directory', async () => {
   expect(await resolve({ kind: 'chat', sourceRepo: '/repo' })).toMatchObject({
     workspace: '/repo',
   });

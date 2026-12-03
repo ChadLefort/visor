@@ -239,14 +239,14 @@ const interactionAdapter = (
   dismiss: notifications?.dismiss,
   activate: () => revealWindow(window),
   chooseFolder: async () => {
-    const [folder] = await Utils.openFileDialog({
+    const [directory] = await Utils.openFileDialog({
       startingFolder: '~/',
       canChooseFiles: false,
       canChooseDirectory: true,
       allowsMultipleSelection: false,
     });
 
-    return folder || undefined;
+    return directory || undefined;
   },
   restartBackend: (now: boolean) => {
     if (!now) return confirmStopBackend(state, true);

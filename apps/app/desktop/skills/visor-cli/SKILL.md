@@ -30,7 +30,7 @@ printf '%s\n' '{"workspace":"/absolute/worktree","services":["astro-site"]}' | v
 - Use the full service IDs that `list_services` returns.
 - Restart a service after you change its API source, migrations or env files. Dev servers may not reload them.
 - Prefer restart. Stop drops the recorded ports, so start can change the URLs.
-- A failing service logs to `managed-<service>.log` in the folder that `git rev-parse --absolute-git-dir` prints.
+- A failing service logs to `managed-<service>.log` in the directory that `git rev-parse --absolute-git-dir` prints.
 - Touch only this workspace's services. Leave other workspaces, the shared `visor-managed-proxy` and the managed env files alone.
 
 In a dev container workspace, `managed restart` fails. Run `managed stop`, then `managed start`. Give each its own bash call, with only `printf`, `echo` or `cd` beside it. Visor runs that call on the host.

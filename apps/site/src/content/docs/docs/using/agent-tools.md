@@ -5,7 +5,7 @@ description: What agents can use in Visor, how the sandbox and workflow guard li
 
 ## Sandbox
 
-Ordinary conversations run without a sandbox, like the Pi CLI. A chat works in its project, its worktree, or a folder you pick. Only you choose that folder, and Visor blocks your home folder, system folders, and hidden folders like `~/.ssh`. See [starting a chat where it works](/docs/using/conversations/#start-a-chat-where-it-works).
+Ordinary conversations run without a sandbox, like the Pi CLI. A chat works in its project, its worktree, or a directory you pick. Only you choose that directory, and Visor blocks your home directory, system directories, and hidden directories like `~/.ssh`. See [starting a chat where it works](/docs/using/conversations/#start-a-chat-where-it-works).
 
 Turn on **Run in a sandbox** on a cron when it reads untrusted content such as email, web pages, or issue comments. Sandboxed commands run under bubblewrap on Linux or `sandbox-exec` on macOS, and file and code search tools enforce the same blocked paths. Linux packages recommend bubblewrap for apt and dnf; on Arch, run `pacman -S bubblewrap`.
 
@@ -18,7 +18,7 @@ Leave the sandbox off for jobs that must act as you, including pushing branches,
 ### What a sandboxed chat can still do
 
 - Search the web, read pages, and use the network from shell commands.
-- Read and write files in its chat folder, your projects, and most of your home folder.
+- Read and write files in its chat directory, your projects, and most of your home directory.
 - Run local commands such as `git` status, diffs, commits, and clones of public repositories.
 - Run your scripts via `run_script`. Scripts run outside the sandbox with their own secrets.
 - Use Home Assistant and Google Workspace for the bot's own mail, calendar, tasks, and contacts, without file access.
@@ -26,12 +26,12 @@ Leave the sandbox off for jobs that must act as you, including pushing branches,
 
 ### What it can't read
 
-| Protected area                                                                                                            | Exceptions                                                                                                                                                                                                                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Visor's profile, including `state.sqlite`, connector secrets, vault `bw` data, device credentials, and the control socket | `chats` stays accessible. `memory` and `scripts` are read-only so sandboxed chats cannot poison later memory or edit unsandboxed scripts. `scripts/.env` stays hidden.                                                                                                                                |
-| Other agents' and CLIs' logins                                                                                            | Hides `~/.hermes`, `~/.config/gws`, Bitwarden CLI data, Pi sign-ins and `mcp.json`, Antigravity login and conversations, and Codex and Claude login files, respecting `PI_CODING_AGENT_DIR`, `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, and `BITWARDENCLI_APPDATA_DIR`. The rest of Pi's folder is read-only. |
-| Other harnesses' MCP configs, which hold tokens                                                                           | Hides `~/.claude.json`, `~/.codex/config.toml`, and `~/.gemini/config/mcp_config.json`, respecting `CODEX_HOME` and `CLAUDE_CONFIG_DIR`.                                                                                                                                                              |
-| Headless Chrome profile under `~/.local/share/visor`                                                                      | Cookies and saved sign-ins stay hidden.                                                                                                                                                                                                                                                               |
+| Protected area                                                                                                            | Exceptions                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visor's profile, including `state.sqlite`, connector secrets, vault `bw` data, device credentials, and the control socket | `chats` stays accessible. `memory` and `scripts` are read-only so sandboxed chats cannot poison later memory or edit unsandboxed scripts. `scripts/.env` stays hidden.                                                                                                                                   |
+| Other agents' and CLIs' logins                                                                                            | Hides `~/.hermes`, `~/.config/gws`, Bitwarden CLI data, Pi sign-ins and `mcp.json`, Antigravity login and conversations, and Codex and Claude login files, respecting `PI_CODING_AGENT_DIR`, `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, and `BITWARDENCLI_APPDATA_DIR`. The rest of Pi's directory is read-only. |
+| Other harnesses' MCP configs, which hold tokens                                                                           | Hides `~/.claude.json`, `~/.codex/config.toml`, and `~/.gemini/config/mcp_config.json`, respecting `CODEX_HOME` and `CLAUDE_CONFIG_DIR`.                                                                                                                                                                 |
+| Headless Chrome profile under `~/.local/share/visor`                                                                      | Cookies and saved sign-ins stay hidden.                                                                                                                                                                                                                                                                  |
 
 ### What it can't sign in with
 
@@ -50,13 +50,13 @@ Commands like `git push`, `gh pr create`, `npm publish`, and `ssh` fail as if yo
 
 Files that run automatically outside the sandbox open read-only. That includes shell startup files, Git and Bun config, the Antigravity server, login items, command directories like Homebrew, your scripts, memory, and Pi settings. Sandboxed chats cannot install tools with Homebrew or edit `.zshrc`.
 
-Sandboxed commands also cannot rename, delete, or replace parent directories of protected paths, including your home folder and `~/.config`. Other files inside them stay writable.
+Sandboxed commands also cannot rename, delete, or replace parent directories of protected paths, including your home directory and `~/.config`. Other files inside them stay writable.
 
 Sandboxed chats lose host-acting tools. They cannot write memory, prepare workspaces or services, control browser tabs or devices, delete crons they could not have created, or use Google Drive, attachments, or file operations in Google Workspace.
 
 ### What the sandbox doesn't do
 
-The sandbox protects only the listed paths. Other files in your home folder stay readable, and outbound network access stays open, so a steered agent could still exfiltrate readable files or use your scripts, Home Assistant, and bot mail.
+The sandbox protects only the listed paths. Other files in your home directory stay readable, and outbound network access stays open, so a steered agent could still exfiltrate readable files or use your scripts, Home Assistant, and bot mail.
 
 Platform limits:
 
@@ -76,7 +76,7 @@ If bubblewrap is unavailable on Linux, sandboxed chats refuse all commands rathe
 Staged work never merges, deploys, or pushes the default branch, and Research and Branch stages are read-only.
 
 - **Write stages and chats.** `psql` runs any query, `docker` runs any subcommand, and `curl` accepts any method, flag, output, or variable, except GitHub API requests that deploy or merge.
-- **Read-only stages.** Commands may redirect output to the temp folder, run read-only `psql -c` queries, run `docker ps`, and run `curl` without sending payloads or writing files. Quoted variables in such URLs, like `curl -s "http://localhost:$PORT/health"`, are allowed.
+- **Read-only stages.** Commands may redirect output to the temp directory, run read-only `psql -c` queries, run `docker ps`, and run `curl` without sending payloads or writing files. Quoted variables in such URLs, like `curl -s "http://localhost:$PORT/health"`, are allowed.
 - **Read-only shell allowlist.** Every command in the pipeline must be known read-only. That covers Git read commands and plumbing (`git merge-base`, `git ls-tree`, `git rev-list`, `git cat-file`, `git show-ref`, single-arg `git symbolic-ref`, `git config --get`, `git tag --list`, `git stash list`, `git stash show`, `git worktree list`), standard text and file utilities (`test`, `[`, `nl`, `readlink`, `realpath`, `printf` without `-v`, `du`, `date` without setting the clock, `column`, `tac`, `comm`, `shasum`), and `env` or `xargs` wrapping them.
 - **Variables and expansions in read-only stages.** `$(...)`, backticks, and plain-word variables like `base=main; git diff "$base"...HEAD` are allowed when inner commands are read-only. All-caps environment variables like `PATH`, `HOME`, or `GIT_DIR` are refused unless they only set colors, time zone, locale, database connection, or `cat` as pager. Arithmetic, subscripts, `test -v`, and dynamic arguments to tools whose flags can write, like `git log "$x"`, are refused.
 - **Refusals.** A refusal names the first non-read-only program, subcommand, and flag, such as `bun install`, never other arguments that might contain secrets. Code runners like `awk`, `node`, and `python3` stay blocked in read-only stages.
@@ -154,7 +154,7 @@ Both keys are read from your shell profile like `JIRA_API_TOKEN`, never stored b
 
 `create_artifact` publishes an HTML, Markdown, SVG, or Mermaid page inside the conversation, with no size limit and full version history until you delete the artifact or conversation.
 
-Agents pass `content` inline or a file `path` to keep large pages out of the transcript. In HTML artifacts, local `src` image paths relative to the HTML file or working folder are embedded as `data:` URLs. Sandboxed conversations cannot publish protected paths or images.
+Agents pass `content` inline or a file `path` to keep large pages out of the transcript. In HTML artifacts, local `src` image paths relative to the HTML file or working directory are embedded as `data:` URLs. Sandboxed conversations cannot publish protected paths or images.
 
 HTML artifacts render in a sandboxed iframe with an opaque origin, so they have no cookies, localStorage, or access to Visor, while still allowing HTTPS scripts, styles, fonts, media, `fetch`, and WebSockets.
 

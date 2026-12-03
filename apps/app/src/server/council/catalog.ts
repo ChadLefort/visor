@@ -18,13 +18,16 @@ import { lineupOf } from './lineup';
 
 const logger = getLogger(['visor', 'council']);
 
-export type CouncilFolders = { piPrompts: string; profileCouncils: string };
+export type CouncilDirectories = { piPrompts: string; profileCouncils: string };
 
 export type CouncilEntry = CouncilDefinition & { body: string };
 
-export type CouncilFolder = Pick<CouncilDefinition, 'source' | 'scope'> & { path: string };
+export type CouncilDirectory = Pick<CouncilDefinition, 'source' | 'scope'> & { path: string };
 
-export const councilFolders = (global: CouncilFolders, project?: string): CouncilFolder[] => [
+export const councilDirectories = (
+  global: CouncilDirectories,
+  project?: string,
+): CouncilDirectory[] => [
   { source: 'pi', scope: 'global', path: global.piPrompts },
   { source: 'visor', scope: 'global', path: global.profileCouncils },
   ...(project
@@ -68,12 +71,12 @@ type Walk = { entries: number; cut: boolean };
 type Found = { real: string; file: string };
 
 async function* markdownFiles(
-  folder: string,
+  directory: string,
   walk: Walk,
   prefix = '',
   depth = 0,
 ): AsyncGenerator<Found> {
-  const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
+  const entries = await readdir(directory, { withFileTypes: true }).catch(() => []);
 
   for (const entry of entries.sort((first, second) => first.name.localeCompare(second.name))) {
     if (++walk.entries > ENTRY_LIMIT) {
@@ -82,7 +85,7 @@ async function* markdownFiles(
       return;
     }
 
-    const real = await realpath(join(folder, entry.name)).catch(() => undefined);
+    const real = await realpath(join(directory, entry.name)).catch(() => undefined);
 
     if (!real) continue;
 
@@ -93,11 +96,13 @@ async function* markdownFiles(
   }
 }
 
-const folderRoot = async (path: string) => {
+const directoryRoot = async (path: string) => {
   try {
     return await realpath(path);
   } catch (error) {
-    if (!isMissing(error)) logger.warning('A council folder could not be read: {error}', { error });
+    if (!isMissing(error)) {
+      logger.warning('A council directory could not be read: {error}', { error });
+    }
 
     return undefined;
   }
@@ -105,10 +110,10 @@ const folderRoot = async (path: string) => {
 
 // Says in the list that a folder had more than its walk read, so councils past it aren't missed
 // in silence.
-const limitEntry = (folder: CouncilFolder, root: string): CouncilEntry => ({
-  name: `more-in-${folder.source}-${folder.scope}`,
-  source: folder.source,
-  scope: folder.scope,
+const limitEntry = (directory: CouncilDirectory, root: string): CouncilEntry => ({
+  name: `more-in-${directory.source}-${directory.scope}`,
+  source: directory.source,
+  scope: directory.scope,
   path: root,
   problem: `Visor reads up to ${DEFINITION_COUNT_LIMIT} councils and ${ENTRY_LIMIT} files in ${root}, so councils past them are left out.`,
   body: '',
@@ -146,7 +151,7 @@ export const councilOf = (
 // Named by its file's own name in the folder, a link's rather than what it leads to, as a
 // subagent is.
 const definitionOf = (
-  folder: CouncilFolder,
+  directory: CouncilDirectory,
   { real: path, file, parsed }: FoundCouncil,
   reviewer: string | undefined,
 ): CouncilEntry => {
@@ -154,8 +159,8 @@ const definitionOf = (
 
   return {
     name,
-    source: folder.source,
-    scope: folder.scope,
+    source: directory.source,
+    scope: directory.scope,
     path,
     ...councilOf(name, parsed, reviewer),
   };
@@ -172,8 +177,8 @@ const readPrompt = (path: string) =>
 
 export type FoundCouncil = Found & { parsed: Exclude<ParsedPrompt, { kind: 'other' }> };
 
-export const findCouncils = async (folder: CouncilFolder) => {
-  const root = await folderRoot(folder.path);
+export const findCouncils = async (directory: CouncilDirectory) => {
+  const root = await directoryRoot(directory.path);
   const councils: FoundCouncil[] = [];
   const walk: Walk = { entries: 0, cut: false };
 
@@ -192,18 +197,20 @@ export const findCouncils = async (folder: CouncilFolder) => {
     councils.push({ ...found, parsed });
   }
 
-  return { councils, ...(walk.cut ? { limit: limitEntry(folder, root) } : {}) };
+  return { councils, ...(walk.cut ? { limit: limitEntry(directory, root) } : {}) };
 };
 
-const readFolder = async (folder: CouncilFolder, reviewer: string | undefined) => {
-  const { councils, limit } = await findCouncils(folder);
-  const entries = councils.map((found) => definitionOf(folder, found, reviewer));
+const readDirectory = async (directory: CouncilDirectory, reviewer: string | undefined) => {
+  const { councils, limit } = await findCouncils(directory);
+  const entries = councils.map((found) => definitionOf(directory, found, reviewer));
 
   return limit ? [...entries, limit] : entries;
 };
 
-const readFolders = async (folders: readonly CouncilFolder[], reviewer: string | undefined) =>
-  (await Promise.all(folders.map((folder) => readFolder(folder, reviewer)))).flat();
+const readDirectories = async (
+  directories: readonly CouncilDirectory[],
+  reviewer: string | undefined,
+) => (await Promise.all(directories.map((directory) => readDirectory(directory, reviewer)))).flat();
 
 /**
  * The councils a conversation can start: Pi's prompts with a `bestOfN` block and Visor's own, global
@@ -213,7 +220,7 @@ const readFolders = async (folders: readonly CouncilFolder[], reviewer: string |
  * the enabled subagents, for a reviewer that names none to be the one named Reviewer.
  */
 export const loadCouncilCatalog = async (
-  folders: CouncilFolders,
+  directories: CouncilDirectories,
   scope: DefinitionScope,
   agents: readonly string[],
 ) => {
@@ -221,8 +228,8 @@ export const loadCouncilCatalog = async (
 
   return loadDefinitions(
     scope,
-    (project) => councilFolders(folders, project),
-    (each) => readFolders(each, reviewer),
+    (project) => councilDirectories(directories, project),
+    (each) => readDirectories(each, reviewer),
   );
 };
 

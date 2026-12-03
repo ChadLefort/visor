@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { AgentStatus, ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { conversationFolder } from '@visor/shared/code/file-mentions';
+import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import type { ModelOption, Ticket } from '@visor/shared/types';
 import { copyText } from '@visor/ui/controls/useCopy';
 
@@ -47,7 +47,7 @@ export const useCommandTargets = (ticket: Ticket, agent: AgentStatus) => {
   const picks = useAgentPicks(ticket.key);
   const models: ModelOption[] = useModelCatalog(ticket.key).data?.models ?? [];
   const openCode = useOpenCode();
-  const folder = conversationFolder(ticket);
+  const directory = conversationDirectory(ticket);
   const links = useLinkOpeners(ticket);
 
   return {
@@ -59,7 +59,7 @@ export const useCommandTargets = (ticket: Ticket, agent: AgentStatus) => {
 
       if (text) void copyText(text);
     },
-    openCode: folder ? () => openCode(folder) : undefined,
+    openCode: directory ? () => openCode(directory) : undefined,
     ...links,
     resume: openCommandPalette,
   };

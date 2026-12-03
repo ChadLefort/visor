@@ -81,13 +81,13 @@ const WorkspaceTerminal = ({ workspace }: WorkspaceTerminalProps) => {
 
   const runningItem = useConversationRow(dashboard.data, running);
 
-  const terminalFolder = runningItem?.workspace ?? runningItem?.repository ?? '~';
+  const terminalDirectory = runningItem?.workspace ?? runningItem?.repository ?? '~';
 
   return (
     <Suspense fallback={null}>
       <TerminalPanel
         id={codeTerminal?.id ?? running ?? 'home'}
-        folder={codeTerminal?.folder ?? terminalFolder}
+        directory={codeTerminal?.folder ?? terminalDirectory}
         full={terminal === 'full'}
         onFullChange={(full) => setTerminal(full ? 'full' : 'open')}
         onClose={() => setTerminal(undefined)}

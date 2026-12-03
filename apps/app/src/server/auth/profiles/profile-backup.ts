@@ -83,8 +83,8 @@ export const backupPinnedProfile = async (input: {
   await input.profile.assertCurrent();
 
   const destination = await privateFilePath(input.destination, input.uid, true);
-  const folder = await mkdtemp(join(dirname(destination), '.profile-backup-'));
-  const copy = join(folder, 'profile.sqlite');
+  const directory = await mkdtemp(join(dirname(destination), '.profile-backup-'));
+  const copy = join(directory, 'profile.sqlite');
   let linked = false;
 
   try {
@@ -100,6 +100,6 @@ export const backupPinnedProfile = async (input: {
 
     throw error;
   } finally {
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 };

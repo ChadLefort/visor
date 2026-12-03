@@ -352,7 +352,7 @@ test('waits for Rex to open its socket instead of retrying on a timer', async ()
   expect(socketWatchStopped).toBe(true);
 });
 
-test('names the agent and folder when a terminal agent finishes', () => {
+test('names the agent and directory when a terminal agent finishes', () => {
   expect(
     buildRexDoneNotice({
       session: SESSION,

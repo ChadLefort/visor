@@ -13,16 +13,16 @@ import { delimiter, isAbsolute, join, normalize } from 'node:path';
 
 import { BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
 import { contains } from '@visor/shared/profile/paths.node';
-import { exists } from '@visor/shared/profile/profile-files.node';
-import type { Platform } from '@visor/shared/profile/profile-files.node';
 import {
   currentStash,
-  freshFolder,
+  freshDirectory,
   keptTrials,
-  stashFolder,
-  trialFolder,
-} from '@visor/shared/profile/profile-folders.node';
-import { PI_AGENT, PI_FOLDER, VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
+  stashDirectory,
+  trialDirectory,
+} from '@visor/shared/profile/profile-directories.node';
+import { exists } from '@visor/shared/profile/profile-files.node';
+import type { Platform } from '@visor/shared/profile/profile-files.node';
+import { PI_AGENT, PI_DIRECTORY, VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
 import { JsonObjectSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -31,21 +31,21 @@ import type { Profile } from './files';
 
 export type Scenario = 'no-pi' | 'with-pi';
 
-const MAC_APP_FOLDERS = ['Application Support', 'WebKit', 'Caches'].map(
-  (folder) => `Library/${folder}/${BUNDLE_ID}`,
+const MAC_APP_DIRECTORIES = ['Application Support', 'WebKit', 'Caches'].map(
+  (directory) => `Library/${directory}/${BUNDLE_ID}`,
 );
 
 const statePaths = (home: string, platform: Platform) =>
   [
     VISOR_PROFILE,
     '.cache/visor',
-    PI_FOLDER,
+    PI_DIRECTORY,
     '.agents',
-    ...(platform === 'darwin' ? MAC_APP_FOLDERS : []),
+    ...(platform === 'darwin' ? MAC_APP_DIRECTORIES : []),
   ].map((path) => join(home, path));
 
-const ownedFolder = async (folder: string) =>
-  (await stat(folder).catch(() => undefined))?.uid === process.getuid?.();
+const ownedDirectory = async (directory: string) =>
+  (await stat(directory).catch(() => undefined))?.uid === process.getuid?.();
 
 const isCommand = async (file: string) => {
   const info = await stat(file).catch(() => undefined);
@@ -54,18 +54,18 @@ const isCommand = async (file: string) => {
 };
 
 const piCommands = async (profile: Profile) => {
-  const folders = [
-    ...new Set(profile.path.split(delimiter).filter((folder) => isAbsolute(folder))),
+  const directories = [
+    ...new Set(profile.path.split(delimiter).filter((directory) => isAbsolute(directory))),
   ];
 
   const found: string[] = [];
 
-  for (const folder of folders.map((folder) => normalize(folder).replace(/\/$/, ''))) {
-    const file = join(folder, 'pi');
+  for (const directory of directories.map((directory) => normalize(directory).replace(/\/$/, ''))) {
+    const file = join(directory, 'pi');
 
     if (profile.practice && !contains(profile.home, file)) continue;
 
-    if ((await ownedFolder(folder)) && (await isCommand(file)) && !found.includes(file)) {
+    if ((await ownedDirectory(directory)) && (await isCommand(file)) && !found.includes(file)) {
       found.push(file);
     }
   }
@@ -77,8 +77,8 @@ type Entry = { original: string; name: string };
 
 const ITEM = /^item-\d+$/;
 
-const readManifest = async (folder: string): Promise<Entry[]> =>
-  (await readFile(join(folder, 'manifest.tsv'), 'utf8'))
+const readManifest = async (directory: string): Promise<Entry[]> =>
+  (await readFile(join(directory, 'manifest.tsv'), 'utf8'))
     .split('\n')
     .filter(Boolean)
     .map((line, index) => {
@@ -91,15 +91,15 @@ const readManifest = async (folder: string): Promise<Entry[]> =>
         !ITEM.test(name)
       ) {
         throw new Error(
-          `Line ${index + 1} of ${folder}/manifest.tsv isn't one this tool wrote; nothing was changed.`,
+          `Line ${index + 1} of ${directory}/manifest.tsv isn't one this tool wrote; nothing was changed.`,
         );
       }
 
       return { original, name };
     });
 
-const readScenario = async (folder: string) =>
-  (await readFile(join(folder, 'scenario'), 'utf8').catch(() => 'unknown')).trim();
+const readScenario = async (directory: string) =>
+  (await readFile(join(directory, 'scenario'), 'utf8').catch(() => 'unknown')).trim();
 
 export const status = async (profile: Profile) => {
   const stash = await currentStash(profile.home);
@@ -119,7 +119,7 @@ export const status = async (profile: Profile) => {
   }
 
   for (const name of await keptTrials(profile.home)) {
-    profile.say(`   kept trial: ${join(freshFolder(profile.home), name)}`);
+    profile.say(`   kept trial: ${join(freshDirectory(profile.home), name)}`);
   }
 };
 
@@ -155,11 +155,11 @@ export const stash = async (profile: Profile, scenario: Scenario) => {
 
   await profile.visor.stop();
 
-  const folder = stashFolder(profile.home, profile.now());
+  const directory = stashDirectory(profile.home, profile.now());
 
-  await makePrivate(profile, folder);
-  await writeFile(join(folder, 'scenario'), `${scenario}\n`);
-  await writeFile(join(folder, 'manifest.tsv'), '');
+  await makePrivate(profile, directory);
+  await writeFile(join(directory, 'scenario'), `${scenario}\n`);
+  await writeFile(join(directory, 'manifest.tsv'), '');
 
   const paths = [
     ...statePaths(profile.home, profile.platform),
@@ -174,16 +174,16 @@ export const stash = async (profile: Profile, scenario: Scenario) => {
     const name = `item-${String(entries.length + 1).padStart(2, '0')}`;
 
     // Written before the move, so a stash that stops here is still undone by restore.
-    await appendFile(join(folder, 'manifest.tsv'), `${original}\t${name}\n`);
+    await appendFile(join(directory, 'manifest.tsv'), `${original}\t${name}\n`);
     entries.push({ original, name });
-    await move(profile, original, join(folder, name));
+    await move(profile, original, join(directory, name));
     profile.say(`   set aside: ${original}`);
   }
 
   if (scenario === 'with-pi') {
-    const pi = itemFor(entries, join(profile.home, PI_FOLDER));
+    const pi = itemFor(entries, join(profile.home, PI_DIRECTORY));
 
-    await leavePlainPi(profile, pi && join(folder, pi));
+    await leavePlainPi(profile, pi && join(directory, pi));
   }
 
   profile.say(`== ready: this machine now looks like one that has never run Visor (${scenario}).`);
@@ -258,7 +258,7 @@ export const restore = async (profile: Profile) => {
 
   const stopped = await profile.visor.stop();
 
-  const trial = trialFolder(profile.home, profile.now());
+  const trial = trialDirectory(profile.home, profile.now());
 
   try {
     await makePrivate(profile, trial);
@@ -270,7 +270,7 @@ export const restore = async (profile: Profile) => {
     );
   }
 
-  const pi = itemFor(entries, join(profile.home, PI_FOLDER));
+  const pi = itemFor(entries, join(profile.home, PI_DIRECTORY));
 
   if ((await readScenario(stashed)) === 'with-pi' && pi) {
     await carrySignIns(

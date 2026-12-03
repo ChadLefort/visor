@@ -98,7 +98,10 @@ const opener = (dependencies: GitDependencies) => async (target: GitTarget) => {
 
   // Return 404 for deleted folders instead of a retryable 503 from spawning git in a missing cwd.
   if (!(await exists(checkout.path))) {
-    throw new RequestError('not-found', 'This checkout is gone. Its folder was moved or deleted.');
+    throw new RequestError(
+      'not-found',
+      'This checkout is gone. Its directory was moved or deleted.',
+    );
   }
 
   return { checkout, git: gitIn(checkout.path) };

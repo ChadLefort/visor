@@ -16,7 +16,7 @@ import type { AgentDefinition } from '~/server/workflow/subagents/agent-catalog'
 import { childModel } from '~/server/workflow/subagents/delegation';
 
 import { loadCouncilCatalog } from './catalog';
-import type { CouncilFolders } from './catalog';
+import type { CouncilDirectories } from './catalog';
 
 const logger = getLogger(['visor', 'council']);
 
@@ -25,7 +25,7 @@ export type CouncilDependencies = FeatureContext & {
   readSettings: () => Promise<
     Pick<SettingsValues, 'agentsRoot' | 'managedSetupFiles' | 'workflow' | 'workflows'>
   >;
-  folders: CouncilFolders;
+  folders: CouncilDirectories;
   patches: string;
   pushPasses: string;
   profileAgents: string;

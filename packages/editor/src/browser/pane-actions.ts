@@ -20,54 +20,61 @@ type Acting = CodePanesOptions & { folder: string; split: CodeSplit | undefined 
 export const secondHasFocus = (split: CodeSplit | undefined) =>
   split?.focus === 'second' && !split.terminal;
 
-const showInSecond = (folder: string, split: CodeSplit, file?: string, line?: number) => {
+const showInSecond = (directory: string, split: CodeSplit, file?: string, line?: number) => {
   if (file) {
-    openTab(folder, file);
-    noteRecentFile(folder, file);
+    openTab(directory, file);
+    noteRecentFile(directory, file);
   }
 
-  changeSplit(folder, { ...split, file, line });
+  changeSplit(directory, { ...split, file, line });
 };
 
-const showFile = ({ folder, split, showFirst }: Acting, file?: string, line?: number) => {
+const showFile = (
+  { folder: directory, split, showFirst }: Acting,
+  file?: string,
+  line?: number,
+) => {
   if (split && secondHasFocus(split)) {
-    showInSecond(folder, split, file, line);
+    showInSecond(directory, split, file, line);
 
     return;
   }
 
-  if (split?.focus === 'second') changeSplit(folder, { ...split, focus: 'first' });
+  if (split?.focus === 'second') changeSplit(directory, { ...split, focus: 'first' });
 
   showFirst(file, line);
 };
 
-const focusPane = ({ folder, split, first }: Acting, pane: PaneName) => {
+const focusPane = ({ folder: directory, split, first }: Acting, pane: PaneName) => {
   if (!split || split.focus === pane) return;
 
-  changeSplit(folder, { ...split, focus: pane });
+  changeSplit(directory, { ...split, focus: pane });
 
   const file = pane === 'first' ? first : split.file;
 
-  if (file && !(pane === 'second' && split.terminal)) openTab(folder, file);
+  if (file && !(pane === 'second' && split.terminal)) openTab(directory, file);
 };
 
-const openSplit = ({ folder, split, first, linked, showFirst }: Acting, way: SplitDirection) => {
+const openSplit = (
+  { folder: directory, split, first, linked, showFirst }: Acting,
+  way: SplitDirection,
+) => {
   if (split) return;
 
   if (first && !linked) showFirst(first);
 
-  changeSplit(folder, { direction: way, focus: 'second', file: first });
+  changeSplit(directory, { direction: way, focus: 'second', file: first });
 };
 
-const hideTerminal = ({ folder, split, focusEditor }: Acting) => {
-  if (split?.file) changeSplit(folder, { ...split, terminal: undefined, focus: 'first' });
-  else closeSplit(folder);
+const hideTerminal = ({ folder: directory, split, focusEditor }: Acting) => {
+  if (split?.file) changeSplit(directory, { ...split, terminal: undefined, focus: 'first' });
+  else closeSplit(directory);
 
   focusEditor('first');
 };
 
 const closePane = (acting: Acting) => {
-  const { folder, split, showFirst, focusEditor } = acting;
+  const { folder: directory, split, showFirst, focusEditor } = acting;
 
   if (!split) return;
 
@@ -79,12 +86,12 @@ const closePane = (acting: Acting) => {
 
   if (split.focus === 'first' && split.file) showFirst(split.file);
 
-  closeSplit(folder);
+  closeSplit(directory);
   focusEditor('first');
 };
 
 const toggleTerminal = (acting: Acting) => {
-  const { folder, split, docked, closeDocked } = acting;
+  const { folder: directory, split, docked, closeDocked } = acting;
 
   if (split?.terminal) {
     hideTerminal(acting);
@@ -94,23 +101,26 @@ const toggleTerminal = (acting: Acting) => {
 
   if (docked) closeDocked();
 
-  changeSplit(folder, { direction: 'below', ...split, terminal: true, focus: 'second' });
+  changeSplit(directory, { direction: 'below', ...split, terminal: true, focus: 'second' });
 };
 
-const revealTerminal = ({ folder, split, docked }: Acting) => {
+const revealTerminal = ({ folder: directory, split, docked }: Acting) => {
   if (docked || split?.terminal) return;
 
-  changeSplit(folder, { direction: 'below', focus: 'first', ...split, terminal: true });
+  changeSplit(directory, { direction: 'below', focus: 'first', ...split, terminal: true });
 };
 
 export const paneActions = (options: CodePanesOptions) => {
-  const { folder, isMobile, focusEditor } = options;
+  const { folder: directory, isMobile, focusEditor } = options;
 
   const act =
     <Args extends unknown[]>(action: (acting: Acting, ...args: Args) => void) =>
     (...args: Args) => {
-      if (folder) {
-        action({ ...options, folder, split: isMobile ? undefined : codeSplit(folder) }, ...args);
+      if (directory) {
+        action(
+          { ...options, folder: directory, split: isMobile ? undefined : codeSplit(directory) },
+          ...args,
+        );
       }
     };
 

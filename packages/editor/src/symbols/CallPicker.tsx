@@ -12,7 +12,7 @@ import { LocationPicker } from './LocationPicker';
 import { useListedPlaces } from './useListedPlaces';
 
 type CallPickerProps = {
-  folder: string;
+  directory: string;
   name: string;
   asked: string;
   find: (direction: CallDirection) => Promise<PlaceRow[]>;
@@ -30,11 +30,11 @@ const EMPTY: Record<CallDirection, string> = {
   outgoing: 'This calls nothing.',
 };
 
-const useListedCalls = ({ folder, asked, find }: CallPickerProps, direction: CallDirection) =>
+const useListedCalls = ({ directory, asked, find }: CallPickerProps, direction: CallDirection) =>
   useListedPlaces(
-    folder,
+    directory,
     useQuery({
-      queryKey: [...codeKeys.calls(folder), asked, direction],
+      queryKey: [...codeKeys.calls(directory), asked, direction],
       queryFn: () => find(direction),
       gcTime: 0,
       retry: false,
@@ -60,7 +60,7 @@ const Directions: FC<DirectionsProps> = ({ direction, onChange }) => (
 );
 
 export const CallPicker: FC<CallPickerProps> = (props) => {
-  const { folder, name, onOpen, onClose } = props;
+  const { directory, name, onOpen, onClose } = props;
   const [direction, setDirection] = useState<CallDirection>('incoming');
   const { places, pending, failure } = useListedCalls(props, direction);
 
@@ -75,7 +75,7 @@ export const CallPicker: FC<CallPickerProps> = (props) => {
   return (
     <div className="call-picker" onKeyDownCapture={onKeyDownCapture}>
       <LocationPicker
-        folder={folder}
+        directory={directory}
         label={LABEL[direction](name)}
         placeholder={`Filter ${direction} calls`}
         rows={places}

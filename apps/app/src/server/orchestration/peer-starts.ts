@@ -3,8 +3,8 @@ import { PENDING_MARK } from '@visor/shared/link/linked-runs';
 import type { LinkedRunReply, LinkedRunRequest } from '@visor/shared/link/linked-runs';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
-import { checkOwnerFolder } from '~/server/folders/owner-folders';
-import type { FolderRules } from '~/server/folders/owner-folders';
+import { checkOwnerDirectory } from '~/server/directories/owner-directories';
+import type { DirectoryRules } from '~/server/directories/owner-directories';
 import { abortTask, ensureTask } from '~/server/runtime/harness';
 
 import { repositoryAddress } from './clone';
@@ -36,7 +36,7 @@ export const PeerStartsDoc = defineDoc<{ clones: Record<string, PendingStart> }>
 
 export type CloneDependencies = PeerRunDependencies & {
   clone: CloneRepository;
-  folderRules: () => FolderRules;
+  directoryRules: () => DirectoryRules;
   addProject: (path: string) => Promise<unknown>;
 };
 
@@ -91,7 +91,7 @@ export const checkout = async (
   cloneOnce({
     identity,
     cloneFolder: (await dependencies.readSettings()).cloneFolder ?? '',
-    rules: dependencies.folderRules(),
+    rules: dependencies.directoryRules(),
     clone: dependencies.clone,
     addProject: dependencies.addProject,
   });
@@ -105,9 +105,9 @@ const prepareThenStart = async (preparing: Preparing, { key, caller, request }: 
       ? await checkout(dependencies, preparing.cloneOnce, request.repository)
       : undefined;
   } catch (error) {
-    const { cloneFolder } = await dependencies.readSettings();
+    const { cloneFolder: cloneDirectory } = await dependencies.readSettings();
 
-    return `Cloning failed: ${plainReason(error, [cloneFolder])}`;
+    return `Cloning failed: ${plainReason(error, [cloneDirectory])}`;
   }
 
   // Called off while it cloned: nothing lands and nothing starts.
@@ -131,7 +131,7 @@ const prepareThenStart = async (preparing: Preparing, { key, caller, request }: 
 
 export const cloneRefusal = async (dependencies: CloneDependencies, repository: string) => {
   if (!(await dependencies.readSettings()).cloneFolder) {
-    return `There's no checkout of ${repository} here, and no clone folder is set in Settings to clone it into. Add it as a project here, or set a clone folder, then start the run again.`;
+    return `There's no checkout of ${repository} here, and no clone directory is set in Settings to clone it into. Add it as a project here, or set a clone directory, then start the run again.`;
   }
 
   return repositoryAddress(repository) ? undefined : `${repository} isn't an address Visor clones.`;
@@ -286,12 +286,12 @@ export type PeerStarts = ReturnType<typeof createPeerStarts>;
 
 export const repositoryAnswer = async (dependencies: CloneDependencies, repository: string) => {
   const has = Boolean(await dependencies.projectFor(repository));
-  const { cloneFolder } = await dependencies.readSettings();
+  const { cloneFolder: cloneDirectory } = await dependencies.readSettings();
 
   // The clone folder has to pass the rules a project folder does, or nothing clones there.
   const allowed =
-    cloneFolder &&
-    (await checkOwnerFolder(cloneFolder, dependencies.folderRules()).then(
+    cloneDirectory &&
+    (await checkOwnerDirectory(cloneDirectory, dependencies.directoryRules()).then(
       () => true,
       () => false,
     ));

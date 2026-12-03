@@ -34,8 +34,8 @@ const useEditorHost = () => {
   return {
     ...editorHost,
     navigation,
-    agent: (agentClient: QueryClient, folder: string) =>
-      sessionAgent(agentClient, folder, (key) => openConversation(navigate, agentClient, key)),
+    agent: (agentClient: QueryClient, directory: string) =>
+      sessionAgent(agentClient, directory, (key) => openConversation(navigate, agentClient, key)),
     ...(phone ? { surface: hosted.surface } : {}),
   };
 };

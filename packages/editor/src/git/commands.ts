@@ -122,7 +122,7 @@ const openFileDiff = (session: FileSession) => {
   const ticketKey = session.agent.diffKey();
 
   if (!ticketKey) {
-    session.announce('Only a ticket or chat in this folder has a diff');
+    session.announce('Only a ticket or chat in this directory has a diff');
 
     return;
   }

@@ -18,8 +18,8 @@ private struct TreeCase: Decodable {
   let rows: [Row]
 }
 
-private func tree(_ paths: [String], changed: [String: String] = [:], folders: [String] = []) -> FileTree {
-  FileTree(files: paths.map { ($0, changed[$0]) }, folders: folders)
+private func tree(_ paths: [String], changed: [String: String] = [:], directories: [String] = []) -> FileTree {
+  FileTree(files: paths.map { ($0, changed[$0]) }, directories: directories)
 }
 
 @Test func laysOutFilesLikeTheWebTree() throws {
@@ -28,16 +28,16 @@ private func tree(_ paths: [String], changed: [String: String] = [:], folders: [
   try #require(!cases.isEmpty)
 
   for item in cases {
-    let built = tree(item.paths, folders: item.folders ?? [])
-    let rows = built.rows(FileTree.Browsing(open: built.allFolders, query: item.query ?? "")).map {
-      TreeCase.Row(path: $0.path, name: $0.name, depth: $0.depth, folder: $0.kind == .folder)
+    let built = tree(item.paths, directories: item.folders ?? [])
+    let rows = built.rows(FileTree.Browsing(open: built.allDirectories, query: item.query ?? "")).map {
+      TreeCase.Row(path: $0.path, name: $0.name, depth: $0.depth, folder: $0.kind == .directory)
     }
 
     #expect(rows == item.rows, "\(item.name)")
   }
 }
 
-@Test func showsOnlyTheOpenFolders() {
+@Test func showsOnlyTheOpenDirectories() {
   let built = tree(["src/lib/x.ts", "src/a.ts", "docs/b.md", "README.md"])
 
   let rows = { (open: Set<String>) in built.rows(FileTree.Browsing(open: open)) }
@@ -48,12 +48,12 @@ private func tree(_ paths: [String], changed: [String: String] = [:], folders: [
   #expect(rows(["src"]).first { $0.path == "src" }?.isOpen == true)
 }
 
-@Test func marksTheFoldersHoldingChanges() {
+@Test func marksTheDirectoriesHoldingChanges() {
   let built = tree(
     ["apps/web/src/main.ts", "apps/web/index.html", "apps/ios/a.swift", "README.md"],
     changed: ["apps/web/src/main.ts": "modified", "README.md": "untracked"])
   let rows = Dictionary(
-    uniqueKeysWithValues: built.rows(FileTree.Browsing(open: built.allFolders)).map { ($0.path, $0) })
+    uniqueKeysWithValues: built.rows(FileTree.Browsing(open: built.allDirectories)).map { ($0.path, $0) })
 
   #expect(rows["apps"]?.holdsChanges == true)
   #expect(rows["apps/web"]?.holdsChanges == true)
@@ -64,7 +64,7 @@ private func tree(_ paths: [String], changed: [String: String] = [:], folders: [
   #expect(rows["apps/web/index.html"]?.status == nil)
 }
 
-@Test func searchesWithoutTheOwnersFolders() {
+@Test func searchesWithoutTheOwnersDirectories() {
   let built = tree(["src/lib/x.ts", "src/a.ts", "docs/b.md"])
   var browsing = FileTree.Browsing(open: ["docs"])
 
@@ -98,14 +98,14 @@ private func tree(_ paths: [String], changed: [String: String] = [:], folders: [
     rename to docs/new.md
     """
   let built = FileTree(changed: PatchFile.parse(patch))
-  let rows = built.rows(FileTree.Browsing(open: built.allFolders))
+  let rows = built.rows(FileTree.Browsing(open: built.allDirectories))
 
   #expect(rows.map(\.path) == ["docs", "docs/new.md", "src", "src/a.ts"])
   #expect(rows.map(\.status) == [nil, "renamed", nil, "added"])
   #expect(rows.allSatisfy { $0.holdsChanges })
 }
 
-@Test func readsTheEmptyFoldersTheServerLists() throws {
+@Test func readsTheEmptyDirectoriesTheServerLists() throws {
   let read = try JSONDecoder().decode(
     CodeTree.self,
     from: Data(#"{"files":[{"path":"a/b.ts","status":"added"}],"folders":["empty"],"truncated":false}"#.utf8))

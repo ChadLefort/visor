@@ -12,21 +12,21 @@ import {
   subscribeSnippets,
 } from './snippets';
 
-const FOLDER = '/repo';
+const DIRECTORY = '/repo';
 
 afterEach(() => {
-  removeSnippets(FOLDER, pendingSnippets(FOLDER));
+  removeSnippets(DIRECTORY, pendingSnippets(DIRECTORY));
 
-  for (const { id } of sentComments(FOLDER)) dismissSent(FOLDER, id);
+  for (const { id } of sentComments(DIRECTORY)) dismissSent(DIRECTORY, id);
 });
 
 const add = (text: string, line = 1, path = 'src/app.ts') =>
-  addSnippet(FOLDER, { path, line, text });
+  addSnippet(DIRECTORY, { path, line, text });
 
-test('snippets wait per folder, without the line ending a linewise yank carries', () => {
+test('snippets wait per directory, without the line ending a linewise yank carries', () => {
   add('const a = 1;\n');
 
-  expect(pendingSnippets(FOLDER).map(({ text }) => text)).toEqual(['const a = 1;']);
+  expect(pendingSnippets(DIRECTORY).map(({ text }) => text)).toEqual(['const a = 1;']);
   expect(pendingSnippets('/other')).toEqual([]);
   expect(pendingSnippets(undefined)).toEqual([]);
 });
@@ -36,20 +36,20 @@ test('yanking the same text again moves it to the end rather than adding another
   add('two', 2);
   add('one', 1);
 
-  expect(pendingSnippets(FOLDER).map(({ text }) => text)).toEqual(['two', 'one']);
+  expect(pendingSnippets(DIRECTORY).map(({ text }) => text)).toEqual(['two', 'one']);
 });
 
 test('nothing but blank lines adds nothing', () => {
   add('\n\n');
   add('   \n');
 
-  expect(pendingSnippets(FOLDER)).toEqual([]);
+  expect(pendingSnippets(DIRECTORY)).toEqual([]);
 });
 
 test('past the limit the oldest makes room', () => {
   for (let line = 1; line <= 12; line += 1) add(`line ${line}`, line);
 
-  const waiting = pendingSnippets(FOLDER);
+  const waiting = pendingSnippets(DIRECTORY);
 
   expect(waiting).toHaveLength(10);
   expect(waiting[0]?.line).toBe(3);
@@ -59,12 +59,12 @@ test('past the limit the oldest makes room', () => {
 test('removing what was sent keeps one that arrived while it was sending', () => {
   add('sent');
 
-  const sent = pendingSnippets(FOLDER);
+  const sent = pendingSnippets(DIRECTORY);
 
   add('new', 2);
-  removeSnippets(FOLDER, sent);
+  removeSnippets(DIRECTORY, sent);
 
-  expect(pendingSnippets(FOLDER).map(({ text }) => text)).toEqual(['new']);
+  expect(pendingSnippets(DIRECTORY).map(({ text }) => text)).toEqual(['new']);
 });
 
 test('the location names one line or the range', () => {
@@ -75,102 +75,108 @@ test('the location names one line or the range', () => {
 test('the message names the lines and fences the code', () => {
   add('const a = 1;\nconst b = 2;', 4);
 
-  expect(snippetMessage(pendingSnippets(FOLDER)[0])).toBe(
+  expect(snippetMessage(pendingSnippets(DIRECTORY)[0])).toBe(
     '`src/app.ts:4-5`\n```ts\nconst a = 1;\nconst b = 2;\n```',
   );
 });
 
 test('the same lines with a new note replace the old one', () => {
   add('const a = 1;', 4);
-  addSnippet(FOLDER, { path: 'src/app.ts', line: 4, text: 'const a = 1;', note: 'Why?' });
+  addSnippet(DIRECTORY, { path: 'src/app.ts', line: 4, text: 'const a = 1;', note: 'Why?' });
 
-  expect(pendingSnippets(FOLDER).map(({ note }) => note)).toEqual(['Why?']);
+  expect(pendingSnippets(DIRECTORY).map(({ note }) => note)).toEqual(['Why?']);
 });
 
 test('code holding a fence can’t close the message’s own', () => {
   add('```\nfour ```` here', 1, 'notes');
 
-  const message = snippetMessage(pendingSnippets(FOLDER)[0]);
+  const message = snippetMessage(pendingSnippets(DIRECTORY)[0]);
 
   expect(message.split('\n')[1]).toBe('`````');
   expect(message.endsWith('\n`````')).toBe(true);
 });
 
 test('a note on a blank line is kept, and a blank line with no note isn’t', () => {
-  addSnippet(FOLDER, { path: 'src/app.ts', line: 3, text: '', note: 'Add something here.' });
-  addSnippet(FOLDER, { path: 'src/app.ts', line: 4, text: '' });
+  addSnippet(DIRECTORY, { path: 'src/app.ts', line: 3, text: '', note: 'Add something here.' });
+  addSnippet(DIRECTORY, { path: 'src/app.ts', line: 4, text: '' });
 
-  expect(pendingSnippets(FOLDER).map(({ line }) => line)).toEqual([3]);
+  expect(pendingSnippets(DIRECTORY).map(({ line }) => line)).toEqual([3]);
 });
 
 test('a whole-file comment names just the path', () => {
   const whole = { path: 'src/app.ts', line: 0, text: '', whole: true as const };
 
   expect(snippetLocation(whole)).toBe('src/app.ts');
-  addSnippet(FOLDER, { ...whole, note: 'Too big.' });
-  expect(pendingSnippets(FOLDER)).toHaveLength(1);
+  addSnippet(DIRECTORY, { ...whole, note: 'Too big.' });
+  expect(pendingSnippets(DIRECTORY)).toHaveLength(1);
 });
 
 test('sending takes everything out of waiting, and only comments stay as sent', () => {
   add('plain', 1);
-  addSnippet(FOLDER, { path: 'src/app.ts', line: 2, text: 'noted', note: 'Why?' });
+  addSnippet(DIRECTORY, { path: 'src/app.ts', line: 2, text: 'noted', note: 'Why?' });
   add('later', 3);
 
-  const carried = pendingSnippets(FOLDER).slice(0, 2);
+  const carried = pendingSnippets(DIRECTORY).slice(0, 2);
 
-  markSent(FOLDER, carried, { key: 'PROJ-1', summary: 'Fix the thing' });
+  markSent(DIRECTORY, carried, { key: 'PROJ-1', summary: 'Fix the thing' });
 
-  expect(pendingSnippets(FOLDER).map(({ text }) => text)).toEqual(['later']);
-  expect(sentComments(FOLDER).map(({ note, sentTo }) => [note, sentTo])).toEqual([
+  expect(pendingSnippets(DIRECTORY).map(({ text }) => text)).toEqual(['later']);
+  expect(sentComments(DIRECTORY).map(({ note, sentTo }) => [note, sentTo])).toEqual([
     ['Why?', 'Fix the thing'],
   ]);
 });
 
 test('a sent comment remembers its conversation, so it can tell when that resolves it', () => {
-  addSnippet(FOLDER, { path: 'src/app.ts', line: 2, text: 'noted', note: 'Why?' });
-  markSent(FOLDER, pendingSnippets(FOLDER), { key: 'PROJ-1', summary: 'Fix the thing' });
+  addSnippet(DIRECTORY, { path: 'src/app.ts', line: 2, text: 'noted', note: 'Why?' });
+  markSent(DIRECTORY, pendingSnippets(DIRECTORY), { key: 'PROJ-1', summary: 'Fix the thing' });
 
-  expect(sentComments(FOLDER)[0]).toMatchObject({ sentKey: 'PROJ-1', sentTo: 'Fix the thing' });
+  expect(sentComments(DIRECTORY)[0]).toMatchObject({ sentKey: 'PROJ-1', sentTo: 'Fix the thing' });
 });
 
 test('editing a reply keeps it a reply, and dismissing a comment takes its replies', () => {
   const replyTo = { id: 'root', text: 'Why?' };
 
-  addSnippet(FOLDER, { path: 'src/app.ts', line: 2, text: '', note: 'Because', replyTo });
+  addSnippet(DIRECTORY, { path: 'src/app.ts', line: 2, text: '', note: 'Because', replyTo });
 
-  const [reply] = pendingSnippets(FOLDER);
+  const [reply] = pendingSnippets(DIRECTORY);
 
-  addSnippet(FOLDER, { id: reply?.id, path: 'src/app.ts', line: 2, text: '', note: 'Because so' });
-  expect(pendingSnippets(FOLDER)[0]).toMatchObject({ note: 'Because so', replyTo });
+  addSnippet(DIRECTORY, {
+    id: reply?.id,
+    path: 'src/app.ts',
+    line: 2,
+    text: '',
+    note: 'Because so',
+  });
+  expect(pendingSnippets(DIRECTORY)[0]).toMatchObject({ note: 'Because so', replyTo });
 
-  addSnippet(FOLDER, { id: 'root', path: 'src/app.ts', line: 2, text: 'x', note: 'Why?' });
-  markSent(FOLDER, pendingSnippets(FOLDER), { key: 'PROJ-1', summary: 'Fix the thing' });
-  expect(sentComments(FOLDER)).toHaveLength(2);
+  addSnippet(DIRECTORY, { id: 'root', path: 'src/app.ts', line: 2, text: 'x', note: 'Why?' });
+  markSent(DIRECTORY, pendingSnippets(DIRECTORY), { key: 'PROJ-1', summary: 'Fix the thing' });
+  expect(sentComments(DIRECTORY)).toHaveLength(2);
 
-  dismissSent(FOLDER, 'root');
-  expect(sentComments(FOLDER)).toEqual([]);
+  dismissSent(DIRECTORY, 'root');
+  expect(sentComments(DIRECTORY)).toEqual([]);
 });
 
 test('a sent comment stays until it’s dismissed', () => {
-  addSnippet(FOLDER, { path: 'src/app.ts', line: 2, text: 'noted', note: 'Why?' });
-  markSent(FOLDER, pendingSnippets(FOLDER), { key: 'PROJ-1', summary: 'Fix the thing' });
+  addSnippet(DIRECTORY, { path: 'src/app.ts', line: 2, text: 'noted', note: 'Why?' });
+  markSent(DIRECTORY, pendingSnippets(DIRECTORY), { key: 'PROJ-1', summary: 'Fix the thing' });
 
-  const [sent] = sentComments(FOLDER);
+  const [sent] = sentComments(DIRECTORY);
 
-  dismissSent(FOLDER, sent?.id ?? '');
-  expect(sentComments(FOLDER)).toEqual([]);
+  dismissSent(DIRECTORY, sent?.id ?? '');
+  expect(sentComments(DIRECTORY)).toEqual([]);
 });
 
 test('comments move to the lines they’re on now, waiting or sent', async () => {
-  addSnippet(FOLDER, { path: 'src/app.ts', line: 2, text: 'sent', note: 'Why?' });
-  markSent(FOLDER, pendingSnippets(FOLDER), { key: 'PROJ-1', summary: 'Fix the thing' });
-  addSnippet(FOLDER, { path: 'src/app.ts', line: 5, text: 'waiting', note: 'And?' });
+  addSnippet(DIRECTORY, { path: 'src/app.ts', line: 2, text: 'sent', note: 'Why?' });
+  markSent(DIRECTORY, pendingSnippets(DIRECTORY), { key: 'PROJ-1', summary: 'Fix the thing' });
+  addSnippet(DIRECTORY, { path: 'src/app.ts', line: 5, text: 'waiting', note: 'And?' });
 
-  const [waiting] = pendingSnippets(FOLDER);
-  const [sent] = sentComments(FOLDER);
+  const [waiting] = pendingSnippets(DIRECTORY);
+  const [sent] = sentComments(DIRECTORY);
 
   moveComments(
-    FOLDER,
+    DIRECTORY,
     new Map([
       [waiting?.id ?? '', 7],
       [sent?.id ?? '', 4],
@@ -178,8 +184,8 @@ test('comments move to the lines they’re on now, waiting or sent', async () =>
   );
   await Promise.resolve();
 
-  expect(pendingSnippets(FOLDER)[0]?.line).toBe(7);
-  expect(sentComments(FOLDER)[0]?.line).toBe(4);
+  expect(pendingSnippets(DIRECTORY)[0]?.line).toBe(7);
+  expect(sentComments(DIRECTORY)[0]?.line).toBe(4);
 });
 
 test('an editor hears of comments moving once the update moving them is done', async () => {
@@ -191,8 +197,8 @@ test('an editor hears of comments moving once the update moving them is done', a
     heard += 1;
   });
 
-  moveComments(FOLDER, new Map([[pendingSnippets(FOLDER)[0]?.id ?? '', 3]]));
-  expect(pendingSnippets(FOLDER)[0]?.line).toBe(3);
+  moveComments(DIRECTORY, new Map([[pendingSnippets(DIRECTORY)[0]?.id ?? '', 3]]));
+  expect(pendingSnippets(DIRECTORY)[0]?.line).toBe(3);
   expect(heard).toBe(0);
   await Promise.resolve();
   expect(heard).toBe(1);
@@ -203,21 +209,21 @@ test('an editor hears of comments moving once the update moving them is done', a
 });
 
 test('a comment edited while it was sending keeps waiting, with the new wording', () => {
-  addSnippet(FOLDER, { path: 'src/app.ts', line: 2, text: 'noted', note: 'Old wording' });
+  addSnippet(DIRECTORY, { path: 'src/app.ts', line: 2, text: 'noted', note: 'Old wording' });
 
-  const carried = pendingSnippets(FOLDER);
+  const carried = pendingSnippets(DIRECTORY);
 
-  addSnippet(FOLDER, { ...carried[0], note: 'New wording' });
-  markSent(FOLDER, carried, { key: 'PROJ-1', summary: 'Fix the thing' });
+  addSnippet(DIRECTORY, { ...carried[0], note: 'New wording' });
+  markSent(DIRECTORY, carried, { key: 'PROJ-1', summary: 'Fix the thing' });
 
-  expect(pendingSnippets(FOLDER).map(({ note }) => note)).toEqual(['New wording']);
-  expect(sentComments(FOLDER).map(({ note }) => note)).toEqual(['Old wording']);
+  expect(pendingSnippets(DIRECTORY).map(({ note }) => note)).toEqual(['New wording']);
+  expect(sentComments(DIRECTORY).map(({ note }) => note)).toEqual(['Old wording']);
 });
 
 test('a very long yank is cut off, and says where the rest is', () => {
   add('x'.repeat(30_000));
 
-  const [snippet] = pendingSnippets(FOLDER);
+  const [snippet] = pendingSnippets(DIRECTORY);
 
   expect(snippet?.text.length).toBeLessThan(6100);
   expect(snippet?.text.endsWith('src/app.ts has the rest')).toBe(true);
@@ -225,7 +231,7 @@ test('a very long yank is cut off, and says where the rest is', () => {
 
 test('sent diff comments keep their explicit range and follow edits on the new side', () => {
   markSent(
-    FOLDER,
+    DIRECTORY,
     [
       {
         id: 'diff-range',
@@ -239,12 +245,12 @@ test('sent diff comments keep their explicit range and follow edits on the new s
     ],
     { key: 'PROJ-1', summary: 'Review' },
   );
-  expect(sentComments(FOLDER)[0]).toMatchObject({
+  expect(sentComments(DIRECTORY)[0]).toMatchObject({
     line: 2,
     endLine: 5,
     text: 'one',
     scope: 'branch',
   });
-  moveComments(FOLDER, new Map([['diff-range', 4]]));
-  expect(sentComments(FOLDER)[0]).toMatchObject({ line: 4, endLine: 7 });
+  moveComments(DIRECTORY, new Map([['diff-range', 4]]));
+  expect(sentComments(DIRECTORY)[0]).toMatchObject({ line: 4, endLine: 7 });
 });

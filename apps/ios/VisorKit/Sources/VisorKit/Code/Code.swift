@@ -1,6 +1,6 @@
 import Foundation
 
-public struct CodeFolder: Decodable, Sendable, Hashable, Identifiable {
+public struct CodeDirectory: Decodable, Sendable, Hashable, Identifiable {
   public let path: String
   public let name: String
   public let detail: String?
@@ -105,30 +105,30 @@ public struct CodeFileSave: Encodable, Sendable {
 }
 
 extension VisorClient {
-  public func codeFolders() async throws -> [CodeFolder] { try await get("/api/code/folders") }
+  public func codeDirectories() async throws -> [CodeDirectory] { try await get("/api/code/folders") }
 
-  public func codeTree(_ folder: String) async throws -> CodeTree {
-    try await get(Self.path("/api/code/tree", ["folder": folder]))
+  public func codeTree(_ directory: String) async throws -> CodeTree {
+    try await get(Self.path("/api/code/tree", ["folder": directory]))
   }
 
-  public func codeFile(_ path: String, in folder: String) async throws -> CodeFile {
-    try await get(Self.path("/api/code/file", ["folder": folder, "path": path]))
+  public func codeFile(_ path: String, in directory: String) async throws -> CodeFile {
+    try await get(Self.path("/api/code/file", ["folder": directory, "path": path]))
   }
 
   public func save(_ file: CodeFileSave) async throws -> CodeFile { try await post("/api/code/file", file) }
 
-  public func codeHead(_ path: String, in folder: String) async throws -> CodeHead {
-    try await get(Self.path("/api/code/head", ["folder": folder, "path": path]))
+  public func codeHead(_ path: String, in directory: String) async throws -> CodeHead {
+    try await get(Self.path("/api/code/head", ["folder": directory, "path": path]))
   }
 
-  public func searchCode(_ query: String, in folder: String) async throws -> [String] {
+  public func searchCode(_ query: String, in directory: String) async throws -> [String] {
     nonisolated struct Found: Decodable {
       struct File: Decodable { let path: String }
 
       let files: [File]?
     }
 
-    return try await get(Self.path("/api/code/search", ["folder": folder, "q": query]), as: Found.self).files?.map(
+    return try await get(Self.path("/api/code/search", ["folder": directory, "q": query]), as: Found.self).files?.map(
       \.path)
       ?? []
   }

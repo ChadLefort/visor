@@ -10,11 +10,11 @@ import './assets/review-threads.css';
 
 const SHOWN = 3;
 
-const FileChip: FC<{ folder: string; review: ReviewFile }> = ({ folder, review }) => (
+const FileChip: FC<{ folder: string; review: ReviewFile }> = ({ folder: directory, review }) => (
   <Link
     className="review-thread-link"
     to="/code"
-    search={{ folder, file: review.file, line: review.line }}
+    search={{ folder: directory, file: review.file, line: review.line }}
     aria-label={`${review.file}, ${review.threads} open ${review.threads === 1 ? 'thread' : 'threads'}`}
   >
     <MessageSquareCode size={14} aria-hidden="true" />
@@ -23,9 +23,9 @@ const FileChip: FC<{ folder: string; review: ReviewFile }> = ({ folder, review }
   </Link>
 );
 
-type ReviewProgressProps = { folder: string; files: ReviewFile[] };
+type ReviewProgressProps = { directory: string; files: ReviewFile[] };
 
-export const ReviewProgress: FC<ReviewProgressProps> = ({ folder, files }) => {
+export const ReviewProgress: FC<ReviewProgressProps> = ({ directory, files }) => {
   const threads = files.reduce((sum, review) => sum + review.threads, 0);
   const shown = files.slice(0, SHOWN);
   const folded = files.slice(SHOWN);
@@ -46,7 +46,7 @@ export const ReviewProgress: FC<ReviewProgressProps> = ({ folder, files }) => {
     >
       <div className="review-threads">
         {shown.map((review) => (
-          <FileChip key={review.file} folder={folder} review={review} />
+          <FileChip key={review.file} folder={directory} review={review} />
         ))}
       </div>
       {folded.length > 0 && (
@@ -59,7 +59,7 @@ export const ReviewProgress: FC<ReviewProgressProps> = ({ folder, files }) => {
           <DisclosurePanel>
             <div className="review-threads">
               {folded.map((review) => (
-                <FileChip key={review.file} folder={folder} review={review} />
+                <FileChip key={review.file} folder={directory} review={review} />
               ))}
             </div>
           </DisclosurePanel>

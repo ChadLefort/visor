@@ -22,6 +22,6 @@ export const gitDir = async (workspace: string) => {
   throw new ManagedError(
     (await exists(workspace))
       ? `${workspace} isn't a Git worktree, so visor can't manage services there.`
-      : `There's no folder at ${workspace}.`,
+      : `There's no directory at ${workspace}.`,
   );
 };

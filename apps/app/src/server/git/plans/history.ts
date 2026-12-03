@@ -441,8 +441,8 @@ export const rewrite: Planner<Kind<'rewrite'>> = async (context, action) => {
     lost,
     state: `${status.head}`,
     run: async () => {
-      const folder = await mkdtemp(join(tmpdir(), 'visor-rewrite-'));
-      const todo = join(folder, 'todo');
+      const directory = await mkdtemp(join(tmpdir(), 'visor-rewrite-'));
+      const todo = join(directory, 'todo');
 
       try {
         await writeFile(todo, steps.map((step) => `${step.step} ${step.commit}\n`).join(''));
@@ -462,7 +462,7 @@ export const rewrite: Planner<Kind<'rewrite'>> = async (context, action) => {
 
         return await replayOutcome(context, result, `Rewrote ${branch}.`, tagged.id);
       } finally {
-        await rm(folder, { recursive: true, force: true });
+        await rm(directory, { recursive: true, force: true });
       }
     },
   });

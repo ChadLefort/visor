@@ -4,14 +4,14 @@ import { join } from 'node:path';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { repositoryIdentity } from '~/server/chats/repository-identity';
-import { checkOwnerFolder } from '~/server/folders/owner-folders';
-import type { FolderRules } from '~/server/folders/owner-folders';
+import { checkOwnerDirectory } from '~/server/directories/owner-directories';
+import type { DirectoryRules } from '~/server/directories/owner-directories';
 import { capture } from '~/server/processes/capture';
 import { gitEnvironment } from '~/server/processes/git';
 
 export type RepositoryAddress = { host: string; path: readonly string[] };
 
-export type CloneRepository = (address: RepositoryAddress, folder: string) => Promise<void>;
+export type CloneRepository = (address: RepositoryAddress, directory: string) => Promise<void>;
 
 const HOST = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
 // A real name ends in letters, so an address like 127.0.0.1 or 169.254.169.254 never passes.
@@ -46,22 +46,28 @@ const ran = async (command: string[], env: Record<string, string>) => {
  * GitHub through the owner's own `gh`, with their login and protocol; any other host over HTTPS
  * alone, with no prompt. The address comes only from the identity, never from a caller.
  */
-export const cloneRepository: CloneRepository = async ({ host, path }, folder) => {
+export const cloneRepository: CloneRepository = async ({ host, path }, directory) => {
   // gh clones the way the owner set it up, SSH included.
   if (host === 'github.com' && path.length === 2) {
-    return ran(['gh', 'repo', 'clone', path.join('/'), folder, '--', '--quiet'], gitEnvironment());
+    return ran(
+      ['gh', 'repo', 'clone', path.join('/'), directory, '--', '--quiet'],
+      gitEnvironment(),
+    );
   }
 
-  return ran(['git', 'clone', '--quiet', '--', `https://${host}/${path.join('/')}.git`, folder], {
-    ...gitEnvironment(),
-    GIT_ALLOW_PROTOCOL: 'https',
-    GIT_TERMINAL_PROMPT: '0',
-  });
+  return ran(
+    ['git', 'clone', '--quiet', '--', `https://${host}/${path.join('/')}.git`, directory],
+    {
+      ...gitEnvironment(),
+      GIT_ALLOW_PROTOCOL: 'https',
+      GIT_TERMINAL_PROMPT: '0',
+    },
+  );
 };
 
 // A new folder in the clone folder named for the repository, with a number when the name is taken.
 // Made here and now, so it is never one that was already there, whatever case the disk ignores.
-const freshFolder = async (root: string, name: string) => {
+const freshDirectory = async (root: string, name: string) => {
   for (let count = 1; count <= 100; count++) {
     const candidate = join(root, count === 1 ? name : `${name}-${count}`);
 
@@ -77,13 +83,13 @@ const freshFolder = async (root: string, name: string) => {
     if (made) return candidate;
   }
 
-  throw refuse(`The clone folder has no room for another ${name}.`);
+  throw refuse(`The clone directory has no room for another ${name}.`);
 };
 
 type CloneInto = {
   identity: string;
   cloneFolder: string;
-  rules: FolderRules;
+  rules: DirectoryRules;
   clone: CloneRepository;
   addProject: (path: string) => Promise<unknown>;
 };
@@ -93,29 +99,35 @@ const refuse = (message: string) => new WorkflowControlError('invalid-request', 
 // Clones a repository into a new folder in the owner's clone folder, which has to pass the rules
 // a project folder does, checks the clone is the repository asked for, and adds it as a project.
 // Anything that fails removes only the folder this call made.
-const cloneInto = async ({ identity, cloneFolder, rules, clone, addProject }: CloneInto) => {
+const cloneInto = async ({
+  identity,
+  cloneFolder: cloneDirectory,
+  rules,
+  clone,
+  addProject,
+}: CloneInto) => {
   const address = repositoryAddress(identity);
 
   if (!address) throw refuse(`${identity} isn't an address Visor clones.`);
 
-  const root = await checkOwnerFolder(cloneFolder, rules);
+  const root = await checkOwnerDirectory(cloneDirectory, rules);
 
   await mkdir(root, { recursive: true });
 
-  const folder = await freshFolder(root, address.path.at(-1) ?? 'repository');
+  const directory = await freshDirectory(root, address.path.at(-1) ?? 'repository');
 
   try {
-    await clone(address, folder);
+    await clone(address, directory);
 
-    if ((await repositoryIdentity(folder)) !== identity) {
+    if ((await repositoryIdentity(directory)) !== identity) {
       throw refuse(`The clone isn't ${identity}.`);
     }
 
-    await addProject(folder);
+    await addProject(directory);
 
-    return folder;
+    return directory;
   } catch (error) {
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
 
     throw error;
   }

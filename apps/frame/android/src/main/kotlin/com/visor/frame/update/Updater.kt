@@ -39,10 +39,10 @@ class Updater(context: Context, private val api: VisorApi, private val show: (Up
   }
 
   private fun fetch(update: UpdatePush) {
-    val folder = Installer.folder(context)
-    folder.deleteRecursively()
-    folder.mkdirs()
-    val apk = File(folder, "frame.apk")
+    val directory = Installer.directory(context)
+    directory.deleteRecursively()
+    directory.mkdirs()
+    val apk = File(directory, "frame.apk")
     report(update, "downloading")
     try {
       api.updateApk().use { body -> saveDownload(body.byteStream(), update, apk) { stopped } }

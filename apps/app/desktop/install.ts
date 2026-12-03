@@ -12,7 +12,7 @@ import lockfile from 'proper-lockfile';
 
 import { capture } from '../src/server/processes/capture';
 import { smokeTestBackend } from './backend-smoke';
-import { applicationsFolder, defaultDesktopApp, SYSTEM_PATH } from './identity';
+import { applicationsDirectory, defaultDesktopApp, SYSTEM_PATH } from './identity';
 import { stagedBundle, verifyDesktopBundle } from './staged-bundle';
 
 const statIfPresent = async (path: string) => {
@@ -131,7 +131,7 @@ const prepareApplications = async (directory: string) => {
 
   await mkdir(directory, { recursive: true });
 
-  const applications = await applicationsFolder(directory);
+  const applications = await applicationsDirectory(directory);
 
   return { applications, app: defaultDesktopApp(applications) };
 };
@@ -208,15 +208,15 @@ const recoverInterruptedInstall = async (applications: string, app: string) => {
   );
 
   for (const name of leftovers) {
-    const folder = join(applications, name);
-    const previous = join(folder, 'previous.app');
+    const directory = join(applications, name);
+    const previous = join(directory, 'previous.app');
 
     if (!(await statIfPresent(app)) && (await statIfPresent(previous))) {
       await verifyDesktopBundle(previous);
       await rename(previous, app);
     }
 
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 };
 

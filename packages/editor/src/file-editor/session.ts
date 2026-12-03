@@ -212,7 +212,7 @@ const initialStatus = (draft: ReturnType<typeof readDraft>): FileEditorStatus =>
 });
 
 export const createFileSession = ({
-  folder,
+  folder: directory,
   file,
   seed,
   line,
@@ -225,13 +225,13 @@ export const createFileSession = ({
   files,
   refreshTree,
 }: SessionOptions): FileSession => {
-  const key = draftKey(folder, file.path);
+  const key = draftKey(directory, file.path);
   const draft = readDraft(key);
   const large = Boolean(file.large);
 
   const session: FileSession = {
     key,
-    folder,
+    folder: directory,
     path: file.path,
     initialText: file.text,
     ...(seed ? { seed } : {}),
@@ -441,8 +441,8 @@ const landOnDraft = (key: string, doc: Text, formatted: Text, revision: string) 
   setDraftDirty(key, !state.doc.eq(formatted));
 };
 
-export const saveKeptFile = async (folder: string, path: string) => {
-  const key = draftKey(folder, path);
+export const saveKeptFile = async (directory: string, path: string) => {
+  const key = draftKey(directory, path);
   const draft = readDraft(key);
 
   if (!draft || draft.mixedEndings) throw new Error(`Visor can't save ${path} from here`);
@@ -450,7 +450,7 @@ export const saveKeptFile = async (folder: string, path: string) => {
   const { doc } = draft.state;
 
   const saved = await saveCodeFile({
-    folder,
+    folder: directory,
     path,
     text: fileText(doc, draft.crlf),
     revision: draft.revision,
@@ -493,7 +493,7 @@ const writeCopy = async (session: FileSession, view: EditorView, path: string) =
 };
 
 export const moveOnToCopy = async (session: FileSession, path: string) => {
-  const { view, folder, key } = session;
+  const { view, folder: directory, key } = session;
 
   if (!view || refuseSaving(session)) return;
 
@@ -501,7 +501,7 @@ export const moveOnToCopy = async (session: FileSession, path: string) => {
 
   await session.refreshTree();
   discardDraft(key);
-  moveTabFiles(folder, (tab) => (tab === session.path ? saved.path : tab));
+  moveTabFiles(directory, (tab) => (tab === session.path ? saved.path : tab));
   session.navigation.openFile(saved.path);
 };
 
@@ -650,12 +650,12 @@ export const setSessionTheme = (session: FileSession, theme: SyntaxTheme) => {
 };
 
 export const walkJumps = (session: FileSession, direction: JumpDirection) => {
-  const { view, folder } = session;
+  const { view, folder: directory } = session;
 
   if (!view) return;
 
   const here = cursorJump(session, view);
-  const step = () => (direction === 'back' ? jumpBack(folder, here) : jumpForward(folder));
+  const step = () => (direction === 'back' ? jumpBack(directory, here) : jumpForward(directory));
 
   for (let target = step(); target; target = step()) {
     if (sameJump(target, here)) continue;
@@ -666,11 +666,11 @@ export const walkJumps = (session: FileSession, direction: JumpDirection) => {
       return;
     }
 
-    setWalking(folder, true);
+    setWalking(directory, true);
 
     if (session.navigation.openFile(target.path, target.line, target.column)) return;
 
-    setWalking(folder, false);
+    setWalking(directory, false);
   }
 
   session.announce(direction === 'back' ? 'No earlier jump' : 'No later jump');
@@ -821,10 +821,10 @@ const connectLanguageServer = (session: FileSession, view: EditorView) => {
     },
     hold: ({ holdLspClient }, onStop) => holdLspClient(session.folder, onStop, server),
     attach: ({ lsp, outline }, started) => {
-      const { folder, path } = session;
+      const { folder: directory, path } = session;
 
-      const features = lsp.lspExtension(started, fileUri(folder, path), language, {
-        folder,
+      const features = lsp.lspExtension(started, fileUri(directory, path), language, {
+        folder: directory,
         path,
       });
 

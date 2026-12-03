@@ -74,8 +74,8 @@ const waitingRun = async (app: Application) => {
   return run;
 };
 
-test('Mac has the repository, and a folder that is no project is refused', async () => {
-  const { folder, tower: home, mac: there } = await checkouts();
+test('Mac has the repository, and a directory that is no project is refused', async () => {
+  const { folder: directory, tower: home, mac: there } = await checkouts();
 
   await openMac(there);
 
@@ -93,7 +93,7 @@ test('Mac has the repository, and a folder that is no project is refused', async
     },
   ]);
 
-  await expect(tower.split.runInstances(join(folder, 'elsewhere'))).rejects.toThrow(
+  await expect(tower.split.runInstances(join(directory, 'elsewhere'))).rejects.toThrow(
     'one of your projects',
   );
 }, 30_000);
@@ -131,11 +131,11 @@ test('the owner asks which instances can take a run, and moves one, over the API
 }, 60_000);
 
 test('a Mac without the repository says so, and whether it may clone it', async () => {
-  const { folder, tower: home } = await checkouts();
-  const cloneFolder = join(folder, 'clones');
+  const { folder: directory, tower: home } = await checkouts();
+  const cloneDirectory = join(directory, 'clones');
 
-  await mkdir(cloneFolder);
-  await openMac(undefined, { cloneFolder });
+  await mkdir(cloneDirectory);
+  await openMac(undefined, { cloneFolder: cloneDirectory });
 
   const tower = await openTower(home);
 
@@ -146,7 +146,7 @@ test('a Mac without the repository says so, and whether it may clone it', async 
   });
 }, 30_000);
 
-test('a Mac without the repository or a clone folder can not take the run', async () => {
+test('a Mac without the repository or a clone directory can not take the run', async () => {
   const { tower: home } = await checkouts();
 
   await openMac(undefined);
@@ -281,39 +281,39 @@ test('removing the conversation that split releases its runs on Mac', async () =
   expect((await itemOf(mac, key)).item?.runOf).toBeUndefined();
 }, 30_000);
 
-test('Mac clones a repository it has not got into its clone folder, then starts the run', async () => {
-  const { folder, tower: home } = await checkouts();
-  const cloneFolder = join(folder, 'clones');
+test('Mac clones a repository it has not got into its clone directory, then starts the run', async () => {
+  const { folder: directory, tower: home } = await checkouts();
+  const cloneDirectory = join(directory, 'clones');
 
-  await mkdir(cloneFolder);
+  await mkdir(cloneDirectory);
 
   const clone: CloneRepository = async (_address, target) => {
-    git(folder, 'clone', '-q', home, target);
+    git(directory, 'clone', '-q', home, target);
     git(target, 'remote', 'set-url', 'origin', 'git@github.com:acme/site.git');
   };
 
-  const mac = await openMac(undefined, { cloneFolder }, { cloneRepository: clone });
+  const mac = await openMac(undefined, { cloneFolder: cloneDirectory }, { cloneRepository: clone });
   const tower = await openTower(home);
   const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
   const key = run?.instance?.key ?? '';
 
   await eventually(async () => (await itemOf(mac, key)).item);
-  expect((await itemOf(mac, key)).item?.sourceRepo).toBe(join(cloneFolder, 'site'));
-  expect(await readdir(cloneFolder)).toEqual(['site']);
+  expect((await itemOf(mac, key)).item?.sourceRepo).toBe(join(cloneDirectory, 'site'));
+  expect(await readdir(cloneDirectory)).toEqual(['site']);
 }, 60_000);
 
 test('a run moves to a Mac that clones the repository first, its branch following', async () => {
-  const { folder, tower: home } = await checkouts();
-  const cloneFolder = join(folder, 'clones');
+  const { folder: directory, tower: home } = await checkouts();
+  const cloneDirectory = join(directory, 'clones');
 
-  await mkdir(cloneFolder);
+  await mkdir(cloneDirectory);
 
   const clone: CloneRepository = async (_address, target) => {
-    git(folder, 'clone', '-q', home, target);
+    git(directory, 'clone', '-q', home, target);
     git(target, 'remote', 'set-url', 'origin', 'git@github.com:acme/site.git');
   };
 
-  const mac = await openMac(undefined, { cloneFolder }, { cloneRepository: clone });
+  const mac = await openMac(undefined, { cloneFolder: cloneDirectory }, { cloneRepository: clone });
   const tower = await openTower(home, HERE);
   const run = await waitingRun(tower);
 
@@ -331,7 +331,7 @@ test('a run moves to a Mac that clones the repository first, its branch followin
   });
 
   expect(next?.state).not.toBe('failed');
-  expect(git(join(cloneFolder, 'site'), 'rev-parse', 'PROJ-1-moving')).toBe(head);
+  expect(git(join(cloneDirectory, 'site'), 'rev-parse', 'PROJ-1-moving')).toBe(head);
 }, 60_000);
 
 test('removing the conversation while Mac is away still removes it', async () => {
@@ -365,7 +365,7 @@ test('a move whose run its instance no longer answers for changes nothing', asyn
   expect((await tower.split.readSplit('PROJ-1'))?.runs).toHaveLength(1);
 }, 30_000);
 
-test('without a clone folder, Mac refuses a run in a repository it has not got', async () => {
+test('without a clone directory, Mac refuses a run in a repository it has not got', async () => {
   const { tower: home } = await checkouts();
 
   await openMac(undefined);
@@ -373,7 +373,7 @@ test('without a clone folder, Mac refuses a run in a repository it has not got',
   const tower = await openTower(home);
   const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
 
-  expect(run).toMatchObject({ state: 'failed', note: expect.stringContaining('clone folder') });
+  expect(run).toMatchObject({ state: 'failed', note: expect.stringContaining('clone directory') });
 }, 30_000);
 
 const gate = () => {
@@ -480,24 +480,24 @@ test('a branch slow to come keeps the move going rather than losing the run', as
   expect(git(there, 'rev-parse', 'PROJ-1-api')).toBe(head);
 }, 60_000);
 
-const cloningMac = async (folder: string, home: string) => {
-  const cloneFolder = join(folder, 'clones');
+const cloningMac = async (directory: string, home: string) => {
+  const cloneDirectory = join(directory, 'clones');
   const cloning = gate();
 
-  await mkdir(cloneFolder);
+  await mkdir(cloneDirectory);
 
   const clone: CloneRepository = async (_address, target) => {
     await cloning.held;
-    git(folder, 'clone', '-q', home, target);
+    git(directory, 'clone', '-q', home, target);
     git(target, 'remote', 'set-url', 'origin', 'git@github.com:acme/site.git');
   };
 
-  const mac = await openMac(undefined, { cloneFolder }, { cloneRepository: clone });
+  const mac = await openMac(undefined, { cloneFolder: cloneDirectory }, { cloneRepository: clone });
 
   const cloned = async () => {
     cloning.open();
     await eventually(async () =>
-      JSON.stringify(await mac.projects.readProjects()).includes(join(cloneFolder, 'site')),
+      JSON.stringify(await mac.projects.readProjects()).includes(join(cloneDirectory, 'site')),
     );
     await eventually(() => startsSettled(mac));
   };
@@ -506,8 +506,8 @@ const cloningMac = async (folder: string, home: string) => {
 };
 
 test('a part stopped while Mac clones for it never starts there', async () => {
-  const { folder, tower: home } = await checkouts();
-  const { mac, cloned } = await cloningMac(folder, home);
+  const { folder: directory, tower: home } = await checkouts();
+  const { mac, cloned } = await cloningMac(directory, home);
   const tower = await openTower(home);
   const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
 
@@ -520,8 +520,8 @@ test('a part stopped while Mac clones for it never starts there', async () => {
 }, 60_000);
 
 test('a part released while Mac clones for it never starts there', async () => {
-  const { folder, tower: home } = await checkouts();
-  const { mac, cloned } = await cloningMac(folder, home);
+  const { folder: directory, tower: home } = await checkouts();
+  const { mac, cloned } = await cloningMac(directory, home);
   const tower = await openTower(home);
   const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
 
@@ -616,15 +616,15 @@ test("a new run that can't get going leaves the old one stopped, with why and wh
 }, 60_000);
 
 test('a run stopped while its new instance clones never brings its branch there', async () => {
-  const { folder, tower: home } = await checkouts();
-  const { cloned } = await cloningMac(folder, home);
+  const { folder: directory, tower: home } = await checkouts();
+  const { cloned } = await cloningMac(directory, home);
   const tower = await openTower(home, HERE);
   const run = await waitingRun(tower);
 
   await commitOnBranch(tower, run.key, home, 'PROJ-1-moving');
   await tower.split.moveRun('PROJ-1', 'API part', MAC);
 
-  await eventually(async () => (await readdir(join(folder, 'clones'))).includes('site'));
+  await eventually(async () => (await readdir(join(directory, 'clones'))).includes('site'));
   await tower.split.stopRun('PROJ-1', 'API part');
 
   const serve = peers.get(TOWER);
@@ -641,7 +641,7 @@ test('a run stopped while its new instance clones never brings its branch there'
 
   expect(asked).toBe(0);
   expect(() =>
-    git(join(folder, 'clones', 'site'), 'rev-parse', '--verify', 'PROJ-1-moving'),
+    git(join(directory, 'clones', 'site'), 'rev-parse', '--verify', 'PROJ-1-moving'),
   ).toThrow();
   expect(await runsOf(tower)).toEqual([expect.objectContaining({ state: 'stopped' })]);
 }, 60_000);
@@ -759,14 +759,14 @@ test('a start Mac does not answer is asked again rather than given up', async ()
 }, 60_000);
 
 test('removing the conversation releases a new run still getting ready on Mac', async () => {
-  const { folder, tower: home } = await checkouts();
-  const { cloned } = await cloningMac(folder, home);
+  const { folder: directory, tower: home } = await checkouts();
+  const { cloned } = await cloningMac(directory, home);
   const tower = await openTower(home, HERE);
   const run = await waitingRun(tower);
 
   await commitOnBranch(tower, run.key, home, 'PROJ-1-moving');
   await tower.split.moveRun('PROJ-1', 'API part', MAC);
-  await eventually(async () => (await readdir(join(folder, 'clones'))).includes('site'));
+  await eventually(async () => (await readdir(join(directory, 'clones'))).includes('site'));
   await tower.chats.remove('PROJ-1');
 
   const serve = peers.get(TOWER);
@@ -783,18 +783,18 @@ test('removing the conversation releases a new run still getting ready on Mac', 
 
   expect(asked).toBe(0);
   expect(() =>
-    git(join(folder, 'clones', 'site'), 'rev-parse', '--verify', 'PROJ-1-moving'),
+    git(join(directory, 'clones', 'site'), 'rev-parse', '--verify', 'PROJ-1-moving'),
   ).toThrow();
 }, 60_000);
 
 test("a clone that fails on Mac says so plainly, without Mac's own paths", async () => {
-  const { folder, tower: home } = await checkouts();
-  const cloneFolder = join(folder, 'clones');
+  const { folder: directory, tower: home } = await checkouts();
+  const cloneDirectory = join(directory, 'clones');
 
-  await mkdir(cloneFolder);
+  await mkdir(cloneDirectory);
   await openMac(
     undefined,
-    { cloneFolder },
+    { cloneFolder: cloneDirectory },
     {
       cloneRepository: async () => {
         throw new Error("EACCES: permission denied, mkdir '/Users/someone/secret'");
@@ -832,22 +832,22 @@ test('a part Mac turns away says why, rather than that Mac needs updating', asyn
   });
 }, 60_000);
 
-const fixableMac = async (folder: string, home: string) => {
-  const cloneFolder = join(folder, 'clones');
+const fixableMac = async (directory: string, home: string) => {
+  const cloneDirectory = join(directory, 'clones');
   const state = { fixed: false, tries: 0 };
 
-  await mkdir(cloneFolder);
+  await mkdir(cloneDirectory);
 
   const clone: CloneRepository = async (_address, target) => {
     state.tries += 1;
 
     if (!state.fixed) throw new WorkflowControlError('unavailable', "Git couldn't clone it.");
 
-    git(folder, 'clone', '-q', home, target);
+    git(directory, 'clone', '-q', home, target);
     git(target, 'remote', 'set-url', 'origin', 'git@github.com:acme/site.git');
   };
 
-  const mac = await openMac(undefined, { cloneFolder }, { cloneRepository: clone });
+  const mac = await openMac(undefined, { cloneFolder: cloneDirectory }, { cloneRepository: clone });
 
   return { mac, state };
 };
@@ -863,8 +863,8 @@ const failedRun = async (app: Application) => {
 };
 
 test('a part that failed on Mac starts when its ticket is split again after the cause is fixed', async () => {
-  const { folder, tower: home } = await checkouts();
-  const { mac, state } = await fixableMac(folder, home);
+  const { folder: directory, tower: home } = await checkouts();
+  const { mac, state } = await fixableMac(directory, home);
   const tower = await openTower(home);
 
   await tower.split.startSplit('PROJ-1');
@@ -882,8 +882,8 @@ test('a part that failed on Mac starts when its ticket is split again after the 
 }, 60_000);
 
 test('the same start sent again after it failed says so again, and tries nothing', async () => {
-  const { folder, tower: home } = await checkouts();
-  const { state } = await fixableMac(folder, home);
+  const { folder: directory, tower: home } = await checkouts();
+  const { state } = await fixableMac(directory, home);
   const tower = await openTower(home);
   const serve = peers.get(MAC);
   let lost = false;

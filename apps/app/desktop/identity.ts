@@ -9,10 +9,10 @@ export const SYSTEM_PATH = '/usr/bin:/bin:/usr/sbin:/sbin';
 export const defaultDesktopApp = (applications = DEFAULT_APPLICATIONS) =>
   join(applications, MAC_APP);
 
-export const applicationsFolder = async (directory: string) => {
-  const folder = await lstat(directory);
+export const applicationsDirectory = async (directory: string) => {
+  const stats = await lstat(directory);
 
-  if (!folder.isDirectory() || folder.isSymbolicLink()) {
+  if (!stats.isDirectory() || stats.isSymbolicLink()) {
     throw new Error('Unsafe Applications directory.');
   }
 

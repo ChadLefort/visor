@@ -13,10 +13,10 @@ const shells = () => {
   const typed: string[] = [];
 
   const terminals = {
-    open: (id: string, folder: string) => {
-      opened.push({ id, folder });
+    open: (id: string, directory: string) => {
+      opened.push({ id, folder: directory });
 
-      return folder;
+      return directory;
     },
     write: (_id: string, data: string) => typed.push(data),
     folder: (id: string) => (id === 'home' ? '/Users/owner/notes' : undefined),
@@ -30,11 +30,11 @@ const app = (terminals: Terminals) =>
     '/api',
     createTerminalRoutes(
       {
-        code: { terminalFolder: async () => undefined },
+        code: { terminalDirectory: async () => undefined },
         conversations: { workingDirectory: async () => '/work/visor' },
         agents: createAgentLauncher({
           projects: async () => ['/work/visor'],
-          folderOf: terminals.folder,
+          directoryOf: terminals.folder,
           find: (command) =>
             command === 'pi' || command === 'claude' ? `/bin/${command}` : undefined,
           home: () => '/Users/owner',
@@ -65,15 +65,15 @@ test('starts a shell in the chosen place and types the agent’s command into it
   const routes = app(terminals);
 
   const response = await start(routes, { agent: 'pi', place: { kind: 'here' }, from: 'home' });
-  const { id, folder } = (await response.json()) as { id: string; folder: string };
+  const { id, folder: directory } = (await response.json()) as { id: string; folder: string };
 
   expect(id).toMatch(AGENT_TERMINAL);
-  expect(folder).toBe('/Users/owner/notes');
-  expect(opened).toEqual([{ id, folder }]);
+  expect(directory).toBe('/Users/owner/notes');
+  expect(opened).toEqual([{ id, folder: directory }]);
   expect(typed).toEqual(['pi\r']);
 });
 
-test('refuses an agent the machine lacks and a folder that isn’t a project', async () => {
+test('refuses an agent the machine lacks and a directory that isn’t a project', async () => {
   const routes = app(shells().terminals);
 
   expect((await start(routes, { agent: 'codex', place: { kind: 'home' } })).status).toBe(400);

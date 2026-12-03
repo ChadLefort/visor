@@ -12,7 +12,7 @@ const LINT_DELAY_MS = 500;
  * lives with the language server, so it's gone when that stops, and it never runs with editing off
  * even when the server's up, since a project's lint config can be code.
  */
-export const lspLint = (folder: string, path: string) =>
+export const lspLint = (directory: string, path: string) =>
   ViewPlugin.fromClass(
     class {
       lintLater = new Debouncer(() => void this.lint(), { wait: LINT_DELAY_MS });
@@ -41,7 +41,7 @@ export const lspLint = (folder: string, path: string) =>
 
         const { doc } = this.view.state;
         // A lint that fails leaves the last results up; the next edit asks again.
-        const problems = await lintCodeText(folder, path, doc.toString()).catch(() => null);
+        const problems = await lintCodeText(directory, path, doc.toString()).catch(() => null);
 
         this.running = false;
 

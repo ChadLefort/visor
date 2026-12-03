@@ -28,9 +28,9 @@ struct ConversationPanelScreen: View {
   @State private var refreshingFromDiff = false
   private let coding: Bool
 
-  init(key: String, folder: String?) {
-    coding = folder != nil
-    _diff = State(initialValue: EditorBridge(folder: folder ?? "", menu: []))
+  init(key: String, directory: String?) {
+    coding = directory != nil
+    _diff = State(initialValue: EditorBridge(directory: directory ?? "", menu: []))
     _git = State(initialValue: GitModel(target: .conversation(key)))
   }
 

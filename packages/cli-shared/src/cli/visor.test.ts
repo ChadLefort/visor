@@ -8,16 +8,18 @@ import { ManagedReplySchema } from '@visor/shared/cli/managed-protocol';
 
 const entry = resolve(import.meta.dir, 'visor.fixture.ts');
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
-  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of directories.splice(0)) {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 const run = async (args: string[], input = '') => {
   const home = await mkdtemp(join(tmpdir(), 'visor-outside-home-'));
 
-  folders.push(home);
+  directories.push(home);
 
   const child = Bun.spawn([process.execPath, '--no-env-file', entry, ...args], {
     cwd: home,
@@ -52,7 +54,7 @@ it('picks its claimed provider for a repository it claims, and the generic one o
   const claimed = await mkdtemp(join(tmpdir(), 'visor-outside-claimed-'));
   const other = await mkdtemp(join(tmpdir(), 'visor-outside-other-'));
 
-  folders.push(claimed, other);
+  directories.push(claimed, other);
   await writeFile(join(claimed, 'outside.json'), '{}');
   await mkdir(join(other, 'src'));
 

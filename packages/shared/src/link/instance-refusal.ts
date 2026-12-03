@@ -15,5 +15,5 @@ export const instanceRefusal = (answer: InstanceAnswer, repository = 'the reposi
 
   if (answer.repository !== 'missing' || answer.canClone) return undefined;
 
-  return `${cantCloneWords(name, repository)}. Add it as a project on ${name}, or set a Clone folder in ${name}'s Settings, Projects. Or pick another instance.`;
+  return `${cantCloneWords(name, repository)}. Add it as a project on ${name}, or set a Clone directory in ${name}'s Settings, Projects. Or pick another instance.`;
 };

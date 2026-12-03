@@ -39,22 +39,22 @@ type ProjectOptions = {
 };
 
 export const lspProject = async ({ files, listed, copilot = false }: ProjectOptions) => {
-  const folder = await realpath(await mkdtemp(join(tmpdir(), 'pi-lsp-browser-')));
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'pi-lsp-browser-')));
 
   await writeFile(
-    join(folder, 'tsconfig.json'),
+    join(directory, 'tsconfig.json'),
     JSON.stringify({ compilerOptions: { strict: true }, include: ['src'] }),
   );
 
   for (const [path, text] of Object.entries(files)) {
-    await mkdir(dirname(join(folder, path)), { recursive: true });
-    await writeFile(join(folder, path), text);
+    await mkdir(dirname(join(directory, path)), { recursive: true });
+    await writeFile(join(directory, path), text);
   }
 
   const code = {
-    folders: async () => [{ path: folder, name: 'project', detail: '', terminal: 'home' }],
-    allowed: async (path: string) => path === folder,
-    listed: async (_folder: string, path: string) => listed.includes(path),
+    folders: async () => [{ path: directory, name: 'project', detail: '', terminal: 'home' }],
+    allowed: async (path: string) => path === directory,
+    listed: async (_directory: string, path: string) => listed.includes(path),
   } as unknown as Application['code'];
 
   const sessions = createTrackedLspSessions();
@@ -84,7 +84,7 @@ export const lspProject = async ({ files, listed, copilot = false }: ProjectOpti
   };
 
   const fileAt = async (path: string) => {
-    const text = await readFile(join(folder, path), 'utf8');
+    const text = await readFile(join(directory, path), 'utf8');
 
     return { path, text, size: 0, revision: String(Bun.hash(text)) };
   };
@@ -103,7 +103,7 @@ export const lspProject = async ({ files, listed, copilot = false }: ProjectOpti
       return Response.json({ error: 'This file changed on disk.' }, { status: 409 });
     }
 
-    await writeFile(join(folder, path), text);
+    await writeFile(join(directory, path), text);
 
     return Response.json(await fileAt(path));
   };
@@ -127,17 +127,17 @@ export const lspProject = async ({ files, listed, copilot = false }: ProjectOpti
   };
 
   return {
-    folder,
+    folder: directory,
     handleRequest,
     sessions,
     sent,
     hold,
     holdSaves,
-    onDisk: (path: string) => readFile(join(folder, path), 'utf8'),
-    writeOnDisk: (path: string, text: string) => writeFile(join(folder, path), text),
+    onDisk: (path: string) => readFile(join(directory, path), 'utf8'),
+    writeOnDisk: (path: string, text: string) => writeFile(join(directory, path), text),
     close: async () => {
       sessions.closeAll();
-      await rm(folder, { recursive: true, force: true });
+      await rm(directory, { recursive: true, force: true });
     },
   };
 };

@@ -9,7 +9,7 @@ import { useSidebarWidth } from '~/web/preferences/sidebar-widths';
 import { gitViewPath, parseGitView } from './git-views';
 import { GitPanel } from './GitPanel';
 
-export const CodeGitPanel: EditorGit['Panel'] = ({ folder, tab, onTab, onOpen, showing }) => {
+export const CodeGitPanel: EditorGit['Panel'] = ({ directory, tab, onTab, onOpen, showing }) => {
   const view = showing ? parseGitView(showing) : undefined;
   const navigate = useNavigate();
   const width = useSidebarWidth('details');
@@ -22,8 +22,8 @@ export const CodeGitPanel: EditorGit['Panel'] = ({ folder, tab, onTab, onOpen, s
     >
       <SidebarResize side="details" />
       <GitPanel
-        key={folder}
-        target={{ folder }}
+        key={directory}
+        target={{ folder: directory }}
         tab={tab}
         onTab={onTab}
         onOpenFile={(path, side) => onOpen(gitViewPath({ kind: 'change', side, path }))}

@@ -30,7 +30,7 @@ const reviewing = new Set<string>();
 const discarded = new Set<string>();
 const dirty = createStore<{ keys: ReadonlySet<string> }>()(() => ({ keys: new Set() }));
 
-export const draftKey = (folder: string, path: string) => `${folder}\0${path}`;
+export const draftKey = (directory: string, path: string) => `${directory}\0${path}`;
 
 export const readDraft = (key: string) => drafts.get(key);
 

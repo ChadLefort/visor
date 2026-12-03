@@ -1,7 +1,7 @@
 import { persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 
-export type FolderTabs = {
+export type DirectoryTabs = {
   paths: string[];
   active?: string;
   previous?: string;
@@ -25,7 +25,7 @@ export type CodeSplit = {
 };
 
 type Workspace = {
-  tabs: Record<string, FolderTabs>;
+  tabs: Record<string, DirectoryTabs>;
   closed: Record<string, string[]>;
   recent: Record<string, string[]>;
   splits: Record<string, CodeSplit>;

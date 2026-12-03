@@ -25,13 +25,13 @@ const NESTED_LIMIT = 30;
 const PROJECT_PREFACE =
   "The instructions of the project this conversation works in. They are more specific than the owner's global instructions, so they win where the two disagree.";
 
-const FOLDER_PREFACE =
-  "Instructions from folders of the project this conversation has worked in. Each applies to work under its folder, and wins over the project's own where the two disagree.";
+const DIRECTORY_PREFACE =
+  "Instructions from directories of the project this conversation has worked in. Each applies to work under its directory, and wins over the project's own where the two disagree.";
 
 // Always there in a project, so a folder's file joining later changes this one section. A section
 // that first appears mid-conversation makes Pi Durable send every section again.
-const FOLDER_WAITING =
-  'A folder of this project can have an AGENTS.md or CLAUDE.md of its own. Visor adds it here once you use read, edit or write on a file under that folder. Commands and searches do not add one.';
+const DIRECTORY_WAITING =
+  'A directory of this project can have an AGENTS.md or CLAUDE.md of its own. Visor adds it here once you use read, edit or write on a file under that directory. Commands and searches do not add one.';
 
 export const ProjectInstructionsDoc = defineDoc<{ nested: string[] }>({
   kind: 'durable.project-instructions',
@@ -52,9 +52,9 @@ const exists = (path: string) =>
     () => false,
   );
 
-const instructionsIn = async (folder: string) => {
+const instructionsIn = async (directory: string) => {
   for (const name of PROJECT_INSTRUCTION_NAMES) {
-    if (await isFile(join(folder, name))) return join(folder, name);
+    if (await isFile(join(directory, name))) return join(directory, name);
   }
 
   return undefined;
@@ -65,46 +65,50 @@ type Places = {
   profile: string;
 };
 
-export const projectRootOf = async (folder: string, { home, profile }: Places) => {
-  if (contains(folder, home) || contains(profile, folder)) return undefined;
+export const projectRootOf = async (directory: string, { home, profile }: Places) => {
+  if (contains(directory, home) || contains(profile, directory)) return undefined;
 
-  for (let at = resolve(folder); at !== dirname(at) && !contains(at, home); at = dirname(at)) {
+  for (let at = resolve(directory); at !== dirname(at) && !contains(at, home); at = dirname(at)) {
     if (await exists(join(at, '.git'))) return at;
   }
 
-  return resolve(folder);
+  return resolve(directory);
 };
 
-const foldersBetween = (top: string, bottom: string) => {
+const directoriesBetween = (top: string, bottom: string) => {
   const steps = relative(top, bottom).split(sep).filter(Boolean);
 
   return steps.map((_, index) => join(top, ...steps.slice(0, index + 1)));
 };
 
-export const projectInstructionFiles = async (folder: string, places: Places) => {
-  const root = await projectRootOf(folder, places);
+export const projectInstructionFiles = async (directory: string, places: Places) => {
+  const root = await projectRootOf(directory, places);
 
   if (!root) return { root, files: [] };
 
   const found = await Promise.all(
-    [root, ...foldersBetween(root, resolve(folder))].map(instructionsIn),
+    [root, ...directoriesBetween(root, resolve(directory))].map(instructionsIn),
   );
 
   return { root, files: found.flatMap((path) => (path ? [relative(root, path)] : [])) };
 };
 
-export const folderInstructionFiles = async (
-  folder: string,
+export const directoryInstructionFiles = async (
+  directory: string,
   file: string,
   places: Places,
   known: readonly string[] = [],
 ) => {
-  const root = await projectRootOf(folder, places);
+  const root = await projectRootOf(directory, places);
 
-  if (!root || !contains(folder, file) || resolve(folder) === resolve(dirname(file))) return [];
+  if (!root || !contains(directory, file) || resolve(directory) === resolve(dirname(file))) {
+    return [];
+  }
 
   const found = (
-    await Promise.all(foldersBetween(resolve(folder), resolve(dirname(file))).map(instructionsIn))
+    await Promise.all(
+      directoriesBetween(resolve(directory), resolve(dirname(file))).map(instructionsIn),
+    )
   )
     .flatMap((path) => (path ? [relative(root, path)] : []))
     .filter((path) => !known.includes(path));
@@ -126,7 +130,7 @@ const CUT = '\n\n[Cut here: the file is longer than Visor loads.]';
 const SECTION_LIMIT = INSTRUCTIONS_LIMIT * 2;
 
 const LEFT_OUT =
-  "[More files are left out: these are as much as Visor loads. Read a folder's file yourself when you work there.]";
+  "[More files are left out: these are as much as Visor loads. Read a directory's file yourself when you work there.]";
 
 type Reading = Places & {
   globalFile: string;
@@ -189,8 +193,8 @@ export const createProjectInstructionsExtension = (reading: Reading) =>
     name: 'durable.project-instructions',
     sections: [
       section('project_instructions', async (input, context) => {
-        const folder = input.env?.cwd;
-        const { root, files } = folder ? await projectInstructionFiles(folder, reading) : {};
+        const directory = input.env?.cwd;
+        const { root, files } = directory ? await projectInstructionFiles(directory, reading) : {};
 
         if (!root || !files?.length) return undefined;
 
@@ -199,27 +203,27 @@ export const createProjectInstructionsExtension = (reading: Reading) =>
         return render(PROJECT_PREFACE, root, files, sandboxed, reading);
       }),
       section('folder_instructions', async (input, context) => {
-        const folder = input.env?.cwd;
-        const root = folder && (await projectRootOf(folder, reading));
+        const directory = input.env?.cwd;
+        const root = directory && (await projectRootOf(directory, reading));
 
         const { nested = [] } =
           (await input.read.snapshot(ProjectInstructionsDoc, input.conversationId, context)) ?? {};
 
         if (!root) return undefined;
 
-        if (!nested.length) return FOLDER_WAITING;
+        if (!nested.length) return DIRECTORY_WAITING;
 
         const sandboxed = await sandboxedOf(input.read, input, context);
 
-        return render(FOLDER_PREFACE, root, nested, sandboxed, reading);
+        return render(DIRECTORY_PREFACE, root, nested, sandboxed, reading);
       }),
     ],
   });
 
 type FileUse = Pick<ToolExecutionApi, 'conversationId' | 'snapshot' | 'commit'>;
 
-export const createFolderInstructionsNote =
-  (places: Places) => async (folder: string, path: string, api: FileUse, context: Context) => {
+export const createDirectoryInstructionsNote =
+  (places: Places) => async (directory: string, path: string, api: FileUse, context: Context) => {
     // The tool has done its work by now, so a failure here is logged, never the tool's.
     try {
       const known =
@@ -227,7 +231,12 @@ export const createFolderInstructionsNote =
 
       if (known.length >= NESTED_LIMIT) return;
 
-      const found = await folderInstructionFiles(folder, resolve(folder, path), places, known);
+      const found = await directoryInstructionFiles(
+        directory,
+        resolve(directory, path),
+        places,
+        known,
+      );
 
       if (!found.length) return;
 
@@ -237,8 +246,8 @@ export const createFolderInstructionsNote =
         doc.nested = [...new Set([...doc.nested, ...found])].slice(0, NESTED_LIMIT);
       }, context);
     } catch (error) {
-      logger.warn("A folder's instructions could not be noted: {error}", { error });
+      logger.warn("A directory's instructions could not be noted: {error}", { error });
     }
   };
 
-export type FolderInstructionsNote = ReturnType<typeof createFolderInstructionsNote>;
+export type DirectoryInstructionsNote = ReturnType<typeof createDirectoryInstructionsNote>;

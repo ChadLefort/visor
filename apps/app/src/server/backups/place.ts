@@ -6,5 +6,5 @@ import { sharedProfilePaths } from '../database/profile-paths';
 export const isSharedProfile = (profile: string, home: string) =>
   resolve(profile) === sharedProfilePaths(home).root;
 
-export const piAgentFolder = async () =>
+export const piAgentDirectory = async () =>
   (await import('@earendil-works/pi-coding-agent')).getAgentDir();

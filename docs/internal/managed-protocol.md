@@ -43,7 +43,7 @@ Machine-wide state lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/viso
 - `prepare` creates `root/name` on `branch` from local `main` or `master` (no fetch) or reuses an existing worktree on that branch. It copies missing setup files without overwriting local edits and installs via the lockfile's package manager unless `node_modules` exists.
 - `start` adds dependencies, leases ports, starts each service in its own process group with `PORT`, and waits up to 3 minutes for all ports. Starting the same running set returns existing endpoints; if one exits early, the rest stop and its log tail is returned.
 - `stop` and `remove` send SIGTERM to recorded process groups, SIGKILL after 10 s, and release ports (including phone servers).
-- For missing or non-worktree folders, `stop`, `remove`, and `status` report nothing running; other commands error by name.
+- For missing or non-worktree directories, `stop`, `remove`, and `status` report nothing running; other commands error by name.
 - Visor owns ticket associations, backend recovery, and stop timing. The CLI owns processes and resources.
 
 ### Managed service recovery
@@ -68,7 +68,7 @@ Machine-wide state lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/viso
 ## Named worktree URLs
 
 - `prepare` and `start` accept a DNS label `host` (like a lowercased ticket key). The first saved host is immutable across stop and remove; adding one to running containers requires stop then start.
-- With a host, origins are `http://<host>.<service>.<repo>.localhost` (using the source folder name); without one, `http://127.0.0.1:<port>` with no proxy. Providers declaring `hosts` use `http://<host>.<name>.<domain>.localhost` and require a host for containers.
+- With a host, origins are `http://<host>.<service>.<repo>.localhost` (using the source directory name); without one, `http://127.0.0.1:<port>` with no proxy. Providers declaring `hosts` use `http://<host>.<name>.<domain>.localhost` and require a host for containers.
 - Container `start` and `status` always return `container: {project}`.
 - Provider launches expose named origins in env vars while keeping `*_PORT` set to the real port.
 

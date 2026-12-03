@@ -371,7 +371,7 @@ struct ProjectsView: View {
 
   var body: some View {
     List(app.dashboard?.projects ?? []) { project in
-      NavigationLink(value: Route.folder(CodeFolder(path: project.path, name: project.name, detail: "Project"))) {
+      NavigationLink(value: Route.directory(CodeDirectory(path: project.path, name: project.name, detail: "Project"))) {
         HStack(spacing: 12) {
           RowIcon(symbol: "folder")
 

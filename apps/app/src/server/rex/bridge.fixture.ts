@@ -385,8 +385,8 @@ export const rexFixture = async ({
   processes?: Record<string, ForegroundOverride>;
   titles?: Record<string, string>;
 } = {}) => {
-  const folder = await mkdtemp(join(tmpdir(), 'rex-fixture-'));
-  const socket = join(folder, 'server.sock');
+  const directory = await mkdtemp(join(tmpdir(), 'rex-fixture-'));
+  const socket = join(directory, 'server.sock');
   const written: string[] = [];
   const calls: Call[] = [];
   const statuses: Statuses = { records: new Map(STATUSES), lag: { ms: 0 } };
@@ -466,7 +466,7 @@ export const rexFixture = async ({
       calls.filter((call) => call.method === method).map((call) => call.payload),
     [Symbol.asyncDispose]: async () => {
       await server.stop(true);
-      await rm(folder, { recursive: true, force: true });
+      await rm(directory, { recursive: true, force: true });
     },
   };
 };

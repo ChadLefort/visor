@@ -91,12 +91,12 @@ const READS = new Set(['read', 'search', 'think', 'fetch']);
 // agy 1.5.2 writes skills/system/run-workflow/SKILL.md into a session's folder.
 const STRAY_SKILLS = ['skills', 'system', 'run-workflow'];
 
-export const WORK_FOLDER = join(tmpdir(), 'visor-antigravity');
+export const WORK_DIRECTORY = join(tmpdir(), 'visor-antigravity');
 
-export const ensureWorkFolder = () => {
-  mkdirSync(WORK_FOLDER, { recursive: true, mode: 0o700 });
+export const ensureWorkDirectory = () => {
+  mkdirSync(WORK_DIRECTORY, { recursive: true, mode: 0o700 });
 
-  return WORK_FOLDER;
+  return WORK_DIRECTORY;
 };
 
 const strayPaths = (cwd: string) => ({
@@ -105,18 +105,18 @@ const strayPaths = (cwd: string) => ({
 });
 
 const strayCleanup = (cwd: string) => {
-  const { file, folders } = strayPaths(cwd);
+  const { file, folders: directories } = strayPaths(cwd);
 
   if (existsSync(file)) return () => undefined;
 
-  const made = folders.filter((folder) => !existsSync(folder));
+  const made = directories.filter((directory) => !existsSync(directory));
 
   return () => {
     rmSync(file, { force: true });
 
-    for (const folder of made) {
+    for (const directory of made) {
       try {
-        rmdirSync(folder);
+        rmdirSync(directory);
       } catch {
         // Something else is in it now, so it and the folders above it stay.
 

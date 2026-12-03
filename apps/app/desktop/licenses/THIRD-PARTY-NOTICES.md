@@ -678,7 +678,7 @@ These state a licence but ship no text of it, so none is reproduced here: @aws-s
 
 ## Notes
 
-- agent-desktop: The binary from https://github.com/vercel-labs/agent-desktop releases, in the app’s bin folder.
+- agent-desktop: The binary from https://github.com/vercel-labs/agent-desktop releases, in the app’s bin directory.
 - agent-desktop skill: From , changed for Visor as its SKILL.md says.
 - Brand marks: packages/ui/src/marks/BrandIcons.tsx: Simple Icons paths (CC0-1.0), the Immich flower from immich-app/immich and the Beszel mark (MIT). The marks remain their owners’ trademarks.
 - Bun: The Bun that builds the release, 1.4.4 or later. It statically links JavaScriptCore and WebKit (LGPL-2) and tinycc (LGPL-2.1), and the libraries its licence lists.

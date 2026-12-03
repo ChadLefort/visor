@@ -309,8 +309,8 @@ const findSubjects = async (
   return due.length > 0;
 };
 
-const createFaceStore = (folder: string) => {
-  const path = join(folder, FACES_FILE);
+const createFaceStore = (directory: string) => {
+  const path = join(directory, FACES_FILE);
   let entries: Map<string, Entry> | undefined;
 
   // The most recently asked first, so a switched album keeps the last one's faces for a while.
@@ -321,7 +321,7 @@ const createFaceStore = (folder: string) => {
     const kept = [...held].sort(([, a], [, b]) => b.at - a.at).slice(0, KEPT);
     const partial = `${path}.${randomUUID()}.part`;
 
-    await mkdir(folder, { recursive: true });
+    await mkdir(directory, { recursive: true });
     await Bun.write(partial, JSON.stringify({ v: 1, faces: Object.fromEntries(kept) }));
     await rename(partial, path);
   };
@@ -353,13 +353,13 @@ const createFaceStore = (folder: string) => {
 };
 
 export const createFaceCache = ({
-  folder,
+  folder: directory,
   client,
   subject,
   now = Date.now,
   budgetMs = BUDGET_MS,
 }: FaceCacheOptions) => {
-  const store = createFaceStore(folder);
+  const store = createFaceStore(directory);
   const asking: Asking = { client, subject, now };
   let running: { faces: Promise<void>; all: Promise<void> } | undefined;
   let refused = false;

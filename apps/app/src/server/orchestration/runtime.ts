@@ -6,12 +6,12 @@ import type { CombineRuns, EditSplit, SplitLine } from '@visor/shared/workflow/o
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
-import { createProjectActions, projectFolders } from '~/server/chats/projects';
+import { createProjectActions, projectDirectories } from '~/server/chats/projects';
 import { waitForIdleChat } from '~/server/chats/read-turn';
 import { checkoutOf, repositoryIdentity } from '~/server/chats/repository-identity';
 import type { StartChat } from '~/server/chats/start-chat-tool';
 import { readTicketState } from '~/server/conversations/tickets';
-import type { FolderRules } from '~/server/folders/owner-folders';
+import type { DirectoryRules } from '~/server/directories/owner-directories';
 import type { LinkService } from '~/server/link/service';
 import type { ApplicationModelState } from '~/server/models/application-models';
 import { chosenAgentSettings } from '~/server/models/ticket-agent-settings';
@@ -57,7 +57,7 @@ type OrchestrationOptions = {
   pollMs?: number;
   moveWaitMs?: number;
   execMinuteMs?: number;
-  folderRules: () => FolderRules;
+  directoryRules: () => DirectoryRules;
   clone: CloneRepository;
   temp: string;
 };
@@ -148,19 +148,19 @@ const createWatcher = (
 };
 
 const createReceiver = (options: OrchestrationOptions, dependencies: SplitDependencies) => {
-  const { late, owner, folderRules, clone, temp } = options;
-  const projects = createProjectActions({ ...late, removeChats: async () => {}, folderRules });
+  const { late, owner, directoryRules, clone, temp } = options;
+  const projects = createProjectActions({ ...late, removeChats: async () => {}, directoryRules });
 
   return createPeerRuns(
     {
       ...dependencies,
       projectFor: async (repository) =>
-        checkoutOf(await projectFolders(late.harness(), late.root(), context), repository),
+        checkoutOf(await projectDirectories(late.harness(), late.root(), context), repository),
       readRun: runReader(late),
       fetchBundle: (url, request, dest) => late.link().fetchRunBundle(url, request, dest),
       removeConversation: (key) => late.removeChat(key),
       clone,
-      folderRules,
+      directoryRules,
       temp,
       addProject: (path) => projects.addProject({ path }),
       ...(owner ? { owner } : {}),
@@ -199,14 +199,14 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     finishMove(moving, input, run, look),
   );
 
-  const folders = () => projectFolders(late.harness(), late.root(), context);
-  const instances = createRunInstances(late.link, folders);
+  const directories = () => projectDirectories(late.harness(), late.root(), context);
+  const instances = createRunInstances(late.link, directories);
 
   const dependencies: SplitDependencies = {
     ...late,
     peers: peersOf(late.link),
     readSettings,
-    projectFolders: folders,
+    projectDirectories: directories,
     forgetAnswers: instances.forget,
     checkModel: (model) => chosenAgentSettings(modelState, model),
     agentFor: (model) => chosenAgentSettings(modelState, model),

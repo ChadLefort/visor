@@ -59,13 +59,15 @@ export const refuseIgnored = async (root: string, paths: readonly string[]) => {
 };
 
 export const codeEntry = async (
-  folder: string,
+  directory: string,
   path: string,
   access: 'entry' | 'read' | 'file' | 'folder' = 'entry',
 ) => {
-  if (!isCodePath(path) || path.endsWith(sep)) throw invalid('Choose a file inside this folder.');
+  if (!isCodePath(path) || path.endsWith(sep)) {
+    throw invalid('Choose a file inside this directory.');
+  }
 
-  const root = await realpath(folder);
+  const root = await realpath(directory);
 
   const absolute = join(root, path);
 
@@ -76,7 +78,7 @@ export const codeEntry = async (
 
   const resolved = relative(root, target);
 
-  if (!isCodePath(resolved)) throw invalid('Choose a file inside this folder.');
+  if (!isCodePath(resolved)) throw invalid('Choose a file inside this directory.');
 
   if ((await refuseIgnored(root, [access === 'folder' ? `${resolved}/` : resolved])).length) {
     throw invalid('Git ignores that path, so the Code view wouldn’t show it.');
@@ -89,7 +91,7 @@ export const codeEntry = async (
     };
   } catch (error) {
     if (['ELOOP', 'ENOTDIR'].includes(errorCode(error) ?? '')) {
-      throw invalid('Choose a file inside this folder.');
+      throw invalid('Choose a file inside this directory.');
     }
 
     throw error;
@@ -97,12 +99,12 @@ export const codeEntry = async (
 };
 
 export const openCodeFile = async (
-  folder: string,
+  root: string,
   path: string,
   access: 'read' | 'write' | 'image' = 'read',
 ) => {
   const { directory: parent, name } = await codeEntry(
-    folder,
+    root,
     path,
     access === 'read' ? 'read' : 'entry',
   );

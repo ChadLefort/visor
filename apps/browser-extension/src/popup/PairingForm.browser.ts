@@ -62,14 +62,14 @@ const test = base.extend<
   pairingExtensions: [
     async ({}, use) => {
       const root = await mkdtemp(join(tmpdir(), 'visor-pairing-extension-'));
-      const folders = { shipped: join(root, 'shipped'), granted: join(root, 'granted') };
+      const directories = { shipped: join(root, 'shipped'), granted: join(root, 'granted') };
 
       try {
         await Promise.all([
-          buildLoadedExtension(folders.shipped, false),
-          buildLoadedExtension(folders.granted, true),
+          buildLoadedExtension(directories.shipped, false),
+          buildLoadedExtension(directories.granted, true),
         ]);
-        await use(folders);
+        await use(directories);
       } finally {
         await rm(root, { recursive: true, force: true });
       }

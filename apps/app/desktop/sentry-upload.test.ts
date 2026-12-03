@@ -5,21 +5,21 @@ import { join } from 'node:path';
 
 import { removeSourceMaps, uploadSourceMaps } from './sentry-upload';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
 const fakeCli = async (signedIn: boolean, failing?: string) => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-sentry-'));
+  const directory = await mkdtemp(join(tmpdir(), 'visor-sentry-'));
 
-  folders.push(folder);
+  directories.push(directory);
 
-  const log = join(folder, 'calls.log');
-  const script = join(folder, 'sentry');
+  const log = join(directory, 'calls.log');
+  const script = join(directory, 'sentry');
 
   await writeFile(
     script,
@@ -33,7 +33,7 @@ exit 0
   await chmod(script, 0o755);
 
   return {
-    env: { PATH: folder },
+    env: { PATH: directory },
     calls: async () =>
       (
         await Bun.file(log)
@@ -95,10 +95,10 @@ test('an upload Sentry refuses says so once and returns, rather than failing the
 });
 
 test('every source map goes, wherever it is, and the scripts stay', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-maps-'));
+  const directory = await mkdtemp(join(tmpdir(), 'visor-maps-'));
 
-  folders.push(folder);
-  await mkdir(join(folder, 'assets/deep'), { recursive: true });
+  directories.push(directory);
+  await mkdir(join(directory, 'assets/deep'), { recursive: true });
 
   for (const name of [
     'index.js',
@@ -107,15 +107,15 @@ test('every source map goes, wherever it is, and the scripts stay', async () => 
     'assets/a.js.map',
     'assets/deep/b.css.map',
   ]) {
-    await writeFile(join(folder, name), 'x');
+    await writeFile(join(directory, name), 'x');
   }
 
-  await removeSourceMaps(folder);
+  await removeSourceMaps(directory);
 
   expect(
-    (await readdir(folder, { recursive: true })).filter((name) => name.endsWith('.js')).sort(),
+    (await readdir(directory, { recursive: true })).filter((name) => name.endsWith('.js')).sort(),
   ).toEqual(['assets/a.js', 'index.js']);
   expect(
-    (await readdir(folder, { recursive: true })).filter((name) => name.endsWith('.map')),
+    (await readdir(directory, { recursive: true })).filter((name) => name.endsWith('.map')),
   ).toEqual([]);
 });

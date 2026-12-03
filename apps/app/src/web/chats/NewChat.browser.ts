@@ -791,7 +791,7 @@ test('opens the Where menu upward, and a worktree links its ticket and then its 
   const { posted, answer } = await fakeProjectChat(page);
 
   await navigate(page, openFixture, '?in-project', 1280, 900);
-  await whereChip(page, 'In the folder').click();
+  await whereChip(page, 'In the directory').click();
 
   const menu = page.getByRole('menu', { name: 'Where Visor edits' });
 
@@ -799,12 +799,12 @@ test('opens the Where menu upward, and a worktree links its ticket and then its 
 
   const [box, chip] = await Promise.all([
     menu.boundingBox(),
-    whereChip(page, 'In the folder').boundingBox(),
+    whereChip(page, 'In the directory').boundingBox(),
   ]);
 
   expect(box && chip && box.y + box.height <= chip.y).toBe(true);
   await expect(menu.getByRole('menuitemradio')).toHaveText([
-    /In the folder/,
+    /In the directory/,
     /New worktree from main/,
     /PROJ-5334-settings-update.*ago.*PROJ-5334 · In Review/,
     /PROJ-5011-drizzle-seeds.*ago.*PROJ-5011 · In Progress/,
@@ -839,10 +839,10 @@ test('opens the Where menu upward, and a worktree links its ticket and then its 
   ]);
 });
 
-test.describe('the folder on a phone', () => {
+test.describe('the directory on a phone', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  const openFolder = async (page: Page) => {
+  const openDirectory = async (page: Page) => {
     await page.getByRole('button', { name: 'Message options' }).tap();
     await sheetSettled(page);
   };
@@ -854,9 +854,11 @@ test.describe('the folder on a phone', () => {
     const { answer } = await fakeProjectChat(page);
 
     await navigate(page, openFixture, '?in-project', 390, 844);
-    await openFolder(page);
-    await expect(page.getByRole('menuitem', { name: 'Folder' })).toContainText('In the folder');
-    await page.getByRole('menuitem', { name: 'Folder' }).tap();
+    await openDirectory(page);
+    await expect(page.getByRole('menuitem', { name: 'Directory' })).toContainText(
+      'In the directory',
+    );
+    await page.getByRole('menuitem', { name: 'Directory' }).tap();
     await sheetSettled(page);
 
     const rows = page.getByRole('menuitemradio');
@@ -880,14 +882,14 @@ test.describe('the folder on a phone', () => {
     ).toBeVisible();
     expect(await chipsFit(page)).toEqual([true, true]);
     await screenshot(page, 'links-chips-phone');
-    await openFolder(page);
-    await expect(page.getByRole('menuitem', { name: 'Folder' })).toContainText(
+    await openDirectory(page);
+    await expect(page.getByRole('menuitem', { name: 'Directory' })).toContainText(
       'PROJ-5334-settings-update',
     );
   });
 });
 
-test.describe('choosing a folder outside projects', () => {
+test.describe('choosing a directory outside projects', () => {
   for (const [width, height] of [
     [1280, 900],
     [390, 844],
@@ -929,13 +931,13 @@ test.describe('choosing a folder outside projects', () => {
       if (width < 500) {
         await page.getByRole('button', { name: 'Message options' }).click();
         await sheetSettled(page);
-        await page.getByRole('menuitem', { name: 'Folder' }).click();
+        await page.getByRole('menuitem', { name: 'Directory' }).click();
         await sheetSettled(page);
-      } else await page.getByRole('button', { name: 'Where Visor works: No folder' }).click();
+      } else await page.getByRole('button', { name: 'Where Visor works: No directory' }).click();
 
-      await page.getByRole('menuitem', { name: 'Choose folder…' }).click();
+      await page.getByRole('menuitem', { name: 'Choose directory…' }).click();
 
-      const field = page.getByRole('searchbox', { name: 'Folder path' });
+      const field = page.getByRole('searchbox', { name: 'Directory path' });
 
       await expect(field).toBeFocused();
       await expect(page.getByRole('menuitem')).toHaveText(['~/homelab', '~/notes']);
@@ -980,14 +982,14 @@ test.describe('choosing a folder outside projects', () => {
       if (url.pathname === '/api/folders/check') {
         checked.push(url.searchParams.get('path') ?? '');
 
-        return Response.json({ error: 'No folder at ~/development/zzz.' }, { status: 400 });
+        return Response.json({ error: 'No directory at ~/development/zzz.' }, { status: 400 });
       }
 
       return undefined;
     });
     await navigate(page, openFixture, '', 1280, 900);
-    await page.getByRole('button', { name: 'Where Visor works: No folder' }).click();
-    await page.getByRole('menuitem', { name: 'Choose folder…' }).click();
+    await page.getByRole('button', { name: 'Where Visor works: No directory' }).click();
+    await page.getByRole('menuitem', { name: 'Choose directory…' }).click();
     await expect(page.getByRole('menuitem')).toHaveText(['~/development', '~/notes']);
 
     await page.keyboard.type('development/');
@@ -995,7 +997,7 @@ test.describe('choosing a folder outside projects', () => {
     await page.keyboard.type('zzz');
     await page.keyboard.press('Enter');
 
-    await expect(page.getByRole('alert')).toHaveText('No folder at ~/development/zzz.');
+    await expect(page.getByRole('alert')).toHaveText('No directory at ~/development/zzz.');
     expect(checked).toEqual(['~/development/zzz']);
     await expect(page.getByRole('menuitem', { name: /^~\// })).toHaveCount(0);
   });

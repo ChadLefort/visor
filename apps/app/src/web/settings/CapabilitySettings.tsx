@@ -15,8 +15,8 @@ import type { CapabilityGroup, Fact, ListViews, Scope } from './capability-list'
 import { CapabilityList } from './CapabilityList';
 import { CapabilityListBones } from './CapabilitySkeleton';
 import { capabilitiesOptions } from './data';
+import { SkillsRootField } from './DirectorySettings';
 import type { SettingsGroupProps } from './draft';
-import { SkillsRootField } from './FolderSettings';
 import { useRememberCounts } from './remembered-counts';
 import { turnFailure, useSettingChanges } from './setting-changes';
 import { InlineBone } from './SettingsBones';
@@ -157,7 +157,7 @@ const toolGroups = (tools: Tool[], off: readonly string[] = []): CapabilityGroup
 type Skill = Capabilities['skills'][number];
 
 const skillFacts = (skill: Skill, on: boolean): Fact[] => [
-  { label: 'Comes from', value: skill.bundled ? 'Bundled with Visor' : 'Your skills folder' },
+  { label: 'Comes from', value: skill.bundled ? 'Bundled with Visor' : 'Your skills directory' },
   {
     label: 'Loaded',
     value: skill.manualOnly
@@ -319,8 +319,8 @@ const SkillsSection: FC<CapabilitySectionProps> = ({
     <fieldset className="settings-section" data-setting-id="disabledSkills">
       <legend>Skills</legend>
       <p className="settings-section-description">
-        From your skills folder. Visor's agents skip a skill that's off. A locked one runs only from
-        its slash command in every tool, because its own file says so.
+        From your skills directory. Visor's agents skip a skill that's off. A locked one runs only
+        from its slash command in every tool, because its own file says so.
       </p>
       <SkillsRootField value={value} onChange={onChange} disabled={disabled} />
       {!capabilities && <CapabilityListBones label="Skills" list="skills" />}

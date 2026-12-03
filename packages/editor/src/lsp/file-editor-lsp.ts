@@ -225,9 +225,9 @@ const NOT_FOUND: Record<LocationKind, string> = {
   implementation: 'No implementation found here',
 };
 
-export const relativePath = (folder: string, uri: string) => {
+export const relativePath = (directory: string, uri: string) => {
   // Each side escapes differently, like a server's %40 for @, so they're compared as plain text.
-  const root = `file://${folder}/`;
+  const root = `file://${directory}/`;
   const plain = decodeURIComponent(uri);
 
   return plain.startsWith(root) ? plain.slice(root.length) : undefined;
@@ -242,7 +242,7 @@ export const describeLocation = (uri: string) => {
   return plain.replace(/^.*\/node_modules\//, 'node_modules/');
 };
 
-export const findLocation = async (view: EditorView, folder: string, kind: LocationKind) => {
+export const findLocation = async (view: EditorView, directory: string, kind: LocationKind) => {
   const plugin = LSPPlugin.get(view);
 
   if (!plugin) return NO_SERVER;
@@ -273,7 +273,7 @@ export const findLocation = async (view: EditorView, folder: string, kind: Locat
 
   if (!uri || !range) return NOT_FOUND[kind];
 
-  const target = relativePath(folder, uri);
+  const target = relativePath(directory, uri);
 
   return target
     ? {
@@ -285,7 +285,7 @@ export const findLocation = async (view: EditorView, folder: string, kind: Locat
     : `Defined in ${describeLocation(uri)}`;
 };
 
-export const findReferences = async (view: EditorView, folder: string, path: string) => {
+export const findReferences = async (view: EditorView, directory: string, path: string) => {
   const plugin = LSPPlugin.get(view);
 
   if (!plugin) return NO_SERVER;
@@ -313,7 +313,7 @@ export const findReferences = async (view: EditorView, folder: string, path: str
   if (!stillAt(view, doc, pos)) return undefined;
 
   return (found ?? []).flatMap<CodeLocation>(({ uri, range: { start, end } }) => {
-    const target = relativePath(folder, uri);
+    const target = relativePath(directory, uri);
 
     const onCursor =
       target === path &&

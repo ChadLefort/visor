@@ -310,8 +310,8 @@ files = [
 "typescript/no-unsafe-type-assertion" = "off"
 "typescript/unbound-method" = "off"
 
-# A test never works out a path from the home folder: run from a folder that doesn't load the test
-# home, it would write to or delete the real one. A test makes its own folder with mkdtemp and hands
+# A test never works out a path from the home directory: run from a directory that doesn't load the test
+# home, it would write to or delete the real one. A test makes its own directory with mkdtemp and hands
 # it to the code under test.
 [[lint.overrides]]
 files = [
@@ -327,15 +327,15 @@ files = [
 [lint.overrides.rules]
 "no-restricted-syntax" = [
   "error",
-  { selector = "ImportSpecifier[imported.name=/^(homedir|userInfo|homeDirectory|getAgentDir|getPiAgentDir)$/]", message = "A test must not find the owner's home or Pi's folder. Make a folder with mkdtemp and pass it in." },
-  { selector = "VariableDeclarator > ObjectPattern > Property[key.name=/^(homedir|userInfo|homeDirectory|getAgentDir|getPiAgentDir)$/]", message = "A test must not find the owner's home or Pi's folder. Make a folder with mkdtemp and pass it in." },
-  { selector = "CallExpression[callee.property.name=/^(homedir|userInfo)$/]", message = "A test must not find the owner's home. Make a folder with mkdtemp and pass it in." },
-  { selector = "MemberExpression[object.object.name=/^(process|Bun)$/][object.property.name='env'][property.name=/^(HOME|USERPROFILE)$/]:not(AssignmentExpression > .left):not(UnaryExpression[operator='delete'] > .argument)", message = "A test must not read HOME. Make a folder with mkdtemp and pass it in." },
-  { selector = "MemberExpression[object.object.name=/^(process|Bun)$/][object.property.name='env'][property.value=/^(HOME|USERPROFILE)$/]:not(AssignmentExpression > .left):not(UnaryExpression[operator='delete'] > .argument)", message = "A test must not read HOME. Make a folder with mkdtemp and pass it in." },
-  { selector = "MemberExpression[object.object.type='MetaProperty'][object.property.name='env'][property.name=/^(HOME|USERPROFILE)$/]:not(AssignmentExpression > .left):not(UnaryExpression[operator='delete'] > .argument)", message = "A test must not read HOME. Make a folder with mkdtemp and pass it in." },
-  { selector = "MemberExpression[object.object.type='MetaProperty'][object.property.name='env'][property.value=/^(HOME|USERPROFILE)$/]:not(AssignmentExpression > .left):not(UnaryExpression[operator='delete'] > .argument)", message = "A test must not read HOME. Make a folder with mkdtemp and pass it in." },
-  { selector = "VariableDeclarator[init.object.name=/^(process|Bun)$/][init.property.name='env'] > ObjectPattern > Property[key.name=/^(HOME|USERPROFILE)$/]", message = "A test must not read HOME. Make a folder with mkdtemp and pass it in." },
-  # Git given no folder runs in the checkout, whose history and state a test can't count on.
+  { selector = "ImportSpecifier[imported.name=/^(homedir|userInfo|homeDirectory|getAgentDir|getPiAgentDir)$/]", message = "A test must not find the owner's home or Pi's directory. Make a directory with mkdtemp and pass it in." },
+  { selector = "VariableDeclarator > ObjectPattern > Property[key.name=/^(homedir|userInfo|homeDirectory|getAgentDir|getPiAgentDir)$/]", message = "A test must not find the owner's home or Pi's directory. Make a directory with mkdtemp and pass it in." },
+  { selector = "CallExpression[callee.property.name=/^(homedir|userInfo)$/]", message = "A test must not find the owner's home. Make a directory with mkdtemp and pass it in." },
+  { selector = "MemberExpression[object.object.name=/^(process|Bun)$/][object.property.name='env'][property.name=/^(HOME|USERPROFILE)$/]:not(AssignmentExpression > .left):not(UnaryExpression[operator='delete'] > .argument)", message = "A test must not read HOME. Make a directory with mkdtemp and pass it in." },
+  { selector = "MemberExpression[object.object.name=/^(process|Bun)$/][object.property.name='env'][property.value=/^(HOME|USERPROFILE)$/]:not(AssignmentExpression > .left):not(UnaryExpression[operator='delete'] > .argument)", message = "A test must not read HOME. Make a directory with mkdtemp and pass it in." },
+  { selector = "MemberExpression[object.object.type='MetaProperty'][object.property.name='env'][property.name=/^(HOME|USERPROFILE)$/]:not(AssignmentExpression > .left):not(UnaryExpression[operator='delete'] > .argument)", message = "A test must not read HOME. Make a directory with mkdtemp and pass it in." },
+  { selector = "MemberExpression[object.object.type='MetaProperty'][object.property.name='env'][property.value=/^(HOME|USERPROFILE)$/]:not(AssignmentExpression > .left):not(UnaryExpression[operator='delete'] > .argument)", message = "A test must not read HOME. Make a directory with mkdtemp and pass it in." },
+  { selector = "VariableDeclarator[init.object.name=/^(process|Bun)$/][init.property.name='env'] > ObjectPattern > Property[key.name=/^(HOME|USERPROFILE)$/]", message = "A test must not read HOME. Make a directory with mkdtemp and pass it in." },
+  # Git given no directory runs in the checkout, whose history and state a test can't count on.
   { selector = "CallExpression[callee.property.name=/^(spawn|spawnSync)$/][arguments.length=1] > ArrayExpression.arguments[elements.0.value='git']:not([elements.1.value=/^(init|-C)$/])", message = "A test must not run Git in the checkout. Build a repository with mkdtemp and pass it as cwd." },
   { selector = "TaggedTemplateExpression[tag.object.name='Bun'][tag.property.name='$'][quasi.quasis.0.value.raw=/^git /]:not(MemberExpression[property.name='cwd'] > .object)", message = "A test must not run Git in the checkout. Build a repository with mkdtemp and pass it as cwd." },
   { selector = "TSTypePredicate TSTypeReference[typeName.name='Record']", message = "Parse unknown data with a Zod schema instead of a hand-written type guard." },

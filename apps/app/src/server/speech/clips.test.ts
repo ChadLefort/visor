@@ -5,20 +5,20 @@ import { join } from 'node:path';
 
 import { createClips } from './clips';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
 test('a saved clip can be replayed with its metadata and original audio', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'pi-clips-'));
+  const directory = await mkdtemp(join(tmpdir(), 'pi-clips-'));
 
-  folders.push(folder);
+  directories.push(directory);
 
-  const clips = createClips(folder);
+  const clips = createClips(directory);
   const clip = { id: 'a'.repeat(32), seconds: 2, waveform: 'abcd' };
   const audio = new Uint8Array([1, 2, 3]);
 

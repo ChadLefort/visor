@@ -201,7 +201,7 @@ it("keeps the count's words at AA on every banner of every built-in theme", () =
   expect(failures).toEqual([]);
 });
 
-it("lists a chat in one of a project's worktrees under the project, and a chosen folder as its own", async () => {
+it("lists a chat in one of a project's worktrees under the project, and a chosen directory as its own", async () => {
   await renderProjects([
     {
       ...chat('worktree', site.path),

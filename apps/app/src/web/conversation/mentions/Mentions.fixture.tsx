@@ -24,7 +24,7 @@ import '@visor/ui/assets/styles/components.css';
 
 import { DashboardSearchSchema } from '~/web/router/search';
 import { linkOptions } from '~/web/settings/instances/link-hooks';
-import { ToolFolder } from '~/web/shared/markdown/tool-folder';
+import { ToolDirectory } from '~/web/shared/markdown/tool-directory';
 
 import { Composer } from '../composer/Composer';
 import { useComposerDraft } from '../composer/useComposerDraft';
@@ -253,13 +253,13 @@ const Fixture = () => (
   <QueryClientProvider client={client}>
     <ConversationMentions value={{ ticketKey: ticket.key, handOffs, agents }}>
       <main className="mentions-fixture" style={{ padding: 16, maxWidth: 760 }}>
-        <ToolFolder.Provider value="/project-a">
+        <ToolDirectory.Provider value="/project-a">
           <section aria-label="Transcript">
             {sent.map((message) => (
               <MessageItem key={message.id} message={message} />
             ))}
           </section>
-        </ToolFolder.Provider>
+        </ToolDirectory.Provider>
         <div style={{ position: 'relative', marginTop: 360 }}>
           <FixtureComposer />
         </div>

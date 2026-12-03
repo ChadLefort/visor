@@ -112,11 +112,11 @@ export const buildRexBlockedNotice = ({
   ...pane
 }: PaneNotice & { promptId?: string }): PushNotice => {
   const { info, peek } = pane;
-  const { folder, label, path, tag } = paneNames(pane);
+  const { folder: directory, label, path, tag } = paneNames(pane);
 
   if (peek?.question) {
     const category = questionCategory(peek.question);
-    const title = folder ? `${label} has a question · ${folder}` : `${label} has a question`;
+    const title = directory ? `${label} has a question · ${directory}` : `${label} has a question`;
 
     return {
       title: clip(title, 120),
@@ -130,7 +130,7 @@ export const buildRexBlockedNotice = ({
   const openTool = peek?.tools.at(-1);
 
   if (openTool) {
-    const title = folder ? `${label} needs approval · ${folder}` : `${label} needs approval`;
+    const title = directory ? `${label} needs approval · ${directory}` : `${label} needs approval`;
 
     return {
       title: clip(title, 120),
@@ -141,7 +141,7 @@ export const buildRexBlockedNotice = ({
     };
   }
 
-  const title = folder ? `${label} needs input · ${folder}` : `${label} needs input`;
+  const title = directory ? `${label} needs input · ${directory}` : `${label} needs input`;
 
   const detail =
     info.title && info.title !== label ? info.title : 'Waiting for approval or input in Rex';
@@ -151,8 +151,8 @@ export const buildRexBlockedNotice = ({
 };
 
 export const buildRexDoneNotice = (pane: PaneNotice): PushNotice => {
-  const { folder, label, path, tag } = paneNames(pane);
-  const title = folder ? `${label} is done · ${folder}` : `${label} is done`;
+  const { folder: directory, label, path, tag } = paneNames(pane);
+  const title = directory ? `${label} is done · ${directory}` : `${label} is done`;
 
   const detail =
     pane.info.title && pane.info.title !== label ? pane.info.title : 'Finished and waiting in Rex';

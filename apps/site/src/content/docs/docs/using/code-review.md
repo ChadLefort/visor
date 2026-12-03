@@ -5,7 +5,7 @@ description: Comment on code, chat about a pull request, and review changes agai
 
 ## Attach code to the next message
 
-Yanking copies to the system clipboard and queues a chip above the composer for a chat in that folder, attaching path, lines, and code to the next message.
+Yanking copies to the system clipboard and queues a chip above the composer for a chat in that directory, attaching path, lines, and code to the next message.
 
 Use `gs` with a motion, text object, or selection, such as `gsaf` or `gss` for a line, to queue the same context without changing the clipboard or registers.
 
@@ -15,9 +15,9 @@ Hover a line number and click `+`, or drag across lines, to open a comment box. 
 
 For a whole-file comment sending path and note only, use the status-line button, `gCag`, or `:%comment`. `:comment why?` queues a comment chip for your next message without opening the box, while `:ask why?` sends immediately.
 
-- **Add to next message.** Leaves a chip for the next message in this folder, surviving reloads and tracking edits to its lines.
+- **Add to next message.** Leaves a chip for the next message in this directory, surviving reloads and tracking edits to its lines.
 - **Send now.** Sends to the chosen chat. Worktrees target their ticket; the picker lists the last open chat first, finished chats last, then **New side chat**.
-- **New side chat.** Starts a folder chat with the comment and opens it in a [side chat](/docs/using/conversations/#ask-on-the-side) drawer.
+- **New side chat.** Starts a directory chat with the comment and opens it in a [side chat](/docs/using/conversations/#ask-on-the-side) drawer.
 
 Press Space `a s` or click **Side chats** in the toolbar to reopen a closed side chat; it hides when none exist. File and diff comments send together as one review, with composer text as the note, followed by plain yanks.
 
@@ -31,7 +31,7 @@ Agents can leave up to 30 comments per chat on indexed files. These carry the Vi
 
 ### Ask for an explanation or fix
 
-Press Space `a e` for **Explain this** or Space `a f` for **Fix this**, or pick them from the context menu or palette, to send the selection or cursor word to the folder's chat or open a new side chat. Both work in read-only mode.
+Press Space `a e` for **Explain this** or Space `a f` for **Fix this**, or pick them from the context menu or palette, to send the selection or cursor word to the directory's chat or open a new side chat. Both work in read-only mode.
 
 `:ask why is this slow?` sends the current or selected lines plus queued items, displaying the destination as you type. `:ask` alone opens the box.
 
@@ -69,7 +69,7 @@ Gutter marks show lines added, changed, or removed since HEAD, updating on open,
 
 Open files stream changed indexed paths while visible; clean files follow disk updates and keep their cursor.
 
-Changes since your last view show inline with old lines above, Accept and Reject per hunk, and Accept all / Reject all in the top bar. The bar names the active chat when exactly one runs in the folder, else Changed on disk.
+Changes since your last view show inline with old lines above, Accept and Reject per hunk, and Accept all / Reject all in the top bar. The bar names the active chat when exactly one runs in the directory, else Changed on disk.
 
 | Key                 | Action                         |
 | ------------------- | ------------------------------ |

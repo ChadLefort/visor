@@ -77,7 +77,7 @@ private let dropped = URLError(.networkConnectionLost)
 }
 
 @Test func waitsLongerWhenAShellOpensButItsStreamSaysNothing() async {
-  let opened = ScriptedTransport.Connection.outputs([.opened(folder: "/home")])
+  let opened = ScriptedTransport.Connection.outputs([.opened(directory: "/home")])
   let followed = await follow(ScriptedTransport([opened, opened, opened]), cancelAfterWaits: 3)
 
   #expect(followed.waits == [.seconds(1), .seconds(2), .seconds(4)])

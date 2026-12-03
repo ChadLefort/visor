@@ -47,7 +47,7 @@ With Orchestrator enabled, one item can also split into parallel runs that hand 
 
 Chats share the same composer, checklist, subagents and image tools without stages or approvals:
 
-- **General chats** have no repository and run in their own folder without dev tools (hosting Discord, voice and bot memory).
+- **General chats** have no repository and run in their own directory without dev tools (hosting Discord, voice and bot memory).
 - **Project chats** work in a registered repository, editing either in your checkout or in a dedicated worktree ([projects and worktrees](/docs/using/projects-and-worktrees/)).
 
 You can move a general chat into a project or convert staged work into a plain chat without losing history.

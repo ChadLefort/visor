@@ -21,7 +21,7 @@ import * as z from 'zod/mini';
 import { memoPromise } from '~/server/cache/promises';
 import { councilMemberRule, ownWorktree } from '~/server/council/access';
 import { canonicalPath, FileAccessDenied, fileEnvironment } from '~/server/files/access';
-import type { FolderInstructionsNote } from '~/server/instructions/project-instructions';
+import type { DirectoryInstructionsNote } from '~/server/instructions/project-instructions';
 import { readOwnedItem } from '~/server/workflow/documents';
 import { keepsToWorktree } from '~/server/workflow/guard';
 
@@ -58,7 +58,7 @@ type SandboxOptions = {
     api: ShellPreparationApi,
     context: Context,
   ) => void | Promise<void>;
-  onFileUse?: FolderInstructionsNote;
+  onFileUse?: DirectoryInstructionsNote;
 };
 
 // A memory review reads its project to check entries against it, and changes nothing there.

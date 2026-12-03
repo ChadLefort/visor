@@ -29,16 +29,16 @@ type Tool = (command: string[]) => ReturnType<DeviceRunner>;
 
 // simctl writes the screenshot to a file, which is read and removed.
 const iosScreenshot = async (tool: Tool, developerDir: string, id: string) => {
-  const folder = await mkdtemp(join(tmpdir(), 'pi-device-'));
+  const directory = await mkdtemp(join(tmpdir(), 'pi-device-'));
 
   try {
-    const path = join(folder, 'screen.png');
+    const path = join(directory, 'screen.png');
 
     const shot = await tool([simctlPath(developerDir), 'io', id, 'screenshot', '--type=png', path]);
 
     return shot.ok ? await Bun.file(path).bytes() : undefined;
   } finally {
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 };
 

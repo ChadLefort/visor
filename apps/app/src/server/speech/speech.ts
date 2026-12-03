@@ -33,22 +33,22 @@ const speakingTools = ({ ffmpeg, piper }: Partial<Tools>) => {
   return { ffmpeg, piper };
 };
 
-const voiceModel = (folder: string, voice: Voice) => join(folder, `${voice.model}.onnx`);
+const voiceModel = (directory: string, voice: Voice) => join(directory, `${voice.model}.onnx`);
 
 type MachineSpeech = Omit<SpeechStatus, 'voice'>;
 
-const machineSpeech = (folder: string, found: Partial<Tools>): MachineSpeech => {
-  const whisperModel = join(folder, WHISPER_MODEL);
+const machineSpeech = (directory: string, found: Partial<Tools>): MachineSpeech => {
+  const whisperModel = join(directory, WHISPER_MODEL);
 
   const missing = [
     ...(['ffmpeg', 'whisper', 'piper'] as const)
       .filter((tool) => !found[tool])
       .map((tool) => TOOL_HINTS[tool]),
-    ...(existsSync(whisperModel) ? [] : [`${WHISPER_MODEL} in ${folder}`]),
+    ...(existsSync(whisperModel) ? [] : [`${WHISPER_MODEL} in ${directory}`]),
   ];
 
   return {
-    folder,
+    folder: directory,
     hearing: Boolean(found.ffmpeg && found.whisper && existsSync(whisperModel)),
     speaking: Boolean(found.ffmpeg && found.piper),
     voices: Object.values(VOICES).map((voice) => ({
@@ -56,7 +56,7 @@ const machineSpeech = (folder: string, found: Partial<Tools>): MachineSpeech => 
       name: voice.name,
       description: voice.description,
       sample: voice.sample,
-      installed: existsSync(voiceModel(folder, voice)),
+      installed: existsSync(voiceModel(directory, voice)),
     })),
     missing,
   };
@@ -162,14 +162,14 @@ type SpeechOptions = {
 
 // Concurrent requests for one voice share its download; different voices download apart.
 const createVoiceInstaller = (
-  folder: string,
+  directory: string,
   download: typeof fetch,
   voiceSources?: Partial<Record<VoiceId, VoiceSource>>,
 ) => {
   const installing = new Map<VoiceId, Promise<void>>();
 
   return (voice: Voice) => {
-    const model = voiceModel(folder, voice);
+    const model = voiceModel(directory, voice);
     const source = voiceSources?.[voice.id] ?? voice.source;
 
     const pending =
@@ -182,11 +182,11 @@ const createVoiceInstaller = (
   };
 };
 
-const createStatusCache = (folder: string, tools: () => Partial<Tools>) => {
+const createStatusCache = (directory: string, tools: () => Partial<Tools>) => {
   let checked: { status: MachineSpeech; at: number } | undefined;
 
   const check = () => {
-    checked = { status: machineSpeech(folder, tools()), at: Date.now() };
+    checked = { status: machineSpeech(directory, tools()), at: Date.now() };
 
     return checked.status;
   };
@@ -201,12 +201,12 @@ const createStatusCache = (folder: string, tools: () => Partial<Tools>) => {
 };
 
 export const createSpeech = (options: SpeechOptions) => {
-  const { folder, chosenVoice = async () => DEFAULT_VOICE } = options;
+  const { folder: directory, chosenVoice = async () => DEFAULT_VOICE } = options;
   const tools = toolFinder(options.tools);
-  const clips = createClips(join(folder, 'clips'));
-  const whisperModel = join(folder, WHISPER_MODEL);
-  const statusCache = createStatusCache(folder, tools);
-  const install = createVoiceInstaller(folder, options.fetch ?? fetch, options.voiceSources);
+  const clips = createClips(join(directory, 'clips'));
+  const whisperModel = join(directory, WHISPER_MODEL);
+  const statusCache = createStatusCache(directory, tools);
+  const install = createVoiceInstaller(directory, options.fetch ?? fetch, options.voiceSources);
 
   const hear = (audio: Uint8Array, signal?: AbortSignal) =>
     scratch(async (dir) => {
@@ -223,7 +223,7 @@ export const createSpeech = (options: SpeechOptions) => {
     await install(speaker);
     statusCache.invalidate();
 
-    return synthesize(found, voiceModel(folder, speaker), text, format);
+    return synthesize(found, voiceModel(directory, speaker), text, format);
   };
 
   const speakClip = async (text: string, voice?: VoiceId): Promise<VoiceClip> => {

@@ -41,7 +41,7 @@ Uses a device code:
 
 ### Antigravity
 
-Signs in with a Google account to run Gemini on your Google AI plan. Google's Antigravity server executes file edits and commands directly in the chat folder while Visor renders each step as tool cards.
+Signs in with a Google account to run Gemini on your Google AI plan. Google's Antigravity server executes file edits and commands directly in the chat directory while Visor renders each step as tool cards.
 
 1. Choose **Sign in** on the Antigravity card. On first use, Visor downloads Google's server.
 2. Choose **Open sign-in page**, sign in to Google and approve.

@@ -12,15 +12,15 @@ import { lspServerOf } from '../lsp/language';
 import {
   codeFileOptions,
   codeTreeOptions,
+  createCodeDirectory,
   createCodeFile,
-  createCodeFolder,
   duplicateCodeFile,
   moveCodeEntry,
   restoreCodeEntry,
   trashCodeEntry,
   trashEmptyCodeEntry,
 } from '../queries';
-import { closeTab, folderTabs, moveTabFiles } from '../tabs/code-tabs';
+import { closeTab, directoryTabs, moveTabFiles } from '../tabs/code-tabs';
 import { filesIn, movedPath } from './paths';
 
 const NOTICE_MS = 6000;
@@ -33,7 +33,7 @@ type TreeDialog =
   | { kind: 'trash'; paths: readonly string[] };
 
 type Options = {
-  folder: string;
+  directory: string;
   paths: readonly string[];
   showing: () => string | undefined;
   onOpen: (path: string) => void;
@@ -43,11 +43,15 @@ type Options = {
 
 type Move = { from: string; to: string };
 
-const firstUnsaved = (folder: string, paths: readonly string[]) =>
-  paths.find((path) => isDraftDirty(draftKey(folder, path)));
+const firstUnsaved = (directory: string, paths: readonly string[]) =>
+  paths.find((path) => isDraftDirty(draftKey(directory, path)));
 
 // Only what TypeScript's server knows about, since starting it costs most of a gigabyte.
-const importEdits = async (folder: string, moves: readonly Move[], listed: readonly string[]) => {
+const importEdits = async (
+  directory: string,
+  moves: readonly Move[],
+  listed: readonly string[],
+) => {
   const asked = moves.flatMap(({ from, to }) =>
     filesIn(listed, from)
       .filter((path) => lspServerOf(path) === 'typescript')
@@ -60,7 +64,7 @@ const importEdits = async (folder: string, moves: readonly Move[], listed: reado
 
   const { fileMoveEdits } = await import('../lsp/refactor');
 
-  return fileMoveEdits(folder, asked);
+  return fileMoveEdits(directory, asked);
 };
 
 const moveSummary = (
@@ -94,47 +98,47 @@ const trashedNotice = (count: number, undo?: () => void) =>
 const backwards = (moves: readonly Move[]) =>
   moves.map(({ from, to }) => ({ from: to, to: from })).toReversed();
 
-const moveAllOrNone = async (folder: string, moves: readonly Move[]) => {
+const moveAllOrNone = async (directory: string, moves: readonly Move[]) => {
   const done: Move[] = [];
 
   try {
     for (const move of moves) {
       // oxlint-disable-next-line react-doctor/async-await-in-loop -- The server changes a folder one thing at a time anyway.
-      await moveCodeEntry(folder, move.from, move.to);
+      await moveCodeEntry(directory, move.from, move.to);
       done.push(move);
     }
   } catch (error) {
     for (const { from, to } of backwards(done)) {
       // oxlint-disable-next-line react-doctor/async-await-in-loop -- Back in the reverse order they went.
-      await moveCodeEntry(folder, from, to).catch(() => undefined);
+      await moveCodeEntry(directory, from, to).catch(() => undefined);
     }
 
     throw error;
   }
 };
 
-type MoveContext = Pick<Options, 'folder' | 'paths' | 'showing'> & { others: OtherFiles };
+type MoveContext = Pick<Options, 'directory' | 'paths' | 'showing'> & { others: OtherFiles };
 
 const prepareMove = async (
-  { folder, paths, others }: MoveContext,
+  { directory, paths, others }: MoveContext,
   moves: readonly Move[],
   movedFiles: readonly string[],
 ) => {
-  const unsavedHere = firstUnsaved(folder, movedFiles);
+  const unsavedHere = firstUnsaved(directory, movedFiles);
 
   if (unsavedHere) {
     throw new Error(`Save ${unsavedHere} first`);
   }
 
-  const { edits, problems } = await importEdits(folder, moves, paths);
-  const unsaved = edits.filter(({ path }) => isDraftDirty(draftKey(folder, path)));
-  const writable = edits.filter(({ path }) => !isDraftDirty(draftKey(folder, path)));
+  const { edits, problems } = await importEdits(directory, moves, paths);
+  const unsaved = edits.filter(({ path }) => isDraftDirty(draftKey(directory, path)));
+  const writable = edits.filter(({ path }) => !isDraftDirty(draftKey(directory, path)));
 
   // Now, so anything that changes them during the move stops their edit rather than garbling it.
   const { ready, unreadable } = await readForEdits(others, writable);
 
   // The server may have taken a while, and typing could have started since.
-  const typedSince = firstUnsaved(folder, movedFiles);
+  const typedSince = firstUnsaved(directory, movedFiles);
 
   if (typedSince) {
     throw new Error(`Save ${typedSince} first`);
@@ -150,7 +154,7 @@ const prepareMove = async (
 
 // As one, so files that import each other end up with the right paths to where they all went.
 const moveEntries = async (context: MoveContext, moves: readonly Move[]) => {
-  const { folder, paths, showing, others } = context;
+  const { directory, paths, showing, others } = context;
   const movedFiles = moves.flatMap(({ from }) => filesIn(paths, from));
 
   const moved = (path: string) =>
@@ -158,16 +162,16 @@ const moveEntries = async (context: MoveContext, moves: readonly Move[]) => {
 
   const { edits, ready, unreadable, problems } = await prepareMove(context, moves, movedFiles);
 
-  await moveAllOrNone(folder, moves);
+  await moveAllOrNone(directory, moves);
 
   for (const path of movedFiles) {
-    discardDraft(draftKey(folder, path));
+    discardDraft(draftKey(directory, path));
   }
 
-  moveTabFiles(folder, moved);
-  moveSnippetFiles(folder, moved);
+  moveTabFiles(directory, moved);
+  moveSnippetFiles(directory, moved);
 
-  const failed = [...unreadable, ...(await saveFileEdits(folder, others, ready, moved))];
+  const failed = [...unreadable, ...(await saveFileEdits(directory, others, ready, moved))];
   const file = showing();
 
   return {
@@ -176,31 +180,31 @@ const moveEntries = async (context: MoveContext, moves: readonly Move[]) => {
   };
 };
 
-type TrashContext = Pick<Options, 'folder' | 'paths' | 'showing' | 'onClosed'>;
+type TrashContext = Pick<Options, 'directory' | 'paths' | 'showing' | 'onClosed'>;
 
 const trashEntry = async (
-  { folder, paths, showing, onClosed }: TrashContext,
+  { directory, paths, showing, onClosed }: TrashContext,
   path: string,
   send = trashCodeEntry,
 ) => {
   const files = filesIn(paths, path);
-  const { restore } = await send(folder, path);
+  const { restore } = await send(directory, path);
 
-  const open = new Set(folderTabs(folder).paths);
+  const open = new Set(directoryTabs(directory).paths);
 
   for (const gone of files) {
     if (open.has(gone)) {
-      closeTab(folder, gone);
+      closeTab(directory, gone);
     }
 
-    discardDraft(draftKey(folder, gone));
+    discardDraft(draftKey(directory, gone));
   }
 
   const file = showing();
 
   // After all of them, so the next tab isn't one that's going too.
   if (file && files.includes(file)) {
-    onClosed(folderTabs(folder).active);
+    onClosed(directoryTabs(directory).active);
   }
 
   return restore ? { path, restore } : undefined;
@@ -217,15 +221,18 @@ const trashEntries = async (context: TrashContext, paths: readonly string[]) => 
   return ways.flatMap((way) => (way ? [way] : []));
 };
 
-const restoreAll = async (folder: string, ways: readonly { path: string; restore: string }[]) => {
+const restoreAll = async (
+  directory: string,
+  ways: readonly { path: string; restore: string }[],
+) => {
   for (const { path, restore } of ways) {
     // oxlint-disable-next-line react-doctor/async-await-in-loop -- The server changes a folder one thing at a time anyway.
-    await restoreCodeEntry(folder, path, restore);
+    await restoreCodeEntry(directory, path, restore);
   }
 };
 
 const takeBackMade = (context: TrashContext, path: string) => {
-  if (isDraftDirty(draftKey(context.folder, path))) {
+  if (isDraftDirty(draftKey(context.directory, path))) {
     throw new Error(`${path} has unsaved changes, so it stays`);
   }
 
@@ -251,7 +258,7 @@ const useTreeNotice = () => {
 // Whatever the tree changes, it shows the server's version before anything follows on, even when
 // one of several went wrong.
 const useTreeMutation = <TData, TVariables>(
-  folder: string,
+  directory: string,
   {
     mutationFn,
     ...options
@@ -265,7 +272,7 @@ const useTreeMutation = <TData, TVariables>(
     ...options,
     mutationFn: (variables: TVariables) =>
       mutationFn(variables).finally(() =>
-        client.invalidateQueries({ queryKey: codeTreeOptions(folder).queryKey }),
+        client.invalidateQueries({ queryKey: codeTreeOptions(directory).queryKey }),
       ),
   });
 };
@@ -277,12 +284,12 @@ type TreeMutationContext = {
 };
 
 const useMoves = ({ options, setDialog, setNotice }: TreeMutationContext) => {
-  const { folder, onOpen, onMoveFailed } = options;
+  const { directory, onOpen, onMoveFailed } = options;
   const client = useQueryClient();
 
   const others: OtherFiles = {
-    read: (path) => client.query({ ...codeFileOptions(folder, path), staleTime: 0 }),
-    saved: (saved) => client.setQueryData(codeFileOptions(folder, saved.path).queryKey, saved),
+    read: (path) => client.query({ ...codeFileOptions(directory, path), staleTime: 0 }),
+    saved: (saved) => client.setQueryData(codeFileOptions(directory, saved.path).queryKey, saved),
   };
 
   const land = (followTo: string | undefined) => {
@@ -296,7 +303,7 @@ const useMoves = ({ options, setDialog, setNotice }: TreeMutationContext) => {
     setNotice({ text: errorText(failure), stays: true });
   };
 
-  const undo = useTreeMutation(folder, {
+  const undo = useTreeMutation(directory, {
     mutationFn: (moves: readonly Move[]) => moveEntries({ ...options, others }, backwards(moves)),
     onSuccess: ({ summary, followTo }) => {
       setNotice({ text: summary.replace('Moved', 'Moved back') });
@@ -313,7 +320,7 @@ const useMoves = ({ options, setDialog, setNotice }: TreeMutationContext) => {
     land(followTo);
   };
 
-  const move = useTreeMutation(folder, {
+  const move = useTreeMutation(directory, {
     mutationFn: (entry: Move) => moveEntries({ ...options, others }, [entry]),
     onSuccess: (moved, entry) => {
       setDialog(undefined);
@@ -323,7 +330,7 @@ const useMoves = ({ options, setDialog, setNotice }: TreeMutationContext) => {
 
   // From the tree, whose rows moved before the server had said yes. It doesn't touch a dialog
   // that's been opened while it worked.
-  const treeMove = useTreeMutation(folder, {
+  const treeMove = useTreeMutation(directory, {
     mutationFn: (moves: readonly Move[]) => moveEntries({ ...options, others }, moves),
     onSuccess: afterMove,
     onError: moveFailed,
@@ -333,15 +340,15 @@ const useMoves = ({ options, setDialog, setNotice }: TreeMutationContext) => {
 };
 
 const useTrash = ({ options, setDialog, setNotice }: TreeMutationContext) => {
-  const { folder } = options;
+  const { directory } = options;
 
-  const restore = useTreeMutation(folder, {
-    mutationFn: (ways: readonly { path: string; restore: string }[]) => restoreAll(folder, ways),
+  const restore = useTreeMutation(directory, {
+    mutationFn: (ways: readonly { path: string; restore: string }[]) => restoreAll(directory, ways),
     onSuccess: () => setNotice({ text: 'Put back' }),
     onError: (failure) => setNotice({ text: errorText(failure), stays: true }),
   });
 
-  return useTreeMutation(folder, {
+  return useTreeMutation(directory, {
     mutationFn: (paths: readonly string[]) => trashEntries(options, paths),
     onSuccess: (ways, paths) => {
       setDialog(undefined);
@@ -356,9 +363,9 @@ const useTrash = ({ options, setDialog, setNotice }: TreeMutationContext) => {
 };
 
 const useMade = ({ options, setDialog, setNotice }: TreeMutationContext) => {
-  const { folder, onOpen } = options;
+  const { directory, onOpen } = options;
 
-  const takeBack = useTreeMutation(folder, {
+  const takeBack = useTreeMutation(directory, {
     mutationFn: async (path: string) => takeBackMade(options, path),
     onSuccess: () => setNotice({ text: 'Moved to the Trash' }),
     onError: (failure) => setNotice({ text: errorText(failure), stays: true }),
@@ -367,14 +374,14 @@ const useMade = ({ options, setDialog, setNotice }: TreeMutationContext) => {
   const offer = (path: string) =>
     setNotice({ text: `Made ${path}`, undo: () => takeBack.mutate(path) });
 
-  const create = useCreateFile(folder, onOpen, (path) => {
+  const create = useCreateFile(directory, onOpen, (path) => {
     setDialog(undefined);
     offer(path);
   });
 
-  const createFolder = useTreeMutation(folder, {
+  const createDirectory = useTreeMutation(directory, {
     mutationFn: async (path: string) => {
-      await createCodeFolder(folder, path);
+      await createCodeDirectory(directory, path);
 
       return path;
     },
@@ -384,38 +391,38 @@ const useMade = ({ options, setDialog, setNotice }: TreeMutationContext) => {
     },
   });
 
-  return { create, createFolder };
+  return { create, createDirectory };
 };
 
 export const useCreateFile = (
-  folder: string,
+  directory: string,
   onOpen: (path: string) => void,
   onMade: (path: string) => void,
 ) => {
   const client = useQueryClient();
 
   return useMutation({
-    mutationFn: (path: string) => createCodeFile(folder, path),
+    mutationFn: (path: string) => createCodeFile(directory, path),
     onSuccess: async (made) => {
       onMade(made.path);
-      client.setQueryData(codeFileOptions(folder, made.path).queryKey, made);
-      await client.invalidateQueries({ queryKey: codeTreeOptions(folder).queryKey });
+      client.setQueryData(codeFileOptions(directory, made.path).queryKey, made);
+      await client.invalidateQueries({ queryKey: codeTreeOptions(directory).queryKey });
       onOpen(made.path);
     },
   });
 };
 
 export const useTreeActions = (options: Options) => {
-  const { folder, onOpen } = options;
+  const { directory, onOpen } = options;
   const [dialog, setDialog] = useState<TreeDialog>();
   const [notice, setNotice] = useTreeNotice();
   const context = { options, setDialog, setNotice };
   const { move, treeMove, moving } = useMoves(context);
-  const { create, createFolder } = useMade(context);
+  const { create, createDirectory } = useMade(context);
   const trash = useTrash(context);
 
-  const duplicate = useTreeMutation(folder, {
-    mutationFn: (path: string) => duplicateCodeFile(folder, path),
+  const duplicate = useTreeMutation(directory, {
+    mutationFn: (path: string) => duplicateCodeFile(directory, path),
     onSuccess: (copy) => onOpen(copy.path),
     onError: (failure) => setNotice({ text: errorText(failure), stays: true }),
   });
@@ -425,13 +432,13 @@ export const useTreeActions = (options: Options) => {
     setDialog,
     closeDialog: () => {
       create.reset();
-      createFolder.reset();
+      createDirectory.reset();
       move.reset();
       trash.reset();
       setDialog(undefined);
     },
     create,
-    createFolder,
+    createDirectory,
     duplicate,
     move,
     trash,

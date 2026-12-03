@@ -5,7 +5,7 @@ description: What Visor is, what it runs on, and the shortest path from download
 
 Visor is a local development dashboard. It walks a Jira ticket or a todo through Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit, with one agent conversation per task. It also has plain chats, projects, a code editor, GitHub and Jira pages, todos, a calendar and scheduled agent work.
 
-Visor's backend keeps your conversations in a private profile folder, uses your own `gh` and `jira` logins, and signs in to the model providers you already pay for. The desktop app is a window onto that backend. Phones and other computers can reach it over your local network once you set a password.
+Visor's backend keeps your conversations in a private profile directory, uses your own `gh` and `jira` logins, and signs in to the model providers you already pay for. The desktop app is a window onto that backend. Phones and other computers can reach it over your local network once you set a password.
 
 ![A ticket's conversation waiting at the Branch stage, with the stage bar, the agent's research, a Start Branch button and the ticket details panel](../../../../assets/screenshots/conversation.webp)
 

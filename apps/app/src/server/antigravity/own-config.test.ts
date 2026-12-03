@@ -5,27 +5,29 @@ import { dirname, join } from 'node:path';
 
 import { removeOwnEntry } from './own-config';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
-  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of directories.splice(0)) {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 const ENDPOINT = 'http://127.0.0.1:3000/api/mcp';
 
 const start = async (existing?: string) => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-antigravity-config-'));
+  const directory = await mkdtemp(join(tmpdir(), 'visor-antigravity-config-'));
 
-  folders.push(folder);
+  directories.push(directory);
 
-  const configFile = join(folder, '.gemini/config/mcp_config.json');
+  const configFile = join(directory, '.gemini/config/mcp_config.json');
 
   if (existing !== undefined) {
     await mkdir(dirname(configFile), { recursive: true });
     await writeFile(configFile, existing);
   }
 
-  return { folder, configFile, config: () => readFile(configFile, 'utf8') };
+  return { folder: directory, configFile, config: () => readFile(configFile, 'utf8') };
 };
 
 const WITH_VISOR = `{
@@ -73,8 +75,8 @@ it('makes no file where there was none, and writes through a link to the real on
 
   expect(await Bun.file(none.configFile).exists()).toBe(false);
 
-  const { folder, configFile, config } = await start();
-  const real = join(folder, 'dotfiles/mcp_config.json');
+  const { folder: directory, configFile, config } = await start();
+  const real = join(directory, 'dotfiles/mcp_config.json');
 
   await mkdir(dirname(real), { recursive: true });
   await mkdir(dirname(configFile), { recursive: true });

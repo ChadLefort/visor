@@ -20,13 +20,13 @@ const git = (cwd: string, ...args: string[]) => {
   if (run.exitCode !== 0) throw new Error(run.stderr.toString());
 };
 
-const projectsFolder = async () => {
-  const folder = await realpath(await mkdtemp(join(tmpdir(), 'visor-worktrees-')));
-  const repository = join(folder, 'bookshop');
-  const worktrees = join(folder, '.worktrees');
+const projectsDirectory = async () => {
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'visor-worktrees-')));
+  const repository = join(directory, 'bookshop');
+  const worktrees = join(directory, '.worktrees');
 
-  roots.push(folder);
-  git(folder, 'init', '-q', '-b', 'main', 'bookshop');
+  roots.push(directory);
+  git(directory, 'init', '-q', '-b', 'main', 'bookshop');
   await writeFile(join(repository, 'base.txt'), 'base\n');
   git(repository, 'add', 'base.txt');
   git(repository, 'commit', '-q', '-m', 'base');
@@ -40,11 +40,11 @@ const projectsFolder = async () => {
     await utimes(join(repository, '.git', 'worktrees', 'a', file), hourAgo, hourAgo);
   }
 
-  return { folder, repository, worktrees };
+  return { folder: directory, repository, worktrees };
 };
 
 test("lists a repository's branch worktrees, newest first, with the ticket each branch names", async () => {
-  const { repository, worktrees } = await projectsFolder();
+  const { repository, worktrees } = await projectsDirectory();
   const listed = await listWorktrees(repository, async (branch) => /^PROJ-\d+/.exec(branch)?.[0]);
 
   expect(listed.map(({ usedAt, ...rest }) => ({ ...rest, used: Boolean(usedAt) }))).toEqual([
@@ -59,16 +59,16 @@ test("lists a repository's branch worktrees, newest first, with the ticket each 
   expect(Date.parse(listed[1]?.usedAt ?? '')).toBeLessThan(Date.now() - 3_000_000);
 });
 
-test('a folder that is no repository has no worktrees, and a missing one is left out', async () => {
-  const { folder, repository, worktrees } = await projectsFolder();
+test('a directory that is no repository has no worktrees, and a missing one is left out', async () => {
+  const { folder: directory, repository, worktrees } = await projectsDirectory();
 
   await rm(join(worktrees, 'b'), { recursive: true });
 
-  expect(await listWorktrees(join(folder, 'missing'))).toEqual([]);
+  expect(await listWorktrees(join(directory, 'missing'))).toEqual([]);
   expect((await listWorktrees(repository)).map(({ branch }) => branch)).toEqual([
     'PROJ-5334-settings-update',
   ]);
-  expect(await projectWorktrees([repository, join(folder, 'missing')])).toEqual([
+  expect(await projectWorktrees([repository, join(directory, 'missing')])).toEqual([
     join(worktrees, 'a'),
   ]);
 });

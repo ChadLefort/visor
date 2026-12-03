@@ -40,8 +40,8 @@ Start at Moderately on hardware and tune from there. Bare `visor` is kept in `ta
 
 ESPHome compiles the models into the Voice PE firmware to run directly on the ESP32-S3 alongside stock wake words without Home Assistant's openWakeWord service.
 
-1. Place `hey_visor.json` + `hey_visor.tflite` (and/or `ok_visor.json` + `ok_visor.tflite`) together in a folder readable by Device Builder, such as `/config/esphome/wakeword/`. Each manifest references its `.tflite` by filename alone.
-2. Add the model(s) under `micro_wake_word` in your device YAML (paths resolve relative to the YAML folder):
+1. Place `hey_visor.json` + `hey_visor.tflite` (and/or `ok_visor.json` + `ok_visor.tflite`) together in a directory readable by Device Builder, such as `/config/esphome/wakeword/`. Each manifest references its `.tflite` by filename alone.
+2. Add the model(s) under `micro_wake_word` in your device YAML (paths resolve relative to the YAML directory):
 
    ```yaml
    micro_wake_word:
@@ -61,7 +61,7 @@ The manifest `probability_cutoff` sets the default sensitivity. Wire the firmwar
 
 ## Licenses
 
-**The committed `.tflite` and `.json` model files (`hey_visor.*` and `ok_visor.*`) are licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) for non-commercial use only** due to upstream training data terms. The training scripts in this folder use the repository's MIT license.
+**The committed `.tflite` and `.json` model files (`hey_visor.*` and `ok_visor.*`) are licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) for non-commercial use only** due to upstream training data terms. The training scripts in this directory use the repository's MIT license.
 
 | Piece                                                                                                                   | Used for                               | License                                                                                                                                                       |
 | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |

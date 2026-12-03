@@ -4,9 +4,9 @@ import type { AuthInteraction } from '@earendil-works/pi-ai';
 
 import { createModelLogin } from './model-login';
 import type { LoginRuntime } from './model-login';
-import { ownPiFolder } from './pi-folder.fixture';
+import { ownPiDirectory } from './pi-directory.fixture';
 
-ownPiFolder();
+ownPiDirectory();
 
 type FakeProvider = ReturnType<LoginRuntime['getProviders']>[number];
 

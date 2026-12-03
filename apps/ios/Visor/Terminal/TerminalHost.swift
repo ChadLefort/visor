@@ -77,7 +77,7 @@ final class TerminalHost {
 
   var agentHere: String? {
     switch place {
-    case .shell: session.folder.map { "Here · \(($0 as NSString).lastPathComponent)" }
+    case .shell: session.directory.map { "Here · \(($0 as NSString).lastPathComponent)" }
     case .rex(let workspace):
       workspace.current.map { "Beside \($0.pane.label.isEmpty ? "this pane" : $0.pane.label)" }
     }

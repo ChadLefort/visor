@@ -116,10 +116,10 @@ export const gitPanel = (
     },
   });
 
-  const confirmed = async (folder: string, action: GitAction): Promise<GitActionResult> => {
-    const { confirm } = await git.preview({ folder }, action);
+  const confirmed = async (directory: string, action: GitAction): Promise<GitActionResult> => {
+    const { confirm } = await git.preview({ folder: directory }, action);
 
-    return git.action({ folder }, { action, confirm, override: false });
+    return git.action({ folder: directory }, { action, confirm, override: false });
   };
 
   return { git, asked, confirmed, trashed };

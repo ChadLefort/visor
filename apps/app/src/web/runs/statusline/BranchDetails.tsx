@@ -76,7 +76,7 @@ export const BranchDetails = ({ ticketKey, path, branch }: BranchDetailsProps) =
           <span className="status-mono">{branch}</span>
         </DetailRow>
       )}
-      <DetailRow icon={FolderGit2} label="Folder" tone="folder">
+      <DetailRow icon={FolderGit2} label="Directory" tone="folder">
         <span className="status-mono">{path}</span>
       </DetailRow>
       <DetailRow icon={FilePen} label="Uncommitted">

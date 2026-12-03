@@ -47,8 +47,8 @@ type CopilotOptions = {
   checkout?: (platform: string) => string | undefined;
 };
 
-const unpackServer = async (bytes: Uint8Array, folder: string, downloaded: string) => {
-  const part = join(folder, `.${randomUUID()}.part`);
+const unpackServer = async (bytes: Uint8Array, directory: string, downloaded: string) => {
+  const part = join(directory, `.${randomUUID()}.part`);
 
   try {
     await new Bun.Archive(bytes).extract(part);
@@ -58,21 +58,21 @@ const unpackServer = async (bytes: Uint8Array, folder: string, downloaded: strin
     await rm(part, { recursive: true, force: true });
   }
 
-  for (const entry of await readdir(folder)) {
+  for (const entry of await readdir(directory)) {
     if (entry !== COPILOT_SERVER.version) {
-      await rm(join(folder, entry), { recursive: true, force: true });
+      await rm(join(directory, entry), { recursive: true, force: true });
     }
   }
 };
 
 // A release leaves the server out for its size, and downloads it only when the owner asks.
 export const createCopilotServer = ({
-  folder,
+  folder: directory,
   download = fetch,
   platform = `${process.platform}-${process.arch}`,
   checkout = installedInCheckout,
 }: CopilotOptions) => {
-  const downloaded = join(folder, COPILOT_SERVER.version, BINARY);
+  const downloaded = join(directory, COPILOT_SERVER.version, BINARY);
   const integrity = COPILOT_SERVER.integrity[platform];
   let installing: Promise<void> | undefined;
   let progress: { received: number; total?: number } | undefined;
@@ -120,7 +120,7 @@ export const createCopilotServer = ({
       throw new Error('The Copilot language server didn’t match its published checksum.');
     }
 
-    await unpackServer(bytes, folder, downloaded);
+    await unpackServer(bytes, directory, downloaded);
   };
 
   const install = () => {
@@ -130,7 +130,7 @@ export const createCopilotServer = ({
       return Promise.reject(new Error('GitHub has no Copilot language server for this computer.'));
     }
 
-    installing ??= mkdir(folder, { recursive: true })
+    installing ??= mkdir(directory, { recursive: true })
       .then(() => fetchAndUnpack(integrity))
       .then(
         () => {
@@ -156,7 +156,7 @@ export const createCopilotServer = ({
     }
 
     failed = undefined;
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   };
 
   return { binary, status, install, remove };

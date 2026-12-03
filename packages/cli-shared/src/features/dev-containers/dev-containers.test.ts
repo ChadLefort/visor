@@ -220,7 +220,7 @@ describe('listDevWorktrees', () => {
     expect(worktrees.find(({ name }) => name === 'box')?.error).toBe('Docker is not running.');
   });
 
-  it('shows a worktree whose folder is gone as new rather than failing the list', async () => {
+  it('shows a worktree whose directory is gone as new rather than failing the list', async () => {
     await git(repo, 'worktree', 'add', '--quiet', '-b', 'gone', join(root, 'gone'));
     await rm(join(root, 'gone'), { recursive: true, force: true });
 

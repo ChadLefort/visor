@@ -5,7 +5,7 @@
 # (Apple Silicon); requirements-*.txt are resolved for it.
 #
 # Usage: setup.sh <root> [wheelhouse]
-# With a wheelhouse folder (pip download of requirements-*.txt) nothing is fetched from PyPI.
+# With a wheelhouse directory (pip download of requirements-*.txt) nothing is fetched from PyPI.
 # Downloads are capped at RATE (default 8M per second) and resume after an interruption.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -16,7 +16,7 @@ mkdir -p "$root/src" "$root/data" "$root/logs"
 root="$(cd "$root" && pwd)"
 cd "$root/src"
 
-clone() { # <url> <folder> <ref>
+clone() { # <url> <directory> <ref>
   [ -d "$2" ] || git clone -q "$1" "$2"
   git -C "$2" fetch -q --tags
   git -C "$2" checkout -q "$3"

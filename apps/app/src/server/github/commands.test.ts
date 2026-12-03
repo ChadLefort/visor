@@ -8,11 +8,11 @@ import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
 import { runBounded } from './commands';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
@@ -21,7 +21,7 @@ test('a command whose run was already stopped never starts', async () => {
   const controller = new AbortController();
   let ran = false;
 
-  folders.push(cwd);
+  directories.push(cwd);
   controller.abort();
 
   await expect(

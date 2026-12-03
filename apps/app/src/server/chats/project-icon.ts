@@ -21,7 +21,7 @@ const ICON_NAMES = [
   'icon.jpeg',
 ];
 
-const ICON_FOLDERS = [
+const ICON_DIRECTORIES = [
   '',
   'public/',
   'static/',
@@ -55,21 +55,21 @@ const iconCandidate = (path: string): IconCandidate | undefined => {
 
   if (nameRank < 0) return undefined;
 
-  const folder = parts.slice(0, -1).join('/');
-  const rootRank = ICON_FOLDERS.indexOf(folder ? `${folder}/` : '');
+  const directory = parts.slice(0, -1).join('/');
+  const rootRank = ICON_DIRECTORIES.indexOf(directory ? `${directory}/` : '');
 
   if (rootRank >= 0) return { path, rank: [0, rootRank, nameRank] };
 
-  const nested = /^(.+?)\/(public|static|assets|src\/app|app|src)(?:\/icons)?$/.exec(folder);
+  const nested = /^(.+?)\/(public|static|assets|src\/app|app|src)(?:\/icons)?$/.exec(directory);
 
   if (!nested) return undefined;
 
-  const folderRank = ICON_FOLDERS.indexOf(`${nested[2]}/`);
+  const directoryRank = ICON_DIRECTORIES.indexOf(`${nested[2]}/`);
   const workspaceRank = ['apps', 'packages'].indexOf(parts[0] ?? '');
 
   return {
     path,
-    rank: [1, workspaceRank < 0 ? 2 : workspaceRank, folderRank, parts.length, nameRank],
+    rank: [1, workspaceRank < 0 ? 2 : workspaceRank, directoryRank, parts.length, nameRank],
   };
 };
 
@@ -93,8 +93,8 @@ const iconCandidates = (indexed: readonly { path: string }[]) =>
     })
     .slice(0, MAX_ICON_CANDIDATES);
 
-export const readProjectIcon = async (folder: string, indexed: readonly { path: string }[]) => {
-  const root = await realpath(folder);
+export const readProjectIcon = async (directory: string, indexed: readonly { path: string }[]) => {
+  const root = await realpath(directory);
 
   for (const { path } of iconCandidates(indexed)) {
     const icon = await (async () => {
@@ -138,7 +138,7 @@ const GIT_TIMEOUT_MS = 5000;
  * an FFF index: the sidebar asks for every project, and opening an index for each would push out
  * the ones the Code view has open.
  */
-const iconFiles = async (folder: string) => {
+const iconFiles = async (directory: string) => {
   const { ok, stdout } = await captureGit(
     [
       'ls-files',
@@ -150,7 +150,7 @@ const iconFiles = async (folder: string) => {
       ...ICON_NAMES.map((name) => `:(glob)**/${name}`),
     ],
     {
-      cwd: folder,
+      cwd: directory,
       timeout: GIT_TIMEOUT_MS,
       maxBuffer: 1024 * 1024,
     },
@@ -164,8 +164,8 @@ const iconFiles = async (folder: string) => {
     .map((path) => ({ path }));
 };
 
-const readVersionedIcon = async (folder: string) => {
-  const icon = await readProjectIcon(folder, await iconFiles(folder));
+const readVersionedIcon = async (directory: string) => {
+  const icon = await readProjectIcon(directory, await iconFiles(directory));
 
   return icon && { ...icon, version: Bun.hash(icon.bytes).toString(36) };
 };
@@ -176,14 +176,14 @@ export const createProjectIcons = (limit = ICON_LIMIT) => {
     ttl: ICON_MS,
   });
 
-  return async (folder: string) => {
-    const cached = icons.get(folder);
+  return async (directory: string) => {
+    const cached = icons.get(directory);
 
     if (cached) return cached;
 
-    const icon = readVersionedIcon(folder);
+    const icon = readVersionedIcon(directory);
 
-    icons.set(folder, icon);
+    icons.set(directory, icon);
 
     return icon;
   };

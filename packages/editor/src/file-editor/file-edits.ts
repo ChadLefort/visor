@@ -31,7 +31,7 @@ export const readForEdits = async (files: OtherFiles, all: readonly FileEdits[])
 };
 
 export const saveFileEdits = async (
-  folder: string,
+  directory: string,
   files: OtherFiles,
   ready: readonly EditableFile[],
   movedTo: (path: string) => string = (path) => path,
@@ -41,7 +41,7 @@ export const saveFileEdits = async (
       try {
         files.saved(
           await saveCodeFile({
-            folder,
+            folder: directory,
             path: movedTo(path),
             text: applyTextEdits(text, edits),
             revision,

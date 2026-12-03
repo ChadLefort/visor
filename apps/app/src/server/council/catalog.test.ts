@@ -9,10 +9,10 @@ import { CO_REVIEW } from './co-review.fixture';
 const cleanup: string[] = [];
 
 afterEach(async () => {
-  for (const folder of cleanup.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of cleanup.splice(0)) await rm(directory, { recursive: true, force: true });
 });
 
-const folders = async () => {
+const directories = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-councils-'));
 
   cleanup.push(root);
@@ -28,8 +28,8 @@ const write = async (path: string, content: string) => {
   await writeFile(path, content);
 };
 
-test("Pi's co-review prompt is a council with its lineup, in a nested folder", async () => {
-  const { folders: paths } = await folders();
+test("Pi's co-review prompt is a council with its lineup, in a nested directory", async () => {
+  const { folders: paths } = await directories();
 
   await write(join(paths.piPrompts, 'co', 'co-review.md'), CO_REVIEW);
 
@@ -74,7 +74,7 @@ test("Pi's co-review prompt is a council with its lineup, in a nested folder", a
 });
 
 test('a prompt without bestOfN is skipped, and a council with a mistake never hides the rest', async () => {
-  const { folders: paths } = await folders();
+  const { folders: paths } = await directories();
 
   await write(join(paths.piPrompts, 'plain.md'), '---\ndescription: Just a prompt\n---\nDo it.');
   await write(join(paths.piPrompts, 'none.md'), 'No front matter at all.');
@@ -110,7 +110,7 @@ test('a prompt without bestOfN is skipped, and a council with a mistake never hi
 });
 
 test("a project's councils replace global ones of the same name, Visor's after Pi's", async () => {
-  const { root, folders: paths } = await folders();
+  const { root, folders: paths } = await directories();
   const project = join(root, 'project');
   const council = (description: string) => `---\ndescription: ${description}\nbestOfN: {}\n---\n$@`;
 
@@ -144,7 +144,7 @@ test("a project's councils replace global ones of the same name, Visor's after P
 });
 
 test("a worktree without councils of its own reads its source checkout's", async () => {
-  const { root, folders: paths } = await folders();
+  const { root, folders: paths } = await directories();
   const source = join(root, 'source');
   const worktree = join(root, 'worktree');
 
@@ -157,7 +157,7 @@ test("a worktree without councils of its own reads its source checkout's", async
 });
 
 test('only councils count toward the limit, and a cut-off list says so', async () => {
-  const { folders: paths } = await folders();
+  const { folders: paths } = await directories();
   const council = '---\nbestOfN: {}\n---\n$@';
 
   for (let index = 0; index < 150; index++) {
@@ -181,8 +181,8 @@ test('only councils count toward the limit, and a cut-off list says so', async (
   );
 });
 
-test('a folder with more files than the walk reads says so', async () => {
-  const { folders: paths } = await folders();
+test('a directory with more files than the walk reads says so', async () => {
+  const { folders: paths } = await directories();
 
   await mkdir(paths.piPrompts, { recursive: true });
   await Promise.all(

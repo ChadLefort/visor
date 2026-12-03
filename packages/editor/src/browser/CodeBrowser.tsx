@@ -2,7 +2,7 @@ import { FILE_TREE_TAG_NAME } from '@pierre/trees';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { cssVars } from '@visor/shared/appearance/css-vars';
-import type { CodeFolder, CodeTree } from '@visor/shared/code/code';
+import type { CodeDirectory, CodeTree } from '@visor/shared/code/code';
 import { errorText } from '@visor/ui/api';
 import { runCommand, useCommands } from '@visor/ui/commands/registry';
 import { Button, IconButton } from '@visor/ui/controls/controls';
@@ -42,18 +42,18 @@ import { focusSymbolPanel } from '../symbols/outline-feed';
 import { PathRevealContext } from '../symbols/path-reveal';
 import { SymbolMap } from '../symbols/SymbolMap';
 import { FIND_FILES, GIT_PANEL, OPEN_GIT, SEARCH_CODE, SYMBOL_MAP } from '../tab-commands';
-import { openTab, useFolderTabs } from '../tabs/code-tabs';
+import { openTab, useDirectoryTabs } from '../tabs/code-tabs';
 import { EditorTabs } from '../tabs/EditorTabs';
 import { noteRecentFile } from '../tabs/file-history';
 import { RecentFiles } from '../tabs/RecentFiles';
 import { isViewTab } from '../tabs/view-tabs';
-import { FolderPicker } from '../tree/FolderPicker';
-import { FolderTree } from '../tree/FolderTree';
+import { DirectoryPicker } from '../tree/DirectoryPicker';
+import { DirectoryTree } from '../tree/DirectoryTree';
 import { NewFile } from '../tree/NewFile';
 import type { PaneName } from '../workspace/store';
 import { focusCodePane, useCodeSplit } from './code-split';
 import { CodeTreeContext } from './code-tree';
-import { CodeContentSkeleton, FolderPickerBone } from './CodeFolderSkeleton';
+import { CodeContentSkeleton, DirectoryPickerBone } from './CodeDirectorySkeleton';
 import { CodePanes } from './CodePanes';
 import { CodeNavigationState, CodeNavigationToolbar, CodeSidebar } from './CodeSidebar';
 import { codeGrid, setFileTreeOpen, toggleFileTree, useFileTreeOpen } from './file-tree';
@@ -98,22 +98,28 @@ const CodeToolbar: FC<CodeToolbarProps> = ({ showTree, onToggleTree, children })
   </div>
 );
 
-type FolderControlsProps = {
-  folders: CodeFolder[];
-  folder: string;
-  onFolder: (folder: string) => void;
+type DirectoryControlsProps = {
+  directories: CodeDirectory[];
+  directory: string;
+  onDirectory: (directory: string) => void;
   git: CodeViewSearch['git'];
   onGit: (() => void) | undefined;
 };
 
-const FolderControls: FC<FolderControlsProps> = ({ folders, folder, onFolder, git, onGit }) => {
+const DirectoryControls: FC<DirectoryControlsProps> = ({
+  directories,
+  directory,
+  onDirectory,
+  git,
+  onGit,
+}) => {
   const { SideChats } = useEditorHost();
 
   return (
     <>
-      <FolderPicker folders={folders} value={folder} onChange={onFolder} />
-      <OpenInEditor folder={folder} compact />
-      <SideChats folder={folder} />
+      <DirectoryPicker directories={directories} value={directory} onChange={onDirectory} />
+      <OpenInEditor folder={directory} compact />
+      <SideChats folder={directory} />
       {onGit && (
         <IconButton
           label={git ? 'Hide Git' : 'Show Git'}
@@ -252,28 +258,32 @@ const handlePaneKeys = (
 
 // A project opens on the file it was showing, or else its README. Whatever shows has a tab, so edits
 // to it can always be seen and closed, and after closing the last one nothing opens on its own.
-const useOpenFile = (folder: string | undefined, linked: string | undefined, tree?: CodeTree) => {
+const useOpenFile = (
+  directory: string | undefined,
+  linked: string | undefined,
+  tree?: CodeTree,
+) => {
   const inApp = useStore(editorSettings, ({ inApp }) => inApp);
-  const tabs = useFolderTabs(folder);
-  const split = useCodeSplit(folder);
+  const tabs = useDirectoryTabs(directory);
+  const split = useCodeSplit(directory);
   const readme = tabs.closed ? undefined : tree?.files.find((item) => README.test(item.path))?.path;
   // The last one opened may be the second pane's, which isn't where this one was.
   const active = tabs.active === split?.file ? (tabs.previous ?? tabs.active) : tabs.active;
   const file = linked ?? active ?? readme;
 
   useEffect(() => {
-    if (folder && file) openTab(folder, file);
-  }, [folder, file]);
+    if (directory && file) openTab(directory, file);
+  }, [directory, file]);
 
   useEffect(() => {
-    if (folder && file) noteRecentFile(folder, file);
-  }, [folder, file]);
+    if (directory && file) noteRecentFile(directory, file);
+  }, [directory, file]);
 
   return { inApp, file };
 };
 
 const useFileOpener = (
-  folder: string | undefined,
+  directory: string | undefined,
   setPane: (pane: 'tree' | 'code') => void,
   showFile: CodePanesState['showFile'],
 ) => {
@@ -284,7 +294,7 @@ const useFileOpener = (
     () =>
       navigation.connect({
         open: (path, line) => {
-          const tree = client.getQueryData(codeTreeOptions(folder ?? '').queryKey);
+          const tree = client.getQueryData(codeTreeOptions(directory ?? '').queryKey);
 
           if (!tree?.files.some((item) => item.path === path)) return false;
 
@@ -295,10 +305,10 @@ const useFileOpener = (
         },
         files: () =>
           client
-            .getQueryData(codeTreeOptions(folder ?? '').queryKey)
+            .getQueryData(codeTreeOptions(directory ?? '').queryKey)
             ?.files.map(({ path }) => path) ?? [],
       }),
-    [client, folder, navigation, setPane, showFile],
+    [client, directory, navigation, setPane, showFile],
   );
 };
 
@@ -344,15 +354,15 @@ const useSymbolMapToggle = (isMobile: boolean) => {
 type CodeBrowserProps = {
   search: CodeViewSearch;
   navigate: (change: CodeViewSearch) => void;
-  folder: string | undefined;
-  folders: UseQueryResult<CodeFolder[]>;
+  directory: string | undefined;
+  directories: UseQueryResult<CodeDirectory[]>;
   close: () => void;
   docked: boolean;
   closeDocked: () => void;
 };
 
-const useCodeFiles = ({ folder, search, navigate }: CodeBrowserProps) => {
-  const tree = useQuery({ ...codeTreeOptions(folder ?? ''), enabled: Boolean(folder) });
+const useCodeFiles = ({ directory, search, navigate }: CodeBrowserProps) => {
+  const tree = useQuery({ ...codeTreeOptions(directory ?? ''), enabled: Boolean(directory) });
   const isMobile = useIsMobile();
   const { showTree, toggleTree } = useTreeToggle(isMobile, search.file);
   const reveals = useRevealInTree(toggleTree);
@@ -361,7 +371,7 @@ const useCodeFiles = ({ folder, search, navigate }: CodeBrowserProps) => {
   const { navigationWidth, resizeNavigation } = useEditorLayout();
   const treeWidth = navigationWidth - 60;
   const setTreeWidth = (next: number) => resizeNavigation(next + 60, false);
-  const { inApp, file: firstFile } = useOpenFile(folder, search.file, tree.data);
+  const { inApp, file: firstFile } = useOpenFile(directory, search.file, tree.data);
 
   const show = (next: { folder?: string; file?: string; line?: number }) => {
     if (isMobile) toggleTree(false);
@@ -393,18 +403,18 @@ const useCodeBrowser = (
     focusTree,
   }: Pick<ReturnType<typeof usePaneFocus>, 'setPane' | 'focusCode' | 'focusTree'>,
 ) => {
-  const { search, folder, folders, docked, closeDocked } = props;
+  const { search, directory, directories, docked, closeDocked } = props;
   const files = useCodeFiles(props);
   const { isMobile, toggleTree, firstFile, show } = files;
 
   const panes = useCodePanes({
     docked,
     closeDocked,
-    folder,
+    folder: directory,
     linked: search.file,
     first: firstFile,
     isMobile,
-    terminal: folders.data?.find((item) => item.path === folder)?.terminal,
+    terminal: directories.data?.find((item) => item.path === directory)?.terminal,
     showFirst: (next, line) => show({ file: next, line }),
     focusEditor: focusCode,
   });
@@ -418,7 +428,7 @@ const useCodeBrowser = (
     focusCode,
   });
 
-  useFileOpener(folder, setPane, panes.showFile);
+  useFileOpener(directory, setPane, panes.showFile);
 
   const open = (path: string) => {
     setPane('code');
@@ -475,34 +485,34 @@ type CodeBrowserBodyProps = {
 };
 
 const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
-  const { folder, folders, showTree, show } = code;
+  const { directory, directories, showTree, show } = code;
 
-  if (folders.isPending) {
+  if (directories.isPending) {
     return (
       <>
         <CodeToolbar showTree={showTree} onToggleTree={() => toggleFileTree(showTree)}>
-          <FolderPickerBone />
+          <DirectoryPickerBone />
         </CodeToolbar>
-        <CodeContentSkeleton label="Finding your folders" tree={showTree} />
+        <CodeContentSkeleton label="Finding your directories" tree={showTree} />
       </>
     );
   }
 
-  if (!folder) {
+  if (!directory) {
     return (
       <>
         <CodeNavigationToolbar />
         <CodeNavigationState>
-          {folders.error ? (
+          {directories.error ? (
             <ErrorNotice
               retry={() => {
-                void folders.refetch();
+                void directories.refetch();
               }}
             >
-              {errorText(folders.error)}
+              {errorText(directories.error)}
             </ErrorNotice>
           ) : (
-            <Empty title="No folders to browse">
+            <Empty title="No directories to browse">
               Add a project, or start a ticket or chat in a repository, to browse its code here.
             </Empty>
           )}
@@ -514,28 +524,28 @@ const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
   return (
     <>
       <CodeToolbar showTree={showTree} onToggleTree={() => toggleFileTree(showTree)}>
-        <FolderControls
-          folders={folders.data ?? []}
-          folder={folder}
-          onFolder={(next) => show({ folder: next, file: undefined })}
+        <DirectoryControls
+          directories={directories.data ?? []}
+          directory={directory}
+          onDirectory={(next) => show({ folder: next, file: undefined })}
           git={code.gitTab}
           onGit={code.toggleGit}
         />
       </CodeToolbar>
-      <CodeFolderContent code={code} panes={panes} folder={folder} />
+      <CodeDirectoryContent code={code} panes={panes} folder={directory} />
     </>
   );
 };
 
-const CodeFolderContent: FC<CodeBrowserBodyProps & { folder: string }> = ({
+const CodeDirectoryContent: FC<CodeBrowserBodyProps & { folder: string }> = ({
   code,
   panes,
-  folder,
+  folder: directory,
 }) => {
   const { tree } = code;
 
   if (tree.isPending) {
-    return <CodeContentSkeleton label="Indexing the folder" tree={code.showTree} />;
+    return <CodeContentSkeleton label="Indexing the directory" tree={code.showTree} />;
   }
 
   if (!tree.data) {
@@ -565,7 +575,7 @@ const CodeFolderContent: FC<CodeBrowserBodyProps & { folder: string }> = ({
       )}
       <CodeContent
         code={code}
-        folder={folder}
+        directory={directory}
         data={tree.data}
         pane={panes.pane}
         treePane={panes.treePane}
@@ -576,23 +586,23 @@ const CodeFolderContent: FC<CodeBrowserBodyProps & { folder: string }> = ({
 };
 
 type FilePickersProps = {
-  folder: string;
+  directory: string;
   tree: CodeTree;
   file?: string;
   editable: boolean;
   onOpen: (path: string) => void;
 };
 
-const FilePickers: FC<FilePickersProps> = ({ folder, tree, file, editable, onOpen }) => (
+const FilePickers: FC<FilePickersProps> = ({ directory, tree, file, editable, onOpen }) => (
   <>
-    <RecentFiles folder={folder} tree={tree} onOpen={onOpen} />
-    {editable && <NewFile folder={folder} file={file} onOpen={onOpen} />}
+    <RecentFiles directory={directory} tree={tree} onOpen={onOpen} />
+    {editable && <NewFile directory={directory} file={file} onOpen={onOpen} />}
   </>
 );
 
 type CodeContentProps = {
   code: CodeBrowserState;
-  folder: string;
+  directory: string;
   data: CodeTree;
   pane: 'tree' | 'code';
   treePane: RefObject<HTMLDivElement | null>;
@@ -601,22 +611,22 @@ type CodeContentProps = {
 
 type CodeFilePaneProps = Omit<CodeContentProps, 'treePane'>;
 
-const CodeFilePane: FC<CodeFilePaneProps> = ({ code, folder, data, pane, codePane }) => {
+const CodeFilePane: FC<CodeFilePaneProps> = ({ code, directory, data, pane, codePane }) => {
   const { file, open, inApp } = code;
 
   return (
     <div ref={codePane} className="code-file-pane" data-code-file-pane {...{ [VIM.pane]: true }}>
       <EditorTabs
-        folder={folder}
+        directory={directory}
         file={file}
         onOpen={open}
         beside={code.panes.besideFile}
         onClosed={(next) => code.panes.showFile(next)}
         onReveal={code.revealInTree}
       />
-      <FilePickers folder={folder} tree={data} file={file} editable={inApp} onOpen={open} />
+      <FilePickers directory={directory} tree={data} file={file} editable={inApp} onOpen={open} />
       <CodePanes
-        folder={folder}
+        directory={directory}
         truncated={data.truncated}
         file={code.firstFile}
         line={code.search.line}
@@ -627,16 +637,16 @@ const CodeFilePane: FC<CodeFilePaneProps> = ({ code, folder, data, pane, codePan
   );
 };
 
-type CodeGitPanelProps = { code: CodeBrowserState; folder: string; tab: 'changes' | 'history' };
+type CodeGitPanelProps = { code: CodeBrowserState; directory: string; tab: 'changes' | 'history' };
 
-const CodeGitPanel: FC<CodeGitPanelProps> = ({ code, folder, tab }) => {
+const CodeGitPanel: FC<CodeGitPanelProps> = ({ code, directory, tab }) => {
   const { git } = useEditorHost();
 
   return (
     git && (
       <Suspense fallback={null}>
         <git.Panel
-          folder={folder}
+          directory={directory}
           tab={tab}
           onTab={(next) => code.navigate({ git: next })}
           onOpen={(...open: Parameters<typeof code.open>) => {
@@ -664,7 +674,7 @@ const useSidebarFiles = (file: string | undefined) => {
   return { git, view, back: () => setProjectFor(file) };
 };
 
-const CodeContent: FC<CodeContentProps> = ({ code, folder, data, pane, treePane, codePane }) => {
+const CodeContent: FC<CodeContentProps> = ({ code, directory, data, pane, treePane, codePane }) => {
   const { commitNavigation } = useEditorLayout();
   const { search, isMobile, treeWidth, setTreeWidth, file, open, inApp } = code;
   const sidebar = useSidebarFiles(file);
@@ -684,7 +694,7 @@ const CodeContent: FC<CodeContentProps> = ({ code, folder, data, pane, treePane,
             {sidebar.view && sidebar.git && (
               <Suspense fallback={null}>
                 <sidebar.git.Files
-                  folder={folder}
+                  directory={directory}
                   path={sidebar.view}
                   onOpen={open}
                   onBack={sidebar.back}
@@ -692,12 +702,12 @@ const CodeContent: FC<CodeContentProps> = ({ code, folder, data, pane, treePane,
               </Suspense>
             )}
             <div className="code-project-tree" hidden={Boolean(sidebar.view)}>
-              <FolderTree
-                key={`${folder}:${inApp}`}
-                folder={folder}
+              <DirectoryTree
+                key={`${directory}:${inApp}`}
+                directory={directory}
                 editable={inApp}
                 files={data.files}
-                folders={data.folders}
+                directories={data.folders}
                 // On phones the README only opens when tapped, so it starts unselected.
                 selected={isMobile ? search.file : file}
                 onSelect={(path) => {
@@ -716,10 +726,16 @@ const CodeContent: FC<CodeContentProps> = ({ code, folder, data, pane, treePane,
         )}
         <div className="code-main">
           {!gitAlone && (
-            <CodeFilePane code={code} folder={folder} data={data} pane={pane} codePane={codePane} />
+            <CodeFilePane
+              code={code}
+              directory={directory}
+              data={data}
+              pane={pane}
+              codePane={codePane}
+            />
           )}
           {code.symbolsOpen && <SymbolMap panel={code.symbolPanel} />}
-          {code.gitTab && <CodeGitPanel code={code} folder={folder} tab={code.gitTab} />}
+          {code.gitTab && <CodeGitPanel code={code} directory={directory} tab={code.gitTab} />}
         </div>
       </div>
     </CodeTreeContext>

@@ -13,7 +13,7 @@ import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 const context = BACKGROUND_CONTEXT;
 
-const ChatFolderDoc = defineDoc<{ folder?: string }>({
+const ChatDirectoryDoc = defineDoc<{ folder?: string }>({
   kind: 'durable.chat-folder',
   version: 1,
   ...LATEST_DOC_OPTIONS,
@@ -25,9 +25,11 @@ const ChatFolderDoc = defineDoc<{ folder?: string }>({
 export const relinkGeneralChats = async (
   harness: Harness,
   root: Conversation,
-  chatFolder: string,
+  chatDirectory: string,
 ) => {
-  if ((await harness.snapshot(ChatFolderDoc, root.id, context))?.folder === chatFolder) return;
+  if ((await harness.snapshot(ChatDirectoryDoc, root.id, context))?.folder === chatDirectory) {
+    return;
+  }
 
   const ids = Object.values((await harness.snapshot(BoardDoc, root.id, context))?.tickets ?? {});
   const moved: ConversationId[] = [];
@@ -37,15 +39,15 @@ export const relinkGeneralChats = async (
     const item = (await harness.snapshot(ItemDoc, id, context))?.item;
     const cwd = (await harness.snapshot(AgentDoc, id, context))?.cwd;
 
-    if (item && isGeneralChat(item) && cwd !== chatFolder) moved.push(id);
+    if (item && isGeneralChat(item) && cwd !== chatDirectory) moved.push(id);
   }
 
-  if (moved.length) await mkdir(chatFolder, { recursive: true, mode: 0o700 });
+  if (moved.length) await mkdir(chatDirectory, { recursive: true, mode: 0o700 });
 
   await root.commit(async (tx) => {
-    for (const id of moved) await configure(tx, id, { cwd: chatFolder });
+    for (const id of moved) await configure(tx, id, { cwd: chatDirectory });
 
-    (await tx.doc(ChatFolderDoc, root.id)).folder = chatFolder;
+    (await tx.doc(ChatDirectoryDoc, root.id)).folder = chatDirectory;
   }, context);
 };
 

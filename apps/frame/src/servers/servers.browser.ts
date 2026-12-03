@@ -9,9 +9,9 @@ test.use(FRAME_SCREEN);
 
 // With FRAME_SHEETS set, as for the contact sheets, the screens are kept to look at.
 const keep = async (page: Page, name: string) => {
-  const folder = process.env.FRAME_SHEETS;
+  const directory = process.env.FRAME_SHEETS;
 
-  if (folder) await page.screenshot({ path: join(folder, `${name}.png`) });
+  if (directory) await page.screenshot({ path: join(directory, `${name}.png`) });
 };
 
 const SERVERS_TAB = {

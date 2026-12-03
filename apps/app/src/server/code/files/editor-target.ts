@@ -8,7 +8,7 @@ import * as z from 'zod';
 
 // The caller has already checked the known folder and, for files, FFF membership.
 export const resolveEditorTarget = async (
-  folder: string,
+  directory: string,
   path: string,
   line: string,
 ): Promise<EditorTarget> => {
@@ -16,7 +16,7 @@ export const resolveEditorTarget = async (
     throw new WorkflowControlError('invalid-request', 'Choose a positive file line.');
   }
 
-  const project = await realpath(folder);
+  const project = await realpath(directory);
   const file = path ? await realpath(join(project, path)) : undefined;
 
   const target = { project, ...(file ? { file } : {}), ...(line ? { line: Number(line) } : {}) };

@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import type { Context } from '@earendil-works/chord/context';
 import { getLogger } from '@logtape/logtape';
 
-import { worktreeFolderOf } from '~/server/chats/projects';
+import { worktreeDirectoryOf } from '~/server/chats/projects';
 import { ItemDoc } from '~/server/workflow/documents';
 
 import type { Runtime } from './coordinator';
@@ -85,14 +85,14 @@ const placeOf = async (
 ) => {
   const item = (await runtime.snapshot(ItemDoc, runtime.conversationId, context))?.item;
 
-  const folder = await worktreeFolderOf(
+  const directory = await worktreeDirectoryOf(
     dependencies.harness(),
     dependencies.root(),
     dependencies.context,
     item?.sourceRepo ?? dirname(primary),
   );
 
-  return { folder, setupFrom: item?.sourceRepo ?? primary };
+  return { folder: directory, setupFrom: item?.sourceRepo ?? primary };
 };
 
 export const prepareWorktrees = async (
@@ -110,18 +110,18 @@ export const prepareWorktrees = async (
 
   if (run.mode !== 'changes' || !primary || !pending.length) return;
 
-  const { folder, setupFrom } = await placeOf(dependencies, runtime, primary, context);
+  const { folder: directory, setupFrom } = await placeOf(dependencies, runtime, primary, context);
 
   const planned = pending.map((index) => ({
     index,
-    worktree: workerPath(folder, primary, run.id, run.members[index]?.number ?? index + 1),
+    worktree: workerPath(directory, primary, run.id, run.members[index]?.number ?? index + 1),
   }));
 
   await register(runtime, runId, planned, context);
 
   const made = await makeWorktrees(dependencies, primary, planned, {
     setupFrom,
-    scratch: run.patches ?? folder,
+    scratch: run.patches ?? directory,
     signal: runtime.signal,
   });
 

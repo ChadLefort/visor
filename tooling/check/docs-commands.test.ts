@@ -7,9 +7,10 @@ const root = join(import.meta.dir, '../..');
 
 const ManifestSchema = z.object({ scripts: z.optional(z.record(z.string(), z.string())) });
 
-const scriptsIn = async (folder: string) =>
+const scriptsIn = async (directory: string) =>
   Object.keys(
-    ManifestSchema.parse(await Bun.file(join(root, folder, 'package.json')).json()).scripts ?? {},
+    ManifestSchema.parse(await Bun.file(join(root, directory, 'package.json')).json()).scripts ??
+      {},
   );
 
 const PAGES = [
@@ -41,11 +42,11 @@ test('every bun run command the docs name is a script', async () => {
   for (const page of pages) {
     const text = await Bun.file(join(root, page)).text();
 
-    for (const [, folder = '.', name = ''] of text.matchAll(COMMAND)) {
-      const scripts = await scriptsIn(folder).catch((): string[] => []);
+    for (const [, directory = '.', name = ''] of text.matchAll(COMMAND)) {
+      const scripts = await scriptsIn(directory).catch((): string[] => []);
 
       if (!scripts.includes(name)) {
-        missing.push(`${page}: bun run ${folder === '.' ? '' : `--cwd ${folder} `}${name}`);
+        missing.push(`${page}: bun run ${directory === '.' ? '' : `--cwd ${directory} `}${name}`);
       }
     }
   }

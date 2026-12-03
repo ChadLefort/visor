@@ -3,7 +3,7 @@ title: Subagents
 description: How subagents run, where Visor finds their definitions, and what a definition's front matter sets.
 ---
 
-A subagent is a helper conversation started for one assignment. It shares the parent conversation's folder or worktree and reports back to that conversation rather than directly to you.
+A subagent is a helper conversation started for one assignment. It shares the parent conversation's directory or worktree and reports back to that conversation rather than directly to you.
 
 ## How subagents run
 
@@ -16,18 +16,18 @@ Without a definition, a subagent runs as a general helper using the conversation
 
 ## Where definitions come from
 
-Definitions are Markdown files named after the agent, such as `Reviewer.md` for `Reviewer`, read from four folders:
+Definitions are Markdown files named after the agent, such as `Reviewer.md` for `Reviewer`, read from four directories:
 
-| Folder                                                              | Used by                       |
-| ------------------------------------------------------------------- | ----------------------------- |
-| `agents` in the profile folder, `~/.config/visor/agents` by default | Every conversation            |
-| Agents directory setting, `~/.pi/agent/agents` by default           | Every conversation            |
-| `.visor/agents` in a project                                        | Conversations in that project |
-| `.pi/agents` in a project                                           | Conversations in that project |
+| Directory                                                              | Used by                       |
+| ---------------------------------------------------------------------- | ----------------------------- |
+| `agents` in the profile directory, `~/.config/visor/agents` by default | Every conversation            |
+| Agents directory setting, `~/.pi/agent/agents` by default              | Every conversation            |
+| `.visor/agents` in a project                                           | Conversations in that project |
+| `.pi/agents` in a project                                              | Conversations in that project |
 
-On name collisions, project definitions override global ones, and Visor's folders override Pi's. `.visor/agents` wins over `.pi/agents`, and profile `agents` wins over Agents directory. Worktrees fall back to their source project if they have no definitions; projectless chats see global definitions only.
+On name collisions, project definitions override global ones, and Visor's directories override Pi's. `.visor/agents` wins over `.pi/agents`, and profile `agents` wins over Agents directory. Worktrees fall back to their source project if they have no definitions; projectless chats see global definitions only.
 
-Manage definitions in **Settings, Instructions and subagents**, or edit the files directly. See [instructions and subagents](/docs/settings/settings/#subagents) and [paths and ports](/docs/settings/settings/#paths-and-ports). Changes apply immediately without restart. Folders and files may be symlinks, provided file symlinks resolve to `.md`. Each folder holds up to 100 definitions, up to 64 KB per file.
+Manage definitions in **Settings, Instructions and subagents**, or edit the files directly. See [instructions and subagents](/docs/settings/settings/#subagents) and [paths and ports](/docs/settings/settings/#paths-and-ports). Changes apply immediately without restart. Directories and files may be symlinks, provided file symlinks resolve to `.md`. Each directory holds up to 100 definitions, up to 64 KB per file.
 
 ## Write a definition
 
@@ -73,7 +73,7 @@ An explicit model override from the `@` menu, a model mention placed right besid
 
 ### Turn a definition off
 
-Setting `enabled: false` hides a definition while still shadowing lower-precedence folders, letting a project disable a global agent with the same filename.
+Setting `enabled: false` hides a definition while still shadowing lower-precedence directories, letting a project disable a global agent with the same filename.
 
 ## When a definition has a mistake
 
@@ -84,6 +84,6 @@ One invalid file blocks loading the entire directory for `delegate` and its agen
 - `model` without a provider prefix like `claude-opus-5-5`.
 - Invalid `thinking` level or non-boolean `enabled`.
 - Invalid list or string types, empty strings, or entries of 200 or more characters in `tools` or `disallowed_tools` (validation checks format and length, not tool catalog membership).
-- Files over 64 KB, more than 100 definitions in one folder, or a symlink pointing to a non-`.md` file.
+- Files over 64 KB, more than 100 definitions in one directory, or a symlink pointing to a non-`.md` file.
 
 An older tool name that became an action of a merged tool, like `cron_run` of `cron`, removes the merged tool in `disallowed_tools` but matches nothing in `tools`, so name the merged tool there.

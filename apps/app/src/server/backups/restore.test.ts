@@ -2,17 +2,17 @@ import { expect, test } from 'bun:test';
 import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { backupsDirectory } from '@visor/shared/profile/profile-directories.node';
 import { exists, moveEntry } from '@visor/shared/profile/profile-files.node';
-import { backupsFolder } from '@visor/shared/profile/profile-folders.node';
 
 import { createBackup } from './backups';
 import { pretendPlace, put, read, temporaryHome } from './backups.fixture';
 import { restoreFromBackup } from './restore';
 
-const replacedFolder = async (home: string) =>
+const replacedDirectory = async (home: string) =>
   join(
-    backupsFolder(home),
-    (await readdir(backupsFolder(home))).find((entry) => entry.startsWith('replaced-')) ?? '',
+    backupsDirectory(home),
+    (await readdir(backupsDirectory(home))).find((entry) => entry.startsWith('replaced-')) ?? '',
   );
 
 test('restore swaps each entry, keeping what was there in replaced-, and leaves the rest alone', async () => {
@@ -25,7 +25,7 @@ test('restore swaps each entry, keeping what was there in replaced-, and leaves 
   await put(join(agent, 'auth.json'), 'signed in then');
 
   const place = pretendPlace(home.path);
-  const { name, folder } = await createBackup(place, 'manual');
+  const { name, folder: directory } = await createBackup(place, 'manual');
 
   await put(join(profile, 'state.sqlite'), 'after');
   // A write-ahead log from now must never sit beside the older database.
@@ -45,15 +45,15 @@ test('restore swaps each entry, keeping what was there in replaced-, and leaves 
   expect(await read(join(replaced, '.config/visor/state.sqlite'))).toBe('after');
   expect(await read(join(replaced, '.config/visor/state.sqlite-wal'))).toBe('newer pages');
   expect(await read(join(replaced, '.pi/agent/auth.json'))).toBe('signed in now');
-  expect(await read(join(folder, '.config/visor/state.sqlite'))).toBe('before');
+  expect(await read(join(directory, '.config/visor/state.sqlite'))).toBe('before');
   expect(await exists(`${profile}.restoring`)).toBe(false);
 });
 
-test("a backup without Pi's folder leaves sign-ins alone, and an old whole one gives back only what Visor uses", async () => {
+test("a backup without Pi's directory leaves sign-ins alone, and an old whole one gives back only what Visor uses", async () => {
   await using home = await temporaryHome();
 
   const agent = join(home.path, '.pi/agent');
-  const old = join(backupsFolder(home.path), '20261101-080000');
+  const old = join(backupsDirectory(home.path), '20261101-080000');
 
   await put(join(old, '.config/visor/config.json'), 'old');
   await put(join(home.path, '.pi/agent/auth.json'), 'mine');
@@ -64,7 +64,7 @@ test("a backup without Pi's folder leaves sign-ins alone, and an old whole one g
 
   expect(await read(join(agent, 'auth.json'))).toBe('mine');
 
-  const whole = join(backupsFolder(home.path), '20261102-080000');
+  const whole = join(backupsDirectory(home.path), '20261102-080000');
 
   await put(join(whole, '.pi/agent/auth.json'), 'whole');
   await put(join(whole, '.pi/agent/sessions/old.jsonl'), 'old session');
@@ -113,7 +113,7 @@ test('a restore that fails part way puts back everything it moved', async () => 
   expect(await read(join(home.path, '.config/visor/config.json'))).toBe('now');
   expect(await read(auth)).toBe('now');
   expect(await exists(join(home.path, '.config/visor.restoring'))).toBe(false);
-  expect(await exists(join(await replacedFolder(home.path), 'unfinished'))).toBe(true);
+  expect(await exists(join(await replacedDirectory(home.path), 'unfinished'))).toBe(true);
 });
 
 test('a restore that cannot move something back says where it is', async () => {
@@ -126,7 +126,7 @@ test('a restore that cannot move something back says where it is', async () => {
     "couldn't be moved back",
   );
 
-  expect(await read(join(await replacedFolder(home.path), '.pi/agent/auth.json'))).toBe('now');
+  expect(await read(join(await replacedDirectory(home.path), '.pi/agent/auth.json'))).toBe('now');
   expect(await read(join(home.path, '.config/visor/config.json'))).toBe('now');
 });
 

@@ -55,12 +55,12 @@ const readConfig = async (root: string, dir: string) => {
   }
 };
 
-const foldersUp = (path: string) => {
-  const folders: string[] = [];
+const directoriesUp = (path: string) => {
+  const directories: string[] = [];
 
-  for (let dir = posix.dirname(path); dir !== '.'; dir = posix.dirname(dir)) folders.push(dir);
+  for (let dir = posix.dirname(path); dir !== '.'; dir = posix.dirname(dir)) directories.push(dir);
 
-  return [...folders, ''];
+  return [...directories, ''];
 };
 
 /**
@@ -68,15 +68,15 @@ const foldersUp = (path: string) => {
  * `root = true`. This reads those files and nothing else, Git-ignored or not, since they're config,
  * and what comes back is only the four settings, never their text.
  */
-export const readEditorConfig = async (folder: string, path: string) => {
+export const readEditorConfig = async (directory: string, path: string) => {
   if (!isCodePath(path)) {
-    throw new WorkflowControlError('invalid-request', 'Choose a file inside this folder.');
+    throw new WorkflowControlError('invalid-request', 'Choose a file inside this directory.');
   }
 
-  const root = await realpath(folder);
+  const root = await realpath(directory);
 
   const files = await Promise.all(
-    foldersUp(path).map(async (dir) => ({
+    directoriesUp(path).map(async (dir) => ({
       name: join(root, dir, CONFIG_NAME),
       contents: await readConfig(root, dir),
     })),

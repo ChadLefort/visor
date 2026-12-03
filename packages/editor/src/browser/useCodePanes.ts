@@ -13,7 +13,7 @@ import {
   SPLIT_BELOW,
   SPLIT_RIGHT,
 } from '../tab-commands';
-import { useFolderTabs } from '../tabs/code-tabs';
+import { useDirectoryTabs } from '../tabs/code-tabs';
 import type { CodeSplit } from '../workspace/store';
 import { changeSplit, paneFileAfter, useCodeSplit } from './code-split';
 import { paneActions, secondHasFocus } from './pane-actions';
@@ -26,14 +26,14 @@ const otherFile = (split: CodeSplit | undefined, first: string | undefined) => {
 };
 
 const followTabs = (
-  { folder, first, showFirst }: CodePanesOptions & { folder: string },
+  { folder: directory, first, showFirst }: CodePanesOptions & { folder: string },
   split: CodeSplit,
   before: readonly string[],
   paths: readonly string[],
 ) => {
   const second = split.file && paneFileAfter(before, paths, split.file);
 
-  if (second !== split.file) changeSplit(folder, { ...split, file: second });
+  if (second !== split.file) changeSplit(directory, { ...split, file: second });
 
   if (!first || split.focus !== 'second') return;
 
@@ -43,21 +43,21 @@ const followTabs = (
 };
 
 const useFollowTabs = (options: CodePanesOptions, split: CodeSplit | undefined) => {
-  const { folder } = options;
-  const { paths } = useFolderTabs(folder);
-  const seen = useRef({ folder, paths });
+  const { folder: directory } = options;
+  const { paths } = useDirectoryTabs(directory);
+  const seen = useRef({ folder: directory, paths });
 
   const follow = useEffectEvent(() => {
     const before = seen.current;
 
-    seen.current = { folder, paths };
+    seen.current = { folder: directory, paths };
 
-    if (folder && split && before.folder === folder && before.paths !== paths) {
-      followTabs({ ...options, folder }, split, before.paths, paths);
+    if (directory && split && before.folder === directory && before.paths !== paths) {
+      followTabs({ ...options, folder: directory }, split, before.paths, paths);
     }
   });
 
-  useEffect(() => follow(), [folder, paths]);
+  useEffect(() => follow(), [directory, paths]);
 };
 
 const paneCommands = (
@@ -145,12 +145,12 @@ const useTerminalPort = (options: CodePanesOptions, actions: PaneActions) => {
 };
 
 export const useCodePanes = (options: CodePanesOptions) => {
-  const { folder, first, terminal, isMobile } = options;
-  const stored = useCodeSplit(folder);
+  const { folder: directory, first, terminal, isMobile } = options;
+  const stored = useCodeSplit(directory);
   const split = isMobile ? undefined : stored;
   const actions = paneActions(options);
-  const runTask = useRunTask(folder, first);
-  const offered = !isMobile && folder;
+  const runTask = useRunTask(directory, first);
+  const offered = !isMobile && directory;
 
   useFollowTabs(options, split);
   useTerminalPort(options, actions);

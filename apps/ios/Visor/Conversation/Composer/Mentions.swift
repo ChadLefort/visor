@@ -43,7 +43,7 @@ final class MentionSearch {
     String(text.dropLast(query.count + 1)) + "@" + token + " "
   }
 
-  func search(_ query: String, app: AppModel, client: VisorClient?, folder: String?, ticket: String?) async {
+  func search(_ query: String, app: AppModel, client: VisorClient?, directory: String?, ticket: String?) async {
     try? await Task.sleep(for: SearchRules.mentionPause)
 
     guard !Task.isCancelled else { return }
@@ -52,8 +52,8 @@ final class MentionSearch {
     let matches = { (text: String) in lowered.isEmpty || text.lowercased().contains(lowered) }
     var found: [Option] = []
 
-    if let folder, !query.isEmpty, let client {
-      let files = (try? await client.searchCode(query, in: folder)) ?? []
+    if let directory, !query.isEmpty, let client {
+      let files = (try? await client.searchCode(query, in: directory)) ?? []
 
       found += files.prefix(4).map { Option(kind: .file, token: $0, label: $0, mark: .symbol("doc")) }
     }
@@ -90,12 +90,12 @@ final class MentionSearch {
     options = found
   }
 
-  func files(_ query: String, client: VisorClient?, folder: String) async {
+  func files(_ query: String, client: VisorClient?, directory: String) async {
     try? await Task.sleep(for: SearchRules.mentionPause)
 
     guard !Task.isCancelled, !query.isEmpty, let client else { return }
 
-    let found = (try? await client.searchCode(query, in: folder)) ?? []
+    let found = (try? await client.searchCode(query, in: directory)) ?? []
 
     guard !Task.isCancelled else { return }
 

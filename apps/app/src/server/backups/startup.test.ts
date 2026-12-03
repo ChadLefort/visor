@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { backupsDirectory } from '@visor/shared/profile/profile-directories.node';
 import { exists } from '@visor/shared/profile/profile-files.node';
-import { backupsFolder } from '@visor/shared/profile/profile-folders.node';
 import lockfile from 'proper-lockfile';
 
 import { backupNames, createBackup, readBackups } from './backups';
@@ -33,7 +33,7 @@ const starting = (home: string, overrides: Partial<StartupBackups> = {}): Startu
 const minutesFrom = (minutes: number) =>
   new Date(new Date(2026, 10, 20, 9, 0, 0).getTime() + minutes * 60_000).toISOString();
 
-const pendingPath = (home: string) => join(backupsFolder(home), 'pending.json');
+const pendingPath = (home: string) => join(backupsDirectory(home), 'pending.json');
 
 const withProfile = (home: string, text = '{}') =>
   put(join(home, '.config/visor/config.json'), text);
@@ -224,8 +224,8 @@ test('Linux skips a backup that would leave under 2 GB, measured on the backups 
   const start = (free: number) =>
     starting(home.path, {
       platform: 'linux',
-      freeBytes: async (folder) => {
-        measured.push(folder);
+      freeBytes: async (directory) => {
+        measured.push(directory);
 
         return free;
       },
@@ -235,7 +235,7 @@ test('Linux skips a backup that would leave under 2 GB, measured on the backups 
   await backUpAtStart(start(2 * GB + 999));
 
   expect(readState(home.path).last).toMatchObject({ outcome: 'skipped' });
-  expect(measured).toEqual([backupsFolder(home.path)]);
+  expect(measured).toEqual([backupsDirectory(home.path)]);
 
   await writePending(home.path, { action: 'backup', at: minutesFrom(-1) });
   await backUpAtStart(start(2 * GB + 1000));
@@ -244,7 +244,7 @@ test('Linux skips a backup that would leave under 2 GB, measured on the backups 
   expect(readState(home.path).last?.outcome).not.toBe('skipped');
 });
 
-test('a Pi folder outside home is left out, and the result says so', async () => {
+test('a Pi directory outside home is left out, and the result says so', async () => {
   await using home = await temporaryHome();
 
   await withProfile(home.path);
@@ -253,14 +253,14 @@ test('a Pi folder outside home is left out, and the result says so', async () =>
 
   expect(readState(home.path).last).toMatchObject({
     outcome: 'done',
-    message: expect.stringContaining("Pi's folder, /elsewhere/agent, is outside your home"),
+    message: expect.stringContaining("Pi's directory, /elsewhere/agent, is outside your home"),
   });
 });
 
 test('damaged backup files are ignored rather than stopping the start', async () => {
   await using home = await temporaryHome();
 
-  await put(join(backupsFolder(home.path), 'state.json'), 'not json');
+  await put(join(backupsDirectory(home.path), 'state.json'), 'not json');
   await writeFile(pendingPath(home.path), '{"action":"restore","name":"../../etc","at":"now"}');
   await backUpAtStart(starting(home.path));
 

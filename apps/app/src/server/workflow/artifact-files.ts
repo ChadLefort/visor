@@ -15,13 +15,13 @@ type Source = { kind: ArtifactKind; content?: string; path?: string };
 
 const SOURCE = /\b(src\s*=\s*)(["'])([^"']+)\2/gi;
 
-const localImage = (ref: string, folder: string) => {
+const localImage = (ref: string, directory: string) => {
   const file = ref.startsWith('file:');
 
   if (!file && (/^[a-z][a-z\d+.-]*:/i.test(ref) || ref.startsWith('//'))) return undefined;
 
   try {
-    const path = file ? fileURLToPath(ref) : resolve(folder, decodeURI(ref));
+    const path = file ? fileURLToPath(ref) : resolve(directory, decodeURI(ref));
     const type = codeImageType(path);
 
     return type ? { ref, path, type } : undefined;
@@ -40,9 +40,9 @@ const dataUrl = async (path: string, type: string, { api, context, rules }: Opti
 };
 
 // Base64 never holds a quote, so the data URL fits any attribute or script string the src was in.
-const embedImages = async (html: string, folder: string, options: Options) => {
+const embedImages = async (html: string, directory: string, options: Options) => {
   const refs = new Set([...html.matchAll(SOURCE)].map((match) => match[3] ?? ''));
-  const images = [...refs].flatMap((ref) => localImage(ref, folder) ?? []);
+  const images = [...refs].flatMap((ref) => localImage(ref, directory) ?? []);
 
   const embedded = new Map(
     await Promise.all(

@@ -66,10 +66,10 @@ final class PinnedBarsTests: DemoTestCase {
     eachTheme { arguments, theme in
       visit("visor://code", arguments)
 
-      let folder = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
+      let directory = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
 
-      XCTAssertTrue(folder.waitForExistence(timeout: 15))
-      folder.tap()
+      XCTAssertTrue(directory.waitForExistence(timeout: 15))
+      directory.tap()
 
       let modes = app.segmentedControls["git-mode"]
 

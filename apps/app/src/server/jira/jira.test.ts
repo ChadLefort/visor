@@ -28,12 +28,14 @@ import {
 import { NoTicketProject } from './ticket-projects';
 
 const harnesses: Harness[] = [];
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   for (const harness of harnesses.splice(0)) await harness.close(BACKGROUND_CONTEXT);
 
-  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of directories.splice(0)) {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 // What jira-cli 1.7.0 prints for a query that matches nothing: a newline, then this on stderr.
@@ -42,10 +44,10 @@ const NO_RESULT = String.raw`printf '\n'; printf '\033[0;31m✗\033[0m No result
 const SECRET = 'ATATT3xFfGF0-stand-in-token';
 
 const standIn = async (body: string) => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-jira-cli-'));
-  const command = join(folder, 'jira');
+  const directory = await mkdtemp(join(tmpdir(), 'visor-jira-cli-'));
+  const command = join(directory, 'jira');
 
-  folders.push(folder);
+  directories.push(directory);
   await writeFile(command, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
 
   return command;
@@ -274,13 +276,13 @@ describe('read-only Jira intake', () => {
   });
 
   it('says when the CLI is missing', async () => {
-    const folder = await mkdtemp(join(tmpdir(), 'visor-jira-cli-'));
+    const directory = await mkdtemp(join(tmpdir(), 'visor-jira-cli-'));
 
-    folders.push(folder);
+    directories.push(directory);
 
     const failure = await createInProgressReader(
       async () => DEFAULT_JIRA_BOARD,
-      join(folder, 'jira'),
+      join(directory, 'jira'),
     )(AbortSignal.timeout(5000)).catch((error: unknown) => error);
 
     expect(failure).toMatchObject({ kind: 'missing' });

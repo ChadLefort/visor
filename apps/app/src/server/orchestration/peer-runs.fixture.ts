@@ -276,7 +276,7 @@ const openInstance = async (
     }),
     jiraReader: async () => [],
     runPollMs: 50,
-    transferFolder: local.root,
+    transferDirectory: local.root,
     ...extra,
   });
 
@@ -329,22 +329,22 @@ export const git = (cwd: string, ...args: string[]) => {
 export const checkouts = async () => {
   routePeers();
 
-  const folder = await realpath(await mkdtemp(join(tmpdir(), 'visor-peer-runs-')));
-  const tower = join(folder, 'tower');
-  const mac = join(folder, 'mac');
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'visor-peer-runs-')));
+  const tower = join(directory, 'tower');
+  const mac = join(directory, 'mac');
 
-  cleanups.push(() => rm(folder, { recursive: true, force: true }));
+  cleanups.push(() => rm(directory, { recursive: true, force: true }));
   Bun.spawnSync(['mkdir', '-p', tower]);
   git(tower, 'init', '-q', '-b', 'main');
   await Bun.write(join(tower, 'a.txt'), 'one\n');
   git(tower, 'add', '.');
   git(tower, 'commit', '-q', '-m', 'Start');
-  git(folder, 'clone', '-q', tower, mac);
+  git(directory, 'clone', '-q', tower, mac);
 
   git(tower, 'remote', 'add', 'origin', ORIGIN);
   git(mac, 'remote', 'set-url', 'origin', ORIGIN);
 
-  return { folder, tower, mac };
+  return { folder: directory, tower, mac };
 };
 
 export const MAC_FLOW: NamedWorkflow = {

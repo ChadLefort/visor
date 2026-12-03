@@ -6,7 +6,7 @@ import { basename, join, relative } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 
-import { parseEditProject, ProjectsDoc, worktreeFolderOf } from '~/server/chats/projects';
+import { parseEditProject, ProjectsDoc, worktreeDirectoryOf } from '~/server/chats/projects';
 import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';
 import { setPin } from '~/server/pins/pins';
 import {
@@ -18,12 +18,12 @@ import {
 import { loadConfig } from '~/server/runtime/config.fixture';
 
 it('persists display metadata without changing the repository, conversation or pin identity', async () => {
-  const folder = await realpath(await mkdtemp(join(tmpdir(), 'pi-project-metadata-')));
-  const root = join(folder, 'site');
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'pi-project-metadata-')));
+  const root = join(directory, 'site');
 
   await Bun.spawn(['git', 'init', '--quiet', root]).exited;
 
-  const config = { ...loadConfig({}), database: join(folder, 'profile', 'state.sqlite') };
+  const config = { ...loadConfig({}), database: join(directory, 'profile', 'state.sqlite') };
   const { options } = createFixtureModels();
   let app = await openFixtureApplication({ config, modelOptions: options });
 
@@ -84,13 +84,13 @@ it('persists display metadata without changing the repository, conversation or p
     await expect(app.projects.editProject(valid)).rejects.toThrow('no longer');
   } finally {
     await app.close();
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 });
 
 it("dashboard projects carry their favicon's version only when they have one", async () => {
-  const folder = await realpath(await mkdtemp(join(tmpdir(), 'pi-project-icon-version-')));
-  const [site, docs] = [join(folder, 'site'), join(folder, 'docs')];
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'pi-project-icon-version-')));
+  const [site, docs] = [join(directory, 'site'), join(directory, 'docs')];
 
   await Promise.all([site, docs].map((root) => Bun.spawn(['git', 'init', '--quiet', root]).exited));
   await mkdir(join(site, 'public'));
@@ -102,7 +102,7 @@ it("dashboard projects carry their favicon's version only when they have one", a
     ),
   );
 
-  const config = { ...loadConfig({}), database: join(folder, 'profile', 'state.sqlite') };
+  const config = { ...loadConfig({}), database: join(directory, 'profile', 'state.sqlite') };
   const app = await openFixtureApplication({ config, modelOptions: createFixtureModels().options });
 
   const versionOf = async (path: string) =>
@@ -121,20 +121,20 @@ it("dashboard projects carry their favicon's version only when they have one", a
     expect(await versionOf(site)).toBe(version);
   } finally {
     await app.close();
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 });
 
-it('adds any repository folder, typed or picked, and every repository a folder offers', async () => {
+it('adds any repository directory, typed or picked, and every repository a directory offers', async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'pi-projects-anywhere-')));
   const elsewhere = join(root, 'deep', 'nested', 'api');
-  const folder = join(root, 'development');
+  const directory = join(root, 'development');
 
-  for (const path of [elsewhere, join(folder, 'site'), join(folder, 'docs')]) {
+  for (const path of [elsewhere, join(directory, 'site'), join(directory, 'docs')]) {
     await mkdir(join(path, '.git'), { recursive: true });
   }
 
-  await mkdir(join(folder, 'notes'));
+  await mkdir(join(directory, 'notes'));
 
   const config = { ...loadConfig({}), database: join(root, 'profile', 'state.sqlite') };
   const app = await openFixtureApplication({ config, modelOptions: createFixtureModels().options });
@@ -147,39 +147,39 @@ it('adds any repository folder, typed or picked, and every repository a folder o
     for (const [path, reason] of [
       ['deep/nested/api', 'full path'],
       [join(root, 'missing'), "doesn't exist"],
-      [join(folder, 'notes'), "isn't a Git repository"],
+      [join(directory, 'notes'), "isn't a Git repository"],
     ] as const) {
       await expect(app.projects.addProject({ path })).rejects.toThrow(reason);
     }
 
-    await writeFile(join(folder, 'site', '.git', 'HEAD'), 'ref: refs/heads/main\n');
+    await writeFile(join(directory, 'site', '.git', 'HEAD'), 'ref: refs/heads/main\n');
     await expect(
-      app.projects.addProject({ path: join(folder, 'site', '.git', 'HEAD') }),
-    ).rejects.toThrow("isn't a folder");
+      app.projects.addProject({ path: join(directory, 'site', '.git', 'HEAD') }),
+    ).rejects.toThrow("isn't a directory");
 
-    expect(await app.projects.findRepositories({ folder })).toEqual([
-      { path: join(folder, 'docs'), name: 'docs' },
-      { path: join(folder, 'site'), name: 'site' },
+    expect(await app.projects.findRepositories({ folder: directory })).toEqual([
+      { path: join(directory, 'docs'), name: 'docs' },
+      { path: join(directory, 'site'), name: 'site' },
     ]);
 
-    expect(await app.projects.findRepositories({ folder: join(folder, 'site') })).toEqual([
-      { path: join(folder, 'site'), name: 'site' },
+    expect(await app.projects.findRepositories({ folder: join(directory, 'site') })).toEqual([
+      { path: join(directory, 'site'), name: 'site' },
     ]);
 
     await expect(
-      app.projects.addProjects({ paths: [join(folder, 'docs'), join(folder, 'notes')] }),
+      app.projects.addProjects({ paths: [join(directory, 'docs'), join(directory, 'notes')] }),
     ).rejects.toThrow("isn't a Git repository");
     expect(await paths()).toEqual([elsewhere]);
 
-    await app.projects.addProjects({ paths: [join(folder, 'docs'), join(folder, 'site')] });
-    expect(await paths()).toEqual([elsewhere, join(folder, 'docs'), join(folder, 'site')]);
+    await app.projects.addProjects({ paths: [join(directory, 'docs'), join(directory, 'site')] });
+    expect(await paths()).toEqual([elsewhere, join(directory, 'docs'), join(directory, 'site')]);
   } finally {
     await app.close();
     await rm(root, { recursive: true, force: true });
   }
 });
 
-it("keeps a project's own worktree folder until it's cleared", async () => {
+it("keeps a project's own worktree directory until it's cleared", async () => {
   const root = await mkdtemp(join(tmpdir(), 'pi-project-worktrees-'));
 
   await Bun.spawn(['git', 'init', '--quiet', root]).exited;
@@ -266,10 +266,10 @@ it("refuses a project where settings, secrets or Visor's own data live, even thr
     for (const [path, reason] of [
       ['~', 'is too broad'],
       [home, 'is too broad'],
-      ['~/.config', 'Hidden folders'],
-      ['~/dots', 'Hidden folders'],
+      ['~/.config', 'Hidden directories'],
+      ['~/dots', 'Hidden directories'],
       [work, 'is too broad'],
-      [join(work, '.visor'), "Visor's own data folder"],
+      [join(work, '.visor'), "Visor's own data directory"],
       ['/etc', "not one of the system's"],
     ]) {
       await expect(app.projects.addProject({ path })).rejects.toThrow(reason);
@@ -287,13 +287,15 @@ it("refuses a project where settings, secrets or Visor's own data live, even thr
 
     const look = { path: site, name: 'site', color: 'default', icon: 'auto' } as const;
 
-    for (const [worktreeFolder, reason] of [
-      [join(home, '.cache', 'worktrees'), 'Hidden folders'],
-      [join(home, 'dots', 'worktrees'), 'Hidden folders'],
-      [join(work, '.visor', 'worktrees'), "Visor's own data folder"],
+    for (const [worktreeDirectory, reason] of [
+      [join(home, '.cache', 'worktrees'), 'Hidden directories'],
+      [join(home, 'dots', 'worktrees'), 'Hidden directories'],
+      [join(work, '.visor', 'worktrees'), "Visor's own data directory"],
       [home, 'is too broad'],
     ]) {
-      await expect(app.projects.editProject({ ...look, worktreeFolder })).rejects.toThrow(reason);
+      await expect(
+        app.projects.editProject({ ...look, worktreeFolder: worktreeDirectory }),
+      ).rejects.toThrow(reason);
     }
 
     await app.projects.editProject({ ...look, worktreeFolder: join(home, 'worktrees') });
@@ -337,7 +339,7 @@ it('links Jira keys only to projects, and starts their tickets only in a project
   }
 });
 
-it('keeps a stored project or worktree folder the rules refuse, but uses neither', async () => {
+it('keeps a stored project or worktree directory the rules refuse, but uses neither', async () => {
   const home = await realpath(await mkdtemp(join(tmpdir(), 'pi-projects-stored-')));
   const site = join(home, 'site');
   const dotfiles = join(home, '.dotfiles');
@@ -369,9 +371,9 @@ it('keeps a stored project or worktree folder the rules refuse, but uses neither
 
     expect(dashboard.projects?.map(({ path }) => path)).toEqual([site]);
     expect(dashboard.projects?.[0]).not.toHaveProperty('worktreeFolder');
-    expect(dashboard.projects?.[0]?.worktreeFolderRefused).toContain('Hidden folders');
+    expect(dashboard.projects?.[0]?.worktreeFolderRefused).toContain('Hidden directories');
     expect(dashboard.refusedProjects).toEqual([
-      { path: dotfiles, name: '.dotfiles', reason: expect.stringContaining('Hidden folders') },
+      { path: dotfiles, name: '.dotfiles', reason: expect.stringContaining('Hidden directories') },
     ]);
 
     const tidy = await storeLocalTask(app, { title: 'Tidy', body: '', repository: dotfiles });
@@ -389,7 +391,7 @@ it('keeps a stored project or worktree folder the rules refuse, but uses neither
       }),
     ).rejects.toThrow('Link only your projects');
     expect((await app.code.folders()).map(({ path }) => path)).not.toContain(dotfiles);
-    expect(await worktreeFolderOf(app.harness, app.root, BACKGROUND_CONTEXT, site)).toBe(
+    expect(await worktreeDirectoryOf(app.harness, app.root, BACKGROUND_CONTEXT, site)).toBe(
       `${site}.worktrees`,
     );
 

@@ -99,7 +99,7 @@ export type DiffThread = {
 };
 
 export type DiffSurface = {
-  compose?: (folder: string, comment: CodeComment) => void;
+  compose?: (directory: string, comment: CodeComment) => void;
   open?: (ids: readonly string[]) => void;
   pick: (name: string | undefined) => void;
   handle: (actions: {
@@ -118,7 +118,7 @@ type DiffBrowserProps = {
   files: FileDiffMetadata[];
   firstFile?: string;
   firstLine?: number;
-  folder?: string;
+  directory?: string;
   scope: DiffScope;
   review: ReviewDraftState;
   toolbar?: ReactNode;
@@ -398,7 +398,7 @@ const useDiffPicks = ({
 
 const DiffPanes: FC<DiffBrowserProps> = ({
   files,
-  folder,
+  directory,
   scope,
   review,
   toolbar,
@@ -439,7 +439,7 @@ const DiffPanes: FC<DiffBrowserProps> = ({
           onLayout={setLayout}
           toolbar={toolbar}
           trailing={trailing}
-          folder={folder}
+          directory={directory}
           path={selected?.name}
         />
       )}
@@ -451,7 +451,7 @@ const DiffPanes: FC<DiffBrowserProps> = ({
         <DiffContent
           view={view}
           files={files}
-          folder={folder}
+          directory={directory}
           surface={surface}
           layout={layout}
           scope={scope}
@@ -475,7 +475,7 @@ const DiffPanes: FC<DiffBrowserProps> = ({
   );
 };
 
-type DiffToolbarProps = Pick<DiffBrowserProps, 'toolbar' | 'trailing' | 'folder'> & {
+type DiffToolbarProps = Pick<DiffBrowserProps, 'toolbar' | 'trailing' | 'directory'> & {
   path: string | undefined;
   files: FileDiffMetadata[];
   isViewed: (file: FileDiffMetadata) => boolean;
@@ -494,7 +494,7 @@ const DiffToolbar: FC<DiffToolbarProps> = ({
   onLayout,
   toolbar,
   trailing,
-  folder,
+  directory,
   path,
 }) => (
   <div className="diff-toolbar" {...{ [VIM.pane]: true, [VIM.controls]: true }}>
@@ -528,7 +528,7 @@ const DiffToolbar: FC<DiffToolbarProps> = ({
       <SegmentToggle id="unified">Unified</SegmentToggle>
       <SegmentToggle id="split">Side by side</SegmentToggle>
     </ToggleButtonGroup>
-    {folder && <OpenInEditor folder={folder} path={path} compact />}
+    {directory && <OpenInEditor folder={directory} path={path} compact />}
     {trailing}
     {use(ToolbarEnd)}
   </div>
@@ -538,7 +538,7 @@ type DiffContentProps = Pick<
   DiffFilesProps,
   | 'view'
   | 'files'
-  | 'folder'
+  | 'directory'
   | 'surface'
   | 'layout'
   | 'scope'
@@ -623,7 +623,7 @@ type ReviewLine = { side: 'old' | 'new'; line: number };
 type DiffFilesProps = {
   view: RefObject<CodeViewHandle<ReviewLine, undefined> | null>;
   files: FileDiffMetadata[];
-  folder?: string | undefined;
+  directory?: string | undefined;
   surface?: DiffSurface | undefined;
   layout: Layout;
   scope: DiffScope;
@@ -738,7 +738,7 @@ const useLineComments = (
   scope: DiffScope,
   review: ReviewDraftState,
   surface?: DiffSurface,
-  folder?: string,
+  directory?: string,
 ) => {
   const [editing, setEditing] = useState<CodeComment>();
   const [selection, setSelection] = useState<{ id: string; range: SelectedLineRange } | null>(null);
@@ -765,7 +765,7 @@ const useLineComments = (
 
     const compose = surface?.compose;
 
-    (compose && folder ? (comment: CodeComment) => compose(folder, comment) : setEditing)({
+    (compose && directory ? (comment: CodeComment) => compose(directory, comment) : setEditing)({
       id: crypto.randomUUID(),
       scope,
       path: name,
@@ -828,7 +828,7 @@ const useDiffOptions = (
 const DiffFiles: FC<DiffFilesProps> = ({
   view,
   files,
-  folder,
+  directory,
   surface,
   layout,
   scope,
@@ -842,7 +842,7 @@ const DiffFiles: FC<DiffFilesProps> = ({
   const preview = useRef<HTMLDivElement>(null);
 
   const { editing, setEditing, selectedLines, setSelection, rangeError, comments, startComment } =
-    useLineComments(files, scope, review, surface, folder);
+    useLineComments(files, scope, review, surface, directory);
 
   const options = useDiffOptions(layout, startComment);
   const fileOf = (id: string) => files.find((file) => file.name === id);

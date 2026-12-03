@@ -25,7 +25,7 @@ const pullComment = (url: string, comment: CodeComment) =>
     .filter(Boolean)
     .join('\n\n');
 
-const pullFolder = (dashboard: Dashboard | undefined, { repository, url }: Pull) => {
+const pullDirectory = (dashboard: Dashboard | undefined, { repository, url }: Pull) => {
   const [project, ...others] = chatProjects(dashboard, { kind: 'pull', url, repository });
 
   return project && !others.length ? { folder: project.path } : {};
@@ -51,7 +51,7 @@ export const sendPullComment = async (
     content,
     images: [],
     mode: 'folder',
-    ...pullFolder(dashboard, { repository, url }),
+    ...pullDirectory(dashboard, { repository, url }),
     links: { pullRequest: url },
   });
 };

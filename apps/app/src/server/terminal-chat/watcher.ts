@@ -132,9 +132,9 @@ export const watchTranscript = ({
   watchers.attach();
 
   void Promise.all([fileStamp(filePath), dirStamp(dir), extraStamp(extraPaths)]).then(
-    ([file, folder, extra]) => {
+    ([file, directory, extra]) => {
       lastFileStamp = file;
-      lastDirStamp = folder;
+      lastDirStamp = directory;
       lastExtraStamp = extra;
     },
   );
@@ -151,15 +151,15 @@ export const watchTranscript = ({
       return;
     }
 
-    const [file, folder, extra] = await Promise.all([
+    const [file, directory, extra] = await Promise.all([
       fileStamp(filePath),
       dirStamp(dir),
       extraStamp(extraPaths),
     ]);
 
-    if (file !== lastFileStamp || folder !== lastDirStamp || extra !== lastExtraStamp) {
+    if (file !== lastFileStamp || directory !== lastDirStamp || extra !== lastExtraStamp) {
       lastFileStamp = file;
-      lastDirStamp = folder;
+      lastDirStamp = directory;
       lastExtraStamp = extra;
       trigger();
     }

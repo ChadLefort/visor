@@ -300,7 +300,7 @@ test('each request is logged by its path and status, never its ticket or cookies
 });
 
 test('over https the session cookie is host-only, secure and kept to these sites', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-mirror-'));
+  const directory = await mkdtemp(join(tmpdir(), 'visor-mirror-'));
 
   execFileSync(
     'openssl',
@@ -320,16 +320,16 @@ test('over https the session cookie is host-only, secure and kept to these sites
       '-subj',
       '/CN=localhost',
       '-keyout',
-      join(folder, 'key.pem'),
+      join(directory, 'key.pem'),
       '-out',
-      join(folder, 'cert.pem'),
+      join(directory, 'cert.pem'),
     ],
     { stdio: 'ignore' },
   );
 
   const tls = {
-    cert: await readFile(join(folder, 'cert.pem'), 'utf8'),
-    key: await readFile(join(folder, 'key.pem'), 'utf8'),
+    cert: await readFile(join(directory, 'cert.pem'), 'utf8'),
+    key: await readFile(join(directory, 'key.pem'), 'utf8'),
   };
 
   const secure = openMirror({ ...HERE, tls }, { id: 'board', port: 0, localUrl }, signing);
@@ -346,6 +346,6 @@ test('over https the session cookie is host-only, secure and kept to these sites
     );
   } finally {
     await secure.stop();
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 });

@@ -1,9 +1,9 @@
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import type { FC, RefObject } from 'react';
 
-import { FolderPathField } from './FolderPathField';
+import { DirectoryPathField } from './DirectoryPathField';
 
-type ChooseFolderProps = {
+type ChooseDirectoryProps = {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   triggerRef: RefObject<HTMLButtonElement | null>;
@@ -11,7 +11,7 @@ type ChooseFolderProps = {
   error?: string;
 };
 
-export const ChooseFolder: FC<ChooseFolderProps> = ({
+export const ChooseDirectory: FC<ChooseDirectoryProps> = ({
   isOpen,
   onOpenChange,
   triggerRef,
@@ -19,7 +19,7 @@ export const ChooseFolder: FC<ChooseFolderProps> = ({
   error,
 }) => (
   <ResponsivePopover
-    title="Choose a folder"
+    title="Choose a directory"
     className="run-actions-popover where-popover"
     placement="top start"
     dialogClassName="picker-dialog"
@@ -27,7 +27,7 @@ export const ChooseFolder: FC<ChooseFolderProps> = ({
     onOpenChange={onOpenChange}
     triggerRef={triggerRef}
   >
-    <FolderPathField
+    <DirectoryPathField
       error={error}
       onChoose={(path) => {
         void onChoose(path).then((chosen) => {

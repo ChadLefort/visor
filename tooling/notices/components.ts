@@ -143,7 +143,7 @@ const agentDesktop = (root: string) => {
     copyright: ['vercel-labs/agent-desktop contributors'],
     texts: [`${TEXTS}/Apache-2.0.txt`],
     platforms: ['darwin-arm64'],
-    note: 'The binary from https://github.com/vercel-labs/agent-desktop releases, in the app’s bin folder.',
+    note: 'The binary from https://github.com/vercel-labs/agent-desktop releases, in the app’s bin directory.',
     flags: [
       flag(
         'no-text',
@@ -196,14 +196,14 @@ const frontMatter = (source: string, key: string) =>
 
 const skills = (root: string) =>
   release.skills.flatMap((name) => {
-    const folder = `apps/app/desktop/skills/${name}`;
-    const source = readFileSync(join(root, folder, 'SKILL.md'), 'utf8');
+    const directory = `apps/app/desktop/skills/${name}`;
+    const source = readFileSync(join(root, directory, 'SKILL.md'), 'utf8');
     const license = frontMatter(source, 'license');
 
     if (!license) return [];
 
     const origin = frontMatter(source, 'source') ?? frontMatter(source, 'github-repo') ?? '';
-    const copyright = copyrightLines([text(root, `${folder}/LICENSE`)]);
+    const copyright = copyrightLines([text(root, `${directory}/LICENSE`)]);
 
     return [
       declare(root, {
@@ -211,7 +211,7 @@ const skills = (root: string) =>
         version: 'skill',
         license: license.replace(/\.\s.*$/, ''),
         copyright: copyright.length ? copyright : [`${origin} contributors`],
-        texts: [`${folder}/LICENSE`],
+        texts: [`${directory}/LICENSE`],
         note: `From ${origin}, changed for Visor as its SKILL.md says.`,
       }),
     ];

@@ -5,16 +5,18 @@ import { join } from 'node:path';
 
 import { writeFileAtomic, writeFileAtomicSync } from './write-atomic';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
-  await Promise.all(folders.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+  await Promise.all(
+    directories.splice(0).map((path) => rm(path, { recursive: true, force: true })),
+  );
 });
 
-const folder = async () => {
+const directory = async () => {
   const path = await mkdtemp(join(tmpdir(), 'pi-atomic-'));
 
-  folders.push(path);
+  directories.push(path);
 
   return path;
 };
@@ -25,7 +27,7 @@ test.each([
 ] as const)(
   '%s writes replace the file whole, private unless asked otherwise',
   async (_, write) => {
-    const dir = await folder();
+    const dir = await directory();
     const path = join(dir, 'settings.json');
 
     await writeFile(path, 'old');
@@ -44,7 +46,7 @@ test.each([
   ['async', writeFileAtomic],
   ['sync', writeFileAtomicSync],
 ] as const)('%s writes replace a link rather than writing through it', async (_, write) => {
-  const dir = await folder();
+  const dir = await directory();
   const outside = join(dir, 'outside.txt');
   const path = join(dir, 'MEMORY.md');
 
@@ -58,7 +60,7 @@ test.each([
 });
 
 test('a failed write leaves the old file and no temporary one behind', async () => {
-  const dir = await folder();
+  const dir = await directory();
   const path = join(dir, 'taken');
 
   await mkdir(path);

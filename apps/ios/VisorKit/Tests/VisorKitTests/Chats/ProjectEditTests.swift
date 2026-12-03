@@ -7,7 +7,7 @@ private func sent(_ edit: ProjectEdit) throws -> [String: String] {
   try JSONDecoder().decode([String: String].self, from: JSONEncoder().encode(edit))
 }
 
-@Test func anEditKeepsTheWorktreeFolderAndWorkflowItDoesNotShow() throws {
+@Test func anEditKeepsTheWorktreeDirectoryAndWorkflowItDoesNotShow() throws {
   let project = try JSONDecoder().decode(
     Project.self,
     from: Data(

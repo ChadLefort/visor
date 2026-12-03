@@ -6,7 +6,7 @@ import XCTest
 /// the clock, so those screens get fixed whiles.
 final class ScreenshotWalk: DemoTestCase {
   override func setUp() async throws {
-    try XCTSkipIf(Demo.shots == nil, "The screenshot walk runs only with TEST_RUNNER_VISOR_SHOTS set to a folder.")
+    try XCTSkipIf(Demo.shots == nil, "The screenshot walk runs only with TEST_RUNNER_VISOR_SHOTS set to a directory.")
     try await super.setUp()
   }
 

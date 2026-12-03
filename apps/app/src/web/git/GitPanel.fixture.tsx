@@ -107,7 +107,7 @@ const ScopePanel = () => (
 const FilesPanel = () => (
   <aside aria-label="Files" style={{ display: 'flex', flexDirection: 'column', width: 260 }}>
     <CodeGitFiles
-      folder="/repo"
+      directory="/repo"
       path={search.get('view') ?? ''}
       onOpen={(path) => opened.push(path)}
       onBack={() => opened.push('back')}

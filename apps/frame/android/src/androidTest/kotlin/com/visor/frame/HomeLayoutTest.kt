@@ -254,12 +254,12 @@ class HomeLayoutTest {
 
   private fun save(name: String, lines: List<String>) {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
-    val folder = File(instrumentation.targetContext.getExternalFilesDir(null), "home").apply { mkdirs() }
+    val directory = File(instrumentation.targetContext.getExternalFilesDir(null), "home").apply { mkdirs() }
     instrumentation.uiAutomation.takeScreenshot()?.let { shot ->
-      FileOutputStream(File(folder, "$name.png")).use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+      FileOutputStream(File(directory, "$name.png")).use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
-    File(folder, "$name.txt").writeText(lines.joinToString("\n") + "\n")
+    File(directory, "$name.txt").writeText(lines.joinToString("\n") + "\n")
     Device.shell("mkdir -p /sdcard/Download/visor-contact-sheets")
-    Device.shell("cp ${folder.absolutePath}/$name.png ${folder.absolutePath}/$name.txt /sdcard/Download/visor-contact-sheets/")
+    Device.shell("cp ${directory.absolutePath}/$name.png ${directory.absolutePath}/$name.txt /sdcard/Download/visor-contact-sheets/")
   }
 }

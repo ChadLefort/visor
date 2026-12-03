@@ -40,7 +40,7 @@ const typeTestCommand = async (session: FileSession, names?: ReturnType<typeof n
 
   if (!command && unread) say(`Couldn’t read ${unread} to see how this project runs its tests`);
   else if (!command) say('This project doesn’t say how it runs its tests');
-  else if (!typeInTerminal(command, say)) say('There’s no terminal for this folder');
+  else if (!typeInTerminal(command, say)) say('There’s no terminal for this directory');
 };
 
 const runTestHere = (session: FileSession) => {

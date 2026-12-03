@@ -16,7 +16,7 @@ struct GitChangesList: View {
     mutating func show(_ changes: [GitFileChange]) {
       let next = FileTree(changed: changes)
 
-      browsing.open.formUnion(next.allFolders.subtracting(tree.allFolders))
+      browsing.open.formUnion(next.allDirectories.subtracting(tree.allDirectories))
       tree = next
       files = Dictionary(changes.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
     }

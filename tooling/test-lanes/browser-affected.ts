@@ -28,7 +28,7 @@ export const affectedBrowserTests = (
   const { reaches, builds } = changeReach(root, changed);
 
   return tests.filter((test) => {
-    const app = BUILT_APPS.find((folder) => folder.test(test));
+    const app = BUILT_APPS.find((directory) => directory.test(test));
 
     return (app && builds(app)) || reaches(test);
   });

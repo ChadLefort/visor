@@ -8,7 +8,7 @@ import {
 import { CodeBrowser } from '@visor/editor/browser/CodeBrowser';
 import type { CodeViewSearch } from '@visor/editor/browser/search';
 import { EditorHostContext } from '@visor/editor/host';
-import { codeFoldersOptions } from '@visor/editor/queries';
+import { codeDirectoriesOptions } from '@visor/editor/queries';
 import { IconButton } from '@visor/ui/controls/controls';
 import { NavigationSheet } from '@visor/ui/responsive/navigation-sheet';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
@@ -28,7 +28,7 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
 const App = () => {
-  const folders = useQuery(codeFoldersOptions);
+  const directories = useQuery(codeDirectoriesOptions);
 
   const [search, setSearch] = useState<CodeViewSearch>(() => {
     const file = new URLSearchParams(location.search).get('file');
@@ -53,8 +53,8 @@ const App = () => {
       <CodeBrowser
         search={search}
         navigate={(change) => setSearch((previous) => ({ ...previous, ...change }))}
-        folder={folders.data?.[0]?.path}
-        folders={folders}
+        directory={directories.data?.[0]?.path}
+        directories={directories}
         close={() => {}}
         docked={false}
         closeDocked={() => {}}

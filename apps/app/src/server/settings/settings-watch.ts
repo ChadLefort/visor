@@ -31,28 +31,28 @@ export const watchSettingsFiles = (
   const follow = async () => {
     const config = join(root, names.config);
     const real = await realpath(config).catch(() => config);
-    const folders = new Set([root, dirname(real)]);
+    const directories = new Set([root, dirname(real)]);
 
     if (stopped) return;
 
     target = basename(real);
 
-    for (const [folder, watcher] of watchers) {
-      if (!folders.has(folder)) {
+    for (const [directory, watcher] of watchers) {
+      if (!directories.has(directory)) {
         watcher.close();
-        watchers.delete(folder);
+        watchers.delete(directory);
       }
     }
 
-    for (const folder of folders) watchFolder(folder);
+    for (const directory of directories) watchDirectory(directory);
   };
 
-  const watchFolder = (folder: string) => {
-    if (watchers.has(folder)) return;
+  const watchDirectory = (directory: string) => {
+    if (watchers.has(directory)) return;
 
     watchers.set(
-      folder,
-      watch(folder, { persistent: false }, (_event, name) => {
+      directory,
+      watch(directory, { persistent: false }, (_event, name) => {
         if (name && name !== names.config && name !== names.local && name !== target) return;
 
         void changed().then(follow).catch(failed('read again'));
@@ -60,7 +60,7 @@ export const watchSettingsFiles = (
     );
   };
 
-  watchFolder(root);
+  watchDirectory(root);
   void follow().catch(failed('watched'));
 
   return () => {

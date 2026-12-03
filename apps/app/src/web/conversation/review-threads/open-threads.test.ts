@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import type { SentComment } from '@visor/editor/comments/snippets';
 import type { AgentComment, Ticket } from '@visor/shared/types';
 
-import { folderComments } from '~/web/code/comment-threads';
+import { directoryComments } from '~/web/code/comment-threads';
 
 import { reviewFiles } from './open-threads';
 
@@ -43,7 +43,7 @@ test('one chip per file with open threads, newest activity first, going to the n
 
   const elsewhere = { key: 'PROJ-2', workspace: '/repo' } as Ticket;
 
-  const comments = folderComments([here, elsewhere], '/repo', [
+  const comments = directoryComments([here, elsewhere], '/repo', [
     sent('first'),
     sent('second', { line: 9, sentAt: '2026-01-01T00:00:03.000Z' }),
     sent('done', { path: 'src/d.ts' }),

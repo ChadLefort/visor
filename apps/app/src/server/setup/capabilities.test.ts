@@ -13,7 +13,7 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
-const skillsFolder = async (names: string[]) => {
+const skillsDirectory = async (names: string[]) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-capabilities-'));
 
   roots.push(root);
@@ -30,7 +30,7 @@ const skillsFolder = async (names: string[]) => {
 };
 
 const read = async (bundled: string | undefined) => {
-  const owner = await skillsFolder(['pr-description', 'unslop']);
+  const owner = await skillsDirectory(['pr-description', 'unslop']);
 
   const capabilities = createCapabilitiesReader(
     {
@@ -44,7 +44,7 @@ const read = async (bundled: string | undefined) => {
 };
 
 it("marks the owner's skills the app carries by name as bundled", async () => {
-  expect(await read(await skillsFolder(['pr-description', 'gh-stack']))).toEqual([
+  expect(await read(await skillsDirectory(['pr-description', 'gh-stack']))).toEqual([
     ['pr-description', true],
     ['unslop', false],
   ]);

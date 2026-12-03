@@ -1,4 +1,4 @@
-import { FolderPicker } from '@visor/editor/testing/tree/FolderPicker.tsx';
+import { DirectoryPicker } from '@visor/editor/testing/tree/DirectoryPicker.tsx';
 import { useState } from 'react';
 
 import { ArtifactViewer } from '~/web/artifacts/ArtifactViewer';
@@ -38,15 +38,15 @@ const JiraFixture = () => {
   );
 };
 
-const FolderFixture = () => {
-  const [folder, setFolder] = useState('/repos/site');
-  const [folderChanges, setFolderChanges] = useState(0);
+const DirectoryFixture = () => {
+  const [directory, setDirectory] = useState('/repos/site');
+  const [directoryChanges, setDirectoryChanges] = useState(0);
 
   return (
     <>
-      <output data-changes={folderChanges}>{folder}</output>
-      <FolderPicker
-        folders={[
+      <output data-changes={directoryChanges}>{directory}</output>
+      <DirectoryPicker
+        directories={[
           { name: 'Site', detail: 'Project', path: '/repos/site', terminal: 'site' },
           {
             name: 'PROJ-1',
@@ -55,10 +55,10 @@ const FolderFixture = () => {
             terminal: 'worktree',
           },
         ]}
-        value={folder}
+        value={directory}
         onChange={(next) => {
-          setFolder(next);
-          setFolderChanges(folderChanges + 1);
+          setDirectory(next);
+          setDirectoryChanges(directoryChanges + 1);
         }}
       />
     </>
@@ -105,7 +105,7 @@ export const NavigationMenuExamples = ({ mode }: NavigationMenuExamplesProps) =>
 
   if (mode === 'jira') return <JiraFixture />;
 
-  if (mode === 'folders') return <FolderFixture />;
+  if (mode === 'folders') return <DirectoryFixture />;
 
   if (mode === 'deploy') return <DeployView />;
 

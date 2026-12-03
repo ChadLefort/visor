@@ -1,7 +1,7 @@
 import XCTest
 
 final class EditorTests: DemoTestCase {
-  private struct Folder: Decodable {
+  private struct Directory: Decodable {
     let path: String
   }
 
@@ -10,9 +10,11 @@ final class EditorTests: DemoTestCase {
     let deadline = Date.now.addingTimeInterval(90)
 
     while Date.now < deadline {
-      let folders = try JSONDecoder().decode([Folder].self, from: try await URLSession.shared.data(from: url).0)
+      let directories = try JSONDecoder().decode([Directory].self, from: try await URLSession.shared.data(from: url).0)
 
-      if let found = folders.first(where: { $0.path.hasSuffix("/TEST-431-add-greeting-banner") }) { return found.path }
+      if let found = directories.first(where: { $0.path.hasSuffix("/TEST-431-add-greeting-banner") }) {
+        return found.path
+      }
 
       try await Task.sleep(for: .seconds(1))
     }
@@ -22,10 +24,10 @@ final class EditorTests: DemoTestCase {
 
   @MainActor
   private func openBanner() async throws {
-    let folder = try await bannerWorktree()
+    let directory = try await bannerWorktree()
     var link = try XCTUnwrap(URLComponents(string: "visor://editor"))
 
-    link.queryItems = [.init(name: "folder", value: folder), .init(name: "file", value: "src/banner.ts")]
+    link.queryItems = [.init(name: "folder", value: directory), .init(name: "file", value: "src/banner.ts")]
     app.launchArguments += ["-VisorOpen", try XCTUnwrap(link.url).absoluteString]
     app.launch()
   }

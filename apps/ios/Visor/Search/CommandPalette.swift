@@ -279,7 +279,7 @@ struct CommandPalette: View {
       Entry(
         id: "project:\(project.path)", label: "New chat in \(project.name)", detail: "Project"
       ) {
-        app.compose = NewChatRequest(folder: project)
+        app.compose = NewChatRequest(directory: project)
       }
     }
   }

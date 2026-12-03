@@ -139,11 +139,11 @@ export const createScripts = (options: {
   timeoutMs?: number;
   killGraceMs?: number;
 }) => {
-  const { folder } = options;
+  const { folder: directory } = options;
   const grace = options.killGraceMs ?? KILL_GRACE_MS;
 
   const list = async () => {
-    const entries = await readdir(folder, { withFileTypes: true }).catch(
+    const entries = await readdir(directory, { withFileTypes: true }).catch(
       () => /* A profile with no readable scripts folder offers no scripts. */ [],
     );
 
@@ -156,14 +156,14 @@ export const createScripts = (options: {
   const environment = async () => ({
     ...process.env,
     ...parseEnv(
-      await Bun.file(join(folder, '.env'))
+      await Bun.file(join(directory, '.env'))
         .text()
         .catch(
           () => /* The optional scripts env file contributes no overrides when unreadable. */ '',
         ),
     ),
     ...(await options.env?.()),
-    VISOR_SCRIPTS: folder,
+    VISOR_SCRIPTS: directory,
   });
 
   const run = async (
@@ -177,7 +177,7 @@ export const createScripts = (options: {
   ): Promise<ScriptResult> => {
     if (!(await list()).includes(name)) throw new Error(`There's no script called ${name}.`);
 
-    const [file = '', ...rest] = RUNNERS[extname(name)]?.(join(folder, name)) ?? [];
+    const [file = '', ...rest] = RUNNERS[extname(name)]?.(join(directory, name)) ?? [];
 
     const scriptEnv = { ...(await environment()), ...env };
 
@@ -185,12 +185,16 @@ export const createScripts = (options: {
     signal?.throwIfAborted();
 
     // Its own process group, so stopping it also stops whatever it started.
-    const child = spawn(file, [...rest, ...args], { cwd: folder, env: scriptEnv, detached: true });
+    const child = spawn(file, [...rest, ...args], {
+      cwd: directory,
+      env: scriptEnv,
+      detached: true,
+    });
 
     return supervise(child, { signal, timeoutMs, grace });
   };
 
-  return { folder, list, run };
+  return { folder: directory, list, run };
 };
 
 export type Scripts = ReturnType<typeof createScripts>;
