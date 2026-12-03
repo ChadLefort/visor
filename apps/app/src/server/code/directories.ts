@@ -10,16 +10,30 @@ type CodeItem = Pick<Ticket, 'key' | 'workspace' | 'repository' | 'branch'>;
 export const codeDirectories = (items: CodeItem[], projects: Project[]): CodeDirectory[] => {
   const directories = new Map<string, CodeDirectory>();
 
-  const add = (path: string | undefined, detail: string, terminal?: string, name?: string) => {
+  const add = (
+    path: string | undefined,
+    detail: string,
+    terminal?: string,
+    name?: string,
+    mainCheckout?: string,
+  ) => {
     if (!path || directories.has(path)) return;
 
     const id = terminal ?? `code-${createHash('sha256').update(path).digest('hex').slice(0, 16)}`;
 
-    directories.set(path, { path, name: name ?? basename(path), detail, terminal: id });
+    directories.set(path, {
+      path,
+      name: name ?? basename(path),
+      detail,
+      terminal: id,
+      ...(mainCheckout && mainCheckout !== path ? { mainCheckout } : {}),
+    });
   };
 
   // A worktree goes by its branch.
-  for (const item of items) add(item.workspace, `Worktree for ${item.key}`, item.key, item.branch);
+  for (const item of items) {
+    add(item.workspace, `Worktree for ${item.key}`, item.key, item.branch, item.repository);
+  }
 
   for (const project of projects) add(project.path, 'Project', undefined, project.name);
 

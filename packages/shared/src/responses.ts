@@ -41,7 +41,7 @@ export const ErrorSchema = z.object({
   code: z.optional(z.enum(objectKeys(ERROR_STATUS))),
 });
 
-type ControlCode = 'invalid-request' | 'stale' | 'unavailable';
+type ControlCode = 'invalid-request' | 'not-found' | 'stale' | 'unavailable';
 
 export class WorkflowControlError extends RequestError {
   constructor(code: ControlCode, message: string) {

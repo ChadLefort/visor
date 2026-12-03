@@ -15,13 +15,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
+import { CodeDirectoriesSchema } from '@visor/shared/code/code';
 
 import { createApiHandler } from '~/server/api/api';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { fakeCodeIndexes } from '~/server/code/search/code-index.fixture';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { openApplication } from '~/server/runtime/application';
-import { createFixtureModels } from '~/server/runtime/application.fixture';
+import { createFixtureModels, settleChat } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 
@@ -96,7 +97,7 @@ const fixture = async () => {
 
   if (!cookie) throw new Error('Expected an owner session.');
 
-  return { repository, request, cookie };
+  return { app, repository, request, cookie };
 };
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;
@@ -873,4 +874,71 @@ it('answers what .editorconfig says about a file, and refuses anything else', as
   const posted = await request(route('&path=src%2Fapp.ts'), cookie, { method: 'POST' });
 
   expect(posted.status).not.toBe(200);
+});
+
+it('lists a removed worktree with its main checkout and answers not-found for missing directories', async () => {
+  const { app, repository, request, cookie } = await fixture();
+  const sandbox = await realpath(await mkdtemp(join(tmpdir(), 'visor-removed-wt-')));
+  const worktree = join(sandbox, 'custom-branch-dir');
+
+  cleanups.push(() => rm(sandbox, { recursive: true, force: true }));
+  commitAll(repository);
+  await app.projects.editProject({
+    path: repository,
+    name: 'Bookshop',
+    color: 'default',
+    icon: 'auto',
+  });
+  git(repository, 'worktree', 'add', '-q', '-b', 'fix-nav', worktree);
+
+  const created = await request('/api/chats', cookie, {
+    method: 'POST',
+    body: JSON.stringify({
+      content: 'Inspect branch.',
+      folder: repository,
+      mode: 'worktree',
+      worktree,
+    }),
+  });
+
+  expect(created.status).toBe(201);
+
+  const { key } = (await created.json()) as { key: string };
+
+  await settleChat(app, key);
+  git(repository, 'worktree', 'remove', '--force', worktree);
+
+  const folders = CodeDirectoriesSchema.parse(
+    await (await request('/api/code/folders', cookie)).json(),
+  );
+
+  expect(folders.find((entry) => entry.path === worktree)).toMatchObject({
+    path: worktree,
+    mainCheckout: repository,
+  });
+  expect(folders.find((entry) => entry.path === repository)?.mainCheckout).toBeUndefined();
+
+  const missingWorktree = await request(
+    `/api/code/tree?folder=${encodeURIComponent(worktree)}`,
+    cookie,
+  );
+
+  expect(missingWorktree.status).toBe(404);
+  expect(await missingWorktree.json()).toEqual({
+    error: `${worktree} no longer exists.`,
+    code: 'not-found',
+  });
+
+  await rm(repository, { recursive: true, force: true });
+
+  const missingMain = await request(
+    `/api/code/tree?folder=${encodeURIComponent(repository)}`,
+    cookie,
+  );
+
+  expect(missingMain.status).toBe(404);
+  expect(await missingMain.json()).toEqual({
+    error: `${repository} no longer exists.`,
+    code: 'not-found',
+  });
 });

@@ -10,7 +10,7 @@ import type {
   CodeTree,
   CodeTreeFile,
 } from '@visor/shared/code/code';
-import { isMissing } from '@visor/shared/fs-errors';
+import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { LRUCache } from 'lru-cache';
 
@@ -122,8 +122,10 @@ const openIndex = async (
   { timing, open }: IndexOptions,
   gaveUp: () => void,
 ): Promise<Indexed> => {
-  const basePath = await realpath(directory).catch(() => {
-    throw new WorkflowControlError('unavailable', `${directory} no longer exists.`);
+  const basePath = await realpath(directory).catch((error: unknown) => {
+    const code = isMissing(error) || errorCode(error) === 'ENOTDIR' ? 'not-found' : 'unavailable';
+
+    throw new WorkflowControlError(code, `${directory} no longer exists.`);
   });
 
   const identity = await directoryIdentity(basePath);

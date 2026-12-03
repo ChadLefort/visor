@@ -13,15 +13,27 @@ const items = [{ key: 'PROJ-1', workspace: '/worktrees/PROJ-1', repository: '/co
 afterEach(() => setSystemTime());
 
 test("names worktrees first, then projects and the items' repositories", () => {
-  expect(codeDirectories(items, projects).map((directory) => directory.path)).toEqual([
+  const listed = codeDirectories(items, projects);
+
+  expect(listed.map((directory) => directory.path)).toEqual([
     '/worktrees/PROJ-1',
     '/code/site',
     '/code/legacy',
   ]);
+  expect(listed[0]?.mainCheckout).toBe('/code/legacy');
+  expect(listed[1]?.mainCheckout).toBeUndefined();
+  expect(listed[2]?.mainCheckout).toBeUndefined();
   expect(codeDirectories([], projects)[0]).toMatchObject({
     path: '/code/site',
     name: 'Site',
   });
+  expect(
+    codeDirectories([{ key: 'PROJ-2', workspace: '/code/site', repository: '/code/site' }], [])[0]
+      ?.mainCheckout,
+  ).toBeUndefined();
+  expect(
+    codeDirectories([{ key: 'PROJ-3', workspace: '/worktrees/PROJ-3' }], [])[0]?.mainCheckout,
+  ).toBeUndefined();
 });
 
 const openCheck = () => {

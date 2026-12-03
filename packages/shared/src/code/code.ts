@@ -12,6 +12,7 @@ export const CodeDirectorySchema = z.object({
   name: z.string(),
   detail: z.string(),
   terminal: z.string(),
+  mainCheckout: z.optional(z.string()),
 });
 
 export type CodeDirectory = z.infer<typeof CodeDirectorySchema>;

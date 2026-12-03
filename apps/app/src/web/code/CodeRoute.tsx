@@ -17,7 +17,12 @@ export const CodeRoute = () => {
   return (
     <CodeBrowser
       search={search}
-      navigate={(change) => void navigate({ search: (previous) => ({ ...previous, ...change }) })}
+      navigate={(change, options) =>
+        void navigate({
+          search: (previous) => ({ ...previous, ...change }),
+          replace: options?.replace,
+        })
+      }
       directory={directory}
       directories={directories}
       close={close}

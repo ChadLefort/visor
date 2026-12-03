@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { cssVars } from '@visor/shared/appearance/css-vars';
 import type { CodeDirectory, CodeTree } from '@visor/shared/code/code';
-import { errorText } from '@visor/ui/api';
+import { ApiError, errorText } from '@visor/ui/api';
 import { runCommand, useCommands } from '@visor/ui/commands/registry';
 import { Button, IconButton } from '@visor/ui/controls/controls';
 import { slidePanel } from '@visor/ui/controls/disclosure-motion';
@@ -13,6 +13,7 @@ import { KeyHint } from '@visor/ui/keys/KeyHint';
 import { matchesAction } from '@visor/ui/keys/keymap';
 import { useNavigationSheet } from '@visor/ui/responsive/navigation-sheet';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
+import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
 import { focusPane } from '@visor/ui/vim/regions';
@@ -25,11 +26,12 @@ import {
   PanelLeftOpen,
   TextSearch,
 } from 'lucide-react';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FC, KeyboardEvent, ReactNode, RefObject } from 'react';
 import { useStore } from 'zustand';
 
 import { TreeResize } from '../code-view/TreeResize';
+import { draftKey, useDirtyDrafts } from '../file-editor/drafts';
 import { EditorDialogs } from '../file-editor/EditorDialogs';
 import { setViewPreference, useViewPreference } from '../file-editor/view-preferences';
 import { gitJumpCommands } from '../git-jump';
@@ -57,6 +59,7 @@ import { CodeContentSkeleton, DirectoryPickerBone } from './CodeDirectorySkeleto
 import { CodePanes } from './CodePanes';
 import { CodeNavigationState, CodeNavigationToolbar, CodeSidebar } from './CodeSidebar';
 import { codeGrid, setFileTreeOpen, toggleFileTree, useFileTreeOpen } from './file-tree';
+import { rememberCodeView } from './memory';
 import type { CodeViewSearch } from './search';
 import { useCodePanes } from './useCodePanes';
 import type { CodePanesState } from './useCodePanes';
@@ -351,9 +354,11 @@ const useSymbolMapToggle = (isMobile: boolean) => {
   return { symbolsOpen: open && !isMobile, symbolPanel };
 };
 
+type CodeNavigate = (change: CodeViewSearch, options?: { replace?: boolean }) => void;
+
 type CodeBrowserProps = {
   search: CodeViewSearch;
-  navigate: (change: CodeViewSearch) => void;
+  navigate: CodeNavigate;
   directory: string | undefined;
   directories: UseQueryResult<CodeDirectory[]>;
   close: () => void;
@@ -361,8 +366,53 @@ type CodeBrowserProps = {
   closeDocked: () => void;
 };
 
-const useCodeFiles = ({ directory, search, navigate }: CodeBrowserProps) => {
+const useMissingWorktreeRedirect = (
+  directory: string | undefined,
+  directories: readonly CodeDirectory[] | undefined,
+  tree: Pick<UseQueryResult<CodeTree>, 'error' | 'errorUpdatedAt' | 'isFetching'>,
+  navigate: CodeNavigate,
+) => {
+  const dirty = useDirtyDrafts();
+  const mainCheckout = directories?.find((item) => item.path === directory)?.mainCheckout;
+
+  const target =
+    mainCheckout && mainCheckout !== directory
+      ? directories?.find((item) => item.path === mainCheckout)
+      : undefined;
+
+  const isNotFound = tree.error instanceof ApiError && tree.error.code === 'not-found';
+
+  const hasDirtyDraft = Boolean(
+    directory && [...dirty].some((key) => key.startsWith(draftKey(directory, ''))),
+  );
+
+  const canRedirect = Boolean(directory && target && isNotFound && !hasDirtyDraft);
+  const handledAt = useRef(new Map<string, number>());
+
+  const redirect = useEffectEvent(() => {
+    if (!directory || !target || !canRedirect || tree.isFetching) return;
+
+    if (handledAt.current.get(directory) === tree.errorUpdatedAt) return;
+
+    handledAt.current.set(directory, tree.errorUpdatedAt);
+    rememberCodeView({ folder: target.path });
+    toast.info('Worktree removed', {
+      detail: `Showing the main checkout of ${target.name} instead.`,
+      id: `code:missing-worktree:${directory}`,
+    });
+    navigate({ folder: target.path, file: undefined, line: undefined }, { replace: true });
+  });
+
+  useEffect(() => {
+    if (canRedirect && !tree.isFetching) redirect();
+  }, [canRedirect, directory, mainCheckout, tree.errorUpdatedAt, tree.isFetching]);
+
+  return canRedirect;
+};
+
+const useCodeFiles = ({ directory, directories, search, navigate }: CodeBrowserProps) => {
   const tree = useQuery({ ...codeTreeOptions(directory ?? ''), enabled: Boolean(directory) });
+  const redirecting = useMissingWorktreeRedirect(directory, directories.data, tree, navigate);
   const isMobile = useIsMobile();
   const { showTree, toggleTree } = useTreeToggle(isMobile, search.file);
   const reveals = useRevealInTree(toggleTree);
@@ -381,6 +431,7 @@ const useCodeFiles = ({ directory, search, navigate }: CodeBrowserProps) => {
 
   return {
     tree,
+    redirecting,
     isMobile,
     showTree,
     toggleTree,
@@ -544,7 +595,7 @@ const CodeDirectoryContent: FC<CodeBrowserBodyProps & { folder: string }> = ({
 }) => {
   const { tree } = code;
 
-  if (tree.isPending) {
+  if (tree.isPending || code.redirecting) {
     return <CodeContentSkeleton label="Indexing the directory" tree={code.showTree} />;
   }
 
