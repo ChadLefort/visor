@@ -6,6 +6,8 @@ The PR's head SHA, `headRefOid`, names one iteration. Every conclusion belongs t
 
 ## Take a snapshot
 
+Take the four reads below in one code mode script.
+
 Read the PR's state and mergeability:
 
 ```bash
@@ -81,7 +83,7 @@ Wait until every check and workflow run on the current head has finished. Either
   gh run watch <run-id> --exit-status
   ```
 
-- A bounded poll in code mode. Take the snapshot, `sleep` at least 15 seconds in the shell, and take it again until nothing is pending, the head SHA changes or a deadline you set passes. Then return only what changed.
+- A bounded poll in code mode. Take the snapshot, `sleep` at least 15 seconds in the shell, and take it again until nothing is pending, the head SHA changes or a deadline you set passes. Return the final snapshot. A deadline that passes with checks still pending isn't a failure, so start another bounded wait.
 
 Watch or poll independent runs in parallel when you can.
 
