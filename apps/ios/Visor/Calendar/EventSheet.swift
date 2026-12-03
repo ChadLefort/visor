@@ -57,6 +57,10 @@ struct EventSheet: View {
         if case .visor = event.source {
           Section {
             Button("Delete event", role: .destructive) { deleting = true }
+              .eventDeletion(event, isPresented: $deleting) {
+                changed()
+                dismiss()
+              }
           }
           .listRowBackground(Palette.panel)
         }
@@ -80,23 +84,40 @@ struct EventSheet: View {
           .failureAlert()
         }
       }
-      .confirmationDialog("Delete this event?", isPresented: $deleting, titleVisibility: .visible) {
-        Button("Delete", role: .destructive) {
-          if case .visor(let visor) = event.source {
-            app.perform("Couldn't delete the event") {
-              try await $0.delete(visor)
-              changed()
-            }
-          }
-
-          dismiss()
-        }
-      }
     }
     .presentationDetents([.medium, .large])
   }
 
   private var when: String { EventWhen.text(start: event.start, end: event.end, allDay: event.allDay) }
+}
+
+extension View {
+  func eventDeletion(_ event: Occurrence, isPresented: Binding<Bool>, deleted: @escaping () -> Void) -> some View {
+    modifier(EventDeletion(event: event, isPresented: isPresented, deleted: deleted))
+  }
+}
+
+private struct EventDeletion: ViewModifier {
+  @Environment(AppModel.self) private var app
+  let event: Occurrence
+  @Binding var isPresented: Bool
+  let deleted: () -> Void
+
+  func body(content: Content) -> some View {
+    content.confirmationDialog("Delete this event?", isPresented: $isPresented, titleVisibility: .visible) {
+      Button("Delete", role: .destructive, action: delete)
+    }
+  }
+
+  private func delete() {
+    guard case .visor(let visor) = event.source else { return }
+
+    Task {
+      guard await app.attempt("Couldn't delete the event", { try await $0.delete(visor) }) != nil else { return }
+
+      deleted()
+    }
+  }
 }
 
 struct EventEditor: View {

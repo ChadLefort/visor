@@ -15,6 +15,7 @@ struct CalendarView: View {
   @State private var page: Int? = 0
   @State private var selected = Calendar.current.startOfDay(for: .now)
   @State private var showing: Occurrence?
+  @State private var deleting: Occurrence?
   @State private var creating = false
   @GestureState(resetTransaction: Transaction(animation: Self.zooming)) private var pinch: CGFloat = 1
   @State private var anchor = UnitPoint.center
@@ -128,6 +129,12 @@ struct CalendarView: View {
             } label: {
               EventRow(event: event)
             }
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+              if case .visor = event.source {
+                Button("Delete", systemImage: "trash", role: .destructive) { deleting = event }
+              }
+            }
+            .eventDeletion(event, isPresented: $deleting.presents(event)) { Task { await load() } }
           }
         }
       } header: {

@@ -96,21 +96,6 @@ struct ArtifactViewer: View {
           ToolbarItem(placement: .topBarTrailing) { menu(artifact) }
         }
       }
-      .confirmationDialog(
-        "Delete “\(artifact?.title ?? "the artifact")”?", isPresented: $deleting, titleVisibility: .visible
-      ) {
-        Button("Delete", role: .destructive) {
-          model.perform("Couldn't delete the artifact") { [key = model.key, id] in try await $0.deleteArtifact(key, id)
-          }
-          dismiss()
-        }
-      } message: {
-        if let artifact {
-          Text(
-            "\(artifact.versions.count > 1 ? "All \(artifact.versions.count) versions are deleted." : "The artifact is deleted.") Its card stays in the conversation but no longer opens."
-          )
-        }
-      }
     }
     .tint(Palette.accent)
     .environment(\.mediaClient, .resolved(model.client))
@@ -132,6 +117,16 @@ struct ArtifactViewer: View {
       }
 
       Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }
+    }
+    .confirmationDialog("Delete “\(artifact.title)”?", isPresented: $deleting, titleVisibility: .visible) {
+      Button("Delete", role: .destructive) {
+        model.perform("Couldn't delete the artifact") { [key = model.key, id] in try await $0.deleteArtifact(key, id) }
+        dismiss()
+      }
+    } message: {
+      Text(
+        "\(artifact.versions.count > 1 ? "All \(artifact.versions.count) versions are deleted." : "The artifact is deleted.") Its card stays in the conversation but no longer opens."
+      )
     }
   }
 }

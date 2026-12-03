@@ -75,6 +75,11 @@ struct SplitSheet: View {
                 line: line, home: model.ticket?.repository, workflows: workflows, stop: stop(line),
                 change: { next in change(lines.map { $0.id == next.id ? next : $0 }) })
             }
+            .confirmationDialog("Remove this part?", isPresented: $removing.presents(line), titleVisibility: .visible) {
+              Button("Remove", role: .destructive) { change(lines.filter { $0.id != line.id }) }
+            } message: {
+              Text("\(line.title) won't start. You can add it back as a new part.")
+            }
           }
         }
       }
@@ -101,14 +106,6 @@ struct SplitSheet: View {
     .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
     .onChange(of: proposed.isEmpty) { _, empty in if empty { dismiss() } }
     .sheet(item: $editing) { PartEditor(edit: $0, save: save) }
-    .confirmationDialog(
-      "Remove this part?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-      titleVisibility: .visible, presenting: removing
-    ) { line in
-      Button("Remove", role: .destructive) { change(lines.filter { $0.id != line.id }) }
-    } message: { line in
-      Text("\(line.title) won't start. You can add it back as a new part.")
-    }
   }
 
   private var footer: some View {
