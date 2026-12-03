@@ -5,6 +5,8 @@ import type {
   TerminalChatQuestionOption,
 } from '@visor/shared/terminal/terminal-chat';
 
+import type { ScreenPart } from './types';
+
 // Claude Code's AskUserQuestion menu as Rex draws it; only one at the very bottom counts, not the scrollback.
 const SCREEN_LINES = 120;
 const OPTION = /^\s*(?:[❯›>]\s*)?(\d+)\.\s+(?:\[([ ✔✓xX])\]\s+)?(.+?)\s*$/;
@@ -93,11 +95,10 @@ const tabs = (lines: readonly string[], above: number) => {
 const screenLines = (screen: string) =>
   Bun.stripANSI(screen.replace(CURSOR_FORWARD, (_move, count) => ' '.repeat(Number(count || 1))))
     .split('\n')
-    .slice(-SCREEN_LINES)
     .map((line) => line.trimEnd());
 
 export const claudeScreenQuestion = (screen: string): TerminalChatQuestion | undefined => {
-  const lines = screenLines(screen);
+  const lines = screenLines(screen).slice(-SCREEN_LINES);
 
   const typed = lines.findLastIndex((line) => TYPE_SOMETHING.test(OPTION.exec(line)?.[3] ?? ''));
   const typedLine = lines[typed];
@@ -146,19 +147,22 @@ export const claudeScreenQuestion = (screen: string): TerminalChatQuestion | und
 };
 
 // oxlint-disable-next-line visor/comments
-// Claude Code draws a turn's thinking as `⏺ … · summary` as it comes, but writes it to the transcript only once the tool call after it ends.
+// Claude Code draws a turn's thinking as `⏺ … · summary` and its replies as `⏺ …` as they come, but writes both to the transcript only once the tool call after them ends.
+const BLOCK_START = /^[⏺●]\s+/;
 const THOUGHT_START = /^\s*[⏺●]\s+/;
 const THOUGHT_END = /\s*·\s*summary$/;
 const THOUGHT_LINES = 40;
+const TOOL_CALL = /^[⏺●]\s+[\w.:-]+(?: - [^(]+)?\(.*(?:\)|…)$/;
+const BLOCK_STOP = /^(?:[⏺●❯>─]|[·✢✳✶✻✽*]\s+\S.*…)/;
+const TOOL_OUTPUT = /^\s*⎿/;
 
-export const claudeScreenThought = (screen: string) => {
-  const lines = screenLines(screen);
+const screenThought = (lines: readonly string[]) => {
   const end = lines.findLastIndex((line) => THOUGHT_END.test(line));
   const start = lines.slice(0, end + 1).findLastIndex((line) => THOUGHT_START.test(line));
 
   if (end < 0 || start < 0 || end - start > THOUGHT_LINES) return undefined;
 
-  const thought = lines
+  const thinking = lines
     .slice(start, end + 1)
     .join(' ')
     .replace(THOUGHT_START, '')
@@ -166,5 +170,46 @@ export const claudeScreenThought = (screen: string) => {
     .replaceAll(/\s+/g, ' ')
     .trim();
 
-  return thought || undefined;
+  return thinking ? { at: start, part: { thinking } } : undefined;
+};
+
+const blockEnd = (lines: readonly string[], start: number) => {
+  let end = start + 1;
+
+  while (end < lines.length && !BLOCK_STOP.test(lines[end] ?? '')) end += 1;
+
+  return end;
+};
+
+const screenReply = (lines: readonly string[]) => {
+  for (let start = lines.length - 1; start >= 0; start -= 1) {
+    const first = lines[start] ?? '';
+
+    if (!BLOCK_START.test(first) || TOOL_CALL.test(first)) continue;
+
+    const end = blockEnd(lines, start);
+    const block = lines.slice(start, end);
+
+    if (block.some((line) => TOOL_OUTPUT.test(line) || THOUGHT_END.test(line))) continue;
+
+    const text = [
+      first.replace(BLOCK_START, ''),
+      ...block.slice(1).map((line) => line.replace(/^ {2}/, '')),
+    ]
+      .join('\n')
+      .trim();
+
+    return text ? { at: start, part: { text } } : undefined;
+  }
+
+  return undefined;
+};
+
+export const claudeScreenParts = (screen: string): ScreenPart[] => {
+  const lines = screenLines(screen);
+
+  return [screenThought(lines), screenReply(lines)]
+    .filter((found) => found !== undefined)
+    .toSorted((a, b) => a.at - b.at)
+    .map(({ part }) => part);
 };
