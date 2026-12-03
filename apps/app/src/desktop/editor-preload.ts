@@ -14,7 +14,7 @@ const editorApi = (origins: readonly string[]) => `{
           (selection.path !== undefined && typeof selection.path !== 'string') ||
           (selection.line !== undefined && (!Number.isSafeInteger(selection.line) || selection.line < 1)))
         throw new Error('Choose a project and a file to open.');
-      const query = new URLSearchParams({folder: selection.folder});
+      const query = new URLSearchParams({directory: selection.folder});
       if (selection.path !== undefined) query.set('path', selection.path);
       if (selection.line !== undefined) query.set('line', String(selection.line));
       const response = await read(origin + ${JSON.stringify(editorApiPath('editorTarget') + '?')} + query, {

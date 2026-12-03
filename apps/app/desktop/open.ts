@@ -1,6 +1,6 @@
 import { DEFAULT_APPLICATIONS } from '@visor/shared/build/desktop-runtime';
 
-import { applicationsFolder, defaultDesktopApp, SYSTEM_PATH } from './identity';
+import { applicationsDirectory, defaultDesktopApp, SYSTEM_PATH } from './identity';
 import { verifyDesktopBundle } from './staged-bundle';
 
 const systemOpen = async (app: string) => {
@@ -25,7 +25,7 @@ export const openDesktop = async ({
   applications = DEFAULT_APPLICATIONS,
   opener = systemOpen,
 }: OpenOptions = {}) => {
-  const app = defaultDesktopApp(await applicationsFolder(applications));
+  const app = defaultDesktopApp(await applicationsDirectory(applications));
 
   await verifyDesktopBundle(app);
   await opener(app);

@@ -15,12 +15,12 @@ const startChat = async (
   request: APIRequestContext,
   origin: string,
   content: string,
-  folder: string,
+  directory: string,
 ) => {
   const response = await request.post('/api/chats', {
     // Writes need the app's own origin.
     headers: { origin },
-    data: { content, mode: 'folder', folder },
+    data: { content, mode: 'folder', folder: directory },
   });
 
   expect(response.status(), 'POST /api/chats').toBe(201);

@@ -61,7 +61,7 @@ const mac = platform === 'macos-arm64';
 const into = process.argv[2];
 
 if (into !== undefined && (!isAbsolute(into) || (await readdir(into)).length)) {
-  throw new Error('The stage takes an empty folder, by absolute path.');
+  throw new Error('The stage takes an empty directory, by absolute path.');
 }
 
 const source = await realpath(resolve(import.meta.dir, '..'));

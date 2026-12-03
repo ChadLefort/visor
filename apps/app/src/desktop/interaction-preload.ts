@@ -56,8 +56,8 @@ export const desktopInteractionPreload = (
     let finishStatus;
     let nextMacAction = 0;
     const macActions = new Map();
-    let nextFolder = 0;
-    const folders = new Map();
+    let nextDirectory = 0;
+    const directories = new Map();
     let nextPaneHost = 0;
     const paneHosts = new Map();
     const send = (kind, payload) => {
@@ -143,7 +143,7 @@ export const desktopInteractionPreload = (
         setLaunchColors: colors => { send('launch-colors', colors); },
         stopBackend: () => { send('stop'); },
         chooseFolder: () => new Promise(resolve => {
-          const id = ++nextFolder;
+          const id = ++nextDirectory;
           folders.set(id, path => { folders.delete(id); resolve(path || undefined); });
           if (!send('choose-folder', {id})) folders.get(id)(undefined);
         }),

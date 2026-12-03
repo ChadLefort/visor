@@ -891,7 +891,7 @@ test('the host opens only http(s) links to other sites, for any listed instance 
   expect(opened).toEqual(['https://paperless.test/documents/21', 'https://github.com/x']);
 });
 
-test("the system's folder dialog answers only this Mac's page, each request with its own folder", async () => {
+test("the system's directory dialog answers only this Mac's page, each request with its own directory", async () => {
   const scripts: string[] = [];
   const picks = ['/Users/owner/homelab', undefined];
   let opened = 0;

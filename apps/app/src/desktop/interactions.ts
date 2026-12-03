@@ -74,7 +74,7 @@ export type DesktopBrowserBridge = {
   paneHost?: () => Promise<string | undefined>;
 };
 
-export const FolderRequestSchema = z.object({ id: z.int().check(z.positive()) });
+export const DirectoryRequestSchema = z.object({ id: z.int().check(z.positive()) });
 
 export const PaneHostRequestSchema = z.object({
   id: z.int().check(z.positive()),

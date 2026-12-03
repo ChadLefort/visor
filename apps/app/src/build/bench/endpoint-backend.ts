@@ -220,7 +220,7 @@ const time = async (all: Endpoint[]) => {
   return all.map(({ name }) => ({ name, ms: percentile(samples.get(name) ?? [], 0.5) }));
 };
 
-const folder = await mkdtemp(join(tmpdir(), 'visor-bench-endpoints-profile-'));
+const directory = await mkdtemp(join(tmpdir(), 'visor-bench-endpoints-profile-'));
 
 // Another instance that's away: it takes the connection and never answers, as one past a dropped
 // network does until the check gives up on it.
@@ -229,15 +229,15 @@ const away = Bun.listen({ hostname: '127.0.0.1', port: 0, socket: { data: () => 
 const config: Config = {
   ...defaultSettings(),
   instances: [{ name: 'Away', url: `http://127.0.0.1:${away.port}` }],
-  skillsRoot: join(folder, 'skills'),
-  agentsRoot: join(folder, 'agents'),
-  database: resolveDatabase(join(folder, 'profile', PROFILE_DATABASE)),
+  skillsRoot: join(directory, 'skills'),
+  agentsRoot: join(directory, 'agents'),
+  database: resolveDatabase(join(directory, 'profile', PROFILE_DATABASE)),
 };
 
 // The profile's own kind of storage, so a read costs what it does in the app.
 const counted = await openCountedApplication({
   config,
-  storage: await openNodeSqliteStorage(join(folder, 'durable.sqlite')),
+  storage: await openNodeSqliteStorage(join(directory, 'durable.sqlite')),
 });
 
 try {
@@ -248,7 +248,7 @@ try {
 } finally {
   await counted.close();
   away.stop(true);
-  await rm(folder, { recursive: true, force: true });
+  await rm(directory, { recursive: true, force: true });
 }
 
 // Timers the application left behind don't hold the bench.

@@ -120,7 +120,7 @@ export const sealedOverrides = ({
   chatShell: (cwd) => new SealedShell({ cwd }),
   confineTo: home,
   codeFinders: {
-    tools: { lint: async () => [], format: async (_folder, _path, text) => text },
+    tools: { lint: async () => [], format: async (_directory, _path, text) => text },
     trashHome: root,
   },
   languageServer: async () => undefined,
@@ -153,7 +153,7 @@ export const sealedSettings = (settings: SettingsRepository): SettingsRepository
     if (HELD.some((key) => JSON.stringify(next[key]) !== JSON.stringify(current[key]))) {
       throw new WorkflowControlError(
         'invalid-request',
-        "This demo keeps its own folders, browser and instances, so those settings don't change.",
+        "This demo keeps its own directories, browser and instances, so those settings don't change.",
       );
     }
 

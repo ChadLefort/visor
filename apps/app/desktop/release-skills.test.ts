@@ -12,7 +12,7 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
-const folder = async (skills: [string, string][]) => {
+const directory = async (skills: [string, string][]) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-release-skills-'));
 
   roots.push(root);
@@ -27,7 +27,7 @@ const folder = async (skills: [string, string][]) => {
 };
 
 test('the release takes each skill whole from the repository', async () => {
-  const repository = await folder([
+  const repository = await directory([
     ['gh-stack', 'Stacks.'],
     ['pr-description', 'Descriptions.'],
   ]);
@@ -39,7 +39,7 @@ test('the release takes each skill whole from the repository', async () => {
     { name: 'pr-description', source: join(repository, 'pr-description') },
   ]);
 
-  const app = join(await folder([]), 'skills');
+  const app = join(await directory([]), 'skills');
 
   await bundleSkills(sources, app);
 
@@ -50,7 +50,7 @@ test('the release takes each skill whole from the repository', async () => {
 });
 
 test('a listed skill the repository lacks fails the release before it builds', async () => {
-  const repository = await folder([['gh-stack', 'Stacks.']]);
+  const repository = await directory([['gh-stack', 'Stacks.']]);
 
   await mkdir(join(repository, 'pr-babysit'));
 

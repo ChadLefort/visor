@@ -16,7 +16,7 @@ import {
 import type { DesktopBridgeTokens } from './interaction-preload';
 import {
   DesktopNotificationSchema,
-  FolderRequestSchema,
+  DirectoryRequestSchema,
   FrameButtonsSchema,
   PaneHostRequestSchema,
 } from './interactions';
@@ -187,12 +187,12 @@ const openMacPermission = (
   );
 };
 
-const chooseFolder = (
+const chooseDirectory = (
   adapter: InteractionContext['adapter'],
   deliver: InteractionContext['deliver'],
   payload: unknown,
 ) => {
-  if (!z.validate(FolderRequestSchema, payload)) return;
+  if (!z.validate(DirectoryRequestSchema, payload)) return;
 
   void (adapter.chooseFolder?.() ?? Promise.resolve(undefined))
     .catch(() => undefined)
@@ -279,7 +279,7 @@ const handleInteraction = (context: InteractionContext, kind: unknown, payload: 
 
       return;
     case 'choose-folder':
-      chooseFolder(adapter, deliver, payload);
+      chooseDirectory(adapter, deliver, payload);
 
       return;
     case 'pane-host':

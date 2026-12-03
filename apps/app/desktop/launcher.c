@@ -35,7 +35,7 @@ static char *environment(const char *name, const char *value) {
     return entry;
 }
 
-// The launcher's own path with links resolved, so the app's folder is found wherever it lives.
+// The launcher's own path with links resolved, so the app's directory is found wherever it lives.
 static char *executable_path(void) {
 #ifdef __APPLE__
     uint32_t executable_size = 0;

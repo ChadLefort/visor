@@ -104,7 +104,7 @@ const isRuntimeModule = (name: string) =>
 // The Code view's language server: tsc loads the lib declarations beside its binary.
 const readsOwnFiles = (name: string) => name.startsWith('@typescript/typescript-');
 
-const TEST_FOLDERS = new Set(['test', 'tests', '__tests__']);
+const TEST_DIRECTORIES = new Set(['test', 'tests', '__tests__']);
 const DECLARATION = /\.d\.[cm]?ts$/;
 const PACKAGE_DOC = /^(?:readme|changelog|history)(?:[.-].*)?\.(?:md|markdown)$/i;
 
@@ -112,7 +112,7 @@ const unused = (local: string) => {
   const parts = local.split(sep);
   const name = parts.at(-1) ?? '';
 
-  return TEST_FOLDERS.has(parts[0] ?? '') || DECLARATION.test(name) || PACKAGE_DOC.test(name);
+  return TEST_DIRECTORIES.has(parts[0] ?? '') || DECLARATION.test(name) || PACKAGE_DOC.test(name);
 };
 
 const productionFilter = (dependency: string, trim: boolean) => async (path: string) => {
@@ -663,11 +663,11 @@ const readSource = async (path: string) => {
 const closureOf = async (
   context: BundleContext,
   directory: string,
-  folders = new Set<string>(),
+  directories = new Set<string>(),
 ): Promise<Set<string>> => {
-  if (folders.has(directory)) return folders;
+  if (directories.has(directory)) return directories;
 
-  folders.add(directory);
+  directories.add(directory);
 
   const external = externalsOf(context);
   const data = await packageData(directory);
@@ -679,19 +679,19 @@ const closureOf = async (
 
     // Seen, so a module that loads it by name says it ships, but not followed, since it ships on
     // its own.
-    if (dependency && external.includes(name)) folders.add(dependency);
-    else if (dependency) await closureOf(context, dependency, folders);
+    if (dependency && external.includes(name)) directories.add(dependency);
+    else if (dependency) await closureOf(context, dependency, directories);
   }
 
-  return folders;
+  return directories;
 };
 
 const trace = async (context: BundleContext, entries: string[]) => {
   const { modules, name } = context;
-  const folders = [...(await closureOf(context, join(modules, name)))];
+  const directories = [...(await closureOf(context, join(modules, name)))];
 
   const inside = (path: string) =>
-    folders.some((folder) => path === folder || path.startsWith(`${folder}/`));
+    directories.some((directory) => path === directory || path.startsWith(`${directory}/`));
 
   const { fileList, reasons } = await nodeFileTrace(entries, {
     base: modules,

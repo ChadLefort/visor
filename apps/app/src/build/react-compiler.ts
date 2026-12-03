@@ -11,7 +11,7 @@ export const reactCompilerOptions = {
 
 const root = resolve(import.meta.dir, '../../../..');
 
-export const COMPILED_FOLDERS = [
+export const COMPILED_DIRECTORIES = [
   'apps/app/src',
   'packages/brand/src',
   'packages/editor/src',
@@ -26,10 +26,10 @@ const NOT_BUILT = /\.(?:test|fixture|stories|bench|browser|e2e|visual)\.[tj]sx?$
 // The plugin's own filter: only modules that might hold a component or hook go to the compiler.
 const MIGHT_COMPILE = /forwardRef|memo|\b(?:[A-Z]|use[A-Z0-9])/;
 
-const sourceFiles = (folder: string) =>
-  [...SOURCES.scanSync({ cwd: folder })]
+const sourceFiles = (directory: string) =>
+  [...SOURCES.scanSync({ cwd: directory })]
     .filter((path) => !NOT_BUILT.test(path) && !path.split('/').includes('node_modules'))
-    .map((path) => join(folder, path));
+    .map((path) => join(directory, path));
 
 export const compileDiagnostics = async (path: string, code: string) => {
   if (!MIGHT_COMPILE.test(code)) return [];
@@ -46,8 +46,10 @@ export const compileDiagnostics = async (path: string, code: string) => {
   );
 };
 
-export const checkReactCompiler = async (folders = COMPILED_FOLDERS.map((f) => join(root, f))) => {
-  const files = folders.flatMap(sourceFiles);
+export const checkReactCompiler = async (
+  directories = COMPILED_DIRECTORIES.map((f) => join(root, f)),
+) => {
+  const files = directories.flatMap(sourceFiles);
 
   const found = await Promise.all(
     files.map(async (path) => compileDiagnostics(path, await readFile(path, 'utf8'))),

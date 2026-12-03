@@ -99,7 +99,7 @@ test("a chat's commands never start", async () => {
   expect(existsSync(join(repository, 'ran'))).toBe(false);
 });
 
-test("folders outside the demo's home are refused, saying nothing of what's there", async () => {
+test("directories outside the demo's home are refused, saying nothing of what's there", async () => {
   const { root, home, repository, outside, request } = await sealedDemo();
 
   await symlink(outside, join(home, 'way-out'));
@@ -113,14 +113,14 @@ test("folders outside the demo's home are refused, saying nothing of what's ther
   const [status, refusal] = await check(outside);
 
   expect(status).toBe(400);
-  expect(refusal).toContain('works only in folders inside');
+  expect(refusal).toContain('works only in directories inside');
   expect(await check(join(root, 'missing'))).toEqual([status, refusal]);
-  expect((await check(join(home, 'way-out')))[1]).toContain('works only in folders inside');
+  expect((await check(join(home, 'way-out')))[1]).toContain('works only in directories inside');
   expect((await check(repository))[0]).toBe(200);
 
   const chat = await request('/api/chats', { content: 'Hi', mode: 'folder', folder: outside });
 
-  expect(await chat.text()).toContain('works only in folders inside');
+  expect(await chat.text()).toContain('works only in directories inside');
 
   const project = await request('/api/projects', { paths: [outside] });
 
@@ -168,7 +168,7 @@ test("the editor runs none of a project's own tools", async () => {
   expect(asked).toEqual([]);
 });
 
-test('settings keep the folders, browser and instances the demo set up', async () => {
+test('settings keep the directories, browser and instances the demo set up', async () => {
   const { app, outside, request } = await sealedDemo();
   const { revision, settings } = await app.settings.snapshot();
 

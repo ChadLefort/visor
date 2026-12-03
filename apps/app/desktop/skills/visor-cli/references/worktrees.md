@@ -12,7 +12,7 @@ visor wt create origin fix-login         # from origin/fix-login
 visor wt create origin main fix-login    # a new branch fix-login from origin/main
 ```
 
-The arguments are `[local|origin] <ref> [name]`. The worktree goes in `<worktree.root>/<name>` when the config sets a root, and otherwise in a `<repo>.worktrees` folder beside the repository.
+The arguments are `[local|origin] <ref> [name]`. The worktree goes in `<worktree.root>/<name>` when the config sets a root, and otherwise in a `<repo>.worktrees` directory beside the repository.
 
 Creation runs these steps:
 
