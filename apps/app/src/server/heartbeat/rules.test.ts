@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import type { GithubPull } from '@visor/shared/github/github';
+import { withStanding } from '@visor/shared/github/github-stage';
 import type { Ticket } from '@visor/shared/types';
 
 import { createCollector } from './collect';
@@ -87,27 +88,28 @@ test('the model says quiet in so many words', () => {
   expect(isQuiet('Quiet day, but your standup is soon.')).toBe(false);
 });
 
-const pull = (overrides: Partial<GithubPull>): GithubPull => ({
-  repository: 'acme/site',
-  number: 7,
-  title: 'Fix login',
-  url: 'https://github.com/acme/site/pull/7',
-  author: 'chell',
-  draft: false,
-  state: 'open',
-  branch: 'fix-login',
-  base: 'main',
-  additions: 1,
-  deletions: 1,
-  review: 'required',
-  mergeable: 'mergeable',
-  checks: 'passed',
-  labels: [],
-  updatedAt: '2026-10-20T12:00:00Z',
-  stage: 'review',
-  statusLabel: 'Review required',
-  ...overrides,
-});
+const pull = (overrides: Partial<GithubPull>): GithubPull =>
+  withStanding({
+    repository: 'acme/site',
+    number: 7,
+    title: 'Fix login',
+    url: 'https://github.com/acme/site/pull/7',
+    author: 'chell',
+    draft: false,
+    state: 'open',
+    branch: 'fix-login',
+    base: 'main',
+    additions: 1,
+    deletions: 1,
+    review: 'required',
+    mergeable: 'mergeable',
+    checks: 'passed',
+    labels: [],
+    updatedAt: '2026-10-20T12:00:00Z',
+    stage: 'review',
+    statusLabel: 'Review required',
+    ...overrides,
+  });
 
 test('pull requests name their state, and drafts and closed ones are left out', () => {
   const signals = pullSignals({

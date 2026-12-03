@@ -2,6 +2,7 @@ import type { PermissionRequest } from '@visor/shared/agents/agent-access';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { conversationFolder } from '@visor/shared/code/file-mentions';
+import { voiceRoles } from '@visor/shared/speech/voice-roles';
 import { supportsRepository } from '@visor/shared/types';
 import type { PendingMessage } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
@@ -39,7 +40,6 @@ import { useTicketAction, useWithdrawMessage } from '~/web/runs/ticket-actions';
 import { MarkdownMore } from '~/web/shared/markdown/markdown-more';
 import { ToolFolder } from '~/web/shared/markdown/tool-folder';
 import { useConversationVoice } from '~/web/speech/voice-preference';
-import { voiceRoles } from '~/web/speech/voice-roles';
 import { usePaneJump } from '~/web/vim/usePaneJump';
 
 import { Composer } from './composer/Composer';
@@ -655,7 +655,7 @@ const ConversationBottom = ({
         todos={snapshot.todos ?? []}
         agents={snapshot.agents ?? []}
         review={folder ? { folder, files: review } : undefined}
-        runs={split && { orchestrator: ticket, runs: split.runs, onAddRun: addRun }}
+        runs={split && { orchestrator: ticket, ...split, onAddRun: addRun }}
         council={council?.runs.at(-1)}
       />
       {split && <SplitCard orchestrator={ticket} split={split} />}

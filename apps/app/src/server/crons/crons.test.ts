@@ -120,6 +120,25 @@ const cronIn = (dashboard: Dashboard, id: string) =>
   dashboard.crons?.find((cron) => cron.id === id) as Cron;
 
 describe('cron schedule', () => {
+  test('a schedule previews its next three runs from the app clock, and none once a one-off has passed', async () => {
+    const { app, clock } = await openCronApp();
+
+    clock.offset = Date.parse('2030-04-15T08:30:00.000Z') - Date.now();
+
+    expect(
+      app.crons.previewCron({
+        schedule: { kind: 'weekly', days: [1], times: ['09:00'] },
+        timeZone: 'America/New_York',
+      }),
+    ).toEqual(['2030-04-15T13:00:00.000Z', '2030-04-22T13:00:00.000Z', '2030-04-29T13:00:00.000Z']);
+    expect(
+      app.crons.previewCron({
+        schedule: { kind: 'once', at: '2030-04-15T08:00' },
+        timeZone: 'UTC',
+      }),
+    ).toEqual([]);
+  });
+
   test('a cron starts a chat when it comes due and waits for the next run', async () => {
     const { app, clock } = await openCronApp();
     const cron = await app.crons.createCron(dueSoon(clock));

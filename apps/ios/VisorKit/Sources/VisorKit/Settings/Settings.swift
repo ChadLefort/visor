@@ -17,3 +17,8 @@ extension VisorClient {
     try await put("/api/settings", settings)
   }
 }
+
+public enum PromptCache {
+  public static var choices: [ContractChoice] { Contract.shared.promptCaches.choices }
+  public static var standard: String { Contract.shared.promptCaches.default.id }
+}

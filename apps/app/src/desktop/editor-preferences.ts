@@ -1,19 +1,28 @@
 import { join } from 'node:path';
 
-import { DEFAULT_EDITOR_PREFERENCES, EditorPreferencesSchema } from '@visor/shared/code/editor';
+import {
+  DEFAULT_EDITOR_PREFERENCES,
+  EditorIdSchema,
+  EditorPreferencesSchema,
+} from '@visor/shared/code/editor';
 import type { EditorPreferences } from '@visor/shared/code/editor';
-import * as z from 'zod';
+import * as z from 'zod/mini';
 
 import { writeFileAtomic } from '~/server/files/write-atomic';
 
 // Desktop-owned, never part of linked profile settings or a remote page's browser storage.
 const FILE = 'desktop-editor.json';
 
+const SavedPreferencesSchema = z.object({
+  ...EditorPreferencesSchema.shape,
+  editor: z.catch(EditorIdSchema, DEFAULT_EDITOR_PREFERENCES.editor),
+});
+
 export const readEditorPreferences = async (root: string): Promise<EditorPreferences> => {
   try {
-    const value: unknown = await Bun.file(join(root, FILE)).json();
+    const saved = z.safeParse(SavedPreferencesSchema, await Bun.file(join(root, FILE)).json());
 
-    if (z.validate(EditorPreferencesSchema, value)) return value;
+    if (saved.success) return saved.data;
   } catch {
     // A missing or malformed preference starts with the safe local default.
   }
@@ -22,9 +31,9 @@ export const readEditorPreferences = async (root: string): Promise<EditorPrefere
 };
 
 export const writeEditorPreferences = async (root: string, preferences: EditorPreferences) => {
-  if (!z.validate(EditorPreferencesSchema, preferences)) {
-    throw new Error('Invalid editor preferences.');
-  }
+  const parsed = z.safeParse(EditorPreferencesSchema, preferences);
 
-  await writeFileAtomic(join(root, FILE), `${JSON.stringify(preferences)}\n`);
+  if (!parsed.success) throw new Error('Invalid editor preferences.');
+
+  await writeFileAtomic(join(root, FILE), `${JSON.stringify(parsed.data)}\n`);
 };

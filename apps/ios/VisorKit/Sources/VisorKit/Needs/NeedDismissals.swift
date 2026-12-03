@@ -2,28 +2,40 @@ import Foundation
 
 public struct NeedDismissal: Decodable, Sendable, Hashable, Identifiable {
   public let key: String
-  public let mode: String
   public let kind: String
-  public let label: String
   public let title: String
-  public let action: String
-  public let until: String?
+  public let lead: String
+  public let reference: String?
+  public let status: String
+  let until: String?
 
   public var id: String { key }
 
   public var need: NeedKind { NeedKind(rawValue: kind) ?? .other }
 
-  private var isTimely: Bool { need == .event || need == .todo }
+  private enum CodingKeys: String, CodingKey {
+    case key, kind, title, lead, reference, status, until
+  }
 
-  public var lead: String { isTimely ? label : action }
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
 
-  public var reference: String? { isTimely ? nil : label }
+    key = try container.decode(String.self, forKey: .key)
+    kind = try container.decode(String.self, forKey: .kind)
+    title = try container.decode(String.self, forKey: .title)
+    lead = try container.decodeIfPresent(String.self, forKey: .lead) ?? ""
+    reference = try container.decodeIfPresent(String.self, forKey: .reference)
+    status = try container.decodeIfPresent(String.self, forKey: .status) ?? "Dismissed"
+    until = try container.decodeIfPresent(String.self, forKey: .until)
+  }
 
-  public var status: String {
-    if mode == "mute" { return "Not suggesting" }
+  public func shownStatus(in timeZone: TimeZone = .current) -> String {
+    guard let until, let date = ISO8601.date(until) else { return status }
 
-    guard let until, let date = ISO8601.date(until) else { return "Dismissed until it changes" }
+    var style = Date.FormatStyle(timeZone: timeZone).month(.abbreviated).day()
 
-    return "Dismissed until \(date.formatted(.dateTime.month(.abbreviated).day()))"
+    style.locale = Locale(identifier: "en_US")
+
+    return "\(status) \(date.formatted(style))"
   }
 }

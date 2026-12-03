@@ -56,13 +56,6 @@ public struct CronRun: Decodable, Sendable, Hashable {
   }
 }
 
-public struct DiscordStatus: Decodable, Sendable, Hashable {
-  public let connected: Bool
-  public let bot: String?
-  public let home: Bool?
-  public let error: String?
-}
-
 extension VisorClient {
   private static func cronPath(_ id: String, _ action: String) -> String { "/api/crons/\(escape(id))/\(action)" }
 
@@ -77,4 +70,11 @@ extension VisorClient {
   }
 
   public func deleteCron(_ cron: Cron) async throws { try await send(Self.cronPath(cron.id, "delete")) }
+
+  public func upcomingRuns(_ schedule: CronSchedule, timeZone: String) async throws -> [Date] {
+    let runs: [String] = try await post(
+      "/api/crons/preview", ["schedule": schedule.json, "timeZone": JSONValue.string(timeZone)])
+
+    return runs.compactMap(ISO8601.date)
+  }
 }

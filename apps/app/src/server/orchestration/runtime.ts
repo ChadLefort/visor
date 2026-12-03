@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { RequestError } from '@visor/shared/responses';
 import type { RunState } from '@visor/shared/types';
+import { runWorkflows } from '@visor/shared/workflow/orchestration';
 import type { CombineRuns, EditSplit, SplitLine } from '@visor/shared/workflow/orchestration';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
@@ -233,7 +234,11 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     tasks: [runReportTask, peerRuns.cloneTask, peerRuns.execTask, execWatchTask],
     tools: [createRunTool({ runs: moving, exec })],
     peerRuns,
-    actions: { ...splitActions(dependencies, moving), runInstances: instances.answer },
+    actions: {
+      ...splitActions(dependencies, moving),
+      runInstances: instances.answer,
+      runWorkflows: async () => runWorkflows(await readSettings()),
+    },
     instancesFor: instances.forRepository,
   };
 };

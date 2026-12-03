@@ -137,6 +137,7 @@ test('tidy_up clears done checklist items and finished subagents, and keeps the 
     modelId: 'subagent',
     tokens: 42,
     cost: 0.5,
+    costLabel: '$0.50',
   });
 
   await app.conversations.addTodo(key, 'Check the header');

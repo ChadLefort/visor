@@ -1,15 +1,10 @@
-import { beforeEach, describe, expect, it, mock } from 'bun:test';
-import type { Mock } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 
 import type { GithubPullPage } from '@visor/cli-shared/features/github/api';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
 await mock.module('@visor/cli-shared/process/shell', () => ({
   runCapture: mock(),
-}));
-await mock.module('@visor/cli-shared/features/github/tmux', () => ({
-  isInsideTmux: mock(),
-  tmuxNewWindow: mock(),
 }));
 
 const { expectOkResult, mockCommandResult } =
@@ -35,8 +30,6 @@ const {
 } = await import('@visor/cli-shared/features/github/api');
 
 const REPO = 'acme/app';
-
-const { isInsideTmux, tmuxNewWindow } = await import('@visor/cli-shared/features/github/tmux');
 
 const mockRunCapture = async () => {
   const { runCapture } = await import('@visor/cli-shared/process/shell');
@@ -650,80 +643,112 @@ describe('openRunInBrowser', () => {
 });
 
 describe('openPRDiff', () => {
-  const mockedIsInsideTmux = isInsideTmux as Mock<typeof isInsideTmux>;
-  const mockedTmuxNewWindow = tmuxNewWindow as Mock<typeof tmuxNewWindow>;
+  const block = 'block:01a23886-a063-70de-8cbe-33dbf48b9c91';
+  const created = { window_id: 'window:01a23886-a091-7afc-97ea-465b0a5c0c10', block_ids: [] };
 
-  it('returns an error when not inside a multiplexer and does not spawn a window', async () => {
-    mockedIsInsideTmux.mockReturnValue(false);
+  const fakeRex = (answer: { exitCode: number; stdout: string }) => {
+    const calls: string[][] = [];
 
-    const result = await openPRDiff(583, 'main');
+    const run = async (args: string[]) => {
+      calls.push(args);
 
-    expect(result.ok).toBe(false);
+      return answer;
+    };
 
-    if (result.ok) return;
+    return { calls, run };
+  };
 
-    expect(result.error).toMatch(/not inside tmux or herdr/i);
-    expect(mockedTmuxNewWindow).not.toHaveBeenCalled();
+  const sentLayout = (calls: string[][]) => {
+    const [args] = calls;
+
+    expect(args?.slice(0, 5)).toEqual(['api', 'call', '-s', block, 'session.new_window']);
+
+    return JSON.parse(args?.[5] ?? '{}') as {
+      window_label: string;
+      focus: boolean;
+      layout: { block: { options: { cwd: string; command: string[]; exit: unknown } } };
+    };
+  };
+
+  const original = process.env.REX_BLOCK;
+
+  beforeEach(() => {
+    process.env.REX_BLOCK = block;
   });
 
-  it('opens a named multiplexer window running fetch + codediff against the PR base', async () => {
-    mockedIsInsideTmux.mockReturnValue(true);
-    mockedTmuxNewWindow.mockResolvedValue('@5');
+  afterEach(() => {
+    if (original === undefined) delete process.env.REX_BLOCK;
+    else process.env.REX_BLOCK = original;
+  });
 
-    const result = await openPRDiff(583, 'release/2026.04');
+  it('says so outside Rex and asks Rex for nothing', async () => {
+    delete process.env.REX_BLOCK;
 
-    expect(result.ok).toBe(true);
-    expect(mockedTmuxNewWindow).toHaveBeenCalledWith('sh', ['-c', expect.any(String)], {
-      windowName: 'pr-583-diff',
+    const rex = fakeRex({ exitCode: 0, stdout: JSON.stringify(created) });
+    const result = await openPRDiff(583, 'main', rex.run);
+
+    expect(result).toEqual({
+      ok: false,
+      error: 'Not inside Rex. Run visor in a Rex terminal to open the PR diff.',
+    });
+    expect(rex.calls).toEqual([]);
+  });
+
+  it('opens a focused Rex tab in this session that fetches the PR and runs CodeDiff against its base', async () => {
+    const rex = fakeRex({ exitCode: 0, stdout: JSON.stringify(created) });
+
+    expect(await openPRDiff(583, 'release/2026.04', rex.run)).toEqual({
+      ok: true,
+      data: undefined,
     });
 
-    const script = mockedTmuxNewWindow.mock.calls[0]?.[1]?.[1] ?? '';
+    const sent = sentLayout(rex.calls);
 
+    expect(sent.window_label).toBe('pr-583-diff');
+    expect(sent.focus).toBe(true);
+    expect(sent.layout.block.options.cwd).toBe(process.cwd());
+    expect(sent.layout.block.options.exit).toEqual({ on_completion: false });
+
+    const [shell, flag, script] = sent.layout.block.options.command;
+
+    expect([shell, flag]).toEqual(['sh', '-c']);
     expect(script).toContain('git fetch --no-tags origin pull/583/head');
     expect(script).toContain("git merge-base FETCH_HEAD 'origin/release/2026.04'");
     expect(script).toContain('nvim -c "CodeDiff $BASE...FETCH_HEAD"');
   });
 
   it('falls back to main when baseRefName is empty', async () => {
-    mockedIsInsideTmux.mockReturnValue(true);
-    mockedTmuxNewWindow.mockResolvedValue('@6');
+    const rex = fakeRex({ exitCode: 0, stdout: JSON.stringify(created) });
 
-    await openPRDiff(42, '');
+    await openPRDiff(42, '', rex.run);
 
-    const script = mockedTmuxNewWindow.mock.calls[0]?.[1]?.[1] ?? '';
-
-    expect(script).toContain("git merge-base FETCH_HEAD 'origin/main'");
+    expect(sentLayout(rex.calls).layout.block.options.command[2]).toContain(
+      "git merge-base FETCH_HEAD 'origin/main'",
+    );
   });
 
   it('quotes branch names before interpolating them into the shell script', async () => {
-    mockedIsInsideTmux.mockReturnValue(true);
-    mockedTmuxNewWindow.mockResolvedValue('@7');
-
+    const rex = fakeRex({ exitCode: 0, stdout: JSON.stringify(created) });
     const branchName = "team's-branch";
-    const result = await openPRDiff(584, branchName);
 
-    expect(result.ok).toBe(true);
-    expect(mockedTmuxNewWindow).toHaveBeenCalledWith('sh', ['-c', expect.any(String)], {
-      windowName: 'pr-584-diff',
-    });
+    await openPRDiff(584, branchName, rex.run);
 
-    const script = mockedTmuxNewWindow.mock.calls[0]?.[1]?.[1] ?? '';
-    const quotedOriginBase = singleQuote(`origin/${branchName}`);
+    const script = sentLayout(rex.calls).layout.block.options.command[2];
 
-    expect(script).toContain(`git merge-base FETCH_HEAD ${quotedOriginBase}`);
+    expect(script).toContain(`git merge-base FETCH_HEAD ${singleQuote(`origin/${branchName}`)}`);
     expect(script).not.toContain("git merge-base FETCH_HEAD origin/team's-branch");
   });
 
-  it('returns an error when tmux fails to create the window', async () => {
-    mockedIsInsideTmux.mockReturnValue(true);
-    mockedTmuxNewWindow.mockResolvedValue(null);
+  it.each([
+    { exitCode: 1, stdout: '' },
+    { exitCode: 0, stdout: 'not json' },
+    { exitCode: 0, stdout: JSON.stringify({ block_ids: [] }) },
+  ])('reports a failure when Rex answers %j', async (answer) => {
+    const rex = fakeRex(answer);
 
-    const result = await openPRDiff(583, 'main');
-
-    expect(result.ok).toBe(false);
-
-    if (result.ok) return;
-
-    expect(result.error).toBe('Failed to open diff in multiplexer window');
+    expect(await openPRDiff(583, 'main', rex.run)).toEqual({
+      ok: false,
+      error: 'Rex could not open the diff tab.',
+    });
   });
 });

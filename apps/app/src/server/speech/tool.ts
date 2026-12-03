@@ -1,6 +1,6 @@
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import { obj, str } from '@earendil-works/pi-schema';
-import { voiceMessage } from '@visor/shared/speech';
+import { voiceMessage } from '@visor/shared/speech/speech';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';

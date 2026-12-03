@@ -28,6 +28,14 @@ struct PullReviewersSection: View {
                 .tint(Palette.blue)
               }
             }
+            .confirmationDialog(
+              "Take back the review request for \(Self.name(reviewer))?", isPresented: $removing.presents(reviewer),
+              titleVisibility: .visible
+            ) {
+              Button("Remove reviewer", role: .destructive) {
+                Task { await change(.remove, reviewer.login, team: reviewer.team) }
+              }
+            }
         }
       } header: {
         HStack {
@@ -38,16 +46,6 @@ struct PullReviewersSection: View {
             Button("Request", systemImage: "person.badge.plus") { picking = true }
               .labelStyle(.iconOnly)
               .accessibilityLabel("Request a reviewer")
-          }
-        }
-        .confirmationDialog(
-          "Take back the review request for \(removing.map(Self.name) ?? "")?",
-          isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible
-        ) {
-          Button("Remove reviewer", role: .destructive) {
-            guard let removing else { return }
-
-            Task { await change(.remove, removing.login, team: removing.team) }
           }
         }
         .sheet(isPresented: $picking) {

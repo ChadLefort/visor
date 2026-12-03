@@ -4,6 +4,7 @@ import type {
   ImmichUpdate,
 } from '@visor/shared/integrations/immich';
 
+import { connected, failing, NOT_SET_UP } from '~/server/connectors/connection';
 import type { SecretRow } from '~/server/database/secret-rows';
 
 import { createImmichClient, ImmichSearchRefusedError } from './client';
@@ -12,6 +13,12 @@ import { applyImmichUpdate, createImmichConfigStore } from './config';
 import { createFaceCache } from './faces';
 import { createPhotoCache } from './photos';
 import { subjectFocus } from './subject';
+
+const connectionOf = (keySet: boolean, status: ImmichStatus | undefined) => {
+  if (!keySet || !status) return NOT_SET_UP;
+
+  return status.connected ? connected('Connected') : failing("Can't reach it");
+};
 
 export type ImmichOptions = {
   row: SecretRow;
@@ -76,7 +83,16 @@ export const openImmich = ({ row, folder, fetch }: ImmichOptions) => {
   const view = async (status: ImmichStatus | undefined): Promise<ImmichSettingsView> => {
     const { url, key } = await config.read();
 
-    return { ...(url ? { url } : {}), keySet: Boolean(key), ...(status ? { status } : {}) };
+    return {
+      ...(url ? { url } : {}),
+      keySet: Boolean(key),
+      ...(status ? { status } : {}),
+      connection: connectionOf(Boolean(key), status),
+      facts:
+        status?.albums === undefined
+          ? []
+          : [`${status.albums} ${status.albums === 1 ? 'album' : 'albums'}`],
+    };
   };
 
   return {

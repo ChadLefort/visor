@@ -37,19 +37,28 @@ it('answers only the latest key, keeps just its hash and goes quiet once turned 
     started: async () => [...items],
   });
 
-  expect(await homepage.settings()).toEqual({ keySet: false });
+  expect(await homepage.settings()).toEqual({
+    keySet: false,
+    connection: { state: 'off', text: 'Not set up' },
+  });
   expect(await homepage.status('Bearer vsh_anything')).toBeUndefined();
 
   const { key: first } = await homepage.createKey();
   const { key } = await homepage.createKey();
 
   expect(JSON.stringify(await rows('homepage').read())).not.toContain(key);
-  expect(await homepage.settings()).toEqual({ keySet: true });
+  expect(await homepage.settings()).toEqual({
+    keySet: true,
+    connection: { state: 'on', text: 'Widget is on' },
+  });
   expect(await homepage.status(`Bearer ${first}`)).toBeUndefined();
   expect(await homepage.status(key)).toBeUndefined();
   expect(await homepage.status(`Bearer ${key}`)).toMatchObject({ working: 2 });
 
-  expect(await homepage.removeKey()).toEqual({ keySet: false });
+  expect(await homepage.removeKey()).toEqual({
+    keySet: false,
+    connection: { state: 'off', text: 'Not set up' },
+  });
   expect(await homepage.status(`Bearer ${key}`)).toBeUndefined();
 });
 

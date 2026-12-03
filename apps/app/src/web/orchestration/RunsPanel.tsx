@@ -1,5 +1,4 @@
 import type { Ticket } from '@visor/shared/types';
-import { canCarryOn } from '@visor/shared/workflow/orchestration';
 import type { Run } from '@visor/shared/workflow/orchestration';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
@@ -32,7 +31,7 @@ import { useRunPlace } from './instances';
 import { MoveRunDialog } from './MoveRunDialog';
 import { useRunWorkflows } from './run-workflows';
 import type { RunWorkflows } from './run-workflows';
-import { canStopRun, combinableRuns, runDetail, runStatus } from './runs';
+import { canStopRun, runDetail, runStatus } from './runs';
 import { useStopRun } from './split-api';
 import { useOpenRun } from './useOpenRun';
 import './assets/runs-panel.css';
@@ -47,7 +46,7 @@ type RunActions = {
 const runMenu = (run: Run, { open, carryOn, move, stop }: RunActions): ContextMenuSections => [
   [
     { id: 'open', label: 'Open', icon: ExternalLink, onAction: () => open(run) },
-    canCarryOn(run) && {
+    Boolean(run.carryOn) && {
       id: 'carry-on',
       label: 'Carry on',
       icon: FastForward,
@@ -153,6 +152,7 @@ const useRunActions = (key: string, dialogs: Pick<RunActions, 'carryOn' | 'move'
 type RunsPanelProps = {
   orchestrator: Pick<Ticket, 'key' | 'repository'>;
   runs: readonly Run[];
+  combinable?: readonly string[];
   onAddRun: () => void;
 };
 
@@ -164,7 +164,7 @@ type PanelActionsProps = {
 
 const PanelActions: FC<PanelActionsProps> = ({ combinable, onCombine, onAddRun }) => (
   <>
-    {combinable.length > 1 && (
+    {combinable.length > 0 && (
       <Button className="button button-quiet progress-action" onPress={onCombine}>
         <Layers size={14} aria-hidden="true" />
         Combine into one stack
@@ -177,7 +177,12 @@ const PanelActions: FC<PanelActionsProps> = ({ combinable, onCombine, onAddRun }
   </>
 );
 
-export const RunsPanel: FC<RunsPanelProps> = ({ orchestrator, runs, onAddRun }) => {
+export const RunsPanel: FC<RunsPanelProps> = ({
+  orchestrator,
+  runs,
+  combinable: combinableKeys,
+  onAddRun,
+}) => {
   const [moving, setMoving] = useState<Run>();
   const [carrying, setCarrying] = useState<Run>();
   const [combining, setCombining] = useState<readonly Run[]>();
@@ -189,7 +194,7 @@ export const RunsPanel: FC<RunsPanelProps> = ({ orchestrator, runs, onAddRun }) 
   });
 
   const waiting = runs.filter((run) => run.state === 'waiting').length;
-  const combinable = combinableRuns(runs);
+  const combinable = runs.filter((run) => combinableKeys?.includes(run.key));
 
   if (!runs.length) return null;
 

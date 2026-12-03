@@ -88,7 +88,8 @@ test('Mac has the repository, and a folder that is no project is refused', async
       online: true,
       repository: 'has',
       canClone: false,
-      commands: 0,
+      run: { status: 'Has the repository', pickable: true },
+      todo: { status: 'Has the repository', pickable: true },
     },
   ]);
 

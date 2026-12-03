@@ -18,6 +18,7 @@ export const resolveEditorTarget = async (
 
   const project = await realpath(folder);
   const file = path ? await realpath(join(project, path)) : undefined;
+
   const target = { project, ...(file ? { file } : {}), ...(line ? { line: Number(line) } : {}) };
 
   if (!z.validate(EditorTargetSchema, target) || !(await stat(project)).isDirectory()) {

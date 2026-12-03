@@ -12,6 +12,7 @@ import { useEffect, useRef } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Menu, MenuItem, Popover, SubmenuTrigger, Text } from 'react-aria-components';
 
+import { canMarkDone } from '~/web/conversation-actions/menu';
 import { conversation, keyed } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import { useSelectedTicket } from '~/web/router/workspace-state';
@@ -152,7 +153,7 @@ export const FlowMenuItems: FC<FlowMenuItemsProps> = ({
           <MessagesSquare size={16} aria-hidden="true" />
           <Text slot="label">Continue as chat</Text>
         </MenuItem>
-        {ticket.status !== 'completed' && (
+        {canMarkDone(ticket) && (
           <MenuItem
             id="mark-done"
             textValue="Mark done"

@@ -69,6 +69,7 @@ const pull = (
   repository: { nameWithOwner: options.repository ?? WEB },
   commits: { nodes: [{ commit: { statusCheckRollup: { state: options.checks ?? 'SUCCESS' } } }] },
   labels: labelled(options.labels),
+  viewerCanUpdate: (options.author ?? 'cjohnson') === 'cjohnson',
 });
 
 const STACK = [118, 121, 124];
@@ -170,6 +171,11 @@ const stackDetail = (node: ReturnType<typeof pull>) =>
 
 const resolvedThreads = new Set<string>();
 
+const threadReplies = new Map<
+  string,
+  { author: { login: string }; body: string; createdAt: string }[]
+>();
+
 const viewedFiles = new Set<string>();
 
 const reviewThreadsDetail = (number: number) => ({
@@ -182,6 +188,8 @@ const reviewThreadsDetail = (number: number) => ({
       isResolved: resolvedThreads.has(`demo-thread-${number}`),
       isOutdated: false,
       viewerCanResolve: true,
+      viewerCanUnresolve: true,
+      viewerCanReply: true,
       comments: {
         nodes: [
           {
@@ -189,6 +197,7 @@ const reviewThreadsDetail = (number: number) => ({
             body: 'Could this read from the cart cache instead? It saves a round trip on every page.',
             createdAt: hoursAgo(4),
           },
+          ...(threadReplies.get(`demo-thread-${number}`) ?? []),
         ],
       },
     },
@@ -251,7 +260,6 @@ const detail = (node: ReturnType<typeof pull>) => ({
   body:
     descriptions.get(node.number) ??
     `## Summary\n\n${node.title}.\n\n- Adds tests for the new path\n- Keeps the old endpoint until the mobile app moves over`,
-  viewerCanUpdate: node.author.login === 'cjohnson',
   comments: {
     nodes: [
       {
@@ -471,6 +479,52 @@ const demoViewed = (query: string, args: string[]) => {
   return JSON.stringify({ data: {} });
 };
 
+const demoThread = (query: string, args: string[]) => {
+  const number = /^id=demo-thread-(\d+)$/.exec(
+    args.find((arg) => arg.startsWith('id=')) ?? '',
+  )?.[1];
+
+  if (!number) return undefined;
+
+  const id = `demo-thread-${number}`;
+
+  if (query.includes('unresolveReviewThread')) {
+    resolvedThreads.delete(id);
+
+    return JSON.stringify({ data: { unresolveReviewThread: { thread: { isResolved: false } } } });
+  }
+
+  if (query.includes('resolveReviewThread')) {
+    resolvedThreads.add(id);
+
+    return JSON.stringify({ data: { resolveReviewThread: { thread: { isResolved: true } } } });
+  }
+
+  if (query.includes('addPullRequestReviewThreadReply')) {
+    const body = args.find((arg) => arg.startsWith('body='))?.slice(5) ?? '';
+    const reply = { author: { login: 'cjohnson' }, body, createdAt: new Date().toISOString() };
+
+    threadReplies.set(id, [...(threadReplies.get(id) ?? []), reply]);
+
+    return JSON.stringify({ data: { addPullRequestReviewThreadReply: { comment: { id } } } });
+  }
+
+  return JSON.stringify({
+    data: {
+      node: {
+        isResolved: resolvedThreads.has(id),
+        viewerCanResolve: true,
+        viewerCanUnresolve: true,
+        viewerCanReply: true,
+        pullRequest: {
+          number: Number(number),
+          repository: findPull(Number(number))?.repository,
+        },
+      },
+    },
+  });
+};
+
 const demoGraphql = (args: string[]) => {
   const query = args.find((arg) => arg.startsWith('query=')) ?? '';
   const number = args.find((arg) => arg.startsWith('number='));
@@ -493,28 +547,9 @@ const demoGraphql = (args: string[]) => {
     });
   }
 
-  const thread = /^id=demo-thread-(\d+)$/.exec(args.find((arg) => arg.startsWith('id=')) ?? '');
+  const thread = demoThread(query, args);
 
-  if (thread?.[1] && query.includes('resolveReviewThread')) {
-    resolvedThreads.add(`demo-thread-${thread[1]}`);
-
-    return JSON.stringify({ data: { resolveReviewThread: { thread: { isResolved: true } } } });
-  }
-
-  if (thread?.[1]) {
-    return JSON.stringify({
-      data: {
-        node: {
-          isResolved: resolvedThreads.has(`demo-thread-${thread[1]}`),
-          viewerCanResolve: true,
-          pullRequest: {
-            number: Number(thread[1]),
-            repository: findPull(Number(thread[1]))?.repository,
-          },
-        },
-      },
-    });
-  }
+  if (thread) return thread;
 
   if (number) {
     const node = findPull(Number(number.slice(7)));

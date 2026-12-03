@@ -394,11 +394,13 @@ const deliver = async (task: Check, checkpoint: Reply) => {
 
   if (!settings || (!settings.enabled && !input.force)) return retire(task);
 
-  const result = await outcomeOf(task, { checkpoint, turn });
+  return settle(task, checkpoint, await outcomeOf(task, { checkpoint, turn }));
+};
 
-  return finish(task, {
+const settle = (task: Check, checkpoint: Reply, result: Pick<HeartbeatBeat, 'outcome' | 'error'>) =>
+  finish(task, {
     memory: {
-      ...(result.outcome === 'sent' ? { lastSentAt: runtime.now() } : {}),
+      ...(result.outcome === 'sent' ? { lastSentAt: task.runtime.now() } : {}),
       ...(result.outcome === 'failed' ? { held: checkpoint.news } : {}),
     },
     beat: {
@@ -408,6 +410,15 @@ const deliver = async (task: Check, checkpoint: Reply) => {
       chat: checkpoint.chat,
     },
   });
+
+const deliverOrFail = async (task: Check, checkpoint: Reply) => {
+  try {
+    await deliver(task, checkpoint);
+  } catch (error) {
+    if (task.runtime.signal.aborted) throw error;
+
+    await settle(task, checkpoint, { outcome: 'failed', error: errorText(error) });
+  }
 };
 
 const waitAndCheck = async (task: Check, at: number) => {
@@ -437,7 +448,10 @@ export const createHeartbeatTask = (dependencies: HeartbeatDependencies) =>
         );
       },
       reply: async (task, runtime, context) => {
-        await deliver({ dependencies, runtime, context, input: task.input }, task.state.checkpoint);
+        await deliverOrFail(
+          { dependencies, runtime, context, input: task.input },
+          task.state.checkpoint,
+        );
       },
     },
     abort: abortTask,

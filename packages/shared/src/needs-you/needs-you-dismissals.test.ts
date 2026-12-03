@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { GithubPull } from '../github/github';
+import { withStanding } from '../github/github-stage';
 import type { JiraIssue } from '../jira/jira-panel';
 import { DELIVERY_BOARD } from '../jira/jira-panel.fixture';
 import { needsYouItems } from './needs-you';
 import type { NeedsYouItem } from './needs-you';
 import {
+  dismissedNeed,
   needDismissal,
   NeedDismissalsRequestSchema,
   needSubject,
@@ -19,27 +21,28 @@ const timeZone = 'America/New_York';
 const now = Date.parse('2026-11-09T15:00:00.000Z');
 const HOUR = 60 * 60_000;
 
-const pull = (fields: Partial<GithubPull> = {}): GithubPull => ({
-  repository: 'example/storefront',
-  number: 42,
-  title: 'PROJ-5334: A change',
-  url: 'https://github.com/example/storefront/pull/42',
-  author: 'chell',
-  draft: false,
-  state: 'open',
-  branch: 'PROJ-5334-change',
-  base: 'main',
-  additions: 1,
-  deletions: 1,
-  review: 'approved',
-  mergeable: 'mergeable',
-  checks: 'passed',
-  labels: [],
-  updatedAt: '2026-11-01T12:00:00.000Z',
-  stage: 'approved',
-  statusLabel: 'Approved',
-  ...fields,
-});
+const pull = (fields: Partial<GithubPull> = {}): GithubPull =>
+  withStanding({
+    repository: 'example/storefront',
+    number: 42,
+    title: 'PROJ-5334: A change',
+    url: 'https://github.com/example/storefront/pull/42',
+    author: 'chell',
+    draft: false,
+    state: 'open',
+    branch: 'PROJ-5334-change',
+    base: 'main',
+    additions: 1,
+    deletions: 1,
+    review: 'approved',
+    mergeable: 'mergeable',
+    checks: 'passed',
+    labels: [],
+    updatedAt: '2026-11-01T12:00:00.000Z',
+    stage: 'approved',
+    statusLabel: 'Approved',
+    ...fields,
+  });
 
 const issue = (fields: Partial<JiraIssue> = {}): JiraIssue => ({
   key: 'PROJ-5334',
@@ -348,4 +351,36 @@ test('a request takes dismissals to add and keys to remove, and nothing else', (
   ).toBe(false);
   expect(NeedDismissalsRequestSchema.safeParse({ remove: [''] }).success).toBe(false);
   expect(NeedDismissalsRequestSchema.safeParse({ add, extra: true }).success).toBe(false);
+});
+
+describe('dismissedNeed', () => {
+  const dismissal: NeedDismissal = {
+    key: 'dismiss:approval:TEST-1',
+    mode: 'dismiss',
+    subject: 'approval:TEST-1',
+    kind: 'approval',
+    label: 'TEST-1',
+    title: 'Banner',
+    action: 'Approve plan',
+    at: '2026-11-09T15:00:00.000Z',
+  };
+
+  test('a calendar row leads with its label, not the action that was only true then', () => {
+    const event = { ...dismissal, kind: 'event', label: 'Standup', action: 'In 10 min' };
+
+    expect(dismissedNeed(event)).toMatchObject({ lead: 'Standup' });
+    expect(dismissedNeed(event).reference).toBeUndefined();
+    expect(dismissedNeed(dismissal)).toMatchObject({
+      lead: 'Approve plan',
+      reference: 'TEST-1',
+    });
+  });
+
+  test('says how long a row stays hidden, leaving the day to where it is shown', () => {
+    const late = { ...dismissal, until: '2026-11-10T03:00:00.000Z' };
+
+    expect(dismissedNeed({ ...dismissal, mode: 'mute' }).status).toBe('Not suggesting');
+    expect(dismissedNeed(dismissal).status).toBe('Dismissed until it changes');
+    expect(dismissedNeed(late)).toMatchObject({ status: 'Dismissed until', until: late.until });
+  });
 });

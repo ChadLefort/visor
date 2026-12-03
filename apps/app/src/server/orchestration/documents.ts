@@ -3,7 +3,14 @@ import { createHash } from 'node:crypto';
 import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { Conversation, ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
+import {
+  canCarryOn,
+  canCombine,
+  laterStages,
+  stoppedAfter,
+} from '@visor/shared/workflow/orchestration';
 import type { Run, Split, SplitLine } from '@visor/shared/workflow/orchestration';
+import type { WorkflowOf } from '@visor/shared/workflow/workflow-config';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { BoardDoc, ticketId } from '~/server/workflow/documents';
@@ -95,18 +102,43 @@ export const runCopy = (run: StoredRun): StoredRun => ({
     : {}),
 });
 
-export const publicSplit = (split: {
-  proposal?: { lines: SplitLine[] };
-  runs: StoredRun[];
-  mode?: 'chat';
-}): Split | undefined => {
+const withCarryOn = (run: Run, workflowOf: WorkflowOf): Run => {
+  const stopped = stoppedAfter(run);
+
+  if (!canCarryOn(run) || !stopped) return run;
+
+  const carryOn = laterStages(workflowOf(run.workflow), stopped).map(({ id, name }) => ({
+    id,
+    name,
+  }));
+
+  return { ...run, carryOn };
+};
+
+const combinableRuns = (runs: readonly Run[]) => {
+  const ready = runs.filter(canCombine);
+
+  const first = ready.find(
+    (run) => ready.filter((other) => other.project === run.project).length > 1,
+  );
+
+  return first ? ready.filter((run) => run.project === first.project).map((run) => run.key) : [];
+};
+
+export const publicSplit = (
+  split: { proposal?: { lines: SplitLine[] }; runs: StoredRun[]; mode?: 'chat' },
+  workflowOf: WorkflowOf,
+): Split | undefined => {
   if (!split.proposal && !split.runs.length) {
     return undefined;
   }
 
+  const combinable = combinableRuns(split.runs);
+
   return {
     mode: split.mode ?? 'orchestrator',
     ...(split.proposal ? { proposal: { lines: split.proposal.lines.map(lineCopy) } } : {}),
+    ...(combinable.length ? { combinable } : {}),
     runs: split.runs.map(
       ({
         chat: _chat,
@@ -121,7 +153,7 @@ export const publicSplit = (split: {
         carrying: _carrying,
         provider: _provider,
         ...run
-      }) => runCopy(run),
+      }) => withCarryOn(runCopy(run), workflowOf),
     ),
   };
 };

@@ -7,9 +7,9 @@ struct ChatFilterMenu: View {
 
   var body: some View {
     Menu {
-      ForEach(ChatFilter.Group.allCases, id: \.self) { group in
+      ForEach(ChatFilter.groups, id: \.self) { group in
         Section {
-          ForEach(ChatFilter.allCases.filter { $0.group == group }) { filter in
+          ForEach(ChatFilter.all.filter { $0.group == group }) { filter in
             Toggle("\(filter.label) (\(items.filter(filter.keeps).count))", isOn: $chosen.contains(filter))
               .menuActionDismissBehavior(.disabled)
           }

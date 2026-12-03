@@ -1,6 +1,7 @@
 import type { CalendarEvent } from '../calendar/calendar';
 import type { HomeCalendarEvent } from '../calendar/calendar-sources';
 import type { GithubPull } from '../github/github';
+import { withStanding } from '../github/github-stage';
 import type { JiraIssue } from '../jira/jira-panel';
 import { DELIVERY_BOARD } from '../jira/jira-panel.fixture';
 import type { Todo } from '../todos/todo-list';
@@ -13,27 +14,28 @@ const NOW = Date.parse('2026-11-07T15:00:00.000Z');
 const at = (hours: number) => new Date(NOW + hours * HOUR).toISOString();
 const uuid = (index: number) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
 
-const pull = (number: number, fields: Partial<GithubPull> = {}): GithubPull => ({
-  repository: 'example/storefront',
-  number,
-  title: `PROJ-${number}: Change ${number}`,
-  url: `https://github.com/example/storefront/pull/${number}`,
-  author: 'chell',
-  draft: false,
-  state: 'open',
-  branch: `PROJ-${number}-change`,
-  base: 'main',
-  additions: 10,
-  deletions: 4,
-  review: number % 3 ? 'approved' : 'changes',
-  mergeable: 'mergeable',
-  checks: number % 4 ? 'passed' : 'failed',
-  labels: [],
-  updatedAt: at(-number),
-  stage: number % 3 ? 'approved' : 'changes',
-  statusLabel: number % 3 ? 'Approved' : 'Changes requested',
-  ...fields,
-});
+const pull = (number: number, fields: Partial<GithubPull> = {}): GithubPull =>
+  withStanding({
+    repository: 'example/storefront',
+    number,
+    title: `PROJ-${number}: Change ${number}`,
+    url: `https://github.com/example/storefront/pull/${number}`,
+    author: 'chell',
+    draft: false,
+    state: 'open',
+    branch: `PROJ-${number}-change`,
+    base: 'main',
+    additions: 10,
+    deletions: 4,
+    review: number % 3 ? 'approved' : 'changes',
+    mergeable: 'mergeable',
+    checks: number % 4 ? 'passed' : 'failed',
+    labels: [],
+    updatedAt: at(-number),
+    stage: number % 3 ? 'approved' : 'changes',
+    statusLabel: number % 3 ? 'Approved' : 'Changes requested',
+    ...fields,
+  });
 
 const STATUSES = ['In Progress', 'In Review', 'In QA', 'QA Passed'];
 

@@ -1,0 +1,277 @@
+{
+  "readiness": [
+    {
+      "name": "a clean pull request merges now",
+      "merge": {
+        "status": "clean",
+        "bypass": true
+      },
+      "pull": {
+        "number": 3,
+        "draft": false,
+        "base": "main"
+      },
+      "parts": [],
+      "reason": null,
+      "skippable": false
+    },
+    {
+      "name": "a draft waits to be marked ready, whatever an admin may do",
+      "merge": {
+        "status": "draft",
+        "bypass": true
+      },
+      "pull": {
+        "number": 3,
+        "draft": true,
+        "base": "main"
+      },
+      "parts": [],
+      "reason": "Drafts can’t be merged. Mark it ready for review first.",
+      "skippable": false
+    },
+    {
+      "name": "one just marked ready waits for GitHub",
+      "merge": {
+        "status": "draft",
+        "bypass": false
+      },
+      "pull": {
+        "number": 3,
+        "draft": false,
+        "base": "main"
+      },
+      "parts": [],
+      "reason": "Checking whether it can merge…",
+      "skippable": false
+    },
+    {
+      "name": "an admin may skip required reviews",
+      "merge": {
+        "status": "blocked",
+        "bypass": true
+      },
+      "pull": {
+        "number": 3,
+        "draft": false,
+        "base": "main"
+      },
+      "parts": [],
+      "reason": "Waiting on required reviews or checks.",
+      "skippable": true
+    },
+    {
+      "name": "a branch behind its base waits without admin rights",
+      "merge": {
+        "status": "behind",
+        "bypass": false
+      },
+      "pull": {
+        "number": 3,
+        "draft": false,
+        "base": "main"
+      },
+      "parts": [],
+      "reason": "The branch is behind main. Update it on GitHub first.",
+      "skippable": false
+    },
+    {
+      "name": "conflicts are never skipped",
+      "merge": {
+        "status": "conflicting",
+        "bypass": true
+      },
+      "pull": {
+        "number": 3,
+        "draft": false,
+        "base": "main"
+      },
+      "parts": [],
+      "reason": "Resolve the conflicts with the base branch first.",
+      "skippable": false
+    },
+    {
+      "name": "an open part below holds the stack back, and merges with it",
+      "merge": {
+        "status": "clean",
+        "bypass": true
+      },
+      "pull": {
+        "number": 3,
+        "draft": false,
+        "base": "main"
+      },
+      "stack": {
+        "number": 1,
+        "base": "main",
+        "pulls": [
+          {
+            "number": 1,
+            "title": "Part 1",
+            "branch": "part-1",
+            "state": "open",
+            "draft": false,
+            "position": 1,
+            "status": "blocked",
+            "stage": "review",
+            "statusLabel": "Open"
+          },
+          {
+            "number": 2,
+            "title": "Part 2",
+            "branch": "part-2",
+            "state": "merged",
+            "draft": false,
+            "position": 2,
+            "status": "clean",
+            "stage": "review",
+            "statusLabel": "Open"
+          },
+          {
+            "number": 3,
+            "title": "Part 3",
+            "branch": "part-3",
+            "state": "open",
+            "draft": false,
+            "position": 3,
+            "status": "clean",
+            "stage": "review",
+            "statusLabel": "Open"
+          },
+          {
+            "number": 4,
+            "title": "Part 4",
+            "branch": "part-4",
+            "state": "open",
+            "draft": false,
+            "position": 4,
+            "status": "clean",
+            "stage": "review",
+            "statusLabel": "Open"
+          }
+        ]
+      },
+      "parts": [1, 3],
+      "reason": "#1 is waiting on required reviews or checks.",
+      "skippable": true
+    },
+    {
+      "name": "a draft below is never skipped",
+      "merge": {
+        "status": "clean",
+        "bypass": true
+      },
+      "pull": {
+        "number": 3,
+        "draft": false,
+        "base": "main"
+      },
+      "stack": {
+        "number": 1,
+        "base": "main",
+        "pulls": [
+          {
+            "number": 1,
+            "title": "Part 1",
+            "branch": "part-1",
+            "state": "open",
+            "draft": true,
+            "position": 1,
+            "status": "draft",
+            "stage": "review",
+            "statusLabel": "Open"
+          },
+          {
+            "number": 3,
+            "title": "Part 3",
+            "branch": "part-3",
+            "state": "open",
+            "draft": false,
+            "position": 2,
+            "status": "clean",
+            "stage": "review",
+            "statusLabel": "Open"
+          }
+        ]
+      },
+      "parts": [1, 3],
+      "reason": "#1 is a draft. Mark it ready for review first.",
+      "skippable": false
+    },
+    {
+      "name": "its own reason comes first, and a conflict below still holds",
+      "merge": {
+        "status": "blocked",
+        "bypass": true
+      },
+      "pull": {
+        "number": 3,
+        "draft": false,
+        "base": "main"
+      },
+      "stack": {
+        "number": 1,
+        "base": "main",
+        "pulls": [
+          {
+            "number": 1,
+            "title": "Part 1",
+            "branch": "part-1",
+            "state": "open",
+            "draft": false,
+            "position": 1,
+            "status": "conflicting",
+            "stage": "review",
+            "statusLabel": "Open"
+          },
+          {
+            "number": 3,
+            "title": "Part 3",
+            "branch": "part-3",
+            "state": "open",
+            "draft": false,
+            "position": 2,
+            "status": "blocked",
+            "stage": "review",
+            "statusLabel": "Open"
+          }
+        ]
+      },
+      "parts": [1, 3],
+      "reason": "Waiting on required reviews or checks.",
+      "skippable": false
+    }
+  ],
+  "statusActions": [
+    {
+      "state": "open",
+      "draft": false,
+      "editable": true,
+      "actions": ["draft", "close"]
+    },
+    {
+      "state": "open",
+      "draft": true,
+      "editable": true,
+      "actions": ["ready", "close"]
+    },
+    {
+      "state": "closed",
+      "draft": false,
+      "editable": true,
+      "actions": ["reopen"]
+    },
+    {
+      "state": "merged",
+      "draft": false,
+      "editable": true,
+      "actions": []
+    },
+    {
+      "state": "open",
+      "draft": false,
+      "editable": false,
+      "actions": []
+    }
+  ]
+}

@@ -8,19 +8,15 @@ struct ChatsView: View {
   @State private var showAll = false
   @AppStorage("foldedSections") private var foldedKeys = ""
   @State private var editing: Project?
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
+  @State private var picked: Set<String> = []
 
   var body: some View {
-    List {
-      if let dashboard = app.dashboard {
-        let open = ChatFilter.apply(filters, to: listed.filter(matches))
-        let waiting = app.live.needs.rows.compactMap(\.conversation)
-        let needs = waiting.compactMap { key in open.first { $0.key == key } }
-        let snoozed = open.filter { $0.snoozed != nil }
-        let sorted = ProjectGroups.make(
-          projects: dashboard.projects ?? [],
-          chats: open.filter { !waiting.contains($0.key) && $0.snoozed == nil }.newestFirst,
-          repository: \.repository,
-          pinned: dashboard.pins?.compactMap { $0.kind == "project" ? $0.path : nil } ?? [], elsewhere: [])
+    let sections = app.dashboard.map(self.sections)
+
+    List(selection: $picked) {
+      if let dashboard = app.dashboard, let sections {
+        let needs = sections.needs
 
         if !needs.isEmpty {
           Section {
@@ -43,12 +39,12 @@ struct ChatsView: View {
           }
         }
 
-        if !sorted.general.isEmpty {
+        if !sections.general.isEmpty {
           Section {
-            if !folded.contains(Self.chatsKey) { ForEach(sorted.general) { row($0) } }
+            if !folded.contains(Self.chatsKey) { ForEach(sections.general) { row($0) } }
           } header: {
             GroupHeader(
-              title: "Chats", count: sorted.general.count, closed: folded.contains(Self.chatsKey),
+              title: "Chats", count: sections.general.count, closed: folded.contains(Self.chatsKey),
               fold: { fold(Self.chatsKey) }, newChat: ("New chat", { app.compose = NewChatRequest() })
             ) {
               sectionIcon(Place.chats.symbol)
@@ -56,7 +52,7 @@ struct ChatsView: View {
           }
         }
 
-        ForEach(sorted.groups.filter { !narrowed || !$0.chats.isEmpty }) { group in
+        ForEach(sections.groups) { group in
           Section {
             if !folded.contains(group.project.path) {
               ForEach(group.chats) { row($0, background: group.project.rowBackground) }
@@ -73,16 +69,16 @@ struct ChatsView: View {
           }
         }
 
-        if !snoozed.isEmpty {
+        if !sections.snoozed.isEmpty {
           Section {
             if !folded.contains(Self.snoozedKey) {
-              ForEach(snoozed) { item in
+              ForEach(sections.snoozed) { item in
                 row(item, trailing: item.snoozed.map(Self.when), icon: "alarm")
               }
             }
           } header: {
             GroupHeader(
-              title: "Snoozed", count: snoozed.count, closed: folded.contains(Self.snoozedKey),
+              title: "Snoozed", count: sections.snoozed.count, closed: folded.contains(Self.snoozedKey),
               fold: { fold(Self.snoozedKey) }
             ) {
               sectionIcon("alarm")
@@ -109,6 +105,7 @@ struct ChatsView: View {
                   LinkedItemRow(item: item)
                 }
                 .listRowBackground(Palette.panel)
+                .selectionDisabled()
               }
             }
           } header: {
@@ -151,6 +148,7 @@ struct ChatsView: View {
     .refreshable { await app.refresh() }
     .pageTitle("Chats")
     .searchInBar("Search chats", text: $query)
+    .conversationSelection(.chats, shown: sections.map(shown) ?? [], picked: $picked)
     .sheet(item: $editing) { ProjectSheet(project: $0) }
     .sensoryFeedback(.impact, trigger: editing) { $1 != nil }
     .toolbar {
@@ -169,6 +167,36 @@ struct ChatsView: View {
   private static let needsKey = "needs"
   private static let chatsKey = "chats"
   private static let snoozedKey = "snoozed"
+
+  private struct Sections {
+    let needs: [Ticket]
+    let general: [Ticket]
+    let groups: [ProjectGroups.Group<Ticket>]
+    let snoozed: [Ticket]
+  }
+
+  private func sections(_ dashboard: Dashboard) -> Sections {
+    let open = ChatFilter.apply(filters, to: listed.filter(matches))
+    let waiting = app.live.needs.rows.compactMap(\.conversation)
+    let sorted = ProjectGroups.make(
+      projects: dashboard.projects ?? [],
+      chats: open.filter { !waiting.contains($0.key) && $0.snoozed == nil }.newestFirst,
+      repository: \.repository,
+      pinned: dashboard.pins?.compactMap { $0.kind == "project" ? $0.path : nil } ?? [], elsewhere: [])
+
+    return Sections(
+      needs: waiting.compactMap { key in open.first { $0.key == key } }, general: sorted.general,
+      groups: sorted.groups.filter { !narrowed || !$0.chats.isEmpty }, snoozed: open.filter { $0.snoozed != nil })
+  }
+
+  private func shown(_ sections: Sections) -> [Ticket] {
+    let needs = folded.contains(Self.needsKey) ? [] : showAll ? sections.needs : Array(sections.needs.prefix(6))
+    let general = folded.contains(Self.chatsKey) ? [] : sections.general
+    let groups = sections.groups.filter { !folded.contains($0.project.path) }.flatMap(\.chats)
+    let snoozed = folded.contains(Self.snoozedKey) ? [] : sections.snoozed
+
+    return needs + general + groups + snoozed
+  }
 
   private var listed: [Ticket] { (app.dashboard?.conversations ?? []).filter { !$0.isArchived } }
 
@@ -209,7 +237,7 @@ struct ChatsView: View {
       ConversationRow(item: item, trailing: trailing, icon: icon)
     }
     .listRowBackground(background)
-    .conversationMenu(item, swipes: true)
+    .conversationMenu(item, swipes: .chats)
   }
 }
 
@@ -266,23 +294,19 @@ private struct GroupHeader<Icon: View>: View {
 struct ArchivedView: View {
   @Environment(AppModel.self) private var app
   @State private var archived = Resource<[Ticket]>()
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
+  @State private var picked: Set<String> = []
 
   var body: some View {
-    List(archived.value ?? []) { item in
+    List(archived.value ?? [], selection: $picked) { item in
       NavigationLink(value: Route.conversation(item.key)) { ConversationRow(item: item) }
         .listRowBackground(Palette.panel)
-        .conversationMenu(item)
-        .swipeActions {
-          Button("Unarchive", systemImage: "tray.and.arrow.up") {
-            app.archive(item.key, false)
-            archived.set((archived.value ?? []).filter { $0.key != item.key })
-          }
-          .tint(Palette.accent)
-        }
+        .conversationMenu(item, swipes: .archived)
     }
     .listScreen()
     .pageTitle("Archived")
     .overlay { ResourceStatus(resource: archived, failure: "Couldn't load", ghosted: true) }
-    .task { await archived.load(app.client) { try await $0.archived() } }
+    .conversationSelection(.archived, shown: archived.value ?? [], picked: $picked)
+    .task(id: app.dashboard?.archivedCount) { await archived.load(app.client) { try await $0.archived() } }
   }
 }

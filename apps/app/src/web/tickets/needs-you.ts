@@ -2,7 +2,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
-import { activeDismissals, undismissedNeeds } from '@visor/shared/needs-you/needs-you-dismissals';
+import {
+  activeDismissals,
+  dismissedNeed,
+  undismissedNeeds,
+} from '@visor/shared/needs-you/needs-you-dismissals';
 import { NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you/needs-you-rows';
 import type { NeedRow, Needs } from '@visor/shared/needs-you/needs-you-rows';
 import { priorityItems } from '@visor/shared/needs-you/priority';
@@ -151,7 +155,9 @@ const dismissalsOf = (cached: Cached, needs: Needs | undefined, now: number) => 
   );
 
   return {
-    dismissed: activeDismissals(cached.dismissals, now).filter(({ key }) => !stale.includes(key)),
+    dismissed: activeDismissals(cached.dismissals, now)
+      .filter(({ key }) => !stale.includes(key))
+      .map(dismissedNeed),
     stale,
   };
 };

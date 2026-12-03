@@ -45,7 +45,7 @@ bun run cli:install
 - `cli:build` outputs `apps/cli/dist/visor`. Set `VISOR_CLI_OUT` to change the output path, and `VISOR_CLI_ENTRY` to build an external entry (requires `VISOR_CLI_OUT` so it never overwrites `apps/cli/dist/visor`).
 - `cli:install` symlinks into `~/.local/bin/visor` (or `BIN_DIR`), refusing to overwrite regular files or other checkouts' links and leaving shell profiles untouched. `bun run cli:uninstall` removes only this checkout's link (with matching `BIN_DIR`).
 - Terminal links are for shell use only; Visor runs its checkout or bundled binary, never one from PATH.
-- Source `apps/cli/bin/visor-wrapper.sh` so `visor wt create` can `cd` into new worktrees outside Herdr or tmux. If `visor_prerun` is defined, the wrapper calls it with the arguments before each run.
+- Source `apps/cli/bin/visor-wrapper.sh` so `visor wt create` can `cd` into new worktrees outside Rex. If `visor_prerun` is defined, the wrapper calls it with the arguments before each run.
 - Generate zsh completions with `visor completions > "$ZSH_CACHE_DIR/completions/_visor"` after command changes.
 
 ## Worktrees and dev containers

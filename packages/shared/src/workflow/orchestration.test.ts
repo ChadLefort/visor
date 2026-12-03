@@ -7,6 +7,7 @@ import {
   defaultStopsAfter,
   laterStages,
   opensPullRequest,
+  runWorkflows,
   stoppedAfter,
   stopStages,
 } from './orchestration';
@@ -93,4 +94,15 @@ test("only a chat's run that handed back here carries on, and combines once it h
 test('a run stopped where it handed back, and before that where its line says it stops', () => {
   expect(stoppedAfter({ stopsAfter: 'babysit', stoppedAt: 'validate' })).toBe('validate');
   expect(stoppedAfter({ stopsAfter: 'babysit' })).toBe('babysit');
+});
+
+test('each workflow a run can follow names the stages it can stop after', () => {
+  const { workflows } = runWorkflows({ workflow: DEFAULT_WORKFLOW, workflows: [owned, quiet] });
+
+  expect(workflows.map(({ id, stops }) => [id, stops.map((each) => each.id)])).toEqual([
+    ['default', DEFAULT_WORKFLOW.stages.map((each) => each.id)],
+    ['ship-it', ['plan', 'build', 'ship']],
+    ['quiet', ['look', 'change', 'tidy']],
+  ]);
+  expect(workflows[1]?.stops[0]).toEqual({ id: 'plan', name: 'Plan' });
 });

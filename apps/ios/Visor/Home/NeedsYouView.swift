@@ -72,16 +72,21 @@ struct NeedsYouView: View {
           NeedRowView(row: row)
             .listRowInsets(EdgeInsets())
             .listRowBackground(Palette.panel)
-            .swipeActions {
-              ForEach(
-                row.actions.filter { $0.id == NeedRow.Action.snooze || $0.id == NeedRow.Action.dismiss }, id: \.id
-              ) { action in
-                Button(action.label) { app.act(action, on: row) }.tint(
-                  action.id == NeedRow.Action.dismiss ? Palette.blue : Palette.active)
-              }
+            .swipeActions(edge: .leading) {
+              swipe(row, NeedRow.Action.snooze, symbol: "alarm", tint: Palette.active)
+            }
+            .swipeActions(edge: .trailing) {
+              swipe(row, NeedRow.Action.dismiss, symbol: "eye.slash", tint: Palette.blue)
             }
         }
       }
+    }
+  }
+
+  @ViewBuilder
+  private func swipe(_ row: NeedRow, _ id: String, symbol: String, tint: Color) -> some View {
+    if let action = row.actions.first(where: { $0.id == id }) {
+      Button(action.label, systemImage: symbol) { app.act(action, on: row) }.tint(tint)
     }
   }
 }

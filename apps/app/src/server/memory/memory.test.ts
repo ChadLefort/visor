@@ -182,16 +182,16 @@ test('a project keeps its own memory, which a switch turns off and a review flag
   await seedProjects(app, [root]);
   await ask('Remember the test command.', root);
 
-  expect(await entries()).toEqual([{ text: STALE }]);
+  expect(await entries()).toEqual([{ text: STALE, flagged: false }]);
   expect(await ask('What do you know?', root)).toContain(STALE);
   expect(await ask('Hello from no project.')).not.toContain(STALE);
 
   await app.memory.switch({ id: root, enabled: false });
   expect(await ask('Anything saved?', root)).not.toContain(STALE);
-  expect(await entries()).toEqual([{ text: STALE }]);
+  expect(await entries()).toEqual([{ text: STALE, flagged: false }]);
   await app.memory.switch({ id: root, enabled: true });
 
-  expect((await app.memory.review()).review.running).toBe(true);
+  expect((await app.memory.review()).review).toMatchObject({ running: true, recheckMs: 3000 });
   await eventually(async () => (await app.memory.overview()).review.runs.length > 0);
 
   const { review } = await app.memory.overview();
@@ -201,8 +201,10 @@ test('a project keeps its own memory, which a switch turns off and a review flag
     text: STALE,
     verdict: 'outdated',
     reason: 'No script is named test:old.',
+    flagged: true,
   });
   expect(review.runs[0]).toMatchObject({ outcome: 'reviewed', checked: 1, flagged: 1 });
+  expect(review.status[0]).toMatch(/^Last review .+\. 1 entry checked, 1 flagged\.$/);
 
   const key = review.runs[0]?.chats?.find((chat) => chat.memory === root)?.chat ?? '';
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
@@ -230,15 +232,15 @@ test('a project keeps its own memory, which a switch turns off and a review flag
   expect(marked).not.toContain('No script is named');
 
   expect((await app.memory.keep({ id: root, entry: STALE })).memories.at(-1)?.entries).toEqual([
-    { ...flagged, kept: true },
+    { ...flagged, kept: true, flagged: false },
   ]);
 
   await app.memory.changeEntry({ id: root, entry: STALE, text: 'Tests run with bun test.' });
-  expect(await entries()).toEqual([{ text: 'Tests run with bun test.' }]);
+  expect(await entries()).toEqual([{ text: 'Tests run with bun test.', flagged: false }]);
 
   await app.memory.changeEntry({ id: root, text: 'Lint with oxlint.' });
   await app.memory.changeEntry({ id: root, entry: 'Tests run with bun test.' });
-  expect(await entries()).toEqual([{ text: 'Lint with oxlint.' }]);
+  expect(await entries()).toEqual([{ text: 'Lint with oxlint.', flagged: false }]);
   await expect(app.memory.changeEntry({ id: root, entry: STALE })).rejects.toThrow(
     'That entry changed since this page read it.',
   );

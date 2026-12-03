@@ -6,6 +6,11 @@ import type {
   GithubPull,
   GithubStack,
 } from '@visor/shared/github/github';
+import {
+  GITHUB_MERGE_METHOD_LABELS as LABELS,
+  mergeParts,
+  mergeReadiness,
+} from '@visor/shared/github/pull-merge';
 import { call } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
@@ -25,84 +30,6 @@ import {
 
 import { github, invalidatePull, pullHistoryOptions, pullParam } from './queries';
 
-const LABELS: Record<GithubMergeMethod, string> = {
-  MERGE: 'Create a merge commit',
-  SQUASH: 'Squash and merge',
-  REBASE: 'Rebase and merge',
-};
-
-// Why GitHub won't merge yet; the rest can merge now. One just marked ready waits for GitHub to say
-// whether it can merge.
-const waiting = (merge: GithubMerge, pull: GithubPull) => {
-  switch (merge.status) {
-    case 'draft':
-      return pull.draft
-        ? 'Drafts can’t be merged. Mark it ready for review first.'
-        : 'Checking whether it can merge…';
-    case 'conflicting':
-      return 'Resolve the conflicts with the base branch first.';
-    case 'blocked':
-      return 'Waiting on required reviews or checks.';
-    case 'behind':
-      return `The branch is behind ${pull.base}. Update it on GitHub first.`;
-    default:
-      return undefined;
-  }
-};
-
-type StackPart = GithubStack['pulls'][number];
-
-const mergeParts = (number: number, stack?: GithubStack): StackPart[] => {
-  const place = stack?.pulls.find((part) => part.number === number);
-
-  return place && stack
-    ? stack.pulls.filter((part) => part.state === 'open' && part.position <= place.position)
-    : [];
-};
-
-// Why one below holds the stack back, lowest first. Only conflicts and drafts can't be skipped.
-const heldBy = (parts: StackPart[], number: number) => {
-  for (const part of parts) {
-    if (part.number === number) continue;
-
-    if (part.draft) {
-      return {
-        reason: `#${part.number} is a draft. Mark it ready for review first.`,
-        skippable: false,
-      };
-    }
-
-    if (part.status === 'conflicting') {
-      return { reason: `#${part.number} has conflicts with its base branch.`, skippable: false };
-    }
-
-    if (part.status === 'blocked' || part.status === 'behind') {
-      return {
-        reason: `#${part.number} is waiting on required reviews or checks.`,
-        skippable: true,
-      };
-    }
-  }
-
-  return undefined;
-};
-
-// Why it can't merge yet, this one's reason first, and whether an admin may merge anyway, as GitHub
-// lets them, which never covers conflicts or a draft.
-const readiness = (merge: GithubMerge, pull: GithubPull, parts: StackPart[]) => {
-  const own = waiting(merge, pull);
-  const held = heldBy(parts, pull.number);
-  const reason = own ?? held?.reason;
-
-  const skippable =
-    merge.bypass &&
-    Boolean(reason) &&
-    (!own || merge.status === 'blocked' || merge.status === 'behind') &&
-    (!held || held.skippable);
-
-  return { reason, skippable };
-};
-
 type PullMergeProps = {
   repository: string;
   pull: GithubPull;
@@ -112,7 +39,7 @@ type PullMergeProps = {
 
 type Chosen = { method: GithubMergeMethod; head: string; bypass?: boolean };
 
-const usePullMerge = ({ repository, pull, merge }: PullMergeProps, parts: StackPart[]) => {
+const usePullMerge = ({ repository, pull, merge }: PullMergeProps, parts: GithubStack['pulls']) => {
   const client = useQueryClient();
   const [method, setMethod] = useState(merge.preferred);
   const [bypass, setBypass] = useState(false);
@@ -186,7 +113,7 @@ const MergeMethod: FC<MergeMethodProps> = ({ methods, value, onChange }) => {
 
 type MergeConfirmationProps = Pick<PullMergeProps, 'pull' | 'merge' | 'stack'> & {
   chosen: Chosen;
-  parts: StackPart[];
+  parts: GithubStack['pulls'];
   ready: boolean;
   send: ReturnType<typeof usePullMerge>['send'];
   onClose: () => void;
@@ -268,7 +195,7 @@ export const PullMerge: FC<PullMergeProps> = (props) => {
     return result && RESULTS[result] ? <p className="panel-muted">{RESULTS[result]}</p> : null;
   }
 
-  const { reason, skippable } = readiness(merge, pull, parts);
+  const { reason, skippable } = mergeReadiness(merge, pull, parts);
   const ready = !reason || (skippable && bypass);
 
   return (

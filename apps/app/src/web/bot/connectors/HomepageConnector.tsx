@@ -19,8 +19,8 @@ export const HomepageConnector: FC<{ saved: HomepageSettingsView }> = ({ saved }
     <ConnectorSection
       name="Homepage"
       icon={<HomepageIcon size={20} colored />}
-      state={saved.keySet ? 'on' : 'off'}
-      status={saved.keySet ? 'Widget is on' : 'Not set up'}
+      state={saved.connection.state}
+      status={saved.connection.text}
       description={
         <>
           Shows what Visor is working on, what needs you and today's chats on your Homepage

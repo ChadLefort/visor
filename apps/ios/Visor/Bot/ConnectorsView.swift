@@ -2,16 +2,10 @@ import SwiftUI
 import VisorKit
 
 struct ConnectorsView: View {
-  @Environment(AppModel.self) private var app
-
   var body: some View {
     List {
       Section {
-        NavigationLink {
-          HomeAssistantView().toolbarTitleDisplayMode(.inline)
-        } label: {
-          LabeledContent("Home Assistant", value: ConnectorState.text(app.dashboard?.homeAssistant?.connected))
-        }
+        HomeAssistantRow()
       } footer: {
         Text("Visor can see and control your home in chats without a project, on Discord and in crons.")
       }
@@ -28,7 +22,7 @@ struct ConnectorsView: View {
       }
       .listRowBackground(Palette.panel)
 
-      DiscordSection(status: app.dashboard?.discord)
+      DiscordSection()
 
       Section {
         ForEach(Connector.allCases) { ConnectorStatusRow(connector: $0) }
@@ -49,15 +43,7 @@ private struct ConnectorStatusRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
-      LabeledContent(connector.name) {
-        if let state {
-          Text(state.text)
-        } else if read.problem != nil {
-          Text("Can't read it")
-        } else {
-          ProgressView()
-        }
-      }
+      LabeledContent(connector.name) { ConnectionText(text: state?.text, problem: read.problem) }
 
       if let fact = state?.fact { Text(fact).font(.footnote).foregroundStyle(Palette.muted) }
 
@@ -68,28 +54,59 @@ private struct ConnectorStatusRow: View {
     .task { await read.load(app.client) { try await $0.settings(of: connector) } }
   }
 
-  private var state: Connector.State? { read.value.map(connector.state) }
+  private var state: Connector.State? { read.value.map(Connector.state) }
 }
 
-struct DiscordSection: View {
-  let status: DiscordStatus?
+private struct HomeAssistantRow: View {
+  @Environment(AppModel.self) private var app
+  @State private var read = Resource<HomeAssistant>()
+
+  var body: some View {
+    NavigationLink {
+      HomeAssistantView().toolbarTitleDisplayMode(.inline)
+    } label: {
+      LabeledContent("Home Assistant") { ConnectionText(text: read.value?.connection.text, problem: read.problem) }
+    }
+    .task { await read.load(app.client) { try await $0.homeAssistant() } }
+  }
+}
+
+private struct DiscordSection: View {
+  @Environment(AppModel.self) private var app
+  @State private var read = Resource<DiscordSettings>()
 
   var body: some View {
     Section {
-      LabeledContent(
-        "Status",
-        value: ConnectorState.text(status?.connected, as: status?.bot.map { "Connected as \($0)" } ?? "Connected"))
+      LabeledContent("Status") { ConnectionText(text: read.value?.connection.text, problem: read.problem) }
 
-      if let status {
-        LabeledContent("Home channel", value: status.home == true ? "Set" : "Not set")
+      if let saved = read.value, saved.tokenSet {
+        LabeledContent("Home channel", value: saved.homeChannel == nil ? "Not set" : "Set")
       }
 
-      if let error = status?.error { Text(error).font(.footnote).foregroundStyle(Palette.red) }
+      if let error = read.value?.status?.error ?? read.problem {
+        Text(error).font(.footnote).foregroundStyle(Palette.red)
+      }
     } header: {
       Text("Discord")
     } footer: {
       Text("Crons and the heartbeat post to Discord. Set it up in Visor's Connectors on the desktop.")
     }
     .listRowBackground(Palette.panel)
+    .task { await read.load(app.client) { try await $0.discord() } }
+  }
+}
+
+private struct ConnectionText: View {
+  let text: String?
+  let problem: String?
+
+  var body: some View {
+    if let text {
+      Text(text)
+    } else if problem != nil {
+      Text("Can't read it")
+    } else {
+      ProgressView()
+    }
   }
 }

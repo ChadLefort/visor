@@ -10,11 +10,16 @@ struct CalendarView: View {
   @State private var window: DateInterval
   @AppStorage(AppPreferences.calendarHidden) private var hiddenKeys = ""
   @State private var reading = Resource<CalendarRead>()
+  @State private var planned = Resource<[PlannedItem]>()
   @State private var days = CalendarDays()
   @State private var origin = 0
   @State private var page: Int? = 0
   @State private var selected = Calendar.current.startOfDay(for: .now)
   @State private var showing: Occurrence?
+  @State private var editingTodo: OwnerTodo?
+  @State private var openedCron: String?
+  @State private var cronSwitches = CronSwitches()
+  @State private var deleting: Occurrence?
   @State private var creating = false
   @GestureState(resetTransaction: Transaction(animation: Self.zooming)) private var pinch: CGFloat = 1
   @State private var anchor = UnitPoint.center
@@ -58,13 +63,16 @@ struct CalendarView: View {
     .pageTitle("Calendar")
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
-        CalendarFilterMenu(calendars: reading.value?.calendars.calendars ?? [], hiddenKeys: $hiddenKeys)
+        CalendarFilterMenu(
+          calendars: reading.value?.calendars.calendars ?? [], schedules: schedules, hiddenKeys: $hiddenKeys)
       }
       ToolbarItem(placement: .topBarTrailing) {
         Button("New event", systemImage: "plus") { creating = true }
       }
     }
     .task(id: window) { await load() }
+    .task(id: window) { await loadPlanned() }
+    .onChange(of: app.dashboard) { Task { await loadPlanned() } }
     .onChange(of: hiddenKeys) { days = CalendarDays(events) }
     .onChange(of: page) {
       selected = focus(in: shown)
@@ -78,6 +86,8 @@ struct CalendarView: View {
       EventSheet(event: $0, reminder: reading.value?.reminder) { Task { await load() } }
         .failureAlert()
     }
+    .sheet(item: $editingTodo) { TodoEditor(todo: $0).failureAlert() }
+    .navigationDestination(item: $openedCron) { CronDetail(id: $0, switches: cronSwitches) }
     .sheet(isPresented: $creating) {
       EventEditor(
         event: nil, day: selected, reminder: reading.value?.reminder,
@@ -94,7 +104,7 @@ struct CalendarView: View {
           let period = period(offset)
 
           CalendarPage(
-            scope: scope, period: period, events: days, focus: focus(in: period), open: { showing = $0 }, pick: pick
+            scope: scope, period: period, events: days, focus: focus(in: period), open: open, pick: pick
           )
           .equatable()
           .containerRelativeFrame([.horizontal, .vertical])
@@ -124,10 +134,16 @@ struct CalendarView: View {
         } else {
           ForEach(day) { event in
             Button {
-              showing = event
+              open(event)
             } label: {
               EventRow(event: event)
             }
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+              if case .visor = event.source {
+                Button("Delete", systemImage: "trash", role: .destructive) { deleting = event }
+              }
+            }
+            .eventDeletion(event, isPresented: $deleting.presents(event)) { Task { await load() } }
           }
         }
       } header: {
@@ -136,7 +152,10 @@ struct CalendarView: View {
       .listRowBackground(Palette.panel)
     }
     .listScreen()
-    .refreshable { await load() }
+    .refreshable {
+      await load()
+      await loadPlanned()
+    }
   }
 
   private var header: some View {
@@ -178,14 +197,26 @@ struct CalendarView: View {
   }
 
   private var events: [Occurrence] {
+    guard let read = reading.value else { return [] }
+
     let hidden = CalendarFilterMenu.hidden(hiddenKeys)
 
-    return (reading.value?.agenda ?? []).filter { !hidden.contains($0.calendarKey) }
+    return Occurrence.all(read.sources, calendars: read.calendars.calendars, planned: planned.value ?? [])
+      .filter { event in !event.filterKeys.contains { hidden.contains($0) } }
+  }
+
+  private var schedules: [Cron] {
+    let hidden = CalendarFilterMenu.hidden(hiddenKeys)
+    let shown = Set((planned.value ?? []).compactMap { $0.kind?.cron })
+
+    return (app.dashboard?.crons ?? []).filter { shown.contains($0.id) || hidden.contains(PlannedItem.cronKey($0.id)) }
   }
 
   private var loading: Bool { reading.value == nil && reading.problem == nil }
 
-  private var problems: [String] { reading.problem.map { [$0] } ?? reading.value?.problems ?? [] }
+  private var problems: [String] {
+    reading.problem.map { [$0] } ?? (reading.value?.problems ?? []) + (planned.problem.map { [$0] } ?? [])
+  }
 
   private var today: Date { Calendar.current.startOfDay(for: .now) }
 
@@ -273,6 +304,19 @@ struct CalendarView: View {
     if window.start > shown.start || shown.end > window.end { window = scope.window(around: shown.start) }
   }
 
+  private func open(_ event: Occurrence) {
+    guard case .planned(let kind, _) = event.source else {
+      showing = event
+      return
+    }
+
+    switch kind {
+    case .todo(let id): editingTodo = app.dashboard?.todos?.first { $0.id == id }
+    case .snoozed(let chat): app.path.append(.conversation(chat))
+    case .run(let cron): openedCron = cron
+    }
+  }
+
   private func load() async {
     let window = window
 
@@ -280,13 +324,25 @@ struct CalendarView: View {
       async let calendars = client.calendars()
       let sources = try await client.calendar(from: window.start, to: window.end)
       let list = (try? await calendars) ?? CalendarList()
-      let agenda = Occurrence.all(sources, calendars: list.calendars)
 
       guard window == self.window else { throw CancellationError() }
 
       return CalendarRead(
-        agenda: agenda, problems: [sources.homeError, sources.googleError].compactMap { $0 }, calendars: list,
+        sources: sources, problems: [sources.homeError, sources.googleError].compactMap { $0 }, calendars: list,
         reminder: sources.reminder)
+    }
+    days = CalendarDays(events)
+  }
+
+  private func loadPlanned() async {
+    let window = window
+
+    await planned.load(app.client) { client in
+      let items = try await client.planned(from: window.start, to: window.end)
+
+      guard window == self.window else { throw CancellationError() }
+
+      return items
     }
     days = CalendarDays(events)
   }

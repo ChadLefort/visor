@@ -22,6 +22,9 @@ final class ConversationModel {
   @ObservationIgnored private var lastShown: [Message] = []
 
   private(set) var replies: LiveReplies?
+  private(set) var voiceRoles = VoiceRoles.none
+  private(set) var newVoiceReply: String?
+  @ObservationIgnored private var rolesRead = false
   @ObservationIgnored private var typings: [String: ReplyTyping] = [:]
 
   @ObservationIgnored private var feed = ConversationFeed()
@@ -102,6 +105,7 @@ final class ConversationModel {
       snapshot = next
       follow(next)
       rebuildIfChanged(next)
+      readVoiceRoles(next)
       markSeen(next.ticket)
     case .restart:
       stream?.restart()
@@ -152,10 +156,27 @@ final class ConversationModel {
 
     lastShown = snapshot.messages
 
-    var seen = Set<String>()
-    let messages = (earlier + slid + snapshot.messages).filter { seen.insert($0.id).inserted }
+    items = Timeline.items(shownMessages(snapshot), tools: snapshot.tools)
+  }
 
-    items = Timeline.items(messages, tools: snapshot.tools)
+  private func shownMessages(_ snapshot: ConversationSnapshot) -> [Message] {
+    var seen = Set<String>()
+
+    return (earlier + slid + snapshot.messages).filter { seen.insert($0.id).inserted }
+  }
+
+  private func readVoiceRoles(_ snapshot: ConversationSnapshot) {
+    let settled = snapshot.ticket.status != .running && snapshot.partial.isEmpty
+    let next = VoiceRoles(shownMessages(snapshot), settled: settled)
+    let opening = !rolesRead
+
+    rolesRead = true
+
+    guard next != voiceRoles else { return }
+
+    if !opening, let reply = next.reply, reply != voiceRoles.reply { newVoiceReply = reply }
+
+    voiceRoles = next
   }
 
   var hasEarlier: Bool { moreEarlier ?? (snapshot?.earlier == true) }
@@ -191,7 +212,10 @@ final class ConversationModel {
       earlier = page.messages
       moreEarlier = page.more
 
-      if let snapshot { rebuildItems(snapshot) }
+      if let snapshot {
+        rebuildItems(snapshot)
+        readVoiceRoles(snapshot)
+      }
 
       let existingIds = Set(items.map(\.id))
 

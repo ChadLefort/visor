@@ -127,7 +127,7 @@ struct HomeAssistantStatusSection: View {
 
   var body: some View {
     Section {
-      LabeledContent("Status", value: state)
+      LabeledContent("Status", value: saved.connection.text)
 
       if saved.tokenSet {
         if let version = saved.status?.version { LabeledContent("Version", value: version) }
@@ -137,11 +137,6 @@ struct HomeAssistantStatusSection: View {
       if let error = saved.status?.error { Text(error).font(.footnote).foregroundStyle(Palette.red) }
     }
     .listRowBackground(Palette.panel)
-  }
-
-  private var state: String {
-    ConnectorState.text(
-      saved.tokenSet ? saved.status?.connected : nil, as: "Connected to \(saved.status?.location ?? "Home Assistant")")
   }
 }
 

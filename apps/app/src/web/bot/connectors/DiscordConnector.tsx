@@ -9,16 +9,6 @@ import { ConnectorSection } from './ConnectorSection';
 import type { ConnectorForm } from './ConnectorSection';
 import { TokenField } from './TokenField';
 
-const connection = ({ tokenSet, status }: DiscordSettingsView) => {
-  if (!tokenSet || !status) return { state: 'off', status: 'Not set up' } as const;
-
-  if (status.error) return { state: 'error', status: "Didn't connect" } as const;
-
-  if (!status.connected) return { state: 'off', status: 'Connecting' } as const;
-
-  return { state: 'on', status: `Connected as ${status.bot}` } as const;
-};
-
 const facts = ({ tokenSet, homeChannel }: DiscordSettingsView) => {
   if (!tokenSet) return [];
 
@@ -47,7 +37,8 @@ export const DiscordConnector: FC<DiscordConnectorProps> = ({
     form={form}
     name="Discord"
     icon={<DiscordIcon size={20} colored />}
-    {...connection(saved)}
+    state={saved.connection.state}
+    status={saved.connection.text}
     facts={facts(saved)}
     problem={saved.status?.error}
     description="DM Visor, or mention it in a server channel to start a thread. It answers only you, the bot's owner on Discord. Each DM or thread is a chat you can open here too, and /new in a DM starts a fresh one."

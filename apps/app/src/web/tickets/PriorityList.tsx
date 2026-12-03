@@ -1,7 +1,7 @@
 import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import type {
-  NeedDismissal,
+  DismissedNeed,
   NeedDismissalMode,
 } from '@visor/shared/needs-you/needs-you-dismissals';
 import { isChat } from '@visor/shared/types';
@@ -34,7 +34,7 @@ import { TicketItem } from './TicketItem';
 type PriorityListProps = {
   needs?: Need[];
   working?: Need[];
-  dismissed?: NeedDismissal[];
+  dismissed?: DismissedNeed[];
   onDismiss?: (item: NeedsYouItem, mode: NeedDismissalMode) => void;
   selected: string;
   onSelect: (key: string) => void;

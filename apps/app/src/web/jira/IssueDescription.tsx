@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { MAX_JIRA_TEXT } from '@visor/shared/jira/jira-panel';
 import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
 import { call } from '@visor/ui/api';
 import { IconButton } from '@visor/ui/controls/controls';
@@ -59,7 +60,7 @@ export const IssueDescription: FC<IssueDescriptionProps> = ({ issue, mentions })
         <DescriptionEditor
           body={base}
           placeholder="Describe this issue, and type @ to mention someone"
-          maxLength={32_000}
+          maxLength={MAX_JIRA_TEXT}
           mentions={mentions}
           imagePolicy="jira"
           save={(text) =>

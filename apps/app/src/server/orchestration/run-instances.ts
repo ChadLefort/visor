@@ -1,15 +1,15 @@
 import { LinkedRepositoryReplySchema } from '@visor/shared/link/linked-runs';
 import { WorkflowControlError } from '@visor/shared/responses';
-import type { RunInstances } from '@visor/shared/workflow/orchestration';
+import type { InstanceAnswer, RunInstances } from '@visor/shared/workflow/orchestration';
 
 import { repositoryIdentity } from '~/server/chats/repository-identity';
 import type { LinkService } from '~/server/link/service';
 
+import { withVerdicts } from './instance-verdicts';
+
 const ANSWER_MS = 10_000;
 
 type Member = { url: string; name: string };
-
-type RunInstance = RunInstances['instances'][number];
 
 type AskRepository = (url: string, repository: string) => Promise<unknown>;
 
@@ -21,7 +21,7 @@ export const askInstance = async (
   ask: AskRepository,
   member: Member,
   repository: string,
-): Promise<RunInstance> => {
+): Promise<InstanceAnswer> => {
   const base = { url: member.url, name: member.name, canClone: false };
 
   try {
@@ -34,7 +34,6 @@ export const askInstance = async (
       online: true,
       repository: reply.data.has ? 'has' : 'missing',
       canClone: reply.data.canClone,
-      ...(reply.data.commands === undefined ? {} : { commands: reply.data.commands }),
     };
   } catch (error) {
     const refused = error instanceof WorkflowControlError && error.code === 'invalid-request';
@@ -44,7 +43,7 @@ export const askInstance = async (
 };
 
 export const createRunInstances = (link: () => LinkService, projects: () => Promise<string[]>) => {
-  const answers = new Map<string, { at: number; value: Promise<RunInstance> }>();
+  const answers = new Map<string, { at: number; value: Promise<InstanceAnswer> }>();
 
   const others = () => {
     const view = link().view();
@@ -84,17 +83,13 @@ export const createRunInstances = (link: () => LinkService, projects: () => Prom
 
     if (!repository) {
       return {
-        instances: members.map(({ url, name }) => ({
-          url,
-          name,
-          online: true,
-          repository: 'unknown' as const,
-          canClone: false,
-        })),
+        instances: members.map(({ url, name }) =>
+          withVerdicts({ url, name, online: true, repository: 'unknown', canClone: false }),
+        ),
       };
     }
 
-    return { repository, instances: await forRepository(repository) };
+    return { repository, instances: (await forRepository(repository)).map(withVerdicts) };
   };
 
   // Start asks the instances afresh, so what's kept for its repositories is older than it knows.

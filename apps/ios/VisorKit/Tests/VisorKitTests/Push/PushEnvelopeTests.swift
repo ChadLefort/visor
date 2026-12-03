@@ -296,11 +296,11 @@ extension StubbedNetworkTests {
     StubProtocol.answer = (200, [:], #"{"publicKey":"","devices":[],"apns":false,"relayUrl":null}"#)
     #expect(try await client.pushRelay() == nil)
 
-    StubProtocol.answer = (200, [:], #"{"pushKey":"fixture-push-key"}"#)
+    StubProtocol.answer = (200, [:], #"{"pushKey":"fixture-push-key","device":"fixture-device"}"#)
     #expect(
       try await client.registerPush("ab12", environment: "development") { renew in
         renew ? "renewed-credential" : credential
-      } == "fixture-push-key")
+      }.pushKey == "fixture-push-key")
     #expect(
       try JSONDecoder().decode([String: String].self, from: try #require(StubProtocol.seenBody))
         == ["token": "ab12", "environment": "development", "relayCredential": "fixture-credential"])
@@ -326,7 +326,7 @@ extension StubbedNetworkTests {
       relay: relay, token: "ab12", environment: "production", renew: false, now: issued
     ) { "kept-credential" }
 
-    StubProtocol.answer = (200, [:], #"{"pushKey":"fixture-push-key"}"#)
+    StubProtocol.answer = (200, [:], #"{"pushKey":"fixture-push-key","device":"fixture-device"}"#)
 
     for (attest, sent) in [
       ({ throw Refused() } as @Sendable () async throws -> String, "kept-credential"),
@@ -353,8 +353,8 @@ extension StubbedNetworkTests {
       sent.append(credential)
 
       return credential == "kept-credential"
-        ? (200, [:], #"{"pushKey":"fixture-push-key","attest":true}"#)
-        : (200, [:], #"{"pushKey":"fixture-push-key"}"#)
+        ? (200, [:], #"{"pushKey":"fixture-push-key","device":"fixture-device","attest":true}"#)
+        : (200, [:], #"{"pushKey":"fixture-push-key","device":"fixture-device"}"#)
     }
     defer { StubProtocol.handler = nil }
 
@@ -362,11 +362,12 @@ extension StubbedNetworkTests {
       server: Server(origin: try #require(URL(string: "https://visor.example.com"))), cookie: nil,
       configuration: stubConfiguration())
 
-    let key = try await client.registerPush("ab12", environment: "production") { renew in
+    let registered = try await client.registerPush("ab12", environment: "production") { renew in
       renew ? "renewed-credential" : "kept-credential"
     }
 
-    #expect(key == "fixture-push-key")
+    #expect(registered.pushKey == "fixture-push-key")
+    #expect(registered.device == "fixture-device")
     #expect(sent == ["kept-credential", "renewed-credential"])
   }
 }

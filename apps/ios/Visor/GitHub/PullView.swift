@@ -47,11 +47,6 @@ struct PullView: View {
       }
       .refreshable { await load() }
       .task { await load() }
-      .confirmationDialog("Close \(number.issueReference)?", isPresented: $closing, titleVisibility: .visible) {
-        Button("Close pull request", role: .destructive) { Task { await change(.close) } }
-      } message: {
-        Text("It stays on GitHub, and you can reopen it later.")
-      }
       .sheet(isPresented: $reviewing) {
         if let detail {
           PullReviewSheet(
@@ -110,7 +105,7 @@ struct PullView: View {
           Text("Description")
           Spacer()
 
-          if detail.editable == true {
+          if detail.pull.editable == true {
             Button("Edit") { describing = true }.font(.subheadline).accessibilityLabel("Edit description")
           }
         }
@@ -143,6 +138,7 @@ struct PullView: View {
           } change: { action in
             if action == .close { closing = true } else { Task { await change(action) } }
           }
+          .pullCloseConfirmation(number, isPresented: $closing) { Task { await change(.close) } }
           if pull.conflicts { StagePill(label: "Conflicts", stage: "stopped") }
           Spacer()
           Text(pull.updated.ago).font(.caption).foregroundStyle(Palette.dim)
@@ -366,11 +362,7 @@ struct PullView: View {
 
     defer { changing = false }
 
-    let changed: Void? = await app.attempt(PullStatusMenu.failure(action, number)) {
-      try await $0.changePull(repository, number, action)
-    }
-
-    if changed != nil { await load() }
+    if await app.changePull(repository, number, action) { await load() }
   }
 
   private func comment(_ body: String) async -> Bool {

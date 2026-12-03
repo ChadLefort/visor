@@ -3,7 +3,7 @@ import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { isSnoozed } from '@visor/shared/notifications/notices';
 import type { LocalTask } from '@visor/shared/tasks/local-tasks';
-import { isChat } from '@visor/shared/types';
+import { hasStages, isChat } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import {
@@ -11,6 +11,7 @@ import {
   AlarmClockOff,
   Archive,
   ArchiveRestore,
+  CircleCheck,
   Copy,
   Link2,
   Pin,
@@ -62,12 +63,15 @@ export const removeLabel = (items: readonly Picked[]) => {
   return `${removeVerb(items)} ${items.length} ${nouns.size === 1 ? only : 'conversations'}`;
 };
 
+export const canMarkDone = (ticket: Ticket) => hasStages(ticket) && ticket.status !== 'completed';
+
 const isJiraTicket = ({ ticket }: Picked) => !isChat(ticket) && ticket.source === 'jira';
 
 type BulkActions = {
   setPinned: (pinned: boolean) => void;
   snooze: () => void;
   unsnooze: () => void;
+  markDone: () => void;
   setArchived: (archived: boolean) => void;
   copyKeys: () => void;
   copyLinks: () => void;
@@ -83,6 +87,7 @@ export const bulkMenuSections = (
   const snoozed = items.every((item) => isSnoozed(item.ticket));
   const archive = items.some((item) => !isArchived(item.ticket));
   const jira = items.every(isJiraTicket);
+  const done = items.every((item) => canMarkDone(item.ticket));
 
   return [
     [
@@ -107,6 +112,13 @@ export const bulkMenuSections = (
             isDisabled: actions.pending,
             onAction: actions.snooze,
           },
+      done && {
+        id: 'mark-done',
+        label: 'Mark done',
+        icon: CircleCheck,
+        isDisabled: actions.pending,
+        onAction: actions.markDone,
+      },
       {
         id: archive ? 'archive' : 'unarchive',
         label: archive ? 'Archive' : 'Unarchive',

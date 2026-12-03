@@ -159,7 +159,15 @@ it('mounts one visible Fork icon in the Conversation header, not Composer or Sta
     partial: '',
     tools: [],
     pending: [],
-    usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0, models: [] },
+    usage: {
+      input: 0,
+      output: 0,
+      cacheRead: 0,
+      cacheWrite: 0,
+      cost: 0,
+      costLabel: '$0.00',
+      models: [],
+    },
   };
 
   const client = new QueryClient();

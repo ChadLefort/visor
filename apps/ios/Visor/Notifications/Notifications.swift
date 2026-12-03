@@ -42,6 +42,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
   ) async -> UIBackgroundFetchResult {
     await Notifications.removeCleared(Notifications.cleared(userInfo))
 
+    if let badge = Notifications.badge(userInfo) { await Surfaces.badge(count: badge) }
+
     return await Notifications.renew(on: app.homeClient)
   }
 
@@ -121,7 +123,7 @@ enum Notifications {
   private static var device = UserDefaults.standard.string(forKey: AppPreferences.pushDevice)
   private static var waitingForDevice: [CheckedContinuation<String, Never>] = []
 
-  static var listedDevice: String? { device.map(PushDevice.id(token:)) }
+  private(set) static var listedDevice: String?
   private static var watching = false
 
   static func register(_ token: Data, on client: VisorClient?) {
@@ -150,7 +152,7 @@ enum Notifications {
   // A Visor with no relay sends this phone nothing, which Settings says too.
   private static func registerWithVisor(_ hex: String, on client: VisorClient) async -> Bool {
     guard let origin = try? await client.pushRelay(),
-      let key = try? await client.registerPush(
+      let registered = try? await client.registerPush(
         hex, environment: environment,
         credential: { renew in
           try await RelayAttest.credential(
@@ -158,7 +160,8 @@ enum Notifications {
         })
     else { return false }
 
-    try? AppGroup.pushKey?.save(key)
+    listedDevice = registered.device
+    try? AppGroup.pushKey?.save(registered.pushKey)
 
     return true
   }
@@ -170,6 +173,7 @@ enum Notifications {
   }
 
   static func forget() {
+    listedDevice = nil
     AppGroup.pushKey?.clear()
     UIApplication.shared.unregisterForRemoteNotifications()
   }
@@ -209,6 +213,10 @@ enum Notifications {
     guard let pushKey = AppGroup.pushKey?.load() else { return [] }
 
     return PushClearance.cleared(userInfo, pushKey: pushKey)
+  }
+
+  static func badge(_ userInfo: [AnyHashable: Any]) -> Int? {
+    AppGroup.pushKey?.load().flatMap { PushClearance.badge(userInfo, pushKey: $0) }
   }
 
   static func removeCleared(_ ids: [String]) async {

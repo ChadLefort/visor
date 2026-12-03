@@ -1,5 +1,5 @@
 import { parseRequest } from '@visor/shared/responses';
-import { ListenInputSchema } from '@visor/shared/speech';
+import { ListenInputSchema } from '@visor/shared/speech/speech';
 
 import { ownerDoc } from '~/server/database/owner-doc';
 import type { FeatureContext } from '~/server/runtime/feature-context';

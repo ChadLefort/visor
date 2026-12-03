@@ -34,10 +34,9 @@ import {
   isEventItem,
   ITEM_LABELS,
   itemTime,
-  runsLabel,
 } from './calendar-items';
 import type { CalendarItem, CalendarView as View } from './calendar-items';
-import { lookStyle } from './calendar-style';
+import { kindStyle, lookStyle } from './calendar-style';
 import { CalendarHeader } from './CalendarHeader';
 import { CalendarItemIcon } from './CalendarItemIcon';
 import { CalendarRunTimes } from './CalendarRunTimes';
@@ -95,7 +94,7 @@ const CalendarAgendaItem: FC<CalendarAgendaItemProps> = ({ item, timeZone, onOpe
         {...{ [VIM.item]: true }}
         data-kind={item.kind}
         data-icon={look ? true : undefined}
-        style={look && lookStyle(look)}
+        style={look ? lookStyle(look) : kindStyle(item.kind)}
         onPress={() => onOpen(item)}
       >
         <span className="calendar-item-symbol">
@@ -112,13 +111,13 @@ const CalendarAgendaItem: FC<CalendarAgendaItemProps> = ({ item, timeZone, onOpe
                 : ITEM_LABELS[item.kind]}
               {isEventItem(item) && item.event.location ? ` · ${item.event.location}` : ''}
               {isEventItem(item) && item.reminder && <ReminderMark reminder={item.reminder} />}
-              {item.kind === 'run' && item.times && ` · ${runsLabel(item.cron, item.times)}`}
+              {item.kind === 'run' && item.runs && ` · ${item.runs.label}`}
             </span>
           </span>
         </span>
       </Button>
-      {item.kind === 'run' && item.times && (
-        <CalendarRunTimes times={item.times} timeZone={timeZone} />
+      {item.kind === 'run' && item.runs && (
+        <CalendarRunTimes times={item.runs.times} timeZone={timeZone} />
       )}
     </li>
   );
@@ -255,7 +254,7 @@ const CalendarDayChip: FC<CalendarDayChipProps> = ({ item, timeZone, overflow })
       data-kind={item.kind}
       data-icon={look ? true : undefined}
       data-overflow={overflow || undefined}
-      style={look && lookStyle(look)}
+      style={look ? lookStyle(look) : kindStyle(item.kind)}
       title={`${itemTime(item, timeZone)} · ${item.title}${item.kind === 'home' || item.kind === 'google' ? ` · ${item.event.calendar.name}` : ''}`}
     >
       {look && <CalendarItemIcon kind={item.kind} icon={look.icon} size={12} />}

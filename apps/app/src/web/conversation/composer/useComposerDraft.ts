@@ -6,6 +6,7 @@ import type { CodeComment } from '@visor/shared/code/comments';
 import { conversationFolder, FileMentionsSchema } from '@visor/shared/code/file-mentions';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import type { MessageMentions } from '@visor/shared/composer/mentions';
+import { quotedMessage } from '@visor/shared/composer/quote';
 import { UploadedFileSchema, withFiles } from '@visor/shared/composer/uploads';
 import type { UploadedFile } from '@visor/shared/composer/uploads';
 import { ImageAttachmentsSchema, MAX_IMAGES } from '@visor/shared/images/attachments';
@@ -28,7 +29,7 @@ import { assertFitsMessage, feedbackMessage } from '~/web/shared/review/feedback
 import { markFeedbackSent, waitingFeedback } from '~/web/shared/review/waiting-feedback';
 
 import { mentionedFiles } from '../mentions/useMentionMenu';
-import { quotedMessage, useMessageQuote } from '../QuoteContext';
+import { useMessageQuote } from '../QuoteContext';
 import { useShellDraft } from '../shell-commands';
 
 export type Message = {

@@ -16,13 +16,8 @@ import type {
   GoogleCalendarEvent,
   HomeCalendarEvent,
 } from '@visor/shared/calendar/calendar-sources';
-import { describeSchedule, nextRun } from '@visor/shared/crons/cron-schedule';
-import { MIN_INTERVAL_MINUTES } from '@visor/shared/crons/crons';
-import type { Cron } from '@visor/shared/crons/crons';
-import { conversationsOf } from '@visor/shared/home/dashboard';
-import type { Dashboard } from '@visor/shared/home/dashboard';
-import type { Todo } from '@visor/shared/todos/todo-list';
-import type { Ticket } from '@visor/shared/types';
+import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
+import type { PlannedItem } from '@visor/shared/calendar/planned';
 
 import { tryParse } from '~/web/shared/try-parse';
 
@@ -61,25 +56,15 @@ export type CalendarItem =
       reminder?: Reminder;
       look: CalendarLook;
     }
-  | { id: string; kind: 'todo'; title: string; day: string; at: string; todo: Todo }
-  | { id: string; kind: 'snoozed'; title: string; day: string; at: string; conversation: Ticket }
-  | {
-      id: string;
-      kind: 'run';
-      title: string;
-      day: string;
-      at: string;
-      cron: Cron;
-      times?: string[];
-    };
+  | PlannedItem;
 
 export const ITEM_LABELS = {
   event: 'Event',
   home: 'Home Assistant',
   google: 'Google',
-  todo: 'Due todo',
-  snoozed: 'Wakes',
-  run: 'Agent run',
+  todo: PLANNED_KINDS.todo.label,
+  snoozed: PLANNED_KINDS.snoozed.label,
+  run: PLANNED_KINDS.run.label,
 } as const satisfies Record<CalendarItem['kind'], string>;
 
 export const calendarRange = (date: CalendarDate, view: CalendarView) => {
@@ -103,25 +88,6 @@ export const daysInRange = (start: CalendarDate, end: CalendarDate) => {
 };
 
 const instantDay = (at: string, zone: string) => toCalendarDate(parseAbsolute(at, zone)).toString();
-
-// Every run a day can hold at the shortest interval, so a busy cron's count and times stay whole.
-const MOST_RUNS_A_DAY = Math.ceil((24 * 60) / MIN_INTERVAL_MINUTES) + 1;
-
-export const scheduledRuns = (cron: Cron, after: Date, end: Date) => {
-  const anchor = new Date(cron.nextRunAt ?? cron.createdAt);
-  const runs: Date[] = [];
-  let next =
-    cron.schedule.kind === 'interval' && anchor > after
-      ? anchor
-      : nextRun(cron.schedule, cron.timeZone, after, anchor);
-
-  while (next && next < end && runs.length < MOST_RUNS_A_DAY) {
-    runs.push(next);
-    next = nextRun(cron.schedule, cron.timeZone, next, anchor);
-  }
-
-  return runs;
-};
 
 // Every day an event covers, so one that runs past midnight or over days shows on each.
 const eventDays = (
@@ -208,84 +174,9 @@ export const externalLook = (item: CalendarItem) =>
 export const isEventItem = (item: CalendarItem): item is EventItem =>
   item.kind === 'event' || item.kind === 'home' || item.kind === 'google';
 
-const dueTodoItems = (todos: Todo[], zone: string): CalendarItem[] => {
-  const items: CalendarItem[] = [];
-
-  for (const todo of todos) {
-    if (todo.dueAt && !todo.completedAt) {
-      items.push({
-        id: todo.id,
-        kind: 'todo',
-        title: todo.title,
-        day: instantDay(todo.dueAt, zone),
-        at: todo.dueAt,
-        todo,
-      });
-    }
-  }
-
-  return items;
-};
-
-const snoozedItems = (conversations: Ticket[], zone: string): CalendarItem[] => {
-  const items: CalendarItem[] = [];
-  const seen = new Set<string>();
-
-  for (const conversation of conversations) {
-    if (!conversation.snoozedUntil || seen.has(conversation.key)) continue;
-
-    seen.add(conversation.key);
-    items.push({
-      id: conversation.key,
-      kind: 'snoozed',
-      title: conversation.summary,
-      day: instantDay(conversation.snoozedUntil, zone),
-      at: conversation.snoozedUntil,
-      conversation,
-    });
-  }
-
-  return items;
-};
-
-// More runs than this in a day share one row, which lists their times.
-const RUNS_PER_DAY = 4;
-
-// Runs a day at a time, so a cron that runs hourly shows on every day of a month, not the first few.
-const scheduledItems = (
-  crons: Cron[],
-  start: CalendarDate,
-  end: CalendarDate,
-  zone: string,
-): CalendarItem[] => {
-  const items: CalendarItem[] = [];
-  const now = Date.now() - 1;
-
-  for (const cron of crons) {
-    if (!cron.enabled) continue;
-
-    for (const day of daysInRange(start, end)) {
-      const from = new Date(Math.max(day.toDate(zone).getTime() - 1, now));
-
-      const times = scheduledRuns(cron, from, day.add({ days: 1 }).toDate(zone)).map((at) =>
-        at.toISOString(),
-      );
-
-      const [first] = times;
-      const shared = { kind: 'run', title: cron.name, day: day.toString(), cron } as const;
-
-      if (first && times.length > RUNS_PER_DAY) {
-        items.push({ ...shared, id: `${cron.id}:${day.toString()}`, at: first, times });
-      } else for (const at of times) items.push({ ...shared, id: `${cron.id}:${at}`, at });
-    }
-  }
-
-  return items;
-};
-
 export const calendarItems = (
   sources: Pick<CalendarSources, 'events' | 'home' | 'google' | 'reminder'>,
-  dashboard: Dashboard | undefined,
+  planned: PlannedItem[],
   start: CalendarDate,
   end: CalendarDate,
   zone: string,
@@ -294,9 +185,7 @@ export const calendarItems = (
 ): CalendarItem[] => {
   const items = [
     ...eventItems(sources, daysInRange(start, end), zone, lookFinder(calendars, readable)),
-    ...dueTodoItems(dashboard?.todos ?? [], zone),
-    ...snoozedItems(conversationsOf(dashboard), zone),
-    ...scheduledItems(dashboard?.crons ?? [], start, end, zone),
+    ...planned,
   ];
 
   return items
@@ -325,9 +214,6 @@ export const itemTime = (item: CalendarItem, timeZone: string) => {
 
   return clockTime(item.at, timeZone);
 };
-
-export const runsLabel = (cron: Cron, times: string[]) =>
-  `${cron.schedule.kind === 'interval' ? `${describeSchedule(cron.schedule)}, ` : ''}${times.length} runs`;
 
 export const chipTime = (item: CalendarItem, timeZone: string) => {
   if (!item.at || continues(item, timeZone)) return undefined;

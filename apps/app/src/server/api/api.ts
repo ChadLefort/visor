@@ -275,7 +275,7 @@ const workRoutes = (app: Application, hooks: Hooks) =>
     .route('/', createLocalTaskRoutes(app.localTasks))
     .route('/', createCronRoutes(app.crons))
     .route('/', createTodoRoutes(app.todos))
-    .route('/', createCalendarRoutes(app.calendar))
+    .route('/', createCalendarRoutes(app.calendar, app.dashboard))
     .route('/', createPlanningRoutes(app.planning))
     .route('/', createTerminalRoutes(app, app.terminals, hooks, app.terminalChat, app.code.allowed))
     .route('/', createRexRoutes(app.rex, hooks, app.agents, app.terminalChat, app.code.allowed))

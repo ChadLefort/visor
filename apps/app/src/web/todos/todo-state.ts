@@ -1,7 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { linkedProjectKeys, ticketProjectKey } from '@visor/shared/jira/jira-panel';
-import type { SettingsValues } from '@visor/shared/settings/settings';
-import { preferredWork } from '@visor/shared/todos/todo-list';
+import { linkedProjectKeys } from '@visor/shared/jira/jira-panel';
+import { todoProject } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
@@ -22,11 +21,6 @@ export type TodoState = {
   finished?: string;
   project?: string;
 };
-
-type JiraProjects = SettingsValues['jiraProjects'];
-
-const todoProject = (todo: Pick<Todo, 'project' | 'ticket'>, jira: JiraProjects) =>
-  todo.project ?? (todo.ticket ? jira?.[ticketProjectKey(todo.ticket)]?.[0] : undefined);
 
 // Every open todo's work in one answer, read from this instance's own conversations. It's cheap, so
 // it's read again on focus, after every write and gently while the page is open.
@@ -64,7 +58,7 @@ const useWork = (list: readonly Todo[]) => {
 
     if (!here || !linkedTodo(todo)) return here;
 
-    return there ? preferredWork(here, there[todo.id]) : undefined;
+    return there ? (there[todo.id] ?? here) : undefined;
   };
 };
 

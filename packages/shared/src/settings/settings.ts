@@ -36,6 +36,13 @@ export const PROMPT_CACHES = ['5m', '1h'] as const;
 
 export type PromptCache = (typeof PROMPT_CACHES)[number];
 
+export const PROMPT_CACHE_LABELS: Record<PromptCache, string> = {
+  '5m': '5 minutes',
+  '1h': '1 hour',
+};
+
+export const DEFAULT_PROMPT_CACHE: PromptCache = '1h';
+
 export const GITHUB_REPOSITORIES = ['mine', 'organizations'] as const;
 
 export type GithubRepositories = (typeof GITHUB_REPOSITORIES)[number];

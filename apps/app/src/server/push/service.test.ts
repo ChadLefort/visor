@@ -2,6 +2,7 @@ import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkedNow } from '@visor/shared/link/link';
+import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
 import { ApnsRelayRequestSchema } from '@visor/shared/notifications/push';
 import type {
   ApnsRelayRequest,
@@ -672,7 +673,14 @@ const fakeApnsRelay = () => {
   };
 };
 
-const phones = async (tickets: Ticket[] = [], chats: Ticket[] = [chat('running')], link?: Link) => {
+type NeedsRead = Parameters<typeof createPushService>[0]['needs'];
+
+const phones = async (
+  tickets: Ticket[] = [],
+  chats: Ticket[] = [chat('running')],
+  link?: Link,
+  needs?: NeedsRead,
+) => {
   const apns = fakeApnsRelay();
   const row = createMemorySecretRows()('push');
   let desk = AWAY;
@@ -693,6 +701,7 @@ const phones = async (tickets: Ticket[] = [], chats: Ticket[] = [chat('running')
     quietChats: async () => new Set(),
     instances: async () => [{ name: 'MacBook', url: 'https://pi-mac.example.com' }],
     ...(link ? { link } : {}),
+    ...(needs ? { needs } : {}),
     desk: async () => desk,
     apnsRelayUrl: 'https://visor-push.example.com',
     fetch: apns.fetch,
@@ -761,6 +770,57 @@ it('sends each notice to iPhones with its actions and conversation, sealed with 
   expect(push.settings().devices).toHaveLength(0);
 });
 
+const needRows = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({ id: `need-${index}` }) as Needs['rows'][number]);
+
+it('badges the app icon with the Needs you count, on each alert and silently when only the count moves', async () => {
+  let needs = { rows: needRows(1), loading: false };
+  const { push, apns, show } = await phones([], [chat('running')], undefined, async () => needs);
+  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
+
+  show({ chats: [chat('approval')] });
+  await push.fire();
+
+  expect(apns.requests).toHaveLength(1);
+  expect(opened(apns.requests[0], pushKey)).toMatchObject({ badge: 1 });
+
+  needs = { rows: needRows(3), loading: false };
+  show({ tickets: [staged('running', 'plan')] });
+  await push.fire();
+
+  const quiet = apns.requests.slice(1);
+
+  expect(quiet).toHaveLength(1);
+  expect(quiet[0]).toMatchObject({ type: 'background', token: phoneToken });
+  expect(
+    quiet[0]?.type === 'background' && quiet[0].enc
+      ? openEnvelope(quiet[0].enc, envelopeKey(pushKey))
+      : undefined,
+  ).toMatchObject({ badge: 3 });
+
+  show({ tickets: [staged('running', 'implement')] });
+  await push.fire();
+  needs = { rows: needRows(0), loading: true };
+  show({ tickets: [staged('running', 'review')] });
+  await push.fire();
+
+  expect(apns.requests).toHaveLength(2);
+});
+
+it('still sends an alert, without a badge, when Needs you can’t be read', async () => {
+  const { push, apns, show } = await phones([], [chat('running')], undefined, async () => {
+    throw new Error('Needs you not available during startup.');
+  });
+
+  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
+
+  show({ chats: [chat('approval')] });
+  await push.fire();
+
+  expect(apns.requests).toHaveLength(1);
+  expect(opened(apns.requests[0], pushKey)).not.toHaveProperty('badge');
+});
+
 it('gives each phone its own key, kept as it registers again, and seals each phone’s alert with its own', async () => {
   const { push, apns, row, show } = await phones();
   const other = 'cd'.repeat(32);
@@ -769,6 +829,12 @@ it('gives each phone its own key, kept as it registers again, and seals each pho
 
   expect(Buffer.from(first.pushKey, 'base64url')).toHaveLength(32);
   expect(second.pushKey).not.toBe(first.pushKey);
+  expect(
+    push
+      .settings()
+      .devices.map(({ id }) => id)
+      .toSorted(),
+  ).toEqual([first.device, second.device].toSorted());
 
   const again = { ...phoneOf(phoneToken, 'production'), relayCredential: 'n'.repeat(43) };
 
@@ -836,7 +902,7 @@ it('forgets a phone stored before the relay gave out credentials, which it would
 
 it('asks a phone to attest again once the relay refuses its credential, until it brings a new one', async () => {
   const { push, apns, row, show } = await phones();
-  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
+  const { pushKey, device } = await push.registerPhone(phoneOf(phoneToken, 'production'));
 
   apns.answer(() => Response.json({ error: 'No credential.' }, { status: 401 }));
   show({ chats: [chat('waiting')] });
@@ -848,17 +914,19 @@ it('asks a phone to attest again once the relay refuses its credential, until it
 
   expect(await push.registerPhone(phoneOf(phoneToken, 'production'))).toEqual({
     pushKey,
+    device,
     attest: true,
   });
   expect(await push.registerPhone(phoneOf(phoneToken, 'production'))).toEqual({
     pushKey,
+    device,
     attest: true,
   });
 
   const renewed = { ...phoneOf(phoneToken, 'production'), relayCredential: 'n'.repeat(43) };
 
-  expect(await push.registerPhone(renewed)).toEqual({ pushKey });
-  expect(await push.registerPhone(renewed)).toEqual({ pushKey });
+  expect(await push.registerPhone(renewed)).toEqual({ pushKey, device });
+  expect(await push.registerPhone(renewed)).toEqual({ pushKey, device });
 
   expect(JSON.stringify(await row.read())).not.toContain('credentialRefused');
 
@@ -873,7 +941,7 @@ it('asks a phone to attest again once the relay refuses its credential, until it
 
 it('stops asking a phone to attest again once the relay takes the same credential, as after a secret is put back', async () => {
   const { push, apns, row, show } = await phones();
-  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
+  const { pushKey, device } = await push.registerPhone(phoneOf(phoneToken, 'production'));
 
   apns.answer(() => Response.json({ error: 'No credential.' }, { status: 401 }));
   show({ chats: [chat('waiting')] });
@@ -881,6 +949,7 @@ it('stops asking a phone to attest again once the relay takes the same credentia
 
   expect(await push.registerPhone(phoneOf(phoneToken, 'production'))).toEqual({
     pushKey,
+    device,
     attest: true,
   });
 
@@ -891,7 +960,7 @@ it('stops asking a phone to attest again once the relay takes the same credentia
   await push.fire();
 
   expect(JSON.stringify(await row.read())).not.toContain('credentialRefused');
-  expect(await push.registerPhone(phoneOf(phoneToken, 'production'))).toEqual({ pushKey });
+  expect(await push.registerPhone(phoneOf(phoneToken, 'production'))).toEqual({ pushKey, device });
 });
 
 it('masks what looks like a secret in a notice on its way to phones, here and from a linked instance', async () => {
@@ -2139,16 +2208,21 @@ it('wakes a phone to renew a week-old relay credential, once a day until it send
 const TOWER = 'https://visor-tower.example.com';
 const MAC = 'https://pi-mac.example.com';
 
-const clearing = async (tickets: Ticket[], chats: Ticket[]) => {
+const clearing = async (tickets: Ticket[], chats: Ticket[], needs?: NeedsRead) => {
   const elsewhere: [PushCleared, string | undefined][] = [];
 
-  const lead = await phones(tickets, chats, {
-    forward: () => undefined,
-    self: () => TOWER,
-    clearElsewhere: async (cleared, except) => {
-      elsewhere.push([cleared, except]);
+  const lead = await phones(
+    tickets,
+    chats,
+    {
+      forward: () => undefined,
+      self: () => TOWER,
+      clearElsewhere: async (cleared, except) => {
+        elsewhere.push([cleared, except]);
+      },
     },
-  });
+    needs,
+  );
 
   return { ...lead, desktop: desktopApp(lead.push), elsewhere };
 };
@@ -2239,6 +2313,82 @@ it('tells each phone to take a cleared notice off its screen, sealed, but not th
       ? openEnvelope(request.enc, envelopeKey(pushKey))
       : undefined,
   ).toMatchObject({ cleared: ['chat-1', `${MAC} chat-9`] });
+});
+
+const background = (request: ApnsRelayRequest | undefined, pushKey: string) =>
+  request?.type === 'background' && request.enc
+    ? openEnvelope(request.enc, envelopeKey(pushKey))
+    : undefined;
+
+it('carries the new count on the push that clears a handled need, with no second silent push', async () => {
+  let needs = { rows: needRows(0), loading: false };
+  const { push, apns, show } = await clearing([staged('running', 'plan')], [], async () => needs);
+  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
+
+  await push.fire();
+  needs = { rows: needRows(1), loading: false };
+  show({ tickets: [staged('approval', 'plan')] });
+  await push.fire();
+
+  const before = apns.requests.length;
+
+  expect(apns.requests.at(-1)?.type).toBe('alert');
+
+  needs = { rows: needRows(0), loading: false };
+  show({ tickets: [staged('running', 'implement')] });
+  await push.fire();
+
+  const quiet = apns.requests.slice(before);
+
+  expect(quiet).toHaveLength(1);
+  expect(background(quiet[0], pushKey)).toMatchObject({
+    cleared: [expect.stringMatching(/^PROJ-7:approval/)],
+    badge: 0,
+  });
+});
+
+it('tells the phone that dismissed a need only the count, and only when it moved', async () => {
+  let needs = { rows: needRows(2), loading: false };
+  const { push, apns } = await clearing([], [], async () => needs);
+  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
+  const other = 'cd'.repeat(32);
+  const second = await push.registerPhone(phoneOf(other, 'production'));
+
+  await push.fire();
+
+  const before = apns.requests.length;
+
+  await push.dismissed({ ids: ['chat-1'], device: other });
+  await push.fire();
+  expect(apns.requests.slice(before).map((request) => request.token)).toEqual([phoneToken]);
+  expect(background(apns.requests.at(-1), pushKey)).toEqual({
+    cleared: ['chat-1'],
+    badge: 2,
+    exp: expect.any(Number),
+  });
+
+  needs = { rows: needRows(1), loading: false };
+  await push.dismissed({ ids: ['chat-2'], device: other });
+  await push.fire();
+
+  const after = apns.requests.slice(before + 1);
+
+  expect(after).toHaveLength(2);
+  expect(
+    background(
+      after.find((request) => request.token === phoneToken),
+      pushKey,
+    ),
+  ).toMatchObject({
+    cleared: ['chat-2'],
+    badge: 1,
+  });
+  expect(
+    background(
+      after.find((request) => request.token === other),
+      second.pushKey,
+    ),
+  ).toEqual({ badge: 1, exp: expect.any(Number) });
 });
 
 it('clears a notice shown before a restart once it’s handled, and still lists what was cleared before it', async () => {

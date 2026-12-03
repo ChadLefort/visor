@@ -9,13 +9,14 @@ private func decoded<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
 
 private let overview = """
   {"enabled":true,"folder":"/m","memories":[{"id":"/code/app","kind":"project","name":"app","file":"/m/app.md",
-  "limit":2000,"enabled":true,"entries":[{"text":"One"},{"text":"Two","verdict":"outdated","reason":"Gone"},
-  {"text":"Three","verdict":"repeated","kept":true},{"text":"Four","verdict":"later"}]}],
+  "limit":2000,"enabled":true,"entries":[{"text":"Two","verdict":"outdated","reason":"Gone","flagged":true},
+  {"text":"One","flagged":false},{"text":"Three","verdict":"repeated","kept":true,"flagged":false},
+  {"text":"Four","verdict":"later","flagged":false}]}],
   "review":{"settings":{"enabled":false,"time":"03:00","timeZone":"UTC","model":{"model":"a/b","thinking":"low"}},
-  "running":false,"runs":[]}}
+  "running":true,"recheckMs":3000,"runs":[],"status":["Next review tomorrow at 03:00."]}}
   """
 
-@Test func listsFlaggedMemoryEntriesFirst() throws {
+@Test func narrowsMemoryEntriesToTheFlaggedOnes() throws {
   let memory = try #require(try decoded(MemoryOverview.self, overview).memory("/code/app"))
 
   #expect(memory.shown(flaggedOnly: false).map(\.text) == ["Two", "One", "Three", "Four"])
@@ -30,7 +31,7 @@ private let overview = """
 
   let everyDay = review.changed(enabled: true, time: "04:30", days: Set(0..<7), timeZone: "Europe/Paris")
 
-  #expect(everyDay["days"] == nil)
+  #expect(everyDay["days"] == .array((0..<7).map { .number(Double($0)) }))
   #expect(everyDay["model"] == review.settings["model"])
   #expect(everyDay["timeZone"] == .string("Europe/Paris"))
 
@@ -56,9 +57,6 @@ private let council = """
 
   #expect(read.proposal?.workers == 3)
   #expect(run.working)
-  #expect(run.roleLine(.worker) == "2 of 2 done")
-  #expect(run.roleLine(.reviewer) == "starting")
-  #expect(run.roleLine(.apply) == "wait for your pick")
   #expect(run.changedWorkers.map(\.number) == [1])
   #expect(run.members.last?.label == "opus")
 }
@@ -81,12 +79,4 @@ private let council = """
 
   #expect(plan == #"{"choice":"plan"}"#)
   #expect(worker.contains(#""worker":2"#))
-}
-
-@Test func saysWhatACouncilLanded() throws {
-  let json = council.replacing(
-    #""reviews":[]"#, with: #""reviews":[],"decision":{"choice":"worker","worker":1,"state":"done"}"#)
-  let run = try #require(try decoded(Council.self, json).runs.first)
-
-  #expect(run.landed(on: "main") == "Worker 1's changes landed on main, uncommitted.")
 }

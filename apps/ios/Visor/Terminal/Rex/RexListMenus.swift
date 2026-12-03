@@ -22,10 +22,11 @@ extension View {
 }
 
 extension AppModel {
+  @discardableResult
   func rexAct(
     _ what: String, session: String, block: String? = nil, _ action: RexAction, open: Bool = false,
     workspace: RexWorkspace? = nil
-  ) {
+  ) -> Task<Void, Never> {
     perform(what) { client in
       let pane: (session: String, block: String)?
 

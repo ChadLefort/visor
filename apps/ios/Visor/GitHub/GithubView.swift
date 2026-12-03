@@ -53,8 +53,8 @@ struct GithubView: View {
           RepositoryCard(name: group.repository, count: group.pulls.count) {
             ForEach(GithubPulls.entries(group.pulls)) { entry in
               switch entry {
-              case .pull(let pull): PullLink(pull: pull)
-              case .stack(let stack): StackRows(stack: stack)
+              case .pull(let pull): PullLink(pull: pull) { await load() }
+              case .stack(let stack): StackRows(stack: stack) { await load() }
               }
             }
           }
@@ -315,8 +315,15 @@ struct PullIcon: View {
 }
 
 private struct PullLink: View {
+  @Environment(AppModel.self) private var app
   let pull: GithubPull
   var step: Int?
+  let changed: () async -> Void
+  @State private var closing = false
+
+  private var offered: [GithubPullStatusAction] {
+    GithubPullStatusAction.offered(state: pull.state, draft: pull.draft, editable: pull.editable == true)
+  }
 
   var body: some View {
     NavigationLink(value: Route.pull(pull.repository, pull.number)) {
@@ -329,27 +336,47 @@ private struct PullLink: View {
         PullRow(pull: pull)
       }
     }
-    .swipeActions {
+    .swipeActions(edge: .leading) {
+      ForEach(offered.filter { $0 == .ready || $0 == .draft }) { action in
+        Button(PullStatusMenu.shortLabel(action), systemImage: PullStatusMenu.symbol(action)) { change(action) }
+          .tint(action == .ready ? Palette.green : Palette.orange)
+      }
+    }
+    .swipeActions(edge: .trailing, allowsFullSwipe: !offered.contains(.close)) {
+      if offered.contains(.close) {
+        Button(PullStatusMenu.shortLabel(.close), systemImage: PullStatusMenu.symbol(.close)) { closing = true }
+          .tint(Palette.red)
+      }
+
       if let link = URL(string: pull.url) {
         Link(destination: link) { Label("GitHub", systemImage: "safari") }.tint(Palette.blue)
       }
+    }
+    .pullCloseConfirmation(pull.number, isPresented: $closing) { change(.close) }
+  }
+
+  private func change(_ action: GithubPullStatusAction) {
+    Task {
+      if await app.changePull(pull.repository, pull.number, action) { await changed() }
     }
   }
 }
 
 private struct StackRows: View {
   let stack: PullStackGroup
+  let changed: () async -> Void
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var expanded: Bool
 
-  init(stack: PullStackGroup) {
+  init(stack: PullStackGroup, changed: @escaping () async -> Void) {
     self.stack = stack
+    self.changed = changed
     _expanded = State(initialValue: stack.attention)
   }
 
   var body: some View {
     DisclosureGroup(isExpanded: $expanded.animation(.snappy)) {
-      ForEach(stack.pulls) { PullLink(pull: $0, step: $0.stack?.position) }
+      ForEach(stack.pulls) { PullLink(pull: $0, step: $0.stack?.position, changed: changed) }
 
       if stack.pulls.last?.stack?.position == 1, let base = stack.pulls.last?.base {
         HStack(spacing: 8) {

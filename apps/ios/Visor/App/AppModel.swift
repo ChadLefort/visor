@@ -357,7 +357,8 @@ final class AppModel {
     }
   }
 
-  func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) {
+  @discardableResult
+  func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) -> Task<Void, Never> {
     Task { await attempt(what, action) }
   }
 
@@ -588,6 +589,7 @@ extension AppModel {
       try? await client?.signOut()
     }
     AppGroup.save(.empty)
+    Task { await Surfaces.badge(count: 0) }
     viewing = nil
     UserDefaults.standard.removeObject(forKey: AppPreferences.shownInstance)
     ownVisor = nil

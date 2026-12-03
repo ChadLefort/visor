@@ -5757,6 +5757,7 @@
     "modelProvider": 100,
     "modelId": 200,
     "calendarRangeDays": 366,
+    "quote": 4000,
     "attachments": {
       "images": 6,
       "imageLength": 2000000,
@@ -7008,6 +7009,106 @@
       "approval": "needs your approval",
       "blocked": "is blocked",
       "failure": "hit an error"
+    },
+    "unasked": {
+      "status": "Can't tell",
+      "pickable": true
+    },
+    "addRun": "Add a run: "
+  },
+  "chatFilters": [
+    {
+      "id": "working",
+      "label": "Working",
+      "group": "Status",
+      "match": "running"
+    },
+    {
+      "id": "yours",
+      "label": "Yours",
+      "group": "Source",
+      "match": "origin"
+    },
+    {
+      "id": "cron",
+      "label": "Crons",
+      "group": "Source",
+      "match": "origin",
+      "origin": "cron"
+    },
+    {
+      "id": "discord",
+      "label": "Discord",
+      "group": "Source",
+      "match": "origin",
+      "origin": "discord"
+    },
+    {
+      "id": "voice",
+      "label": "Voice",
+      "group": "Source",
+      "match": "origin",
+      "origin": "voice"
+    },
+    {
+      "id": "heartbeat",
+      "label": "Heartbeat",
+      "group": "Source",
+      "match": "origin",
+      "origin": "heartbeat"
+    },
+    {
+      "id": "memory",
+      "label": "Memory reviews",
+      "group": "Source",
+      "match": "origin",
+      "origin": "memory"
+    },
+    {
+      "id": "agent",
+      "label": "From Visor",
+      "group": "Source",
+      "match": "origin",
+      "origin": "agent"
+    },
+    {
+      "id": "linked",
+      "label": "Linked",
+      "group": "Linked",
+      "match": "linked"
+    }
+  ],
+  "council": {
+    "headings": {
+      "worker": "Workers",
+      "reviewer": "Reviewers",
+      "apply": "Apply"
+    },
+    "states": {
+      "waiting": "Waiting",
+      "running": "Working",
+      "done": "Done",
+      "failed": "Failed",
+      "stopped": "Stopped"
+    },
+    "choices": {
+      "plan": "The reviewers' plan",
+      "worker": "One worker as it is",
+      "none": "None of them"
+    }
+  },
+  "ticketKinds": {
+    "coding": {
+      "label": "Coding",
+      "stages": "all"
+    },
+    "general": {
+      "label": "General",
+      "stages": "first"
+    },
+    "chat": {
+      "label": "Chat",
+      "stages": "none"
     }
   },
   "serverStatuses": [
@@ -7037,6 +7138,88 @@
       ]
     }
   ],
+  "crons": {
+    "maxTimes": 12,
+    "minutes": {
+      "min": 5,
+      "max": 1440
+    },
+    "hours": {
+      "min": 1,
+      "max": 168
+    },
+    "scriptMinutes": {
+      "min": 1,
+      "max": 60,
+      "default": 5
+    }
+  },
+  "reminders": {
+    "choices": [
+      {
+        "id": "none",
+        "label": "None"
+      },
+      {
+        "id": "start",
+        "label": "At start"
+      },
+      {
+        "id": "5m",
+        "label": "5 min before"
+      },
+      {
+        "id": "10m",
+        "label": "10 min before"
+      },
+      {
+        "id": "15m",
+        "label": "15 min before"
+      },
+      {
+        "id": "30m",
+        "label": "30 min before"
+      },
+      {
+        "id": "1h",
+        "label": "1 hour before"
+      },
+      {
+        "id": "2h",
+        "label": "2 hours before"
+      },
+      {
+        "id": "1d",
+        "label": "1 day before"
+      }
+    ],
+    "default": {
+      "id": "15m",
+      "label": "15 min before"
+    }
+  },
+  "promptCaches": {
+    "choices": [
+      {
+        "id": "5m",
+        "label": "5 minutes"
+      },
+      {
+        "id": "1h",
+        "label": "1 hour"
+      }
+    ],
+    "default": {
+      "id": "1h",
+      "label": "1 hour"
+    }
+  },
+  "defaultWorkflow": {
+    "id": "default",
+    "name": "Default"
+  },
+  "splitThinkingLevel": "medium",
+  "cronThinkingLevel": "off",
   "jiraInterval": {
     "defaultMs": 60000,
     "minMs": 15000,
@@ -7070,9 +7253,32 @@
     "copy": {
       "description": "Copy Visor's last reply"
     },
+    "worktree": {
+      "argument": "<branch>",
+      "description": "Move this chat into its own worktree"
+    },
+    "model": {
+      "argument": "<model>",
+      "description": "Switch the model"
+    },
+    "context": {
+      "description": "Show what's in the context window"
+    },
+    "pr": {
+      "description": "Open the pull request"
+    },
+    "jira": {
+      "description": "Open the Jira ticket"
+    },
+    "resume": {
+      "description": "Find another conversation"
+    },
     "thinking": {
       "argument": "[on|off|level]",
       "description": "Show or hide thinking, or set the thinking level"
+    },
+    "voice": {
+      "description": "Listen on Visor's replies in this conversation"
     }
   },
   "reviewerStates": [
@@ -7094,6 +7300,73 @@
       "label": "Approved",
       "stage": "approved"
     }
+  },
+  "github": {
+    "guidedReview": "Guided review of",
+    "mergeMethods": {
+      "MERGE": "Create a merge commit",
+      "SQUASH": "Squash and merge",
+      "REBASE": "Rebase and merge"
+    },
+    "filters": {
+      "authored": [
+        {
+          "id": "attention",
+          "label": "Needs attention"
+        },
+        {
+          "id": "waiting",
+          "label": "Waiting"
+        },
+        {
+          "id": "ready",
+          "label": "Ready"
+        },
+        {
+          "id": "draft",
+          "label": "Drafts"
+        }
+      ],
+      "history": [
+        {
+          "id": "merged",
+          "label": "Merged"
+        },
+        {
+          "id": "closed",
+          "label": "Closed"
+        }
+      ],
+      "review": [
+        {
+          "id": "ready",
+          "label": "Ready to review"
+        },
+        {
+          "id": "attention",
+          "label": "Needs work"
+        }
+      ],
+      "runs": [
+        {
+          "id": "failed",
+          "label": "Failed"
+        },
+        {
+          "id": "running",
+          "label": "Running"
+        },
+        {
+          "id": "passed",
+          "label": "Passed"
+        }
+      ]
+    }
+  },
+  "jiraBoardTypes": {
+    "scrum": "Scrum",
+    "kanban": "Kanban",
+    "simple": "Simple"
   },
   "shimmer": {
     "periodMs": 2800,
@@ -7122,6 +7395,23 @@
     "rose"
   ],
   "roseRedShare": 0.55,
+  "plannedKinds": [
+    {
+      "kind": "todo",
+      "label": "Due todo",
+      "color": "yellow"
+    },
+    {
+      "kind": "snoozed",
+      "label": "Wakes",
+      "color": "purple"
+    },
+    {
+      "kind": "run",
+      "label": "Agent run",
+      "color": "teal"
+    }
+  ],
   "projects": {
     "colors": [
       "default",

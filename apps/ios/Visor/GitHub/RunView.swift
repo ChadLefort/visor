@@ -16,6 +16,12 @@ struct RunView: View {
     case failed, all
     case job(GithubJob)
 
+    var onlyJob: GithubJob? {
+      if case .job(let job) = self { return job }
+
+      return nil
+    }
+
     var title: String {
       switch self {
       case .failed: "Re-run failed jobs"
@@ -49,16 +55,6 @@ struct RunView: View {
       await run.poll(app.client, every: .seconds(10), while: detail?.run.state == .running) {
         try await $0.run(repository, id)
       }
-    }
-    .confirmationDialog(
-      confirmTitle, isPresented: Binding(get: { rerun != nil }, set: { if !$0 { rerun = nil } }),
-      titleVisibility: .visible,
-      presenting: rerun
-    ) { choice in
-      Button(choice.title) { Task { await start(choice) } }
-      Button("Cancel", role: .cancel) {}
-    } message: { choice in
-      Text(confirmMessage(choice))
     }
     .sheet(item: $log) { job in JobLogSheet(repository: repository, job: job) }
   }
@@ -121,16 +117,18 @@ struct RunView: View {
         Text(job.name).textCase(nil).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
         Text(job.state.runLabel).textCase(nil)
         Spacer()
-        Menu {
-          Button("Re-run this job", systemImage: "arrow.clockwise") { rerun = .job(job) }
-          if let link = job.url.flatMap(URL.init(string:)) {
-            Button("Open in GitHub", systemImage: "safari") { openURL(link) }
+        confirmingRerun(
+          Menu {
+            Button("Re-run this job", systemImage: "arrow.clockwise") { rerun = .job(job) }
+            if let link = job.url.flatMap(URL.init(string:)) {
+              Button("Open in GitHub", systemImage: "safari") { openURL(link) }
+            }
+          } label: {
+            Image(systemName: "ellipsis.circle")
           }
-        } label: {
-          Image(systemName: "ellipsis.circle")
-        }
-        .disabled(running || rerunning)
-        .accessibilityLabel("\(job.name) actions")
+          .disabled(running || rerunning)
+          .accessibilityLabel("\(job.name) actions"),
+          of: job)
       }
     }
     .listRowBackground(Palette.panel)
@@ -139,20 +137,36 @@ struct RunView: View {
   @ToolbarContentBuilder
   private var toolbar: some ToolbarContent {
     ToolbarItem(placement: .topBarTrailing) {
-      Menu {
-        Button(Rerun.failed.title, systemImage: "arrow.counterclockwise") { rerun = .failed }
-          .disabled(detail?.failed != true)
-        Button(Rerun.all.title, systemImage: "arrow.clockwise") { rerun = .all }
+      confirmingRerun(
+        Menu {
+          Button(Rerun.failed.title, systemImage: "arrow.counterclockwise") { rerun = .failed }
+            .disabled(detail?.failed != true)
+          Button(Rerun.all.title, systemImage: "arrow.clockwise") { rerun = .all }
 
-        if let link = detail.flatMap({ URL(string: $0.run.url) }) {
-          Divider()
-          Button("Open in GitHub", systemImage: "safari") { openURL(link) }
+          if let link = detail.flatMap({ URL(string: $0.run.url) }) {
+            Divider()
+            Button("Open in GitHub", systemImage: "safari") { openURL(link) }
+          }
+        } label: {
+          Label("Re-run", systemImage: "play.circle")
         }
-      } label: {
-        Label("Re-run", systemImage: "play.circle")
-      }
-      .disabled(detail == nil || detail?.run.state == .running || rerunning)
-      .accessibilityIdentifier("rerun")
+        .disabled(detail == nil || detail?.run.state == .running || rerunning)
+        .accessibilityIdentifier("rerun"),
+        of: nil)
+    }
+  }
+
+  private func confirmingRerun(_ control: some View, of job: GithubJob?) -> some View {
+    control.confirmationDialog(
+      confirmTitle,
+      isPresented: Binding(get: { rerun != nil && rerun?.onlyJob?.id == job?.id }, set: { if !$0 { rerun = nil } }),
+      titleVisibility: .visible,
+      presenting: rerun
+    ) { choice in
+      Button(choice.title) { Task { await start(choice) } }
+      Button("Cancel", role: .cancel) {}
+    } message: { choice in
+      Text(confirmMessage(choice))
     }
   }
 

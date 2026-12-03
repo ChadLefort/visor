@@ -385,3 +385,97 @@ test('shows the thinking a working Claude Code pane has on screen until its tran
     rmSync(home, { recursive: true, force: true });
   }
 });
+
+test('shows the reply a working Claude Code pane has on screen once, until its transcript writes it', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+  const transcript = join(claudeFolder(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
+
+  mkdirSync(claudeFolder(home), { recursive: true });
+  writeFileSync(transcript, harnesses[0]?.started ?? '');
+
+  const service = createTerminalChatService({
+    home: () => home,
+    openFiles: async () => [],
+    debounceMs: 5,
+    pollMs: 20,
+  });
+
+  const snapshots: TerminalChatSnapshot[] = [];
+
+  const shown = () =>
+    snapshots
+      .at(-1)
+      ?.messages.filter(({ role }) => role === 'assistant')
+      .map(({ text, thinking }) => thinking ?? text);
+
+  const stop = service.followPane(
+    {
+      paneKey: 'rex:session:block',
+      program: 'claude',
+      cwd,
+      status: () => 'working',
+      readScreen: () =>
+        [
+          '⏺ Checking which steps are left. · summary',
+          '',
+          '⏺ The build is green:',
+          '',
+          '  1. Lint passes',
+          '     - no new warnings',
+          '',
+          '⏺ REPL(Wait for the deploy)',
+          '  ⎿  Running…',
+          '',
+          '✻ Stewing…',
+        ].join('\n'),
+    },
+    (snapshot) => snapshots.push(snapshot),
+  );
+
+  try {
+    await eventually(
+      () =>
+        shown()?.join('|') ===
+        'Checking which steps are left.|The build is green:\n\n1. Lint passes\n   - no new warnings',
+    );
+
+    appendFileSync(
+      transcript,
+      line({
+        uuid: 'a1',
+        type: 'assistant',
+        message: {
+          id: 'msg-1',
+          role: 'assistant',
+          content: [{ type: 'thinking', thinking: 'Checking which steps are left.' }],
+        },
+      }) +
+        line({
+          uuid: 'a2',
+          type: 'assistant',
+          message: {
+            id: 'msg-1',
+            role: 'assistant',
+            content: [
+              {
+                type: 'text',
+                text: 'The build is **green**:\n\n1. Lint passes\n   - no new warnings',
+              },
+            ],
+          },
+        }),
+    );
+
+    await eventually(
+      () => snapshots.at(-1)?.messages.some(({ id }) => id.startsWith('a2')) === true,
+    );
+
+    expect(shown()).toEqual([
+      'Checking which steps are left.',
+      'The build is **green**:\n\n1. Lint passes\n   - no new warnings',
+    ]);
+  } finally {
+    stop();
+    rmSync(home, { recursive: true, force: true });
+  }
+});

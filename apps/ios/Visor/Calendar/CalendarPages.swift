@@ -2,7 +2,7 @@ import SwiftUI
 import VisorKit
 
 struct CalendarRead {
-  let agenda: [Occurrence]
+  let sources: CalendarSources
   let problems: [String]
   let calendars: CalendarList
   let reminder: String?

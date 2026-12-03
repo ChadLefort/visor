@@ -1,5 +1,7 @@
-import type { GithubPull, GithubPullDetail } from '@visor/shared/github/github';
+import type { GithubPullDetail } from '@visor/shared/github/github';
 import { pullStage, pullState } from '@visor/shared/github/github-stage';
+import { pullStatusActions } from '@visor/shared/github/pull-merge';
+import type { PullStatusAction } from '@visor/shared/github/pull-merge';
 import { Button } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import {
@@ -14,11 +16,11 @@ import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { PullStatePill } from './parts';
 import { PULL_STATES } from './stage';
-import type { PullStatusAction, usePullStatus } from './usePullStatus';
+import type { usePullStatus } from './usePullStatus';
 import '~/web/runs/assets/toolbar.css';
 
 type PullStatusProps = {
-  data: Pick<GithubPullDetail, 'pull' | 'editable'>;
+  data: Pick<GithubPullDetail, 'pull'>;
   status: ReturnType<typeof usePullStatus>;
 };
 
@@ -29,16 +31,11 @@ const ACTIONS: Record<PullStatusAction, { label: string; icon: LucideIcon }> = {
   reopen: { label: 'Reopen pull request', icon: GitPullRequest },
 };
 
-const actionsFor = (pull: GithubPull): PullStatusAction[] => {
-  if (pull.state === 'closed') return ['reopen'];
-
-  return [pull.draft ? 'ready' : 'draft', 'close'];
-};
-
 export const PullStatusMenu: FC<PullStatusProps> = ({ data, status }) => {
-  const { pull, editable } = data;
+  const { pull } = data;
+  const actions = pullStatusActions(pull, pull.editable === true);
 
-  if (!editable || pull.state === 'merged') return <PullStatePill pull={pull} />;
+  if (!actions.length) return <PullStatePill pull={pull} />;
 
   const state = pullState(pull);
   const { label, icon: Icon } = PULL_STATES[state];
@@ -61,7 +58,7 @@ export const PullStatusMenu: FC<PullStatusProps> = ({ data, status }) => {
         placement="bottom start"
       >
         <Menu className="run-actions-menu" aria-label="Change pull request status">
-          {actionsFor(pull).map((action) => {
+          {actions.map((action) => {
             const { label: actionLabel, icon: ActionIcon } = ACTIONS[action];
 
             return (
@@ -78,7 +75,7 @@ export const PullStatusMenu: FC<PullStatusProps> = ({ data, status }) => {
 };
 
 export const PullReadyButton: FC<PullStatusProps> = ({ data, status }) => {
-  if (!data.editable || data.pull.state !== 'open' || !data.pull.draft) return null;
+  if (!pullStatusActions(data.pull, data.pull.editable === true).includes('ready')) return null;
 
   return (
     <Button className="button pull-ready-button" onPress={() => status.change('ready')}>

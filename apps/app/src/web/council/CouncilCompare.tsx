@@ -1,5 +1,6 @@
 import { COUNCIL_CHOICES, memberLabel, memberTitle } from '@visor/shared/agents/council';
 import type { ApplyCouncil, CouncilMember, CouncilRun } from '@visor/shared/agents/council';
+import { CHOICE_LABELS, landedWords, STATE_WORDS } from '@visor/shared/agents/council-progress';
 import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { toast } from '@visor/ui/toasts/toast';
@@ -12,7 +13,7 @@ import { ChoiceChip } from '~/web/orchestration/LineChoices';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { useApplyCouncil } from './council-api';
-import { changedWorkers, landedWords, STATE_WORDS } from './council-run';
+import { changedWorkers } from './council-run';
 import { CouncilDiff } from './CouncilDiff';
 import { ReviewTabs } from './ReviewTabs';
 import './assets/council.css';
@@ -88,13 +89,13 @@ const Pick: FC<PickProps> = ({ ticketKey, run, branch }) => {
       >
         <Label>Apply to {branch}</Label>
         <RadioField value="plan">
-          <RadioButton className="radio-row">The reviewers&apos; plan</RadioButton>
+          <RadioButton className="radio-row">{CHOICE_LABELS.plan}</RadioButton>
         </RadioField>
         <RadioField value="worker" isDisabled={!workers.length}>
-          <RadioButton className="radio-row">One worker as it is</RadioButton>
+          <RadioButton className="radio-row">{CHOICE_LABELS.worker}</RadioButton>
         </RadioField>
         <RadioField value="none">
-          <RadioButton className="radio-row">None of them</RadioButton>
+          <RadioButton className="radio-row">{CHOICE_LABELS.none}</RadioButton>
         </RadioField>
       </RadioGroup>
       {choice === 'worker' && workers.length > 0 && (

@@ -7,6 +7,7 @@ struct CronEditor: View {
   let cron: Cron?
   @State private var draft: CronDraft
   @State private var saving = false
+  @State private var discord = Resource<DiscordSettings>()
 
   init(cron: Cron?) {
     self.cron = cron
@@ -25,6 +26,7 @@ struct CronEditor: View {
 
         if draft.editsSchedule {
           CronScheduleSection(draft: $draft)
+          UpcomingRuns(schedule: draft.schedule, timeZone: draft.timeZone, enabled: draft.enabled)
         } else {
           Section {
             Text(cron?.summary ?? "").foregroundStyle(Palette.muted)
@@ -41,6 +43,7 @@ struct CronEditor: View {
       }
       .scrollContentBackground(.hidden)
       .navigationTitle(cron == nil ? "New cron" : "Edit cron")
+      .task { await discord.load(app.client) { try await $0.discord() } }
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
@@ -63,7 +66,7 @@ struct CronEditor: View {
         ForEach(projects, id: \.self) { Text(ProjectGroups.repositoryName($0)).tag(Optional($0)) }
       }
 
-      if let discord = app.dashboard?.discord, discord.connected || draft.discord != .off {
+      if let discord = discord.value?.status, discord.connected || draft.discord != .off {
         Picker("Post replies to Discord", selection: $draft.discord) {
           Text("Off").tag(CronDraft.Discord.off)
           if discord.home == true || draft.discord == .channel { Text("Home channel").tag(CronDraft.Discord.channel) }
@@ -162,6 +165,38 @@ private struct CronScheduleSection: View {
         .compactMap { $0 }.joined(separator: " ")
     case .once, .weekly: zone.map { "Times are in \($0)." } ?? ""
     }
+  }
+}
+
+private struct UpcomingRuns: View {
+  @Environment(AppModel.self) private var app
+  let schedule: CronSchedule
+  let timeZone: String
+  let enabled: Bool
+  @State private var runs = Resource<[Date]>()
+
+  var body: some View {
+    Section("Next runs") {
+      if !enabled {
+        Text("Off. It won't run until you turn it on.").foregroundStyle(Palette.muted)
+      } else if let problem = runs.problem {
+        Text(problem).foregroundStyle(Palette.muted)
+      } else if let upcoming = runs.value {
+        if upcoming.isEmpty { Text("Pick a time in the future.").foregroundStyle(Palette.muted) }
+
+        ForEach(upcoming, id: \.self) { Text($0.formatted(format)).foregroundStyle(Palette.text) }
+      }
+    }
+    .listRowBackground(Palette.panel)
+    .task(id: schedule) {
+      await runs.load(after: .milliseconds(300), app.client) {
+        try await $0.upcomingRuns(schedule, timeZone: timeZone)
+      }
+    }
+  }
+
+  private var format: Date.FormatStyle {
+    Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: TimeZone(identifier: timeZone) ?? .current)
   }
 }
 

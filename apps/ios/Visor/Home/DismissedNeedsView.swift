@@ -11,7 +11,7 @@ struct DismissedNeedsView: View {
         ForEach(dismissed) { dismissal in
           DismissedNeedRow(dismissal: dismissal)
             .listRowBackground(Palette.panel)
-            .swipeActions {
+            .swipeActions(edge: .leading) {
               Button("Restore", systemImage: "arrow.uturn.backward") { app.restoreNeed(dismissal.key) }.tint(
                 Palette.blue)
             }
@@ -45,7 +45,7 @@ private struct DismissedNeedRow: View {
       VStack(alignment: .leading, spacing: 2) {
         Text("\(Text(dismissal.lead).fontWeight(.semibold)) \(dismissal.title)")
           .font(.body).foregroundStyle(Palette.text).lineLimit(2)
-        Text([dismissal.reference, dismissal.status].compactMap { $0 }.joined(separator: " · "))
+        Text([dismissal.reference, dismissal.shownStatus()].compactMap { $0 }.joined(separator: " · "))
           .font(.footnote).foregroundStyle(Palette.dim).lineLimit(2)
       }
     }

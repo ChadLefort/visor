@@ -18,11 +18,10 @@ extension AppModel {
       return
     }
 
-    let folder = PullChat.folder(pull.repository, in: dashboard?.projects ?? [])
     let started: StartedChat? = await attempt(what) { client in
-      let review = try await client.pullReview(pull.repository, pull.number)
+      let chat = try await client.pullChat(pull.repository, pull.number, guided: guided)
 
-      return try await client.startChat(PullChat.chat(detail, review: review, guided: guided, folder: folder))
+      return try await client.startChat(chat.start(about: pull))
     }
 
     if let started { path.append(.conversation(started.key)) }

@@ -1,7 +1,7 @@
 import type { Storage } from '@earendil-works/pi-durable';
 import type { ExecutionEnv } from '@earendil-works/pi-durable/env';
 import type { TurnParts } from '@visor/antigravity/turn-tool';
-import type { VoiceId } from '@visor/shared/speech';
+import type { VoiceId } from '@visor/shared/speech/speech';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { DesktopBrowsers } from '~/server/browser/desktop';

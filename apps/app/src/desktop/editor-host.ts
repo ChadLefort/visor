@@ -69,16 +69,21 @@ const handleEditorRequest = async (
       deliver({ value: options.preferences() });
 
       return;
-    case 'editor-save':
-      if (!z.validate(EditorPreferencesSchema, value)) {
-        throw new Error('Choose an editor and valid SSH host mappings.');
+    case 'editor-save': {
+      if (origin !== options.home) {
+        throw new Error('Change editor settings from this computer’s own Visor.');
       }
 
-      state.saving = state.saving.catch(() => {}).then(() => options.save(value));
+      const parsed = z.safeParse(EditorPreferencesSchema, value);
+
+      if (!parsed.success) throw new Error('Choose an editor and valid SSH host mappings.');
+
+      state.saving = state.saving.catch(() => {}).then(() => options.save(parsed.data));
       await state.saving;
       deliver({ value: options.preferences() });
 
       return;
+    }
     case 'editor-open':
       if (!z.validate(EditorTargetSchema, value)) {
         throw new Error('Choose a project and a file inside it.');

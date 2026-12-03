@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { GithubPull, GithubPulls, GithubRun } from '@visor/shared/github/github';
+import { withStanding } from '@visor/shared/github/github-stage';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 import { pageBoxes, settledOn } from '~/web/panels/page-boxes.fixture';
@@ -8,27 +9,28 @@ const pull = (
   number: number,
   repository: string,
   options: Partial<Pick<GithubPull, 'review' | 'labels' | 'stack' | 'checks'>> = {},
-): GithubPull => ({
-  repository,
-  number,
-  title: `Change ${number} to how the shop takes payments`,
-  url: `https://github.com/${repository}/pull/${number}`,
-  author: 'owner',
-  draft: false,
-  state: 'open',
-  branch: `TEST-${number}-change-how-the-shop-takes`,
-  base: 'main',
-  additions: 10,
-  deletions: 2,
-  review: 'required',
-  mergeable: 'mergeable',
-  checks: 'passed',
-  labels: [],
-  updatedAt: '2026-11-01T12:00:00Z',
-  stage: 'review',
-  statusLabel: 'Review required',
-  ...options,
-});
+): GithubPull =>
+  withStanding({
+    repository,
+    number,
+    title: `Change ${number} to how the shop takes payments`,
+    url: `https://github.com/${repository}/pull/${number}`,
+    author: 'owner',
+    draft: false,
+    state: 'open',
+    branch: `TEST-${number}-change-how-the-shop-takes`,
+    base: 'main',
+    additions: 10,
+    deletions: 2,
+    review: 'required',
+    mergeable: 'mergeable',
+    checks: 'passed',
+    labels: [],
+    updatedAt: '2026-11-01T12:00:00Z',
+    stage: 'review',
+    statusLabel: 'Review required',
+    ...options,
+  });
 
 const stacked = (number: number, position: number) =>
   pull(number, 'example/site', {
