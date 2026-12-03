@@ -66,9 +66,6 @@ public struct GithubListFilter: Sendable, Hashable {
     public let workflows: [FilterOption]
   }
 
-  // oxlint-disable-next-line visor/comments
-  /// Repository first, then workflow and label, then the state, so each choice counts what the ones
-  /// before it leave, as shared `narrowList` does.
   public func narrow<Item>(
     _ items: [Item], by filters: [ListFilter<Item>], repository: (Item) -> String,
     workflow: (Item) -> String? = { _ in nil }, labels names: (Item) -> [String] = { _ in [] }

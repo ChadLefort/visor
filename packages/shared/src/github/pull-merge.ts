@@ -75,10 +75,7 @@ const heldBy = (parts: StackPart[], number: number) => {
 };
 
 // oxlint-disable-next-line visor/comments
-/**
- * Why it can't merge yet, this one's reason first, and whether an admin may merge anyway, as GitHub
- * lets them, which never covers conflicts or a draft.
- */
+// GitHub lets an admin merge past required reviews and checks, never past conflicts or a draft.
 export const mergeReadiness = (
   merge: Pick<GithubMerge, 'status' | 'bypass'>,
   pull: Pick<GithubPull, 'number' | 'draft' | 'base'>,
