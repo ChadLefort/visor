@@ -1,6 +1,5 @@
 import type { Context } from '@earendil-works/chord/context';
-import { StringEnum } from '@earendil-works/pi-ai';
-import { AgentDoc, defineTask, defineTool, section } from '@earendil-works/pi-durable';
+import { AgentDoc, defineTask, section } from '@earendil-works/pi-durable';
 import type {
   AgentChange,
   AgentState,
@@ -8,11 +7,11 @@ import type {
   ConversationOwnership,
   DocumentReader,
   PromptInput,
+  ToolExecutionApi,
   Tx,
 } from '@earendil-works/pi-durable';
-import { bool, obj, opt, str } from '@earendil-works/pi-schema';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import { TOOL_NAMES, toolRegistration } from '@visor/shared/tools/tool-catalog';
+import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { hasStages, modelReference } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow/workflow-policy';
@@ -32,15 +31,11 @@ import { AGENT_REPORT_ENTRY, AgentsDoc } from './documents';
 import type { StoredAgent } from './documents';
 import { answerText } from './ending';
 
-const ROLES = ['investigator', 'reviewer', 'implementer'] as const;
-
-type ToolApi = Parameters<Parameters<typeof defineTool>[0]['execute']>[1];
-
-type ToolContext = Parameters<Parameters<typeof defineTool>[0]['execute']>[2];
+export const ROLES = ['investigator', 'reviewer', 'implementer'] as const;
 
 type ReadSettings = () => Promise<Pick<SettingsValues, 'agentsRoot' | 'workflow' | 'workflows'>>;
 
-type AgentSources = { settings: ReadSettings; profileAgents: string };
+export type AgentSources = { settings: ReadSettings; profileAgents: string };
 
 const catalogFor = async (
   read: DocumentReader,
@@ -62,7 +57,7 @@ const catalogFor = async (
 };
 
 export const toolsFor = (
-  api: Pick<ToolApi, 'registry'>,
+  api: Pick<ToolExecutionApi, 'registry'>,
   inherited: AgentState['tools'],
   definition?: AgentDefinition,
   withheld: readonly string[] = [],
@@ -164,7 +159,7 @@ export const agentRecord = (
   };
 };
 
-const foregroundChild = (api: ToolApi, context: ToolContext, spec: ChildSpec) =>
+const foregroundChild = (api: ToolExecutionApi, context: Context, spec: ChildSpec) =>
   api.commit(async (tx) => {
     const existing = (await tx.scanConversations({ ownerTaskId: api.taskId }, 1)).items[0];
 
@@ -199,7 +194,7 @@ export const settleRecord = async (
 // The child works on its assignment; its answer comes once the run settles. The request's id keeps
 // a rerun from asking twice.
 export const assign = async (
-  reader: Pick<ToolApi, 'conversation'>,
+  reader: Pick<ToolExecutionApi, 'conversation'>,
   child: ConversationId,
   assignment: string,
   requestId: string,
@@ -215,8 +210,8 @@ export const assign = async (
 };
 
 const runChild = async (
-  api: ToolApi,
-  context: ToolContext,
+  api: ToolExecutionApi,
+  context: Context,
   owner: ConversationId,
   child: ConversationId,
   assignment: string,
@@ -298,7 +293,7 @@ const SubagentReporter = defineTask<ReporterInput, ReporterState, null>({
 
 export const subagentTasks = [SubagentReporter];
 
-const startBackground = (api: ToolApi, context: ToolContext, spec: ChildSpec) =>
+const startBackground = (api: ToolExecutionApi, context: Context, spec: ChildSpec) =>
   api.commit(async (tx) => {
     const agents = (await tx.doc(AgentsDoc, spec.owner)).agents;
     const call = String(api.taskId);
@@ -346,23 +341,23 @@ const agentsText = async (input: PromptInput, context: Context, sources: AgentSo
     if (!enabled.length) return undefined;
 
     return [
-      "The agents you can name in delegate's `agent`, global ones and the project's .visor/agents and .pi/agents together, a project's replacing a global one of the same name:",
+      "The agents you can name in hand_off's `agent`, global ones and the project's .visor/agents and .pi/agents together, a project's replacing a global one of the same name:",
       ...enabled.map(agentLine),
     ].join('\n');
   } catch (error) {
-    return `The owner's agent definitions didn't load, so delegate only to a general helper, without \`agent\`: ${error instanceof Error ? error.message : 'Visor could not read them.'}`;
+    return `The owner's agent definitions didn't load, so hand off only to a general helper, without \`agent\`: ${error instanceof Error ? error.message : 'Visor could not read them.'}`;
   }
 };
 
 export const createAgentsSection = (sources: AgentSources) =>
   section('agents', async (input, context) =>
-    input.agent.tools.some((tool) => tool.name === TOOL_NAMES.delegate)
+    input.agent.tools.some((tool) => tool.name === TOOL_NAMES.hand_off)
       ? agentsText(input, context, sources)
       : undefined,
   );
 
 export const childModel = async (
-  api: Pick<ToolApi, 'models'>,
+  api: Pick<ToolExecutionApi, 'models'>,
   definition: AgentDefinition | undefined,
   inherited: AgentState | null | undefined,
   requested?: string,
@@ -388,20 +383,6 @@ export const childModel = async (
     : inheritedModel;
 };
 
-const DELEGATE_PARAMETERS = obj({
-  role: StringEnum(ROLES),
-  assignment: str({ minLength: 1, maxLength: 20_000 }),
-  agent: opt(str({ minLength: 1, maxLength: 120 })),
-  background: opt(bool()),
-  model: opt(
-    str({
-      minLength: 3,
-      maxLength: 300,
-      description: 'provider/model or provider/model:level, like anthropic/claude-opus-5-5:high.',
-    }),
-  ),
-});
-
 export const stageReadOnly = async (
   item: StoredItem | undefined,
   sources: Pick<AgentSources, 'settings'>,
@@ -412,60 +393,60 @@ export const stageReadOnly = async (
     stageRefusal(item, 'mutate', itemWorkflow(workflowLookup(await sources.settings()), item)),
   );
 
-export const createDelegateTool = (sources: AgentSources) =>
-  defineTool({
-    ...toolRegistration('delegate'),
-    description:
-      "Hand a self-contained assignment to a subagent that shares this ticket worktree. It inherits the stage's restrictions and the tools its agent definition allows, but only you report or change the stage, prepare the workspace, ask the owner and start chats, so prepare the workspace first when the assignment needs the worktree or its services. Name one of the agents your instructions list, or omit `agent` for a general helper. By default you wait for its answer; if it ends without one, the result says why. With background: true this returns at once and its report arrives later as a message, so keep going or end your turn; a stage cannot finish until every background subagent has reported. Nested background requests run in the foreground.\n\nPass `model` when the owner wants the subagent on a particular model; it wins over the agent's own. They name one as @provider/model or @provider/model:level, which is exactly what to pass, or in words, like \"have the Reviewer use Opus\": pick the matching provider/model, with :level when they name one, from the models your instructions list. Without it, the agent's own model applies, or yours.",
-    parameters: DELEGATE_PARAMETERS,
-    replay: 'safe',
-    execute: async (args, api, context) => {
-      const { owner, item, catalog } = await catalogFor(api, api.conversationId, context, sources);
+export type DelegateArgs = {
+  role: (typeof ROLES)[number];
+  assignment: string;
+  agent?: string;
+  background?: boolean;
+  model?: string;
+};
 
-      const definition = args.agent
-        ? catalog.definitions.find(
-            (candidate) => candidate.name === args.agent && candidate.enabled,
-          )
-        : undefined;
+export const delegateTo =
+  (sources: AgentSources) =>
+  async (args: DelegateArgs, api: ToolExecutionApi, context: Context) => {
+    const { owner, item, catalog } = await catalogFor(api, api.conversationId, context, sources);
 
-      if (args.agent && !definition) throw new Error(`No enabled agent is named ${args.agent}.`);
+    const definition = args.agent
+      ? catalog.definitions.find((candidate) => candidate.name === args.agent && candidate.enabled)
+      : undefined;
 
-      const inherited = await api.snapshot(AgentDoc, api.conversationId, context);
+    if (args.agent && !definition) throw new Error(`No enabled agent is named ${args.agent}.`);
 
-      const resolved = await childModel(api, definition, inherited, args.model);
+    const inherited = await api.snapshot(AgentDoc, api.conversationId, context);
 
-      const spec = {
-        args,
-        readOnly: await stageReadOnly(item, sources),
-        owner,
-        item,
-        definition,
-        resolved,
-        cwd: inherited?.cwd,
-        tools: toolsFor(api, inherited?.tools, definition),
-      };
+    const resolved = await childModel(api, definition, inherited, args.model);
 
-      if (args.background && owner === api.conversationId) {
-        const record = await startBackground(api, context, spec);
-        const name = definition?.name ?? `The ${args.role}`;
+    const spec = {
+      args,
+      readOnly: await stageReadOnly(item, sources),
+      owner,
+      item,
+      definition,
+      resolved,
+      cwd: inherited?.cwd,
+      tools: toolsFor(api, inherited?.tools, definition),
+    };
 
-        await api.details({ conversationId: record.conversationId }, context);
+    if (args.background && owner === api.conversationId) {
+      const record = await startBackground(api, context, spec);
+      const name = definition?.name ?? `The ${args.role}`;
 
-        const text = `${name} is working in the background. Its report arrives as a message when it finishes; keep going or end your turn to wait for it.`;
+      await api.details({ conversationId: record.conversationId }, context);
 
-        return textOutput(text);
-      }
-
-      const child = await foregroundChild(api, context, spec);
-
-      await api.details({ conversationId: child }, context);
-
-      const answer = await runChild(api, context, owner, child, args.assignment);
-
-      const text = args.background
-        ? `This nested background request ran in the foreground so its answer reaches you.\n\n${answer}`
-        : answer;
+      const text = `${name} is working in the background. Its report arrives as a message when it finishes; keep going or end your turn to wait for it.`;
 
       return textOutput(text);
-    },
-  });
+    }
+
+    const child = await foregroundChild(api, context, spec);
+
+    await api.details({ conversationId: child }, context);
+
+    const answer = await runChild(api, context, owner, child, args.assignment);
+
+    const text = args.background
+      ? `This nested background request ran in the foreground so its answer reaches you.\n\n${answer}`
+      : answer;
+
+    return textOutput(text);
+  };

@@ -62,6 +62,23 @@ it('leaves out what is meant to be seen: questions, reports, images and finished
   expect(shape([call('a'), call('b', 'create_artifact', { error: true })])).toEqual([['a', 'b']]);
 });
 
+it("shows a started chat on its own, reading the action from the result's call, but batches a subagent", () => {
+  const handOff = (id: string, action: string): Message[] => [
+    call(`${id}-call`, 'hand_off', {
+      toolCallId: id,
+      toolPhase: 'call',
+      toolArguments: JSON.stringify({ action, prompt: 'Look.' }),
+    }),
+    call(`${id}-result`, 'hand_off', { toolCallId: id }),
+  ];
+
+  expect(shape([call('a'), ...handOff('chat', 'chat'), ...handOff('agent', 'subagent')])).toEqual([
+    ['a', 'chat-call'],
+    'chat-result',
+    ['agent-call', 'agent-result'],
+  ]);
+});
+
 it('leaves suggested replies out, since they show above the composer, but not a refused call', () => {
   const offer = { toolArguments: '{"waiting":false}' };
 

@@ -418,9 +418,9 @@ test('a council runs its workers, then its reviewer on their answers, and report
 
     // Nor can they start a helper of their own, which wouldn't keep to the council's rules.
     if (Array.isArray(tools)) {
-      expect(names.filter((name) => name === 'edit' || name === 'delegate')).toEqual([]);
+      expect(names.filter((name) => name === 'edit' || name === 'hand_off')).toEqual([]);
     } else {
-      expect(names).toEqual(expect.arrayContaining(['edit', 'write', 'delegate', 'start_chat']));
+      expect(names).toEqual(expect.arrayContaining(['edit', 'write', 'hand_off']));
     }
   }
 });

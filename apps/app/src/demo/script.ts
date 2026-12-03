@@ -73,11 +73,8 @@ const todo = (say: string, items: [string, string, 'pending' | 'in_progress' | '
     items: items.map(([id, subject, status]) => ({ id, subject, status })),
   });
 
-const delegate = (
-  say: string,
-  role: 'investigator' | 'reviewer' | 'implementer',
-  assignment: string,
-) => step(say, 'delegate', { role, assignment });
+const delegate = (say: string, role: 'investigator' | 'reviewer' | 'implementer', prompt: string) =>
+  step(say, 'hand_off', { action: 'subagent', role, prompt });
 
 const CHAMBER_INVESTIGATION =
   'Find every place the chamber grid width is set and list the breakpoints the site already uses.';

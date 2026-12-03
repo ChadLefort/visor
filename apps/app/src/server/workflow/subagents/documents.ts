@@ -35,8 +35,9 @@ export const agentWorking = async (tx: Tx, agent: Pick<StageAgentProgress, 'id' 
   return Boolean(task && LIVE_TASK.has(task.state.status));
 };
 
+// oxlint-disable-next-line visor/comments
 /**
- * A subagent stays `running` in its record until its delegate call, or its background reporter,
+ * A subagent stays `running` in its record until its hand_off call, or its background reporter,
  * finishes. When that task is stopped or fails first, the record never moves on, so the task's own
  * state decides.
  */

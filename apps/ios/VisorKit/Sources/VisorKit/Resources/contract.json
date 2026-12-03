@@ -95,13 +95,13 @@
       "label": "Choose workflow",
       "icon": "flag"
     },
-    "delegate": {
+    "hand_off": {
       "label": "Delegate to agent",
       "icon": "agent",
-      "batch": "agent"
-    },
-    "start_chat": {
-      "attachment": true
+      "batch": "agent",
+      "actionLabels": {
+        "chat": "Start a chat"
+      }
     },
     "create_artifact": {
       "attachment": true

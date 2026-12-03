@@ -34,6 +34,7 @@ export type ToolMetadata = {
   readOnly?: boolean;
   standalone?: boolean;
   standaloneActions?: readonly string[];
+  attachmentActions?: readonly string[];
   hidden?: boolean;
   hiddenUnless?: string;
   attachment?: boolean;
@@ -113,8 +114,13 @@ export const TOOL_CATALOG = {
     deferred: true,
     scope: 'development',
   },
-  delegate: { label: 'Delegate to agent', icon: 'agent', batch: 'agent' },
-  start_chat: { attachment: true, mcp: 'automation' },
+  hand_off: {
+    label: 'Delegate to agent',
+    icon: 'agent',
+    batch: 'agent',
+    attachmentActions: ['chat'],
+    actions: { subagent: {}, chat: { label: 'Start a chat', mcp: 'automation' } },
+  },
   create_artifact: { attachment: true },
   web_search: {
     label: 'Search',

@@ -7,7 +7,7 @@ A subagent is a helper conversation started for one assignment. It shares the pa
 
 ## How subagents run
 
-- Agents spawn subagents with `delegate`, or you can request one directly by starting a message with `@<Name>` or `@subagent`. See [mentions](/docs/using/conversations/#subagents).
+- Agents spawn subagents with `hand_off`, or you can request one directly by starting a message with `@<Name>` or `@subagent`. See [mentions](/docs/using/conversations/#subagents).
 - Foreground subagents block until they reply; background subagents report back as a message and prevent a workflow stage from ending until finished.
 - Subagents inherit the parent's tools, optionally narrowed by definition, and read-only stage limits, but never receive conversation-only tools like `stage_report` or `ask`. See [agent tools](/docs/using/agent-tools/#chats-on-other-instances).
 - Each subagent appears in the Agents panel and opens in its own sheet.
@@ -52,14 +52,14 @@ Every field is optional:
 
 | Property           | Value                                                                                   | What it sets                                                                     |
 | ------------------ | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `description`      | Text, up to 6,000 characters                                                            | Shown in the `@` menu and the agents listed for `delegate`; defaults to the name |
+| `description`      | Text, up to 6,000 characters                                                            | Shown in the `@` menu and the agents listed for `hand_off`; defaults to the name |
 | `icon`             | One glyph                                                                               | Icon beside the subagent name; defaults to robot                                 |
 | `color`            | `red`, `orange`, `yellow`, `green`, `cyan`, `teal`, `blue`, `purple`, `magenta`, `gray` | Icon and name color; defaults to teal                                            |
 | `model`            | `provider/model-id`, like `anthropic/claude-opus-5-5`                                   | Model override; defaults to conversation model                                   |
 | `thinking`         | `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`                               | Thinking level; defaults to conversation level                                   |
 | `tools`            | YAML list, comma-separated names, or `none`                                             | Allowlist drawn from parent's tools; defaults to all                             |
 | `disallowed_tools` | YAML list or comma-separated names                                                      | Tools removed from the subagent                                                  |
-| `enabled`          | `true` or `false`                                                                       | `false` hides the definition from `@` and `delegate`                             |
+| `enabled`          | `true` or `false`                                                                       | `false` hides the definition from `@` and `hand_off`                             |
 
 Unknown keys like Pi's `prompt_mode`, `skills`, or `max_turns` are ignored.
 
@@ -69,7 +69,7 @@ Unknown keys like Pi's `prompt_mode`, `skills`, or `max_turns` are ignored.
 
 ### Model and thinking
 
-An explicit model override from the `@` menu, a model mention placed right beside the subagent, plain-text instructions, or `delegate`'s `model` parameter overrides the definition's `model`, and `:level` overrides `thinking`. See [mentions](/docs/using/conversations/#subagents). Otherwise the definition's settings apply, then the conversation's. Delegation fails if the chosen model is unavailable or does not support the requested thinking level.
+An explicit model override from the `@` menu, a model mention placed right beside the subagent, plain-text instructions, or `hand_off`'s `model` parameter overrides the definition's `model`, and `:level` overrides `thinking`. See [mentions](/docs/using/conversations/#subagents). Otherwise the definition's settings apply, then the conversation's. Delegation fails if the chosen model is unavailable or does not support the requested thinking level.
 
 ### Turn a definition off
 
@@ -77,7 +77,7 @@ Setting `enabled: false` hides a definition while still shadowing lower-preceden
 
 ## When a definition has a mistake
 
-One invalid file blocks loading the entire directory for `delegate` and its agent list, the `@` menu, and new chats until fixed. Validation fails on:
+One invalid file blocks loading the entire directory for `hand_off` and its agent list, the `@` menu, and new chats until fixed. Validation fails on:
 
 - Missing front matter or invalid YAML.
 - Empty `description` or one over 6,000 characters.

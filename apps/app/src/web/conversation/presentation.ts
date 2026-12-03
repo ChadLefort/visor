@@ -14,6 +14,7 @@ import { skillDocument } from './messages/skill-presentation';
 import type { Yaml } from './messages/skill-presentation';
 import { standsAlone } from './tools/tool-batches';
 import {
+  callArguments,
   commandParts,
   editStats,
   failureLine,
@@ -277,10 +278,14 @@ const assistantText = (message: Message | undefined) =>
 // the same turn.
 const placeAttachments = (messages: Message[]) => {
   const output: Message[] = [];
+  const called = callArguments(messages);
   let held: Message[] = [];
 
   for (const message of messages) {
-    if (finishedAttachment(message) && !assistantText(output.at(-1))) {
+    if (
+      finishedAttachment(message, called.get(message.toolCallId ?? '')) &&
+      !assistantText(output.at(-1))
+    ) {
       held.push(message);
       continue;
     }
@@ -301,8 +306,11 @@ const placeAttachments = (messages: Message[]) => {
   return [...output, ...held];
 };
 
-const answers = (message: Message) =>
-  assistantText(message) || (message.role === 'tool' && !message.error && standsAlone(message));
+const answers = (message: Message, called: ReturnType<typeof callArguments>) =>
+  assistantText(message) ||
+  (message.role === 'tool' &&
+    !message.error &&
+    standsAlone(message, called.get(message.toolCallId ?? '')));
 
 export const withEmptyTurnNotice = (activity: Message[], settled: boolean): Message[] => {
   if (!settled) {
@@ -312,7 +320,11 @@ export const withEmptyTurnNotice = (activity: Message[], settled: boolean): Mess
   const start = activity.findLastIndex((message) => message.role === 'user' && !message.shell);
   const asked = activity[start];
 
-  if (!asked || asked.source || activity.slice(start + 1).some(answers)) {
+  if (
+    !asked ||
+    asked.source ||
+    activity.slice(start + 1).some((message) => answers(message, callArguments(activity)))
+  ) {
     return activity;
   }
 

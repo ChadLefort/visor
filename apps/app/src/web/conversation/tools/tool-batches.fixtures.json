@@ -21,8 +21,8 @@
       "summary": "Ran a command"
     },
     {
-      "name": "one delegate",
-      "tools": ["delegate"],
+      "name": "one hand-off",
+      "tools": ["hand_off"],
       "summary": "Started an agent"
     },
     {
@@ -66,8 +66,8 @@
       "summary": "Ran 3 commands"
     },
     {
-      "name": "three delegate",
-      "tools": ["delegate", "delegate", "delegate"],
+      "name": "three hand-offs",
+      "tools": ["hand_off", "hand_off", "hand_off"],
       "summary": "Started 3 agents"
     },
     {

@@ -22,7 +22,6 @@ import { browserSection, createBrowserTools, vaultSection } from '~/server/brows
 import type { LinkedReportTask } from '~/server/chats/linked-chats';
 import { nothingToAddTool } from '~/server/chats/nothing-to-add-tool';
 import type { ChatPruner } from '~/server/chats/prune';
-import { createStartChatTools } from '~/server/chats/start-chat-tool';
 import type { StartChat, StartChatOn } from '~/server/chats/start-chat-tool';
 import { targetsSection } from '~/server/chats/targets-section';
 import type { Targets } from '~/server/chats/targets-section';
@@ -96,14 +95,11 @@ import { createChooseWorkflowTool } from '~/server/workflow/choose-workflow';
 import { createCommentTool } from '~/server/workflow/comment-tools';
 import type { Engine } from '~/server/workflow/engine';
 import { createGuardExtension } from '~/server/workflow/guard';
+import { createHandOffTools } from '~/server/workflow/hand-off';
 import { repeatedBlocksHook } from '~/server/workflow/repeated-blocks';
 import { createReturnToStageTool } from '~/server/workflow/return-stage';
 import type { SendNow } from '~/server/workflow/send-now';
-import {
-  createAgentsSection,
-  createDelegateTool,
-  subagentTasks,
-} from '~/server/workflow/subagents/delegation';
+import { createAgentsSection, subagentTasks } from '~/server/workflow/subagents/delegation';
 import {
   createStageReportTool,
   createWorkspaceTools,
@@ -166,14 +162,17 @@ type ExtensionDependencies = {
 const readWorkflows = (readSettings: ReadSettings) => async () =>
   workflowLookup(await readSettings());
 
-const agentSources = ({ readSettings, config }: ExtensionDependencies) => ({
+const agentSources = ({
+  readSettings,
+  config,
+}: Pick<ExtensionDependencies, 'readSettings' | 'config'>) => ({
   settings: readSettings,
   profileAgents: profilePaths(config.database).agents,
 });
 
-type StartChatTools = ReturnType<typeof createStartChatTools>;
+type HandOffTools = ReturnType<typeof createHandOffTools>;
 
-const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat: StartChatTools) =>
+const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: HandOffTools) =>
   defineExtension({
     name: 'durable.workflow',
     tools: [
@@ -186,8 +185,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
       tidyUpTool,
       createArtifactTool(dependencies.rules),
       linkTool,
-      createDelegateTool(agentSources(dependencies)),
-      startChat.local,
+      handOff.local,
       ...createWorkspaceTools(
         dependencies.workspaces,
         dependencies.readSettings,
@@ -214,7 +212,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
     hooks: [askHook, repeatedBlocksHook],
   });
 
-const createExtensions = (dependencies: ExtensionDependencies, startChat: StartChatTools) => {
+const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffTools) => {
   const { config, readSettings, desktopBrowsers, panes, mcp, codeFinders, rules } = dependencies;
   const places = { home: homeDirectory(), profile: profilePaths(config.database).root };
 
@@ -243,7 +241,7 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
     createAvailabilityWatch(dependencies.modelAvailability),
     imageLabelsExtension,
     createRunStatsExtension(dependencies.runStats, (tool) => toolName(tool)),
-    createWorkflowExtension(dependencies, startChat),
+    createWorkflowExtension(dependencies, handOff),
     defineExtension({ name: 'durable.crons', tasks: [dependencies.cronTask] }),
     createCronToolsExtension(dependencies.crons),
     createPlanningExtension(dependencies.planning),
@@ -348,13 +346,14 @@ export const createToolRegistry = async (
   const panes = createChatPanes(desktopBrowsers, dependencies.relayedPanes);
   const services: ToolServices = { desktopBrowsers, panes, mcp, codemodeSandbox, codeFinders };
 
-  const startChat = createStartChatTools(
+  const handOff = createHandOffTools(
+    agentSources(dependencies),
     dependencies.startChat,
     dependencies.startChatOn,
     readWorkflows(readSettings),
   );
 
-  const extensions = createExtensions({ ...dependencies, ...services }, startChat);
+  const extensions = createExtensions({ ...dependencies, ...services }, handOff);
 
   let disabledTools = (await readSettings()).disabledTools;
   let linked = false;
@@ -363,7 +362,7 @@ export const createToolRegistry = async (
     const codemode = !disabledTools?.includes(TOOL_NAMES.codemode);
 
     const offered = scriptedScreens(
-      linked ? withTool(extensions, startChat.linked) : extensions,
+      linked ? withTool(extensions, handOff.linked) : extensions,
       codemode,
     );
 

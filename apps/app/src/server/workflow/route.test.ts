@@ -348,6 +348,6 @@ Visor did this as the message was sent:
     `send PROJ-1: Use @anthropic/claude-sonnet-5-5:low subagents
 
 Visor did this as the message was sent:
-- [model] @anthropic/claude-sonnet-5-5:low is Claude Sonnet 5.5 (provider anthropic, model claude-sonnet-5-5, low thinking). It's for what the owner asks it for, like subagents: pass model "anthropic/claude-sonnet-5-5:low" to delegate.`,
+- [model] @anthropic/claude-sonnet-5-5:low is Claude Sonnet 5.5 (provider anthropic, model claude-sonnet-5-5, low thinking). It's for what the owner asks it for, like subagents: pass model "anthropic/claude-sonnet-5-5:low" to hand_off.`,
   ]);
 });

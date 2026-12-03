@@ -7,7 +7,7 @@ import {
 } from '@visor/shared/tools/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
 
-import { finishedAttachment } from './tool-details';
+import { callArguments, finishedAttachment } from './tool-details';
 
 export type ToolCall = { message: Message; liveTool?: LiveTool };
 
@@ -34,14 +34,14 @@ const actionStandsAlone = (actions: readonly string[] | undefined, message: Mess
   return Boolean(action && actions.includes(action));
 };
 
-export const standsAlone = (message: Message) => {
+export const standsAlone = (message: Message, callArguments?: string) => {
   const info = toolInfo(message.toolName ?? '');
 
   return (
     (info?.standalone && !hiddenCall(message.toolName ?? '', message.toolArguments)) ||
     actionStandsAlone(info?.standaloneActions, message) ||
     Boolean(message.images?.length) ||
-    finishedAttachment(message)
+    finishedAttachment(message, callArguments ?? message.toolArguments)
   );
 };
 
@@ -49,6 +49,7 @@ export const timelineItems = (messages: Message[], tools: LiveTool[]) => {
   const live = new Map(tools.map((tool) => [tool.id, tool]));
   const shown = new Set(messages.map((message) => message.toolCallId));
   const started = tools.filter((tool) => !shown.has(tool.id)).map(liveMessage);
+  const called = callArguments(messages);
   const items: TimelineItem[] = [];
 
   for (const [index, message] of [...messages, ...started].entries()) {
@@ -59,7 +60,7 @@ export const timelineItems = (messages: Message[], tools: LiveTool[]) => {
 
     const last = items.at(-1);
 
-    if (message.role !== 'tool' || standsAlone(message)) {
+    if (message.role !== 'tool' || standsAlone(message, called.get(message.toolCallId ?? ''))) {
       items.push({ type: 'message', message, liveTool, index });
     } else if (last?.type === 'batch') last.calls.push({ message, liveTool });
     else {

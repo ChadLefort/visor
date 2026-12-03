@@ -187,7 +187,12 @@ it('stays within budget for a subagent whose agent leaves out codemode', async (
   );
   faux.setResponses([
     fauxAssistantMessage(
-      fauxToolCall('delegate', { role: 'investigator', agent: 'Reader', assignment: 'Look.' }),
+      fauxToolCall('hand_off', {
+        action: 'subagent',
+        role: 'investigator',
+        agent: 'Reader',
+        prompt: 'Look.',
+      }),
       { stopReason: 'toolUse' },
     ),
     fauxAssistantMessage('Nothing to report.'),
@@ -247,7 +252,7 @@ describe('what a tool search loads', () => {
 
     faux.setResponses([
       fauxAssistantMessage(
-        fauxToolCall('delegate', { role: 'investigator', assignment: 'Look.' }),
+        fauxToolCall('hand_off', { action: 'subagent', role: 'investigator', prompt: 'Look.' }),
         { stopReason: 'toolUse' },
       ),
       searchFor([...PERSONAL, TOOL_NAMES.planning_context]),
@@ -364,8 +369,7 @@ describe('what the model is offered', () => {
       TOOL_NAMES.comment,
       TOOL_NAMES.ask,
       TOOL_NAMES.checklist,
-      TOOL_NAMES.delegate,
-      TOOL_NAMES.start_chat,
+      TOOL_NAMES.hand_off,
       TOOL_NAMES.tool_search,
     ];
 
@@ -383,7 +387,12 @@ describe('what the model is offered', () => {
     );
     faux.setResponses([
       fauxAssistantMessage(
-        fauxToolCall('delegate', { role: 'investigator', agent: 'Reader', assignment: 'Look.' }),
+        fauxToolCall('hand_off', {
+          action: 'subagent',
+          role: 'investigator',
+          agent: 'Reader',
+          prompt: 'Look.',
+        }),
         { stopReason: 'toolUse' },
       ),
       (transcript) => {

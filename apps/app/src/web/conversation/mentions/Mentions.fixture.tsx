@@ -235,7 +235,7 @@ const sent: Message[] = [
   {
     id: 'started',
     role: 'tool',
-    toolName: 'start_chat',
+    toolName: 'hand_off',
     toolCallId: 'call-1',
     toolPhase: 'result',
     text: `Started the chat "Run the migration audit." (chat-remote) on Tower: ${TOWER}/chat/chat-remote. Its answer comes back here as a report when it finishes.`,

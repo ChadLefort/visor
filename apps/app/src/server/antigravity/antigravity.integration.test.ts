@@ -168,13 +168,17 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
   };
 
   const turn = await connect(headers[0]?.value ?? '');
-  const tools = (await turn.listTools()).tools.map(({ name }) => name);
+  const listed = (await turn.listTools()).tools;
+  const tools = listed.map(({ name }) => name);
 
   expect(tools).toContain('web_search');
   expect(tools).not.toContain('bash');
   expect(tools).not.toContain('ask');
-  expect(tools).not.toContain('delegate');
-  expect(tools).toEqual(expect.arrayContaining(['screen', 'voice_note', 'start_chat']));
+  expect(tools).toEqual(expect.arrayContaining(['screen', 'voice_note', 'hand_off']));
+  expect(listed.find(({ name }) => name === 'hand_off')?.inputSchema.properties?.action).toEqual({
+    type: 'string',
+    enum: ['chat'],
+  });
 
   const unsigned = await request(
     new URL(url).pathname,
@@ -198,7 +202,7 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
   const allowed = (await claude.listTools()).tools.map(({ name }) => name);
 
   expect(allowed).toContain('web_search');
-  expect(allowed).not.toContain('start_chat');
+  expect(allowed).not.toContain('hand_off');
   expect(allowed).toContain('screen');
   expect(
     await claude.callTool({ name: 'screen', arguments: { action: 'open', url: 'https://x.test' } }),

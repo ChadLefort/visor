@@ -23,8 +23,7 @@ const FIRST: readonly string[] = [
   TOOL_NAMES.comment,
   TOOL_NAMES.ask,
   TOOL_NAMES.checklist,
-  TOOL_NAMES.delegate,
-  TOOL_NAMES.start_chat,
+  TOOL_NAMES.hand_off,
 ];
 
 const LAST: readonly string[] = [TOOL_NAMES.tool_search];
