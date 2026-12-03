@@ -446,6 +446,21 @@ test("the server's error event on an open stream opens it again, so it can recov
   close();
 });
 
+test('a transient reconnect cancels a pending reopen scheduled from an earlier server error', () => {
+  vi.useFakeTimers();
+
+  const { stream, close } = connectedDashboard();
+
+  stream.dispatchEvent(new MessageEvent('error', { data: '{"error":"Snapshot unavailable"}' }));
+  stream.fail(false);
+  stream.readyState = FakeSource.OPEN;
+  stream.dispatchEvent(new Event('open'));
+  vi.advanceTimersByTime(2000);
+  expect(FakeSource.opened).toHaveLength(1);
+
+  close();
+});
+
 test('a stream that opens only to fail again keeps backing off', () => {
   vi.useFakeTimers();
 

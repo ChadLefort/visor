@@ -342,9 +342,18 @@ export const keepOpen = (
   const onError = () => {
     onDrop?.();
 
-    if (stream.state() === EventSource.CONNECTING) return;
+    if (stream.state() === EventSource.CONNECTING) {
+      retry.cancel();
+
+      return;
+    }
 
     retry.schedule(reopen);
+  };
+
+  const handleOpen = () => {
+    retry.cancel();
+    onOpen();
   };
 
   const delivered = (listener: (eventData: Event) => void) => (eventData: Event) => {
@@ -353,7 +362,7 @@ export const keepOpen = (
   };
 
   const stream = eventSource(path, [
-    ['open', hearing(heard, onOpen)],
+    ['open', hearing(heard, handleOpen)],
     [SSE_EVENTS.error, onError],
     // Connecting isn't delivering: only real data resets the retry, or a failing read never backs off.
     ...listeners.map(([name, listener]): StreamListener => [

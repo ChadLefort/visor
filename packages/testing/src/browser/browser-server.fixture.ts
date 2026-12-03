@@ -1,8 +1,9 @@
 import { join, normalize } from 'node:path';
 
-import { MULTIPLEX_STREAM_PATH } from '@visor/shared/streams/multiplex';
+import { MULTIPLEX_EVENTS, MULTIPLEX_STREAM_PATH } from '@visor/shared/streams/multiplex';
 import {
   createMultiplexHub,
+  createMultiplexStream,
   StreamCloseBatchSchema,
   StreamOpenBatchSchema,
 } from '@visor/shared/streams/multiplex-hub';
@@ -25,55 +26,34 @@ export type HandleRequest = (
   request: Request,
 ) => Response | undefined | Promise<Response | undefined>;
 
-const encoder = new TextEncoder();
 const FIXTURE_OWNER = 'fixture';
 const MULTIPLEX_CONTROL = /^\/api\/streams\/([0-9a-f-]{36})\/(open|close)$/;
 
 const openMultiplexStream = (hub: ReturnType<typeof createMultiplexHub>, request: Request) => {
-  let dispose = () => {};
-  let stop = () => {};
-  let closed = false;
+  const stream = createMultiplexStream({}, (sink) => {
+    const session = hub.openSession(FIXTURE_OWNER, sink);
 
-  const stream = new ReadableStream<Uint8Array>({
-    start(controller) {
-      const write = (text: string) => {
-        if (!closed) controller.enqueue(encoder.encode(text));
-      };
+    if (!session) {
+      sink.close();
 
-      const session = hub.openSession(FIXTURE_OWNER, {
-        send: (event, data) => write(`event: ${event}\ndata: ${data}\n\n`),
-        closed: () => closed,
-      });
+      return () => {};
+    }
 
-      const ping = session ? setInterval(() => write('event: ping\ndata:\n\n'), 5000) : undefined;
+    const ping = setInterval(() => {
+      sink.send(MULTIPLEX_EVENTS.ping, '');
+    }, 5000);
 
-      stop = () => {
-        if (closed) return;
+    const stop = () => {
+      clearInterval(ping);
+      request.signal.removeEventListener('abort', onAbort);
+      session.dispose();
+    };
 
-        closed = true;
-        clearInterval(ping);
-        request.signal.removeEventListener('abort', stop);
-        dispose();
+    const onAbort = () => sink.close();
 
-        try {
-          controller.close();
-        } catch {
-          // Already closed when the browser disconnected.
-        }
-      };
+    request.signal.addEventListener('abort', onAbort, { once: true });
 
-      if (!session) {
-        stop();
-
-        return;
-      }
-
-      dispose = session.dispose;
-      request.signal.addEventListener('abort', stop, { once: true });
-    },
-    cancel() {
-      stop();
-    },
+    return stop;
   });
 
   return new Response(stream, {
@@ -106,7 +86,7 @@ const handleMultiplex = async (
 
     if (!parsed.success) return Response.json({ error: 'Invalid channels.' }, { status: 400 });
 
-    const result = hub.openChannels({
+    const rejected = hub.openChannels({
       id,
       owner: FIXTURE_OWNER,
       channels: parsed.data.channels,
@@ -115,11 +95,9 @@ const handleMultiplex = async (
       dispatch: answer,
     });
 
-    if (result === 'gone') return Response.json({ error: 'Stream closed.' }, { status: 410 });
-
-    return result === 'ok'
-      ? Response.json({ ok: true })
-      : Response.json({ error: 'Invalid stream request.' }, { status: 400 });
+    return rejected
+      ? Response.json({ ok: true, rejected })
+      : Response.json({ error: 'Stream closed.' }, { status: 410 });
   }
 
   const parsed = z.safeParse(StreamCloseBatchSchema, body);

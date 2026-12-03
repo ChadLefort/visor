@@ -1,7 +1,42 @@
 import { expect, test } from 'bun:test';
 
 import { isMultiplexedStreamPath, MAX_MULTIPLEX_CHANNELS, MULTIPLEX_EVENTS } from './multiplex';
-import { createMultiplexHub, createSseParser } from './multiplex-hub';
+import { createMultiplexHub, createMultiplexStream, createSseParser } from './multiplex-hub';
+import type { MultiplexSink } from './multiplex-hub';
+
+const fakeSink = (sent: { event: string; data: string }[]): MultiplexSink => ({
+  send: (event, data) => {
+    sent.push({ event, data });
+  },
+  sendChannel: (_channelId, event, data) => {
+    sent.push({ event, data });
+
+    return true;
+  },
+  dropChannel: () => {},
+  closed: () => false,
+});
+
+const readParsedEvents = async (
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  stop: (events: { event: string; data: string }[]) => boolean,
+) => {
+  const decoder = new TextDecoder();
+  const events: { event: string; data: string }[] = [];
+  const parser = createSseParser((event, data) => events.push({ event, data }));
+
+  while (!stop(events)) {
+    const read = await reader.read();
+
+    if (read.done) {
+      break;
+    }
+
+    parser.feed(decoder.decode(read.value, { stream: true }));
+  }
+
+  return events;
+};
 
 test('allows only known web event stream paths and rejects traversal or non-stream endpoints', () => {
   for (const allowed of [
@@ -64,10 +99,7 @@ test('multiplex hub isolates owners, forwards channel lifecycle, and aborts clos
   const writer = stream.writable.getWriter();
   let aborted = false;
 
-  const session = hub.openSession('owner-a', {
-    send: (event, data) => sent.push({ event, data }),
-    closed: () => false,
-  });
+  const session = hub.openSession('owner-a', fakeSink(sent));
 
   expect(session).toBeDefined();
 
@@ -82,7 +114,7 @@ test('multiplex hub isolates owners, forwards channel lifecycle, and aborts clos
       headers: new Headers(),
       dispatch: async () => new Response(),
     }),
-  ).toBe('gone');
+  ).toBeUndefined();
 
   expect(
     hub.openChannels({
@@ -93,16 +125,20 @@ test('multiplex hub isolates owners, forwards channel lifecycle, and aborts clos
       headers: new Headers(),
       dispatch: async () => new Response(),
     }),
-  ).toBe('invalid');
+  ).toEqual([{ id: '1', reason: 'invalid' }]);
 
   expect(
     hub.openChannels({
       id,
       owner: 'owner-a',
-      channels: [{ id: '1', path: '/api/events' }],
+      channels: [
+        { id: 'bad', path: '/api/settings' },
+        { id: '1', path: '/api/events' },
+      ],
       baseUrl: 'http://127.0.0.1:3141',
       headers: new Headers({ 'content-type': 'application/json', 'x-visor-loopback': 'forged' }),
       dispatch: async (request) => {
+        expect(new URL(request.url).pathname).toBe('/api/events');
         expect(request.headers.get('accept')).toBe('text/event-stream');
         expect(request.headers.get('content-type')).toBeNull();
         expect(request.headers.get('x-visor-loopback')).toBeNull();
@@ -115,7 +151,7 @@ test('multiplex hub isolates owners, forwards channel lifecycle, and aborts clos
         });
       },
     }),
-  ).toBe('ok');
+  ).toEqual([{ id: 'bad', reason: 'invalid' }]);
 
   await writer.write('event: dashboard\ndata: {"ok":true}\n\n');
   await Bun.sleep(10);
@@ -140,14 +176,10 @@ test('multiplex hub isolates owners, forwards channel lifecycle, and aborts clos
   session!.dispose();
 });
 
-test('multiplex hub enforces the per-session channel cap and sends channel-end when upstream closes', async () => {
+test('multiplex hub enforces the channel cap and distinguishes refused from ended child streams', async () => {
   const hub = createMultiplexHub();
   const sent: { event: string; data: string }[] = [];
-
-  const session = hub.openSession('owner-a', {
-    send: (event, data) => sent.push({ event, data }),
-    closed: () => false,
-  })!;
+  const session = hub.openSession('owner-a', fakeSink(sent))!;
 
   const channels = Array.from({ length: MAX_MULTIPLEX_CHANNELS }, (_, index) => ({
     id: String(index),
@@ -163,35 +195,216 @@ test('multiplex hub enforces the per-session channel cap and sends channel-end w
       headers: new Headers(),
       dispatch: () => new Promise<Response>(() => {}),
     }),
-  ).toBe('ok');
+  ).toEqual([]);
 
   expect(
     hub.openChannels({
       id: session.id,
       owner: 'owner-a',
-      channels: [{ id: 'overflow', path: '/api/events' }],
+      channels: [
+        { id: 'overflow', path: '/api/events' },
+        { id: '0', path: '/api/events' },
+        { id: '1', path: '/api/push/notices' },
+        { id: '2', path: '/api/needs/events' },
+      ],
       baseUrl: 'http://127.0.0.1:3141',
       headers: new Headers(),
-      dispatch: async () => new Response(null, { status: 404 }),
-    }),
-  ).toBe('full');
+      dispatch: async (request) => {
+        const path = new URL(request.url).pathname;
 
-  expect(
-    hub.openChannels({
-      id: session.id,
-      owner: 'owner-a',
-      channels: [{ id: '0', path: '/api/events' }],
-      baseUrl: 'http://127.0.0.1:3141',
-      headers: new Headers(),
-      dispatch: async () => new Response(null, { status: 404 }),
+        if (path === '/api/events') {
+          return new Response(null, { status: 404 });
+        }
+
+        if (path === '/api/push/notices') {
+          return Response.json({ ok: true });
+        }
+
+        return new Response(new ReadableStream({ start: (controller) => controller.close() }), {
+          headers: { 'content-type': 'text/event-stream' },
+        });
+      },
     }),
-  ).toBe('ok');
+  ).toEqual([{ id: 'overflow', reason: 'full' }]);
 
   await Bun.sleep(10);
-  expect(sent.at(-1)).toEqual({
-    event: MULTIPLEX_EVENTS.channelEnd,
-    data: JSON.stringify({ id: '0' }),
+
+  const ended = sent
+    .filter((item) => item.event === MULTIPLEX_EVENTS.channelEnd)
+    .map((item) => JSON.parse(item.data));
+
+  expect(ended).toContainEqual({ id: '0', reason: 'refused' });
+  expect(ended).toContainEqual({ id: '1', reason: 'refused' });
+  expect(ended).toContainEqual({ id: '2', reason: 'ended' });
+
+  hub.closeAll();
+});
+
+test('overflowing channel is evicted alone and frees its queued bytes while sibling channels keep receiving', async () => {
+  const hub = createMultiplexHub();
+  const writers = new Map<string, WritableStreamDefaultWriter<string>>();
+  const aborted = new Set<string>();
+  const ready = Promise.withResolvers<void>();
+  let sessionId = '';
+
+  const stream = createMultiplexStream({ backlog: 4096, channelBacklog: 1024 }, (sink) => {
+    const session = hub.openSession('owner-a', sink)!;
+
+    sessionId = session.id;
+
+    return session.dispose;
   });
 
+  const reader = stream.getReader();
+  const initial = await readParsedEvents(reader, (events) => events.length >= 1);
+
+  expect(initial[0]?.event).toBe(MULTIPLEX_EVENTS.session);
+
+  hub.openChannels({
+    id: sessionId,
+    owner: 'owner-a',
+    channels: [
+      { id: 'flood', path: '/api/terminals/home/events' },
+      { id: 'quiet', path: '/api/events' },
+    ],
+    baseUrl: 'http://127.0.0.1:3141',
+    headers: new Headers(),
+    dispatch: async (request) => {
+      const path = new URL(request.url).pathname;
+      const pipe = new TransformStream<string, string>();
+
+      writers.set(path, pipe.writable.getWriter());
+      request.signal.addEventListener('abort', () => aborted.add(path));
+
+      if (writers.size === 2) {
+        ready.resolve();
+      }
+
+      return new Response(pipe.readable.pipeThrough(new TextEncoderStream()), {
+        headers: { 'content-type': 'text/event-stream' },
+      });
+    },
+  });
+
+  await ready.promise;
+
+  const floodWriter = writers.get('/api/terminals/home/events')!;
+  const quietWriter = writers.get('/api/events')!;
+  const chunk = `event: data\ndata: "${'y'.repeat(400)}"\n\n`;
+
+  for (let count = 0; count < 8 && !aborted.has('/api/terminals/home/events'); count += 1) {
+    await floodWriter.write(chunk).catch(() => {});
+    await Promise.resolve();
+  }
+
+  await quietWriter.write('event: dashboard\ndata: {"seq":1}\n\n');
+  await Bun.sleep(10);
+
+  expect(aborted.has('/api/terminals/home/events')).toBe(true);
+  expect(aborted.has('/api/events')).toBe(false);
+
+  const resumed = await readParsedEvents(reader, (events) =>
+    events.some(
+      (item) =>
+        item.event === MULTIPLEX_EVENTS.channelEvent && JSON.parse(item.data).data === '{"seq":1}',
+    ),
+  );
+
+  expect(resumed).toContainEqual({
+    event: MULTIPLEX_EVENTS.channelEnd,
+    data: JSON.stringify({ id: 'flood', reason: 'evicted' }),
+  });
+  expect(
+    resumed.filter(
+      (item) =>
+        item.event === MULTIPLEX_EVENTS.channelEvent && JSON.parse(item.data).id === 'flood',
+    ),
+  ).toEqual([]);
+
+  await quietWriter.write('event: dashboard\ndata: {"seq":2}\n\n');
+
+  const followUp = await readParsedEvents(reader, (events) => events.length >= 1);
+
+  expect(followUp).toEqual([
+    {
+      event: MULTIPLEX_EVENTS.channelEvent,
+      data: JSON.stringify({ id: 'quiet', event: 'dashboard', data: '{"seq":2}' }),
+    },
+  ]);
+
+  await reader.cancel();
+  hub.closeAll();
+});
+
+test('single oversized channel event evicts only that channel and keeps the parent open', async () => {
+  const hub = createMultiplexHub();
+  const writers = new Map<string, WritableStreamDefaultWriter<string>>();
+  const aborted = new Set<string>();
+  const ready = Promise.withResolvers<void>();
+  let sessionId = '';
+
+  const stream = createMultiplexStream({ backlog: 1024 }, (sink) => {
+    const session = hub.openSession('owner-a', sink)!;
+
+    sessionId = session.id;
+
+    return session.dispose;
+  });
+
+  const reader = stream.getReader();
+
+  await readParsedEvents(reader, (events) => events.length >= 1);
+
+  hub.openChannels({
+    id: sessionId,
+    owner: 'owner-a',
+    channels: [
+      { id: 'huge', path: '/api/terminals/home/events' },
+      { id: 'quiet', path: '/api/events' },
+    ],
+    baseUrl: 'http://127.0.0.1:3141',
+    headers: new Headers(),
+    dispatch: async (request) => {
+      const path = new URL(request.url).pathname;
+      const pipe = new TransformStream<string, string>();
+
+      writers.set(path, pipe.writable.getWriter());
+      request.signal.addEventListener('abort', () => aborted.add(path));
+
+      if (writers.size === 2) {
+        ready.resolve();
+      }
+
+      return new Response(pipe.readable.pipeThrough(new TextEncoderStream()), {
+        headers: { 'content-type': 'text/event-stream' },
+      });
+    },
+  });
+
+  await ready.promise;
+  await writers
+    .get('/api/terminals/home/events')!
+    .write(`event: data\ndata: "${'x'.repeat(2048)}"\n\n`)
+    .catch(() => {});
+  await writers.get('/api/events')!.write('event: dashboard\ndata: {"ok":true}\n\n');
+  await Bun.sleep(10);
+
+  expect(aborted.has('/api/terminals/home/events')).toBe(true);
+  expect(aborted.has('/api/events')).toBe(false);
+
+  const drained = await readParsedEvents(reader, (events) =>
+    events.some((item) => item.event === MULTIPLEX_EVENTS.channelEvent),
+  );
+
+  expect(drained).toContainEqual({
+    event: MULTIPLEX_EVENTS.channelEnd,
+    data: JSON.stringify({ id: 'huge', reason: 'evicted' }),
+  });
+  expect(drained).toContainEqual({
+    event: MULTIPLEX_EVENTS.channelEvent,
+    data: JSON.stringify({ id: 'quiet', event: 'dashboard', data: '{"ok":true}' }),
+  });
+
+  await reader.cancel();
   hub.closeAll();
 });

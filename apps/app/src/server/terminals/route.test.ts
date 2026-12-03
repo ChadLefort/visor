@@ -8,6 +8,7 @@ test('a terminal stream nobody reads ends instead of piling up output', async ()
   let write = (_text: string) => {};
 
   const terminals = {
+    folder: () => '/tmp',
     subscribe: (_id: string, listener: { data: (text: string) => void }) => {
       write = listener.data;
 
@@ -40,7 +41,7 @@ test('a terminal stream ends once its session has expired', async () => {
   vi.useFakeTimers();
 
   try {
-    const terminals = { subscribe: () => () => {} } as unknown as Terminals;
+    const terminals = { folder: () => '/tmp', subscribe: () => () => {} } as unknown as Terminals;
 
     const response = terminalEvents(
       terminals,
@@ -57,4 +58,30 @@ test('a terminal stream ends once its session has expired', async () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+test('a terminal events request for a shell that is not running answers 404 instead of faking exit', async () => {
+  const streams = new Set<() => void>();
+  let subscribed = false;
+
+  const terminals = {
+    folder: () => undefined,
+    subscribe: () => {
+      subscribed = true;
+
+      return () => {};
+    },
+  } as unknown as Terminals;
+
+  const response = terminalEvents(
+    terminals,
+    new Request('http://127.0.0.1/api/terminals/home/events'),
+    'home',
+    { streams, authorized: async () => true },
+  );
+
+  expect(response.status).toBe(404);
+  expect(await response.json()).toEqual({ error: 'Unknown terminal.' });
+  expect(subscribed).toBe(false);
+  expect(streams.size).toBe(0);
 });

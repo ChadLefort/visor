@@ -26,7 +26,24 @@ export const ChannelMessageEventSchema = z.object({
   data: z.string(),
 });
 
-export const ChannelEndEventSchema = z.object({ id: ChannelIdSchema });
+export const ChannelEndEventSchema = z.object({
+  id: ChannelIdSchema,
+  reason: z.enum(['refused', 'ended', 'evicted']),
+});
+
+export type ChannelEndReason = z.infer<typeof ChannelEndEventSchema>['reason'];
+
+export const RejectedChannelSchema = z.object({
+  id: ChannelIdSchema,
+  reason: z.enum(['invalid', 'full']),
+});
+
+export type RejectedChannel = z.infer<typeof RejectedChannelSchema>;
+
+export const StreamOpenResponseSchema = z.object({
+  ok: z.boolean(),
+  rejected: z.optional(z.array(RejectedChannelSchema)),
+});
 
 const EXACT_STREAM_PATHS = new Set([
   '/api/events',

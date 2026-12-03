@@ -8,8 +8,13 @@ import {
   MULTIPLEX_STREAM_PATH,
   multiplexClosePath,
   multiplexOpenPath,
+  StreamOpenResponseSchema,
 } from '@visor/shared/streams/multiplex';
-import { SSE_STALE_MS } from '@visor/shared/streams/transport';
+import {
+  SSE_BACKOFF_FIRST_MS,
+  SSE_BACKOFF_MAX_MS,
+  SSE_STALE_MS,
+} from '@visor/shared/streams/transport';
 import * as z from 'zod/mini';
 
 const CONNECTING = 0;
@@ -30,6 +35,9 @@ export type StreamSource = {
 
 class MultiplexedChannel implements StreamSource {
   readyState = CONNECTING;
+  retryAttempt = 0;
+  openedAt?: number;
+  retryTimer?: ReturnType<typeof setTimeout>;
   readonly #listeners = new Map<string, Set<ChannelListener>>();
   readonly #onClose: () => void;
 
@@ -69,13 +77,35 @@ class MultiplexedChannel implements StreamSource {
     }
   }
 
-  markOpen() {
-    if (this.readyState !== CONNECTING) {
+  cancelRetry() {
+    if (this.retryTimer === undefined) {
+      return false;
+    }
+
+    clearTimeout(this.retryTimer);
+    this.retryTimer = undefined;
+
+    return true;
+  }
+
+  markOpen(force = false) {
+    if (this.readyState === CLOSED || (!force && this.readyState !== CONNECTING)) {
       return;
     }
 
     this.readyState = OPEN;
+    this.openedAt = Date.now();
     this.emit('open');
+  }
+
+  markConnecting() {
+    if (this.readyState === CLOSED) {
+      return;
+    }
+
+    this.openedAt = undefined;
+    this.readyState = CONNECTING;
+    this.emit('error');
   }
 
   fail() {
@@ -83,6 +113,7 @@ class MultiplexedChannel implements StreamSource {
       return;
     }
 
+    this.cancelRetry();
     this.readyState = CLOSED;
     this.emit('error');
   }
@@ -119,7 +150,44 @@ const chunk = <T>(items: readonly T[], size: number): T[][] => {
   return parts;
 };
 
-type ParentSource = Pick<EventSource, 'addEventListener' | 'close'>;
+const backoffDelay = (attempt: number) =>
+  Math.min(SSE_BACKOFF_MAX_MS, SSE_BACKOFF_FIRST_MS * 2 ** attempt);
+
+const isAuthStatus = (status: number) => status === 401 || status === 403;
+
+const isRetryableStatus = (status: number) => status === 429 || status >= 500;
+
+const isVisible = () => typeof document === 'undefined' || document.visibilityState === 'visible';
+
+const watchWake = (onWake: () => void) => {
+  const check = () => {
+    if (isVisible()) {
+      onWake();
+    }
+  };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', check);
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', check);
+  }
+
+  return () => {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', check);
+    }
+
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', check);
+    }
+  };
+};
+
+type ParentSource = Pick<EventSource, 'addEventListener' | 'close'> & {
+  readonly readyState?: number;
+};
 
 export type StreamFetch = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -129,26 +197,34 @@ export type StreamMultiplexerOptions = {
   staleMs?: number;
 };
 
+type ChannelEntry = readonly [string, MultiplexedChannel];
+
 type ParentState = {
   source: ParentSource;
   sessionId?: string;
   heardAt: number;
   abort: AbortController;
-  channels: Map<string, MultiplexedChannel>;
   pendingOpen: Map<string, MultiplexedChannel>;
+  retryOpen: Map<string, MultiplexedChannel>;
   pendingClose: Set<string>;
   flushScheduled: boolean;
-  idleScheduled: boolean;
+  openRetryTimer?: ReturnType<typeof setTimeout>;
+  openRetryAttempt: number;
   controlQueue: Promise<void>;
   stopWatch: () => void;
 };
 
-type MultiplexControl = {
+type MultiplexRuntime = {
+  createSource: (url: string, init?: EventSourceInit) => ParentSource;
   fetcher: StreamFetch;
-  isActive: (state: ParentState) => boolean;
-  closeParent: (state: ParentState, notifyError: boolean) => void;
-  scheduleIdleClose: (state: ParentState) => void;
-  scheduleFlush: (state: ParentState) => void;
+  staleMs: number;
+  channels: Map<string, MultiplexedChannel>;
+  active?: ParentState;
+  reconnectTimer?: ReturnType<typeof setTimeout>;
+  stopReconnectWake: () => void;
+  reconnectAttempt: number;
+  idleScheduled: boolean;
+  nextChannelId: number;
 };
 
 const postJson = (
@@ -167,65 +243,266 @@ const postJson = (
 
 const watchParent = (stale: () => boolean, onStale: () => void, staleMs: number) => {
   const check = () => {
-    if ((typeof document === 'undefined' || document.visibilityState === 'visible') && stale()) {
+    if (isVisible() && stale()) {
       onStale();
     }
   };
 
   const timer = setInterval(check, Math.max(1000, Math.floor(staleMs / 3)));
-
-  if (typeof document !== 'undefined') {
-    document.addEventListener('visibilitychange', check);
-  }
+  const stopWake = watchWake(check);
 
   return () => {
     clearInterval(timer);
-
-    if (typeof document !== 'undefined') {
-      document.removeEventListener('visibilitychange', check);
-    }
+    stopWake();
   };
 };
 
-const failBatch = (
-  control: MultiplexControl,
-  state: ParentState,
-  entries: readonly (readonly [string, MultiplexedChannel])[],
-) => {
+const clearOpenRetry = (state: ParentState) => {
+  clearTimeout(state.openRetryTimer);
+  state.openRetryTimer = undefined;
+};
+
+const dropRetryOpen = (state: ParentState, id: string) => {
+  const removed = state.retryOpen.delete(id);
+
+  if (removed && state.retryOpen.size === 0) {
+    clearOpenRetry(state);
+  }
+
+  return removed;
+};
+
+const stopReconnectWait = (runtime: MultiplexRuntime) => {
+  clearTimeout(runtime.reconnectTimer);
+  runtime.reconnectTimer = undefined;
+  runtime.stopReconnectWake();
+  runtime.stopReconnectWake = () => {};
+};
+
+const teardownParent = (runtime: MultiplexRuntime, state: ParentState) => {
+  if (runtime.active !== state) {
+    return false;
+  }
+
+  runtime.active = undefined;
+  state.stopWatch();
+  clearOpenRetry(state);
+  state.abort.abort();
+  state.source.close();
+  state.pendingOpen.clear();
+  state.retryOpen.clear();
+  state.pendingClose.clear();
+
+  return true;
+};
+
+const stopWhenIdle = (runtime: MultiplexRuntime) => {
+  if (runtime.channels.size > 0) {
+    return;
+  }
+
+  if (runtime.active) {
+    teardownParent(runtime, runtime.active);
+  }
+
+  stopReconnectWait(runtime);
+  runtime.reconnectAttempt = 0;
+};
+
+const scheduleIdleClose = (runtime: MultiplexRuntime) => {
+  if (
+    runtime.idleScheduled ||
+    runtime.channels.size > 0 ||
+    (!runtime.active && !runtime.reconnectTimer)
+  ) {
+    return;
+  }
+
+  runtime.idleScheduled = true;
+  queueMicrotask(() => {
+    runtime.idleScheduled = false;
+    stopWhenIdle(runtime);
+  });
+};
+
+const connectParent = (runtime: MultiplexRuntime) => {
+  stopReconnectWait(runtime);
+
+  if (!runtime.active && runtime.channels.size > 0) {
+    runtime.active = startParent(runtime);
+  }
+};
+
+const scheduleReconnect = (runtime: MultiplexRuntime) => {
+  if (runtime.reconnectTimer || runtime.active) {
+    return;
+  }
+
+  const delay = backoffDelay(runtime.reconnectAttempt);
+
+  runtime.reconnectAttempt += 1;
+  runtime.reconnectTimer = setTimeout(() => connectParent(runtime), delay);
+  runtime.stopReconnectWake = watchWake(() => connectParent(runtime));
+};
+
+const reconnectParent = (runtime: MultiplexRuntime, state: ParentState) => {
+  if (!teardownParent(runtime, state)) {
+    return;
+  }
+
+  const live = [...runtime.channels.values()];
+
+  if (live.length > 0) {
+    scheduleReconnect(runtime);
+
+    for (const channel of live) {
+      channel.cancelRetry();
+      channel.markConnecting();
+    }
+  }
+
+  stopWhenIdle(runtime);
+};
+
+const failParent = (runtime: MultiplexRuntime, state: ParentState) => {
+  if (!teardownParent(runtime, state)) {
+    return;
+  }
+
+  stopReconnectWait(runtime);
+  runtime.reconnectAttempt = 0;
+
+  const remaining = [...runtime.channels.values()];
+
+  runtime.channels.clear();
+
+  for (const channel of remaining) {
+    channel.fail();
+  }
+};
+
+const failBatch = (runtime: MultiplexRuntime, entries: readonly ChannelEntry[]) => {
   for (const [id, channel] of entries) {
-    if (state.channels.get(id) === channel) {
-      state.channels.delete(id);
+    if (runtime.channels.get(id) === channel) {
+      runtime.channels.delete(id);
       channel.fail();
     }
   }
 
-  control.scheduleIdleClose(state);
+  scheduleIdleClose(runtime);
+};
+
+const scheduleChannelReopen = (
+  runtime: MultiplexRuntime,
+  id: string,
+  channel: MultiplexedChannel,
+) => {
+  if (channel.retryTimer !== undefined) {
+    return;
+  }
+
+  const delay = backoffDelay(channel.retryAttempt);
+
+  channel.retryAttempt += 1;
+  channel.retryTimer = setTimeout(() => {
+    channel.retryTimer = undefined;
+
+    if (runtime.channels.get(id) !== channel || !runtime.active) {
+      return;
+    }
+
+    runtime.active.pendingOpen.set(id, channel);
+    queueFlush(runtime, runtime.active);
+  }, delay);
+};
+
+const requeueOpens = (
+  runtime: MultiplexRuntime,
+  state: ParentState,
+  entries: readonly ChannelEntry[],
+) => {
+  const live: MultiplexedChannel[] = [];
+
+  for (const [id, channel] of entries) {
+    if (runtime.channels.get(id) === channel && channel.readyState === CONNECTING) {
+      state.retryOpen.set(id, channel);
+      live.push(channel);
+    }
+  }
+
+  if (live.length === 0) {
+    scheduleIdleClose(runtime);
+
+    return;
+  }
+
+  if (!state.openRetryTimer) {
+    const delay = backoffDelay(state.openRetryAttempt);
+
+    state.openRetryAttempt += 1;
+    state.openRetryTimer = setTimeout(() => {
+      state.openRetryTimer = undefined;
+
+      if (runtime.active !== state) {
+        return;
+      }
+
+      for (const [id, channel] of state.retryOpen) {
+        if (runtime.channels.get(id) === channel) {
+          state.pendingOpen.set(id, channel);
+        }
+      }
+
+      state.retryOpen.clear();
+      queueFlush(runtime, state);
+    }, delay);
+  }
+
+  for (const channel of live) {
+    channel.markConnecting();
+  }
+
+  if (state.retryOpen.size === 0) {
+    clearOpenRetry(state);
+  }
 };
 
 const sendCloses = async (
-  control: MultiplexControl,
+  runtime: MultiplexRuntime,
   state: ParentState,
   sessionId: string,
   toClose: readonly string[],
 ) => {
   for (const ids of chunk(toClose, MAX_MULTIPLEX_CHANNELS)) {
-    if (!control.isActive(state)) {
+    if (runtime.active !== state) {
       return false;
     }
 
-    const response = await postJson(
-      control.fetcher,
-      multiplexClosePath(sessionId),
-      { ids },
-      state.abort.signal,
-    );
+    let response: Response;
 
-    if (!control.isActive(state)) {
+    try {
+      response = await postJson(
+        runtime.fetcher,
+        multiplexClosePath(sessionId),
+        { ids },
+        state.abort.signal,
+      );
+    } catch {
+      return runtime.active === state;
+    }
+
+    if (runtime.active !== state) {
       return false;
     }
 
-    if (response.status === 410 || response.status === 401) {
-      control.closeParent(state, true);
+    if (response.status === 410) {
+      reconnectParent(runtime, state);
+
+      return false;
+    }
+
+    if (isAuthStatus(response.status)) {
+      failParent(runtime, state);
 
       return false;
     }
@@ -234,135 +511,98 @@ const sendCloses = async (
   return true;
 };
 
-const sendOpens = async (
-  control: MultiplexControl,
-  state: ParentState,
-  sessionId: string,
-  toOpen: readonly (readonly [string, MultiplexedChannel])[],
-) => {
-  for (const entries of chunk(toOpen, MAX_MULTIPLEX_CHANNELS)) {
-    if (!control.isActive(state)) {
-      return;
-    }
-
-    const response = await postJson(
-      control.fetcher,
-      multiplexOpenPath(sessionId),
-      { channels: entries.map(([id, channel]) => ({ id, path: channel.url })) },
-      state.abort.signal,
-    );
-
-    if (!control.isActive(state)) {
-      return;
-    }
-
-    if (response.status === 400) {
-      failBatch(control, state, entries);
-    } else if (!response.ok) {
-      control.closeParent(state, true);
-
-      return;
-    }
-  }
-};
-
-const sendControlBatch = async (
-  control: MultiplexControl,
-  state: ParentState,
-  sessionId: string,
-  toClose: readonly string[],
-  toOpen: readonly (readonly [string, MultiplexedChannel])[],
-) => {
+const rejectedIdsOf = async (response: Response) => {
   try {
-    if (await sendCloses(control, state, sessionId, toClose)) {
-      await sendOpens(control, state, sessionId, toOpen);
-    }
+    const parsed = z.safeParse(StreamOpenResponseSchema, await response.json()).data;
+
+    return parsed?.rejected?.length ? new Set(parsed.rejected.map((item) => item.id)) : undefined;
   } catch {
-    control.closeParent(state, true);
+    return undefined;
   }
 };
 
-const attachParentListeners = (control: MultiplexControl, state: ParentState) => {
-  const onActive =
-    (handle: (event: MessageEvent<unknown>) => void) => (event: MessageEvent<unknown>) => {
-      if (!control.isActive(state)) {
-        return;
+const sendOpens = async (
+  runtime: MultiplexRuntime,
+  state: ParentState,
+  sessionId: string,
+  toOpen: readonly ChannelEntry[],
+) => {
+  const chunks = chunk(toOpen, MAX_MULTIPLEX_CHANNELS);
+
+  for (let index = 0; index < chunks.length; index += 1) {
+    if (runtime.active !== state) {
+      return;
+    }
+
+    const entries = chunks[index];
+
+    if (!entries) {
+      continue;
+    }
+
+    let response: Response;
+
+    try {
+      response = await postJson(
+        runtime.fetcher,
+        multiplexOpenPath(sessionId),
+        { channels: entries.map(([id, channel]) => ({ id, path: channel.url })) },
+        state.abort.signal,
+      );
+    } catch {
+      if (runtime.active === state) {
+        requeueOpens(runtime, state, chunks.slice(index).flat());
       }
 
-      state.heardAt = Date.now();
-      handle(event);
-    };
+      return;
+    }
 
-  state.source.addEventListener(
-    MULTIPLEX_EVENTS.session,
-    onActive((event) => {
-      const id = parseJson(SessionIdSchema, event.data);
+    if (runtime.active !== state) {
+      return;
+    }
 
-      if (!id) {
-        control.closeParent(state, true);
+    if (response.status === 410) {
+      reconnectParent(runtime, state);
 
-        return;
-      }
+      return;
+    }
 
-      state.sessionId = id;
-      control.scheduleFlush(state);
-    }),
-  );
+    if (isAuthStatus(response.status)) {
+      failParent(runtime, state);
 
-  state.source.addEventListener(
-    MULTIPLEX_EVENTS.ping,
-    onActive(() => {}),
-  );
+      return;
+    }
 
-  state.source.addEventListener(
-    MULTIPLEX_EVENTS.channelOpen,
-    onActive((event) => {
-      const payload = parseJson(ChannelOpenEventSchema, event.data);
+    if (isRetryableStatus(response.status)) {
+      requeueOpens(runtime, state, chunks.slice(index).flat());
 
-      if (payload) {
-        state.channels.get(payload.id)?.markOpen();
-      }
-    }),
-  );
+      return;
+    }
 
-  state.source.addEventListener(
-    MULTIPLEX_EVENTS.channelEvent,
-    onActive((event) => {
-      const payload = parseJson(ChannelMessageEventSchema, event.data);
-      const channel = payload ? state.channels.get(payload.id) : undefined;
+    if (!response.ok) {
+      failBatch(runtime, entries);
+      continue;
+    }
 
-      if (!payload || !channel || channel.readyState === CLOSED) {
-        return;
-      }
+    state.openRetryAttempt = 0;
 
-      channel.markOpen();
-      channel.emit(payload.event, payload.data);
-    }),
-  );
+    const rejected = await rejectedIdsOf(response);
 
-  state.source.addEventListener(
-    MULTIPLEX_EVENTS.channelEnd,
-    onActive((event) => {
-      const payload = parseJson(ChannelEndEventSchema, event.data);
-      const channel = payload ? state.channels.get(payload.id) : undefined;
+    if (runtime.active !== state) {
+      return;
+    }
 
-      if (!payload || !channel) {
-        return;
-      }
-
-      state.channels.delete(payload.id);
-      state.pendingOpen.delete(payload.id);
-      state.pendingClose.delete(payload.id);
-      channel.fail();
-      control.scheduleIdleClose(state);
-    }),
-  );
-
-  state.source.addEventListener('error', () => control.closeParent(state, true));
+    if (rejected) {
+      failBatch(
+        runtime,
+        entries.filter(([id]) => rejected.has(id)),
+      );
+    }
+  }
 };
 
-const queueFlush = (control: MultiplexControl, state: ParentState) => {
-  if (state.flushScheduled || !state.sessionId || !control.isActive(state)) {
+const queueFlush = (runtime: MultiplexRuntime, state: ParentState) => {
+  if (state.flushScheduled || !state.sessionId || runtime.active !== state) {
     return;
   }
 
@@ -372,7 +612,7 @@ const queueFlush = (control: MultiplexControl, state: ParentState) => {
 
     const sessionId = state.sessionId;
 
-    if (!control.isActive(state) || !sessionId) {
+    if (runtime.active !== state || !sessionId) {
       return;
     }
 
@@ -386,145 +626,250 @@ const queueFlush = (control: MultiplexControl, state: ParentState) => {
       return;
     }
 
-    state.controlQueue = state.controlQueue.then(() =>
-      sendControlBatch(control, state, sessionId, toClose, toOpen),
-    );
+    state.controlQueue = state.controlQueue.then(async () => {
+      try {
+        if (await sendCloses(runtime, state, sessionId, toClose)) {
+          await sendOpens(runtime, state, sessionId, toOpen);
+        }
+      } catch {
+        reconnectParent(runtime, state);
+      }
+    });
   });
 };
 
-const queueIdleClose = (control: MultiplexControl, state: ParentState) => {
-  if (state.idleScheduled || state.channels.size > 0 || !control.isActive(state)) {
+const handleSession = (runtime: MultiplexRuntime, state: ParentState, raw: unknown) => {
+  const id = parseJson(SessionIdSchema, raw);
+
+  if (!id) {
+    failParent(runtime, state);
+
     return;
   }
 
-  state.idleScheduled = true;
-  queueMicrotask(() => {
-    state.idleScheduled = false;
+  state.sessionId = id;
+  clearOpenRetry(state);
+  state.openRetryAttempt = 0;
+  state.pendingOpen.clear();
+  state.retryOpen.clear();
+  state.pendingClose.clear();
 
-    if (control.isActive(state) && state.channels.size === 0) {
-      control.closeParent(state, false);
-    }
-  });
+  for (const [channelId, channel] of runtime.channels) {
+    channel.cancelRetry();
+    state.pendingOpen.set(channelId, channel);
+  }
+
+  queueFlush(runtime, state);
 };
 
-const registerChannel = (
-  control: MultiplexControl,
-  state: ParentState,
-  id: string,
-  path: string,
-) => {
-  const channel = new MultiplexedChannel(path, () => {
-    if (state.channels.get(id) !== channel) {
-      return;
-    }
+const handleChannelEnd = (runtime: MultiplexRuntime, state: ParentState, raw: unknown) => {
+  const payload = parseJson(ChannelEndEventSchema, raw);
+  const channel = payload ? runtime.channels.get(payload.id) : undefined;
 
-    state.channels.delete(id);
+  if (!payload || !channel) {
+    return;
+  }
 
-    if (state.pendingOpen.delete(id)) {
-      control.scheduleIdleClose(state);
+  state.pendingOpen.delete(payload.id);
+  dropRetryOpen(state, payload.id);
+  state.pendingClose.delete(payload.id);
 
-      return;
-    }
+  if (payload.reason === 'refused') {
+    runtime.channels.delete(payload.id);
+    channel.fail();
+    scheduleIdleClose(runtime);
 
-    if (control.isActive(state) && state.sessionId) {
-      state.pendingClose.add(id);
+    return;
+  }
 
-      if (state.channels.size > 0) {
-        control.scheduleFlush(state);
-      } else {
-        control.scheduleIdleClose(state);
+  scheduleChannelReopen(runtime, payload.id, channel);
+  channel.markConnecting();
+};
+
+const handleChannelEvent = (runtime: MultiplexRuntime, state: ParentState, raw: unknown) => {
+  runtime.reconnectAttempt = 0;
+
+  const payload = parseJson(ChannelMessageEventSchema, raw);
+  const channel = payload ? runtime.channels.get(payload.id) : undefined;
+
+  if (!payload || !channel || channel.readyState === CLOSED) {
+    return;
+  }
+
+  dropRetryOpen(state, payload.id);
+  state.pendingOpen.delete(payload.id);
+  channel.markOpen();
+
+  if (
+    payload.event !== MULTIPLEX_EVENTS.ping &&
+    payload.event !== 'error' &&
+    channel.openedAt !== undefined &&
+    Date.now() - channel.openedAt >= SSE_STALE_MS
+  ) {
+    channel.retryAttempt = 0;
+  }
+
+  channel.emit(payload.event, payload.data);
+};
+
+const attachParentListeners = (runtime: MultiplexRuntime, state: ParentState) => {
+  const onActive =
+    (handle: (event: MessageEvent<unknown>) => void) => (event: MessageEvent<unknown>) => {
+      if (runtime.active !== state) {
+        return;
       }
+
+      state.heardAt = Date.now();
+      handle(event);
+    };
+
+  state.source.addEventListener(
+    MULTIPLEX_EVENTS.session,
+    onActive((event) => handleSession(runtime, state, event.data)),
+  );
+
+  state.source.addEventListener(
+    MULTIPLEX_EVENTS.ping,
+    onActive(() => {
+      runtime.reconnectAttempt = 0;
+    }),
+  );
+
+  state.source.addEventListener(
+    MULTIPLEX_EVENTS.channelOpen,
+    onActive((event) => {
+      runtime.reconnectAttempt = 0;
+
+      const payload = parseJson(ChannelOpenEventSchema, event.data);
+
+      if (!payload) {
+        return;
+      }
+
+      dropRetryOpen(state, payload.id);
+      state.pendingOpen.delete(payload.id);
+      runtime.channels.get(payload.id)?.markOpen(true);
+    }),
+  );
+
+  state.source.addEventListener(
+    MULTIPLEX_EVENTS.channelEvent,
+    onActive((event) => handleChannelEvent(runtime, state, event.data)),
+  );
+
+  state.source.addEventListener(
+    MULTIPLEX_EVENTS.channelEnd,
+    onActive((event) => handleChannelEnd(runtime, state, event.data)),
+  );
+
+  state.source.addEventListener('error', () => {
+    if (state.source.readyState === CLOSED) {
+      failParent(runtime, state);
+    } else {
+      reconnectParent(runtime, state);
     }
   });
-
-  state.channels.set(id, channel);
-  state.pendingOpen.set(id, channel);
-  control.scheduleFlush(state);
-
-  return channel;
 };
 
-const startParent = (
-  createSource: (url: string, init?: EventSourceInit) => ParentSource,
-  control: MultiplexControl,
-  staleMs: number,
-): ParentState => {
+const startParent = (runtime: MultiplexRuntime): ParentState => {
   const state: ParentState = {
-    source: createSource(MULTIPLEX_STREAM_PATH, { withCredentials: true }),
+    source: runtime.createSource(MULTIPLEX_STREAM_PATH, { withCredentials: true }),
     heardAt: Date.now(),
     abort: new AbortController(),
-    channels: new Map(),
     pendingOpen: new Map(),
+    retryOpen: new Map(),
     pendingClose: new Set(),
     flushScheduled: false,
-    idleScheduled: false,
+    openRetryAttempt: 0,
     controlQueue: Promise.resolve(),
     stopWatch: () => {},
   };
 
-  attachParentListeners(control, state);
+  attachParentListeners(runtime, state);
   state.stopWatch = watchParent(
-    () => Date.now() - state.heardAt > staleMs,
-    () => control.closeParent(state, true),
-    staleMs,
+    () => Date.now() - state.heardAt > runtime.staleMs,
+    () => reconnectParent(runtime, state),
+    runtime.staleMs,
   );
 
   return state;
 };
 
+const closeChannel = (runtime: MultiplexRuntime, id: string, channel: MultiplexedChannel) => {
+  if (runtime.channels.get(id) !== channel) {
+    return;
+  }
+
+  const waitingToReopen = channel.cancelRetry();
+
+  runtime.channels.delete(id);
+
+  const active = runtime.active;
+  const removedRetry = active ? dropRetryOpen(active, id) : false;
+
+  if (
+    !active ||
+    waitingToReopen ||
+    removedRetry ||
+    active.pendingOpen.delete(id) ||
+    !active.sessionId
+  ) {
+    scheduleIdleClose(runtime);
+
+    return;
+  }
+
+  active.pendingClose.add(id);
+
+  if (runtime.channels.size > 0) {
+    queueFlush(runtime, active);
+  } else {
+    scheduleIdleClose(runtime);
+  }
+};
+
 export const createStreamMultiplexer = (options: StreamMultiplexerOptions = {}) => {
-  const createSource =
-    options.createSource ?? ((url: string, init?: EventSourceInit) => new EventSource(url, init));
-
-  const fetcher: StreamFetch = options.fetch ?? ((url, init) => globalThis.fetch(url, init));
-  const staleMs = options.staleMs ?? SSE_STALE_MS;
-
-  let active: ParentState | undefined;
-  let nextChannelId = 0;
-
-  const closeParent = (state: ParentState, notifyError: boolean) => {
-    if (active !== state) {
-      return;
-    }
-
-    active = undefined;
-    state.stopWatch();
-    state.abort.abort();
-    state.source.close();
-
-    const remaining = [...state.channels.values()];
-
-    state.channels.clear();
-    state.pendingOpen.clear();
-    state.pendingClose.clear();
-
-    if (notifyError) {
-      for (const channel of remaining) {
-        channel.fail();
-      }
-    }
-  };
-
-  const control: MultiplexControl = {
-    fetcher,
-    isActive: (state) => active === state,
-    closeParent,
-    scheduleIdleClose: (state) => queueIdleClose(control, state),
-    scheduleFlush: (state) => queueFlush(control, state),
+  const runtime: MultiplexRuntime = {
+    createSource:
+      options.createSource ?? ((url: string, init?: EventSourceInit) => new EventSource(url, init)),
+    fetcher: options.fetch ?? ((url, init) => globalThis.fetch(url, init)),
+    staleMs: options.staleMs ?? SSE_STALE_MS,
+    channels: new Map(),
+    stopReconnectWake: () => {},
+    reconnectAttempt: 0,
+    idleScheduled: false,
+    nextChannelId: 0,
   };
 
   return {
     open: (path: string): StreamSource => {
-      if (!active) {
-        active = startParent(createSource, control, staleMs);
+      const id = String((runtime.nextChannelId += 1));
+      const channel = new MultiplexedChannel(path, () => closeChannel(runtime, id, channel));
+
+      runtime.channels.set(id, channel);
+
+      if (runtime.active) {
+        runtime.active.pendingOpen.set(id, channel);
+        queueFlush(runtime, runtime.active);
+      } else if (!runtime.reconnectTimer) {
+        runtime.active = startParent(runtime);
       }
 
-      return registerChannel(control, active, String((nextChannelId += 1)), path);
+      return channel;
     },
     reset: () => {
-      if (active) {
-        closeParent(active, false);
+      if (runtime.active) {
+        teardownParent(runtime, runtime.active);
       }
+
+      stopReconnectWait(runtime);
+      runtime.reconnectAttempt = 0;
+
+      for (const channel of runtime.channels.values()) {
+        channel.cancelRetry();
+      }
+
+      runtime.channels.clear();
     },
   };
 };

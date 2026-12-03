@@ -68,14 +68,20 @@ const directory = async (
   }
 };
 
+const unknownTerminal = { error: 'Unknown terminal.' };
+
 export const terminalEvents = (
   terminals: Terminals,
   request: Request,
   id: string,
   hooks: StreamHooks,
-) =>
+) => {
+  if (terminals.folder(id) === undefined) {
+    return json(404, unknownTerminal);
+  }
+
   // Something like `yes` on a slow phone would otherwise pile up in memory without end.
-  ownedEventStream(request, hooks, { backlog: MAX_BACKLOG_BYTES }, ({ send, close }) =>
+  return ownedEventStream(request, hooks, { backlog: MAX_BACKLOG_BYTES }, ({ send, close }) =>
     terminals.subscribe(id, {
       data: (text) => send(SSE_EVENTS.data, JSON.stringify(text)),
       exit: () => {
@@ -84,10 +90,10 @@ export const terminalEvents = (
       },
     }),
   );
+};
 
 const TERMINAL = '/:id/:action{open|events|input|keys|resize|close}';
 const TERMINAL_CHAT = '/:id/chat/*';
-const unknownTerminal = { error: 'Unknown terminal.' };
 const sized = jsonBody(TerminalSizeSchema, { message: 'Terminal size is out of range.' });
 
 const terminalChatEvents = (
