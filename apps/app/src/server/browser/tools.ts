@@ -50,7 +50,7 @@ import {
 import type { BrowserConfig, PageMemory, Scope, ScopeState } from './page';
 import type { PaneRelay } from './relay/client';
 import { relayedList, relayedScreenshot, relayedText, told } from './relay/tools';
-import { credentialTool, fillLoginTool, saveLoginTool, vaultLoginsTool } from './vault-tools';
+import { credentialTool, vaultTool } from './vault-tools';
 
 /**
  * The screen tools a code mode script calls while code mode is on, so a page's steps chain in one
@@ -67,7 +67,6 @@ export const SCRIPTED_SCREEN_TOOLS: ReadonlySet<string> = new Set([
   'screen_press',
   'screen_boot',
   'screen_fill_credential',
-  'screen_fill_login',
 ]);
 
 const hasCodemode = (input: Parameters<PromptSection['render']>[0]) =>
@@ -85,10 +84,10 @@ export const browserSection = section('browser', async (input) =>
     : `${SCREENS} They start unloaded: one tool_search for "screen tools" loads every one of them, and you call them from your next response. screen_screenshot shows you these screens. ${CONNECTED}`,
 );
 
-export const vaultSection = personalSection('vault', async (input) =>
-  hasCodemode(input)
-    ? 'Sign in to sites with your Vaultwarden logins: vault_logins and vault_save_login, which one tool_search for "vault" loads, callable from your next response, and screen_fill_login, called from codemode scripts. Never type a password with agent-desktop; sign in through these instead.'
-    : 'Sign in to sites with your Vaultwarden logins through vault_logins, screen_fill_login and vault_save_login, which one tool_search for "vault" loads together, callable from your next response. Never type a password with agent-desktop; sign in through these instead.',
+export const vaultSection = personalSection(
+  'vault',
+  async () =>
+    'Sign in to sites with your Vaultwarden logins through the vault tool, which a tool_search for "vault" loads, callable from your next response. Never type a password with agent-desktop; sign in through it instead.',
 );
 
 const pageNode = (node: string | undefined) => {
@@ -356,9 +355,7 @@ const createScopedBrowserTools = (
     pressTool(scope),
     bootTool(scope),
     credentialTool(scope, relay),
-    vaultLoginsTool(scope),
-    fillLoginTool(scope, relay),
-    saveLoginTool(scope, relay),
+    vaultTool(scope, relay),
   ].map((tool): ToolRegistration => ({
     ...tool,
     ...(toolInfo(tool.name)?.readOnly ? { replay: 'safe' } : {}),

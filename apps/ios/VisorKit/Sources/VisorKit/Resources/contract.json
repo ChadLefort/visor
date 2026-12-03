@@ -192,12 +192,11 @@
       "kind": "web",
       "batch": "browser"
     },
-    "vault_logins": {},
-    "screen_fill_login": {
+    "vault": {
+      "label": "Vault",
       "kind": "web",
       "batch": "browser"
     },
-    "vault_save_login": {},
     "connected_tab": {
       "label": "Connected tab"
     },
@@ -335,7 +334,20 @@
       "name": "screen_fill_credential"
     },
     "chrome_fill_login": {
-      "name": "screen_fill_login"
+      "name": "vault",
+      "action": "fill_login"
+    },
+    "vault_logins": {
+      "name": "vault",
+      "action": "logins"
+    },
+    "screen_fill_login": {
+      "name": "vault",
+      "action": "fill_login"
+    },
+    "vault_save_login": {
+      "name": "vault",
+      "action": "save_login"
     },
     "propose_split": {
       "name": "run",

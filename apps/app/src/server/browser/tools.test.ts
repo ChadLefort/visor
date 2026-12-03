@@ -451,7 +451,6 @@ const pageListTests = () => {
         'screen_list',
         'screen_snapshot',
         'screen_screenshot',
-        'vault_logins',
       ]);
     }
   });
@@ -1344,7 +1343,8 @@ const generalChat = () => {
 };
 
 const fillLogin = async (tools: ToolRegistration[], field: string) =>
-  invoke(tools, 'screen_fill_login', {
+  invoke(tools, 'vault', {
+    action: 'fill_login',
     screen: 'page1',
     node: await snapshot(tools),
     login: 'login-1',
@@ -1397,7 +1397,8 @@ const vaultFillTests = () => {
     const { state, tools, saved } = generalChat();
 
     const result = JSON.stringify(
-      await invoke(tools, 'vault_save_login', {
+      await invoke(tools, 'vault', {
+        action: 'save_login',
         screen: 'page1',
         node: await snapshot(tools),
         name: 'Forum',
@@ -1445,11 +1446,17 @@ const vaultAccessTests = () => {
   it('lists logins without passwords, and the vault tools need a vault', async () => {
     const { tools } = generalChat();
 
-    expect(parsed(await invoke(tools, 'vault_logins', { search: 'forum' }))).toEqual([
+    expect(parsed(await invoke(tools, 'vault', { action: 'logins', search: 'forum' }))).toEqual([
       { login: 'login-1', name: 'Forum', username: 'pi', sites: ['forum.example.com'], code: true },
     ]);
-    await expect(invoke(fakeChrome().tools, 'vault_logins')).rejects.toThrow(
+    await expect(invoke(fakeChrome().tools, 'vault', { action: 'logins' })).rejects.toThrow(
       'Vault logins only work',
+    );
+    await expect(invoke(tools, 'vault', { action: 'fill_login', screen: 'page1' })).rejects.toThrow(
+      'fill_login needs `login`.',
+    );
+    await expect(invoke(tools, 'vault', { action: 'logins', node: 'e1' })).rejects.toThrow(
+      "logins doesn't take `node`.",
     );
   });
 };

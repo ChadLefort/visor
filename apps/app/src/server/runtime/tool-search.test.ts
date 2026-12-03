@@ -88,10 +88,8 @@ describe('tool search', () => {
     expect(await loadedBy('cron')).toEqual(['cron']);
   });
 
-  it('loads the vault’s sign-in tools together', async () => {
-    expect(await loadedBy('vault')).toEqual(
-      expect.arrayContaining(['vault_logins', 'screen_fill_login', 'vault_save_login']),
-    );
+  it('loads the vault for a vault search', async () => {
+    expect(await loadedBy('vault')).toContain('vault');
   });
 
   it('keeps a tool Settings turned off out when its family loads', async () => {
@@ -137,12 +135,10 @@ describe('tool search', () => {
   });
 
   it('keeps tools outside families, and the best match when only strays matched', () => {
-    const deferred = ['screen_list', 'screen_click', 'vault_logins', 'vault_save_login'];
+    const deferred = ['screen_list', 'screen_click', 'vault'];
 
-    expect(withFamilies(['home_assistant', 'vault_logins', 'screen_list'], deferred)).toEqual([
-      'home_assistant',
-    ]);
-    expect(withFamilies(['vault_logins', 'screen_list'], deferred)).toEqual(['vault_logins']);
+    expect(withFamilies(['home_assistant', 'screen_list'], deferred)).toEqual(['home_assistant']);
+    expect(withFamilies(['screen_list', 'vault'], deferred)).toEqual(['vault']);
     // The last of a family still to load loads alone.
     expect(withFamilies(['screen_list'], ['screen_list', 'cron'])).toEqual(['screen_list']);
     expect(withFamilies([], deferred)).toEqual([]);

@@ -21,7 +21,7 @@ const browser = [
       tool('screen_snapshot'),
       tool('screen_click'),
       tool('screen_screenshot'),
-      tool('vault_logins'),
+      tool('vault'),
     ],
   }),
 ];
@@ -39,7 +39,7 @@ it("calls a page's steps from scripts while code mode is on, and the screenshot 
     screen_snapshot: { callers: ['tools'], deferred: false },
     screen_click: { callers: ['tools'], deferred: false },
     screen_screenshot: { callers: ['model'], deferred: true },
-    vault_logins: { callers: ['model'], deferred: true },
+    vault: { callers: ['model'], deferred: true },
   });
 });
 

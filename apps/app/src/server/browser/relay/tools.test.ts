@@ -78,10 +78,14 @@ const textOf = (result: { output?: readonly { type: string; text?: string }[] })
 test('credentials are never filled in a pane on another computer, and nothing is sent', async () => {
   const { tools, calls } = relayedTools(() => ({}));
 
-  for (const name of ['screen_fill_credential', 'screen_fill_login', 'vault_save_login']) {
-    await expect(
-      invoke(tools, name, { screen: 'page:T1', node: 'e1', key: 'PASSWORD', name: 'Example' }),
-    ).rejects.toThrow("This chat's browser is the pane on Mac");
+  for (const [name, args] of [
+    ['screen_fill_credential', { key: 'PASSWORD' }],
+    ['vault', { action: 'fill_login', login: 'L1', field: 'password' }],
+    ['vault', { action: 'save_login', name: 'Example' }],
+  ] as const) {
+    await expect(invoke(tools, name, { screen: 'page:T1', node: 'e1', ...args })).rejects.toThrow(
+      "This chat's browser is the pane on Mac",
+    );
   }
 
   expect(calls).toEqual([]);
@@ -298,9 +302,26 @@ const REFUSED_EVERYWHERE = {
   screen_press: DEVICES_ONLY,
   screen_boot: DEVICES_ONLY,
   screen_fill_credential: NO_CREDENTIALS,
-  screen_fill_login: NO_CREDENTIALS,
-  vault_save_login: NO_CREDENTIALS,
+  'vault fill_login': NO_CREDENTIALS,
+  'vault save_login': NO_CREDENTIALS,
 };
+
+const VAULT_ARGS = {
+  logins: { search: 'example' },
+  fill_login: { screen: 'page:T1', node: 'e1', login: 'L1', field: 'password' },
+  save_login: { screen: 'page:T1', node: 'e1', name: 'Example', username: 'glados' },
+};
+
+const everyCall = (tools: ToolRegistration[]) =>
+  tools.flatMap(({ name }): [string, string, object][] =>
+    name === 'vault'
+      ? Object.entries(VAULT_ARGS).map(([action, args]) => [
+          `vault ${action}`,
+          name,
+          { action, ...args },
+        ])
+      : [[name, name, PAGE_ARGS]],
+  );
 
 test("no tool of a chat whose pane is on another computer reaches this computer's pages or Chrome", async () => {
   const touched: string[] = [];
@@ -371,12 +392,12 @@ test("no tool of a chat whose pane is on another computer reaches this computer'
   const tools = createBrowserTools({}, resolver, [], fakeDevices().devices);
 
   for (const [item, local, refusedHere] of [
-    [{ kind: 'chat' }, ['vault_logins'], {}],
+    [{ kind: 'chat' }, ['vault logins'], {}],
     [
       { kind: 'chat', sourceRepo: '/repo' },
       [],
       {
-        vault_logins:
+        'vault logins':
           'Vault logins only work in chats without a project, once Vaultwarden is set up under Connectors.',
       },
     ],
@@ -389,19 +410,19 @@ test("no tool of a chat whose pane is on another computer reaches this computer'
     const ranHere: string[] = [];
     const refused: Record<string, string> = {};
 
-    for (const tool of tools) {
+    for (const [label, name, args] of everyCall(tools)) {
       const before = calls.length;
 
-      const ran = await invoke(tools, tool.name, PAGE_ARGS, api).then(
+      const ran = await invoke(tools, name, args, api).then(
         () => true,
         (error: unknown) => {
-          refused[tool.name] = error instanceof Error ? error.message : String(error);
+          refused[label] = error instanceof Error ? error.message : String(error);
 
           return false;
         },
       );
 
-      if (ran && calls.length === before) ranHere.push(tool.name);
+      if (ran && calls.length === before) ranHere.push(label);
     }
 
     expect(ranHere).toEqual([...local]);

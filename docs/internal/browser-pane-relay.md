@@ -21,7 +21,7 @@ Built and verified with a two-backend fixture test, not yet run on real machines
   - The host reports each nonce once using the partition recorded at `created`, never page-supplied data.
   - Past 256 burned nonces or 16 in-flight reports, the host pauses longer than the backend wait; a flood can only cause `PaneMissing`, never a false accept. Every failure ends as `PaneMissing`.
 - **No loopback or local files.** Relayed panes allow only `http` and `https`, never `file:`, loopback, or `.localhost`, because loopback trusts this Mac's Visor. `webUrl` checks run before and after every operation; on the Mac they also resolve the name (`reachedHosts` in `local-address.ts`) and refuse one that reaches loopback. Chrome resolves again itself, so a name that rebinds in between still gets through.
-- **No credential filling.** `screen_fill_credential` and `screen_fill_login` throw on Cake before sending any request.
+- **No credential filling.** `screen_fill_credential` and the `vault` tool's `fill_login` and `save_login` throw on Cake before sending any request.
 - **Per-member isolation.** Owner keys combine the caller's key hash and conversation ID, so wire screen IDs resolve only that member's panes. This Mac's own page ignores `browser.partition` from a board.
 - **Logging and trust.** Log with LogTape, never URL queries or page text. Cake bounds and schema-parses all replies, treats page text as untrusted tool output, and only calls current group members.
 

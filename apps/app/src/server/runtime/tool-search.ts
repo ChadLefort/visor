@@ -6,11 +6,7 @@ import * as z from 'zod/mini';
 
 type Family = (name: string) => boolean;
 
-const FAMILIES: readonly Family[] = [
-  (name) => name.startsWith('screen_'),
-  // Signing in with the vault fills a page's field, so it comes with the vault's own tools too.
-  (name) => name.startsWith('vault_') || name === 'screen_fill_login',
-];
+const FAMILIES: readonly Family[] = [(name) => name.startsWith('screen_')];
 
 export const withFamilies = (matches: readonly string[], deferred: readonly string[]) => {
   const loading = FAMILIES.filter((family) => {

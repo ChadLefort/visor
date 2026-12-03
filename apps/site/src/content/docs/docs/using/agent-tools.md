@@ -200,7 +200,7 @@ Agents load `generate_image` via `tool_search`, call it only when asked, accept 
 
 `codemode` executes JavaScript inside a QuickJS sandbox, calling tools via `await tools.<name>(args)`. Only script output returns to the model, and scripts survive restarts. Visor prompts agents to batch and filter multi-step tool calls in scripts while keeping single shell commands, edits, and reports as direct calls.
 
-`tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. Related families (`screen_` and vault) load together as a group minus any disabled tools, and `connected_tab` loads only when it is the best match. Empty searches remind the agent to use `jira`, `gh`, and `prepare_workspace`.
+`tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. The `screen_` family loads together as a group minus any disabled tools, and `connected_tab` loads only when it is the best match. Empty searches remind the agent to use `jira`, `gh`, and `prepare_workspace`.
 
 ## MCP servers
 
@@ -230,7 +230,7 @@ The tier decides which tools a client is given:
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `read`       | Lookups only: web search and page reads, chat search, planning context, todo and calendar lists, and reading the browser, devices and connected tabs.           |
 | `act`        | The default. Adds tools that change things: the browser, devices and connected tabs, memory, todos, calendar, Home Assistant, Google Workspace and voice notes. |
-| `automation` | Everything. Adds `start_chat`, the `cron` tool, `run_script` and the vault's login tools.                                                                       |
+| `automation` | Everything. Adds `start_chat`, the `cron` tool, `run_script` and the `vault` tool.                                                                              |
 
 A tool the catalog gives no tier never leaves Visor. That covers file, shell and code tools, which each harness brings itself, the stage, checklist, artifact, run and subagent tools, and `generate_image`. A tool you turned off in Settings is off over MCP too.
 

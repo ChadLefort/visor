@@ -1208,17 +1208,12 @@ test.each([
   ).toBeUndefined();
 });
 
-test.each([
-  'memory',
-  'google_workspace',
-  'run_script',
-  'cron',
-  'vault_save_login',
-  'todos',
-  'calendar',
-])('guarded chat delegates can use %s without preparing a workspace', async (name) => {
-  expect(await toolGuard(name, {}, { kind: 'chat', guarded: true }, true)).toBeUndefined();
-});
+test.each(['memory', 'google_workspace', 'run_script', 'cron', 'vault', 'todos', 'calendar'])(
+  'guarded chat delegates can use %s without preparing a workspace',
+  async (name) => {
+    expect(await toolGuard(name, {}, { kind: 'chat', guarded: true }, true)).toBeUndefined();
+  },
+);
 
 test('guarded chat delegates can control Home Assistant without preparing a workspace', async () => {
   expect(

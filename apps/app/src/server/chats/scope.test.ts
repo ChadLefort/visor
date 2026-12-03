@@ -9,12 +9,7 @@ const extension = (name: string, tools: string[]) =>
 
 const EXTENSIONS = [
   extension('durable.workflow', ['stage_report', 'ask_question']),
-  extension('durable.browser', [
-    'screen_open',
-    'vault_logins',
-    'screen_fill_login',
-    'vault_save_login',
-  ]),
+  extension('durable.browser', ['screen_open', 'vault']),
   extension('durable.google', ['google_workspace']),
   extension('durable.home-assistant', ['home_assistant']),
   extension('durable.owner-planning', ['todos', 'calendar']),
@@ -33,9 +28,7 @@ test('tickets and project chats lose the bot: its extensions, Google, the vault 
     'durable.owner-planning',
   ]);
   expect(removed(work.tools)).toEqual([
-    'vault_logins',
-    'screen_fill_login',
-    'vault_save_login',
+    'vault',
     'google_workspace',
     'home_assistant',
     'todos',

@@ -251,7 +251,7 @@ export const REFUSALS = {
   'not-field':
     'That element isn’t a text field, so nothing was filled. Click it with screen_click, or pick a field from a fresh screen_snapshot.',
   secret:
-    'That is a password or credential field, which screen_type never fills. Fill it with screen_fill_credential and a key name from .env.agent.local, or with screen_fill_login in a chat with vault logins.',
+    'That is a password or credential field, which screen_type never fills. Fill it with screen_fill_credential and a key name from .env.agent.local, or with the vault tool’s fill_login in a chat with vault logins.',
   'not-password':
     'A password goes only into a password field, and that isn’t one, so nothing was filled. Pick the password field from a fresh screen_snapshot.',
   'not-plain':
