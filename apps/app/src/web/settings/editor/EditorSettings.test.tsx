@@ -48,6 +48,6 @@ test('each editor brings its own note and remote fields', () => {
   expect(html('vscode')).toContain('SSH host for https://remote.test');
   expect(html('vscode')).toContain('Remote - SSH extension');
   expect(html('neovim')).toContain('Multiplexer Links');
-  expect(html('neovim')).not.toContain('Remote projects');
+  expect(html('neovim')).toContain('SSH host for https://remote.test');
   client.clear();
 });

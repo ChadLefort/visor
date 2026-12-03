@@ -148,7 +148,7 @@ const RemoteEditors: FC<EditorSettingsProps> = ({ editor, saving }) => {
 
   if (!value) return null;
 
-  const { remoteOverSsh, remoteNeeds } = editorInfo(value.editor);
+  const { remote, remoteNeeds } = editorInfo(value.editor);
 
   const origins = [
     ...new Set([...(native?.origins ?? []), ...value.hosts.map((host) => host.origin)]),
@@ -166,7 +166,7 @@ const RemoteEditors: FC<EditorSettingsProps> = ({ editor, saving }) => {
   return (
     <>
       {' '}
-      {origins.length > 0 && remoteOverSsh && (
+      {origins.length > 0 && remote && (
         <div className="settings-editor-hosts">
           <h3>Remote projects</h3>
           <p className="settings-section-description">

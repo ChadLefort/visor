@@ -72,19 +72,19 @@ Release downloads use Visor's Developer ID, so permissions persist across update
 
 Settings, Editor detects installed editors on the desktop app's machine without launching them, including System default (macOS), VS Code, Zed and Neovim. Choices and SSH mappings save with Settings and stay local to this machine. Web browsers and the installed web app can't launch local editors.
 
-Neovim shows up when [Multiplexer Links](https://github.com/ChadLefort/multiplexer-links) is installed. It opens the file in Neovim in a new tab of your multiplexer (Rex, tmux or Herdr, chosen in its own settings), and remote projects need their host mapped in its settings.
+Neovim shows up when [Multiplexer Links](https://github.com/ChadLefort/multiplexer-links) is installed. It opens the file in Neovim in a new tab of your multiplexer (Rex, tmux or Herdr, chosen in its own settings). For a remote project, it uses the host you map to that instance in Settings, Editor, which Multiplexer Links must also allow in its settings.
 
 Editor buttons appear on conversations, code files and diff files to open a project or jump to a specific line. Visor only launches an editor when you click.
 
 ### Remote projects
 
-VS Code and Zed open a remote instance's project through an explicit SSH mapping. Visor never downloads remote files or treats remote paths as local.
+Opening a remote instance's project requires an explicit SSH host mapping. Visor never downloads remote files or treats remote paths as local.
 
 | Editor  | Remote behavior                                                                                                                                                                   |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | VS Code | Opens a remote project and the selected file.                                                                                                                                     |
 | Zed     | Opens a selected file over SSH at its line without forcing a new window (its CLI can't combine project root and remote file). Project-only actions open the root in a new window. |
-| Neovim  | Opens the selected file at its line through Multiplexer Links, on the host it maps for that instance's machine. It opens files only, not whole projects.                          |
+| Neovim  | Opens the selected file at its line through Multiplexer Links on the mapped host. It opens files only, not whole projects.                                                        |
 
 On macOS, System default opens projects in Finder and files in the default text editor. Visor won't open VS Code workspace files as selected files because doing so replaces the requested project; open the project first.
 

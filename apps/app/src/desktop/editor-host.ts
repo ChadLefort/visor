@@ -70,6 +70,10 @@ const handleEditorRequest = async (
 
       return;
     case 'editor-save': {
+      if (origin !== options.home) {
+        throw new Error('Change editor settings from this computer’s own Visor.');
+      }
+
       const parsed = z.safeParse(EditorPreferencesSchema, value);
 
       if (!parsed.success) throw new Error('Choose an editor and valid SSH host mappings.');

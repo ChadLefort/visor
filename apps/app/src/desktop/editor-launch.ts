@@ -1,5 +1,3 @@
-import { hostname } from 'node:os';
-
 import { EditorPreferencesSchema, EDITORS, EditorTargetSchema } from '@visor/shared/code/editor';
 import type { EditorId, EditorPreferences, EditorTarget } from '@visor/shared/code/editor';
 import * as z from 'zod';
@@ -45,13 +43,6 @@ export type EditorCommand = { binary: string; args: string[] };
 
 export type EditorRunner = (command: EditorCommand) => Promise<string>;
 
-type NeovimLaunch = {
-  remote: boolean;
-  localHost: string;
-  platform: NodeJS.Platform;
-  run: EditorRunner;
-};
-
 type EditorLaunchOptions = {
   origin: string;
   home: string;
@@ -59,7 +50,6 @@ type EditorLaunchOptions = {
   target: EditorTarget;
   run?: EditorRunner;
   platform?: NodeJS.Platform;
-  localHost?: string;
 };
 
 const uriPath = (value: string) => value.split('/').map(encodeURIComponent).join('/');
@@ -141,33 +131,11 @@ const zedCommand = ({ project, file, line }: EditorTarget, ssh?: string): Editor
   return { binary: 'zed', args };
 };
 
-const LINKS_LOCAL_NAMES = ['localhost', '127.0.0.1'];
-
-const shortName = (name: string) => name.split('.')[0] ?? name;
-
-const linkHost = (host: string | undefined, localHost: string) => {
-  if (!host) {
-    throw new Error(
-      'This instance didn’t report its machine name. Update Visor there to open its files in Neovim.',
-    );
-  }
-
-  const local = localHost.toLowerCase();
-
-  // oxlint-disable-next-line visor/comments
-  // Multiplexer Links opens a link with no host, or with one of these names, as a file on this Mac.
-  if ([...LINKS_LOCAL_NAMES, local, shortName(local)].includes(host.toLowerCase())) {
-    throw new Error(
-      `This instance reports the name ${host}, which Multiplexer Links reads as this computer. Remote paths are never opened locally.`,
-    );
-  }
-
-  return host;
-};
-
 const openNeovim = async (
-  { file, line, host }: EditorTarget,
-  { remote, localHost, platform, run }: NeovimLaunch,
+  { file, line }: EditorTarget,
+  platform: NodeJS.Platform,
+  run: EditorRunner,
+  host?: string,
 ) => {
   if (platform !== 'darwin') {
     throw new Error('Neovim opens through Multiplexer Links, which runs on macOS.');
@@ -179,7 +147,7 @@ const openNeovim = async (
 
   if (line !== undefined) query.push(['line', String(line)]);
 
-  if (remote) query.push(['host', linkHost(host, localHost)]);
+  if (host) query.push(['host', host.replace(/^.*@/, '')]);
 
   const params = query.map(([key, value]) => `${key}=${encodeURIComponent(value)}`);
 
@@ -193,7 +161,6 @@ export const launchEditor = async ({
   target,
   run = runEditorCommand,
   platform = process.platform,
-  localHost = hostname(),
 }: EditorLaunchOptions) => {
   if (
     !z.validate(EditorPreferencesSchema, preferences) ||
@@ -212,8 +179,6 @@ export const launchEditor = async ({
     );
   }
 
-  if (editor === 'neovim') return openNeovim(target, { remote, localHost, platform, run });
-
   if (remote && !mapping) {
     throw new Error(
       'Add an SSH host for this instance in Settings → Editor. Remote paths are never opened locally.',
@@ -223,6 +188,8 @@ export const launchEditor = async ({
   switch (editor) {
     case 'system':
       return openSystem(target, platform, run);
+    case 'neovim':
+      return openNeovim(target, platform, run, mapping?.ssh);
     case 'vscode':
       await run(vscodeCommand(target, mapping?.ssh));
 
