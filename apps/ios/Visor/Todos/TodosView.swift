@@ -97,7 +97,7 @@ struct TodosView: View {
             .tint(Palette.green)
           }
           .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button("Delete", systemImage: "trash") { deleting = todo.id }.tint(Palette.red)
+            Button("Delete", systemImage: "trash", role: .destructive) { deleting = todo.id }
           }
           .todoDeletion(
             todo,

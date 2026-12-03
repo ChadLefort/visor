@@ -2,6 +2,16 @@ import SwiftUI
 import VisorKit
 
 struct ConversationAction: Identifiable {
+  enum Ids {
+    static let pin = "pin"
+    static let snooze = "snooze"
+    static let unsnooze = "unsnooze"
+    static let done = "done"
+    static let archive = "archive"
+    static let remove = "remove"
+    static let deleteTask = "delete-task"
+  }
+
   enum Perform {
     case run(() -> Void)
     case ask(ConversationPrompt)
@@ -26,12 +36,12 @@ extension AppModel {
     let pinned = dashboard?.pinned(item.key) ?? false
     var marking = [
       ConversationAction(
-        id: "pin", label: pinned ? "Unpin" : "Pin", symbol: pinned ? "pin.slash" : "pin",
+        id: ConversationAction.Ids.pin, label: pinned ? "Unpin" : "Pin", symbol: pinned ? "pin.slash" : "pin",
         perform: .run { self.pin(item.key, !pinned) }),
       item.snoozed == nil
         ? snoozeAction(item.key)
         : ConversationAction(
-          id: "unsnooze", label: "Unsnooze", symbol: "alarm.waves.left.and.right",
+          id: ConversationAction.Ids.unsnooze, label: "Unsnooze", symbol: "alarm.waves.left.and.right",
           perform: .run { self.unsnooze(item.key) }),
     ]
 
@@ -56,13 +66,15 @@ extension AppModel {
     let pick = ConversationAction(id: "snooze-pick", label: "Pick a time", symbol: "calendar", perform: .ask(.snooze))
 
     return ConversationAction(
-      id: "snooze", label: "Snooze", symbol: "alarm", perform: .choose(note: nil, presets + [pick]))
+      id: ConversationAction.Ids.snooze, label: "Snooze", symbol: "alarm", perform: .choose(note: nil, presets + [pick])
+    )
   }
 
   private func flowActions(_ item: Ticket) -> [ConversationAction] {
     guard item.isChat else {
       let done = ConversationAction(
-        id: "done", label: "Mark done", symbol: "checkmark.circle", perform: .run { self.markDone(item.key) })
+        id: ConversationAction.Ids.done, label: "Mark done", symbol: "checkmark.circle",
+        perform: .run { self.markDone(item.key) })
       let carry = ConversationAction(
         id: "continue", label: "Continue as chat", symbol: "bubble.left.and.bubble.right",
         perform: .run { self.continueAsChat(item.key) })
@@ -89,15 +101,17 @@ extension AppModel {
 
   private func endingActions(_ item: Ticket) -> [ConversationAction] {
     let archive = ConversationAction(
-      id: "archive", label: item.isArchived ? "Unarchive" : "Archive",
+      id: ConversationAction.Ids.archive, label: item.isArchived ? "Unarchive" : "Archive",
       symbol: item.isArchived ? "tray.and.arrow.up" : "archivebox",
       perform: .run { self.archive(item.key, !item.isArchived) })
     let remove =
       dashboard?.localTask(item.key) != nil
       ? ConversationAction(
-        id: "delete-task", label: "Delete local task", symbol: "trash", destructive: true, perform: .ask(.deleteTask))
+        id: ConversationAction.Ids.deleteTask, label: "Delete local task", symbol: "trash", destructive: true,
+        perform: .ask(.deleteTask))
       : ConversationAction(
-        id: "remove", label: item.isChat ? "Remove chat" : "Remove", symbol: "trash", destructive: true,
+        id: ConversationAction.Ids.remove, label: item.isChat ? "Remove chat" : "Remove", symbol: "trash",
+        destructive: true,
         perform: .ask(dashboard?.hasRuns(item) == true ? .removeWithRuns : .remove))
     let stop = ConversationAction(id: "stop", label: "Stop", symbol: "stop", perform: .run { self.stop(item.key) })
 

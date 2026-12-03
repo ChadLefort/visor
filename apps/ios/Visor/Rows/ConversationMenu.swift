@@ -10,19 +10,21 @@ extension View {
 enum ConversationSwipes {
   case chats, work, archived
 
+  private typealias Ids = ConversationAction.Ids
+
   fileprivate var leading: [String] {
     switch self {
-    case .chats: ["pin", "snooze", "unsnooze"]
-    case .work: ["pin", "snooze", "unsnooze", "done"]
-    case .archived: ["archive"]
+    case .chats: [Ids.pin, Ids.snooze, Ids.unsnooze]
+    case .work: [Ids.pin, Ids.snooze, Ids.unsnooze, Ids.done]
+    case .archived: [Ids.archive]
     }
   }
 
   fileprivate var trailing: [String] {
     switch self {
-    case .chats: ["remove", "delete-task", "archive"]
-    case .work: ["archive"]
-    case .archived: ["remove", "delete-task"]
+    case .chats: [Ids.remove, Ids.deleteTask, Ids.archive]
+    case .work: [Ids.archive]
+    case .archived: [Ids.remove, Ids.deleteTask]
     }
   }
 
@@ -104,16 +106,16 @@ private struct ConversationSwipeButtons: View {
 
   var body: some View {
     ForEach(actions) { action in
-      ConversationActionButton(action: action, ask: ask, swiped: true).tint(tint(action.id))
+      ConversationActionButton(action: action, ask: ask).tint(tint(action.id))
     }
   }
 
   private func tint(_ id: String) -> Color {
     switch id {
-    case "pin": Palette.yellow
-    case "done": Palette.green
-    case "archive": Palette.blue
-    case "remove", "delete-task": Palette.red
+    case ConversationAction.Ids.pin: Palette.yellow
+    case ConversationAction.Ids.done: Palette.green
+    case ConversationAction.Ids.archive: Palette.blue
+    case ConversationAction.Ids.remove, ConversationAction.Ids.deleteTask: Palette.red
     default: Palette.active
     }
   }
@@ -122,7 +124,6 @@ private struct ConversationSwipeButtons: View {
 private struct ConversationActionButton: View {
   let action: ConversationAction
   let ask: (ConversationPrompt) -> Void
-  var swiped = false
 
   var body: some View {
     switch action.perform {
@@ -142,13 +143,11 @@ private struct ConversationActionButton: View {
   }
 
   private func choose(_ choices: [ConversationAction]) -> some View {
-    ForEach(choices) { ConversationActionButton(action: $0, ask: ask, swiped: swiped) }
+    ForEach(choices) { ConversationActionButton(action: $0, ask: ask) }
   }
 
-  // oxlint-disable-next-line visor/comments
-  // A destructive swipe button slides the row out before its confirmation shows.
   private func button(_ run: @escaping () -> Void) -> some View {
-    Button(role: action.destructive && !swiped ? .destructive : nil, action: run) { label }
+    Button(role: action.destructive ? .destructive : nil, action: run) { label }
   }
 
   @ViewBuilder private var label: some View {
