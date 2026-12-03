@@ -1,3 +1,4 @@
+import { renderToolSample } from '@earendil-works/pi-codemode/declarations';
 import { defineExtension, section } from '@earendil-works/pi-durable';
 import type { Extension, PromptInput } from '@earendil-works/pi-durable';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
@@ -18,12 +19,32 @@ export const codemodeGuidanceExtension = defineExtension({
   sections: [section('codemode_use', (input) => (offersCodemode(input) ? GUIDANCE : undefined))],
 });
 
+const BASH_HEADING = `### \`${TOOL_NAMES.bash}\``;
+
+// oxlint-disable-next-line visor/comments
+// Pi Durable fills its listing cheapest tool first, which leaves bash out of most conversations.
+const withBash = (listing: string | undefined, input: PromptInput) => {
+  const bash = input.agent.callable.find((tool) => tool.name === TOOL_NAMES.bash);
+
+  if (!listing || !bash || listing.includes(BASH_HEADING)) return listing;
+
+  const sample = renderToolSample({
+    name: bash.name,
+    description: bash.description,
+    inputSchema: { ...bash.parameters },
+    outputSchema: { ...(bash.structuredOutputSchema ?? { type: 'string' }) },
+  });
+
+  return `${listing}\n\n${BASH_HEADING}\n${sample.trim()}`;
+};
+
 // oxlint-disable-next-line visor/comments
 // Pi Durable renders code mode's section of script-callable tools whether or not codemode is offered.
-export const withCodemodeOnly = (extension: Extension): Extension => ({
+export const codemodeListing = (extension: Extension): Extension => ({
   ...extension,
   sections: extension.sections?.map((item) => ({
     ...item,
-    render: (input, context) => (offersCodemode(input) ? item.render(input, context) : undefined),
+    render: async (input, context) =>
+      offersCodemode(input) ? withBash(await item.render(input, context), input) : undefined,
   })),
 });

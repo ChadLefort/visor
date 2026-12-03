@@ -71,7 +71,7 @@ import type { PlanningContext } from '~/server/planning/context';
 import { createOwnerPlanningExtension } from '~/server/planning/owner-tools';
 import type { OwnerPlanning } from '~/server/planning/owner-tools';
 import { createPlanningExtension } from '~/server/planning/tools';
-import { codemodeGuidanceExtension, withCodemodeOnly } from '~/server/runtime/codemode-guidance';
+import { codemodeGuidanceExtension, codemodeListing } from '~/server/runtime/codemode-guidance';
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory } from '~/server/runtime/home';
 import { toolSearchExtension } from '~/server/runtime/tool-search';
@@ -290,7 +290,7 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
     createConnectedTabExtension(dependencies.connectedTabs),
     createSkillsExtension(readSettings),
     toolSearchExtension,
-    withCodemodeOnly(
+    codemodeListing(
       createCodemodeExtension({
         sandbox: dependencies.codemodeSandbox,
         namespaces: mcp.namespaces(),
