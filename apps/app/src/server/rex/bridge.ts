@@ -47,6 +47,7 @@ const FormatSchema = z.object({
 const BlobSchema = z.object({ data: z.string(), eof: z.boolean() });
 
 const SCREEN_TAIL_BYTES = 128 * 1024;
+const SCREEN_CELL_BYTES = 8;
 
 // Rex only formats scrollback together with the visible screen, so read the trailing chunk from the first full line.
 const screenOf = async (
@@ -69,7 +70,12 @@ const screenOf = async (
 
   if (start.id === undefined || start.total === undefined) return { ...size, vt: start.content };
 
-  let offset = Math.max(start.total - SCREEN_TAIL_BYTES, 0);
+  const from = Math.max(
+    start.total - Math.max(SCREEN_TAIL_BYTES, size.columns * size.rows * SCREEN_CELL_BYTES),
+    0,
+  );
+
+  let offset = from;
   let tail = '';
 
   for (;;) {
@@ -87,12 +93,12 @@ const screenOf = async (
     if (part.eof || !part.data) break;
   }
 
-  return { ...size, vt: tail.slice(tail.indexOf('\n') + 1) };
+  return { ...size, vt: from ? tail.slice(tail.indexOf('\n') + 1) : tail };
 };
 
 const UNAVAILABLE: RexSessions = { available: false, sessions: [], keys: {}, popups: [] };
 
-export type RexListener = {
+type RexListener = {
   part: (part: RexPart) => void;
   ended: () => void;
 };
@@ -244,18 +250,22 @@ const listSessions = async (control: RexControl) => {
   return { sessions: read, ...ownerKeys(keymap) };
 };
 
+// oxlint-disable-next-line visor/comments
+// Claude Code's full-screen mode keeps no scrollback, and the chat view reads replies off the screen, so an open chat view holds the pane this tall.
+const CHAT_SIZE: TerminalSize = { cols: 120, rows: 400 };
+
 // Each size the phone asks for claims the pane on the stream's control socket, so it takes the pane
 // back from a client that claimed it since: Rex resizes a pane only for its owner, and restores the
 // Mac's size when the stream disconnects.
-const phoneSize = (session: string, block: string) => {
+const phoneSize = (session: string, block: string, chatting: () => boolean) => {
   const serial = createSerial();
   let control: RexControl | undefined;
   let wanted: TerminalSize | undefined;
 
   const fit = async () => {
-    if (!control || !wanted) return;
+    const size = chatting() ? CHAT_SIZE : wanted;
 
-    const size = wanted;
+    if (!control || !size) return;
 
     await control.call(
       'session.own_block',
@@ -287,6 +297,7 @@ const phoneSize = (session: string, block: string) => {
       wanted = size;
       void fitting();
     },
+    refit: () => void fitting(),
   };
 };
 
@@ -295,9 +306,10 @@ const followTerminal = (
   session: string,
   block: string,
   listener: RexListener,
+  chatting: () => boolean,
 ) => {
   const stops: (() => void)[] = [];
-  const size = phoneSize(session, block);
+  const size = phoneSize(session, block, chatting);
   let over = false;
 
   const stop = () => {
@@ -356,6 +368,7 @@ const followTerminal = (
       stop();
     },
     fit: size.fit,
+    refit: size.refit,
   };
 };
 
@@ -392,9 +405,54 @@ const watchStatuses = (path: () => Promise<string>, listener: RexStatusListener)
   return stop;
 };
 
+const followedPanes = (path: () => Promise<string>) => {
+  const following = new Map<string, ReturnType<typeof followTerminal>[]>();
+  const chats = new Map<string, number>();
+  const latest = (key: string) => following.get(key)?.at(-1);
+
+  return {
+    follow: (session: string, block: string, listener: RexListener) => {
+      const key = `${session} ${block}`;
+      const followed = followTerminal(path, session, block, listener, () => chats.has(key));
+
+      following.set(key, [...(following.get(key) ?? []), followed]);
+
+      return () => {
+        followed.stop();
+
+        const rest = following.get(key)?.filter((other) => other !== followed) ?? [];
+
+        if (rest.length) following.set(key, rest);
+        else following.delete(key);
+      };
+    },
+    fit: (session: string, block: string, size: TerminalSize) =>
+      latest(`${session} ${block}`)?.fit(size),
+    openChat: (session: string, block: string) => {
+      const key = `${session} ${block}`;
+
+      chats.set(key, (chats.get(key) ?? 0) + 1);
+      latest(key)?.refit();
+
+      return () => {
+        const left = (chats.get(key) ?? 1) - 1;
+
+        if (left) chats.set(key, left);
+        else chats.delete(key);
+
+        latest(key)?.refit();
+      };
+    },
+    stopAll: () => {
+      for (const streams of following.values()) for (const stream of streams) stream.stop();
+
+      following.clear();
+    },
+  };
+};
+
 export const createRexBridge = (socket: string | undefined) => {
   let reachable: Promise<string> | undefined;
-  const following = new Map<string, ReturnType<typeof followTerminal>[]>();
 
   const path = () => {
     if (!socket) throw new RexError('unavailable', "Rex isn't set up on this machine.");
@@ -407,6 +465,8 @@ export const createRexBridge = (socket: string | undefined) => {
 
     return reachable;
   };
+
+  const panes = followedPanes(path);
 
   const withControl = async <T>(use: (control: RexControl) => Promise<T>, session?: string) => {
     const control = await openControl(await path(), session);
@@ -432,24 +492,10 @@ export const createRexBridge = (socket: string | undefined) => {
         return UNAVAILABLE;
       }
     },
-    follow: (session: string, block: string, listener: RexListener) => {
-      const key = `${session} ${block}`;
-      const followed = followTerminal(path, session, block, listener);
-
-      following.set(key, [...(following.get(key) ?? []), followed]);
-
-      return () => {
-        followed.stop();
-
-        const rest = following.get(key)?.filter((other) => other !== followed) ?? [];
-
-        if (rest.length) following.set(key, rest);
-        else following.delete(key);
-      };
-    },
+    follow: panes.follow,
     watch: (listener: RexStatusListener) => watchStatuses(path, listener),
-    fit: (session: string, block: string, size: TerminalSize) =>
-      following.get(`${session} ${block}`)?.at(-1)?.fit(size),
+    fit: panes.fit,
+    openChat: panes.openChat,
     create: (launch?: AgentLaunch): Promise<RexActionResult> =>
       withControl((control) => createSession(control, launch)),
     newAgent: (
@@ -467,9 +513,7 @@ export const createRexBridge = (socket: string | undefined) => {
     paneInfo: (session: string, block: string): Promise<RexPaneInfo> =>
       withControl((control) => detailsOf(control, session, block), session),
     close: async () => {
-      for (const streams of following.values()) for (const stream of streams) stream.stop();
-
-      following.clear();
+      panes.stopAll();
 
       const pending = reachable;
 

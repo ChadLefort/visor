@@ -144,6 +144,37 @@ test('takes the terminal back with each size the phone asks for, at its latest',
   expect(sizes().at(-1)).toEqual({ columns: 44, rows: 18 });
 });
 
+test("holds the pane tall while a chat view is open, then gives it the phone's latest size", async () => {
+  await using rex = await rexFixture();
+  const bridge = createRexBridge(rex.socket);
+  const sizes = () => rex.called('com.superlogical.terminal.resize').map(({ args }) => args);
+  const tall = { columns: 120, rows: 400 };
+  const closeFirst = bridge.openChat(rex.session, rex.block);
+  const { promise: started, resolve } = Promise.withResolvers<void>();
+
+  const stop = bridge.follow(rex.session, rex.block, { part: () => resolve(), ended: () => {} });
+
+  await started;
+  await eventually(() => sizes().length === 1);
+  expect(sizes()).toEqual([tall]);
+
+  bridge.fit(rex.session, rex.block, { cols: 44, rows: 18 });
+  await eventually(() => sizes().length === 2);
+  expect(sizes().at(-1)).toEqual(tall);
+
+  const closeSecond = bridge.openChat(rex.session, rex.block);
+
+  closeFirst();
+  await eventually(() => sizes().length === 4);
+  expect(sizes().at(-1)).toEqual(tall);
+
+  closeSecond();
+  await eventually(() => sizes().length === 5);
+  stop();
+
+  expect(sizes().at(-1)).toEqual({ columns: 44, rows: 18 });
+});
+
 test('types into a terminal', async () => {
   await using rex = await rexFixture();
 
@@ -245,6 +276,32 @@ test("reads the end of a pane's output for its card, from the start of a line", 
   expect(lines.at(-1)).toBe('line 19999 of what the program printed');
   expect(lines[0]).toMatch(/^line \d+ of what the program printed$/);
   expect(lines.length).toBeLessThan(20_000);
+});
+
+test("reads a tall pane's whole screen, though its styled rows run past a card's tail", async () => {
+  const row = (line: number) =>
+    `\u001b[38;2;200;120;80mline ${line}\u001b[0m ${'\u001b[1mword\u001b[0m '.repeat(40)}`;
+
+  await using rex = await rexFixture({
+    output: Array.from({ length: 500 }, (_, line) => row(line)).join('\r\n'),
+  });
+
+  const bridge = createRexBridge(rex.socket);
+  const { promise: started, resolve } = Promise.withResolvers<void>();
+  const closeChat = bridge.openChat(rex.session, rex.block);
+
+  const stop = bridge.follow(rex.session, rex.block, { part: () => resolve(), ended: () => {} });
+
+  await started;
+  await eventually(() => rex.called('com.superlogical.terminal.resize').length === 1);
+
+  const screen = await bridge.screen(rex.session, rex.block);
+
+  closeChat();
+  stop();
+
+  expect(screen.rows).toBe(400);
+  expect(screen.vt).toContain(row(100));
 });
 
 test('formats home folder panes with tilde for shells and running programs', async () => {

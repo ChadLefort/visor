@@ -98,7 +98,8 @@ const screenLines = (screen: string) =>
     .map((line) => line.trimEnd());
 
 export const claudeScreenQuestion = (screen: string): TerminalChatQuestion | undefined => {
-  const lines = screenLines(screen).slice(-SCREEN_LINES);
+  const all = screenLines(screen);
+  const lines = all.slice(0, all.findLastIndex((line) => line.trim()) + 1).slice(-SCREEN_LINES);
 
   const typed = lines.findLastIndex((line) => TYPE_SOMETHING.test(OPTION.exec(line)?.[3] ?? ''));
   const typedLine = lines[typed];

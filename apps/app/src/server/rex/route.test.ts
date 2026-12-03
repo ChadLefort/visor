@@ -53,6 +53,33 @@ test("streams a terminal's snapshot and output as base64, and its size as JSON",
   expect(text).toContain(`event: data\ndata: ${btoa('hello')}`);
 });
 
+test("an open chat view holds the phone's pane tall, and closing it gives the phone its size back", async () => {
+  await using rex = await rexFixture();
+  const app = routes(rex.socket);
+  const terminal = `/api/rex/blocks/${rex.session}/${rex.block}`;
+  const sizes = () => rex.called('com.superlogical.terminal.resize').map(({ args }) => args);
+  const phone = (await app.request(`${terminal}/events`)).body?.getReader();
+
+  await phone?.read();
+  await app.request(`${terminal}/fit`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cols: 44, rows: 18 }),
+  });
+  await eventually(() => sizes().length === 1);
+
+  const chat = (await app.request(`${terminal}/chat/events`)).body?.getReader();
+
+  await eventually(() => sizes().length === 2);
+  expect(sizes().at(-1)).toEqual({ columns: 120, rows: 400 });
+
+  await chat?.cancel();
+  await eventually(() => sizes().length === 3);
+  await phone?.cancel();
+
+  expect(sizes().at(-1)).toEqual({ columns: 44, rows: 18 });
+});
+
 test('ends a stream Rex cannot start with the same exit as a program that exits', async () => {
   const response = await routes('/nonexistent/rex.sock').request(
     '/api/rex/blocks/session:00000000-0000-4000-8000-000000000001/block:00000000-0000-4000-8000-000000000002/events',
