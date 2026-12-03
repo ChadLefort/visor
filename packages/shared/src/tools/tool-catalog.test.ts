@@ -95,6 +95,8 @@ it('reads a plain tool from its own flags whatever the action', () => {
 
 it('points every saved name at a tool, and at one of its actions when it has them', () => {
   for (const [saved, { name, action }] of SAVED_TOOLS) {
+    expect(toolInfo(saved), saved).toBeUndefined();
+
     const actions = toolActions(name);
 
     expect(actions.length ? actions.includes(action ?? '') : true, saved).toBe(true);

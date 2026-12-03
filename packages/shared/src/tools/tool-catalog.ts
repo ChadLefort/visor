@@ -357,7 +357,9 @@ export const callInfo = (name: string, action: unknown): ActionMetadata => {
   return (own && info.actions[own]) || {};
 };
 
-export const toolDisplayInfo = (name: string) => toolInfo(SAVED_TOOLS.get(name)?.name ?? name);
+export const currentToolName = (name: string) => SAVED_TOOLS.get(name)?.name ?? name;
+
+export const toolDisplayInfo = (name: string) => toolInfo(currentToolName(name));
 
 export const toolRegistration = <Name extends ToolName>(name: Name) => ({
   name,
