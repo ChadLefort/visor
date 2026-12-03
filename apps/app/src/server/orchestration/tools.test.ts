@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { tmpdir } from 'node:os';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
@@ -19,7 +20,11 @@ const run = (
   dependencies: MoveDependencies,
   args: Record<string, unknown>,
   api: ToolExecutionApi,
-) => createRunTool(dependencies).execute(args as never, api, BACKGROUND_CONTEXT);
+) =>
+  createRunTool({
+    runs: dependencies,
+    exec: { peers: dependencies.peers, temp: tmpdir(), watch: async () => undefined },
+  }).execute(args as never, api, BACKGROUND_CONTEXT);
 
 const propose = (item: Record<string, unknown>, part: Record<string, unknown> = {}) => {
   const dependencies = {
@@ -67,6 +72,27 @@ test('a part for another instance names a linked one, in a repository it can fin
   await expect(propose({ sourceRepo: '/fixture/site' }, { instance: 'Mac' })).rejects.toThrow(
     '/fixture/site has no origin remote',
   );
+});
+
+test('a command runs only on another linked instance, and not from a sandbox', async () => {
+  const peers = {
+    other: (name: string) =>
+      name === 'Mac' ? { url: 'https://mac.example.test', name } : undefined,
+    identity: async () => undefined,
+  };
+
+  const exec = (item: Record<string, unknown>, instance: string) =>
+    run(
+      { peers } as unknown as MoveDependencies,
+      { action: 'exec', instance, command: 'bun test' },
+      apiFor({ key: 'chat-1', kind: 'chat', sourceRepo: '/fixture/site', ...item }),
+    );
+
+  await expect(exec({}, 'Studio')).rejects.toThrow("Studio isn't another linked instance.");
+  await expect(exec({ sandboxed: true }, 'Mac')).rejects.toThrow(
+    "A sandboxed conversation can't run commands on another instance.",
+  );
+  await expect(exec({}, 'Mac')).rejects.toThrow('/fixture/site has no origin remote');
 });
 
 test('a run moves only once the owner has written since the split started', async () => {

@@ -154,6 +154,8 @@ const destination = async (
 
 const TRANSFER_REF = /^refs\/(?:heads|visor\/exec)\/(.+)$/;
 
+export const execRef = (id: string) => `refs/visor/exec/${id}`;
+
 const bundleTip = async (
   repository: string,
   file: string,

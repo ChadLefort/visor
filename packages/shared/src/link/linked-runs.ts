@@ -103,6 +103,7 @@ export type LinkedRunReply = z.infer<typeof LinkedRunReplySchema>;
 export const LinkedRunBundleRequestSchema = z.extend(RunRefSchema, {
   repository: z.string().check(z.maxLength(300)),
   full: z.optional(z.literal(true)),
+  exec: z.optional(z.literal(true)),
 });
 
 export type LinkedRunBundleRequest = z.infer<typeof LinkedRunBundleRequestSchema>;
@@ -112,3 +113,39 @@ export const LinkedRepositoryRequestSchema = z.object({
 });
 
 export const LinkedRepositoryReplySchema = z.object({ has: z.boolean(), canClone: z.boolean() });
+
+export const EXEC_COMMAND_LIMIT = 4000;
+export const EXEC_TAIL_LIMIT = 6000;
+export const EXEC_MINUTES_LIMIT = 120;
+export const EXEC_KEEP_MS = 24 * 60 * 60_000;
+
+const ExecRefSchema = z.object({
+  origin: KeySchema,
+  exec: z.string().check(z.regex(/^[a-z0-9-]{1,40}$/)),
+});
+
+export const LinkedRunExecRequestSchema = z.discriminatedUnion('action', [
+  z.extend(ExecRefSchema, {
+    action: z.literal('start'),
+    repository: z.string().check(z.minLength(1), z.maxLength(300)),
+    command: z.string().check(z.minLength(1), z.maxLength(EXEC_COMMAND_LIMIT)),
+    minutes: z.number().check(z.int(), z.minimum(1), z.maximum(EXEC_MINUTES_LIMIT)),
+  }),
+  z.extend(ExecRefSchema, { action: z.literal('look') }),
+]);
+
+export type LinkedRunExecRequest = z.infer<typeof LinkedRunExecRequestSchema>;
+
+export const LinkedRunExecReplySchema = z.union([
+  z.object({ refused: z.string().check(z.maxLength(2000)) }),
+  z.object({ state: z.literal('working') }),
+  z.object({
+    state: z.literal('finished'),
+    exitCode: z.optional(z.number().check(z.int())),
+    timedOut: z.optional(z.literal(true)),
+    tail: z.string().check(z.maxLength(EXEC_TAIL_LIMIT)),
+  }),
+  z.object({ state: z.literal('failed'), note: z.string().check(z.maxLength(2000)) }),
+]);
+
+export type LinkedRunExecReply = z.infer<typeof LinkedRunExecReplySchema>;

@@ -22,6 +22,7 @@ import {
   LINK_NOW_PATH,
   LINK_REPOSITORY_PATH,
   LINK_RUN_BUNDLE_PATH,
+  LINK_RUN_EXEC_PATH,
   LINK_RUN_PATH,
   LINK_SYNC_PATH,
   LINK_TODO_PATH,
@@ -32,7 +33,11 @@ import {
 } from '@visor/shared/link/link';
 import { SharedNeedsSchema } from '@visor/shared/link/linked-needs';
 import type { LinkedNeedsNow } from '@visor/shared/link/linked-needs';
-import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/link/linked-runs';
+import type {
+  LinkedRunBundleRequest,
+  LinkedRunExecRequest,
+  LinkedRunRequest,
+} from '@visor/shared/link/linked-runs';
 import type { LinkedTodoRequest } from '@visor/shared/link/linked-todos';
 import {
   PUSH_CLEARED_PATH,
@@ -717,6 +722,8 @@ const peerCalls = (state: LinkState) => ({
     call(state, member(state, url).url, path, body),
   askRun: (url: string, body: LinkedRunRequest) =>
     call(state, member(state, url).url, LINK_RUN_PATH, body),
+  askRunExec: (url: string, body: LinkedRunExecRequest) =>
+    call(state, member(state, url).url, LINK_RUN_EXEC_PATH, body),
   askTodo: (url: string, body: LinkedTodoRequest, timeoutMs?: number) =>
     call(state, member(state, url).url, LINK_TODO_PATH, body, timeoutMs ? { timeoutMs } : {}),
   tradeDismissals: (url: string, body: object) =>

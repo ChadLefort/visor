@@ -14,6 +14,7 @@ import {
   LINK_REPORT_PATH,
   LINK_REPOSITORY_PATH,
   LINK_RUN_BUNDLE_PATH,
+  LINK_RUN_EXEC_PATH,
   LINK_RUN_PATH,
   LINK_SYNC_PATH,
   LINK_TODO_PATH,
@@ -92,6 +93,9 @@ export const createLinkedServerRoutes = (
     )
     .post(LINK_RUN_BUNDLE_PATH, linked(app.link), async (c) =>
       app.peerRuns.bundleFor(c.var.caller, await readBody(c.req.raw)),
+    )
+    .post(LINK_RUN_EXEC_PATH, linked(app.link), async (c) =>
+      c.json(await app.peerRuns.execFor(c.var.caller, await readBody(c.req.raw))),
     )
     .post(LINK_REPOSITORY_PATH, linked(app.link), async (c) =>
       c.json(await app.peerRuns.repositoryFor(await readBody(c.req.raw))),

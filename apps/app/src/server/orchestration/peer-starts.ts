@@ -77,10 +77,16 @@ type Preparing = {
   dependencies: CloneDependencies;
   store: StartsStore;
   starter: Starter;
-  cloneOnce: ReturnType<typeof createCloner>;
+  cloneOnce: CloneOnce;
 };
 
-const checkout = async ({ dependencies, cloneOnce }: Preparing, identity: string) =>
+export type CloneOnce = ReturnType<typeof createCloner>;
+
+export const checkout = async (
+  dependencies: CloneDependencies,
+  cloneOnce: CloneOnce,
+  identity: string,
+) =>
   (await dependencies.projectFor(identity)) ??
   cloneOnce({
     identity,
@@ -95,7 +101,9 @@ const prepareThenStart = async (preparing: Preparing, { key, caller, request }: 
   let project: string | undefined;
 
   try {
-    project = request.repository ? await checkout(preparing, request.repository) : undefined;
+    project = request.repository
+      ? await checkout(dependencies, preparing.cloneOnce, request.repository)
+      : undefined;
   } catch (error) {
     const { cloneFolder } = await dependencies.readSettings();
 
@@ -121,7 +129,7 @@ const prepareThenStart = async (preparing: Preparing, { key, caller, request }: 
   return 'refused' in started ? started.refused : undefined;
 };
 
-const cloneRefusal = async (dependencies: CloneDependencies, repository: string) => {
+export const cloneRefusal = async (dependencies: CloneDependencies, repository: string) => {
   if (!(await dependencies.readSettings()).cloneFolder) {
     return `There's no checkout of ${repository} here, and no clone folder is set in Settings to clone it into. Add it as a project here, or set a clone folder, then start the run again.`;
   }

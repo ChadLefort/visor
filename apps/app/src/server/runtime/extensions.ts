@@ -152,7 +152,7 @@ type ExtensionDependencies = {
   startChatOn: StartChatOn;
   targets: Targets;
   linkedReportTask: LinkedReportTask;
-  orchestration: Pick<Orchestration, 'tools' | 'runReportTask' | 'cloneTask'>;
+  orchestration: Pick<Orchestration, 'tools' | 'tasks'>;
   council: Pick<Councils, 'tools' | 'tasks'>;
   heartbeatTask: HeartbeatTask;
   chatPruner: ChatPruner;
@@ -214,8 +214,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
       dependencies.jiraWatcher,
       ...subagentTasks,
       dependencies.linkedReportTask,
-      dependencies.orchestration.runReportTask,
-      dependencies.orchestration.cloneTask,
+      ...dependencies.orchestration.tasks,
       ...dependencies.council.tasks,
     ],
     sections: [suggestRepliesSection, targetsSection(dependencies.targets)],

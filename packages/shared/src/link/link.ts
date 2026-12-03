@@ -57,6 +57,7 @@ export const LINK_CHATS_PATH = '/api/link/peer/chats';
 export const LINK_FRAME_CHAT_PATH = '/api/link/peer/frame-chat';
 export const LINK_RUN_PATH = '/api/link/peer/run';
 export const LINK_RUN_BUNDLE_PATH = '/api/link/peer/run-bundle';
+export const LINK_RUN_EXEC_PATH = '/api/link/peer/run-exec';
 export const LINK_REPOSITORY_PATH = '/api/link/peer/repository';
 export const LINK_TODO_PATH = '/api/link/peer/todo';
 export const LINK_DISMISSALS_PATH = '/api/link/peer/dismissals';

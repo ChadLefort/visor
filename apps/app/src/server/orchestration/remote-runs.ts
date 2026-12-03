@@ -1,5 +1,9 @@
 import { LinkedRunReplySchema } from '@visor/shared/link/linked-runs';
-import type { LinkedRunLook, LinkedRunRequest } from '@visor/shared/link/linked-runs';
+import type {
+  LinkedRunExecRequest,
+  LinkedRunLook,
+  LinkedRunRequest,
+} from '@visor/shared/link/linked-runs';
 import { itemPage } from '@visor/shared/navigation/web-shell';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { ModelChoice } from '@visor/shared/types';
@@ -18,6 +22,7 @@ export type Peers = {
   ask: (url: string, request: LinkedRunRequest) => Promise<unknown>;
   identity: (path: string) => Promise<string | undefined>;
   repository: (url: string, repository: string) => Promise<unknown>;
+  exec: (url: string, request: LinkedRunExecRequest) => Promise<unknown>;
 };
 
 /**
@@ -161,6 +166,7 @@ export const peersOf = (link: () => LinkService): Peers => ({
   },
   ask: (url, request) => link().askRun(url, request),
   repository: (url, repository) => link().askRepository(url, { repository }),
+  exec: (url, request) => link().askRunExec(url, request),
   identity: repositoryIdentity,
 });
 

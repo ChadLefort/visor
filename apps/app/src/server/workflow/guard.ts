@@ -338,7 +338,8 @@ const toolEffect = (call: ToolHookCall) => {
   const connectedTab = info?.connectedTab === true;
 
   const command =
-    info?.role === 'command' && typeof call.arguments.command === 'string'
+    (info?.role === 'command' || call.name === TOOL_NAMES.run) &&
+    typeof call.arguments.command === 'string'
       ? call.arguments.command
       : undefined;
 

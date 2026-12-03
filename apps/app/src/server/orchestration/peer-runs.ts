@@ -34,9 +34,11 @@ import type { StoredItem } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 
 import { runKey } from './documents';
+import { execBundle } from './exec';
 import { movingBundle } from './move-bundle';
 import { plainReason } from './peer-carry';
 import type { FetchBundle } from './peer-carry';
+import { createPeerExec } from './peer-exec';
 import { createPeerStarts, repositoryAnswer } from './peer-starts';
 import type { CloneDependencies, Peer, PeerStarts } from './peer-starts';
 import { bundleReply } from './run-bundle';
@@ -409,6 +411,8 @@ const bundleFor = async (
   caller: Peer,
   request: LinkedRunBundleRequest,
 ) => {
+  if (request.exec) return execBundle(dependencies, caller, request);
+
   const own = await ownRun(dependencies, caller, request);
 
   if (!own) return movingBundle(dependencies, caller, request);
@@ -449,8 +453,12 @@ export const createPeerRuns = (dependencies: CloneDependencies) => {
     },
   });
 
+  const exec = createPeerExec(dependencies);
+
   return {
     cloneTask: starts.task,
+    execTask: exec.task,
+    execFor: exec.execFor,
     runFor: async (caller: LinkMember, input: unknown) => {
       const request = parseRequest(LinkedRunRequestSchema, input, 'Name the run and what to do.');
 

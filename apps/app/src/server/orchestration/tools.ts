@@ -2,8 +2,9 @@ import type { Context } from '@earendil-works/chord/context';
 import { StringEnum } from '@earendil-works/pi-ai';
 import { defineTool } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
-import { arr, bool, obj, opt, str } from '@earendil-works/pi-schema';
+import { arr, bool, int, obj, opt, str } from '@earendil-works/pi-schema';
 import type { Static } from '@earendil-works/pi-schema';
+import { EXEC_COMMAND_LIMIT, EXEC_MINUTES_LIMIT } from '@visor/shared/link/linked-runs';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import {
   SPLIT_BRIEF_LIMIT,
@@ -16,10 +17,14 @@ import { ItemDoc } from '~/server/workflow/documents';
 import { refuseSubagent } from '~/server/workflow/primary-only';
 
 import { carryOnRun } from './carry-on';
+import { startExec } from './exec';
+import type { ExecDependencies } from './exec';
 import { moveRun } from './move';
 import type { MoveDependencies } from './move';
 import { proposeSplit } from './propose';
 import { messageRun, stopRun } from './runs';
+
+const DEFAULT_MINUTES = 30;
 
 const PART = obj({
   title: str({ minLength: 1, maxLength: SPLIT_TITLE_LIMIT }),
@@ -33,7 +38,7 @@ const PART = obj({
 });
 
 const PARAMETERS = obj({
-  action: StringEnum(['start', 'message', 'stop', 'continue', 'move'] as const),
+  action: StringEnum(['start', 'message', 'stop', 'continue', 'move', 'exec'] as const),
   parts: opt(arr(PART, { minItems: 1, maxItems: SPLIT_LINE_LIMIT })),
   run: opt(str({ minLength: 1, maxLength: 200, description: "The run's key or title." })),
   message: opt(str({ minLength: 1, maxLength: SPLIT_BRIEF_LIMIT })),
@@ -42,6 +47,8 @@ const PARAMETERS = obj({
     str({ minLength: 1, maxLength: 300, description: 'A linked instance by name or address.' }),
   ),
   note: opt(str({ minLength: 1, maxLength: 2000 })),
+  command: opt(str({ minLength: 1, maxLength: EXEC_COMMAND_LIMIT })),
+  minutes: opt(int({ minimum: 1, maximum: EXEC_MINUTES_LIMIT })),
 });
 
 type Args = Static<typeof PARAMETERS>;
@@ -54,6 +61,7 @@ const FIELDS: Record<Action, ReadonlySet<string>> = {
   stop: new Set(['run']),
   continue: new Set(['run', 'stage']),
   move: new Set(['run', 'instance', 'note']),
+  exec: new Set(['instance', 'command', 'minutes']),
 };
 
 const requireField = <T>(value: T | undefined, action: Action, field: string) => {
@@ -78,17 +86,19 @@ const ownerSaidSo = async (api: ToolExecutionApi, context: Context, refusal: str
   return item;
 };
 
+type RunToolDependencies = { runs: MoveDependencies; exec: ExecDependencies };
+
 type Act = (
-  dependencies: MoveDependencies,
+  dependencies: RunToolDependencies,
   args: Args,
   api: ToolExecutionApi,
   context: Context,
 ) => Promise<string>;
 
 const ACTIONS: Record<Exclude<Action, 'start'>, Act> = {
-  message: async (dependencies, args, api, context) => {
+  message: async ({ runs }, args, api, context) => {
     const sent = await messageRun(
-      dependencies,
+      runs,
       (await trackedItem(api, context)).key,
       requireField(args.run, 'message', 'run'),
       requireField(args.message, 'message', 'message'),
@@ -96,16 +106,16 @@ const ACTIONS: Record<Exclude<Action, 'start'>, Act> = {
 
     return `Sent to "${sent.title}". It reports here when it settles or needs the owner.`;
   },
-  stop: async (dependencies, args, api, context) => {
+  stop: async ({ runs }, args, api, context) => {
     const { run: stopped, unanswered } = await stopRun(
-      dependencies,
+      runs,
       (await trackedItem(api, context)).key,
       requireField(args.run, 'stop', 'run'),
     );
 
     return [`Stopped "${stopped.title}".`, unanswered].filter(Boolean).join(' ');
   },
-  continue: async (dependencies, args, api, context) => {
+  continue: async ({ runs }, args, api, context) => {
     const stage = requireField(args.stage, 'continue', 'stage');
 
     const item = await ownerSaidSo(
@@ -115,7 +125,7 @@ const ACTIONS: Record<Exclude<Action, 'start'>, Act> = {
     );
 
     const carried = await carryOnRun(
-      dependencies,
+      runs,
       item.key,
       requireField(args.run, 'continue', 'run'),
       stage,
@@ -123,7 +133,7 @@ const ACTIONS: Record<Exclude<Action, 'start'>, Act> = {
 
     return `"${carried.title}" carries on through ${stage}, and reports here as it goes.`;
   },
-  move: async (dependencies, args, api, context) => {
+  move: async ({ runs }, args, api, context) => {
     const instance = requireField(args.instance, 'move', 'instance');
 
     const item = await ownerSaidSo(
@@ -132,16 +142,21 @@ const ACTIONS: Record<Exclude<Action, 'start'>, Act> = {
       "Only the owner moves a run, and they haven't written since the split started. Ask them where it should go.",
     );
 
-    await moveRun(
-      dependencies,
-      item.key,
-      requireField(args.run, 'move', 'run'),
-      instance,
-      args.note,
-    );
+    await moveRun(runs, item.key, requireField(args.run, 'move', 'run'), instance, args.note);
 
     return `Asked it to commit and say where it got to. Once it has, a new run on ${instance} carries the part on, and reports here.`;
   },
+  exec: ({ exec }, args, api, context) =>
+    startExec(
+      exec,
+      api,
+      {
+        instance: requireField(args.instance, 'exec', 'instance'),
+        command: requireField(args.command, 'exec', 'command'),
+        minutes: args.minutes ?? DEFAULT_MINUTES,
+      },
+      context,
+    ),
 };
 
 const DESCRIPTION = [
@@ -153,7 +168,7 @@ const DESCRIPTION = [
   '`move` moves `run` to the linked `instance`, or back here, when the owner asks. It commits and says where it got to, and a new run there carries the part on from its branch, with `note` added to its brief.',
 ].join(' ');
 
-export const createRunTool = (dependencies: MoveDependencies) =>
+export const createRunTool = (dependencies: RunToolDependencies) =>
   defineTool({
     ...toolRegistration('run'),
     description: DESCRIPTION,
@@ -180,7 +195,10 @@ export const createRunTool = (dependencies: MoveDependencies) =>
 
       return {
         output: [
-          { type: 'text' as const, text: await proposeSplit(dependencies, api, parts, context) },
+          {
+            type: 'text' as const,
+            text: await proposeSplit(dependencies.runs, api, parts, context),
+          },
         ],
         control: { terminate: true as const },
       };

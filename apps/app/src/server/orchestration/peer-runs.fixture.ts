@@ -103,6 +103,8 @@ const LINES: readonly JsonObject[] = [
   { title: 'API part', brief: 'Change the API.', instance: 'Mac' },
 ];
 
+export const RUN_ON_MAC = 'Run on Mac: ';
+
 const isRun = (transcript: Transcript) =>
   transcript.messages.some(
     (message) => message.role === 'user' && said(message).includes('one part of'),
@@ -142,7 +144,21 @@ const towerAgent = (transcript: Transcript, lines: readonly JsonObject[] = LINES
     (message) => message.toolName === 'tool_search' && said(message).includes('- run:'),
   );
 
-  if (last?.toolName === 'tool_search') return call('run', { action: 'start', parts: [...lines] });
+  const asked = said(transcript.messages.findLast(({ role }) => role === 'user'));
+  const command = asked.startsWith(RUN_ON_MAC) ? asked.slice(RUN_ON_MAC.length) : undefined;
+  const exec = { action: 'exec', instance: 'Mac', ...(command ? { command } : {}) };
+
+  if (last?.toolName === 'tool_search') {
+    return call('run', command ? exec : { action: 'start', parts: [...lines] });
+  }
+
+  if (last?.role === 'user' && text.startsWith('The command ')) {
+    return fauxAssistantMessage('Seen.');
+  }
+
+  if (command && last?.role === 'user') {
+    return loaded ? call('run', exec) : call('tool_search', { query: 'runs' });
+  }
 
   if (
     last?.role === 'toolResult' &&

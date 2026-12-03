@@ -1,4 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { Tx } from '@earendil-works/pi-durable';
 import { RequestError } from '@visor/shared/responses';
 import type { RunState } from '@visor/shared/types';
 import type { CombineRuns, EditSplit, SplitLine } from '@visor/shared/workflow/orchestration';
@@ -26,6 +27,8 @@ import type { CloneRepository } from './clone';
 import { combineRuns } from './combine';
 import { SplitDoc } from './documents';
 import type { StoredRun } from './documents';
+import { createExecWatchTask } from './exec';
+import type { ExecInput } from './exec';
 import { finishMove, moveRun } from './move';
 import type { MoveDependencies } from './move';
 import { createPeerRuns } from './peer-runs';
@@ -217,10 +220,22 @@ export const createOrchestration = (options: OrchestrationOptions) => {
 
   const peerRuns = createReceiver(options, dependencies);
 
+  const execWatchTask = createExecWatchTask({
+    peers: dependencies.peers,
+    harness: late.harness,
+    conversationFor: (key) => late.engine().conversationFor(key),
+    ...(options.pollMs === undefined ? {} : { pollMs: options.pollMs }),
+  });
+
+  const exec = {
+    peers: dependencies.peers,
+    temp: options.temp,
+    watch: (tx: Tx, input: ExecInput) => ensureTask(tx, undefined, execWatchTask, input),
+  };
+
   return {
-    runReportTask,
-    cloneTask: peerRuns.cloneTask,
-    tools: [createRunTool(moving)],
+    tasks: [runReportTask, peerRuns.cloneTask, peerRuns.execTask, execWatchTask],
+    tools: [createRunTool({ runs: moving, exec })],
     peerRuns,
     actions: { ...splitActions(dependencies, moving), runInstances: instances.answer },
     instancesFor: instances.forRepository,
