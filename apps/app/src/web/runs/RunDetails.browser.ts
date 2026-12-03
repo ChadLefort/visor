@@ -61,7 +61,9 @@ const resourceRequest = (snapshot: Snapshot, changes: unknown[]) => async (reque
     return Response.json({ jira: { state: 'unavailable', reason: 'Fixture' } });
   }
 
-  if (path.endsWith('/cache-misses')) return Response.json({ count: 0, cost: 0 });
+  if (path.endsWith('/cache-misses')) {
+    return Response.json({ count: 0, cost: 0, costLabel: '$0.00' });
+  }
 
   return Response.json({});
 };

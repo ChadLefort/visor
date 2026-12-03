@@ -1,0 +1,48 @@
+{
+  "tokens": [
+    {
+      "tokens": 0,
+      "label": "0"
+    },
+    {
+      "tokens": 398,
+      "label": "398"
+    },
+    {
+      "tokens": 999,
+      "label": "999"
+    },
+    {
+      "tokens": 1000,
+      "label": "1K"
+    },
+    {
+      "tokens": 1050,
+      "label": "1.1K"
+    },
+    {
+      "tokens": 12400,
+      "label": "12.4K"
+    },
+    {
+      "tokens": 82659,
+      "label": "82.7K"
+    },
+    {
+      "tokens": 999950,
+      "label": "1M"
+    },
+    {
+      "tokens": 1000000,
+      "label": "1M"
+    },
+    {
+      "tokens": 1250000,
+      "label": "1.3M"
+    },
+    {
+      "tokens": 2500000000,
+      "label": "2.5B"
+    }
+  ]
+}

@@ -1,6 +1,13 @@
 import { expect, it } from 'bun:test';
 
-import { bankedLabel, limitResetText, usageResetDate, usageStaleLabel } from './usage-labels';
+import {
+  bankedLabel,
+  formatTokens,
+  limitResetText,
+  usageResetDate,
+  usageStaleLabel,
+} from './usage-labels';
+import fixtures from './usage-labels.fixtures.json';
 
 it('banked resets say how many and when the next one expires', () => {
   expect(bankedLabel({ count: 2, expiresLabel: '11-14 3:05 PM' })).toBe(
@@ -75,4 +82,8 @@ it('claims no age for stale limits whose read time is unknown', () => {
   expect(usageStaleLabel('2026-10-17T12:00:00.000Z', Number.NaN)).toBe(
     'Couldn’t refresh, showing older limits',
   );
+});
+
+it.each(fixtures.tokens)('shortens %p tokens', ({ tokens, label }) => {
+  expect(formatTokens(tokens)).toBe(label);
 });

@@ -73,10 +73,6 @@ public struct ToolPresentation: Sendable, Hashable {
     removed = lines.filter { $0.kind == .removed }.count
   }
 
-  public static func shortTokenCount(_ value: Double) -> String {
-    value >= 1000 ? "\((value / 1000).formatted(.number.precision(.fractionLength(0...1))))k" : "\(Int(value))"
-  }
-
   public static func readable(_ text: String) -> String {
     guard text.hasPrefix("["), let parts = JSONValue.parse(text)?.array else { return strip(text) }
 

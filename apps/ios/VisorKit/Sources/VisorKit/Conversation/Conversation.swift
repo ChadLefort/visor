@@ -299,6 +299,7 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var tools: [LiveTool]
   public var permission: PermissionRequest?
   public var pending: [PendingMessage]
+  public var usage: SessionUsage?
 
   public var responding: Bool { responseActivity != nil || !partial.isEmpty || !tools.isEmpty }
 }
