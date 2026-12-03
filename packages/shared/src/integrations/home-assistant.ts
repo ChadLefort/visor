@@ -2,6 +2,7 @@ import * as z from 'zod/mini';
 
 import { AgentSettingsSchema } from '../types';
 import { WebUrlSchema, withError } from '../wire';
+import { ConnectionSchema } from './connection';
 
 export const HOME_ASSISTANT_VOICE_PATH = '/api/home-assistant/voice';
 
@@ -70,6 +71,7 @@ export const HomeAssistantSettingsViewSchema = z.object({
   voicePe: VoicePeRingSchema,
   status: z.optional(HomeAssistantStatusSchema),
   address: z.optional(z.string()),
+  connection: ConnectionSchema,
 });
 
 export type HomeAssistantSettingsView = z.infer<typeof HomeAssistantSettingsViewSchema>;

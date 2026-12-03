@@ -56,13 +56,6 @@ public struct CronRun: Decodable, Sendable, Hashable {
   }
 }
 
-public struct DiscordStatus: Decodable, Sendable, Hashable {
-  public let connected: Bool
-  public let bot: String?
-  public let home: Bool?
-  public let error: String?
-}
-
 extension VisorClient {
   private static func cronPath(_ id: String, _ action: String) -> String { "/api/crons/\(escape(id))/\(action)" }
 

@@ -75,7 +75,7 @@ const speech = (missing: string[]): SpeechStatus => ({
 const CONNECTORS: Record<string, unknown> = {
   '/api/beszel': { tokenSet: false, connection: { state: 'off', text: 'Not set up' } },
   '/api/immich': { keySet: false, connection: { state: 'off', text: 'Not set up' }, facts: [] },
-  '/api/discord': { tokenSet: false },
+  '/api/discord': { tokenSet: false, connection: { state: 'off', text: 'Not set up' } },
   '/api/google': {
     credentialsSet: false,
     connection: { state: 'off', text: 'Not set up' },
@@ -86,8 +86,9 @@ const CONNECTORS: Record<string, unknown> = {
     tokenSet: false,
     voiceKeySet: false,
     voicePe: { enabled: false, idle: 'off', brightness: 66 },
+    connection: { state: 'off', text: 'Not set up' },
   },
-  '/api/homepage': { keySet: false },
+  '/api/homepage': { keySet: false, connection: { state: 'off', text: 'Not set up' } },
   '/api/vault': {
     secretSet: false,
     passwordSet: false,

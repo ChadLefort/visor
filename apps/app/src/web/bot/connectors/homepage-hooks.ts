@@ -19,7 +19,7 @@ export const useCreateHomepageKey = () => {
 
   return useMutation({
     mutationFn: () => call(api.homepage.key.$post()),
-    onSuccess: () => client.setQueryData(HOMEPAGE_KEY, { keySet: true }),
+    onSuccess: () => client.invalidateQueries({ queryKey: HOMEPAGE_KEY }),
   });
 };
 

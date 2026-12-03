@@ -8,7 +8,7 @@ import { openBeszel } from '~/server/beszel/service';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 const UNSET: Record<string, unknown> = {
-  '/api/discord': { tokenSet: false },
+  '/api/discord': { tokenSet: false, connection: { state: 'off', text: 'Not set up' } },
   '/api/google': {
     credentialsSet: false,
     connection: { state: 'off', text: 'Not set up' },
@@ -19,8 +19,9 @@ const UNSET: Record<string, unknown> = {
     tokenSet: false,
     voiceKeySet: false,
     voicePe: { enabled: false, idle: 'off', brightness: 66 },
+    connection: { state: 'off', text: 'Not set up' },
   },
-  '/api/homepage': { keySet: false },
+  '/api/homepage': { keySet: false, connection: { state: 'off', text: 'Not set up' } },
   '/api/immich': { keySet: false, connection: { state: 'off', text: 'Not set up' }, facts: [] },
   '/api/vault': {
     secretSet: false,

@@ -13,6 +13,7 @@ import type { AgentSettings } from '@visor/shared/types';
 
 import { bearerMatches } from '~/server/auth/key-hash';
 import { checkChosenModel } from '~/server/chats/chosen-model';
+import { connected, failing, NOT_SET_UP } from '~/server/connectors/connection';
 
 import type { HomeAssistantClient } from './client';
 import { applyHomeAssistantUpdate, createVoiceKey } from './config';
@@ -58,6 +59,14 @@ const readStatus = async (
   }
 };
 
+const connectionOf = (tokenSet: boolean, status: HomeAssistantStatus | undefined) => {
+  if (!tokenSet || !status) return NOT_SET_UP;
+
+  return status.connected
+    ? connected(`Connected to ${status.location ?? 'Home Assistant'}`)
+    : failing("Can't reach it");
+};
+
 const settingsView = async (
   options: ServiceOptions,
   status: HomeAssistantStatus | undefined,
@@ -74,6 +83,7 @@ const settingsView = async (
     voicePe: config.voicePe ?? VOICE_PE_RING_DEFAULT,
     ...(status ? { status } : {}),
     ...(address ? { address } : {}),
+    connection: connectionOf(Boolean(config.token), status),
   };
 };
 
