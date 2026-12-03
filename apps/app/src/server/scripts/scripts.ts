@@ -129,11 +129,6 @@ const supervise = async (
   return { exitCode, stdout: stdout.read(), stderr: stderr.read(), timedOut };
 };
 
-// oxlint-disable-next-line visor/comments
-/**
- * The owner's scripts: files at the top of `folder`, run with its `.env` and whatever `env` adds,
- * such as Home Assistant from Connectors. Helpers belong in a subdirectory so they aren't listed.
- */
 export const createScripts = (options: {
   folder: string;
   env?: () => Promise<Record<string, string>>;

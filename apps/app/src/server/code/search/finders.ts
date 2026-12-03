@@ -599,11 +599,6 @@ export const createCodeFinders = ({
       await restoreCodeEntry(directory, path, name, trashHome);
       await reindexed(entry);
     },
-    // oxlint-disable-next-line visor/comments
-    /**
-     * What listens for changes in this directory, for as long as its index stays open, once its watcher
-     * is up, so nothing that changes after this answers goes unheard.
-     */
     changes: async (directory: string): Promise<Indexed['changes']['watch']> => {
       const entry = await index(directory);
 

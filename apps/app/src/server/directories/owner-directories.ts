@@ -114,11 +114,6 @@ export const directoryRefusals = async (rules: DirectoryRules) => {
   return (directory: string) => refusal(directory, real);
 };
 
-// oxlint-disable-next-line visor/comments
-/**
- * The real path of a directory the owner chose for a chat to work in, or why it can't be one. Only
- * the owner's own choice reaches this; agents and links never set a chat's directory.
- */
 export const checkOwnerDirectory = async (path: string, rules: DirectoryRules) => {
   const directory = await realDirectory(path, rules);
   const reason = refusal(directory, await realRules(rules));
@@ -132,11 +127,6 @@ export const checkOwnerDirectory = async (path: string, rules: DirectoryRules) =
   return directory;
 };
 
-// oxlint-disable-next-line visor/comments
-/**
- * The real path of a directory Visor makes things in, like worktrees, by the same rules. It may not
- * exist yet, so the part that does is followed through any links.
- */
 export const checkOwnerTarget = async (path: string, rules: DirectoryRules) => {
   await requireWithin(path, rules);
 
@@ -169,11 +159,6 @@ const SUGGESTIONS = 20;
 export const directoryLabel = async (directory: string, rules: DirectoryRules) =>
   abbreviateHome(directory, (await realRules(rules)).home);
 
-// oxlint-disable-next-line visor/comments
-/**
- * Directories under the owner's home matching what's typed: the ones inside a path ending in `/`, or
- * those beside it whose names start with its last part. Hidden and refused directories aren't offered.
- */
 export const suggestDirectories = async (
   query: string,
   rules: DirectoryRules,

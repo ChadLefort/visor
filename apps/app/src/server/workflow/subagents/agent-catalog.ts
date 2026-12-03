@@ -170,11 +170,6 @@ const readDirectory = async (directory: string): Promise<AgentDefinition[] | und
 
 export type GlobalAgentDirectories = { agentsRoot: string; profileAgents: string };
 
-// oxlint-disable-next-line visor/comments
-/**
- * The directories definitions come from, lowest first: a later directory's definition replaces an earlier
- * one's of the same name. Pi's comes before Visor's at each level, and global before a project's.
- */
 export const agentDirectories = (
   global: GlobalAgentDirectories,
   project?: string,

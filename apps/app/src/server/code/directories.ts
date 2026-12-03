@@ -28,11 +28,6 @@ export const codeDirectories = (items: CodeItem[], projects: Project[]): CodeDir
   return [...directories.values()];
 };
 
-// oxlint-disable-next-line visor/comments
-/**
- * What a directory is, rather than what it's called: the same path renamed away and replaced, by a
- * symlink or another directory, is something else. Undefined for a directory that isn't there.
- */
 export const directoryIdentity = (path: string) =>
   lstat(path, { bigint: true }).then(
     (stats) => `${stats.dev}:${stats.ino}`,
@@ -46,13 +41,6 @@ const readIdentities = async (paths: string[]) =>
 
 export type KnownDirectory = (directory: string) => Promise<boolean>;
 
-// oxlint-disable-next-line visor/comments
-/**
- * Whether the Code view may read a directory, asked on every file read, save and language server
- * message. The directories are read again once `version` moves, as it does with every commit that could
- * add or remove one, after `maxAgeMs` for what lives outside the Harness, like a directory renamed on
- * disk, at once after `forget`, or when a directory allowed before is no longer what it was.
- */
 export const codeDirectoryCheck = (
   read: () => Promise<string[]>,
   version: () => number,

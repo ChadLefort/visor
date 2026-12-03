@@ -85,11 +85,6 @@ const handOff =
     return subagent({ ...rest, role, assignment: prompt }, api, context);
   };
 
-// oxlint-disable-next-line visor/comments
-/**
- * `hand_off` as a conversation gets it: `local` starts chats on this instance and says nothing of
- * others, for an instance that isn't linked to another; `linked` hands chats to linked instances too.
- */
 export const createHandOffTools = (
   sources: AgentSources,
   start: StartChat,

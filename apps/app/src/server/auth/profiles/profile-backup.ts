@@ -69,12 +69,6 @@ const snapshot = async (profile: PinnedProfile, path: string, holdMs: number) =>
   await syncFile(path);
 };
 
-// oxlint-disable-next-line visor/comments
-/**
- * Copies the profile with `VACUUM INTO` while this process holds its lock, before anything changes
- * it. The copy is checked in a private directory, then linked into place, which never replaces a file
- * already at the destination.
- */
 export const backupPinnedProfile = async (input: {
   profile: PinnedProfile;
   destination: string;

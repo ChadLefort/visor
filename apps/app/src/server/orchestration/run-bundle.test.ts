@@ -43,8 +43,6 @@ const repositories = async () => {
   git(run, 'commit', '-q', '-am', 'The API part');
   git(run, 'checkout', '-q', 'main');
 
-  // oxlint-disable-next-line visor/comments
-  // Bundles wait in the test's own directory, never the machine's temp directory a live Visor uses.
   const temp = join(directory, 'transfers');
 
   Bun.spawnSync(['mkdir', '-p', temp]);

@@ -208,14 +208,6 @@ const readDirectories = async (
   reviewer: string | undefined,
 ) => (await Promise.all(directories.map((directory) => readDirectory(directory, reviewer)))).flat();
 
-// oxlint-disable-next-line visor/comments
-/**
- * The councils a conversation can start: Pi's prompts with a `bestOfN` block and Visor's own, global
- * then the project's, a later directory's council replacing an earlier one's of the same name. A file
- * with a mistake is listed with its problem and never hides the rest. The project's come from its
- * worktree, or from its source checkout when the worktree has none, as subagents do. `agents` are
- * the enabled subagents, for a reviewer that names none to be the one named Reviewer.
- */
 export const loadCouncilCatalog = async (
   directories: CouncilDirectories,
   scope: DefinitionScope,

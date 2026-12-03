@@ -9,11 +9,6 @@ import {
 } from './definition-files';
 import type { SubagentDirectory, SubagentFile } from './subagent-files';
 
-// oxlint-disable-next-line visor/comments
-/**
- * A council file by where it is in its directory, without `.md`: `co/co-review` for one Pi keeps in a
- * subdirectory. Never a path out of the directory; the server finds it among the directory's councils.
- */
 const FileSchema = z
   .string()
   .check(

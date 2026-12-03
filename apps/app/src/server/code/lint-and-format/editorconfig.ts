@@ -62,12 +62,6 @@ const directoriesUp = (path: string) => {
   return [...directories, ''];
 };
 
-// oxlint-disable-next-line visor/comments
-/**
- * What `.editorconfig` files from a file's directory up to the code directory say about it, stopping at
- * `root = true`. This reads those files and nothing else, Git-ignored or not, since they're config,
- * and what comes back is only the four settings, never their text.
- */
 export const readEditorConfig = async (directory: string, path: string) => {
   if (!isCodePath(path)) {
     throw new WorkflowControlError('invalid-request', 'Choose a file inside this directory.');

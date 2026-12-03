@@ -71,11 +71,6 @@ const isWorktree = async (path: string) =>
 const commonDir = (cwd: string) =>
   gitOutput(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
 
-// oxlint-disable-next-line visor/comments
-/**
- * Worktrees are named after their branch. A directory already holding another repository or branch
- * gets the next free numbered name, while this repository's worktree on the branch is reused.
- */
 export const worktreeName = async (root: string, sourceRepo: string, branch: string) => {
   const repository = await commonDir(sourceRepo);
 

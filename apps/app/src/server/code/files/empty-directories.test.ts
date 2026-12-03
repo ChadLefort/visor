@@ -115,9 +115,7 @@ it('reads each directory of a large tree once', async () => {
   const counted = countingReads();
 
   expect(await findEmptyDirectories(root, listed)).toEqual(['pkg/7/fresh']);
-  // oxlint-disable-next-line visor/comments
-  // The root, src, src/lib, pkg, its 50 groups, their 3000 packages and the one empty directory.
-  expect(counted.reads).toBe(3055);
+  expect(counted.reads).toBe(1 + 2 + 1 + 50 + 3000 + 1);
 });
 
 it('gives up once its time is spent, rather than holding up the listing', async () => {

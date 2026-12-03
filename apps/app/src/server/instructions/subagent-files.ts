@@ -105,12 +105,6 @@ type SubagentFileSources = {
 
 const requireValid = (name: string, text: string) => requireReadable(checkSubagent(name, text));
 
-// oxlint-disable-next-line visor/comments
-/**
- * The owner's subagent definitions, as Settings lists and edits them: the two global directories and,
- * for one of their projects, its two. A save writes through a link; a rename or delete acts on the
- * link itself and leaves what it points to.
- */
 export const createSubagentFiles = ({ settings, profileAgents, projects }: SubagentFileSources) => {
   const directoriesFor = async (project?: string) => {
     if (project) requireProject(await projects(), project);
@@ -118,8 +112,6 @@ export const createSubagentFiles = ({ settings, profileAgents, projects }: Subag
     return agentDirectories({ agentsRoot: (await settings()).agentsRoot, profileAgents }, project);
   };
 
-  // oxlint-disable-next-line visor/comments
-  // Its directory among the project's, or the global ones without a project, never a path it sent.
   const locate = async ({ project, folder: directory, name }: Place) => {
     const scope = project ? 'project' : 'global';
 

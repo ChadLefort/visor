@@ -106,13 +106,6 @@ export const restoreSize = async (place: BackupPlace, name: string) => {
   return copySize(await heldParts(place, directory), (part) => join(directory, part.at));
 };
 
-// oxlint-disable-next-line visor/comments
-/**
- * Puts a backup's entries in place, one at a time: what each replaces moves into
- * `replaced-<time>`, never deleted, and the backup stays as it was. Only the entries a backup
- * holds are swapped, so one without Pi's directory leaves Pi's files alone. A failure moves back
- * everything it had moved, so the directories are as they were.
- */
 export const restoreFromBackup = async (
   place: BackupPlace,
   name: string,

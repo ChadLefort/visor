@@ -158,8 +158,6 @@ final class TerminalTests: DemoTestCase {
     XCTAssertTrue(panes(2).waitForExistence(timeout: 10))
   }
 
-  // oxlint-disable-next-line visor/comments
-  /// Like `testRex`, it expects `VISOR_REX` to open a tab split into two panes.
   func testPaneMapSlideToPick() throws {
     guard let link = ProcessInfo.processInfo.environment["VISOR_REX"] else {
       throw XCTSkip("VISOR_REX names no Rex terminal to open.")

@@ -47,11 +47,6 @@ const events = (request: Request, watch: Watch, hooks: StreamHooks) =>
     },
   );
 
-// oxlint-disable-next-line visor/comments
-/**
- * What changes on disk in a directory the Code view knows, as paths and never contents, while a page
- * has a file open there. It's the index's own watcher, so what Git ignores never comes through.
- */
 export const createCodeChangeRoutes = (code: Code, hooks: (c: Context<ApiEnv>) => StreamHooks) =>
   new Hono<ApiEnv>().get(EDITOR_API_PATHS.changes, queryOf(ChangesQuerySchema), async (c) =>
     events(c.req.raw, await code.changes(c.req.valid('query').folder), hooks(c)),

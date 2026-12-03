@@ -625,11 +625,6 @@ export const ProjectSchema = z.object({
 
 export type Project = z.infer<typeof ProjectSchema>;
 
-// oxlint-disable-next-line visor/comments
-/**
- * A stored project the directory rules refuse, as one added before the rules could be. Nothing works
- * in it, and it stays until the owner removes it.
- */
 export const RefusedProjectSchema = z.object({
   path: z.string(),
   name: z.string(),

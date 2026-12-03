@@ -531,13 +531,6 @@ const testedProject = () => {
   return undefined;
 };
 
-// oxlint-disable-next-line visor/comments
-/**
- * What a test may touch in the real home: the checkout it runs from and the project it tests, which
- * can live there, and Bun's and Playwright's own installs. A directory above one of them, the home itself among them, may
- * be looked at, and so may a file that isn't there, as module and config lookups walk up through
- * the home looking for one.
- */
 const homeFiles = (home: string) => {
   const open = [
     canonical(ROOT),
@@ -728,13 +721,6 @@ export const refusingTools = (home: string) => {
   return directory;
 };
 
-// oxlint-disable-next-line visor/comments
-/**
- * All a test process keeps of the environment it started with, which its children inherit; each
- * entry says what needs it. Everything else the owner's shell exported is gone before a test runs:
- * credentials and API keys, his Rex server and panes, the SSH agent, Docker, cloud, Jira, Git
- * and model provider settings, telemetry, and his own visor. A variable a test needs, it sets.
- */
 const KEPT = new Set([
   // The clock and language tests read dates and text in.
   'TZ',
@@ -791,12 +777,6 @@ const ownerFreePath = (path: string) => {
   return [...new Set([...refusing, bun, ...directories])].join(delimiter);
 };
 
-// oxlint-disable-next-line visor/comments
-/**
- * Unsets in `env`, by default this process's, everything a test run doesn't need (`KEPT`), and
- * takes the owner's own directories off its PATH. The bun preload, the Playwright runner and the demo
- * call it before they set the test's own home and config.
- */
 export const forgetOwnerEnvironment = (env: Env = process.env) => {
   for (const name of Object.keys(env)) {
     if (name !== 'PATH' && !KEPT.has(name) && !KEPT_PATTERN.test(name)) delete env[name];

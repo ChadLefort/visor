@@ -71,11 +71,7 @@ export type SubagentFile = Pick<SubagentDirectory, 'scope' | 'folder'> & {
   look?: SubagentLook;
   /** Why Visor can't read it, which stops every definition from loading until it's fixed. */
   error?: string;
-  // oxlint-disable-next-line visor/comments
-  /** A definition of the same name in a directory above this one wins. */
   replaced?: true;
-  // oxlint-disable-next-line visor/comments
-  /** This one wins over a definition of the same name in a directory below it. */
   replaces?: true;
 };
 

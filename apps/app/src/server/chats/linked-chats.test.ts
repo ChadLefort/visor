@@ -142,8 +142,6 @@ const scriptModel = (results: string[], woken: string[], requests: ModelRequest[
       }
 
       if (rerunTo) {
-        // oxlint-disable-next-line visor/comments
-        // The same call id each time, as a rerun of the one call after a restart has.
         return fauxAssistantMessage(
           fauxToolCall(
             'hand_off',

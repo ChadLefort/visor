@@ -84,8 +84,6 @@ export const backendEnvironment = (
 
   return {
     HOME: home,
-    // oxlint-disable-next-line visor/comments
-    // The directories Visor looks for tools in, as setup does, so what it finds is what runs.
     PATH: [
       dirname(executable),
       ...installDirectories(home),

@@ -178,12 +178,6 @@ export const createInstall = (root: string) => {
     return { name: String(data.name), version, folder: directory, whole: false };
   };
 
-  // oxlint-disable-next-line visor/comments
-  /**
-   * The platform builds `directory` loads: its optional dependencies that build only for some
-   * platforms. The host's come from node_modules; another platform's are named by the lockfile,
-   * and their licence is read from the host's build of the same release.
-   */
   const platformBuilds = (directory: string, platforms: Platform[]) => {
     const data = readPackage(join(root, directory, 'package.json'));
 

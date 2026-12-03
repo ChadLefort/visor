@@ -6,11 +6,6 @@ import { SwitchButton, SwitchField } from 'react-aria-components';
 
 import { capabilitiesOptions, setSkillSlashOnly } from './data';
 
-// oxlint-disable-next-line visor/comments
-/**
- * Whether a skill runs on its slash command only. Unlike the list's switch, which is Visor's own,
- * this writes the skill's SKILL.md, so every tool that reads the skills directory follows it.
- */
 export const SkillSlashOnly: FC<{ skill: SkillInfo }> = ({ skill }) => {
   const client = useQueryClient();
 

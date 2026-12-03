@@ -52,10 +52,7 @@ const instanceWords = (instance: TargetInstance) => {
 };
 
 // oxlint-disable-next-line visor/comments
-/**
- * What `hand_off`'s `instance` and `model` can name, read fresh for each
- * conversation, as tool descriptions can't change.
- */
+// Tool descriptions can't change per conversation, so current targets go in a prompt section.
 export const targetsSection = (targets: Targets) =>
   section('targets', async ({ agent, read, conversationId }, context) => {
     const { item } = await readOwnedItem(read, conversationId, context);

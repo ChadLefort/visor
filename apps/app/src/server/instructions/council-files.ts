@@ -148,8 +148,6 @@ export const createCouncilFiles = ({ folders: directories, projects }: CouncilFi
     return found;
   };
 
-  // oxlint-disable-next-line visor/comments
-  // A file among the councils the directory's walk finds, never a path the request made up.
   const locate = async ({ project, folder: kind, file }: Place) => {
     const directory = await directoryOf(project, kind);
     const found = (await findCouncils(directory)).councils.findLast((it) => it.file === file);
