@@ -42,7 +42,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
   ) async -> UIBackgroundFetchResult {
     await Notifications.removeCleared(Notifications.cleared(userInfo))
 
-    if let badge = Notifications.badge(userInfo) { Surfaces.badge(count: badge) }
+    if let badge = Notifications.badge(userInfo) { await Surfaces.badge(count: badge) }
 
     return await Notifications.renew(on: app.homeClient)
   }

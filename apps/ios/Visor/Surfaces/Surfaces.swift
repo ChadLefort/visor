@@ -11,11 +11,11 @@ enum Surfaces {
   }
 
   static func badge(_ needs: Needs) {
-    if !needs.loading { badge(count: needs.rows.count) }
+    if !needs.loading { Task { await badge(count: needs.rows.count) } }
   }
 
-  static func badge(count: Int) {
-    Task { try? await UNUserNotificationCenter.current().setBadgeCount(count) }
+  static func badge(count: Int) async {
+    try? await UNUserNotificationCenter.current().setBadgeCount(count)
   }
 
   static func refresh(on client: VisorClient) async {
