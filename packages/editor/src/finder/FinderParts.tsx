@@ -1,4 +1,4 @@
-import type { CodeFolder, CodeSearchMode } from '@visor/shared/code/code';
+import type { CodeDirectory, CodeSearchMode } from '@visor/shared/code/code';
 import { IconButton, Input, Modal, Segment } from '@visor/ui/controls/controls';
 import { KeyHint } from '@visor/ui/keys/KeyHint';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -8,7 +8,7 @@ import { Search, X } from 'lucide-react';
 import type { FC, KeyboardEvent, ReactNode, Ref } from 'react';
 import { Dialog, ModalOverlay, RadioGroup, TextField } from 'react-aria-components';
 
-import { FolderPicker } from '../tree/FolderPicker';
+import { DirectoryPicker } from '../tree/DirectoryPicker';
 
 export type Picker = 'files' | 'grep';
 
@@ -21,9 +21,9 @@ type FinderControlsProps = {
   onPicker: (picker: Picker) => void;
   grep: GrepMode;
   onGrep: (mode: GrepMode) => void;
-  folder?: string;
-  folders?: CodeFolder[];
-  onFolder: (folder: string) => void;
+  directory?: string;
+  directories?: CodeDirectory[];
+  onDirectory: (directory: string) => void;
   fuzzyOff?: boolean;
   children?: ReactNode;
 };
@@ -33,9 +33,9 @@ export const FinderControls: FC<FinderControlsProps> = ({
   onPicker,
   grep,
   onGrep,
-  folder,
-  folders,
-  onFolder,
+  directory,
+  directories,
+  onDirectory,
   fuzzyOff,
   children,
 }) => (
@@ -66,7 +66,9 @@ export const FinderControls: FC<FinderControlsProps> = ({
       </RadioGroup>
     )}
     {picker === 'grep' && children}
-    {folder && folders && <FolderPicker folders={folders} value={folder} onChange={onFolder} />}
+    {directory && directories && (
+      <DirectoryPicker directories={directories} value={directory} onChange={onDirectory} />
+    )}
     <IconButton label="Close" slot="close" className="finder-close">
       <X size={20} />
     </IconButton>

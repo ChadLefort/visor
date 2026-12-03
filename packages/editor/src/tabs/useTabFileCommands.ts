@@ -9,24 +9,24 @@ import { draftKey, isDraftDirty } from '../file-editor/drafts';
 import { codeFileOptions, codeKeys, codeTreeOptions } from '../queries';
 import { editorSettings } from '../settings/store';
 import { CLOSE_ALL_TABS, REOPEN_TAB, SAVE_ALL, SAVE_ALL_AND_CLOSE } from '../tab-commands';
-import { folderTabs } from './code-tabs';
+import { directoryTabs } from './code-tabs';
 import { takeClosedTab } from './file-history';
 
 const importSaveAll = () => import('./save-all');
 
-const useReopenTab = (folder: string, onOpen: (path: string) => void) => {
+const useReopenTab = (directory: string, onOpen: (path: string) => void) => {
   const client = useQueryClient();
 
   return async () => {
     const tree = await client
-      .query({ ...codeTreeOptions(folder), staleTime: 0 })
+      .query({ ...codeTreeOptions(directory), staleTime: 0 })
       .catch(() => undefined);
 
     const listed = tree && !tree.truncated && new Set(tree.files.map(({ path }) => path));
-    const { paths } = folderTabs(folder);
+    const { paths } = directoryTabs(directory);
 
     const path = takeClosedTab(
-      folder,
+      directory,
       (closed) => !paths.includes(closed) && (!listed || listed.has(closed)),
     );
 
@@ -34,7 +34,7 @@ const useReopenTab = (folder: string, onOpen: (path: string) => void) => {
   };
 };
 
-const useSaveAll = (folder: string, file: string | undefined) => {
+const useSaveAll = (directory: string, file: string | undefined) => {
   const client = useQueryClient();
   const [problem, setProblem] = useState<string>();
 
@@ -42,18 +42,20 @@ const useSaveAll = (folder: string, file: string | undefined) => {
     const { saveAllFiles } = await importSaveAll();
 
     const failed = await saveAllFiles({
-      folder,
+      folder: directory,
       file,
-      paths: folderTabs(folder).paths.filter((path) => isDraftDirty(draftKey(folder, path))),
+      paths: directoryTabs(directory).paths.filter((path) =>
+        isDraftDirty(draftKey(directory, path)),
+      ),
       onSaved: (saved) => {
-        client.setQueryData(codeFileOptions(folder, saved.path).queryKey, saved);
-        void client.invalidateQueries({ queryKey: codeTreeOptions(folder).queryKey });
+        client.setQueryData(codeFileOptions(directory, saved.path).queryKey, saved);
+        void client.invalidateQueries({ queryKey: codeTreeOptions(directory).queryKey });
       },
     });
 
     setProblem(failed);
 
-    if (failed) void client.invalidateQueries({ queryKey: codeKeys.files(folder) });
+    if (failed) void client.invalidateQueries({ queryKey: codeKeys.files(directory) });
   };
 
   return { saveAll, problem, clearProblem: () => setProblem(undefined) };
@@ -76,12 +78,12 @@ const savingCommands = ({ saveAll, saveAndClose }: SavingCommands): Command[] =>
 ];
 
 export const useTabFileCommands = (options: TabFileCommands) => {
-  const { folder, file, hasTabs, onOpen, closeSaved, closeAll } = options;
+  const { folder: directory, file, hasTabs, onOpen, closeSaved, closeAll } = options;
   const editable = useStore(editorSettings, ({ inApp }) => inApp);
-  const reopen = useReopenTab(folder, onOpen);
-  const { saveAll, problem, clearProblem } = useSaveAll(folder, file);
+  const reopen = useReopenTab(directory, onOpen);
+  const { saveAll, problem, clearProblem } = useSaveAll(directory, file);
 
-  const saveAndClose = () => void saveAll().then(() => closeSaved(folderTabs(folder).paths));
+  const saveAndClose = () => void saveAll().then(() => closeSaved(directoryTabs(directory).paths));
 
   useCommands([
     {

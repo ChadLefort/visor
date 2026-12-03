@@ -33,7 +33,7 @@ import {
 import type { FileSession, TextFile } from './session';
 
 type Options = {
-  folder: string;
+  directory: string;
   file: TextFile;
   colors?: CodeHighlight;
   line?: number;
@@ -46,9 +46,9 @@ type Options = {
 
 // A commit moves HEAD without touching the file, which only the tree's Git status shows. This reads
 // the listing the tabs already check every so often, without asking for it again.
-const useHeadMoves = (session: FileSession, folder: string, path: string) => {
+const useHeadMoves = (session: FileSession, directory: string, path: string) => {
   const { data: status } = useQuery({
-    ...codeTabsTreeOptions(folder),
+    ...codeTabsTreeOptions(directory),
     enabled: false,
     select: ({ files }) => files.find((file) => file.path === path)?.status,
   });
@@ -63,31 +63,31 @@ const useHeadMoves = (session: FileSession, folder: string, path: string) => {
   }, [session, status]);
 };
 
-const useFileSession = ({ folder, file, colors, line, theme, vim, readOnly }: Options) => {
+const useFileSession = ({ directory, file, colors, line, theme, vim, readOnly }: Options) => {
   const client = useQueryClient();
   const { agent, navigation, surface } = useEditorHost();
 
   const [session] = useState(() =>
     createFileSession({
-      folder,
+      folder: directory,
       file,
       ...(colors ? { seed: seedOf(colors) } : {}),
       line,
       theme,
       vim,
       readOnly,
-      agent: agent(client, folder),
+      agent: agent(client, directory),
       ...(surface ? { native: surface.comments } : {}),
       navigation,
       files: {
-        read: (path) => client.query({ ...codeFileOptions(folder, path), staleTime: 0 }),
+        read: (path) => client.query({ ...codeFileOptions(directory, path), staleTime: 0 }),
         saved: (saved) => {
-          noteOwnWrite(draftKey(folder, saved.path), saved);
-          client.setQueryData(codeFileOptions(folder, saved.path).queryKey, saved);
-          void client.invalidateQueries({ queryKey: codeTreeOptions(folder).queryKey });
+          noteOwnWrite(draftKey(directory, saved.path), saved);
+          client.setQueryData(codeFileOptions(directory, saved.path).queryKey, saved);
+          void client.invalidateQueries({ queryKey: codeTreeOptions(directory).queryKey });
         },
       },
-      refreshTree: () => client.query({ ...codeTreeOptions(folder), staleTime: 0 }),
+      refreshTree: () => client.query({ ...codeTreeOptions(directory), staleTime: 0 }),
     }),
   );
 
@@ -95,21 +95,21 @@ const useFileSession = ({ folder, file, colors, line, theme, vim, readOnly }: Op
   useEffect(() => setSessionTheme(session, theme), [session, theme]);
   useEffect(() => setSessionVim(session, vim), [session, vim]);
   useEffect(() => followFile(session, file), [session, file]);
-  useHeadMoves(session, folder, file.path);
-  useFileChanges(session, folder, file.path);
+  useHeadMoves(session, directory, file.path);
+  useFileChanges(session, directory, file.path);
 
   return session;
 };
 
 const useAttachedSession = (
   session: FileSession,
-  { folder, file, autoFocus, onCursor }: Options,
+  { directory, file, autoFocus, onCursor }: Options,
 ) => {
   const client = useQueryClient();
   const host = useRef<HTMLDivElement>(null);
 
   const reportCursor = useEffectEvent((at: number) => onCursor?.(at));
-  const fileKey = codeFileOptions(folder, file.path).queryKey;
+  const fileKey = codeFileOptions(directory, file.path).queryKey;
 
   const onSaved = useEffectEvent((saved: TextFile) => {
     // A read that began before the save would otherwise land after it, and look like a change.
@@ -117,7 +117,7 @@ const useAttachedSession = (
     client.setQueryData(fileKey, saved);
     // Anything written just after the save would otherwise look like it's still what's there.
     void client.invalidateQueries({ queryKey: fileKey });
-    void client.invalidateQueries({ queryKey: codeTreeOptions(folder).queryKey });
+    void client.invalidateQueries({ queryKey: codeTreeOptions(directory).queryKey });
   });
 
   useLayoutEffect(() => {
@@ -143,7 +143,7 @@ const useAttachedSession = (
 };
 
 export const useFileEditor = (options: Options) => {
-  const { folder, file } = options;
+  const { directory, file } = options;
   const client = useQueryClient();
   const session = useFileSession(options);
 
@@ -157,7 +157,7 @@ export const useFileEditor = (options: Options) => {
   const reload = async () => {
     try {
       const latest = await client.query({
-        ...codeFileOptions(folder, file.path),
+        ...codeFileOptions(directory, file.path),
         staleTime: 0,
       });
 

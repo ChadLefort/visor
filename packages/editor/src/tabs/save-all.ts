@@ -19,12 +19,12 @@ const saveShowing = async (
 };
 
 const saveKept = async (
-  folder: string,
+  directory: string,
   path: string,
   onSaved: (saved: TextFile) => void,
 ): Promise<Outcome> => {
   try {
-    onSaved(await saveKeptFile(folder, path));
+    onSaved(await saveKeptFile(directory, path));
 
     return 'saved';
   } catch (error) {
@@ -51,26 +51,26 @@ const summary = (outcomes: Map<string, Outcome>) => {
 const saving = new Set<string>();
 
 const saveInTurn = async (
-  folder: string,
+  directory: string,
   paths: readonly string[],
   onSaved: (saved: TextFile) => void,
 ) => {
   const outcomes = new Map<string, Outcome>();
 
-  saving.add(folder);
+  saving.add(directory);
 
   try {
     for (const path of paths) {
-      const session = showingSession(draftKey(folder, path));
+      const session = showingSession(draftKey(directory, path));
 
       outcomes.set(
         path,
         // oxlint-disable-next-line react-doctor/async-await-in-loop -- The server changes a folder one thing at a time anyway.
-        await (session ? saveShowing(session) : saveKept(folder, path, onSaved)),
+        await (session ? saveShowing(session) : saveKept(directory, path, onSaved)),
       );
     }
   } finally {
-    saving.delete(folder);
+    saving.delete(directory);
   }
 
   return outcomes;
@@ -83,17 +83,17 @@ type SaveAll = {
   onSaved: (saved: TextFile) => void;
 };
 
-export const saveAllFiles = async ({ folder, paths, file, onSaved }: SaveAll) => {
+export const saveAllFiles = async ({ folder: directory, paths, file, onSaved }: SaveAll) => {
   // A second go now would send the same edits from a revision about to go out of date, and that
   // reads as a change on disk.
-  if (saving.has(folder)) return undefined;
+  if (saving.has(directory)) return undefined;
 
-  const outcomes = await saveInTurn(folder, paths, onSaved);
+  const outcomes = await saveInTurn(directory, paths, onSaved);
   const text = summary(outcomes);
 
   if ([...outcomes.values()].some((outcome) => outcome !== 'saved')) return text;
 
-  const session = file ? showingSession(draftKey(folder, file)) : undefined;
+  const session = file ? showingSession(draftKey(directory, file)) : undefined;
 
   if (session) session.announce(text || 'Nothing to save');
 

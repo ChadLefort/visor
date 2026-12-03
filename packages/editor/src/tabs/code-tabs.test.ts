@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import {
   closeTab,
-  folderTabs,
+  directoryTabs,
   missingTabs,
   openTab,
   otherTab,
@@ -44,32 +44,32 @@ test('closing another leaves the one showing', () => {
   });
 });
 
-test('labels name the file, with its folder only when two share a name', () => {
+test('labels name the file, with its directory only when two share a name', () => {
   const labels = tabLabels(['src/a/index.ts', 'src/b/index.ts', 'README.md']);
 
   expect(labels.get('src/a/index.ts')).toEqual({ name: 'index.ts', folder: 'a' });
   expect(labels.get('README.md')).toEqual({ name: 'README.md', folder: undefined });
 });
 
-test('each folder keeps its own tabs', () => {
+test('each directory keeps its own tabs', () => {
   openTab('/one', 'a.ts');
   openTab('/two', 'b.ts');
 
-  expect(folderTabs('/one').paths).toEqual(['a.ts']);
-  expect(folderTabs('/two').active).toBe('b.ts');
+  expect(directoryTabs('/one').paths).toEqual(['a.ts']);
+  expect(directoryTabs('/two').active).toBe('b.ts');
   closeTab('/one', 'a.ts');
   closeTab('/two', 'b.ts');
-  expect(folderTabs('/one').paths).toEqual([]);
+  expect(directoryTabs('/one').paths).toEqual([]);
 });
 
 test('a tab is missing once its file is gone from the list, unless it has edits', () => {
-  const folder = '/missing';
+  const directory = '/missing';
 
-  openTab(folder, 'gone.ts');
-  openTab(folder, 'kept.ts');
+  openTab(directory, 'gone.ts');
+  openTab(directory, 'kept.ts');
 
-  expect(missingTabs(folder, [{ path: 'kept.ts' }], () => false)).toEqual(['gone.ts']);
-  expect(missingTabs(folder, [{ path: 'kept.ts' }], (path) => path === 'gone.ts')).toEqual([]);
+  expect(missingTabs(directory, [{ path: 'kept.ts' }], () => false)).toEqual(['gone.ts']);
+  expect(missingTabs(directory, [{ path: 'kept.ts' }], (path) => path === 'gone.ts')).toEqual([]);
 });
 
 test('the other tab is the last one showing, or else the one beside this', () => {

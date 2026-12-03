@@ -44,7 +44,7 @@ const EditorBox: FC<CommentsProps> = ({ session, editing }) => {
 
   return createPortal(
     <CommentEditor
-      folder={session.folder}
+      directory={session.folder}
       label={`Comment on ${location}`}
       initialText={editing.note}
       onChange={(note) => noteWriting(session, note)}
@@ -166,11 +166,11 @@ const NativeThreads: FC<NativeThreadsProps> = ({ session, native, sent, agent })
 };
 
 export const FileEditorComments: FC<CommentsProps> = ({ session, editing }) => {
-  const { FolderComments } = useEditorHost();
+  const { DirectoryComments } = useEditorHost();
   const { native } = session;
 
   return (
-    <FolderComments folder={session.folder}>
+    <DirectoryComments folder={session.folder}>
       {({ sent, agent }) =>
         native ? (
           <NativeThreads session={session} native={native} sent={sent} agent={agent} />
@@ -178,6 +178,6 @@ export const FileEditorComments: FC<CommentsProps> = ({ session, editing }) => {
           <CommentsHere session={session} editing={editing} sent={sent} agent={agent} />
         )
       }
-    </FolderComments>
+    </DirectoryComments>
   );
 };

@@ -29,7 +29,7 @@ const asked = new URLSearchParams(location.search);
 editorSettings.setState({ inApp: !asked.has('read-only') });
 Object.assign(window, { setAutosaveMode });
 
-const FOLDER = '/repo';
+const DIRECTORY = '/repo';
 
 const FILES = [
   'src/a.ts',
@@ -64,7 +64,7 @@ const App = () => {
   const root = useRef<HTMLElement>(null);
 
   const panes = useCodePanes({
-    folder: FOLDER,
+    folder: DIRECTORY,
     linked: first.file,
     first: first.file,
     isMobile: asked.has('phone'),
@@ -84,7 +84,7 @@ const App = () => {
 
   useEffect(() => {
     if (first.file) {
-      openTab(FOLDER, first.file);
+      openTab(DIRECTORY, first.file);
     }
   }, [first.file]);
 
@@ -113,7 +113,7 @@ const App = () => {
       data-code-file-pane
     >
       <EditorTabs
-        folder={FOLDER}
+        directory={DIRECTORY}
         file={panes.focusedFile}
         beside={panes.besideFile}
         onOpen={panes.showFile}
@@ -121,7 +121,7 @@ const App = () => {
         onReveal={() => {}}
       />
       <CodePanes
-        folder={FOLDER}
+        directory={DIRECTORY}
         truncated={false}
         file={first.file}
         line={first.line}

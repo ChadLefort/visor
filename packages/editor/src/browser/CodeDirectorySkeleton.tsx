@@ -10,7 +10,7 @@ import { EditorSkeleton } from './CodeSkeleton';
 import { codeGrid } from './file-tree';
 
 import './assets/code.css';
-import '../tree/assets/folder-picker.css';
+import '../tree/assets/directory-picker.css';
 
 const TabsSkeleton: FC = () => (
   <div className="code-tabs" aria-hidden="true">
@@ -25,7 +25,7 @@ const TabsSkeleton: FC = () => (
   </div>
 );
 
-export const FolderPickerBone: FC = () => {
+export const DirectoryPickerBone: FC = () => {
   const label = useStore(workspace, (state) => state.folderLabel);
 
   return (

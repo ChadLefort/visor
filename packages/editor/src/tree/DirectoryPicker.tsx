@@ -1,4 +1,4 @@
-import type { CodeFolder } from '@visor/shared/code/code';
+import type { CodeDirectory } from '@visor/shared/code/code';
 import { Button } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown } from 'lucide-react';
@@ -7,16 +7,16 @@ import type { FC } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { workspace } from '../workspace/store';
-import './assets/folder-picker.css';
+import './assets/directory-picker.css';
 
-type FolderPickerProps = {
-  folders: CodeFolder[];
+type DirectoryPickerProps = {
+  directories: CodeDirectory[];
   value: string;
-  onChange: (folder: string) => void;
+  onChange: (directory: string) => void;
 };
 
-export const FolderPicker: FC<FolderPickerProps> = ({ folders, value, onChange }) => {
-  const current = folders.find((folder) => folder.path === value);
+export const DirectoryPicker: FC<DirectoryPickerProps> = ({ directories, value, onChange }) => {
+  const current = directories.find((directory) => directory.path === value);
   const label = current && `${current.name} · ${current.detail}`;
 
   // Kept for the picker's bone while the folders load next time.
@@ -31,15 +31,15 @@ export const FolderPicker: FC<FolderPickerProps> = ({ folders, value, onChange }
       <MenuTrigger>
         <Button
           className="select-trigger code-folder-trigger"
-          aria-label={label ? `Folder: ${label}` : 'Folder'}
+          aria-label={label ? `Directory: ${label}` : 'Directory'}
         >
           <span className="code-folder-name">{label}</span>
           <ChevronDown size={16} aria-hidden="true" />
         </Button>
-        <ResponsivePopover title="Folder" className="popover code-folder-popover">
+        <ResponsivePopover title="Directory" className="popover code-folder-popover">
           <Menu
-            aria-label="Folder"
-            items={folders}
+            aria-label="Directory"
+            items={directories}
             selectionMode="single"
             disallowEmptySelection
             selectedKeys={[value]}
@@ -47,10 +47,14 @@ export const FolderPicker: FC<FolderPickerProps> = ({ folders, value, onChange }
               if (typeof key === 'string' && key !== value) onChange(key);
             }}
           >
-            {(folder) => (
-              <MenuItem id={folder.path} textValue={folder.name} className="code-folder-option">
-                <Text slot="label">{folder.name}</Text>
-                <Text slot="description">{folder.detail}</Text>
+            {(directory) => (
+              <MenuItem
+                id={directory.path}
+                textValue={directory.name}
+                className="code-folder-option"
+              >
+                <Text slot="label">{directory.name}</Text>
+                <Text slot="description">{directory.detail}</Text>
               </MenuItem>
             )}
           </Menu>

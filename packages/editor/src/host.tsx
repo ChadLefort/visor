@@ -10,7 +10,7 @@ import type { EditorNavigation } from './file-editor/file-opener';
 import type { CommentDraft, SessionAgent } from './file-editor/session';
 
 type CommentEditorProps = {
-  folder: string;
+  directory: string;
   label: string;
   initialText: string;
   onChange: (note: string) => void;
@@ -47,7 +47,7 @@ export type AgentCard = { comment: AgentComment; conversation: Ticket; thread: C
 export type NativeComments = {
   compose: (draft: CommentDraft) => void;
   open: (ids: readonly string[]) => void;
-  show: (folder: string, path: string, cards: { sent: SentCard[]; agent: AgentCard[] }) => void;
+  show: (directory: string, path: string, cards: { sent: SentCard[]; agent: AgentCard[] }) => void;
 };
 
 export type NativeTab = { path: string; name: string; folder?: string | undefined };
@@ -59,21 +59,21 @@ export type TabActions = {
 };
 
 export type NativeTabs = {
-  show: (folder: string, tabs: NativeTab[], active: string | undefined) => void;
+  show: (directory: string, tabs: NativeTab[], active: string | undefined) => void;
   handle: (actions: TabActions) => () => void;
 };
 
 export type EditorSurface = { comments: NativeComments; tabs: NativeTabs };
 
 type GitPanelProps = {
-  folder: string;
+  directory: string;
   tab: 'changes' | 'history';
   onTab: (tab: 'changes' | 'history') => void;
   onOpen: (path: string) => void;
   showing?: string;
 };
 
-type GitViewProps = { folder: string; path: string; onOpen: (path: string) => void };
+type GitViewProps = { directory: string; path: string; onOpen: (path: string) => void };
 
 type GitFilesProps = GitViewProps & {
   onBack: () => void;
@@ -90,7 +90,7 @@ export type EditorGit = {
 
 type TerminalPaneProps = {
   id: string;
-  folder: string;
+  directory: string;
   takeFocus: boolean;
   onOpened: () => void;
   onClosed: () => void;
@@ -101,18 +101,21 @@ export type OpenInPiProps = EditorSelection & { compact?: boolean; isDisabled?: 
 
 export type EditorHost = {
   navigation: EditorNavigation;
-  agent: (client: QueryClient, folder: string) => SessionAgent;
+  agent: (client: QueryClient, directory: string) => SessionAgent;
   CommentEditor: ComponentType<CommentEditorProps>;
   CommentCard: ComponentType<CommentCardProps>;
   SentCommentCard: ComponentType<
     SentCard & { folder: string; onDismiss: () => void; onDone?: () => void }
   >;
   AgentCommentCard: ComponentType<AgentCard & { folder: string; onDone?: () => void }>;
-  FolderComments: ComponentType<{
+  DirectoryComments: ComponentType<{
     folder: string;
     children: (comments: { sent: SentCard[]; agent: AgentCard[] }) => ReactNode;
   }>;
-  watchFolderChanges: (folder: string, listener: (changes: CodeChanges) => void) => () => void;
+  watchDirectoryChanges: (
+    directory: string,
+    listener: (changes: CodeChanges) => void,
+  ) => () => void;
   TerminalPane: ComponentType<TerminalPaneProps>;
   DiffModal: ComponentType<DiffModalProps>;
   MarkdownPreview: ComponentType<{ text: string }>;

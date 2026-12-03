@@ -5,8 +5,10 @@ export const copilotStatus = createStore<{ folders: Readonly<Record<string, Copi
   () => ({ folders: {} }),
 );
 
-export const noteCopilotStatus = (folder: string, status: CopilotStatus) =>
-  copilotStatus.setState(({ folders }) => ({ folders: { ...folders, [folder]: status } }));
+export const noteCopilotStatus = (directory: string, status: CopilotStatus) =>
+  copilotStatus.setState(({ folders: directories }) => ({
+    folders: { ...directories, [directory]: status },
+  }));
 
 export const copilotProblem = (status: CopilotStatus | undefined) =>
   status?.kind === 'Error' && status.message ? `Copilot: ${status.message}` : undefined;

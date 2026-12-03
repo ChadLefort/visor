@@ -172,7 +172,7 @@ export const FileStatusLine: FC<FileStatusLineProps> = ({
   session,
   status,
   vim,
-  folder,
+  folder: directory,
   preview,
   save,
   overwrite,
@@ -189,7 +189,7 @@ export const FileStatusLine: FC<FileStatusLineProps> = ({
         <MessageSquarePlus size={15} aria-hidden="true" />
       </IconButton>
     )}
-    <OpenInEditor external compact folder={folder} path={session.path} line={status.line} />
+    <OpenInEditor external compact folder={directory} path={session.path} line={status.line} />
     <SymbolMapToggle session={session} />
     <PaneButtons pane={pane} />
     <SaveStatus

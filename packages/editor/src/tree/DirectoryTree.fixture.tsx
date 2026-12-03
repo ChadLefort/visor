@@ -12,7 +12,7 @@ import '../code-view/assets/diff.css';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
 import { draftKey, setDraftDirty } from '../file-editor/drafts';
-import { FolderTree } from './FolderTree';
+import { DirectoryTree } from './DirectoryTree';
 
 const client = new QueryClient();
 
@@ -22,23 +22,23 @@ const START = ['README.md', 'src/app.ts', 'src/lib/util.ts', 'src/lib/more.ts'];
 
 const Tree: FC = () => {
   const [paths, setPaths] = useState(START);
-  const [folders, setFolders] = useState(['docs']);
+  const [directories, setDirectories] = useState(['docs']);
   const [opened, setOpened] = useState<string[]>([]);
   const open = (path: string) => setOpened([...opened, path]);
 
   Object.assign(window, {
     setPaths,
-    setFolders,
+    setDirectories,
     opened,
     dirty: (path: string) => setDraftDirty(draftKey('/repo', path), true),
   });
 
   return (
-    <FolderTree
-      folder="/repo"
+    <DirectoryTree
+      directory="/repo"
       editable={editable}
       files={paths.map((path) => ({ path }))}
-      folders={folders}
+      directories={directories}
       selected={opened.at(-1)}
       onSelect={open}
       onOpen={open}

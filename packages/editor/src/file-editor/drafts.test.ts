@@ -15,7 +15,7 @@ import {
 
 const state = (doc: string) => EditorState.create({ doc });
 
-test('keeps each file’s state per folder and file, edited or not', () => {
+test('keeps each file’s state per directory and file, edited or not', () => {
   const key = draftKey('/repo', 'a.ts');
   const saved = state('one');
 

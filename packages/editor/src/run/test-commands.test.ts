@@ -9,13 +9,13 @@ import type { TestName } from './test-names';
 
 // The shell runs in a folder of its own with one file in it, so a pattern that got through would
 // expand to that file and show.
-const folder = mkdtempSync(join(tmpdir(), 'visor-shell-quote-'));
+const directory = mkdtempSync(join(tmpdir(), 'visor-shell-quote-'));
 
-writeFileSync(join(folder, 'matched.ts'), '');
-afterAll(() => rmSync(folder, { recursive: true, force: true }));
+writeFileSync(join(directory, 'matched.ts'), '');
+afterAll(() => rmSync(directory, { recursive: true, force: true }));
 
 const shell = async (word: string) => {
-  const process = Bun.spawn(['sh', '-c', `printf %s ${word}`], { cwd: folder, stdout: 'pipe' });
+  const process = Bun.spawn(['sh', '-c', `printf %s ${word}`], { cwd: directory, stdout: 'pipe' });
 
   return new Response(process.stdout).text();
 };
@@ -132,7 +132,7 @@ test('a config or a dependency picks the runner, through the lockfile’s manage
   ).toBe('bunx jest --runTestsByPath a.test.ts');
 });
 
-test('a package further in runs from its own folder, in a subshell so it runs again', async () => {
+test('a package further in runs from its own directory, in a subshell so it runs again', async () => {
   expect(
     await command(
       {
@@ -213,7 +213,7 @@ test('each task’s command is quoted and runs from where its file is', () => {
   expect(taskCommands(files, 'pkg/justfile', 'go:\n')).toEqual(['(cd pkg && just go)']);
 });
 
-test('the tasks on offer are from this file’s folder up to the project’s', () => {
+test('the tasks on offer are from this file’s directory up to the project’s', () => {
   const files = new Set(['package.json', 'Makefile', 'a/justfile', 'a/b/c.ts', 'other/Makefile']);
 
   expect(taskFiles(files, 'a/b/c.ts')).toEqual(['a/justfile', 'package.json', 'Makefile']);

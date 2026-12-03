@@ -21,7 +21,7 @@ type PathDialogProps = {
   start: string;
   pending: boolean;
   error: unknown;
-  forFolder?: boolean;
+  forDirectory?: boolean;
   onClose: () => void;
   onConfirm: (path: string) => void;
 };
@@ -61,12 +61,12 @@ export const PathDialog: FC<PathDialogProps> = ({
   start,
   pending,
   error,
-  forFolder,
+  forDirectory,
   onClose,
   onConfirm,
 }) => {
   const [path, setPath] = useState(start);
-  const typed = forFolder ? plainPath(path.trim()) : path.trim();
+  const typed = forDirectory ? plainPath(path.trim()) : path.trim();
   const ready = Boolean(typed) && !typed.endsWith('/') && path.trim() !== start && !pending;
 
   return (
@@ -93,16 +93,16 @@ export const PathDialog: FC<PathDialogProps> = ({
   );
 };
 
-type TreeDialogsProps = { folder: string; paths: readonly string[]; actions: TreeActions };
+type TreeDialogsProps = { directory: string; paths: readonly string[]; actions: TreeActions };
 
 type TrashDialogProps = TreeDialogsProps & { entries: readonly string[] };
 
-const TrashDialog: FC<TrashDialogProps> = ({ folder, paths, actions, entries }) => {
+const TrashDialog: FC<TrashDialogProps> = ({ directory, paths, actions, entries }) => {
   const { closeDialog, trash } = actions;
   const [only] = entries;
   const many = entries.length > 1 || only === undefined;
   const files = entries.flatMap((entry) => filesIn(paths, entry));
-  const unsaved = files.some((path) => isDraftDirty(draftKey(folder, path)));
+  const unsaved = files.some((path) => isDraftDirty(draftKey(directory, path)));
 
   return (
     <ConfirmDialog
@@ -129,8 +129,8 @@ const TrashDialog: FC<TrashDialogProps> = ({ folder, paths, actions, entries }) 
   );
 };
 
-export const TreeDialogs: FC<TreeDialogsProps> = ({ folder, paths, actions }) => {
-  const { dialog, closeDialog, create, createFolder, move } = actions;
+export const TreeDialogs: FC<TreeDialogsProps> = ({ directory, paths, actions }) => {
+  const { dialog, closeDialog, create, createDirectory, move } = actions;
 
   if (dialog?.kind === 'new') {
     return (
@@ -150,15 +150,15 @@ export const TreeDialogs: FC<TreeDialogsProps> = ({ folder, paths, actions }) =>
   if (dialog?.kind === 'new-folder') {
     return (
       <PathDialog
-        title="New folder"
+        title="New directory"
         icon={FolderPlus}
         action="create"
         start={dialog.path}
-        pending={createFolder.isPending}
-        error={createFolder.error}
-        forFolder
+        pending={createDirectory.isPending}
+        error={createDirectory.error}
+        forDirectory
         onClose={closeDialog}
-        onConfirm={(path) => createFolder.mutate(path)}
+        onConfirm={(path) => createDirectory.mutate(path)}
       />
     );
   }
@@ -180,5 +180,7 @@ export const TreeDialogs: FC<TreeDialogsProps> = ({ folder, paths, actions }) =>
 
   if (dialog?.kind !== 'trash') return null;
 
-  return <TrashDialog folder={folder} paths={paths} actions={actions} entries={dialog.paths} />;
+  return (
+    <TrashDialog directory={directory} paths={paths} actions={actions} entries={dialog.paths} />
+  );
 };

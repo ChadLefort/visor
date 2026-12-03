@@ -17,12 +17,12 @@ const loadClient = () => import('./client');
 
 const turnedOn = () => editorSettings.getState().copilot;
 
-const reportStatus = (view: EditorView, folder: string, say: (message: string) => void) => {
+const reportStatus = (view: EditorView, directory: string, say: (message: string) => void) => {
   let said: string | undefined;
 
   return subscribeTo(
     copilotStatus,
-    (state) => state.folders[folder],
+    (state) => state.folders[directory],
     (status) => {
       const problem = copilotProblem(status);
 
@@ -33,16 +33,19 @@ const reportStatus = (view: EditorView, folder: string, say: (message: string) =
   );
 };
 
-export const connectCopilot = (view: EditorView, { folder, path, off, say }: CopilotFile) => {
+export const connectCopilot = (
+  view: EditorView,
+  { folder: directory, path, off, say }: CopilotFile,
+) => {
   if (off) return () => {};
 
   const connection = createIdleReconnect({
     view,
     enabled: turnedOn,
     load: loadClient,
-    hold: ({ holdCopilot }, onStop) => holdCopilot(folder, onStop),
+    hold: ({ holdCopilot }, onStop) => holdCopilot(directory, onStop),
     attach: ({ copilotExtension }, client) => {
-      view.dispatch({ effects: copilotFeatures(copilotExtension(client, folder, path)) });
+      view.dispatch({ effects: copilotFeatures(copilotExtension(client, directory, path)) });
     },
     clear: (_loaded, fallback) => {
       view.dispatch({ effects: copilotFeatures(fallback) });
@@ -58,7 +61,7 @@ export const connectCopilot = (view: EditorView, { folder, path, off, say }: Cop
     },
   );
 
-  const stopHearing = reportStatus(view, folder, say);
+  const stopHearing = reportStatus(view, directory, say);
 
   return () => {
     stopFollowing();

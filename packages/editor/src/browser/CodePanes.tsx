@@ -18,7 +18,7 @@ const MIN_SIZE = 20;
 const MAX_SIZE = 80;
 
 type CodeFileViewProps = {
-  folder: string;
+  directory: string;
   onOpen: (path: string) => void;
   truncated?: boolean;
   file?: string;
@@ -28,7 +28,7 @@ type CodeFileViewProps = {
 };
 
 const CodeFileView: FC<CodeFileViewProps> = ({
-  folder,
+  directory,
   onOpen,
   truncated,
   file,
@@ -45,7 +45,7 @@ const CodeFileView: FC<CodeFileViewProps> = ({
     return (
       git && (
         <Suspense fallback={null}>
-          <git.View folder={folder} path={file} onOpen={onOpen} />
+          <git.View directory={directory} path={file} onOpen={onOpen} />
         </Suspense>
       )
     );
@@ -55,20 +55,20 @@ const CodeFileView: FC<CodeFileViewProps> = ({
     <>
       {truncated && (
         <p className="code-unavailable">
-          This folder has over 100,000 files, so the tree shows the first 100,000. Find file
+          This directory has over 100,000 files, so the tree shows the first 100,000. Find file
           searches all of them.
         </p>
       )}
       {file ? (
         <CodeFile
-          folder={folder}
+          directory={directory}
           path={file}
           line={line}
           editor
           autoFocus={autoFocus}
           onCursor={
             remember
-              ? (cursorLine) => rememberCodeView({ folder, file, line: cursorLine })
+              ? (cursorLine) => rememberCodeView({ folder: directory, file, line: cursorLine })
               : undefined
           }
         />
@@ -107,12 +107,12 @@ const Pane: FC<PaneProps> = ({ name, panes, children }) => {
 };
 
 type SecondPaneProps = {
-  folder: string;
+  directory: string;
   panes: CodePanesState;
   inCode: boolean;
 };
 
-const SecondPane: FC<SecondPaneProps> = ({ folder, panes, inCode }) => {
+const SecondPane: FC<SecondPaneProps> = ({ directory, panes, inCode }) => {
   const { TerminalPane } = useEditorHost();
   const { split, terminal, secondFile, toggleTerminal } = panes;
   const autoFocus = inCode && split?.focus === 'second';
@@ -122,7 +122,7 @@ const SecondPane: FC<SecondPaneProps> = ({ folder, panes, inCode }) => {
       <Suspense fallback={null}>
         <TerminalPane
           id={terminal}
-          folder={folder}
+          directory={directory}
           takeFocus={autoFocus}
           onOpened={terminalOpened}
           onClosed={terminalClosed}
@@ -134,7 +134,7 @@ const SecondPane: FC<SecondPaneProps> = ({ folder, panes, inCode }) => {
 
   return (
     <CodeFileView
-      folder={folder}
+      directory={directory}
       onOpen={panes.showFile}
       file={secondFile}
       line={split?.line}
@@ -143,7 +143,7 @@ const SecondPane: FC<SecondPaneProps> = ({ folder, panes, inCode }) => {
   );
 };
 
-const useSplitSize = (folder: string, panes: CodePanesState) => {
+const useSplitSize = (directory: string, panes: CodePanesState) => {
   const { split } = panes;
   const box = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<number>();
@@ -168,7 +168,7 @@ const useSplitSize = (folder: string, panes: CodePanesState) => {
     },
     onResizeEnd: () => {
       if (split && latest.current !== undefined) {
-        changeSplit(folder, { ...split, size: latest.current });
+        changeSplit(directory, { ...split, size: latest.current });
       }
 
       latest.current = undefined;
@@ -178,7 +178,7 @@ const useSplitSize = (folder: string, panes: CodePanesState) => {
 };
 
 type CodePanesProps = {
-  folder: string;
+  directory: string;
   truncated: boolean;
   file?: string;
   line?: number;
@@ -186,9 +186,16 @@ type CodePanesProps = {
   panes: CodePanesState;
 };
 
-export const CodePanes: FC<CodePanesProps> = ({ folder, truncated, file, line, inCode, panes }) => {
+export const CodePanes: FC<CodePanesProps> = ({
+  directory,
+  truncated,
+  file,
+  line,
+  inCode,
+  panes,
+}) => {
   const { split } = panes;
-  const { box, size, divider, onResize, onResizeEnd } = useSplitSize(folder, panes);
+  const { box, size, divider, onResize, onResizeEnd } = useSplitSize(directory, panes);
   const firstFocus = inCode && split?.focus !== 'second';
 
   return (
@@ -200,7 +207,7 @@ export const CodePanes: FC<CodePanesProps> = ({ folder, truncated, file, line, i
     >
       <Pane name="first" panes={panes}>
         <CodeFileView
-          folder={folder}
+          directory={directory}
           onOpen={panes.showFile}
           truncated={truncated}
           file={file}
@@ -214,7 +221,7 @@ export const CodePanes: FC<CodePanesProps> = ({ folder, truncated, file, line, i
       )}
       {split && (
         <Pane name="second" panes={panes}>
-          <SecondPane folder={folder} panes={panes} inCode={inCode} />
+          <SecondPane directory={directory} panes={panes} inCode={inCode} />
         </Pane>
       )}
     </div>

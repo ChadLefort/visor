@@ -38,16 +38,16 @@ export const offerFileUndo = (session: FileSession, undo: Omit<FileUndo, 'after'
 };
 
 const restoreFile = async (
-  folder: string,
+  directory: string,
   files: OtherFiles,
   other: FileUndo['others'][number],
 ) => {
   const { path, text, revision } = other;
 
-  if (isDraftDirty(draftKey(folder, path))) return path;
+  if (isDraftDirty(draftKey(directory, path))) return path;
 
   try {
-    files.saved(await saveCodeFile({ folder, path, text, revision }));
+    files.saved(await saveCodeFile({ folder: directory, path, text, revision }));
 
     return undefined;
   } catch {

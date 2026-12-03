@@ -25,7 +25,7 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-const openCopilotView = (folder: string) => {
+const openCopilotView = (directory: string) => {
   FakeEventSource.opened = [];
   globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
   globalThis.fetch = (async () => Response.json({ ok: true })) as unknown as typeof fetch;
@@ -47,7 +47,12 @@ const openCopilotView = (folder: string) => {
     parent,
   });
 
-  const detach = connectCopilot(view, { folder, path: 'app.ts', off: false, say: () => {} });
+  const detach = connectCopilot(view, {
+    folder: directory,
+    path: 'app.ts',
+    off: false,
+    say: () => {},
+  });
 
   restoreAfterTest(() => {
     detach();

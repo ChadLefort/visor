@@ -24,7 +24,7 @@ import type { FC, KeyboardEvent, MouseEvent, RefObject } from 'react';
 
 import { EditorLaunchError } from '../open-in/OpenInEditor';
 import { useEditorLaunch } from '../open-in/useEditorLaunch';
-import { copyPath, foldersOf, nameOf, parentOf, plainPath } from './paths';
+import { copyPath, directoriesOf, nameOf, parentOf, plainPath } from './paths';
 import { entriesAt, focusRow, TREE_ROWS, useRowMarking } from './rows';
 import { TREE_CSS } from './tree-css';
 import { TreeDialogs } from './TreeDialogs';
@@ -75,7 +75,7 @@ const revealPath = (model: TreeModel, selected?: string) => {
 
 type TreeCommands = {
   newFile: (path?: string) => void;
-  newFolder: (path?: string) => void;
+  newDirectory: (path?: string) => void;
   undo: (path?: string) => void;
   rename: (path: string) => void;
   move: (path: string) => void;
@@ -84,14 +84,15 @@ type TreeCommands = {
 };
 
 const startingPath = (model: TreeModel, path?: string) => {
-  const folder = path && model.getItem(path)?.isDirectory() ? path : parentOf(path ?? '');
+  const directory = path && model.getItem(path)?.isDirectory() ? path : parentOf(path ?? '');
 
-  return folder ? `${folder}/` : '';
+  return directory ? `${directory}/` : '';
 };
 
 const treeCommands = (model: TreeModel, actions: TreeActions): TreeCommands => ({
   newFile: (path) => actions.setDialog({ kind: 'new', path: startingPath(model, path) }),
-  newFolder: (path) => actions.setDialog({ kind: 'new-folder', path: startingPath(model, path) }),
+  newDirectory: (path) =>
+    actions.setDialog({ kind: 'new-folder', path: startingPath(model, path) }),
   undo: () => actions.undo?.(),
   rename: (path) => {
     model.startRenaming(path);
@@ -103,7 +104,7 @@ const treeCommands = (model: TreeModel, actions: TreeActions): TreeCommands => (
 
 const TREE_KEYS: Record<string, keyof TreeCommands> = {
   a: 'newFile',
-  A: 'newFolder',
+  A: 'newDirectory',
   r: 'rename',
   d: 'trash',
   u: 'undo',
@@ -152,7 +153,7 @@ const commandKey = (
   const path = focused && plainPath(focused.getPath());
 
   if (path) commands?.[command](path);
-  else if (command === 'newFile' || command === 'newFolder' || command === 'undo') {
+  else if (command === 'newFile' || command === 'newDirectory' || command === 'undo') {
     commands?.[command]();
   }
 
@@ -237,10 +238,10 @@ const changeItems = (path: string | undefined, commands: TreeCommands, view: Tre
   },
   {
     id: 'new-folder',
-    label: 'New folder…',
+    label: 'New directory…',
     icon: FolderPlus,
     shortcut: 'A',
-    onAction: () => commands.newFolder(path),
+    onAction: () => commands.newDirectory(path),
   },
   path &&
     view.isFile(path) && {
@@ -320,37 +321,37 @@ const openTreeMenu = (
   );
 };
 
-const expandedFolders = (model: TreeModel, paths: readonly string[]) =>
-  foldersOf(paths).filter((path) => {
+const expandedDirectories = (model: TreeModel, paths: readonly string[]) =>
+  directoriesOf(paths).filter((path) => {
     const item = model.getItem(path);
 
     return item && 'isExpanded' in item && item.isExpanded();
   });
 
-const collapseFolders = (model: TreeModel, paths: readonly string[]) => {
-  for (const path of expandedFolders(model, paths)) {
+const collapseDirectories = (model: TreeModel, paths: readonly string[]) => {
+  for (const path of expandedDirectories(model, paths)) {
     const item = model.getItem(path);
 
     if (item && 'collapse' in item) item.collapse();
   }
 };
 
-const useTreeView = (folder: string, model: TreeModel, paths: readonly string[]) => {
+const useTreeView = (directory: string, model: TreeModel, paths: readonly string[]) => {
   const launch = useEditorLaunch();
   const [opened, setOpened] = useState<string>();
 
   const open = (path: string) => {
     setOpened(path);
-    launch.open({ folder, path });
+    launch.open({ folder: directory, path });
   };
 
   const view: TreeView = {
-    collapseAll: () => collapseFolders(model, paths),
+    collapseAll: () => collapseDirectories(model, paths),
     isFile: (path) => !model.getItem(path)?.isDirectory(),
     ...(launch.native ? { openInEditor: { label: launch.label, open } } : {}),
   };
 
-  return { view, launch, selection: { folder, path: opened } };
+  return { view, launch, selection: { folder: directory, path: opened } };
 };
 
 type TreeNoticeProps = { actions: TreeActions };
@@ -387,11 +388,11 @@ const TreeNotice: FC<TreeNoticeProps> = ({ actions: { notice, undo, moving, clea
   );
 };
 
-type FolderTreeProps = {
-  folder: string;
+type DirectoryTreeProps = {
+  directory: string;
   editable: boolean;
   files: CodeTreeFile[];
-  folders?: readonly string[];
+  directories?: readonly string[];
   selected?: string;
   onSelect: (path: string) => void;
   onOpen: (path: string) => void;
@@ -522,7 +523,7 @@ const listAgain = (model: TreeModel, next: readonly string[]) => {
 
   if (filtering) model.setSearch('');
 
-  model.resetPaths(next, { initialExpandedPaths: expandedFolders(model, next) });
+  model.resetPaths(next, { initialExpandedPaths: expandedDirectories(model, next) });
 
   if (filtering !== undefined) model.setSearch(filtering);
 
@@ -558,7 +559,7 @@ const useTreeListing = (
   return { reset };
 };
 
-type TreeOptions = Pick<FolderTreeProps, 'editable' | 'files' | 'selected' | 'onSelect'> & {
+type TreeOptions = Pick<DirectoryTreeProps, 'editable' | 'files' | 'selected' | 'onSelect'> & {
   listing: readonly string[];
   actions: TreeActions;
   latest: () => Latest;
@@ -625,21 +626,23 @@ const useShownRows = (model: TreeModel, { selected, reveal }: ShownRows, quietly
 };
 
 // The tree knows a folder by its slash, and only that it has nothing in it from there being nothing.
-const listingOf = (paths: readonly string[], folders: readonly string[] = []) => [
+const listingOf = (paths: readonly string[], directories: readonly string[] = []) => [
   ...paths,
-  ...folders.map((path) => `${path}/`),
+  ...directories.map((path) => `${path}/`),
 ];
 
-const useFolderTree = (props: FolderTreeProps) => {
-  const { folder, editable, files, folders, selected, onSelect, onOpen, onClosed, reveal } = props;
+const useDirectoryTree = (props: DirectoryTreeProps) => {
+  const { directory, editable, files, directories, selected, onSelect, onOpen, onClosed, reveal } =
+    props;
+
   const paths = files.map((file) => file.path);
-  const listing = listingOf(paths, folders);
+  const listing = listingOf(paths, directories);
   const holder = useRef<HTMLDivElement>(null);
   // What's typed, as the tree has it, since it closes its search itself when a row is clicked.
   const [query, setQuery] = useState<string>();
 
   const actions = useTreeActions({
-    folder,
+    folder: directory,
     paths,
     showing: () => (isHere() ? latest().selected : undefined),
     onOpen,
@@ -684,14 +687,14 @@ const useFolderTree = (props: FolderTreeProps) => {
 };
 
 // Its folder changes by remounting.
-export const FolderTree: FC<FolderTreeProps> = (props) => {
-  const { folder, editable, onOpen } = props;
+export const DirectoryTree: FC<DirectoryTreeProps> = (props) => {
+  const { directory, editable, onOpen } = props;
 
   const { paths, listing, holder, query, actions, model, note, marking, commands } =
-    useFolderTree(props);
+    useDirectoryTree(props);
 
   const openMenu = useContextMenu();
-  const { view, launch, selection } = useTreeView(folder, model, listing);
+  const { view, launch, selection } = useTreeView(directory, model, listing);
 
   const onTreeKey = useTreeKeys({
     model,
@@ -724,7 +727,7 @@ export const FolderTree: FC<FolderTreeProps> = (props) => {
         <FileTree className="diff-file-tree" model={model} aria-label="Files" />
       </div>
       {editable && <TreeNotice actions={actions} />}
-      {editable && <TreeDialogs folder={folder} paths={paths} actions={actions} />}
+      {editable && <TreeDialogs directory={directory} paths={paths} actions={actions} />}
       <EditorLaunchError selection={selection} launch={launch} />
     </>
   );

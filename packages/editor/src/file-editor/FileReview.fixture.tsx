@@ -20,7 +20,7 @@ import { openTab } from '../tabs/code-tabs';
 import { EditorTabs } from '../tabs/EditorTabs';
 
 const asked = new URLSearchParams(location.search);
-const FOLDER = '/repo';
+const DIRECTORY = '/repo';
 const client = new QueryClient();
 
 editorSettings.setState({ inApp: !asked.has('read-only') });
@@ -38,7 +38,7 @@ Object.assign(window, {
 const listeners = new Set<(changes: CodeChanges) => void>();
 
 const stream = new EventSource(
-  `/api/code/changes?${new URLSearchParams({ folder: FOLDER }).toString()}`,
+  `/api/code/changes?${new URLSearchParams({ folder: DIRECTORY }).toString()}`,
 );
 
 let changesHeard = 0;
@@ -56,7 +56,7 @@ stream.addEventListener('change', (event) => {
 });
 
 const editorHost = createTestEditorHost({
-  watchFolderChanges: (_folder, listener) => {
+  watchDirectoryChanges: (_directory, listener) => {
     listeners.add(listener);
 
     return () => {
@@ -72,20 +72,20 @@ const App = () => {
 
   useEffect(() => {
     if (file) {
-      openTab(FOLDER, file);
+      openTab(DIRECTORY, file);
     }
   }, [file]);
 
   return (
     <div className="code-file-pane" style={{ width: '100%' }} data-code-file-pane>
       <EditorTabs
-        folder={FOLDER}
+        directory={DIRECTORY}
         file={file}
         onOpen={setFile}
         onClosed={setFile}
         onReveal={() => {}}
       />
-      {file && <CodeFile folder={FOLDER} path={file} editor autoFocus />}
+      {file && <CodeFile directory={DIRECTORY} path={file} editor autoFocus />}
     </div>
   );
 };

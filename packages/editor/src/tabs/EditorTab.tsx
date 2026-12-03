@@ -39,7 +39,7 @@ type EditorTabProps = {
   path: string;
   name?: string;
   title?: string;
-  folder?: string;
+  directory?: string;
   active: boolean;
   beside?: boolean;
   dirty: boolean;
@@ -51,16 +51,16 @@ type EditorTabProps = {
 
 type TabButtonProps = Pick<
   EditorTabProps,
-  'path' | 'name' | 'title' | 'folder' | 'active' | 'dirty' | 'onOpen'
+  'path' | 'name' | 'title' | 'directory' | 'active' | 'dirty' | 'onOpen'
 >;
 
-const TabButton: FC<TabButtonProps> = ({ path, name, title, folder, active, dirty, onOpen }) => (
+const TabButton: FC<TabButtonProps> = ({ path, name, title, directory, active, dirty, onOpen }) => (
   <Button className="code-tab" aria-current={active ? 'page' : undefined} onPress={onOpen}>
     {isViewTab(path) ? <GitBranch size={14} aria-hidden="true" /> : <FileTypeIcon path={path} />}
     <span className="code-tab-name" title={title ?? path}>
       {name}
     </span>
-    {folder && <small>{folder}</small>}
+    {directory && <small>{directory}</small>}
     {dirty && <span className="code-tab-dirty" role="img" aria-label="Unsaved" />}
   </Button>
 );

@@ -154,7 +154,7 @@ export const refreshHead = (view: EditorView | undefined) => {
   if (loader) loader.loading = loader.load();
 };
 
-export const followHead = (view: EditorView, folder: string, path: string) => {
+export const followHead = (view: EditorView, directory: string, path: string) => {
   let asking: AbortController | undefined;
 
   const load: HeadLoader = async () => {
@@ -165,7 +165,7 @@ export const followHead = (view: EditorView, folder: string, path: string) => {
 
     asking = controller;
 
-    const head = await readCodeHead(folder, path, controller.signal).catch(() => undefined);
+    const head = await readCodeHead(directory, path, controller.signal).catch(() => undefined);
 
     if (controller.signal.aborted) return;
 

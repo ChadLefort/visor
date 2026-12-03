@@ -59,7 +59,7 @@ test('a file’s name decides the language and the server it asks for, and nothi
   expect(lspLanguage('a.constructor')).toBeUndefined();
 });
 
-test('paths are read back relative to the folder, with spaces', () => {
+test('paths are read back relative to the directory, with spaces', () => {
   const uri = fileUri('/my repo', 'src/a b.ts');
 
   expect(uri).toBe('file:///my%20repo/src/a%20b.ts');
@@ -75,7 +75,7 @@ test('a # or ? in a path stays part of it', () => {
   expect(relativePath('/work/C#', uri)).toBe('a?b#c.ts');
 });
 
-test('a server’s own escaping still matches the folder', () => {
+test('a server’s own escaping still matches the directory', () => {
   expect(relativePath('/repo', 'file:///repo/src/%40types/a.ts')).toBe('src/@types/a.ts');
 });
 

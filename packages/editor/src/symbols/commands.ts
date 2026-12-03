@@ -11,7 +11,7 @@ type Places = Pick<Extract<EditorDialog, { kind: 'places' }>, 'label' | 'placeho
 const showPlaces = (session: FileSession, places: Places, otherwise: string) => {
   const shown = session.navigation.showEditorDialog({
     kind: 'places',
-    folder: session.folder,
+    directory: session.folder,
     ...places,
     onOpen: (place) => goToLocation(session, place),
   });
@@ -62,7 +62,7 @@ export const projectSymbolsHere = async (session: FileSession) => {
 
   const shown = session.navigation.showEditorDialog({
     kind: 'project-symbols',
-    folder: session.folder,
+    directory: session.folder,
     search: (query) => projectSymbols(view, session.folder, query),
     onOpen: (place) => goToLocation(session, place),
   });
@@ -123,7 +123,7 @@ export const callHierarchyHere = async (session: FileSession) => {
 
   const shown = session.navigation.showEditorDialog({
     kind: 'calls',
-    folder: session.folder,
+    directory: session.folder,
     name: item.name,
     asked: `${item.uri}:${item.selectionRange.start.line}:${item.selectionRange.start.character}`,
     find: (direction) => findCalls(view, session.folder, item, direction),

@@ -1,6 +1,6 @@
 import {
-  foldersUp,
-  inFolder,
+  directoriesUp,
+  inDirectory,
   packageManagerFor,
   readPackageJson,
   shellQuote,
@@ -45,20 +45,20 @@ const scriptCommands = (text: string, manager: PackageManager) =>
 
 export const taskCommands = (files: ReadonlySet<string>, path: string, text: string) => {
   const name = path.split('/').at(-1) ?? path;
-  const folder = path.slice(0, path.length - name.length);
+  const directory = path.slice(0, path.length - name.length);
 
   const commands =
     name === 'package.json'
       ? scriptCommands(text, packageManagerFor(files, path))
       : (FILE_COMMANDS.find(({ names }) => names.includes(name))?.commands(text) ?? []);
 
-  return commands.map((command) => inFolder(folder, command));
+  return commands.map((command) => inDirectory(directory, command));
 };
 
 export const taskFiles = (files: ReadonlySet<string>, from: string | undefined) => {
-  const folders = from ? foldersUp(from) : [''];
+  const directories = from ? directoriesUp(from) : [''];
 
-  return folders.flatMap((folder) =>
-    TASK_FILES.flatMap((name) => (files.has(folder + name) ? [folder + name] : [])),
+  return directories.flatMap((directory) =>
+    TASK_FILES.flatMap((name) => (files.has(directory + name) ? [directory + name] : [])),
   );
 };

@@ -37,9 +37,9 @@ const MODULE = 2;
 // A call outside any function comes from the file itself, which the server names by its whole path.
 const callerName = ({ kind, name }: CallItem) => (kind === MODULE ? 'top level' : name);
 
-const incomingRows = (calls: z.output<typeof IncomingCallsSchema>, folder: string) =>
+const incomingRows = (calls: z.output<typeof IncomingCallsSchema>, directory: string) =>
   calls.flatMap(({ from, fromRanges }) => {
-    const path = relativePath(folder, from.uri);
+    const path = relativePath(directory, from.uri);
 
     if (!path) return [];
 
@@ -48,9 +48,9 @@ const incomingRows = (calls: z.output<typeof IncomingCallsSchema>, folder: strin
     );
   });
 
-const outgoingRows = (calls: z.output<typeof OutgoingCallsSchema>, folder: string) =>
+const outgoingRows = (calls: z.output<typeof OutgoingCallsSchema>, directory: string) =>
   calls.flatMap(({ to }) => {
-    const path = relativePath(folder, to.uri);
+    const path = relativePath(directory, to.uri);
 
     return path
       ? [placeRow({ path, name: to.name, kind: to.kind, start: to.selectionRange.start })]
@@ -59,14 +59,14 @@ const outgoingRows = (calls: z.output<typeof OutgoingCallsSchema>, folder: strin
 
 const distinct = (rows: PlaceRow[]) => [...new Map(rows.map((row) => [row.id, row])).values()];
 
-export const callRows = (found: unknown[], folder: string, direction: CallDirection) =>
+export const callRows = (found: unknown[], directory: string, direction: CallDirection) =>
   distinct(
     direction === 'incoming'
-      ? incomingRows(IncomingCallsSchema.parse(found), folder)
-      : outgoingRows(OutgoingCallsSchema.parse(found), folder),
+      ? incomingRows(IncomingCallsSchema.parse(found), directory)
+      : outgoingRows(OutgoingCallsSchema.parse(found), directory),
   );
 
-export const callItemHere = async (view: EditorView, folder: string) => {
+export const callItemHere = async (view: EditorView, directory: string) => {
   const plugin = LSPPlugin.get(view);
 
   if (!plugin) return NO_SERVER;
@@ -93,12 +93,12 @@ export const callItemHere = async (view: EditorView, folder: string) => {
 
   if (!item) return NO_FUNCTION;
 
-  return relativePath(folder, item.uri) ? item : `${item.name} isn’t in this project`;
+  return relativePath(directory, item.uri) ? item : `${item.name} isn’t in this project`;
 };
 
 export const findCalls = async (
   view: EditorView,
-  folder: string,
+  directory: string,
   item: CallItem,
   direction: CallDirection,
 ) => {
@@ -116,5 +116,5 @@ export const findCalls = async (
 
   if (!found.ok) throw found.error;
 
-  return callRows(found.value ?? [], folder, direction);
+  return callRows(found.value ?? [], directory, direction);
 };

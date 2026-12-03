@@ -24,18 +24,18 @@ type ReplaceOptions = {
 
 const NONE: ReadonlySet<string> = new Set();
 
-const useAccess = (folder: string): ReplaceAccess => {
+const useAccess = (directory: string): ReplaceAccess => {
   const client = useQueryClient();
 
   return {
-    read: (path) => client.query({ ...codeFileOptions(folder, path), staleTime: 0 }),
-    isDirty: (path) => isDraftDirty(draftKey(folder, path)),
-    write: (files) => replaceInCodeFiles(folder, files),
+    read: (path) => client.query({ ...codeFileOptions(directory, path), staleTime: 0 }),
+    isDirty: (path) => isDraftDirty(draftKey(directory, path)),
+    write: (files) => replaceInCodeFiles(directory, files),
     // As a save does, which is how an open tab with no edits takes the new text, as Visor's own.
     saved: (file) => {
-      const { queryKey } = codeFileOptions(folder, file.path);
+      const { queryKey } = codeFileOptions(directory, file.path);
 
-      noteOwnWrite(draftKey(folder, file.path), file);
+      noteOwnWrite(draftKey(directory, file.path), file);
       void client.cancelQueries({ queryKey });
       client.setQueryData(queryKey, file);
     },
@@ -44,14 +44,14 @@ const useAccess = (folder: string): ReplaceAccess => {
 
 type Shown = { text: string; undo?: ReplaceOutcome['undo'] };
 
-const useReplaceRun = (folder: string) => {
+const useReplaceRun = (directory: string) => {
   const client = useQueryClient();
-  const access = useAccess(folder);
+  const access = useAccess(directory);
   const [shown, setShown] = useState<Shown>();
 
   const refresh = () => {
-    void client.invalidateQueries({ queryKey: codeKeys.searches(folder) });
-    void client.invalidateQueries({ queryKey: codeTreeOptions(folder).queryKey });
+    void client.invalidateQueries({ queryKey: codeKeys.searches(directory) });
+    void client.invalidateQueries({ queryKey: codeTreeOptions(directory).queryKey });
   };
 
   const apply = useMutation({
@@ -85,13 +85,20 @@ const useReplaceRun = (folder: string) => {
 
 type PlanOptions = Omit<ReplaceOptions, 'searching'> & { replacement: string };
 
-const useReplacePlan = ({ folder, query, mode, filters, search, replacement }: PlanOptions) => {
+const useReplacePlan = ({
+  folder: directory,
+  query,
+  mode,
+  filters,
+  search,
+  replacement,
+}: PlanOptions) => {
   const [excluded, setExcluded] = useState(NONE);
   const dirty = useDirtyDrafts();
   const lines = search?.mode === 'grep' ? search.lines : [];
   const plainOrRegex = mode === 'fuzzy' ? 'plain' : mode;
   const rows = replaceRows(lines, { mode: plainOrRegex, query, replacement, ...filters });
-  const isDirty = (path: string) => dirty.has(draftKey(folder ?? '', path));
+  const isDirty = (path: string) => dirty.has(draftKey(directory ?? '', path));
   const chosen = pickedFiles(rows, excluded);
 
   return {
@@ -112,12 +119,12 @@ const useReplacePlan = ({ folder, query, mode, filters, search, replacement }: P
 };
 
 export const useReplace = (options: ReplaceOptions) => {
-  const { folder, query, mode, filters, search, searching } = options;
+  const { folder: directory, query, mode, filters, search, searching } = options;
   const [replacement, setReplacement] = useState('');
   const [confirming, setConfirming] = useState(false);
-  const plan = useReplacePlan({ folder, query, mode, filters, search, replacement });
-  const run = useReplaceRun(folder ?? '');
-  const scope = JSON.stringify([folder, query, mode, filters, replacement]);
+  const plan = useReplacePlan({ folder: directory, query, mode, filters, search, replacement });
+  const run = useReplaceRun(directory ?? '');
+  const scope = JSON.stringify([directory, query, mode, filters, replacement]);
   const [seen, setSeen] = useState(scope);
 
   if (seen !== scope) {

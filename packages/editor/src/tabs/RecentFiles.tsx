@@ -9,17 +9,17 @@ import { LocationPicker } from '../symbols/LocationPicker';
 import { RECENT_FILES } from '../tab-commands';
 import { recentFiles } from './file-history';
 
-type RecentFilesProps = { folder: string; tree: CodeTree; onOpen: (path: string) => void };
+type RecentFilesProps = { directory: string; tree: CodeTree; onOpen: (path: string) => void };
 
-const recentRows = (folder: string, tree: CodeTree): Row[] => {
+const recentRows = (directory: string, tree: CodeTree): Row[] => {
   const listed = new Set(tree.files.map(({ path }) => path));
 
-  return recentFiles(folder)
+  return recentFiles(directory)
     .filter((path) => tree.truncated || listed.has(path))
     .map((path) => ({ id: path, path }));
 };
 
-export const RecentFiles: FC<RecentFilesProps> = ({ folder, tree, onOpen }) => {
+export const RecentFiles: FC<RecentFilesProps> = ({ directory, tree, onOpen }) => {
   const [rows, setRows] = useState<Row[]>();
   const close = () => setRows(undefined);
 
@@ -29,7 +29,7 @@ export const RecentFiles: FC<RecentFilesProps> = ({ folder, tree, onOpen }) => {
       leader: 'leader.recent-files' as const,
       label: 'Recent files',
       icon: History,
-      run: () => setRows(recentRows(folder, tree)),
+      run: () => setRows(recentRows(directory, tree)),
     },
   ]);
 
@@ -37,7 +37,7 @@ export const RecentFiles: FC<RecentFilesProps> = ({ folder, tree, onOpen }) => {
 
   return (
     <LocationPicker
-      folder={folder}
+      directory={directory}
       label="Recent files"
       placeholder="Filter recent files"
       rows={rows}

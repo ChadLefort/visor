@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { CodeFolder, CodeSearch } from '@visor/shared/code/code';
+import type { CodeDirectory, CodeSearch } from '@visor/shared/code/code';
 import { errorText } from '@visor/ui/api';
 import { usePickerKeys } from '@visor/ui/vim/usePickerKeys';
 import { useRef, useState } from 'react';
@@ -59,8 +59,8 @@ export type FinderControlProps = {
 type FinderProps = Omit<FinderControlProps, 'isOpen' | 'picker'> & {
   picker: Picker;
   folder: string | undefined;
-  folders: CodeFolder[] | undefined;
-  openCode: (folder: string, file?: string, line?: number) => void;
+  folders: CodeDirectory[] | undefined;
+  openCode: (directory: string, file?: string, line?: number) => void;
 };
 
 const searchFilters = ({
@@ -79,24 +79,24 @@ const searchFilters = ({
 
 const useFinder = (options: FinderProps) => {
   const { navigation } = useEditorHost();
-  const { picker, onPicker, grep, replacing, onClose, folders, openCode } = options;
+  const { picker, onPicker, grep, replacing, onClose, folders: directories, openCode } = options;
   const [chosen, setChosen] = useState<string>();
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Key>();
-  const folder = chosen ?? options.folder;
+  const directory = chosen ?? options.folder;
 
   const results = useQuery({
     ...codeSearchOptions(
-      folder ?? '',
+      directory ?? '',
       picker === 'files' ? 'files' : grep,
       query,
       searchFilters(options),
     ),
-    enabled: Boolean(folder),
+    enabled: Boolean(directory),
   });
 
   const replace = useReplace({
-    folder,
+    folder: directory,
     query,
     mode: grep,
     filters: options.choices,
@@ -107,8 +107,8 @@ const useFinder = (options: FinderProps) => {
   const rows: Row[] = replacing ? replace.rows : toRows(results.data);
 
   return {
-    folder,
-    folders,
+    folder: directory,
+    folders: directories,
     query,
     results,
     rows,
@@ -133,7 +133,7 @@ const useFinder = (options: FinderProps) => {
       // In Code it goes to the pane with the keys, and from anywhere else to Code.
       const opened = navigation.openFile(row.path, row.line);
 
-      if (folder && !opened) openCode(folder, row.path, row.line);
+      if (directory && !opened) openCode(directory, row.path, row.line);
     },
   };
 };
@@ -177,7 +177,7 @@ type FinderBodyProps = {
 };
 
 const FinderBody: FC<FinderBodyProps> = ({ finder, preview, picker, replacing }) => {
-  const { folder, query, results, rows, active, replace } = finder;
+  const { folder: directory, query, results, rows, active, replace } = finder;
   const body = useKeepFieldFocus();
 
   return (
@@ -187,7 +187,7 @@ const FinderBody: FC<FinderBodyProps> = ({ finder, preview, picker, replacing })
           rows={rows}
           active={active}
           error={searchError(results.error, results.data, replacing)}
-          empty={emptyText(picker, query, !folder || results.isFetching, results.data)}
+          empty={emptyText(picker, query, !directory || results.isFetching, results.data)}
           renderRow={replacing ? renderReplaceRow : undefined}
           busy={results.isFetching}
           onSelect={finder.setSelected}
@@ -195,13 +195,13 @@ const FinderBody: FC<FinderBodyProps> = ({ finder, preview, picker, replacing })
         />
       </ReplaceChoices>
       <div ref={preview} className="finder-preview">
-        {active && folder && (
+        {active && directory && (
           <>
             <span className="finder-preview-path">
               {active.path}
               {active.line ? `:${active.line}` : ''}
             </span>
-            <CodeFile folder={folder} path={active.path} line={active.line} />
+            <CodeFile directory={directory} path={active.path} line={active.line} />
           </>
         )}
       </div>
@@ -223,9 +223,9 @@ const Finder: FC<FinderProps> = (props) => {
         onPicker={finder.choosePicker}
         grep={grep}
         onGrep={onGrep}
-        folder={finder.folder}
-        folders={finder.folders}
-        onFolder={finder.chooseFolder}
+        directory={finder.folder}
+        directories={finder.folders}
+        onDirectory={finder.chooseFolder}
         fuzzyOff={replacing}
       >
         <GrepFilters
@@ -258,8 +258,8 @@ const Finder: FC<FinderProps> = (props) => {
 
 type FinderDialogProps = FinderControlProps & {
   folder: string | undefined;
-  folders: CodeFolder[] | undefined;
-  openCode: (folder: string, file?: string, line?: number) => void;
+  folders: CodeDirectory[] | undefined;
+  openCode: (directory: string, file?: string, line?: number) => void;
 };
 
 export const FinderDialog: FC<FinderDialogProps> = ({ isOpen, picker, onClose, ...rest }) => (

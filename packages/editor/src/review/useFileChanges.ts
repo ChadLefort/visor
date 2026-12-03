@@ -9,20 +9,20 @@ import { codeFileOptions, codeKeys } from '../queries';
 import { refreshFromDisk } from './actions';
 
 // Outside the hook: the React Compiler can't compile a dynamic import.
-const refreshDiagnostics = (folder: string) =>
-  void import('../lsp/sessions').then(({ refreshFolderDiagnostics }) =>
-    refreshFolderDiagnostics(folder),
+const refreshDiagnostics = (directory: string) =>
+  void import('../lsp/sessions').then(({ refreshDirectoryDiagnostics }) =>
+    refreshDirectoryDiagnostics(directory),
   );
 
-export const useFileChanges = (session: FileSession, folder: string, path: string) => {
+export const useFileChanges = (session: FileSession, directory: string, path: string) => {
   const client = useQueryClient();
-  const { watchFolderChanges } = useEditorHost();
+  const { watchDirectoryChanges } = useEditorHost();
 
   const heard = useEffectEvent(({ changed, removed, rescan }: CodeChanges) => {
-    refreshDiagnostics(folder);
+    refreshDiagnostics(directory);
 
     for (const changedPath of changed) {
-      void client.invalidateQueries({ queryKey: codeFileOptions(folder, changedPath).queryKey });
+      void client.invalidateQueries({ queryKey: codeFileOptions(directory, changedPath).queryKey });
     }
 
     if (removed.includes(path)) fileRemoved(session);
@@ -30,11 +30,11 @@ export const useFileChanges = (session: FileSession, folder: string, path: strin
     // Back as it was, a read wouldn't look like news, and it's been said to be gone.
     if (rescan || (session.status.gone && changed.includes(path))) void refreshFromDisk(session);
 
-    if (rescan) void client.invalidateQueries({ queryKey: codeKeys.files(folder) });
+    if (rescan) void client.invalidateQueries({ queryKey: codeKeys.files(directory) });
   });
 
   useEffect(
-    () => watchFolderChanges(folder, (changes) => heard(changes)),
-    [folder, watchFolderChanges],
+    () => watchDirectoryChanges(directory, (changes) => heard(changes)),
+    [directory, watchDirectoryChanges],
   );
 };

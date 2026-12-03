@@ -3,18 +3,18 @@ import { useStore } from 'zustand';
 import { workspace } from '../workspace/store';
 import type { CodeSplit, PaneName, SplitDirection } from '../workspace/store';
 
-export const codeSplit = (folder: string): CodeSplit | undefined =>
-  workspace.getState().splits[folder];
+export const codeSplit = (directory: string): CodeSplit | undefined =>
+  workspace.getState().splits[directory];
 
-export const useCodeSplit = (folder: string | undefined) =>
-  useStore(workspace, ({ splits }) => (folder ? splits[folder] : undefined));
+export const useCodeSplit = (directory: string | undefined) =>
+  useStore(workspace, ({ splits }) => (directory ? splits[directory] : undefined));
 
-export const changeSplit = (folder: string, next: CodeSplit) =>
-  workspace.setState(({ splits }) => ({ splits: { ...splits, [folder]: next } }));
+export const changeSplit = (directory: string, next: CodeSplit) =>
+  workspace.setState(({ splits }) => ({ splits: { ...splits, [directory]: next } }));
 
-export const closeSplit = (folder: string) =>
+export const closeSplit = (directory: string) =>
   workspace.setState(({ splits }) => ({
-    splits: Object.fromEntries(Object.entries(splits).filter(([other]) => other !== folder)),
+    splits: Object.fromEntries(Object.entries(splits).filter(([other]) => other !== directory)),
   }));
 
 const ACROSS = { right: ['left', 'right'], below: ['up', 'down'] } as const;

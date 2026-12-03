@@ -34,7 +34,7 @@ class Source {
 
 const realSource = globalThis.EventSource;
 const realFetch = globalThis.fetch;
-const folder = '/move-fixture';
+const directory = '/move-fixture';
 
 for (const mode of ['word', 'prepared', 'unsupported', 'failure'] as const) {
   test(`rename preparation handles ${mode} servers`, async () => {
@@ -80,7 +80,7 @@ for (const mode of ['word', 'prepared', 'unsupported', 'failure'] as const) {
 }
 
 afterEach(() => {
-  for (const language of Source.servers.keys()) stopLspServer(folder, language);
+  for (const language of Source.servers.keys()) stopLspServer(directory, language);
 
   Source.servers.clear();
   globalThis.EventSource = realSource;
@@ -125,7 +125,7 @@ const servers = (mode: 'edits' | 'unsupported' | 'failure' | 'unavailable' | 'ou
       } else {
         answer({
           changes: {
-            [mode === 'outside' ? 'file:///outside.ts' : `file://${folder}/imports.ts`]: [
+            [mode === 'outside' ? 'file:///outside.ts' : `file://${directory}/imports.ts`]: [
               {
                 range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } },
                 newText: language,
@@ -145,12 +145,12 @@ const servers = (mode: 'edits' | 'unsupported' | 'failure' | 'unavailable' | 'ou
 test('file moves ask TypeScript for its import edits', async () => {
   const requests = servers('edits');
 
-  const { edits } = await fileMoveEdits(folder, [{ from: 'a.ts', to: 'b.ts' }]);
+  const { edits } = await fileMoveEdits(directory, [{ from: 'a.ts', to: 'b.ts' }]);
 
   expect(requests).toEqual([
     {
       language: 'typescript',
-      files: [{ oldUri: `file://${folder}/a.ts`, newUri: `file://${folder}/b.ts` }],
+      files: [{ oldUri: `file://${directory}/a.ts`, newUri: `file://${directory}/b.ts` }],
     },
   ]);
   expect(edits.map(({ path }) => path)).toEqual(['imports.ts']);
@@ -159,7 +159,7 @@ test('file moves ask TypeScript for its import edits', async () => {
 test('a server that doesn’t follow moves has nothing to update', async () => {
   const requests = servers('unsupported');
 
-  expect(await fileMoveEdits(folder, [{ from: 'a.ts', to: 'b.ts' }])).toEqual({
+  expect(await fileMoveEdits(directory, [{ from: 'a.ts', to: 'b.ts' }])).toEqual({
     edits: [],
     problems: [],
   });
@@ -170,7 +170,7 @@ for (const mode of ['failure', 'unavailable', 'outside'] as const) {
   test(`${mode} import updates are reported`, async () => {
     servers(mode);
 
-    const result = await fileMoveEdits(folder, [{ from: 'a.ts', to: 'b.ts' }]);
+    const result = await fileMoveEdits(directory, [{ from: 'a.ts', to: 'b.ts' }]);
 
     expect(result.edits).toEqual([]);
     expect(result.problems).toEqual([expect.stringContaining('imports')]);

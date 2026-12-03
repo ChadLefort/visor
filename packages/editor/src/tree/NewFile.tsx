@@ -8,11 +8,11 @@ import { parentOf } from './paths';
 import { PathDialog } from './TreeDialogs';
 import { useCreateFile } from './useTreeActions';
 
-type NewFileProps = { folder: string; file?: string; onOpen: (path: string) => void };
+type NewFileProps = { directory: string; file?: string; onOpen: (path: string) => void };
 
-export const NewFile: FC<NewFileProps> = ({ folder, file, onOpen }) => {
+export const NewFile: FC<NewFileProps> = ({ directory, file, onOpen }) => {
   const [start, setStart] = useState<string>();
-  const create = useCreateFile(folder, onOpen, () => setStart(undefined));
+  const create = useCreateFile(directory, onOpen, () => setStart(undefined));
   const parent = parentOf(file ?? '');
   const run = () => setStart(parent ? `${parent}/` : '');
 

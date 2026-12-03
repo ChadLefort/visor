@@ -13,7 +13,7 @@ import { codeFileOptions } from '../queries';
 import '../finder/assets/finder.css';
 
 type LocationPickerProps = {
-  folder: string;
+  directory: string;
   label: string;
   placeholder: string;
   rows: Row[];
@@ -32,11 +32,11 @@ const matches = (row: Row, query: string) =>
 
 type LocationPreviewProps = {
   ref: Ref<HTMLDivElement>;
-  folder: string;
+  directory: string;
   location?: Pick<Row, 'path' | 'line' | 'text' | 'tone'>;
 };
 
-const LocationPreview: FC<LocationPreviewProps> = ({ ref, folder, location }) => (
+const LocationPreview: FC<LocationPreviewProps> = ({ ref, directory, location }) => (
   <div ref={ref} className="finder-preview">
     {location && (
       <>
@@ -45,7 +45,7 @@ const LocationPreview: FC<LocationPreviewProps> = ({ ref, folder, location }) =>
           {location.line ? `:${location.line}` : ''}
         </span>
         {location.tone && <p className="finder-preview-message">{location.text}</p>}
-        <CodeFile folder={folder} path={location.path} line={location.line} />
+        <CodeFile directory={directory} path={location.path} line={location.line} />
       </>
     )}
   </div>
@@ -67,7 +67,7 @@ const usePreviewKeys = (onClose: () => void) => {
 };
 
 export const LocationPicker: FC<LocationPickerProps> = ({
-  folder,
+  directory,
   label,
   placeholder,
   rows,
@@ -110,7 +110,7 @@ export const LocationPicker: FC<LocationPickerProps> = ({
             onSelect={setSelected}
             onOpen={onOpen}
           />
-          <LocationPreview ref={preview} folder={folder} location={active} />
+          <LocationPreview ref={preview} directory={directory} location={active} />
         </div>
       </Autocomplete>
       <FinderKeys vim={Boolean(keys.mode)} />
@@ -119,7 +119,7 @@ export const LocationPicker: FC<LocationPickerProps> = ({
 };
 
 type ReferencePickerProps = {
-  folder: string;
+  directory: string;
   name: string;
   locations: CodeLocation[];
   onOpen: (location: CodeLocation) => void;
@@ -131,7 +131,7 @@ type ReferencePickerProps = {
  * own file route, and one it refuses, like a Git-ignored file, leaves the list.
  */
 export const ReferencePicker: FC<ReferencePickerProps> = ({
-  folder,
+  directory,
   name,
   locations,
   onOpen,
@@ -140,7 +140,7 @@ export const ReferencePicker: FC<ReferencePickerProps> = ({
   const paths = [...new Set(locations.map(({ path }) => path))];
 
   const files = useQueries({
-    queries: paths.map((path) => codeFileOptions(folder, path)),
+    queries: paths.map((path) => codeFileOptions(directory, path)),
   });
 
   const rows = locations.flatMap<Row & { location: CodeLocation }>((location) => {
@@ -165,7 +165,7 @@ export const ReferencePicker: FC<ReferencePickerProps> = ({
 
   return (
     <LocationPicker
-      folder={folder}
+      directory={directory}
       label={`References to ${name}`}
       placeholder={`Filter references to ${name}`}
       rows={rows}

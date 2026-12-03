@@ -9,7 +9,7 @@ import { TREE_ROWS } from './rows';
 // `FileTree` in VisorKit lays them out from the same fixture.
 const rowsOf = ({
   paths,
-  folders = [],
+  folders: directories = [],
   query,
 }: {
   paths: string[];
@@ -17,7 +17,7 @@ const rowsOf = ({
   query?: string;
 }) => {
   const tree = new FileTree({
-    paths: [...paths, ...folders.map((folder) => `${folder}/`)],
+    paths: [...paths, ...directories.map((directory) => `${directory}/`)],
     ...TREE_ROWS,
     initialExpansion: 'open',
   });

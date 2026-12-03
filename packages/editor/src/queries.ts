@@ -3,10 +3,10 @@ import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import {
   CodeBlameSchema,
   CodeCopySchema,
+  CodeDirectoriesSchema,
   CodeDoneSchema,
   CodeEditorConfigSchema,
   CodeFileSchema,
-  CodeFoldersSchema,
   CodeHeadSchema,
   CodeLintReportSchema,
   CodeReplaceResultsSchema,
@@ -28,31 +28,33 @@ const params = (values: Record<string, string>) => new URLSearchParams(values).t
 
 export const codeKeys = {
   folders: ['code', 'folders'],
-  tree: (folder: string) => ['code', 'tree', folder],
+  tree: (directory: string) => ['code', 'tree', directory],
   /** The tree as the tabs look at it, apart so their look doesn't refresh the tree. */
-  tabs: (folder: string) => ['code', 'tree', folder, 'tabs'],
-  files: (folder: string) => ['code', 'file', folder],
-  searches: (folder: string) => ['code', 'search', folder],
-  calls: (folder: string) => ['code', 'calls', folder],
-  symbols: (folder: string) => ['code', 'symbols', folder],
+  tabs: (directory: string) => ['code', 'tree', directory, 'tabs'],
+  files: (directory: string) => ['code', 'file', directory],
+  searches: (directory: string) => ['code', 'search', directory],
+  calls: (directory: string) => ['code', 'calls', directory],
+  symbols: (directory: string) => ['code', 'symbols', directory],
 } as const;
 
-export const codeFoldersOptions = queryOptions({
+export const codeDirectoriesOptions = queryOptions({
   queryKey: codeKeys.folders,
-  queryFn: ({ signal }) => request(editorApiPath('folders'), CodeFoldersSchema, { signal }),
+  queryFn: ({ signal }) => request(editorApiPath('folders'), CodeDirectoriesSchema, { signal }),
   staleTime: 30_000,
 });
 
-export const codeTreeOptions = (folder: string) =>
+export const codeTreeOptions = (directory: string) =>
   queryOptions({
-    queryKey: codeKeys.tree(folder),
+    queryKey: codeKeys.tree(directory),
     queryFn: ({ signal }) =>
-      request(`${editorApiPath('tree')}?${params({ folder })}`, CodeTreeSchema, { signal }),
+      request(`${editorApiPath('tree')}?${params({ folder: directory })}`, CodeTreeSchema, {
+        signal,
+      }),
     retry: false,
   });
 
-export const codeTabsTreeOptions = (folder: string) =>
-  queryOptions({ ...codeTreeOptions(folder), queryKey: codeKeys.tabs(folder) });
+export const codeTabsTreeOptions = (directory: string) =>
+  queryOptions({ ...codeTreeOptions(directory), queryKey: codeKeys.tabs(directory) });
 
 const grepParams = ({ matchCase, wholeWord, paths, many }: CodeGrepOptions) => ({
   ...(matchCase ? { case: '1' } : {}),
@@ -62,16 +64,16 @@ const grepParams = ({ matchCase, wholeWord, paths, many }: CodeGrepOptions) => (
 });
 
 export const codeSearchOptions = (
-  folder: string,
+  directory: string,
   mode: CodeSearchMode,
   q: string,
   options: CodeGrepOptions = {},
 ) =>
   queryOptions({
-    queryKey: [...codeKeys.searches(folder), mode, q, options],
+    queryKey: [...codeKeys.searches(directory), mode, q, options],
     queryFn: ({ signal }) =>
       request(
-        `${editorApiPath('search')}?${params({ folder, mode, q, ...grepParams(options) })}`,
+        `${editorApiPath('search')}?${params({ folder: directory, mode, q, ...grepParams(options) })}`,
         CodeSearchSchema,
         {
           signal,
@@ -79,23 +81,23 @@ export const codeSearchOptions = (
       ),
     // Another folder's results would open the same path in this one.
     placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[2] === folder ? previous : undefined,
+      previousQuery?.queryKey[2] === directory ? previous : undefined,
     staleTime: 5000,
     retry: false,
   });
 
-const readCodeFile = (folder: string, path: string, signal: AbortSignal, theme?: SyntaxTheme) =>
+const readCodeFile = (directory: string, path: string, signal: AbortSignal, theme?: SyntaxTheme) =>
   request(
-    `${editorApiPath('file')}?${params({ folder, path, ...(theme ? { theme } : {}) })}`,
+    `${editorApiPath('file')}?${params({ folder: directory, path, ...(theme ? { theme } : {}) })}`,
     CodeFileSchema,
     { signal },
   );
 
 /** A file as a background read takes it, without colors, which would only cost the server time. */
-export const codeFileOptions = (folder: string, path: string) =>
+export const codeFileOptions = (directory: string, path: string) =>
   queryOptions({
-    queryKey: [...codeKeys.files(folder), path],
-    queryFn: ({ signal }) => readCodeFile(folder, path, signal),
+    queryKey: [...codeKeys.files(directory), path],
+    queryFn: ({ signal }) => readCodeFile(directory, path, signal),
     placeholderData: keepPreviousData,
     staleTime: 5000,
     retry: false,
@@ -107,72 +109,83 @@ export const codeFileOptions = (folder: string, path: string) =>
  * only takes colors as it opens. The theme stays out of the key, which saves and reloads write to,
  * so colors are checked against it as they're used.
  */
-export const shownCodeFileOptions = (folder: string, path: string) =>
+export const shownCodeFileOptions = (directory: string, path: string) =>
   queryOptions({
-    ...codeFileOptions(folder, path),
+    ...codeFileOptions(directory, path),
     queryFn: ({ signal, client, queryKey }) =>
       readCodeFile(
-        folder,
+        directory,
         path,
         signal,
         client.getQueryData(queryKey) ? undefined : currentSyntaxTheme(),
       ),
   });
 
-export const codeLargeFileOptions = (folder: string, path: string, stamp: string) =>
+export const codeLargeFileOptions = (directory: string, path: string, stamp: string) =>
   queryOptions({
-    queryKey: ['code', 'large-file', folder, path, stamp],
+    queryKey: ['code', 'large-file', directory, path, stamp],
     queryFn: ({ signal }) =>
-      request(`${editorApiPath('largeFile')}?${params({ folder, path })}`, CodeFileSchema, {
-        signal,
-      }),
+      request(
+        `${editorApiPath('largeFile')}?${params({ folder: directory, path })}`,
+        CodeFileSchema,
+        {
+          signal,
+        },
+      ),
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 0,
     retry: false,
   });
 
-export const readCodeHead = (folder: string, path: string, signal: AbortSignal) =>
-  request(`${editorApiPath('head')}?${params({ folder, path })}`, CodeHeadSchema, { signal });
+export const readCodeHead = (directory: string, path: string, signal: AbortSignal) =>
+  request(`${editorApiPath('head')}?${params({ folder: directory, path })}`, CodeHeadSchema, {
+    signal,
+  });
 
-export const readCodeBlame = (folder: string, path: string, line: number) =>
+export const readCodeBlame = (directory: string, path: string, line: number) =>
   request(
-    `${editorApiPath('blame')}?${params({ folder, path, line: String(line) })}`,
+    `${editorApiPath('blame')}?${params({ folder: directory, path, line: String(line) })}`,
     CodeBlameSchema,
   );
 
-export const readCodeEditorConfig = (folder: string, path: string) =>
-  request(`${editorApiPath('editorConfig')}?${params({ folder, path })}`, CodeEditorConfigSchema);
+export const readCodeEditorConfig = (directory: string, path: string) =>
+  request(
+    `${editorApiPath('editorConfig')}?${params({ folder: directory, path })}`,
+    CodeEditorConfigSchema,
+  );
 
 export const saveCodeFile = (save: CodeFileSaveRequest) =>
   post(editorApiPath('file'), CodeTextFileSchema, save);
 
-export const lintCodeText = async (folder: string, path: string, text: string) =>
-  (await post(editorApiPath('lint'), CodeLintReportSchema, { folder, path, text })).problems;
+export const lintCodeText = async (directory: string, path: string, text: string) =>
+  (await post(editorApiPath('lint'), CodeLintReportSchema, { folder: directory, path, text }))
+    .problems;
 
-export const replaceInCodeFiles = async (folder: string, files: readonly CodeReplaceFile[]) =>
-  (await post(editorApiPath('replace'), CodeReplaceResultsSchema, { folder, files })).files;
+export const replaceInCodeFiles = async (directory: string, files: readonly CodeReplaceFile[]) =>
+  (await post(editorApiPath('replace'), CodeReplaceResultsSchema, { folder: directory, files }))
+    .files;
 
-export const codeImageUrl = (folder: string, path: string) =>
-  `${editorApiPath('image')}?${params({ folder, path })}`;
+export const codeImageUrl = (directory: string, path: string) =>
+  `${editorApiPath('image')}?${params({ folder: directory, path })}`;
 
-export const createCodeFile = (folder: string, path: string) =>
-  post(editorApiPath('newFile'), CodeTextFileSchema, { folder, path });
+export const createCodeFile = (directory: string, path: string) =>
+  post(editorApiPath('newFile'), CodeTextFileSchema, { folder: directory, path });
 
-export const createCodeFolder = (folder: string, path: string) =>
-  post(editorApiPath('newFolder'), CodeDoneSchema, { folder, path });
+export const createCodeDirectory = (directory: string, path: string) =>
+  post(editorApiPath('newFolder'), CodeDoneSchema, { folder: directory, path });
 
-export const duplicateCodeFile = (folder: string, path: string) =>
-  post(editorApiPath('duplicate'), CodeCopySchema, { folder, path });
+export const duplicateCodeFile = (directory: string, path: string) =>
+  post(editorApiPath('duplicate'), CodeCopySchema, { folder: directory, path });
 
-export const moveCodeEntry = (folder: string, from: string, to: string) =>
-  post(editorApiPath('move'), CodeDoneSchema, { folder, from, to });
+export const moveCodeEntry = (directory: string, from: string, to: string) =>
+  post(editorApiPath('move'), CodeDoneSchema, { folder: directory, from, to });
 
 /** To the Trash. `restore` comes back if this system's Trash has a way to undo it. */
-export const trashCodeEntry = (folder: string, path: string) =>
-  post(editorApiPath('trash'), CodeDoneSchema, { folder, path });
+export const trashCodeEntry = (directory: string, path: string) =>
+  post(editorApiPath('trash'), CodeDoneSchema, { folder: directory, path });
 
-export const trashEmptyCodeEntry = (folder: string, path: string) =>
-  post(editorApiPath('trashEmpty'), CodeDoneSchema, { folder, path });
+export const trashEmptyCodeEntry = (directory: string, path: string) =>
+  post(editorApiPath('trashEmpty'), CodeDoneSchema, { folder: directory, path });
 
-export const restoreCodeEntry = (folder: string, path: string, restore: string) =>
-  post(editorApiPath('restore'), CodeDoneSchema, { folder, path, restore });
+export const restoreCodeEntry = (directory: string, path: string, restore: string) =>
+  post(editorApiPath('restore'), CodeDoneSchema, { folder: directory, path, restore });

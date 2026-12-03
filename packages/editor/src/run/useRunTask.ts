@@ -8,12 +8,12 @@ import { typeInTerminal } from './terminal-typing';
 // A connection that's down has its own notice, and the shell shows whatever it's sent.
 const ignoreFailure = () => {};
 
-export const useRunTask = (folder: string | undefined, file: string | undefined) => {
+export const useRunTask = (directory: string | undefined, file: string | undefined) => {
   const client = useQueryClient();
   const { navigation } = useEditorHost();
 
   return async () => {
-    if (!folder) return;
+    if (!directory) return;
 
     const files = new Set(navigation.listedFiles());
 
@@ -22,7 +22,7 @@ export const useRunTask = (folder: string | undefined, file: string | undefined)
     const found = await Promise.all(
       taskFiles(files, file).map(async (path) => {
         const read = await client
-          .query({ ...codeFileOptions(folder, path), staleTime: 0 })
+          .query({ ...codeFileOptions(directory, path), staleTime: 0 })
           .catch(() => void unread.push(path));
 
         return read && 'text' in read ? taskCommands(files, path, read.text) : [];

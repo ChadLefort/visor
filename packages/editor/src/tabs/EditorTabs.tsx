@@ -44,12 +44,12 @@ import {
 } from '../tab-commands';
 import {
   closeTab,
-  folderTabs,
+  directoryTabs,
   missingTabs,
   moveTab,
   otherTab,
   tabLabels,
-  useFolderTabs,
+  useDirectoryTabs,
 } from './code-tabs';
 import { EditorTab } from './EditorTab';
 import { noteClosedTab } from './file-history';
@@ -62,7 +62,7 @@ const CHECK_MS = 15_000;
 const SCANNING_CHECK_MS = 2000;
 
 type EditorTabsProps = {
-  folder: string;
+  directory: string;
   file?: string;
   beside?: string;
   onOpen: (path: string) => void;
@@ -72,10 +72,10 @@ type EditorTabsProps = {
 
 // The server reads a file it hasn't listed yet once it's on disk, so a refusal means it's gone. A
 // request that didn't get that far says nothing either way.
-const goneFiles = async (client: QueryClient, folder: string, paths: string[]) => {
+const goneFiles = async (client: QueryClient, directory: string, paths: string[]) => {
   const read = await Promise.all(
     paths.map((path) =>
-      client.query({ ...codeFileOptions(folder, path), staleTime: 0 }).then(
+      client.query({ ...codeFileOptions(directory, path), staleTime: 0 }).then(
         () => [],
         (error: unknown) =>
           error instanceof ApiError && error.status >= 400 && error.status < 500 ? [path] : [],
@@ -86,45 +86,45 @@ const goneFiles = async (client: QueryClient, folder: string, paths: string[]) =
   return read.flat();
 };
 
-const useTabsTree = (folder: string) => {
+const useTabsTree = (directory: string) => {
   const client = useQueryClient();
-  const { watchFolderChanges } = useEditorHost();
-  const { paths } = useFolderTabs(folder);
+  const { watchDirectoryChanges } = useEditorHost();
+  const { paths } = useDirectoryTabs(directory);
 
   // The watch hears removals, but not a commit, which moves HEAD without touching a file; open
   // editors read HEAD moves from this list's Git status. A list taken mid-scan can't close
   // anything, and a scan ending sends no change, so it asks sooner then.
   const check = useQuery({
-    ...codeTabsTreeOptions(folder),
+    ...codeTabsTreeOptions(directory),
     enabled: paths.length > 0,
     refetchInterval: (query) => (query.state.data?.scanning ? SCANNING_CHECK_MS : CHECK_MS),
   });
 
   useEffect(
     () =>
-      watchFolderChanges(folder, ({ removed, rescan }) => {
+      watchDirectoryChanges(directory, ({ removed, rescan }) => {
         if (rescan || removed.length) {
-          void client.invalidateQueries({ queryKey: codeKeys.tabs(folder), exact: true });
+          void client.invalidateQueries({ queryKey: codeKeys.tabs(directory), exact: true });
         }
       }),
-    [client, folder, watchFolderChanges],
+    [client, directory, watchDirectoryChanges],
   );
 
   return check.data;
 };
 
-const useRemovedFiles = ({ folder, file, onClosed }: EditorTabsProps) => {
+const useRemovedFiles = ({ directory, file, onClosed }: EditorTabsProps) => {
   const client = useQueryClient();
-  const tree = codeTreeOptions(folder).queryKey;
-  const data = useTabsTree(folder);
+  const tree = codeTreeOptions(directory).queryKey;
+  const data = useTabsTree(directory);
 
   const close = useEffectEvent((gone: string[]) => {
     for (const path of gone) {
-      closeTab(folder, path);
-      discardDraft(draftKey(folder, path));
+      closeTab(directory, path);
+      discardDraft(draftKey(directory, path));
     }
 
-    if (file && gone.includes(file)) onClosed(folderTabs(folder).active);
+    if (file && gone.includes(file)) onClosed(directoryTabs(directory).active);
 
     void client.invalidateQueries({ queryKey: tree, exact: true });
   });
@@ -134,23 +134,24 @@ const useRemovedFiles = ({ folder, file, onClosed }: EditorTabsProps) => {
     if (!data || data.truncated || data.scanning) return;
 
     const missing = missingTabs(
-      folder,
+      directory,
       data.files,
-      (path) => isDraftDirty(draftKey(folder, path)) || isDraftReviewing(draftKey(folder, path)),
+      (path) =>
+        isDraftDirty(draftKey(directory, path)) || isDraftReviewing(draftKey(directory, path)),
     );
 
     if (!missing.length) return;
 
     let current = true;
 
-    void goneFiles(client, folder, missing).then((gone) => {
+    void goneFiles(client, directory, missing).then((gone) => {
       if (current && gone.length) close(gone);
     });
 
     return () => {
       current = false;
     };
-  }, [client, folder, data]);
+  }, [client, directory, data]);
 };
 
 type TabCommandOptions = {
@@ -195,7 +196,7 @@ const closingCommands = (
 };
 
 const navigationCommands = (
-  folder: string,
+  directory: string,
   paths: string[],
   file: string | undefined,
   onOpen: (path: string) => void,
@@ -211,7 +212,7 @@ const navigationCommands = (
   };
 
   const other = () => {
-    const next = otherTab(folderTabs(folder), file);
+    const next = otherTab(directoryTabs(directory), file);
 
     if (next) onOpen(next);
   };
@@ -242,7 +243,7 @@ const navigationCommands = (
 };
 
 const activeTabCommands = (
-  folder: string,
+  directory: string,
   paths: string[],
   file: string | undefined,
   close: (path: string) => void,
@@ -261,19 +262,19 @@ const activeTabCommands = (
       id: MOVE_TAB_LEFT,
       label: 'Move tab left',
       icon: MoveLeft,
-      run: () => moveTab(folder, file, -1),
+      run: () => moveTab(directory, file, -1),
     },
     {
       id: MOVE_TAB_RIGHT,
       label: 'Move tab right',
       icon: MoveRight,
-      run: () => moveTab(folder, file, 1),
+      run: () => moveTab(directory, file, 1),
     },
   ];
 };
 
 const useTabCommands = ({
-  folder,
+  folder: directory,
   paths,
   file,
   onOpen,
@@ -282,7 +283,7 @@ const useTabCommands = ({
   list,
 }: TabCommandOptions) => {
   useCommands([
-    ...navigationCommands(folder, paths, file, onOpen),
+    ...navigationCommands(directory, paths, file, onOpen),
     ...(paths.length
       ? [
           {
@@ -294,7 +295,7 @@ const useTabCommands = ({
           },
         ]
       : []),
-    ...activeTabCommands(folder, paths, file, close),
+    ...activeTabCommands(directory, paths, file, close),
     ...closingCommands(paths, file, closeSaved),
   ]);
 };
@@ -319,39 +320,39 @@ const DiscardChanges: FC<DiscardProps> = ({ path, onCancel, onDiscard }) => (
   </ConfirmDialog>
 );
 
-const forgetTab = (folder: string, path: string) => {
-  noteClosedTab(folder, path);
+const forgetTab = (directory: string, path: string) => {
+  noteClosedTab(directory, path);
 
-  const next = closeTab(folder, path);
+  const next = closeTab(directory, path);
 
-  discardDraft(draftKey(folder, path));
+  discardDraft(draftKey(directory, path));
 
   return next;
 };
 
-const useTabClosing = ({ folder, file, onClosed }: EditorTabsProps) => {
+const useTabClosing = ({ directory, file, onClosed }: EditorTabsProps) => {
   const dirty = useDirtyDrafts();
   // The tabs with unsaved changes still to ask about, the first one showing.
   const [asking, setAsking] = useState<string[]>([]);
-  const isSaved = (path: string) => !isDraftDirty(draftKey(folder, path));
+  const isSaved = (path: string) => !isDraftDirty(draftKey(directory, path));
 
   const closeSaved = (several: string[]) => {
     const closing = several.filter(isSaved);
 
-    for (const path of closing) forgetTab(folder, path);
+    for (const path of closing) forgetTab(directory, path);
 
-    if (file && closing.includes(file)) onClosed(folderTabs(folder).active);
+    if (file && closing.includes(file)) onClosed(directoryTabs(directory).active);
   };
 
   const closeAll = () => {
-    const { paths } = folderTabs(folder);
+    const { paths } = directoryTabs(directory);
 
     closeSaved(paths);
     setAsking(paths.filter((path) => !isSaved(path)));
   };
 
   const closeNow = (path: string) => {
-    const next = forgetTab(folder, path);
+    const next = forgetTab(directory, path);
 
     if (path === file) onClosed(next);
   };
@@ -374,15 +375,15 @@ const TabProblem: FC<TabProblemProps> = ({ text, onDismiss }) =>
   ) : null;
 
 type TabPickerProps = {
-  folder: string;
+  directory: string;
   paths: string[];
   onOpen: (path: string) => void;
   onClose: () => void;
 };
 
-const TabPicker: FC<TabPickerProps> = ({ folder, paths, onOpen, onClose }) => (
+const TabPicker: FC<TabPickerProps> = ({ directory, paths, onOpen, onClose }) => (
   <LocationPicker
-    folder={folder}
+    directory={directory}
     label="Open tabs"
     placeholder="Filter open tabs"
     rows={paths.map((path) => ({ id: path, path }))}
@@ -394,12 +395,15 @@ const TabPicker: FC<TabPickerProps> = ({ folder, paths, onOpen, onClose }) => (
   />
 );
 
-type TabRowProps = Pick<EditorTabsProps, 'folder' | 'file' | 'beside' | 'onOpen' | 'onReveal'> & {
+type TabRowProps = Pick<
+  EditorTabsProps,
+  'directory' | 'file' | 'beside' | 'onOpen' | 'onReveal'
+> & {
   paths: string[];
   closing: ReturnType<typeof useTabClosing>;
 };
 
-const TabRow: FC<TabRowProps> = ({ folder, file, beside, onOpen, onReveal, paths, closing }) => {
+const TabRow: FC<TabRowProps> = ({ directory, file, beside, onOpen, onReveal, paths, closing }) => {
   const { dirty, close, closeSaved } = closing;
   const labels = tabLabels(paths.filter((path) => !isViewTab(path)));
   const openMenu = useContextMenu();
@@ -414,14 +418,14 @@ const TabRow: FC<TabRowProps> = ({ folder, file, beside, onOpen, onReveal, paths
           {...(isViewTab(path) && git ? git.label(path) : labels.get(path))}
           active={path === file}
           beside={path === beside}
-          dirty={dirty.has(draftKey(folder, path))}
+          dirty={dirty.has(draftKey(directory, path))}
           onOpen={() => onOpen(path)}
           onClose={() => close(path)}
           onMenu={(event) =>
             openMenu?.(event, tabMenu(paths, path, { close, closeSaved, onReveal }))
           }
           onDrop={(dragged) =>
-            moveTab(folder, dragged, paths.indexOf(path) - paths.indexOf(dragged))
+            moveTab(directory, dragged, paths.indexOf(path) - paths.indexOf(dragged))
           }
         />
       ))}
@@ -430,7 +434,7 @@ const TabRow: FC<TabRowProps> = ({ folder, file, beside, onOpen, onReveal, paths
 };
 
 type TabDialogsProps = {
-  folder: string;
+  directory: string;
   paths: string[];
   onOpen: (path: string) => void;
   closing: ReturnType<typeof useTabClosing>;
@@ -438,7 +442,14 @@ type TabDialogsProps = {
   onListed: () => void;
 };
 
-const TabDialogs: FC<TabDialogsProps> = ({ folder, paths, onOpen, closing, listing, onListed }) => {
+const TabDialogs: FC<TabDialogsProps> = ({
+  directory,
+  paths,
+  onOpen,
+  closing,
+  listing,
+  onListed,
+}) => {
   const { asking, setAsking, closeNow } = closing;
 
   return (
@@ -451,7 +462,9 @@ const TabDialogs: FC<TabDialogsProps> = ({ folder, paths, onOpen, closing, listi
           setAsking(asking.slice(1));
         }}
       />
-      {listing && <TabPicker folder={folder} paths={paths} onOpen={onOpen} onClose={onListed} />}
+      {listing && (
+        <TabPicker directory={directory} paths={paths} onOpen={onOpen} onClose={onListed} />
+      )}
     </>
   );
 };
@@ -468,7 +481,7 @@ type NativeTabOptions = {
 
 const useNativeTabs = ({
   native,
-  folder,
+  folder: directory,
   paths,
   file,
   onOpen,
@@ -487,11 +500,11 @@ const useNativeTabs = ({
     const labels = tabLabels(files);
 
     native?.show(
-      folder,
+      directory,
       files.map((path) => ({ path, name: path, ...labels.get(path) })),
       file,
     );
-  }, [native, folder, paths, file]);
+  }, [native, directory, paths, file]);
 
   useEffect(
     () =>
@@ -505,8 +518,8 @@ const useNativeTabs = ({
 };
 
 export const EditorTabs: FC<EditorTabsProps> = (props) => {
-  const { folder, file, onOpen } = props;
-  const { paths } = useFolderTabs(folder);
+  const { directory, file, onOpen } = props;
+  const { paths } = useDirectoryTabs(directory);
   const nativeTabs = useEditorHost().surface?.tabs;
   const closing = useTabClosing(props);
   const { close, closeSaved, closeAll } = closing;
@@ -515,11 +528,11 @@ export const EditorTabs: FC<EditorTabsProps> = (props) => {
   const list = () => setListing(true);
 
   useRemovedFiles(props);
-  useTabCommands({ folder, paths, file, onOpen, close, closeSaved, list });
-  useNativeTabs({ native: nativeTabs, folder, paths, file, onOpen, close, closeSaved });
+  useTabCommands({ folder: directory, paths, file, onOpen, close, closeSaved, list });
+  useNativeTabs({ native: nativeTabs, folder: directory, paths, file, onOpen, close, closeSaved });
 
   const { problem, clearProblem } = useTabFileCommands({
-    folder,
+    folder: directory,
     file,
     hasTabs: paths.length > 0,
     onOpen,
@@ -538,7 +551,7 @@ export const EditorTabs: FC<EditorTabsProps> = (props) => {
 
   const dialogs = (
     <TabDialogs
-      folder={folder}
+      directory={directory}
       paths={paths}
       onOpen={onOpen}
       closing={closing}

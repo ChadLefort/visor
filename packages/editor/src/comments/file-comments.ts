@@ -47,8 +47,11 @@ export const commentHost = (session: FileSession, id: string) => {
   return host;
 };
 
-const commentsInFile = ({ folder, path, status }: FileSession) =>
-  [...pendingSnippets(folder), ...sentComments(folder).filter(({ replyTo }) => !replyTo)].filter(
+const commentsInFile = ({ folder: directory, path, status }: FileSession) =>
+  [
+    ...pendingSnippets(directory),
+    ...sentComments(directory).filter(({ replyTo }) => !replyTo),
+  ].filter(
     (item) => item.path === path && item.note && !item.oldSide && item.id !== status.commenting?.id,
   );
 
@@ -146,14 +149,14 @@ const openComment = (session: FileSession, commenting: FileEditorStatus['comment
 };
 
 const composeNatively = (
-  { native, view, folder, path }: FileSession,
+  { native, view, folder: directory, path }: FileSession,
   { first, last, note, whole }: NonNullable<FileEditorStatus['commenting']>,
 ) => {
   if (!native) return false;
 
   if (view) {
     native.compose({
-      folder,
+      folder: directory,
       path,
       first,
       last,

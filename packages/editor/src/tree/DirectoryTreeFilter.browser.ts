@@ -20,7 +20,7 @@ test.beforeEach(async ({ page, openFixture }) => {
 
     return Response.json({ files: [], truncated: false });
   });
-  await openFixture(new URL('./FolderTree.fixture.tsx', import.meta.url));
+  await openFixture(new URL('./DirectoryTree.fixture.tsx', import.meta.url));
   await expect(row(page, 'README.md')).toBeVisible();
 
   await row(page, 'README.md').click();
@@ -49,7 +49,7 @@ test('a match that leaves the list goes from the filter', async ({ page }) => {
   await expect(filter(page)).toHaveValue('util');
 });
 
-test('closing the filter after a new list brings back the folders as they were', async ({
+test('closing the filter after a new list brings back the directories as they were', async ({
   page,
 }) => {
   await page.evaluate(`setPaths(['README.md', 'src/app.ts', 'src/lib/util.ts', 'utils.ts'])`);
