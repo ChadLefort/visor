@@ -17,12 +17,12 @@ const DIRECTORY_OPEN = icon(
  * the cut with the tree's background, which is transparent here, so the text showed through it.
  */
 export const TREE_CSS = `
-  [data-item-type='directory'] > [data-item-section='icon'] {
+  [data-item-type='folder'] > [data-item-section='icon'] {
     width: auto;
     gap: var(--trees-item-row-gap);
   }
 
-  [data-item-type='directory'] > [data-item-section='icon']::after {
+  [data-item-type='folder'] > [data-item-section='icon']::after {
     content: '';
     width: var(--trees-icon-width);
     height: var(--trees-icon-width);
@@ -30,7 +30,7 @@ export const TREE_CSS = `
     mask: ${DIRECTORY} center / contain no-repeat;
   }
 
-  [data-item-type='directory'][aria-expanded='true'] > [data-item-section='icon']::after {
+  [data-item-type='folder'][aria-expanded='true'] > [data-item-section='icon']::after {
     mask-image: ${DIRECTORY_OPEN};
   }
 
