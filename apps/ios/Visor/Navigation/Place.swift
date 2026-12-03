@@ -65,10 +65,10 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     self = place
   }
 
-  var mark: String? {
+  var mark: BrandMark? {
     switch self {
-    case .github: "Provider-Github"
-    case .jira: "Brand-Jira"
+    case .github: .github
+    case .jira: .jira
     default: nil
     }
   }

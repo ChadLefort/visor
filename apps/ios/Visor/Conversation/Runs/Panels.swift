@@ -275,19 +275,19 @@ struct TicketDetailsView: View {
           if external != nil || !sites.isEmpty {
             HStack(spacing: 8) {
               if let url = external?.jira.available {
-                open("Jira", "square.stack.3d.up", url, page: ticket.shownKey.map(Route.jiraIssue), tint: Palette.blue)
+                open(Label("Jira", mark: .jira), url, page: ticket.shownKey.map(Route.jiraIssue), tint: Palette.blue)
               }
               if let url = external?.github.available {
-                open("GitHub", "arrow.triangle.pull", url, page: pullPage(url.absoluteString), tint: Palette.purple)
+                open(Label("GitHub", mark: .github), url, page: pullPage(url.absoluteString), tint: Palette.purple)
               }
               ForEach(sites) { site in
                 if let address = site.address {
                   open(
-                    site.name, "globe", address, page: .site(site, .phone), tint: Palette.teal)
+                    Label(site.name, systemImage: "globe"), address, page: .site(site, .phone), tint: Palette.teal)
                 }
               }
               if let url = external?.repository.available, url != external?.github.available {
-                open("Repository", "folder", url, tint: Palette.muted)
+                open(Label("Repository", systemImage: "folder"), url, tint: Palette.muted)
               }
             }
             .padding(.top, 8)
@@ -352,7 +352,8 @@ struct TicketDetailsView: View {
 
       Section("Linked") {
         ForEach(ticket.chatTickets, id: \.key) { linked in
-          let row = linkRow(LinkKind.ticket.symbol, linked.key, linked.summary, mono: true)
+          let row = linkRow(
+            LinkKind.ticket.symbol, linked.key, linked.summary, mono: true, mark: LinkKind.ticket.mark)
 
           if inApp {
             NavigationLink(value: Route.jiraIssue(linked.key)) { row }
@@ -369,7 +370,8 @@ struct TicketDetailsView: View {
         ForEach(ticket.pulls, id: \.url) { pull in
           let repository = PullRequestURL.parts(pull.url).map { "\($0.owner)/\($0.name)" }
           let row = linkRow(
-            LinkKind.pull.symbol, pull.number.issueReference, repository, mono: true)
+            LinkKind.pull.symbol, pull.number.issueReference, repository, mono: true,
+            mark: repository == nil ? nil : LinkKind.pull.mark)
 
           if let page = pullPage(pull.url) {
             NavigationLink(value: page) { row }
@@ -430,21 +432,21 @@ struct TicketDetailsView: View {
 
   private func jiraURL(_ key: String) -> URL? { external?.linkedJira?[key]?.available }
 
-  private func open(_ title: String, _ symbol: String, _ url: URL, page: Route? = nil, tint: Color) -> some View {
+  private func open(_ label: Label<Text, Image>, _ url: URL, page: Route? = nil, tint: Color) -> some View {
     Button {
       if inApp, let page { app.path.append(page) } else { openURL(url) }
     } label: {
-      Label(title, systemImage: symbol).font(.subheadline.weight(.semibold))
+      label.font(.subheadline.weight(.semibold))
     }
     .buttonStyle(.glass)
     .tint(tint)
   }
 
   private func linkRow(
-    _ symbol: String, _ title: String, _ detail: String?, mono: Bool = false
+    _ symbol: String, _ title: String, _ detail: String?, mono: Bool = false, mark: BrandMark? = nil
   ) -> some View {
     HStack(spacing: 12) {
-      RowIcon(symbol: symbol)
+      RowIcon(symbol: symbol, mark: mark)
 
       VStack(alignment: .leading, spacing: 1) {
         Text(title).font(mono ? .mono(14) : .body).foregroundStyle(Palette.text).lineLimit(1)

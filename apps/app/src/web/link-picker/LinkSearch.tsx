@@ -3,15 +3,8 @@ import type { Project } from '@visor/shared/types';
 import { keepDeleteKeys } from '@visor/ui/controls/autocomplete-keys';
 import { Input } from '@visor/ui/controls/controls';
 import { displayDay, displayTime, relativeTime } from '@visor/ui/display-time';
-import {
-  CalendarDays,
-  Check,
-  GitPullRequest,
-  Link2,
-  ListTodo,
-  MessageSquare,
-  SquareKanban,
-} from 'lucide-react';
+import { GithubIcon, JiraIcon } from '@visor/ui/marks/BrandIcons';
+import { CalendarDays, Check, Link2, ListTodo, MessageSquare } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import {
@@ -79,7 +72,7 @@ const chatRow = (chat: ChatResult): Omit<Row, 'id' | 'choice'> => ({
 });
 
 const ticketRow = (ticket: TicketResult): Omit<Row, 'id' | 'choice'> => ({
-  icon: <SquareKanban {...ICON} />,
+  icon: <JiraIcon size={ICON.size} />,
   code: ticket.key,
   title: ticket.summary,
   aside: ticket.status && (
@@ -88,7 +81,7 @@ const ticketRow = (ticket: TicketResult): Omit<Row, 'id' | 'choice'> => ({
 });
 
 const pullRow = (pull: PullResult): Omit<Row, 'id' | 'choice'> => ({
-  icon: <GitPullRequest {...ICON} />,
+  icon: <GithubIcon size={ICON.size} />,
   code: pullName(pull),
   title: pull.title,
   aside: pull.state && pull.draft !== undefined && (

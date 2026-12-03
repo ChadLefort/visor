@@ -133,7 +133,11 @@ struct JiraIssueView: View {
           Text(locked).foregroundStyle(Palette.muted)
 
           if let link = detail.issue.url.flatMap(URL.init(string:)) {
-            Button("Edit it in Jira", systemImage: "arrow.up.forward.app") { openURL(link) }
+            Button {
+              openURL(link)
+            } label: {
+              Label("Edit it in Jira", mark: .jira)
+            }
           }
         }
       }
@@ -275,7 +279,13 @@ struct JiraIssueView: View {
     ToolbarItemGroup(placement: .topBarTrailing) {
       let link = detail?.issue.url.flatMap(URL.init(string:))
 
-      if let link { Button("Open in Jira", systemImage: "arrow.up.forward.app") { openURL(link) } }
+      if let link {
+        Button {
+          openURL(link)
+        } label: {
+          Label("Open in Jira", mark: .jira)
+        }
+      }
 
       Menu {
         if let link {

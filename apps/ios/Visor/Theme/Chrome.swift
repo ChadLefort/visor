@@ -16,16 +16,64 @@ extension View {
   }
 }
 
+enum BrandMark: String {
+  case github = "Provider-Github"
+  case jira = "Brand-Jira"
+
+  var name: String {
+    switch self {
+    case .github: "GitHub"
+    case .jira: "Jira"
+    }
+  }
+
+  var image: Image { Image(rawValue, label: Text(name)) }
+
+  // oxlint-disable-next-line visor/comments
+  // Menus, toolbars and the tab bar draw an image at its own size, and the asset's is smaller than
+  // an SF Symbol's, so these get the mark drawn into a symbol-sized square.
+  @MainActor func icon(side: CGFloat = 20) -> Image {
+    let key = "\(rawValue)@\(side)"
+
+    if let drawn = Self.drawn[key] { return Image(uiImage: drawn) }
+
+    let mark = UIImage(named: rawValue) ?? UIImage()
+    let drawn = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+      let scale = min(side / mark.size.width, side / mark.size.height) * 0.85
+      let size = CGSize(width: mark.size.width * scale, height: mark.size.height * scale)
+
+      mark.draw(in: CGRect(origin: CGPoint(x: (side - size.width) / 2, y: (side - size.height) / 2), size: size))
+    }
+    .withRenderingMode(.alwaysTemplate)
+
+    Self.drawn[key] = drawn
+
+    return Image(uiImage: drawn)
+  }
+
+  @MainActor private static var drawn: [String: UIImage] = [:]
+}
+
+extension Label where Title == Text, Icon == Image {
+  @MainActor init(_ title: String, mark: BrandMark) {
+    self.init {
+      Text(title)
+    } icon: {
+      mark.icon()
+    }
+  }
+}
+
 struct RowIcon: View {
   let symbol: String
   var size: CGFloat = 28
-  var mark: String?
+  var mark: BrandMark?
   var dimmed = false
 
   var body: some View {
     Group {
       if let mark {
-        Image(mark).resizable().scaledToFit().frame(width: size * 0.6, height: size * 0.6)
+        mark.image.resizable().scaledToFit().frame(width: size * 0.6, height: size * 0.6)
       } else {
         Image(systemName: symbol).font(.system(size: size * 0.6))
       }

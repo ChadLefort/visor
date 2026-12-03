@@ -4,8 +4,8 @@ import type { WorkStage } from '@visor/shared/github/work-stage';
 import { boardStage, boardStatusNames, JIRA_END_STAGES } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard, JiraIssue, JiraStage } from '@visor/shared/jira/jira-panel';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
+import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { SquareKanban } from 'lucide-react';
 import type { FC } from 'react';
 
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
@@ -122,7 +122,7 @@ const TicketRow: FC<TicketRowProps> = ({ issue, selected, waiting, onNavigate })
               data-stage={statusStage(issue.status, board, issue.statusCategory)}
               title={issue.status}
             >
-              <SquareKanban size={16} aria-hidden="true" />
+              <JiraIcon size={16} />
             </span>
             <JiraStatus status={issue.status} category={issue.statusCategory} />
           </>

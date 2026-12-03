@@ -94,7 +94,7 @@ struct LinkRow: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      RowIcon(symbol: choice.kind.symbol)
+      RowIcon(symbol: choice.kind.symbol, mark: choice.kind.mark)
 
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 6) {
@@ -160,5 +160,15 @@ struct LinkRow: View {
 
   private func detail(_ text: String) -> some View {
     Text(text).font(.caption).foregroundStyle(Palette.dim).lineLimit(1)
+  }
+}
+
+extension LinkKind {
+  var mark: BrandMark? {
+    switch self {
+    case .ticket: .jira
+    case .pull: .github
+    default: nil
+    }
   }
 }
