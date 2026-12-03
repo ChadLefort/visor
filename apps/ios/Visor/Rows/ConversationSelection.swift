@@ -170,7 +170,8 @@ private struct Removal {
     self.tasks = tasks
     title = RemovalWords.title(items)
     outcome = RemovalWords.outcome(
-      count: items.count, runs: items.contains { dashboard?.hasRuns($0) == true }, tasks: !tasks.isEmpty)
+      count: items.count, runs: items.contains { $0.removeTakesRuns(among: dashboard?.conversations ?? []) },
+      tasks: !tasks.isEmpty)
   }
 }
 

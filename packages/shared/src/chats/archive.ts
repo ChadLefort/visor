@@ -25,6 +25,15 @@ export type AutoArchiveRequest = z.infer<typeof AutoArchiveRequestSchema>;
 
 export const isArchived = (item: { archivedAt?: string }) => Boolean(item.archivedAt);
 
+type Listed = { key: string; archivedAt?: string; runOf?: { key: string } };
+
+export const removeTakesRuns = (
+  item: { key: string; runs?: readonly unknown[] },
+  conversations: readonly Listed[],
+) =>
+  Boolean(item.runs?.length) ||
+  conversations.some((each) => each.runOf?.key === item.key && !isArchived(each));
+
 export const ARCHIVED_PAGE = 50;
 
 export const ARCHIVED_KEYS_MAX = 50;

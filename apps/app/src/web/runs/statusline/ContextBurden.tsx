@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { BURDEN_TONES } from '@visor/shared/chats/context-burden';
 import type { BurdenPart } from '@visor/shared/chats/context-burden';
+import { formatTokens } from '@visor/shared/models/usage-labels';
 import { call } from '@visor/ui/api';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
@@ -8,8 +9,6 @@ import type { FC } from 'react';
 import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
 import { conversation, keyed } from '~/web/data/conversations';
-
-import { formatTokens } from '../session-usage-format';
 
 const tone = (label: string) => {
   const key = BURDEN_TONES[label];

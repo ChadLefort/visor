@@ -68,6 +68,7 @@ export const createSplitRoutes = (app: Pick<Application, 'split'>) =>
         });
       },
     )
+    .get('/runs/workflows', async (c) => c.json(await app.split.runWorkflows()))
     .get('/link/repository', async (c) =>
       c.json(await app.split.runInstances(c.req.query('project') ?? '')),
     );

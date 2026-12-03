@@ -24,9 +24,9 @@ struct CouncilOutcome: View {
         Text("Apply to \(branch)").font(.subheadline).foregroundStyle(Palette.muted)
         Spacer()
         Picker("Apply to \(branch)", selection: $choice) {
-          Text("The reviewers' plan").tag(CouncilPick.Choice.plan)
-          if !run.changedWorkers.isEmpty { Text("One worker as it is").tag(CouncilPick.Choice.worker) }
-          Text("None of them").tag(CouncilPick.Choice.none)
+          Text(CouncilPick.Choice.plan.label).tag(CouncilPick.Choice.plan)
+          if !run.changedWorkers.isEmpty { Text(CouncilPick.Choice.worker.label).tag(CouncilPick.Choice.worker) }
+          Text(CouncilPick.Choice.none.label).tag(CouncilPick.Choice.none)
         }
         .pickerStyle(.menu)
       }

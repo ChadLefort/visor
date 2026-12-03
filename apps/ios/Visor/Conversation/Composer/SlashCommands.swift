@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments
-/// Mirrors the web's `composer/commands.ts`, leaving out /code, /diff, /fork, /keys, /vim, /progress and /voice.
 struct SlashCommand: Identifiable {
   let name: String
   var typed: String?
@@ -84,7 +82,7 @@ enum SlashCommands {
       guard ticket.repository != nil, ticket.workspace == nil else { return [] }
 
       return [
-        .init(name: "worktree", argument: "<branch>", description: "Move this chat into its own worktree") { branch in
+        .init("worktree") { branch in
           guard BranchName.accepts(branch) else { return }
 
           model.send(
@@ -119,12 +117,12 @@ enum SlashCommands {
           UIPasteboard.general.string = reply.text
         }
       },
-      .init(name: "context", description: "Show what's in the context window") { _ in sources.showContext() },
+      .init("context") { _ in sources.showContext() },
     ]
 
     if let url = sources.links?.github.available {
       commands.append(
-        .init(name: "pr", description: "Open the pull request") { _ in
+        .init("pr") { _ in
           if inApp, let pull = PullRequestURL.parts(url.absoluteString) {
             app.path.append(.pull("\(pull.owner)/\(pull.name)", pull.number))
           } else {
@@ -135,12 +133,12 @@ enum SlashCommands {
 
     if let url = sources.links?.jira.available {
       commands.append(
-        .init(name: "jira", description: "Open the Jira ticket") { _ in
+        .init("jira") { _ in
           if inApp, let key = ticket.shownKey { app.path.append(.jiraIssue(key)) } else { sources.openURL(url) }
         })
     }
 
-    commands.append(.init(name: "resume", description: "Find another conversation") { _ in app.paletteOpen = true })
+    commands.append(.init("resume") { _ in app.paletteOpen = true })
 
     return commands
   }
@@ -209,9 +207,13 @@ enum SlashCommands {
   private static func model(now: String?, app: AppModel, set: @escaping (ModelOption) -> Void) -> [SlashCommand] {
     guard app.catalog.models.count > 1 else { return [] }
 
+    let words = SlashCommandWords.of("model")
+
     return [
-      .init(name: "model", argument: "<model>", description: "Switch the model" + (now.map { " (now \($0))" } ?? "")) {
-        text in
+      .init(
+        name: "model", argument: words?.argument,
+        description: (words?.description ?? "") + (now.map { " (now \($0))" } ?? "")
+      ) { text in
         let typed = text.lowercased()
         let exact = app.catalog.models.first { $0.id.lowercased() == typed || $0.name.lowercased() == typed }
         let found =

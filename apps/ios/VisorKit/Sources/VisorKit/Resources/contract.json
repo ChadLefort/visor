@@ -5719,6 +5719,7 @@
     "modelProvider": 100,
     "modelId": 200,
     "calendarRangeDays": 366,
+    "quote": 4000,
     "attachments": {
       "images": 6,
       "imageLength": 2000000,
@@ -6970,6 +6971,106 @@
       "approval": "needs your approval",
       "blocked": "is blocked",
       "failure": "hit an error"
+    },
+    "unasked": {
+      "status": "Can't tell",
+      "pickable": true
+    },
+    "addRun": "Add a run: "
+  },
+  "chatFilters": [
+    {
+      "id": "working",
+      "label": "Working",
+      "group": "Status",
+      "match": "running"
+    },
+    {
+      "id": "yours",
+      "label": "Yours",
+      "group": "Source",
+      "match": "origin"
+    },
+    {
+      "id": "cron",
+      "label": "Crons",
+      "group": "Source",
+      "match": "origin",
+      "origin": "cron"
+    },
+    {
+      "id": "discord",
+      "label": "Discord",
+      "group": "Source",
+      "match": "origin",
+      "origin": "discord"
+    },
+    {
+      "id": "voice",
+      "label": "Voice",
+      "group": "Source",
+      "match": "origin",
+      "origin": "voice"
+    },
+    {
+      "id": "heartbeat",
+      "label": "Heartbeat",
+      "group": "Source",
+      "match": "origin",
+      "origin": "heartbeat"
+    },
+    {
+      "id": "memory",
+      "label": "Memory reviews",
+      "group": "Source",
+      "match": "origin",
+      "origin": "memory"
+    },
+    {
+      "id": "agent",
+      "label": "From Visor",
+      "group": "Source",
+      "match": "origin",
+      "origin": "agent"
+    },
+    {
+      "id": "linked",
+      "label": "Linked",
+      "group": "Linked",
+      "match": "linked"
+    }
+  ],
+  "council": {
+    "headings": {
+      "worker": "Workers",
+      "reviewer": "Reviewers",
+      "apply": "Apply"
+    },
+    "states": {
+      "waiting": "Waiting",
+      "running": "Working",
+      "done": "Done",
+      "failed": "Failed",
+      "stopped": "Stopped"
+    },
+    "choices": {
+      "plan": "The reviewers' plan",
+      "worker": "One worker as it is",
+      "none": "None of them"
+    }
+  },
+  "ticketKinds": {
+    "coding": {
+      "label": "Coding",
+      "stages": "all"
+    },
+    "general": {
+      "label": "General",
+      "stages": "first"
+    },
+    "chat": {
+      "label": "Chat",
+      "stages": "none"
     }
   },
   "serverStatuses": [
@@ -7031,6 +7132,26 @@
     },
     "copy": {
       "description": "Copy Visor's last reply"
+    },
+    "worktree": {
+      "argument": "<branch>",
+      "description": "Move this chat into its own worktree"
+    },
+    "model": {
+      "argument": "<model>",
+      "description": "Switch the model"
+    },
+    "context": {
+      "description": "Show what's in the context window"
+    },
+    "pr": {
+      "description": "Open the pull request"
+    },
+    "jira": {
+      "description": "Open the Jira ticket"
+    },
+    "resume": {
+      "description": "Find another conversation"
     },
     "thinking": {
       "argument": "[on|off|level]",

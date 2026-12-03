@@ -3,47 +3,43 @@ import Testing
 
 @testable import VisorKit
 
-struct ChatFilterTests {
-  private func chat(_ key: String, origin: String? = nil, status: String = "completed") throws -> Ticket {
-    try demoTicket(["key": key, "kind": "chat", "origin": origin ?? NSNull(), "status": status])
+private struct ChatFilterCases: Decodable {
+  struct Chat: Decodable {
+    struct Linked: Decodable {
+      let key: String
+      let summary: String
+    }
+
+    let key: String
+    let kind: String
+    let status: String
+    let origin: String?
+    let linkedTicket: Linked?
   }
 
-  @Test func sourcesInOneGroupWidenEachOther() throws {
-    let items = [try chat("a", origin: "cron"), try chat("b", origin: "discord"), try chat("c")]
-
-    #expect(ChatFilter.apply([.cron, .discord], to: items).map(\.key) == ["a", "b"])
+  struct Case: Decodable {
+    let chosen: [String]
+    let keys: [String]
   }
 
-  @Test func separateGroupsNarrow() throws {
-    let items = [
-      try chat("a", origin: "cron", status: "running"), try chat("b", origin: "cron"), try chat("c", status: "running"),
-    ]
+  let chats: [Chat]
+  let cases: [Case]
+}
 
-    #expect(ChatFilter.apply([.cron, .working], to: items).map(\.key) == ["a"])
+@Test func filtersChatsAsTheWebDoes() throws {
+  let fixtures: ChatFilterCases = try sharedFixture("apps/app/src/web/chats/search/chat-filters.fixtures.json")
+  let items = try fixtures.chats.map { chat in
+    try demoTicket([
+      "key": chat.key, "kind": chat.kind, "status": chat.status, "origin": chat.origin ?? NSNull(),
+      "pullRequest": NSNull(),
+      "linkedTicket": chat.linkedTicket.map { ["key": $0.key, "summary": $0.summary] } ?? NSNull(),
+    ])
   }
 
-  @Test func yoursIsAChatNothingElseStarted() throws {
-    let ticket = try demoTicket(["key": "T-1", "kind": "coding", "origin": NSNull()])
-    let items = [try chat("a"), try chat("b", origin: "voice"), ticket]
+  for item in fixtures.cases {
+    let chosen = Set(item.chosen.compactMap(ChatFilter.named))
 
-    #expect(ChatFilter.apply([.yours], to: items).map(\.key) == ["a"])
-  }
-
-  @Test func workingKeepsRunningTickets() throws {
-    let ticket = try demoTicket(["key": "T-1", "kind": "coding", "status": "running"])
-
-    #expect(ChatFilter.apply([.working], to: [ticket, try chat("a")]).map(\.key) == ["T-1"])
-  }
-
-  @Test func linkedHasATicketOrPullRequest() throws {
-    let bare = try demoTicket(["key": "b", "kind": "chat", "pullRequest": NSNull(), "linkedTicket": NSNull()])
-
-    #expect(ChatFilter.apply([.linked], to: [try chat("a"), bare]).map(\.key) == ["a"])
-  }
-
-  @Test func nothingChosenKeepsEverything() throws {
-    let items = [try chat("a"), try chat("b", origin: "memory")]
-
-    #expect(ChatFilter.apply([], to: items).count == 2)
+    #expect(chosen.count == item.chosen.count)
+    #expect(ChatFilter.apply(chosen, to: items).map(\.key) == item.keys, "\(item.chosen)")
   }
 }

@@ -655,7 +655,7 @@ const ConversationBottom = ({
         todos={snapshot.todos ?? []}
         agents={snapshot.agents ?? []}
         review={folder ? { folder, files: review } : undefined}
-        runs={split && { orchestrator: ticket, runs: split.runs, onAddRun: addRun }}
+        runs={split && { orchestrator: ticket, ...split, onAddRun: addRun }}
         council={council?.runs.at(-1)}
       />
       {split && <SplitCard orchestrator={ticket} split={split} />}

@@ -13,6 +13,7 @@ import {
 } from '@visor/brand/intro';
 import { MASCOT_LAYERS, MASCOT_STEEL } from '@visor/brand/mascot-mark';
 import { PERMISSION_ALLOW, PERMISSION_DECLINE } from '@visor/shared/agents/agent-access';
+import { CHOICE_LABELS, ROLE_HEADINGS, STATE_WORDS } from '@visor/shared/agents/council-progress';
 import { STAGE_COLORS } from '@visor/shared/appearance/stage-colors';
 import {
   BADGE_INK,
@@ -41,12 +42,14 @@ import { MOBILE_SSO_CALLBACK, OIDC_PRESET_IDS } from '@visor/shared/auth/oidc';
 import { MAX_CALENDAR_RANGE_DAYS } from '@visor/shared/calendar/calendar';
 import { PICKED_CALENDAR_COLORS, ROSE_RED_SHARE } from '@visor/shared/calendar/calendar-sources';
 import { ARTIFACT_KIND_LABELS, SAVED_ARTIFACT } from '@visor/shared/chats/artifacts';
+import { CHAT_FILTERS } from '@visor/shared/chats/chat-filters';
 import { MAX_TICKET_SUMMARY } from '@visor/shared/chats/chats';
 import { BURDEN_TONES } from '@visor/shared/chats/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/chats/conversation';
 import { THINKING_FOLD } from '@visor/shared/chats/thinking';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
+import { MAX_QUOTE_LENGTH } from '@visor/shared/composer/quote';
 import { SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
 import { MAX_UPLOADS } from '@visor/shared/composer/uploads';
 import {
@@ -157,8 +160,13 @@ import {
 import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/terminal/terminals';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
-import { WorkspaceRuntimeSchema } from '@visor/shared/types';
-import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/workflow/orchestration';
+import { TICKET_KINDS, WorkspaceRuntimeSchema } from '@visor/shared/types';
+import {
+  ADD_RUN,
+  RUN_STATE_LABELS,
+  RUN_WAITING_WORDS,
+  UNASKED_INSTANCE,
+} from '@visor/shared/workflow/orchestration';
 import { SHIPPED_WORKFLOWS } from '@visor/shared/workflow/workflow-config';
 import { PROVIDER_MARKS } from '@visor/ui/marks/BrandIcons';
 import * as z from 'zod/mini';
@@ -255,6 +263,7 @@ const limits = () => ({
   modelProvider: MAX_PROVIDER_LENGTH,
   modelId: MAX_MODEL_ID_LENGTH,
   calendarRangeDays: MAX_CALENDAR_RANGE_DAYS,
+  quote: MAX_QUOTE_LENGTH,
   attachments: {
     images: MAX_IMAGES,
     imageLength: MAX_IMAGE_LENGTH,
@@ -398,6 +407,24 @@ const linkPatterns = () => ({
   ),
 });
 
+const runWords = () => ({
+  labels: RUN_STATE_LABELS,
+  waiting: RUN_WAITING_WORDS,
+  unasked: UNASKED_INSTANCE,
+  addRun: ADD_RUN,
+});
+
+const councilWords = () => ({
+  headings: ROLE_HEADINGS,
+  states: STATE_WORDS,
+  choices: CHOICE_LABELS,
+});
+
+const ticketKinds = () =>
+  Object.fromEntries(
+    Object.entries(TICKET_KINDS).map(([kind, { label, stages }]) => [kind, { label, stages }]),
+  );
+
 export const iosContract = () =>
   `${JSON.stringify(
     {
@@ -452,7 +479,10 @@ export const iosContract = () =>
       burdenTones: BURDEN_TONES,
       stageColors: STAGE_COLORS,
       git: git(),
-      runs: { labels: RUN_STATE_LABELS, waiting: RUN_WAITING_WORDS },
+      runs: runWords(),
+      chatFilters: Object.values(CHAT_FILTERS),
+      council: councilWords(),
+      ticketKinds: ticketKinds(),
       serverStatuses: ServerStatusSchema.options,
       workspaceRuntimes: WorkspaceRuntimeSchema.options,
       workflowModes: SETTINGS.workflowDefaultMode.schema.options,

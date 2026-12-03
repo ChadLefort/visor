@@ -14,7 +14,7 @@ import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
-import { linkedView, repositoryAnswer } from './instances-data.fixture';
+import { answeredBy, linkedView } from './instances-data.fixture';
 import { SplitCard } from './SplitCard';
 
 const orchestrator: Ticket = { ...generalTicket, kind: 'chat', key: 'chat-loader', lane: 'split' };
@@ -287,14 +287,7 @@ const tower = (answer: TowerAnswer, answered: Promise<void> = Promise.resolve())
 
     state.asked += 1;
 
-    return answered.then(() =>
-      Response.json({
-        repository: REPOSITORY,
-        instances: repositoryAnswer.instances.map((item) =>
-          item.url === TOWER ? { ...item, ...state.answer } : item,
-        ),
-      }),
-    );
+    return answered.then(() => Response.json(answeredBy(TOWER, state.answer)));
   };
 
   return { state, handle };

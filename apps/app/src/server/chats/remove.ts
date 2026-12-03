@@ -74,20 +74,52 @@ const runsToRemove = async (options: RemovalOptions, id: ConversationId) => {
   return kept.flat();
 };
 
+const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
+
+export const runsChoice = (runs: RemovableRuns['runs']) => {
+  const count = runs.length;
+
+  const titles = runs.map((run) =>
+    run.instance ? `${run.title} (on ${run.instance})` : run.title,
+  );
+
+  const named = count > 2 ? [...titles.slice(0, 2), `${count - 2} more`] : titles;
+  const live = runs.filter((run) => run.live).length;
+
+  const leaves =
+    count === 1
+      ? `${LIST.format(named)} leaves its list as well. Its files, worktree and branch stay on disk.`
+      : `${LIST.format(named)} leave their lists as well. Their files, worktrees and branches stay on disk.`;
+
+  const stops =
+    live === 1
+      ? '1 run is still working and stops.'
+      : live > 1
+        ? `${live} runs are still working and stop.`
+        : '';
+
+  return {
+    label: count === 1 ? 'Remove its run too' : `Remove its ${count} runs too`,
+    description: [leaves, stops].filter(Boolean).join(' '),
+    off: 'Left off, its runs stay as conversations of their own.',
+    ticked: live === 0,
+  };
+};
+
 export const createRemovableRuns =
   (late: { harness: () => Harness; engine: () => Engine }) =>
   async (key: string): Promise<RemovableRuns> => {
     const options = { harness: late.harness(), engine: late.engine() };
     const conversation = await options.engine.conversationFor(key);
 
-    return {
-      runs: (await runsToRemove(options, conversation.id)).map((run) => ({
-        key: run.key,
-        title: run.title,
-        live: run.state === 'working' || run.state === 'waiting',
-        ...(run.instance ? { instance: run.instance.name } : {}),
-      })),
-    };
+    const runs = (await runsToRemove(options, conversation.id)).map((run) => ({
+      key: run.key,
+      title: run.title,
+      live: run.state === 'working' || run.state === 'waiting',
+      ...(run.instance ? { instance: run.instance.name } : {}),
+    }));
+
+    return runs.length ? { runs, choice: runsChoice(runs) } : { runs };
   };
 
 const sameKeys = (a: readonly string[], b: readonly string[]) =>

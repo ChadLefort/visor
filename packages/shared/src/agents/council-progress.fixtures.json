@@ -1,0 +1,396 @@
+{
+  "roleLines": [
+    {
+      "run": {
+        "id": "run-1",
+        "council": "co-review",
+        "request": "Review the branch",
+        "mode": "changes",
+        "reviews": [],
+        "phase": "workers",
+        "members": [
+          {
+            "role": "worker",
+            "number": 1,
+            "slot": "w1",
+            "state": "done"
+          },
+          {
+            "role": "worker",
+            "number": 2,
+            "slot": "w1",
+            "state": "running"
+          },
+          {
+            "role": "reviewer",
+            "number": 1,
+            "slot": "r1",
+            "state": "waiting"
+          },
+          {
+            "role": "apply",
+            "number": 1,
+            "slot": "apply",
+            "state": "waiting"
+          }
+        ],
+        "startedAt": 0
+      },
+      "role": "worker",
+      "line": "1 of 2 done"
+    },
+    {
+      "run": {
+        "id": "run-1",
+        "council": "co-review",
+        "request": "Review the branch",
+        "mode": "changes",
+        "reviews": [],
+        "phase": "workers",
+        "members": [
+          {
+            "role": "worker",
+            "number": 1,
+            "slot": "w1",
+            "state": "done"
+          },
+          {
+            "role": "worker",
+            "number": 2,
+            "slot": "w1",
+            "state": "running"
+          },
+          {
+            "role": "reviewer",
+            "number": 1,
+            "slot": "r1",
+            "state": "waiting"
+          },
+          {
+            "role": "apply",
+            "number": 1,
+            "slot": "apply",
+            "state": "waiting"
+          }
+        ],
+        "startedAt": 0
+      },
+      "role": "reviewer",
+      "line": "wait for the workers"
+    },
+    {
+      "run": {
+        "id": "run-1",
+        "council": "co-review",
+        "request": "Review the branch",
+        "mode": "changes",
+        "reviews": [],
+        "phase": "workers",
+        "members": [
+          {
+            "role": "worker",
+            "number": 1,
+            "slot": "w1",
+            "state": "done"
+          },
+          {
+            "role": "worker",
+            "number": 2,
+            "slot": "w1",
+            "state": "running"
+          },
+          {
+            "role": "reviewer",
+            "number": 1,
+            "slot": "r1",
+            "state": "waiting"
+          },
+          {
+            "role": "apply",
+            "number": 1,
+            "slot": "apply",
+            "state": "waiting"
+          }
+        ],
+        "startedAt": 0
+      },
+      "role": "apply",
+      "line": "wait for your pick"
+    },
+    {
+      "run": {
+        "id": "run-1",
+        "council": "co-review",
+        "request": "Review the branch",
+        "mode": "changes",
+        "reviews": [],
+        "phase": "reviewers",
+        "members": [
+          {
+            "role": "worker",
+            "number": 1,
+            "slot": "w1",
+            "state": "done"
+          },
+          {
+            "role": "worker",
+            "number": 2,
+            "slot": "w1",
+            "state": "running"
+          },
+          {
+            "role": "reviewer",
+            "number": 1,
+            "slot": "r1",
+            "state": "waiting"
+          },
+          {
+            "role": "apply",
+            "number": 1,
+            "slot": "apply",
+            "state": "waiting"
+          }
+        ],
+        "startedAt": 0
+      },
+      "role": "reviewer",
+      "line": "starting"
+    },
+    {
+      "run": {
+        "id": "run-1",
+        "council": "co-review",
+        "request": "Review the branch",
+        "mode": "changes",
+        "reviews": [],
+        "phase": "failed",
+        "members": [
+          {
+            "role": "worker",
+            "number": 1,
+            "slot": "w1",
+            "state": "done"
+          },
+          {
+            "role": "worker",
+            "number": 2,
+            "slot": "w1",
+            "state": "running"
+          },
+          {
+            "role": "reviewer",
+            "number": 1,
+            "slot": "r1",
+            "state": "waiting"
+          },
+          {
+            "role": "apply",
+            "number": 1,
+            "slot": "apply",
+            "state": "waiting"
+          }
+        ],
+        "startedAt": 0
+      },
+      "role": "reviewer",
+      "line": "0 of 1 done"
+    }
+  ],
+  "metas": [
+    {
+      "member": {
+        "role": "worker",
+        "number": 1,
+        "slot": "w1",
+        "state": "done",
+        "turns": 4,
+        "tools": 1,
+        "tokens": 12400,
+        "startedAt": 0,
+        "endedAt": 83000
+      },
+      "now": 0,
+      "meta": "4 turns · 1 tool · 12.4K tokens · 1m 23s"
+    },
+    {
+      "member": {
+        "role": "worker",
+        "number": 1,
+        "slot": "w1",
+        "state": "done",
+        "turns": 1,
+        "tokens": 950,
+        "startedAt": 0,
+        "endedAt": 59999
+      },
+      "now": 0,
+      "meta": "1 turn · 950 tokens · 59s"
+    },
+    {
+      "member": {
+        "role": "worker",
+        "number": 1,
+        "slot": "w1",
+        "state": "running",
+        "startedAt": 1000
+      },
+      "now": 6000,
+      "meta": "5s"
+    },
+    {
+      "member": {
+        "role": "worker",
+        "number": 1,
+        "slot": "w1",
+        "state": "failed",
+        "error": "It ended without an answer.",
+        "turns": 2
+      },
+      "now": 0,
+      "meta": "It ended without an answer."
+    }
+  ],
+  "landed": [
+    {
+      "run": {
+        "id": "run-1",
+        "council": "co-review",
+        "request": "Review the branch",
+        "mode": "changes",
+        "reviews": [],
+        "phase": "done",
+        "members": [],
+        "startedAt": 0
+      },
+      "branch": "main-fix",
+      "words": null
+    },
+    {
+      "run": {
+        "id": "run-1",
+        "council": "co-review",
+        "request": "Review the branch",
+        "mode": "changes",
+        "reviews": [],
+        "phase": "failed",
+        "members": [],
+        "decision": {
+          "choice": "worker",
+          "worker": 2,
+          "state": "failed",
+          "error": "No."
+        },
+        "startedAt": 0
+      },
+      "branch": "main-fix",
+      "words": null
+    },
+    {
+      "run": {
+        "id": "run-1",
+        "council": "co-review",
+        "request": "Review the branch",
+        "mode": "changes",
+        "reviews": [],
+        "phase": "done",
+        "members": [],
+        "decision": {
+          "choice": "worker",
+          "worker": 2,
+          "state": "done"
+        },
+        "startedAt": 0
+      },
+      "branch": "main-fix",
+      "words": "Worker 2's changes landed on main-fix, uncommitted."
+    },
+    {
+      "run": {
+        "id": "run-1",
+        "council": "co-review",
+        "request": "Review the branch",
+        "mode": "changes",
+        "reviews": [],
+        "phase": "apply",
+        "members": [],
+        "decision": {
+          "choice": "plan",
+          "state": "running"
+        },
+        "startedAt": 0
+      },
+      "branch": "main-fix",
+      "words": "The reviewers' plan is being applied to main-fix."
+    },
+    {
+      "run": {
+        "id": "run-1",
+        "council": "co-review",
+        "request": "Review the branch",
+        "mode": "changes",
+        "reviews": [],
+        "phase": "apply",
+        "members": [],
+        "decision": {
+          "choice": "none",
+          "state": "running"
+        },
+        "startedAt": 0
+      },
+      "branch": "main-fix",
+      "words": null
+    },
+    {
+      "run": {
+        "id": "run-1",
+        "council": "co-review",
+        "request": "Review the branch",
+        "mode": "changes",
+        "reviews": [],
+        "phase": "done",
+        "members": [],
+        "decision": {
+          "choice": "none",
+          "state": "done"
+        },
+        "startedAt": 0
+      },
+      "branch": "main-fix",
+      "words": "Nothing was applied."
+    }
+  ],
+  "titles": [
+    {
+      "member": {
+        "role": "worker",
+        "number": 3,
+        "slot": "w1",
+        "state": "waiting"
+      },
+      "title": "Worker 3",
+      "label": "General helper"
+    },
+    {
+      "member": {
+        "role": "reviewer",
+        "number": 2,
+        "slot": "w1",
+        "state": "waiting",
+        "model": "anthropic/claude-sonnet"
+      },
+      "title": "Reviewer 2",
+      "label": "claude-sonnet"
+    },
+    {
+      "member": {
+        "role": "apply",
+        "number": 1,
+        "slot": "w1",
+        "state": "waiting",
+        "agentName": "Fixer"
+      },
+      "title": "Apply",
+      "label": "Fixer"
+    }
+  ]
+}

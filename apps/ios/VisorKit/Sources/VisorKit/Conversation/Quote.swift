@@ -1,12 +1,8 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments
-/// Writes a comment's quote as the web's `quotedMessage` in `QuoteContext.tsx` does.
 public enum Quote {
-  static let maxLength = 4000
-
   public static func kept(_ text: String) -> String? {
-    let kept = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxLength))
+    let kept = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(ServerLimits.server.quote))
 
     return kept.isEmpty ? nil : kept
   }

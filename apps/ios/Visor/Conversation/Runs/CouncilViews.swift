@@ -1,30 +1,6 @@
 import SwiftUI
 import VisorKit
 
-extension CouncilMember.Role {
-  var heading: String {
-    switch self {
-    case .worker: "Workers"
-    case .reviewer: "Reviewers"
-    case .apply: "Apply"
-    case .other: "Others"
-    }
-  }
-}
-
-extension CouncilMember.State {
-  var words: String {
-    switch self {
-    case .waiting: "Waiting"
-    case .running: "Working"
-    case .done: "Done"
-    case .failed: "Failed"
-    case .stopped: "Stopped"
-    case .other: "Unknown"
-    }
-  }
-}
-
 struct CouncilSection: View {
   @Environment(ConversationModel.self) private var model
   let run: CouncilRun

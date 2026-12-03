@@ -70,3 +70,7 @@ export const usageStaleLabel = (observedAt: string | null | undefined, now = Dat
 
   return `Couldn’t refresh, showing limits from ${ageText(minutes)}`;
 };
+
+const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+
+export const formatTokens = (tokens: number) => compact.format(tokens);
