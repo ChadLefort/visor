@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -11,7 +11,9 @@ import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import { objectKeys } from '@visor/shared/object-keys';
 import { TOOL_CATALOG, TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
 
+import { contextBurden } from '~/server/models/context-burden';
 import { BoardDoc } from '~/server/workflow/documents';
+import { AgentsDoc } from '~/server/workflow/subagents/documents';
 
 import type { Application } from './application';
 import {
@@ -91,6 +93,8 @@ const BUDGETS: Record<Kind, { codemode: number; plain: number }> = {
   project: { codemode: 10_500, plain: 5700 },
   staged: { codemode: 10_100, plain: 5300 },
 };
+
+const SUBAGENT_BUDGET = 1250;
 
 describe('the tokens every request sends', () => {
   for (const kind of ['general', 'project', 'staged'] as const) {
@@ -192,6 +196,48 @@ const saveOldScope = async (app: Application, key: string) => {
     (await tx.doc(AgentDoc, id)).tools = { remove: SAVED_PERSONAL };
   }, BACKGROUND_CONTEXT);
 };
+
+it('stays within budget for a subagent whose agent leaves out codemode', async () => {
+  const { app, faux, root } = await open(true);
+
+  await mkdir(join(root, '.pi', 'agents'), { recursive: true });
+  await writeFile(
+    join(root, '.pi', 'agents', 'Reader.md'),
+    '---\ndescription: Reads.\ntools: read, grep, bash\n---\n\nRead.\n',
+  );
+  faux.setResponses([
+    fauxAssistantMessage(
+      fauxToolCall('delegate', { role: 'investigator', agent: 'Reader', assignment: 'Look.' }),
+      { stopReason: 'toolUse' },
+    ),
+    fauxAssistantMessage('Nothing to report.'),
+    fauxAssistantMessage('Done.'),
+  ]);
+
+  const key = await start(app, root, 'project');
+
+  await settleChat(app, key);
+
+  const owner = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[
+    key
+  ];
+
+  const agents = owner && (await app.harness.snapshot(AgentsDoc, owner, BACKGROUND_CONTEXT));
+  const [record] = Object.values(agents?.agents ?? {});
+
+  const subagent =
+    record && (await app.harness.conversation(record.conversationId, BACKGROUND_CONTEXT));
+
+  if (!subagent) throw new Error('No subagent ran.');
+
+  const { parts } = contextBurden(await subagent.context(BACKGROUND_CONTEXT));
+  const sent = parts.filter((part) => part.label !== 'Conversation');
+
+  expect(sent.flatMap((part) => part.items.map((item) => item.label))).not.toContain(
+    'Code mode tools',
+  );
+  expect(sent.reduce((sum, part) => sum + part.tokens, 0)).toBeLessThanOrEqual(SUBAGENT_BUDGET);
+});
 
 describe('what a tool search loads', () => {
   it('never loads a personal tool in a project chat', async () => {

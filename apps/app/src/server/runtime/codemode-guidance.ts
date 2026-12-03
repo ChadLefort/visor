@@ -1,4 +1,5 @@
 import { defineExtension, section } from '@earendil-works/pi-durable';
+import type { Extension, PromptInput } from '@earendil-works/pi-durable';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
 // The Pi coding agent's rule for code mode, which Pi Durable's copy leaves out, with the cases
@@ -11,11 +12,20 @@ const GUIDANCE = [
   'A single shell command, edit or report stays a direct call.',
 ].join('\n');
 
+const offersCodemode = (input: PromptInput) =>
+  input.agent.tools.some((tool) => tool.name === TOOL_NAMES.codemode);
+
 export const codemodeGuidanceExtension = defineExtension({
   name: 'durable.codemode-guidance',
-  sections: [
-    section('codemode_use', (input) =>
-      input.agent.tools.some((tool) => tool.name === TOOL_NAMES.codemode) ? GUIDANCE : undefined,
-    ),
-  ],
+  sections: [section('codemode_use', (input) => (offersCodemode(input) ? GUIDANCE : undefined))],
+});
+
+// oxlint-disable-next-line visor/comments
+// Pi Durable renders code mode's section of script-callable tools whether or not codemode is offered.
+export const withCodemodeOnly = (extension: Extension): Extension => ({
+  ...extension,
+  sections: extension.sections?.map((item) => ({
+    ...item,
+    render: (input, context) => (offersCodemode(input) ? item.render(input, context) : undefined),
+  })),
 });

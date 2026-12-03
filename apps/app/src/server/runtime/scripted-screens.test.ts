@@ -1,9 +1,9 @@
 import { expect, it } from 'bun:test';
 
-import { defineExtension, defineTool, section } from '@earendil-works/pi-durable';
+import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import { obj } from '@earendil-works/pi-schema';
 
-import { fitCodemode } from './extensions';
+import { scriptedScreens } from './extensions';
 
 const tool = (name: string) =>
   defineTool({
@@ -18,7 +18,7 @@ const browser = [
   defineExtension({ name: 'durable.browser', tools: [tool('screen'), tool('vault')] }),
 ];
 
-const shape = (extensions: ReturnType<typeof fitCodemode>) =>
+const shape = (extensions: ReturnType<typeof scriptedScreens>) =>
   Object.fromEntries(
     (extensions[0]?.tools ?? []).map((item) => [
       item.name,
@@ -27,26 +27,12 @@ const shape = (extensions: ReturnType<typeof fitCodemode>) =>
   );
 
 it('offers the screen tool to scripts and the model alike while code mode is on', () => {
-  expect(shape(fitCodemode(browser, true))).toEqual({
+  expect(shape(scriptedScreens(browser, true))).toEqual({
     screen: { callers: ['model', 'tools'], deferred: false },
     vault: { callers: ['model', 'tools'], deferred: true },
   });
 });
 
 it('leaves the screen tool to load on demand while code mode is off', () => {
-  expect(shape(fitCodemode(browser, false))).toEqual({
-    screen: { callers: ['model', 'tools'], deferred: true },
-    vault: { callers: ['model', 'tools'], deferred: true },
-  });
-});
-
-it('drops the code mode tool and its section together while code mode is off', () => {
-  const codemode = defineExtension({
-    name: 'codemode',
-    tools: [tool('codemode')],
-    sections: [section('codemode', () => 'Tools scripts can call.')],
-  });
-
-  expect(fitCodemode([codemode], true)[0]?.sections).toHaveLength(1);
-  expect(fitCodemode([codemode], false)).toEqual([{ ...codemode, tools: [], sections: [] }]);
+  expect(scriptedScreens(browser, false)).toBe(browser);
 });

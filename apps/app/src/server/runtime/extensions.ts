@@ -71,7 +71,7 @@ import type { PlanningContext } from '~/server/planning/context';
 import { createOwnerPlanningExtension } from '~/server/planning/owner-tools';
 import type { OwnerPlanning } from '~/server/planning/owner-tools';
 import { createPlanningExtension } from '~/server/planning/tools';
-import { codemodeGuidanceExtension } from '~/server/runtime/codemode-guidance';
+import { codemodeGuidanceExtension, withCodemodeOnly } from '~/server/runtime/codemode-guidance';
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory } from '~/server/runtime/home';
 import { toolSearchExtension } from '~/server/runtime/tool-search';
@@ -290,10 +290,12 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
     createConnectedTabExtension(dependencies.connectedTabs),
     createSkillsExtension(readSettings),
     toolSearchExtension,
-    createCodemodeExtension({
-      sandbox: dependencies.codemodeSandbox,
-      namespaces: mcp.namespaces(),
-    }),
+    withCodemodeOnly(
+      createCodemodeExtension({
+        sandbox: dependencies.codemodeSandbox,
+        namespaces: mcp.namespaces(),
+      }),
+    ),
     codemodeGuidanceExtension,
   ];
 
@@ -303,29 +305,19 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
   return extensions;
 };
 
-const scriptedScreens = (extensions: readonly Extension[]) =>
-  extensions.map((extension) => ({
-    ...extension,
-    tools: extension.tools?.map((tool): ToolRegistration => {
-      if (tool.name !== TOOL_NAMES.screen) return tool;
+export const scriptedScreens = (extensions: readonly Extension[], codemode: boolean) =>
+  codemode
+    ? extensions.map((extension) => ({
+        ...extension,
+        tools: extension.tools?.map((tool): ToolRegistration => {
+          if (tool.name !== TOOL_NAMES.screen) return tool;
 
-      const { deferred: _deferred, ...scripted } = tool;
+          const { deferred: _deferred, ...scripted } = tool;
 
-      return scripted;
-    }),
-  }));
-
-// oxlint-disable-next-line visor/comments
-// Pi Durable renders code mode's section of script-callable tools whether or not its tool is offered.
-const withoutCodemode = (extensions: readonly Extension[]) =>
-  extensions.map((extension) =>
-    extension.tools?.some((tool) => tool.name === TOOL_NAMES.codemode)
-      ? { ...extension, tools: [], sections: [] }
-      : extension,
-  );
-
-export const fitCodemode = (extensions: readonly Extension[], codemode: boolean) =>
-  codemode ? scriptedScreens(extensions) : withoutCodemode(extensions);
+          return scripted;
+        }),
+      }))
+    : extensions;
 
 const withTool = (extensions: readonly Extension[], tool: ToolRegistration) =>
   extensions.map((extension) =>
@@ -374,7 +366,7 @@ export const createToolRegistry = async (
   const install = () => {
     const codemode = !disabledTools?.includes(TOOL_NAMES.codemode);
 
-    const offered = fitCodemode(
+    const offered = scriptedScreens(
       linked ? withTool(extensions, startChat.linked) : extensions,
       codemode,
     );
