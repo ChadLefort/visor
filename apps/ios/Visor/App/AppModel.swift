@@ -357,7 +357,8 @@ final class AppModel {
     }
   }
 
-  func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) {
+  @discardableResult
+  func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) -> Task<Void, Never> {
     Task { await attempt(what, action) }
   }
 
