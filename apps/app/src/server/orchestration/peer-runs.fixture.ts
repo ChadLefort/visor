@@ -139,16 +139,10 @@ const towerAgent = (transcript: Transcript, lines: readonly JsonObject[] = LINES
   const stage = stageOf(transcript);
 
   const loaded = transcript.messages.some(
-    (message) => message.toolName === 'tool_search' && said(message).includes('message_run'),
+    (message) => message.toolName === 'tool_search' && said(message).includes('- run:'),
   );
 
-  if (last?.toolName === 'tool_search' && !text.includes('message_run')) {
-    return call('propose_split', { lines: [...lines] });
-  }
-
-  if (last?.toolName === 'tool_search') {
-    return call('message_run', { run: 'API part', message: 'Use v2.' });
-  }
+  if (last?.toolName === 'tool_search') return call('run', { action: 'start', parts: [...lines] });
 
   if (
     last?.role === 'toolResult' &&
@@ -163,18 +157,19 @@ const towerAgent = (transcript: Transcript, lines: readonly JsonObject[] = LINES
 
   if (told && last === told) {
     return loaded
-      ? call('message_run', {
+      ? call('run', {
+          action: 'message',
           run: 'API part',
           message: said(told).slice('Tell API part: '.length),
         })
-      : call('tool_search', { query: 'message run' });
+      : call('tool_search', { query: 'runs' });
   }
 
   if (stage === 'research') {
     return call('stage_report', { stage, outcome: 'completed', summary: 'One part.', split: true });
   }
 
-  if (stage === 'split') return call('tool_search', { query: 'propose split' });
+  if (stage === 'split') return call('tool_search', { query: 'runs' });
 
   if (stage === 'run') return call('stage_report', { stage, outcome: 'completed', summary: 'In.' });
 

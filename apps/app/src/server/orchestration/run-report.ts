@@ -131,10 +131,10 @@ const STATE_WORDS: Record<RunState, string> = {
 };
 
 const STAGE_SETTLED =
-  'No run is still working. Look over what they handed back, send a run more work with `message_run` if its part falls short, and report this stage once every part is in.';
+  'No run is still working. Look over what they handed back, send a run more work by calling `run` with `message` if its part falls short, and report this stage once every part is in.';
 
 const CHAT_SETTLED =
-  'No run is still working. Look over what they handed back and tell the owner where each part stands: send a run more work with `message_run` if its part falls short, or take one further with `carry_on_run` when the owner asks.';
+  'No run is still working. Look over what they handed back and tell the owner where each part stands: send a run more work by calling `run` with `message` if its part falls short, or take one further with `continue` when the owner asks.';
 
 type Wake = { waits: boolean; last: boolean; chat?: boolean };
 
@@ -148,7 +148,7 @@ const reportContent = (run: StoredRun, look: RunLook, wake: Wake) => {
   const lead = [
     `The run "${run.title}" (${run.key}) ${words}${look.stage ? `, in ${look.stage}` : ''}.`,
     wake.waits
-      ? 'Bring what it needs to the owner here, then pass their answer back with `message_run`.'
+      ? 'Bring what it needs to the owner here, then pass their answer back by calling `run` with `message`.'
       : undefined,
     wake.last && !wake.waits ? (wake.chat ? CHAT_SETTLED : STAGE_SETTLED) : undefined,
   ]

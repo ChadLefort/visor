@@ -15,8 +15,7 @@ export const PRIMARY_ONLY = {
     'Only the primary goes back to an earlier stage. End your turn and say in your answer which stage the work should go back to, and why.',
   choose_project:
     "Only the primary chooses the ticket's project. End your turn and say in your answer which repository the work belongs in.",
-  propose_split:
-    'Only the primary splits the work. End your turn and say in your answer how it comes apart.',
+  run: 'Only the primary starts and steers runs and runs commands on other instances. End your turn and say in your answer what should happen.',
   propose_council:
     'Only the primary proposes a council. End your turn and say in your answer which council the owner asked for.',
   start_council:
@@ -25,14 +24,6 @@ export const PRIMARY_ONLY = {
     'Only the primary follows its councils. End your turn and say in your answer what you need to know about the council.',
   stop_council:
     'Only the primary stops its councils. End your turn and say in your answer what the owner wants stopped.',
-  message_run:
-    'Only the primary talks to its runs. End your turn and say in your answer what the run should hear.',
-  move_run:
-    'Only the primary moves its runs. End your turn and say in your answer where the owner wants it to go.',
-  carry_on_run:
-    'Only the primary carries its runs on. End your turn and say in your answer which run should go on, and to which stage.',
-  stop_run:
-    'Only the primary stops its runs. End your turn and say in your answer which run to stop.',
   choose_workflow:
     'Only the primary chooses the workflow. End your turn and say in your answer which workflow the owner asked for.',
   prepare_workspace:

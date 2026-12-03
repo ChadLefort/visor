@@ -104,8 +104,8 @@ const loopAgent = (transcript: TranscriptContext, stage: string | undefined, loa
 
   if (stage === 'run' && lastText.includes('You came back to this stage')) {
     return loaded
-      ? call('message_run', { run: 'API part', message: 'Cover the empty case too.' })
-      : call('tool_search', { query: 'message run' });
+      ? call('run', { action: 'message', run: 'API part', message: 'Cover the empty case too.' })
+      : call('tool_search', { query: 'runs' });
   }
 
   const returned = transcript.messages.some(
@@ -139,15 +139,19 @@ const orchestratorAgent = (
   const told = owner && /^Tell (.+?): (.+)$/s.exec(textOf(owner));
 
   if (last?.role === 'toolResult' && last.toolName === 'tool_search') {
-    if (lastText.includes('message_run') && told) {
-      return call('message_run', { run: told[1] ?? '', message: told[2] ?? '' });
+    if (told) {
+      return call('run', { action: 'message', run: told[1] ?? '', message: told[2] ?? '' });
     }
 
-    if (lastText.includes('message_run') && loop) {
-      return call('message_run', { run: 'API part', message: 'Cover the empty case too.' });
+    if (loop && stage === 'run') {
+      return call('run', {
+        action: 'message',
+        run: 'API part',
+        message: 'Cover the empty case too.',
+      });
     }
 
-    return call('propose_split', { lines: [...lines] });
+    return call('run', { action: 'start', parts: [...lines] });
   }
 
   if (
@@ -168,21 +172,21 @@ const orchestratorAgent = (
   }
 
   if (stage === 'split' || (!stage && lastText.startsWith('Split this'))) {
-    return call('tool_search', { query: 'propose split' });
+    return call('tool_search', { query: 'runs' });
   }
 
   const loaded = transcript.messages.some(
     (message) =>
       message.role === 'toolResult' &&
       message.toolName === 'tool_search' &&
-      textOf(message).includes('message_run'),
+      textOf(message).includes('- run:'),
   );
 
   if (lastText.startsWith('Tell ') && told && loaded) {
-    return call('message_run', { run: told[1] ?? '', message: told[2] ?? '' });
+    return call('run', { action: 'message', run: told[1] ?? '', message: told[2] ?? '' });
   }
 
-  if (lastText.startsWith('Tell ')) return call('tool_search', { query: 'message run' });
+  if (lastText.startsWith('Tell ')) return call('tool_search', { query: 'runs' });
 
   const looped = loop && stage !== 'run' ? loopAgent(transcript, stage, loaded) : undefined;
 
@@ -633,7 +637,7 @@ test('a chat hears it can start runs whether Orchestrator is on or not', async (
     await settle(app, owners.key);
 
     return prompts.some(
-      (prompt) => prompt.includes('`propose_split`') && prompt.includes('Split this into 3'),
+      (prompt) => prompt.includes('`run` with `start`') && prompt.includes('Split this into 3'),
     );
   };
 
@@ -730,7 +734,7 @@ test('a stopped run reads as stopped, and the agent can not send it more work', 
   await eventually(async () =>
     (await app.conversations.snapshot('PROJ-1')).messages.some(
       (message) =>
-        message.toolName === 'message_run' &&
+        message.toolName === 'run' &&
         message.toolPhase === 'result' &&
         message.text.includes('was stopped'),
     ),

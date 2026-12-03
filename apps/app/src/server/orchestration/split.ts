@@ -603,7 +603,7 @@ const startedMessage = ({ stage, workflow, titles, failed }: Settled) =>
     failed.length
       ? `These couldn't start; say so to the owner:\n${failed.map((reason) => `- ${reason}`).join('\n')}`
       : undefined,
-    "Each run reports here as it goes. Pass the owner's answers and steers to a run with `message_run`, and stop one with `stop_run`; both load with tool_search.",
+    "Each run reports here as it goes. Pass the owner's answers and steers to a run by calling `run` with `message`, and stop one by calling `run` with `stop`; `run` loads with tool_search.",
     stageInstructions(stage, workflow),
   ]
     .filter(Boolean)

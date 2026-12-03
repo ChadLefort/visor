@@ -38,7 +38,7 @@ import type { MoveOutcome, RunLook, RunRead } from './run-report';
 import { stopRun } from './runs';
 import { editSplit, readSplit, startSplit } from './split';
 import type { RunWatchInput, SplitDependencies } from './split';
-import { createOrchestrationTools } from './tools';
+import { createRunTool } from './tools';
 
 const context = BACKGROUND_CONTEXT;
 
@@ -220,7 +220,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
   return {
     runReportTask,
     cloneTask: peerRuns.cloneTask,
-    tools: createOrchestrationTools(moving),
+    tools: [createRunTool(moving)],
     peerRuns,
     actions: { ...splitActions(dependencies, moving), runInstances: instances.answer },
   };

@@ -158,8 +158,8 @@ const expectReviewNeverSplits = (prompts: readonly { chat: string; system: strin
   const reviewing = prompts.filter((prompt) => prompt.chat.includes('Memory review of'));
 
   expect(reviewing.length).toBeGreaterThan(0);
-  expect(reviewing.some((prompt) => prompt.system.includes('propose_split'))).toBe(false);
-  expect(prompts.some((prompt) => prompt.system.includes('propose_split'))).toBe(true);
+  expect(reviewing.some((prompt) => prompt.system.includes('`run` with `start`'))).toBe(false);
+  expect(prompts.some((prompt) => prompt.system.includes('`run` with `start`'))).toBe(true);
 };
 
 test('a project keeps its own memory, which a switch turns off and a review flags without changing', async () => {

@@ -646,7 +646,7 @@ test('a first report with split takes the split lane only when Orchestrator is o
     'babysit',
   ]);
   expect(on.stage).toBe('split');
-  expect(result.reply).toContain('propose_split');
+  expect(result.reply).toContain('`run` with `start`');
 
   const here = ticket('research');
 

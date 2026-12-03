@@ -80,8 +80,8 @@ export const TOOL_CATALOG = {
     deferred: true,
     scope: 'development',
   },
-  propose_split: {
-    label: 'Propose a split',
+  run: {
+    label: 'Runs',
     icon: 'agent',
     required: true,
     deferred: true,
@@ -103,30 +103,6 @@ export const TOOL_CATALOG = {
   },
   council_status: { label: 'Council status', icon: 'agent', required: true, deferred: true },
   stop_council: { label: 'Stop a council', icon: 'agent', required: true, deferred: true },
-  message_run: {
-    label: 'Message a run',
-    icon: 'agent',
-    required: true,
-    deferred: true,
-  },
-  move_run: {
-    label: 'Move a run',
-    icon: 'agent',
-    required: true,
-    deferred: true,
-  },
-  carry_on_run: {
-    label: 'Carry on a run',
-    icon: 'agent',
-    required: true,
-    deferred: true,
-  },
-  stop_run: {
-    label: 'Stop a run',
-    icon: 'agent',
-    required: true,
-    deferred: true,
-  },
   choose_workflow: {
     label: 'Choose workflow',
     icon: 'flag',
@@ -320,6 +296,11 @@ export const SAVED_TOOL_NAMES = new Map<string, ToolName>([
   ['chrome_fill', 'screen_type'],
   ['chrome_fill_credential', 'screen_fill_credential'],
   ['chrome_fill_login', 'screen_fill_login'],
+  ['propose_split', 'run'],
+  ['message_run', 'run'],
+  ['carry_on_run', 'run'],
+  ['move_run', 'run'],
+  ['stop_run', 'run'],
 ]);
 
 export const toolDisplayInfo = (name: string) => toolInfo(SAVED_TOOL_NAMES.get(name) ?? name);

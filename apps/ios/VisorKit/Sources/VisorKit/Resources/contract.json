@@ -72,8 +72,8 @@
       "label": "Choose project",
       "icon": "folder"
     },
-    "propose_split": {
-      "label": "Propose a split",
+    "run": {
+      "label": "Runs",
       "icon": "agent",
       "standalone": true
     },
@@ -93,22 +93,6 @@
     },
     "stop_council": {
       "label": "Stop a council",
-      "icon": "agent"
-    },
-    "message_run": {
-      "label": "Message a run",
-      "icon": "agent"
-    },
-    "move_run": {
-      "label": "Move a run",
-      "icon": "agent"
-    },
-    "carry_on_run": {
-      "label": "Carry on a run",
-      "icon": "agent"
-    },
-    "stop_run": {
-      "label": "Stop a run",
       "icon": "agent"
     },
     "choose_workflow": {
@@ -269,7 +253,12 @@
     "chrome_click": "screen_click",
     "chrome_fill": "screen_type",
     "chrome_fill_credential": "screen_fill_credential",
-    "chrome_fill_login": "screen_fill_login"
+    "chrome_fill_login": "screen_fill_login",
+    "propose_split": "run",
+    "message_run": "run",
+    "carry_on_run": "run",
+    "move_run": "run",
+    "stop_run": "run"
   },
   "mascot": [
     {

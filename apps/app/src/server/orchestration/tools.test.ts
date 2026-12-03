@@ -7,9 +7,21 @@ import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { ItemDoc } from '~/server/workflow/documents';
 
 import type { MoveDependencies } from './move';
-import { createOrchestrationTools } from './tools';
+import { createRunTool } from './tools';
 
-const propose = (item: Record<string, unknown>, line: Record<string, unknown> = {}) => {
+const apiFor = (item: Record<string, unknown>) =>
+  ({
+    conversationId: 'chat',
+    snapshot: async (doc: unknown) => (doc === ItemDoc ? { item } : undefined),
+  }) as unknown as ToolExecutionApi;
+
+const run = (
+  dependencies: MoveDependencies,
+  args: Record<string, unknown>,
+  api: ToolExecutionApi,
+) => createRunTool(dependencies).execute(args as never, api, BACKGROUND_CONTEXT);
+
+const propose = (item: Record<string, unknown>, part: Record<string, unknown> = {}) => {
   const dependencies = {
     readSettings: async () => ({ workflow: DEFAULT_WORKFLOW, orchestrator: true }),
     projectFolders: async () => [],
@@ -26,20 +38,10 @@ const propose = (item: Record<string, unknown>, line: Record<string, unknown> = 
     },
   } as unknown as MoveDependencies;
 
-  const api = {
-    conversationId: 'chat',
-    snapshot: async (doc: unknown) =>
-      doc === ItemDoc ? { item: { key: 'chat-1', kind: 'chat', ...item } } : undefined,
-  } as unknown as ToolExecutionApi;
-
-  const [tool] = createOrchestrationTools(dependencies);
-
-  if (!tool) throw new Error('No propose_split.');
-
-  return tool.execute(
-    { lines: [{ title: 'One part', brief: 'Do it.', ...line }] } as never,
-    api,
-    BACKGROUND_CONTEXT,
+  return run(
+    dependencies,
+    { action: 'start', parts: [{ title: 'One part', brief: 'Do it.', ...part }] },
+    apiFor({ key: 'chat-1', kind: 'chat', ...item }),
   );
 };
 
@@ -68,40 +70,34 @@ test('a part for another instance names a linked one, in a repository it can fin
 });
 
 test('a run moves only once the owner has written since the split started', async () => {
-  const api = () =>
-    ({
-      conversationId: 'ticket',
-      snapshot: async (doc: unknown) =>
-        doc === ItemDoc ? { item: { key: 'PROJ-1', kind: 'coding' } } : undefined,
-    }) as unknown as ToolExecutionApi;
-
-  const tool = createOrchestrationTools({} as MoveDependencies).find(
-    (each) => each.name === 'move_run',
-  );
-
-  if (!tool) throw new Error('No move_run.');
-
   await expect(
-    tool.execute({ run: 'API part', instance: 'Mac' } as never, api(), BACKGROUND_CONTEXT),
+    run(
+      {} as MoveDependencies,
+      { action: 'move', run: 'API part', instance: 'Mac' },
+      apiFor({ key: 'PROJ-1', kind: 'coding' }),
+    ),
   ).rejects.toThrow(
     "Only the owner moves a run, and they haven't written since the split started.",
   );
 });
 
 test('a run carries on only once the owner has written since its runs started', async () => {
-  const api = {
-    conversationId: 'chat',
-    snapshot: async (doc: unknown) =>
-      doc === ItemDoc ? { item: { key: 'chat-1', kind: 'chat' } } : undefined,
-  } as unknown as ToolExecutionApi;
+  await expect(
+    run(
+      {} as MoveDependencies,
+      { action: 'continue', run: 'API part', stage: 'publish' },
+      apiFor({ key: 'chat-1', kind: 'chat' }),
+    ),
+  ).rejects.toThrow("Only the owner carries a run on, and they haven't written since");
+});
 
-  const tool = createOrchestrationTools({} as MoveDependencies).find(
-    (each) => each.name === 'carry_on_run',
-  );
-
-  if (!tool) throw new Error('No carry_on_run.');
+test("an action refuses what it doesn't take and asks for what it needs", async () => {
+  const api = apiFor({ key: 'chat-1', kind: 'chat' });
 
   await expect(
-    tool.execute({ run: 'API part', stage: 'publish' } as never, api, BACKGROUND_CONTEXT),
-  ).rejects.toThrow("Only the owner carries a run on, and they haven't written since");
+    run({} as MoveDependencies, { action: 'stop', run: 'API part', stage: 'publish' }, api),
+  ).rejects.toThrow("stop doesn't take `stage`.");
+  await expect(
+    run({} as MoveDependencies, { action: 'message', run: 'API part' }, api),
+  ).rejects.toThrow('message needs `message`.');
 });

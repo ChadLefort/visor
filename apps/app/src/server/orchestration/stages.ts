@@ -8,7 +8,7 @@ import { SplitDoc, unsettledRuns } from './documents';
 import type { StoredRun } from './documents';
 
 const SPLIT_WAITS =
-  "Not recorded: this stage ends when the owner presses Start on the split you proposed with `propose_split`, and Visor moves the work on then. If you haven't proposed it yet, do that; otherwise end your turn.";
+  "Not recorded: this stage ends when the owner presses Start on the split you proposed by calling `run` with `start`, and Visor moves the work on then. If you haven't proposed it yet, do that; otherwise end your turn.";
 
 /**
  * Why the stage can't be reported yet: the stage that waits for Start ends only when the owner
@@ -81,7 +81,7 @@ const runsNote = (
     .join('\n');
 
 const RETURNED_NOTE =
-  'You came back to this stage to send work back to the runs. Send each part that needs more work to its run with `message_run`, saying exactly what to change: the run goes back to work on its part and hands back again. This stage waits until every run has handed back; then the stage after it runs again, on the branch and worktree you already have.';
+  'You came back to this stage to send work back to the runs. Send each part that needs more work to its run by calling `run` with `message`, saying exactly what to change: the run goes back to work on its part and hands back again. This stage waits until every run has handed back; then the stage after it runs again, on the branch and worktree you already have.';
 
 export const splitStageNote = (
   runs: readonly StoredRun[],

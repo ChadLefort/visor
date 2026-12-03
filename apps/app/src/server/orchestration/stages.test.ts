@@ -85,7 +85,7 @@ test('the Run stage reached by going back says how to send parts back, and nothi
     ],
   });
 
-  expect(splitStageNote(RUNS, returned, workflow)).toContain('`message_run`');
+  expect(splitStageNote(RUNS, returned, workflow)).toContain('`run` with `message`');
   expect(splitStageNote(RUNS, orchestrator({ stage: 'run' }), workflow)).toBeUndefined();
   expect(splitStageNote(RUNS, orchestrator({ stage: 'validate' }), workflow)).toBeUndefined();
   expect(splitStageNote(RUNS, orchestrator({ lane: undefined }), workflow)).toBeUndefined();

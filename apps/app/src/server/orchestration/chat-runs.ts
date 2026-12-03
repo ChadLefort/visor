@@ -48,7 +48,7 @@ export const chatStartedMessage = (titles: readonly string[], failed: readonly s
     failed.length
       ? `These couldn't start; say so to the owner:\n${failed.map((reason) => `- ${reason}`).join('\n')}`
       : undefined,
-    "Each run reports here as it goes, and hands back once it reaches the stage its line stops after. Pass the owner's answers and steers to a run with `message_run`, take one that handed back further with `carry_on_run` when the owner asks, and stop one with `stop_run`; they load with tool_search.",
+    "Each run reports here as it goes, and hands back once it reaches the stage its line stops after. Pass the owner's answers and steers to a run by calling `run` with `message`, take one that handed back further with `continue` when the owner asks, and stop one with `stop`; `run` loads with tool_search.",
   ]
     .filter(Boolean)
     .join('\n\n');

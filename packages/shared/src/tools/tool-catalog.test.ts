@@ -46,12 +46,16 @@ it('leaves unknown and inherited names out of the display aliases', () => {
   expect(toolDisplayInfo('mcp__docs__read_file')).toBeUndefined();
 });
 
-it.each(['propose_split', 'message_run', 'carry_on_run', 'move_run', 'stop_run'])(
-  'keeps %s in every chat, one with no project too',
-  (name) => {
-    const info = toolInfo(name);
+it('keeps run in every chat, one with no project too', () => {
+  const info = toolInfo('run');
 
-    expect(info).toBeDefined();
-    expect(info?.scope).toBeUndefined();
+  expect(info).toBeDefined();
+  expect(info?.scope).toBeUndefined();
+});
+
+it.each(['propose_split', 'message_run', 'carry_on_run', 'move_run', 'stop_run'])(
+  'shows saved %s calls like run',
+  (saved) => {
+    expect(toolDisplayInfo(saved)).toBe(TOOL_CATALOG.run);
   },
 );

@@ -420,7 +420,7 @@ const stage = (
 });
 
 const SPLIT_INSTRUCTIONS =
-  'Work out how this comes apart into parts that can be done at the same time without touching the same files. Call `propose_split` with one line for each part: a short title and a brief that stands on its own, saying the goal, what this part is and where it fits beside the others. Nothing starts until the owner presses Start, and they may change the lines first.';
+  'Work out how this comes apart into parts that can be done at the same time without touching the same files. Call `run` with `start` and one part for each: a short title and a brief that stands on its own, saying the goal, what this part is and where it fits beside the others. Nothing starts until the owner presses Start, and they may change the lines first.';
 
 const RUN_INSTRUCTIONS =
   'The runs are working, each in its own conversation. Keep track of them. When a run asks something, bring it to the owner here and pass the answer back. Stop a run or add one when the owner says so. Report this stage only when every run has handed back.';
