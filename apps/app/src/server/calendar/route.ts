@@ -25,6 +25,8 @@ import type { CalendarActions } from './actions';
 import { parseCalendarEvent, parseCalendarEventEdit, parseCalendarRevision } from './documents';
 import type { ExternalReminders } from './external-reminders';
 import type { GoogleEvents } from './google-events';
+import { plannedItems } from './planned';
+import type { Planning } from './planned';
 import type { CalendarSourcesReader } from './sources';
 
 type CalendarRouteActions = CalendarActions &
@@ -42,11 +44,17 @@ const noParameters = noQuery('Calendar actions take no query parameters.');
 
 const caller = (c: Context<ApiEnv>) => [c.var.session.owner, requestContext(c)] as const;
 
-export const createCalendarRoutes = (app: CalendarRouteActions) =>
+export const createCalendarRoutes = (
+  app: CalendarRouteActions,
+  planning: () => Promise<Planning>,
+) =>
   new Hono<ApiEnv>()
     .basePath('/calendar')
     .get('/sources', queryOf(CalendarRangeSchema), signedIn, async (c) =>
       c.json(await app.listCalendarSources(c.req.valid('query'), ...caller(c))),
+    )
+    .get('/planned', queryOf(CalendarRangeSchema), signedIn, async (c) =>
+      c.json(plannedItems(await planning(), c.req.valid('query'), Date.now())),
     )
     .get('/calendars', noParameters, signedIn, async (c) => c.json(await app.listCalendars()))
     .post(

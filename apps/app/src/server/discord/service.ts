@@ -1,4 +1,10 @@
-import type { DiscordSettingsView, DiscordUpdate } from '@visor/shared/integrations/discord';
+import type {
+  DiscordSettingsView,
+  DiscordStatus,
+  DiscordUpdate,
+} from '@visor/shared/integrations/discord';
+
+import { connected, failing, NOT_SET_UP } from '~/server/connectors/connection';
 
 import { applyDiscordUpdate } from './config';
 import type { DiscordConfig, DiscordConfigStore } from './config';
@@ -12,6 +18,16 @@ type ServiceOptions = Omit<ConnectorOptions, keyof DiscordSettings> & {
   openGateway: (token: string) => DiscordGateway | Promise<DiscordGateway>;
 };
 
+const connectionOf = (tokenSet: boolean, status: DiscordStatus | undefined) => {
+  if (!tokenSet || !status) return NOT_SET_UP;
+
+  if (status.error) return failing("Didn't connect");
+
+  if (!status.connected) return { state: 'off', text: 'Connecting' } as const;
+
+  return connected(`Connected as ${status.bot}`);
+};
+
 const settingsView = (
   config: DiscordConfig,
   connector: DiscordConnector | undefined,
@@ -19,6 +35,7 @@ const settingsView = (
   tokenSet: Boolean(config.token),
   ...(config.homeChannel ? { homeChannel: config.homeChannel } : {}),
   ...(connector ? { status: connector.status() } : {}),
+  connection: connectionOf(Boolean(config.token), connector?.status()),
 });
 
 const connectorFor = async (options: ServiceOptions, token: string, config: DiscordConfig) =>

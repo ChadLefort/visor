@@ -80,7 +80,7 @@ struct CronRunOptions: View {
         selected: draft.model?.reference,
         useDefault: { draft.model = nil }
       ) { option in
-        draft.model = ChosenModel(option, thinking: draft.model?.thinking ?? .off)
+        draft.choose(option)
       }
     }
   }
@@ -97,7 +97,7 @@ struct CronRunOptions: View {
 
   private func thinking(_ option: ModelOption) -> Binding<ThinkingLevel> {
     Binding(
-      get: { draft.model?.thinking ?? .off },
-      set: { draft.model = ChosenModel(option, thinking: $0) })
+      get: { draft.thinking },
+      set: { draft.choose(option, thinking: $0) })
   }
 }

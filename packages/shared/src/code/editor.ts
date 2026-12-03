@@ -6,10 +6,8 @@ type EditorInfo = {
   id: string;
   name: string;
   description?: string;
-  remote: boolean;
+  remoteOverSsh: boolean;
   remoteNeeds?: string;
-  /** Settings asks for each remote origin's Herdr machine too. */
-  machine?: boolean;
 };
 
 export const EDITORS = [
@@ -17,16 +15,21 @@ export const EDITORS = [
     id: 'system',
     name: 'System default',
     description: 'Projects open in Finder. Files use their default app.',
-    remote: false,
+    remoteOverSsh: false,
   },
   {
     id: 'vscode',
     name: 'VS Code',
-    remote: true,
+    remoteOverSsh: true,
     remoteNeeds: 'Requires VS Code’s Remote - SSH extension.',
   },
-  { id: 'zed', name: 'Zed', remote: true },
-  { id: 'herdr', name: 'Neovim', remote: true, machine: true },
+  { id: 'zed', name: 'Zed', remoteOverSsh: true },
+  {
+    id: 'neovim',
+    name: 'Neovim',
+    description: 'Files open in a new tab of your multiplexer through Multiplexer Links.',
+    remoteOverSsh: false,
+  },
 ] as const satisfies readonly EditorInfo[];
 
 export const EditorIdSchema = z.literal(EDITORS.map((editor) => editor.id));
@@ -38,7 +41,7 @@ export const editorInfo = (id: EditorId): EditorInfo =>
 
 export const InstalledEditorsSchema = z.array(EditorIdSchema).check(z.maxLength(EDITORS.length));
 
-const EditorHostSchema = z.strictObject({
+const EditorHostSchema = z.object({
   origin: z.string().check(z.refine(isWebOrigin)),
   // Ports, keys and proxies belong in OpenSSH config, not a shell command or URL password.
   ssh: z
@@ -47,14 +50,6 @@ const EditorHostSchema = z.strictObject({
       z.maxLength(253),
       z.regex(/^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*@)?[A-Za-z0-9_][A-Za-z0-9_.-]*$/),
     ),
-  herdrMachine: z.optional(
-    z.string().check(
-      z.minLength(1),
-      z.maxLength(100),
-      z.refine((value) => value.trim() === value && !value.startsWith('-')),
-      z.refine((value) => !/\p{Cc}/u.test(value)),
-    ),
-  ),
 });
 
 export type EditorHost = z.infer<typeof EditorHostSchema>;
@@ -62,7 +57,7 @@ export type EditorHost = z.infer<typeof EditorHostSchema>;
 const uniqueOrigins = (hosts: readonly EditorHost[]) =>
   new Set(hosts.map((host) => host.origin)).size === hosts.length;
 
-export const EditorPreferencesSchema = z.strictObject({
+export const EditorPreferencesSchema = z.object({
   editor: EditorIdSchema,
   hosts: z.array(EditorHostSchema).check(z.maxLength(100), z.refine(uniqueOrigins)),
 });

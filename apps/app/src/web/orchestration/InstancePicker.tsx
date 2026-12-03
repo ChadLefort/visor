@@ -12,7 +12,9 @@ import { useInstanceChoices } from './instances';
 import type { InstanceChoice } from './instances';
 import './assets/instances.css';
 
-export const InstanceOption: FC<{ choice: InstanceChoice }> = ({ choice }) => (
+type Offered = Pick<InstanceChoice, 'url' | 'name' | 'color' | 'icon' | 'status' | 'pickable'>;
+
+export const InstanceOption: FC<{ choice: Offered }> = ({ choice }) => (
   <>
     <InstanceBadge name={choice.name} color={choice.color} icon={choice.icon} />
     <span className="instance-option-text">
@@ -25,7 +27,7 @@ export const InstanceOption: FC<{ choice: InstanceChoice }> = ({ choice }) => (
 const HERE = 'here';
 
 type InstanceSelectProps = {
-  choices: readonly InstanceChoice[];
+  choices: readonly Offered[];
   value: string | undefined;
   onChange: (instance: string | undefined) => void;
   isDisabled?: boolean;

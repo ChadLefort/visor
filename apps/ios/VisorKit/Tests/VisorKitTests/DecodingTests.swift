@@ -123,6 +123,7 @@ import Testing
   let home = try JSONDecoder().decode(HomeAssistant.self, from: fixture("home-assistant.json"))
 
   #expect(home.tokenSet)
+  #expect(home.connection.text == "Connected to Aperture Enrichment Center")
   #expect(!home.voiceKeySet)
   #expect(home.status?.connected == true)
   #expect(home.status?.location == "Aperture Enrichment Center")

@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { ConnectionSchema } from './connection';
+
 export const DiscordStatusSchema = z.object({
   connected: z.boolean(),
   bot: z.optional(z.string()),
@@ -13,6 +15,7 @@ export const DiscordSettingsViewSchema = z.object({
   tokenSet: z.boolean(),
   homeChannel: z.optional(z.string()),
   status: z.optional(DiscordStatusSchema),
+  connection: ConnectionSchema,
 });
 
 export type DiscordSettingsView = z.infer<typeof DiscordSettingsViewSchema>;

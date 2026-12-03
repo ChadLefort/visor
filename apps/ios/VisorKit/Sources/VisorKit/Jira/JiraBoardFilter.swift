@@ -22,12 +22,12 @@ public struct JiraBoardFilter: Sendable, Hashable {
   }
 
   public func holds(_ issue: JiraIssue) -> Bool {
-    let typed = text.trimmingCharacters(in: .whitespaces)
+    let typed = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
 
     return (!mine || issue.mine == true)
       && (people.isEmpty || people.contains(Self.account(issue)))
       && (types.isEmpty || types.contains(issue.type))
-      && (typed.isEmpty || "\(issue.key) \(issue.parent?.key ?? "") \(issue.summary)".localizedStandardContains(typed))
+      && (typed.isEmpty || "\(issue.key) \(issue.parent?.key ?? "") \(issue.summary)".lowercased().contains(typed))
   }
 
   public func people(shown: [JiraIssue], all: [JiraIssue]) -> [Person] {

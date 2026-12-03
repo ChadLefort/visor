@@ -1,0 +1,28 @@
+{
+  "kept": [
+    {
+      "text": "  Done.\n",
+      "kept": "Done."
+    },
+    {
+      "text": " \n ",
+      "kept": null
+    },
+    {
+      "text": "One line\nand another",
+      "kept": "One line\nand another"
+    }
+  ],
+  "messages": [
+    {
+      "quote": "First line\n\nSecond line",
+      "content": "Why?",
+      "message": "> First line\n> \n> Second line\n\nWhy?"
+    },
+    {
+      "quote": "Done.",
+      "content": "Thanks",
+      "message": "> Done.\n\nThanks"
+    }
+  ]
+}

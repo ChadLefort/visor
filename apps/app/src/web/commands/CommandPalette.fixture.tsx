@@ -101,6 +101,8 @@ export const commandPaletteClient = () => {
         updatedAt: '2026-11-01T00:00:00.000Z',
         stage: 'review',
         statusLabel: 'Open',
+        standing: 'waiting',
+        reviewStanding: 'ready',
       },
     ],
   );

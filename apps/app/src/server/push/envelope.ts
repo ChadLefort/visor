@@ -3,7 +3,7 @@ import { createCipheriv, createHmac, hkdfSync, randomBytes } from 'node:crypto';
 import { APNS_ENVELOPE_MAX, PUSH_ENVELOPE, PUSH_RUN_MAC } from '@visor/shared/notifications/push';
 import type {
   ApnsAlertContent,
-  ApnsClearedContent,
+  ApnsBackgroundContent,
   LiveActivityContent,
 } from '@visor/shared/notifications/push';
 
@@ -87,7 +87,7 @@ export const sealAlert = (content: ApnsAlertContent, pushKey: string) =>
 
 // oxlint-disable-next-line visor/comments
 // What a phone should take off its screen, sealed like an alert, since the ids name chats and tickets.
-export const sealCleared = (content: ApnsClearedContent, pushKey: string) =>
+export const sealBackground = (content: ApnsBackgroundContent, pushKey: string) =>
   seal(JSON.stringify(content), pushKey);
 
 export const clearedBatches = (ids: string[]) => {

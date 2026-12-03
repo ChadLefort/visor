@@ -43,8 +43,7 @@ const workflowCommands = (ticket: Ticket, actions: CommandActions): SlashCommand
       ? [
           {
             name: 'worktree',
-            argument: '<branch>',
-            description: 'Move this chat into its own worktree',
+            ...SLASH_COMMANDS.worktree,
             run: (branch) => {
               if (BRANCH_NAME.test(branch)) {
                 actions.send(
@@ -107,8 +106,8 @@ const thinkingCommand = (
 const modelCommands = (agent: AgentStatus, actions: CommandActions): SlashCommand[] => [
   {
     name: 'model',
-    argument: '<model>',
-    description: `Switch the model (now ${agent.model.name})`,
+    ...SLASH_COMMANDS.model,
+    description: `${SLASH_COMMANDS.model.description} (now ${agent.model.name})`,
     isDisabled: actions.models.length < 2,
     run: (typed) => {
       const model = findModel(actions.models, typed);
@@ -135,11 +134,7 @@ const openCommands = (ticket: Ticket, actions: CommandActions): SlashCommand[] =
 
   return [
     { name: 'copy', ...SLASH_COMMANDS.copy, run: actions.copyReply },
-    {
-      name: 'context',
-      description: "Show what's in the context window",
-      run: () => runCommand('context'),
-    },
+    { name: 'context', ...SLASH_COMMANDS.context, run: () => runCommand('context') },
     ...optional('code', 'Open the code view in this folder', actions.openCode),
     ...(coding
       ? [
@@ -151,9 +146,9 @@ const openCommands = (ticket: Ticket, actions: CommandActions): SlashCommand[] =
           },
         ]
       : []),
-    ...optional('pr', 'Open the pull request', actions.openPullRequest),
-    ...optional('jira', 'Open the Jira ticket', actions.openJira),
-    { name: 'resume', description: 'Find another conversation', run: actions.resume },
+    ...optional('pr', SLASH_COMMANDS.pr.description, actions.openPullRequest),
+    ...optional('jira', SLASH_COMMANDS.jira.description, actions.openJira),
+    { name: 'resume', ...SLASH_COMMANDS.resume, run: actions.resume },
     { name: 'keys', description: 'Show all keyboard shortcuts', run: () => runCommand(SHOW_KEYS) },
   ];
 };
@@ -188,7 +183,7 @@ const vimCommand = (toggleVim: () => void): SlashCommand => ({
 
 const voiceCommand = ({ on, toggle }: NonNullable<CommandActions['voice']>): SlashCommand => ({
   name: 'voice',
-  description: `${on ? 'Hide' : 'Show'} Listen on Visor's replies in this conversation`,
+  description: `${on ? 'Hide' : 'Show'} ${SLASH_COMMANDS.voice.description}`,
   run: toggle,
 });
 

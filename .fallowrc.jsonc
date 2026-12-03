@@ -237,10 +237,6 @@
     },
     { "file": "packages/cli-shared/src/features/github/strip-html.ts", "exports": ["stripHtml"] },
     {
-      "file": "packages/cli-shared/src/features/github/tmux.ts",
-      "exports": ["getCurrentPaneId", "isInsideTmux", "tmuxSplitAndRun"],
-    },
-    {
       "file": "packages/cli-shared/src/views/github/GithubLogContent.tsx",
       "exports": ["GithubLogLines"],
     },
@@ -326,7 +322,7 @@
     "policy-violation": "off",
   },
   // System tools the build and dev scripts call by name; no package provides them. Fallow is installed globally.
-  "ignoreBinaries": ["fallow", "loginctl", "pipx", "uvx", "zig"],
+  "ignoreBinaries": ["fallow", "loginctl", "pipx", "rex", "uvx", "zig"],
   "ignoreDependencies": [
     // Copilot's language server ships as each platform's native binary, found by name at runtime.
     "@github/copilot-language-server-*",

@@ -3,76 +3,90 @@ import Testing
 
 @testable import VisorKit
 
-private func pull(
-  _ number: Int, repository: String = "octo/app", state: String = "open", draft: Bool = false,
-  review: String = "none", mergeable: String = "mergeable", checks: String = "passed", labels: [String] = []
-) throws -> GithubPull {
-  let named = labels.map { #"{"name":"\#($0)"}"# }.joined(separator: ",")
+private struct ListFixtures: Decodable {
+  struct Option: Decodable, Equatable {
+    let name: String
+    let count: Int
+  }
 
-  return try JSONDecoder().decode(
-    GithubPull.self,
-    from: Data(
-      #"{"repository":"\#(repository)","number":\#(number),"title":"Pull \#(number)","url":"https://github.com/\#(repository)/pull/\#(number)","author":"ada","draft":\#(draft),"state":"\#(state)","branch":"b","base":"main","additions":1,"deletions":0,"review":"\#(review)","mergeable":"\#(mergeable)","checks":"\#(checks)","labels":[\#(named)],"updatedAt":"2026-11-01T00:00:00Z","stage":"review","statusLabel":"Open"}"#
-        .utf8))
+  struct Choice: Decodable {
+    let show: Set<String>
+    let repositories: Set<String>
+    let workflows: Set<String>
+    let labels: Set<String>
+  }
+
+  struct Case: Decodable {
+    let name: String
+    let items: String
+    let lists: [String]
+    let choice: Choice
+    let shown: [Int]
+    let counts: [String: Int]
+    let repositories: [Option]
+    let workflows: [Option]
+    let labels: [Option]
+  }
+
+  let pulls: [GithubPull]
+  let runs: [GithubRun]
+  let cases: [Case]
 }
 
-private func narrowed(
-  _ pulls: [GithubPull], _ filters: [ListFilter<GithubPull>], _ filter: GithubListFilter
-)
-  -> GithubListFilter.Narrowed<GithubPull>
-{
-  filter.narrow(pulls, by: filters, repository: \.repository, labels: { $0.labels.map(\.name) })
+private func listFixtures() throws -> ListFixtures {
+  try sharedFixture("packages/shared/src/github/pull-lists.fixtures.json")
 }
 
-@Test func eachOpenPullStandsInOneAuthoredFilter() throws {
-  let pulls = try [
-    pull(1, review: "changes"), pull(2, checks: "failed"), pull(3, mergeable: "conflicting"),
-    pull(4, review: "approved"), pull(5), pull(6, draft: true, checks: "failed"),
-  ]
-  let counts = narrowed(pulls, GithubFilters.authored, GithubListFilter()).counts
-
-  #expect(counts == ["attention": 3, "waiting": 1, "ready": 1, "draft": 1])
+private func options(_ values: [FilterOption]) -> [ListFixtures.Option] {
+  values.map { ListFixtures.Option(name: $0.name, count: $0.count) }
 }
 
-@Test func reviewRequestsSplitByWhetherTheyCanBeReviewed() throws {
+private func narrowing(_ choice: ListFixtures.Choice) -> GithubListFilter {
   var filter = GithubListFilter()
 
-  filter.show = ["attention"]
+  filter.repositories = choice.repositories
+  filter.show = choice.show
+  filter.workflows = choice.workflows
+  filter.labels = choice.labels
 
-  let pulls = try [pull(1), pull(2, checks: "failed"), pull(3, mergeable: "conflicting")]
-
-  #expect(narrowed(pulls, GithubFilters.review, filter).shown.map(\.number) == [2, 3])
+  return filter
 }
 
-@Test func choicesOfOneKindWidenAndKindsNarrow() throws {
-  var filter = GithubListFilter()
-
-  filter.show = ["merged", "draft"]
-  filter.repositories = ["octo/app"]
-
-  let pulls = try [
-    pull(1, state: "merged"), pull(2, draft: true), pull(3), pull(4, repository: "octo/site", state: "merged"),
-  ]
-  let result = narrowed(pulls, GithubFilters.authored + GithubFilters.history, filter)
-
-  #expect(result.shown.map(\.number) == [1, 2])
-  #expect(result.repositories.map(\.name) == ["octo/app", "octo/site"])
-  #expect(filter.history == [.merged])
+private func pullFilters(_ lists: [String]) -> [ListFilter<GithubPull>] {
+  lists.flatMap { list -> [ListFilter<GithubPull>] in
+    switch list {
+    case "authored": GithubFilters.authored
+    case "history": GithubFilters.history
+    case "review": GithubFilters.review
+    default: []
+    }
+  }
 }
 
-@Test func labelsCountOnlyWhatTheRepositoryLeaves() throws {
-  var filter = GithubListFilter()
+@Test func narrowsTheListsLikeTheWeb() throws {
+  let fixtures = try listFixtures()
 
-  filter.repositories = ["octo/app"]
-  filter.labels = ["bug"]
+  for item in fixtures.cases {
+    let filter = narrowing(item.choice)
 
-  let pulls = try [
-    pull(1, labels: ["bug", "ui"]), pull(2, labels: ["ui"]), pull(3, repository: "octo/site", labels: ["docs"]),
-  ]
-  let result = narrowed(pulls, GithubFilters.authored, filter)
+    if item.items == "runs" {
+      let result = filter.narrow(
+        fixtures.runs, by: GithubFilters.runs, repository: \.repository, workflow: { $0.workflow })
 
-  #expect(result.shown.map(\.number) == [1])
-  #expect(result.labels == [.init(name: "bug", count: 1), .init(name: "ui", count: 2)])
+      #expect(result.shown.map(\.id) == item.shown, "\(item.name)")
+      #expect(result.counts == item.counts, "\(item.name)")
+      #expect(options(result.repositories) == item.repositories, "\(item.name)")
+      #expect(options(result.workflows) == item.workflows, "\(item.name)")
+    } else {
+      let result = filter.narrow(
+        fixtures.pulls, by: pullFilters(item.lists), repository: \.repository, labels: { $0.labels.map(\.name) })
+
+      #expect(result.shown.map(\.number) == item.shown, "\(item.name)")
+      #expect(result.counts == item.counts, "\(item.name)")
+      #expect(options(result.repositories) == item.repositories, "\(item.name)")
+      #expect(options(result.labels) == item.labels, "\(item.name)")
+    }
+  }
 }
 
 @Test func anotherRepositoryDropsTheChosenWorkflow() {
@@ -88,5 +102,7 @@ private func narrowed(
 }
 
 @Test func readsTheSamePullOnceAcrossLists() throws {
-  #expect(try [pull(1), pull(2), pull(1)].unique.map(\.number) == [1, 2])
+  let pulls = try listFixtures().pulls
+
+  #expect((pulls + pulls.prefix(2)).unique.map(\.number) == pulls.map(\.number))
 }

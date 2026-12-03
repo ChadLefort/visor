@@ -47,11 +47,6 @@ struct PullView: View {
       }
       .refreshable { await load() }
       .task { await load() }
-      .confirmationDialog("Close \(number.issueReference)?", isPresented: $closing, titleVisibility: .visible) {
-        Button("Close pull request", role: .destructive) { Task { await change(.close) } }
-      } message: {
-        Text("It stays on GitHub, and you can reopen it later.")
-      }
       .sheet(isPresented: $reviewing) {
         if let detail {
           PullReviewSheet(
@@ -142,6 +137,11 @@ struct PullView: View {
             merging = detail.merge.map { PullMergeChoice(head: $0.head) }
           } change: { action in
             if action == .close { closing = true } else { Task { await change(action) } }
+          }
+          .confirmationDialog("Close \(number.issueReference)?", isPresented: $closing, titleVisibility: .visible) {
+            Button("Close pull request", role: .destructive) { Task { await change(.close) } }
+          } message: {
+            Text("It stays on GitHub, and you can reopen it later.")
           }
           if pull.conflicts { StagePill(label: "Conflicts", stage: "stopped") }
           Spacer()

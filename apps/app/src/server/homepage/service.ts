@@ -5,6 +5,7 @@ import * as z from 'zod/mini';
 
 import { bearerMatches, createBearerKey } from '~/server/auth/key-hash';
 import { localDay } from '~/server/chats/day-chats';
+import { connected, NOT_SET_UP } from '~/server/connectors/connection';
 import type { SecretRow } from '~/server/database/secret-rows';
 
 type StateItem = Pick<Ticket, 'kind' | 'status' | 'archivedAt'>;
@@ -19,6 +20,11 @@ type HomepageOptions = {
 };
 
 const StoredKeySchema = z.object({ keyHash: z.string() });
+
+const viewOf = (keySet: boolean) => ({
+  keySet,
+  connection: keySet ? connected('Widget is on') : NOT_SET_UP,
+});
 
 const keyHash = async (row: SecretRow) => StoredKeySchema.safeParse(await row.read()).data?.keyHash;
 
@@ -46,7 +52,7 @@ export const createHomepageService = ({
   started,
   now = () => new Date(),
 }: HomepageOptions) => ({
-  settings: async () => ({ keySet: Boolean(await keyHash(row)) }),
+  settings: async () => viewOf(Boolean(await keyHash(row))),
   createKey: async () => {
     const { key, hash } = createBearerKey('vsh');
 
@@ -57,7 +63,7 @@ export const createHomepageService = ({
   removeKey: async () => {
     await row.write({});
 
-    return { keySet: false };
+    return viewOf(false);
   },
   status: async (authorization: string | null) => {
     if (!bearerMatches(authorization, await keyHash(row))) return undefined;

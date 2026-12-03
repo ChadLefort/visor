@@ -43,6 +43,11 @@ import Testing
   #expect(TwoFactorMethod.allCases.map(\.rawValue) == Contract.shared.twoFactorMethods)
   #expect(OidcPreset.allCases.map(\.rawValue) == Contract.shared.oidcPresetIds)
   #expect(TerminalChatAgentState.allCases.map(\.rawValue) == Contract.shared.terminal.chatAgentStates)
+  #expect(Set(TicketKind.allCases.map(\.rawValue)) == Set(Contract.shared.ticketKinds.keys))
+}
+
+@Test func onlyAChatHasNoStagesToMarkDoneOrLeave() {
+  #expect(TicketKind.allCases.filter { !$0.hasStages } == [.chat])
 }
 
 @Test func everyMobileSignInErrorCodeHasDedicatedCopy() {

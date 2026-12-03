@@ -3,11 +3,13 @@ import {
   GithubDescriptionInputSchema,
   GithubLabelChangeSchema,
   GithubMergeInputSchema,
+  GithubPullChatQuerySchema,
   GithubPullsQuerySchema,
   GithubRerunInputSchema,
   GithubReviewerChangeSchema,
   GithubReviewInputSchema,
-  GithubThreadResolveSchema,
+  GithubThreadInputSchema,
+  GithubThreadReplySchema,
   GithubViewedInputSchema,
 } from '@visor/shared/github/github';
 import type { GithubPull, GithubPulls, GithubPullsQuery } from '@visor/shared/github/github';
@@ -121,7 +123,7 @@ const everyPull = async (
   return pulls.map((pull) => ({ ...pull, linked: linked.has(pull.url) }));
 };
 
-const createGithubReadRoutes = ({ github, pullReview }: Panels, linkedPulls: LinkedPulls) =>
+const createGithubReadRoutes = ({ github, pullChat }: Panels, linkedPulls: LinkedPulls) =>
   new Hono<ApiEnv>()
     .get('/github/pulls', queryOf(GithubPullsQuerySchema), async (c) =>
       c.json(await listedPulls(github, linkedPulls, c.req.raw.signal, c.req.valid('query').state)),
@@ -147,10 +149,11 @@ const createGithubReadRoutes = ({ github, pullReview }: Panels, linkedPulls: Lin
 
       return c.json(await github.readViewedFiles(repository, number, c.req.raw.signal));
     })
-    .get(`${PULL}/review`, pull, async (c) => {
+    .get(`${PULL}/chat`, pull, queryOf(GithubPullChatQuerySchema), async (c) => {
       const { repository, number } = c.req.valid('param');
+      const guided = c.req.valid('query').kind === 'guided';
 
-      return c.json(await pullReview(repository, number, c.req.raw.signal));
+      return c.json(await pullChat(repository, number, guided, c.req.raw.signal));
     })
     .get(`${PULL}/reviewer-candidates`, pull, search, async (c) => {
       const { repository, number } = c.req.valid('param');
@@ -250,10 +253,24 @@ const createGithubWriteRoutes = ({ github }: Panels) =>
 
       return c.json(ok);
     })
-    .post(`${PULL}/threads/resolve`, pull, jsonBody(GithubThreadResolveSchema), async (c) => {
+    .post(`${PULL}/threads/resolve`, pull, jsonBody(GithubThreadInputSchema), async (c) => {
       const { repository, number } = c.req.valid('param');
 
       await github.resolveThread(repository, number, c.req.valid('json').thread);
+
+      return c.json(ok);
+    })
+    .post(`${PULL}/threads/unresolve`, pull, jsonBody(GithubThreadInputSchema), async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      await github.unresolveThread(repository, number, c.req.valid('json').thread);
+
+      return c.json(ok);
+    })
+    .post(`${PULL}/threads/reply`, pull, jsonBody(GithubThreadReplySchema), async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      await github.replyToThread(repository, number, c.req.valid('json'));
 
       return c.json(ok);
     });

@@ -3,30 +3,20 @@ import Testing
 
 @testable import VisorKit
 
-private func detail(reviewers: String, body: String = "") throws -> GithubPullDetail {
-  try JSONDecoder().decode(
-    GithubPullDetail.self,
-    from: Data(
-      #"{"pull":{"repository":"octo/app","number":7,"title":"Add email","url":"https://github.com/octo/app/pull/7","author":"ada","draft":false,"state":"open","branch":"email","base":"main","additions":3,"deletions":1,"review":"none","mergeable":"mergeable","checks":"passed","labels":[],"updatedAt":"2026-11-01T00:00:00Z","stage":"review","statusLabel":"Open"},"reviewers":\#(reviewers),"viewer":"ada","body":"\#(body)","checks":[],"comments":[],"threads":[]}"#
-        .utf8))
+private struct ReviewerCase: Decodable {
+  let name: String
+  let author: String
+  let reviewers: [GithubReviewer]
+  let chosen: Set<String>
+  let taken: Set<String>
 }
 
-private func review(patch: String) throws -> GithubPullReview {
-  try JSONDecoder().decode(
-    GithubPullReview.self,
-    from: Data(
-      #"{"hotSpots":[{"path":"db/0004 users.sql","additions":40,"deletions":0,"commits":0,"reasons":["migration"]}],"patch":"\#(patch)","truncated":false}"#
-        .utf8))
-}
+@Test(arguments: try sharedFixture("packages/shared/src/github/reviewers.fixtures.json", as: [ReviewerCase].self))
+private func offersBackOnlyPeopleStillAskedToReview(_ item: ReviewerCase) {
+  let choices = GithubReviewer.choices(item.reviewers, author: item.author)
 
-@Test func offersBackOnlyPeopleStillAskedToReview() throws {
-  let choices = try detail(
-    reviewers:
-      #"[{"login":"bo","state":"requested"},{"login":"cy","state":"approved"},{"login":"core","state":"requested","team":"core"}]"#
-  ).reviewerChoices
-
-  #expect(choices.chosen == ["bo"])
-  #expect(choices.taken == ["ada", "cy", "core"])
+  #expect(choices.chosen == item.chosen, "\(item.name)")
+  #expect(choices.taken == item.taken, "\(item.name)")
 }
 
 @Test func sendsAFileCommentAsAOneLineRange() throws {
@@ -59,30 +49,4 @@ private func review(patch: String) throws -> GithubPullReview {
   #expect(try !thread("new", 9).sits(on: kept, in: "a.ts"))
   #expect(try thread("new", 12).sits(on: kept, in: "a.ts"))
   #expect(try !thread("old", 9).sits(on: removed, in: "b.ts"))
-}
-
-@Test func startsAGuidedReviewLinkedToThePull() throws {
-  let chat = PullChat.chat(
-    try detail(reviewers: "[]"), review: try review(patch: "+x"), guided: true, folder: "/code/app")
-
-  #expect(chat.content.hasPrefix("Guided review of #7 Add email"))
-  #expect(chat.folder == "/code/app")
-  #expect(chat.context?.contains("/github/octo/app/pull/7?tab=files&file=db%2F0004%20users.sql") == true)
-  #expect(chat.context?.contains("Answer the first message with a guided review") == true)
-}
-
-@Test func cutsTheContextToWhatAMessageHolds() throws {
-  let long = String(repeating: "+line\\n", count: 5000)
-  let context = try #require(
-    PullChat.chat(try detail(reviewers: "[]"), review: review(patch: long), guided: false, folder: nil).context)
-
-  #expect(context.utf16.count == 20000)
-}
-
-@Test func startsInTheOneProjectNamedForTheRepository() {
-  let projects = [Project(path: "/code/app"), Project(path: "/work/app"), Project(path: "/code/site")]
-
-  #expect(PullChat.folder("octo/site", in: projects) == "/code/site")
-  #expect(PullChat.folder("octo/app", in: projects) == nil)
-  #expect(PullChat.folder("octo/api", in: projects) == nil)
 }

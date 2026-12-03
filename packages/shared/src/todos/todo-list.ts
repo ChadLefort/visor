@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
 import { CronScheduleSchema, TimeZoneSchema } from '../crons/crons';
-import { JIRA_KEY } from '../jira/jira-panel';
+import { JIRA_KEY, ticketProjectKey } from '../jira/jira-panel';
 import { KeySchema } from '../link/link';
 import { ConversationKeysSchema, WebUrlsSchema } from '../links';
 import { LOCAL_TASK_ID } from '../tasks/local-tasks';
@@ -91,6 +91,11 @@ export const TodoSchema = z
   .check(z.refine(repeatHasDate));
 
 export type Todo = z.infer<typeof TodoSchema>;
+
+export const todoProject = (
+  todo: Pick<Todo, 'project' | 'ticket'>,
+  jiraProjects: Readonly<Record<string, readonly string[]>> | undefined,
+) => todo.project ?? (todo.ticket ? jiraProjects?.[ticketProjectKey(todo.ticket)]?.[0] : undefined);
 
 /**
  * Where a todo's agent work stands, and the conversation that says so. `finished` is work that

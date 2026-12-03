@@ -1,4 +1,7 @@
 import type { GithubPull, GithubPullDetail, GithubPulls } from '@visor/shared/github/github';
+import { withStanding } from '@visor/shared/github/github-stage';
+import { PULL_STATUS_ACTIONS } from '@visor/shared/github/pull-merge';
+import type { PullStatusAction } from '@visor/shared/github/pull-merge';
 import { call } from '@visor/ui/api';
 import * as z from 'zod/mini';
 
@@ -16,10 +19,6 @@ import {
   pullParam,
   pullsOptions,
 } from './queries';
-
-const PULL_STATUS_ACTIONS = ['ready', 'draft', 'close', 'reopen'] as const;
-
-export type PullStatusAction = (typeof PULL_STATUS_ACTIONS)[number];
 
 const StatusChangeSchema = z.object({
   repository: z.string(),
@@ -50,7 +49,7 @@ const isFor = (pull: Pick<GithubPull, 'repository' | 'number'>, change: StatusCh
   pull.repository === change.repository && pull.number === change.number;
 
 const applyToPull = <Pull extends GithubPull>(pull: Pull, change: StatusChange): Pull =>
-  isFor(pull, change) ? { ...pull, ...CHANGED[change.action] } : pull;
+  isFor(pull, change) ? withStanding({ ...pull, ...CHANGED[change.action] }) : pull;
 
 /**
  * The badge and the button follow the change at once. Merging doesn't: a draft can't merge, so

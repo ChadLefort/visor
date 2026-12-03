@@ -1,6 +1,7 @@
 import { settingsForModel } from '@visor/shared/models/model-settings';
 import { modelReference } from '@visor/shared/types';
 import type { ModelChoice, ThinkingLevel, Ticket } from '@visor/shared/types';
+import { SPLIT_THINKING_LEVEL } from '@visor/shared/workflow/orchestration';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
 import { workflowChoices } from '@visor/shared/workflow/workflow-config';
 import { Button } from '@visor/ui/controls/controls';
@@ -167,7 +168,7 @@ export const ModelChoiceChips: FC<ModelChoiceProps> = ({
         isDisabled={!catalog}
         onClear={() => onChange({ model: undefined })}
         onChange={(next) => {
-          const settings = settingsForModel(next, chosen?.thinkingLevel ?? 'medium');
+          const settings = settingsForModel(next, chosen?.thinkingLevel ?? SPLIT_THINKING_LEVEL);
 
           if (settings) onChange({ model: modelChoice(settings) });
         }}

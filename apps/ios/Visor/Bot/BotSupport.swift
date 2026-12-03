@@ -23,11 +23,3 @@ enum WallClock {
     return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
   }
 }
-
-enum ConnectorState {
-  static func text(_ connected: Bool?, as connection: String = "Connected") -> String {
-    guard let connected else { return "Not set up" }
-
-    return connected ? connection : "Can't reach it"
-  }
-}

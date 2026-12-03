@@ -61,7 +61,7 @@ test('editor bridge rejects forged tokens, unlisted origins and home/remote toke
   expect(opened).toHaveLength(1);
 });
 
-test('both trusted instance pages share one native preference store; saves serialize and errors return', async () => {
+test('both trusted instance pages read one native preference store, only the home page saves it, and errors return', async () => {
   let preferences: EditorPreferences = { editor: 'system', hosts: [] };
   const delivered: unknown[] = [];
 
@@ -101,6 +101,23 @@ test('both trusted instance pages share one native preference store; saves seria
   });
   await tick();
   expect(delivered).toContainEqual({ id: 2, client, value: { editor: 'zed', hosts: [] } });
+  receive({
+    token: tokens.switching,
+    kind: 'editor-save',
+    payload: {
+      origin: away,
+      client,
+      id: 5,
+      value: { editor: 'neovim', hosts: [{ origin: away, ssh: 'elsewhere' }] },
+    },
+  });
+  await tick();
+  expect(delivered).toContainEqual({
+    id: 5,
+    client,
+    error: 'Change editor settings from this computer’s own Visor.',
+  });
+  expect(preferences).toEqual({ editor: 'zed', hosts: [] });
   receive({
     token: tokens.switching,
     kind: 'editor-list',
@@ -173,7 +190,11 @@ test('preload resolves only through the owning backend before sending a native r
     async (url: unknown, init: unknown) => {
       requests.push({ url, init });
 
-      return Response.json({ project: '/project', file: '/project/src/a.ts', line: 12 });
+      return Response.json({
+        project: '/project',
+        file: '/project/src/a.ts',
+        line: 12,
+      });
     },
     { preconnect: fetch.preconnect },
   );

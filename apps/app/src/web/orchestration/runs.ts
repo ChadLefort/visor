@@ -1,7 +1,6 @@
 import { isChat } from '@visor/shared/types';
 import type { Ticket, TicketStatus } from '@visor/shared/types';
 import {
-  canCombine,
   onInstance,
   RUN_STATE_LABELS,
   runsWaitingReason,
@@ -62,16 +61,6 @@ export const runDetail = (run: Run, { project, place }: RunWhere, stops?: RunSto
   ]
     .filter(Boolean)
     .join(' · ');
-};
-
-export const combinableRuns = (runs: readonly Run[]) => {
-  const ready = runs.filter(canCombine);
-
-  const first = ready.find(
-    (run) => ready.filter((other) => other.project === run.project).length > 1,
-  );
-
-  return first ? ready.filter((run) => run.project === first.project) : [];
 };
 
 export const runRowStatus = (run: Ticket): { status: TicketStatus; label?: string } => {

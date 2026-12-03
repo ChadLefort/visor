@@ -14,9 +14,9 @@ enum MemoryWords {
     ("Projects, read by project chats, tickets and local tasks", [.projects, .project]),
   ]
 
-  static func entries(_ count: Int) -> String { count == 0 ? "No entries" : counted(count) }
-
-  static func counted(_ count: Int) -> String { "\(count.formatted()) \(count == 1 ? "entry" : "entries")" }
+  static func entries(_ count: Int) -> String {
+    count == 0 ? "No entries" : "\(count.formatted()) \(count == 1 ? "entry" : "entries")"
+  }
 }
 
 extension Resource where Value == MemoryOverview {
@@ -152,12 +152,12 @@ private struct MemoryReviewSection: View {
           Text(status(review)).font(.footnote).foregroundStyle(Palette.muted)
         }
         .sheet(isPresented: $editing) { MemoryReviewSheet(review: review, overview: overview) }
-        .task(id: review.running) {
-          guard review.running else { return }
+        .task(id: review.recheckMs) {
+          guard let recheck = review.recheckMs else { return }
 
-          await overview.poll(app.client, every: .seconds(3), while: overview.value?.review.running == true) {
-            try await $0.memoryOverview()
-          }
+          await overview.poll(
+            app.client, every: .milliseconds(recheck), while: overview.value?.review.recheckMs != nil
+          ) { try await $0.memoryOverview() }
         }
 
         ForEach(review.runs.first?.chats ?? [], id: \.chat) { chat in
@@ -189,20 +189,7 @@ private struct MemoryReviewSection: View {
 
   private func status(_ review: MemoryReview) -> String {
     let schedule = review.enabled ? "\(MemoryReviewSheet.daysText(review.days)) at \(review.time)." : "Off."
-    let next = review.enabled ? review.nextAt.map { "Next review \(BotTime.text($0))." } : nil
 
-    return [schedule, review.runs.first.map(last), next].compactMap(\.self).joined(separator: " ")
-  }
-
-  private func last(_ run: MemoryReview.Run) -> String {
-    let when = "Last review \(BotTime.text(run.at))"
-
-    if run.outcome == "reviewed" {
-      return "\(when). \(MemoryWords.counted(run.checked)) checked, \(run.flagged) flagged."
-    }
-
-    if let error = run.error { return "\(when). \(error)" }
-
-    return "\(when) \(run.outcome == "skipped" ? "was skipped" : "failed")."
+    return ([schedule] + review.status).joined(separator: " ")
   }
 }

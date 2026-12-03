@@ -5,6 +5,7 @@ import type {
   GithubReviewer,
   GithubReviewerCandidate,
 } from '@visor/shared/github/github';
+import { reviewerSelection } from '@visor/shared/github/reviewers';
 import { call } from '@visor/ui/api';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
@@ -25,7 +26,7 @@ import { confirmInto, useOptimisticChanges } from '~/web/shared/useOptimisticCha
 
 import { Avatar, ReviewBadge } from './parts';
 import { github, pullOptions, pullParam, reviewerCandidatesOptions } from './queries';
-import { applyReviewerPicks, ReviewerPickSchema, reviewerSelection } from './reviewer-selection';
+import { applyReviewerPicks, ReviewerPickSchema } from './reviewer-selection';
 import type { ReviewerPick } from './reviewer-selection';
 
 const STATES = {

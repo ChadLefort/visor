@@ -1,30 +1,6 @@
 import SwiftUI
 import VisorKit
 
-extension CouncilMember.Role {
-  var heading: String {
-    switch self {
-    case .worker: "Workers"
-    case .reviewer: "Reviewers"
-    case .apply: "Apply"
-    case .other: "Others"
-    }
-  }
-}
-
-extension CouncilMember.State {
-  var words: String {
-    switch self {
-    case .waiting: "Waiting"
-    case .running: "Working"
-    case .done: "Done"
-    case .failed: "Failed"
-    case .stopped: "Stopped"
-    case .other: "Unknown"
-    }
-  }
-}
-
 struct CouncilSection: View {
   @Environment(ConversationModel.self) private var model
   let run: CouncilRun
@@ -48,12 +24,12 @@ struct CouncilSection: View {
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
         .accessibilityLabel("More for the \(run.council) council")
-      }
-    }
-    .confirmationDialog("Stop the \(run.council) council?", isPresented: $stopping, titleVisibility: .visible) {
-      Button("Stop council", role: .destructive) {
-        model.perform("Couldn't stop the \(run.council) council") { [key = model.key, id = run.id] in
-          try await $0.stopCouncil(id, in: key)
+        .confirmationDialog("Stop the \(run.council) council?", isPresented: $stopping, titleVisibility: .visible) {
+          Button("Stop council", role: .destructive) {
+            model.perform("Couldn't stop the \(run.council) council") { [key = model.key, id = run.id] in
+              try await $0.stopCouncil(id, in: key)
+            }
+          }
         }
       }
     }

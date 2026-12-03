@@ -123,7 +123,10 @@ final class LiveDashboard {
     needsLoaded = true
     needsProblem = nil
 
-    if surfaces { Surfaces.update(needs: needs, dashboard: dashboard, client: client) }
+    if surfaces {
+      Surfaces.update(needs: needs, dashboard: dashboard, client: client)
+      Surfaces.badge(needs)
+    }
   }
 
   private func couldntRead(_ problem: String?) {

@@ -14,8 +14,14 @@ public enum GithubReviewerAction: String, Sendable { case request, remove }
 
 extension GithubPullDetail {
   public var reviewerChoices: (chosen: Set<String>, taken: Set<String>) {
+    GithubReviewer.choices(reviewers, author: pull.author)
+  }
+}
+
+extension GithubReviewer {
+  static func choices(_ reviewers: [GithubReviewer], author: String) -> (chosen: Set<String>, taken: Set<String>) {
     var chosen = Set<String>()
-    var taken: Set = [pull.author]
+    var taken: Set = [author]
 
     for reviewer in reviewers {
       if reviewer.state == .requested && reviewer.team == nil {

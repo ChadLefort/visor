@@ -3,12 +3,16 @@ import VisorKit
 
 struct TimelineRow: View {
   @Environment(ConversationModel.self) private var model
+  @Environment(ReplyVoice.self) private var voice: ReplyVoice?
   let item: TimelineItem
   let lastBatch: Bool
 
   var body: some View {
     let ask: (String) -> Void = { model.send($0) }
     let comment = ReplyComment(conversation: model.key) { model.quote = Quote.kept($0) }
+    let listen = { (message: Message) in
+      model.voiceRoles[message.id] == nil ? nil : voice?.listening(to: message.id, on: model.client)
+    }
 
     switch item {
     case .batch(_, let calls):
@@ -38,9 +42,10 @@ struct TimelineRow: View {
           ThinkingTrace(text: thinking)
         } else if let reply = model.replies?.stored[message.id], !message.text.isEmpty {
           TypingReply(typing: model.typing(reply), text: message.text, images: message.images ?? [], ended: true)
-            .environment(\.replyComment, comment)
+            .environment(\.replyComment, comment).environment(\.replyListen, listen(message))
         } else if !message.text.isEmpty || !(message.images ?? []).isEmpty {
-          AssistantMessage(text: message.text, images: message.images ?? []).environment(\.replyComment, comment)
+          AssistantMessage(text: message.text, images: message.images ?? [])
+            .environment(\.replyComment, comment).environment(\.replyListen, listen(message))
         }
       case .system: NoteMessage(message: message)
       case .tool:
@@ -175,6 +180,8 @@ struct AssistantMessage<Avatar: View>: View {
         if !text.isEmpty { MarkdownText(text: text, images: .local) }
 
         if !images.isEmpty { Pictures(pictures: images.map(Picture.attached)) }
+
+        if !text.isEmpty { ListenButton(text: text) }
       }
     }
   }

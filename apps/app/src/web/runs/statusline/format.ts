@@ -1,7 +1,6 @@
 import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { ProviderUsageRead } from '@visor/shared/models/provider-usage';
-
-const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+import { formatTokens } from '@visor/shared/models/usage-labels';
 
 export const contextText = (context: AgentStatus['context']) => {
   const capacity = context.window !== null && context.window > 0 ? context.window : undefined;
@@ -10,7 +9,7 @@ export const contextText = (context: AgentStatus['context']) => {
 
   if (capacity) return `${Math.round((context.tokens / capacity) * 100)}%`;
 
-  return compact.format(context.tokens).toLowerCase();
+  return formatTokens(context.tokens);
 };
 
 export const limitsLabel = (usage?: ProviderUsageRead) => {

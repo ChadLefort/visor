@@ -3,12 +3,75 @@ import Testing
 
 @testable import VisorKit
 
-@Test func offersTheBoardsPeopleUnassignedThenByName() throws {
-  let issues: [JiraIssue] = try fixture("jira-board.json")
-  let people = JiraBoardFilter().people(shown: issues, all: issues)
+private struct BoardFilterFixtures: Decodable {
+  struct Filter: Decodable {
+    let text: String
+    let people: Set<String>
+    let types: Set<String>
+  }
 
-  #expect(people.map(\.id) == ["", "demo-cave", "demo-chell", "demo-doug", "demo-rick"])
-  #expect(people.last?.person?.name == "Rick Adventure")
+  struct Option: Decodable, Equatable {
+    let name: String
+    let count: Int
+  }
+
+  struct Case: Decodable {
+    let name: String
+    let filter: Filter
+    let shown: [String]
+    let types: [Option]
+  }
+
+  let issues: [JiraIssue]
+  let cases: [Case]
+  let people: [String]
+}
+
+private struct BoardListFixtures: Decodable {
+  struct Group: Decodable, Equatable {
+    let key: String
+    let name: String
+    let boards: [Int]
+  }
+
+  struct Case: Decodable {
+    let query: String
+    let groups: [Group]
+  }
+
+  let boards: [JiraBoardSummary]
+  let groups: [Case]
+}
+
+@Test func narrowsTheBoardLikeTheWeb() throws {
+  let fixtures: BoardFilterFixtures = try sharedFixture("packages/shared/src/jira/board-filter.fixtures.json")
+
+  for item in fixtures.cases {
+    var filter = JiraBoardFilter()
+
+    filter.text = item.filter.text
+    filter.people = item.filter.people
+    filter.types = item.filter.types
+
+    #expect(fixtures.issues.filter(filter.holds).map(\.key) == item.shown, "\(item.name)")
+    #expect(
+      filter.types(shown: fixtures.issues).map { BoardFilterFixtures.Option(name: $0.name, count: $0.count) }
+        == item.types, "\(item.name)")
+  }
+
+  #expect(JiraBoardFilter().people(shown: fixtures.issues, all: fixtures.issues).map(\.id) == fixtures.people)
+}
+
+@Test func groupsAndFindsBoardsLikeTheWeb() throws {
+  let fixtures: BoardListFixtures = try sharedFixture("packages/shared/src/jira/jira-board-list.fixtures.json")
+
+  for item in fixtures.groups {
+    let groups = JiraBoardList.grouped(fixtures.boards.filter { $0.matches(item.query) })
+
+    #expect(
+      groups.map { BoardListFixtures.Group(key: $0.key, name: $0.name, boards: $0.boards.map(\.id)) } == item.groups,
+      "\(item.query)")
+  }
 }
 
 @Test func keepsSomeoneChosenWhoTheBoardNoLongerShows() throws {
@@ -23,56 +86,19 @@ import Testing
   #expect(!JiraBoardFilter().people(shown: shown, all: issues).map(\.id).contains("demo-rick"))
 }
 
-@Test func narrowsTheBoardByPeopleTypesAndText() throws {
-  let issues: [JiraIssue] = try fixture("jira-board.json")
-  var filter = JiraBoardFilter()
-
-  filter.people = ["demo-doug", ""]
-  #expect(issues.filter(filter.holds).map(\.key) == ["TEST-419", "TEST-421", "TEST-423", "TEST-440", "TEST-445"])
-
-  filter.types = ["Bug"]
-  #expect(issues.filter(filter.holds).isEmpty)
-  #expect(filter.narrows)
-
-  filter.clear()
-  filter.text = "test-450"
-  #expect(issues.filter(filter.holds).map(\.key) == ["TEST-450"])
-}
-
-@Test func countsTypesLeftByTheOtherFiltersOnly() throws {
-  let issues: [JiraIssue] = try fixture("jira-board.json")
-  var filter = JiraBoardFilter()
-
-  filter.types = ["Bug"]
-  #expect(filter.types(shown: issues) == [.init(name: "Story", count: issues.count)])
-
-  filter.people = ["demo-rick"]
-  #expect(filter.types(shown: issues) == [.init(name: "Story", count: 1)])
-}
-
 @Test func marksTheTicketsChatsAreOn() throws {
   let dashboard: Dashboard = try fixture("dashboard.json")
 
   #expect(dashboard.linkedTicketKeys == ["TEST-428", "TEST-429", "TEST-431", "TEST-433", "TEST-436"])
 }
 
-@Test func groupsBoardsByProjectWithLooseOnesLast() throws {
-  let json = #"""
-    {"boards":[
-      {"id":3,"name":"Loose","type":"kanban"},
-      {"id":1,"name":"Sprint","type":"scrum","project":{"key":"AP","name":"Apps"}},
-      {"id":2,"name":"Ops","type":"kanban","project":{"key":"OPS","name":"Operations"}},
-      {"id":4,"name":"Apps kanban","type":"kanban","project":{"key":"AP","name":"Apps"}}
-    ],"complete":false,"readAt":"2026-12-01T00:00:00.000Z"}
-    """#
+@Test func readsWhetherTheBoardListIsComplete() throws {
+  let json =
+    #"{"boards":[{"id":1,"name":"Sprint","type":"scrum"}],"complete":false,"readAt":"2026-12-01T00:00:00.000Z"}"#
   let list = try JSONDecoder().decode(JiraBoardList.self, from: Data(json.utf8))
-  let groups = JiraBoardList.grouped(list.boards)
 
   #expect(!list.complete)
-  #expect(groups.map(\.name) == ["Apps", "Operations", "Other boards"])
-  #expect(groups.first?.boards.map(\.id) == [1, 4])
-  #expect(list.boards.filter { $0.matches("ops") }.map(\.id) == [2])
-  #expect(list.boards.filter { $0.matches("AP") }.map(\.id) == [1, 4])
+  #expect(list.boards.first?.typeLabel == "Scrum")
 }
 
 @Test func readsWhetherTheDescriptionCanBeEdited() throws {

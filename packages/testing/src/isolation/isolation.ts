@@ -38,8 +38,6 @@ const REAL_TOOLS: Record<string, string> = {
   security: 'the keychain',
   ssh: 'SSH keys and hosts',
   rex: "the owner's Rex terminals",
-  herdr: "the owner's Herdr panes",
-  tmux: "the owner's tmux sessions",
   'dns-sd': 'Bonjour on the real network',
   'avahi-publish': 'mDNS on the real network',
   'avahi-browse': 'mDNS on the real network',
@@ -61,20 +59,7 @@ const REAL_TOOLS: Record<string, string> = {
 
 // Found on a child's PATH, these reach a real service; the system's own tools, security, ssh,
 // open and the rest, are on every PATH, so those count only when started outright.
-const ON_PATH = [
-  'gh',
-  'jira',
-  'glab',
-  'op',
-  'docker',
-  'visor',
-  'rex',
-  'herdr',
-  'tmux',
-  'claude',
-  'codex',
-  'pi',
-];
+const ON_PATH = ['gh', 'jira', 'glab', 'op', 'docker', 'visor', 'rex', 'claude', 'codex', 'pi'];
 
 // The backend daemon looks up the OS account and enters its login shell, real home and all, unless
 // it's told it already has its environment, and the backend CLI's `start` launches it that way. Both
@@ -396,10 +381,11 @@ const guardSpawns = (refuse: Refuse, home: string) => {
   });
 };
 
+// oxlint-disable-next-line visor/comments
 // A test reaches only the Unix sockets it made, in a folder made after its process started, as
 // mkdtemp makes one, or one that isn't there, which reaches nothing. The real services' sockets were
 // all there before it: Rex's and the owner's own Visor's in the home, the SSH and GPG agents',
-// Docker's and tmux's there or in /tmp, and Chrome's and the desktop app's in the temp folder, so
+// Docker's there or in /tmp, and Chrome's and the desktop app's in the temp folder, so
 // neither folder vouches for a socket by itself.
 const socketProblem = (socket: string, what: string) => {
   const real = canonical(socket);
@@ -738,10 +724,11 @@ export const refusingTools = (home: string) => {
   return folder;
 };
 
+// oxlint-disable-next-line visor/comments
 /**
  * All a test process keeps of the environment it started with, which its children inherit; each
  * entry says what needs it. Everything else the owner's shell exported is gone before a test runs:
- * credentials and API keys, his Rex server and Herdr panes, the SSH agent, Docker, cloud, Jira, Git
+ * credentials and API keys, his Rex server and panes, the SSH agent, Docker, cloud, Jira, Git
  * and model provider settings, telemetry, and his own visor. A variable a test needs, it sets.
  */
 const KEPT = new Set([
@@ -781,7 +768,8 @@ const KEPT = new Set([
 
 const KEPT_PATTERN = /^LC_[A-Z]+$|^[A-Z_]+_SCREENSHOT(?:S|_DIR|_PHASE|_STAGE)$/;
 
-// The owner's own folders on PATH, under his home, hold his real tools (Rex, Herdr, his visor, his
+// oxlint-disable-next-line visor/comments
+// The owner's own folders on PATH, under his home, hold his real tools (Rex, his visor, his
 // Node). They go, but for the checkout's own and Bun's, so `bun` by name is the one running. Bun's
 // folder holds the owner's global tools too, so refusing stand-ins already first, as the demo
 // inherits them from the Playwright runner, stay ahead of it.

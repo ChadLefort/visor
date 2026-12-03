@@ -17,6 +17,7 @@ public struct PushAlert: Codable, Equatable, Sendable {
   public let promptId: String?
   public let stage: String?
   public let id: String?
+  public let badge: Int?
 
   /// Set only by the notification service, on what it opened. The relay builds every payload itself
   /// and passes on no caller's fields, so nothing else can put it in a notification.

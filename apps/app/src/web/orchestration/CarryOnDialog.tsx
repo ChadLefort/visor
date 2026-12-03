@@ -1,4 +1,3 @@
-import { laterStages, stoppedAfter } from '@visor/shared/workflow/orchestration';
 import type { Run } from '@visor/shared/workflow/orchestration';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { FastForward } from 'lucide-react';
@@ -6,7 +5,6 @@ import { useState } from 'react';
 import type { FC } from 'react';
 
 import { ChoiceChip } from './LineChoices';
-import { useRunWorkflows } from './run-workflows';
 import { useCarryOnRun } from './split-api';
 
 type CarryOnDialogProps = {
@@ -16,12 +14,9 @@ type CarryOnDialogProps = {
 };
 
 export const CarryOnDialog: FC<CarryOnDialogProps> = ({ orchestrator, run, onClose }) => {
-  const workflows = useRunWorkflows();
   const carry = useCarryOnRun(orchestrator);
   const [chosen, setChosen] = useState<string>();
-  const stopped = run && stoppedAfter(run);
-
-  const later = workflows && stopped ? laterStages(workflows.of(run?.workflow), stopped) : [];
+  const later = run?.carryOn ?? [];
 
   const stage = chosen ?? later.at(-1)?.id;
 
@@ -54,7 +49,7 @@ export const CarryOnDialog: FC<CarryOnDialogProps> = ({ orchestrator, run, onClo
           <ChoiceChip
             label="Carry on to"
             icon={<FastForward size={14} aria-hidden="true" />}
-            choices={later.map(({ id, name }) => ({ id, name }))}
+            choices={later}
             value={stage ?? ''}
             onChange={setChosen}
           />

@@ -1,5 +1,6 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { boardMatches, groupBoards, JIRA_BOARD_TYPES } from '@visor/shared/jira/jira-boards';
 import type { JiraBoardSummary } from '@visor/shared/jira/jira-boards';
 import { errorText } from '@visor/ui/api';
 import { Button, Input } from '@visor/ui/controls/controls';
@@ -34,35 +35,7 @@ const RECENT = 3;
 
 const NO_BOARDS = 'Jira has no boards you can see. Check your Jira access, or make one in Jira.';
 
-const TYPES: Record<string, string> = { scrum: 'Scrum', kanban: 'Kanban', simple: 'Simple' };
-
-const typeName = (type: string) => TYPES[type] ?? type;
-
-type Group = { key: string; name: string; boards: JiraBoardSummary[] };
-
-const groupBoards = (boards: JiraBoardSummary[]) => {
-  const groups = new Map<string, Group>();
-
-  for (const board of boards) {
-    const key = board.project?.key ?? '';
-
-    const group = groups.get(key) ?? {
-      key,
-      name: board.project?.name ?? 'Other boards',
-      boards: [],
-    };
-
-    group.boards.push(board);
-    groups.set(key, group);
-  }
-
-  return [...groups.values()].sort((a, b) => Number(!a.key) - Number(!b.key));
-};
-
-const matches = (board: JiraBoardSummary, query: string) =>
-  `${board.name} ${board.project?.key ?? ''} ${board.project?.name ?? ''}`
-    .toLowerCase()
-    .includes(query.trim().toLowerCase());
+const typeName = (type: string) => JIRA_BOARD_TYPES[type] ?? type;
 
 type BoardRowProps = {
   id: string;
@@ -138,7 +111,7 @@ const useBoardPicker = (onPicked: () => void) => {
   const setDefault = useDefaultBoard();
   const boards = list.data?.boards ?? [];
   const defaultId = settings?.jiraBoard.id;
-  const shown = searched.filter((board) => matches(board, query));
+  const shown = searched.filter((board) => boardMatches(board, query));
 
   const recentBoards = query
     ? []

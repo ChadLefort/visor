@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { assigneeId, boardHolds, boardPeople, boardTypes } from '@visor/shared/jira/board-filter';
 import { boardBacklog } from '@visor/shared/jira/jira-boards';
 import {
   boardColumns,
@@ -165,23 +166,6 @@ const IssueRow: FC<{ issue: JiraIssue; linked: boolean }> = ({ issue, linked }) 
 const chipName = (person: JiraIssue['assignee']) =>
   person ? (person.name.split(' ')[0] ?? person.name) : UNASSIGNED;
 
-const boardPeople = (issues: JiraIssue[]) =>
-  [...new Map(issues.map((issue) => [issue.assignee?.accountId ?? '', issue.assignee]))].sort(
-    ([, a], [, b]) => (a?.name ?? '~').localeCompare(b?.name ?? '~'),
-  );
-
-type BoardFilter = { assignees: string[]; types: ReadonlySet<string>; filter: string };
-
-const filterBoard = (issues: JiraIssue[], { assignees, types, filter }: BoardFilter) =>
-  issues.filter(
-    (issue) =>
-      (!assignees.length || assignees.includes(issue.assignee?.accountId ?? '')) &&
-      (!types.size || types.has(issue.type)) &&
-      `${issue.key} ${issue.parent?.key ?? ''} ${issue.summary}`
-        .toLowerCase()
-        .includes(filter.toLowerCase()),
-  );
-
 const useJiraSearch = () => {
   const search = useSearch({ from: ROUTE });
   const navigate = useNavigate({ from: '/jira/' });
@@ -206,13 +190,14 @@ const useBoard = (search: JiraSearch, change: (next: Partial<JiraSearch>) => voi
   const pending = usePendingIssueChanges();
   const issues = pending(board.data ?? []);
   const all = [...issues, ...subtaskCards(lanes, issues, pending(subtasks.data ?? []))];
-  const shown = filterBoard(all, { assignees, types: new Set(chosenTypes), filter });
+  const narrowing = { text: filter, people: assignees, types: chosenTypes };
+  const shown = all.filter((issue) => boardHolds(issue, narrowing));
   const backlog = useBacklog(lanes, shown);
   const hidden = backlog?.shown === false ? backlog : undefined;
   // What the board shows, so its people and types leave a hidden backlog out. Someone chosen stays,
   // so a choice the board can't show can still be let go.
   const onBoard = hidden ? all.filter((issue) => !hidden.holds(issue)) : all;
-  const chosen = all.filter((issue) => assignees.includes(issue.assignee?.accountId ?? ''));
+  const chosen = all.filter((issue) => assignees.includes(assigneeId(issue)));
 
   return {
     filter,
@@ -229,10 +214,11 @@ const useBoard = (search: JiraSearch, change: (next: Partial<JiraSearch>) => voi
     movable: [...(board.data ?? []), ...(subtasks.data ?? [])],
     move,
     people: boardPeople([...onBoard, ...chosen]),
-    types: valueOptions(
-      filterBoard(onBoard, { assignees, types: new Set(), filter }),
-      (issue) => issue.type,
-    ),
+    types: boardTypes(onBoard, narrowing).map(({ name, count }) => ({
+      id: name,
+      label: name,
+      count,
+    })),
     shown,
     backlog,
     hidden: hidden?.column,
@@ -250,7 +236,7 @@ const loadedShape = (lanes: BoardConfig, board: BoardState): BoardShape | undefi
           .length,
       ]),
     ),
-    people: board.people.map(([, person]) => chipName(person)),
+    people: board.people.map(({ person }) => chipName(person)),
     types: board.types.length > 1 || board.type.length > 0,
     backlog: board.backlog?.count ?? 0,
   };
@@ -571,7 +557,7 @@ const PeopleFilters: FC<PeopleFiltersProps> = ({
       clearable={false}
     />
     <span className="jira-filters-divider" aria-hidden="true" />
-    {people.map(([id, person]) => (
+    {people.map(({ id, person }) => (
       <ToggleButton
         key={id}
         className="filter-chip filter-chip-person"

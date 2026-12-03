@@ -11,6 +11,7 @@ import {
   ServerSystemSchema,
 } from './beszel-system';
 import type { ServerSystem } from './beszel-system';
+import { ConnectionSchema } from './connection';
 
 const id = z.string().check(z.minLength(1), z.maxLength(200));
 const text = z.string().check(z.maxLength(200));
@@ -30,6 +31,7 @@ export const BeszelSettingsViewSchema = z.object({
   tokenSet: z.boolean(),
   expiresAt: z.optional(instant),
   status: z.optional(BeszelStatusSchema),
+  connection: ConnectionSchema,
 });
 
 export type BeszelSettingsView = z.infer<typeof BeszelSettingsViewSchema>;

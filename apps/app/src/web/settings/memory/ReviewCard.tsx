@@ -1,6 +1,7 @@
 import { parseTime } from '@internationalized/date';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { Link } from '@tanstack/react-router';
+import { MemoryReviewInputSchema } from '@visor/shared/agents/memory';
 import type {
   MemoryOverview,
   MemoryReviewInput,
@@ -22,15 +23,14 @@ import {
   SwitchField,
   TimeField,
 } from 'react-aria-components';
+import * as z from 'zod/mini';
 
 import { VoiceModel } from '~/web/bot/VoiceModel';
 import { DayPicker } from '~/web/shared/DayPicker';
 import { browserTimeZone } from '~/web/shared/time-zone';
-import { useNow } from '~/web/shared/useNow';
 
 import { useRunReview, useSaveReview } from './memory-api';
 import { REVIEW_ABOUT, REVIEW_TITLE } from './memory-parts';
-import { reviewStatus } from './memory-words';
 
 type ReviewDraft = {
   enabled: boolean;
@@ -49,19 +49,19 @@ const draftOf = (settings: MemoryReviewSettings): ReviewDraft => ({
 });
 
 // Every day is left out, and the time is the browser's wall clock, as the heartbeat's is.
-const inputOf = ({ days, ...draft }: ReviewDraft): MemoryReviewInput => ({
+const inputOf = (draft: ReviewDraft): MemoryReviewInput => ({
   ...draft,
-  days: days.length === EVERY_DAY.length ? undefined : days,
   timeZone: browserTimeZone(),
 });
+
+const daysProblem = ({ days }: ReviewDraft) =>
+  z.safeParse(MemoryReviewInputSchema.shape.days, days).error?.issues[0]?.message;
 
 const useReviewForm = (saved: MemoryReviewSettings, onEditingChange: (on: boolean) => void) => {
   const save = useSaveReview();
 
   const form = useForm({
-    ...draftForm(draftOf(saved), (draft) =>
-      draft.days.length ? undefined : 'Choose at least one day.',
-    ),
+    ...draftForm(draftOf(saved), daysProblem),
     // An edit counts as unsaved, holding the page, until it's saved or discarded.
     listeners: { onChange: ({ formApi }) => onEditingChange(!formApi.state.isDefaultValue) },
     onSubmit: async ({ value }) => {
@@ -172,7 +172,6 @@ type ReviewFooterProps = { overview: MemoryOverview };
 
 const ReviewFooter: FC<ReviewFooterProps> = ({ overview }) => {
   const run = useRunReview();
-  const now = useNow();
   const { review, memories } = overview;
   const chats = review.runs[0]?.chats ?? [];
   const running = review.running || run.isPending;
@@ -182,7 +181,7 @@ const ReviewFooter: FC<ReviewFooterProps> = ({ overview }) => {
   return (
     <footer className="memory-review-footer">
       <p className="settings-section-description" role="status">
-        {reviewStatus(review, new Date(now)).map((line) => (
+        {review.status.map((line) => (
           <span key={line}>{line} </span>
         ))}
       </p>

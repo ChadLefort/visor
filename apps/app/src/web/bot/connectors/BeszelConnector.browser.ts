@@ -8,17 +8,27 @@ import { openBeszel } from '~/server/beszel/service';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 const UNSET: Record<string, unknown> = {
-  '/api/discord': { tokenSet: false },
-  '/api/google': { credentialsSet: false },
+  '/api/discord': { tokenSet: false, connection: { state: 'off', text: 'Not set up' } },
+  '/api/google': {
+    credentialsSet: false,
+    connection: { state: 'off', text: 'Not set up' },
+    facts: [],
+  },
   '/api/home-assistant': {
     fast: false,
     tokenSet: false,
     voiceKeySet: false,
     voicePe: { enabled: false, idle: 'off', brightness: 66 },
+    connection: { state: 'off', text: 'Not set up' },
   },
-  '/api/homepage': { keySet: false },
-  '/api/immich': { keySet: false },
-  '/api/vault': { secretSet: false, passwordSet: false },
+  '/api/homepage': { keySet: false, connection: { state: 'off', text: 'Not set up' } },
+  '/api/immich': { keySet: false, connection: { state: 'off', text: 'Not set up' }, facts: [] },
+  '/api/vault': {
+    secretSet: false,
+    passwordSet: false,
+    connection: { state: 'off', text: 'Not set up' },
+    facts: [],
+  },
 };
 
 const connectorsBackend = () => {

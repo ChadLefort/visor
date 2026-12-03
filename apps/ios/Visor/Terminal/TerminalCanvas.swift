@@ -35,6 +35,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
   private var movingEnd: SelectionEnd?
   private lazy var editMenu = UIEditMenuInteraction(delegate: self)
   var focusesOnAppear = true
+  var acceptsInput = true
   var onTap: (() -> Void)?
 
   init() {
@@ -436,7 +437,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
   // MARK: Typing
 
-  override var canBecomeFirstResponder: Bool { true }
+  override var canBecomeFirstResponder: Bool { acceptsInput }
 
   var onKeyboard: (Bool) -> Void = { _ in }
 

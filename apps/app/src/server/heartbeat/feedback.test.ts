@@ -1,31 +1,33 @@
 import { expect, test } from 'bun:test';
 
 import type { GithubPull, GithubPullDetail, GithubThread } from '@visor/shared/github/github';
+import { withStanding } from '@visor/shared/github/github-stage';
 import type { Ticket } from '@visor/shared/types';
 
 import { feedbackSignals } from './feedback';
 
-const pull = (number: number, extra: Partial<GithubPull> = {}): GithubPull => ({
-  repository: 'example/site',
-  number,
-  title: `Change ${number}`,
-  url: `https://github.com/example/site/pull/${number}`,
-  author: 'owner',
-  draft: false,
-  state: 'open',
-  branch: `change-${number}`,
-  base: 'main',
-  additions: 1,
-  deletions: 1,
-  review: 'changes',
-  mergeable: 'mergeable',
-  checks: 'failed',
-  labels: [],
-  updatedAt: '2026-10-20T10:00:00Z',
-  stage: 'changes',
-  statusLabel: 'Changes requested',
-  ...extra,
-});
+const pull = (number: number, extra: Partial<GithubPull> = {}): GithubPull =>
+  withStanding({
+    repository: 'example/site',
+    number,
+    title: `Change ${number}`,
+    url: `https://github.com/example/site/pull/${number}`,
+    author: 'owner',
+    draft: false,
+    state: 'open',
+    branch: `change-${number}`,
+    base: 'main',
+    additions: 1,
+    deletions: 1,
+    review: 'changes',
+    mergeable: 'mergeable',
+    checks: 'failed',
+    labels: [],
+    updatedAt: '2026-10-20T10:00:00Z',
+    stage: 'changes',
+    statusLabel: 'Changes requested',
+    ...extra,
+  });
 
 const thread = (authors: string[], extra: Partial<GithubThread> = {}): GithubThread => ({
   id: 'thread',
@@ -35,6 +37,8 @@ const thread = (authors: string[], extra: Partial<GithubThread> = {}): GithubThr
   resolved: false,
   outdated: false,
   resolvable: true,
+  unresolvable: false,
+  replyable: true,
   comments: authors.map((author, index) => ({
     author,
     body: `Comment ${index}`,

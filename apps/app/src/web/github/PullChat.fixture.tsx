@@ -1,7 +1,7 @@
 import { createRoute, Outlet } from '@tanstack/react-router';
 import type { AnyRootRoute } from '@tanstack/react-router';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import type { GithubPullReview } from '@visor/shared/github/github';
+import type { GithubPullChat } from '@visor/shared/github/github';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
@@ -29,26 +29,14 @@ const file = (path: string, lines: number) =>
 
 const patch = [file('src/a.ts', 3), file('db/migrations/0004_users.sql', 40)].join('\n');
 
-const review: GithubPullReview = {
-  hotSpots: [
-    {
-      path: 'db/migrations/0004_users.sql',
-      additions: 40,
-      deletions: 0,
-      commits: 0,
-      reasons: ['migration'],
-    },
-    {
-      path: 'src/a.ts',
-      additions: 3,
-      deletions: 0,
-      commits: 4,
-      reasons: ['4 commits in six months'],
-    },
-  ],
-  patch,
-  truncated: false,
-};
+const chat = (url: URL): GithubPullChat => ({
+  content:
+    url.searchParams.get('kind') === 'guided'
+      ? `Guided review of #${pull.number} ${pull.title}`
+      : `About #${pull.number}`,
+  context: `The diff:\n\n\`\`\`diff\n${patch}\n\`\`\``,
+  folder: '/code/scroll',
+});
 
 const guided: Ticket = {
   ...generalTicket,
@@ -73,7 +61,12 @@ const snapshot: ConversationSnapshot = {
   ],
 };
 
-type PullChatRequest = { method: string; path: string; body?: Record<string, unknown> };
+type PullChatRequest = {
+  method: string;
+  path: string;
+  search: string;
+  body?: Record<string, unknown>;
+};
 
 export const pullChatBackend = ({ archived = false } = {}) => {
   const requests: PullChatRequest[] = [];
@@ -87,11 +80,11 @@ export const pullChatBackend = ({ archived = false } = {}) => {
 
   const dashboard = (): Dashboard => ({ ...baseDashboard, chats: started ? [guided] : [] });
 
-  const routes: Record<string, () => unknown> = {
+  const routes: Record<string, (url: URL) => unknown> = {
     '/api/dashboard': dashboard,
     [base]: () => detail,
     [`${base}/diff`]: () => ({ patch }),
-    [`${base}/review`]: () => review,
+    [`${base}/chat`]: chat,
     [`/api/tickets/${guided.key}`]: () => snapshot,
   };
 
@@ -103,6 +96,7 @@ export const pullChatBackend = ({ archived = false } = {}) => {
     requests.push({
       method: request.method,
       path: pathname,
+      search: url.search,
       body: text ? JSON.parse(text) : undefined,
     });
 
@@ -119,7 +113,7 @@ export const pullChatBackend = ({ archived = false } = {}) => {
     const route = request.method === 'GET' ? routes[pathname] : undefined;
 
     return route
-      ? Response.json(route())
+      ? Response.json(route(url))
       : Response.json({ error: 'No live services in this fixture' }, { status: 404 });
   };
 

@@ -10,7 +10,7 @@ const KEY = ['desktop-editor-preferences'] as const;
 
 const prepared = (value: EditorPreferences) => ({
   ...value,
-  hosts: value.hosts.filter((host) => host.ssh || host.herdrMachine),
+  hosts: value.hosts.filter((host) => host.ssh),
 });
 
 export const useEditorQuery = () => {
@@ -48,16 +48,19 @@ export const useEditorPreferences = () => {
   const [draft, setDraft] = useState<EditorPreferences>();
   const value = draft ?? query.data?.preferences;
   const installed = query.data?.installed ?? [];
+  // oxlint-disable-next-line visor/comments
+  // The desktop takes editor saves only from its own home page, so a linked instance's page reads them.
+  const editable = native !== undefined && native.home === location.origin;
 
-  const dirty = Boolean(
-    draft && JSON.stringify(prepared(draft)) !== JSON.stringify(query.data?.preferences),
-  );
+  const dirty =
+    editable &&
+    Boolean(draft && JSON.stringify(prepared(draft)) !== JSON.stringify(query.data?.preferences));
 
   const validate = () => {
     if (!dirty || !value) return undefined;
 
     if (!z.validate(EditorPreferencesSchema, prepared(value))) {
-      return 'Enter a valid SSH alias and Herdr machine name.';
+      return 'Enter a valid SSH alias.';
     }
 
     if (!installed.includes(value.editor)) return 'Choose an installed editor.';
@@ -91,6 +94,7 @@ export const useEditorPreferences = () => {
     query,
     value,
     installed,
+    editable,
     dirty,
     change: setDraft,
     cancel: () => setDraft(undefined),

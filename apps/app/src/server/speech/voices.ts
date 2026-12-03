@@ -1,4 +1,4 @@
-import type { VoiceId } from '@visor/shared/speech';
+import type { VoiceId } from '@visor/shared/speech/speech';
 
 type VoiceFile = { url: string; sha256: string };
 

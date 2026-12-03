@@ -1,10 +1,9 @@
-/* oxlint-disable react-doctor/only-export-components -- The context hook and quote helper sit beside the provider. */
+/* oxlint-disable react-doctor/only-export-components -- The context hook sits beside the provider. */
+import { keptQuote } from '@visor/shared/composer/quote';
 import { createContext, useContext, useRef, useState } from 'react';
 import type { FC, ReactNode, RefObject } from 'react';
 
 import type { ComposerField } from './composer/ComposerEditor';
-
-const MAX_QUOTE_LENGTH = 4000;
 
 type QuoteState = {
   quote?: string;
@@ -44,7 +43,7 @@ export const QuoteProvider: FC<{ children: ReactNode }> = ({ children }) => {
   };
 
   const select = (text: string) => {
-    setQuote(text.slice(0, MAX_QUOTE_LENGTH));
+    setQuote(keptQuote(text));
     focusComposer();
   };
 
@@ -66,9 +65,3 @@ export const QuoteProvider: FC<{ children: ReactNode }> = ({ children }) => {
 };
 
 export const useMessageQuote = () => useContext(QuoteContext);
-
-export const quotedMessage = (quote: string, content: string) =>
-  `${quote
-    .split('\n')
-    .map((line) => `> ${line}`)
-    .join('\n')}\n\n${content}`;

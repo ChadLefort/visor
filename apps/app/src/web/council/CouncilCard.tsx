@@ -6,6 +6,7 @@ import type {
   CouncilSlot,
   EditCouncil,
 } from '@visor/shared/agents/council';
+import { ROLE_HEADINGS } from '@visor/shared/agents/council-progress';
 import { Button, IconButton, TextArea } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
@@ -27,7 +28,7 @@ import { agentDefinitionsOptions } from '~/web/conversation/mentions/agent-defin
 import { ChoiceChip, ModelChoiceChips } from '~/web/orchestration/LineChoices';
 
 import { useDismissCouncil } from './council-api';
-import { MODE_LABELS, ROLE_HEADINGS } from './council-run';
+import { MODE_LABELS } from './council-run';
 import {
   addApply,
   addSlot,

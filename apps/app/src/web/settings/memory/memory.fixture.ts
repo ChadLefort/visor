@@ -20,15 +20,21 @@ export const BOT_NOTES: MemorySummary = {
   limit: 2200,
   enabled: true,
   entries: [
-    { text: 'Atlas hosts the media stack.', verdict: 'current' },
     {
       text: 'The staging deploy runs at **noon**.',
       verdict: 'outdated',
       reason: 'The deploy cron runs at <b>09:00</b> now.',
+      flagged: true,
     },
-    { text: 'Cake orders go through the front desk.', verdict: 'unknown' },
-    { text: 'The turret choir rehearses on Fridays.', verdict: 'outdated', kept: true },
-    { text: 'Prefers the companion cube in grey.' },
+    { text: 'Atlas hosts the media stack.', verdict: 'current', flagged: false },
+    { text: 'Cake orders go through the front desk.', verdict: 'unknown', flagged: false },
+    {
+      text: 'The turret choir rehearses on Fridays.',
+      verdict: 'outdated',
+      kept: true,
+      flagged: false,
+    },
+    { text: 'Prefers the companion cube in grey.', flagged: false },
   ],
 };
 
@@ -45,6 +51,7 @@ const memories = (now: Date): MemorySummary[] => [
         text: 'Works out of the Enrichment Center.',
         verdict: 'current',
         checkedAt: now.toISOString(),
+        flagged: false,
       },
     ],
   },
@@ -57,8 +64,13 @@ const memories = (now: Date): MemorySummary[] => [
     limit: 2200,
     enabled: true,
     entries: [
-      { text: 'Use Bun, not npm.', verdict: 'current' },
-      { text: 'Use Bun for scripts.', verdict: 'repeated', reason: 'Same as "Use Bun, not npm."' },
+      {
+        text: 'Use Bun for scripts.',
+        verdict: 'repeated',
+        reason: 'Same as "Use Bun, not npm."',
+        flagged: true,
+      },
+      { text: 'Use Bun, not npm.', verdict: 'current', flagged: false },
     ],
   },
   {
@@ -68,7 +80,7 @@ const memories = (now: Date): MemorySummary[] => [
     file: '/work/test-chamber/.visor/MEMORY.md',
     limit: 2200,
     enabled: true,
-    entries: [{ text: 'Chamber tests run with `bun run test:chamber`.' }],
+    entries: [{ text: 'Chamber tests run with `bun run test:chamber`.', flagged: false }],
   },
   {
     id: '/work/turret-redemption',
@@ -100,6 +112,10 @@ export const memoryOverview = (now = new Date()): MemoryOverview => ({
           { memory: 'projects', chat: 'memory-review-projects' },
         ],
       },
+    ],
+    status: [
+      'Last review today at 03:00. 9 entries checked, 2 flagged.',
+      'Next review tomorrow at 03:00.',
     ],
   },
 });

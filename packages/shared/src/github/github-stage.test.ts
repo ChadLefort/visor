@@ -1,6 +1,18 @@
 import { expect, test } from 'bun:test';
 
-import { pullIconStage, pullStage } from './github-stage';
+import type { GithubPull } from './github';
+import { pullIconStage, pullStage, pullStanding, reviewStanding } from './github-stage';
+
+type Facts = Pick<GithubPull, 'state' | 'draft' | 'review' | 'checks' | 'mergeable'>;
+
+const facts = (fields: Partial<Facts> = {}): Facts => ({
+  state: 'open',
+  draft: false,
+  review: 'approved',
+  checks: 'passed',
+  mergeable: 'mergeable',
+  ...fields,
+});
 
 test('a pull request reads in GitHub’s colors', () => {
   expect(pullStage({ state: 'open', draft: true })).toBe('new');
@@ -24,4 +36,44 @@ test('the state icon shows an open pull request blocked by conflicts, whatever i
   expect(pullIconStage({ ...open, draft: true, mergeable: 'conflicting' })).toBe('new');
   expect(pullIconStage({ state: 'merged', draft: false, mergeable: 'conflicting' })).toBe('merged');
   expect(pullStage({ ...open, review: 'approved', mergeable: 'conflicting' })).toBe('approved');
+});
+
+test('an own pull request needs attention, waits, is ready, is a draft or is closed', () => {
+  expect(
+    [
+      facts({ review: 'changes', checks: 'failed' }),
+      facts({ checks: 'failed' }),
+      facts({ mergeable: 'conflicting' }),
+      facts(),
+      facts({ review: 'required' }),
+      facts({ review: 'none' }),
+      facts({ checks: 'running' }),
+      facts({ mergeable: 'unknown' }),
+      facts({ draft: true, review: 'changes' }),
+      facts({ state: 'merged' }),
+    ].map(pullStanding),
+  ).toEqual([
+    'attention',
+    'attention',
+    'attention',
+    'ready',
+    'waiting',
+    'waiting',
+    'waiting',
+    'waiting',
+    'draft',
+    'closed',
+  ]);
+});
+
+test('a review request is ready unless its checks fail or it conflicts, whatever its review', () => {
+  expect(
+    [
+      facts({ review: 'changes', checks: 'running' }),
+      facts({ draft: true, mergeable: 'unknown' }),
+      facts({ checks: 'failed' }),
+      facts({ mergeable: 'conflicting' }),
+      facts({ state: 'closed' }),
+    ].map(reviewStanding),
+  ).toEqual(['ready', 'ready', 'attention', 'attention', 'closed']);
 });

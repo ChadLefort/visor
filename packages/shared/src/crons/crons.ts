@@ -10,7 +10,13 @@ export const MAX_CRON_TIMES = 12;
 /** Shorter intervals would mostly burn model usage. */
 export const MIN_INTERVAL_MINUTES = 5;
 
+export const MAX_INTERVAL_MINUTES = 24 * 60;
+
+export const MAX_INTERVAL_HOURS = 24 * 7;
+
 export const SCRIPT_TIMEOUT_MINUTES = 5;
+
+export const MAX_SCRIPT_TIMEOUT_MINUTES = 60;
 
 export const CRON_REUSE = ['today', 'unresolved'] as const;
 
@@ -37,8 +43,8 @@ const realDate = (value: string) => {
 
 const intervalInRange = ({ every, unit }: { every: number; unit: 'minutes' | 'hours' }) =>
   unit === 'minutes'
-    ? every >= MIN_INTERVAL_MINUTES && every <= 24 * 60
-    : every >= 1 && every <= 24 * 7;
+    ? every >= MIN_INTERVAL_MINUTES && every <= MAX_INTERVAL_MINUTES
+    : every >= 1 && every <= MAX_INTERVAL_HOURS;
 
 export const CronScheduleSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -99,7 +105,7 @@ const CRON_FIELDS = {
   discord: z.optional(z.boolean()),
   discordDm: z.optional(z.boolean()),
   script: z.optional(z.string().check(z.regex(SCRIPT))),
-  scriptTimeoutMinutes: z.optional(z.int().check(z.gte(1), z.lte(60))),
+  scriptTimeoutMinutes: z.optional(z.int().check(z.gte(1), z.lte(MAX_SCRIPT_TIMEOUT_MINUTES))),
   model: z.optional(AgentSettingsSchema),
   fast: z.optional(z.boolean()),
   /**
@@ -130,6 +136,13 @@ export const CronEditSchema = z.strictObject({
 });
 
 export type CronEdit = z.infer<typeof CronEditSchema>;
+
+export const CronPreviewSchema = z.strictObject({
+  schedule: CronScheduleSchema,
+  timeZone: TimeZoneSchema,
+});
+
+export type CronPreview = z.infer<typeof CronPreviewSchema>;
 
 export const CronEnabledSchema = z.object({
   enabled: z.boolean({ error: 'Say whether the cron is on.' }),

@@ -135,7 +135,6 @@ const ROOT_FILES: Record<string, readonly string[]> = {
     'setup.ts',
     'shown-text.ts',
     'site.ts',
-    'speech.ts',
     'types.test.ts',
     'types.ts',
     'wire.test.ts',

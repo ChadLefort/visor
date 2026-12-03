@@ -77,6 +77,7 @@ test('saving reads with the token, and Connectors sees the systems and when it e
     tokenSet: true,
     expiresAt: '2100-01-01T00:00:00.000Z',
     status: { connected: true, systems: 5 },
+    connection: { state: 'on', text: 'Connected' },
   });
   expect(JSON.stringify(view)).not.toContain(DEMO_BESZEL.token);
   expect(await rows('beszel').read()).toEqual({ ...DEMO_BESZEL });
@@ -438,7 +439,7 @@ test('disconnecting forgets the hub and clears what it reported', async () => {
   const { beszel, rows } = await connected();
   const view = await beszel.save({ remove: true });
 
-  expect(view).toEqual({ tokenSet: false });
+  expect(view).toEqual({ tokenSet: false, connection: { state: 'off', text: 'Not set up' } });
   expect(await rows('beszel').read()).toBeUndefined();
   expect(await beszel.overview('1h')).toEqual({ connected: false, range: '1h', systems: [] });
   expect(beszel.frame.snapshot()).toEqual({ connected: false, systems: [], containers: [] });

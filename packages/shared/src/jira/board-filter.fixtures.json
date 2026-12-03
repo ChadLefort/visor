@@ -1,0 +1,171 @@
+{
+  "issues": [
+    {
+      "key": "GEL-1",
+      "summary": "Fix the login form",
+      "status": "To Do",
+      "statusCategory": "new",
+      "type": "Story",
+      "updated": "2026-11-01T12:00:00.000Z",
+      "assignee": {
+        "accountId": "sam",
+        "name": "Sam"
+      },
+      "priority": "Medium"
+    },
+    {
+      "key": "GEL-2",
+      "summary": "Crash on start",
+      "status": "To Do",
+      "statusCategory": "new",
+      "type": "Bug",
+      "updated": "2026-11-01T12:00:00.000Z",
+      "priority": "Medium"
+    },
+    {
+      "key": "GEL-3",
+      "summary": "Add search",
+      "status": "To Do",
+      "statusCategory": "new",
+      "type": "Story",
+      "updated": "2026-11-01T12:00:00.000Z",
+      "assignee": {
+        "accountId": "alex",
+        "name": "Alex"
+      },
+      "parent": {
+        "key": "GEL-9",
+        "summary": "Parent"
+      },
+      "priority": "Medium"
+    },
+    {
+      "key": "GEL-4",
+      "summary": "Tidy up",
+      "status": "To Do",
+      "statusCategory": "new",
+      "type": "Task",
+      "updated": "2026-11-01T12:00:00.000Z",
+      "assignee": {
+        "accountId": "sam",
+        "name": "Sam"
+      },
+      "priority": "Medium"
+    },
+    {
+      "key": "GEL-5",
+      "summary": "Search is slow",
+      "status": "To Do",
+      "statusCategory": "new",
+      "type": "Bug",
+      "updated": "2026-11-01T12:00:00.000Z",
+      "assignee": {
+        "accountId": "dana",
+        "name": "Dana"
+      },
+      "priority": "Medium"
+    }
+  ],
+  "cases": [
+    {
+      "name": "an empty filter holds everything",
+      "filter": {
+        "text": "",
+        "people": [],
+        "types": []
+      },
+      "shown": ["GEL-1", "GEL-2", "GEL-3", "GEL-4", "GEL-5"],
+      "types": [
+        {
+          "name": "Bug",
+          "count": 2
+        },
+        {
+          "name": "Story",
+          "count": 2
+        },
+        {
+          "name": "Task",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "people widen each other, and the empty id is Unassigned",
+      "filter": {
+        "text": "",
+        "people": ["sam", ""],
+        "types": []
+      },
+      "shown": ["GEL-1", "GEL-2", "GEL-4"],
+      "types": [
+        {
+          "name": "Bug",
+          "count": 1
+        },
+        {
+          "name": "Story",
+          "count": 1
+        },
+        {
+          "name": "Task",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "types narrow people, and the type counts leave the chosen types out",
+      "filter": {
+        "text": "",
+        "people": ["sam"],
+        "types": ["Task"]
+      },
+      "shown": ["GEL-4"],
+      "types": [
+        {
+          "name": "Story",
+          "count": 1
+        },
+        {
+          "name": "Task",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "text matches the key, the parent key or the summary, in any case, trimmed",
+      "filter": {
+        "text": "  search ",
+        "people": [],
+        "types": []
+      },
+      "shown": ["GEL-3", "GEL-5"],
+      "types": [
+        {
+          "name": "Bug",
+          "count": 1
+        },
+        {
+          "name": "Story",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "a parent key finds its children",
+      "filter": {
+        "text": "gel-9",
+        "people": [],
+        "types": []
+      },
+      "shown": ["GEL-3"],
+      "types": [
+        {
+          "name": "Story",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "people": ["", "alex", "dana", "sam"]
+}

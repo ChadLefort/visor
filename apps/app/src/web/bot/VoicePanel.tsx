@@ -1,4 +1,4 @@
-import type { SpeechStatus, VoiceId, VoiceInfo } from '@visor/shared/speech';
+import type { SpeechStatus, VoiceId, VoiceInfo } from '@visor/shared/speech/speech';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';

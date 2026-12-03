@@ -8,6 +8,8 @@ const rexId = (kind: string) =>
 
 export const RexSessionIdSchema = rexId('session');
 
+export const REX_SHELL_FLAVOR = 'com.superlogical.terminal.shell';
+
 export const RexBlockIdSchema = rexId('block');
 
 const fraction = z.number().check(z.gte(0), z.lte(1));

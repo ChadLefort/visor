@@ -20,13 +20,11 @@ const api = hc<MemoryApp>('/api');
 
 const OVERVIEW_KEY = ['memory', 'overview'] as const;
 
-const WHILE_REVIEWING = 3000;
-
 export const useMemoryOverview = () =>
   useQuery({
     queryKey: OVERVIEW_KEY,
     queryFn: ({ signal }) => call(api.memory.overview.$get(undefined, { init: { signal } })),
-    refetchInterval: (query) => (query.state.data?.review.running ? WHILE_REVIEWING : false),
+    refetchInterval: (query) => query.state.data?.review.recheckMs ?? false,
   });
 
 const nameOf = (overview: MemoryOverview, id: string | undefined) =>

@@ -8,7 +8,7 @@ import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import { ARCHIVED_PAGE } from '@visor/shared/chats/archive';
-import { voiceMessage } from '@visor/shared/speech';
+import { voiceMessage } from '@visor/shared/speech/speech';
 import { needsOwner } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod';
@@ -654,6 +654,7 @@ describe('discord settings', () => {
     expect(saved).toEqual({
       tokenSet: true,
       status: { connected: true, bot: 'Visor#0001', home: false },
+      connection: { state: 'on', text: 'Connected as Visor#0001' },
     });
     expect(JSON.stringify(app.discord.settings())).not.toContain(TOKEN);
     expect(discord.tokens).toEqual([TOKEN]);
@@ -663,7 +664,10 @@ describe('discord settings', () => {
     expect(discord.tokens).toEqual([TOKEN, TOKEN]);
     expect(app.discord.settings().homeChannel).toBe('200000000000000002');
 
-    expect(await app.discord.save({ removeToken: true })).toEqual({ tokenSet: false });
+    expect(await app.discord.save({ removeToken: true })).toEqual({
+      tokenSet: false,
+      connection: { state: 'off', text: 'Not set up' },
+    });
     expect((await app.dashboard()).discord).toBeUndefined();
   });
 

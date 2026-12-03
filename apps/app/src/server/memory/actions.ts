@@ -7,6 +7,7 @@ import {
   MemoryReviewSettingsSchema,
 } from '@visor/shared/agents/memory';
 import type {
+  MemoryEntry,
   MemoryEntryChange,
   MemoryFiles,
   MemoryKeep,
@@ -27,6 +28,7 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 import { entryHash, entryView, forgetVerdicts, MemoryDoc } from './documents';
 import type { MemoryState } from './documents';
 import { memoriesOf } from './memories';
+import { reviewStatus } from './review/status';
 
 type MemoryActionOptions = FeatureContext & {
   files: MemoryStore;
@@ -59,16 +61,30 @@ const reviewSettings = (state: MemoryState | undefined) => {
 
 const reportLeftOut = reportOnce();
 
-const reviewView = (state: MemoryState | undefined): MemoryReviewView => ({
-  settings: reviewSettings(state),
-  ...(state?.review.nextAt ? { nextAt: new Date(state.review.nextAt).toISOString() } : {}),
-  running: state?.review.running !== undefined,
-  runs: keepValid(state?.review.runs ?? [], MemoryReviewRunSchema, ({ index, problem }) => {
-    reportLeftOut([state?.review.runs[index]?.at, problem], () => {
-      logger.warning('Memory review run {index} was left out: {problem}', { index, problem });
-    });
-  }),
-});
+const WHILE_REVIEWING_MS = 3000;
+
+const reviewView = (state: MemoryState | undefined): MemoryReviewView => {
+  const running = state?.review.running !== undefined;
+
+  const review = {
+    settings: reviewSettings(state),
+    ...(state?.review.nextAt ? { nextAt: new Date(state.review.nextAt).toISOString() } : {}),
+    running,
+    ...(running ? { recheckMs: WHILE_REVIEWING_MS } : {}),
+    runs: keepValid(state?.review.runs ?? [], MemoryReviewRunSchema, ({ index, problem }) => {
+      reportLeftOut([state?.review.runs[index]?.at, problem], () => {
+        logger.warning('Memory review run {index} was left out: {problem}', { index, problem });
+      });
+    }),
+  };
+
+  return { ...review, status: reviewStatus(review, new Date()) };
+};
+
+const flaggedFirst = (entries: MemoryEntry[]) => [
+  ...entries.filter(({ flagged }) => flagged),
+  ...entries.filter(({ flagged }) => !flagged),
+];
 
 const memoriesFor = async (options: MemoryActionOptions) => memoriesOf(await options.projects());
 
@@ -87,8 +103,8 @@ const readOverview = async (options: MemoryActionOptions): Promise<MemoryOvervie
         file: files.path(memory.id),
         limit: files.limit(memory.id),
         enabled: !state?.disabled.includes(memory.id),
-        entries: entriesOf(await files.read(memory.id)).map((text) =>
-          entryView(state, memory.id, text),
+        entries: flaggedFirst(
+          entriesOf(await files.read(memory.id)).map((text) => entryView(state, memory.id, text)),
         ),
       })),
     ),

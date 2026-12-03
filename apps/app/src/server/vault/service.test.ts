@@ -80,3 +80,26 @@ test('saving waits for an existing check, then checks the new settings before re
   });
   expect(check).toHaveBeenCalledTimes(2);
 });
+
+test('the vault reads as set up only once its key and password are both saved', async () => {
+  const { service, config, check } = await fixture();
+
+  await config.write({ url: 'https://vault.example.com', clientId: 'user.1', clientSecret: 's' });
+  expect(await service.settings()).toMatchObject({
+    connection: { state: 'off', text: 'Not set up' },
+    facts: ['2 logins'],
+  });
+
+  await config.write({ ...(await config.read()), password: 'p' });
+  expect((await service.settings()).connection).toEqual({
+    state: 'on',
+    text: 'Signed in as the agent',
+  });
+
+  check.mockImplementation(async () => ({ connected: false, error: 'Invalid master password.' }));
+  await service.start();
+  expect((await service.settings()).connection).toEqual({
+    state: 'error',
+    text: "Can't unlock it",
+  });
+});
