@@ -54,14 +54,14 @@ extension AppModel {
   }
 
   private func flowActions(_ item: Ticket) -> [ConversationAction] {
-    guard item.isChat else {
-      let done = ConversationAction(
-        id: "done", label: "Mark done", symbol: "checkmark.circle", perform: .run { self.markDone(item.key) })
+    guard !item.kind.hasStages else {
       let carry = ConversationAction(
         id: "continue", label: "Continue as chat", symbol: "bubble.left.and.bubble.right",
         perform: .run { self.continueAsChat(item.key) })
+      let done = ConversationAction(
+        id: "done", label: "Mark done", symbol: "checkmark.circle", perform: .run { self.markDone(item.key) })
 
-      return item.status == .completed ? [carry] : [done, carry]
+      return item.status == .completed ? [carry] : [carry, done]
     }
 
     let projects = dashboard?.projects ?? []

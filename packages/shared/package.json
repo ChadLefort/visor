@@ -75,6 +75,7 @@
     "./code/paths": "./src/code/paths.ts",
     "./code/vim-mappings": "./src/code/vim-mappings.ts",
     "./composer/mentions": "./src/composer/mentions.ts",
+    "./composer/quote": "./src/composer/quote.ts",
     "./composer/send-notes": "./src/composer/send-notes.ts",
     "./composer/slash-commands": "./src/composer/slash-commands.ts",
     "./composer/suggested-replies": "./src/composer/suggested-replies.ts",

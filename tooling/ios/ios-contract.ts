@@ -47,6 +47,7 @@ import { CONTEXT_LEVELS } from '@visor/shared/chats/conversation';
 import { THINKING_FOLD } from '@visor/shared/chats/thinking';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
+import { MAX_QUOTE_LENGTH } from '@visor/shared/composer/quote';
 import { SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
 import { MAX_UPLOADS } from '@visor/shared/composer/uploads';
 import {
@@ -157,7 +158,7 @@ import {
 import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/terminal/terminals';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
-import { WorkspaceRuntimeSchema } from '@visor/shared/types';
+import { TICKET_KINDS, WorkspaceRuntimeSchema } from '@visor/shared/types';
 import {
   ADD_RUN,
   RUN_STATE_LABELS,
@@ -260,6 +261,7 @@ const limits = () => ({
   modelProvider: MAX_PROVIDER_LENGTH,
   modelId: MAX_MODEL_ID_LENGTH,
   calendarRangeDays: MAX_CALENDAR_RANGE_DAYS,
+  quote: MAX_QUOTE_LENGTH,
   attachments: {
     images: MAX_IMAGES,
     imageLength: MAX_IMAGE_LENGTH,
@@ -403,6 +405,18 @@ const linkPatterns = () => ({
   ),
 });
 
+const runsContract = () => ({
+  runs: {
+    labels: RUN_STATE_LABELS,
+    waiting: RUN_WAITING_WORDS,
+    unasked: UNASKED_INSTANCE,
+    addRun: ADD_RUN,
+  },
+  ticketKinds: Object.fromEntries(
+    Object.entries(TICKET_KINDS).map(([kind, { label, stages }]) => [kind, { label, stages }]),
+  ),
+});
+
 export const iosContract = () =>
   `${JSON.stringify(
     {
@@ -457,12 +471,7 @@ export const iosContract = () =>
       burdenTones: BURDEN_TONES,
       stageColors: STAGE_COLORS,
       git: git(),
-      runs: {
-        labels: RUN_STATE_LABELS,
-        waiting: RUN_WAITING_WORDS,
-        unasked: UNASKED_INSTANCE,
-        addRun: ADD_RUN,
-      },
+      ...runsContract(),
       serverStatuses: ServerStatusSchema.options,
       workspaceRuntimes: WorkspaceRuntimeSchema.options,
       workflowModes: SETTINGS.workflowDefaultMode.schema.options,
