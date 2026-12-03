@@ -13,6 +13,7 @@ import type { CronInput } from '@visor/shared/crons/crons';
 
 import type { AutomaticRunGate } from '~/server/automation/gate';
 import { ItemDoc, ParentDoc } from '~/server/workflow/documents';
+import { AgentsDoc } from '~/server/workflow/subagents/documents';
 
 import { createCronActions } from './actions';
 import { createCronTask } from './task';
@@ -344,4 +345,28 @@ test('each action takes only its own fields and names the one it misses', async 
   await expect(tool('delete').execute({ id: 'cron-1', name: 'x' }, api, context)).rejects.toThrow(
     "delete doesn't take `name`.",
   );
+});
+
+test("a council's member keeps no crons, even one whose stored list names only the old tools", async () => {
+  const { actions, tool } = await fixture();
+  const cron = await actions.createCron(draft);
+  const member = apiFor(false, true);
+
+  const api = {
+    ...member,
+    snapshot: async (doc: unknown, id: string) =>
+      doc === AgentsDoc && id === 'parent'
+        ? { agents: { 'agent-1': { conversationId: 'child', council: 'run-1' } } }
+        : member.snapshot(doc as never, id as never, context),
+  } as unknown as ToolExecutionApi;
+
+  for (const [action, args] of [
+    ['list', {}],
+    ['run', { id: cron.id }],
+    ['save', { id: cron.id, enabled: true }],
+  ] as const) {
+    await expect(tool(action).execute(args, api, context)).rejects.toThrow("council's members");
+  }
+
+  await tool('list').execute({}, member, context);
 });

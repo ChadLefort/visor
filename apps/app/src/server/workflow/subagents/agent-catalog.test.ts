@@ -196,15 +196,6 @@ it('loads a Stow-style global catalog of individually linked Markdown files', as
   expect(catalog.definitions.map((item) => item.name)).toEqual(['Auth-Reviewer', 'Coder']);
 });
 
-it('keeps an old tool name an agent may not use off under the tool that took it over, and leaves its allowed tools as written', () => {
-  expect(
-    parseAgentDefinition(
-      'Old',
-      '---\ntools: [read, cron_list]\ndisallowed_tools: vault_save_login, bash\n---\nPrompt',
-    ),
-  ).toMatchObject({ tools: ['read', 'cron_list'], disallowedTools: ['vault', 'bash'] });
-});
-
 it('parses native settings and strictly resolves configured model/thinking without parent substitution', async () => {
   const parsed = parseAgentDefinition(
     'Native',

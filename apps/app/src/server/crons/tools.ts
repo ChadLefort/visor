@@ -11,6 +11,7 @@ import * as z from 'zod/mini';
 
 import { isUnattended } from '~/server/automation/gate';
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
+import { isCouncilMember } from '~/server/council/access';
 import { sandboxedConversation } from '~/server/sandbox/tools';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
@@ -231,6 +232,12 @@ const cronTool = (crons: CronActions) =>
     parameters: schema(CronSchema),
     execute: async (args, api, context) => {
       await requirePersonal(api, api.conversationId, WHAT, context);
+
+      if (await isCouncilMember(api, api.conversationId, context)) {
+        throw new Error(
+          "A council's members don't keep crons. Say in your answer what should be scheduled.",
+        );
+      }
 
       refuseExtraFields(args.action, args, FIELDS);
 

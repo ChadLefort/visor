@@ -22,6 +22,8 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { BoardDoc, ItemDoc, TodosDoc } from '../documents';
 import { PRIMARY_ONLY } from '../primary-only';
+import type { AgentDefinition } from './agent-catalog';
+import { toolsFor } from './delegation';
 import { AgentsDoc } from './documents';
 
 type Transcript = {
@@ -1046,4 +1048,21 @@ test("a subagent's checklist leaves its primary's items in place", async () => {
   expect(todos?.map((todo) => todo.id)).toEqual(['mine']);
   expect(own?.items.map((todo) => todo.id)).toEqual(['theirs']);
   expect(replies.some((text) => text.includes('Not recorded yet'))).toBe(false);
+});
+
+test('a stored list naming a tool from before it merged keeps the merged tool out', () => {
+  const api = {
+    registry: {
+      tools: () => ['read', 'cron', 'screen', 'vault'].map((name) => ({ tool: { name } })),
+    },
+  } as unknown as Parameters<typeof toolsFor>[0];
+
+  const definition = { disallowedTools: ['vault_save_login'] } as unknown as AgentDefinition;
+  const tools = toolsFor(api, { remove: ['cron_save', 'screen_click'] }, definition, ['cron_run']);
+
+  expect(tools && 'remove' in tools ? tools.remove.map(({ name }) => name) : tools).toEqual([
+    'cron',
+    'screen',
+    'vault',
+  ]);
 });

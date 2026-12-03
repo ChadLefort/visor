@@ -9,7 +9,6 @@ import type { SubagentFolder } from '@visor/shared/agents/subagent-files';
 import type { MentionAgentDefinition } from '@visor/shared/composer/mentions';
 import { isMissing } from '@visor/shared/fs-errors';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { currentToolName } from '@visor/shared/tools/tool-catalog';
 import { modelReference, parseModelReference, THINKING_LEVELS } from '@visor/shared/types';
 import type { ThinkingLevel } from '@visor/shared/types';
 
@@ -113,7 +112,7 @@ export const parseAgentDefinition = (name: string, content: string): AgentDefini
     ...(color ? { color } : {}),
     ...(icon?.trim() ? { icon } : {}),
     ...(fields.tools !== undefined ? { tools: list(fields.tools, 'tools') } : {}),
-    disallowedTools: list(fields.disallowed_tools, 'disallowed_tools').map(currentToolName),
+    disallowedTools: list(fields.disallowed_tools, 'disallowed_tools'),
     enabled: fields.enabled !== false,
   };
 };
