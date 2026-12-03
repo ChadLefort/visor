@@ -19,8 +19,6 @@ export const DirectoryPicker: FC<DirectoryPickerProps> = ({ directories, value, 
   const current = directories.find((directory) => directory.path === value);
   const label = current && `${current.name} · ${current.detail}`;
 
-  // oxlint-disable-next-line visor/comments
-  // Kept for the picker's bone while the directories load next time.
   useEffect(() => {
     if (label && workspace.getState().folderLabel !== label) {
       workspace.setState({ folderLabel: label });

@@ -31,7 +31,6 @@ const nudgeBash = (message: Message): Message =>
       }
     : message;
 
-// oxlint-disable-next-line visor/comments
 // A tool's description is the same in every conversation, so bash learns about codemode per request.
 export const codemodeGuidanceExtension = defineExtension({
   name: 'durable.codemode-guidance',
@@ -48,7 +47,6 @@ export const codemodeGuidanceExtension = defineExtension({
 
 const BASH_HEADING = `### \`${TOOL_NAMES.bash}\``;
 
-// oxlint-disable-next-line visor/comments
 // Pi Durable fills its listing cheapest tool first, which leaves bash out of most conversations.
 const withBash = (listing: string | undefined, input: PromptInput) => {
   const bash = input.agent.callable.find((tool) => tool.name === TOOL_NAMES.bash);
@@ -65,7 +63,6 @@ const withBash = (listing: string | undefined, input: PromptInput) => {
   return `${listing}\n\n${BASH_HEADING}\n${sample.trim()}`;
 };
 
-// oxlint-disable-next-line visor/comments
 // Pi Durable renders code mode's section of script-callable tools whether or not codemode is offered.
 export const codemodeListing = (extension: Extension): Extension => ({
   ...extension,

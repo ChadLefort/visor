@@ -1,6 +1,5 @@
 // oxlint-disable-next-line visor/comments
-// Cut by UTF-16 unit, a cut through an emoji would leave half a surrogate pair, which the iPhone's
-// JSONDecoder refuses, losing the whole Live Activity or alert it's in.
+// Cutting through a surrogate pair makes the iPhone's JSONDecoder refuse the whole Live Activity or alert.
 export const clip = (text: string, max: number) => {
   if (text.length <= max) return text;
 

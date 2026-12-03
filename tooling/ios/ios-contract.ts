@@ -1,5 +1,3 @@
-// Writes contract.json, every table, limit and pattern the iPhone app shares with the server and the
-// web, and copies the app's fonts from the design system: `bun tooling/ios/ios-contract.ts`.
 import { join } from 'node:path';
 
 import {

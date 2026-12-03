@@ -20,7 +20,6 @@ const parseWorktrees = (list: string) =>
       return path && branch && !/^prunable/m.test(entry) ? [{ path, branch }] : [];
     });
 
-// oxlint-disable-next-line visor/comments
 // Git touches a worktree's index and HEAD in its own directory under the repository's .git as it's
 // used, so the newer of the two says when that was.
 const usedAt = async (path: string) => {

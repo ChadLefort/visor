@@ -36,8 +36,7 @@ public struct PushAlert: Codable, Equatable, Sendable {
   }
 
   // oxlint-disable-next-line visor/comments
-  // Unlike acting on an alert, clearing one or saying it was dismissed needs no expiry: iOS keeps a
-  // notification on screen for as long as the owner leaves it.
+  // Clearing or dismissing needs no expiry: iOS keeps a notification for as long as the owner leaves it.
   public static func id(verified userInfo: [AnyHashable: Any]) -> String? {
     guard userInfo[Self.verified] as? Bool == true else { return nil }
 

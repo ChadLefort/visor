@@ -47,8 +47,6 @@ export const verifyDesktopBundle = async (app: string) => {
   return files;
 };
 
-// oxlint-disable-next-line visor/comments
-// A Mac bundle says what it is in its Info.plist; a Linux build is only its directory.
 const verifyBundleIdentifier = async (app: string) => {
   const info = await readInfoPlist(join(app, 'Contents/Info.plist'));
 

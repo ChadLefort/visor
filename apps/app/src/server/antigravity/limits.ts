@@ -27,7 +27,6 @@ const noteOf = (files: boolean, commands: boolean) => {
   return `Visor limits what you may do in this chat: you may ${allowed.join(' and ')}, and use Visor's tools. It refuses anything else you ask to run, so put what should change in your answer.`;
 };
 
-// oxlint-disable-next-line visor/comments
 // agy's own shell tool names its command `CommandLine`.
 const commandOf = (input: ToolRequest['input']) =>
   [input?.command, input?.CommandLine].find((value) => typeof value === 'string');

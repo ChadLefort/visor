@@ -91,8 +91,6 @@ test('a directory says it is one and how to list it', async () => {
     expect(await failure('edit', { path: 'src', edits }, sandboxed)).toBe(`src ${listed}`);
   }
 
-  // oxlint-disable-next-line visor/comments
-  // find_files only searches the chat's directory, so a directory outside it is listed with ls.
   expect(await failure('read', { path: tmpdir() })).toBe(
     `${tmpdir()} is a directory, not a file. ls in bash lists what it holds.`,
   );
@@ -192,8 +190,6 @@ test('a memory review reads files and writes none', async () => {
 test("a council's worker writes only in its own worktree, not in the conversation's", async () => {
   const { root } = await setup();
   const tools = createSandboxedCodingTools({ rules: [], sandbox: null }).tools ?? [];
-  // oxlint-disable-next-line visor/comments
-  // Both outside the temporary directory, which is writable anyway; neither exists, so nothing lands.
   const primary = '/visor-council-primary';
   const worktree = '/visor-council-worker';
 

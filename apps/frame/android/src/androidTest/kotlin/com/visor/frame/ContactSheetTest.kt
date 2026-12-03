@@ -66,8 +66,6 @@ class ContactSheetTest {
         }
       }
     }
-    // oxlint-disable-next-line visor/comments
-    // tools/device-test.sh empties the directory before a run; other tests' files go there too.
     shell("mkdir -p /sdcard/Download/visor-contact-sheets")
     shell("cp -r ${out.absolutePath}/. /sdcard/Download/visor-contact-sheets/")
     if (problems.isNotEmpty()) fail("${problems.size} problems:\n" + problems.take(60).joinToString("\n"))

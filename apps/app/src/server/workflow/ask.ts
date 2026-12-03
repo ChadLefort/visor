@@ -154,9 +154,8 @@ const thisTurn = async (callId: string, api: HookApi, context: Context) => {
 };
 
 // oxlint-disable-next-line visor/comments
-// Thinking isn't shown, so a turn that ended on the buttons alone would leave the owner without an
-// answer. The first such call this turn keeps its replies and goes on for the answer; a model that
-// keeps its answer in thinking only does so again, so the next one ends the turn on the buttons.
+// Thinking isn't shown, so a turn ending on the buttons alone leaves the owner no answer. Only the first
+// such call goes on, since a model that kept its answer in thinking does so again.
 export const askHook = hook(ToolTask, {
   afterTool: async (call, result, api, context) => {
     if (

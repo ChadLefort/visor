@@ -7,10 +7,6 @@ import { colors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { shellWord } from '@visor/shared/terminal/shell-quote';
 
-// oxlint-disable-next-line visor/comments
-// Outside Rex the CLI can't change its parent shell's directory, so it leaves the path in the file
-// the shell wrapper (apps/cli/bin/visor-wrapper.sh) made for this one run, for the wrapper to `cd` into.
-
 const tabName = (dir: string) =>
   basename(dir.replace(/\/$/, ''))
     .replaceAll(/[^\w-]/g, '-')
@@ -33,6 +29,9 @@ export const openWorkspace = async (dir: string, startCommand?: string[], run?: 
     insideRex() &&
     (await openRexTab(tabName(dir), workspaceLayout(dir, startCommand), run)) !== null;
 
+  // oxlint-disable-next-line visor/comments
+  // Outside Rex the CLI can't change its parent shell's directory, so the wrapper
+  // (apps/cli/bin/visor-wrapper.sh) `cd`s into the path left in this file.
   const cdFile = process.env.VISOR_CD_FILE;
 
   if (!opened && cdFile) writeFileSync(cdFile, dir, 'utf8');

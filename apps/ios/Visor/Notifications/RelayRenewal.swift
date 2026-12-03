@@ -32,7 +32,7 @@ enum RelayRenewal {
 
 // oxlint-disable-next-line visor/comments
 // BackgroundTasks calls the expiration handler on its own queue, and App Attest may not stop when
-// cancelled, so whichever ends the task first completes it and the other does nothing.
+// cancelled, so either may end the task first.
 private nonisolated final class Completion: @unchecked Sendable {
   private let task: BGTask
   private let lock = NSLock()

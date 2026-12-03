@@ -19,8 +19,6 @@ import { defineFakeWebview } from './webview.fixture';
 
 defineFakeWebview();
 
-// oxlint-disable-next-line visor/comments
-// A chat in a directory outside any project, so its browser has a profile of its own.
 const KEY = 'chat-11111111-1111-4111-8111-111111111111';
 const PROFILE = `persist:visor-${KEY}`;
 

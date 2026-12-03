@@ -11,16 +11,12 @@ type RuleInputs = {
   profile: string;
   home: string;
   platform: NodeJS.Platform;
-  // oxlint-disable-next-line visor/comments
   /** Pi's own directory, which `PI_CODING_AGENT_DIR` can move away from ~/.pi/agent. */
   agentDir?: string;
-  // oxlint-disable-next-line visor/comments
   /** Codex's own directory, which `CODEX_HOME` can move away from ~/.codex. */
   codexHome?: string;
-  // oxlint-disable-next-line visor/comments
   /** Claude Code's own directory, which `CLAUDE_CONFIG_DIR` can move away from ~/.claude. */
   claudeConfigDir?: string;
-  // oxlint-disable-next-line visor/comments
   /** The Bitwarden CLI's data directory, when `BITWARDENCLI_APPDATA_DIR` names one. */
   bitwardenData?: string;
   /** `XDG_CONFIG_HOME`, where the Bitwarden CLI keeps its data on Linux when it's set. */
@@ -35,8 +31,7 @@ type RuleInputs = {
 };
 
 // oxlint-disable-next-line visor/comments
-// Antigravity's runtime, and its Google login and conversations when it keeps them in files. Its
-// terms keep other software from changing them, so no conversation writes them, sandboxed or not.
+// Antigravity's terms keep other software from changing its runtime, login or conversations.
 const ANTIGRAVITY_RUNTIME = ['.local/opt/agy-acp', '.local/bin/agy_acp_server.par'];
 const ANTIGRAVITY_STATE = '.gemini/antigravity-acp';
 
@@ -109,8 +104,7 @@ const HOME_STARTUP = [
 ];
 
 // oxlint-disable-next-line visor/comments
-// Where Homebrew keeps the programs its bin directories only link to. Linuxbrew's is only on Linux; on a
-// Mac, /home is an automount that makes each look there wait.
+// Homebrew's bin directories only link to programs here. On a Mac /home is an automount that makes each look wait.
 const programRoots = (platform: NodeJS.Platform) => [
   '/opt/homebrew',
   '/usr/local',
@@ -152,8 +146,7 @@ export const sandboxRules = (inputs: RuleInputs): SandboxRule[] => {
 
   return [
     // oxlint-disable-next-line visor/comments
-    // The read-only rules come first, so that wherever one of these directories is put, even around
-    // the profile, what's hidden stays so.
+    // Read-only rules come first so the hiding rules after them win wherever these directories sit.
     ...programRoots(inputs.platform).map(read),
     ...(inputs.searchDirectories ?? []).map(read),
     ...HOME_STARTUP.map((path) => read(join(home, path))),
@@ -196,9 +189,8 @@ const foldedContains = (directory: string, target: string) =>
   contains(fold(directory), fold(target));
 
 // oxlint-disable-next-line visor/comments
-// Where a path really is. One that opens something is never followed through a link of its own: a
-// conversation can write inside what's open to it, and a link put in an open directory's place would
-// otherwise open whatever it points at, the hidden profile around it included.
+// An opened path is never followed through its own link: a chat can write where it's open, so a link
+// put in its place could open anything, the hidden profile included.
 const realPlace = ({ path, access }: SandboxRule) => {
   const spelled = resolve(path);
 
@@ -207,7 +199,6 @@ const realPlace = ({ path, access }: SandboxRule) => {
     : canonicalPath(spelled);
 };
 
-// oxlint-disable-next-line visor/comments
 // macOS keeps temporary directories behind /private, including protected paths not created yet.
 export const compileSandboxRules = (rules: readonly SandboxRule[]) =>
   rules.flatMap((rule) =>

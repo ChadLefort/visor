@@ -61,8 +61,6 @@ export const capabilitiesOptions = queryOptions({
   queryKey: ['capabilities'],
   meta: { settings: ['skillsRoot', 'disabledSkills', 'disabledTools', 'disabledMcpServers'] },
   queryFn: ({ signal }) => call(capabilities.$get(undefined, { init: { signal } })),
-  // oxlint-disable-next-line visor/comments
-  // The server rescans the skills directory, so a minute is fresh enough.
   staleTime: 60_000,
   refetchOnWindowFocus: false,
 });

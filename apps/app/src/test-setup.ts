@@ -26,9 +26,7 @@ import { configureLogging } from './server/logging/logging';
 setDefaultTimeout(30_000);
 
 // oxlint-disable-next-line visor/comments
-// Tests never see the owner's real home, Pi credentials or Git identity. Each file gets a home that
-// goes after it. `--rerun-each` runs the file again without this preload, so every run makes the
-// whole home again: an empty directory with the refusing stand-ins below.
+// `--rerun-each` runs the file again without this preload, so every run makes the whole home again.
 const home = mkdtempSync(join(tmpdir(), 'visor-test-home-'));
 const makeHome = () => refusingTools(home);
 const removeHome = () => rmSync(home, { recursive: true, force: true });

@@ -29,8 +29,7 @@ const offerTurn = (agent: AgentState, name: string, on: boolean) => {
 };
 
 // oxlint-disable-next-line visor/comments
-// Pi Durable enables only the tools a list names, and an agent definition's `tools` list names
-// the tools its model calls, never the turn its provider asks for.
+// Pi Durable enables only the tools a list names, and a definition's `tools` never names its provider's turn tool.
 const enableTurn = (agent: AgentState, name: string, on: boolean) => {
   const { tools } = agent;
 

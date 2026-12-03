@@ -889,9 +889,6 @@ const commandRefusal = (command: ShellCommand): Refused | undefined => {
   return programRefusal({ ...command, words: command.words.slice(assignments.length) });
 };
 
-// oxlint-disable-next-line visor/comments
-// Output redirected anywhere but /dev/null or the temporary directory, where edits may go too, writes
-// a file; `2>&1` and `>&2` write none. A target with a variable or substitution could lead anywhere.
 const writesFile = (target: string) =>
   target !== '/dev/null' &&
   !(

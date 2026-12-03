@@ -45,8 +45,6 @@ export const SplitLineSchema = z.strictObject({
       z.minLength(1, 'Say what this part does.'),
       z.maxLength(SPLIT_BRIEF_LIMIT, `Write up to ${SPLIT_BRIEF_LIMIT} characters.`),
     ),
-  // oxlint-disable-next-line visor/comments
-  /** The project it works in, by its directory; unset is the splitting conversation's own. */
   project: z.optional(z.string().check(z.minLength(1), z.maxLength(4096))),
   chat: z.optional(z.literal(true)),
   /** The workflow it follows; unset is the one its project picks, or the default. */

@@ -129,9 +129,6 @@ export const parseEditProject = (input: unknown) =>
 
 const refused = (message: string) => new WorkflowControlError('invalid-request', message);
 
-// oxlint-disable-next-line visor/comments
-// A directory may be scanned wherever it is, but only what could be added is offered.
-// A directory that is a repository itself comes first, so picking the repository there still offers it.
 const offeredRepositories = async (directory: string, rules: DirectoryRules) => {
   const real = await realDirectory(directory, rules);
   const refusal = await directoryRefusals(rules);
@@ -169,8 +166,6 @@ const refusedProjects = (projects: Record<string, ProjectEntry>): RefusedProject
     )
     .sort((a, b) => a.name.localeCompare(b.name));
 
-// oxlint-disable-next-line visor/comments
-// Why the rules refuse a stored directory, if they do. One that's gone isn't refused: it may be back.
 const storedRefusal = async (path: string, refusal: (directory: string) => string | undefined) => {
   const real = await realpath(path).catch(() => undefined);
 
@@ -318,8 +313,6 @@ export const createProjectActions = (
 
     return { ok: true as const };
   },
-  // oxlint-disable-next-line visor/comments
-  // Removing a project removes its chats from the app; the directory and worktrees stay on disk.
   removeProject: async ({ path }: { path: string }) => {
     await options.removeChats(path);
     await options.root().commit(async (tx) => {

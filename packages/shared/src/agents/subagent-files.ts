@@ -9,20 +9,14 @@ import {
 import { INSTRUCTIONS_LIMIT } from './instructions';
 import { AGENT_COLORS } from './stage-agents';
 
-// oxlint-disable-next-line visor/comments
-/** Visor's own directory and Pi's, at each level. Visor's wins for a name both define. */
 export const SUBAGENT_DIRECTORIES = ['visor', 'pi'] as const;
 
 export type SubagentDirectoryKind = (typeof SUBAGENT_DIRECTORIES)[number];
 
-// oxlint-disable-next-line visor/comments
-// A file that's already there, whatever it's called, as long as it stays in its directory.
 const NameSchema = z
   .string()
   .check(z.minLength(1), z.maxLength(200), z.regex(/^[^./\\\0][^/\\\0]*$/u));
 
-// oxlint-disable-next-line visor/comments
-// Never a path: the project is checked against the owner's, and the directory is one of its two.
 const place = {
   project: z.optional(ProjectPathSchema),
   folder: z.enum(SUBAGENT_DIRECTORIES),

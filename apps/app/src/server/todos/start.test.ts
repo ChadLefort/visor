@@ -314,8 +314,6 @@ it('making, editing, linking, moving, dating and completing a todo start nothing
   expect(await cleared.json()).not.toHaveProperty('start');
 });
 
-// oxlint-disable-next-line visor/comments
-// A project directory of its own, so a Start in it never touches the machine's temp directory.
 const projectDirectory = async () => {
   const project = await realpath(await mkdtemp(join(tmpdir(), 'todo-start-')));
 

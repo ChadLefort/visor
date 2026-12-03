@@ -1,5 +1,3 @@
-// Writes packages/shared/src/git/git.fixtures.json, the Git panel's answers on the demo repository that
-// the web's and the iPhone app's tests decode: `bun apps/app/src/demo/git-fixtures.ts`.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';

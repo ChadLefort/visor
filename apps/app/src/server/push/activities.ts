@@ -177,7 +177,6 @@ type ContentInput = {
 
 type Row = { id: string; entry: ActivityEntry; run: ActivityRun };
 
-// oxlint-disable-next-line visor/comments
 // By code unit, as Swift's String comparison orders the iPhone app's.
 const byId = (a: Row, b: Row) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
@@ -374,8 +373,6 @@ const working = (sync: Sync, id: string) =>
     (entry) => !entry.quiet && entry.run.status === 'running' && idOf(entry.run) === id,
   );
 
-// oxlint-disable-next-line visor/comments
-// A run that began while the owner was at a Mac is held until they leave it, if it's still working.
 const startsNow = (began: ReadonlySet<string>, input: SyncInput, sync: Sync, held: Set<string>) => {
   const fresh = [...began].filter((id) => working(sync, id));
 

@@ -1,7 +1,3 @@
-// The site's terminal screenshot: `visor`'s terminal UI on Home. The CLI's own fixture driver
-// (apps/cli/src/shell/shell-driver.fixture.tsx) renders it from made-up pull requests, worktrees and usage
-// with a temporary home and an empty PATH, so nothing it shows is real, and prints each row as runs
-// of colored text. This draws those runs in the app's terminal font and takes the picture.
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

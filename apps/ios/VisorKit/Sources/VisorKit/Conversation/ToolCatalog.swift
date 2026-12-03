@@ -33,8 +33,7 @@ public enum ToolCatalog {
   }
 
   // oxlint-disable-next-line visor/comments
-  /// Whether an `ask` call waits for the owner, or nil for any other tool. Questions from other
-  /// agents' transcripts carry no flag, and every one of them waits.
+  /// Questions from other agents' transcripts carry no `waiting` flag, and every one of them waits.
   static func waits(_ message: Message) -> Bool? {
     guard message.toolName == "ask" else { return nil }
 

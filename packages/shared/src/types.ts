@@ -79,8 +79,6 @@ export type ResolvedComment = z.infer<typeof ResolvedCommentSchema>;
 
 export const AgentCommentSchema = z.object({
   id: z.string(),
-  // oxlint-disable-next-line visor/comments
-  /** Relative to the conversation's directory, as Code lists it. */
   path: z.string(),
   line: z.number(),
   endLine: z.number(),

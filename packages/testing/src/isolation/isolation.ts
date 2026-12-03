@@ -295,11 +295,6 @@ const realToolIn = (directory: string) =>
     return found !== null && !isStandIn(found);
   });
 
-// oxlint-disable-next-line visor/comments
-// The refusing stand-ins go in just before the first directory that holds a real CLI, so a test's own
-// stand-ins ahead of it still answer, and a PATH with none is left as it was. Code that builds a
-// login-shell PATH, as the backend does, would otherwise find the real tools; a stand-in that
-// answers instead exits 97 and says why, so a test that runs one still fails where it does.
 const refusingPath = (path: string, refusing: string) => {
   const directories = path.split(delimiter);
   const at = directories.findIndex(realToolIn);
@@ -384,11 +379,8 @@ const guardSpawns = (refuse: Refuse, home: string) => {
 };
 
 // oxlint-disable-next-line visor/comments
-// A test reaches only the Unix sockets it made, in a directory made after its process started, as
-// mkdtemp makes one, or one that isn't there, which reaches nothing. The real services' sockets were
-// all there before it: Rex's and the owner's own Visor's in the home, the SSH and GPG agents',
-// Docker's there or in /tmp, and Chrome's and the desktop app's in the temp directory, so
-// neither directory vouches for a socket by itself.
+// Real services' sockets (Rex, the owner's Visor, SSH and GPG agents, Docker, Chrome) predate the test
+// in the home, /tmp and the temp directory, so no directory vouches for a socket by itself.
 const socketProblem = (socket: string, what: string) => {
   const real = canonical(socket);
 
@@ -770,9 +762,6 @@ const KEPT = new Set([
   'CHROME_BIN',
   // The transpiler cache the preload gives child Bun processes.
   'BUN_RUNTIME_TRANSPILER_CACHE_PATH',
-  // oxlint-disable-next-line visor/comments
-  // A run's own switches for its tests: seeds to replay, the visual project, and where browser
-  // tests save sheets and evidence. The `*_SCREENSHOT*` directories are matched below.
   'TODO_START_SEEDS',
   'VISOR_E2E_VISUAL',
   'FRAME_SHEETS',
@@ -782,10 +771,8 @@ const KEPT = new Set([
 const KEPT_PATTERN = /^LC_[A-Z]+$|^[A-Z_]+_SCREENSHOT(?:S|_DIR|_PHASE|_STAGE)$/;
 
 // oxlint-disable-next-line visor/comments
-// The owner's own directories on PATH, under his home, hold his real tools (Rex, his visor, his
-// Node). They go, but for the checkout's own and Bun's, so `bun` by name is the one running. Bun's
-// directory holds the owner's global tools too, so refusing stand-ins already first, as the demo
-// inherits them from the Playwright runner, stay ahead of it.
+// PATH entries under the owner's home hold his real tools (Rex, visor, Node), and Bun's directory his
+// global ones, so stand-ins the demo inherits from the Playwright runner stay ahead of it.
 const ownerFreePath = (path: string) => {
   const home = realHome();
   const trusted = [canonical(ROOT), testedProject()].filter((directory) => directory !== undefined);

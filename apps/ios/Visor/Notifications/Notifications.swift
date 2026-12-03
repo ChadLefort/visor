@@ -247,9 +247,6 @@ enum Notifications {
   static func handle(_ response: UNNotificationResponse, app: AppModel) async {
     let content = response.notification.request.content
 
-    // oxlint-disable-next-line visor/comments
-    // Dismissing or opening a notice here clears it on every other device, however old it is; the
-    // phone names itself so its Visor doesn't tell it back.
     if let id = PushAlert.id(verified: content.userInfo) {
       tell(app.homeClient) { [device] in try await $0.dismissed([id], device: device) }
     }

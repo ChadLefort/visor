@@ -169,8 +169,6 @@ test('a spoken reply is made once and replayed from its clip', async () => {
 test('Visor speaks as GLaDOS, downloading the voice the first time', async () => {
   const { speech, folder: directory, root, log, downloads } = await fakeSpeech();
 
-  // oxlint-disable-next-line visor/comments
-  // A fresh profile has no voice directory until the first download.
   await rm(directory, { recursive: true });
 
   expect(await speech.status()).toMatchObject({

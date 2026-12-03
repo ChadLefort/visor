@@ -144,10 +144,7 @@ export const createScripts = (options: {
   const grace = options.killGraceMs ?? KILL_GRACE_MS;
 
   const list = async () => {
-    const entries = await readdir(directory, { withFileTypes: true }).catch(() =>
-      // oxlint-disable-next-line visor/comments
-      /* A profile with no readable scripts directory offers no scripts. */ [],
-    );
+    const entries = await readdir(directory, { withFileTypes: true }).catch(() => []);
 
     return entries
       .filter((entry) => entry.isFile() && isScript(entry.name))

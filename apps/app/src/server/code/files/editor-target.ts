@@ -6,7 +6,6 @@ import type { EditorTarget } from '@visor/shared/code/editor';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-// oxlint-disable-next-line visor/comments
 // The caller has already checked the known directory and, for files, FFF membership.
 export const resolveEditorTarget = async (
   directory: string,

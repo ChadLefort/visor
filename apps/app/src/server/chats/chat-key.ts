@@ -1,8 +1,5 @@
 import { createHash } from 'node:crypto';
 
-// oxlint-disable-next-line visor/comments
-// The chat UUID shape newChatKey makes, derived from what names the request, so asking again
-// admits the chat already started instead of a second one.
 export const chatKeyFor = (parts: readonly string[]) => {
   const hash = createHash('sha256').update(JSON.stringify(parts)).digest();
 

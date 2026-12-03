@@ -43,8 +43,6 @@ export const PUSH_ENVELOPE = {
  */
 export const PUSH_RUN_MAC = { info: 'visor-push-run-1', bytes: 16 } as const;
 
-// oxlint-disable-next-line visor/comments
-/** When the relay issued `credential`, in seconds: its first 4 bytes, big-endian. */
 export const relayCredentialIssuedAt = (credential: string) => {
   const bytes = atob(credential.slice(0, 8).replaceAll('-', '+').replaceAll('_', '/'));
 

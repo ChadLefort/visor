@@ -44,7 +44,7 @@ export type CodeTreeFile = z.infer<typeof CodeTreeFileSchema>;
 export const CodeTreeSchema = z.object({
   files: z.array(CodeTreeFileSchema),
   // oxlint-disable-next-line visor/comments
-  /** Real directories with nothing in them, which the index can't list since it only knows files. */
+  /** Empty directories, which the index can't list since it only knows files. */
   folders: z.optional(z.array(z.string())),
   truncated: z.boolean(),
   scanning: z.optional(z.boolean()),

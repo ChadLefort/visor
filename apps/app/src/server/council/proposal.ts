@@ -332,8 +332,6 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
 
     const { item } = await tx.doc(ItemDoc, conversation.id);
 
-    // oxlint-disable-next-line visor/comments
-    // What the owner said before this council doesn't start another: that needs their word since.
     if (item) delete item.ownerReplied;
   }, dependencies.context);
 

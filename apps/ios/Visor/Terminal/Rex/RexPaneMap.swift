@@ -98,9 +98,8 @@ struct RexPaneMap: View {
 }
 
 // oxlint-disable-next-line visor/comments
-// A UIKit recognizer rather than a SwiftUI gesture: inside a scroll view, SwiftUI holds a gesture
-// back until the scroll view's pan fails, which for a finger held still is only when it lifts. Moving
-// before the hold fires fails it, so the list under the map still scrolls.
+// Inside a scroll view, SwiftUI holds a gesture back until the scroll view's pan fails, which for a
+// finger held still is only when it lifts.
 private struct PaneMapHold: UIViewRepresentable {
   let pressing: (Bool) -> Void
   let changed: (UIGestureRecognizer.State, CGPoint) -> Void
@@ -142,9 +141,8 @@ private struct PaneMapHold: UIViewRepresentable {
   }
 
   // oxlint-disable-next-line visor/comments
-  // It times the hold itself because the context menu and drag interactions around the map make every
-  // UILongPressGestureRecognizer under them wait until they give up, which for a finger held still is
-  // only when it lifts.
+  // The context menu and drag interactions around the map hold every UILongPressGestureRecognizer
+  // under them back until a still finger lifts.
   final class Press: UIGestureRecognizer {
     weak var coordinator: Coordinator?
     private var start: CGPoint?
@@ -200,8 +198,7 @@ private struct PaneMapHold: UIViewRepresentable {
     }
 
     // oxlint-disable-next-line visor/comments
-    // The window menu around the map waits for the hold to fail, so holding the map opens the panes
-    // rather than the menu. A scroll view's pan doesn't wait, or the list would stall under a finger.
+    // A scroll view's pan mustn't wait for the hold, or the list stalls under a finger.
     override func shouldBeRequiredToFail(by other: UIGestureRecognizer) -> Bool {
       !(other.view is UIScrollView)
     }

@@ -1,8 +1,6 @@
 import { callAction, toolInfo } from '@visor/shared/tools/tool-catalog';
 import type { Message } from '@visor/shared/types';
 
-// oxlint-disable-next-line visor/comments
-// A result carries no arguments, so the action that makes it an attachment comes from its call's.
 export const callArguments = (messages: readonly Message[]) =>
   new Map(
     messages.flatMap((message) =>

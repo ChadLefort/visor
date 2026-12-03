@@ -2,11 +2,8 @@ import CryptoKit
 import Foundation
 
 // oxlint-disable-next-line visor/comments
-/// What a Live Activity's Stop or Approve acts on. A Live Activity reaches the phone as plain text
-/// anyone holding its token could have sent through the relay, so a run's buttons act only when its
-/// MAC holds under a key this phone keeps: its push key, which its own Visor signs with, or the key
-/// the app signs the content it builds itself with. Mirrors `runMac` in
-/// `apps/app/src/server/push/envelope.ts`, checked against `push-envelope.fixtures.json`.
+/// Anyone holding a Live Activity's token can push to it through the relay, so its buttons act only on a
+/// MAC under a key this phone keeps. Mirrors `runMac` in `apps/app/src/server/push/envelope.ts`.
 public struct RunClaim: Sendable, Hashable {
   public let key: String
   public let stageId: String?
@@ -83,9 +80,6 @@ extension RunsActivity {
     case end(RunsActivity)
   }
 
-  // oxlint-disable-next-line visor/comments
-  /// What the app shows next: runs it built from its own Visor's data, signed with `key`, or the end
-  /// of what `previous` showed. A push may have written `previous`, so its runs keep the MACs they came with.
   public static func next(
     _ conversations: [Ticket], linked: [LinkedNow], previous: RunsActivity?, now: Date, signingWith key: String?
   ) -> Step {

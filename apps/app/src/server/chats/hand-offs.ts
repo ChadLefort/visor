@@ -94,9 +94,6 @@ const attemptWith =
     }
   };
 
-// oxlint-disable-next-line visor/comments
-// Where a conversation is, for the chat to link back to, with a ticket's rules and a sandbox
-// carried over as `hand_off` does for a chat, and the hand-offs it has kept.
 const recordsWith = ({
   conversationFor,
   context,

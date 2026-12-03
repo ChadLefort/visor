@@ -82,7 +82,6 @@ export const credentialKey = str({ pattern: CREDENTIAL_KEY.source });
 
 type CredentialFill = { screen: string; node: string; key: string };
 
-// Neither step's errors carry the value, so the agent hears why it wasn't filled.
 export const fillCredential = async (
   scope: Scope,
   relay: PaneRelay | undefined,

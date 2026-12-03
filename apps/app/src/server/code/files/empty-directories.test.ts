@@ -110,8 +110,6 @@ const largeTree = async () => {
   return { root, listed: [...LISTED, ...files] };
 };
 
-// oxlint-disable-next-line visor/comments
-// How fast the walk is lives in `empty-directories.bench.ts`; this proves the work it does.
 it('reads each directory of a large tree once', async () => {
   const { root, listed } = await largeTree();
   const counted = countingReads();

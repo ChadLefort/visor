@@ -18,8 +18,6 @@ type DirectoryPathFieldProps = {
   error?: string;
 };
 
-// oxlint-disable-next-line visor/comments
-// The last answer stays up while the next one loads, but only the directories still matching the text.
 const matching = (directories: DirectorySuggestion[], typed: string) => {
   const text = typed.trim().toLowerCase();
 
@@ -30,10 +28,6 @@ const matching = (directories: DirectorySuggestion[], typed: string) => {
   );
 };
 
-// oxlint-disable-next-line visor/comments
-// A directory by its path, with directories under home suggested as the owner types. Enter takes what's
-// typed unless the owner moved to a suggestion with the arrow keys. Picking one leaves any dialog
-// around the field open, so its next step shows there.
 export const DirectoryPathField: FC<DirectoryPathFieldProps> = ({
   label = 'Directory path',
   onChoose,

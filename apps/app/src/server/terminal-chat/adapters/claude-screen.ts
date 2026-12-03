@@ -148,14 +148,16 @@ export const claudeScreenQuestion = (screen: string): TerminalChatQuestion | und
 };
 
 // oxlint-disable-next-line visor/comments
-// Claude Code draws a turn's thinking as `⏺ … · summary` and its replies as `⏺ …` as they come, but writes both to the transcript only once the tool call after them ends.
+// Claude Code draws thinking as `⏺ … · summary` and replies as `⏺ …` as they come, but writes both
+// to the transcript only once the next tool call ends.
 const BLOCK_START = /^[⏺●]\s+/;
 const THOUGHT_START = /^\s*[⏺●]\s+/;
 const THOUGHT_END = /\s*·\s*summary$/;
 const THOUGHT_LINES = 40;
 const TOOL_CALL = /^[⏺●]\s+[\w.:-]+(?: - [^(]+)?\(.*(?:\)|…)$/;
 // oxlint-disable-next-line visor/comments
-// Its REPL tool draws each call as a `[bash] …` row under no `⏺` header, and a background task's notice as `⏺ <summary> · 22m 11s`, which the transcript keeps as a note.
+// Its REPL tool draws calls as `[bash] …` rows with no `⏺`, and a background task's notice as
+// `⏺ <summary> · 22m 11s`, which the transcript keeps as a note.
 const TASK_NOTICE = /^[⏺●]\s+.+\s·\s\d+[hms](?:\s\d+[hms])*$/;
 const BLOCK_STOP = /^(?:[⏺●❯>─]|[✢✳✶✻✽]\s| ?\[[^\]\s]+\] |[·*]\s+\S.*…)/;
 const TOOL_OUTPUT = /^\s*⎿/;

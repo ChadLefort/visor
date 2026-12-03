@@ -1,7 +1,6 @@
 import { createPromiseCache } from '~/server/cache/promises';
 import { capture } from '~/server/processes/capture';
 
-// oxlint-disable-next-line visor/comments
 // The owner's choice: input on a Mac within this long means they're at it, whatever app is in front.
 export const DESK_IDLE_MS = 5 * 60_000;
 
@@ -18,7 +17,6 @@ export type DeskTool = (command: readonly string[]) => Promise<string | undefine
 
 export type Desk = () => Promise<DeskLook>;
 
-// oxlint-disable-next-line visor/comments
 // IOHIDSystem counts nanoseconds since the last keyboard, mouse or trackpad input.
 const idleMs = (ioreg: string) => {
   const nanoseconds = /"HIDIdleTime" = (\d+)/.exec(ioreg)?.[1];
@@ -26,7 +24,6 @@ const idleMs = (ioreg: string) => {
   return nanoseconds === undefined ? undefined : Number(BigInt(nanoseconds) / 1_000_000n);
 };
 
-// oxlint-disable-next-line visor/comments
 // Neither ioreg nor lsappinfo needs a permission macOS asks the owner for. lsappinfo find prints
 // the running app's ASN, and nothing when it isn't running.
 const look = async (run: DeskTool): Promise<DeskLook> => {

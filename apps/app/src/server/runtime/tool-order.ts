@@ -42,8 +42,7 @@ const ordered = (message: Message): Message =>
     : message;
 
 // oxlint-disable-next-line visor/comments
-// Pi Durable offers tools in the order their extensions install, which scatters related tools. Each
-// system message is sorted on its own, so tools loaded later still follow the ones offered first.
+// Pi Durable offers tools in the order their extensions install, which scatters related tools.
 export const toolOrderExtension = defineExtension({
   name: 'durable.tool-order',
   hooks: [

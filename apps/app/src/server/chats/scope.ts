@@ -12,7 +12,6 @@ export const fitsConversation = (name: string, personal: boolean) => {
 // Loaded when the day's voice chat starts, so a request doesn't wait on a tool_search round trip.
 const VOICE_TOOLS = new Set(['home_assistant', 'todos', 'calendar']);
 
-// oxlint-disable-next-line visor/comments
 // Workflows check tickets with screenshots, so staged work never waits on a tool_search for them.
 export const STAGED_TOOLS = [TOOL_NAMES.screen];
 

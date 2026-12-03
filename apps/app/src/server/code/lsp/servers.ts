@@ -30,7 +30,7 @@ const copilot = (binary: string): LanguageServer => ({
   provider: 'copilot',
   command: [binary, '--stdio'],
   // oxlint-disable-next-line visor/comments
-  // Where its sign-in is, if the owner's moved their config directory.
+  // Copilot keeps its sign-in under XDG_CONFIG_HOME.
   env: { PATH: absoluteDirectories().join(delimiter), ...toolchainOf(['XDG_CONFIG_HOME']) },
 });
 

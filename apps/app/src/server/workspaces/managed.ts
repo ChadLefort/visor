@@ -64,8 +64,7 @@ const exists = (path: string) =>
   );
 
 // oxlint-disable-next-line visor/comments
-// visor keeps a worktree's managed state in its Git directory, so a directory that's gone, isn't in a
-// repository, or whose repository moved has nothing the CLI could find or stop.
+// visor keeps a worktree's managed state in its Git directory, so without one the CLI can't find or stop anything.
 const isWorktree = async (path: string) =>
   Boolean(await gitOutput(path, ['rev-parse', '--absolute-git-dir']));
 
@@ -224,7 +223,6 @@ const phone = async (
   return result;
 };
 
-// oxlint-disable-next-line visor/comments
 // Symlinked directories, like macOS's /tmp, name one worktree two ways.
 const canonical = (path: string) =>
   realpath(path).catch(() =>
@@ -512,9 +510,6 @@ const stop = async (
     if (!item?.phone?.length) return;
   }
 
-  // oxlint-disable-next-line visor/comments
-  // The CLI finds a workspace's servers, and a container's Compose project, through its Git
-  // directory, so without one there's nothing to stop, and asking would only fail.
   if (await isWorktree(doc.workspace)) {
     await stopServices(
       state,

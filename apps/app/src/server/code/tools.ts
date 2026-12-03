@@ -49,8 +49,7 @@ const formatMatches = (matches: GrepMatch[]) => {
 };
 
 // oxlint-disable-next-line visor/comments
-// FFF searches in the server, outside the sandbox, so in a sandboxed conversation a directory holding
-// something the sandbox hides leaves those files out here too.
+// FFF searches in the server, outside the sandbox, so it can't see what the sandbox hides on its own.
 const visibility = async (
   rules: readonly SandboxRule[],
   directory: string,

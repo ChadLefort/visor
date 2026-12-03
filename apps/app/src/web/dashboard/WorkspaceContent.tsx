@@ -51,9 +51,6 @@ const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
     return <NewChat key={project.path} project={project} onCreated={select} />;
   }
 
-  // oxlint-disable-next-line visor/comments
-  // A project's new chat needs only its directory, so it opens straight away under the directory's name,
-  // which is the project's own unless it was renamed.
   if (view === 'projects' && projectPath && dashboard.isPending) {
     return (
       <NewChat

@@ -188,8 +188,7 @@ private struct AppTabs: View {
             .routes()
             .toolbarTitleDisplayMode(.inline)
             // oxlint-disable-next-line visor/comments
-            // From the path, so a screen however it opens, from a notification or the Live Activity too,
-            // hides the bar. On the root, since on the stack it overrides a directory's diff hiding it.
+            // On the root, since on the stack it overrides a directory's diff hiding the bar.
             .toolbarVisibility(barHidden(place) ? .hidden : .automatic, for: .tabBar)
           }
         } label: {

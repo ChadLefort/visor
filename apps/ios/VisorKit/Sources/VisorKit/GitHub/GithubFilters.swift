@@ -46,8 +46,6 @@ public enum GithubFilters {
 
 public struct GithubListFilter: Sendable, Hashable {
   public var show: Set<String> = []
-  // oxlint-disable-next-line visor/comments
-  /// A workflow belongs to its repository, so the web drops the chosen one with any repository change.
   public var repositories: Set<String> = [] { didSet { workflows = [] } }
   public var labels: Set<String> = []
   public var workflows: Set<String> = []

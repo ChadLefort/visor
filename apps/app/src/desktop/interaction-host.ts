@@ -337,9 +337,6 @@ const originOf = (url: unknown) => {
 
 const homePage = (home: string, target: DesktopNavigationTarget) => `${home}${target.path}`;
 
-// oxlint-disable-next-line visor/comments
-// Notices opened or swept away in Notification Center, for the home page to tell its Visor. While
-// another instance's page is in the window, they wait for the home page to load again.
 const createNoticeReports = (
   view: InteractionContext['view'],
   deliver: InteractionContext['deliver'],

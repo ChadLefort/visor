@@ -1,6 +1,3 @@
-// Draws the iPhone app's icons, one per built-in theme, its launch mark, from the mascot mark in
-// each theme's panel and accent, the model providers' marks and the Code tree's file icons the web
-// app draws: `bun tooling/ios/ios-icons.ts`. Run it again when the mark, a built-in theme or an icon changes.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 

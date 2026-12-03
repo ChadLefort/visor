@@ -14,9 +14,6 @@ import { desktopBridge } from '~/web/shared/desktop-bridge';
 import { deliverBrowserNotification, systemNotificationSupport } from './browser-notifications';
 import { pushSupport } from './push-subscription';
 
-// oxlint-disable-next-line visor/comments
-// The desktop app shows every notice once macOS allows it, and the server leaves the phone alone
-// while it listens. A browser that can't take Web Push shows them while it's in the background.
 const listening = async () => {
   const desktop = desktopBridge();
 
@@ -44,7 +41,7 @@ const inBackground = () => !(document.visibilityState === 'visible' && document.
 type Kind = NonNullable<Awaited<ReturnType<typeof listening>>>;
 
 // oxlint-disable-next-line visor/comments
-// EventSource gives up for good on an answer other than 200, as while the backend restarts.
+// EventSource closes for good on any non-200 answer, such as while the backend restarts.
 const RETRY_MS = 5000;
 
 const api = hc<PushApp>('/api');
@@ -81,8 +78,8 @@ const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
   };
 
   // oxlint-disable-next-line visor/comments
-  // The Mac app's helper can take away any notification it showed this session, including ones
-  // from before the page last loaded.
+  // The Mac app's helper can withdraw any notification it showed this session, even from before
+  // the page last loaded.
   const onWithdraw = (event: MessageEvent<unknown>) => {
     for (const id of withdrawnIds(event.data)) {
       if (kind === 'desktop') desktopBridge()?.dismissNotification(id);
@@ -99,7 +96,6 @@ const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
 
     const { instance } = notice;
 
-    // oxlint-disable-next-line visor/comments
     // Only the desktop app can switch to the instance a linked notice came from.
     if (kind === 'browser' && (instance || !inBackground())) return;
 

@@ -29,8 +29,7 @@ const DIRECTORY_PREFACE =
   "Instructions from directories of the project this conversation has worked in. Each applies to work under its directory, and wins over the project's own where the two disagree.";
 
 // oxlint-disable-next-line visor/comments
-// Always there in a project, so a directory's file joining later changes this one section. A section
-// that first appears mid-conversation makes Pi Durable send every section again.
+// A section that first appears mid-conversation makes Pi Durable resend every section, so this one is always there.
 const DIRECTORY_WAITING =
   'A directory of this project can have an AGENTS.md or CLAUDE.md of its own. Visor adds it here once you use read, edit or write on a file under that directory. Commands and searches do not add one.';
 

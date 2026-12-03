@@ -1,18 +1,3 @@
-// oxlint-disable-next-line visor/comments
-// Builds the app for release. On a Mac: in a DMG, signed ad hoc, or with a Developer ID and then
-// notarized and stapled when VISOR_SIGN_IDENTITY names one. On Linux x64, in the image
-// desktop/linux.Dockerfile builds: a .deb, an .rpm and an Arch package.
-//
-// VISOR_SIGN_IDENTITY       "Developer ID Application: Name (TEAMID)"; without it the app is signed
-//                        ad hoc and nothing is notarized, which only a local build does: the
-//                        Release workflow always passes one.
-// APPLE_NOTARY_PROFILE   A notarytool keychain profile (`xcrun notarytool store-credentials`), for
-//                        building on the owner's Mac.
-// APPLE_ID, APPLE_APP_PASSWORD, APPLE_TEAM_ID
-//                        Or the Apple account and app-specific password, for CI.
-//
-// desktop/release.json lists the skills the app carries, from the repository's desktop/skills. The
-// app only carries them: setup installs them into the user's own directory.
 import { cp, lstat, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';

@@ -1,6 +1,3 @@
-// oxlint-disable-next-line visor/comments
-// Stays in Chrome, but for the desktop directory picker: it proves phone sheets, anchored popovers'
-// geometry, native focus and an artifact page loading in its frame.
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
 
@@ -404,8 +401,6 @@ const checkDirectoryDescriptions = async (page: Page) => {
   ).toHaveText('Worktree');
 };
 
-// oxlint-disable-next-line visor/comments
-// The desktop popover's directory choices are in NavigationMenus.test.tsx; this is the phone sheet's.
 test('directory navigation at 390px retains names and details and chooses the requested directory', async ({
   page,
   openFixture,

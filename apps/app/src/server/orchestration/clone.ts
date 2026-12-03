@@ -66,8 +66,7 @@ export const cloneRepository: CloneRepository = async ({ host, path }, directory
 };
 
 // oxlint-disable-next-line visor/comments
-// A new directory in the clone directory named for the repository, with a number when the name is taken.
-// Made here and now, so it is never one that was already there, whatever case the disk ignores.
+// Made with mkdir so it's never one already there, even on a disk that ignores case.
 const freshDirectory = async (root: string, name: string) => {
   for (let count = 1; count <= 100; count++) {
     const candidate = join(root, count === 1 ? name : `${name}-${count}`);
@@ -97,10 +96,6 @@ type CloneInto = {
 
 const refuse = (message: string) => new WorkflowControlError('invalid-request', message);
 
-// oxlint-disable-next-line visor/comments
-// Clones a repository into a new directory in the owner's clone directory, which has to pass the rules
-// a project directory does, checks the clone is the repository asked for, and adds it as a project.
-// Anything that fails removes only the directory this call made.
 const cloneInto = async ({
   identity,
   cloneFolder: cloneDirectory,

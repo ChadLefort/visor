@@ -130,9 +130,6 @@ public struct SuggestedReplies: Codable, Sendable, Hashable {
 }
 
 extension Message {
-  // oxlint-disable-next-line visor/comments
-  /// The agent's last waiting `ask`, while the owner hasn't answered it. A background subagent's
-  /// report doesn't answer it.
   public static func openQuestion(_ messages: [Message]) -> Question? {
     guard
       let (asked, input) = lastCall(
@@ -180,9 +177,8 @@ extension Message {
   }
 
   // oxlint-disable-next-line visor/comments
-  /// The agent's last call that `matches` and didn't fail, with what it was called with, unless a
-  /// message `answers` came after it. The stream sends a call's result as its own message without the
-  /// arguments, so a result is read with its call, as `conversationMessages` folds them on the web.
+  /// The stream sends a call's result as its own message without the arguments, so a result is read
+  /// with its call.
   private static func lastCall(
     in messages: [Message], matching matches: (Message) -> Bool, until answers: (Message) -> Bool
   ) -> (

@@ -118,9 +118,6 @@ export const createLspRoutes = (
 
         if (!directory) return c.json({ error: 'That language server has stopped.' }, 410);
 
-        // oxlint-disable-next-line visor/comments
-        // Some messages name no file, so the directory itself is asked about on every one, and a
-        // session for one the Code view no longer has, like a removed ticket's worktree, ends.
         if (!(await code.allowed(directory))) {
           sessions.close(id);
 

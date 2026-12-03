@@ -13,7 +13,6 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** Port of `@visor/shared/frame/frame-cards`, tested against generated `FrameCardRules.SIZE_CASES`. */
 object CardSizes {
   enum class Climate { NUMBER, ROW, DIAL }
   enum class WeatherNow { SMALL, MEDIUM, LARGE }
