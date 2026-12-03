@@ -104,14 +104,19 @@ private struct ConversationSelection: ViewModifier {
   }
 
   private func slots(_ rows: [PickedRow]) -> [BulkSlot] {
-    list.bulk.compactMap { ids in
+    // oxlint-disable-next-line visor/comments
+    // Bar items from a ForEach keep the content they were first built with until their id changes.
+    let pickedKeys = rows.map(\.item.key).joined(separator: " ")
+
+    return list.bulk.compactMap { ids in
       if let action = ids.lazy.compactMap({ BulkAction($0, offeredBy: rows) }).first {
-        return BulkSlot(id: action.id, label: action.label, symbol: action.symbol, action: action)
+        return BulkSlot(
+          id: "\(action.id) \(pickedKeys)", label: action.label, symbol: action.symbol, action: action)
       }
 
       let offered = shown.lazy.compactMap { app.actions(for: $0).flatMap { $0 }.first { ids.contains($0.id) } }.first
 
-      return offered.map { BulkSlot(id: $0.id, label: $0.label, symbol: $0.symbol, action: nil) }
+      return offered.map { BulkSlot(id: "\($0.id) \(pickedKeys)", label: $0.label, symbol: $0.symbol, action: nil) }
     }
   }
 
