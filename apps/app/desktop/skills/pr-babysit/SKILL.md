@@ -59,6 +59,7 @@ Where the repository's own rules are stricter, follow them.
 - Never run `git reset --hard`, `git commit --amend`, `git commit --no-verify`, a plain `--force` push or destructive cleanup. Rebase and `--force-with-lease` are only for the target-branch rebase.
 - Never weaken tests, lint, type checks, security checks, coverage thresholds, assertions or workflow gates to turn a check green.
 - Keep fixes focused. No broad upgrades or unrelated refactors.
+- Run a single independent command, such as one `gh pr view`, as a direct shell call. Put dependent command chains, loops over checks, runs or threads, JSON reshaping and polling in one code mode script. Inside a script, wait with a shell `sleep`.
 - Leave failures from older heads alone unless the latest head still has them.
 - Don't rerun a failure blindly. Read its logs and classify it first.
 - Don't print tokens, credentials, environment values or raw logs. Quote only the lines that explain a failure.
