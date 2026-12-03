@@ -24,12 +24,12 @@ struct CouncilSection: View {
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
         .accessibilityLabel("More for the \(run.council) council")
-      }
-    }
-    .confirmationDialog("Stop the \(run.council) council?", isPresented: $stopping, titleVisibility: .visible) {
-      Button("Stop council", role: .destructive) {
-        model.perform("Couldn't stop the \(run.council) council") { [key = model.key, id = run.id] in
-          try await $0.stopCouncil(id, in: key)
+        .confirmationDialog("Stop the \(run.council) council?", isPresented: $stopping, titleVisibility: .visible) {
+          Button("Stop council", role: .destructive) {
+            model.perform("Couldn't stop the \(run.council) council") { [key = model.key, id = run.id] in
+              try await $0.stopCouncil(id, in: key)
+            }
+          }
         }
       }
     }

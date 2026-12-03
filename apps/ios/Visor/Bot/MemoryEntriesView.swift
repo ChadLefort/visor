@@ -31,16 +31,6 @@ struct MemoryEntriesView: View {
     .pageTitle(overview.value?.memory(id)?.name ?? "Memory")
     .refreshable { await overview.read(app.client) }
     .sheet(item: $editing) { MemoryEntryEditor(edit: $0, memory: id, overview: overview) }
-    .confirmationDialog(
-      "Remove this entry?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-      titleVisibility: .visible, presenting: removing
-    ) { entry in
-      Button("Remove", role: .destructive) {
-        act("Couldn't remove the entry") { try await $0.changeMemoryEntry(in: id, entry: entry.text, to: nil) }
-      }
-    } message: { entry in
-      Text(entry.text)
-    }
   }
 
   @ViewBuilder private func entries(_ memory: MemorySummary) -> some View {
@@ -70,6 +60,13 @@ struct MemoryEntriesView: View {
         }
         .swipeActions {
           Button("Remove", systemImage: "trash", role: .destructive) { removing = entry }
+        }
+        .confirmationDialog("Remove this entry?", isPresented: $removing.presents(entry), titleVisibility: .visible) {
+          Button("Remove", role: .destructive) {
+            act("Couldn't remove the entry") { try await $0.changeMemoryEntry(in: id, entry: entry.text, to: nil) }
+          }
+        } message: {
+          Text(entry.text)
         }
       }
 

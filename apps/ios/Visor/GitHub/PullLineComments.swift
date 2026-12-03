@@ -66,7 +66,11 @@ struct PendingCommentCard: View {
         Text("Goes with your review").font(.caption.weight(.semibold))
         Spacer()
         Button("Edit", systemImage: "pencil", action: edit).labelStyle(.iconOnly)
-        Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }.labelStyle(.iconOnly)
+        Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }
+          .labelStyle(.iconOnly)
+          .confirmationDialog("Delete this comment?", isPresented: $deleting, titleVisibility: .visible) {
+            Button("Delete comment", role: .destructive, action: delete)
+          }
       }
       .foregroundStyle(Palette.yellow)
       .buttonStyle(.plain)
@@ -79,8 +83,5 @@ struct PendingCommentCard: View {
     .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.yellow.opacity(0.4)))
     .padding(.horizontal, 12)
     .padding(.vertical, 6)
-    .confirmationDialog("Delete this comment?", isPresented: $deleting, titleVisibility: .visible) {
-      Button("Delete comment", role: .destructive, action: delete)
-    }
   }
 }

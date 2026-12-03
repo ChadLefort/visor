@@ -134,34 +134,34 @@ struct PushDevicesSection: View {
         .contextMenu {
           Button("Remove", systemImage: "trash", role: .destructive) { removing = device }
         }
+        .confirmationDialog(
+          device.id == mine ? "Remove this iPhone?" : "Remove this device?", isPresented: $removing.presents(device),
+          titleVisibility: .visible
+        ) {
+          Button("Remove", role: .destructive) { Task { await remove(device) } }
+        } message: {
+          Text(
+            device.id == mine
+              ? "It stops getting notifications until it signs in again." : "It stops getting notifications from Visor."
+          )
+        }
       }
     } header: {
       Text("Devices")
     } footer: {
-      Text(footer)
+      if let footer { Text(footer) }
     }
     .listRowBackground(Palette.panel)
-    .confirmationDialog(
-      removing?.id == mine ? "Remove this iPhone?" : "Remove this device?",
-      isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-      titleVisibility: .visible, presenting: removing
-    ) { device in
-      Button("Remove", role: .destructive) { Task { await remove(device) } }
-    } message: { device in
-      Text(
-        device.id == mine
-          ? "It stops getting notifications until it signs in again." : "It stops getting notifications from Visor.")
-    }
   }
 
   private var mine: String? { Notifications.listedDevice }
 
-  private var footer: String {
+  private var footer: String? {
     if let forward = push.forward.flatMap(URL.init(string:))?.host() {
       return "This Visor sends its notifications through \(forward), which lists the devices."
     }
 
-    return push.devices.isEmpty ? "No devices get notifications yet." : "Swipe a device to remove it."
+    return push.devices.isEmpty ? "No devices get notifications yet." : nil
   }
 
   private func remove(_ device: PushDevice) async {

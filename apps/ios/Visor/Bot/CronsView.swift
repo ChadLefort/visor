@@ -6,17 +6,28 @@ struct CronsView: View {
   @State private var switches = CronSwitches()
   @State private var opened: String?
   @State private var creating = false
+  @State private var editing: Cron?
+  @State private var deleting: Cron?
 
   var body: some View {
     List {
       Section {
         ForEach(crons) { cron in
-          CronRow(cron: cron, enabled: switches.binding(cron, app: app)) { opened = cron.id }
+          let enabled = switches.binding(cron, app: app)
+
+          CronRow(cron: cron, enabled: enabled) { opened = cron.id }
             .swipeActions(edge: .leading) { CronRunButton(cron: cron) }
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+              Button("Delete", systemImage: "trash", role: .destructive) { deleting = cron }
+              Button("Edit", systemImage: "pencil") { editing = cron }.tint(Palette.blue)
+              Button(enabled.wrappedValue ? "Turn off" : "Turn on", systemImage: "power") {
+                enabled.wrappedValue.toggle()
+              }
+              .tint(Palette.yellow)
+            }
             .contextMenu { CronRunButton(cron: cron) }
+            .cronDeletion(cron, isPresented: $deleting.presents(cron))
         }
-      } footer: {
-        if !crons.isEmpty { Text("Swipe right on a cron to run it now.") }
       }
       .listRowBackground(Palette.panel)
     }
@@ -34,6 +45,7 @@ struct CronsView: View {
     }
     .navigationDestination(item: $opened) { CronDetail(id: $0, switches: switches) }
     .sheet(isPresented: $creating) { CronEditor(cron: nil).failureAlert() }
+    .sheet(item: $editing) { CronEditor(cron: $0).failureAlert() }
     .onChange(of: app.dashboard?.crons) { switches.settle(crons) }
   }
 

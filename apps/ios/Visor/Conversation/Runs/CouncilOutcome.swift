@@ -84,20 +84,22 @@ struct CouncilProposalCard: View {
         .buttonStyle(.glassProminent)
         .disabled(!proposal.problems.isEmpty)
 
-        Button("Dismiss") { dismissing = true }.buttonStyle(.glass)
+        Button("Dismiss") { dismissing = true }
+          .buttonStyle(.glass)
+          .confirmationDialog(
+            "Dismiss the \(proposal.council) council?", isPresented: $dismissing, titleVisibility: .visible
+          ) {
+            Button("Dismiss", role: .destructive) {
+              model.perform("Couldn't dismiss the \(proposal.council) council") { [key = model.key, id = proposal.id] in
+                try await $0.dismissCouncil(id, in: key)
+              }
+            }
+          }
       }
       .font(.subheadline.weight(.semibold))
     }
     .padding(14)
     .frame(maxWidth: .infinity, alignment: .leading)
     .panel(radius: 14)
-    .confirmationDialog("Dismiss the \(proposal.council) council?", isPresented: $dismissing, titleVisibility: .visible)
-    {
-      Button("Dismiss", role: .destructive) {
-        model.perform("Couldn't dismiss the \(proposal.council) council") { [key = model.key, id = proposal.id] in
-          try await $0.dismissCouncil(id, in: key)
-        }
-      }
-    }
   }
 }

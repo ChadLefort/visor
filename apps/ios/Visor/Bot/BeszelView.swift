@@ -18,6 +18,13 @@ struct BeszelView: View {
         if saved.url != nil {
           Section {
             Button("Disconnect", systemImage: "powerplug", role: .destructive) { disconnecting = true }
+              .confirmationDialog("Disconnect Beszel?", isPresented: $disconnecting, titleVisibility: .visible) {
+                Button("Disconnect", role: .destructive) {
+                  Task { await send(.disconnect, "Couldn't disconnect Beszel") }
+                }
+              } message: {
+                Text("Visor forgets its address and token, and Servers stops showing readings.")
+              }
           }
           .listRowBackground(Palette.panel)
         }
@@ -35,11 +42,6 @@ struct BeszelView: View {
           count: (url != (saved?.url ?? "") ? 1 : 0) + (token.isEmpty ? 0 : 1), canSave: valid && !busy,
           discard: reset, save: save)
       }
-    }
-    .confirmationDialog("Disconnect Beszel?", isPresented: $disconnecting, titleVisibility: .visible) {
-      Button("Disconnect", role: .destructive) { Task { await send(.disconnect, "Couldn't disconnect Beszel") } }
-    } message: {
-      Text("Visor forgets its address and token, and Servers stops showing readings.")
     }
     .task { await load() }
     .refreshable { await load() }
