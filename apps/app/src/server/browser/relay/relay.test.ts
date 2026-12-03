@@ -65,7 +65,10 @@ const call = (name: string, args: Record<string, string>) =>
 const openedScreen = (messages: Message[]) => {
   const opened = messages.findLast(
     (message) =>
-      message.role === 'toolResult' && message.toolName === 'screen_open' && !message.isError,
+      message.role === 'toolResult' &&
+      message.toolName === 'screen' &&
+      !message.isError &&
+      said(message).startsWith('{'),
   );
 
   return opened && (JSON.parse(said(opened)) as { screen: string }).screen;
@@ -76,7 +79,7 @@ const agent = (context: Context) => {
 
   const { messages } = context;
   const asked = messages.findLastIndex((message) => message.role === 'user');
-  const steps = said(messages[asked]).match(/screen_\w+/g) ?? [];
+  const steps = said(messages[asked]).match(/\b(?:open|snapshot|click)\b/g) ?? [];
 
   if (!messages.some((message) => toolName(message) === 'tool_search')) {
     return call('tool_search', { query: 'screen tools' });
@@ -89,13 +92,13 @@ const agent = (context: Context) => {
   const next = steps[done.length];
   const screen = openedScreen(messages);
 
-  if (next === 'screen_open') return call(next, { url: SITE });
+  if (next === 'open') return call('screen', { action: next, url: SITE });
 
   if (!screen) return fauxAssistantMessage('Done.');
 
-  if (next === 'screen_snapshot') return call(next, { screen });
+  if (next === 'snapshot') return call('screen', { action: next, screen });
 
-  if (next === 'screen_click') return call(next, { screen, node: 'e1' });
+  if (next === 'click') return call('screen', { action: next, screen, node: 'e1' });
 
   return fauxAssistantMessage('Done.');
 };
@@ -243,10 +246,8 @@ const resultText = (text: string) =>
 
 const transcript = async (app: Application, key: string) =>
   (await app.conversations.snapshot(key)).messages.flatMap((message) =>
-    message.role === 'tool' &&
-    message.toolPhase === 'result' &&
-    message.toolName?.startsWith('screen_')
-      ? [{ tool: message.toolName, error: message.error === true, text: resultText(message.text) }]
+    message.role === 'tool' && message.toolPhase === 'result' && message.toolName === 'screen'
+      ? [{ error: message.error === true, text: resultText(message.text) }]
       : [],
   );
 
@@ -264,15 +265,15 @@ const showPane = async (app: Application, pane: Pane, key: string) => {
 test("Cake's chat drives the Mac's pane with its own tools, until the Mac removes Cake", async () => {
   const { mac, cake, pane, startChat } = await setup();
   const before = Date.now();
-  const key = await startChat('screen_open screen_snapshot screen_click');
+  const key = await startChat('open snapshot click');
   const view = await showPane(cake, pane, key);
 
   await settleChat(cake, key);
 
   expect(await transcript(cake, key)).toEqual([
-    { tool: 'screen_open', error: false, text: expect.stringContaining(`page:${view.id}`) },
-    { tool: 'screen_snapshot', error: false, text: expect.stringContaining('button "Save" [e1]') },
-    { tool: 'screen_click', error: false, text: expect.stringContaining('clicked') },
+    { error: false, text: expect.stringContaining(`page:${view.id}`) },
+    { error: false, text: expect.stringContaining('button "Save" [e1]') },
+    { error: false, text: expect.stringContaining('clicked') },
   ]);
   expect(view.url).toBe(SITE);
   expect(pane.checks).toEqual([view.id]);
@@ -286,20 +287,15 @@ test("Cake's chat drives the Mac's pane with its own tools, until the Mac remove
 
   const sent = pane.commands.length;
 
-  await cake.conversations.message(
-    key,
-    'screen_open screen_snapshot screen_click',
-    'followUp',
-    'request-2',
-  );
+  await cake.conversations.message(key, 'open snapshot click', 'followUp', 'request-2');
   await settleChat(cake, key);
 
   const refused = expect.stringContaining("The browser pane on Mac couldn't do that.");
 
   expect((await transcript(cake, key)).slice(3)).toEqual([
-    { tool: 'screen_open', error: true, text: refused },
-    { tool: 'screen_snapshot', error: true, text: refused },
-    { tool: 'screen_click', error: true, text: refused },
+    { error: true, text: refused },
+    { error: true, text: refused },
+    { error: true, text: refused },
   ]);
 
   expect(cake.link.view()).toMatchObject({
@@ -311,13 +307,12 @@ test("Cake's chat drives the Mac's pane with its own tools, until the Mac remove
 
 test("with the Mac's setting off, the agent hears to turn it on there", async () => {
   const { cake, pane, startChat } = await setup({ on: false });
-  const key = await startChat('screen_open');
+  const key = await startChat('open');
 
   await settleChat(cake, key);
 
   expect(await transcript(cake, key)).toEqual([
     {
-      tool: 'screen_open',
       error: true,
       text: expect.stringContaining('Ask the owner to turn that on in Settings, Browser on Mac.'),
     },
@@ -329,13 +324,13 @@ test("with the Mac's setting off, the agent hears to turn it on there", async ()
 // is what a file run after another gets without --isolate.
 test("with no pane in the Mac's window, the page opens in Cake's configured Chrome", async () => {
   const { cake, pane, chrome, startChat } = await setup({ chrome: true });
-  const key = await startChat('screen_open');
+  const key = await startChat('open');
 
   await settleChat(cake, key);
 
   const [opened] = await transcript(cake, key);
 
-  expect(opened).toMatchObject({ tool: 'screen_open', error: false });
+  expect(opened).toMatchObject({ error: false });
   expect(opened?.text).toContain(SITE);
   expect(chrome?.targets.size).toBe(1);
   expect(pane.commands).toEqual([]);

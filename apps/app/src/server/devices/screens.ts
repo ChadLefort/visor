@@ -160,9 +160,13 @@ export const createDeviceScreens = (devices: DeviceService) => {
     const { id } = parseScreen(screen);
     const device = (await devices.list()).devices.find((candidate) => candidate.id === id);
 
-    if (!device) throw unavailable('No such device. List the screens with screen_list.');
+    if (!device) {
+      throw unavailable('No such device. List the screens with the screen tool’s list action.');
+    }
 
-    if (!device.booted) throw unavailable('The device is off. Boot it with screen_boot.');
+    if (!device.booted) {
+      throw unavailable('The device is off. Boot it with the screen tool’s boot action.');
+    }
 
     return device;
   };

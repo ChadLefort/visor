@@ -1,10 +1,14 @@
-import { mirrorKeys, ownKey } from '../object-keys';
+import * as z from 'zod/mini';
+
+import { mirrorKeys, objectKeys, ownKey } from '../object-keys';
 
 export const MCP_TIERS = ['read', 'act', 'automation'] as const;
 
 export type McpTier = (typeof MCP_TIERS)[number];
 
 export type ToolKind = 'command' | 'file' | 'edit' | 'web' | 'mcp' | 'other';
+
+export type ActionMetadata = { label?: string; readOnly?: boolean; mcp?: McpTier };
 
 export type ToolMetadata = {
   label?: string;
@@ -34,6 +38,7 @@ export type ToolMetadata = {
   attachment?: boolean;
   /** The least an MCP token's tier must be to get the tool; without one it never leaves Visor. */
   mcp?: McpTier;
+  actions?: { readonly [action: string]: ActionMetadata };
 };
 
 // Missing flags are false; tools without a scope are available to every conversation.
@@ -88,22 +93,19 @@ export const TOOL_CATALOG = {
     deferred: true,
     standaloneActions: ['start'],
   },
-  propose_council: {
-    label: 'Propose a council',
+  council: {
+    label: 'Councils',
     icon: 'agent',
     required: true,
     deferred: true,
-    standalone: true,
+    standaloneActions: ['propose', 'start'],
+    actions: {
+      propose: { label: 'Propose a council' },
+      start: { label: 'Start a council' },
+      status: { label: 'Council status' },
+      stop: { label: 'Stop a council' },
+    },
   },
-  start_council: {
-    label: 'Start a council',
-    icon: 'agent',
-    required: true,
-    deferred: true,
-    standalone: true,
-  },
-  council_status: { label: 'Council status', icon: 'agent', required: true, deferred: true },
-  stop_council: { label: 'Stop a council', icon: 'agent', required: true, deferred: true },
   choose_workflow: {
     label: 'Choose workflow',
     icon: 'flag',
@@ -111,7 +113,6 @@ export const TOOL_CATALOG = {
     deferred: true,
     scope: 'development',
   },
-  list_agents: { label: 'List agents', icon: 'agent' },
   delegate: { label: 'Delegate to agent', icon: 'agent', batch: 'agent' },
   start_chat: { attachment: true, mcp: 'automation' },
   create_artifact: { attachment: true },
@@ -140,123 +141,90 @@ export const TOOL_CATALOG = {
   },
   tool_search: { label: 'Search tools', kind: 'file', icon: 'search', required: true },
   codemode: { label: 'Run a script' },
-  screen_list: {
-    label: 'List screens',
+  screen: {
+    label: 'Screen',
     icon: 'globe',
     kind: 'web',
     batch: 'browser',
     deferred: true,
-    readOnly: true,
-    mcp: 'read',
+    actions: {
+      list: { label: 'List screens', readOnly: true, mcp: 'read' },
+      snapshot: { label: 'Inspect browser page', readOnly: true, mcp: 'read' },
+      screenshot: { label: 'Take screenshot', readOnly: true, mcp: 'read' },
+      open: { label: 'Open browser page', mcp: 'act' },
+      navigate: { label: 'Navigate browser', mcp: 'act' },
+      click: { label: 'Click on screen', mcp: 'act' },
+      type: { label: 'Type on screen', mcp: 'act' },
+      swipe: { label: 'Swipe on device', mcp: 'act' },
+      press: { label: 'Press device button', mcp: 'act' },
+      boot: { label: 'Boot device', mcp: 'act' },
+      fill_credential: { label: 'Fill a credential', mcp: 'act' },
+    },
   },
-  screen_snapshot: {
-    label: 'Inspect browser page',
-    icon: 'globe',
-    kind: 'web',
-    batch: 'browser',
-    deferred: true,
-    readOnly: true,
-    mcp: 'read',
-  },
-  screen_screenshot: {
-    label: 'Take screenshot',
-    icon: 'globe',
-    kind: 'web',
-    batch: 'browser',
-    deferred: true,
-    readOnly: true,
-    mcp: 'read',
-  },
-  screen_open: {
-    label: 'Open browser page',
-    icon: 'globe',
-    kind: 'web',
-    batch: 'browser',
-    deferred: true,
-    mcp: 'act',
-  },
-  screen_navigate: {
-    label: 'Navigate browser',
-    icon: 'globe',
-    kind: 'web',
-    batch: 'browser',
-    deferred: true,
-    mcp: 'act',
-  },
-  screen_click: {
-    label: 'Click on screen',
-    icon: 'globe',
-    kind: 'web',
-    batch: 'browser',
-    deferred: true,
-    mcp: 'act',
-  },
-  screen_type: {
-    label: 'Type on screen',
-    icon: 'globe',
-    kind: 'web',
-    batch: 'browser',
-    deferred: true,
-    mcp: 'act',
-  },
-  screen_swipe: {
-    label: 'Swipe on device',
-    icon: 'globe',
-    kind: 'web',
-    batch: 'browser',
-    deferred: true,
-    mcp: 'act',
-  },
-  screen_press: {
-    label: 'Press device button',
-    icon: 'globe',
-    kind: 'web',
-    batch: 'browser',
-    deferred: true,
-    mcp: 'act',
-  },
-  screen_boot: {
-    label: 'Boot device',
-    icon: 'globe',
-    kind: 'web',
-    batch: 'browser',
-    deferred: true,
-    mcp: 'act',
-  },
-  screen_fill_credential: { kind: 'web', batch: 'browser', deferred: true, mcp: 'act' },
-  vault_logins: { deferred: true, scope: 'personal', readOnly: true, mcp: 'automation' },
-  screen_fill_login: {
+  vault: {
+    label: 'Vault',
     deferred: true,
     scope: 'personal',
     kind: 'web',
     batch: 'browser',
-    mcp: 'automation',
+    actions: {
+      logins: { label: 'List vault logins', readOnly: true, mcp: 'automation' },
+      fill_login: { label: 'Fill a login', mcp: 'automation' },
+      save_login: { label: 'Save a login', mcp: 'automation' },
+    },
   },
-  vault_save_login: { deferred: true, scope: 'personal', mcp: 'automation' },
-  connected_tab_list: { connectedTab: true, deferred: true, readOnly: true, mcp: 'read' },
-  connected_tab_snapshot: { connectedTab: true, deferred: true, readOnly: true, mcp: 'read' },
-  connected_tab_screenshot: { connectedTab: true, deferred: true, readOnly: true, mcp: 'read' },
-  connected_tab_click: { connectedTab: true, deferred: true, mcp: 'act' },
-  connected_tab_fill: { connectedTab: true, deferred: true, mcp: 'act' },
-  connected_tab_scroll: { connectedTab: true, deferred: true, mcp: 'act' },
-  connected_tab_navigate: { connectedTab: true, deferred: true, mcp: 'act' },
-  connected_tab_submit: { connectedTab: true, deferred: true, mcp: 'act' },
+  connected_tab: {
+    label: 'Connected tab',
+    connectedTab: true,
+    deferred: true,
+    actions: {
+      list: { label: 'List connected tabs', readOnly: true, mcp: 'read' },
+      snapshot: { label: 'Inspect connected tab', readOnly: true, mcp: 'read' },
+      screenshot: { label: 'Screenshot connected tab', readOnly: true, mcp: 'read' },
+      click: { label: 'Click in connected tab', mcp: 'act' },
+      fill: { label: 'Fill in connected tab', mcp: 'act' },
+      scroll: { label: 'Scroll connected tab', mcp: 'act' },
+      navigate: { label: 'Navigate connected tab', mcp: 'act' },
+      submit: { label: 'Submit in connected tab', mcp: 'act' },
+    },
+  },
   memory: { mcp: 'act' },
   search_chats: { scope: 'personal', deferred: true, readOnly: true, mcp: 'read' },
   home_assistant: { scope: 'personal', deferred: true, mcp: 'act' },
   google_workspace: { scope: 'personal', deferred: true, mcp: 'act' },
   run_script: { scope: 'personal', deferred: true, mcp: 'automation' },
   voice_note: { scope: 'personal', deferred: true, attachment: true, mcp: 'act' },
-  cron_list: { scope: 'personal', deferred: true, readOnly: true, mcp: 'automation' },
-  cron_save: { scope: 'personal', deferred: true, mcp: 'automation' },
-  cron_run: { scope: 'personal', deferred: true, mcp: 'automation' },
-  cron_delete: { scope: 'personal', deferred: true, mcp: 'automation' },
+  cron: {
+    label: 'Crons',
+    scope: 'personal',
+    deferred: true,
+    actions: {
+      list: { label: 'List crons', readOnly: true, mcp: 'automation' },
+      save: { label: 'Save a cron', mcp: 'automation' },
+      run: { label: 'Run a cron', mcp: 'automation' },
+      delete: { label: 'Delete a cron', mcp: 'automation' },
+    },
+  },
   planning_context: { deferred: true, readOnly: true, mcp: 'read' },
-  todo_list: { scope: 'personal', deferred: true, readOnly: true, mcp: 'read' },
-  todo_add: { scope: 'personal', deferred: true, mcp: 'act' },
-  todo_complete: { scope: 'personal', deferred: true, mcp: 'act' },
-  calendar_list: { scope: 'personal', deferred: true, readOnly: true, mcp: 'read' },
-  calendar_add: { scope: 'personal', deferred: true, mcp: 'act' },
+  todos: {
+    label: 'Todos',
+    scope: 'personal',
+    deferred: true,
+    actions: {
+      list: { label: 'List todos', readOnly: true, mcp: 'read' },
+      add: { label: 'Add a todo', mcp: 'act' },
+      complete: { label: 'Complete a todo', mcp: 'act' },
+    },
+  },
+  calendar: {
+    label: 'Calendar',
+    scope: 'personal',
+    deferred: true,
+    actions: {
+      list: { label: 'List events', readOnly: true, mcp: 'read' },
+      add: { label: 'Add an event', mcp: 'act' },
+    },
+  },
 } as const satisfies Record<string, ToolMetadata>;
 
 export type ToolName = keyof typeof TOOL_CATALOG;
@@ -288,23 +256,91 @@ export const SAVED_TOOLS = new Map<string, { name: ToolName; action?: string }>(
   ['terminal', { name: 'bash' }],
   ['git', { name: 'bash' }],
   ['todo', { name: 'checklist' }],
-  ['chrome_pages', { name: 'screen_list' }],
-  ['chrome_snapshot', { name: 'screen_snapshot' }],
-  ['chrome_screenshot', { name: 'screen_screenshot' }],
-  ['chrome_open', { name: 'screen_open' }],
-  ['chrome_navigate', { name: 'screen_navigate' }],
-  ['chrome_click', { name: 'screen_click' }],
-  ['chrome_fill', { name: 'screen_type' }],
-  ['chrome_fill_credential', { name: 'screen_fill_credential' }],
-  ['chrome_fill_login', { name: 'screen_fill_login' }],
+  ['todo_list', { name: 'todos', action: 'list' }],
+  ['todo_add', { name: 'todos', action: 'add' }],
+  ['todo_complete', { name: 'todos', action: 'complete' }],
+  ['calendar_list', { name: 'calendar', action: 'list' }],
+  ['calendar_add', { name: 'calendar', action: 'add' }],
+  ['cron_list', { name: 'cron', action: 'list' }],
+  ['cron_save', { name: 'cron', action: 'save' }],
+  ['cron_run', { name: 'cron', action: 'run' }],
+  ['cron_delete', { name: 'cron', action: 'delete' }],
+  ...objectKeys(TOOL_CATALOG.connected_tab.actions).map(
+    (action) => [`connected_tab_${action}`, { name: 'connected_tab', action }] as const,
+  ),
+  ['chrome_pages', { name: 'screen', action: 'list' }],
+  ['chrome_snapshot', { name: 'screen', action: 'snapshot' }],
+  ['chrome_screenshot', { name: 'screen', action: 'screenshot' }],
+  ['chrome_open', { name: 'screen', action: 'open' }],
+  ['chrome_navigate', { name: 'screen', action: 'navigate' }],
+  ['chrome_click', { name: 'screen', action: 'click' }],
+  ['chrome_fill', { name: 'screen', action: 'type' }],
+  ['chrome_fill_credential', { name: 'screen', action: 'fill_credential' }],
+  ...objectKeys(TOOL_CATALOG.screen.actions).map(
+    (action) => [`screen_${action}`, { name: 'screen', action }] as const,
+  ),
+  ['chrome_fill_login', { name: 'vault', action: 'fill_login' }],
+  ['vault_logins', { name: 'vault', action: 'logins' }],
+  ['screen_fill_login', { name: 'vault', action: 'fill_login' }],
+  ['vault_save_login', { name: 'vault', action: 'save_login' }],
   ['propose_split', { name: 'run', action: 'start' }],
   ['message_run', { name: 'run', action: 'message' }],
   ['carry_on_run', { name: 'run', action: 'continue' }],
   ['move_run', { name: 'run', action: 'move' }],
   ['stop_run', { name: 'run', action: 'stop' }],
+  ['propose_council', { name: 'council', action: 'propose' }],
+  ['start_council', { name: 'council', action: 'start' }],
+  ['council_status', { name: 'council', action: 'status' }],
+  ['stop_council', { name: 'council', action: 'stop' }],
 ]);
 
-export const toolDisplayInfo = (name: string) => toolInfo(SAVED_TOOLS.get(name)?.name ?? name);
+export const toolActions = (name: string) => objectKeys(toolInfo(name)?.actions ?? {});
+
+const actionInfo = (info: ToolMetadata, action: unknown): ActionMetadata => {
+  const own = info.actions && typeof action === 'string' ? ownKey(info.actions, action) : undefined;
+
+  return (own && info.actions?.[own]) || {};
+};
+
+export const callInfo = (
+  name: string,
+  action: unknown,
+): Pick<ActionMetadata, 'readOnly' | 'mcp'> => {
+  const info = toolInfo(name);
+
+  if (!info?.actions) return { readOnly: info?.readOnly, mcp: info?.mcp };
+
+  const { readOnly, mcp } = actionInfo(info, action);
+
+  return { readOnly, mcp };
+};
+
+export const writesFile = (name: string, args: { readonly [key: string]: unknown }) =>
+  name === TOOL_NAMES.screen && args.path !== undefined;
+
+export const currentToolName = (name: string) => SAVED_TOOLS.get(name)?.name ?? name;
+
+export const toolDisplayInfo = (name: string) => toolInfo(currentToolName(name));
+
+const ArgumentsSchema = z.object({ action: z.string() });
+
+export const callAction = (name: string, args: string | undefined) => {
+  const saved = SAVED_TOOLS.get(name)?.action;
+
+  if (saved) return saved;
+
+  try {
+    return ArgumentsSchema.safeParse(JSON.parse(args ?? '')).data?.action;
+  } catch {
+    return undefined;
+  }
+};
+
+export const callLabel = (name: string, args: string | undefined) => {
+  const info = toolDisplayInfo(name);
+
+  return info && (actionInfo(info, callAction(name, args)).label ?? info.label);
+};
 
 export const toolRegistration = <Name extends ToolName>(name: Name) => ({
   name,

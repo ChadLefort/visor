@@ -2,6 +2,7 @@ import { expect, it } from 'bun:test';
 
 import type { LiveTool, Message } from '@visor/shared/types';
 
+import { toolPresentation } from '../presentation';
 import {
   batchKinds,
   batchState,
@@ -50,7 +51,7 @@ it('leaves out what is meant to be seen: questions, reports, images and finished
       call('b'),
       call('report', 'stage_report'),
       call('c'),
-      call('shot', 'screen_snapshot', image),
+      call('shot', 'screen', image),
       call('d'),
       call('note', 'voice_note'),
       call('e'),
@@ -144,7 +145,7 @@ it('lists the kinds of work in a batch once each, in the order they happened', (
         call('c', 'read'),
         call('d', 'edit'),
         call('e', 'mcp__grafana__query'),
-        call('f', 'screen_click'),
+        call('f', 'screen'),
         call('g', 'mystery'),
       ].map((message) => ({ message })),
     ),
@@ -165,5 +166,11 @@ it('stands calls alone as the phone does, reading a saved name as the action it 
     expect([name, standsAlone(call(name, toolName, { toolPhase: 'call', toolArguments }))]).toEqual(
       [name, alone],
     );
+  }
+});
+
+it('labels a call by its action as the phone does, reading a saved name as its action', () => {
+  for (const { name, toolName, toolArguments, label } of fixtures.labels) {
+    expect([name, toolPresentation(toolName, toolArguments, '').label]).toEqual([name, label]);
   }
 });

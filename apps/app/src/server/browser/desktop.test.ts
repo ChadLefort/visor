@@ -238,7 +238,7 @@ const invoke = async (tools: ToolRegistration[], name: string, args: Record<stri
 
   if (item?.type !== 'text') return undefined;
 
-  return name === 'screen_snapshot' ? item.text : JSON.parse(item.text);
+  return args.action === 'snapshot' ? item.text : JSON.parse(item.text);
 };
 
 const desktopTools = (browsers: ReturnType<typeof createDesktopBrowsers>, owner: string) =>
@@ -251,12 +251,12 @@ const desktopTools = (browsers: ReturnType<typeof createDesktopBrowsers>, owner:
     },
   });
 
-test('screen_open finds the desktop pane by its marker and the other tools drive that page', async () => {
+test('open finds the desktop pane by its marker and the other tools drive that page', async () => {
   const cef = fakeCef();
   const browsers = createDesktopBrowsers(cef.endpoint);
   const tools = desktopTools(browsers, 'item-a');
 
-  const opening = invoke(tools, 'screen_open', { url: `${site}/login` });
+  const opening = invoke(tools, 'screen', { action: 'open', url: `${site}/login` });
 
   cef.mount(await published(browsers, 'item-a'));
 
@@ -265,21 +265,21 @@ test('screen_open finds the desktop pane by its marker and the other tools drive
 
   expect(opened.screen).toBe(`page:${target}`);
   expect(browsers.get('item-a')?.url).toBe(`${site}/login`);
-  expect(await invoke(tools, 'screen_list', {})).toEqual([
+  expect(await invoke(tools, 'screen', { action: 'list' })).toEqual([
     { screen: `page:${target}`, kind: 'page', url: `${site}/login` },
   ]);
 
-  const snapshot = await invoke(tools, 'screen_snapshot', { screen: target });
+  const snapshot = await invoke(tools, 'screen', { action: 'snapshot', screen: target });
 
   expect(snapshot).toBe(`page ${target} ${site}/login\n- button "Save"`);
   expect(cef.commands.every((command) => command.target === target)).toBe(true);
 
-  expect((await invoke(tools, 'screen_open', { url: `${site}/home` })).screen).toBe(
+  expect((await invoke(tools, 'screen', { action: 'open', url: `${site}/home` })).screen).toBe(
     `page:${target}`,
   );
 });
 
-test('screen_open waits for a page whose server is slow to start responding', async () => {
+test('open waits for a page whose server is slow to start responding', async () => {
   const cef = fakeCef();
   const browsers = createDesktopBrowsers(cef.endpoint);
   const tools = desktopTools(browsers, 'item-a');
@@ -293,11 +293,11 @@ test('screen_open waits for a page whose server is slow to start responding', as
   // Past the 2 s a quick DevTools command gets, as a dev server compiling on its first request.
   cef.slowCommit(2500);
 
-  const opening = invoke(tools, 'screen_open', { url: `${site}/login` });
+  const opening = invoke(tools, 'screen', { action: 'open', url: `${site}/login` });
 
   await eventually(() => cef.commands.some((command) => command.method === 'Page.navigate'));
   expect(browsers.get('item-a')?.url).toBe(`${site}/login`);
-  expect(await invoke(tools, 'screen_list', {})).toEqual([
+  expect(await invoke(tools, 'screen', { action: 'list' })).toEqual([
     { screen: target, kind: 'page', url: `${site}/login` },
   ]);
   expect((await opening).screen).toBe(target);
@@ -310,7 +310,7 @@ test('a navigation that fails leaves the pane listed, so the agent can try again
 
   cef.refuseNavigation(true);
 
-  const opening = invoke(tools, 'screen_open', { url: `${site}/login?token=secret` });
+  const opening = invoke(tools, 'screen', { action: 'open', url: `${site}/login?token=secret` });
 
   cef.mount(await published(browsers, 'item-a'));
   await expect(opening).rejects.toThrow(
@@ -319,7 +319,7 @@ test('a navigation that fails leaves the pane listed, so the agent can try again
 
   const target = `target-${browsers.get('item-a')?.id}`;
 
-  expect(await invoke(tools, 'screen_list', {})).toEqual([
+  expect(await invoke(tools, 'screen', { action: 'list' })).toEqual([
     { screen: `page:${target}`, kind: 'page', url: `${site}/login` },
   ]);
 
@@ -330,9 +330,9 @@ test('a navigation that fails leaves the pane listed, so the agent can try again
   expect(logged.join('\n')).not.toContain('secret');
 
   cef.refuseNavigation(false);
-  expect(await invoke(tools, 'screen_navigate', { screen: target, url: `${site}/home` })).toBe(
-    'navigation requested; take a fresh snapshot to verify the rendered destination',
-  );
+  expect(
+    await invoke(tools, 'screen', { action: 'navigate', screen: target, url: `${site}/home` }),
+  ).toBe('navigation requested; take a fresh snapshot to verify the rendered destination');
 });
 
 test('each ticket owns its own desktop browser and stopping one leaves the other', async () => {
@@ -350,7 +350,7 @@ test('each ticket owns its own desktop browser and stopping one leaves the other
   const other = desktopTools(browsers, 'item-b');
 
   await expect(
-    invoke(other, 'screen_snapshot', { screen: `target-${browsers.get('item-a')?.id}` }),
+    invoke(other, 'screen', { action: 'snapshot', screen: `target-${browsers.get('item-a')?.id}` }),
   ).rejects.toThrow('Browser page not found.');
 
   browsers.stop('item-a');

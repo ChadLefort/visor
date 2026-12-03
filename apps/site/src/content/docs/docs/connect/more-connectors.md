@@ -27,11 +27,11 @@ Visor runs `bw` in an isolated directory separate from your own Bitwarden CLI da
 
 ### What agents can do
 
-Chats without a project get three tools:
+Chats without a project get the `vault` tool, whose `action` picks what it does:
 
-- `vault_logins` lists entry names, usernames and sites, never passwords.
-- `screen_fill_login` fills a username, password or one-time code only on the login's matching site over HTTPS or a local address.
-- `vault_save_login` generates a password, saves the login to the shared collection and fills the form.
+- `logins` lists entry names, usernames and sites, never passwords.
+- `fill_login` fills a username, password or one-time code only on the login's matching site over HTTPS or a local address.
+- `save_login` generates a password, saves the login to the shared collection and fills the form.
 
 Visor redacts filled values from all subsequent page reads.
 

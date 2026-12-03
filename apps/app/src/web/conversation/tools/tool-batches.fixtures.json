@@ -41,8 +41,8 @@
       "summary": "Generated an image"
     },
     {
-      "name": "one screen_list",
-      "tools": ["screen_list"],
+      "name": "one screen",
+      "tools": ["screen"],
       "summary": "Used the browser"
     },
     {
@@ -86,8 +86,8 @@
       "summary": "Generated 3 images"
     },
     {
-      "name": "three screen_list",
-      "tools": ["screen_list", "screen_list", "screen_list"],
+      "name": "a saved screen_list among screen calls",
+      "tools": ["screen", "screen_list", "screen"],
       "summary": "Used the browser"
     },
     {
@@ -132,6 +132,30 @@
       "standsAlone": false
     },
     {
+      "name": "council's propose",
+      "toolName": "council",
+      "toolArguments": "{\"action\":\"propose\"}",
+      "standsAlone": true
+    },
+    {
+      "name": "council's status",
+      "toolName": "council",
+      "toolArguments": "{\"action\":\"status\"}",
+      "standsAlone": false
+    },
+    {
+      "name": "a saved start_council, which started one",
+      "toolName": "start_council",
+      "toolArguments": "{}",
+      "standsAlone": true
+    },
+    {
+      "name": "a saved stop_council, which stopped one",
+      "toolName": "stop_council",
+      "toolArguments": "{}",
+      "standsAlone": false
+    },
+    {
       "name": "ask_question",
       "toolName": "ask_question",
       "toolArguments": "{}",
@@ -142,6 +166,80 @@
       "toolName": "bash",
       "toolArguments": "{}",
       "standsAlone": false
+    }
+  ],
+  "labels": [
+    {
+      "name": "screen's screenshot",
+      "toolName": "screen",
+      "toolArguments": "{\"action\":\"screenshot\"}",
+      "label": "Take screenshot"
+    },
+    {
+      "name": "screen's click",
+      "toolName": "screen",
+      "toolArguments": "{\"action\":\"click\"}",
+      "label": "Click on screen"
+    },
+    {
+      "name": "a saved screen_screenshot",
+      "toolName": "screen_screenshot",
+      "toolArguments": "{}",
+      "label": "Take screenshot"
+    },
+    {
+      "name": "a saved chrome_fill, which typed",
+      "toolName": "chrome_fill",
+      "toolArguments": "{}",
+      "label": "Type on screen"
+    },
+    {
+      "name": "council's stop",
+      "toolName": "council",
+      "toolArguments": "{\"action\":\"stop\"}",
+      "label": "Stop a council"
+    },
+    {
+      "name": "a saved propose_council",
+      "toolName": "propose_council",
+      "toolArguments": "{}",
+      "label": "Propose a council"
+    },
+    {
+      "name": "a saved cron_save",
+      "toolName": "cron_save",
+      "toolArguments": "{}",
+      "label": "Save a cron"
+    },
+    {
+      "name": "a saved connected_tab_click",
+      "toolName": "connected_tab_click",
+      "toolArguments": "{}",
+      "label": "Click in connected tab"
+    },
+    {
+      "name": "a saved screen_fill_login, now the vault",
+      "toolName": "screen_fill_login",
+      "toolArguments": "{}",
+      "label": "Fill a login"
+    },
+    {
+      "name": "an action the catalog lacks",
+      "toolName": "screen",
+      "toolArguments": "{\"action\":\"fly\"}",
+      "label": "Screen"
+    },
+    {
+      "name": "no action",
+      "toolName": "council",
+      "toolArguments": "{}",
+      "label": "Councils"
+    },
+    {
+      "name": "a tool without actions",
+      "toolName": "read",
+      "toolArguments": "{}",
+      "label": "Read"
     }
   ]
 }

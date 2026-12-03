@@ -67,8 +67,13 @@ const text = (result: unknown) =>
 test('a voice request adds a todo the app and the frame show', async () => {
   const { todos, tool } = await fixture();
 
-  const result = await tool('todo_add').execute(
-    { title: 'Buy dish soap', dueAt: '2026-11-13T17:00:00-06:00', timeZone: 'America/Chicago' },
+  const result = await tool('todos').execute(
+    {
+      action: 'add',
+      title: 'Buy dish soap',
+      dueAt: '2026-11-13T17:00:00-06:00',
+      timeZone: 'America/Chicago',
+    },
     voiceChat,
     context,
   );
@@ -84,21 +89,27 @@ test('a todo is marked done by the id the list gives', async () => {
   const { todos, tool } = await fixture();
   const todo = await todos.createTodo({ title: 'Take out the garbage', notes: '' });
 
-  expect(text(await tool('todo_list').execute({}, voiceChat, context))).toContain(
+  expect(text(await tool('todos').execute({ action: 'list' }, voiceChat, context))).toContain(
     `${todo.id}: Take out the garbage`,
   );
-  expect(text(await tool('todo_complete').execute({ id: todo.id }, voiceChat, context))).toBe(
-    'Done: Take out the garbage',
-  );
+  expect(
+    text(await tool('todos').execute({ action: 'complete', id: todo.id }, voiceChat, context)),
+  ).toBe('Done: Take out the garbage');
   expect(await todos.listTodos()).toEqual([]);
   expect((await todos.findTodos([todo.id])).items[0]?.completedAt).toBeDefined();
   await expect(
-    tool('todo_complete').execute(
-      { id: 'todo-00000000-0000-4000-8000-000000000000' },
+    tool('todos').execute(
+      { action: 'complete', id: 'todo-00000000-0000-4000-8000-000000000000' },
       voiceChat,
       context,
     ),
-  ).rejects.toThrow('todo_list');
+  ).rejects.toThrow('the list action');
+  await expect(tool('todos').execute({ action: 'complete' }, voiceChat, context)).rejects.toThrow(
+    'complete needs `id`.',
+  );
+  await expect(
+    tool('todos').execute({ action: 'list', title: 'Stray' }, voiceChat, context),
+  ).rejects.toThrow("list doesn't take `title`.");
 });
 
 test('an event goes on the Visor calendar at the time asked', async () => {
@@ -111,8 +122,8 @@ test('an event goes on the Visor calendar at the time asked', async () => {
     timeZone: 'America/Chicago',
   };
 
-  const result = await tool('calendar_add').execute(
-    { title: 'Dentist', time, location: 'Main Street' },
+  const result = await tool('calendar').execute(
+    { action: 'add', title: 'Dentist', time, location: 'Main Street' },
     voiceChat,
     context,
   );
@@ -163,8 +174,8 @@ test("the list has every calendar's events, soonest first", async () => {
   });
 
   const listed = text(
-    await tool('calendar_list').execute(
-      { start: '2026-11-13', end: '2026-11-14', timeZone: 'America/Chicago' },
+    await tool('calendar').execute(
+      { action: 'list', start: '2026-11-13', end: '2026-11-14', timeZone: 'America/Chicago' },
       voiceChat,
       context,
     ),
@@ -174,6 +185,16 @@ test("the list has every calendar's events, soonest first", async () => {
     'Garbage Day: all day from 2026-11-13 until 2026-11-14 (exclusive) (Google)',
     'Trash pickup: 2026-11-13T18:00:00Z to 2026-11-13T18:30:00Z (Home Assistant)',
   ]);
+  await expect(
+    tool('calendar').execute(
+      { action: 'list', start: '2026-11-14', end: '2026-11-13', timeZone: 'America/Chicago' },
+      voiceChat,
+      context,
+    ),
+  ).rejects.toThrow('Choose a range');
+  await expect(
+    tool('calendar').execute({ action: 'add', title: 'No time' }, voiceChat, context),
+  ).rejects.toThrow('add needs `time`.');
 });
 
 test("a sandboxed chat can't read or change the owner's todos or calendar", async () => {
@@ -181,10 +202,12 @@ test("a sandboxed chat can't read or change the owner's todos or calendar", asyn
   const sandboxed = apiFor({ kind: 'chat', sandboxed: true });
 
   await todos.createTodo({ title: 'Private', notes: '' });
-  await expect(tool('todo_list').execute({}, sandboxed, context)).rejects.toThrow('sandboxed');
-  await expect(tool('todo_add').execute({ title: 'Nope' }, sandboxed, context)).rejects.toThrow(
+  await expect(tool('todos').execute({ action: 'list' }, sandboxed, context)).rejects.toThrow(
     'sandboxed',
   );
+  await expect(
+    tool('todos').execute({ action: 'add', title: 'Nope' }, sandboxed, context),
+  ).rejects.toThrow('sandboxed');
   expect((await todos.listTodos()).map((todo) => todo.title)).toEqual(['Private']);
 });
 
@@ -192,7 +215,9 @@ test("a chat in a project can't reach the owner's todos or calendar", async () =
   const { todos, tool } = await fixture();
   const projectChat = apiFor({ kind: 'chat', workspace: '/work' });
 
-  await expect(tool('todo_add').execute({ title: 'Nope' }, projectChat, context)).rejects.toThrow();
-  await expect(tool('todo_list').execute({}, projectChat, context)).rejects.toThrow();
+  await expect(
+    tool('todos').execute({ action: 'add', title: 'Nope' }, projectChat, context),
+  ).rejects.toThrow();
+  await expect(tool('todos').execute({ action: 'list' }, projectChat, context)).rejects.toThrow();
   expect(await todos.listTodos()).toEqual([]);
 });

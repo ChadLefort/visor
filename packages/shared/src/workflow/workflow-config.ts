@@ -484,7 +484,7 @@ export const DEFAULT_WORKFLOW: WorkflowConfig = {
     ),
     stage(
       'review',
-      "Get an independent review of the full branch diff, using a reviewer agent from `list_agents` when one exists. Address the findings that matter and say which ones you left and why. Then read every comment the branch adds and delete the ones that restate what the code plainly does; keep a comment only when it says why, or something a reader couldn't tell from the code. Leave comments the branch didn't add alone. If the review shows the change misses an acceptance criterion or needs real rework, go back to implement with `return_to_stage` instead of patching it here.",
+      "Get an independent review of the full branch diff, using a reviewer agent your instructions list when one exists. Address the findings that matter and say which ones you left and why. Then read every comment the branch adds and delete the ones that restate what the code plainly does; keep a comment only when it says why, or something a reader couldn't tell from the code. Leave comments the branch didn't add alone. If the review shows the change misses an acceptance criterion or needs real rework, go back to implement with `return_to_stage` instead of patching it here.",
       { returnsTo: ['implement', 'validate'] },
     ),
     stage(

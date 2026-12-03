@@ -1,15 +1,19 @@
+import type { Context } from '@earendil-works/chord/context';
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
-import { obj } from '@earendil-works/pi-schema';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import type { Schema } from '@earendil-works/pi-schema';
 import { describeSchedule } from '@visor/shared/crons/cron-schedule';
 import { CRON_ID, CronInputSchema, SCRIPT_TIMEOUT_MINUTES } from '@visor/shared/crons/crons';
 import type { Cron } from '@visor/shared/crons/crons';
-import { toolRegistration } from '@visor/shared/tools/tool-catalog';
+import { objectKeys } from '@visor/shared/object-keys';
+import { TOOL_CATALOG, toolRegistration } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
 
 import { isUnattended } from '~/server/automation/gate';
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
+import { isCouncilMember } from '~/server/council/access';
 import { sandboxedConversation } from '~/server/sandbox/tools';
+import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { readOwnedItem } from '~/server/workflow/documents';
 
@@ -91,7 +95,19 @@ const SaveSchema = z.strictObject({
 
 type Fields = Omit<z.infer<typeof SaveSchema>, 'id'>;
 
-const IdSchema = z.strictObject({ id: ID });
+const CronSchema = z.strictObject({
+  action: z.enum(objectKeys(TOOL_CATALOG.cron.actions)),
+  ...SaveSchema.shape,
+});
+
+type CronArgs = z.infer<typeof CronSchema>;
+
+const FIELDS: Record<CronArgs['action'], ReadonlySet<string>> = {
+  list: new Set(),
+  save: new Set(objectKeys(SaveSchema.shape)),
+  run: new Set(['id']),
+  delete: new Set(['id']),
+};
 
 const schema = <T extends z.ZodMiniType>(type: T) => z.toJSONSchema(type) as Schema<z.infer<T>>;
 
@@ -133,108 +149,99 @@ const merged = (
   ...rest,
 });
 
-const listTool = (crons: CronActions) =>
+type Act = (
+  crons: CronActions,
+  args: CronArgs,
+  api: ToolExecutionApi,
+  context: Context,
+) => Promise<string>;
+
+const save: Act = async (crons, { action: _action, id, ...fields }, api, context) => {
+  // A sandboxed chat's crons work in the sandbox too, so it can't schedule its way out.
+  const sandboxed = await sandboxedConversation(api, context);
+
+  if (!id) {
+    return cronLines(
+      await crons.createCron(parseCronInput(merged({}, fields, sandboxed)), undefined, {
+        sandboxed,
+      }),
+    );
+  }
+
+  const current = (await crons.listCrons()).find((cron) => cron.id === id);
+
+  if (!current) throw new Error(`There's no cron ${id}. List them with the list action.`);
+
+  // Switching alone goes the way the cron's own toggle does, so a sandboxed chat can turn off
+  // any cron without pulling it into the sandbox.
+  if (fields.enabled !== undefined && Object.keys(fields).length === 1) {
+    return cronLines(await crons.setCronEnabled(id, { enabled: fields.enabled }, { sandboxed }));
+  }
+
+  return cronLines(
+    await crons.editCron(
+      id,
+      parseCronEdit({ ...merged(current, fields, sandboxed), revision: current.revision }),
+      { sandboxed },
+    ),
+  );
+};
+
+const ACTIONS: Record<CronArgs['action'], Act> = {
+  list: async (crons) => {
+    const found = await crons.listCrons();
+
+    return found.length ? found.map(cronLines).join('\n\n') : 'There are no crons yet.';
+  },
+  save,
+  run: async (crons, args, api, context) => {
+    const { item } = await readOwnedItem(api, api.conversationId, context);
+
+    const cron = await crons.runCron(requireField(args.id, 'run', 'id'), {
+      sandboxed: item?.sandboxed === true,
+      unattended: item ? isUnattended(item) : false,
+    });
+
+    const [run] = cron.runs;
+
+    return run
+      ? `${cron.name}: ${run.status}${run.chat ? ` in chat ${run.chat}` : ''}${run.error ? ` (${run.error})` : ''}`
+      : `Ran ${cron.name}.`;
+  },
+  delete: async (crons, args, api, context) => {
+    const id = requireField(args.id, 'delete', 'id');
+
+    await crons.deleteCron(id, { sandboxed: await sandboxedConversation(api, context) });
+
+    return `Deleted ${id}.`;
+  },
+};
+
+const DESCRIPTION = [
+  "Keep the owner's crons: chats Visor starts on a schedule. Pick what to do with `action`.",
+  '`list` lists them with their ids, schedules, scripts, last runs and prompts.',
+  '`save` makes a cron, or changes the one with `id`. A new cron needs `name`, `prompt`, `schedule` and `timeZone` and starts on unless `enabled` is false; an edit changes only the fields given. Turn a cron off with `enabled` false. Say what you set up and when it next runs.',
+  '`run` runs the cron with `id` once now without changing its schedule, in a new chat unless the cron continues an earlier one. A run whose script prints nothing is skipped. From a chat the owner started it runs even while automatic runs are paused; from a cron or heartbeat chat, or one they started, it is held like a scheduled run.',
+  '`delete` deletes the cron with `id` for good. The chats its runs started stay. To pause one instead, save it with `enabled` false.',
+].join(' ');
+
+const cronTool = (crons: CronActions) =>
   defineTool({
-    ...toolRegistration('cron_list'),
-    description:
-      "List the owner's crons: chats Visor starts on a schedule, with their schedules, scripts, last runs and prompts.",
-    parameters: obj({}),
-    replay: 'safe',
-    execute: async (_args, api, context) => {
+    ...toolRegistration('cron'),
+    description: DESCRIPTION,
+    parameters: schema(CronSchema),
+    execute: async (args, api, context) => {
       await requirePersonal(api, api.conversationId, WHAT, context);
 
-      const found = await crons.listCrons();
-
-      return textOutput(
-        found.length ? found.map(cronLines).join('\n\n') : 'There are no crons yet.',
-      );
-    },
-  });
-
-const saveTool = (crons: CronActions) =>
-  defineTool({
-    ...toolRegistration('cron_save'),
-    description:
-      'Make a cron, or change one by giving its id. A new cron needs a name, prompt, schedule and time zone and starts on unless enabled is false; an edit changes only the fields given. Turn a cron off with enabled false. Say what you set up and when it next runs.',
-    parameters: schema(SaveSchema),
-    execute: async ({ id, ...fields }, api, context) => {
-      await requirePersonal(api, api.conversationId, WHAT, context);
-
-      // A sandboxed chat's crons work in the sandbox too, so it can't schedule its way out.
-      const sandboxed = await sandboxedConversation(api, context);
-
-      if (!id) {
-        return textOutput(
-          cronLines(
-            await crons.createCron(parseCronInput(merged({}, fields, sandboxed)), undefined, {
-              sandboxed,
-            }),
-          ),
+      if (await isCouncilMember(api, api.conversationId, context)) {
+        throw new Error(
+          "A council's members don't keep crons. Say in your answer what should be scheduled.",
         );
       }
 
-      const current = (await crons.listCrons()).find((cron) => cron.id === id);
+      refuseExtraFields(args.action, args, FIELDS);
 
-      if (!current) throw new Error(`There's no cron ${id}. List them with cron_list.`);
-
-      // Switching alone goes the way the cron's own toggle does, so a sandboxed chat can turn off
-      // any cron without pulling it into the sandbox.
-      if (fields.enabled !== undefined && Object.keys(fields).length === 1) {
-        return textOutput(
-          cronLines(await crons.setCronEnabled(id, { enabled: fields.enabled }, { sandboxed })),
-        );
-      }
-
-      return textOutput(
-        cronLines(
-          await crons.editCron(
-            id,
-            parseCronEdit({ ...merged(current, fields, sandboxed), revision: current.revision }),
-            { sandboxed },
-          ),
-        ),
-      );
-    },
-  });
-
-const runTool = (crons: CronActions) =>
-  defineTool({
-    ...toolRegistration('cron_run'),
-    description:
-      'Run a cron once now without changing its schedule, in a new chat unless the cron continues an earlier one. A run whose script prints nothing is skipped. From a chat the owner started it runs even while automatic runs are paused; from a cron or heartbeat chat, or one they started, it is held like a scheduled run.',
-    parameters: schema(IdSchema),
-    execute: async ({ id }, api, context) => {
-      await requirePersonal(api, api.conversationId, WHAT, context);
-
-      const { item } = await readOwnedItem(api, api.conversationId, context);
-
-      const cron = await crons.runCron(id, {
-        sandboxed: item?.sandboxed === true,
-        unattended: item ? isUnattended(item) : false,
-      });
-
-      const [run] = cron.runs;
-
-      return textOutput(
-        run
-          ? `${cron.name}: ${run.status}${run.chat ? ` in chat ${run.chat}` : ''}${run.error ? ` (${run.error})` : ''}`
-          : `Ran ${cron.name}.`,
-      );
-    },
-  });
-
-const deleteTool = (crons: CronActions) =>
-  defineTool({
-    ...toolRegistration('cron_delete'),
-    description:
-      'Delete a cron for good. The chats its runs started stay. To pause one instead, use cron_save with enabled false.',
-    parameters: schema(IdSchema),
-    execute: async ({ id }, api, context) => {
-      await requirePersonal(api, api.conversationId, WHAT, context);
-
-      await crons.deleteCron(id, { sandboxed: await sandboxedConversation(api, context) });
-
-      return textOutput(`Deleted ${id}.`);
+      return textOutput(await ACTIONS[args.action](crons, args, api, context));
     },
   });
 
@@ -245,8 +252,8 @@ export const createCronToolsExtension = (crons: CronActions) =>
       personalSection(
         'crons',
         async () =>
-          'You can schedule chats for the owner with the cron_ tools, loaded with tool_search: cron_list, cron_save, cron_run and cron_delete.',
+          'You can schedule chats for the owner with the cron tool, loaded with tool_search.',
       ),
     ],
-    tools: [listTool(crons), saveTool(crons), runTool(crons), deleteTool(crons)],
+    tools: [cronTool(crons)],
   });

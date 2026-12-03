@@ -106,7 +106,7 @@ Mention `@council:<name>` anywhere in your message, or pick under **Councils** i
 
 If multiple councils are mentioned, the first counts. Either way, Visor shows a confirmation card above the composer and ends the turn; nothing starts until you click **Start**. Empty requests prompt you for what to work on, and active councils block starting another until finished.
 
-You can also ask in plain words. Ask to run or retry a council, like "run the co-review council", and the conversation's agent starts it with `start_council`, with the same checks as **Start**. Name a council to look at first, and it shows the card with `propose_council`. Subagents can call neither. The agent starts a council only after you write, once per message: a council that starts needs your word again before the agent starts another. Councils from a project's own `.visor/councils` or `.pi/prompts` always go through the card.
+You can also ask in plain words. Ask to run or retry a council, like "run the co-review council", and the conversation's agent starts it with the `council` tool's `start`, with the same checks as **Start**. Name a council to look at first, and it shows the card with `propose`. Subagents have neither. The agent starts a council only after you write, once per message: a council that starts needs your word again before the agent starts another. Councils from a project's own `.visor/councils` or `.pi/prompts` always go through the card.
 
 ### The card
 
@@ -118,7 +118,7 @@ Before pressing **Start**, you can edit **Request**, add, remove, or configure *
 
 The **Council** panel tracks **Workers**, **Reviewers**, and **Apply** separately from the Agents panel. Each row shows state (Working, Done, Failed, Waiting, or Stopped), model, diff stats for write councils, turns, tool calls, output tokens, and duration. Select any started member to view its transcript.
 
-Stop a running or waiting council from the panel menu's **Stop council** or the conversation's Stop button, which cleans up worker worktrees immediately. You can also ask the conversation's agent how the council is going or to stop it, or only one member like Worker 2; it uses `council_status` and `stop_council`. A stopped member counts as failed for the reviewers. Individual failed workers are excluded and reported to reviewers; if every worker or every reviewer fails, the council fails.
+Stop a running or waiting council from the panel menu's **Stop council** or the conversation's Stop button, which cleans up worker worktrees immediately. You can also ask the conversation's agent how the council is going or to stop it, or only one member like Worker 2; it uses the `council` tool's `status` and `stop`. A stopped member counts as failed for the reviewers. Individual failed workers are excluded and reported to reviewers; if every worker or every reviewer fails, the council fails.
 
 ## Review results
 
@@ -156,6 +156,6 @@ Attach a council to a stage under **Settings, Workflow stages**. See [stages](/d
 
 ## How a council holds the stage
 
-An agent cannot report or roll back a stage while a stage council card awaits action, a council is running, awaiting apply, or applying, or a council report is unread. The agent ends its turn until the report or apply result arrives. User-mentioned or `propose_council` cards do not hold the stage until started.
+An agent cannot report or roll back a stage while a stage council card awaits action, a council is running, awaiting apply, or applying, or a council report is unread. The agent ends its turn until the report or apply result arrives. Cards you mention or the agent proposes do not hold the stage until started.
 
 See also [subagents](/docs/using/subagents/) and [mentions](/docs/using/conversations/#mention-instances-models-subagents-and-files).

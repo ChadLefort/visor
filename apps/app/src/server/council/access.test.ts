@@ -24,7 +24,7 @@ test("a council that makes changes gives a worker its worktree, Apply the stage'
 });
 
 test('a member that only reads goes without file tools, and none starts agents or chats', () => {
-  const starting = ['delegate', 'start_chat', 'cron_save', 'cron_run'];
+  const starting = ['delegate', 'start_chat', 'cron'];
 
   expect(withheldTools({ block: 'Reads.' })).toEqual(['edit', 'write', ...starting]);
   expect(withheldTools({ worktree })).toEqual(starting);

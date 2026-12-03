@@ -13,6 +13,7 @@ import type { CronInput } from '@visor/shared/crons/crons';
 
 import type { AutomaticRunGate } from '~/server/automation/gate';
 import { ItemDoc, ParentDoc } from '~/server/workflow/documents';
+import { AgentsDoc } from '~/server/workflow/subagents/documents';
 
 import { createCronActions } from './actions';
 import { createCronTask } from './task';
@@ -82,12 +83,15 @@ const fixture = async (gate: AutomaticRunGate = async () => undefined) => {
     gate,
   });
 
-  const tool = (name: string, crons = actions) => {
-    const found = createCronToolsExtension(crons).tools?.find((item) => item.name === name);
+  const tool = (action: string, crons = actions) => {
+    const found = createCronToolsExtension(crons).tools?.find((item) => item.name === 'cron');
 
-    if (!found) throw new Error(`Missing ${name}`);
+    if (!found) throw new Error('Missing the cron tool.');
 
-    return found;
+    return {
+      execute: (args: Record<string, unknown>, api: ToolExecutionApi, at: typeof context) =>
+        found.execute({ action, ...args }, api, at),
+    };
   };
 
   return { actions, startChat, tool };
@@ -101,9 +105,9 @@ test('sandboxed callers and subagents cannot enable or run an unsandboxed cron',
     const api = apiFor(true, child);
 
     await expect(
-      tool('cron_save').execute({ id: cron.id, enabled: true }, api, context),
+      tool('save').execute({ id: cron.id, enabled: true }, api, context),
     ).rejects.toThrow('unsandboxed cron');
-    await expect(tool('cron_run').execute({ id: cron.id }, api, context)).rejects.toThrow(
+    await expect(tool('run').execute({ id: cron.id }, api, context)).rejects.toThrow(
       'unsandboxed cron',
     );
   }
@@ -125,18 +129,18 @@ test('linked private context cannot be created, edited, enabled or run by a sand
       const api = apiFor(true, sandboxed);
 
       await expect(
-        tool('cron_save').execute({ ...draft, context: references }, api, context),
+        tool('save').execute({ ...draft, context: references }, api, context),
+      ).rejects.toThrow("save doesn't take `context`.");
+      await expect(
+        tool('save').execute({ id: cron.id, name: 'Changed' }, api, context),
       ).rejects.toThrow('linked private context');
       await expect(
-        tool('cron_save').execute({ id: cron.id, name: 'Changed' }, api, context),
+        tool('save').execute({ id: cron.id, enabled: false, prompt: 'Changed' }, api, context),
       ).rejects.toThrow('linked private context');
       await expect(
-        tool('cron_save').execute({ id: cron.id, enabled: false, prompt: 'Changed' }, api, context),
+        tool('save').execute({ id: cron.id, enabled: true }, api, context),
       ).rejects.toThrow('linked private context');
-      await expect(
-        tool('cron_save').execute({ id: cron.id, enabled: true }, api, context),
-      ).rejects.toThrow('linked private context');
-      await expect(tool('cron_run').execute({ id: cron.id }, api, context)).rejects.toThrow(
+      await expect(tool('run').execute({ id: cron.id }, api, context)).rejects.toThrow(
         'linked private context',
       );
       await expect(
@@ -148,9 +152,9 @@ test('linked private context cannot be created, edited, enabled or run by a sand
       ).rejects.toThrow('linked private context');
       expect(await actions.listCrons()).toEqual([cron]);
 
-      await tool('cron_save').execute({ id: cron.id, enabled: false }, api, context);
+      await tool('save').execute({ id: cron.id, enabled: false }, api, context);
       expect((await actions.listCrons())[0]?.enabled).toBe(false);
-      await expect(tool('cron_delete').execute({ id: cron.id }, api, context)).rejects.toThrow(
+      await expect(tool('delete').execute({ id: cron.id }, api, context)).rejects.toThrow(
         'can delete only sandboxed crons',
       );
       await actions.deleteCron(cron.id);
@@ -177,15 +181,15 @@ test('a run asked for by a chat nobody started is held like any automatic run', 
     { origin: 'heartbeat' },
     { origin: 'agent', unattended: true },
   ]) {
-    await expect(tool('cron_run').execute({ id: cron.id }, from(item), context)).rejects.toThrow(
+    await expect(tool('run').execute({ id: cron.id }, from(item), context)).rejects.toThrow(
       'Automatic runs are paused.',
     );
   }
 
   expect(startChat).not.toHaveBeenCalled();
 
-  await tool('cron_run').execute({ id: cron.id }, from(), context);
-  await tool('cron_run').execute({ id: cron.id }, from({ origin: 'agent' }), context);
+  await tool('run').execute({ id: cron.id }, from(), context);
+  await tool('run').execute({ id: cron.id }, from({ origin: 'agent' }), context);
   await actions.runCron(cron.id);
   expect(startChat).toHaveBeenCalledTimes(3);
 });
@@ -194,34 +198,30 @@ test('sandboxed callers can still create and run sandboxed crons without linked 
   const { actions, startChat, tool } = await fixture();
   const api = apiFor(true);
 
-  await tool('cron_save').execute(draft, api, context);
+  await tool('save').execute(draft, api, context);
 
   const [cron] = await actions.listCrons();
 
   if (!cron) throw new Error('Missing fixture cron.');
 
   expect(cron.sandboxed).toBe(true);
-  await tool('cron_save').execute({ id: cron.id, enabled: true }, api, context);
-  await tool('cron_run').execute({ id: cron.id }, api, context);
+  await tool('save').execute({ id: cron.id, enabled: true }, api, context);
+  await tool('run').execute({ id: cron.id }, api, context);
   expect(startChat).toHaveBeenCalledTimes(1);
 
   const unconfined = await actions.createCron(draft);
 
-  await tool('cron_save').execute(
-    { id: unconfined.id, name: 'Confined', enabled: false },
-    api,
-    context,
-  );
+  await tool('save').execute({ id: unconfined.id, name: 'Confined', enabled: false }, api, context);
   expect((await actions.listCrons()).find((item) => item.id === unconfined.id)?.sandboxed).toBe(
     true,
   );
 
   const owners = await actions.createCron(draft);
 
-  await expect(tool('cron_delete').execute({ id: owners.id }, api, context)).rejects.toThrow(
+  await expect(tool('delete').execute({ id: owners.id }, api, context)).rejects.toThrow(
     'can delete only sandboxed crons',
   );
-  await tool('cron_delete').execute({ id: cron.id }, api, context);
+  await tool('delete').execute({ id: cron.id }, api, context);
   expect((await actions.listCrons()).map((item) => item.id)).toEqual([unconfined.id, owners.id]);
 });
 
@@ -236,8 +236,8 @@ test('ordinary owner actions and unsandboxed tools retain access to linked sched
 
   const api = apiFor(false);
 
-  await tool('cron_save').execute({ id: cron.id, name: 'Owner edit' }, api, context);
-  await tool('cron_run').execute({ id: cron.id }, api, context);
+  await tool('save').execute({ id: cron.id, name: 'Owner edit' }, api, context);
+  await tool('run').execute({ id: cron.id }, api, context);
   await actions.setCronEnabled(cron.id, { enabled: false });
   await actions.setCronEnabled(cron.id, { enabled: true });
 
@@ -268,7 +268,7 @@ test('activation checks the current cron even when context changes after the too
   };
 
   await expect(
-    tool('cron_save', raced).execute({ id: cron.id, enabled: true }, apiFor(true), context),
+    tool('save', raced).execute({ id: cron.id, enabled: true }, apiFor(true), context),
   ).rejects.toThrow('linked private context');
   expect((await actions.listCrons())[0]).toMatchObject({
     enabled: false,
@@ -280,7 +280,7 @@ test('activation checks the current cron even when context changes after the too
 test('cron tools save, list, retain, change and clear a script time limit', async () => {
   const { actions, tool } = await fixture();
   const api = apiFor(false);
-  const save = tool('cron_save');
+  const save = tool('save');
 
   await save.execute({ ...draft, script: 'bench.sh', scriptTimeoutMinutes: 15 }, api, context);
 
@@ -289,7 +289,7 @@ test('cron tools save, list, retain, change and clear a script time limit', asyn
   if (!cron) throw new Error('Missing fixture cron.');
 
   expect(cron.scriptTimeoutMinutes).toBe(15);
-  expect(JSON.stringify(await tool('cron_list').execute({}, api, context))).toContain(
+  expect(JSON.stringify(await tool('list').execute({}, api, context))).toContain(
     'script time limit: 15 minutes',
   );
 
@@ -302,7 +302,7 @@ test('cron tools save, list, retain, change and clear a script time limit', asyn
   ).rejects.toThrow();
   await save.execute({ id: cron.id, scriptTimeoutMinutes: null }, api, context);
   expect((await actions.listCrons())[0]).not.toHaveProperty('scriptTimeoutMinutes');
-  expect(JSON.stringify(await tool('cron_list').execute({}, api, context))).toContain(
+  expect(JSON.stringify(await tool('list').execute({}, api, context))).toContain(
     'script time limit: 5 minutes',
   );
 
@@ -316,10 +316,10 @@ test('cron tools save, list, retain, change and clear a script time limit', asyn
   expect((await actions.listCrons())[0]).not.toHaveProperty('scriptTimeoutMinutes');
 });
 
-test('cron_save sets where runs go, keeps it through other edits and null resets it', async () => {
+test('saving sets where runs go, keeps it through other edits and null resets it', async () => {
   const { actions, tool } = await fixture();
   const api = apiFor(false);
-  const save = (args: Record<string, unknown>) => tool('cron_save').execute(args, api, context);
+  const save = (args: Record<string, unknown>) => tool('save').execute(args, api, context);
 
   await save({ ...draft, reuseChat: 'today' });
 
@@ -332,4 +332,41 @@ test('cron_save sets where runs go, keeps it through other edits and null resets
   expect((await actions.listCrons())[0]?.reuseChat).toBe('unresolved');
   await save({ id: cron?.id, reuseChat: null });
   expect((await actions.listCrons())[0]).not.toHaveProperty('reuseChat');
+});
+
+test('each action takes only its own fields and names the one it misses', async () => {
+  const { tool } = await fixture();
+  const api = apiFor(false);
+
+  await expect(tool('run').execute({}, api, context)).rejects.toThrow('run needs `id`.');
+  await expect(tool('list').execute({ id: 'cron-1' }, api, context)).rejects.toThrow(
+    "list doesn't take `id`.",
+  );
+  await expect(tool('delete').execute({ id: 'cron-1', name: 'x' }, api, context)).rejects.toThrow(
+    "delete doesn't take `name`.",
+  );
+});
+
+test("a council's member keeps no crons, even one whose stored list names only the old tools", async () => {
+  const { actions, tool } = await fixture();
+  const cron = await actions.createCron(draft);
+  const member = apiFor(false, true);
+
+  const api = {
+    ...member,
+    snapshot: async (doc: unknown, id: string) =>
+      doc === AgentsDoc && id === 'parent'
+        ? { agents: { 'agent-1': { conversationId: 'child', council: 'run-1' } } }
+        : member.snapshot(doc as never, id as never, context),
+  } as unknown as ToolExecutionApi;
+
+  for (const [action, args] of [
+    ['list', {}],
+    ['run', { id: cron.id }],
+    ['save', { id: cron.id, enabled: true }],
+  ] as const) {
+    await expect(tool(action).execute(args, api, context)).rejects.toThrow("council's members");
+  }
+
+  await tool('list').execute({}, member, context);
 });

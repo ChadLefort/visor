@@ -57,25 +57,25 @@ test.describe('on a wide screen', () => {
     openFixture,
   }) => {
     await openTools(page, openFixture);
-    await expect(row(page, 'cron_list')).toBeVisible();
+    await expect(row(page, 'cron')).toBeVisible();
     await row(page, 'memory').focus();
 
     await page.keyboard.press('ArrowDown');
     await expect.poll(() => focusedRow(page)).toBe('Loaded on demand');
     await page.keyboard.press('ArrowDown');
-    await expect.poll(() => focusedRow(page)).toBe('screen_open');
+    await expect.poll(() => focusedRow(page)).toBe('screen');
 
     await page.keyboard.press('Enter');
-    await expect(detail(page).getByRole('heading', { name: 'screen_open' })).toBeVisible();
+    await expect(detail(page).getByRole('heading', { name: 'screen' })).toBeVisible();
     await expect(detail(page)).toContainText('On demand, once an agent asks for it');
     await page.keyboard.press('Escape');
     await expect(detail(page)).toHaveCount(0);
-    await expect.poll(() => focusedRow(page)).toBe('screen_open');
+    await expect.poll(() => focusedRow(page)).toBe('screen');
 
     await page.keyboard.press('ArrowRight');
-    await expect(row(page, 'screen_open').getByRole('switch')).toBeFocused();
+    await expect(row(page, 'screen').getByRole('switch')).toBeFocused();
     await page.keyboard.press(' ');
-    await expect(row(page, 'screen_open').getByRole('switch')).not.toBeChecked();
+    await expect(row(page, 'screen').getByRole('switch')).not.toBeChecked();
     await expect(detail(page)).toHaveCount(0);
 
     await row(page, 'read').focus();
@@ -95,7 +95,7 @@ test.describe('on a wide screen', () => {
     openFixture,
   }) => {
     await openTools(page, openFixture);
-    await expect(row(page, 'cron_list')).toBeVisible();
+    await expect(row(page, 'cron')).toBeVisible();
     await page.evaluate('setVimMode(true)');
 
     const filter = page.getByRole('searchbox', { name: 'Filter tools' });
@@ -105,14 +105,7 @@ test.describe('on a wide screen', () => {
     await page.keyboard.press('Control+j');
     await expect.poll(() => focusedRow(page)).toBe('Sent with every chat');
 
-    for (const name of [
-      'bash',
-      'read',
-      'stage_report',
-      'memory',
-      'Loaded on demand',
-      'screen_open',
-    ]) {
+    for (const name of ['bash', 'read', 'stage_report', 'memory', 'Loaded on demand', 'screen']) {
       await page.keyboard.press('j').then(() => expect.poll(() => focusedRow(page)).toBe(name));
     }
 
@@ -120,7 +113,7 @@ test.describe('on a wide screen', () => {
     await expect.poll(() => focusedRow(page)).toBe('Loaded on demand');
     await page.keyboard.press('j');
     await page.keyboard.press('Enter');
-    await expect(detail(page).getByRole('heading', { name: 'screen_open' })).toBeVisible();
+    await expect(detail(page).getByRole('heading', { name: 'screen' })).toBeVisible();
 
     await page.keyboard.press('Control+l');
     await expect

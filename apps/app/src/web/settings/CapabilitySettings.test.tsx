@@ -67,7 +67,7 @@ it('groups tools by when they load and skills by where they come from, with thei
 const openTools = async () => {
   const settings = fakeSettings({
     ...settingsFixture,
-    settings: { ...settingsFixture.settings, disabledTools: ['bash', 'screen_open'] },
+    settings: { ...settingsFixture.settings, disabledTools: ['bash', 'screen'] },
   });
 
   const page = await renderSettings('/settings/tools', (request) => {
@@ -104,7 +104,7 @@ const openTools = async () => {
   return { ...page, settings, tree, shown, row, choose, detail };
 };
 
-const ALL = 'bash,read,stage_report,memory,screen_open,cron_list';
+const ALL = 'bash,read,stage_report,memory,screen,cron';
 
 it('the menu narrows by on or off and by where tools apply, with the search', async () => {
   const { user, shown, choose, getByRole, findAllByRole, element } = await openTools();
@@ -122,18 +122,18 @@ it('the menu narrows by on or off and by where tools apply, with the search', as
   await user.keyboard('{Escape}');
 
   await choose('Off');
-  await shown('bash,screen_open');
+  await shown('bash,screen');
   await choose('All tools');
   await choose('General chats');
-  await shown('cron_list');
+  await shown('cron');
   expect(getByRole('button', { name: 'Show tools: General chats' })).toBeTruthy();
 
   await choose('On');
-  await shown('cron_list');
+  await shown('cron');
   expect(getByRole('button', { name: 'Show tools: On, general chats' })).toBeTruthy();
 
   await choose('General chats');
-  await shown('read,stage_report,memory,cron_list');
+  await shown('read,stage_report,memory,cron');
 
   act(() => element('[aria-label="Filter tools"]').focus());
   await user.keyboard('screen');
@@ -190,15 +190,15 @@ it("a row's switch saves without opening the row", async () => {
 
   await shown(ALL);
   await choose('Off');
-  await shown('bash,screen_open');
+  await shown('bash,screen');
   await user.click(within(row('bash')).getByRole('switch', { name: 'bash' }));
-  await waitFor(() => expect(settings.snapshot().settings.disabledTools).toEqual(['screen_open']));
+  await waitFor(() => expect(settings.snapshot().settings.disabledTools).toEqual(['screen']));
   expect(detail()).toBeNull();
   expect(row('bash').getAttribute('aria-selected')).toBe('false');
-  await shown('bash,screen_open');
+  await shown('bash,screen');
   await choose('On');
   await choose('Off');
-  await shown('screen_open');
+  await shown('screen');
 });
 
 it('a group folds from its head, and a search opens it again', async () => {
@@ -211,7 +211,7 @@ it('a group folds from its head, and a search opens it again', async () => {
 
   act(() => element('[aria-label="Filter tools"]').focus());
   await user.keyboard('cron');
-  await shown('cron_list');
+  await shown('cron');
 });
 
 it("a skill's details set whether it runs on its slash command only, in its own file", async () => {

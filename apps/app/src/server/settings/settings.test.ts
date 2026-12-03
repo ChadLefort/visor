@@ -135,3 +135,10 @@ it('reads a profile saved before there were several workflows as the default and
   expect(workflowChoices(read).map((choice) => choice.id)).toEqual(['default', 'research-only']);
   expect(workflowLookup(read)('research-only').stages).toEqual(RESEARCH_ONLY_WORKFLOW.stages);
 });
+
+it('reads a tool turned off under its old name as the tool that took it over', () => {
+  expect(
+    readStoredSettings({ disabledTools: ['cron_run', 'cron_list', 'bash', 'todo_add'] })
+      .disabledTools,
+  ).toEqual(['cron', 'bash', 'todos']);
+});

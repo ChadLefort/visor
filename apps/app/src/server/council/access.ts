@@ -2,6 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, DocumentReader } from '@earendil-works/pi-durable';
 import type { CouncilMode } from '@visor/shared/agents/council';
 
+import { readOwner } from '~/server/workflow/documents';
 import { AgentsDoc } from '~/server/workflow/subagents/documents';
 
 import { CouncilDoc } from './documents';
@@ -43,10 +44,35 @@ const WRITING_TOOLS = ['edit', 'write'];
  * No member starts agents or chats: one it started wouldn't be a member, so it would escape what
  * its council lets it change.
  */
-const STARTING_TOOLS = ['delegate', 'start_chat', 'cron_save', 'cron_run'];
+const STARTING_TOOLS = ['delegate', 'start_chat', 'cron'];
 
 export const withheldTools = (rule: MemberRule) =>
   rule && 'block' in rule ? [...WRITING_TOOLS, ...STARTING_TOOLS] : STARTING_TOOLS;
+
+const memberRecord = async (
+  read: DocumentReader,
+  owner: ConversationId,
+  member: ConversationId,
+  context: Context,
+) => {
+  const agents = (await read.snapshot(AgentsDoc, owner, context))?.agents ?? {};
+
+  return Object.entries(agents).find(([, agent]) => agent.conversationId === member) ?? [];
+};
+
+export const isCouncilMember = async (
+  read: DocumentReader,
+  member: ConversationId,
+  context: Context,
+) => {
+  const owner = await readOwner(read, member, context);
+
+  if (owner === member) return false;
+
+  const [, record] = await memberRecord(read, owner, member, context);
+
+  return record?.council !== undefined;
+};
 
 export const councilMemberRule = async (
   read: DocumentReader,
@@ -54,10 +80,7 @@ export const councilMemberRule = async (
   member: ConversationId,
   context: Context,
 ): Promise<MemberRule> => {
-  const agents = (await read.snapshot(AgentsDoc, owner, context))?.agents ?? {};
-
-  const [id, record] =
-    Object.entries(agents).find(([, agent]) => agent.conversationId === member) ?? [];
+  const [id, record] = await memberRecord(read, owner, member, context);
 
   if (!record?.council) return undefined;
 

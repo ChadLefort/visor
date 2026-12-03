@@ -12,7 +12,7 @@ import {
   SPLIT_TITLE_LIMIT,
 } from '@visor/shared/workflow/orchestration';
 
-import { refuseExtraFields } from '~/server/tools/action-fields';
+import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
 import { refuseSubagent } from '~/server/workflow/primary-only';
@@ -63,12 +63,6 @@ const FIELDS: Record<Action, ReadonlySet<string>> = {
   continue: new Set(['run', 'stage']),
   move: new Set(['run', 'instance', 'note']),
   exec: new Set(['instance', 'command', 'minutes']),
-};
-
-const requireField = <T>(value: T | undefined, action: Action, field: string) => {
-  if (value === undefined) throw new Error(`${action} needs \`${field}\`.`);
-
-  return value;
 };
 
 const trackedItem = async (api: ToolExecutionApi, context: Context) => {

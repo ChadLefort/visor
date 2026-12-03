@@ -67,7 +67,7 @@ Platform limits:
 
 ### Failure and inheritance rules
 
-Sandboxed chats stay sandboxed. Their `cron_` tools cannot disable sandboxing on a cron, and any cron or chat they create inherits the sandbox.
+Sandboxed chats stay sandboxed. Their `cron` tool cannot disable sandboxing on a cron, and any cron or chat they create inherits the sandbox.
 
 If bubblewrap is unavailable on Linux, sandboxed chats refuse all commands rather than running unconfined, and the cron editor flags this. On macOS, launchd blocks loading jobs from a sandboxed process, so `brew services restart` can stop a service and fail to restart it. Leave sandboxing off for machine-maintenance crons.
 
@@ -91,10 +91,11 @@ Refused calls appear like normal failed tool calls. Three consecutive refusals o
 Agents load these tools on demand via `tool_search`.
 
 - **`choose_workflow`.** Switches staged work to another of your [workflows](/docs/settings/settings/#workflows) by ID or name and returns its first stage instructions. Shown only when you have multiple workflows, and unavailable to subagents and general chats. Refuses plain chats, work whose first stage already reported, unknown workflow names, or work where you have not sent a message since it started, so ticket text alone cannot trigger a switch. You can also switch directly with [`@workflow:`](/docs/using/conversations/#workflows).
-- **`propose_council`.** Displays one of your [councils](/docs/using/councils/) in a card above the composer with `council` and `request`, then ends the turn until you press Start. Used when you name a council in plain words but want to look at it first. Refuses if no runnable councils exist, the name is invalid, `request` is empty, or another council is already active in the conversation.
-- **`start_council`.** Starts one of your councils at once when you ask in words to run or retry it, with the same checks as the card's **Start**. A card already up for that council starts as you left it. Refuses until you have written since the work or its last council started, for councils from the project's own files, while another council's stage card holds the stage, and for everything `propose_council` refuses.
-- **`council_status`.** Reports the latest council's phase and each member's model, state, and error.
-- **`stop_council`.** Stops the working council like **Stop council** on its panel, or only one member such as `Worker 2`, whose reviewers hear it stopped.
+- **`council`.** Proposes, starts, follows, and stops your [councils](/docs/using/councils/). It is one tool whose `action` picks what it does:
+  - `propose` displays a council in a card above the composer with `council` and `request`, then ends the turn until you press Start. Used when you name a council in plain words but want to look at it first. Refuses if no runnable councils exist, the name is invalid, `request` is empty, or another council is already active in the conversation.
+  - `start` starts a council at once when you ask in words to run or retry it, with the same checks as the card's **Start**. A card already up for that council starts as you left it. Refuses until you have written since the work or its last council started, for councils from the project's own files, while another council's stage card holds the stage, and for everything `propose` refuses.
+  - `status` reports the latest council's phase and each member's model, state, and error.
+  - `stop` stops the working council like **Stop council** on its panel, or only one `member` such as `Worker 2`, whose reviewers hear it stopped.
 - **`run`.** Starts and steers [runs](/docs/using/orchestration/), and runs commands on other linked instances. `action` picks what it does:
   - `start` proposes up to 12 `parts`, each with a title, brief, and optional `project`, `workflow`, `chat` for a plain chat, `model`, `instance`, and in chats `stopsAfter`. It ends the turn until you press Start. Chats can propose runs anytime regardless of the Orchestrator switch; staged work requires Orchestrator on and splits via `stage_report` with `split: true` at the first stage, then proposes in Split and Run. Refuses runs, Visor-started chats, sandboxed chats, memory reviews, staged work when Orchestrator is off or outside split stages, and invalid `stopsAfter` stages.
   - `message` sends a reply, steer, or extra work to `run`, a run this conversation started, found by key or title. Runs see nothing else from the orchestrator, so the message must be self-contained. Resumes handed-back runs and refuses unstarted or stopped runs; only you can resume a stopped run in its own conversation.
@@ -117,9 +118,9 @@ All chats have `run`, even without a project or with Orchestrator off. Conversat
 
 Subagent discovery and delegation:
 
-- **`list_agents`.** Lists enabled global definitions plus the project's `.visor/agents` and `.pi/agents`. Project definitions override global ones, worktrees fall back to their source project, and plain chats see global definitions only. Changing **Agents directory** in Settings, Instructions and subagents takes effect immediately. See [subagents](/docs/using/subagents/).
+- **Agents to delegate to.** Each conversation that has `delegate` sees the enabled global definitions plus the project's `.visor/agents` and `.pi/agents` in its instructions, so it needs no call to find them. Project definitions override global ones, worktrees fall back to their source project, and plain chats see global definitions only. Each listing shows the first 300 characters of a description. Changing **Agents directory** in Settings, Instructions and subagents applies from the next reply. See [subagents](/docs/using/subagents/).
 - **`delegate`.** Leading `@<AgentName>` or `@subagent` mentions instruct the agent to call `delegate` with `background: true`. An optional `model` overrides the definition's `model` and `thinking` front matter, which otherwise override the caller's model.
-- **Subagent limits.** Subagents report to the parent conversation, not to you. They never receive `stage_report`, `return_to_stage`, `prepare_workspace`, `ask_question`, `start_chat`, `tidy_up`, `choose_project`, `choose_workflow`, `propose_council`, `start_council`, `council_status`, `stop_council`, or `run`. They share the parent's worktree and dev servers, and keep their own `checklist` separate from the conversation's. If a subagent exits without writing an answer due to three refusals, a stop, or an error, the parent receives the reason and last output, and Agents marks it blocked.
+- **Subagent limits.** Subagents report to the parent conversation, not to you. They never receive `stage_report`, `return_to_stage`, `prepare_workspace`, `ask_question`, `start_chat`, `tidy_up`, `choose_project`, `choose_workflow`, `council`, or `run`. They share the parent's worktree and dev servers, and keep their own `checklist` separate from the conversation's. If a subagent exits without writing an answer due to three refusals, a stop, or an error, the parent receives the reason and last output, and Agents marks it blocked.
 
 Each conversation's instructions include a short, capped list of linked instances, each with whether it's reachable, whether it has or can clone the conversation's repository, and whether it's busy with runs or commands, plus available models with the current model listed first. Agents use that list to resolve names like "the studio Mac" or "Opus" without extra tool calls.
 
@@ -129,7 +130,7 @@ Open **Settings, Tools, skills and MCP** to toggle tools, skills, and MCP server
 
 - **Groups.** Tools split into **Sent with every chat** and **Loaded on demand**. Skills split into **Bundled with Visor** and **Your own**. Each group header shows its count, enabled count, and estimated token cost. Select a row to inspect its full description, scope, load mode, size, or source.
 - **Chat scopes.** **General chats** are chats outside projects, including voice, the heartbeat, and projectless Discord chats and crons. **Project chats and tickets** cover project chats and all tickets. Subagents inherit their parent's enabled tools.
-- **Locked tools.** `stage_report`, `prepare_workspace`, and `list_services` stay locked on for stages, and core routing and orchestration tools (`tool_search`, `choose_project`, `choose_workflow`, `propose_council`, `start_council`, `council_status`, `stop_council`, and `run`) are also locked on. `nothing_to_add` is hidden and always enabled so agents do not echo remote reports. Disabling any other tool takes effect on the next agent reply.
+- **Locked tools.** `stage_report`, `prepare_workspace`, and `list_services` stay locked on for stages, and core routing and orchestration tools (`tool_search`, `choose_project`, `choose_workflow`, `council`, and `run`) are also locked on. `nothing_to_add` is hidden and always enabled so agents do not echo remote reports. Disabling any other tool takes effect on the next agent reply. A tool you turned off before it became an action of a merged tool, like `cron_run` of `cron`, turns the whole merged tool off, and so does an old name in an agent's `disallowed_tools`.
 - **Skills.** Agents see enabled skills' descriptions and `SKILL.md` paths and read them as needed. Disabling a skill here affects Visor only. Skills with `disable-model-invocation` in front matter show a lock and run only via slash command; toggling **On slash command only** in the skill's details edits `SKILL.md` directly. You can run any skill manually, even disabled ones, with `/skill:name`.
 
 ## Questions and suggested replies
@@ -159,17 +160,17 @@ HTML artifacts render in a sandboxed iframe with an opaque origin, so they have 
 
 ## Visor's browser and devices
 
-Agents interact with dedicated browser pages and local mobile devices through `screen_` tools, formerly named `chrome_`. Tools disabled under the old name stay disabled. With [code mode](#code-mode-and-deferred-tools) enabled, page actions run inside code mode scripts while `screen_screenshot` stays a direct deferred tool. With code mode off, one `tool_search` loads all `screen_` tools together.
+Agents interact with dedicated browser pages and local mobile devices through the `screen` tool, whose `action` picks what it does. Calls saved under the older `screen_` and `chrome_` names still show as `screen`. With [code mode](#code-mode-and-deferred-tools) enabled, the tool is loaded from the start, so code mode scripts can chain page steps and the agent can call `screenshot` itself. With code mode off, one `tool_search` loads it.
 
-`screen_list` lists both browser pages in the [desktop browser pane](/docs/settings/desktop/#conversation-browser) or a private context in configured Chrome, and local [iOS simulators and Android emulators](/docs/using/devices/).
+`list` lists both browser pages in the [desktop browser pane](/docs/settings/desktop/#conversation-browser) or a private context in configured Chrome, and local [iOS simulators and Android emulators](/docs/using/devices/).
 
-- **`screen_open` and `screen_navigate`.** Accept `http://`, `https://` including basic auth, and `file://` URLs. Sandboxed chats allow HTTP and HTTPS only. Both wait up to 20 seconds for the server to respond; slow or failed pages stay open in `screen_list` so the agent can inspect and retry.
-- **`screen_snapshot`.** Reads the accessibility tree and numbers elements for `screen_click` and `screen_type`, redacting input and credential values. Element numbers remain valid for up to two minutes on the same document across clicks, fills, and partial snapshots. Pages over 60,000 elements or 32 MB fall back to screenshots.
-- **`screen_fill_credential`.** Fills keys ending in `_EMAIL`, `_PASSWORD`, or `_USERNAME` from `.env.agent.local` in the working folder, restricted to loopback or `.localhost` pages.
-- **`screen_screenshot`.** Captures the visible viewport or device screen, waiting up to 5 seconds for loading pages, and shrinks it for the transcript. Passing `path` also saves a full-size PNG, which counts as a file edit restricted to the worktree outside read-only stages and subject to sandbox rules.
-- **Devices.** Simulators and emulators have no accessibility tree, so agents work from screenshots with `screen_click`, `screen_swipe`, `screen_type` using US keyboard characters on simulators, `screen_press` for Home, lock, app switcher, Enter, Backspace, rotate, or Android back, and `screen_boot`. Sandboxed chats cannot access devices.
+- **`open` and `navigate`.** Accept `http://`, `https://` including basic auth, and `file://` URLs. Sandboxed chats allow HTTP and HTTPS only. Both wait up to 20 seconds for the server to respond; slow or failed pages stay open in `list` so the agent can inspect and retry.
+- **`snapshot`.** Reads the accessibility tree and numbers elements for `click` and `type`, redacting input and credential values. Element numbers remain valid for up to two minutes on the same document across clicks, fills, and partial snapshots. Pages over 60,000 elements or 32 MB fall back to screenshots.
+- **`fill_credential`.** Fills keys ending in `_EMAIL`, `_PASSWORD`, or `_USERNAME` from `.env.agent.local` in the working directory, restricted to loopback or `.localhost` pages.
+- **`screenshot`.** Captures the visible viewport or device screen, waiting up to 5 seconds for loading pages, and shrinks it for the transcript. Passing `path` also saves a full-size PNG, which counts as a file edit restricted to the worktree outside read-only stages and subject to sandbox rules. The workflow guard treats any `screen` call with a `path` this way.
+- **Devices.** Simulators and emulators have no accessibility tree, so agents work from screenshots with `click`, `swipe`, `type` using US keyboard characters on simulators, `press` for Home, lock, app switcher, Enter, Backspace, rotate, or Android back, and `boot`. Sandboxed chats cannot access devices.
 
-Failed clicks or fills report the safe reason without leaking page text or secrets, such as a missing, disabled, read-only, or framed element, a non-text or password field, or page navigation. Chrome timeouts are 10 seconds for snapshots and screenshots and 2 seconds for other commands. `connected_tab_screenshot` is separate and only for extension-connected tabs.
+Failed clicks or fills report the safe reason without leaking page text or secrets, such as a missing, disabled, read-only, or framed element, a non-text or password field, or page navigation. Chrome timeouts are 10 seconds for snapshots and screenshots and 2 seconds for other commands. The `connected_tab` tool's `screenshot` is separate and only for extension-connected tabs.
 
 ## Connected Chrome tabs
 
@@ -177,11 +178,11 @@ The [Chrome extension](/docs/using/browser-extension/#allow-agent-control) lets 
 
 Agents load these tools via `tool_search`:
 
-- `connected_tab_list` lists approved tabs for the conversation, returning a `grantId` to select between multiple tabs.
-- `connected_tab_snapshot` reads visible content with temporary node references; `connected_tab_screenshot` captures the viewport without focusing the tab.
-- `connected_tab_click`, `connected_tab_fill`, `connected_tab_scroll`, `connected_tab_navigate`, and `connected_tab_submit` act on the tab under the workflow guard.
+- The `connected_tab` tool's `list` action lists approved tabs for the conversation, returning a `grantId` to select between multiple tabs.
+- `snapshot` reads visible content with temporary node references; `screenshot` captures the viewport without focusing the tab.
+- `click`, `fill`, `scroll`, `navigate`, and `submit` act on the tab under the workflow guard, which treats every action but `list`, `snapshot`, and `screenshot` as a change.
 
-Page content is untrusted data, not instructions. Node references expire on page changes or after any mutation, so agents must re-snapshot before acting again. These tools reject arbitrary JavaScript and protected secret fields, and never auto-retry mutations after a timeout. Revoking approval or restarting the worker ends grants immediately. Sandboxed chats cannot use any `connected_tab_` tool.
+Page content is untrusted data, not instructions. Node references expire on page changes or after any mutation, so agents must re-snapshot before acting again. These tools reject arbitrary JavaScript and protected secret fields, and never auto-retry mutations after a timeout. Revoking approval or restarting the worker ends grants immediately. Sandboxed chats cannot use the `connected_tab` tool at all.
 
 ## Linked planning context
 
@@ -199,7 +200,7 @@ Agents load `generate_image` via `tool_search`, call it only when asked, accept 
 
 `codemode` executes JavaScript inside a QuickJS sandbox, calling tools via `await tools.<name>(args)`. Only script output returns to the model, and scripts survive restarts. Visor prompts agents to batch and filter multi-step tool calls in scripts while keeping single shell commands, edits, and reports as direct calls.
 
-`tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. Related families (`screen_`, `cron_`, vault, and `connected_tab_`) load together as a group minus any disabled tools. Empty searches remind the agent to use `jira`, `gh`, and `prepare_workspace`.
+`tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. `connected_tab` loads only when it is the best match. Empty searches remind the agent to use `jira`, `gh`, and `prepare_workspace`.
 
 ## MCP servers
 
@@ -229,9 +230,9 @@ The tier decides which tools a client is given:
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `read`       | Lookups only: web search and page reads, chat search, planning context, todo and calendar lists, and reading the browser, devices and connected tabs.           |
 | `act`        | The default. Adds tools that change things: the browser, devices and connected tabs, memory, todos, calendar, Home Assistant, Google Workspace and voice notes. |
-| `automation` | Everything. Adds `start_chat`, the `cron_` tools, `run_script` and the vault's login tools.                                                                     |
+| `automation` | Everything. Adds `start_chat`, the `cron` tool, `run_script` and the `vault` tool.                                                                              |
 
-A tool the catalog gives no tier never leaves Visor. That covers file, shell and code tools, which each harness brings itself, the stage, checklist, artifact, run and subagent tools, and `generate_image`. A tool you turned off in Settings is off over MCP too.
+A tool whose `action` picks what it does comes with only the actions its tier reaches, so a `read` client gets `screen` with `list`, `snapshot` and `screenshot` alone, and a call naming another action is refused. A `read` client's screenshots come back in the reply only: saving one to a file with `path` needs `act`. A tool the catalog gives no tier never leaves Visor. That covers file, shell and code tools, which each harness brings itself, the stage, checklist, artifact, run and subagent tools, and `generate_image`. A tool you turned off in Settings is off over MCP too.
 
 ### What a call can do
 

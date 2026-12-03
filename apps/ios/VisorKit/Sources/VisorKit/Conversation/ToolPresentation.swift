@@ -39,7 +39,9 @@ public struct ToolPresentation: Sendable, Hashable {
     let subjectField = ["path", "skill", "url", "command", "stage", "question", "query", "prompt"]
       .lazy.compactMap { fields[$0]?.string }.first
 
-    label = info?.label ?? mcp?.server ?? name.replacingOccurrences(of: "_", with: " ")
+    label =
+      ToolCatalog.label(name, arguments: arguments) ?? mcp?.server
+      ?? name.replacingOccurrences(of: "_", with: " ")
     subject = Self.short(mcp?.tool ?? command ?? subjectField ?? "")
     icon = Self.symbol(info?.icon, kind: ToolCatalog.kind(name))
     self.command = command

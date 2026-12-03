@@ -79,31 +79,23 @@
         "start"
       ]
     },
-    "propose_council": {
-      "label": "Propose a council",
+    "council": {
+      "label": "Councils",
       "icon": "agent",
-      "standalone": true
-    },
-    "start_council": {
-      "label": "Start a council",
-      "icon": "agent",
-      "standalone": true
-    },
-    "council_status": {
-      "label": "Council status",
-      "icon": "agent"
-    },
-    "stop_council": {
-      "label": "Stop a council",
-      "icon": "agent"
+      "standaloneActions": [
+        "propose",
+        "start"
+      ],
+      "actionLabels": {
+        "propose": "Propose a council",
+        "start": "Start a council",
+        "status": "Council status",
+        "stop": "Stop a council"
+      }
     },
     "choose_workflow": {
       "label": "Choose workflow",
       "icon": "flag"
-    },
-    "list_agents": {
-      "label": "List agents",
-      "icon": "agent"
     },
     "delegate": {
       "label": "Delegate to agent",
@@ -142,84 +134,48 @@
     "codemode": {
       "label": "Run a script"
     },
-    "screen_list": {
-      "label": "List screens",
+    "screen": {
+      "label": "Screen",
       "icon": "globe",
       "kind": "web",
-      "batch": "browser"
+      "batch": "browser",
+      "actionLabels": {
+        "list": "List screens",
+        "snapshot": "Inspect browser page",
+        "screenshot": "Take screenshot",
+        "open": "Open browser page",
+        "navigate": "Navigate browser",
+        "click": "Click on screen",
+        "type": "Type on screen",
+        "swipe": "Swipe on device",
+        "press": "Press device button",
+        "boot": "Boot device",
+        "fill_credential": "Fill a credential"
+      }
     },
-    "screen_snapshot": {
-      "label": "Inspect browser page",
-      "icon": "globe",
+    "vault": {
+      "label": "Vault",
       "kind": "web",
-      "batch": "browser"
+      "batch": "browser",
+      "actionLabels": {
+        "logins": "List vault logins",
+        "fill_login": "Fill a login",
+        "save_login": "Save a login"
+      }
     },
-    "screen_screenshot": {
-      "label": "Take screenshot",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
+    "connected_tab": {
+      "label": "Connected tab",
+      "actionLabels": {
+        "list": "List connected tabs",
+        "snapshot": "Inspect connected tab",
+        "screenshot": "Screenshot connected tab",
+        "click": "Click in connected tab",
+        "fill": "Fill in connected tab",
+        "scroll": "Scroll connected tab",
+        "navigate": "Navigate connected tab",
+        "submit": "Submit in connected tab"
+      }
     },
-    "screen_open": {
-      "label": "Open browser page",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_navigate": {
-      "label": "Navigate browser",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_click": {
-      "label": "Click on screen",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_type": {
-      "label": "Type on screen",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_swipe": {
-      "label": "Swipe on device",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_press": {
-      "label": "Press device button",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_boot": {
-      "label": "Boot device",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_fill_credential": {
-      "kind": "web",
-      "batch": "browser"
-    },
-    "vault_logins": {},
-    "screen_fill_login": {
-      "kind": "web",
-      "batch": "browser"
-    },
-    "vault_save_login": {},
-    "connected_tab_list": {},
-    "connected_tab_snapshot": {},
-    "connected_tab_screenshot": {},
-    "connected_tab_click": {},
-    "connected_tab_fill": {},
-    "connected_tab_scroll": {},
-    "connected_tab_navigate": {},
-    "connected_tab_submit": {},
     "memory": {},
     "search_chats": {},
     "home_assistant": {},
@@ -228,16 +184,31 @@
     "voice_note": {
       "attachment": true
     },
-    "cron_list": {},
-    "cron_save": {},
-    "cron_run": {},
-    "cron_delete": {},
+    "cron": {
+      "label": "Crons",
+      "actionLabels": {
+        "list": "List crons",
+        "save": "Save a cron",
+        "run": "Run a cron",
+        "delete": "Delete a cron"
+      }
+    },
     "planning_context": {},
-    "todo_list": {},
-    "todo_add": {},
-    "todo_complete": {},
-    "calendar_list": {},
-    "calendar_add": {}
+    "todos": {
+      "label": "Todos",
+      "actionLabels": {
+        "list": "List todos",
+        "add": "Add a todo",
+        "complete": "Complete a todo"
+      }
+    },
+    "calendar": {
+      "label": "Calendar",
+      "actionLabels": {
+        "list": "List events",
+        "add": "Add an event"
+      }
+    }
   },
   "renamed": {
     "read_file": {
@@ -261,32 +232,165 @@
     "todo": {
       "name": "checklist"
     },
+    "todo_list": {
+      "name": "todos",
+      "action": "list"
+    },
+    "todo_add": {
+      "name": "todos",
+      "action": "add"
+    },
+    "todo_complete": {
+      "name": "todos",
+      "action": "complete"
+    },
+    "calendar_list": {
+      "name": "calendar",
+      "action": "list"
+    },
+    "calendar_add": {
+      "name": "calendar",
+      "action": "add"
+    },
+    "cron_list": {
+      "name": "cron",
+      "action": "list"
+    },
+    "cron_save": {
+      "name": "cron",
+      "action": "save"
+    },
+    "cron_run": {
+      "name": "cron",
+      "action": "run"
+    },
+    "cron_delete": {
+      "name": "cron",
+      "action": "delete"
+    },
+    "connected_tab_list": {
+      "name": "connected_tab",
+      "action": "list"
+    },
+    "connected_tab_snapshot": {
+      "name": "connected_tab",
+      "action": "snapshot"
+    },
+    "connected_tab_screenshot": {
+      "name": "connected_tab",
+      "action": "screenshot"
+    },
+    "connected_tab_click": {
+      "name": "connected_tab",
+      "action": "click"
+    },
+    "connected_tab_fill": {
+      "name": "connected_tab",
+      "action": "fill"
+    },
+    "connected_tab_scroll": {
+      "name": "connected_tab",
+      "action": "scroll"
+    },
+    "connected_tab_navigate": {
+      "name": "connected_tab",
+      "action": "navigate"
+    },
+    "connected_tab_submit": {
+      "name": "connected_tab",
+      "action": "submit"
+    },
     "chrome_pages": {
-      "name": "screen_list"
+      "name": "screen",
+      "action": "list"
     },
     "chrome_snapshot": {
-      "name": "screen_snapshot"
+      "name": "screen",
+      "action": "snapshot"
     },
     "chrome_screenshot": {
-      "name": "screen_screenshot"
+      "name": "screen",
+      "action": "screenshot"
     },
     "chrome_open": {
-      "name": "screen_open"
+      "name": "screen",
+      "action": "open"
     },
     "chrome_navigate": {
-      "name": "screen_navigate"
+      "name": "screen",
+      "action": "navigate"
     },
     "chrome_click": {
-      "name": "screen_click"
+      "name": "screen",
+      "action": "click"
     },
     "chrome_fill": {
-      "name": "screen_type"
+      "name": "screen",
+      "action": "type"
     },
     "chrome_fill_credential": {
-      "name": "screen_fill_credential"
+      "name": "screen",
+      "action": "fill_credential"
+    },
+    "screen_list": {
+      "name": "screen",
+      "action": "list"
+    },
+    "screen_snapshot": {
+      "name": "screen",
+      "action": "snapshot"
+    },
+    "screen_screenshot": {
+      "name": "screen",
+      "action": "screenshot"
+    },
+    "screen_open": {
+      "name": "screen",
+      "action": "open"
+    },
+    "screen_navigate": {
+      "name": "screen",
+      "action": "navigate"
+    },
+    "screen_click": {
+      "name": "screen",
+      "action": "click"
+    },
+    "screen_type": {
+      "name": "screen",
+      "action": "type"
+    },
+    "screen_swipe": {
+      "name": "screen",
+      "action": "swipe"
+    },
+    "screen_press": {
+      "name": "screen",
+      "action": "press"
+    },
+    "screen_boot": {
+      "name": "screen",
+      "action": "boot"
+    },
+    "screen_fill_credential": {
+      "name": "screen",
+      "action": "fill_credential"
     },
     "chrome_fill_login": {
-      "name": "screen_fill_login"
+      "name": "vault",
+      "action": "fill_login"
+    },
+    "vault_logins": {
+      "name": "vault",
+      "action": "logins"
+    },
+    "screen_fill_login": {
+      "name": "vault",
+      "action": "fill_login"
+    },
+    "vault_save_login": {
+      "name": "vault",
+      "action": "save_login"
     },
     "propose_split": {
       "name": "run",
@@ -306,6 +410,22 @@
     },
     "stop_run": {
       "name": "run",
+      "action": "stop"
+    },
+    "propose_council": {
+      "name": "council",
+      "action": "propose"
+    },
+    "start_council": {
+      "name": "council",
+      "action": "start"
+    },
+    "council_status": {
+      "name": "council",
+      "action": "status"
+    },
+    "stop_council": {
+      "name": "council",
       "action": "stop"
     }
   },

@@ -1,6 +1,6 @@
 import { TurnDetailsSchema } from '@visor/shared/agents/agent-turn';
 import type { TurnStep } from '@visor/shared/agents/agent-turn';
-import { AGENT_MCP_SERVER, mcpEntry } from '@visor/shared/tools/agent-mcp';
+import { AGENT_MCP_SERVER, leavesVisor } from '@visor/shared/tools/agent-mcp';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
 import { JsonObjectSchema } from '@visor/shared/wire';
@@ -26,7 +26,7 @@ export const visorTool = (title: string) => {
     ? title.slice(AGENT_MCP_SERVER.length + 1)
     : '';
 
-  return mcpEntry(name) ? name : undefined;
+  return leavesVisor(name) ? name : undefined;
 };
 
 const visorCall = (step: ToolStep) => {

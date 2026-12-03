@@ -1,6 +1,6 @@
 import { defineExtension, hook, ToolTask } from '@earendil-works/pi-durable';
 import type { ToolHookCall } from '@earendil-works/pi-durable';
-import { TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
+import { callInfo, TOOL_NAMES, toolInfo, writesFile } from '@visor/shared/tools/tool-catalog';
 import { hasStages, isChat, needsOwnerDecision, supportsRepository } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
@@ -344,13 +344,14 @@ const toolEffect = (call: ToolHookCall) => {
       : undefined;
 
   const editing =
-    info?.role === 'write' ||
-    info?.role === 'edit' ||
-    (call.name === TOOL_NAMES.screen_screenshot && call.arguments.path !== undefined);
+    info?.role === 'write' || info?.role === 'edit' || writesFile(call.name, call.arguments);
 
   const refused = command === undefined ? undefined : readOnlyRefusal(command);
 
-  const mutating = editing || refused !== undefined || (connectedTab && !info?.readOnly);
+  const mutating =
+    editing ||
+    refused !== undefined ||
+    (connectedTab && !callInfo(call.name, call.arguments.action).readOnly);
 
   return { command, connectedTab, mutating, refused };
 };

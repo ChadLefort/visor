@@ -93,7 +93,7 @@ If a folder exceeds Visor's scan limit, the list notes it below that folder's en
 | Setting                                            | Used for                                                                                |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Projects                                           | The repositories chats, tickets and local tasks work in, from anywhere on this computer |
-| Agents directory, under Instructions and subagents | Global subagent definitions offered by `@` and `list_agents`                            |
+| Agents directory, under Instructions and subagents | Global subagent definitions offered by `@` and listed for `delegate`                    |
 | Ports, under Advanced                              | The range assigned to dev servers                                                       |
 
 Settings, Projects lists your repositories with **Add a project** and shows the worktree provider from the [`visor` CLI](/docs/settings/cli/#what-it-offers-visor). Worktrees default to a sibling folder such as `~/development/site.worktrees` for `~/development/site`. Use **Edit project** to override a project's worktree folder or workflow. See [projects and worktrees](/docs/using/projects-and-worktrees/).

@@ -22,10 +22,13 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { BoardDoc, ItemDoc, TodosDoc } from '../documents';
 import { PRIMARY_ONLY } from '../primary-only';
+import type { AgentDefinition } from './agent-catalog';
+import { toolsFor } from './delegation';
 import { AgentsDoc } from './documents';
 
 type Transcript = {
   messages: {
+    sections?: Record<string, string | null>;
     role: string;
     content: unknown;
     toolName?: string;
@@ -680,29 +683,24 @@ test("a model the owner names wins over a named agent's own, which applies other
   expect(results.at(-1)).toContain("anthropic/claude-opus-5-5 isn't signed in here.");
 });
 
-test('list_agents reads the configured global directory together with project overrides', async () => {
-  let result = '';
+const agentsPrompt = async (files: Record<string, string>) => {
+  let prompt = '';
 
   const { app, root } = await openApp((transcript) => {
-    const last = transcript.messages.at(-1);
+    prompt = transcript.messages
+      .flatMap((message) =>
+        message.role === 'system' ? Object.values(message.sections ?? {}) : [],
+      )
+      .join('\n');
 
-    if (last?.role === 'toolResult') {
-      result = said(last);
-
-      return reply('Done.');
-    }
-
-    return call('list_agents', {});
+    return reply('Done.');
   });
 
-  const global = join(root, 'global-agents');
-  const project = join(root, '.pi', 'agents');
+  for (const [path, text] of Object.entries(files)) {
+    await mkdir(join(root, path, '..'), { recursive: true });
+    await writeFile(join(root, path), text);
+  }
 
-  await mkdir(global);
-  await mkdir(project, { recursive: true });
-  await writeFile(join(global, 'Coder.md'), '---\ndescription: Global coder\n---\nCode.');
-  await writeFile(join(global, 'Reviewer.md'), '---\ndescription: Global reviewer\n---\nReview.');
-  await writeFile(join(project, 'Reviewer.md'), '---\ndescription: Project reviewer\n---\nReview.');
   await app().jira.createTicket({
     key: 'PROJ-1',
     summary: 'Catalog fixture',
@@ -712,12 +710,30 @@ test('list_agents reads the configured global directory together with project ov
     async () => (await app().conversations.snapshot('PROJ-1')).messages.at(-1)?.text === 'Done.',
     { message: 'Timed out waiting for the catalog.' },
   );
-  expect(JSON.parse(result)).toEqual({
-    agents: [
-      { name: 'Coder', description: 'Global coder', source: 'global' },
-      { name: 'Reviewer', description: 'Project reviewer', source: 'project' },
-    ],
+
+  return prompt;
+};
+
+test('the instructions list the global agents together with project overrides', async () => {
+  const prompt = await agentsPrompt({
+    'global-agents/Coder.md': '---\ndescription: Global coder\n---\nCode.',
+    'global-agents/Reviewer.md': '---\ndescription: Global reviewer\n---\nReview.',
+    'global-agents/Off.md': '---\ndescription: Hidden\nenabled: false\n---\nNo.',
+    '.pi/agents/Reviewer.md': '---\ndescription: Project reviewer\n---\nReview.',
   });
+
+  expect(prompt).toContain(
+    '- Coder (global): Global coder\n- Reviewer (project): Project reviewer',
+  );
+  expect(prompt).not.toContain('Global reviewer');
+  expect(prompt).not.toContain('Hidden');
+});
+
+test('the instructions say when the agents did not load, and the turn still runs', async () => {
+  const prompt = await agentsPrompt({ 'global-agents/Broken.md': 'No front matter.' });
+
+  expect(prompt).toContain("The owner's agent definitions didn't load");
+  expect(prompt).toContain('Agent Broken requires YAML frontmatter.');
 });
 
 test.each([
@@ -1032,4 +1048,21 @@ test("a subagent's checklist leaves its primary's items in place", async () => {
   expect(todos?.map((todo) => todo.id)).toEqual(['mine']);
   expect(own?.items.map((todo) => todo.id)).toEqual(['theirs']);
   expect(replies.some((text) => text.includes('Not recorded yet'))).toBe(false);
+});
+
+test('a stored list naming a tool from before it merged keeps the merged tool out', () => {
+  const api = {
+    registry: {
+      tools: () => ['read', 'cron', 'screen', 'vault'].map((name) => ({ tool: { name } })),
+    },
+  } as unknown as Parameters<typeof toolsFor>[0];
+
+  const definition = { disallowedTools: ['vault_save_login'] } as unknown as AgentDefinition;
+  const tools = toolsFor(api, { remove: ['cron_save', 'screen_click'] }, definition, ['cron_run']);
+
+  expect(tools && 'remove' in tools ? tools.remove.map(({ name }) => name) : tools).toEqual([
+    'cron',
+    'screen',
+    'vault',
+  ]);
 });

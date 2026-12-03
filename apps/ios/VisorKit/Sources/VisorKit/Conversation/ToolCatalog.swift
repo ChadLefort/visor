@@ -10,6 +10,7 @@ public struct ToolInfo: Decodable, Sendable, Hashable {
   public let standaloneActions: [String]?
   public let hidden: Bool?
   public let attachment: Bool?
+  public let actionLabels: [String: String]?
 }
 
 struct SavedTool: Decodable, Sendable {
@@ -25,7 +26,17 @@ public enum ToolCatalog {
   }
 
   public static func action(_ message: Message) -> String? {
-    file.renamed[message.toolName ?? ""]?.action ?? JSONValue.parse(message.toolArguments ?? "")?["action"]?.string
+    action(message.toolName ?? "", arguments: message.toolArguments ?? "")
+  }
+
+  static func action(_ name: String, arguments: String) -> String? {
+    file.renamed[name]?.action ?? JSONValue.parse(arguments)?["action"]?.string
+  }
+
+  public static func label(_ name: String, arguments: String) -> String? {
+    let info = info(name)
+
+    return action(name, arguments: arguments).flatMap { info?.actionLabels?[$0] } ?? info?.label
   }
 
   public static func mcpParts(_ name: String) -> (server: String, tool: String)? {

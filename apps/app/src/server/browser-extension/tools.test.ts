@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
+import type { Context } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { PromptInput, ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
 import { ExtensionControlRefusedError } from '@visor/shared/browser/browser-extension-control';
@@ -56,30 +57,29 @@ const fixture = (output: unknown = { type: 'text', text: 'page content' }) => {
   const extension = createConnectedTabExtension(() => ({ execute, list }));
   const tools: readonly ToolRegistration[] = extension.tools ?? [];
 
-  const tool = (name: string) => {
-    const found = tools.find((candidate) => candidate.name === `connected_tab_${name}`);
+  const found = tools.find((candidate) => candidate.name === 'connected_tab');
 
-    if (!found) throw new Error(`Missing tool ${name}`);
+  if (!found) throw new Error('Missing the connected_tab tool.');
 
-    return found;
-  };
+  const tool = (action: string) => ({
+    execute: (args: Record<string, unknown>, api: ToolExecutionApi, context: Context) =>
+      found.execute({ action, ...args }, api, context),
+  });
 
   return { execute, list, extension, tools, tool };
 };
 
-test('all eight tools are deferred, sequential and never replayed automatically', () => {
+test('the one tool is deferred, sequential, never replayed automatically and takes every action', () => {
   const { tools } = fixture();
+  const [tool] = tools;
 
-  expect(tools.map(({ name }) => name)).toEqual([
-    'connected_tab_list',
-    ...ACTIONS.map(({ type }) => `connected_tab_${type}`),
-  ]);
-
-  for (const tool of tools) {
-    expect(tool).toMatchObject({ deferred: true, replay: 'unsafe', executionMode: 'sequential' });
-    expect(tool.parameters).toMatchObject({ additionalProperties: false });
-    expect(tool.parameters).not.toHaveProperty('properties.key');
-  }
+  expect(tools.map(({ name }) => name)).toEqual(['connected_tab']);
+  expect(tool).toMatchObject({ deferred: true, replay: 'unsafe', executionMode: 'sequential' });
+  expect(tool?.parameters).toMatchObject({
+    additionalProperties: false,
+    properties: { action: { enum: ['list', ...ACTIONS.map(({ type }) => type)] } },
+  });
+  expect(tool?.parameters).not.toHaveProperty('properties.key');
 });
 
 test('runtime registers the connected tab tools for deferred discovery', async () => {
@@ -94,13 +94,10 @@ test('runtime registers the connected tab tools for deferred discovery', async (
 
     try {
       const tools = (await app.setup.capabilities()).tools.filter(({ name }) =>
-        name.startsWith('connected_tab_'),
+        name.startsWith('connected_tab'),
       );
 
-      expect(tools.map(({ name }) => name)).toEqual([
-        'connected_tab_list',
-        ...ACTIONS.map(({ type }) => `connected_tab_${type}`),
-      ]);
+      expect(tools.map(({ name }) => name)).toEqual(['connected_tab']);
       expect(tools.every(({ deferred }) => deferred)).toBe(true);
     } finally {
       await app.close();
@@ -171,8 +168,9 @@ test('tab discovery is scoped by runtime and denied in sandboxed conversations',
   await expect(tool('list').execute({}, apiFor(true), BACKGROUND_CONTEXT)).rejects.toThrow(
     'Sandboxed',
   );
-  // The harness checks arguments against this, so no other conversation can be named.
-  expect(tool('list').parameters).toMatchObject({ additionalProperties: false });
+  await expect(
+    tool('list').execute({ key: 'other-chat' }, apiFor(), BACKGROUND_CONTEXT),
+  ).rejects.toThrow('Invalid');
   expect(list).toHaveBeenCalledTimes(1);
 });
 
@@ -192,6 +190,18 @@ test('an explicit grant is forwarded without accepting a conversation argument',
   ).rejects.toThrow('Invalid');
 });
 
+test('an action refuses the fields of another', async () => {
+  const { execute, tool } = fixture();
+
+  await expect(
+    tool('navigate').execute({ node: 'n1' }, apiFor(), BACKGROUND_CONTEXT),
+  ).rejects.toThrow("navigate doesn't take `node`.");
+  await expect(
+    tool('list').execute({ grantId: crypto.randomUUID() }, apiFor(), BACKGROUND_CONTEXT),
+  ).rejects.toThrow("list doesn't take `grantId`.");
+  expect(execute).not.toHaveBeenCalled();
+});
+
 test('missing conversation state fails closed', async () => {
   const { execute, tool } = fixture();
 
@@ -203,6 +213,7 @@ test('missing conversation state fails closed', async () => {
 
 test.each([
   ['snapshot', { key: 'other-chat' }],
+  ['click', {}],
   ['snapshot', { type: 'click', node: 'n1' }],
   ['screenshot', { cookies: true }],
   ['click', { node: '' }],
@@ -379,16 +390,16 @@ test('several approved tabs guide the agent to list and select an existing grant
     }
 
     const extension = createConnectedTabExtension(() => control);
-    const snapshot = extension.tools?.find((tool) => tool.name === 'connected_tab_snapshot');
+    const tab = extension.tools?.find((tool) => tool.name === 'connected_tab');
 
-    if (!snapshot) throw new Error('Missing snapshot tool');
+    if (!tab) throw new Error('Missing the connected_tab tool.');
 
-    const result = await snapshot.execute({}, apiFor(), BACKGROUND_CONTEXT);
+    const result = await tab.execute({ action: 'snapshot' }, apiFor(), BACKGROUND_CONTEXT);
     const text = JSON.stringify(result);
 
     expect(result.isError).toBe(true);
     expect(text).toContain('Several tabs are already approved');
-    expect(text).toContain('connected_tab_list');
+    expect(text).toContain('list action');
     expect(text).toContain('grantId');
     expect(text).not.toContain('Ask the user');
     expect(text).not.toContain('uncertain');

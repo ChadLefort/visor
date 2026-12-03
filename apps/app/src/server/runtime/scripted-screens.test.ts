@@ -15,34 +15,24 @@ const tool = (name: string) =>
   });
 
 const browser = [
-  defineExtension({
-    name: 'durable.browser',
-    tools: [
-      tool('screen_snapshot'),
-      tool('screen_click'),
-      tool('screen_screenshot'),
-      tool('vault_logins'),
-    ],
-  }),
+  defineExtension({ name: 'durable.browser', tools: [tool('screen'), tool('vault')] }),
 ];
 
 const shape = (extensions: ReturnType<typeof scriptedScreens>) =>
   Object.fromEntries(
     (extensions[0]?.tools ?? []).map((item) => [
       item.name,
-      { callers: item.callers ?? ['model'], deferred: item.deferred ?? false },
+      { callers: item.callers ?? ['model', 'tools'], deferred: item.deferred ?? false },
     ]),
   );
 
-it("calls a page's steps from scripts while code mode is on, and the screenshot stays the model's", () => {
+it('offers the screen tool to scripts and the model alike while code mode is on', () => {
   expect(shape(scriptedScreens(browser, true))).toEqual({
-    screen_snapshot: { callers: ['tools'], deferred: false },
-    screen_click: { callers: ['tools'], deferred: false },
-    screen_screenshot: { callers: ['model'], deferred: true },
-    vault_logins: { callers: ['model'], deferred: true },
+    screen: { callers: ['model', 'tools'], deferred: false },
+    vault: { callers: ['model', 'tools'], deferred: true },
   });
 });
 
-it('leaves every screen tool to the model while code mode is off', () => {
+it('leaves the screen tool to load on demand while code mode is off', () => {
   expect(scriptedScreens(browser, false)).toBe(browser);
 });

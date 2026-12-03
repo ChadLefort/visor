@@ -2,7 +2,12 @@ import { getFiletypeFromFileName } from '@pierre/diffs';
 import { readAskedQuestion } from '@visor/shared/agents/ask-question';
 import type { AskedQuestion } from '@visor/shared/agents/ask-question';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
-import { mcpToolParts, TOOL_NAMES, toolDisplayInfo } from '@visor/shared/tools/tool-catalog';
+import {
+  callLabel,
+  mcpToolParts,
+  TOOL_NAMES,
+  toolDisplayInfo,
+} from '@visor/shared/tools/tool-catalog';
 import { stageNameOf } from '@visor/shared/types';
 import type { Message, TicketStage } from '@visor/shared/types';
 import { JsonObjectSchema, MAX_PARSE_LENGTH } from '@visor/shared/wire';
@@ -226,7 +231,7 @@ export const toolPresentation = (
     terminal || reading || writing || editing || skill || name === TOOL_NAMES.codemode;
 
   return {
-    label: toolDisplayInfo(name)?.label ?? mcp?.server ?? name.replaceAll('_', ' '),
+    label: callLabel(name, args) ?? mcp?.server ?? name.replaceAll('_', ' '),
     subject,
     subjectParts: subjectParts(subject, {
       command: Boolean(command),

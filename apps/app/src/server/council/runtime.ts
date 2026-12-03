@@ -26,7 +26,7 @@ import {
 import type { CouncilDependencies } from './sources';
 import { beginStageCouncil } from './stage';
 import { createCouncilTasks } from './task';
-import { createCouncilTools } from './tool';
+import { createCouncilTool } from './tool';
 
 type CouncilOptions = {
   late: FeatureContext & { engine: () => Engine };
@@ -68,7 +68,7 @@ export const createCouncils = ({
   return {
     tasks,
     folders: dependencies.folders,
-    tools: createCouncilTools(dependencies, start),
+    tools: [createCouncilTool(dependencies, start)],
     stageCouncil: (conversation: ConversationId, stage: WorkflowStage | undefined) =>
       beginStageCouncil(dependencies, start, conversation, stage),
     actions: {

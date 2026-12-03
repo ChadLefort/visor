@@ -317,7 +317,7 @@ test('a council the owner named says what Visor did, and the page reads the mess
   });
 
   expect(text).toContain(
-    "- [council] Visor showed the owner the lineup card for the co-review council. It starts only when the owner presses Start. Don't do the work yourself and don't call propose_council. End your turn.",
+    "- [council] Visor showed the owner the lineup card for the co-review council. It starts only when the owner presses Start. Don't do the work yourself and don't propose it again with the council tool. End your turn.",
   );
   expect(messageSendNote(text)).toEqual({ text: '@council:co-review all', ids: [] });
 

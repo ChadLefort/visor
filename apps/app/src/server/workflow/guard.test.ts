@@ -66,7 +66,7 @@ const connectedTabGuard = (
   item: Record<string, unknown>,
   child = false,
   readOnly = false,
-) => toolGuard(`connected_tab_${action}`, {}, item, child, readOnly);
+) => toolGuard('connected_tab', { action }, item, child, readOnly);
 
 const CONNECTED_MUTATIONS = ['click', 'fill', 'scroll', 'navigate', 'submit'];
 
@@ -102,7 +102,7 @@ describe('connected user tab workflow guard', () => {
     },
   );
 
-  test.each(CONNECTED_MUTATIONS)(
+  test.each([...CONNECTED_MUTATIONS, 'LIST', 'unknown'])(
     'classifies %s as mutating for stage, pause, repository and subagent rules',
     async (action) => {
       for (const item of CONNECTED_READ_ONLY_ITEMS) {
@@ -984,13 +984,17 @@ test('a screenshot saved to a file is an edit, kept in the worktree and out of r
   };
 
   const implement = { ...research, stage: 'implement' };
-  const shot = (path: string) => ({ screen: 'page1', path });
+  const shot = (path: string) => ({ action: 'screenshot', screen: 'page1', path });
 
-  expect(await toolGuard('screen_screenshot', { screen: 'page1' }, research)).toBeUndefined();
-  expect((await toolGuard('screen_screenshot', shot('a.png'), research))?.block).toContain(
+  expect(
+    await toolGuard('screen', { action: 'screenshot', screen: 'page1' }, research),
+  ).toBeUndefined();
+  expect(await toolGuard('screen', { action: 'click', screen: 'page1' }, research)).toBeUndefined();
+  expect((await toolGuard('screen', shot('a.png'), research))?.block).toContain('read-only');
+  expect((await toolGuard('screen', { action: 'list', path: 'a.png' }, research))?.block).toContain(
     'read-only',
   );
-  expect(await toolGuard('screen_screenshot', shot('shots/a.png'), implement)).toBeUndefined();
+  expect(await toolGuard('screen', shot('shots/a.png'), implement)).toBeUndefined();
 });
 
 describe('re-runs', () => {
@@ -1208,20 +1212,12 @@ test.each([
   ).toBeUndefined();
 });
 
-test.each([
-  'memory',
-  'google_workspace',
-  'run_script',
-  'cron_save',
-  'cron_run',
-  'cron_delete',
-  'vault_save_login',
-  'todo_add',
-  'todo_complete',
-  'calendar_add',
-])('guarded chat delegates can use %s without preparing a workspace', async (name) => {
-  expect(await toolGuard(name, {}, { kind: 'chat', guarded: true }, true)).toBeUndefined();
-});
+test.each(['memory', 'google_workspace', 'run_script', 'cron', 'vault', 'todos', 'calendar'])(
+  'guarded chat delegates can use %s without preparing a workspace',
+  async (name) => {
+    expect(await toolGuard(name, {}, { kind: 'chat', guarded: true }, true)).toBeUndefined();
+  },
+);
 
 test('guarded chat delegates can control Home Assistant without preparing a workspace', async () => {
   expect(
