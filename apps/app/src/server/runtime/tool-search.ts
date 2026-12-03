@@ -1,7 +1,7 @@
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import type { Agent } from '@earendil-works/pi-durable';
 import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
-import { offeredByVisor, TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
+import { offeredByVisor, TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
 
 type Family = (name: string) => boolean;
@@ -10,7 +10,6 @@ const FAMILIES: readonly Family[] = [
   (name) => name.startsWith('screen_'),
   // Signing in with the vault fills a page's field, so it comes with the vault's own tools too.
   (name) => name.startsWith('vault_') || name === 'screen_fill_login',
-  (name) => name.startsWith('connected_tab_'),
 ];
 
 export const withFamilies = (matches: readonly string[], deferred: readonly string[]) => {
@@ -39,9 +38,9 @@ const SearchDetailsSchema = z.object({ loaded: z.array(z.unknown()) });
 
 // Visor's own deferred tools wait for the moment they apply, so a search never brings one early.
 const matchesOf = (details: unknown) =>
-  (SearchDetailsSchema.safeParse(details).data?.loaded ?? []).filter(
-    (name): name is string => typeof name === 'string' && !offeredByVisor(name),
-  );
+  (SearchDetailsSchema.safeParse(details).data?.loaded ?? [])
+    .filter((name): name is string => typeof name === 'string' && !offeredByVisor(name))
+    .filter((name, at) => at === 0 || !toolInfo(name)?.connectedTab);
 
 // Searches that found nothing were mostly for what lives in the shell or the workspace.
 const notFound = (offered: readonly string[]) =>

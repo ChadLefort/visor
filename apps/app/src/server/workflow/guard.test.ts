@@ -66,7 +66,7 @@ const connectedTabGuard = (
   item: Record<string, unknown>,
   child = false,
   readOnly = false,
-) => toolGuard(`connected_tab_${action}`, {}, item, child, readOnly);
+) => toolGuard('connected_tab', { action }, item, child, readOnly);
 
 const CONNECTED_MUTATIONS = ['click', 'fill', 'scroll', 'navigate', 'submit'];
 
@@ -102,7 +102,7 @@ describe('connected user tab workflow guard', () => {
     },
   );
 
-  test.each(CONNECTED_MUTATIONS)(
+  test.each([...CONNECTED_MUTATIONS, 'LIST', 'unknown'])(
     'classifies %s as mutating for stage, pause, repository and subagent rules',
     async (action) => {
       for (const item of CONNECTED_READ_ONLY_ITEMS) {

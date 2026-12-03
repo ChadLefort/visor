@@ -198,14 +198,9 @@
       "batch": "browser"
     },
     "vault_save_login": {},
-    "connected_tab_list": {},
-    "connected_tab_snapshot": {},
-    "connected_tab_screenshot": {},
-    "connected_tab_click": {},
-    "connected_tab_fill": {},
-    "connected_tab_scroll": {},
-    "connected_tab_navigate": {},
-    "connected_tab_submit": {},
+    "connected_tab": {
+      "label": "Connected tab"
+    },
     "memory": {},
     "search_chats": {},
     "home_assistant": {},
@@ -282,6 +277,38 @@
     "cron_delete": {
       "name": "cron",
       "action": "delete"
+    },
+    "connected_tab_list": {
+      "name": "connected_tab",
+      "action": "list"
+    },
+    "connected_tab_snapshot": {
+      "name": "connected_tab",
+      "action": "snapshot"
+    },
+    "connected_tab_screenshot": {
+      "name": "connected_tab",
+      "action": "screenshot"
+    },
+    "connected_tab_click": {
+      "name": "connected_tab",
+      "action": "click"
+    },
+    "connected_tab_fill": {
+      "name": "connected_tab",
+      "action": "fill"
+    },
+    "connected_tab_scroll": {
+      "name": "connected_tab",
+      "action": "scroll"
+    },
+    "connected_tab_navigate": {
+      "name": "connected_tab",
+      "action": "navigate"
+    },
+    "connected_tab_submit": {
+      "name": "connected_tab",
+      "action": "submit"
     },
     "chrome_pages": {
       "name": "screen_list"

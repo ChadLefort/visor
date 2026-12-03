@@ -77,7 +77,7 @@ const SCREENS =
   'You have screens of your own, a browser and this machine’s iOS simulators and Android emulators, through the screen tools. screen_list, screen_screenshot, screen_click and screen_type work on both; screen_open, screen_navigate, screen_snapshot and screen_fill_credential on browser pages; screen_boot, screen_swipe and screen_press on devices.';
 
 const CONNECTED =
-  'The connected_tab_ tools are only for a tab the user connected through the Chrome extension, and load with their own search.';
+  'The connected_tab tool is only for a tab the user connected through the Chrome extension, and loads with its own search.';
 
 export const browserSection = section('browser', async (input) =>
   hasCodemode(input)

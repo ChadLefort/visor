@@ -76,22 +76,13 @@ describe('tool search', () => {
       const loaded = await loadedBy(query);
 
       expect(loaded, query).toEqual(expect.arrayContaining(SCREEN_TOOLS));
-      expect(
-        loaded.filter((name) => name.startsWith('connected_tab_')),
-        query,
-      ).toEqual([]);
+      expect(loaded, query).not.toContain('connected_tab');
     }
   });
 
-  it('loads the connected-tab tools for their own search, without the screen tools', async () => {
+  it('loads the connected-tab tool first for its own search', async () => {
     for (const query of ['connected tab', 'chrome extension tab']) {
-      const loaded = await loadedBy(query);
-
-      expect(loaded, query).toContain('connected_tab_list');
-      expect(
-        loaded.every((name) => name.startsWith('connected_tab_')),
-        query,
-      ).toBe(true);
+      expect((await loadedBy(query))[0], query).toBe('connected_tab');
     }
 
     expect(await loadedBy('cron')).toEqual(['cron']);
@@ -146,14 +137,12 @@ describe('tool search', () => {
   });
 
   it('keeps tools outside families, and the best match when only strays matched', () => {
-    const deferred = ['screen_list', 'screen_click', 'connected_tab_list', 'connected_tab_click'];
+    const deferred = ['screen_list', 'screen_click', 'vault_logins', 'vault_save_login'];
 
-    expect(withFamilies(['home_assistant', 'connected_tab_list', 'screen_list'], deferred)).toEqual(
-      ['home_assistant'],
-    );
-    expect(withFamilies(['connected_tab_list', 'screen_list'], deferred)).toEqual([
-      'connected_tab_list',
+    expect(withFamilies(['home_assistant', 'vault_logins', 'screen_list'], deferred)).toEqual([
+      'home_assistant',
     ]);
+    expect(withFamilies(['vault_logins', 'screen_list'], deferred)).toEqual(['vault_logins']);
     // The last of a family still to load loads alone.
     expect(withFamilies(['screen_list'], ['screen_list', 'cron'])).toEqual(['screen_list']);
     expect(withFamilies([], deferred)).toEqual([]);

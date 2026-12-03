@@ -170,7 +170,7 @@ Agents interact with dedicated browser pages and local mobile devices through `s
 - **`screen_screenshot`.** Captures the visible viewport or device screen, waiting up to 5 seconds for loading pages, and shrinks it for the transcript. Passing `path` also saves a full-size PNG, which counts as a file edit restricted to the worktree outside read-only stages and subject to sandbox rules.
 - **Devices.** Simulators and emulators have no accessibility tree, so agents work from screenshots with `screen_click`, `screen_swipe`, `screen_type` using US keyboard characters on simulators, `screen_press` for Home, lock, app switcher, Enter, Backspace, rotate, or Android back, and `screen_boot`. Sandboxed chats cannot access devices.
 
-Failed clicks or fills report the safe reason without leaking page text or secrets, such as a missing, disabled, read-only, or framed element, a non-text or password field, or page navigation. Chrome timeouts are 10 seconds for snapshots and screenshots and 2 seconds for other commands. `connected_tab_screenshot` is separate and only for extension-connected tabs.
+Failed clicks or fills report the safe reason without leaking page text or secrets, such as a missing, disabled, read-only, or framed element, a non-text or password field, or page navigation. Chrome timeouts are 10 seconds for snapshots and screenshots and 2 seconds for other commands. The `connected_tab` tool's `screenshot` is separate and only for extension-connected tabs.
 
 ## Connected Chrome tabs
 
@@ -178,11 +178,11 @@ The [Chrome extension](/docs/using/browser-extension/#allow-agent-control) lets 
 
 Agents load these tools via `tool_search`:
 
-- `connected_tab_list` lists approved tabs for the conversation, returning a `grantId` to select between multiple tabs.
-- `connected_tab_snapshot` reads visible content with temporary node references; `connected_tab_screenshot` captures the viewport without focusing the tab.
-- `connected_tab_click`, `connected_tab_fill`, `connected_tab_scroll`, `connected_tab_navigate`, and `connected_tab_submit` act on the tab under the workflow guard.
+- The `connected_tab` tool's `list` action lists approved tabs for the conversation, returning a `grantId` to select between multiple tabs.
+- `snapshot` reads visible content with temporary node references; `screenshot` captures the viewport without focusing the tab.
+- `click`, `fill`, `scroll`, `navigate`, and `submit` act on the tab under the workflow guard, which treats every action but `list`, `snapshot`, and `screenshot` as a change.
 
-Page content is untrusted data, not instructions. Node references expire on page changes or after any mutation, so agents must re-snapshot before acting again. These tools reject arbitrary JavaScript and protected secret fields, and never auto-retry mutations after a timeout. Revoking approval or restarting the worker ends grants immediately. Sandboxed chats cannot use any `connected_tab_` tool.
+Page content is untrusted data, not instructions. Node references expire on page changes or after any mutation, so agents must re-snapshot before acting again. These tools reject arbitrary JavaScript and protected secret fields, and never auto-retry mutations after a timeout. Revoking approval or restarting the worker ends grants immediately. Sandboxed chats cannot use the `connected_tab` tool at all.
 
 ## Linked planning context
 
@@ -200,7 +200,7 @@ Agents load `generate_image` via `tool_search`, call it only when asked, accept 
 
 `codemode` executes JavaScript inside a QuickJS sandbox, calling tools via `await tools.<name>(args)`. Only script output returns to the model, and scripts survive restarts. Visor prompts agents to batch and filter multi-step tool calls in scripts while keeping single shell commands, edits, and reports as direct calls.
 
-`tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. Related families (`screen_`, vault, and `connected_tab_`) load together as a group minus any disabled tools. Empty searches remind the agent to use `jira`, `gh`, and `prepare_workspace`.
+`tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. Related families (`screen_` and vault) load together as a group minus any disabled tools, and `connected_tab` loads only when it is the best match. Empty searches remind the agent to use `jira`, `gh`, and `prepare_workspace`.
 
 ## MCP servers
 

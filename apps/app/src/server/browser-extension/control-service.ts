@@ -22,7 +22,7 @@ type Options = {
 
 const unavailable = () =>
   new ExtensionControlRefusedError(
-    'Enable Allow agent control for a tab connected to this conversation. Use connected_tab_list and select its grantId when multiple tabs are approved.',
+    'Enable Allow agent control for a tab connected to this conversation. List them with the list action of the connected_tab tool and select its grantId when multiple tabs are approved.',
   );
 
 export const createExtensionControlService = (options: Options) => {
@@ -156,7 +156,7 @@ export const createExtensionControlService = (options: Options) => {
 
       if (available.length > 1) {
         throw new ExtensionControlRefusedError(
-          'Several tabs are already approved. Call connected_tab_list and pass an existing grantId for the intended tab. No action was dispatched.',
+          'Several tabs are already approved. List them with the list action of the connected_tab tool and pass an existing grantId for the intended tab. No action was dispatched.',
         );
       }
 
