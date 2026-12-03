@@ -1,0 +1,43 @@
+[
+  {
+    "name": "people still asked stay chosen, while the author, teams and finished reviews are taken",
+    "author": "author",
+    "reviewers": [
+      {
+        "login": "requested",
+        "state": "requested"
+      },
+      {
+        "login": "approved",
+        "state": "approved"
+      },
+      {
+        "login": "changes",
+        "state": "changes"
+      },
+      {
+        "login": "commented",
+        "state": "commented"
+      },
+      {
+        "login": "review-team",
+        "team": "review-team",
+        "state": "requested"
+      },
+      {
+        "login": "completed-team",
+        "team": "completed-team",
+        "state": "approved"
+      }
+    ],
+    "chosen": ["requested"],
+    "taken": ["author", "approved", "changes", "commented", "review-team", "completed-team"]
+  },
+  {
+    "name": "with no reviewers the author is still taken",
+    "author": "author",
+    "reviewers": [],
+    "chosen": [],
+    "taken": ["author"]
+  }
+]

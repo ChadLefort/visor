@@ -25,7 +25,7 @@ const pullComment = (url: string, comment: CodeComment) =>
     .filter(Boolean)
     .join('\n\n');
 
-export const pullFolder = (dashboard: Dashboard | undefined, { repository, url }: Pull) => {
+const pullFolder = (dashboard: Dashboard | undefined, { repository, url }: Pull) => {
   const [project, ...others] = chatProjects(dashboard, { kind: 'pull', url, repository });
 
   return project && !others.length ? { folder: project.path } : {};

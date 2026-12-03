@@ -11,10 +11,12 @@ public struct JiraBoardSummary: Decodable, Sendable, Hashable, Identifiable {
   public let type: String
   public let project: Project?
 
-  public func matches(_ query: String) -> Bool {
-    let typed = query.trimmingCharacters(in: .whitespaces)
+  public var typeLabel: String { Contract.shared.jiraBoardTypes[type] ?? type }
 
-    return typed.isEmpty || "\(name) \(project?.key ?? "") \(project?.name ?? "")".localizedStandardContains(typed)
+  public func matches(_ query: String) -> Bool {
+    let typed = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+
+    return typed.isEmpty || "\(name) \(project?.key ?? "") \(project?.name ?? "")".lowercased().contains(typed)
   }
 }
 

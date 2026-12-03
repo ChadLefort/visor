@@ -52,14 +52,12 @@ it('Guided review opens a side chat whose hot spots open the diff, and reopens i
 
   const [started] = starts();
 
-  expect(String(started?.body?.content)).toStartWith('Guided review of #1 ');
-  expect(started?.body?.links).toEqual({
-    pullRequest: 'https://github.com/fixture/scroll/pull/1',
+  expect(backend.requests.find(({ path }) => path.endsWith('/chat'))?.search).toBe('?kind=guided');
+  expect(started?.body).toMatchObject({
+    folder: '/code/scroll',
+    links: { pullRequest: 'https://github.com/fixture/scroll/pull/1' },
   });
-  expect(String(started?.body?.context)).toContain(
-    '1. db/migrations/0004_users.sql (+40 -0; migration): /github/fixture/scroll/pull/1?tab=files&file=db%2Fmigrations%2F0004_users.sql',
-  );
-  expect(String(started?.body?.context)).toContain('guided review');
+  expect(String(started?.body?.content)).toStartWith('Guided review of #1 ');
   expect(String(started?.body?.context)).toContain('```diff\ndiff --git a/src/a.ts');
 
   const hotSpot = drawer().querySelector<HTMLAnchorElement>('a[href*="file=src%2Fa.ts"]');

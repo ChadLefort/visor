@@ -52,3 +52,32 @@ export const pullConflicts = (pull: PullLike) =>
 
 export const pullIconStage = (pull: PullLike): WorkStage =>
   pullConflicts(pull) ? 'stopped' : pullStage(pull);
+
+type StandingFacts = Pick<GithubPull, 'state' | 'draft' | 'review' | 'checks' | 'mergeable'>;
+
+export const pullStanding = (pull: StandingFacts): GithubPull['standing'] => {
+  if (pull.state !== 'open') return 'closed';
+
+  if (pull.draft) return 'draft';
+
+  if (pull.review === 'changes' || pull.checks === 'failed' || pull.mergeable === 'conflicting') {
+    return 'attention';
+  }
+
+  return pull.review === 'approved' && pull.checks === 'passed' && pull.mergeable === 'mergeable'
+    ? 'ready'
+    : 'waiting';
+};
+
+// A review request is worth opening once its checks pass and it merges cleanly.
+export const reviewStanding = (pull: StandingFacts): GithubPull['reviewStanding'] => {
+  if (pull.state !== 'open') return 'closed';
+
+  return pull.checks === 'failed' || pull.mergeable === 'conflicting' ? 'attention' : 'ready';
+};
+
+export const withStanding = <T extends StandingFacts>(pull: T) => ({
+  ...pull,
+  standing: pullStanding(pull),
+  reviewStanding: reviewStanding(pull),
+});

@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import type { GithubPull, GithubPulls } from '@visor/shared/github/github';
+import { withStanding } from '@visor/shared/github/github-stage';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
 import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
 import type { Ticket } from '@visor/shared/types';
@@ -26,26 +27,27 @@ const issue = (key: string, status: string, extra: Partial<JiraIssue> = {}): Jir
   ...extra,
 });
 
-const pull = (repository: string, number: number): GithubPull => ({
-  repository,
-  number,
-  title: '',
-  url: `https://github.com/${repository}/pull/${number}`,
-  author: 'owner',
-  draft: false,
-  state: 'merged',
-  branch: 'work',
-  base: 'main',
-  additions: 0,
-  deletions: 0,
-  review: 'none',
-  mergeable: 'unknown',
-  checks: 'none',
-  labels: [],
-  updatedAt: '',
-  stage: 'merged',
-  statusLabel: 'Merged',
-});
+const pull = (repository: string, number: number): GithubPull =>
+  withStanding({
+    repository,
+    number,
+    title: '',
+    url: `https://github.com/${repository}/pull/${number}`,
+    author: 'owner',
+    draft: false,
+    state: 'merged',
+    branch: 'work',
+    base: 'main',
+    additions: 0,
+    deletions: 0,
+    review: 'none',
+    mergeable: 'unknown',
+    checks: 'none',
+    labels: [],
+    updatedAt: '',
+    stage: 'merged',
+    statusLabel: 'Merged',
+  });
 
 const pulls = (...authored: GithubPull[]): GithubPulls => ({
   login: 'owner',

@@ -21,7 +21,7 @@ import type {
   GithubPullDetail,
   GithubRun,
 } from '@visor/shared/github/github';
-import { withStage } from '@visor/shared/github/github-stage';
+import { withStage, withStanding } from '@visor/shared/github/github-stage';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import {
   JsonObjectSchema,
@@ -148,24 +148,26 @@ const rollupState = (checks: GithubCheck[]): GithubCheckState => {
 const parsePR = (repository: string, raw: Pull): GithubPullChecks => {
   const checks = raw.statusCheckRollup.flatMap((check) => parseGithubCheck(check) ?? []);
 
-  const pull: GithubPull = withStage({
-    repository,
-    number: raw.number,
-    title: raw.title,
-    url: raw.url,
-    author: raw.author.login,
-    draft: raw.isDraft,
-    state: GITHUB_PULL_STATES[raw.state] ?? 'open',
-    branch: raw.headRefName,
-    base: raw.baseRefName,
-    additions: raw.additions,
-    deletions: raw.deletions,
-    review: GITHUB_REVIEW_DECISIONS[raw.reviewDecision] ?? 'none',
-    mergeable: GITHUB_MERGEABLE[raw.mergeable] ?? 'unknown',
-    checks: rollupState(checks),
-    labels: [],
-    updatedAt: raw.updatedAt,
-  });
+  const pull: GithubPull = withStanding(
+    withStage({
+      repository,
+      number: raw.number,
+      title: raw.title,
+      url: raw.url,
+      author: raw.author.login,
+      draft: raw.isDraft,
+      state: GITHUB_PULL_STATES[raw.state] ?? 'open',
+      branch: raw.headRefName,
+      base: raw.baseRefName,
+      additions: raw.additions,
+      deletions: raw.deletions,
+      review: GITHUB_REVIEW_DECISIONS[raw.reviewDecision] ?? 'none',
+      mergeable: GITHUB_MERGEABLE[raw.mergeable] ?? 'unknown',
+      checks: rollupState(checks),
+      labels: [],
+      updatedAt: raw.updatedAt,
+    }),
+  );
 
   return { pull, checks, changedFiles: raw.changedFiles };
 };

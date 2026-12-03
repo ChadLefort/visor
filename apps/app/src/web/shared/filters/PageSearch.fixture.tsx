@@ -73,6 +73,8 @@ const pull: GithubPull = {
   updatedAt: '2026-11-01T12:00:00Z',
   stage: 'approved',
   statusLabel: 'Approved',
+  standing: 'ready',
+  reviewStanding: 'ready',
 };
 
 const pulls: GithubPull[] = [

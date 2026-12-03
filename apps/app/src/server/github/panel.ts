@@ -35,7 +35,7 @@ import type {
   GithubStack,
   GithubStackPlace,
 } from '@visor/shared/github/github';
-import { withStage } from '@visor/shared/github/github-stage';
+import { withStage, withStanding } from '@visor/shared/github/github-stage';
 import { githubImageUrl } from '@visor/shared/images/github-images';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { GithubRepositories } from '@visor/shared/settings/settings';
@@ -249,26 +249,28 @@ const parsePull = (node: PullNode): GithubPull | undefined => {
   const stack = stackPlace(node);
   const head = node.headRefOid;
 
-  return withStage({
-    repository,
-    number: node.number,
-    title: node.title,
-    url: node.url,
-    author: authorLogin(node),
-    draft: node.isDraft === true,
-    state: GITHUB_PULL_STATES[node.state] ?? 'open',
-    branch: node.headRefName,
-    base: node.baseRefName,
-    additions: node.additions,
-    deletions: node.deletions,
-    review: GITHUB_REVIEW_DECISIONS[node.reviewDecision] ?? 'none',
-    mergeable: GITHUB_MERGEABLE[node.mergeable] ?? 'unknown',
-    checks: statusState(rollupOf(node.commits)?.state),
-    labels: node.labels.nodes.flatMap(parseLabel),
-    updatedAt: node.updatedAt,
-    ...(head ? { head } : {}),
-    ...(stack ? { stack } : {}),
-  });
+  return withStanding(
+    withStage({
+      repository,
+      number: node.number,
+      title: node.title,
+      url: node.url,
+      author: authorLogin(node),
+      draft: node.isDraft === true,
+      state: GITHUB_PULL_STATES[node.state] ?? 'open',
+      branch: node.headRefName,
+      base: node.baseRefName,
+      additions: node.additions,
+      deletions: node.deletions,
+      review: GITHUB_REVIEW_DECISIONS[node.reviewDecision] ?? 'none',
+      mergeable: GITHUB_MERGEABLE[node.mergeable] ?? 'unknown',
+      checks: statusState(rollupOf(node.commits)?.state),
+      labels: node.labels.nodes.flatMap(parseLabel),
+      updatedAt: node.updatedAt,
+      ...(head ? { head } : {}),
+      ...(stack ? { stack } : {}),
+    }),
+  );
 };
 
 const parseStack = ({ stack }: PullNode): GithubStack | undefined => {

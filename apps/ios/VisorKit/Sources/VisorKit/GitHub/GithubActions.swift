@@ -13,13 +13,7 @@ public enum GithubMergeMethod: String, Sendable, CaseIterable, Identifiable {
 
   public var id: String { rawValue }
 
-  public var label: String {
-    switch self {
-    case .merge: "Create a merge commit"
-    case .squash: "Squash and merge"
-    case .rebase: "Rebase and merge"
-    }
-  }
+  public var label: String { Contract.shared.github.mergeMethods[rawValue] ?? rawValue }
 }
 
 public struct GithubMerge: Decodable, Sendable, Hashable {
@@ -76,7 +70,7 @@ extension GithubMerge {
 
   private func waiting(draft: Bool, base: String) -> String? {
     switch status {
-    case .draft: draft ? "Drafts can't be merged. Mark it ready for review first." : "Checking whether it can merge."
+    case .draft: draft ? "Drafts can’t be merged. Mark it ready for review first." : "Checking whether it can merge…"
     case .conflicting: "Resolve the conflicts with the base branch first."
     case .blocked: "Waiting on required reviews or checks."
     case .behind: "The branch is behind \(base). Update it on GitHub first."
@@ -128,8 +122,10 @@ public enum GithubPullStatusAction: String, Sendable, Identifiable {
 
   public var id: String { rawValue }
 
-  public static func offered(state: PullState, draft: Bool) -> [Self] {
-    switch state {
+  public static func offered(state: PullState, draft: Bool, editable: Bool) -> [Self] {
+    guard editable else { return [] }
+
+    return switch state {
     case .merged: []
     case .closed: [.reopen]
     case .open: [draft ? .ready : .draft, .close]

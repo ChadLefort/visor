@@ -1,4 +1,5 @@
 import type { GithubPull, GithubPulls } from '@visor/shared/github/github';
+import { withStanding } from '@visor/shared/github/github-stage';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import { LinkedNowSchema } from '@visor/shared/link/link';
@@ -121,27 +122,28 @@ export const sidebarLinkedNow = z.parse(
   })),
 );
 
-const pull = (fields: Partial<GithubPull>): GithubPull => ({
-  repository: 'example/storefront',
-  number: 1,
-  title: 'Fixture PR',
-  url: 'https://github.com/example/storefront/pull/1',
-  author: 'owner',
-  draft: false,
-  state: 'open',
-  branch: 'fixture',
-  base: 'main',
-  additions: 1,
-  deletions: 1,
-  review: 'approved',
-  mergeable: 'mergeable',
-  checks: 'passed',
-  labels: [],
-  updatedAt: '2026-11-01T12:00:00.000Z',
-  stage: 'approved',
-  statusLabel: 'Approved',
-  ...fields,
-});
+const pull = (fields: Partial<GithubPull>): GithubPull =>
+  withStanding({
+    repository: 'example/storefront',
+    number: 1,
+    title: 'Fixture PR',
+    url: 'https://github.com/example/storefront/pull/1',
+    author: 'owner',
+    draft: false,
+    state: 'open',
+    branch: 'fixture',
+    base: 'main',
+    additions: 1,
+    deletions: 1,
+    review: 'approved',
+    mergeable: 'mergeable',
+    checks: 'passed',
+    labels: [],
+    updatedAt: '2026-11-01T12:00:00.000Z',
+    stage: 'approved',
+    statusLabel: 'Approved',
+    ...fields,
+  });
 
 const issue = (fields: Pick<JiraIssue, 'key' | 'summary' | 'status'>): JiraIssue => ({
   statusCategory: 'indeterminate',

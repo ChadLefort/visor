@@ -2,6 +2,7 @@ import * as z from 'zod/mini';
 
 import { pullId, pullTicket } from '../github/github';
 import type { GithubPull, GithubPulls } from '../github/github';
+import { pullStanding } from '../github/github-stage';
 import { boardStage, boardStatuses } from '../jira/jira-panel';
 import type { JiraBoard, JiraIssue } from '../jira/jira-panel';
 import { LinkMemberSchema } from '../link/link';
@@ -9,24 +10,8 @@ import { ModelFallbackSchema } from '../models/model-availability';
 import { calendarNeeds, CalendarNeedTargetSchema } from './needs-you-calendar';
 import type { CalendarNeedsInput } from './needs-you-calendar';
 
-type PullStanding = 'changes' | 'failing' | 'ready' | 'waiting' | 'draft' | 'closed';
-
 /** Needs you rows shown before "Show more", the same in the app and in `visor`. */
 export const NEEDS_YOU_SHOWN = 7;
-
-export const pullStanding = (pull: GithubPull): PullStanding => {
-  if (pull.state !== 'open') return 'closed';
-
-  if (pull.draft) return 'draft';
-
-  if (pull.review === 'changes') return 'changes';
-
-  if (pull.checks === 'failed' || pull.mergeable === 'conflicting') return 'failing';
-
-  return pull.review === 'approved' && pull.checks === 'passed' && pull.mergeable === 'mergeable'
-    ? 'ready'
-    : 'waiting';
-};
 
 const STATES = [
   'upcoming',
