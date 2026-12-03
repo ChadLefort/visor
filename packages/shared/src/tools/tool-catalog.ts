@@ -315,6 +315,9 @@ export const callInfo = (
   return { readOnly, mcp };
 };
 
+export const writesFile = (name: string, args: { readonly [key: string]: unknown }) =>
+  name === TOOL_NAMES.screen && args.path !== undefined;
+
 export const currentToolName = (name: string) => SAVED_TOOLS.get(name)?.name ?? name;
 
 export const toolDisplayInfo = (name: string) => toolInfo(currentToolName(name));

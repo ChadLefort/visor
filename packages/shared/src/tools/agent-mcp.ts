@@ -2,7 +2,7 @@ import * as z from 'zod/mini';
 
 import { CurrentPasswordSchema } from '../auth/auth';
 import { ownKey } from '../object-keys';
-import { callInfo, MCP_TIERS, toolActions, toolInfo } from './tool-catalog';
+import { callInfo, MCP_TIERS, toolActions, toolInfo, writesFile } from './tool-catalog';
 import type { McpTier, ToolName } from './tool-catalog';
 
 export const AGENT_MCP_PATH = '/api/mcp';
@@ -15,7 +15,7 @@ export const McpTierSchema = z.enum(MCP_TIERS);
 
 export const DEFAULT_MCP_TIER: McpTier = 'act';
 
-export const tierAllows = (held: McpTier, needed: McpTier) =>
+const tierAllows = (held: McpTier, needed: McpTier) =>
   MCP_TIERS.indexOf(needed) <= MCP_TIERS.indexOf(held);
 
 export const MCP_TIER_INFO: { readonly [Tier in McpTier]: { label: string; description: string } } =
@@ -127,3 +127,9 @@ export const mcpEntry = (name: string, held: McpTier) => {
 };
 
 export const leavesVisor = (name: string) => mcpEntry(name, 'automation') !== undefined;
+
+export const mcpCallAllowed = (
+  name: string,
+  args: { readonly [key: string]: unknown },
+  held: McpTier,
+) => !writesFile(name, args) || tierAllows(held, 'act');

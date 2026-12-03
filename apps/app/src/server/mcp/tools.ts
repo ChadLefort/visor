@@ -1,5 +1,5 @@
 import type { ConversationId, JsonObject, ToolRegistration } from '@earendil-works/pi-durable';
-import { mcpEntry } from '@visor/shared/tools/agent-mcp';
+import { mcpCallAllowed, mcpEntry } from '@visor/shared/tools/agent-mcp';
 
 import type { McpSession, McpTool, McpToolResult } from './agent-mcp';
 import type { McpGate } from './gate';
@@ -50,6 +50,22 @@ const refusedAction = (name: string, actions: readonly string[]): McpToolResult 
 const allowed = (actions: readonly string[] | undefined, args: JsonObject) =>
   !actions || (typeof args.action === 'string' && actions.includes(args.action));
 
+const REFUSED_WRITE: McpToolResult = {
+  content: [{ type: 'text', text: "This token's tier can't write files. Leave out `path`." }],
+  isError: true,
+};
+
+const refusal = (
+  name: string,
+  actions: readonly string[] | undefined,
+  args: JsonObject,
+  identity: McpIdentity,
+) => {
+  if (!allowed(actions, args)) return refusedAction(name, actions ?? []);
+
+  return mcpCallAllowed(name, args, identity.tier) ? undefined : REFUSED_WRITE;
+};
+
 type Dependencies = {
   gate: Pick<McpGate, 'callable' | 'run'>;
   chatFor: (identity: McpIdentity) => Promise<ConversationId>;
@@ -75,9 +91,8 @@ export const visorTools = ({ gate, chatFor }: Dependencies): McpSession => ({
             inputSchema: withActions(tool.inputSchema, actions),
             annotations: entry.annotations,
             run: async (args, signal) =>
-              allowed(actions, args)
-                ? gate.run(identity, chat, { name: registration.name, sequential }, args, signal)
-                : refusedAction(registration.name, actions ?? []),
+              refusal(registration.name, actions, args, identity) ??
+              gate.run(identity, chat, { name: registration.name, sequential }, args, signal),
           },
         ];
       })

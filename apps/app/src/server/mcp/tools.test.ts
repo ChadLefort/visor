@@ -114,3 +114,24 @@ it('refuses an action past the tier before the gate sees it, whatever the client
 
   expect(ran).toEqual([[CHAT, expect.objectContaining({ name: 'todos' }), { action: 'list' }]]);
 });
+
+it('keeps a read token from saving a screenshot to a file, while act may', async () => {
+  const { listed, ran } = open([actionTool('screen', ['list', 'snapshot', 'screenshot'])]);
+  const { signal } = new AbortController();
+  const saved = { action: 'screenshot', path: '/tmp/shot.png' };
+
+  const [read] = await listed('read');
+
+  expect(await read?.run(saved, signal)).toMatchObject({ isError: true });
+
+  await read?.run({ action: 'screenshot' }, signal);
+
+  const [act] = await listed('act');
+
+  await act?.run(saved, signal);
+
+  expect(ran).toEqual([
+    [CHAT, expect.objectContaining({ name: 'screen' }), { action: 'screenshot' }],
+    [CHAT, expect.objectContaining({ name: 'screen' }), saved],
+  ]);
+});
