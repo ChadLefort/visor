@@ -2,14 +2,12 @@ import { defineExtension, section } from '@earendil-works/pi-durable';
 import type { Extension, PromptInput } from '@earendil-works/pi-durable';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
-// The Pi coding agent's rule for code mode, which Pi Durable's copy leaves out, with the cases
-// models pass over most.
 const GUIDANCE = [
-  'Scripts can call every tool, including bash (it resolves to { output, truncated, exitCode }), read and grep. Use one when commands depend on each other, when output needs filtering or reshaping (JSON with plain JS instead of jq), to loop over items like gh or jira per pull request or ticket, and to wait or poll (bash with sleep, since scripts have no timers). For example:',
-  '- Reading several files, or searching and then reading what the search found: one script, not a call per file.',
-  "- Several lookups you'd otherwise make one after another, like a few tickets, pull requests or pages.",
-  '- Output you only need part of: filter it in the script and return just that.',
-  'A single shell command, edit or report stays a direct call.',
+  'Scripts can call every tool, including bash (it resolves to { output, truncated, exitCode }), read and grep. Use one when commands depend on each other, when output needs filtering or reshaping (JSON with plain JS instead of jq), to loop over items like gh or jira per pull request or ticket, and to wait or poll (bash with sleep, since scripts have no timers).',
+  'One independent command is a direct call; loops, three or more dependent steps, JSON munging and polling are one script, like:',
+  "const prs = JSON.parse((await tools.bash({ command: 'gh pr list --json number,title' })).output);",
+  'const checks = await Promise.all(prs.map((pr) => tools.bash({ command: `gh pr checks ${pr.number} --json state` })));',
+  "return prs.filter((pr, at) => JSON.parse(checks[at].output).some((check) => check.state === 'FAILURE'));",
 ].join('\n');
 
 const offersCodemode = (input: PromptInput) =>

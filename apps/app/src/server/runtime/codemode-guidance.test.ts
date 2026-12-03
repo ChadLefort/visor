@@ -20,7 +20,7 @@ it('nudges toward one script only while code mode is on', async () => {
 
   expect(guidance).toContain('including bash');
   expect(guidance).toContain('poll');
-  expect(guidance).toContain('searching and then reading what the search found');
+  expect(guidance).toContain('One independent command is a direct call');
   expect(await render(['read'])).toBeUndefined();
 });
 
