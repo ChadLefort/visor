@@ -1,5 +1,8 @@
+import { hostname } from 'node:os';
+
 import { getLogger } from '@logtape/logtape';
 import type { VaultStatus } from '@visor/shared/integrations/vault';
+import { localLabel } from '@visor/shared/sharing/network-names';
 import { keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -142,7 +145,11 @@ export const createVault = ({ config, folder, binary }: VaultOptions): Vault => 
   const executable = () => {
     const found = binary ?? which('bw');
 
-    if (!found) throw new Error('Install the Bitwarden CLI (bw) on this machine first.');
+    if (!found) {
+      throw new Error(
+        `Install the Bitwarden CLI (bw) on ${localLabel(hostname())}, where Visor runs.`,
+      );
+    }
 
     return found;
   };
