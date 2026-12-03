@@ -56,9 +56,6 @@ private let council = """
 
   #expect(read.proposal?.workers == 3)
   #expect(run.working)
-  #expect(run.roleLine(.worker) == "2 of 2 done")
-  #expect(run.roleLine(.reviewer) == "starting")
-  #expect(run.roleLine(.apply) == "wait for your pick")
   #expect(run.changedWorkers.map(\.number) == [1])
   #expect(run.members.last?.label == "opus")
 }
@@ -81,12 +78,4 @@ private let council = """
 
   #expect(plan == #"{"choice":"plan"}"#)
   #expect(worker.contains(#""worker":2"#))
-}
-
-@Test func saysWhatACouncilLanded() throws {
-  let json = council.replacing(
-    #""reviews":[]"#, with: #""reviews":[],"decision":{"choice":"worker","worker":1,"state":"done"}"#)
-  let run = try #require(try decoded(Council.self, json).runs.first)
-
-  #expect(run.landed(on: "main") == "Worker 1's changes landed on main, uncommitted.")
 }

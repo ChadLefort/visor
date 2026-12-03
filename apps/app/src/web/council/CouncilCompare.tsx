@@ -1,5 +1,6 @@
 import { COUNCIL_CHOICES, memberLabel, memberTitle } from '@visor/shared/agents/council';
 import type { ApplyCouncil, CouncilMember, CouncilRun } from '@visor/shared/agents/council';
+import { landedWords, STATE_WORDS } from '@visor/shared/agents/council-progress';
 import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { toast } from '@visor/ui/toasts/toast';
@@ -12,7 +13,7 @@ import { ChoiceChip } from '~/web/orchestration/LineChoices';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { useApplyCouncil } from './council-api';
-import { changedWorkers, landedWords, STATE_WORDS } from './council-run';
+import { changedWorkers } from './council-run';
 import { CouncilDiff } from './CouncilDiff';
 import { ReviewTabs } from './ReviewTabs';
 import './assets/council.css';

@@ -13,6 +13,7 @@ import {
 } from '@visor/brand/intro';
 import { MASCOT_LAYERS, MASCOT_STEEL } from '@visor/brand/mascot-mark';
 import { PERMISSION_ALLOW, PERMISSION_DECLINE } from '@visor/shared/agents/agent-access';
+import { ROLE_HEADINGS, STATE_WORDS } from '@visor/shared/agents/council-progress';
 import { STAGE_COLORS } from '@visor/shared/appearance/stage-colors';
 import {
   BADGE_INK,
@@ -414,6 +415,7 @@ const runsContract = () => ({
     addRun: ADD_RUN,
   },
   chatFilters: Object.values(CHAT_FILTERS),
+  council: { headings: ROLE_HEADINGS, states: STATE_WORDS },
   ticketKinds: Object.fromEntries(
     Object.entries(TICKET_KINDS).map(([kind, { label, stages }]) => [kind, { label, stages }]),
   ),

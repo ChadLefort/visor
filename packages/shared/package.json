@@ -9,6 +9,7 @@
     "./agents/ask-question": "./src/agents/ask-question.ts",
     "./agents/council": "./src/agents/council.ts",
     "./agents/council-files": "./src/agents/council-files.ts",
+    "./agents/council-progress": "./src/agents/council-progress.ts",
     "./agents/definition-files": "./src/agents/definition-files.ts",
     "./agents/definition-name": "./src/agents/definition-name.ts",
     "./agents/instructions": "./src/agents/instructions.ts",

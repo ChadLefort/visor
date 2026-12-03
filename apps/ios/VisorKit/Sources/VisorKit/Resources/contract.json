@@ -7040,6 +7040,20 @@
       "match": "linked"
     }
   ],
+  "council": {
+    "headings": {
+      "worker": "Workers",
+      "reviewer": "Reviewers",
+      "apply": "Apply"
+    },
+    "states": {
+      "waiting": "Waiting",
+      "running": "Working",
+      "done": "Done",
+      "failed": "Failed",
+      "stopped": "Stopped"
+    }
+  },
   "ticketKinds": {
     "coding": {
       "label": "Coding",
