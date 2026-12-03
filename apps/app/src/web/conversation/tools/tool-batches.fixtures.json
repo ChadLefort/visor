@@ -182,5 +182,35 @@
       "toolArguments": "{}",
       "label": "Read"
     }
+  ],
+  "results": [
+    {
+      "name": "a started chat",
+      "toolName": "hand_off",
+      "callArguments": "{\"action\":\"chat\"}",
+      "error": false,
+      "standsAlone": true
+    },
+    {
+      "name": "a chat that failed to start",
+      "toolName": "hand_off",
+      "callArguments": "{\"action\":\"chat\"}",
+      "error": true,
+      "standsAlone": false
+    },
+    {
+      "name": "a subagent",
+      "toolName": "hand_off",
+      "callArguments": "{\"action\":\"subagent\"}",
+      "error": false,
+      "standsAlone": false
+    },
+    {
+      "name": "an artifact",
+      "toolName": "create_artifact",
+      "callArguments": "{}",
+      "error": false,
+      "standsAlone": true
+    }
   ]
 }

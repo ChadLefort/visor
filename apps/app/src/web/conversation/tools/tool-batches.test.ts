@@ -206,6 +206,21 @@ it('stands calls alone as the phone does, reading a saved name as the action it 
   }
 });
 
+it('shows a finished result on its own by its call, as the phone does', () => {
+  for (const { name, toolName, callArguments, error, standsAlone: alone } of fixtures.results) {
+    const messages = [
+      call(`${name}-call`, toolName, {
+        toolCallId: name,
+        toolPhase: 'call',
+        toolArguments: callArguments,
+      }),
+      call(`${name}-result`, toolName, { toolCallId: name, error }),
+    ];
+
+    expect([name, shape(messages).includes(`${name}-result`)]).toEqual([name, alone]);
+  }
+});
+
 it('labels a call by its action as the phone does, reading a saved name as its action', () => {
   for (const { name, toolName, toolArguments, label } of fixtures.labels) {
     expect([name, toolPresentation(toolName, toolArguments, '').label]).toEqual([name, label]);

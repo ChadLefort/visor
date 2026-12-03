@@ -32,13 +32,14 @@ public enum TimelineItem: Sendable, Hashable, Identifiable {
 }
 
 public enum Timeline {
-  public static func standsAlone(_ message: Message) -> Bool {
+  public static func standsAlone(_ message: Message, callArguments: String? = nil) -> Bool {
     let info = ToolCatalog.info(message.toolName ?? "")
-    let action = info?.standaloneActions == nil ? nil : ToolCatalog.action(message)
+    let action = ToolCatalog.action(callArguments ?? message.toolArguments ?? "")
     let actionAlone = action.map { info?.standaloneActions?.contains($0) == true } ?? false
+    let attachment = info?.attachment == true || action.map { info?.attachmentActions?.contains($0) == true } ?? false
 
     return (info?.standalone == true && !ToolCatalog.hidden(message)) || actionAlone || !(message.images ?? []).isEmpty
-      || (info?.attachment == true && message.toolPhase == "result" && !message.failed)
+      || (attachment && message.toolPhase == "result" && !message.failed)
   }
 
   public static func items(_ messages: [Message], tools: [LiveTool]) -> [TimelineItem] {
@@ -80,7 +81,7 @@ public enum Timeline {
       let call = ToolCall(
         message: message, live: live[message.toolCallId ?? ""], result: results[message.toolCallId ?? ""])
 
-      if let result = call.result, standsAlone(result) {
+      if let result = call.result, standsAlone(result, callArguments: message.toolArguments) {
         items.append(.tool(call))
 
         continue

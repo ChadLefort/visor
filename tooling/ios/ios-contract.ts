@@ -252,6 +252,7 @@ const SHOWN = new Set([
   'hidden',
   'hiddenUnless',
   'attachment',
+  'attachmentActions',
 ]);
 
 const jiraInterval = () => {

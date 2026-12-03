@@ -11,6 +11,7 @@ public struct ToolInfo: Decodable, Sendable, Hashable {
   public let hidden: Bool?
   public let hiddenUnless: String?
   public let attachment: Bool?
+  public let attachmentActions: [String]?
   public let actionLabels: [String: String]?
 }
 
