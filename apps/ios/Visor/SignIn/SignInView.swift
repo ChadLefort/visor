@@ -166,11 +166,11 @@ struct SignInView: View {
       if browserWorking == method {
         MascotDashes()
       } else {
-        Label {
-          Text(title)
-        } icon: {
+        HStack(spacing: 6) {
           icon
-        }.fontWeight(.semibold)
+          Text(title)
+        }
+        .fontWeight(.semibold)
       }
     }
     .frame(maxWidth: .infinity, minHeight: 30)
@@ -325,7 +325,7 @@ struct SignInView: View {
     case .zitadel: Image(systemName: "checkmark.shield.fill")
     case .okta: Image(systemName: "circle.inset.filled")
     case .google: Image(systemName: "globe")
-    case .github: BrandMark.github.icon()
+    case .github: BrandMark.github.image
     case .microsoft: Image(systemName: "square.grid.2x2.fill")
     case .custom: Image(systemName: "person.badge.shield.checkmark.fill")
     }

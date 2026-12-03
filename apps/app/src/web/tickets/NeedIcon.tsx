@@ -1,14 +1,6 @@
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
-import { GoogleIcon } from '@visor/ui/marks/BrandIcons';
-import {
-  CalendarDays,
-  CheckSquare,
-  Cpu,
-  GitPullRequest,
-  House,
-  Server,
-  SquareKanban,
-} from 'lucide-react';
+import { GithubIcon, GoogleIcon, JiraIcon } from '@visor/ui/marks/BrandIcons';
+import { CalendarDays, CheckSquare, Cpu, House, Server } from 'lucide-react';
 import type { FC } from 'react';
 
 import { CALENDAR_ICON_TABLE, calendarLook } from '~/web/calendar/calendar-style';
@@ -44,7 +36,7 @@ export const NeedKindIcon: FC<NeedKindIconProps> = ({ kind, source, className })
 
   if (kind === 'server') return <Server {...props} />;
 
-  return kind === 'jira' ? <SquareKanban {...props} /> : <GitPullRequest {...props} />;
+  return kind === 'jira' ? <JiraIcon {...props} /> : <GithubIcon {...props} />;
 };
 
 type NeedIconProps = { item: Pick<NeedsYouItem, 'kind' | 'target'>; className?: string };

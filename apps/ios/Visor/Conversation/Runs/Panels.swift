@@ -275,19 +275,19 @@ struct TicketDetailsView: View {
           if external != nil || !sites.isEmpty {
             HStack(spacing: 8) {
               if let url = external?.jira.available {
-                open(Label("Jira", mark: .jira), url, page: ticket.shownKey.map(Route.jiraIssue), tint: Palette.blue)
+                open("Jira", BrandMark.jira.image, url, page: ticket.shownKey.map(Route.jiraIssue), tint: Palette.blue)
               }
               if let url = external?.github.available {
-                open(Label("GitHub", mark: .github), url, page: pullPage(url.absoluteString), tint: Palette.purple)
+                open("GitHub", BrandMark.github.image, url, page: pullPage(url.absoluteString), tint: Palette.purple)
               }
               ForEach(sites) { site in
                 if let address = site.address {
                   open(
-                    Label(site.name, systemImage: "globe"), address, page: .site(site, .phone), tint: Palette.teal)
+                    site.name, Image(systemName: "globe"), address, page: .site(site, .phone), tint: Palette.teal)
                 }
               }
               if let url = external?.repository.available, url != external?.github.available {
-                open(Label("Repository", systemImage: "folder"), url, tint: Palette.muted)
+                open("Repository", Image(systemName: "folder"), url, tint: Palette.muted)
               }
             }
             .padding(.top, 8)
@@ -432,11 +432,16 @@ struct TicketDetailsView: View {
 
   private func jiraURL(_ key: String) -> URL? { external?.linkedJira?[key]?.available }
 
-  private func open(_ label: Label<Text, Image>, _ url: URL, page: Route? = nil, tint: Color) -> some View {
+  private func open(_ title: String, _ icon: Image, _ url: URL, page: Route? = nil, tint: Color) -> some View {
     Button {
       if inApp, let page { app.path.append(page) } else { openURL(url) }
     } label: {
-      label.font(.subheadline.weight(.semibold))
+      HStack(spacing: 6) {
+        icon
+        Text(title)
+      }
+      .font(.subheadline.weight(.semibold))
+      .foregroundStyle(tint)
     }
     .buttonStyle(.glass)
     .tint(tint)

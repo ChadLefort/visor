@@ -196,7 +196,7 @@ private struct AppTabs: View {
             Text(place.title)
           } icon: {
             if let mark = place.mark {
-              mark.icon(side: 24)
+              mark.tabIcon
             } else {
               Image(systemName: place.symbol).environment(\.symbolVariants, .none)
             }
