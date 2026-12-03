@@ -3,9 +3,15 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { Message } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import { AgentDoc } from '@earendil-works/pi-durable';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
-import { TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
+import { objectKeys } from '@visor/shared/object-keys';
+import { TOOL_CATALOG, TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
+
+import { BoardDoc } from '~/server/workflow/documents';
 
 import type { Application } from './application';
 import {
@@ -86,11 +92,6 @@ const BUDGETS: Record<Kind, { codemode: number; plain: number }> = {
   staged: { codemode: 10_100, plain: 8150 },
 };
 
-const outOfScope = (kind: Kind, tools: readonly string[]) =>
-  tools.filter(
-    (name) => toolInfo(name)?.scope === (kind === 'general' ? 'development' : 'personal'),
-  );
-
 describe('the tokens every request sends', () => {
   for (const kind of ['general', 'project', 'staged'] as const) {
     for (const codemode of [true, false]) {
@@ -98,32 +99,138 @@ describe('the tokens every request sends', () => {
         const sent = await alwaysSent(kind, codemode);
 
         expect(sent.tokens).toBeLessThanOrEqual(BUDGETS[kind][codemode ? 'codemode' : 'plain']);
-        expect(outOfScope(kind, sent.tools)).toEqual([]);
+
+        if (kind === 'general') {
+          expect(sent.tools.filter((name) => toolInfo(name)?.scope === 'development')).toEqual([]);
+        }
       });
     }
   }
+});
 
-  it("keeps personal tools from a project chat's subagents", async () => {
+type Transcript = { messages: readonly Message[] };
+
+const PERSONAL: readonly string[] = objectKeys(TOOL_CATALOG).filter(
+  (name) => toolInfo(name)?.scope === 'personal',
+);
+
+const DEVELOPMENT: readonly string[] = objectKeys(TOOL_CATALOG).filter(
+  (name) => toolInfo(name)?.scope === 'development',
+);
+
+// oxlint-disable-next-line visor/comments
+// The personal tools' names before they merged, as a project chat saved then holds them.
+const SAVED_PERSONAL = [
+  'vault_logins',
+  'screen_fill_login',
+  'vault_save_login',
+  'search_chats',
+  'home_assistant',
+  'google_workspace',
+  'run_script',
+  'voice_note',
+  'cron_list',
+  'cron_save',
+  'cron_run',
+  'cron_delete',
+  'todo_list',
+  'todo_add',
+  'todo_complete',
+  'calendar_list',
+  'calendar_add',
+];
+
+const searchFor = (names: readonly string[]) =>
+  fauxAssistantMessage(
+    names.map((name) => fauxToolCall(TOOL_NAMES.tool_search, { query: name, limit: 2 })),
+    { stopReason: 'toolUse' },
+  );
+
+const newlyOffered = ({ messages }: Transcript) =>
+  messages
+    .filter((message) => message.role === 'system')
+    .at(-1)
+    ?.toolsAdded?.map((tool) => tool.name) ?? [];
+
+const searched = async (
+  kind: Kind,
+  names: readonly string[],
+  before?: (app: Application, key: string) => Promise<void>,
+) => {
+  const { app, faux, root } = await open(true);
+  const offered: string[] = [];
+
+  faux.setResponses([
+    ...(before ? [fauxAssistantMessage('Done.')] : []),
+    searchFor([...names, TOOL_NAMES.planning_context]),
+    (transcript) => {
+      offered.push(...newlyOffered(transcript));
+
+      return fauxAssistantMessage('Done.');
+    },
+  ]);
+
+  const key = await start(app, root, kind);
+
+  await settleChat(app, key);
+
+  if (before) {
+    await before(app, key);
+    await app.conversations.message(key, 'Again.', 'followUp', 'again');
+    await settleChat(app, key);
+  }
+
+  return offered;
+};
+
+const saveOldScope = async (app: Application, key: string) => {
+  const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
+
+  if (!id) throw new Error(`No conversation for ${key}.`);
+
+  await app.harness.commit(async (tx) => {
+    (await tx.doc(AgentDoc, id)).tools = { remove: SAVED_PERSONAL };
+  }, BACKGROUND_CONTEXT);
+};
+
+describe('what a tool search loads', () => {
+  it('never loads a personal tool in a project chat', async () => {
+    const offered = await searched('project', PERSONAL);
+
+    expect(offered).toContain(TOOL_NAMES.planning_context);
+    expect(offered.filter((name) => PERSONAL.includes(name))).toEqual([]);
+  });
+
+  it('never loads a personal tool in a project chat saved before the tools merged', async () => {
+    const offered = await searched('project', PERSONAL, saveOldScope);
+
+    expect(offered).toContain(TOOL_NAMES.planning_context);
+    expect(offered.filter((name) => PERSONAL.includes(name))).toEqual([]);
+  });
+
+  it('never loads a development tool in a general chat', async () => {
+    const offered = await searched('general', DEVELOPMENT);
+
+    expect(offered).toContain(TOOL_NAMES.planning_context);
+    expect(offered.filter((name) => DEVELOPMENT.includes(name))).toEqual([]);
+  });
+
+  it("never loads a personal tool for a project chat's subagent", async () => {
     const { app, faux, root } = await open(true);
-    const offered: string[][] = [];
+    const offered: string[] = [];
 
     faux.setResponses([
       fauxAssistantMessage(
         fauxToolCall('delegate', { role: 'investigator', assignment: 'Look.' }),
-        {
-          stopReason: 'toolUse',
-        },
+        { stopReason: 'toolUse' },
       ),
+      searchFor([...PERSONAL, TOOL_NAMES.planning_context]),
       (transcript) => {
         if (!JSON.stringify(transcript.messages).includes('You are a subagent')) {
-          throw new Error('The second request should be the subagent’s.');
+          throw new Error('The third request should be the subagent’s.');
         }
 
-        offered.push(
-          transcript.messages.flatMap((message) =>
-            message.role === 'system' ? (message.toolsAdded ?? []).map((tool) => tool.name) : [],
-          ),
-        );
+        offered.push(...newlyOffered(transcript));
 
         return fauxAssistantMessage('Nothing to report.');
       },
@@ -132,7 +239,7 @@ describe('the tokens every request sends', () => {
 
     await settleChat(app, await start(app, root, 'project'));
 
-    expect(offered[0]).toContain(TOOL_NAMES.read);
-    expect(outOfScope('project', offered[0] ?? [])).toEqual([]);
+    expect(offered).toContain(TOOL_NAMES.planning_context);
+    expect(offered.filter((name) => PERSONAL.includes(name))).toEqual([]);
   });
 });
