@@ -73,9 +73,9 @@ struct SitesView: View {
     return Section {
       ForEach(app.sites.stopped) { site in
         SiteLink(site: site, running: false)
-          .swipeActions {
+          .iconSwipeActions {
             if removable.contains(site.id) {
-              Button("Remove", systemImage: "trash", role: .destructive) { app.sites.forget(site) }.tint(Palette.red)
+              Button("Remove", systemImage: "trash", role: .destructive) { app.sites.forget(site) }.swipe(.destroy)
             }
           }
       }

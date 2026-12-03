@@ -90,14 +90,14 @@ struct TodosView: View {
           } open: {
             editing = todo
           }
-          .swipeActions(edge: .leading) {
+          .iconSwipeActions(edge: .leading) {
             Button(todo.done ? "Reopen" : "Done", systemImage: todo.done ? "arrow.uturn.backward" : "checkmark") {
               TodoRow.toggle(todo, in: app)
             }
-            .tint(Palette.green)
+            .swipe(todo.done ? .undo : .done)
           }
-          .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button("Delete", systemImage: "trash", role: .destructive) { deleting = todo }
+          .iconSwipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button("Delete", systemImage: "trash", role: .destructive) { deleting = todo }.swipe(.destroy)
           }
           .todoDeletion(todo, isPresented: $deleting.presents(todo))
         }

@@ -45,6 +45,11 @@ custom_rules:
     regex: '\b(print|debugPrint|dump|NSLog)\('
     match_kinds: identifier
     message: Log with os.Logger, or show the problem where the owner can see it.
+  swipe_actions:
+    name: Swipe actions
+    regex: '\bswipeActions\b'
+    match_kinds: identifier
+    message: Use iconSwipeActions, which shows swipe buttons icon-only.
   disable_needs_reason:
     name: Disable needs a reason
     # Only the one-line forms, with the rules, a dash and a reason of 10 characters or more.

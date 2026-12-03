@@ -180,8 +180,6 @@ struct ContextSheet: View {
         }
         .listRowBackground(Palette.panel)
 
-        if let usage = model.snapshot?.usage { SessionUsageSection(usage: usage) }
-
         if let burden = burden.value, burden.tokens > 0 {
           Section("What's using it") {
             BurdenBar(burden: burden).listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))

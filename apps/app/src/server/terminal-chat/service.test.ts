@@ -479,3 +479,72 @@ test('shows the reply a working Claude Code pane has on screen once, until its t
     rmSync(home, { recursive: true, force: true });
   }
 });
+
+test("shows a background task's notice once, as the transcript's note, and the reply before it", async () => {
+  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+  const transcript = join(claudeFolder(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
+  const summary = 'Agent "Consolidate run tool and exec" finished';
+
+  mkdirSync(claudeFolder(home), { recursive: true });
+  writeFileSync(
+    transcript,
+    (harnesses[0]?.started ?? '') +
+      line({
+        uuid: 't1',
+        type: 'user',
+        origin: { kind: 'task-notification' },
+        message: {
+          role: 'user',
+          content: `<task-notification>\n<summary>${summary}</summary>\n</task-notification>`,
+        },
+      }),
+  );
+
+  const service = createTerminalChatService({
+    home: () => home,
+    openFiles: async () => [],
+    debounceMs: 5,
+    pollMs: 20,
+  });
+
+  const snapshots: TerminalChatSnapshot[] = [];
+
+  const stop = service.followPane(
+    {
+      paneKey: 'rex:session:block',
+      program: 'claude',
+      cwd,
+      status: () => 'working',
+      readScreen: () =>
+        [
+          '⏺ The run tool needs one more pass.',
+          '',
+          `⏺ ${summary} · 22m 11s`,
+          " [bash] git -C '/repo' merge-base --is-ancestor main run-tool",
+          String.raw` [bash] grep -nE "^\(fail\)|^ *[1-9][0-9]* fail|error:" '/tmp/test.log'`,
+          '',
+          '✻ Waiting for 1 background agent to finish',
+        ].join('\n'),
+    },
+    (snapshot) => snapshots.push(snapshot),
+  );
+
+  try {
+    await eventually(
+      () => snapshots.at(-1)?.messages.some(({ id }) => id.startsWith('screen-reply')) === true,
+    );
+
+    expect(
+      snapshots
+        .at(-1)
+        ?.messages.filter(({ role }) => role !== 'user')
+        .map(({ role, text }) => ({ role, text })),
+    ).toEqual([
+      { role: 'system', text: summary },
+      { role: 'assistant', text: 'The run tool needs one more pass.' },
+    ]);
+  } finally {
+    stop();
+    rmSync(home, { recursive: true, force: true });
+  }
+});

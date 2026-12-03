@@ -154,7 +154,10 @@ const THOUGHT_START = /^\s*[⏺●]\s+/;
 const THOUGHT_END = /\s*·\s*summary$/;
 const THOUGHT_LINES = 40;
 const TOOL_CALL = /^[⏺●]\s+[\w.:-]+(?: - [^(]+)?\(.*(?:\)|…)$/;
-const BLOCK_STOP = /^(?:[⏺●❯>─]|[·✢✳✶✻✽*]\s+\S.*…)/;
+// oxlint-disable-next-line visor/comments
+// Its REPL tool draws each call as a `[bash] …` row under no `⏺` header, and a background task's notice as `⏺ <summary> · 22m 11s`, which the transcript keeps as a note.
+const TASK_NOTICE = /^[⏺●]\s+.+\s·\s\d+[hms](?:\s\d+[hms])*$/;
+const BLOCK_STOP = /^(?:[⏺●❯>─]|[✢✳✶✻✽]\s| ?\[[^\]\s]+\] |[·*]\s+\S.*…)/;
 const TOOL_OUTPUT = /^\s*⎿/;
 
 const screenThought = (lines: readonly string[]) => {
@@ -186,7 +189,7 @@ const screenReply = (lines: readonly string[]) => {
   for (let start = lines.length - 1; start >= 0; start -= 1) {
     const first = lines[start] ?? '';
 
-    if (!BLOCK_START.test(first) || TOOL_CALL.test(first)) continue;
+    if (!BLOCK_START.test(first) || TOOL_CALL.test(first) || TASK_NOTICE.test(first)) continue;
 
     const end = blockEnd(lines, start);
     const block = lines.slice(start, end);
