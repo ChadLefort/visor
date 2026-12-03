@@ -1,7 +1,7 @@
 import {
   checkInside,
   checkPlainPath,
-  makePrivateFolder,
+  makePrivateDirectory,
   moveEntry,
 } from '@visor/shared/profile/profile-files.node';
 import type { Platform } from '@visor/shared/profile/profile-files.node';
@@ -41,5 +41,5 @@ export const move = async (profile: Profile, from: string, to: string) => {
 
 export const makePrivate = async (profile: Profile, path: string) => {
   guard(profile, path);
-  await makePrivateFolder(path);
+  await makePrivateDirectory(path);
 };

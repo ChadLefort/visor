@@ -3,7 +3,7 @@ import { isAbsolute } from 'node:path';
 
 import type { Platform } from '@visor/shared/profile/profile-files.node';
 import {
-  BACKUPS_FOLDER,
+  BACKUPS_DIRECTORY,
   PI_AGENT,
   REPLACED,
   VISOR_PROFILE,
@@ -25,7 +25,7 @@ const HELP = `Usage: bun run profile <command> [--practice]
   fresh restore          Put everything back. What the trial made is kept, never deleted.
   fresh status           Say what is stashed.
   backup                 Copy ~/${VISOR_PROFILE} and what Visor uses of ~/${PI_AGENT}
-                         into ~/${BACKUPS_FOLDER}.
+                         into ~/${BACKUPS_DIRECTORY}.
   backups                List backups with their sizes.
   restore <name>         Put a backup in place. What it replaces is kept in ${REPLACED}<time>.
   prune --keep <count>   Delete all but the newest <count> backups.
@@ -108,12 +108,12 @@ const checkedHome = async (platform: Platform, home: string | undefined, practic
     home === '/' ||
     !(await stat(home).catch(() => undefined))?.isDirectory()
   ) {
-    throw new Error("HOME isn't a folder.");
+    throw new Error("HOME isn't a directory.");
   }
 
   const own = (await realpath(home)) === (await accountHome(platform));
 
-  if (practice && own) throw new Error('A practice run needs HOME pointed at a pretend folder.');
+  if (practice && own) throw new Error('A practice run needs HOME pointed at a pretend directory.');
 
   if (!practice && !own) {
     throw new Error("HOME isn't your account's home. Use --practice to try this on a pretend one.");

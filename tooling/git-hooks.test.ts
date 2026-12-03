@@ -13,7 +13,7 @@ const repository = async () => {
   return root;
 };
 
-test('installs both hooks once, replaces its own, keeps a hand-written one, and skips a folder without git', async () => {
+test('installs both hooks once, replaces its own, keeps a hand-written one, and skips a directory without git', async () => {
   const root = await repository();
   const hook = join(root, '.git/hooks/pre-commit');
   const merge = join(root, '.git/hooks/pre-merge-commit');

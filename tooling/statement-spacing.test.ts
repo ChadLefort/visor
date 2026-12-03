@@ -363,7 +363,7 @@ it('spaces staged files and stages them again, but leaves one with unstaged chan
   const unspaced = 'const a = 1;\nif (a) console.log(a);\n';
 
   try {
-    for (const folder of [
+    for (const directory of [
       'apps/app/src',
       'apps/app/desktop',
       'apps/app/e2e',
@@ -374,7 +374,7 @@ it('spaces staged files and stages them again, but leaves one with unstaged chan
       'tooling',
       'apps/site',
     ]) {
-      await mkdir(join(root, folder), { recursive: true });
+      await mkdir(join(root, directory), { recursive: true });
     }
 
     git('init', '--quiet');

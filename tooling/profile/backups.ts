@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 
 import {
-  backupFolder,
+  backupDirectory,
   backupSize,
   createBackup,
   pruneAll,
@@ -9,17 +9,17 @@ import {
   refuseDuringTrial,
 } from '@visor/app/src/server/backups/backups';
 import { piLeftOutNote } from '@visor/app/src/server/backups/contents';
-import { piAgentFolder } from '@visor/app/src/server/backups/place';
+import { piAgentDirectory } from '@visor/app/src/server/backups/place';
 import { restoreFromBackup } from '@visor/app/src/server/backups/restore';
 import { formatBytes } from '@visor/shared/bytes';
-import { backupsFolder } from '@visor/shared/profile/profile-folders.node';
+import { backupsDirectory } from '@visor/shared/profile/profile-directories.node';
 import { PI_AGENT } from '@visor/shared/profile/profile-layout';
 
 import type { Profile } from './files';
 
 const place = async (profile: Profile) => ({
   home: profile.home,
-  agent: profile.practice ? join(profile.home, PI_AGENT) : await piAgentFolder(),
+  agent: profile.practice ? join(profile.home, PI_AGENT) : await piAgentDirectory(),
   platform: profile.platform,
   now: profile.now,
 });
@@ -48,7 +48,7 @@ export const backup = async (profile: Profile) => {
 export const listBackups = async (profile: Profile) => {
   const backups = await readBackups(profile.home);
 
-  if (!backups.length) profile.say(`== no backups in ${backupsFolder(profile.home)}`);
+  if (!backups.length) profile.say(`== no backups in ${backupsDirectory(profile.home)}`);
 
   for (const { name, made, size } of backups) {
     profile.say(
@@ -63,7 +63,7 @@ export const listBackups = async (profile: Profile) => {
 
 export const restoreBackup = async (profile: Profile, name: string) => {
   // Checked before Visor stops, so a wrong name or a trial changes nothing.
-  await backupFolder(profile.home, name);
+  await backupDirectory(profile.home, name);
   await refuseDuringTrial(profile.home);
 
   const where = await place(profile);

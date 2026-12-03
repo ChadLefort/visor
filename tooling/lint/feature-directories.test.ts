@@ -4,12 +4,16 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { git } from '../repo';
-import { checkFeatureFolders, formatFolderViolations, treeFiles } from './feature-folders';
+import {
+  checkFeatureDirectories,
+  formatDirectoryViolations,
+  treeFiles,
+} from './feature-directories';
 
 const ROOTS = { 'packages/shared/src': ['wire.ts'] };
 
 const pathsOf = (files: string[], kind: string) =>
-  checkFeatureFolders(files, ROOTS)
+  checkFeatureDirectories(files, ROOTS)
     .filter((violation) => violation.kind === kind)
     .map(({ path }) => path);
 
@@ -19,7 +23,7 @@ test('flags a new file sitting directly in a guarded root', () => {
   expect(pathsOf(files, 'root-file')).toEqual(['packages/shared/src/pairing.ts']);
 });
 
-test('lets files in feature folders and outside guarded roots through', () => {
+test('lets files in feature directories and outside guarded roots through', () => {
   const files = [
     'packages/shared/src/wire.ts',
     'packages/shared/src/pairing/pairing.ts',
@@ -27,11 +31,11 @@ test('lets files in feature folders and outside guarded roots through', () => {
     'docs/loose.md',
   ];
 
-  expect(checkFeatureFolders(files, ROOTS)).toEqual([]);
+  expect(checkFeatureDirectories(files, ROOTS)).toEqual([]);
 });
 
 test('guards the real roots against a new loose file', () => {
-  const violations = checkFeatureFolders([
+  const violations = checkFeatureDirectories([
     'packages/shared/src/pairing.ts',
     'tooling/release-notes.ts',
   ]);
@@ -50,7 +54,7 @@ test('flags an allowed root file that no longer exists', () => {
   expect(pathsOf([], 'stale-entry')).toEqual(['packages/shared/src/wire.ts']);
 });
 
-test('flags kind folders at any depth and in any case, once each', () => {
+test('flags kind directories at any depth and in any case, once each', () => {
   const files = [
     'packages/shared/src/wire.ts',
     'apps/app/src/web/chat/utils/format.ts',
@@ -59,14 +63,14 @@ test('flags kind folders at any depth and in any case, once each', () => {
     'tooling/types/index.ts',
   ];
 
-  expect(pathsOf(files, 'kind-folder').toSorted()).toEqual([
+  expect(pathsOf(files, 'kind-directory').toSorted()).toEqual([
     'apps/app/src/web/chat/utils',
     'apps/ios/Visor/Sessions/Helpers',
     'tooling/types',
   ]);
 });
 
-test('reads kind names only from folders under apps, packages and tooling', () => {
+test('reads kind names only from directories under apps, packages and tooling', () => {
   const files = [
     'packages/shared/src/wire.ts',
     'packages/shared/src/chat/types.ts',
@@ -74,19 +78,19 @@ test('reads kind names only from folders under apps, packages and tooling', () =
     'docs/utils/notes.md',
   ];
 
-  expect(checkFeatureFolders(files, ROOTS)).toEqual([]);
+  expect(checkFeatureDirectories(files, ROOTS)).toEqual([]);
 });
 
 test('tells the author where a loose file goes and when the list applies', () => {
-  const message = formatFolderViolations([{ kind: 'root-file', path: 'tooling/loose.ts' }]);
+  const message = formatDirectoryViolations([{ kind: 'root-file', path: 'tooling/loose.ts' }]);
 
   expect(message).toContain('tooling/loose.ts');
-  expect(message).toContain("Put each file in its feature's folder, or start one.");
+  expect(message).toContain("Put each file in its feature's directory, or start one.");
   expect(message).toContain('Only a genuinely cross-feature or entry file belongs on ROOT_FILES');
 });
 
 test('lists tracked and untracked files on disk, leaving out ignored and deleted ones', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'feature-folders-'));
+  const dir = await mkdtemp(join(tmpdir(), 'feature-directories-'));
 
   try {
     const put = async (file: string) => {

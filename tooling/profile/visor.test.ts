@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { temporaryFolder } from './profile.fixture';
+import { temporaryDirectory } from './profile.fixture';
 import { visorControl } from './visor';
 import type { Run } from './visor';
 
@@ -83,7 +83,7 @@ test('starts the service again when the backend then refuses to stop', async () 
 });
 
 test("on Linux the build is the commit of the service's checkout", async () => {
-  await using home = await temporaryFolder();
+  await using home = await temporaryDirectory();
 
   await mkdir(join(home.path, '.config/systemd/user'), { recursive: true });
   await writeFile(
@@ -124,7 +124,7 @@ test('on a Mac it opens the app for a backend left running after the window clos
 });
 
 test("on a Mac the build is the app's commit", async () => {
-  await using app = await temporaryFolder();
+  await using app = await temporaryDirectory();
 
   await mkdir(join(app.path, 'Contents'));
   await writeFile(

@@ -225,16 +225,18 @@ it('gives every lane Bun runs its share, and leaves the Kotlin tests to their ow
   for (const lane of lanes) expect(lane.args.at(-1)).toBe('--shard=2/3');
 });
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
-  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of directories.splice(0)) {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 const repository = async () => {
-  const folder = await realpath(await mkdtemp(join(tmpdir(), 'visor-test-lanes-')));
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'visor-test-lanes-')));
 
-  folders.push(folder);
+  directories.push(directory);
 
   const files = {
     'apps/cli/src/daemon.test.ts':
@@ -251,11 +253,11 @@ const repository = async () => {
   };
 
   for (const [file, source] of Object.entries(files)) {
-    await mkdir(dirname(join(folder, file)), { recursive: true });
-    await writeFile(join(folder, file), source);
+    await mkdir(dirname(join(directory, file)), { recursive: true });
+    await writeFile(join(directory, file), source);
   }
 
-  return folder;
+  return directory;
 };
 
 const NAMING = [
@@ -265,28 +267,28 @@ const NAMING = [
 ];
 
 it('finds the tests that name a file by its path, leaving the component and repository tests to their lanes', async () => {
-  const folder = await repository();
+  const directory = await repository();
 
-  expect(await testsNamingPaths(folder, ['apps/cli/src/Page.test.tsx'])).toEqual(NAMING);
+  expect(await testsNamingPaths(directory, ['apps/cli/src/Page.test.tsx'])).toEqual(NAMING);
 });
 
 it('runs a test that starts code by path when that code, or what it imports, changed', async () => {
-  const folder = await repository();
-  const started = (changed: string[]) => startedTests(folder, NAMING, changed);
+  const directory = await repository();
+  const started = (changed: string[]) => startedTests(directory, NAMING, changed);
 
   expect(started(['apps/cli/src/daemon.ts'])).toEqual(['apps/cli/src/daemon.test.ts']);
   expect(started(['apps/cli/src/cli.ts'])).toEqual(['apps/cli/src/cli.test.ts']);
   expect(started(['apps/cli/src/bench.ts'])).toEqual(['apps/cli/src/bench.test.ts']);
   expect(started(['apps/cli/src/store.ts'])).toEqual(NAMING.slice(1));
   expect(started(['README.md', 'apps/cli/src/index.ts'])).toEqual([]);
-  expect(startedTests(`${folder}/`, NAMING, ['apps/cli/src/daemon.ts'])).toEqual([
+  expect(startedTests(`${directory}/`, NAMING, ['apps/cli/src/daemon.ts'])).toEqual([
     'apps/cli/src/daemon.test.ts',
   ]);
 });
 
 it("runs a whole app's tests when the app or any package changed", async () => {
-  const folder = await repository();
-  const started = (changed: string[]) => startedTests(folder, [], changed);
+  const directory = await repository();
+  const started = (changed: string[]) => startedTests(directory, [], changed);
 
   expect(started(['apps/frame/src/frame.ts'])).toEqual(['apps/frame/build/bundle.test.ts']);
   expect(started(['apps/app/src/web/Thing.tsx'])).toEqual([

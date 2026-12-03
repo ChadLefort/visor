@@ -55,7 +55,7 @@ const CSS_IMPORT = /@import\s+(?:url\()?['"]([^'"]+)['"]/g;
 
 const readPackage = (path: string) => PackageSchema.parse(JSON.parse(readFileSync(path, 'utf8')));
 
-const packageFolder = (root: string, file: string) => {
+const packageDirectory = (root: string, file: string) => {
   const path = relative(root, file);
   const at = path.lastIndexOf('node_modules/');
 
@@ -86,16 +86,16 @@ const specifiers = (file: string) => {
   }
 };
 
-const resolveFrom = (specifier: string, folder: string) => {
+const resolveFrom = (specifier: string, directory: string) => {
   try {
-    return realpathSync(Bun.resolveSync(specifier.replace(/\?.*$/, ''), folder));
+    return realpathSync(Bun.resolveSync(specifier.replace(/\?.*$/, ''), directory));
   } catch {
     return undefined;
   }
 };
 
 export const reachedPackages = (root: string, entries: string[], stops: Set<string>) => {
-  const folders = new Set<string>();
+  const directories = new Set<string>();
   const visited = new Set<string>();
   const queue = entries.map((entry) => join(root, entry));
 
@@ -108,22 +108,22 @@ export const reachedPackages = (root: string, entries: string[], stops: Set<stri
       if (!specifier) continue;
 
       const target = resolveFrom(specifier, dirname(file));
-      const folder = target && packageFolder(root, target);
+      const directory = target && packageDirectory(root, target);
 
       if (!target || !target.startsWith(`${root}/`)) continue;
 
-      if (folder && stops.has(packageOf(specifier) ?? '')) {
-        folders.add(folder);
+      if (directory && stops.has(packageOf(specifier) ?? '')) {
+        directories.add(directory);
         continue;
       }
 
-      if (folder) folders.add(folder);
+      if (directory) directories.add(directory);
 
       queue.push(target);
     }
   }
 
-  return folders;
+  return directories;
 };
 
 const matches = (allowed: string | string[] | undefined, value: string | undefined) => {
@@ -145,9 +145,9 @@ const restricted = (meta: LockMeta | undefined) => Boolean(meta?.os || meta?.cpu
 
 const label = ({ os, cpu }: Platform) => `${os}-${cpu}`;
 
-const lockKeyFor = (root: string, folder: string) => {
-  const workspace = /^((?:apps|packages)\/[^/]+)\/node_modules\//.exec(folder)?.[1];
-  const inner = folder.replace(/^(?:(?:apps|packages)\/[^/]+\/)?node_modules\//, '');
+const lockKeyFor = (root: string, directory: string) => {
+  const workspace = /^((?:apps|packages)\/[^/]+)\/node_modules\//.exec(directory)?.[1];
+  const inner = directory.replace(/^(?:(?:apps|packages)\/[^/]+\/)?node_modules\//, '');
   const key = inner.split('/node_modules/').join('/');
 
   if (!workspace) return key;
@@ -161,21 +161,21 @@ export const createInstall = (root: string) => {
   const lock = LockSchema.parse(Bun.JSONC.parse(readFileSync(join(root, 'bun.lock'), 'utf8')));
 
   const host: Platform = { os: process.platform, cpu: process.arch };
-  const lockKey = (folder: string) => lockKeyFor(root, folder);
+  const lockKey = (directory: string) => lockKeyFor(root, directory);
 
-  const entry = (folder: string) => lock.packages[lockKey(folder)];
+  const entry = (directory: string) => lock.packages[lockKey(directory)];
 
-  const installed = (folder: string): Shipped => {
-    const data = readPackage(join(root, folder, 'package.json'));
+  const installed = (directory: string): Shipped => {
+    const data = readPackage(join(root, directory, 'package.json'));
     const version = String(data.version);
-    const locked = entry(folder)?.id;
+    const locked = entry(directory)?.id;
 
     // A package pinned to a Git commit locks as `name@github:owner/repo#commit`, without a version.
     if (locked && !locked.includes('@github:') && !locked.endsWith(`@${version}`)) {
-      throw new Error(`${folder} is ${version} but bun.lock has ${locked}; run bun install.`);
+      throw new Error(`${directory} is ${version} but bun.lock has ${locked}; run bun install.`);
     }
 
-    return { name: String(data.name), version, folder, whole: false };
+    return { name: String(data.name), version, folder: directory, whole: false };
   };
 
   /**
@@ -183,11 +183,11 @@ export const createInstall = (root: string) => {
    * platforms. The host's come from node_modules; another platform's are named by the lockfile,
    * and their licence is read from the host's build of the same release.
    */
-  const platformBuilds = (folder: string, platforms: Platform[]) => {
-    const data = readPackage(join(root, folder, 'package.json'));
+  const platformBuilds = (directory: string, platforms: Platform[]) => {
+    const data = readPackage(join(root, directory, 'package.json'));
 
     const optional = Object.keys(data.optionalDependencies).map((name) => {
-      const path = resolveFrom(`${name}/package.json`, join(root, folder));
+      const path = resolveFrom(`${name}/package.json`, join(root, directory));
       const key = path ? lockKey(relative(root, dirname(path))) : name;
 
       return { name, path, meta: (lock.packages[key] ?? lock.packages[name])?.meta, key };
@@ -206,7 +206,7 @@ export const createInstall = (root: string) => {
       }
 
       if (!sibling) {
-        throw new Error(`${name}, which ${folder} loads, has no installed build to read.`);
+        throw new Error(`${name}, which ${directory} loads, has no installed build to read.`);
       }
 
       const id = lock.packages[key]?.id ?? '';
@@ -238,13 +238,13 @@ export const createInstall = (root: string) => {
 
       // A package whose exports name no package.json resolves to one of its folders' own, which
       // holds only a module type, so the package is where its name puts it.
-      const folder = packageFolder(root, path) ?? relative(root, dirname(path));
+      const directory = packageDirectory(root, path) ?? relative(root, dirname(path));
 
-      if (found.has(folder)) continue;
+      if (found.has(directory)) continue;
 
-      found.set(folder, { ...installed(folder), whole: true });
+      found.set(directory, { ...installed(directory), whole: true });
 
-      const data = readPackage(join(root, folder, 'package.json'));
+      const data = readPackage(join(root, directory, 'package.json'));
       const optionalPeers = Object.entries(data.peerDependenciesMeta);
 
       const skipped = new Set(
@@ -252,17 +252,17 @@ export const createInstall = (root: string) => {
       );
 
       for (const name of Object.keys(data.dependencies)) {
-        queue.push({ name, from: folder, optional: false });
+        queue.push({ name, from: directory, optional: false });
       }
 
       for (const name of Object.keys(data.peerDependencies)) {
-        if (!skipped.has(name)) queue.push({ name, from: folder, optional: false });
+        if (!skipped.has(name)) queue.push({ name, from: directory, optional: false });
       }
 
       // Platform builds are added for every package by platformBuilds.
       for (const name of Object.keys(data.optionalDependencies)) {
         if (!restricted(lock.packages[name]?.meta)) {
-          queue.push({ name, from: folder, optional: true });
+          queue.push({ name, from: directory, optional: true });
         }
       }
     }

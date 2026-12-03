@@ -49,11 +49,11 @@ export const installGitHooks = async (cwd: string) => {
   // A packaged app or a copy without .git has nothing to hook.
   if (found === undefined) return 'skipped';
 
-  const folder = resolve(cwd, found.trim());
+  const directory = resolve(cwd, found.trim());
   const results: Partial<Record<HookName, 'installed' | 'kept'>> = {};
 
   for (const name of objectKeys(HOOKS)) {
-    const path = join(folder, name);
+    const path = join(directory, name);
 
     const existing = await Bun.file(path)
       .text()

@@ -59,14 +59,14 @@ const render = async (svg: string, size: number) => {
 };
 
 const writeSet = async (
-  folder: string,
+  directory: string,
   contents: unknown,
   files: Record<string, Uint8Array> = {},
 ) => {
-  await mkdir(folder, { recursive: true });
-  await writeFile(join(folder, 'Contents.json'), json(contents));
+  await mkdir(directory, { recursive: true });
+  await writeFile(join(directory, 'Contents.json'), json(contents));
 
-  for (const [name, data] of Object.entries(files)) await writeFile(join(folder, name), data);
+  for (const [name, data] of Object.entries(files)) await writeFile(join(directory, name), data);
 };
 
 export const FILE_ICONS = join(ROOT, 'apps/ios/Visor/Code/file-icons.json');
@@ -256,7 +256,9 @@ const main = async () => {
   await drawProviderMarks();
   await drawInstanceGlyphs();
 
-  for (const [folder, contents] of Object.entries(colorSets())) await writeSet(folder, contents);
+  for (const [directory, contents] of Object.entries(colorSets())) {
+    await writeSet(directory, contents);
+  }
 
   await writeFile(FILE_ICONS, await fileIconsJson());
   await drawFileTypes();

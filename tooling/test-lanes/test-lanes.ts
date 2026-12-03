@@ -37,7 +37,7 @@ export const BUNFIG_IGNORED = BunfigSchema.parse(
 ).test.pathIgnorePatterns;
 
 const HEAVY_PARALLEL = 2;
-const TEST_FOLDERS = ['apps', 'packages', 'tooling'];
+const TEST_DIRECTORIES = ['apps', 'packages', 'tooling'];
 
 /**
  * Test files that ask for a DOM of their own with a `@vitest-environment happy-dom` comment: the
@@ -46,7 +46,7 @@ const TEST_FOLDERS = ['apps', 'packages', 'tooling'];
  */
 export const componentTests = async (root: string) => {
   const files: string[] = [];
-  const glob = new Bun.Glob(`{${TEST_FOLDERS.join(',')}}/**/*.test.{ts,tsx}`);
+  const glob = new Bun.Glob(`{${TEST_DIRECTORIES.join(',')}}/**/*.test.{ts,tsx}`);
 
   for await (const file of glob.scan({ cwd: root })) {
     if (file.includes('node_modules/') || file.includes('/dist/')) continue;

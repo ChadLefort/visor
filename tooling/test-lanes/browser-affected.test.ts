@@ -5,16 +5,18 @@ import { dirname, join } from 'node:path';
 
 import { affectedBrowserTests, affectedOptions, runsEveryBrowserTest } from './browser-affected';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
-  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of directories.splice(0)) {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 const repository = async (files: Record<string, string>) => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-browser-affected-')));
 
-  folders.push(root);
+  directories.push(root);
 
   for (const [file, source] of Object.entries(files)) {
     await mkdir(dirname(join(root, file)), { recursive: true });

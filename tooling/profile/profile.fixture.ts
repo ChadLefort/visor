@@ -9,7 +9,7 @@ import type { Profile, Stopped } from './files';
 
 const HOST: Platform = process.platform === 'darwin' ? 'darwin' : 'linux';
 
-export const temporaryFolder = async () => {
+export const temporaryDirectory = async () => {
   const path = await realpath(await mkdtemp(join(tmpdir(), 'visor-profile-')));
 
   return { path, [Symbol.asyncDispose]: () => rm(path, { recursive: true, force: true }) };

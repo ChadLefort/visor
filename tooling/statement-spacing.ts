@@ -163,7 +163,7 @@ const isSource = (name: string) =>
 const spaceText = (api: API, text: string, fileName: string) =>
   isStylesheet(fileName) ? addRuleSpacing(text) : addStatementSpacing(api, text, fileName);
 
-const SPACED_FOLDERS = [
+const SPACED_DIRECTORIES = [
   'apps/app/src',
   'apps/app/desktop',
   'apps/app/e2e',
@@ -174,9 +174,9 @@ const SPACED_FOLDERS = [
   'tooling',
 ];
 
-const TOOLING_FOLDERS = ['apps/app/src/build', 'apps/frame/build'];
+const TOOLING_DIRECTORIES = ['apps/app/src/build', 'apps/frame/build'];
 
-const STYLESHEET_FOLDERS = ['apps/site'];
+const STYLESHEET_DIRECTORIES = ['apps/site'];
 
 export const collectSpacingFiles = async (root: string) => {
   const files: string[] = [];
@@ -188,7 +188,7 @@ export const collectSpacingFiles = async (root: string) => {
       if (
         entry.isDirectory() &&
         (!excludedDirectories.has(entry.name) ||
-          TOOLING_FOLDERS.some((folder) => path === join(root, folder)))
+          TOOLING_DIRECTORIES.some((tooling) => path === join(root, tooling)))
       ) {
         await visit(path, wanted);
       } else if (entry.isFile() && wanted(entry.name)) {
@@ -197,13 +197,13 @@ export const collectSpacingFiles = async (root: string) => {
     }
   };
 
-  for (const directory of SPACED_FOLDERS) await visit(join(root, directory));
+  for (const directory of SPACED_DIRECTORIES) await visit(join(root, directory));
 
-  for (const directory of STYLESHEET_FOLDERS) await visit(join(root, directory), isStylesheet);
+  for (const directory of STYLESHEET_DIRECTORIES) await visit(join(root, directory), isStylesheet);
 
-  for (const folder of ['.', 'apps/app']) {
-    for (const entry of await readdir(join(root, folder), { withFileTypes: true })) {
-      if (entry.isFile() && isSource(entry.name)) files.push(join(root, folder, entry.name));
+  for (const directory of ['.', 'apps/app']) {
+    for (const entry of await readdir(join(root, directory), { withFileTypes: true })) {
+      if (entry.isFile() && isSource(entry.name)) files.push(join(root, directory, entry.name));
     }
   }
 

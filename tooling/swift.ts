@@ -12,7 +12,7 @@ import {
   appWarnings,
   GHOSTTY_PACKAGE as GHOSTTY,
   IOS,
-  IOS_SWIFT_FOLDERS,
+  IOS_SWIFT_DIRECTORIES,
   swiftFiles,
   WHISPER_PACKAGE as WHISPER,
   xcodeEnv,
@@ -33,7 +33,7 @@ const staged = () =>
     .filter(
       (file) =>
         file.endsWith('.swift') &&
-        IOS_SWIFT_FOLDERS.some((folder) => file.startsWith(`${folder}/`)),
+        IOS_SWIFT_DIRECTORIES.some((directory) => file.startsWith(`${directory}/`)),
     );
 
 const run = (args: string[]) => {
@@ -199,7 +199,9 @@ const testApp = async () => {
     const modules = await appModules(log, scratch);
     const built = new Set(modules.flatMap(({ files }) => files));
 
-    const unbuilt = (await swiftFiles(IOS_SWIFT_FOLDERS.filter((path) => !PACKAGES.includes(path))))
+    const unbuilt = (
+      await swiftFiles(IOS_SWIFT_DIRECTORIES.filter((path) => !PACKAGES.includes(path)))
+    )
       .map((file) => join(ROOT, file))
       .filter((file) => !built.has(file));
 

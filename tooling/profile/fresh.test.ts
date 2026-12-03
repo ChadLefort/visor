@@ -2,11 +2,11 @@ import { expect, test } from 'bun:test';
 import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { freshDirectory } from '@visor/shared/profile/profile-directories.node';
 import { exists } from '@visor/shared/profile/profile-files.node';
-import { freshFolder } from '@visor/shared/profile/profile-folders.node';
 
 import { restore, stash } from './fresh';
-import { pretendProfile, recordingVisor, temporaryFolder } from './profile.fixture';
+import { pretendProfile, recordingVisor, temporaryDirectory } from './profile.fixture';
 
 const put = async (path: string, text = 'yours') => {
   await mkdir(dirname(path), { recursive: true });
@@ -21,8 +21,8 @@ const putCommand = async (path: string) => {
 };
 
 test('a no-pi stash sets everything aside and restore puts it back, keeping the trial', async () => {
-  await using home = await temporaryFolder();
-  await using elsewhere = await temporaryFolder();
+  await using home = await temporaryDirectory();
+  await using elsewhere = await temporaryDirectory();
 
   await put(join(home.path, '.config/visor/config.json'));
   await put(join(home.path, '.pi/agent/auth.json'));
@@ -49,12 +49,12 @@ test('a no-pi stash sets everything aside and restore puts it back, keeping the 
   expect(await read(join(home.path, '.pi/agent/auth.json'))).toBe('yours');
   expect(await exists(join(home.path, 'bin/pi'))).toBe(true);
 
-  const kept = await readdir(freshFolder(home.path));
+  const kept = await readdir(freshDirectory(home.path));
 
   expect(kept).toHaveLength(1);
   expect(kept[0]).toStartWith('trial-');
 
-  const trial = join(freshFolder(home.path), kept[0] ?? '');
+  const trial = join(freshDirectory(home.path), kept[0] ?? '');
   const manifest = await read(join(trial, 'manifest.tsv'));
 
   const item = manifest
@@ -65,9 +65,9 @@ test('a no-pi stash sets everything aside and restore puts it back, keeping the 
 });
 
 test('restore finishes a stash that stopped half way', async () => {
-  await using home = await temporaryFolder();
+  await using home = await temporaryDirectory();
 
-  const stashed = join(freshFolder(home.path), 'stash-20261120-090000');
+  const stashed = join(freshDirectory(home.path), 'stash-20261120-090000');
   const config = join(home.path, '.config/visor');
   const pi = join(home.path, '.pi');
 
@@ -87,9 +87,9 @@ test('restore finishes a stash that stopped half way', async () => {
 });
 
 test('refuses a manifest it did not write, before touching anything', async () => {
-  await using home = await temporaryFolder();
+  await using home = await temporaryDirectory();
 
-  const stashed = join(freshFolder(home.path), 'stash-20261120-090000');
+  const stashed = join(freshDirectory(home.path), 'stash-20261120-090000');
 
   await put(join(stashed, 'item-01/config.json'));
   await writeFile(join(stashed, 'manifest.tsv'), `${home.path}/../x\titem-01\n`);
@@ -101,7 +101,7 @@ test('refuses a manifest it did not write, before touching anything', async () =
 });
 
 test('a with-pi stash leaves a plain Pi and carries renewed sign-ins back', async () => {
-  await using home = await temporaryFolder();
+  await using home = await temporaryDirectory();
 
   const agent = join(home.path, '.pi/agent');
 
@@ -138,8 +138,8 @@ test('a with-pi stash leaves a plain Pi and carries renewed sign-ins back', asyn
   expect(await exists(join(agent, 'extensions/one.ts'))).toBe(true);
 });
 
-test('each platform sets aside only its own folders', async () => {
-  await using home = await temporaryFolder();
+test('each platform sets aside only its own directories', async () => {
+  await using home = await temporaryDirectory();
 
   const mac = join(home.path, 'Library/Application Support/dev.visor.desktop/data');
   const cache = join(home.path, '.cache/visor/usage.json');
@@ -165,7 +165,7 @@ test('each platform sets aside only its own folders', async () => {
 });
 
 test('refuses a second stash while one is in place', async () => {
-  await using home = await temporaryFolder();
+  await using home = await temporaryDirectory();
 
   await put(join(home.path, '.config/visor/config.json'));
 
@@ -176,7 +176,7 @@ test('refuses a second stash while one is in place', async () => {
 });
 
 test('a stash leaves Visor stopped for first launch, and restore starts it again', async () => {
-  await using home = await temporaryFolder();
+  await using home = await temporaryDirectory();
 
   await put(join(home.path, '.config/visor/config.json'));
 

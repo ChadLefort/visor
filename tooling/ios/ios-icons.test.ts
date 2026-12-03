@@ -9,8 +9,8 @@ test("the Code tree's file icons are what tooling/ios/ios-icons.ts makes", async
 });
 
 test("the app's colour sets are One Dark's, as tooling/ios/ios-icons.ts sets them", async () => {
-  for (const [folder, contents] of Object.entries(colorSets())) {
-    expect(await Bun.file(join(folder, 'Contents.json')).json()).toEqual(contents);
+  for (const [directory, contents] of Object.entries(colorSets())) {
+    expect(await Bun.file(join(directory, 'Contents.json')).json()).toEqual(contents);
   }
 });
 
