@@ -153,9 +153,11 @@ test('a Mac without the repository or a clone folder can not take the run', asyn
 
 test('an instance too old to know runs, and one offline, answer unknown', async () => {
   const { tower: home } = await checkouts();
-  const tower = await openTower(home);
 
   peers.set(MAC, () => Response.json({ error: 'Unknown linked instance.' }, { status: 403 }));
+
+  const tower = await openTower(home);
+
   expect((await tower.split.runInstances(home)).instances[0]).toMatchObject({
     online: true,
     repository: 'unknown',

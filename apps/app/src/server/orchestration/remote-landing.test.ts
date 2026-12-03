@@ -90,7 +90,10 @@ test('a whole branch that arrives empty fails the hand-back rather than counting
   const fetchBundle = async (_url: string, request: LinkedRunBundleRequest, dest: string) => {
     if (request.full) return false;
 
-    await Bun.write(dest, await (await bundleReply(run, 'PROJ-1-api', false, temp)).arrayBuffer());
+    await Bun.write(
+      dest,
+      await (await bundleReply(run, 'refs/heads/PROJ-1-api', false, temp)).arrayBuffer(),
+    );
 
     return true;
   };

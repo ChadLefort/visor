@@ -61,33 +61,48 @@ const saved = async (folder: string, reply: Response, name = 'run.bundle') => {
 
 test("a run's branch travels as a bundle and lands as a new branch under the orchestrator's key", async () => {
   const { folder, run, home, head, temp } = await repositories();
-  const file = await saved(folder, await bundleReply(run, 'PROJ-1-api', false, temp));
+  const file = await saved(folder, await bundleReply(run, 'refs/heads/PROJ-1-api', false, temp));
 
   expect(
-    await landBundle({ repository: home, file, branch: 'PROJ-1-api', local: 'PROJ-1-proj-1-api' }),
+    await landBundle({
+      repository: home,
+      file,
+      ref: 'refs/heads/PROJ-1-api',
+      local: 'PROJ-1-proj-1-api',
+    }),
   ).toEqual({ landed: 'PROJ-1-proj-1-api' });
   expect(git(home, 'rev-parse', 'PROJ-1-proj-1-api')).toBe(head);
 
   expect(
-    await landBundle({ repository: home, file, branch: 'PROJ-1-api', local: 'PROJ-1-proj-1-api' }),
+    await landBundle({
+      repository: home,
+      file,
+      ref: 'refs/heads/PROJ-1-api',
+      local: 'PROJ-1-proj-1-api',
+    }),
   ).toEqual({ landed: 'PROJ-1-proj-1-api' });
 
   git(home, 'branch', '-q', 'PROJ-1-other', 'main');
   expect(
-    await landBundle({ repository: home, file, branch: 'PROJ-1-api', local: 'PROJ-1-other' }),
+    await landBundle({
+      repository: home,
+      file,
+      ref: 'refs/heads/PROJ-1-api',
+      local: 'PROJ-1-other',
+    }),
   ).toEqual({ refused: "PROJ-1-other already exists here, so the bundle won't land on it." });
   expect(git(home, 'rev-parse', 'PROJ-1-other')).toBe(git(home, 'rev-parse', 'main'));
 });
 
 test('a bundle with another branch, onto the default branch, or with a base missing here is refused', async () => {
   const { folder, run, home, temp } = await repositories();
-  const file = await saved(folder, await bundleReply(run, 'PROJ-1-api', false, temp));
+  const file = await saved(folder, await bundleReply(run, 'refs/heads/PROJ-1-api', false, temp));
 
   expect(
-    await landBundle({ repository: home, file, branch: 'PROJ-1-web', local: 'PROJ-1-web' }),
+    await landBundle({ repository: home, file, ref: 'refs/heads/PROJ-1-web', local: 'PROJ-1-web' }),
   ).toEqual({ refused: "The bundle holds something other than the run's branch." });
   expect(
-    await landBundle({ repository: home, file, branch: 'PROJ-1-api', local: 'main' }),
+    await landBundle({ repository: home, file, ref: 'refs/heads/PROJ-1-api', local: 'main' }),
   ).toMatchObject({ refused: expect.stringContaining('main') });
 
   const stranger = join(folder, 'stranger');
@@ -95,16 +110,25 @@ test('a bundle with another branch, onto the default branch, or with a base miss
   Bun.spawnSync(['mkdir', '-p', stranger]);
   git(stranger, 'init', '-q', '-b', 'main');
   expect(
-    await landBundle({ repository: stranger, file, branch: 'PROJ-1-api', local: 'PROJ-1-api' }),
+    await landBundle({
+      repository: stranger,
+      file,
+      ref: 'refs/heads/PROJ-1-api',
+      local: 'PROJ-1-api',
+    }),
   ).toEqual({ thin: true });
 
-  const full = await saved(folder, await bundleReply(run, 'PROJ-1-api', true, temp), 'full.bundle');
+  const full = await saved(
+    folder,
+    await bundleReply(run, 'refs/heads/PROJ-1-api', true, temp),
+    'full.bundle',
+  );
 
   expect(
     await landBundle({
       repository: stranger,
       file: full,
-      branch: 'PROJ-1-api',
+      ref: 'refs/heads/PROJ-1-api',
       local: 'PROJ-1-api',
     }),
   ).toEqual({ landed: 'PROJ-1-api' });
@@ -114,7 +138,7 @@ test('a branch with nothing past its base sends no bundle', async () => {
   const { run, temp } = await repositories();
 
   git(run, 'branch', 'PROJ-1-empty', 'main');
-  expect((await bundleReply(run, 'PROJ-1-empty', false, temp)).status).toBe(204);
+  expect((await bundleReply(run, 'refs/heads/PROJ-1-empty', false, temp)).status).toBe(204);
 });
 
 test("a bundle never lands on the branch origin's HEAD names, even one not checked out here", async () => {
@@ -123,10 +147,10 @@ test("a bundle never lands on the branch origin's HEAD names, even one not check
   // Origin's default is trunk, which this checkout has no local branch of yet.
   git(home, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk');
 
-  const file = await saved(folder, await bundleReply(run, 'PROJ-1-api', false, temp));
+  const file = await saved(folder, await bundleReply(run, 'refs/heads/PROJ-1-api', false, temp));
 
   expect(
-    await landBundle({ repository: home, file, branch: 'PROJ-1-api', local: 'trunk' }),
+    await landBundle({ repository: home, file, ref: 'refs/heads/PROJ-1-api', local: 'trunk' }),
   ).toEqual({ refused: "trunk is the default branch, which a run's work never lands on." });
 });
 
@@ -136,7 +160,7 @@ const bundleFolders = async (temp: string) =>
 test('a transfer cut short leaves no bundle behind', async () => {
   const { run, temp } = await repositories();
   const before = await bundleFolders(temp);
-  const reply = await bundleReply(run, 'PROJ-1-api', true, temp);
+  const reply = await bundleReply(run, 'refs/heads/PROJ-1-api', true, temp);
 
   expect((await bundleFolders(temp)).length).toBe(before.length + 1);
 
@@ -151,7 +175,7 @@ test("a bundle Git can't make is an error, never an empty branch", async () => {
   await rm(join(run, '.git/objects', blob.slice(0, 2), blob.slice(2)));
 
   for (const full of [false, true]) {
-    const reply = await bundleReply(run, 'PROJ-1-api', full, temp);
+    const reply = await bundleReply(run, 'refs/heads/PROJ-1-api', full, temp);
 
     expect(reply.status).toBe(500);
   }
@@ -173,10 +197,10 @@ test("a bundle with a malformed object fails Git's checks and lands nothing", as
 
   git(run, 'update-ref', 'refs/heads/PROJ-1-bad', bad);
 
-  const file = await saved(folder, await bundleReply(run, 'PROJ-1-bad', false, temp));
+  const file = await saved(folder, await bundleReply(run, 'refs/heads/PROJ-1-bad', false, temp));
 
   expect(
-    await landBundle({ repository: home, file, branch: 'PROJ-1-bad', local: 'PROJ-1-bad' }),
+    await landBundle({ repository: home, file, ref: 'refs/heads/PROJ-1-bad', local: 'PROJ-1-bad' }),
   ).toEqual({ refused: "The run's branch didn't pass Git's checks." });
   expect(() => git(home, 'rev-parse', '--verify', 'PROJ-1-bad')).toThrow();
 });
@@ -192,7 +216,7 @@ test("an old transfer folder that won't go never stops a branch being sent", asy
   locked.push(stuck);
   await utimes(stale, new Date(0), new Date(0));
 
-  const reply = await bundleReply(run, 'PROJ-1-api', false, temp);
+  const reply = await bundleReply(run, 'refs/heads/PROJ-1-api', false, temp);
 
   expect(reply.status).toBe(200);
   expect(await readdir(temp)).toContain('visor-run-bundle-old');

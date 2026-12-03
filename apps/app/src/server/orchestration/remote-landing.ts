@@ -1,6 +1,3 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { join } from 'node:path';
-
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { LinkedRunBundleRequest } from '@visor/shared/link/linked-runs';
@@ -12,7 +9,7 @@ import type { StoredItem } from '~/server/workflow/documents';
 
 import { SplitDoc } from './documents';
 import type { StoredRun } from './documents';
-import { landBundle } from './run-bundle';
+import { fetchLanded } from './run-bundle';
 import type { RunLook } from './run-report';
 import type { RunWatchInput } from './split';
 
@@ -68,41 +65,22 @@ export const fetchAndLand = async (
 ) => {
   const { input, item, run, repository, branch } = context;
   const identity = await dependencies.identity(repository);
-  const folder = await mkdtemp(join(dependencies.temp, 'visor-run-landing-'));
-  const file = join(folder, 'run.bundle');
   const local = await freeName(repository, `${run.stem ?? item.key}-${slug(branch)}`);
 
-  const request: LinkedRunBundleRequest = {
-    origin: item.key,
-    run: run.key,
-    repository: identity ?? '',
-    ...(run.chat ? { chat: true as const } : {}),
-  };
+  const landing = await fetchLanded(
+    (request, dest) => dependencies.fetchBundle(input.instance ?? '', request, dest),
+    {
+      origin: item.key,
+      run: run.key,
+      repository: identity ?? '',
+      ...(run.chat ? { chat: true as const } : {}),
+    },
+    { repository, ref: `refs/heads/${branch}`, local, temp: dependencies.temp },
+  );
 
-  try {
-    for (const full of [false, true]) {
-      const sent = await dependencies.fetchBundle(
-        input.instance ?? '',
-        { ...request, ...(full ? { full } : {}) },
-        file,
-      );
+  if ('unsent' in landing) return { refused: 'It sent nothing for the whole branch.' };
 
-      // Nothing past the base is no commits; nothing at all for the whole branch is wrong.
-      if (!sent) {
-        return full
-          ? { refused: 'It sent nothing for the whole branch.' }
-          : { empty: true as const };
-      }
-
-      const landing = await landBundle({ repository, file, branch, local });
-
-      if (!('thin' in landing)) return landing;
-    }
-
-    return { refused: "The run's branch couldn't be fetched whole." };
-  } finally {
-    await rm(folder, { recursive: true, force: true });
-  }
+  return 'thin' in landing ? { refused: "The run's branch couldn't be fetched whole." } : landing;
 };
 
 const unlanded = (look: RunLook, note: string): RunLook => ({

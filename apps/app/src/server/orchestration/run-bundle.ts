@@ -2,6 +2,7 @@ import { lstat, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { BRANCH_NAME } from '@visor/shared/github/github';
+import type { LinkedRunBundleRequest } from '@visor/shared/link/linked-runs';
 
 import { json, securityHeaders } from '~/lib/http/response.server';
 import { captureGit } from '~/server/processes/git';
@@ -9,11 +10,10 @@ import { defaultBranch } from '~/server/workspaces/git-policy';
 
 const git = (args: readonly string[]) => captureGit(args, { stderr: 'pipe', timeout: 120_000 });
 
-const mergeBase = async (repository: string, branch: string) => {
+const mergeBase = async (repository: string, ref: string) => {
   const base = await defaultBranch(repository);
 
-  const found =
-    base && (await git(['-C', repository, 'merge-base', `refs/heads/${branch}`, base.ref]));
+  const found = base && (await git(['-C', repository, 'merge-base', ref, base.ref]));
 
   return found && found.code === 0 ? found.stdout.trim() : undefined;
 };
@@ -67,44 +67,26 @@ const streamThenRemove = (folder: string, path: string) => {
   });
 };
 
-const hasCommitsPast = async (repository: string, branch: string, base: string) => {
-  const counted = await git([
-    '-C',
-    repository,
-    'rev-list',
-    '--count',
-    `${base}..refs/heads/${branch}`,
-  ]);
+const hasCommitsPast = async (repository: string, ref: string, base: string) => {
+  const counted = await git(['-C', repository, 'rev-list', '--count', `${base}..${ref}`]);
 
   return counted.code !== 0 || counted.stdout.trim() !== '0';
 };
 
 const NOTHING = Symbol('nothing to send');
 
-const bundleBase = async (repository: string, branch: string, full: boolean) => {
-  const tip = await git([
-    '-C',
-    repository,
-    'rev-parse',
-    '--verify',
-    '--quiet',
-    `refs/heads/${branch}^{commit}`,
-  ]);
+const bundleBase = async (repository: string, ref: string, full: boolean) => {
+  const tip = await git(['-C', repository, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
 
   if (tip.code !== 0) return NOTHING;
 
-  const base = full ? undefined : await mergeBase(repository, branch);
+  const base = full ? undefined : await mergeBase(repository, ref);
 
-  return base && !(await hasCommitsPast(repository, branch, base)) ? NOTHING : base;
+  return base && !(await hasCommitsPast(repository, ref, base)) ? NOTHING : base;
 };
 
-export const bundleReply = async (
-  repository: string,
-  branch: string,
-  full: boolean,
-  temp: string,
-) => {
-  const base = await bundleBase(repository, branch, full);
+export const bundleReply = async (repository: string, ref: string, full: boolean, temp: string) => {
+  const base = await bundleBase(repository, ref, full);
 
   if (base === NOTHING) return new Response(null, { status: 204, headers: securityHeaders() });
 
@@ -119,7 +101,7 @@ export const bundleReply = async (
     'bundle',
     'create',
     path,
-    `refs/heads/${branch}`,
+    ref,
     ...(base ? [`^${base}`] : []),
   ]);
 
@@ -170,10 +152,12 @@ const destination = async (
     : { refused: `${local} already exists here, so the bundle won't land on it.` };
 };
 
+const TRANSFER_REF = /^refs\/(?:heads|visor\/exec)\/(.+)$/;
+
 const bundleTip = async (
   repository: string,
   file: string,
-  branch: string,
+  ref: string,
 ): Promise<{ tip: string } | { refused: string }> => {
   const heads = await git(['-C', repository, 'bundle', 'list-heads', file]);
 
@@ -182,26 +166,27 @@ const bundleTip = async (
     .map((line) => line.trim().split(/\s+/))
     .filter(([sha]) => sha);
 
-  if (heads.code !== 0 || refs.length !== 1 || refs[0]?.[1] !== `refs/heads/${branch}`) {
+  if (heads.code !== 0 || refs.length !== 1 || refs[0]?.[1] !== ref) {
     return { refused: "The bundle holds something other than the run's branch." };
   }
 
-  const format = await git(['check-ref-format', '--branch', branch]);
+  const name = TRANSFER_REF.exec(ref)?.[1];
+  const format = await git(['check-ref-format', ref]);
 
-  return BRANCH_NAME.test(branch) && format.code === 0
+  return name && BRANCH_NAME.test(name) && format.code === 0
     ? { tip: refs[0]?.[0] ?? '' }
-    : { refused: `${branch} isn't a branch name Visor takes.` };
+    : { refused: `${name ?? ref} isn't a branch name Visor takes.` };
 };
 
 export const landBundle = async ({
   repository,
   file,
-  branch,
+  ref,
   local,
 }: {
   repository: string;
   file: string;
-  branch: string;
+  ref: string;
   local: string;
 }): Promise<Landing> => {
   const verified = await git(['-C', repository, 'bundle', 'verify', file]);
@@ -212,7 +197,7 @@ export const landBundle = async ({
       : { refused: "The run's branch didn't arrive whole." };
   }
 
-  const contents = await bundleTip(repository, file, branch);
+  const contents = await bundleTip(repository, file, ref);
 
   if ('refused' in contents) return contents;
 
@@ -230,10 +215,37 @@ export const landBundle = async ({
     '--no-write-fetch-head',
     file,
     '--',
-    `refs/heads/${branch}:refs/heads/${local}`,
+    `${ref}:refs/heads/${local}`,
   ]);
 
   return fetched.code === 0
     ? { landed: local }
     : { refused: "The run's branch didn't pass Git's checks." };
+};
+
+export type BundleFetch = (request: LinkedRunBundleRequest, dest: string) => Promise<boolean>;
+
+export const fetchLanded = async (
+  fetchBundle: BundleFetch,
+  request: LinkedRunBundleRequest,
+  landing: { repository: string; ref: string; local: string; temp: string },
+): Promise<Landing | { empty: true } | { unsent: true }> => {
+  const folder = await mkdtemp(join(landing.temp, `${BUNDLE_PREFIX}landing-`));
+  const file = join(folder, 'run.bundle');
+
+  try {
+    for (const full of [false, true]) {
+      if (!(await fetchBundle(full ? { ...request, full: true } : request, file))) {
+        return full ? { unsent: true } : { empty: true };
+      }
+
+      const landed = await landBundle({ ...landing, file });
+
+      if (!('thin' in landed)) return landed;
+    }
+
+    return { thin: true };
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
 };

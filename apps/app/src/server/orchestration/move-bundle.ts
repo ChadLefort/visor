@@ -35,5 +35,10 @@ export const movingBundle = async (
     return json(409, { error: 'That run works in another repository.' });
   }
 
-  return bundleReply(repository, move.branch, Boolean(request.full), dependencies.temp);
+  return bundleReply(
+    repository,
+    `refs/heads/${move.branch}`,
+    Boolean(request.full),
+    dependencies.temp,
+  );
 };

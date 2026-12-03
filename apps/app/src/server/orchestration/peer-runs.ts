@@ -421,7 +421,12 @@ const bundleFor = async (
     return json(409, { error: 'That run works in another repository.' });
   }
 
-  return bundleReply(repository, own.item.branch, Boolean(request.full), dependencies.temp);
+  return bundleReply(
+    repository,
+    `refs/heads/${own.item.branch}`,
+    Boolean(request.full),
+    dependencies.temp,
+  );
 };
 
 const withPage = (reply: LinkedRunReply, request: LinkedRunRequest): LinkedRunReply =>
