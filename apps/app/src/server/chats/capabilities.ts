@@ -1,6 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { section } from '@earendil-works/pi-durable';
 import type { ConversationId, DocumentReader, PromptSection } from '@earendil-works/pi-durable';
+import { toolInfo } from '@visor/shared/tools/tool-catalog';
 import { isGeneralChat } from '@visor/shared/types';
 
 import { readOwnedItem } from '~/server/workflow/documents';
@@ -25,6 +26,14 @@ export const requirePersonal = async (
   if (!(await isPersonalConversation(read, id, context))) {
     throw new Error(`${what} only work in chats without a project.`);
   }
+};
+
+// oxlint-disable-next-line visor/comments
+// Conversations saved before tools merged keep their scope under the old names, missing the merged ones.
+export const fitsConversation = (name: string, personal: boolean) => {
+  const scope = toolInfo(name)?.scope;
+
+  return !scope || (scope === 'personal') === personal;
 };
 
 export const personalSection = (key: string, render: PromptSection['render']) =>

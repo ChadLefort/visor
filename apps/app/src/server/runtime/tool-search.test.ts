@@ -8,6 +8,7 @@ import { obj } from '@earendil-works/pi-schema';
 import { createConnectedTabExtension } from '~/server/browser-extension/tools';
 import { createBrowserTools } from '~/server/browser/tools';
 import { nothingToAddTool } from '~/server/chats/nothing-to-add-tool';
+import { ItemDoc } from '~/server/workflow/documents';
 
 import { toolSearchExtension, toolSearchTool } from './tool-search';
 import { installExtensions } from './tool-settings';
@@ -38,8 +39,14 @@ const extensions = [
   toolSearchExtension,
 ];
 
+const GENERAL_CHAT = { kind: 'chat' };
+
 // The tools a conversation has once Settings turned some off: offered ones, and those still to load.
-const conversation = (disabled: string[] = [], offered = ['bash', 'prepare_workspace']) => {
+const conversation = (
+  disabled: string[] = [],
+  offered = ['bash', 'prepare_workspace'],
+  item: object = GENERAL_CHAT,
+) => {
   const registry = createRegistry();
 
   installExtensions(registry, extensions, disabled);
@@ -50,9 +57,11 @@ const conversation = (disabled: string[] = [], offered = ['bash', 'prepare_works
     .map((item) => item.tool);
 
   return {
+    conversationId: 'conversation-1',
+    snapshot: async (doc: unknown) => (doc === ItemDoc ? { item } : undefined),
     agent: async () => ({
-      deferred: installed.filter((item) => item.deferred),
-      tools: installed.filter((item) => offered.includes(item.name)),
+      deferred: installed.filter((tool) => tool.deferred),
+      tools: installed.filter((tool) => offered.includes(tool.name)),
     }),
   } as unknown as ToolExecutionApi;
 };
@@ -88,6 +97,20 @@ describe('tool search', () => {
     expect(await loadedBy('vault')).toContain('vault');
   });
 
+  it("keeps personal tools out of a project's search, even where its saved scope predates them", async () => {
+    const project = conversation([], ['bash'], { kind: 'chat', sourceRepo: '/repo' });
+
+    for (const [query, tool] of [
+      ['vault', 'vault'],
+      ['cron', 'cron'],
+      ['home assistant lights', 'home_assistant'],
+    ]) {
+      expect(await loadedBy(query, project), query).not.toContain(tool);
+    }
+
+    expect(await loadedBy('screen tools', project)).toContain('screen');
+  });
+
   it('keeps a tool Settings turned off out of a search', async () => {
     expect(await loadedBy('screen tools', conversation(['screen']))).not.toContain('screen');
   });
@@ -118,6 +141,8 @@ describe('tool search', () => {
 
   it('never loads nothing_to_add, which Visor offers once a conversation hands work off', async () => {
     const api = {
+      conversationId: 'conversation-1',
+      snapshot: async () => undefined,
       agent: async () => ({ deferred: [nothingToAddTool], tools: [] }),
     } as unknown as ToolExecutionApi;
 

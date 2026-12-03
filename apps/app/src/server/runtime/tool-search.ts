@@ -4,6 +4,8 @@ import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
 import { offeredByVisor, TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
 
+import { fitsConversation, isPersonalConversation } from '~/server/chats/capabilities';
+
 const SearchDetailsSchema = z.object({ loaded: z.array(z.unknown()) });
 
 // Visor's own deferred tools wait for the moment they apply, so a search never brings one early.
@@ -49,7 +51,8 @@ export const toolSearchTool = defineTool({
     const ranked = await search.execute(args, api, context);
     const agent = await api.agent(context);
 
-    const loaded = matchesOf(ranked.details);
+    const personal = await isPersonalConversation(api, api.conversationId, context);
+    const loaded = matchesOf(ranked.details).filter((name) => fitsConversation(name, personal));
 
     return {
       output: [{ type: 'text', text: answer(loaded, agent) }],
