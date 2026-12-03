@@ -17,6 +17,7 @@ struct PullView: View {
   @State private var mergeNote: String?
   @State private var describing = false
   @State private var asking = false
+  @State private var commenting = false
 
   var body: some View {
     List { sections }
@@ -28,6 +29,10 @@ struct PullView: View {
           let link = detail.flatMap { URL(string: $0.pull.url) }
 
           Menu {
+            if detail?.pull.state == .open {
+              Button("Comment", systemImage: "text.bubble") { commenting = true }
+            }
+
             if let link {
               ShareLink(item: link)
               Button("Copy link", systemImage: "link") { UIPasteboard.general.url = link }
@@ -42,9 +47,6 @@ struct PullView: View {
       .overlay {
         ResourceStatus(resource: pull, failure: "Can't read \(number.issueReference)", ghosted: true)
       }
-      .safeAreaInset(edge: .bottom) {
-        if detail?.pull.state == .open { PullCommentBar(number: number) { await comment($0) } }
-      }
       .refreshable { await load() }
       .task { await load() }
       .sheet(isPresented: $reviewing) {
@@ -56,6 +58,9 @@ struct PullView: View {
             await load()
           }
         }
+      }
+      .sheet(isPresented: $commenting) {
+        PullCommentSheet(repository: repository, number: number) { await load() }
       }
       .sheet(item: $merging) { choice in
         if let detail, let merge = detail.merge {
@@ -363,18 +368,6 @@ struct PullView: View {
     defer { changing = false }
 
     if await app.changePull(repository, number, action) { await load() }
-  }
-
-  private func comment(_ body: String) async -> Bool {
-    let sent: Void? = await app.attempt("Couldn't comment on \(number.issueReference)") {
-      try await $0.commentOnPull(repository, number, body)
-    }
-
-    guard sent != nil else { return false }
-
-    await load()
-
-    return true
   }
 
   private func load() async {
