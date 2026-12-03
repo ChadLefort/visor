@@ -366,20 +366,19 @@ describe('dismissedNeed', () => {
   test('a calendar row leads with its label, not the action that was only true then', () => {
     const event = { ...dismissal, kind: 'event', label: 'Standup', action: 'In 10 min' };
 
-    expect(dismissedNeed(event, timeZone)).toMatchObject({ lead: 'Standup' });
-    expect(dismissedNeed(event, timeZone).reference).toBeUndefined();
-    expect(dismissedNeed(dismissal, timeZone)).toMatchObject({
+    expect(dismissedNeed(event)).toMatchObject({ lead: 'Standup' });
+    expect(dismissedNeed(event).reference).toBeUndefined();
+    expect(dismissedNeed(dismissal)).toMatchObject({
       lead: 'Approve plan',
       reference: 'TEST-1',
     });
   });
 
-  test('says how long a row stays hidden, on the day where it is shown', () => {
+  test('says how long a row stays hidden, leaving the day to where it is shown', () => {
     const late = { ...dismissal, until: '2026-11-10T03:00:00.000Z' };
 
-    expect(dismissedNeed({ ...dismissal, mode: 'mute' }, timeZone).status).toBe('Not suggesting');
-    expect(dismissedNeed(dismissal, timeZone).status).toBe('Dismissed until it changes');
-    expect(dismissedNeed(late, timeZone).status).toBe('Dismissed until Nov 9');
-    expect(dismissedNeed(late, 'UTC').status).toBe('Dismissed until Nov 10');
+    expect(dismissedNeed({ ...dismissal, mode: 'mute' }).status).toBe('Not suggesting');
+    expect(dismissedNeed(dismissal).status).toBe('Dismissed until it changes');
+    expect(dismissedNeed(late)).toMatchObject({ status: 'Dismissed until', until: late.until });
   });
 });

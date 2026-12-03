@@ -157,7 +157,7 @@ const dismissalsOf = (cached: Cached, needs: Needs | undefined, now: number) => 
   return {
     dismissed: activeDismissals(cached.dismissals, now)
       .filter(({ key }) => !stale.includes(key))
-      .map((dismissal) => dismissedNeed(dismissal, browserTimeZone())),
+      .map(dismissedNeed),
     stale,
   };
 };

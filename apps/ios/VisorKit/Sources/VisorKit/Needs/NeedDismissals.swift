@@ -7,13 +7,14 @@ public struct NeedDismissal: Decodable, Sendable, Hashable, Identifiable {
   public let lead: String
   public let reference: String?
   public let status: String
+  let until: String?
 
   public var id: String { key }
 
   public var need: NeedKind { NeedKind(rawValue: kind) ?? .other }
 
   private enum CodingKeys: String, CodingKey {
-    case key, kind, title, lead, reference, status
+    case key, kind, title, lead, reference, status, until
   }
 
   public init(from decoder: any Decoder) throws {
@@ -25,5 +26,16 @@ public struct NeedDismissal: Decodable, Sendable, Hashable, Identifiable {
     lead = try container.decodeIfPresent(String.self, forKey: .lead) ?? ""
     reference = try container.decodeIfPresent(String.self, forKey: .reference)
     status = try container.decodeIfPresent(String.self, forKey: .status) ?? "Dismissed"
+    until = try container.decodeIfPresent(String.self, forKey: .until)
+  }
+
+  public func shownStatus(in timeZone: TimeZone = .current) -> String {
+    guard let until, let date = ISO8601.date(until) else { return status }
+
+    var style = Date.FormatStyle(timeZone: timeZone).month(.abbreviated).day()
+
+    style.locale = Locale(identifier: "en_US")
+
+    return "\(status) \(date.formatted(style))"
   }
 }

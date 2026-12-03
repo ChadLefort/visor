@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import type {
+  DismissedNeed,
   NeedDismissal,
   NeedDismissalMode,
   NeedDismissalsRequest,
@@ -149,3 +150,12 @@ export const needMenu = (
     },
   ],
 ];
+
+const DAY = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  timeZone: browserTimeZone(),
+});
+
+export const shownStatus = ({ status, until }: Pick<DismissedNeed, 'status' | 'until'>) =>
+  until ? `${status} ${DAY.format(Date.parse(until))}` : status;

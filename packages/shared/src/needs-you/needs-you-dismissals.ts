@@ -50,16 +50,15 @@ export const DismissedNeedSchema = z.extend(NeedDismissalSchema, {
 
 export type DismissedNeed = z.infer<typeof DismissedNeedSchema>;
 
-export const dismissedNeed = (dismissal: NeedDismissal, timeZone: string): DismissedNeed => {
+export const dismissedNeed = (dismissal: NeedDismissal): DismissedNeed => {
   // A calendar row's action, like In 10 min, was only true when it was dismissed.
   const timely = isTimely(dismissal);
-  const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone });
 
   const status =
     dismissal.mode === 'mute'
       ? 'Not suggesting'
       : dismissal.until
-        ? `Dismissed until ${day.format(Date.parse(dismissal.until))}`
+        ? 'Dismissed until'
         : 'Dismissed until it changes';
 
   return {

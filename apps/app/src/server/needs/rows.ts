@@ -173,7 +173,7 @@ export const needDismissals = (input: DismissalsInput) => {
   return {
     dismissed: activeDismissals(dashboard.needDismissals, clock.now)
       .filter(({ key }) => !stale.includes(key))
-      .map((dismissal) => dismissedNeed(dismissal, clock.timeZone)),
+      .map(dismissedNeed),
     stale,
   };
 };

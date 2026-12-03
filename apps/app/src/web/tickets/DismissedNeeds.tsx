@@ -12,7 +12,7 @@ import { Disclosure, DisclosurePanel, GridList, GridListItem } from 'react-aria-
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
-import { useWriteDismissals } from './need-dismissals';
+import { shownStatus, useWriteDismissals } from './need-dismissals';
 import { NeedKindIcon } from './NeedIcon';
 
 type Restoring = { key: string; index: number; waiting?: boolean };
@@ -79,7 +79,8 @@ type DismissedNeedProps = {
 
 const DismissedNeed: FC<DismissedNeedProps> = ({ dismissal, restoreHint, onRestore }) => {
   const openMenu = useContextMenu();
-  const { kind, lead, reference, status, title, subject } = dismissal;
+  const { kind, lead, reference, title, subject } = dismissal;
+  const status = shownStatus(dismissal);
 
   return (
     <GridListItem
