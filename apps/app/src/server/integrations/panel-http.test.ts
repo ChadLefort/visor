@@ -334,6 +334,9 @@ test('bad input answers with the message for what was wrong', async () => {
     ['comments', { body: ' ' }, 'Write up to 65000 characters.'],
     ['threads/resolve', { thread: 'a b' }, 'Pick a thread.'],
     ['threads/resolve', {}, 'Pick a thread.'],
+    ['threads/unresolve', { thread: '../x' }, 'Pick a thread.'],
+    ['threads/reply', { body: 'Thanks' }, 'Pick a thread.'],
+    ['threads/reply', { thread: 'PRRT_a', body: '  ' }, 'Write up to 65000 characters.'],
   ] as const) {
     const path = `${pull}/${part}`;
 

@@ -185,4 +185,12 @@ extension VisorClient {
   public func resolveThread(_ repository: String, _ number: Int, thread: String) async throws {
     try await send(Self.pullPath(repository, number, "/threads/resolve"), ["thread": thread])
   }
+
+  public func unresolveThread(_ repository: String, _ number: Int, thread: String) async throws {
+    try await send(Self.pullPath(repository, number, "/threads/unresolve"), ["thread": thread])
+  }
+
+  public func replyToThread(_ repository: String, _ number: Int, thread: String, body: String) async throws {
+    try await send(Self.pullPath(repository, number, "/threads/reply"), ["thread": thread, "body": body])
+  }
 }

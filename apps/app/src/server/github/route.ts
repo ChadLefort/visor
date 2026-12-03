@@ -7,7 +7,8 @@ import {
   GithubRerunInputSchema,
   GithubReviewerChangeSchema,
   GithubReviewInputSchema,
-  GithubThreadResolveSchema,
+  GithubThreadInputSchema,
+  GithubThreadReplySchema,
   GithubViewedInputSchema,
 } from '@visor/shared/github/github';
 import type { GithubPull, GithubPulls, GithubPullsQuery } from '@visor/shared/github/github';
@@ -250,10 +251,24 @@ const createGithubWriteRoutes = ({ github }: Panels) =>
 
       return c.json(ok);
     })
-    .post(`${PULL}/threads/resolve`, pull, jsonBody(GithubThreadResolveSchema), async (c) => {
+    .post(`${PULL}/threads/resolve`, pull, jsonBody(GithubThreadInputSchema), async (c) => {
       const { repository, number } = c.req.valid('param');
 
       await github.resolveThread(repository, number, c.req.valid('json').thread);
+
+      return c.json(ok);
+    })
+    .post(`${PULL}/threads/unresolve`, pull, jsonBody(GithubThreadInputSchema), async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      await github.unresolveThread(repository, number, c.req.valid('json').thread);
+
+      return c.json(ok);
+    })
+    .post(`${PULL}/threads/reply`, pull, jsonBody(GithubThreadReplySchema), async (c) => {
+      const { repository, number } = c.req.valid('param');
+
+      await github.replyToThread(repository, number, c.req.valid('json'));
 
       return c.json(ok);
     });

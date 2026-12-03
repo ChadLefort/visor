@@ -230,6 +230,8 @@ export const GithubThreadSchema = z.object({
   resolved: z.boolean(),
   outdated: z.boolean(),
   resolvable: z.boolean(),
+  unresolvable: z.boolean(),
+  replyable: z.boolean(),
   comments: z.array(GithubCommentSchema),
 });
 
@@ -380,11 +382,18 @@ export const GithubLabelChangeSchema = z.object({
 
 export type GithubLabelChange = z.infer<typeof GithubLabelChangeSchema>;
 
-export const GithubThreadResolveSchema = z.object({
-  thread: z
-    .string({ error: 'Pick a thread.' })
-    .check(z.regex(/^[\w-]{1,100}$/, { error: 'Pick a thread.' })),
+const ThreadIdSchema = z
+  .string({ error: 'Pick a thread.' })
+  .check(z.regex(/^[\w-]{1,100}$/, { error: 'Pick a thread.' }));
+
+export const GithubThreadInputSchema = z.object({ thread: ThreadIdSchema });
+
+export const GithubThreadReplySchema = z.object({
+  thread: ThreadIdSchema,
+  body: writing(65_000, true),
 });
+
+export type GithubThreadReply = z.infer<typeof GithubThreadReplySchema>;
 
 export const GithubViewedInputSchema = z.object({
   path: z
