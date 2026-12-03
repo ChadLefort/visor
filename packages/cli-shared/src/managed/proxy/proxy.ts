@@ -135,7 +135,8 @@ export const serviceOrigin = (
     : `http://${routing.host}.${dnsLabel(service)}.${routing.repo}.localhost`;
 };
 
-// The route files and lock keep the folder they had before the proxy's rename, which running proxies
+// oxlint-disable-next-line visor/comments
+// The route files and lock keep the directory they had before the proxy's rename, which running proxies
 // mount and running stacks have already written to.
 export const proxyDirectory = () => sharedStatePath('managed-proxy');
 

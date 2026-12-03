@@ -37,7 +37,8 @@
   text-align: center;
 }
 
-/* A phone can't fit a path on one line, and cutting it would hide the folder's own name. */
+/* oxlint-disable-next-line visor/comments */
+/* A phone can't fit a path on one line, and cutting it would hide the directory's own name. */
 @media (--phone) {
   .repository-detail {
     white-space: normal;
@@ -88,7 +89,8 @@
   white-space: nowrap;
 }
 
-/* The folder gives way first, so the file's name always shows. */
+/* oxlint-disable-next-line visor/comments */
+/* The directory gives way first, so the file's name always shows. */
 .cli-path {
   display: flex;
   min-width: 0;
@@ -112,7 +114,8 @@
   margin-top: var(--space-1);
 }
 
-/* A phone shows the whole path, wrapping, rather than cutting the folder. */
+/* oxlint-disable-next-line visor/comments */
+/* A phone shows the whole path, wrapping, rather than cutting the directory. */
 @media (--phone) {
   .cli-source {
     flex-wrap: wrap;

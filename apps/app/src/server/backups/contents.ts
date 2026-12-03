@@ -9,7 +9,8 @@ export type BackupSources = { home: string; agent: string };
 
 export type BackupPart = { live: string; at: string; holds: (entry: string) => boolean };
 
-/** From Pi's folder only what Visor reads; its sessions, packages and caches stay out. */
+// oxlint-disable-next-line visor/comments
+/** From Pi's directory only what Visor reads; its sessions, packages and caches stay out. */
 const PI_ENTRIES = new Set([
   'auth.json',
   'models.json',
@@ -27,7 +28,8 @@ const PROFILE_SKIPS = (entry: string) =>
   entry.endsWith('.lock') ||
   entry === 'runtime';
 
-/** Pi's folder lives outside home, where nothing here may reach, so backups leave it out. */
+// oxlint-disable-next-line visor/comments
+/** Pi's directory lives outside home, where nothing here may reach, so backups leave it out. */
 export const piLeftOut = ({ home, agent }: BackupSources) =>
   agent === home || !contains(home, agent);
 

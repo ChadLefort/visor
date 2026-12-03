@@ -180,7 +180,8 @@ const createLocalIdentity = async (home: string, run: CommandRun) => {
 
     await writeFile(passwordFile, password, { mode: 0o600, flag: 'wx' });
 
-    // The key exists unencrypted only in a private temporary folder, gone once it's imported.
+    // oxlint-disable-next-line visor/comments
+    // The key exists unencrypted only in a private temporary directory, gone once it's imported.
     const work = await mkdtemp(join(tmpdir(), 'visor-signing-'));
 
     try {

@@ -13,7 +13,8 @@ export const isRepository = (path: string) =>
     () => false,
   );
 
-// A worktree's `.git` is a file pointing at its repository, so only a folder makes a repository.
+// oxlint-disable-next-line visor/comments
+// A worktree's `.git` is a file pointing at its repository, so only a directory makes a repository.
 export const ownsRepository = (path: string) =>
   stat(join(path, '.git')).then(
     (git) => git.isDirectory(),
@@ -21,8 +22,9 @@ export const ownsRepository = (path: string) =>
   );
 
 export const directoryRepositories = async (directory: string): Promise<FoundRepository[]> => {
-  const entries = await readdir(directory, { withFileTypes: true }).catch(
-    () => /* An unreadable folder has no repositories to offer. */ [],
+  const entries = await readdir(directory, { withFileTypes: true }).catch(() =>
+    // oxlint-disable-next-line visor/comments
+    /* An unreadable directory has no repositories to offer. */ [],
   );
 
   const found = await Promise.all(

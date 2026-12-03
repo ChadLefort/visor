@@ -58,8 +58,9 @@ const volumeFree = async (directory: string) => {
   return bavail * bsize;
 };
 
+// oxlint-disable-next-line visor/comments
 /**
- * Why copying `bytes` into the backups folder's volume would leave too little disk, if it would.
+ * Why copying `bytes` into the backups directory's volume would leave too little disk, if it would.
  * Clones on a Mac cost almost nothing until files change; elsewhere a copy may be whole.
  */
 const tooLittleRoom = async ({ place, options }: Work, bytes: () => Promise<number>) => {

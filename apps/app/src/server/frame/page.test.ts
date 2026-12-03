@@ -61,7 +61,8 @@ describe('the frame page', () => {
   });
 
   test('serves only files inside the build', async () => {
-    // The URL itself already leaves the frame's folder, dots encoded or not.
+    // oxlint-disable-next-line visor/comments
+    // The URL itself already leaves the frame's directory, dots encoded or not.
     expect(await get('/frame/../secret.txt')).toBeUndefined();
     expect(await get('/frame/%2e%2e/secret.txt')).toBeUndefined();
 

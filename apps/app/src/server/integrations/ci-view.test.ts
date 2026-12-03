@@ -616,7 +616,8 @@ it('cancels all abandoned observations, isolates singleflight waiters and applie
 
   if (!scope) throw new Error('Expected a scope.');
 
-  // A local read checks its folder on disk before its first command, and a busy run can let the
+  // oxlint-disable-next-line visor/comments
+  // A local read checks its directory on disk before its first command, and a busy run can let the
   // deadline pass meanwhile. One from GitHub alone gets there without waiting, so the deadline
   // always lands on the command it must cancel.
   timeout.setScope({ ...scope, binding: { ...scope.binding, remote: true } });

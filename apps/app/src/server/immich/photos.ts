@@ -41,7 +41,8 @@ type PhotoCacheOptions = {
 
 const stale = (name: string) => name.endsWith('.jpg') && !name.endsWith(SUFFIX);
 
-// Photos made at an older size first, then oldest first until the folder fits, never the photo
+// oxlint-disable-next-line visor/comments
+// Photos made at an older size first, then oldest first until the directory fits, never the photo
 // just made; showing a photo marks it used.
 const prune = async (directory: string, maxBytes: number, keep: string) => {
   // The faces file is tiny and kept for every photo, shown or not.

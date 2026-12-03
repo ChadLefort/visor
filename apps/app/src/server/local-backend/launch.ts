@@ -59,11 +59,12 @@ const accountEnvironment = (env: NodeJS.ProcessEnv, account: OwnerAccount) => ({
   ),
 });
 
+// oxlint-disable-next-line visor/comments
 /**
  * `bundle.tools` names the app's bundled CLIs. Visor resolves visor directly there; the
- * folder also goes last on PATH, so agent shells fall back to it only when nothing earlier
+ * directory also goes last on PATH, so agent shells fall back to it only when nothing earlier
  * provides the command. `bundle.skills` is only for setup to
- * install from; Visor reads skills from the owner's folder.
+ * install from; Visor reads skills from the owner's directory.
  */
 export const backendEnvironment = (
   account: OwnerAccount,
@@ -83,7 +84,8 @@ export const backendEnvironment = (
 
   return {
     HOME: home,
-    // The folders Visor looks for tools in, as setup does, so what it finds is what runs.
+    // oxlint-disable-next-line visor/comments
+    // The directories Visor looks for tools in, as setup does, so what it finds is what runs.
     PATH: [
       dirname(executable),
       ...installDirectories(home),

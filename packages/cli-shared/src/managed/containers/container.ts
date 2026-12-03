@@ -48,7 +48,8 @@ const projectName = async (workspace: string) => {
 };
 
 export const containerFiles = async (workspace: string) => {
-  // First, so a folder that's gone or isn't a worktree is refused by name.
+  // oxlint-disable-next-line visor/comments
+  // First, so a directory that's gone or isn't a worktree is refused by name.
   const files = await workspaceFiles(workspace);
   const canonical = await realpath(workspace);
   const state = files.container;

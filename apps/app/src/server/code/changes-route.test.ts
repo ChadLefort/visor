@@ -43,7 +43,8 @@ const fixture = async ({ up = true, timing }: { up?: boolean; timing?: WatchTimi
     secrets: createMemorySecretRows(),
     storage: new MemoryStorage(),
     modelOptions: createFixtureModels().options,
-    // The temp folder stands for the owner's home, so the repository can be a project.
+    // oxlint-disable-next-line visor/comments
+    // The temp directory stands for the owner's home, so the repository can be a project.
     home: dirname(repository),
     codeFinders: { open: indexes.open, ...(timing ? { timing } : {}) },
   });

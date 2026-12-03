@@ -44,8 +44,9 @@ const git = (cwd: string, ...args: string[]) => {
   return result.stdout.toString().trim();
 };
 
+// oxlint-disable-next-line visor/comments
 // A repository with a commit, an uncommitted change, an untracked file and an ignored setup file,
-// one level inside its own temporary folder so its worktrees land there too.
+// one level inside its own temporary directory so its worktrees land there too.
 const fixtureRepo = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-worktrees-'));
   const repo = join(root, 'repo');

@@ -94,7 +94,7 @@ export const getOutdatedPackages = async (cwd = '.'): Promise<Record<string, Out
     if (!parsed.success) return {};
 
     // oxlint-disable-next-line visor/comments
-    // A workspaces root lists one entry per dependent and names its own after its folder.
+    // A workspaces root lists one entry per dependent and names its own after its directory.
     const dependent = basename(resolve(cwd));
     const outdated: Record<string, OutdatedInfo> = {};
 

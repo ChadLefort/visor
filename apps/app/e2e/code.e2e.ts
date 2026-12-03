@@ -9,7 +9,8 @@ test('the Code view hears a change written to the repository', async ({ page, de
   const path = join(demo.repository, FILE);
   const original = await readFile(path, 'utf8');
 
-  // The folder's change stream sends its headers only once FFF's watcher has registered it.
+  // oxlint-disable-next-line visor/comments
+  // The directory's change stream sends its headers only once FFF's watcher has registered it.
   const watching = page.waitForResponse((response) => {
     const url = new URL(response.url());
 

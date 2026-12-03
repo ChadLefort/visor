@@ -110,8 +110,9 @@ type EnvironmentOptions = {
   maxBytes?: number;
 };
 
+// oxlint-disable-next-line visor/comments
 // .NET's installer puts `~/.dotnet/tools` in /etc/paths.d, which macOS adds to PATH as written. A
-// leading ~ is the home folder; any other relative entry would depend on the working directory,
+// leading ~ is the home directory; any other relative entry would depend on the working directory,
 // so it's dropped.
 const absolutePath = (path: string, home: string) =>
   path

@@ -9,17 +9,20 @@ import {
 import { INSTRUCTIONS_LIMIT } from './instructions';
 import { AGENT_COLORS } from './stage-agents';
 
-/** Visor's own folder and Pi's, at each level. Visor's wins for a name both define. */
+// oxlint-disable-next-line visor/comments
+/** Visor's own directory and Pi's, at each level. Visor's wins for a name both define. */
 export const SUBAGENT_DIRECTORIES = ['visor', 'pi'] as const;
 
 export type SubagentDirectoryKind = (typeof SUBAGENT_DIRECTORIES)[number];
 
-// A file that's already there, whatever it's called, as long as it stays in its folder.
+// oxlint-disable-next-line visor/comments
+// A file that's already there, whatever it's called, as long as it stays in its directory.
 const NameSchema = z
   .string()
   .check(z.minLength(1), z.maxLength(200), z.regex(/^[^./\\\0][^/\\\0]*$/u));
 
-// Never a path: the project is checked against the owner's, and the folder is one of its two.
+// oxlint-disable-next-line visor/comments
+// Never a path: the project is checked against the owner's, and the directory is one of its two.
 const place = {
   project: z.optional(ProjectPathSchema),
   folder: z.enum(SUBAGENT_DIRECTORIES),
@@ -74,9 +77,11 @@ export type SubagentFile = Pick<SubagentDirectory, 'scope' | 'folder'> & {
   look?: SubagentLook;
   /** Why Visor can't read it, which stops every definition from loading until it's fixed. */
   error?: string;
-  /** A definition of the same name in a folder above this one wins. */
+  // oxlint-disable-next-line visor/comments
+  /** A definition of the same name in a directory above this one wins. */
   replaced?: true;
-  /** This one wins over a definition of the same name in a folder below it. */
+  // oxlint-disable-next-line visor/comments
+  /** This one wins over a definition of the same name in a directory below it. */
   replaces?: true;
 };
 

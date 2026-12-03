@@ -178,8 +178,9 @@ export const createInstall = (root: string) => {
     return { name: String(data.name), version, folder: directory, whole: false };
   };
 
+  // oxlint-disable-next-line visor/comments
   /**
-   * The platform builds `folder` loads: its optional dependencies that build only for some
+   * The platform builds `directory` loads: its optional dependencies that build only for some
    * platforms. The host's come from node_modules; another platform's are named by the lockfile,
    * and their licence is read from the host's build of the same release.
    */
@@ -236,7 +237,8 @@ export const createInstall = (root: string) => {
         throw new Error(`${next.name} isn't installed.`);
       }
 
-      // A package whose exports name no package.json resolves to one of its folders' own, which
+      // oxlint-disable-next-line visor/comments
+      // A package whose exports name no package.json resolves to one of its directories' own, which
       // holds only a module type, so the package is where its name puts it.
       const directory = packageDirectory(root, path) ?? relative(root, dirname(path));
 

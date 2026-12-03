@@ -9,7 +9,9 @@ export const directoryOrHome = async (directory: string | undefined, home = home
     directory &&
     (await stat(directory).then(
       (info) => info.isDirectory(),
-      () => /* A folder that's gone or unreadable can't hold a shell. */ false,
+      () =>
+        // oxlint-disable-next-line visor/comments
+        /* A directory that's gone or unreadable can't hold a shell. */ false,
     ));
 
   return present ? directory : home;

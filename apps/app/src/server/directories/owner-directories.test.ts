@@ -55,7 +55,8 @@ test.each([
   ['~/.config/visor', "Visor's own data directory"],
   ['~/.config', 'is too broad'],
   ['~/Library/Keychains', 'Hidden directories'],
-  // Links are followed first, so they can't lead into a refused folder.
+  // oxlint-disable-next-line visor/comments
+  // Links are followed first, so they can't lead into a refused directory.
   ['~/keys', 'Hidden directories'],
   ['~/system', "not one of the system's"],
   ['/usr/bin', "not one of the system's"],

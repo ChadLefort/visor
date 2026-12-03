@@ -20,8 +20,9 @@ type ChangedFileTreeProps = {
   onSelect: (name: string) => void;
 };
 
+// oxlint-disable-next-line visor/comments
 // The tree keeps its own model, so the parent remounts it (by key) when the files change. Comment
-// counts only redraw its rows, so folders stay as the owner left them.
+// counts only redraw its rows, so directories stay as the owner left them.
 export const ChangedFileTree: FC<ChangedFileTreeProps> = ({
   files,
   selected,

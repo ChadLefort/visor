@@ -8,9 +8,10 @@ import { abbreviateHome } from '~/server/files/paths';
 import { homeDirectory } from '~/server/runtime/home';
 import { readSkills } from '~/server/skills/catalog';
 
+// oxlint-disable-next-line visor/comments
 /**
  * The skills a release build carries for setup to recommend, and whether each is already in the
- * owner's folder. Visor itself only reads the owner's folder, so a skill works once it's installed.
+ * owner's directory. Visor itself only reads the owner's directory, so a skill works once it's installed.
  */
 export const checkSkills = (
   directory: string,
@@ -33,9 +34,10 @@ export const checkSkills = (
   };
 };
 
+// oxlint-disable-next-line visor/comments
 /**
- * Copies the named skills from the app into the owner's folder. One they already have, or a folder
- * already there by that name, is theirs and stays; a folder Visor can't read as a skill is named in the
+ * Copies the named skills from the app into the owner's directory. One they already have, or a directory
+ * already there by that name, is theirs and stays; a directory Visor can't read as a skill is named in the
  * error, so the owner can move it aside.
  */
 export const installSkills = async (

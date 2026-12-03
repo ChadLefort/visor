@@ -61,7 +61,8 @@ const build = async () => {
 
   await checkout();
 
-  // Zig builds from its working folder, so the build file's folder; the output lands in zig-out there.
+  // oxlint-disable-next-line visor/comments
+  // Zig builds from its working directory, so the build file's directory; the output lands in zig-out there.
   const built = await Bun.spawn(
     ['zig', 'build', '-Demit-lib-vt', '-Demit-xcframework=true', '-Doptimize=ReleaseFast'],
     { cwd: SOURCE, env: xcodeEnv(), stdout: 'inherit', stderr: 'inherit' },

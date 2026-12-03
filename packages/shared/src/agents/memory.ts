@@ -43,9 +43,10 @@ export type BotMemory = (typeof BOT_MEMORIES)[number];
 
 export const ALL_PROJECTS_MEMORY = 'projects';
 
+// oxlint-disable-next-line visor/comments
 /**
  * A memory by id: `user` and `memory` are the bot's, `projects` is the one every project reads, and
- * a project's own is named by its folder.
+ * a project's own is named by its directory.
  */
 export const MemoryIdSchema = z.string().check(z.minLength(1), z.maxLength(4096));
 

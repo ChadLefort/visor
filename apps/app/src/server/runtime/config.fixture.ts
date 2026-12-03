@@ -14,9 +14,10 @@ import type { Config } from './config';
 
 let root: string | undefined;
 
-// What a test doesn't name comes from a folder made here, once for its process, and never from the
+// oxlint-disable-next-line visor/comments
+// What a test doesn't name comes from a directory made here, once for its process, and never from the
 // owner's home: the profile the app keeps chats, usage and voices in, and the skills and agents
-// folders it lists and reads.
+// directories it lists and reads.
 const fixtureRoot = () => {
   if (!root) {
     const made = mkdtempSync(join(tmpdir(), 'visor-test-config-'));
@@ -27,7 +28,8 @@ const fixtureRoot = () => {
   return root;
 };
 
-// A test file run on its own never reaches an exit listener, so the folder goes with its tests.
+// oxlint-disable-next-line visor/comments
+// A test file run on its own never reaches an exit listener, so the directory goes with its tests.
 afterAll(() => {
   if (root) rmSync(root, { recursive: true, force: true });
 

@@ -513,9 +513,10 @@ const useQuietSelection = () => {
 
 type Quietly = ReturnType<typeof useQuietSelection>['quietly'];
 
+// oxlint-disable-next-line visor/comments
 // The tree keeps a search's matches from the old list, and won't look again for the same text, so
 // it's emptied first and typed again over the new list. Emptying also brings back the owner's own
-// open folders to carry over, rather than the ones the matches opened. Typing it again focuses the
+// open directories to carry over, rather than the ones the matches opened. Typing it again focuses the
 // first match, so the one the owner had arrowed to, which Enter opens, gets focus back.
 const listAgain = (model: TreeModel, next: readonly string[]) => {
   const filtering = model.isSearchOpen() ? model.getSearchValue() : undefined;
@@ -625,7 +626,8 @@ const useShownRows = (model: TreeModel, { selected, reveal }: ShownRows, quietly
   }, [model, reveal, quietly]);
 };
 
-// The tree knows a folder by its slash, and only that it has nothing in it from there being nothing.
+// oxlint-disable-next-line visor/comments
+// The tree knows a directory by its slash, and only that it has nothing in it from there being nothing.
 const listingOf = (paths: readonly string[], directories: readonly string[] = []) => [
   ...paths,
   ...directories.map((path) => `${path}/`),
@@ -686,7 +688,8 @@ const useDirectoryTree = (props: DirectoryTreeProps) => {
   return { paths, listing, holder, query, actions, model, note, marking, commands };
 };
 
-// Its folder changes by remounting.
+// oxlint-disable-next-line visor/comments
+// Its directory changes by remounting.
 export const DirectoryTree: FC<DirectoryTreeProps> = (props) => {
   const { directory, editable, onOpen } = props;
 

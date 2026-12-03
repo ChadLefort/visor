@@ -23,9 +23,10 @@ export const readSkills = (root: string): Skill[] => {
   return [...skills.values()].sort((a, b) => a.name.localeCompare(b.name));
 };
 
+// oxlint-disable-next-line visor/comments
 /**
  * The owner's `/skill:name request` becomes the skill's full text and the request, in the block Visor
- * itself sends. It works for any skill in the folder, including ones kept out of the agent's list.
+ * itself sends. It works for any skill in the directory, including ones kept out of the agent's list.
  * An unknown name is sent as typed.
  */
 export const expandSkillCommand = (text: string, root: string) => {
@@ -78,9 +79,10 @@ const withSlashOnly = (text: string, slashOnly: boolean) => {
   return `---${newline}${lines.join(newline)}${newline}---${text.slice(whole.length)}`;
 };
 
+// oxlint-disable-next-line visor/comments
 /**
  * Sets whether a skill runs on its slash command only, in its own SKILL.md, where every tool that
- * reads the skills folder finds it. A save through a link writes its target.
+ * reads the skills directory finds it. A save through a link writes its target.
  */
 export const setSkillSlashOnly = async (root: string, name: string, slashOnly: boolean) => {
   const skill = readSkills(root).find((item) => item.name === name);

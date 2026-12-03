@@ -75,7 +75,8 @@ const releaseMarker = async (path: string) => {
   await unlink(path).catch(() => undefined);
 };
 
-// The temp folder is shared on Linux, and what's kept here decides what a command runs, so the
+// oxlint-disable-next-line visor/comments
+// The temp directory is shared on Linux, and what's kept here decides what a command runs, so the
 // base has to be this user's own, with no one else able to write to it.
 const ownStateBase = async () => {
   const base = join(tmpdir(), 'visor');

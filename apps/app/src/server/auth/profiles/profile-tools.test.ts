@@ -244,7 +244,7 @@ it('cannot resurrect revoked local authority by restoring portable SQLite in pla
 
 it('offline tools put a device key where startup reads it, for any profile', async () => {
   const home = await root();
-  // oxlint-disable-next-line no-restricted-syntax -- Kept only to put HOME back after the test points it at its own folder.
+  // oxlint-disable-next-line no-restricted-syntax -- Kept only to put HOME back after the test points it at its own directory.
   const previous = process.env.HOME;
 
   await mkdir(join(home, '.config/visor/credentials'), { recursive: true });

@@ -74,7 +74,8 @@ export const measureEndpoints = async (): Promise<Metric[]> => {
           ...testEnvironment(home, refusingTools(home)),
           PI_CODING_AGENT_DIR: join(home, '.pi/agent'),
           CLAUDE_CONFIG_DIR: join(home, '.claude'),
-          // The same temporary folder as the bench's, which the backend checks its home is in.
+          // oxlint-disable-next-line visor/comments
+          // The same temporary directory as the bench's, which the backend checks its home is in.
           TMPDIR: tmpdir(),
           NO_COLOR: '1',
         },

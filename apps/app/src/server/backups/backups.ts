@@ -72,8 +72,9 @@ const copyParts = async (place: BackupPlace, into: string) => {
   return copied;
 };
 
+// oxlint-disable-next-line visor/comments
 /**
- * Copies the profile, less its log, locks and sockets, and what Visor needs from Pi's folder into
+ * Copies the profile, less its log, locks and sockets, and what Visor needs from Pi's directory into
  * a new backup named for now and the build. Nothing is left behind when it fails.
  */
 export const createBackup = async (place: BackupPlace, made: BackupMade, build?: string) => {

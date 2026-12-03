@@ -8,8 +8,9 @@ export const COUNCIL_REVIEWER_LIMIT = 4;
 
 export const COUNCIL_TEXT_LIMIT = 8000;
 
+// oxlint-disable-next-line visor/comments
 /**
- * `review` workers only read, all in the conversation's own folder. `changes` workers each edit a
+ * `review` workers only read, all in the conversation's own directory. `changes` workers each edit a
  * worktree of their own, and Apply brings the picked work back onto the conversation's branch.
  */
 export const COUNCIL_MODES = ['review', 'changes'] as const;

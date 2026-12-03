@@ -109,7 +109,8 @@ export const createFile = async (directory: string, name: string, text: string) 
   await writeFile(join(directory, `${name}.md`), text, { flag: 'wx' });
 };
 
-/** Renames the file itself in its folder: a link, never what it leads to. */
+// oxlint-disable-next-line visor/comments
+/** Renames the file itself in its directory: a link, never what it leads to. */
 export const renameFile = async (path: string, to: string) => {
   const directory = dirname(path);
 

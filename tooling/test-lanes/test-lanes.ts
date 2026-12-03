@@ -154,8 +154,9 @@ export const swiftLane = (files: readonly string[]): Lane[] =>
 export const runsEverything = (files: readonly string[]) =>
   files.filter((file) => RUNS_EVERYTHING.some((pattern) => pattern.test(file)));
 
+// oxlint-disable-next-line visor/comments
 /**
- * Tests that build or start a whole app from its folder, which nothing in the test names. Anything
+ * Tests that build or start a whole app from its directory, which nothing in the test names. Anything
  * in the app, or in a package it's built from, reaches them.
  */
 const WHOLE_APPS = [

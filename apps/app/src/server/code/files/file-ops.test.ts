@@ -113,7 +113,8 @@ it('refuses what Git ignores, since the Code view wouldn’t show it', async () 
   await expect(moveCodeEntry(root, 'src/lib', 'dist')).rejects.toThrow('Git ignores');
   expect(await gone(join(root, '.env'))).toBe(true);
 
-  // Git won't look past a link, so a way into an ignored folder is checked by where it goes.
+  // oxlint-disable-next-line visor/comments
+  // Git won't look past a link, so a way into an ignored directory is checked by where it goes.
   await mkdir(join(root, 'dist'));
   await symlink('dist', join(root, 'alias'));
   await expect(moveCodeEntry(root, 'src/app.ts', 'alias/app.ts')).rejects.toThrow('Git ignores');

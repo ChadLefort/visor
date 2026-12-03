@@ -30,7 +30,8 @@ test('the search path is PATH first, then the install directories, once each', (
   ]);
 });
 
-// On a Mac /home is an automount, so each look in Linuxbrew's folder there waits on it.
+// oxlint-disable-next-line visor/comments
+// On a Mac /home is an automount, so each look in Linuxbrew's directory there waits on it.
 test('a Mac never looks in the Linuxbrew directory', () => {
   expect(installDirectories('/Users/owner', 'darwin')).toEqual([
     '/Users/owner/.local/bin',

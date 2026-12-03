@@ -5,7 +5,8 @@ import { capture } from '~/server/processes/capture';
 import { homeDirectory } from '~/server/runtime/home';
 
 export type DeviceToolchain = {
-  /** The Xcode developer folder, even when `xcode-select` points at the Command Line Tools. */
+  // oxlint-disable-next-line visor/comments
+  /** The Xcode developer directory, even when `xcode-select` points at the Command Line Tools. */
   developerDir?: string;
   xcodeProblem?: string;
   sdk?: string;
@@ -112,9 +113,10 @@ export const findToolchain = async (probe: Probe = {}): Promise<DeviceToolchain>
   };
 };
 
+// oxlint-disable-next-line visor/comments
 /**
  * The environment simctl, adb and the hub run in: Xcode and the SDK named outright, and a PATH of
- * the system's folders and the SDK's, so nothing found on the owner's PATH stands in for them.
+ * the system's directories and the SDK's, so nothing found on the owner's PATH stands in for them.
  */
 export const toolchainEnvironment = (toolchain: DeviceToolchain, env = process.env) => ({
   HOME: env.HOME ?? homeDirectory(),

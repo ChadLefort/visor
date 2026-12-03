@@ -103,7 +103,7 @@ const moveAllOrNone = async (directory: string, moves: readonly Move[]) => {
 
   try {
     for (const move of moves) {
-      // oxlint-disable-next-line react-doctor/async-await-in-loop -- The server changes a folder one thing at a time anyway.
+      // oxlint-disable-next-line react-doctor/async-await-in-loop -- The server changes a directory one thing at a time anyway.
       await moveCodeEntry(directory, move.from, move.to);
       done.push(move);
     }
@@ -214,7 +214,7 @@ const trashEntries = async (context: TrashContext, paths: readonly string[]) => 
   const ways = [];
 
   for (const path of paths) {
-    // oxlint-disable-next-line react-doctor/async-await-in-loop -- The server changes a folder one thing at a time anyway.
+    // oxlint-disable-next-line react-doctor/async-await-in-loop -- The server changes a directory one thing at a time anyway.
     ways.push(await trashEntry(context, path));
   }
 
@@ -226,7 +226,7 @@ const restoreAll = async (
   ways: readonly { path: string; restore: string }[],
 ) => {
   for (const { path, restore } of ways) {
-    // oxlint-disable-next-line react-doctor/async-await-in-loop -- The server changes a folder one thing at a time anyway.
+    // oxlint-disable-next-line react-doctor/async-await-in-loop -- The server changes a directory one thing at a time anyway.
     await restoreCodeEntry(directory, path, restore);
   }
 };

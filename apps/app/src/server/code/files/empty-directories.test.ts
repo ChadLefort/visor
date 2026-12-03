@@ -110,13 +110,15 @@ const largeTree = async () => {
   return { root, listed: [...LISTED, ...files] };
 };
 
-// How fast the walk is lives in `empty-folders.bench.ts`; this proves the work it does.
+// oxlint-disable-next-line visor/comments
+// How fast the walk is lives in `empty-directories.bench.ts`; this proves the work it does.
 it('reads each directory of a large tree once', async () => {
   const { root, listed } = await largeTree();
   const counted = countingReads();
 
   expect(await findEmptyDirectories(root, listed)).toEqual(['pkg/7/fresh']);
-  // The root, src, src/lib, pkg, its 50 groups, their 3000 packages and the one empty folder.
+  // oxlint-disable-next-line visor/comments
+  // The root, src, src/lib, pkg, its 50 groups, their 3000 packages and the one empty directory.
   expect(counted.reads).toBe(3055);
 });
 

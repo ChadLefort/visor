@@ -704,7 +704,8 @@ const gitIn = (cwd: string, ...args: string[]) =>
     .stdout.toString()
     .trim();
 
-// The chat's worktree: a repository with one commit, one level inside a temporary folder so the
+// oxlint-disable-next-line visor/comments
+// The chat's worktree: a repository with one commit, one level inside a temporary directory so the
 // workers' worktrees land in it too.
 const withWorktree = async (app: Application, key: string, guarded = false) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-council-repo-'));

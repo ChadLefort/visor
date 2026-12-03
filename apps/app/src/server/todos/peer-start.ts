@@ -55,8 +55,9 @@ const call = async (peers: TodoPeers, url: string, name: string, request: Linked
   }
 };
 
+// oxlint-disable-next-line visor/comments
 // The repository the project's checkout is, for the other instance to find its own; a project it
-// can't name goes by its folder, which may be that instance's own.
+// can't name goes by its directory, which may be that instance's own.
 const repositoryOf = async (peers: TodoPeers, todo: Todo) => {
   if (!todo.project || todoStartKind(todo) === 'ticket') return {};
 

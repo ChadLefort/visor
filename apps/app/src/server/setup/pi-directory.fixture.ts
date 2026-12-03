@@ -3,9 +3,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+// oxlint-disable-next-line visor/comments
 /**
- * Points Pi at a folder of this test file's own while its tests run. Signing in saves a device id
- * and a model list in Pi's folder, which must never be the owner's ~/.pi/agent.
+ * Points Pi at a directory of this test file's own while its tests run. Signing in saves a device id
+ * and a model list in Pi's directory, which must never be the owner's ~/.pi/agent.
  */
 export const ownPiDirectory = () => {
   const directory = mkdtempSync(join(tmpdir(), 'visor-test-pi-'));

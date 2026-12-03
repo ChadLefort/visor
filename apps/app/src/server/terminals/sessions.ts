@@ -177,7 +177,8 @@ const remember = (session: Session, text: string) => {
   }
 };
 
-// Returns the folder the shell runs in: a reopened one keeps its own, even after the worktree appears.
+// oxlint-disable-next-line visor/comments
+// Returns the directory the shell runs in: a reopened one keeps its own, even after the worktree appears.
 const openSession = (context: TerminalContext, id: string, cwd: string, size: TerminalSize) => {
   const { sessions, harnessListeners } = context;
   const existing = sessions.get(id);

@@ -43,8 +43,9 @@ for (const [section, title] of SECTIONS) {
 
     await expect(panel.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
     await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0);
+    // oxlint-disable-next-line visor/comments
     // The section only: the list of sections beside it is the same on every one. The demo's HOME is
-    // a new temporary folder each run, and its port is whichever the system gave it.
+    // a new temporary directory each run, and its port is whichever the system gave it.
     await capturePart(panel, `one-dark-settings-${section}.png`, [
       panel.getByText(/visor-demo-/),
       panel.locator('input[value*="visor-demo-"]'),

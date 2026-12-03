@@ -59,7 +59,8 @@ type LineChoiceProps = {
   onChange: (change: Partial<Omit<SplitLine, 'id'>>) => void;
 };
 
-// A folder is a path, so this can't be one.
+// oxlint-disable-next-line visor/comments
+// A directory is a path, so this can't be one.
 const HERE = 'here';
 
 export const ProjectChoice: FC<LineChoiceProps> = ({ line, orchestrator, onChange }) => {

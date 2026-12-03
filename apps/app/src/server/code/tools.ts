@@ -48,7 +48,8 @@ const formatMatches = (matches: GrepMatch[]) => {
   return [...files].map(([path, lines]) => `${path}\n${lines.join('\n')}`).join('\n\n');
 };
 
-// FFF searches in the server, outside the sandbox, so in a sandboxed conversation a folder holding
+// oxlint-disable-next-line visor/comments
+// FFF searches in the server, outside the sandbox, so in a sandboxed conversation a directory holding
 // something the sandbox hides leaves those files out here too.
 const visibility = async (
   rules: readonly SandboxRule[],

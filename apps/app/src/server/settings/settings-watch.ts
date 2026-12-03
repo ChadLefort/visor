@@ -13,9 +13,10 @@ const failed = (what: string) => (error: unknown) => {
   });
 };
 
+// oxlint-disable-next-line visor/comments
 /**
- * Calls `changed` when config.json or local.json may have changed. It watches the profile folder
- * and the folder of the file config.json links to, since an editor or git usually replaces a file
+ * Calls `changed` when config.json or local.json may have changed. It watches the profile directory
+ * and the directory of the file config.json links to, since an editor or git usually replaces a file
  * rather than writing into it, and follows the link when it's pointed somewhere else. Returns what
  * stops watching.
  */

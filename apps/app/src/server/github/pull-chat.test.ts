@@ -90,7 +90,8 @@ it('ranks migrations and public API first, then churn, then size, leaving lockfi
       git(directory, 'commit', '-qm', `round ${round}`);
     }
 
-    // The checkout is a plain folder here, so the busy file's path matches at its root.
+    // oxlint-disable-next-line visor/comments
+    // The checkout is a plain directory here, so the busy file's path matches at its root.
     const chat = createPullChat(source(patch.replaceAll('src/busy.ts', 'busy.ts')), async () => [
       { path: directory, name: 'app', color: 'default', icon: 'auto' },
     ]);

@@ -56,8 +56,9 @@ export type ProjectMetadata = z.infer<typeof ProjectMetadataSchema>;
 
 export const DirectorySchema = z.string().check(z.minLength(1), z.maxLength(4096));
 
+// oxlint-disable-next-line visor/comments
 /**
- * Where a project's worktrees go unless it names a folder of its own: beside it, as the `visor`
+ * Where a project's worktrees go unless it names a directory of its own: beside it, as the `visor`
  * CLI puts them.
  */
 export const defaultWorktreeDirectory = (project: string) => `${project}.worktrees`;

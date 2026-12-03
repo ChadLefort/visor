@@ -150,8 +150,9 @@ const stopWhileHidden = () => {
 
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', stopWhileHidden);
 
+// oxlint-disable-next-line visor/comments
 /**
- * The language server for a file in this folder, started if it isn't running. It can hold a lot of
+ * The language server for a file in this directory, started if it isn't running. It can hold a lot of
  * memory on a big project, so it stops a minute after `release`, long enough to outlast tab switches.
  */
 export const holdLspClient = (

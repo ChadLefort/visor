@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { closeSync, fsyncSync, openSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { open, rename, rm } from 'node:fs/promises';
 
+// oxlint-disable-next-line visor/comments
 // Not write-file-atomic: it follows a link at the destination and reuses a guessable temporary
-// name without O_EXCL, and some of these folders are ones a chat can write to. Not Bun.write
+// name without O_EXCL, and some of these directories are ones a chat can write to. Not Bun.write
 // either, which can neither create exclusively nor fsync.
 
 export const writeFileAtomic = async (

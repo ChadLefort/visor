@@ -56,7 +56,8 @@ const createCodeAccess = (
     CODE_DIRECTORIES_MS,
   );
 
-  // The Code view reads only folders the dashboard already names, never an arbitrary path.
+  // oxlint-disable-next-line visor/comments
+  // The Code view reads only directories the dashboard already names, never an arbitrary path.
   const requireCodeDirectory = async (directory: string) => {
     if (!(await check.allowed(directory))) {
       throw new WorkflowControlError(

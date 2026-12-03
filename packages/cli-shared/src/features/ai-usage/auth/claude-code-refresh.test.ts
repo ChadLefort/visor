@@ -17,8 +17,9 @@ import type { UsageFetch } from '@visor/cli-shared/features/ai-usage/request';
 import { PROVIDER_USAGE_PROTOCOL_VERSION } from '@visor/shared/models/provider-usage';
 
 const originalConfigDir = process.env.CLAUDE_CONFIG_DIR;
-// A folder this file makes for itself. It is deleted after every test, so it must never be worked
-// out from the home folder: run without the test preload, that would be the owner's real ~/.claude.
+// oxlint-disable-next-line visor/comments
+// A directory this file makes for itself. It is deleted after every test, so it must never be worked
+// out from the home directory: run without the test preload, that would be the owner's real ~/.claude.
 const claudeHome = mkdtempSync(join(tmpdir(), 'visor-claude-code-'));
 const credentialsPath = join(claudeHome, '.credentials.json');
 const usageUrl = 'https://api.anthropic.com/api/oauth/usage';

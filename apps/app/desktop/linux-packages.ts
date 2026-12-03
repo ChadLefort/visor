@@ -109,7 +109,8 @@ export const buildLinuxPackages = async ({ title, destination, run, ...files }: 
     const config = join(work, 'nfpm.yaml');
 
     await Bun.write(entry, desktopEntry(title, LINUX_PACKAGE));
-    // The packages keep each file's mode, and the build's folders are private to whoever built
+    // oxlint-disable-next-line visor/comments
+    // The packages keep each file's mode, and the build's directories are private to whoever built
     // them, so everything is opened up to every user before it goes in. Only root writes /opt.
     await run(['chmod', '-R', 'u=rwX,go=rX', files.app, files.icon, entry]);
     // JSON is YAML, so nFPM reads it as is.

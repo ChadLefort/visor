@@ -660,7 +660,8 @@ const READ_ONLY: Record<string, Check> = {
   tac: READS,
   tail: READS,
   tr: READS,
-  // -R runs tree again in every folder with `-o 00Tree.html`.
+  // oxlint-disable-next-line visor/comments
+  // -R runs tree again in every directory with `-o 00Tree.html`.
   tree: writingOption(['--output'], 'oR', 'LPIHT'),
   true: READS,
   uniq: unless((args) => args.filter((arg) => !arg.startsWith('-')).length < 2),
@@ -888,7 +889,8 @@ const commandRefusal = (command: ShellCommand): Refused | undefined => {
   return programRefusal({ ...command, words: command.words.slice(assignments.length) });
 };
 
-// Output redirected anywhere but /dev/null or the temporary folder, where edits may go too, writes
+// oxlint-disable-next-line visor/comments
+// Output redirected anywhere but /dev/null or the temporary directory, where edits may go too, writes
 // a file; `2>&1` and `>&2` write none. A target with a variable or substitution could lead anywhere.
 const writesFile = (target: string) =>
   target !== '/dev/null' &&

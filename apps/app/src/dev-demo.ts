@@ -231,7 +231,8 @@ try {
 
   // A sealed demo's Chrome would open any page, a file on this Mac included, for whoever reaches it.
   const chrome = desktop || !options.chrome || sealed ? undefined : await startChrome();
-  // The repository sits in the demo HOME, as the owner's would, outside its hidden folders, where
+  // oxlint-disable-next-line visor/comments
+  // The repository sits in the demo HOME, as the owner's would, outside its hidden directories, where
   // Visor's data and Pi's fork storage live, so it can be a project.
   const repository = join(home, 'development', 'test-chambers');
 

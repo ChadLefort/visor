@@ -2,9 +2,10 @@ import type { EnvironmentChanges } from '@visor/shared/background';
 
 type Environment = NodeJS.ProcessEnv;
 
+// oxlint-disable-next-line visor/comments
 /**
  * The parts of the login shell's variables that differ from one run of it to the next, like a
- * prompt's session key or a version manager's per-shell folder on PATH: by name, the positions in
+ * prompt's session key or a version manager's per-shell directory on PATH: by name, the positions in
  * its colon-separated value that move, or null when the whole variable comes and goes.
  */
 export type VolatileParts = ReadonlyMap<string, readonly number[] | null>;

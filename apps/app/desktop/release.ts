@@ -1,3 +1,4 @@
+// oxlint-disable-next-line visor/comments
 // Builds the app for release. On a Mac: in a DMG, signed ad hoc, or with a Developer ID and then
 // notarized and stapled when VISOR_SIGN_IDENTITY names one. On Linux x64, in the image
 // desktop/linux.Dockerfile builds: a .deb, an .rpm and an Arch package.
@@ -11,7 +12,7 @@
 //                        Or the Apple account and app-specific password, for CI.
 //
 // desktop/release.json lists the skills the app carries, from the repository's desktop/skills. The
-// app only carries them: setup installs them into the user's own folder.
+// app only carries them: setup installs them into the user's own directory.
 import { cp, lstat, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';

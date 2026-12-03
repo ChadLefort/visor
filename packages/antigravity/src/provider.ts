@@ -88,7 +88,8 @@ const createBackend = async () => {
     }
   }
 
-  // agy writes files into a session's folder, so metadata calls use a dedicated scratch folder.
+  // oxlint-disable-next-line visor/comments
+  // agy writes files into a session's directory, so metadata calls use a dedicated scratch directory.
   class WorkDirectoryConnection extends StartingConnection {
     override newSession(
       ...[, ...rest]: Parameters<typeof AntigravityAcpConnection.prototype.newSession>

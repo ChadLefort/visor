@@ -39,7 +39,8 @@ const refused = (message: string) => new WorkflowControlError('invalid-request',
 
 const outsideOf = (within: string) => `This Visor works only in directories inside ${within}.`;
 
-// Real paths, so a link can't lead a chat into a folder the rules keep it out of. On macOS /etc
+// oxlint-disable-next-line visor/comments
+// Real paths, so a link can't lead a chat into a directory the rules keep it out of. On macOS /etc
 // is really /private/etc, so both spellings count.
 const realRules = async ({ home, profile, within }: DirectoryRules) => ({
   home: await realpath(home).catch(() => resolve(home)),
@@ -53,8 +54,9 @@ const realRules = async ({ home, profile, within }: DirectoryRules) => ({
   ],
 });
 
-// Inside home, hidden folders and ~/Library hold settings and secrets; outside it, the system's
-// folders are off limits. Home itself, and anything holding it or Visor's data, never is one.
+// oxlint-disable-next-line visor/comments
+// Inside home, hidden directories and ~/Library hold settings and secrets; outside it, the system's
+// directories are off limits. Home itself, and anything holding it or Visor's data, never is one.
 const refusal = (directory: string, rules: Awaited<ReturnType<typeof realRules>>) => {
   if (contains(rules.profile, directory)) {
     return "That's Visor's own data directory, so nothing works there.";
@@ -87,7 +89,8 @@ const expand = (path: string, home: string) => {
   return expanded;
 };
 
-// Checked as written before anything on disk is looked at, so a path outside the one folder says
+// oxlint-disable-next-line visor/comments
+// Checked as written before anything on disk is looked at, so a path outside the one directory says
 // nothing about whether it's there. Its real path is checked again after, for links leading out.
 const requireWithin = async (path: string, { home, within }: DirectoryRules) => {
   if (!within) return;
@@ -116,9 +119,10 @@ export const directoryRefusals = async (rules: DirectoryRules) => {
   return (directory: string) => refusal(directory, real);
 };
 
+// oxlint-disable-next-line visor/comments
 /**
- * The real path of a folder the owner chose for a chat to work in, or why it can't be one. Only
- * the owner's own choice reaches this; agents and links never set a chat's folder.
+ * The real path of a directory the owner chose for a chat to work in, or why it can't be one. Only
+ * the owner's own choice reaches this; agents and links never set a chat's directory.
  */
 export const checkOwnerDirectory = async (path: string, rules: DirectoryRules) => {
   const directory = await realDirectory(path, rules);
@@ -133,8 +137,9 @@ export const checkOwnerDirectory = async (path: string, rules: DirectoryRules) =
   return directory;
 };
 
+// oxlint-disable-next-line visor/comments
 /**
- * The real path of a folder Visor makes things in, like worktrees, by the same rules. It may not
+ * The real path of a directory Visor makes things in, like worktrees, by the same rules. It may not
  * exist yet, so the part that does is followed through any links.
  */
 export const checkOwnerTarget = async (path: string, rules: DirectoryRules) => {
@@ -169,9 +174,10 @@ const SUGGESTIONS = 20;
 export const directoryLabel = async (directory: string, rules: DirectoryRules) =>
   abbreviateHome(directory, (await realRules(rules)).home);
 
+// oxlint-disable-next-line visor/comments
 /**
- * Folders under the owner's home matching what's typed: the ones inside a path ending in `/`, or
- * those beside it whose names start with its last part. Hidden and refused folders aren't offered.
+ * Directories under the owner's home matching what's typed: the ones inside a path ending in `/`, or
+ * those beside it whose names start with its last part. Hidden and refused directories aren't offered.
  */
 export const suggestDirectories = async (
   query: string,

@@ -2,9 +2,10 @@ import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dir, '../../..');
 
+// oxlint-disable-next-line visor/comments
 /**
  * Native Bun compilation silently skips recoverable diagnostics. Its compiler lint rules expose them.
- * `cwd` is the folder whose lint config applies, so a visor outside this repository lints its own.
+ * `cwd` is the directory whose lint config applies, so a visor outside this repository lints its own.
  */
 export const checkCompiler = async (
   directories = ['packages/cli-shared/src', 'apps/cli/src'],

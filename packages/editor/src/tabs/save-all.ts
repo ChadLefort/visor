@@ -65,7 +65,7 @@ const saveInTurn = async (
 
       outcomes.set(
         path,
-        // oxlint-disable-next-line react-doctor/async-await-in-loop -- The server changes a folder one thing at a time anyway.
+        // oxlint-disable-next-line react-doctor/async-await-in-loop -- The server changes a directory one thing at a time anyway.
         await (session ? saveShowing(session) : saveKept(directory, path, onSaved)),
       );
     }

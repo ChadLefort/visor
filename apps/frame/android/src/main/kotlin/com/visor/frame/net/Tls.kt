@@ -86,9 +86,10 @@ object VisorHttp {
 
   private var shared: Pair<String, OkHttpClient>? = null
 
+  // oxlint-disable-next-line visor/comments
   /**
    * The process's one client for a pairing. A new origin or pin closes the old one, its cache,
-   * connections and threads, so two caches never share the folder. What Visor handed over is read
+   * connections and threads, so two caches never share the directory. What Visor handed over is read
    * at each handshake, so new keys and authorities need no new client.
    */
   @Synchronized

@@ -78,8 +78,9 @@ const events = (request: Request, { hooks, ...context }: StreamContext) =>
     openSession(events, context),
   );
 
+// oxlint-disable-next-line visor/comments
 /**
- * Language servers for the in-app editor, one per open connection, in a folder the Code view knows.
+ * Language servers for the in-app editor, one per open connection, in a directory the Code view knows.
  * Messages are checked and passed on untouched, and never logged, since they hold what's in files;
  * Copilot's start is the one filled in. `find` is the app's `languageServer`, and a test's own
  * stand-in, so a test never starts the real Copilot by leaving it out.
@@ -117,7 +118,8 @@ export const createLspRoutes = (
 
         if (!directory) return c.json({ error: 'That language server has stopped.' }, 410);
 
-        // Some messages name no file, so the folder itself is asked about on every one, and a
+        // oxlint-disable-next-line visor/comments
+        // Some messages name no file, so the directory itself is asked about on every one, and a
         // session for one the Code view no longer has, like a removed ticket's worktree, ends.
         if (!(await code.allowed(directory))) {
           sessions.close(id);

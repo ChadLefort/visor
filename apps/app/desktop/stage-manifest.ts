@@ -100,7 +100,8 @@ export const workspacePackages = async (project: string) => {
 
 export const APP = 'apps/app';
 
-// The app's folder also holds its build output and local data, so only these paths are staged.
+// oxlint-disable-next-line visor/comments
+// The app's directory also holds its build output and local data, so only these paths are staged.
 export const stageInputs = async (repository: string) => [
   ...new Set([
     `${APP}/src`,

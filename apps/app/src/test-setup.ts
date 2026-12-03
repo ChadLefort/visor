@@ -25,9 +25,10 @@ import { configureLogging } from './server/logging/logging';
 // real failure runs out. Bun reads no timeout from bunfig.toml, so it's set here.
 setDefaultTimeout(30_000);
 
+// oxlint-disable-next-line visor/comments
 // Tests never see the owner's real home, Pi credentials or Git identity. Each file gets a home that
 // goes after it. `--rerun-each` runs the file again without this preload, so every run makes the
-// whole home again: an empty folder with the refusing stand-ins below.
+// whole home again: an empty directory with the refusing stand-ins below.
 const home = mkdtempSync(join(tmpdir(), 'visor-test-home-'));
 const makeHome = () => refusingTools(home);
 const removeHome = () => rmSync(home, { recursive: true, force: true });

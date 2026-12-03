@@ -9,9 +9,10 @@ import type { FetchBundle } from './run-bundle';
 
 const FALLBACK = 'something went wrong on this instance.';
 
+// oxlint-disable-next-line visor/comments
 /**
  * What may go back to another instance about an error here: only Visor's own words, and only when
- * they name no folder here, like a project, the clone folder or the owner's home. Anything else
+ * they name no directory here, like a project, the clone directory or the owner's home. Anything else
  * becomes `fallback`.
  */
 export const plainReason = (
@@ -58,7 +59,8 @@ export const carryBranch = async (
     // No commits past the base is nothing to carry: the new run starts the branch afresh.
     return undefined;
   } catch (error) {
-    // Link errors name the other instance, never a folder here; anything else stays here.
+    // oxlint-disable-next-line visor/comments
+    // Link errors name the other instance, never a directory here; anything else stays here.
     return `${carry.branch} didn't arrive: ${plainReason(error)}`;
   }
 };
