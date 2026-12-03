@@ -232,6 +232,12 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
       globalFile: join(places.profile, 'AGENTS.md'),
       rules,
     }),
+    codemodeListing(
+      createCodemodeExtension({
+        sandbox: dependencies.codemodeSandbox,
+        namespaces: mcp.namespaces(),
+      }),
+    ),
     createSandboxedCodingTools({
       rules,
       sandbox: dependencies.sandbox,
@@ -290,12 +296,6 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
     createConnectedTabExtension(dependencies.connectedTabs),
     createSkillsExtension(readSettings),
     toolSearchExtension,
-    codemodeListing(
-      createCodemodeExtension({
-        sandbox: dependencies.codemodeSandbox,
-        namespaces: mcp.namespaces(),
-      }),
-    ),
     codemodeGuidanceExtension,
   ];
 

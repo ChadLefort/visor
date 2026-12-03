@@ -323,6 +323,13 @@ describe('what the model is offered', () => {
     expect((nudged.length - bashDescription(off).length) / 4).toBeLessThanOrEqual(35);
   });
 
+  it('offers codemode before bash', async () => {
+    const names = (await firstRequest(true)).map((tool) => tool.name);
+
+    expect(names.indexOf(TOOL_NAMES.codemode)).toBeGreaterThanOrEqual(0);
+    expect(names.indexOf(TOOL_NAMES.codemode)).toBeLessThan(names.indexOf(TOOL_NAMES.bash));
+  });
+
   it('leaves bash alone for a subagent whose agent leaves out codemode', async () => {
     const { app, faux, root } = await open(true);
     const seen: ReturnType<typeof offeredTools>[] = [];
