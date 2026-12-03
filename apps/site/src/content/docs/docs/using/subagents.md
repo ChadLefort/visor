@@ -85,3 +85,5 @@ One invalid file blocks loading the entire directory for `delegate` and its agen
 - Invalid `thinking` level or non-boolean `enabled`.
 - Invalid list or string types, empty strings, or entries of 200 or more characters in `tools` or `disallowed_tools` (validation checks format and length, not tool catalog membership).
 - Files over 64 KB, more than 100 definitions in one folder, or a symlink pointing to a non-`.md` file.
+
+An older tool name that became an action of a merged tool, like `cron_run` of `cron`, removes the merged tool in `disallowed_tools` but matches nothing in `tools`, so name the merged tool there.
