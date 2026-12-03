@@ -588,6 +588,7 @@ extension AppModel {
       try? await client?.signOut()
     }
     AppGroup.save(.empty)
+    Surfaces.badge(count: 0)
     viewing = nil
     UserDefaults.standard.removeObject(forKey: AppPreferences.shownInstance)
     ownVisor = nil

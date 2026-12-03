@@ -934,6 +934,7 @@ const createInstancePush = (
     dashboard,
     commits: () => commits.settled,
     quietChats: () => quietChats(core),
+    needs: () => core.late.needs().read(),
     externalCalendars: core.calendarSources.external,
     instances: async () => (await core.readSettings()).instances ?? [],
     link: {

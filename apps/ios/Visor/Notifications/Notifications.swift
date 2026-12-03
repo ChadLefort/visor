@@ -42,6 +42,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
   ) async -> UIBackgroundFetchResult {
     await Notifications.removeCleared(Notifications.cleared(userInfo))
 
+    if let badge = Notifications.badge(userInfo) { Surfaces.badge(count: badge) }
+
     return await Notifications.renew(on: app.homeClient)
   }
 
@@ -209,6 +211,10 @@ enum Notifications {
     guard let pushKey = AppGroup.pushKey?.load() else { return [] }
 
     return PushClearance.cleared(userInfo, pushKey: pushKey)
+  }
+
+  static func badge(_ userInfo: [AnyHashable: Any]) -> Int? {
+    AppGroup.pushKey?.load().flatMap { PushClearance.badge(userInfo, pushKey: $0) }
   }
 
   static func removeCleared(_ ids: [String]) async {

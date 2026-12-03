@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import UserNotifications
 import VisorKit
 
 enum Surfaces {
@@ -7,6 +8,14 @@ enum Surfaces {
     AppGroup.save(WidgetSnapshot.from(needs: needs, dashboard: dashboard, previous: AppGroup.snapshot))
 
     if let dashboard { Task { await LiveActivities.sync(dashboard, client: client) } }
+  }
+
+  static func badge(_ needs: Needs) {
+    if !needs.loading { badge(count: needs.rows.count) }
+  }
+
+  static func badge(count: Int) {
+    Task { try? await UNUserNotificationCenter.current().setBadgeCount(count) }
   }
 
   static func refresh(on client: VisorClient) async {

@@ -35,6 +35,19 @@ private let field = NotificationButtons.server.envelope.field
   #expect(PushClearance.cleared(expired, pushKey: pushKey).isEmpty)
   #expect(PushClearance.cleared([field: "garbled"], pushKey: pushKey).isEmpty)
   #expect(PushClearance.cleared([:], pushKey: pushKey).isEmpty)
+  #expect(PushClearance.badge(push, pushKey: pushKey) == nil)
+}
+
+@Test func opensTheAppIconCountItsVisorSentAlone() throws {
+  let push = [field: try sealed(#"{"badge":3,"exp":4102444800}"#)]
+
+  #expect(PushClearance.badge(push, pushKey: pushKey) == 3)
+  #expect(PushClearance.cleared(push, pushKey: pushKey).isEmpty)
+
+  let expired = [field: try sealed(#"{"badge":3,"exp":1}"#)]
+
+  #expect(PushClearance.badge(expired, pushKey: pushKey) == nil)
+  #expect(PushClearance.badge([field: "garbled"], pushKey: pushKey) == nil)
 }
 
 @Test func takesAwayOnlyTheNotificationsItsVisorOpenedWhoseIdWasCleared() throws {

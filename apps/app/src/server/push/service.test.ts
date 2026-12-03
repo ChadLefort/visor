@@ -2,6 +2,7 @@ import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkedNow } from '@visor/shared/link/link';
+import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
 import { ApnsRelayRequestSchema } from '@visor/shared/notifications/push';
 import type {
   ApnsRelayRequest,
@@ -672,7 +673,14 @@ const fakeApnsRelay = () => {
   };
 };
 
-const phones = async (tickets: Ticket[] = [], chats: Ticket[] = [chat('running')], link?: Link) => {
+type NeedsRead = Parameters<typeof createPushService>[0]['needs'];
+
+const phones = async (
+  tickets: Ticket[] = [],
+  chats: Ticket[] = [chat('running')],
+  link?: Link,
+  needs?: NeedsRead,
+) => {
   const apns = fakeApnsRelay();
   const row = createMemorySecretRows()('push');
   let desk = AWAY;
@@ -693,6 +701,7 @@ const phones = async (tickets: Ticket[] = [], chats: Ticket[] = [chat('running')
     quietChats: async () => new Set(),
     instances: async () => [{ name: 'MacBook', url: 'https://pi-mac.example.com' }],
     ...(link ? { link } : {}),
+    ...(needs ? { needs } : {}),
     desk: async () => desk,
     apnsRelayUrl: 'https://visor-push.example.com',
     fetch: apns.fetch,
@@ -759,6 +768,57 @@ it('sends each notice to iPhones with its actions and conversation, sealed with 
 
   expect(apns.requests).toHaveLength(2);
   expect(push.settings().devices).toHaveLength(0);
+});
+
+const needRows = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({ id: `need-${index}` }) as Needs['rows'][number]);
+
+it('badges the app icon with the Needs you count, on each alert and silently when only the count moves', async () => {
+  let needs = { rows: needRows(1), loading: false };
+  const { push, apns, show } = await phones([], [chat('running')], undefined, async () => needs);
+  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
+
+  show({ chats: [chat('approval')] });
+  await push.fire();
+
+  expect(apns.requests).toHaveLength(1);
+  expect(opened(apns.requests[0], pushKey)).toMatchObject({ badge: 1 });
+
+  needs = { rows: needRows(3), loading: false };
+  show({ tickets: [staged('running', 'plan')] });
+  await push.fire();
+
+  const quiet = apns.requests.slice(1);
+
+  expect(quiet).toHaveLength(1);
+  expect(quiet[0]).toMatchObject({ type: 'background', token: phoneToken });
+  expect(
+    quiet[0]?.type === 'background' && quiet[0].enc
+      ? openEnvelope(quiet[0].enc, envelopeKey(pushKey))
+      : undefined,
+  ).toMatchObject({ badge: 3 });
+
+  show({ tickets: [staged('running', 'implement')] });
+  await push.fire();
+  needs = { rows: needRows(0), loading: true };
+  show({ tickets: [staged('running', 'review')] });
+  await push.fire();
+
+  expect(apns.requests).toHaveLength(2);
+});
+
+it('still sends an alert, without a badge, when Needs you can’t be read', async () => {
+  const { push, apns, show } = await phones([], [chat('running')], undefined, async () => {
+    throw new Error('Needs you not available during startup.');
+  });
+
+  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
+
+  show({ chats: [chat('approval')] });
+  await push.fire();
+
+  expect(apns.requests).toHaveLength(1);
+  expect(opened(apns.requests[0], pushKey)).not.toHaveProperty('badge');
 });
 
 it('gives each phone its own key, kept as it registers again, and seals each phone’s alert with its own', async () => {
