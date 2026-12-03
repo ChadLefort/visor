@@ -116,7 +116,7 @@ private func todo(_ fields: String, id: String = "t1") throws -> OwnerTodo {
   #expect(filter.keeps(done, work: [:], jiraProjects: jira))
 }
 
-@Test func readsWorkOnALinkedInstanceAsTheWebDoes() throws {
+@Test func readsTheLinkedAnswerForATodoThatMayRunElsewhere() throws {
   let local = try todo("")
   let sent = try todo(#","start":{"instance":"https://mac"}"#, id: "t2")
   let asked = try todo(#","asked":["https://mac"]"#, id: "t3")
@@ -129,8 +129,7 @@ private func todo(_ fields: String, id: String = "t1") throws -> OwnerTodo {
   let there = [
     "t1": TodoWork(state: "in-progress", key: "C", on: "https://mac"),
     "t2": TodoWork(state: "in-progress", key: "D", on: "https://mac"),
-    "t3": TodoWork(state: "in-progress", key: "E", on: "https://mac"),
-    "t4": TodoWork(state: "not-started"),
+    "t3": TodoWork(state: "needs-you", key: "A"),
   ]
 
   #expect(TodoWork.of(todos, here: here, there: nil) == ["t1": TodoWork(state: "not-started")])
@@ -148,4 +147,25 @@ private func todo(_ fields: String, id: String = "t1") throws -> OwnerTodo {
   var filter = TodoFilter()
   filter.state = .inProgress
   #expect(filter.keeps(sent, work: TodoWork.of(todos, here: here, there: there), jiraProjects: [:]))
+}
+
+private struct ProjectCase: Decodable {
+  struct Fields: Decodable {
+    let project: String?
+    let ticket: String?
+  }
+
+  let name: String
+  let todo: Fields
+  let jiraProjects: [String: [String]]
+  let project: String?
+}
+
+@Test(arguments: try sharedFixture("packages/shared/src/todos/todo-project.fixtures.json", as: [ProjectCase].self))
+private func listsATodoUnderTheProjectTheWebDoes(_ item: ProjectCase) throws {
+  let fields = try JSONEncoder().encode(["project": item.todo.project, "ticket": item.todo.ticket])
+  let extra = String(decoding: fields, as: UTF8.self).dropFirst().dropLast()
+  let listed = try todo(",\(extra)")
+
+  #expect(TodoFilter.project(of: listed, jiraProjects: item.jiraProjects) == item.project, "\(item.name)")
 }
