@@ -78,10 +78,7 @@ const credential = async ({ config, privateValues }: Scope, key: string) => {
   }
 };
 
-export const credentialKey = str({
-  pattern: CREDENTIAL_KEY.source,
-  description: 'For fill_credential: a key name in .env.agent.local, like ADMIN_PASSWORD.',
-});
+export const credentialKey = str({ pattern: CREDENTIAL_KEY.source });
 
 type CredentialFill = { screen: string; node: string; key: string };
 
