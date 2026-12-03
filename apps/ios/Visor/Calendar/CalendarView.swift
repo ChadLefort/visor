@@ -138,9 +138,9 @@ struct CalendarView: View {
             } label: {
               EventRow(event: event)
             }
-            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            .iconSwipeActions(edge: .trailing, allowsFullSwipe: false) {
               if case .visor = event.source {
-                Button("Delete", systemImage: "trash", role: .destructive) { deleting = event }
+                Button("Delete", systemImage: "trash", role: .destructive) { deleting = event }.swipe(.destroy)
               }
             }
             .eventDeletion(event, isPresented: $deleting.presents(event)) { Task { await load() } }

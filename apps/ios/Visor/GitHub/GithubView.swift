@@ -336,20 +336,20 @@ private struct PullLink: View {
         PullRow(pull: pull)
       }
     }
-    .swipeActions(edge: .leading) {
+    .iconSwipeActions(edge: .leading) {
       ForEach(offered.filter { $0 == .ready || $0 == .draft }) { action in
         Button(PullStatusMenu.shortLabel(action), systemImage: PullStatusMenu.symbol(action)) { change(action) }
-          .tint(action == .ready ? Palette.green : Palette.orange)
+          .swipe(action == .ready ? .done : .undo)
       }
     }
-    .swipeActions(edge: .trailing, allowsFullSwipe: !offered.contains(.close)) {
+    .iconSwipeActions(edge: .trailing, allowsFullSwipe: !offered.contains(.close)) {
       if offered.contains(.close) {
         Button(PullStatusMenu.shortLabel(.close), systemImage: PullStatusMenu.symbol(.close)) { closing = true }
-          .tint(Palette.red)
+          .swipe(.destroy)
       }
 
       if let link = URL(string: pull.url) {
-        Link(destination: link) { Label("GitHub", systemImage: "safari") }.tint(Palette.blue)
+        Link(destination: link) { Label("GitHub", systemImage: "safari") }.swipe(.other)
       }
     }
     .pullCloseConfirmation(pull.number, isPresented: $closing) { change(.close) }

@@ -18,14 +18,15 @@ struct PullReviewersSection: View {
 
         ForEach(detail.reviewers) { reviewer in
           row(reviewer)
-            .swipeActions {
+            .iconSwipeActions {
               if open && reviewer.state == .requested {
                 Button("Remove", systemImage: "person.badge.minus", role: .destructive) { removing = reviewer }
+                  .swipe(.destroy)
               } else if open {
                 Button("Ask again", systemImage: "arrow.clockwise") {
                   Task { await change(.request, reviewer.login, team: reviewer.team) }
                 }
-                .tint(Palette.blue)
+                .swipe(.other)
               }
             }
             .confirmationDialog(

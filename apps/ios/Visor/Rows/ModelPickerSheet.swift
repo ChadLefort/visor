@@ -133,7 +133,7 @@ struct ModelPickerSheet: View {
       pickModel(option)
       dismiss()
     }
-    .swipeActions(edge: .leading) { star.tint(Palette.yellow) }
+    .iconSwipeActions(edge: .leading) { star.swipe(.pin) }
     .contextMenu { star }
   }
 
