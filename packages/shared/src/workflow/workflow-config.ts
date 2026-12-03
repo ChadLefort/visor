@@ -462,7 +462,7 @@ export const DEFAULT_WORKFLOW: WorkflowConfig = {
     ),
     stage(
       'branch',
-      'Choose a branch name that starts with the ticket key, for example `PROJ-123-short-description`, based on the default branch. Decide which local services this task needs from `list_services`: any UI check needs its client and the APIs it depends on. The worktree is created next.',
+      'Choose a branch name that starts with the ticket key, for example `PROJ-123-short-description`, based on the default branch. Decide which local services this task needs: any UI check needs its client and the APIs it depends on. `prepare_workspace` names the ones the repository can run when you pass none or one it lacks. The worktree is created next.',
       { readOnly: true },
     ),
     stage(

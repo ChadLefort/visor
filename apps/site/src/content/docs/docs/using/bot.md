@@ -53,7 +53,7 @@ Projectless chats, including Discord, voice, and projectless crons, load persona
 
 Visor updates `USER.md` and `MEMORY.md` via `memory` within Hermes size limits and searches past chats via `search_chats`. Default cleanup removes general chats after two days, so durable facts belong in memory.
 
-Project chats and tickets never load personal memory or Home Assistant tools, reading [project memory](/docs/using/memory/) instead. Subagents inherit their parent's scope. General chats run in `~/.config/visor/chats` without `prepare_workspace`, `list_services`, or `link`, share Chrome's main profile while project chats and tickets use private browser contexts, and support `/new` in Discord DMs to start fresh.
+Project chats and tickets never load personal memory or Home Assistant tools, reading [project memory](/docs/using/memory/) instead. Subagents inherit their parent's scope. General chats run in `~/.config/visor/chats` without `prepare_workspace` or `link`, share Chrome's main profile while project chats and tickets use private browser contexts, and support `/new` in Discord DMs to start fresh.
 
 ## Run scripts
 

@@ -73,7 +73,6 @@ export const TOOL_CATALOG = {
   nothing_to_add: { hidden: true, required: true, deferred: true },
   checklist: { label: 'Update checklist', icon: 'checklist' },
   tidy_up: { label: 'Tidy up', deferred: true },
-  list_services: { label: 'List services', required: true, scope: 'development' },
   prepare_workspace: {
     label: 'Prepare worktree',
     icon: 'folder',

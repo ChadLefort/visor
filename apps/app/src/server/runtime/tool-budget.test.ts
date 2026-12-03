@@ -362,7 +362,6 @@ describe('what the model is offered', () => {
       TOOL_NAMES.create_artifact,
       TOOL_NAMES.memory,
       TOOL_NAMES.prepare_workspace,
-      TOOL_NAMES.list_services,
       TOOL_NAMES.stage,
       TOOL_NAMES.link,
       TOOL_NAMES.comment,

@@ -25,14 +25,7 @@ import { textOutput } from '~/server/tools/text-output';
 import type { Workspaces } from '~/server/workspaces/managed';
 
 import { clearCompletedTodos } from './checklist';
-import {
-  ItemDoc,
-  readOwnedItem,
-  readOwner,
-  requireItem,
-  TodosDoc,
-  WorkspaceDoc,
-} from './documents';
+import { ItemDoc, readOwner, requireItem, TodosDoc, WorkspaceDoc } from './documents';
 import type { StoredItem } from './documents';
 import { itemWorkflow } from './item-workflow';
 import { relinkTickets } from './linked-tickets';
@@ -189,35 +182,33 @@ const refuseSandboxed = (item: { sandboxed?: boolean }) => {
   }
 };
 
-const listServicesTool = (workspaces: () => Workspaces) =>
-  defineTool({
-    ...toolRegistration('list_services'),
-    description:
-      'List the local dev services this repository can run in a worktree, with their dependencies.',
-    parameters: obj({}),
-    replay: 'safe',
-    execute: async (_args, api, context) => {
-      const { item } = await readOwnedItem(api, api.conversationId, context);
+type Services = Awaited<ReturnType<Workspaces['listServices']>>;
 
-      if (!item?.sourceRepo) throw new Error('This ticket has no repository.');
+const serviceWords = (services: Services) =>
+  services
+    .map(
+      ({ id, kind, dependencies }) =>
+        `\`${id}\` (${kind}${dependencies.length ? `, needs ${dependencies.join(', ')}` : ''})`,
+    )
+    .join('; ');
 
-      refuseSandboxed(item);
+const unknownServices = (asked: readonly string[], services: Services) => {
+  const known = new Set(services.map(({ id }) => id));
+  const unknown = asked.filter((id) => !known.has(id));
 
-      if (item.plainFolder) {
-        throw new Error("This chat's directory isn't a git repository, so it has no worktrees.");
-      }
+  if (!unknown.length) return undefined;
 
-      const services = await workspaces().listServices(item.sourceRepo, context);
-
-      return textOutput(JSON.stringify(services, null, 2));
-    },
-  });
+  return services.length
+    ? `This repository has no service ${unknown.join(', ')}. It can run ${serviceWords(services)}.`
+    : 'This repository runs no services. Pass `services: []`.';
+};
 
 const workspaceReport = (
   prepared: Awaited<ReturnType<Workspaces['prepare']>>,
   executable: string,
+  services: Services,
 ) => {
-  const services = prepared.services.length
+  const running = prepared.services.length
     ? [
         'Dev servers running (use these URLs, not the default ports):',
         ...prepared.services.map(
@@ -226,7 +217,11 @@ const workspaceReport = (
         ),
         'Their env files and logs (`managed-<service>.log` in `git rev-parse --absolute-git-dir`) are already set up.',
       ]
-    : ['No dev servers are running.'];
+    : [
+        services.length
+          ? `No dev servers are running. This repository can run ${serviceWords(services)}.`
+          : 'No dev servers are running, and this repository has none.',
+      ];
 
   return [
     `Worktree ready at ${prepared.workspace} on branch ${prepared.branch}.`,
@@ -235,7 +230,7 @@ const workspaceReport = (
           'Shell commands run in the dev container. Use relative paths and run git, gh, jira and the managed commands below in separate shell calls on the host, in code mode too.',
         ]
       : []),
-    ...services,
+    ...running,
     `Host CLI path (checkout-built or bundled, not PATH; shown as JSON, not shell syntax): ${JSON.stringify(executable)}`,
     "Manage only this workspace's managed services. Never kill arbitrary ports or touch another workspace's services unless the owner asks you to. Call `prepare_workspace` once for setup; calling it again can stop and start services and reassign their ports.",
     ...(prepared.mode === 'container'
@@ -243,7 +238,7 @@ const workspaceReport = (
           `Run this executable with \`managed status\`, \`managed start\` or \`managed stop\` in a shell call of its own, in code mode too, and Visor runs it on the host. JSON stdin: ${JSON.stringify({ workspace: prepared.workspace })}. \`managed restart\` does not support containers; stop, then start.`,
         ]
       : [
-          `Use this executable without asking again, with arguments \`managed status\`, \`managed start\`, \`managed stop\` or \`managed restart\`. JSON stdin: ${JSON.stringify({ workspace: prepared.workspace })}. Start also needs \`services\` IDs from \`list_services\`.`,
+          `Use this executable without asking again, with arguments \`managed status\`, \`managed start\`, \`managed stop\` or \`managed restart\`. JSON stdin: ${JSON.stringify({ workspace: prepared.workspace })}. Start also needs \`services\` IDs.`,
           'Restart preserves the managed environment, recorded ports and URLs; stop/start may assign new ports. Omit `services` to restart all recorded services, or include only the recorded IDs to restart. Restart never starts/restarts unselected dependencies or recreates/restarts the global `visor-managed-proxy`.',
           MANAGED_RESTART_GUIDANCE,
         ]),
@@ -295,7 +290,7 @@ const prepareWorkspaceTool = (
   defineTool({
     ...toolRegistration('prepare_workspace'),
     description:
-      'Prepare the workspace initially: create or reuse its worktree, install dependencies, start selected services and move into it. Pass `runtime` only if the owner requested one; otherwise use their app choice. Runtime is fixed once the worktree exists. Call it once, not to restart services; its result says how to manage them.',
+      'Prepare the workspace initially: create or reuse its worktree, install dependencies, start selected services and move into it. Pass the IDs of the dev services the work needs, or none: an ID the repository lacks is refused with the ones it can run, and without services the result lists them. Pass `runtime` only if the owner requested one; otherwise use their app choice. Runtime is fixed once the worktree exists. Call it once, not to restart services; its result says how to manage them.',
     parameters: obj({
       branch: str({ pattern: BRANCH_NAME.source }),
       services: arr(str({ maxLength: 60 }), { maxItems: 10 }),
@@ -320,6 +315,11 @@ const prepareWorkspaceTool = (
 
       if (refusal) throw new Error(refusal);
 
+      const services = await workspaces().listServices(item.sourceRepo, context);
+      const unknown = unknownServices(args.services, services);
+
+      if (unknown) throw new Error(unknown);
+
       if (args.runtime) await chooseRuntime(api, args.runtime, context);
 
       const prepared = await workspaces().prepare(
@@ -340,7 +340,7 @@ const prepareWorkspaceTool = (
         output: [
           {
             type: 'text',
-            text: workspaceReport(prepared, executable ?? cliExecutable()),
+            text: workspaceReport(prepared, executable ?? cliExecutable(), services),
           },
         ],
       };
@@ -398,10 +398,10 @@ export const createWorkspaceTools = (
   projectDirectories: () => Promise<string[]>,
   readWorkflows: ReadWorkflows,
   executable?: string,
-) => [
-  listServicesTool(workspaces),
-  prepareWorkspaceTool(workspaces, readWorkflows, executable),
-  chooseProjectTool(readSettings, projectDirectories),
-];
+) =>
+  [
+    prepareWorkspaceTool(workspaces, readWorkflows, executable),
+    chooseProjectTool(readSettings, projectDirectories),
+  ] as const;
 
 const countText = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;

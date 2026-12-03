@@ -63,9 +63,6 @@
     "tidy_up": {
       "label": "Tidy up"
     },
-    "list_services": {
-      "label": "List services"
-    },
     "prepare_workspace": {
       "label": "Prepare worktree",
       "icon": "folder"
