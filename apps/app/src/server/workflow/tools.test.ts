@@ -522,7 +522,9 @@ test.each([
 
   if (runtime === 'container') {
     expect(results[0]).toContain('does not support containers');
-    expect(results[0]).toContain('in a bash call of its own, and Visor runs it on the host');
+    expect(results[0]).toContain(
+      'in a shell call of its own, in code mode too, and Visor runs it on the host',
+    );
     expect(results[0]).toContain('Test users sign in with `password`.');
     expect(results[0]).not.toContain('Use this executable without asking again');
     expect(results[0]).not.toContain('After changing API source');

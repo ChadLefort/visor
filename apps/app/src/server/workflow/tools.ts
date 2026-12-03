@@ -345,7 +345,7 @@ const workspaceReport = (
     `Worktree ready at ${prepared.workspace} on branch ${prepared.branch}.`,
     ...(prepared.mode === 'container'
       ? [
-          'Shell commands run in the dev container. Use relative paths and run git, gh, jira and the managed commands below in separate bash calls on the host.',
+          'Shell commands run in the dev container. Use relative paths and run git, gh, jira and the managed commands below in separate shell calls on the host, in code mode too.',
         ]
       : []),
     ...services,
@@ -353,7 +353,7 @@ const workspaceReport = (
     "Manage only this workspace's managed services. Never kill arbitrary ports or touch another workspace's services unless the owner asks you to. Call `prepare_workspace` once for setup; calling it again can stop and start services and reassign their ports.",
     ...(prepared.mode === 'container'
       ? [
-          `Run this executable with \`managed status\`, \`managed start\` or \`managed stop\` in a bash call of its own, and Visor runs it on the host. JSON stdin: ${JSON.stringify({ workspace: prepared.workspace })}. \`managed restart\` does not support containers; stop, then start.`,
+          `Run this executable with \`managed status\`, \`managed start\` or \`managed stop\` in a shell call of its own, in code mode too, and Visor runs it on the host. JSON stdin: ${JSON.stringify({ workspace: prepared.workspace })}. \`managed restart\` does not support containers; stop, then start.`,
         ]
       : [
           `Use this executable without asking again, with arguments \`managed status\`, \`managed start\`, \`managed stop\` or \`managed restart\`. JSON stdin: ${JSON.stringify({ workspace: prepared.workspace })}. Start also needs \`services\` IDs from \`list_services\`.`,
