@@ -18,7 +18,7 @@ Spoken replies start off. Once Piper is installed:
 - Bot, Voice, **Listen on Visor's replies** enables spoken replies globally.
 - `/voice` in a composer toggles the current chat for this browser, overriding the global switch.
 
-When enabled, replies to voice messages speak automatically and text replies offer **Listen**. On iPhone, replies offer **Listen** too, and selected text in a reply has **Listen** beside **Comment**. Speech caches once per voice and wording beside recordings.
+When enabled, replies to voice messages speak automatically and text replies offer **Listen**. On iPhone, the global switch adds **Listen** under replies and beside **Comment** when you select text in one. Speech caches once per voice and wording beside recordings.
 
 In projectless chats, agents can load `voice_note` via `tool_search` to send spoken clips like briefings, playing below the reply in Visor or as a follow-up voice message on Discord.
 
