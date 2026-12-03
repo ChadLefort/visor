@@ -13,7 +13,7 @@ import { ConversationRowContent } from '~/web/conversation-list/ConversationRowC
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 import { shownStatus, useWriteDismissals } from './need-dismissals';
-import { NeedKindIcon } from './NeedIcon';
+import { NeedMarkIcon } from './NeedIcon';
 
 type Restoring = { key: string; index: number; waiting?: boolean };
 
@@ -79,7 +79,7 @@ type DismissedNeedProps = {
 
 const DismissedNeed: FC<DismissedNeedProps> = ({ dismissal, restoreHint, onRestore }) => {
   const openMenu = useContextMenu();
-  const { kind, lead, reference, title, subject } = dismissal;
+  const { mark, lead, reference, title } = dismissal;
   const status = shownStatus(dismissal);
 
   return (
@@ -101,11 +101,7 @@ const DismissedNeed: FC<DismissedNeedProps> = ({ dismissal, restoreHint, onResto
           <>
             {reference && <span className="mono">{reference}</span>}
             <span className="ticket-item-marks">
-              <NeedKindIcon
-                kind={kind}
-                source={kind === 'event' ? subject.split(':')[1] : undefined}
-                className="needs-you-mark"
-              />
+              <NeedMarkIcon mark={mark} className="needs-you-mark" />
             </span>
           </>
         }

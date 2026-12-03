@@ -98,6 +98,38 @@ export const NeedsYouItemSchema = z.object({
 
 export type NeedsYouItem = z.infer<typeof NeedsYouItemSchema>;
 
+export const NEED_MARKS = [
+  'github',
+  'jira',
+  'google',
+  'home',
+  'calendar',
+  'todo',
+  'model',
+  'server',
+] as const;
+
+export type NeedMark = (typeof NEED_MARKS)[number];
+
+const EVENT_MARKS: Partial<Record<string, NeedMark>> = {
+  google: 'google',
+  'home-assistant': 'home',
+};
+
+export const kindMark = (kind: string, source?: string): NeedMark => {
+  if (kind === 'event') return (source && EVENT_MARKS[source]) || 'calendar';
+
+  if (kind === 'jira' || kind === 'todo' || kind === 'model' || kind === 'server') return kind;
+
+  return 'github';
+};
+
+export const needMark = ({ kind, target }: Pick<NeedsYouItem, 'kind' | 'target'>) => {
+  if (target.kind !== 'event') return kindMark(kind);
+
+  return target.calendar ? 'calendar' : kindMark(kind, target.source);
+};
+
 export type NeedsYouInput = {
   pulls?: GithubPulls;
   issues?: JiraIssue[];

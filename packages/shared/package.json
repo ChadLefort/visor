@@ -43,6 +43,7 @@
     "./build/production-build": "./src/build/production-build.ts",
     "./bytes": "./src/bytes.ts",
     "./calendar/calendar": "./src/calendar/calendar.ts",
+    "./calendar/calendar-icons": "./src/calendar/calendar-icons.ts",
     "./calendar/calendar-sources": "./src/calendar/calendar-sources.ts",
     "./calendar/planned": "./src/calendar/planned.ts",
     "./chats/archive": "./src/chats/archive.ts",

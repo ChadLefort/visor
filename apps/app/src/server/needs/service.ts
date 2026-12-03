@@ -1,3 +1,4 @@
+import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
 import { TimeZoneSchema } from '@visor/shared/crons/crons';
 import type { GithubPulls } from '@visor/shared/github/github';
 import type { Dashboard } from '@visor/shared/home/dashboard';
@@ -24,6 +25,7 @@ export type NeedsDependencies = {
   board: () => Promise<JiraBoard>;
   gh: () => boolean;
   todos: (ids: string[]) => Promise<Pick<Todo, 'id'>[]>;
+  calendars: () => Promise<CalendarInfo[]>;
   messages: (key: string) => Promise<readonly Message[]>;
   timeZone: () => string;
   self: () => string | undefined;
@@ -215,9 +217,14 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
       const dashboard = await dependencies.dashboard();
       const clock = { now: now(), timeZone: zoneOr(timeZone, dependencies.timeZone) };
 
-      const [peers, { prs, tickets, jira, board, ...read }] = await Promise.all([
+      const [peers, { prs, tickets, jira, board, ...read }, calendars] = await Promise.all([
         linked.read(),
         readSources(dependencies, reads, dashboard),
+        within(
+          dependencies.calendars().catch(() => []),
+          timing.waitMs,
+          [],
+        ),
       ]);
 
       const loaded = read.loaded && peersAnswered(peers);
@@ -243,7 +250,12 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
 
       return {
         rows: sources.map((source) =>
-          needRow(source, source.kind === 'item' ? (byKey.get(source.item.key) ?? []) : [], clock),
+          needRow(
+            source,
+            source.kind === 'item' ? (byKey.get(source.item.key) ?? []) : [],
+            clock,
+            calendars,
+          ),
         ),
         ...needDismissals({
           ...input,

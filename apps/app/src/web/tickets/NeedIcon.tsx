@@ -1,7 +1,8 @@
-import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
+import { needMark } from '@visor/shared/needs-you/needs-you';
+import type { NeedMark, NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { GithubIcon, GoogleIcon, JiraIcon } from '@visor/ui/marks/BrandIcons';
 import { CalendarDays, CheckSquare, Cpu, House, Server } from 'lucide-react';
-import type { FC } from 'react';
+import type { ComponentType, FC } from 'react';
 
 import { CALENDAR_ICON_TABLE, calendarLook } from '~/web/calendar/calendar-style';
 import { useCalendars } from '~/web/calendar/hooks';
@@ -19,38 +20,35 @@ const CalendarMark: FC<CalendarMarkProps> = ({ calendar, className }) => {
   return <Icon size={15} className={className} style={{ color: look.color }} aria-hidden />;
 };
 
-type NeedKindIconProps = { kind: string; source?: string; className?: string };
+type MarkIconProps = { size?: number; className?: string; 'aria-hidden'?: boolean };
 
-export const NeedKindIcon: FC<NeedKindIconProps> = ({ kind, source, className }) => {
-  const props = { size: 15, className, 'aria-hidden': true } as const;
+const MARK_ICONS: Record<NeedMark, ComponentType<MarkIconProps>> = {
+  github: GithubIcon,
+  jira: JiraIcon,
+  google: GoogleIcon,
+  home: House,
+  calendar: CalendarDays,
+  todo: CheckSquare,
+  model: Cpu,
+  server: Server,
+};
 
-  if (kind === 'event') {
-    if (source === 'google') return <GoogleIcon {...props} />;
+type NeedMarkIconProps = { mark: NeedMark; className?: string };
 
-    return source === 'home-assistant' ? <House {...props} /> : <CalendarDays {...props} />;
-  }
+export const NeedMarkIcon: FC<NeedMarkIconProps> = ({ mark, className }) => {
+  const Icon = MARK_ICONS[mark];
 
-  if (kind === 'todo') return <CheckSquare {...props} />;
-
-  if (kind === 'model') return <Cpu {...props} />;
-
-  if (kind === 'server') return <Server {...props} />;
-
-  return kind === 'jira' ? <JiraIcon {...props} /> : <GithubIcon {...props} />;
+  return <Icon size={15} className={className} aria-hidden />;
 };
 
 type NeedIconProps = { item: Pick<NeedsYouItem, 'kind' | 'target'>; className?: string };
 
-export const NeedIcon: FC<NeedIconProps> = ({ item: { kind, target }, className }) => {
+export const NeedIcon: FC<NeedIconProps> = ({ item, className }) => {
+  const { target } = item;
+
   if (target.kind === 'event' && target.calendar) {
     return <CalendarMark calendar={target.calendar} className={className} />;
   }
 
-  return (
-    <NeedKindIcon
-      kind={kind}
-      source={target.kind === 'event' ? target.source : undefined}
-      className={className}
-    />
-  );
+  return <NeedMarkIcon mark={needMark(item)} className={className} />;
 };

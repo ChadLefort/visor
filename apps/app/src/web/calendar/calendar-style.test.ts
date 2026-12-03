@@ -9,51 +9,7 @@ import {
 import { CALENDAR_COLORS, hashedColor } from '@visor/shared/calendar/calendar-sources';
 import type { CalendarColor } from '@visor/shared/calendar/calendar-sources';
 
-import { calendarLook, colorValue, inferredIcon } from './calendar-style';
-
-it('infers an icon from whole words in a calendar name, plurals included', () => {
-  expect(
-    [
-      'Birthdays',
-      'Garbage Collection',
-      'Recycling',
-      'Bins',
-      'Holidays',
-      'Parents',
-      'Personal',
-      'Me',
-      'Work',
-      'Classes',
-      'Sports',
-      'Trips',
-      'Doctor',
-      'Dogs',
-      'Bills',
-      'Church',
-      'Homework',
-      'Chell',
-    ].map(inferredIcon),
-  ).toEqual([
-    'cake',
-    'trash',
-    'recycle',
-    'trash',
-    'party',
-    'users',
-    'user',
-    'user',
-    'briefcase',
-    'school',
-    'trophy',
-    'plane',
-    'health',
-    'pet',
-    'receipt',
-    'church',
-    'calendar',
-    'calendar',
-  ]);
-});
+import { calendarLook, colorValue } from './calendar-style';
 
 const asIs = (color: string) => color;
 

@@ -41,7 +41,8 @@
             "number": 1
           }
         }
-      }
+      },
+      "mark": "github"
     },
     "link": "visor://github/example/storefront/pull/1"
   },
@@ -86,7 +87,8 @@
             "number": 7
           }
         }
-      }
+      },
+      "mark": "github"
     },
     "link": "visor://github/example/storefront/pull/7"
   },
@@ -144,7 +146,8 @@
             "icon": "server"
           }
         }
-      }
+      },
+      "mark": "jira"
     },
     "link": "visor://jira/PROJ-9"
   },
@@ -188,7 +191,8 @@
             "id": "c0re"
           }
         }
-      }
+      },
+      "mark": "server"
     },
     "link": "visor://servers"
   },
@@ -233,7 +237,8 @@
             "label": "Default model"
           }
         }
-      }
+      },
+      "mark": "model"
     },
     "link": "visor://settings"
   },
@@ -278,7 +283,8 @@
             "label": "Digest"
           }
         }
-      }
+      },
+      "mark": "model"
     },
     "link": null
   },
@@ -323,6 +329,65 @@
             "source": "pi",
             "id": "standup",
             "day": "2026-11-11"
+          }
+        }
+      },
+      "mark": "calendar"
+    },
+    "link": "visor://calendar"
+  },
+  {
+    "name": "a Google calendar's event opens the calendar",
+    "row": {
+      "id": "event:google:dinner:2026-11-11T18:00:00.000Z",
+      "kind": "event",
+      "title": "Family dinner",
+      "ref": "6:00 PM",
+      "detail": "In 6 hr · Family",
+      "page": "/calendar",
+      "mark": "calendar",
+      "calendar": {
+        "icon": "users",
+        "color": {
+          "named": "green"
+        }
+      },
+      "actions": [
+        {
+          "id": "dismiss",
+          "label": "Dismiss",
+          "dismissal": {
+            "key": "dismiss:event:google:dinner:2026-11-11",
+            "mode": "dismiss",
+            "subject": "event:google:dinner",
+            "until": "2026-11-12T00:00:00.000Z",
+            "kind": "event",
+            "label": "6:00 PM",
+            "title": "Family dinner",
+            "action": "In 6 hr"
+          }
+        }
+      ],
+      "source": {
+        "kind": "need",
+        "need": {
+          "pulls": [],
+          "id": "event:google:dinner:2026-11-11T18:00:00.000Z",
+          "kind": "event",
+          "state": "upcoming",
+          "label": "6:00 PM",
+          "title": "Family dinner",
+          "action": "In 6 hr",
+          "reason": "Family",
+          "target": {
+            "kind": "event",
+            "source": "google",
+            "id": "dinner",
+            "day": "2026-11-11",
+            "calendar": {
+              "key": "google:family@example.test",
+              "name": "Family"
+            }
           }
         }
       }
@@ -375,7 +440,8 @@
             "id": "todo-1"
           }
         }
-      }
+      },
+      "mark": "todo"
     },
     "link": "visor://todos"
   },

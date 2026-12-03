@@ -101,8 +101,6 @@ export const hashedColor = (key: string): CalendarColor => {
 
 type ColoredCalendar = { key: string; color?: string; style?: { color?: CalendarColor } };
 
-export type PickedColor = { named: CalendarColor } | { source: string };
-
 export const calendarColor = ({ key, color, style }: ColoredCalendar): PickedColor => {
   if (style?.color) return { named: style.color };
 
@@ -142,6 +140,20 @@ export const CalendarStylesSchema = z.record(
 );
 
 const SourceColorSchema = z.string().check(z.regex(/^#[0-9a-f]{6}$/i));
+
+const PickedColorSchema = z.union([
+  z.object({ named: z.enum(CALENDAR_COLORS) }),
+  z.object({ source: SourceColorSchema }),
+]);
+
+export type PickedColor = z.infer<typeof PickedColorSchema>;
+
+export const CalendarMarkSchema = z.object({
+  icon: z.enum(CALENDAR_ICONS),
+  color: PickedColorSchema,
+});
+
+export type CalendarMark = z.infer<typeof CalendarMarkSchema>;
 
 export const CalendarInfoSchema = z.strictObject({
   key: z.string(),

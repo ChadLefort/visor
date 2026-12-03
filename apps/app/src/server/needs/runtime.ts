@@ -1,3 +1,4 @@
+import type { CalendarList } from '@visor/shared/calendar/calendar-sources';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import type { LinkView } from '@visor/shared/link/link';
@@ -17,6 +18,7 @@ export type NeedsApplication = {
   jira: { readJiraBoard: () => Promise<JiraBoard> };
   conversations: { snapshot: (key: string) => Promise<{ messages: readonly Message[] }> };
   todos: Pick<TodoActions, 'findTodos'>;
+  calendar: { listCalendars: () => Promise<CalendarList> };
 };
 
 export const openNeeds = (app: NeedsApplication, ghInstalled: () => boolean) =>
@@ -29,6 +31,7 @@ export const openNeeds = (app: NeedsApplication, ghInstalled: () => boolean) =>
     board: () => app.jira.readJiraBoard(),
     gh: ghInstalled,
     todos: async (ids) => (await app.todos.findTodos(ids)).items,
+    calendars: async () => (await app.calendar.listCalendars()).calendars,
     messages: async (key) => (await app.conversations.snapshot(key)).messages,
     timeZone: machineTimeZone,
     self: () => {

@@ -53,7 +53,7 @@ const input = (overrides: Partial<NeedsInput> = {}): NeedsInput => ({
 });
 
 const rows = (needs: NeedsInput, clock: Clock = CLOCK, answers: string[] = []) =>
-  needRows(needs).map((source) => needRow(source, answers, clock));
+  needRows(needs).map((source) => needRow(source, answers, clock, []));
 
 const ids = (needs: NeedsInput) => rows(needs).map(({ id }) => id);
 
@@ -240,9 +240,33 @@ const PageCasesSchema = z.array(
 test.each(PageCasesSchema.parse(pageCases))(
   '$name: the row is what the server sends',
   ({ row }) => {
-    expect(needRow(row.source, [], CLOCK)).toEqual(row);
+    expect(needRow(row.source, [], CLOCK, [])).toEqual(row);
   },
 );
+
+test("an event's mark takes the icon and color the owner gave its calendar", () => {
+  const { row } =
+    PageCasesSchema.parse(pageCases).find((item) => item.row.calendar !== undefined) ?? {};
+
+  if (!row?.source || row.source.kind !== 'need' || row.source.need.target.kind !== 'event') {
+    throw new Error('The fixture has no calendar event.');
+  }
+
+  const { key, name } = row.source.need.target.calendar ?? { key: '', name: '' };
+
+  const styled = needRow(row.source, [], CLOCK, [
+    {
+      key,
+      name,
+      source: 'google',
+      writable: false,
+      hidden: false,
+      style: { color: 'teal', icon: 'plane' },
+    },
+  ]);
+
+  expect(styled.calendar).toEqual({ icon: 'plane', color: { named: 'teal' } });
+});
 
 describe("linked instances' own rows", () => {
   test("show among this instance's by what can wait least, each marked with its instance", () => {

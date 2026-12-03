@@ -1,3 +1,5 @@
+import { calendarMark } from '@visor/shared/calendar/calendar-icons';
+import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
 import type { GithubPulls } from '@visor/shared/github/github';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { serverNeeds } from '@visor/shared/integrations/beszel';
@@ -5,7 +7,7 @@ import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
 import { withInstanceColor } from '@visor/shared/link/instances';
 import type { LinkedNow } from '@visor/shared/link/link';
 import { modelNeeds } from '@visor/shared/models/model-availability';
-import { byUrgency, needPage, needsYouItems } from '@visor/shared/needs-you/needs-you';
+import { byUrgency, needMark, needPage, needsYouItems } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { calendarInput, isTimely } from '@visor/shared/needs-you/needs-you-calendar';
 import {
@@ -294,7 +296,23 @@ const rowId = (source: NeedEntry) => {
     : source.item.key;
 };
 
-export const needRow = (source: NeedEntry, answers: string[], clock: Clock): NeedRow => {
+const marks = (need: NeedsYouItem, calendars: readonly CalendarInfo[]) => {
+  const calendar = need.target.kind === 'event' ? need.target.calendar : undefined;
+
+  return {
+    mark: needMark(need),
+    ...(calendar
+      ? { calendar: calendarMark(calendars.find(({ key }) => key === calendar.key) ?? calendar) }
+      : {}),
+  };
+};
+
+export const needRow = (
+  source: NeedEntry,
+  answers: string[],
+  clock: Clock,
+  calendars: readonly CalendarInfo[],
+): NeedRow => {
   const { actions, ...view } = needView(source, answers, TEXT_MAX);
   const offered = source.kind === 'item' ? offeredBy(source.item, answers) : [];
 
@@ -307,6 +325,7 @@ export const needRow = (source: NeedEntry, answers: string[], clock: Clock): Nee
       : {}),
     ...(source.kind === 'need' ? { page: needPage(source.need.target) } : {}),
     ...(source.kind === 'need' && source.need.overdue ? { overdue: true as const } : {}),
+    ...(source.kind === 'need' ? marks(source.need, calendars) : {}),
     ...(source.kind === 'need' && source.need.instance
       ? { instance: withInstanceColor(source.need.instance) }
       : {}),

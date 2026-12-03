@@ -383,4 +383,16 @@ describe('dismissedNeed', () => {
     expect(dismissedNeed(dismissal).status).toBe('Dismissed until it changes');
     expect(dismissedNeed(late)).toMatchObject({ status: 'Dismissed until', until: late.until });
   });
+
+  test("marks an event with the service it came from, and a ticket's need with its own", () => {
+    const event = (subject: string) => dismissedNeed({ ...dismissal, kind: 'event', subject }).mark;
+
+    expect(event('event:google:dinner')).toBe('google');
+    expect(event('event:home-assistant:calendar.bins|trash')).toBe('home');
+    expect(event('event:pi:standup')).toBe('calendar');
+    expect(dismissedNeed({ ...dismissal, kind: 'jira', subject: 'jira:PROJ-2' }).mark).toBe('jira');
+    expect(dismissedNeed({ ...dismissal, kind: 'review', subject: 'review:api#4' }).mark).toBe(
+      'github',
+    );
+  });
 });

@@ -1,10 +1,11 @@
 import * as z from 'zod/mini';
 
+import { CalendarMarkSchema } from '../calendar/calendar-sources';
 import type { Dashboard } from '../home/dashboard';
 import { LinkMemberSchema } from '../link/link';
 import type { LinkedNow } from '../link/link';
 import { TicketSchema } from '../types';
-import { NeedsYouItemSchema } from './needs-you';
+import { NEED_MARKS, NeedsYouItemSchema } from './needs-you';
 import { DismissedNeedSchema, NeedDismissalInputSchema } from './needs-you-dismissals';
 import { priorityItems, remoteItems, RemoteItemSchema } from './priority';
 import { signature } from './signature';
@@ -67,6 +68,8 @@ export const NeedRowSchema = z.object({
   instance: z.optional(LinkMemberSchema),
   linkedKey: z.optional(z.string()),
   overdue: z.optional(z.literal(true)),
+  mark: z.optional(z.enum(NEED_MARKS)),
+  calendar: z.optional(CalendarMarkSchema),
   actions: z.array(NeedActionSchema),
   source: NeedSourceSchema,
 });
