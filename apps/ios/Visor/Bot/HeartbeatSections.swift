@@ -92,17 +92,15 @@ struct HeartbeatWhenSection: View {
         Text((store.value(.timeZone)?.string ?? "").replacing("_", with: " ")).textCase(nil)
       }
     } footer: {
-      Text(footer)
+      if let footer { Text(footer) }
     }
     .listRowBackground(Palette.panel)
   }
 
-  private var footer: String {
+  private var footer: String? {
     if store.windows.isEmpty { return "With no hours, it never checks." }
 
-    if !store.windows.allSatisfy(\.ordered) { return "Each stretch has to end after it starts." }
-
-    return "Swipe a stretch of hours to remove it."
+    return store.windows.allSatisfy(\.ordered) ? nil : "Each stretch has to end after it starts."
   }
 
   private func pace(_ title: String, key: HeartbeatSetting, options: [Int], fallback: Int) -> some View {

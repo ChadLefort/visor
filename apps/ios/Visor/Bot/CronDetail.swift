@@ -23,11 +23,6 @@ struct CronDetail: View {
     .sheet(isPresented: $editing) {
       if let cron { CronEditor(cron: cron).failureAlert() }
     }
-    .confirmationDialog("Delete \(cron?.title ?? "this cron")?", isPresented: $deleting, titleVisibility: .visible) {
-      Button("Delete cron", role: .destructive, action: delete)
-    } message: {
-      Text("It stops running. Chats it already started stay in Chat.")
-    }
   }
 
   private var cron: Cron? { app.dashboard?.crons?.first { $0.id == id } }
@@ -70,6 +65,7 @@ struct CronDetail: View {
 
     Section {
       Button("Delete cron", role: .destructive) { deleting = true }
+        .cronDeletion(cron, isPresented: $deleting) { dismiss() }
     }
     .listRowBackground(Palette.panel)
   }
@@ -83,14 +79,33 @@ struct CronDetail: View {
   }
 
   private func open(_ chat: String) { app.path.append(.conversation(chat)) }
+}
+
+extension View {
+  func cronDeletion(_ cron: Cron, isPresented: Binding<Bool>, deleted: @escaping () -> Void = {}) -> some View {
+    modifier(CronDeletion(cron: cron, isPresented: isPresented, deleted: deleted))
+  }
+}
+
+private struct CronDeletion: ViewModifier {
+  @Environment(AppModel.self) private var app
+  let cron: Cron
+  @Binding var isPresented: Bool
+  let deleted: () -> Void
+
+  func body(content: Content) -> some View {
+    content.confirmationDialog("Delete \(cron.title)?", isPresented: $isPresented, titleVisibility: .visible) {
+      Button("Delete cron", role: .destructive, action: delete)
+    } message: {
+      Text("It stops running. Chats it already started stay in Chat.")
+    }
+  }
 
   private func delete() {
-    guard let cron else { return }
-
     Task {
       guard await app.attempt("Couldn't delete \(cron.title)", { try await $0.deleteCron(cron) }) != nil else { return }
 
-      dismiss()
+      deleted()
     }
   }
 }
