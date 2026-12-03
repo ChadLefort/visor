@@ -28,7 +28,8 @@ const PROJECT_PREFACE =
 const DIRECTORY_PREFACE =
   "Instructions from directories of the project this conversation has worked in. Each applies to work under its directory, and wins over the project's own where the two disagree.";
 
-// Always there in a project, so a folder's file joining later changes this one section. A section
+// oxlint-disable-next-line visor/comments
+// Always there in a project, so a directory's file joining later changes this one section. A section
 // that first appears mid-conversation makes Pi Durable send every section again.
 const DIRECTORY_WAITING =
   'A directory of this project can have an AGENTS.md or CLAUDE.md of its own. Visor adds it here once you use read, edit or write on a file under that directory. Commands and searches do not add one.';
@@ -115,8 +116,9 @@ export const directoryInstructionFiles = async (
 
   if (!found.length) return [];
 
-  // A folder Git ignores, like node_modules, holds someone else's instructions, not the project's.
-  // An ignored file in a folder that isn't still counts, as a copied setup file is.
+  // oxlint-disable-next-line visor/comments
+  // A directory Git ignores, like node_modules, holds someone else's instructions, not the project's.
+  // An ignored file in a directory that isn't still counts, as a copied setup file is.
   const ignored = await refuseIgnored(
     root,
     found.map((path) => `${dirname(path)}/`),

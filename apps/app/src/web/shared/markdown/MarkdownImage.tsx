@@ -9,8 +9,9 @@ import { InsideLink } from './inside-link';
 import { LinkOpener } from './link-opener';
 
 type MarkdownImageProviderProps = {
+  // oxlint-disable-next-line visor/comments
   /**
-   * `none` is for a file's own text, whose images could otherwise reach outside its folder, and
+   * `none` is for a file's own text, whose images could otherwise reach outside its directory, and
    * `jira` for a Jira issue's, which shows only the issue's own attachments.
    */
   policy: 'local' | 'none' | 'jira' | Pick<GithubPull, 'repository' | 'number'>;

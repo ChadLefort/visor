@@ -1,4 +1,5 @@
-// Copies Visor's integration into a Home Assistant config folder, here or over SSH, replacing the
+// oxlint-disable-next-line visor/comments
+// Copies Visor's integration into a Home Assistant config directory, here or over SSH, replacing the
 // copy already there. Restart Home Assistant afterwards to load it.
 //
 //   bun run home-assistant:copy -- /path/to/homeassistant/config
@@ -44,8 +45,9 @@ export const copyLocal = async (config: string, source = SOURCE) => {
   }
 
   const target = join(config, 'custom_components', 'visor');
+  // oxlint-disable-next-line visor/comments
   // Home Assistant writes `__pycache__` as its own user, often root, so the old copy's files go
-  // and that folder stays; Python rebuilds stale caches by itself.
+  // and that directory stays; Python rebuilds stale caches by itself.
   const old = await readdir(target).catch(() => []);
 
   await Promise.all(

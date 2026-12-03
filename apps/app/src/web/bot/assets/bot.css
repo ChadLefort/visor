@@ -344,7 +344,6 @@
   color: var(--muted);
 }
 
-/* The integration's folder path wraps on a phone. */
 .voice-steps code {
   overflow-wrap: anywhere;
 }

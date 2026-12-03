@@ -176,7 +176,8 @@ const prepare = async () => {
   registerBunOAuthFlows();
   patchFetch();
 
-  // The in-memory session writes nothing, so every visor shares one empty folder and none is left
+  // oxlint-disable-next-line visor/comments
+  // The in-memory session writes nothing, so every visor shares one empty directory and none is left
   // behind, however the process ends.
   const directory = join(tmpdir(), 'visor-usage');
 

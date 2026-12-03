@@ -44,8 +44,9 @@ type Session = {
 const MAX_SESSIONS = 1;
 const MAX_LIGHT_SESSIONS = 3;
 
+// oxlint-disable-next-line visor/comments
 // Copilot holds only the open files too, and asks GitHub for the rest, so one for each of a couple
-// of folders runs beside the language servers rather than taking either of their turns.
+// of directories runs beside the language servers rather than taking either of their turns.
 const MAX_COPILOT_SESSIONS = 2;
 
 type Lane = 'heavy' | 'light' | 'copilot';

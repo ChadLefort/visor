@@ -146,7 +146,8 @@ test('Space c p previews Markdown over the editor, which keeps its edits', async
   await expect(preview).toContainText('zz');
   // A see-through window look shows what's under the preview, so the file there is hidden.
   await expect(page.locator('.file-editor-surface')).toHaveCSS('visibility', 'hidden');
-  // Its images could reach outside the folder, so none of them load.
+  // oxlint-disable-next-line visor/comments
+  // Its images could reach outside the directory, so none of them load.
   await expect(preview.locator('img')).toHaveCount(0);
 
   await preview.locator('a').click();

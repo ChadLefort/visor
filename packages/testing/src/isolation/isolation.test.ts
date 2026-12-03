@@ -29,7 +29,8 @@ let realTools = '';
 
 beforeAll(() => {
   directory = mkdtempSync(join(tmpdir(), 'visor-isolation-'));
-  // Like Homebrew's links: a `gh` whose file lives outside the temp folder and the checkout.
+  // oxlint-disable-next-line visor/comments
+  // Like Homebrew's links: a `gh` whose file lives outside the temp directory and the checkout.
   realTools = join(directory, 'bin');
   mkdirSync(realTools);
   symlinkSync('/bin/sh', join(realTools, 'gh'));
@@ -449,7 +450,8 @@ describe('Unix sockets', () => {
     );
   });
 
-  // As the Rex bridge links the real socket into the temp folder, for a path with no spaces.
+  // oxlint-disable-next-line visor/comments
+  // As the Rex bridge links the real socket into the temp directory, for a path with no spaces.
   test('refuses one linked from a directory the test made', () => {
     const link = join(directory, 'linked.sock');
 

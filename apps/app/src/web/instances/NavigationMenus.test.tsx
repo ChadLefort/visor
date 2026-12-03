@@ -7,7 +7,8 @@ import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { NavigationMenuExamples } from './NavigationMenuExamples.fixture';
 
-// The folder picker as the desktop popover shows it; the phone sheet is the Chrome test's.
+// oxlint-disable-next-line visor/comments
+// The directory picker as the desktop popover shows it; the phone sheet is the Chrome test's.
 it('directory navigation on desktop retains names and details and chooses the requested directory', async () => {
   const { user, aria } = await renderWebComponent(<NavigationMenuExamples mode="folders" />);
   const trigger = () => screen.getByRole('button', { name: /^Directory: / });

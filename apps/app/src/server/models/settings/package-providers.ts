@@ -101,8 +101,9 @@ const load = async (agentDir: string) => {
 
   if (!paths.length) return [];
 
-  // Pi's loader also picks up extension folders under its working and agent folders, so both are
-  // an empty folder: only the provider extensions load, never the rest of the owner's Pi setup.
+  // oxlint-disable-next-line visor/comments
+  // Pi's loader also picks up extension directories under its working and agent directories, so both are
+  // an empty directory: only the provider extensions load, never the rest of the owner's Pi setup.
   const empty = await mkdtemp(join(tmpdir(), 'visor-providers-'));
 
   try {

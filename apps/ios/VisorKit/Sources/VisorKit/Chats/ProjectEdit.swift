@@ -14,7 +14,7 @@ public struct ProjectRules: Decodable, Sendable {
 }
 
 // oxlint-disable-next-line visor/comments
-// The server's edit replaces the worktree folder and workflow too, so they go back unchanged.
+// The server's edit replaces the worktree directory and workflow too, so they go back unchanged.
 public struct ProjectEdit: Encodable, Sendable, Equatable {
   public let project: Project
   public var name: String

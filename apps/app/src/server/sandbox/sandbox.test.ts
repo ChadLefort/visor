@@ -857,7 +857,8 @@ test('a directory a command may only read never opens what the rules hide inside
 test.skipIf(!sandbox)(
   'what a link in the home leads to stays protected after a command moves or rewrites the link',
   async () => {
-    // Spelled as the sandbox sees it: a Mac keeps its temporary folders behind /private.
+    // oxlint-disable-next-line visor/comments
+    // Spelled as the sandbox sees it: a Mac keeps its temporary directories behind /private.
     const { home: made, profile: inside } = await setup();
     const home = await realpath(made);
     const profile = join(home, relative(made, inside));

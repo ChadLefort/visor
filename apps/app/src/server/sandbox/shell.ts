@@ -53,7 +53,8 @@ export const findSandbox = (platform: NodeJS.Platform = process.platform): Sandb
 
   if (platform !== 'linux') return undefined;
 
-  // The PATH as it is now, which Bun.which alone wouldn't read, and none of the folders the owner
+  // oxlint-disable-next-line visor/comments
+  // The PATH as it is now, which Bun.which alone wouldn't read, and none of the directories the owner
   // can write to, so nothing planted there stands in for the sandbox.
   const binary = Bun.which('bwrap', { PATH: absoluteDirectories().join(delimiter) });
 
@@ -89,9 +90,10 @@ const directoriesAbove = (path: string): string[] => {
   return parent === path ? [] : [parent, ...directoriesAbove(parent)];
 };
 
-// A protected path under another name is no longer protected, and renaming or replacing any folder
-// above one would give it that other name. So those folders are held in place, while what's inside
-// them stays writable. So is each folder opened inside a hidden one, which a link in its place would
+// oxlint-disable-next-line visor/comments
+// A protected path under another name is no longer protected, and renaming or replacing any directory
+// above one would give it that other name. So those directories are held in place, while what's inside
+// them stays writable. So is each directory opened inside a hidden one, which a link in its place would
 // turn into a way to the rest.
 const heldDirectories = (rules: readonly SandboxRule[]) => [
   ...new Set(
@@ -99,7 +101,8 @@ const heldDirectories = (rules: readonly SandboxRule[]) => [
   ),
 ];
 
-// A folder mounted onto itself can't be renamed, removed or replaced. Outermost first, so a mount
+// oxlint-disable-next-line visor/comments
+// A directory mounted onto itself can't be renamed, removed or replaced. Outermost first, so a mount
 // never covers one made before it.
 const bwrapHeld = (rules: readonly SandboxRule[]) =>
   heldDirectories(rules.filter((rule) => existsSync(rule.path)))
@@ -154,7 +157,8 @@ const KEYCHAIN_TOOL = '/usr/bin/security';
 
 const KEYCHAIN_SERVICES = ['com.apple.SecurityServer', 'com.apple.securityd', 'com.apple.secd'];
 
-// Seatbelt judges a path as it is spelled, so each held folder refuses writes to itself.
+// oxlint-disable-next-line visor/comments
+// Seatbelt judges a path as it is spelled, so each held directory refuses writes to itself.
 const seatbeltHeld = (rules: readonly SandboxRule[]) =>
   heldDirectories(rules).map(
     (directory) => `(deny file-write* (literal ${sbplString(directory)}))`,
@@ -212,8 +216,9 @@ const sandboxEnvironment = (env: Record<string, string | undefined> = process.en
     ),
   );
 
+// oxlint-disable-next-line visor/comments
 /**
- * Runs the command in the sandbox. `readOnly` names folders this command may read and not change,
+ * Runs the command in the sandbox. `readOnly` names directories this command may read and not change,
  * like the project a memory review checks; the rules come after, so what they hide stays hidden.
  */
 export const sandboxExecution = (

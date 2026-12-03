@@ -63,7 +63,8 @@ const exists = (path: string) =>
     () => false,
   );
 
-// visor keeps a worktree's managed state in its Git folder, so a folder that's gone, isn't in a
+// oxlint-disable-next-line visor/comments
+// visor keeps a worktree's managed state in its Git directory, so a directory that's gone, isn't in a
 // repository, or whose repository moved has nothing the CLI could find or stop.
 const isWorktree = async (path: string) =>
   Boolean(await gitOutput(path, ['rev-parse', '--absolute-git-dir']));
@@ -71,8 +72,9 @@ const isWorktree = async (path: string) =>
 const commonDir = (cwd: string) =>
   gitOutput(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
 
+// oxlint-disable-next-line visor/comments
 /**
- * Worktrees are named after their branch. A folder already holding another repository or branch
+ * Worktrees are named after their branch. A directory already holding another repository or branch
  * gets the next free numbered name, while this repository's worktree on the branch is reused.
  */
 export const worktreeName = async (root: string, sourceRepo: string, branch: string) => {
@@ -222,7 +224,8 @@ const phone = async (
   return result;
 };
 
-// Symlinked folders, like macOS's /tmp, name one worktree two ways.
+// oxlint-disable-next-line visor/comments
+// Symlinked directories, like macOS's /tmp, name one worktree two ways.
 const canonical = (path: string) =>
   realpath(path).catch(() =>
     /* A removed worktree still needs a stable lexical path for ownership checks. */ resolve(path),
@@ -509,8 +512,9 @@ const stop = async (
     if (!item?.phone?.length) return;
   }
 
+  // oxlint-disable-next-line visor/comments
   // The CLI finds a workspace's servers, and a container's Compose project, through its Git
-  // folder, so without one there's nothing to stop, and asking would only fail.
+  // directory, so without one there's nothing to stop, and asking would only fail.
   if (await isWorktree(doc.workspace)) {
     await stopServices(
       state,

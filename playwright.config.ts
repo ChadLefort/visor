@@ -6,13 +6,15 @@ import { sharedConfig } from './tooling/test-lanes/playwright-shared';
 
 const shared = sharedConfig('browser');
 
-// Playwright matches ignores against absolute paths, so this one names the checkout's own folder
+// oxlint-disable-next-line visor/comments
+// Playwright matches ignores against absolute paths, so this one names the checkout's own directory
 // rather than any `.claude` above it.
 const agentFiles = new RegExp(`^${RegExp.escape(resolve('.claude'))}/`);
 
 export default defineConfig({
   ...shared,
-  // Tests are found from this folder, Playwright's default testDir. Naming it makes Fallow count
+  // oxlint-disable-next-line visor/comments
+  // Tests are found from this directory, Playwright's default testDir. Naming it makes Fallow count
   // every file under it as a test, which hides unused files and exports.
   testMatch: '**/*.browser.ts',
   testIgnore: ['**/node_modules/**', agentFiles, '.cache/**', '**/dist/**'],

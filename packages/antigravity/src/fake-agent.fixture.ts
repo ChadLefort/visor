@@ -165,7 +165,8 @@ const handle = (message: {
   } else if (method === 'session/new') {
     if (process.env.FAKE_AGENT_HANG_NEW) return;
 
-    // agy 1.5.2 leaves this in the folder it works in.
+    // oxlint-disable-next-line visor/comments
+    // agy 1.5.2 leaves this in the directory it works in.
     if (process.env.FAKE_AGENT_STRAY) {
       mkdirSync('skills/system/run-workflow', { recursive: true });
       writeFileSync('skills/system/run-workflow/SKILL.md', 'agy');

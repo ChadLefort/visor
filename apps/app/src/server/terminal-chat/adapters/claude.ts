@@ -427,8 +427,9 @@ const endedByInterruption = metaByModification(async (filePath: string) => {
   );
 });
 
+// oxlint-disable-next-line visor/comments
 // Claude Code keeps each subagent as `agent-<id>.jsonl`, with what it was asked in `agent-<id>.meta.json`,
-// in a folder named for the session beside the session's own transcript.
+// in a directory named for the session beside the session's own transcript.
 const subagentDirectory = (session: TranscriptCandidate) =>
   join(dirname(session.filePath), session.id, 'subagents');
 

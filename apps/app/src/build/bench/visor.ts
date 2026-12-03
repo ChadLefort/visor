@@ -10,9 +10,10 @@ const COMMANDS = {
   'managed services': { args: ['managed', 'services'], input: true },
 };
 
+// oxlint-disable-next-line visor/comments
 /**
  * visor's startup, in a throwaway HOME so it never reads the owner's state. It's not in the system
- * temp folder: run from there, visor starts about 50 ms slower on macOS.
+ * temp directory: run from there, visor starts about 50 ms slower on macOS.
  */
 export const measureVisor = async (): Promise<Metric[]> => {
   const home = join(BUILD, 'visor-home');

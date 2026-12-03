@@ -79,7 +79,8 @@ export type ResolvedComment = z.infer<typeof ResolvedCommentSchema>;
 
 export const AgentCommentSchema = z.object({
   id: z.string(),
-  /** Relative to the conversation's folder, as Code lists it. */
+  // oxlint-disable-next-line visor/comments
+  /** Relative to the conversation's directory, as Code lists it. */
   path: z.string(),
   line: z.number(),
   endLine: z.number(),
@@ -626,8 +627,9 @@ export const ProjectSchema = z.object({
 
 export type Project = z.infer<typeof ProjectSchema>;
 
+// oxlint-disable-next-line visor/comments
 /**
- * A stored project the folder rules refuse, as one added before the rules could be. Nothing works
+ * A stored project the directory rules refuse, as one added before the rules could be. Nothing works
  * in it, and it stays until the owner removes it.
  */
 export const RefusedProjectSchema = z.object({

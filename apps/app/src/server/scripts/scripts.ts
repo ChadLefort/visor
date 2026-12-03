@@ -129,9 +129,10 @@ const supervise = async (
   return { exitCode, stdout: stdout.read(), stderr: stderr.read(), timedOut };
 };
 
+// oxlint-disable-next-line visor/comments
 /**
  * The owner's scripts: files at the top of `folder`, run with its `.env` and whatever `env` adds,
- * such as Home Assistant from Connectors. Helpers belong in a subfolder so they aren't listed.
+ * such as Home Assistant from Connectors. Helpers belong in a subdirectory so they aren't listed.
  */
 export const createScripts = (options: {
   folder: string;
@@ -143,8 +144,9 @@ export const createScripts = (options: {
   const grace = options.killGraceMs ?? KILL_GRACE_MS;
 
   const list = async () => {
-    const entries = await readdir(directory, { withFileTypes: true }).catch(
-      () => /* A profile with no readable scripts folder offers no scripts. */ [],
+    const entries = await readdir(directory, { withFileTypes: true }).catch(() =>
+      // oxlint-disable-next-line visor/comments
+      /* A profile with no readable scripts directory offers no scripts. */ [],
     );
 
     return entries

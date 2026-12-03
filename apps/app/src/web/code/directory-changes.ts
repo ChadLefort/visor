@@ -15,7 +15,8 @@ type Watch = {
   stopWaking: () => void;
 };
 
-// Switching files in a folder leaves it for a moment, which shouldn't cost a new connection.
+// oxlint-disable-next-line visor/comments
+// Switching files in a directory leaves it for a moment, which shouldn't cost a new connection.
 const LINGER_MS = 5000;
 
 const LOOK_AGAIN: CodeChanges = { changed: [], removed: [], rescan: true };

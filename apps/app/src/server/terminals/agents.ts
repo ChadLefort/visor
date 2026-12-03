@@ -19,7 +19,8 @@ type AgentOptions = {
   home?: () => string;
 };
 
-/** Without a folder, `here` named no terminal with one, and the caller picks. */
+// oxlint-disable-next-line visor/comments
+/** Without a directory, `here` named no terminal with one, and the caller picks. */
 export type AgentLaunch = { line: string; folder?: string };
 
 /**

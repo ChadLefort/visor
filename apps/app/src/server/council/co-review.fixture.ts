@@ -1,5 +1,6 @@
+// oxlint-disable-next-line visor/comments
 // The owner's own co-review council, a Pi prompt with a `bestOfN` block, copied in word for word
-// so tests never read his home folder.
+// so tests never read his home directory.
 export const CO_REVIEW = `---
 description: "Best-of-N code review with independent passes and one concise, verified finding list."
 argument-hint: "[all | uncommitted | staged | <base-branch>] [focus]"

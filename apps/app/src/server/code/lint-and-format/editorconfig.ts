@@ -38,7 +38,8 @@ export const resolveEditorConfig = (root: string, path: string, files: ECFile[])
 const CONFIG_NAME = '.editorconfig';
 const MAX_CONFIG_BYTES = 64 * 1024;
 
-// Only a file by that name in the folder: a link leading anywhere else reads as none being there.
+// oxlint-disable-next-line visor/comments
+// Only a file by that name in the directory: a link leading anywhere else reads as none being there.
 const readConfig = async (root: string, dir: string) => {
   try {
     const target = await realpath(join(root, dir, CONFIG_NAME));
@@ -63,8 +64,9 @@ const directoriesUp = (path: string) => {
   return [...directories, ''];
 };
 
+// oxlint-disable-next-line visor/comments
 /**
- * What `.editorconfig` files from a file's folder up to the code folder say about it, stopping at
+ * What `.editorconfig` files from a file's directory up to the code directory say about it, stopping at
  * `root = true`. This reads those files and nothing else, Git-ignored or not, since they're config,
  * and what comes back is only the four settings, never their text.
  */

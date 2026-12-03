@@ -22,7 +22,8 @@ test('the cron editor', async ({ page }) => {
 
   const dialog = page.getByRole('dialog');
 
-  // Its scripts folder is under the demo's temporary HOME.
+  // oxlint-disable-next-line visor/comments
+  // Its scripts directory is under the demo's temporary HOME.
   await captureDialog(page, 'one-dark-cron-editor.png', [dialog.getByText(/visor-demo-/)]);
 });
 

@@ -186,7 +186,8 @@
   color: var(--cyan);
 }
 
-/* A long path gives up its folders first, so the filename stays readable. */
+/* oxlint-disable-next-line visor/comments */
+/* A long path gives up its directories first, so the filename stays readable. */
 .activity-subject[data-path] {
   display: flex;
 }

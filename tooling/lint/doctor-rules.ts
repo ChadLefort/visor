@@ -11,8 +11,9 @@ import * as z from 'zod/mini';
 
 const BunfigSchema = z.object({ lint: z.object({ rules: z.record(z.string(), z.unknown()) }) });
 
+// oxlint-disable-next-line visor/comments
 // Doctor rules bunfig.toml sets, left out here since a --rule would beat its overrides for some
-// folders.
+// directories.
 const configured = new Set(
   Object.keys(
     BunfigSchema.parse(

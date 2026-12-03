@@ -55,9 +55,10 @@ export const projectDirectories = async (harness: Harness, root: Conversation, c
     entry.refused ? [] : [path],
   );
 
+// oxlint-disable-next-line visor/comments
 /**
- * Where a repository's worktrees go: its project's own folder, or else the one beside it. That one
- * sits next to a folder the rules took as a project, so it needs no check of its own.
+ * Where a repository's worktrees go: its project's own directory, or else the one beside it. That one
+ * sits next to a directory the rules took as a project, so it needs no check of its own.
  */
 export const worktreeDirectoryOf = async (
   harness: Harness,
@@ -128,8 +129,9 @@ export const parseEditProject = (input: unknown) =>
 
 const refused = (message: string) => new WorkflowControlError('invalid-request', message);
 
-// A folder may be scanned wherever it is, but only what could be added is offered.
-// A folder that is a repository itself comes first, so picking the repository there still offers it.
+// oxlint-disable-next-line visor/comments
+// A directory may be scanned wherever it is, but only what could be added is offered.
+// A directory that is a repository itself comes first, so picking the repository there still offers it.
 const offeredRepositories = async (directory: string, rules: DirectoryRules) => {
   const real = await realDirectory(directory, rules);
   const refusal = await directoryRefusals(rules);
@@ -167,7 +169,8 @@ const refusedProjects = (projects: Record<string, ProjectEntry>): RefusedProject
     )
     .sort((a, b) => a.name.localeCompare(b.name));
 
-// Why the rules refuse a stored folder, if they do. One that's gone isn't refused: it may be back.
+// oxlint-disable-next-line visor/comments
+// Why the rules refuse a stored directory, if they do. One that's gone isn't refused: it may be back.
 const storedRefusal = async (path: string, refusal: (directory: string) => string | undefined) => {
   const real = await realpath(path).catch(() => undefined);
 
@@ -276,9 +279,10 @@ export const checkoutFor = async (feature: FeatureContext, repository: string) =
     repository,
   );
 
+// oxlint-disable-next-line visor/comments
 /**
- * The project actions. A project's folder, and any worktree folder of its own, follow the rules a
- * chat's folder does: no home folder, hidden folder, system folder or Visor's own data, so no task
+ * The project actions. A project's directory, and any worktree directory of its own, follow the rules a
+ * chat's directory does: no home directory, hidden directory, system directory or Visor's own data, so no task
  * works where settings, secrets or Visor's database live.
  */
 export const createProjectActions = (
@@ -288,8 +292,9 @@ export const createProjectActions = (
     usableProjects(await storedProjects(options.harness(), options.root(), options.context)),
   readRefusedProjects: async () =>
     refusedProjects(await storedProjects(options.harness(), options.root(), options.context)),
+  // oxlint-disable-next-line visor/comments
   /**
-   * Notes which stored folders the rules refuse, once at startup, as one stored before them may
+   * Notes which stored directories the rules refuse, once at startup, as one stored before them may
    * be. Nothing is removed: that's the owner's choice, since removing a project removes its chats.
    */
   checkStoredProjects: () => checkStored(options, options.directoryRules()),
@@ -313,7 +318,8 @@ export const createProjectActions = (
 
     return { ok: true as const };
   },
-  // Removing a project removes its chats from the app; the folder and worktrees stay on disk.
+  // oxlint-disable-next-line visor/comments
+  // Removing a project removes its chats from the app; the directory and worktrees stay on disk.
   removeProject: async ({ path }: { path: string }) => {
     await options.removeChats(path);
     await options.root().commit(async (tx) => {

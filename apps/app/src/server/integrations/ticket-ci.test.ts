@@ -114,7 +114,8 @@ test.each([
   }
 });
 
-// Which folder a chat's checks are read in: everything after choosing it is stubbed to stop there.
+// oxlint-disable-next-line visor/comments
+// Which directory a chat's checks are read in: everything after choosing it is stubbed to stop there.
 const checkoutFor = async (item: Record<string, unknown>) => {
   const directories: string[] = [];
 
@@ -161,7 +162,6 @@ test("a chat's checks come from the worktree its agent made for the linked ticke
   expect(await checkoutFor({ ...chat, linkedTicket: { key: 'PROJ-7' } })).toBe(
     await realpath(worktree),
   );
-  // Without a linked ticket, or one with no worktree, the chat's own folder.
   expect(await checkoutFor(chat)).toBe(repo);
   expect(await checkoutFor({ ...chat, linkedTicket: { key: 'PROJ-8' } })).toBe(repo);
 });

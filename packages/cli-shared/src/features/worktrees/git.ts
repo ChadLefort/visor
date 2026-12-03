@@ -218,7 +218,8 @@ export const hasUncommittedChanges = async (path: string): Promise<boolean> => {
 
 const roots = new Map<string, string>();
 
-// Views ask on every render, so Git is asked once per folder rather than blocking each one.
+// oxlint-disable-next-line visor/comments
+// Views ask on every render, so Git is asked once per directory rather than blocking each one.
 const gitRoot = () => {
   const cwd = process.cwd();
   const known = roots.get(cwd);

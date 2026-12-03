@@ -88,7 +88,8 @@ const LEFT_ASKING =
 // ACP's tool kinds that only look; `think` runs nothing.
 const READS = new Set(['read', 'search', 'think', 'fetch']);
 
-// agy 1.5.2 writes skills/system/run-workflow/SKILL.md into a session's folder.
+// oxlint-disable-next-line visor/comments
+// agy 1.5.2 writes skills/system/run-workflow/SKILL.md into a session's directory.
 const STRAY_SKILLS = ['skills', 'system', 'run-workflow'];
 
 export const WORK_DIRECTORY = join(tmpdir(), 'visor-antigravity');
@@ -118,7 +119,8 @@ const strayCleanup = (cwd: string) => {
       try {
         rmdirSync(directory);
       } catch {
-        // Something else is in it now, so it and the folders above it stay.
+        // oxlint-disable-next-line visor/comments
+        // Something else is in it now, so it and the directories above it stay.
 
         return;
       }

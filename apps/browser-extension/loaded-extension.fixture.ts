@@ -5,9 +5,10 @@ import type { BrowserContext, CDPSession, Page } from '@playwright/test';
 
 import { buildExtension } from './build';
 
+// oxlint-disable-next-line visor/comments
 /**
- * Builds the extension as it ships into `folder`, to load with the browser harness's
- * `test.use({ extension: folder })`. With `grantFixtureHost`, its manifest also grants loopback,
+ * Builds the extension as it ships into `directory`, to load with the browser harness's
+ * `test.use({ extension: directory })`. With `grantFixtureHost`, its manifest also grants loopback,
  * since headless Chromium can't approve the optional-host prompt; the production manifest never has
  * it.
  */

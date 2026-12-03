@@ -324,7 +324,8 @@ export const InstructionsSettings: FC<SectionProps> = ({
           directory={directory(false)}
         />
       ) : error ? (
-        // An agents folder Visor can't read is put right here, so its field stays when the files fail.
+        // oxlint-disable-next-line visor/comments
+        // An agents directory Visor can't read is put right here, so its field stays when the files fail.
         directory(false)
       ) : (
         <InstructionsSkeleton folder={directory(true)} />

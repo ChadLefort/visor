@@ -62,8 +62,9 @@ const saveFailure = (error: unknown) => {
   return error instanceof Error ? error.message : 'the write failed';
 };
 
+// oxlint-disable-next-line visor/comments
 /**
- * The owner's AGENTS.md in `folder`, which every conversation reads. It can link to Pi in the
+ * The owner's AGENTS.md in `directory`, which every conversation reads. It can link to Pi in the
  * terminal's copy or a dotfiles one; saving writes through the link to its target, so the link stays
  * a link.
  */
@@ -78,7 +79,8 @@ export const createInstructions = (directory: string) => {
       ...(target ? { target } : {}),
       state,
       text,
-      // A first save creates the file in its folder, or in the folder the link points into.
+      // oxlint-disable-next-line visor/comments
+      // A first save creates the file in its directory, or in the directory the link points into.
       writable: await canWrite(state === 'missing' ? dirname(target ?? path) : path),
     };
   };

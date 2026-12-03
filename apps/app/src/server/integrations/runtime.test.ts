@@ -16,7 +16,8 @@ afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
-// The app on a database and agents folder of the test's own, never the default profile's.
+// oxlint-disable-next-line visor/comments
+// The app on a database and agents directory of the test's own, never the default profile's.
 const testConfig = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-integrations-'));
 

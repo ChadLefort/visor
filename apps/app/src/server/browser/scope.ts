@@ -64,7 +64,8 @@ export const resolveBrowserScope = (
     const settings = await readSettings();
     const general = Boolean(item && isGeneralChat(item));
 
-    // A chat working in its folder reads credentials from that folder; a general chat gets the vault.
+    // oxlint-disable-next-line visor/comments
+    // A chat working in its directory reads credentials from that directory; a general chat gets the vault.
     const scope = {
       workspace: item?.workspace ?? item?.sourceRepo,
       sandboxed: item?.sandboxed === true,

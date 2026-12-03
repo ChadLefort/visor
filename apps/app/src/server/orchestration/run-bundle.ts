@@ -21,9 +21,10 @@ const mergeBase = async (repository: string, ref: string) => {
 const BUNDLE_PREFIX = 'visor-run-';
 const STALE_MS = 60 * 60_000;
 
-// Folders a transfer cut short by a restart left behind: no transfer lasts an hour.
-// Only this account's: a shared temp folder holds other people's, which aren't Visor's to touch.
-// A folder that won't go is left for the next sweep; it never stops a bundle being sent.
+// oxlint-disable-next-line visor/comments
+// Directories a transfer cut short by a restart left behind: no transfer lasts an hour.
+// Only this account's: a shared temp directory holds other people's, which aren't Visor's to touch.
+// A directory that won't go is left for the next sweep; it never stops a bundle being sent.
 const sweepStale = async (root: string) => {
   const names = await readdir(root).catch(() => []);
   const uid = process.getuid?.();
@@ -31,7 +32,8 @@ const sweepStale = async (root: string) => {
   for (const name of names.filter((each) => each.startsWith(BUNDLE_PREFIX))) {
     const directory = join(root, name);
 
-    // The entry itself, so a link to someone else's folder reads as the link, never its target.
+    // oxlint-disable-next-line visor/comments
+    // The entry itself, so a link to someone else's directory reads as the link, never its target.
     const old = await lstat(directory).then(
       (found) => (uid === undefined || found.uid === uid) && Date.now() - found.mtimeMs > STALE_MS,
       () => false,

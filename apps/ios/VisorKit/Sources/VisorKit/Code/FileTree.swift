@@ -1,8 +1,9 @@
 import Foundation
 
-/// A folder's files as the web's file tree lays them out (`@pierre/trees` in `FolderTree.tsx`):
-/// folders first, then names in natural order, a folder holding only one folder sharing its row, and
-/// a search that keeps what matches with the folders it sits in. `file-tree.fixtures.json` holds both
+// oxlint-disable-next-line visor/comments
+/// A directory's files as the web's file tree lays them out (`@pierre/trees` in `DirectoryTree.tsx`):
+/// directories first, then names in natural order, a directory holding only one directory sharing its row, and
+/// a search that keeps what matches with the directories it sits in. `file-tree.fixtures.json` holds both
 /// to the same rows.
 public struct FileTree: Sendable {
   public struct Row: Sendable, Hashable, Identifiable {
@@ -203,7 +204,8 @@ extension FileTree {
   }
 }
 
-// The web tree's sort of names in one folder (`@pierre/path-store`'s `sort.ts`): in lowercase, runs of
+// oxlint-disable-next-line visor/comments
+// The web tree's sort of names in one directory (`@pierre/path-store`'s `sort.ts`): in lowercase, runs of
 // digits as numbers, and by UTF-16 code units, as JavaScript compares strings.
 extension FileTree {
   private enum Token: Equatable {

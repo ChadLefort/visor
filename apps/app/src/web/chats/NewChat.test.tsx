@@ -603,7 +603,8 @@ it('links an event picked from + Link in place of a todo, and starts the chat fr
   ]);
 });
 
-// A chat outside projects, whose folder suggestions and checks the test answers: ~/.ssh is refused.
+// oxlint-disable-next-line visor/comments
+// A chat outside projects, whose directory suggestions and checks the test answers: ~/.ssh is refused.
 const openGlobal = async (desktop?: Options['desktop']) => {
   const checked: string[] = [];
 

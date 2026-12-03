@@ -136,7 +136,8 @@ const sendMessage = async (
   key: string,
   sent: z.infer<typeof ConversationMessageSchema>,
 ) => {
-  // Only a message that mentions something can name an agent, so most sends skip the folders.
+  // oxlint-disable-next-line visor/comments
+  // Only a message that mentions something can name an agent, so most sends skip the directories.
   const definitions = sent.content.includes('@') ? await app.models.agentDefinitions(key) : [];
 
   const content = await withFileContext(

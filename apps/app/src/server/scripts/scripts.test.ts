@@ -62,7 +62,8 @@ test('scripts run with their arguments and .env, and a slow one is stopped', asy
 test('.env reads like a shell profile: export, comments, quotes and multi-line values', async () => {
   const { folder: directory } = await scriptsDirectory();
 
-  // A shell script, since Bun would read the .env in its folder on its own.
+  // oxlint-disable-next-line visor/comments
+  // A shell script, since Bun would read the .env in its directory on its own.
   await writeFile(join(directory, 'vars.sh'), 'printf "%s|" "$A" "$B" "$C" "$D" "$E"\n');
   await writeFile(
     join(directory, '.env'),

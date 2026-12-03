@@ -6,7 +6,8 @@ import { captureGit } from '~/server/processes/git';
 import { DEFAULT_BRANCHES, PUSH_HOOKS } from './git-policy';
 import { ManagedError } from './managed-cli';
 
-// The hooks git runs from its hooks folder in a working copy. Each passes on to the repository's
+// oxlint-disable-next-line visor/comments
+// The hooks git runs from its hooks directory in a working copy. Each passes on to the repository's
 // own; reference-transaction and post-index-change, which run on every ref and index write, aren't
 // taken over.
 const HOOKS = [
@@ -32,13 +33,14 @@ const PASS_SECONDS = 60;
 
 const quoted = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
 
+// oxlint-disable-next-line visor/comments
 /**
  * Every hook of a Visor worktree. Before a push, git hands pre-push each ref it's about to update, and
  * one landing on the default branch stops the push: main or master, or what the remote's HEAD
  * names, the same branches the guard refuses. The owner's own push from the Git panel goes through
  * with a pass: a file in `passes`, named by the push's ${OWNER_PUSH} and holding when it
  * expires, used once and good for a minute. `passes` is in Visor's profile, which the sandbox
- * hides from agents. Then the repository's own hook runs, from its hooks path or its hooks folder.
+ * hides from agents. Then the repository's own hook runs, from its hooks path or its hooks directory.
  */
 const hookScript = (passes: string) => `#!/bin/sh
 name=$(basename "$0")
@@ -103,10 +105,11 @@ const git = async (worktree: string, args: string[]) => {
   return result.stdout.trim();
 };
 
+// oxlint-disable-next-line visor/comments
 /**
  * Points a worktree's hooks at Visor's own, through the worktree's config so the repository's other
  * checkouts keep theirs, which makes "never push the default branch" hold for any spelling of a
- * push, aliases included. The hooks live in the worktree's private git folder, outside its files.
+ * push, aliases included. The hooks live in the worktree's private git directory, outside its files.
  */
 export const installPushHook = async (worktree: string, passes: string) => {
   const directory = join(

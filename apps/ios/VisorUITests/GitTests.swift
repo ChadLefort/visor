@@ -207,7 +207,8 @@ final class GitTests: DemoTestCase {
     XCTAssertTrue(chip.waitForNonExistence(timeout: 10), "The focus chip stayed")
   }
 
-  // Asking Visor from a Code folder starts a chat there, which opens. Its name sorts it after the
+  // oxlint-disable-next-line visor/comments
+  // Asking Visor from a Code directory starts a chat there, which opens. Its name sorts it after the
   // tests that read the worktree's changes, since the chat may commit them.
   func testVisorAskedFromADirectoryOpensItsChat() throws {
     try requireWritableDemo()

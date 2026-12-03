@@ -4,9 +4,10 @@ import { homeDirectory } from '~/server/runtime/home';
 
 export const userBinDirectory = (home = homeDirectory()) => join(home, '.local/bin');
 
+// oxlint-disable-next-line visor/comments
 /**
  * Where user installs, Homebrew and Linuxbrew put commands, which an app opened from the Dock has no
- * PATH for. Linuxbrew's folder is only looked in on Linux: on a Mac /home is an automount, and every
+ * PATH for. Linuxbrew's directory is only looked in on Linux: on a Mac /home is an automount, and every
  * look there waits on it for tens of milliseconds, finding nothing.
  */
 export const installDirectories = (home = homeDirectory(), platform = process.platform) => [
@@ -16,7 +17,8 @@ export const installDirectories = (home = homeDirectory(), platform = process.pl
   '/usr/local/bin',
 ];
 
-// A relative folder would find a project's own file wherever Visor started, and `Bun.which` follows one.
+// oxlint-disable-next-line visor/comments
+// A relative directory would find a project's own file wherever Visor started, and `Bun.which` follows one.
 export const absoluteDirectories = (path = process.env.PATH ?? '') =>
   path.split(delimiter).filter((directory) => isAbsolute(directory));
 

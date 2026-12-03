@@ -295,7 +295,8 @@ const realToolIn = (directory: string) =>
     return found !== null && !isStandIn(found);
   });
 
-// The refusing stand-ins go in just before the first folder that holds a real CLI, so a test's own
+// oxlint-disable-next-line visor/comments
+// The refusing stand-ins go in just before the first directory that holds a real CLI, so a test's own
 // stand-ins ahead of it still answer, and a PATH with none is left as it was. Code that builds a
 // login-shell PATH, as the backend does, would otherwise find the real tools; a stand-in that
 // answers instead exits 97 and says why, so a test that runs one still fails where it does.
@@ -383,11 +384,11 @@ const guardSpawns = (refuse: Refuse, home: string) => {
 };
 
 // oxlint-disable-next-line visor/comments
-// A test reaches only the Unix sockets it made, in a folder made after its process started, as
+// A test reaches only the Unix sockets it made, in a directory made after its process started, as
 // mkdtemp makes one, or one that isn't there, which reaches nothing. The real services' sockets were
 // all there before it: Rex's and the owner's own Visor's in the home, the SSH and GPG agents',
-// Docker's there or in /tmp, and Chrome's and the desktop app's in the temp folder, so
-// neither folder vouches for a socket by itself.
+// Docker's there or in /tmp, and Chrome's and the desktop app's in the temp directory, so
+// neither directory vouches for a socket by itself.
 const socketProblem = (socket: string, what: string) => {
   const real = canonical(socket);
 
@@ -538,9 +539,10 @@ const testedProject = () => {
   return undefined;
 };
 
+// oxlint-disable-next-line visor/comments
 /**
  * What a test may touch in the real home: the checkout it runs from and the project it tests, which
- * can live there, and Bun's and Playwright's own installs. A folder above one of them, the home itself among them, may
+ * can live there, and Bun's and Playwright's own installs. A directory above one of them, the home itself among them, may
  * be looked at, and so may a file that isn't there, as module and config lookups walk up through
  * the home looking for one.
  */
@@ -659,7 +661,8 @@ const TWO_PATHS = ['copyFile', 'cp', 'link', 'rename', 'symlink'];
 
 type FileModule = Record<string, unknown>;
 
-// A symlink's target is relative to the link's own folder, not the working one.
+// oxlint-disable-next-line visor/comments
+// A symlink's target is relative to the link's own directory, not the working one.
 const pathsOf = (name: string, paths: unknown[]) => {
   const [target, link] = paths.map(pathOf);
 
@@ -767,8 +770,9 @@ const KEPT = new Set([
   'CHROME_BIN',
   // The transpiler cache the preload gives child Bun processes.
   'BUN_RUNTIME_TRANSPILER_CACHE_PATH',
+  // oxlint-disable-next-line visor/comments
   // A run's own switches for its tests: seeds to replay, the visual project, and where browser
-  // tests save sheets and evidence. The `*_SCREENSHOT*` folders are matched below.
+  // tests save sheets and evidence. The `*_SCREENSHOT*` directories are matched below.
   'TODO_START_SEEDS',
   'VISOR_E2E_VISUAL',
   'FRAME_SHEETS',
@@ -778,9 +782,9 @@ const KEPT = new Set([
 const KEPT_PATTERN = /^LC_[A-Z]+$|^[A-Z_]+_SCREENSHOT(?:S|_DIR|_PHASE|_STAGE)$/;
 
 // oxlint-disable-next-line visor/comments
-// The owner's own folders on PATH, under his home, hold his real tools (Rex, his visor, his
+// The owner's own directories on PATH, under his home, hold his real tools (Rex, his visor, his
 // Node). They go, but for the checkout's own and Bun's, so `bun` by name is the one running. Bun's
-// folder holds the owner's global tools too, so refusing stand-ins already first, as the demo
+// directory holds the owner's global tools too, so refusing stand-ins already first, as the demo
 // inherits them from the Playwright runner, stay ahead of it.
 const ownerFreePath = (path: string) => {
   const home = realHome();
@@ -800,9 +804,10 @@ const ownerFreePath = (path: string) => {
   return [...new Set([...refusing, bun, ...directories])].join(delimiter);
 };
 
+// oxlint-disable-next-line visor/comments
 /**
  * Unsets in `env`, by default this process's, everything a test run doesn't need (`KEPT`), and
- * takes the owner's own folders off its PATH. The bun preload, the Playwright runner and the demo
+ * takes the owner's own directories off its PATH. The bun preload, the Playwright runner and the demo
  * call it before they set the test's own home and config.
  */
 export const forgetOwnerEnvironment = (env: Env = process.env) => {

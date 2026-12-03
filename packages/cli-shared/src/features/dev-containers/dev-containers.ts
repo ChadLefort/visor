@@ -29,7 +29,8 @@ export const listDevWorktrees = async (
 ) =>
   Promise.all(
     (await listWorktrees(repo, worktreesRoot)).map(async (worktree): Promise<DevWorktree> => {
-      // A worktree whose folder is gone has nothing set up, which shouldn't hide the others.
+      // oxlint-disable-next-line visor/comments
+      // A worktree whose directory is gone has nothing set up, which shouldn't hide the others.
       const { mode } = await describeWorkspace(worktree.path).catch(() => ({
         mode: 'new' as const,
       }));

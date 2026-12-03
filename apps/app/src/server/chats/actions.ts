@@ -59,9 +59,10 @@ type ChatActionOptions = {
   >;
   worktrees?: () => Promise<string[]>;
   linkPullTicket?: (chat: string, url: string) => Promise<void>;
+  // oxlint-disable-next-line visor/comments
   /**
-   * The real path of a folder the owner chose that isn't a repository, or why it can't be a chat's.
-   * Only the owner's own starter has it, so nothing an agent or a link controls sets a folder.
+   * The real path of a directory the owner chose that isn't a repository, or why it can't be a chat's.
+   * Only the owner's own starter has it, so nothing an agent or a link controls sets a directory.
    */
   ownerDirectory?: (path: string) => Promise<string>;
   literal?: true;

@@ -1,6 +1,7 @@
+// oxlint-disable-next-line visor/comments
 /**
  * Source for a child probe that says what changed under its HOME while the code under test ran: it
- * notes every file and folder as the probe starts, and `settled()` answers with the ones that are
+ * notes every file and directory as the probe starts, and `settled()` answers with the ones that are
  * new, gone or different by then, by name. Compared rather than watched, since a watcher hears the
  * test's own setup late, in any order, and can't tell it from the code's writes.
  */

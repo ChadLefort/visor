@@ -52,7 +52,8 @@ export const useInstallSkills = () => {
   return useMutation({
     mutationFn: (names: string[]) => call(setup.skills.install.$post({ json: { names } })),
     onSuccess: (checks) => client.setQueryData(SKILLS_KEY, checks),
-    // A partly failed install still copied some skills, so the list reads the folder again.
+    // oxlint-disable-next-line visor/comments
+    // A partly failed install still copied some skills, so the list reads the directory again.
     onError: () => client.invalidateQueries({ queryKey: SKILLS_KEY }),
   });
 };

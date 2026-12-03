@@ -1,5 +1,6 @@
+// oxlint-disable-next-line visor/comments
 // Builds a repository the size the Git panel is designed for and times its answers on it:
-// `bun run bench:git <empty folder>`. The repository is never committed.
+// `bun run bench:git <empty directory>`. The repository is never committed.
 import { mkdir, readdir } from 'node:fs/promises';
 
 import { readGraph } from '~/server/git/graph';

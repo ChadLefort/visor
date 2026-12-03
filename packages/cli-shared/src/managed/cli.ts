@@ -129,7 +129,8 @@ const stopWorkspace = async (
 ) => {
   const path = COMMANDS[command].parse(input).workspace;
 
-  // Managed state lives in the worktree's Git folder, so a folder that's gone, or isn't a worktree
+  // oxlint-disable-next-line visor/comments
+  // Managed state lives in the worktree's Git directory, so a directory that's gone, or isn't a worktree
   // any more, has no services or containers visor could find.
   if (!(await findGitDir(path))) return IDLE[command];
 

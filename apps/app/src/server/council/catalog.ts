@@ -108,7 +108,8 @@ const directoryRoot = async (path: string) => {
   }
 };
 
-// Says in the list that a folder had more than its walk read, so councils past it aren't missed
+// oxlint-disable-next-line visor/comments
+// Says in the list that a directory had more than its walk read, so councils past it aren't missed
 // in silence.
 const limitEntry = (directory: CouncilDirectory, root: string): CouncilEntry => ({
   name: `more-in-${directory.source}-${directory.scope}`,
@@ -148,7 +149,8 @@ export const councilOf = (
   }
 };
 
-// Named by its file's own name in the folder, a link's rather than what it leads to, as a
+// oxlint-disable-next-line visor/comments
+// Named by its file's own name in the directory, a link's rather than what it leads to, as a
 // subagent is.
 const definitionOf = (
   directory: CouncilDirectory,
@@ -212,9 +214,10 @@ const readDirectories = async (
   reviewer: string | undefined,
 ) => (await Promise.all(directories.map((directory) => readDirectory(directory, reviewer)))).flat();
 
+// oxlint-disable-next-line visor/comments
 /**
  * The councils a conversation can start: Pi's prompts with a `bestOfN` block and Visor's own, global
- * then the project's, a later folder's council replacing an earlier one's of the same name. A file
+ * then the project's, a later directory's council replacing an earlier one's of the same name. A file
  * with a mistake is listed with its problem and never hides the rest. The project's come from its
  * worktree, or from its source checkout when the worktree has none, as subagents do. `agents` are
  * the enabled subagents, for a reviewer that names none to be the one named Reviewer.

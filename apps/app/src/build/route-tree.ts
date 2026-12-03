@@ -14,7 +14,8 @@ const viteConfig = join(app, 'vite.config.ts');
 
 const modified = async (path: string) => (await stat(path)).mtimeMs;
 
-// Folders count too: adding, removing or renaming a route changes its folder's time.
+// oxlint-disable-next-line visor/comments
+// Directories count too: adding, removing or renaming a route changes its directory's time.
 const newestSource = async () => {
   const entries = await readdir(routes, { recursive: true });
 

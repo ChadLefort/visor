@@ -58,7 +58,8 @@ export const createPiFork = (core: PiForkDependencies, lifecycle: ApplicationLif
 
     const { actions, storage } = await piForkActions();
 
-    // Projects and their worktree folders come and go, so they're checked on every use.
+    // oxlint-disable-next-line visor/comments
+    // Projects and their worktree directories come and go, so they're checked on every use.
     await assertPiStorageOutside(
       storage,
       (await projectCheckouts(core.harness, core.root, context)).filter(isDirectory),

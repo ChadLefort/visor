@@ -118,8 +118,9 @@ type Admission = {
   literal?: true;
   sandboxed?: true;
   unattended?: true;
+  // oxlint-disable-next-line visor/comments
   /**
-   * A memory review's chat: its file tools write nothing, and its commands can read these folders,
+   * A memory review's chat: its file tools write nothing, and its commands can read these directories,
    * the project and its worktrees, and change nothing in them.
    */
   readOnly?: string[];

@@ -87,7 +87,8 @@ const placeOf = ({ source, scope, path }: CouncilDirectory): SubagentDirectory =
   path,
 });
 
-// Where it is through the folder as the owner set it, so a link in it is seen as one.
+// oxlint-disable-next-line visor/comments
+// Where it is through the directory as the owner set it, so a link in it is seen as one.
 const pathOf = (directory: CouncilDirectory, found: FoundCouncil) =>
   join(directory.path, `${found.file}.md`);
 
@@ -149,7 +150,8 @@ export const createCouncilFiles = ({ folders: directories, projects }: CouncilFi
     return found;
   };
 
-  // A file among the councils the folder's walk finds, never a path the request made up.
+  // oxlint-disable-next-line visor/comments
+  // A file among the councils the directory's walk finds, never a path the request made up.
   const locate = async ({ project, folder: kind, file }: Place) => {
     const directory = await directoryOf(project, kind);
     const found = (await findCouncils(directory)).councils.findLast((it) => it.file === file);

@@ -79,7 +79,8 @@ export const codeSearchOptions = (
           signal,
         },
       ),
-    // Another folder's results would open the same path in this one.
+    // oxlint-disable-next-line visor/comments
+    // Another directory's results would open the same path in this one.
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[2] === directory ? previous : undefined,
     staleTime: 5000,

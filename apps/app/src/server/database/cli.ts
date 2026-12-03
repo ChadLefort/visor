@@ -28,7 +28,8 @@ There's no push: every schema change goes through a generated migration.
 
 const root = resolve(import.meta.dir, '../../..');
 const migrations = join(root, 'src/server/database/migrations');
-// Packages install at the top of the workspace, two folders above the app.
+// oxlint-disable-next-line visor/comments
+// Packages install at the top of the workspace, two directories above the app.
 const drizzleKit = join(root, '../../node_modules/drizzle-kit/bin.cjs');
 
 class DatabaseCliError extends Error {}

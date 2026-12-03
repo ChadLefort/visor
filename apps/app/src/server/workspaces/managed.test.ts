@@ -65,7 +65,8 @@ test('names worktrees after their branch and never borrows another repository’
   expect(await worktreeName(root, site, 'notes')).toBe('notes-2');
 });
 
-// A stand-in CLI that, like the real one, can't stop servers once their worktree folder is gone.
+// oxlint-disable-next-line visor/comments
+// A stand-in CLI that, like the real one, can't stop servers once their worktree directory is gone.
 const fakeCli = () => {
   const calls: string[] = [];
 

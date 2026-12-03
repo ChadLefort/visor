@@ -24,7 +24,8 @@ export type StoredCouncilRun = Omit<CouncilRun, 'members'> &
     coordinator?: string;
     /** `changes` only: the conversation's worktree, which the workers' copies come from. */
     primary?: string;
-    /** `changes` only: the folder holding each worker's saved changes. */
+    // oxlint-disable-next-line visor/comments
+    /** `changes` only: the directory holding each worker's saved changes. */
     patches?: string;
   };
 

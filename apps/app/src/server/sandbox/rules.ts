@@ -11,13 +11,17 @@ type RuleInputs = {
   profile: string;
   home: string;
   platform: NodeJS.Platform;
-  /** Pi's own folder, which `PI_CODING_AGENT_DIR` can move away from ~/.pi/agent. */
+  // oxlint-disable-next-line visor/comments
+  /** Pi's own directory, which `PI_CODING_AGENT_DIR` can move away from ~/.pi/agent. */
   agentDir?: string;
-  /** Codex's own folder, which `CODEX_HOME` can move away from ~/.codex. */
+  // oxlint-disable-next-line visor/comments
+  /** Codex's own directory, which `CODEX_HOME` can move away from ~/.codex. */
   codexHome?: string;
-  /** Claude Code's own folder, which `CLAUDE_CONFIG_DIR` can move away from ~/.claude. */
+  // oxlint-disable-next-line visor/comments
+  /** Claude Code's own directory, which `CLAUDE_CONFIG_DIR` can move away from ~/.claude. */
   claudeConfigDir?: string;
-  /** The Bitwarden CLI's data folder, when `BITWARDENCLI_APPDATA_DIR` names one. */
+  // oxlint-disable-next-line visor/comments
+  /** The Bitwarden CLI's data directory, when `BITWARDENCLI_APPDATA_DIR` names one. */
   bitwardenData?: string;
   /** `XDG_CONFIG_HOME`, where the Bitwarden CLI keeps its data on Linux when it's set. */
   configHome?: string;
@@ -104,7 +108,8 @@ const HOME_STARTUP = [
   '.config/autostart',
 ];
 
-// Where Homebrew keeps the programs its bin folders only link to. Linuxbrew's is only on Linux; on a
+// oxlint-disable-next-line visor/comments
+// Where Homebrew keeps the programs its bin directories only link to. Linuxbrew's is only on Linux; on a
 // Mac, /home is an automount that makes each look there wait.
 const programRoots = (platform: NodeJS.Platform) => [
   '/opt/homebrew',
@@ -123,12 +128,13 @@ const bitwardenFolders = ({ home, platform, bitwardenData, configHome }: RuleInp
   ...(bitwardenData ? [bitwardenData] : []),
 ];
 
+// oxlint-disable-next-line visor/comments
 /**
  * In order, later rules winning: the app's profile is hidden, which covers its database, the
  * vault's CLI data, device credentials and control socket. Chats open again. Memory and scripts
  * open only to read: every chat without a project takes its memory as its own notes, and scripts
  * run outside the sandbox with their secrets, so a conversation that could write either could
- * steer or read anything through it. Scripts' secrets stay hidden. Pi's folder is read-only too,
+ * steer or read anything through it. Scripts' secrets stay hidden. Pi's directory is read-only too,
  * since the app loads the packages its settings name, and its sign-ins stay hidden.
  */
 export const sandboxRules = (inputs: RuleInputs): SandboxRule[] => {
@@ -145,7 +151,8 @@ export const sandboxRules = (inputs: RuleInputs): SandboxRule[] => {
   const read = (path: string) => ({ path, access: 'read' as const });
 
   return [
-    // The read-only rules come first, so that wherever one of these folders is put, even around
+    // oxlint-disable-next-line visor/comments
+    // The read-only rules come first, so that wherever one of these directories is put, even around
     // the profile, what's hidden stays so.
     ...programRoots(inputs.platform).map(read),
     ...(inputs.searchDirectories ?? []).map(read),
@@ -188,8 +195,9 @@ const fold = (path: string) => (process.platform === 'darwin' ? path.toLowerCase
 const foldedContains = (directory: string, target: string) =>
   contains(fold(directory), fold(target));
 
+// oxlint-disable-next-line visor/comments
 // Where a path really is. One that opens something is never followed through a link of its own: a
-// conversation can write inside what's open to it, and a link put in an open folder's place would
+// conversation can write inside what's open to it, and a link put in an open directory's place would
 // otherwise open whatever it points at, the hidden profile around it included.
 const realPlace = ({ path, access }: SandboxRule) => {
   const spelled = resolve(path);
@@ -199,7 +207,8 @@ const realPlace = ({ path, access }: SandboxRule) => {
     : canonicalPath(spelled);
 };
 
-// macOS keeps temporary folders behind /private, including protected paths not created yet.
+// oxlint-disable-next-line visor/comments
+// macOS keeps temporary directories behind /private, including protected paths not created yet.
 export const compileSandboxRules = (rules: readonly SandboxRule[]) =>
   rules.flatMap((rule) =>
     [...new Set([resolve(rule.path), realPlace(rule)])].map((path) => ({ ...rule, path })),

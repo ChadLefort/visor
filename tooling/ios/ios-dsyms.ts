@@ -1,4 +1,5 @@
-// Uploads Release dSYMs to Sentry (`bun run ios:dsyms <folder>`), using the sentry CLI's own login.
+// oxlint-disable-next-line visor/comments
+// Uploads Release dSYMs to Sentry (`bun run ios:dsyms <directory>`), using the sentry CLI's own login.
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 

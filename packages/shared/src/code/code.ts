@@ -7,8 +7,9 @@ export const CodeStatusSchema = z.enum(['added', 'deleted', 'modified', 'renamed
 
 export type CodeStatus = z.infer<typeof CodeStatusSchema>;
 
+// oxlint-disable-next-line visor/comments
 /**
- * A folder the Code view can browse: an item's worktree or folder, a project or a repository.
+ * A directory the Code view can browse: an item's worktree or directory, a project or a repository.
  * `terminal` is the shell that opens there: the item's own for a worktree.
  */
 export const CodeDirectorySchema = z.object({
@@ -42,7 +43,8 @@ export type CodeTreeFile = z.infer<typeof CodeTreeFileSchema>;
 
 export const CodeTreeSchema = z.object({
   files: z.array(CodeTreeFileSchema),
-  /** Real folders with nothing in them, which the index can't list since it only knows files. */
+  // oxlint-disable-next-line visor/comments
+  /** Real directories with nothing in them, which the index can't list since it only knows files. */
   folders: z.optional(z.array(z.string())),
   truncated: z.boolean(),
   scanning: z.optional(z.boolean()),

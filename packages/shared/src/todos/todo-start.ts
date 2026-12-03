@@ -31,8 +31,9 @@ export const todoMessage = (todo: Pick<Todo, 'title' | 'notes'>) =>
 export const todoWorkOn = (todo: Pick<Todo, 'workflow' | 'workflowOn'>) =>
   todo.workflow ? todo.workflowOn : undefined;
 
+// oxlint-disable-next-line visor/comments
 /**
- * Why Start would be refused, from the todo and the project folders of the instance it runs on,
+ * Why Start would be refused, from the todo and the project directories of the instance it runs on,
  * or undefined. Without them, as for another instance's, the project waits for that instance to
  * say. Jira's rule, the model and the workflow need the instance itself, so only it applies them.
  */

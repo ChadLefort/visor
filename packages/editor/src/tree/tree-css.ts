@@ -11,8 +11,9 @@ const DIRECTORY_OPEN = icon(
   'm6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2',
 );
 
+// oxlint-disable-next-line visor/comments
 /**
- * Styles for inside a file tree's shadow root. Folders get a folder icon after their chevron, which
+ * Styles for inside a file tree's shadow root. Directories get a directory icon after their chevron, which
  * the tree doesn't draw itself. And a cut name ends in a real ellipsis: the tree's own marker covers
  * the cut with the tree's background, which is transparent here, so the text showed through it.
  */

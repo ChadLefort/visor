@@ -288,7 +288,8 @@ export const repositoryAnswer = async (dependencies: CloneDependencies, reposito
   const has = Boolean(await dependencies.projectFor(repository));
   const { cloneFolder: cloneDirectory } = await dependencies.readSettings();
 
-  // The clone folder has to pass the rules a project folder does, or nothing clones there.
+  // oxlint-disable-next-line visor/comments
+  // The clone directory has to pass the rules a project directory does, or nothing clones there.
   const allowed =
     cloneDirectory &&
     (await checkOwnerDirectory(cloneDirectory, dependencies.directoryRules()).then(

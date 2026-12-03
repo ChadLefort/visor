@@ -272,8 +272,9 @@ export const UNTRACEABLE: Partial<Record<ResourcePackage, Untraceable>> = {
   '@earendil-works/pi-coding-agent': {
     // Its extension loader hands this to extensions by path, for their pi-ai imports.
     imports: [`${AGENT}/dist/core/extensions/pi-ai-extension-view.js`],
+    // oxlint-disable-next-line visor/comments
     // Its model reads its README, docs, examples and changelog; it finds those, its themes and its
-    // export page from its package folder.
+    // export page from its package directory.
     files: [
       `${AGENT}/{README.md,CHANGELOG.md}`,
       `${AGENT}/{docs,examples}/**`,
@@ -286,7 +287,8 @@ export const UNTRACEABLE: Partial<Record<ResourcePackage, Untraceable>> = {
   'expo-device-hub': {
     // Visor starts the hub by path.
     scripts: [`${HUB}/dist/server/cli.mjs`],
-    // Its web pages are served as whole folders, and the simulator server starts its helpers by
+    // oxlint-disable-next-line visor/comments
+    // Its web pages are served as whole directories, and the simulator server starts its helpers by
     // computed paths.
     files: [
       `${HUB}/dist/client/**`,

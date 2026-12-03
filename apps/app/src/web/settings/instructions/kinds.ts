@@ -39,7 +39,6 @@ export type DefinitionKind<F extends DefinitionFile & { look?: L }, L> = {
   placeholder: string;
   /** Under the name, when renaming. */
   renameNote: string;
-  /** Where each of its folders is, as its rows say. */
   directoryLabels: Record<DefinitionFile['scope'], Record<SubagentDirectoryKind, string>>;
   fileId: (file: F) => string;
   check: (
