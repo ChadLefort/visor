@@ -92,7 +92,7 @@ it.each([false, true])(
 );
 
 it.each([false, true])(
-  'recognizes relative owned links with or without the dist folder (%s)',
+  'recognizes relative owned links with or without the dist directory (%s)',
   async (missing) => {
     await build();
     await symlink(relative(bin, binary()), join(bin, 'visor'));

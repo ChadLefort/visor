@@ -128,7 +128,7 @@ it.each([
   }
 });
 
-it('finds a bundle’s native files beside it when it runs from another folder', async () => {
+it('finds a bundle’s native files beside it when it runs from another directory', async () => {
   const root = await mkdtemp(join(tmpdir(), 'pi-cli-bundle-'));
   const source = join(root, 'source');
   const outdir = join(root, 'app/visor-cli');
@@ -228,7 +228,7 @@ it('minifies the bundle without a sourcemap, keeping the names code reads at run
   }
 });
 
-it('finds a shared package the bundle carries from two folders', () => {
+it('finds a shared package the bundle carries from two directories', () => {
   expect(
     duplicatePackages([
       'node_modules/react/index.js',
