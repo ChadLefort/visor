@@ -74,6 +74,7 @@ import { createPlanningExtension } from '~/server/planning/tools';
 import { codemodeGuidanceExtension, codemodeListing } from '~/server/runtime/codemode-guidance';
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory } from '~/server/runtime/home';
+import { toolOrderExtension } from '~/server/runtime/tool-order';
 import { toolSearchExtension } from '~/server/runtime/tool-search';
 import { enabledTools, installExtensions } from '~/server/runtime/tool-settings';
 import type { NativeToolsGate } from '~/server/sandbox/native-tools';
@@ -232,12 +233,6 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
       globalFile: join(places.profile, 'AGENTS.md'),
       rules,
     }),
-    codemodeListing(
-      createCodemodeExtension({
-        sandbox: dependencies.codemodeSandbox,
-        namespaces: mcp.namespaces(),
-      }),
-    ),
     createSandboxedCodingTools({
       rules,
       sandbox: dependencies.sandbox,
@@ -296,7 +291,14 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
     createConnectedTabExtension(dependencies.connectedTabs),
     createSkillsExtension(readSettings),
     toolSearchExtension,
+    codemodeListing(
+      createCodemodeExtension({
+        sandbox: dependencies.codemodeSandbox,
+        namespaces: mcp.namespaces(),
+      }),
+    ),
     codemodeGuidanceExtension,
+    toolOrderExtension,
   ];
 
   // After the list, which holds the extension that asks it.

@@ -204,7 +204,7 @@ it('stays within budget for a subagent whose agent leaves out codemode', async (
   await mkdir(join(root, '.pi', 'agents'), { recursive: true });
   await writeFile(
     join(root, '.pi', 'agents', 'Reader.md'),
-    '---\ndescription: Reads.\ntools: read, grep, bash\n---\n\nRead.\n',
+    '---\ndescription: Reads.\ntools: bash, grep, read\n---\n\nRead.\n',
   );
   faux.setResponses([
     fauxAssistantMessage(
@@ -323,11 +323,53 @@ describe('what the model is offered', () => {
     expect((nudged.length - bashDescription(off).length) / 4).toBeLessThanOrEqual(35);
   });
 
-  it('offers codemode before bash', async () => {
-    const names = (await firstRequest(true)).map((tool) => tool.name);
+  it('offers tools in one order, with loaded ones after it', async () => {
+    const { app, faux, root } = await open(true);
+    const seen: string[][] = [];
+    const names = (transcript: Transcript) => offeredTools(transcript).map((tool) => tool.name);
 
-    expect(names.indexOf(TOOL_NAMES.codemode)).toBeGreaterThanOrEqual(0);
-    expect(names.indexOf(TOOL_NAMES.codemode)).toBeLessThan(names.indexOf(TOOL_NAMES.bash));
+    faux.setResponses([
+      (transcript) => {
+        seen.push(names(transcript));
+
+        return searchFor([TOOL_NAMES.planning_context]);
+      },
+      (transcript) => {
+        seen.push(names(transcript));
+
+        return fauxAssistantMessage('Done.');
+      },
+    ]);
+    await settleChat(app, await start(app, root, 'project'));
+
+    const first = [
+      TOOL_NAMES.codemode,
+      TOOL_NAMES.read,
+      TOOL_NAMES.grep,
+      TOOL_NAMES.find_files,
+      TOOL_NAMES.edit,
+      TOOL_NAMES.write,
+      TOOL_NAMES.bash,
+      TOOL_NAMES.screen,
+      TOOL_NAMES.web_search,
+      TOOL_NAMES.web_fetch,
+      TOOL_NAMES.create_artifact,
+      TOOL_NAMES.memory,
+      TOOL_NAMES.prepare_workspace,
+      TOOL_NAMES.list_services,
+      TOOL_NAMES.stage_report,
+      TOOL_NAMES.return_to_stage,
+      TOOL_NAMES.link,
+      TOOL_NAMES.comment,
+      TOOL_NAMES.ask_question,
+      TOOL_NAMES.suggest_replies,
+      TOOL_NAMES.checklist,
+      TOOL_NAMES.delegate,
+      TOOL_NAMES.start_chat,
+      TOOL_NAMES.tool_search,
+    ];
+
+    expect(seen).toEqual([first, [...first, TOOL_NAMES.planning_context]]);
   });
 
   it('leaves bash alone for a subagent whose agent leaves out codemode', async () => {
@@ -353,7 +395,11 @@ describe('what the model is offered', () => {
     ]);
     await settleChat(app, await start(app, root, 'project'));
 
-    expect(seen[0]?.map((tool) => tool.name)).toContain(TOOL_NAMES.bash);
+    expect(seen[0]?.map((tool) => tool.name)).toEqual([
+      TOOL_NAMES.read,
+      TOOL_NAMES.grep,
+      TOOL_NAMES.bash,
+    ]);
     expect(bashDescription(seen[0] ?? [])).not.toContain('codemode');
   });
 });
