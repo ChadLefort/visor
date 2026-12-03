@@ -4,6 +4,7 @@ import VisorKit
 struct WorkView: View {
   @Environment(AppModel.self) private var app
   @State private var filter = Filter.open
+  @State private var picked: Set<String> = []
 
   enum Filter: String, CaseIterable {
     case open = "Open"
@@ -18,7 +19,7 @@ struct WorkView: View {
     let stages = Dictionary(grouping: tickets, by: \.stageName)
     let order = stageOrder(tickets)
 
-    List {
+    List(selection: $picked) {
       if app.dashboard == nil {
         ForEach(0..<2, id: \.self) { stage in
           Section {
@@ -65,6 +66,7 @@ struct WorkView: View {
           "No tickets", systemImage: "square.grid.2x2", description: Text("Tickets Visor works on show here by stage."))
       }
     }
+    .conversationSelection(.work, shown: tickets, picked: $picked)
   }
 
   private func row(_ ticket: Ticket) -> some View {

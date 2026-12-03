@@ -19,6 +19,18 @@ enum RemovalWords {
   static let outcome = "Visor stops it and it leaves the list. Its files stay where they are."
 
   static func title(_ item: Ticket) -> String { item.isChat ? "Remove this chat?" : "Remove this conversation?" }
+
+  static func title(_ items: [Ticket]) -> String {
+    if let only = items.first, items.count == 1 { return title(only) }
+
+    return "Remove \(items.count) \(items.allSatisfy(\.isChat) ? "chats" : "conversations")?"
+  }
+
+  static func outcome(runs: Bool, tasks: Bool) -> String {
+    "Visor stops each one and they leave the list. Their files stay where they are."
+      + (runs ? " Their runs stay as conversations of their own." : "")
+      + (tasks ? " Their local tasks are deleted too." : "")
+  }
 }
 
 private struct ConversationPrompts: ViewModifier {
