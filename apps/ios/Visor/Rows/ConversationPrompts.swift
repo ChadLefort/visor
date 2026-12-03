@@ -20,20 +20,26 @@ enum RemovalWords {
 
   static func title(_ item: Ticket) -> String { item.isChat ? "Remove this chat?" : "Remove this conversation?" }
 
-  static func title(_ items: [Ticket]) -> String {
-    if let only = items.first, items.count == 1 { return title(only) }
+  static func title(_ items: [Ticket], runs: Bool) -> String {
+    if let only = items.first, items.count == 1 {
+      return runs ? "Remove this \(only.isChat ? "chat" : "conversation") and its runs?" : title(only)
+    }
 
-    return "Remove \(items.count) \(items.allSatisfy(\.isChat) ? "chats" : "conversations")?"
+    let noun = items.allSatisfy(\.isChat) ? "chats" : "conversations"
+
+    return "Remove \(items.count) \(noun)\(runs ? " and their runs" : "")?"
   }
 
-  static func outcome(count: Int, runs: Bool, tasks: Bool) -> String {
+  static func outcome(count: Int, runs: Bool, kept: Bool, tasks: Bool) -> String {
     guard count > 1 else {
-      return outcome + (runs ? " Its runs stay as conversations of their own." : "")
+      return outcome + (runs ? " Its runs leave with it." : "")
+        + (kept ? " Its runs still working stay as conversations of their own." : "")
         + (tasks ? " Its local task is deleted too." : "")
     }
 
     return "Visor stops each one and they leave the list. Their files stay where they are."
-      + (runs ? " Their runs stay as conversations of their own." : "")
+      + (runs ? " Their runs leave with them." : "")
+      + (kept ? " Runs still working stay as conversations of their own." : "")
       + (tasks ? " Their local tasks are deleted too." : "")
   }
 }

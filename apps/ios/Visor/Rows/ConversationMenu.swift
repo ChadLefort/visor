@@ -14,7 +14,8 @@ enum ConversationList {
 
   var bulk: [[String]] {
     switch self {
-    case .chats, .work: [[Ids.pin], [Ids.snooze, Ids.unsnooze], [Ids.archive]]
+    case .chats: [[Ids.pin], [Ids.snooze, Ids.unsnooze], [Ids.archive]]
+    case .work: [[Ids.pin], [Ids.snooze, Ids.unsnooze], [Ids.done], [Ids.archive]]
     case .archived: [[Ids.archive]]
     }
   }
