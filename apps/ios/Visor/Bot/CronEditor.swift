@@ -25,6 +25,7 @@ struct CronEditor: View {
 
         if draft.editsSchedule {
           CronScheduleSection(draft: $draft)
+          UpcomingRuns(schedule: draft.schedule, timeZone: draft.timeZone, enabled: draft.enabled)
         } else {
           Section {
             Text(cron?.summary ?? "").foregroundStyle(Palette.muted)
@@ -162,6 +163,38 @@ private struct CronScheduleSection: View {
         .compactMap { $0 }.joined(separator: " ")
     case .once, .weekly: zone.map { "Times are in \($0)." } ?? ""
     }
+  }
+}
+
+private struct UpcomingRuns: View {
+  @Environment(AppModel.self) private var app
+  let schedule: CronSchedule
+  let timeZone: String
+  let enabled: Bool
+  @State private var runs = Resource<[Date]>()
+
+  var body: some View {
+    Section("Next runs") {
+      if !enabled {
+        Text("Off. It won't run until you turn it on.").foregroundStyle(Palette.muted)
+      } else if let problem = runs.problem {
+        Text(problem).foregroundStyle(Palette.muted)
+      } else if let upcoming = runs.value {
+        if upcoming.isEmpty { Text("Pick a time in the future.").foregroundStyle(Palette.muted) }
+
+        ForEach(upcoming, id: \.self) { Text($0.formatted(format)).foregroundStyle(Palette.text) }
+      }
+    }
+    .listRowBackground(Palette.panel)
+    .task(id: schedule) {
+      await runs.load(after: .milliseconds(300), app.client) {
+        try await $0.upcomingRuns(schedule, timeZone: timeZone)
+      }
+    }
+  }
+
+  private var format: Date.FormatStyle {
+    Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: TimeZone(identifier: timeZone) ?? .current)
   }
 }
 
