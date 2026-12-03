@@ -4,7 +4,7 @@ import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 import type { GithubPull, GithubThread } from '@visor/shared/github/github';
 import { Button } from '@visor/ui/controls/controls';
 import { relativeTime } from '@visor/ui/display-time';
-import { Check, ListOrdered, MessageSquarePlus } from 'lucide-react';
+import { Check, ListOrdered, MessageSquarePlus, Undo2 } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
 import { DiffBrowser } from '~/web/diff/DiffBrowser';
@@ -40,23 +40,38 @@ export const ThreadComments: FC<ThreadCommentsProps> = ({ thread, pull }) => (
   </div>
 );
 
+export type ResolveThread = (thread: string, resolved: boolean) => void;
+
 type ResolveThreadButtonProps = {
   className?: string;
-  onPress: () => void;
+  thread: GithubThread;
+  onResolve: ResolveThread;
 };
 
-export const ResolveThreadButton: FC<ResolveThreadButtonProps> = ({ className, onPress }) => (
-  <Button className={`button button-quiet thread-resolve ${className ?? ''}`} onPress={onPress}>
-    <Check size={15} aria-hidden="true" />
-    Resolve
-  </Button>
-);
+export const ResolveThreadButton: FC<ResolveThreadButtonProps> = ({
+  className,
+  thread,
+  onResolve,
+}) =>
+  thread.resolvable || thread.unresolvable ? (
+    <Button
+      className={`button button-quiet thread-resolve ${className ?? ''}`}
+      onPress={() => onResolve(thread.id, thread.resolvable)}
+    >
+      {thread.resolvable ? (
+        <Check size={15} aria-hidden="true" />
+      ) : (
+        <Undo2 size={15} aria-hidden="true" />
+      )}
+      {thread.resolvable ? 'Resolve' : 'Unresolve'}
+    </Button>
+  ) : null;
 
 // Outdated threads point at lines that moved, so only current ones sit on the diff.
 const diffThreads = (
   threads: GithubThread[],
   pull: ThreadCommentsProps['pull'],
-  onResolve: (thread: string) => void,
+  onResolve: ResolveThread,
 ): DiffThread[] =>
   threads
     .filter((thread) => !thread.outdated)
@@ -69,9 +84,9 @@ const diffThreads = (
         <>
           {thread.resolved && <span className="badge">Resolved</span>}
           <ThreadComments thread={thread} pull={pull} />
-          {thread.resolvable && (
+          {(thread.resolvable || thread.unresolvable) && (
             <div className="thread-actions">
-              <ResolveThreadButton onPress={() => onResolve(thread.id)} />
+              <ResolveThreadButton thread={thread} onResolve={onResolve} />
             </div>
           )}
         </>
@@ -100,7 +115,7 @@ type PullFilesProps = {
   query: UseQueryResult<FileDiffMetadata[]>;
   review: ReviewDraftState;
   threads: GithubThread[];
-  onResolve: (thread: string) => void;
+  onResolve: ResolveThread;
   pull: Pick<GithubPull, 'repository' | 'number' | 'url'>;
   arrival?: { file?: string; line?: number };
   expanded: boolean;

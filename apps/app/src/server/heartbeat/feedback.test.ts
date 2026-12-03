@@ -35,6 +35,8 @@ const thread = (authors: string[], extra: Partial<GithubThread> = {}): GithubThr
   resolved: false,
   outdated: false,
   resolvable: true,
+  unresolvable: false,
+  replyable: true,
   comments: authors.map((author, index) => ({
     author,
     body: `Comment ${index}`,

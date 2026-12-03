@@ -205,6 +205,8 @@ public struct GithubThread: Decodable, Sendable, Hashable, Identifiable {
   public let resolved: Bool
   public let outdated: Bool
   public let resolvable: Bool?
+  public let unresolvable: Bool?
+  public let replyable: Bool?
   public let comments: [GithubComment]
 
   public func sits(on line: PatchFile.Line, in file: String) -> Bool {

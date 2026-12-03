@@ -86,6 +86,8 @@ const PullImagesFixture = () => {
           resolved: false,
           outdated: false,
           resolvable: false,
+          unresolvable: false,
+          replyable: false,
           comments: [
             {
               author: 'reviewer',

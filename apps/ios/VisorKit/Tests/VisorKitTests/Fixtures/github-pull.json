@@ -70,6 +70,8 @@
       "resolved": false,
       "outdated": false,
       "resolvable": true,
+      "unresolvable": false,
+      "replyable": true,
       "comments": [
         {
           "author": "clindqvist",
