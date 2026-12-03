@@ -232,7 +232,7 @@ The tier decides which tools a client is given:
 | `act`        | The default. Adds tools that change things: the browser, devices and connected tabs, memory, todos, calendar, Home Assistant, Google Workspace and voice notes. |
 | `automation` | Everything. Adds `start_chat`, the `cron` tool, `run_script` and the `vault` tool.                                                                              |
 
-A tool whose `action` picks what it does comes with only the actions its tier reaches, so a `read` client gets `screen` with `list`, `snapshot` and `screenshot` alone, and a call naming another action is refused. A tool the catalog gives no tier never leaves Visor. That covers file, shell and code tools, which each harness brings itself, the stage, checklist, artifact, run and subagent tools, and `generate_image`. A tool you turned off in Settings is off over MCP too.
+A tool whose `action` picks what it does comes with only the actions its tier reaches, so a `read` client gets `screen` with `list`, `snapshot` and `screenshot` alone, and a call naming another action is refused. A `read` client's screenshots come back in the reply only: saving one to a file with `path` needs `act`. A tool the catalog gives no tier never leaves Visor. That covers file, shell and code tools, which each harness brings itself, the stage, checklist, artifact, run and subagent tools, and `generate_image`. A tool you turned off in Settings is off over MCP too.
 
 ### What a call can do
 

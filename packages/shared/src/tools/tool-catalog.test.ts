@@ -102,3 +102,54 @@ it('points every saved name at a tool, and at one of its actions when it has the
     expect(actions.length ? actions.includes(action ?? '') : true, saved).toBe(true);
   }
 });
+
+const ACTION_TIERS = {
+  cron: { list: 'automation', save: 'automation', run: 'automation', delete: 'automation' },
+  screen: {
+    list: 'read',
+    snapshot: 'read',
+    screenshot: 'read',
+    open: 'act',
+    navigate: 'act',
+    click: 'act',
+    type: 'act',
+    swipe: 'act',
+    press: 'act',
+    boot: 'act',
+    fill_credential: 'act',
+  },
+  connected_tab: {
+    list: 'read',
+    snapshot: 'read',
+    screenshot: 'read',
+    click: 'act',
+    fill: 'act',
+    scroll: 'act',
+    navigate: 'act',
+    submit: 'act',
+  },
+  vault: { logins: 'automation', fill_login: 'automation', save_login: 'automation' },
+} as const;
+
+const READ_ONLY = new Set([
+  'cron.list',
+  'screen.list',
+  'screen.snapshot',
+  'screen.screenshot',
+  'connected_tab.list',
+  'connected_tab.snapshot',
+  'connected_tab.screenshot',
+  'vault.logins',
+]);
+
+it('keeps each action of the merged tools at its MCP tier, reading only where it reads', () => {
+  for (const [name, tiers] of Object.entries(ACTION_TIERS)) {
+    expect(toolActions(name)).toEqual(Object.keys(tiers));
+
+    for (const [action, mcp] of Object.entries(tiers)) {
+      const readOnly = READ_ONLY.has(`${name}.${action}`) || undefined;
+
+      expect([name, action, callInfo(name, action)]).toEqual([name, action, { readOnly, mcp }]);
+    }
+  }
+});
