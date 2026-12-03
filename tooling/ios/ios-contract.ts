@@ -407,19 +407,23 @@ const linkPatterns = () => ({
   ),
 });
 
-const runsContract = () => ({
-  runs: {
-    labels: RUN_STATE_LABELS,
-    waiting: RUN_WAITING_WORDS,
-    unasked: UNASKED_INSTANCE,
-    addRun: ADD_RUN,
-  },
-  chatFilters: Object.values(CHAT_FILTERS),
-  council: { headings: ROLE_HEADINGS, states: STATE_WORDS, choices: CHOICE_LABELS },
-  ticketKinds: Object.fromEntries(
-    Object.entries(TICKET_KINDS).map(([kind, { label, stages }]) => [kind, { label, stages }]),
-  ),
+const runWords = () => ({
+  labels: RUN_STATE_LABELS,
+  waiting: RUN_WAITING_WORDS,
+  unasked: UNASKED_INSTANCE,
+  addRun: ADD_RUN,
 });
+
+const councilWords = () => ({
+  headings: ROLE_HEADINGS,
+  states: STATE_WORDS,
+  choices: CHOICE_LABELS,
+});
+
+const ticketKinds = () =>
+  Object.fromEntries(
+    Object.entries(TICKET_KINDS).map(([kind, { label, stages }]) => [kind, { label, stages }]),
+  );
 
 export const iosContract = () =>
   `${JSON.stringify(
@@ -475,7 +479,10 @@ export const iosContract = () =>
       burdenTones: BURDEN_TONES,
       stageColors: STAGE_COLORS,
       git: git(),
-      ...runsContract(),
+      runs: runWords(),
+      chatFilters: Object.values(CHAT_FILTERS),
+      council: councilWords(),
+      ticketKinds: ticketKinds(),
       serverStatuses: ServerStatusSchema.options,
       workspaceRuntimes: WorkspaceRuntimeSchema.options,
       workflowModes: SETTINGS.workflowDefaultMode.schema.options,
