@@ -26,8 +26,13 @@ enum RemovalWords {
     return "Remove \(items.count) \(items.allSatisfy(\.isChat) ? "chats" : "conversations")?"
   }
 
-  static func outcome(runs: Bool, tasks: Bool) -> String {
-    "Visor stops each one and they leave the list. Their files stay where they are."
+  static func outcome(count: Int, runs: Bool, tasks: Bool) -> String {
+    guard count > 1 else {
+      return outcome + (runs ? " Its runs stay as conversations of their own." : "")
+        + (tasks ? " Its local task is deleted too." : "")
+    }
+
+    return "Visor stops each one and they leave the list. Their files stay where they are."
       + (runs ? " Their runs stay as conversations of their own." : "")
       + (tasks ? " Their local tasks are deleted too." : "")
   }

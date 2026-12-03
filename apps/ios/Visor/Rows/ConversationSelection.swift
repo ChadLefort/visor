@@ -169,7 +169,8 @@ private struct Removal {
     self.keys = keys
     self.tasks = tasks
     title = RemovalWords.title(items)
-    outcome = RemovalWords.outcome(runs: items.contains { dashboard?.hasRuns($0) == true }, tasks: !tasks.isEmpty)
+    outcome = RemovalWords.outcome(
+      count: items.count, runs: items.contains { dashboard?.hasRuns($0) == true }, tasks: !tasks.isEmpty)
   }
 }
 
