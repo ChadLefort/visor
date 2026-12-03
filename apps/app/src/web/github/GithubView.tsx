@@ -3,6 +3,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { uniquePulls } from '@visor/shared/github/github';
 import type { GithubPull, GithubPulls, GithubRun } from '@visor/shared/github/github';
+import { GITHUB_LIST_FILTERS, narrowList } from '@visor/shared/github/pull-lists';
 import { IconButton } from '@visor/ui/controls/controls';
 import { relativeTime } from '@visor/ui/display-time';
 import { Bone, TextBone } from '@visor/ui/feedback/Skeleton';
@@ -21,25 +22,14 @@ import { PageTabs } from '~/web/panels/PageTabs';
 import { FilterChips, FilteredEmpty, FilterSelect } from '~/web/shared/filters/FilterChips';
 import { ClearFilters, FilterMenu } from '~/web/shared/filters/FilterMenu';
 import type { MenuOption } from '~/web/shared/filters/FilterMenu';
-import {
-  applyFilter,
-  countFilters,
-  includesText,
-  valueOptions,
-} from '~/web/shared/filters/filters';
+import { includesText } from '~/web/shared/filters/filters';
 import type { FilterDef, FilterOption } from '~/web/shared/filters/filters';
 import { PageSearch } from '~/web/shared/filters/PageSearch';
 import { useTypedFilter } from '~/web/shared/filters/useTypedFilter';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { CiStatusIcon } from './CiStatusIcon';
-import {
-  AUTHORED_FILTERS,
-  HISTORY_FILTERS,
-  isPullHistory,
-  REVIEW_FILTERS,
-  RUN_FILTERS,
-} from './filters';
+import { isPullHistory } from './filters';
 import type { GithubSearch } from './filters';
 import { FIRST_SHAPES, isListTab, rememberShapes, useListShapes } from './list-shapes';
 import type { EntryShape, FilterSlot, ListShape, RowShape } from './list-shapes';
@@ -348,7 +338,9 @@ type Narrowable = { repository: string; workflow?: string; labels?: { name: stri
 
 const labelNames = (item: Narrowable) => (item.labels ?? []).map((label) => label.name);
 
-// Text first, then repository, workflow and label, then the chip, so each control counts what the ones before it leave.
+const options = (values: { name: string; count: number }[]) =>
+  values.map(({ name, count }) => ({ id: name, label: name, count }));
+
 const narrow = <T extends Narrowable>(
   items: T[],
   search: GithubSearch,
@@ -356,33 +348,22 @@ const narrow = <T extends Narrowable>(
   text: (item: T) => string[],
   filter: string,
 ): Narrowed<T> => {
-  const repos = new Set(listOf(search.repo));
-  const workflows = new Set(listOf(search.workflow));
-  const labels = new Set(listOf(search.label));
   const typed = items.filter((item) => includesText(filter, ...text(item)));
-  const inRepository = typed.filter((item) => !repos.size || repos.has(item.repository));
 
-  const inWorkflow = inRepository.filter(
-    (item) => !workflows.size || (item.workflow !== undefined && workflows.has(item.workflow)),
-  );
-
-  const inLabel = inWorkflow.filter(
-    (item) => !labels.size || labelNames(item).some((name) => labels.has(name)),
-  );
+  const narrowed = narrowList(typed, defs, {
+    show: listOf(search.show),
+    repositories: listOf(search.repo),
+    workflows: listOf(search.workflow),
+    labels: listOf(search.label),
+  });
 
   return {
-    shown: applyFilter(defs, inLabel, listOf(search.show)),
-    chips: countFilters(defs, inLabel),
-    total: inLabel.length,
-    repositories: valueOptions(typed, (item) => item.repository),
-    workflows: valueOptions(
-      inRepository.filter((item) => item.workflow !== undefined),
-      (item) => item.workflow ?? '',
-    ),
-    labels: valueOptions(
-      inWorkflow.flatMap((item) => labelNames(item).map((name) => ({ name }))),
-      (label) => label.name,
-    ),
+    shown: narrowed.shown,
+    chips: defs.map(({ test: _test, ...def }) => ({ ...def, count: narrowed.counts[def.id] ?? 0 })),
+    total: narrowed.total,
+    repositories: options(narrowed.repositories),
+    workflows: options(narrowed.workflows),
+    labels: options(narrowed.labels),
   };
 };
 
@@ -462,7 +443,7 @@ const useGithubLists = (tab: GithubTab, filter: string, search: GithubSearch) =>
   const stateCounts = narrow(
     states,
     search,
-    [...AUTHORED_FILTERS, ...HISTORY_FILTERS],
+    [...GITHUB_LIST_FILTERS.authored, ...GITHUB_LIST_FILTERS.history],
     (pull) => [pull.title, pull.repository, pull.branch, `#${pull.number}`, ...labelNames(pull)],
     filter,
   );
@@ -470,7 +451,9 @@ const useGithubLists = (tab: GithubTab, filter: string, search: GithubSearch) =>
   const narrowedPulls = narrow(
     source ?? [],
     search,
-    tab === 'review' ? REVIEW_FILTERS : [...AUTHORED_FILTERS, ...HISTORY_FILTERS],
+    tab === 'review'
+      ? GITHUB_LIST_FILTERS.review
+      : [...GITHUB_LIST_FILTERS.authored, ...GITHUB_LIST_FILTERS.history],
     (pull) => [pull.title, pull.repository, pull.branch, `#${pull.number}`, ...labelNames(pull)],
     filter,
   );
@@ -478,7 +461,7 @@ const useGithubLists = (tab: GithubTab, filter: string, search: GithubSearch) =>
   const narrowedRuns = narrow(
     runQuery.data ?? [],
     search,
-    RUN_FILTERS,
+    GITHUB_LIST_FILTERS.runs,
     (run) => [run.title, run.workflow, run.repository, run.branch],
     filter,
   );

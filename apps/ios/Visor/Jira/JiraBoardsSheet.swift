@@ -82,7 +82,7 @@ struct JiraBoardsSheet: View {
 
         VStack(alignment: .leading, spacing: 2) {
           Text(board.name).foregroundStyle(Palette.text)
-          Text(board.type.capitalized).font(.caption).foregroundStyle(Palette.dim)
+          Text(board.typeLabel).font(.caption).foregroundStyle(Palette.dim)
         }
       }
     }

@@ -1,0 +1,93 @@
+{
+  "boards": [
+    {
+      "id": 1,
+      "name": "Loose ends",
+      "type": "kanban"
+    },
+    {
+      "id": 2,
+      "name": "Gel sprint",
+      "type": "scrum",
+      "project": {
+        "key": "GEL",
+        "name": "Gel"
+      }
+    },
+    {
+      "id": 3,
+      "name": "Core board",
+      "type": "simple",
+      "project": {
+        "key": "CORE",
+        "name": "Core platform"
+      }
+    },
+    {
+      "id": 4,
+      "name": "Gel Kanban",
+      "type": "kanban",
+      "project": {
+        "key": "GEL",
+        "name": "Gel"
+      }
+    },
+    {
+      "id": 5,
+      "name": "Archive",
+      "type": "team"
+    }
+  ],
+  "groups": [
+    {
+      "query": "",
+      "groups": [
+        {
+          "key": "GEL",
+          "name": "Gel",
+          "boards": [2, 4]
+        },
+        {
+          "key": "CORE",
+          "name": "Core platform",
+          "boards": [3]
+        },
+        {
+          "key": "",
+          "name": "Other boards",
+          "boards": [1, 5]
+        }
+      ]
+    },
+    {
+      "query": "  gel ",
+      "groups": [
+        {
+          "key": "GEL",
+          "name": "Gel",
+          "boards": [2, 4]
+        }
+      ]
+    },
+    {
+      "query": "platform",
+      "groups": [
+        {
+          "key": "CORE",
+          "name": "Core platform",
+          "boards": [3]
+        }
+      ]
+    },
+    {
+      "query": "LOOSE",
+      "groups": [
+        {
+          "key": "",
+          "name": "Other boards",
+          "boards": [1]
+        }
+      ]
+    }
+  ]
+}

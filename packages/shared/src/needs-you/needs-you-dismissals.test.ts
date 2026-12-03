@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { GithubPull } from '../github/github';
+import { withStanding } from '../github/github-stage';
 import type { JiraIssue } from '../jira/jira-panel';
 import { DELIVERY_BOARD } from '../jira/jira-panel.fixture';
 import { needsYouItems } from './needs-you';
@@ -19,27 +20,28 @@ const timeZone = 'America/New_York';
 const now = Date.parse('2026-11-09T15:00:00.000Z');
 const HOUR = 60 * 60_000;
 
-const pull = (fields: Partial<GithubPull> = {}): GithubPull => ({
-  repository: 'example/storefront',
-  number: 42,
-  title: 'PROJ-5334: A change',
-  url: 'https://github.com/example/storefront/pull/42',
-  author: 'chell',
-  draft: false,
-  state: 'open',
-  branch: 'PROJ-5334-change',
-  base: 'main',
-  additions: 1,
-  deletions: 1,
-  review: 'approved',
-  mergeable: 'mergeable',
-  checks: 'passed',
-  labels: [],
-  updatedAt: '2026-11-01T12:00:00.000Z',
-  stage: 'approved',
-  statusLabel: 'Approved',
-  ...fields,
-});
+const pull = (fields: Partial<GithubPull> = {}): GithubPull =>
+  withStanding({
+    repository: 'example/storefront',
+    number: 42,
+    title: 'PROJ-5334: A change',
+    url: 'https://github.com/example/storefront/pull/42',
+    author: 'chell',
+    draft: false,
+    state: 'open',
+    branch: 'PROJ-5334-change',
+    base: 'main',
+    additions: 1,
+    deletions: 1,
+    review: 'approved',
+    mergeable: 'mergeable',
+    checks: 'passed',
+    labels: [],
+    updatedAt: '2026-11-01T12:00:00.000Z',
+    stage: 'approved',
+    statusLabel: 'Approved',
+    ...fields,
+  });
 
 const issue = (fields: Partial<JiraIssue> = {}): JiraIssue => ({
   key: 'PROJ-5334',

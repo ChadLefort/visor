@@ -21,6 +21,36 @@ export const JiraBoardSummarySchema = z.object({
 
 export type JiraBoardSummary = z.infer<typeof JiraBoardSummarySchema>;
 
+export const JIRA_BOARD_TYPES: Record<string, string> = {
+  scrum: 'Scrum',
+  kanban: 'Kanban',
+  simple: 'Simple',
+};
+
+export const boardMatches = (board: JiraBoardSummary, query: string) =>
+  `${board.name} ${board.project?.key ?? ''} ${board.project?.name ?? ''}`
+    .toLowerCase()
+    .includes(query.trim().toLowerCase());
+
+export const groupBoards = (boards: JiraBoardSummary[]) => {
+  const groups = new Map<string, { key: string; name: string; boards: JiraBoardSummary[] }>();
+
+  for (const board of boards) {
+    const key = board.project?.key ?? '';
+
+    const group = groups.get(key) ?? {
+      key,
+      name: board.project?.name ?? 'Other boards',
+      boards: [],
+    };
+
+    group.boards.push(board);
+    groups.set(key, group);
+  }
+
+  return [...groups.values()].sort((a, b) => Number(!a.key) - Number(!b.key));
+};
+
 export const JiraBoardListSchema = z.object({
   boards: z.array(JiraBoardSummarySchema),
   /** False when Jira has more boards than one read lists, so finding one searches Jira. */

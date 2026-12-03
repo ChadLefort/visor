@@ -1,0 +1,528 @@
+{
+  "pulls": [
+    {
+      "repository": "octo/app",
+      "number": 1,
+      "title": "Pull 1",
+      "url": "https://github.com/octo/app/pull/1",
+      "author": "ada",
+      "draft": false,
+      "state": "open",
+      "branch": "b",
+      "base": "main",
+      "additions": 1,
+      "deletions": 0,
+      "review": "changes",
+      "mergeable": "mergeable",
+      "checks": "passed",
+      "labels": [
+        {
+          "name": "bug"
+        },
+        {
+          "name": "ui"
+        }
+      ],
+      "updatedAt": "2026-11-01T00:00:00Z",
+      "stage": "review",
+      "statusLabel": "Open",
+      "standing": "attention",
+      "reviewStanding": "ready"
+    },
+    {
+      "repository": "octo/app",
+      "number": 2,
+      "title": "Pull 2",
+      "url": "https://github.com/octo/app/pull/2",
+      "author": "ada",
+      "draft": false,
+      "state": "open",
+      "branch": "b",
+      "base": "main",
+      "additions": 1,
+      "deletions": 0,
+      "review": "none",
+      "mergeable": "mergeable",
+      "checks": "failed",
+      "labels": [
+        {
+          "name": "ui"
+        }
+      ],
+      "updatedAt": "2026-11-01T00:00:00Z",
+      "stage": "review",
+      "statusLabel": "Open",
+      "standing": "attention",
+      "reviewStanding": "attention"
+    },
+    {
+      "repository": "octo/app",
+      "number": 3,
+      "title": "Pull 3",
+      "url": "https://github.com/octo/app/pull/3",
+      "author": "ada",
+      "draft": false,
+      "state": "open",
+      "branch": "b",
+      "base": "main",
+      "additions": 1,
+      "deletions": 0,
+      "review": "none",
+      "mergeable": "conflicting",
+      "checks": "passed",
+      "labels": [],
+      "updatedAt": "2026-11-01T00:00:00Z",
+      "stage": "review",
+      "statusLabel": "Open",
+      "standing": "attention",
+      "reviewStanding": "attention"
+    },
+    {
+      "repository": "octo/app",
+      "number": 4,
+      "title": "Pull 4",
+      "url": "https://github.com/octo/app/pull/4",
+      "author": "ada",
+      "draft": false,
+      "state": "open",
+      "branch": "b",
+      "base": "main",
+      "additions": 1,
+      "deletions": 0,
+      "review": "approved",
+      "mergeable": "mergeable",
+      "checks": "passed",
+      "labels": [],
+      "updatedAt": "2026-11-01T00:00:00Z",
+      "stage": "review",
+      "statusLabel": "Open",
+      "standing": "ready",
+      "reviewStanding": "ready"
+    },
+    {
+      "repository": "octo/app",
+      "number": 5,
+      "title": "Pull 5",
+      "url": "https://github.com/octo/app/pull/5",
+      "author": "ada",
+      "draft": true,
+      "state": "open",
+      "branch": "b",
+      "base": "main",
+      "additions": 1,
+      "deletions": 0,
+      "review": "none",
+      "mergeable": "mergeable",
+      "checks": "failed",
+      "labels": [],
+      "updatedAt": "2026-11-01T00:00:00Z",
+      "stage": "review",
+      "statusLabel": "Open",
+      "standing": "draft",
+      "reviewStanding": "attention"
+    },
+    {
+      "repository": "octo/app",
+      "number": 6,
+      "title": "Pull 6",
+      "url": "https://github.com/octo/app/pull/6",
+      "author": "ada",
+      "draft": false,
+      "state": "merged",
+      "branch": "b",
+      "base": "main",
+      "additions": 1,
+      "deletions": 0,
+      "review": "none",
+      "mergeable": "mergeable",
+      "checks": "passed",
+      "labels": [],
+      "updatedAt": "2026-11-01T00:00:00Z",
+      "stage": "review",
+      "statusLabel": "Open",
+      "standing": "closed",
+      "reviewStanding": "closed"
+    },
+    {
+      "repository": "octo/site",
+      "number": 7,
+      "title": "Pull 7",
+      "url": "https://github.com/octo/site/pull/7",
+      "author": "ada",
+      "draft": false,
+      "state": "merged",
+      "branch": "b",
+      "base": "main",
+      "additions": 1,
+      "deletions": 0,
+      "review": "none",
+      "mergeable": "mergeable",
+      "checks": "passed",
+      "labels": [
+        {
+          "name": "docs"
+        }
+      ],
+      "updatedAt": "2026-11-01T00:00:00Z",
+      "stage": "review",
+      "statusLabel": "Open",
+      "standing": "closed",
+      "reviewStanding": "closed"
+    },
+    {
+      "repository": "octo/site",
+      "number": 8,
+      "title": "Pull 8",
+      "url": "https://github.com/octo/site/pull/8",
+      "author": "ada",
+      "draft": false,
+      "state": "open",
+      "branch": "b",
+      "base": "main",
+      "additions": 1,
+      "deletions": 0,
+      "review": "none",
+      "mergeable": "mergeable",
+      "checks": "passed",
+      "labels": [
+        {
+          "name": "bug"
+        }
+      ],
+      "updatedAt": "2026-11-01T00:00:00Z",
+      "stage": "review",
+      "statusLabel": "Open",
+      "standing": "waiting",
+      "reviewStanding": "ready"
+    }
+  ],
+  "runs": [
+    {
+      "repository": "octo/app",
+      "id": 1,
+      "title": "CI",
+      "workflow": "CI",
+      "branch": "b",
+      "event": "push",
+      "state": "failed",
+      "url": "https://github.com/octo/app/actions/runs/1",
+      "createdAt": "2026-11-01T00:00:00Z"
+    },
+    {
+      "repository": "octo/app",
+      "id": 2,
+      "title": "Deploy",
+      "workflow": "Deploy",
+      "branch": "b",
+      "event": "push",
+      "state": "passed",
+      "url": "https://github.com/octo/app/actions/runs/2",
+      "createdAt": "2026-11-01T00:00:00Z"
+    },
+    {
+      "repository": "octo/site",
+      "id": 3,
+      "title": "CI",
+      "workflow": "CI",
+      "branch": "b",
+      "event": "push",
+      "state": "running",
+      "url": "https://github.com/octo/site/actions/runs/3",
+      "createdAt": "2026-11-01T00:00:00Z"
+    }
+  ],
+  "cases": [
+    {
+      "name": "each open pull request of the owner stands in one filter",
+      "items": "pulls",
+      "lists": ["authored", "history"],
+      "choice": {
+        "show": [],
+        "repositories": [],
+        "workflows": [],
+        "labels": []
+      },
+      "shown": [1, 2, 3, 4, 5, 6, 7, 8],
+      "counts": {
+        "attention": 3,
+        "waiting": 1,
+        "ready": 1,
+        "draft": 1,
+        "merged": 2,
+        "closed": 0
+      },
+      "total": 8,
+      "repositories": [
+        {
+          "name": "octo/app",
+          "count": 6
+        },
+        {
+          "name": "octo/site",
+          "count": 2
+        }
+      ],
+      "workflows": [],
+      "labels": [
+        {
+          "name": "bug",
+          "count": 2
+        },
+        {
+          "name": "docs",
+          "count": 1
+        },
+        {
+          "name": "ui",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "name": "review requests split by whether they can be reviewed",
+      "items": "pulls",
+      "lists": ["review"],
+      "choice": {
+        "show": ["attention"],
+        "repositories": [],
+        "workflows": [],
+        "labels": []
+      },
+      "shown": [2, 3, 5],
+      "counts": {
+        "ready": 3,
+        "attention": 3
+      },
+      "total": 8,
+      "repositories": [
+        {
+          "name": "octo/app",
+          "count": 6
+        },
+        {
+          "name": "octo/site",
+          "count": 2
+        }
+      ],
+      "workflows": [],
+      "labels": [
+        {
+          "name": "bug",
+          "count": 2
+        },
+        {
+          "name": "docs",
+          "count": 1
+        },
+        {
+          "name": "ui",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "name": "choices of one kind widen the list and each kind narrows it",
+      "items": "pulls",
+      "lists": ["authored", "history"],
+      "choice": {
+        "show": ["merged", "draft"],
+        "repositories": ["octo/app"],
+        "workflows": [],
+        "labels": []
+      },
+      "shown": [5, 6],
+      "counts": {
+        "attention": 3,
+        "waiting": 0,
+        "ready": 1,
+        "draft": 1,
+        "merged": 1,
+        "closed": 0
+      },
+      "total": 6,
+      "repositories": [
+        {
+          "name": "octo/app",
+          "count": 6
+        },
+        {
+          "name": "octo/site",
+          "count": 2
+        }
+      ],
+      "workflows": [],
+      "labels": [
+        {
+          "name": "bug",
+          "count": 1
+        },
+        {
+          "name": "ui",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "name": "labels count what the repository leaves, and the filters what the labels leave",
+      "items": "pulls",
+      "lists": ["authored"],
+      "choice": {
+        "show": [],
+        "repositories": ["octo/app"],
+        "workflows": [],
+        "labels": ["bug"]
+      },
+      "shown": [1],
+      "counts": {
+        "attention": 1,
+        "waiting": 0,
+        "ready": 0,
+        "draft": 0
+      },
+      "total": 1,
+      "repositories": [
+        {
+          "name": "octo/app",
+          "count": 6
+        },
+        {
+          "name": "octo/site",
+          "count": 2
+        }
+      ],
+      "workflows": [],
+      "labels": [
+        {
+          "name": "bug",
+          "count": 1
+        },
+        {
+          "name": "ui",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "name": "a filter no list has leaves the list whole",
+      "items": "pulls",
+      "lists": ["authored"],
+      "choice": {
+        "show": ["gone"],
+        "repositories": [],
+        "workflows": [],
+        "labels": []
+      },
+      "shown": [1, 2, 3, 4, 5, 6, 7, 8],
+      "counts": {
+        "attention": 3,
+        "waiting": 1,
+        "ready": 1,
+        "draft": 1
+      },
+      "total": 8,
+      "repositories": [
+        {
+          "name": "octo/app",
+          "count": 6
+        },
+        {
+          "name": "octo/site",
+          "count": 2
+        }
+      ],
+      "workflows": [],
+      "labels": [
+        {
+          "name": "bug",
+          "count": 2
+        },
+        {
+          "name": "docs",
+          "count": 1
+        },
+        {
+          "name": "ui",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "name": "runs narrow by workflow within the repository",
+      "items": "runs",
+      "lists": ["runs"],
+      "choice": {
+        "show": [],
+        "repositories": ["octo/app"],
+        "workflows": ["CI"],
+        "labels": []
+      },
+      "shown": [1],
+      "counts": {
+        "failed": 1,
+        "running": 0,
+        "passed": 0
+      },
+      "total": 1,
+      "repositories": [
+        {
+          "name": "octo/app",
+          "count": 2
+        },
+        {
+          "name": "octo/site",
+          "count": 1
+        }
+      ],
+      "workflows": [
+        {
+          "name": "CI",
+          "count": 1
+        },
+        {
+          "name": "Deploy",
+          "count": 1
+        }
+      ],
+      "labels": []
+    },
+    {
+      "name": "chosen run states widen each other",
+      "items": "runs",
+      "lists": ["runs"],
+      "choice": {
+        "show": ["running", "passed"],
+        "repositories": [],
+        "workflows": [],
+        "labels": []
+      },
+      "shown": [2, 3],
+      "counts": {
+        "failed": 1,
+        "running": 1,
+        "passed": 1
+      },
+      "total": 3,
+      "repositories": [
+        {
+          "name": "octo/app",
+          "count": 2
+        },
+        {
+          "name": "octo/site",
+          "count": 1
+        }
+      ],
+      "workflows": [
+        {
+          "name": "CI",
+          "count": 2
+        },
+        {
+          "name": "Deploy",
+          "count": 1
+        }
+      ],
+      "labels": []
+    }
+  ]
+}

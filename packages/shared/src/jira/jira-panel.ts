@@ -289,25 +289,25 @@ export const JiraTransitionSchema = z.object({
 
 export type JiraTransition = z.infer<typeof JiraTransitionSchema>;
 
-const commentError = 'Write up to 32000 characters.';
+export const MAX_JIRA_TEXT = 32_000;
+
+const textError = `Write up to ${MAX_JIRA_TEXT} characters.`;
 
 export const JiraCommentInputSchema = z.object({
   body: z
-    .string({ error: commentError })
+    .string({ error: textError })
     .check(
-      z.maxLength(32_000, { error: commentError }),
+      z.maxLength(MAX_JIRA_TEXT, { error: textError }),
       z.trim(),
-      z.minLength(1, { error: commentError }),
+      z.minLength(1, { error: textError }),
     ),
 });
-
-const descriptionError = 'Write up to 32000 characters.';
 
 /** The new description, and the one the editor started from, so a change since isn't overwritten. */
 export const JiraDescriptionInputSchema = z.object({
   body: z
-    .string({ error: descriptionError })
-    .check(z.maxLength(32_000, { error: descriptionError }), z.trim()),
+    .string({ error: textError })
+    .check(z.maxLength(MAX_JIRA_TEXT, { error: textError }), z.trim()),
   base: z
     .string({ error: 'Say which description this edits.' })
     .check(z.maxLength(500_000, { error: 'Say which description this edits.' })),

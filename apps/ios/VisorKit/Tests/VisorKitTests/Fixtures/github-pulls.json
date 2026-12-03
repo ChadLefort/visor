@@ -36,7 +36,9 @@
       },
       "stage": "approved",
       "statusLabel": "Approved",
-      "linked": false
+      "linked": false,
+      "standing": "ready",
+      "reviewStanding": "ready"
     },
     {
       "repository": "aperture/test-chambers",
@@ -73,7 +75,9 @@
       },
       "stage": "review",
       "statusLabel": "Review required",
-      "linked": false
+      "linked": false,
+      "standing": "attention",
+      "reviewStanding": "attention"
     },
     {
       "repository": "aperture/test-chambers",
@@ -99,7 +103,9 @@
       },
       "stage": "new",
       "statusLabel": "Draft",
-      "linked": false
+      "linked": false,
+      "standing": "draft",
+      "reviewStanding": "ready"
     },
     {
       "repository": "aperture/gel-mobile",
@@ -126,7 +132,9 @@
       "updatedAt": "2026-11-22T22:36:37.955Z",
       "stage": "review",
       "statusLabel": "Open",
-      "linked": false
+      "linked": false,
+      "standing": "waiting",
+      "reviewStanding": "ready"
     }
   ],
   "reviewing": [
@@ -155,7 +163,9 @@
       "updatedAt": "2026-11-22T23:36:37.955Z",
       "stage": "changes",
       "statusLabel": "Changes requested",
-      "linked": false
+      "linked": false,
+      "standing": "attention",
+      "reviewStanding": "ready"
     }
   ]
 }

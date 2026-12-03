@@ -81,6 +81,10 @@ public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
 
   public let stage: String
   public let statusLabel: String
+  public let standing: String?
+  public let reviewStanding: String?
+
+  public var needsAttention: Bool { standing == "attention" }
 }
 
 public struct GithubPulls: Decodable, Sendable, Hashable {

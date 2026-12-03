@@ -252,7 +252,7 @@ const usePullPage = () => {
   const client = useQueryClient();
   const detail = useQuery(pullOptions(repository, pullNumber));
   const status = usePullStatus(repository, pullNumber);
-  const chat = usePullChat(detail.data);
+  const chat = usePullChat(detail.data?.pull);
 
   // Read now for this page, then left stale so coming back from GitHub reads what changed there.
   const openGithub = () => {

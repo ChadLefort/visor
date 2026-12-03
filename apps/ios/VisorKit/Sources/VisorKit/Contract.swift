@@ -64,6 +64,8 @@ struct Contract: Decodable, Sendable {
   let slashCommands: [String: SlashCommandWords]
   let reviewerStates: [String]
   let pullReviews: [String: PullReview.Badge]
+  let github: GithubContract
+  let jiraBoardTypes: [String: String]
   let shimmer: ThinkingLabel.Shimmer
   let thinkingFold: ThinkingFold.Rules
   let projects: ProjectRules

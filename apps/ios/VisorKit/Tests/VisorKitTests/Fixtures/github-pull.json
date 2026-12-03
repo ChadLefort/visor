@@ -33,7 +33,9 @@
       "size": 3
     },
     "stage": "review",
-    "statusLabel": "Review required"
+    "statusLabel": "Review required",
+    "standing": "attention",
+    "reviewStanding": "attention"
   },
   "merge": {
     "methods": [],

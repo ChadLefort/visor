@@ -77,8 +77,15 @@ import {
   GIT_ROUTES,
   MAX_COMMIT_MESSAGE_LENGTH,
 } from '@visor/shared/git/git';
-import { BRANCH_NAME, GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github/github';
+import {
+  BRANCH_NAME,
+  GithubReviewerSchema,
+  GUIDED_REVIEW,
+  PULL_REQUEST_URL,
+} from '@visor/shared/github/github';
 import { PULL_REVIEWS } from '@visor/shared/github/github-stage';
+import { PULL_FILTERS } from '@visor/shared/github/pull-lists';
+import { GITHUB_MERGE_METHOD_LABELS } from '@visor/shared/github/pull-merge';
 import { GREETINGS } from '@visor/shared/home/greeting';
 import { MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
 import { GITHUB_IMAGE_PATHS, MAX_GITHUB_IMAGE_URL } from '@visor/shared/images/github-images';
@@ -88,7 +95,7 @@ import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
 import { ServerStatusSchema } from '@visor/shared/integrations/beszel-system';
 import { MIN_HOME_ASSISTANT_TOKEN, WEATHER_WORDS } from '@visor/shared/integrations/home-assistant';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira/jira-attachments';
-import { CATEGORY_STAGES, COMMON_STAGES } from '@visor/shared/jira/jira-boards';
+import { CATEGORY_STAGES, COMMON_STAGES, JIRA_BOARD_TYPES } from '@visor/shared/jira/jira-boards';
 import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
 import { INSTANCE_ICONS } from '@visor/shared/link/instances';
 import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/links';
@@ -400,6 +407,12 @@ const linkPatterns = () => ({
   ),
 });
 
+const GITHUB = {
+  guidedReview: GUIDED_REVIEW,
+  mergeMethods: GITHUB_MERGE_METHOD_LABELS,
+  filters: PULL_FILTERS,
+};
+
 export const iosContract = () =>
   `${JSON.stringify(
     {
@@ -463,6 +476,8 @@ export const iosContract = () =>
       slashCommands: SLASH_COMMANDS,
       reviewerStates: GithubReviewerSchema.shape.state.options,
       pullReviews: PULL_REVIEWS,
+      github: GITHUB,
+      jiraBoardTypes: JIRA_BOARD_TYPES,
       shimmer: WORKING_SHIMMER,
       thinkingFold: THINKING_FOLD,
       ...looksContract(),

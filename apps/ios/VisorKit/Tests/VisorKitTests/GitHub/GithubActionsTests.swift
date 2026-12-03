@@ -19,47 +19,70 @@ private func stack(_ parts: [(number: Int, state: String, draft: Bool, status: S
     GithubStack.self, from: Data(#"{"number":7,"base":"main","pulls":[\#(pulls.joined(separator: ","))]}"#.utf8))
 }
 
-@Test func mergesAStackFromTheBottomUpToThisPart() throws {
-  let parts = try stack([
-    (1, "merged", false, "clean"), (2, "open", false, "clean"), (3, "open", false, "clean"),
-    (4, "open", false, "clean"),
-  ])
+private struct MergeFixtures: Decodable {
+  struct Readiness: Decodable {
+    struct Merge: Decodable {
+      let status: String
+      let bypass: Bool
+    }
 
-  #expect(GithubMerge.parts(of: 3, in: parts).map(\.number) == [2, 3])
-  #expect(GithubMerge.parts(of: 9, in: parts).isEmpty)
-  #expect(GithubMerge.parts(of: 3, in: nil).isEmpty)
+    struct Pull: Decodable {
+      let number: Int
+      let draft: Bool
+      let base: String
+    }
+
+    let name: String
+    let merge: Merge
+    let pull: Pull
+    let stack: GithubStack?
+    let parts: [Int]
+    let reason: String?
+    let skippable: Bool
+  }
+
+  struct StatusActions: Decodable {
+    let state: PullState
+    let draft: Bool
+    let editable: Bool
+    let actions: [String]
+  }
+
+  let readiness: [Readiness]
+  let statusActions: [StatusActions]
 }
 
-@Test func letsAnAdminSkipOnlyRequirements() throws {
+private func mergeFixtures() throws -> MergeFixtures {
+  try sharedFixture("packages/shared/src/github/pull-merge.fixtures.json")
+}
+
+@Test func waitsForWhatTheWebWaitsFor() throws {
+  for item in try mergeFixtures().readiness {
+    let parts = GithubMerge.parts(of: item.pull.number, in: item.stack)
+    let readiness = try merge(item.merge.status, bypass: item.merge.bypass)
+      .readiness(number: item.pull.number, draft: item.pull.draft, base: item.pull.base, parts: parts)
+
+    #expect(parts.map(\.number) == item.parts, "\(item.name)")
+    #expect(readiness == GithubMergeReadiness(reason: item.reason, skippable: item.skippable), "\(item.name)")
+  }
+}
+
+@Test func offersTheStatusChangesForEachState() throws {
+  for item in try mergeFixtures().statusActions {
+    let offered = GithubPullStatusAction.offered(state: item.state, draft: item.draft, editable: item.editable)
+
+    #expect(offered.map(\.rawValue) == item.actions, "\(item.state.rawValue)")
+  }
+}
+
+@Test func mergesWithoutWaitingOnlyWhenTheOwnerSkipsWhatCanBeSkipped() throws {
   let blocked = try merge("blocked", bypass: true).readiness(number: 1, draft: false, base: "main", parts: [])
-
-  #expect(blocked.reason != nil)
-  #expect(blocked.skippable)
-  #expect(!blocked.allows(bypass: false))
-  #expect(blocked.allows(bypass: true))
-
   let conflicting = try merge("conflicting", bypass: true).readiness(number: 1, draft: false, base: "main", parts: [])
 
+  #expect(!blocked.allows(bypass: false))
+  #expect(blocked.allows(bypass: true))
   #expect(!conflicting.allows(bypass: true))
-  #expect(try !merge("blocked").readiness(number: 1, draft: false, base: "main", parts: []).skippable)
   #expect(try merge("clean").readiness(number: 1, draft: false, base: "main", parts: []).allows(bypass: false))
-}
-
-@Test func aStackWaitsOnThePartsBelow() throws {
-  let draftBelow = try stack([(1, "open", true, "draft"), (2, "open", false, "clean")])
-  let blockedBelow = try stack([(1, "open", false, "blocked"), (2, "open", false, "clean")])
-  let clean = try merge("clean", bypass: true)
-
-  let held = clean.readiness(number: 2, draft: false, base: "main", parts: GithubMerge.parts(of: 2, in: draftBelow))
-
-  #expect(held.reason?.contains("#1") == true)
-  #expect(!held.allows(bypass: true))
-
-  let waiting = clean.readiness(
-    number: 2, draft: false, base: "main", parts: GithubMerge.parts(of: 2, in: blockedBelow))
-
-  #expect(!waiting.allows(bypass: false))
-  #expect(waiting.allows(bypass: true))
 }
 
 @Test func offersOnlyTheMergeMethodsItKnows() throws {
@@ -68,13 +91,6 @@ private func stack(_ parts: [(number: Int, state: String, draft: Bool, status: S
   #expect(offered.choices == [.merge, .squash])
   #expect(offered.preferredChoice == .squash)
   #expect(try merge("clean").preferredChoice == .merge)
-}
-
-@Test func offersTheStatusChangesForEachState() {
-  #expect(GithubPullStatusAction.offered(state: .open, draft: true) == [.ready, .close])
-  #expect(GithubPullStatusAction.offered(state: .open, draft: false) == [.draft, .close])
-  #expect(GithubPullStatusAction.offered(state: .closed, draft: true) == [.reopen])
-  #expect(GithubPullStatusAction.offered(state: .merged, draft: false).isEmpty)
 }
 
 @Test func onlyAnApprovalOrFileCommentsGoWithoutABody() {

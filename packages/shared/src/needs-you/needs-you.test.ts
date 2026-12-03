@@ -1,31 +1,33 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { GithubPull } from '../github/github';
+import { withStanding } from '../github/github-stage';
 import type { JiraBoard, JiraIssue } from '../jira/jira-panel';
 import { DELIVERY_BOARD } from '../jira/jira-panel.fixture';
-import { needsYouItems, pullStanding } from './needs-you';
+import { needsYouItems } from './needs-you';
 
-const pull = (fields: Partial<GithubPull> = {}): GithubPull => ({
-  repository: 'example/storefront',
-  number: 1,
-  title: 'PROJ-1: A change',
-  url: 'https://github.com/example/storefront/pull/1',
-  author: 'chell',
-  draft: false,
-  state: 'open',
-  branch: 'PROJ-1-change',
-  base: 'main',
-  additions: 1,
-  deletions: 1,
-  review: 'approved',
-  mergeable: 'mergeable',
-  checks: 'passed',
-  labels: [],
-  updatedAt: '2026-11-01T12:00:00.000Z',
-  stage: 'approved',
-  statusLabel: 'Approved',
-  ...fields,
-});
+const pull = (fields: Partial<GithubPull> = {}): GithubPull =>
+  withStanding({
+    repository: 'example/storefront',
+    number: 1,
+    title: 'PROJ-1: A change',
+    url: 'https://github.com/example/storefront/pull/1',
+    author: 'chell',
+    draft: false,
+    state: 'open',
+    branch: 'PROJ-1-change',
+    base: 'main',
+    additions: 1,
+    deletions: 1,
+    review: 'approved',
+    mergeable: 'mergeable',
+    checks: 'passed',
+    labels: [],
+    updatedAt: '2026-11-01T12:00:00.000Z',
+    stage: 'approved',
+    statusLabel: 'Approved',
+    ...fields,
+  });
 
 const requested = (fields: Partial<GithubPull> = {}) => pull({ review: 'required', ...fields });
 
@@ -487,32 +489,4 @@ test('an unknown merge state never counts as clean, and a conflict it resolves t
     id: 'pull:example/storefront#1:failing',
     action: 'Resolve conflicts',
   });
-});
-
-test('a PR stands as changes requested, failing, ready, waiting, draft or closed', () => {
-  expect(
-    [
-      pull({ review: 'changes', checks: 'failed' }),
-      pull({ checks: 'failed' }),
-      pull({ mergeable: 'conflicting' }),
-      pull(),
-      pull({ review: 'required' }),
-      pull({ review: 'none' }),
-      pull({ checks: 'running' }),
-      pull({ mergeable: 'unknown' }),
-      pull({ draft: true, review: 'changes' }),
-      pull({ state: 'merged' }),
-    ].map(pullStanding),
-  ).toEqual([
-    'changes',
-    'failing',
-    'failing',
-    'ready',
-    'waiting',
-    'waiting',
-    'waiting',
-    'waiting',
-    'draft',
-    'closed',
-  ]);
 });

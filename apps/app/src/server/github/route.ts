@@ -3,6 +3,7 @@ import {
   GithubDescriptionInputSchema,
   GithubLabelChangeSchema,
   GithubMergeInputSchema,
+  GithubPullChatQuerySchema,
   GithubPullsQuerySchema,
   GithubRerunInputSchema,
   GithubReviewerChangeSchema,
@@ -122,7 +123,7 @@ const everyPull = async (
   return pulls.map((pull) => ({ ...pull, linked: linked.has(pull.url) }));
 };
 
-const createGithubReadRoutes = ({ github, pullReview }: Panels, linkedPulls: LinkedPulls) =>
+const createGithubReadRoutes = ({ github, pullChat }: Panels, linkedPulls: LinkedPulls) =>
   new Hono<ApiEnv>()
     .get('/github/pulls', queryOf(GithubPullsQuerySchema), async (c) =>
       c.json(await listedPulls(github, linkedPulls, c.req.raw.signal, c.req.valid('query').state)),
@@ -148,10 +149,11 @@ const createGithubReadRoutes = ({ github, pullReview }: Panels, linkedPulls: Lin
 
       return c.json(await github.readViewedFiles(repository, number, c.req.raw.signal));
     })
-    .get(`${PULL}/review`, pull, async (c) => {
+    .get(`${PULL}/chat`, pull, queryOf(GithubPullChatQuerySchema), async (c) => {
       const { repository, number } = c.req.valid('param');
+      const guided = c.req.valid('query').kind === 'guided';
 
-      return c.json(await pullReview(repository, number, c.req.raw.signal));
+      return c.json(await pullChat(repository, number, guided, c.req.raw.signal));
     })
     .get(`${PULL}/reviewer-candidates`, pull, search, async (c) => {
       const { repository, number } = c.req.valid('param');
