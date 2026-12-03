@@ -1,14 +1,11 @@
-import { StringEnum } from '@earendil-works/pi-ai';
-import { defineTool } from '@earendil-works/pi-durable';
-import { int, obj, opt } from '@earendil-works/pi-schema';
-import { toolRegistration } from '@visor/shared/tools/tool-catalog';
+import { int, opt } from '@earendil-works/pi-schema';
 
-import { DEVICE_BUTTONS, isDeviceScreen } from '~/server/devices/screens';
-import type { ScreenPoint } from '~/server/devices/screens';
+import { isDeviceScreen } from '~/server/devices/screens';
+import type { DeviceButton, ScreenPoint } from '~/server/devices/screens';
 import { sizedScreenshot } from '~/server/images/screenshot';
 import { textOutput } from '~/server/tools/text-output';
 
-import { logFailure, output, screenParameter } from './page';
+import { logFailure, output } from './page';
 import type { Scope } from './page';
 
 // Simulators run outside the sandbox, so only a conversation outside it drives them.
@@ -50,7 +47,7 @@ export const deviceScreenshot = async (scope: Scope, screen: string) => {
         ...(result.output ?? []),
         {
           type: 'text' as const,
-          text: `The screen is shown at ${size.width} by ${size.height} pixels. screen_click and screen_swipe take x and y in these pixels, from the top left.`,
+          text: `The screen is shown at ${size.width} by ${size.height} pixels. click and swipe take x and y in these pixels, from the top left.`,
         },
       ],
     },
@@ -62,12 +59,12 @@ export const pixel = (description: string) =>
 
 export const shownPoint = (scope: Scope, screen: string, x?: number, y?: number): ScreenPoint => {
   if (x === undefined || y === undefined) {
-    throw new Error('A device takes x and y, in the pixels of its last screen_screenshot.');
+    throw new Error('A device takes x and y, in the pixels of its last screenshot.');
   }
 
   const size = scope.shown.get(screen);
 
-  if (!size) throw new Error('Take a screen_screenshot of the device first, to point into.');
+  if (!size) throw new Error('Take a screenshot of the device first, to point into.');
 
   if (x > size.width || y > size.height) {
     throw new Error(`That point is off the ${size.width} by ${size.height} screenshot.`);
@@ -79,62 +76,34 @@ export const shownPoint = (scope: Scope, screen: string, x?: number, y?: number)
 // The tools only a device has. Each names its screen, so a page given by mistake says so.
 const deviceOnly = (scope: Scope, screen: string) => {
   if (!isDeviceScreen(screen)) {
-    throw new Error('That screen is a browser page, and this tool works on devices.');
+    throw new Error('That screen is a browser page, and this action works on devices.');
   }
 
   return devicesOf(scope);
 };
 
-export const swipeTool = (scope: Scope) =>
-  defineTool({
-    ...toolRegistration('screen_swipe'),
-    description:
-      'Swipe on a device from one point to another, in the pixels of its latest screen_screenshot, as a finger dragging: swipe up to scroll down. Devices only.',
-    parameters: obj({
-      screen: screenParameter,
-      fromX: pixel('Pixels from the left where the finger goes down.'),
-      fromY: pixel('Pixels from the top where the finger goes down.'),
-      toX: pixel('Pixels from the left where it lifts.'),
-      toY: pixel('Pixels from the top where it lifts.'),
-    }),
-    executionMode: 'sequential',
-    execute: async (args) => {
-      const devices = deviceOnly(scope, args.screen);
+type Swipe = { fromX?: number; fromY?: number; toX?: number; toY?: number };
 
-      await devices.swipe(
-        args.screen,
-        shownPoint(scope, args.screen, args.fromX, args.fromY),
-        shownPoint(scope, args.screen, args.toX, args.toY),
-      );
+export const swipeDevice = async (scope: Scope, screen: string, swipe: Swipe) => {
+  const devices = deviceOnly(scope, screen);
 
-      return textOutput('swiped on the device; take a screen_screenshot to see what changed');
-    },
-  });
+  await devices.swipe(
+    screen,
+    shownPoint(scope, screen, swipe.fromX, swipe.fromY),
+    shownPoint(scope, screen, swipe.toX, swipe.toY),
+  );
 
-export const pressTool = (scope: Scope) =>
-  defineTool({
-    ...toolRegistration('screen_press'),
-    description:
-      'Press one of a device’s buttons or keys: home, lock, app-switcher, enter or backspace on either kind; rotate on a simulator; back on an emulator. Devices only.',
-    parameters: obj({ screen: screenParameter, button: StringEnum(DEVICE_BUTTONS) }),
-    executionMode: 'sequential',
-    execute: async (args) => {
-      await deviceOnly(scope, args.screen).press(args.screen, args.button);
+  return textOutput('swiped on the device; take a screenshot to see what changed');
+};
 
-      return textOutput(`pressed ${args.button}`);
-    },
-  });
+export const pressDevice = async (scope: Scope, screen: string, button: DeviceButton) => {
+  await deviceOnly(scope, screen).press(screen, button);
 
-export const bootTool = (scope: Scope) =>
-  defineTool({
-    ...toolRegistration('screen_boot'),
-    description:
-      'Boot a simulator or emulator from screen_list that is off. It can take half a minute. An emulator comes back as a new screen, the one it runs as: use that from then on. Devices only.',
-    parameters: obj({ screen: screenParameter }),
-    executionMode: 'sequential',
-    execute: async (args) =>
-      output(scope.privateValues, {
-        screen: await deviceOnly(scope, args.screen).boot(args.screen),
-        status: 'booted; take a screen_screenshot once it has started',
-      }),
+  return textOutput(`pressed ${button}`);
+};
+
+export const bootDevice = async (scope: Scope, screen: string) =>
+  output(scope.privateValues, {
+    screen: await deviceOnly(scope, screen).boot(screen),
+    status: 'booted; take a screenshot once it has started',
   });

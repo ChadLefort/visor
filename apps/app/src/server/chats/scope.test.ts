@@ -9,7 +9,7 @@ const extension = (name: string, tools: string[]) =>
 
 const EXTENSIONS = [
   extension('durable.workflow', ['stage_report', 'ask_question']),
-  extension('durable.browser', ['screen_open', 'vault']),
+  extension('durable.browser', ['screen', 'vault']),
   extension('durable.google', ['google_workspace']),
   extension('durable.home-assistant', ['home_assistant']),
   extension('durable.owner-planning', ['todos', 'calendar']),

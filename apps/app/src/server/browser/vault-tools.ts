@@ -78,32 +78,29 @@ const credential = async ({ config, privateValues }: Scope, key: string) => {
   }
 };
 
-export const credentialTool = (scope: Scope, relay?: PaneRelay) =>
-  defineTool({
-    ...toolRegistration('screen_fill_credential'),
-    description:
-      'Privately fill one local login field from the working folder’s .env.agent.local. Supply ONLY a key NAME ending in _EMAIL, _PASSWORD or _USERNAME, never a secret value. Choose the least-privileged role. Local origin and connected snapshot node rechecked at insertion. Returns only confirmation; no credential contents. No automatic login or submit.',
-    parameters: obj({
-      screen: screenParameter,
-      node: nodeParameter,
-      key: str({
-        pattern: CREDENTIAL_KEY.source,
-        description: 'A key name in .env.agent.local, like ADMIN_PASSWORD.',
-      }),
-    }),
-    executionMode: 'sequential',
-    // Neither step's errors carry the value, so the agent hears why it wasn't filled.
-    execute: async (args, _api, context) => {
-      if (relay) throw credentialsRefused(relay);
+export const credentialKey = str({
+  pattern: CREDENTIAL_KEY.source,
+  description: 'For fill_credential: a key name in .env.agent.local, like ADMIN_PASSWORD.',
+});
 
-      browserEndpoint(scope.config);
+type CredentialFill = { screen: string; node: string; key: string };
 
-      const pageId = pageOf(args.screen);
-      const value = await credential(scope, args.key);
+// Neither step's errors carry the value, so the agent hears why it wasn't filled.
+export const fillCredential = async (
+  scope: Scope,
+  relay: PaneRelay | undefined,
+  { screen, node, key }: CredentialFill,
+  signal: AbortSignal | undefined,
+) => {
+  if (relay) throw credentialsRefused(relay);
 
-      return mutate(scope, pageId, args.node, 'credential', value, context.abortSignal);
-    },
-  });
+  browserEndpoint(scope.config);
+
+  const pageId = pageOf(screen);
+  const value = await credential(scope, key);
+
+  return mutate(scope, pageId, node, 'credential', value, signal);
+};
 
 const vaultOf = ({ config }: Scope) => {
   if (!config.vault) {

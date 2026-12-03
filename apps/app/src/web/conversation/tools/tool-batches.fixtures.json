@@ -41,8 +41,8 @@
       "summary": "Generated an image"
     },
     {
-      "name": "one screen_list",
-      "tools": ["screen_list"],
+      "name": "one screen",
+      "tools": ["screen"],
       "summary": "Used the browser"
     },
     {
@@ -86,8 +86,8 @@
       "summary": "Generated 3 images"
     },
     {
-      "name": "three screen_list",
-      "tools": ["screen_list", "screen_list", "screen_list"],
+      "name": "a saved screen_list among screen calls",
+      "tools": ["screen", "screen_list", "screen"],
       "summary": "Used the browser"
     },
     {

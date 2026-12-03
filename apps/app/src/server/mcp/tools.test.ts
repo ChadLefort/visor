@@ -64,17 +64,17 @@ it("lists what the chat's own tools and the token's tier both allow, and nothing
 it("runs a call in the caller's chat through the gate, saying which tools take turns", async () => {
   const { listed, ran } = open([
     named('web_search'),
-    named('screen_click', { executionMode: 'sequential' }),
+    named('screen', { executionMode: 'sequential' }),
   ]);
 
   const [click, search] = await listed('act');
   const { signal } = new AbortController();
 
-  await click?.run({ query: 'a' }, signal);
+  await click?.run({ action: 'click' }, signal);
   await search?.run({ query: 'b' }, signal);
 
   expect(ran).toEqual([
-    [CHAT, expect.objectContaining({ name: 'screen_click', sequential: true }), { query: 'a' }],
+    [CHAT, expect.objectContaining({ name: 'screen', sequential: true }), { action: 'click' }],
     [CHAT, expect.objectContaining({ name: 'web_search', sequential: false }), { query: 'b' }],
   ]);
 });

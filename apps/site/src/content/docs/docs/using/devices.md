@@ -17,7 +17,7 @@ Drag the left edge or focus the panel and use arrow keys to resize; width and la
 
 ## Agents
 
-Agents drive devices with the [`screen_` tools](/docs/using/agent-tools/#visors-browser-and-devices) used for Visor's browser to list, boot, screenshot, tap, swipe, type, and press buttons. The panel does not need to be open.
+Agents drive devices with the [`screen` tool](/docs/using/agent-tools/#visors-browser-and-devices) used for Visor's browser to list, boot, screenshot, tap, swipe, type, and press buttons. The panel does not need to be open.
 
 ## What it needs
 

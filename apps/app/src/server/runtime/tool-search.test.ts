@@ -9,7 +9,7 @@ import { createConnectedTabExtension } from '~/server/browser-extension/tools';
 import { createBrowserTools } from '~/server/browser/tools';
 import { nothingToAddTool } from '~/server/chats/nothing-to-add-tool';
 
-import { toolSearchExtension, toolSearchTool, withFamilies } from './tool-search';
+import { toolSearchExtension, toolSearchTool } from './tool-search';
 import { installExtensions } from './tool-settings';
 
 const tool = (name: string, description: string, deferred = true) =>
@@ -66,16 +66,12 @@ const loadedBy = async (query: string, api?: ToolExecutionApi) =>
 const textOf = (result: ToolExecutionResult) =>
   result.output?.map((item) => (item.type === 'text' ? item.text : '')).join('\n') ?? '';
 
-const SCREEN_TOOLS = createBrowserTools({})
-  .map((item) => item.name)
-  .filter((name) => name.startsWith('screen_'));
-
 describe('tool search', () => {
-  it('loads every screen tool for a screen search, without the connected-tab tools', async () => {
+  it('loads the screen tool for a screen search, without the connected tab', async () => {
     for (const query of ['screen tools', 'screenshot', 'browser', 'simulator']) {
       const loaded = await loadedBy(query);
 
-      expect(loaded, query).toEqual(expect.arrayContaining(SCREEN_TOOLS));
+      expect(loaded, query).toContain('screen');
       expect(loaded, query).not.toContain('connected_tab');
     }
   });
@@ -92,11 +88,8 @@ describe('tool search', () => {
     expect(await loadedBy('vault')).toContain('vault');
   });
 
-  it('keeps a tool Settings turned off out when its family loads', async () => {
-    const loaded = await loadedBy('screen tools', conversation(['screen_click']));
-
-    expect(loaded).toContain('screen_list');
-    expect(loaded).not.toContain('screen_click');
+  it('keeps a tool Settings turned off out of a search', async () => {
+    expect(await loadedBy('screen tools', conversation(['screen']))).not.toContain('screen');
   });
 
   it('says which tools are now loaded and that they can be called next', async () => {
@@ -107,7 +100,7 @@ describe('tool search', () => {
     expect(textOf(result)).toStartWith(
       `Loaded ${loaded.length} tools. Call them from your next response:\n- `,
     );
-    expect(textOf(result)).toContain('\n- screen_list: List the screens');
+    expect(textOf(result)).toContain('\n- screen: Use your own screens');
   });
 
   it('says where Jira, GitHub and workspace services live when nothing matches', async () => {
@@ -132,15 +125,5 @@ describe('tool search', () => {
 
     expect(result.control).toBeUndefined();
     expect(textOf(result)).toStartWith('No matching tools found.');
-  });
-
-  it('keeps tools outside families, and the best match when only strays matched', () => {
-    const deferred = ['screen_list', 'screen_click', 'vault'];
-
-    expect(withFamilies(['home_assistant', 'screen_list'], deferred)).toEqual(['home_assistant']);
-    expect(withFamilies(['screen_list', 'vault'], deferred)).toEqual(['vault']);
-    // The last of a family still to load loads alone.
-    expect(withFamilies(['screen_list'], ['screen_list', 'cron'])).toEqual(['screen_list']);
-    expect(withFamilies([], deferred)).toEqual([]);
   });
 });

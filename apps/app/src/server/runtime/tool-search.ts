@@ -4,32 +4,6 @@ import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
 import { offeredByVisor, TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
 
-type Family = (name: string) => boolean;
-
-const FAMILIES: readonly Family[] = [(name) => name.startsWith('screen_')];
-
-export const withFamilies = (matches: readonly string[], deferred: readonly string[]) => {
-  const loading = FAMILIES.filter((family) => {
-    const hits = matches.filter(family).length;
-
-    return hits >= 2 || (hits === 1 && deferred.filter(family).length === 1);
-  });
-
-  const loaded = new Set(
-    matches.flatMap((name) => {
-      const families = loading.filter((family) => family(name));
-
-      if (families.length) {
-        return deferred.filter((member) => families.some((family) => family(member)));
-      }
-
-      return FAMILIES.some((family) => family(name)) ? [] : [name];
-    }),
-  );
-
-  return loaded.size || !matches[0] ? [...loaded] : [matches[0]];
-};
-
 const SearchDetailsSchema = z.object({ loaded: z.array(z.unknown()) });
 
 // Visor's own deferred tools wait for the moment they apply, so a search never brings one early.
@@ -75,10 +49,7 @@ export const toolSearchTool = defineTool({
     const ranked = await search.execute(args, api, context);
     const agent = await api.agent(context);
 
-    const loaded = withFamilies(
-      matchesOf(ranked.details),
-      agent.deferred.map((tool) => tool.name),
-    );
+    const loaded = matchesOf(ranked.details);
 
     return {
       output: [{ type: 'text', text: answer(loaded, agent) }],

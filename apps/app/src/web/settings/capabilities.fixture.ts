@@ -37,7 +37,7 @@ export const capabilitiesFixture: Capabilities = {
     tool('read', 160),
     tool('stage_report', 200, { required: true }),
     tool('memory', 120),
-    tool('screen_open', 140, { deferred: true }),
+    tool('screen', 140, { deferred: true }),
     tool('cron', 60, { deferred: true }),
   ],
   skills: [

@@ -235,7 +235,7 @@ const signInCopyScenario = (siteOrigin: string): Scenario => ({
     publish: publishSteps(133),
     reproduce: [
       prepare('TEST-433-fix-sign-in-copy'),
-      step('Opening the sign-in page.', 'screen_open', { url: `${siteOrigin}/login` }),
+      step('Opening the sign-in page.', 'screen', { action: 'open', url: `${siteOrigin}/login` }),
       {
         say: 'Reading the page.',
         call: (results) => {
@@ -245,7 +245,7 @@ const signInCopyScenario = (siteOrigin: string): Scenario => ({
 
           const opened = z.object({ screen: z.string() }).parse(JSON.parse(textOf(last)));
 
-          return fauxToolCall('screen_snapshot', { screen: opened.screen });
+          return fauxToolCall('screen', { action: 'snapshot', screen: opened.screen });
         },
       },
     ],

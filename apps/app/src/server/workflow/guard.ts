@@ -346,7 +346,7 @@ const toolEffect = (call: ToolHookCall) => {
   const editing =
     info?.role === 'write' ||
     info?.role === 'edit' ||
-    (call.name === TOOL_NAMES.screen_screenshot && call.arguments.path !== undefined);
+    (call.name === TOOL_NAMES.screen && call.arguments.path !== undefined);
 
   const refused = command === undefined ? undefined : readOnlyRefusal(command);
 

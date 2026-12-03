@@ -128,67 +128,9 @@
     "codemode": {
       "label": "Run a script"
     },
-    "screen_list": {
-      "label": "List screens",
+    "screen": {
+      "label": "Screen",
       "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_snapshot": {
-      "label": "Inspect browser page",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_screenshot": {
-      "label": "Take screenshot",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_open": {
-      "label": "Open browser page",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_navigate": {
-      "label": "Navigate browser",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_click": {
-      "label": "Click on screen",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_type": {
-      "label": "Type on screen",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_swipe": {
-      "label": "Swipe on device",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_press": {
-      "label": "Press device button",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_boot": {
-      "label": "Boot device",
-      "icon": "globe",
-      "kind": "web",
-      "batch": "browser"
-    },
-    "screen_fill_credential": {
       "kind": "web",
       "batch": "browser"
     },
@@ -310,28 +252,80 @@
       "action": "submit"
     },
     "chrome_pages": {
-      "name": "screen_list"
+      "name": "screen",
+      "action": "list"
     },
     "chrome_snapshot": {
-      "name": "screen_snapshot"
+      "name": "screen",
+      "action": "snapshot"
     },
     "chrome_screenshot": {
-      "name": "screen_screenshot"
+      "name": "screen",
+      "action": "screenshot"
     },
     "chrome_open": {
-      "name": "screen_open"
+      "name": "screen",
+      "action": "open"
     },
     "chrome_navigate": {
-      "name": "screen_navigate"
+      "name": "screen",
+      "action": "navigate"
     },
     "chrome_click": {
-      "name": "screen_click"
+      "name": "screen",
+      "action": "click"
     },
     "chrome_fill": {
-      "name": "screen_type"
+      "name": "screen",
+      "action": "type"
     },
     "chrome_fill_credential": {
-      "name": "screen_fill_credential"
+      "name": "screen",
+      "action": "fill_credential"
+    },
+    "screen_list": {
+      "name": "screen",
+      "action": "list"
+    },
+    "screen_snapshot": {
+      "name": "screen",
+      "action": "snapshot"
+    },
+    "screen_screenshot": {
+      "name": "screen",
+      "action": "screenshot"
+    },
+    "screen_open": {
+      "name": "screen",
+      "action": "open"
+    },
+    "screen_navigate": {
+      "name": "screen",
+      "action": "navigate"
+    },
+    "screen_click": {
+      "name": "screen",
+      "action": "click"
+    },
+    "screen_type": {
+      "name": "screen",
+      "action": "type"
+    },
+    "screen_swipe": {
+      "name": "screen",
+      "action": "swipe"
+    },
+    "screen_press": {
+      "name": "screen",
+      "action": "press"
+    },
+    "screen_boot": {
+      "name": "screen",
+      "action": "boot"
+    },
+    "screen_fill_credential": {
+      "name": "screen",
+      "action": "fill_credential"
     },
     "chrome_fill_login": {
       "name": "vault",

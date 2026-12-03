@@ -87,13 +87,13 @@ const MAX_AX_NODES = 60_000;
 export const SCREENSHOT_BYTES = 24_000_000;
 
 const TOO_MANY_NODES =
-  'The page has more than 60,000 accessibility nodes, too many to snapshot, and interactive and within only filter the tree after Chrome sends all of it. See the page with screen_screenshot instead.';
+  'The page has more than 60,000 accessibility nodes, too many to snapshot, and interactive and within only filter the tree after Chrome sends all of it. See the page with a screenshot instead.';
 
 export const SNAPSHOT_TOO_LARGE =
-  'The page is too large to snapshot: Chrome’s accessibility tree passed 32 MB, and interactive and within only filter it after Chrome sends all of it. See the page with screen_screenshot instead.';
+  'The page is too large to snapshot: Chrome’s accessibility tree passed 32 MB, and interactive and within only filter it after Chrome sends all of it. See the page with a screenshot instead.';
 
 export const SCREENSHOT_TOO_LARGE =
-  'The screenshot is too large: Chrome’s image passed 24 MB. Read the page with screen_snapshot instead.';
+  'The screenshot is too large: Chrome’s image passed 24 MB. Read the page with a snapshot instead.';
 
 export const tooLarge = (instead: string) => (error: unknown) => {
   throw error instanceof ResponseTooLarge ? new Error(instead, { cause: error }) : error;
@@ -166,7 +166,7 @@ const TooLongAddressSchema = z.string().check(z.minLength(MAX_ADDRESS + 1));
 const address = (value: unknown) => {
   if (TooLongAddressSchema.safeParse(value).success) {
     throw new Error(
-      `The page's address is longer than ${MAX_ADDRESS} characters, more than the screen tools read. Open a shorter address with screen_open.`,
+      `The page's address is longer than ${MAX_ADDRESS} characters, more than the screen tool reads. Open a shorter address.`,
     );
   }
 
@@ -233,33 +233,33 @@ const MUTATE = `function(action, value, expectedUrl, sites) {
 // Why the page side refused, in Visor's words: the page only picks which, never what is said.
 export const REFUSALS = {
   detached:
-    'That element is no longer on the page, so nothing happened. Take a fresh screen_snapshot and use its number.',
+    'That element is no longer on the page, so nothing happened. Take a fresh snapshot and use its number.',
   frame:
-    'That element is inside a frame, where the screen tools don’t act. Open the frame’s own address with screen_open, or pick another element.',
+    'That element is inside a frame, where the screen tool doesn’t act. Open the frame’s own address, or pick another element.',
   moved:
-    'The page moved to another address before the action ran, so nothing happened. Take a fresh screen_snapshot.',
+    'The page moved to another address before the action ran, so nothing happened. Take a fresh snapshot.',
   scheme:
-    'The page is no longer a web page or a local file, so nothing happened. Take a fresh screen_snapshot.',
+    'The page is no longer a web page or a local file, so nothing happened. Take a fresh snapshot.',
   'not-local':
-    'screen_fill_credential fills only on a local page, at a loopback or .localhost address, and this page isn’t one, so nothing was filled.',
+    'fill_credential fills only on a local page, at a loopback or .localhost address, and this page isn’t one, so nothing was filled.',
   'wrong-site':
-    'This page isn’t one of the login’s own sites served over HTTPS, so nothing was filled. Check the page’s address with screen_list.',
+    'This page isn’t one of the login’s own sites served over HTTPS, so nothing was filled. Check the page’s address with the list action.',
   disabled:
-    'That element is disabled, so nothing happened. Wait for the page to enable it, or take a fresh screen_snapshot.',
+    'That element is disabled, so nothing happened. Wait for the page to enable it, or take a fresh snapshot.',
   'read-only':
-    'That field is read-only, so nothing was filled. Pick another from a fresh screen_snapshot.',
+    'That field is read-only, so nothing was filled. Pick another from a fresh snapshot.',
   'not-field':
-    'That element isn’t a text field, so nothing was filled. Click it with screen_click, or pick a field from a fresh screen_snapshot.',
+    'That element isn’t a text field, so nothing was filled. Click it, or pick a field from a fresh snapshot.',
   secret:
-    'That is a password or credential field, which screen_type never fills. Fill it with screen_fill_credential and a key name from .env.agent.local, or with the vault tool’s fill_login in a chat with vault logins.',
+    'That is a password or credential field, which type never fills. Fill it with fill_credential and a key name from .env.agent.local, or with the vault tool’s fill_login in a chat with vault logins.',
   'not-password':
-    'A password goes only into a password field, and that isn’t one, so nothing was filled. Pick the password field from a fresh screen_snapshot.',
+    'A password goes only into a password field, and that isn’t one, so nothing was filled. Pick the password field from a fresh snapshot.',
   'not-plain':
-    'A username or one-time code doesn’t go into a password field, so nothing was filled. Pick the matching field from a fresh screen_snapshot.',
+    'A username or one-time code doesn’t go into a password field, so nothing was filled. Pick the matching field from a fresh snapshot.',
   number:
-    'That is a number field, which only a one-time code fills, so nothing was filled. Use the page’s own controls with screen_click, or ask the owner to fill it.',
+    'That is a number field, which only a one-time code fills, so nothing was filled. Click the page’s own controls instead, or ask the owner to fill it.',
   'input-type':
-    'That input takes a date, a choice, a file or another value that isn’t typed text, so nothing was filled. Use the page’s own controls with screen_click.',
+    'That input takes a date, a choice, a file or another value that isn’t typed text, so nothing was filled. Click the page’s own controls instead.',
 } as const satisfies Record<PanePageRefusal, string>;
 
 export class Refused extends BrowserRefusal {
@@ -276,7 +276,7 @@ const refusal = (answer: unknown) => {
   return reason.success
     ? new Refused(REFUSALS[reason.data], reason.data)
     : new Refused(
-        'Chrome refused the action, so nothing happened. Take a fresh screen_snapshot and try again.',
+        'Chrome refused the action, so nothing happened. Take a fresh snapshot and try again.',
       );
 };
 
@@ -394,7 +394,7 @@ export const withPage = async <T>(
 
   if (!page) {
     throw new BrowserRefusal(
-      'Browser page not found. List this conversation’s screens with screen_list.',
+      'Browser page not found. List this conversation’s screens with the list action.',
       { code: 'not-found' },
     );
   }
@@ -430,14 +430,14 @@ const navigationError = (error: unknown, url: string) => {
 
   if (error instanceof CommandTimedOut && error.method === 'Page.navigate') {
     return new Error(
-      `${page} took too long to start loading. The browser is open and the page may still load: find it with screen_list, then take a screen_snapshot or try screen_navigate again, and check the page’s server.`,
+      `${page} took too long to start loading. The browser is open and the page may still load: find it with the list action, then take a snapshot or navigate again, and check the page’s server.`,
       { cause: error },
     );
   }
 
   if (error instanceof NavigationFailed) {
     return new Error(
-      `${page} couldn't load${error.reason ? ` (${error.reason})` : ''}. The browser is open: check the page’s server, then try screen_navigate again on the page screen_list shows.`,
+      `${page} couldn't load${error.reason ? ` (${error.reason})` : ''}. The browser is open: check the page’s server, then navigate again on the page the list action shows.`,
       { cause: error },
     );
   }
@@ -478,7 +478,7 @@ export const navigatePage = async (
 
     await webUrl(latest.url, config);
 
-    await timedStep('screen_navigate', () => navigateTo(cdp, url), url);
+    await timedStep('screen navigate', () => navigateTo(cdp, url), url);
 
     const after = await frame(cdp);
 
@@ -804,7 +804,7 @@ export const saveScreenshot = async (
 export const screenParameter = str({
   minLength: 1,
   maxLength: 200,
-  description: 'A screen from screen_list: a browser page or a device.',
+  description: 'A screen from the list action: a browser page or a device.',
 });
 
 export const nodeParameter = str({ minLength: 1, maxLength: 100 });
@@ -814,7 +814,7 @@ export const pageOf = (screen: string) => {
 
   if (named.kind === 'device') {
     throw new Error(
-      'That screen is a device, and this tool works on browser pages. A device takes screen_screenshot, screen_click, screen_type, screen_swipe and screen_press.',
+      'That screen is a device, and this action works on browser pages. A device takes screenshot, click, type, swipe and press.',
     );
   }
 

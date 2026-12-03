@@ -7,6 +7,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 import type { PaneRefusal } from '@visor/shared/browser/browser-pane-refusal';
+import { toolActions } from '@visor/shared/tools/tool-catalog';
 
 import { createChatPanes } from '~/server/browser/panes';
 import { BrowserRefusal } from '~/server/browser/refusal';
@@ -79,7 +80,7 @@ test('credentials are never filled in a pane on another computer, and nothing is
   const { tools, calls } = relayedTools(() => ({}));
 
   for (const [name, args] of [
-    ['screen_fill_credential', { key: 'PASSWORD' }],
+    ['screen', { action: 'fill_credential', key: 'PASSWORD' }],
     ['vault', { action: 'fill_login', login: 'L1', field: 'password' }],
     ['vault', { action: 'save_login', name: 'Example' }],
   ] as const) {
@@ -98,14 +99,14 @@ test("this machine's devices stay here, and pages go to the pane's computer", as
       : { text: 'clicked accessible node' },
   );
 
-  await invoke(tools, 'screen_type', { screen: 'device:SIM-1', text: 'hello' });
-  expect(textOf(await invoke(tools, 'screen_screenshot', { screen: 'device:SIM-1' }))).toContain(
-    '1 by 1 pixels',
-  );
+  await invoke(tools, 'screen', { action: 'type', screen: 'device:SIM-1', text: 'hello' });
+  expect(
+    textOf(await invoke(tools, 'screen', { action: 'screenshot', screen: 'device:SIM-1' })),
+  ).toContain('1 by 1 pixels');
   expect(asked).toEqual([{ type: 'device:SIM-1', text: 'hello' }]);
   expect(calls).toEqual([]);
 
-  const listed = JSON.parse(textOf(await invoke(tools, 'screen_list', {}))) as {
+  const listed = JSON.parse(textOf(await invoke(tools, 'screen', { action: 'list' }))) as {
     screen: string;
     url?: string;
   }[];
@@ -113,9 +114,9 @@ test("this machine's devices stay here, and pages go to the pane's computer", as
   expect(listed.map((item) => item.screen)).toEqual(['page:T1', 'device:SIM-1']);
   expect(listed[0]?.url).not.toContain('secret');
 
-  expect(textOf(await invoke(tools, 'screen_click', { screen: 'page:T1', node: 'e4' }))).toBe(
-    'clicked accessible node',
-  );
+  expect(
+    textOf(await invoke(tools, 'screen', { action: 'click', screen: 'page:T1', node: 'e4' })),
+  ).toBe('clicked accessible node');
   expect(calls.at(-1)).toEqual({
     url: MAC,
     operation: 'click',
@@ -127,7 +128,7 @@ test("an address on this computer is refused before it's sent", async () => {
   const { tools, calls } = relayedTools(() => ({ text: 'navigated' }));
 
   for (const url of ['file:///etc/hosts', 'http://127.0.0.1:3141/']) {
-    const refused = invoke(tools, 'screen_navigate', { screen: 'page:T1', url });
+    const refused = invoke(tools, 'screen', { action: 'navigate', screen: 'page:T1', url });
 
     await expect(refused).rejects.toBeInstanceOf(BrowserRefusal);
     await expect(refused).rejects.toMatchObject({
@@ -146,50 +147,48 @@ test('each refusal the computer names reaches the agent in its own words', async
     throw new PaneRefusedError(refusal);
   });
 
-  const cases: [PaneRefusal, string, string][] = [
+  const cases: [PaneRefusal, 'snapshot' | 'screenshot', string][] = [
     [
       { code: 'off' },
-      'screen_snapshot',
+      'snapshot',
       "Visor on Mac doesn't let linked instances use its browser pane. Ask the owner to turn that on in Settings, Browser on Mac.",
     ],
     [
       { code: 'not-found' },
-      'screen_snapshot',
-      "That screen isn't one of this chat's pages on Mac. List the screens again with screen_list.",
+      'snapshot',
+      "That screen isn't one of this chat's pages on Mac. List the screens again with the list action.",
     ],
     [
       { code: 'pane-missing' },
-      'screen_snapshot',
+      'snapshot',
       "The browser pane on the other computer didn't appear. Open this chat in that computer's Visor window, or set a Chrome debugging address in Settings, Browser.",
     ],
     [
       { code: 'failed' },
-      'screen_snapshot',
-      "The browser pane on Mac couldn't do that. Try again, or take a fresh screen_snapshot.",
+      'snapshot',
+      "The browser pane on Mac couldn't do that. Try again, or take a fresh snapshot.",
     ],
-    [{ code: 'refused', reason: 'address' }, 'screen_snapshot', ADDRESS],
+    [{ code: 'refused', reason: 'address' }, 'snapshot', ADDRESS],
     [
       { code: 'refused', reason: 'stale' },
-      'screen_snapshot',
+      'snapshot',
       'That element number is from an older snapshot of the page, so nothing happened.',
     ],
-    [
-      { code: 'refused', reason: 'too-large' },
-      'screen_snapshot',
-      'The page is too large to snapshot',
-    ],
-    [{ code: 'refused', reason: 'too-large' }, 'screen_screenshot', 'The screenshot is too large'],
+    [{ code: 'refused', reason: 'too-large' }, 'snapshot', 'The page is too large to snapshot'],
+    [{ code: 'refused', reason: 'too-large' }, 'screenshot', 'The screenshot is too large'],
     [
       { code: 'refused', reason: 'secret' },
-      'screen_snapshot',
-      'That is a password or credential field, which screen_type never fills.',
+      'snapshot',
+      'That is a password or credential field, which type never fills.',
     ],
   ];
 
   for (const [named, tool, message] of cases) {
     refusal = named;
 
-    await expect(invoke(tools, tool, { screen: 'page:T1' })).rejects.toThrow(message);
+    await expect(invoke(tools, 'screen', { action: tool, screen: 'page:T1' })).rejects.toThrow(
+      message,
+    );
   }
 });
 
@@ -212,8 +211,8 @@ test('a screenshot from the other computer is saved here, at the size it came', 
 
   const result = await invoke(
     tools,
-    'screen_screenshot',
-    { screen: 'page:T1', path: 'mac.png' },
+    'screen',
+    { action: 'screenshot', screen: 'page:T1', path: 'mac.png' },
     api,
   );
 
@@ -233,7 +232,7 @@ test('a JPEG the other computer fell back to is shown as one', async () => {
     height: 1,
   }));
 
-  const result = await invoke(tools, 'screen_screenshot', { screen: 'page:T1' });
+  const result = await invoke(tools, 'screen', { action: 'screenshot', screen: 'page:T1' });
 
   expect(result.isError).toBeUndefined();
   expect(result.output?.[0]).toMatchObject({ type: 'image', mimeType: 'image/jpeg' });
@@ -246,8 +245,8 @@ test('a JPEG the other computer fell back to is shown as one', async () => {
 
   const saved = await invoke(
     tools,
-    'screen_screenshot',
-    { screen: 'page:T1', path: 'mac.png' },
+    'screen',
+    { action: 'screenshot', screen: 'page:T1', path: 'mac.png' },
     api,
   );
 
@@ -266,61 +265,58 @@ test("a JPEG past the PNG's size bound is turned down before it's decoded", asyn
   ] as const) {
     const image = await jpegOf(width);
     const { tools } = relayedTools(() => ({ image, mimeType: 'image/jpeg', width, height: 1 }));
-    const result = await invoke(tools, 'screen_screenshot', { screen: 'page:T1' });
+    const result = await invoke(tools, 'screen', { action: 'screenshot', screen: 'page:T1' });
 
     expect(result.isError).toBe(shown ? undefined : true);
   }
 });
 
-const PAGE_ARGS = {
-  screen: 'page:T1',
-  node: 'e1',
-  key: 'ADMIN_PASSWORD',
-  url: 'https://example.com/',
-  text: 'hello',
-  login: 'L1',
-  field: 'password',
-  name: 'Example',
-  username: 'glados',
-  search: 'example',
-  button: 'home',
-  x: 1,
-  y: 1,
-  fromX: 1,
-  fromY: 1,
-  toX: 2,
-  toY: 2,
+const PAGE = { screen: 'page:T1' };
+
+const ACTION_ARGS: Record<string, Record<string, object>> = {
+  screen: {
+    list: {},
+    snapshot: PAGE,
+    screenshot: PAGE,
+    open: { url: 'https://example.com/' },
+    navigate: { ...PAGE, url: 'https://example.com/' },
+    click: { ...PAGE, node: 'e1' },
+    type: { ...PAGE, node: 'e1', text: 'hello' },
+    swipe: { ...PAGE, fromX: 1, fromY: 1, toX: 2, toY: 2 },
+    press: { ...PAGE, button: 'home' },
+    boot: PAGE,
+    fill_credential: { ...PAGE, node: 'e1', key: 'ADMIN_PASSWORD' },
+  },
+  vault: {
+    logins: { search: 'example' },
+    fill_login: { ...PAGE, node: 'e1', login: 'L1', field: 'password' },
+    save_login: { ...PAGE, node: 'e1', name: 'Example', username: 'glados' },
+  },
 };
 
-const DEVICES_ONLY = 'That screen is a browser page, and this tool works on devices.';
+const DEVICES_ONLY = 'That screen is a browser page, and this action works on devices.';
 
 const NO_CREDENTIALS =
   "This chat's browser is the pane on Mac, and Visor never fills credentials on another computer. Close that pane, or ask the owner to sign in there.";
 
 const REFUSED_EVERYWHERE = {
-  screen_swipe: DEVICES_ONLY,
-  screen_press: DEVICES_ONLY,
-  screen_boot: DEVICES_ONLY,
-  screen_fill_credential: NO_CREDENTIALS,
+  'screen swipe': DEVICES_ONLY,
+  'screen press': DEVICES_ONLY,
+  'screen boot': DEVICES_ONLY,
+  'screen fill_credential': NO_CREDENTIALS,
   'vault fill_login': NO_CREDENTIALS,
   'vault save_login': NO_CREDENTIALS,
 };
 
-const VAULT_ARGS = {
-  logins: { search: 'example' },
-  fill_login: { screen: 'page:T1', node: 'e1', login: 'L1', field: 'password' },
-  save_login: { screen: 'page:T1', node: 'e1', name: 'Example', username: 'glados' },
-};
-
 const everyCall = (tools: ToolRegistration[]) =>
-  tools.flatMap(({ name }): [string, string, object][] =>
-    name === 'vault'
-      ? Object.entries(VAULT_ARGS).map(([action, args]) => [
-          `vault ${action}`,
-          name,
-          { action, ...args },
-        ])
-      : [[name, name, PAGE_ARGS]],
+  tools.flatMap(({ name }) =>
+    toolActions(name).map((action): [string, string, object] => {
+      const args = ACTION_ARGS[name]?.[action];
+
+      if (!args) throw new Error(`No test arguments for ${name} ${action}.`);
+
+      return [`${name} ${action}`, name, { action, ...args }];
+    }),
   );
 
 test("no tool of a chat whose pane is on another computer reaches this computer's pages or Chrome", async () => {

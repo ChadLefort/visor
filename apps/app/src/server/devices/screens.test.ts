@@ -99,7 +99,7 @@ it('taps, swipes a frame at a time, and refuses a device that is off or unknown'
   expect(phases.filter((phase) => phase === 'move')).toHaveLength(12);
   expect(events().at(-2)).toMatchObject({ phase: 'move', x: 0.5, y: 0.2 });
 
-  await expect(screens.tap('device:avd:Tablet', { x: 0, y: 0 })).rejects.toThrow('screen_boot');
+  await expect(screens.tap('device:avd:Tablet', { x: 0, y: 0 })).rejects.toThrow('boot action');
   await expect(screens.tap('device:gone', { x: 0, y: 0 })).rejects.toThrow('No such device');
 });
 

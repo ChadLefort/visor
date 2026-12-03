@@ -174,7 +174,7 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
   expect(tools).not.toContain('bash');
   expect(tools).not.toContain('ask_question');
   expect(tools).not.toContain('delegate');
-  expect(tools).toEqual(expect.arrayContaining(['screen_open', 'voice_note', 'start_chat']));
+  expect(tools).toEqual(expect.arrayContaining(['screen', 'voice_note', 'start_chat']));
 
   const unsigned = await request(
     new URL(url).pathname,
@@ -199,7 +199,13 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
 
   expect(allowed).toContain('web_search');
   expect(allowed).not.toContain('start_chat');
-  expect(allowed).not.toContain('screen_open');
+  expect(allowed).toContain('screen');
+  expect(
+    await claude.callTool({ name: 'screen', arguments: { action: 'open', url: 'https://x.test' } }),
+  ).toMatchObject({
+    isError: true,
+    content: [{ type: 'text', text: expect.stringContaining('tier') }],
+  });
 
   expect(
     await claude.callTool({ name: 'todos', arguments: { action: 'add', title: 'Nope' } }),

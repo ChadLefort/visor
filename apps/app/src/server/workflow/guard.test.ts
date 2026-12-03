@@ -984,13 +984,17 @@ test('a screenshot saved to a file is an edit, kept in the worktree and out of r
   };
 
   const implement = { ...research, stage: 'implement' };
-  const shot = (path: string) => ({ screen: 'page1', path });
+  const shot = (path: string) => ({ action: 'screenshot', screen: 'page1', path });
 
-  expect(await toolGuard('screen_screenshot', { screen: 'page1' }, research)).toBeUndefined();
-  expect((await toolGuard('screen_screenshot', shot('a.png'), research))?.block).toContain(
+  expect(
+    await toolGuard('screen', { action: 'screenshot', screen: 'page1' }, research),
+  ).toBeUndefined();
+  expect(await toolGuard('screen', { action: 'click', screen: 'page1' }, research)).toBeUndefined();
+  expect((await toolGuard('screen', shot('a.png'), research))?.block).toContain('read-only');
+  expect((await toolGuard('screen', { action: 'list', path: 'a.png' }, research))?.block).toContain(
     'read-only',
   );
-  expect(await toolGuard('screen_screenshot', shot('shots/a.png'), implement)).toBeUndefined();
+  expect(await toolGuard('screen', shot('shots/a.png'), implement)).toBeUndefined();
 });
 
 describe('re-runs', () => {

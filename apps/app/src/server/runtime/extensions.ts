@@ -18,12 +18,7 @@ import { createChatPanes } from '~/server/browser/panes';
 import type { ChatPanes } from '~/server/browser/panes';
 import type { RelayedPanes } from '~/server/browser/relay/client';
 import { resolveBrowserScope } from '~/server/browser/scope';
-import {
-  browserSection,
-  createBrowserTools,
-  SCRIPTED_SCREEN_TOOLS,
-  vaultSection,
-} from '~/server/browser/tools';
+import { browserSection, createBrowserTools, vaultSection } from '~/server/browser/tools';
 import type { LinkedReportTask } from '~/server/chats/linked-chats';
 import { nothingToAddTool } from '~/server/chats/nothing-to-add-tool';
 import type { ChatPruner } from '~/server/chats/prune';
@@ -312,12 +307,12 @@ export const scriptedScreens = (extensions: readonly Extension[], codemode: bool
   codemode
     ? extensions.map((extension) => ({
         ...extension,
-        tools: extension.tools?.map((tool) => {
-          if (!SCRIPTED_SCREEN_TOOLS.has(tool.name)) return tool;
+        tools: extension.tools?.map((tool): ToolRegistration => {
+          if (tool.name !== TOOL_NAMES.screen) return tool;
 
           const { deferred: _deferred, ...scripted } = tool;
 
-          return { ...scripted, callers: ['tools'] as const };
+          return scripted;
         }),
       }))
     : extensions;

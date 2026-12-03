@@ -160,15 +160,15 @@ HTML artifacts render in a sandboxed iframe with an opaque origin, so they have 
 
 ## Visor's browser and devices
 
-Agents interact with dedicated browser pages and local mobile devices through `screen_` tools, formerly named `chrome_`. Tools disabled under the old name stay disabled. With [code mode](#code-mode-and-deferred-tools) enabled, page actions run inside code mode scripts while `screen_screenshot` stays a direct deferred tool. With code mode off, one `tool_search` loads all `screen_` tools together.
+Agents interact with dedicated browser pages and local mobile devices through the `screen` tool, whose `action` picks what it does. Calls saved under the older `screen_` and `chrome_` names still show as `screen`. With [code mode](#code-mode-and-deferred-tools) enabled, the tool is loaded from the start, so code mode scripts can chain page steps and the agent can call `screenshot` itself. With code mode off, one `tool_search` loads it.
 
-`screen_list` lists both browser pages in the [desktop browser pane](/docs/settings/desktop/#conversation-browser) or a private context in configured Chrome, and local [iOS simulators and Android emulators](/docs/using/devices/).
+`list` lists both browser pages in the [desktop browser pane](/docs/settings/desktop/#conversation-browser) or a private context in configured Chrome, and local [iOS simulators and Android emulators](/docs/using/devices/).
 
-- **`screen_open` and `screen_navigate`.** Accept `http://`, `https://` including basic auth, and `file://` URLs. Sandboxed chats allow HTTP and HTTPS only. Both wait up to 20 seconds for the server to respond; slow or failed pages stay open in `screen_list` so the agent can inspect and retry.
-- **`screen_snapshot`.** Reads the accessibility tree and numbers elements for `screen_click` and `screen_type`, redacting input and credential values. Element numbers remain valid for up to two minutes on the same document across clicks, fills, and partial snapshots. Pages over 60,000 elements or 32 MB fall back to screenshots.
-- **`screen_fill_credential`.** Fills keys ending in `_EMAIL`, `_PASSWORD`, or `_USERNAME` from `.env.agent.local` in the working folder, restricted to loopback or `.localhost` pages.
-- **`screen_screenshot`.** Captures the visible viewport or device screen, waiting up to 5 seconds for loading pages, and shrinks it for the transcript. Passing `path` also saves a full-size PNG, which counts as a file edit restricted to the worktree outside read-only stages and subject to sandbox rules.
-- **Devices.** Simulators and emulators have no accessibility tree, so agents work from screenshots with `screen_click`, `screen_swipe`, `screen_type` using US keyboard characters on simulators, `screen_press` for Home, lock, app switcher, Enter, Backspace, rotate, or Android back, and `screen_boot`. Sandboxed chats cannot access devices.
+- **`open` and `navigate`.** Accept `http://`, `https://` including basic auth, and `file://` URLs. Sandboxed chats allow HTTP and HTTPS only. Both wait up to 20 seconds for the server to respond; slow or failed pages stay open in `list` so the agent can inspect and retry.
+- **`snapshot`.** Reads the accessibility tree and numbers elements for `click` and `type`, redacting input and credential values. Element numbers remain valid for up to two minutes on the same document across clicks, fills, and partial snapshots. Pages over 60,000 elements or 32 MB fall back to screenshots.
+- **`fill_credential`.** Fills keys ending in `_EMAIL`, `_PASSWORD`, or `_USERNAME` from `.env.agent.local` in the working directory, restricted to loopback or `.localhost` pages.
+- **`screenshot`.** Captures the visible viewport or device screen, waiting up to 5 seconds for loading pages, and shrinks it for the transcript. Passing `path` also saves a full-size PNG, which counts as a file edit restricted to the worktree outside read-only stages and subject to sandbox rules. The workflow guard treats any `screen` call with a `path` this way.
+- **Devices.** Simulators and emulators have no accessibility tree, so agents work from screenshots with `click`, `swipe`, `type` using US keyboard characters on simulators, `press` for Home, lock, app switcher, Enter, Backspace, rotate, or Android back, and `boot`. Sandboxed chats cannot access devices.
 
 Failed clicks or fills report the safe reason without leaking page text or secrets, such as a missing, disabled, read-only, or framed element, a non-text or password field, or page navigation. Chrome timeouts are 10 seconds for snapshots and screenshots and 2 seconds for other commands. The `connected_tab` tool's `screenshot` is separate and only for extension-connected tabs.
 
@@ -200,7 +200,7 @@ Agents load `generate_image` via `tool_search`, call it only when asked, accept 
 
 `codemode` executes JavaScript inside a QuickJS sandbox, calling tools via `await tools.<name>(args)`. Only script output returns to the model, and scripts survive restarts. Visor prompts agents to batch and filter multi-step tool calls in scripts while keeping single shell commands, edits, and reports as direct calls.
 
-`tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. The `screen_` family loads together as a group minus any disabled tools, and `connected_tab` loads only when it is the best match. Empty searches remind the agent to use `jira`, `gh`, and `prepare_workspace`.
+`tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. `connected_tab` loads only when it is the best match. Empty searches remind the agent to use `jira`, `gh`, and `prepare_workspace`.
 
 ## MCP servers
 
@@ -232,7 +232,7 @@ The tier decides which tools a client is given:
 | `act`        | The default. Adds tools that change things: the browser, devices and connected tabs, memory, todos, calendar, Home Assistant, Google Workspace and voice notes. |
 | `automation` | Everything. Adds `start_chat`, the `cron` tool, `run_script` and the `vault` tool.                                                                              |
 
-A tool the catalog gives no tier never leaves Visor. That covers file, shell and code tools, which each harness brings itself, the stage, checklist, artifact, run and subagent tools, and `generate_image`. A tool you turned off in Settings is off over MCP too.
+A tool whose `action` picks what it does comes with only the actions its tier reaches, so a `read` client gets `screen` with `list`, `snapshot` and `screenshot` alone, and a call naming another action is refused. A tool the catalog gives no tier never leaves Visor. That covers file, shell and code tools, which each harness brings itself, the stage, checklist, artifact, run and subagent tools, and `generate_image`. A tool you turned off in Settings is off over MCP too.
 
 ### What a call can do
 
