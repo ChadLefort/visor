@@ -33,7 +33,7 @@ type TreeDialog =
   | { kind: 'trash'; paths: readonly string[] };
 
 type Options = {
-  folder: string;
+  directory: string;
   paths: readonly string[];
   showing: () => string | undefined;
   onOpen: (path: string) => void;
@@ -117,10 +117,10 @@ const moveAllOrNone = async (directory: string, moves: readonly Move[]) => {
   }
 };
 
-type MoveContext = Pick<Options, 'folder' | 'paths' | 'showing'> & { others: OtherFiles };
+type MoveContext = Pick<Options, 'directory' | 'paths' | 'showing'> & { others: OtherFiles };
 
 const prepareMove = async (
-  { folder: directory, paths, others }: MoveContext,
+  { directory, paths, others }: MoveContext,
   moves: readonly Move[],
   movedFiles: readonly string[],
 ) => {
@@ -154,7 +154,7 @@ const prepareMove = async (
 
 // As one, so files that import each other end up with the right paths to where they all went.
 const moveEntries = async (context: MoveContext, moves: readonly Move[]) => {
-  const { folder: directory, paths, showing, others } = context;
+  const { directory, paths, showing, others } = context;
   const movedFiles = moves.flatMap(({ from }) => filesIn(paths, from));
 
   const moved = (path: string) =>
@@ -180,10 +180,10 @@ const moveEntries = async (context: MoveContext, moves: readonly Move[]) => {
   };
 };
 
-type TrashContext = Pick<Options, 'folder' | 'paths' | 'showing' | 'onClosed'>;
+type TrashContext = Pick<Options, 'directory' | 'paths' | 'showing' | 'onClosed'>;
 
 const trashEntry = async (
-  { folder: directory, paths, showing, onClosed }: TrashContext,
+  { directory, paths, showing, onClosed }: TrashContext,
   path: string,
   send = trashCodeEntry,
 ) => {
@@ -232,7 +232,7 @@ const restoreAll = async (
 };
 
 const takeBackMade = (context: TrashContext, path: string) => {
-  if (isDraftDirty(draftKey(context.folder, path))) {
+  if (isDraftDirty(draftKey(context.directory, path))) {
     throw new Error(`${path} has unsaved changes, so it stays`);
   }
 
@@ -284,7 +284,7 @@ type TreeMutationContext = {
 };
 
 const useMoves = ({ options, setDialog, setNotice }: TreeMutationContext) => {
-  const { folder: directory, onOpen, onMoveFailed } = options;
+  const { directory, onOpen, onMoveFailed } = options;
   const client = useQueryClient();
 
   const others: OtherFiles = {
@@ -340,7 +340,7 @@ const useMoves = ({ options, setDialog, setNotice }: TreeMutationContext) => {
 };
 
 const useTrash = ({ options, setDialog, setNotice }: TreeMutationContext) => {
-  const { folder: directory } = options;
+  const { directory } = options;
 
   const restore = useTreeMutation(directory, {
     mutationFn: (ways: readonly { path: string; restore: string }[]) => restoreAll(directory, ways),
@@ -363,7 +363,7 @@ const useTrash = ({ options, setDialog, setNotice }: TreeMutationContext) => {
 };
 
 const useMade = ({ options, setDialog, setNotice }: TreeMutationContext) => {
-  const { folder: directory, onOpen } = options;
+  const { directory, onOpen } = options;
 
   const takeBack = useTreeMutation(directory, {
     mutationFn: async (path: string) => takeBackMade(options, path),
@@ -413,7 +413,7 @@ export const useCreateFile = (
 };
 
 export const useTreeActions = (options: Options) => {
-  const { folder: directory, onOpen } = options;
+  const { directory, onOpen } = options;
   const [dialog, setDialog] = useState<TreeDialog>();
   const [notice, setNotice] = useTreeNotice();
   const context = { options, setDialog, setNotice };

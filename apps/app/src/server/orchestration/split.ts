@@ -50,7 +50,7 @@ export type SplitDependencies = FeatureContext & {
   peers: Peers;
   engine: () => Engine;
   readSettings: () => Promise<SettingsValues>;
-  projectFolders: () => Promise<string[]>;
+  projectDirectories: () => Promise<string[]>;
   checkModel: (model: ModelChoice) => Promise<unknown>;
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
   startChat: StartChat;
@@ -96,7 +96,7 @@ const checkSplitLines = async (
     lines,
     {
       settings: await dependencies.readSettings(),
-      projects: await dependencies.projectFolders(),
+      projects: await dependencies.projectDirectories(),
       checkModel: dependencies.checkModel,
       peers: dependencies.peers,
       ...(item.sourceRepo ? { repository: item.sourceRepo } : {}),

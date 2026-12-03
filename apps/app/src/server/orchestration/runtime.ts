@@ -206,7 +206,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     ...late,
     peers: peersOf(late.link),
     readSettings,
-    projectFolders: directories,
+    projectDirectories: directories,
     forgetAnswers: instances.forget,
     checkModel: (model) => chosenAgentSettings(modelState, model),
     agentFor: (model) => chosenAgentSettings(modelState, model),

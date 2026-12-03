@@ -642,7 +642,7 @@ const useDirectoryTree = (props: DirectoryTreeProps) => {
   const [query, setQuery] = useState<string>();
 
   const actions = useTreeActions({
-    folder: directory,
+    directory,
     paths,
     showing: () => (isHere() ? latest().selected : undefined),
     onOpen,
