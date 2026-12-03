@@ -8,7 +8,6 @@ public struct BeszelSettings: Decodable, Sendable, Hashable {
   public let connection: Connection
 
   public struct Status: Decodable, Sendable, Hashable {
-    public let connected: Bool
     public let systems: Int?
     public let error: String?
   }

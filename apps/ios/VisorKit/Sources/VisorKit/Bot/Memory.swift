@@ -43,18 +43,12 @@ public struct MemoryEntry: Decodable, Sendable, Hashable, Identifiable {
 
 public struct MemoryReview: Decodable, Sendable, Hashable {
   public let settings: [String: JSONValue]
-  public let nextAt: String?
   public let running: Bool
   public let recheckMs: Int?
   public let runs: [Run]
   public let status: [String]
 
   public struct Run: Decodable, Sendable, Hashable {
-    public let at: String
-    public let outcome: String
-    public let checked: Int
-    public let flagged: Int
-    public let error: String?
     public let chats: [Chat]?
   }
 

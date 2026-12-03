@@ -1,5 +1,6 @@
-import { connected, failing, NOT_SET_UP } from '@visor/shared/integrations/connection';
 import type { VaultSettingsView, VaultStatus, VaultUpdate } from '@visor/shared/integrations/vault';
+
+import { connected, failing, NOT_SET_UP } from '~/server/connectors/connection';
 
 import type { Vault } from './bitwarden';
 import { applyVaultUpdate } from './config';

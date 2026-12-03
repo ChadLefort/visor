@@ -1,10 +1,10 @@
-import { connected, failing, NOT_SET_UP } from '@visor/shared/integrations/connection';
 import type {
   ImmichSettingsView,
   ImmichStatus,
   ImmichUpdate,
 } from '@visor/shared/integrations/immich';
 
+import { connected, failing, NOT_SET_UP } from '~/server/connectors/connection';
 import type { SecretRow } from '~/server/database/secret-rows';
 
 import { createImmichClient, ImmichSearchRefusedError } from './client';

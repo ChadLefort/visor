@@ -18,10 +18,10 @@ import type {
   ServerSeries,
   ServerSystem,
 } from '@visor/shared/integrations/beszel-system';
-import { connected, failing, NOT_SET_UP } from '@visor/shared/integrations/connection';
 import { RequestError } from '@visor/shared/responses';
 
 import { createPromiseCache } from '~/server/cache/promises';
+import { connected, failing, NOT_SET_UP } from '~/server/connectors/connection';
 import type { SecretRow } from '~/server/database/secret-rows';
 
 import { createBeszelClient, pocketInstant, tokenExpiry } from './client';

@@ -1,9 +1,10 @@
-import { connected, failing, NOT_SET_UP } from '@visor/shared/integrations/connection';
 import type {
   GoogleSettingsView,
   GoogleStatus,
   GoogleUpdate,
 } from '@visor/shared/integrations/google';
+
+import { connected, failing, NOT_SET_UP } from '~/server/connectors/connection';
 
 import type { GoogleAccount } from './account';
 import { applyGoogleUpdate } from './config';
