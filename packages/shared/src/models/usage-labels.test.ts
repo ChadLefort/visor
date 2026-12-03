@@ -7,6 +7,7 @@ import {
   usageResetDate,
   usageStaleLabel,
 } from './usage-labels';
+import fixtures from './usage-labels.fixtures.json';
 
 it('banked resets say how many and when the next one expires', () => {
   expect(bankedLabel({ count: 2, expiresLabel: '11-14 3:05 PM' })).toBe(
@@ -83,7 +84,6 @@ it('claims no age for stale limits whose read time is unknown', () => {
   );
 });
 
-it('shortens tokens', () => {
-  expect(formatTokens(398)).toBe('398');
-  expect(formatTokens(82_659)).toBe('82.7K');
+it.each(fixtures.tokens)('shortens %p tokens', ({ tokens, label }) => {
+  expect(formatTokens(tokens)).toBe(label);
 });

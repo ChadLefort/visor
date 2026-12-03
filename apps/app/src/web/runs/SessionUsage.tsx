@@ -24,7 +24,6 @@ import { Meter } from 'react-aria-components';
 
 import { conversation, keyed } from '~/web/data/conversations';
 
-import { cacheHitRate, formatCost } from './session-usage-format';
 import { usageColor } from './statusline/color';
 
 const MINUTE = 60_000;
@@ -113,7 +112,7 @@ const SessionCache: FC<{ usage: Usage; misses?: CacheMisses }> = ({ usage, misse
       <Row
         icon={ZapOff}
         label="Cache misses"
-        value={misses.count ? `${misses.count} · ${formatCost(misses.cost)}` : '0'}
+        value={misses.count ? `${misses.count} · ${misses.costLabel}` : '0'}
         title="Responses that sent most of the prompt again, and what they cost"
       />
     )}
@@ -128,30 +127,26 @@ const SessionModels: FC<{ models: Usage['models'] }> = ({ models }) =>
           <ProviderIcon provider={model.provider} size={15} />
           <span title={model.modelId}>{model.modelId}</span>
           <strong className="mono">
-            {formatTokens(model.tokens)} · {formatCost(model.cost)}
+            {formatTokens(model.tokens)} · {model.costLabel}
           </strong>
         </li>
       ))}
     </ul>
   );
 
-const SessionStats: FC<{ usage: Usage }> = ({ usage }) => {
-  const hitRate = cacheHitRate(usage);
-
-  return (
-    <div className="session-stats">
+const SessionStats: FC<{ usage: Usage }> = ({ usage }) => (
+  <div className="session-stats">
+    <Stat icon={CircleDollarSign} label="Cost" value={usage.costLabel} note="At API prices" />
+    {usage.cacheHitPercent !== undefined && (
       <Stat
-        icon={CircleDollarSign}
-        label="Cost"
-        value={formatCost(usage.cost)}
-        note="At API prices"
+        icon={Zap}
+        label="Cache hits"
+        value={`${usage.cacheHitPercent}%`}
+        note="Of what was sent"
       />
-      {hitRate !== undefined && (
-        <Stat icon={Zap} label="Cache hits" value={`${hitRate}%`} note="Of what was sent" />
-      )}
-    </div>
-  );
-};
+    )}
+  </div>
+);
 
 const SessionTokens: FC<{ usage: Usage; misses?: CacheMisses }> = ({ usage, misses }) => (
   <div className="session-rows">

@@ -64,7 +64,15 @@ export const activitySnapshot = (
         ? [{ id: 'tool', name: 'read', arguments: '{"path":"DESIGN.md"}', output: '' }]
         : [],
     pending: [],
-    usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0, models: [] },
+    usage: {
+      input: 0,
+      output: 0,
+      cacheRead: 0,
+      cacheWrite: 0,
+      cost: 0,
+      costLabel: '$0.00',
+      models: [],
+    },
     responseActivity:
       status === 'running'
         ? {

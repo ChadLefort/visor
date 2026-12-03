@@ -167,7 +167,7 @@ public struct CouncilMember: Decodable, Sendable, Hashable, Identifiable {
     return [
       turns.map { "\($0) \($0 == 1 ? "turn" : "turns")" },
       tools.map { "\($0) \($0 == 1 ? "tool" : "tools")" },
-      tokens.map { "\(CouncilWords.compact($0)) tokens" },
+      tokens.map { "\(UsageLabels.tokens(Double($0))) tokens" },
       seconds.map { $0 < 60 ? "\($0)s" : "\($0 / 60)m \($0 % 60)s" },
     ]
     .compactMap(\.self).joined(separator: " · ")
@@ -178,11 +178,6 @@ struct CouncilWords: Decodable, Sendable {
   let headings: [String: String]
   let states: [String: String]
   let choices: [String: String]
-
-  static func compact(_ value: Int) -> String {
-    value.formatted(
-      .number.notation(.compactName).precision(.fractionLength(0...1)).locale(Locale(identifier: "en_US")))
-  }
 }
 
 public struct CouncilPick: Encodable, Sendable, Hashable {

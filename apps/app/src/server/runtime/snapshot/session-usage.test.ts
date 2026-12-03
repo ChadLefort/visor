@@ -33,22 +33,39 @@ it('adds up responses, tools and subagents, with each model most expensive first
     cacheWrite: 22,
     reasoning: 7,
     cost: 5,
+    costLabel: '$5.00',
+    cacheHitPercent: 74,
     models: [
-      { provider: 'openrouter', modelId: 'openai/gpt', tokens: 6, cost: 3 },
-      { provider: 'anthropic', modelId: 'opus', tokens: 148, cost: 1.5 },
+      { provider: 'openrouter', modelId: 'openai/gpt', tokens: 6, cost: 3, costLabel: '$3.00' },
+      { provider: 'anthropic', modelId: 'opus', tokens: 148, cost: 1.5, costLabel: '$1.50' },
     ],
   });
 });
 
-it('leaves thinking out when no provider reports it', () => {
+it('leaves thinking and cache hits out until something reports them', () => {
   expect(sessionUsage([{ models: {}, tools: {} }])).toEqual({
     input: 0,
     output: 0,
     cacheRead: 0,
     cacheWrite: 0,
     cost: 0,
+    costLabel: '$0.00',
     models: [],
   });
+});
+
+it('keeps cost to the cent without rounding a small spend down to nothing', () => {
+  const label = (cost: number) =>
+    sessionUsage([{ models: { 'anthropic/opus': counters(1, 0, 0, cost) }, tools: {} }]).costLabel;
+
+  expect(label(0.004)).toBe('<$0.01');
+  expect(label(1234.5)).toBe('$1,234.50');
+});
+
+it('rates the cache by what came back out of everything sent', () => {
+  const usage = sessionUsage([{ models: { 'anthropic/opus': counters(2, 970, 28) }, tools: {} }]);
+
+  expect(usage.cacheHitPercent).toBe(97);
 });
 
 it('counts responses that lost most of the prompt before them, and what they cost', () => {
@@ -62,12 +79,13 @@ it('counts responses that lost most of the prompt before them, and what they cos
       counters(2, 21_000, 100, 0.01),
       counters(2, 5000, 16_500, 0.5),
     ]),
-  ).toEqual({ count: 2, cost: 1.5 });
+  ).toEqual({ count: 2, cost: 1.5, costLabel: '$1.50' });
 });
 
 it('ignores prompts too short for a provider to cache', () => {
   expect(countCacheMisses([counters(900, 0, 0), counters(950, 0, 0)])).toEqual({
     count: 0,
     cost: 0,
+    costLabel: '$0.00',
   });
 });

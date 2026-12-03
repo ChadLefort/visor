@@ -24,6 +24,7 @@ import Testing
   #expect(snapshot.ticket.key == "TEST-428")
   #expect(snapshot.messages.contains { $0.role == .tool })
   #expect(snapshot.agent.model.id.isEmpty == false)
+  #expect(snapshot.usage?.costLabel == "$0.00")
 }
 
 @Test func streamsAReplyAndRestartsOnAGap() throws {

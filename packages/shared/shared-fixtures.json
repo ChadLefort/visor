@@ -38,6 +38,7 @@
   "packages/shared/src/jira/ticket-description.fixtures.json",
   "packages/shared/src/models/model-reference.fixtures.json",
   "packages/shared/src/models/model-settings.fixtures.json",
+  "packages/shared/src/models/usage-labels.fixtures.json",
   "packages/shared/src/navigation/rail.fixtures.json",
   "packages/shared/src/needs-you/status-lines.fixtures.json",
   "packages/shared/src/notifications/push-envelope.fixtures.json",

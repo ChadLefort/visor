@@ -7,11 +7,23 @@ import { readSubagentUsage, subagentConversations } from '~/server/workflow/suba
 
 type Counters = UsageState['models'][string];
 
+const costLabel = (cost: number) => {
+  if (cost > 0 && cost < 0.01) return '<$0.01';
+
+  return `$${cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
+
+const cacheHitPercent = (input: number, cacheRead: number, cacheWrite: number) => {
+  const prompt = input + cacheRead + cacheWrite;
+
+  return prompt > 0 ? Math.round((cacheRead / prompt) * 100) : undefined;
+};
+
 const sum = (items: Counters[], read: (item: Counters) => number) =>
   items.reduce((total, item) => total + read(item), 0);
 
 const modelUsage = (states: UsageState[]) => {
-  const models = new Map<string, SessionModelUsage>();
+  const models = new Map<string, Omit<SessionModelUsage, 'costLabel'>>();
 
   for (const [key, usage] of states.flatMap((state) => Object.entries(state.models))) {
     const [provider = '', ...rest] = key.split('/');
@@ -28,7 +40,9 @@ const modelUsage = (states: UsageState[]) => {
     models.set(key, known);
   }
 
-  return [...models.values()].sort((a, b) => b.cost - a.cost);
+  return [...models.values()]
+    .sort((a, b) => b.cost - a.cost)
+    .map((model): SessionModelUsage => ({ ...model, costLabel: costLabel(model.cost) }));
 };
 
 export const sessionUsage = (states: UsageState[]): SessionUsage => {
@@ -37,15 +51,22 @@ export const sessionUsage = (states: UsageState[]): SessionUsage => {
     ...Object.values(state.tools),
   ]);
 
+  const input = sum(totals, (item) => item.input);
+  const cacheRead = sum(totals, (item) => item.cacheRead);
+  const cacheWrite = sum(totals, (item) => item.cacheWrite);
   const reasoning = sum(totals, (item) => item.reasoning ?? 0);
+  const cost = sum(totals, (item) => item.cost.total);
+  const hits = cacheHitPercent(input, cacheRead, cacheWrite);
 
   return {
-    input: sum(totals, (item) => item.input),
+    input,
     output: sum(totals, (item) => item.output),
-    cacheRead: sum(totals, (item) => item.cacheRead),
-    cacheWrite: sum(totals, (item) => item.cacheWrite),
+    cacheRead,
+    cacheWrite,
     ...(reasoning > 0 ? { reasoning } : {}),
-    cost: sum(totals, (item) => item.cost.total),
+    cost,
+    costLabel: costLabel(cost),
+    ...(hits === undefined ? {} : { cacheHitPercent: hits }),
     models: modelUsage(states),
   };
 };
@@ -58,7 +79,13 @@ const CACHEABLE_TOKENS = 1024;
 
 type ResponseUsage = Pick<Counters, 'input' | 'cacheRead' | 'cacheWrite' | 'cost'>;
 
-type Tally = CacheMisses & { previous: number };
+type Tally = { count: number; cost: number; previous: number };
+
+const missed = ({ count, cost }: Pick<Tally, 'count' | 'cost'>): CacheMisses => ({
+  count,
+  cost,
+  costLabel: costLabel(cost),
+});
 
 const countResponse = (tally: Tally, usage: ResponseUsage) => {
   const prompt = usage.input + usage.cacheRead + usage.cacheWrite;
@@ -78,7 +105,7 @@ export const countCacheMisses = (responses: ResponseUsage[]): CacheMisses => {
 
   for (const usage of responses) countResponse(tally, usage);
 
-  return { count: tally.count, cost: tally.cost };
+  return missed(tally);
 };
 
 type Kept = Tally & { through?: EntryId };
@@ -131,7 +158,7 @@ export const createCacheMissCounter = () => {
   const kept = new LRUCache<ConversationId, Kept>({ max: KEPT_TALLIES });
 
   return async (tx: Tx, id: ConversationId): Promise<CacheMisses> => {
-    const total: CacheMisses = { count: 0, cost: 0 };
+    const total = { count: 0, cost: 0 };
 
     for (const conversationId of [id, ...(await subagentConversations(tx, id))]) {
       const tally = await countOn(tx, conversationId, kept.get(conversationId) ?? UNCOUNTED);
@@ -141,6 +168,6 @@ export const createCacheMissCounter = () => {
       total.cost += tally.cost;
     }
 
-    return total;
+    return missed(total);
   };
 };
