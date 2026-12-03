@@ -128,8 +128,8 @@ struct PushDevicesSection: View {
 
           if device.id == mine { Text("This iPhone").font(.footnote).foregroundStyle(Palette.accent) }
         }
-        .swipeActions {
-          Button("Remove", systemImage: "trash", role: .destructive) { removing = device }
+        .iconSwipeActions {
+          Button("Remove", systemImage: "trash", role: .destructive) { removing = device }.swipe(.destroy)
         }
         .contextMenu {
           Button("Remove", systemImage: "trash", role: .destructive) { removing = device }

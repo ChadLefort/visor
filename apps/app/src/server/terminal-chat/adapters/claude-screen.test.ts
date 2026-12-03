@@ -243,6 +243,42 @@ describe('claudeScreenParts', () => {
     ]);
   });
 
+  test('ends a reply at the tool rows the REPL draws under it, and at a status line', () => {
+    const screen = [
+      '⏺ Checking the build before I merge.',
+      " [bash] cd '/repo/run-tool' && bun run build > '/tmp/build.log' (3600s timeout)",
+      '✓ exit 0 (2 lines)',
+      ' ─────────────────────',
+      ' Bundled 40 modules',
+      ' ─────────────────────',
+      String.raw` [bash] grep -nE "^\(fail\)|^ *[1-9][0-9]* fail|error:" '/tmp/test.log'`,
+      " [bash] cd '/repo/run-tool' && bun run test:brow… (3600s timeout) running…",
+      '',
+      '✻ Waiting for 1 background agent to finish',
+    ].join('\n');
+
+    expect(claudeScreenParts(screen)).toEqual([{ text: 'Checking the build before I merge.' }]);
+    expect(
+      claudeScreenParts('⏺ Merged it.\n\n✻ Waiting for 1 background agent to finish\n\n❯ '),
+    ).toEqual([{ text: 'Merged it.' }]);
+  });
+
+  test("leaves out a background task's notice, which the transcript keeps as a note", () => {
+    const screen = [
+      '⏺ The run tool needs one more pass.',
+      '',
+      '⏺ Agent "Consolidate run tool and exec" finished · 22m 11s',
+      " [bash] git -C '/repo' merge-base --is-ancestor main run-tool",
+      " [bash] cd '/repo/run-tool' && bun install",
+      String.raw` [bash] grep -nE "^\(fail\)|^ *[1-9][0-9]* fail|error:" '/tmp/test.log'`,
+      '',
+      '⏺ Agent "Review the fixes" finished · 45s',
+      '  ⎿  Resuming agent a21fcec',
+    ].join('\n');
+
+    expect(claudeScreenParts(screen)).toEqual([{ text: 'The run tool needs one more pass.' }]);
+  });
+
   test('finds nothing on a screen with only tool calls', () => {
     expect(
       claudeScreenParts('⏺ Bash(ls)\n  ⎿  README.md\n\n⏺ fff - grep (MCP)(query: "x")\n> '),

@@ -398,6 +398,8 @@ struct TicketDetailsView: View {
         LinkButton { linking = true }
       }
       .listRowBackground(Palette.panel)
+
+      if let usage = model.snapshot?.usage { SessionUsageSection(usage: usage) }
     }
     .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
     .sheet(item: $artifact) { ArtifactViewer(id: $0.id).environment(model) }

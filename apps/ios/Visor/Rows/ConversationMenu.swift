@@ -53,10 +53,10 @@ private struct ConversationMenu: ViewModifier {
         let trailing = swipes.trailing.compactMap { id in actions.first { $0.id == id } }
 
         content
-          .swipeActions(edge: .leading, allowsFullSwipe: leading.first?.runsAtOnce ?? false) {
+          .iconSwipeActions(edge: .leading, allowsFullSwipe: leading.first?.runsAtOnce ?? false) {
             ConversationSwipeButtons(actions: leading) { prompt = $0 }
           }
-          .swipeActions(edge: .trailing, allowsFullSwipe: trailing.first?.runsAtOnce ?? false) {
+          .iconSwipeActions(edge: .trailing, allowsFullSwipe: trailing.first?.runsAtOnce ?? false) {
             ConversationSwipeButtons(actions: trailing) { prompt = $0 }
 
             if swipes.more {
@@ -65,7 +65,7 @@ private struct ConversationMenu: ViewModifier {
               } label: {
                 Label("More", systemImage: "ellipsis.circle")
               }
-              .tint(Palette.dim)
+              .swipe(.other)
             }
           }
       } else {
@@ -114,17 +114,18 @@ private struct ConversationSwipeButtons: View {
 
   var body: some View {
     ForEach(actions) { action in
-      ConversationActionButton(action: action, ask: ask).tint(tint(action.id))
+      ConversationActionButton(action: action, ask: ask).swipe(kind(action.id))
     }
   }
 
-  private func tint(_ id: String) -> Color {
+  private func kind(_ id: String) -> SwipeKind {
     switch id {
-    case ConversationAction.Ids.pin: Palette.yellow
-    case ConversationAction.Ids.done: Palette.green
-    case ConversationAction.Ids.archive: Palette.blue
-    case ConversationAction.Ids.remove, ConversationAction.Ids.deleteTask: Palette.red
-    default: Palette.active
+    case ConversationAction.Ids.pin: .pin
+    case ConversationAction.Ids.snooze, ConversationAction.Ids.unsnooze: .snooze
+    case ConversationAction.Ids.done: .done
+    case ConversationAction.Ids.archive: .archive
+    case ConversationAction.Ids.remove, ConversationAction.Ids.deleteTask: .destroy
+    default: .other
     }
   }
 }
