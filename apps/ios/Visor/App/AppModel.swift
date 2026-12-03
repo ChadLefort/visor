@@ -42,6 +42,7 @@ final class AppModel {
   var paletteOpen = false
   var palettePull: CGFloat = 0
   var compose: NewChatRequest?
+  var selecting: ConversationList?
   var addingTodo = false
   let homeEye = MascotEye()
   var mascot: MascotRequest?

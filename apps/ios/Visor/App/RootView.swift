@@ -239,7 +239,9 @@ private struct AppTabs: View {
     .animation(.snappy, value: barHidden(app.shownTab))
   }
 
-  private func barHidden(_ place: Place) -> Bool { app.paths[place]?.last?.hidesTabBar == true }
+  private func barHidden(_ place: Place) -> Bool {
+    app.selecting != nil || app.paths[place]?.last?.hidesTabBar == true
+  }
 
   private var selection: Binding<Slot> {
     Binding {
