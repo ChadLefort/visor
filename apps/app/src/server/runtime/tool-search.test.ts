@@ -31,6 +31,7 @@ const extensions = [
     name: 'others',
     tools: [
       tool('bash', 'Run a shell command.', false),
+      tool('codemode', 'Run JavaScript that calls other tools.', false),
       tool('prepare_workspace', 'Prepare the workspace.', false),
       tool('cron', 'Keep the scheduled cron chats.'),
       tool('home_assistant', 'Look at the home and control its lights.'),
@@ -136,6 +137,9 @@ describe('tool search', () => {
     // A chat without workspaces hears only what it has.
     expect(textOf(await search('container', conversation([], ['bash'])))).not.toContain(
       'prepare_workspace',
+    );
+    expect(textOf(await search('jira', conversation([], ['bash', 'codemode'])))).toContain(
+      'with bash, or a codemode script when several are needed.',
     );
   });
 

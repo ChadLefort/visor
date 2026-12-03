@@ -198,9 +198,9 @@ Agents load `generate_image` via `tool_search`, call it only when asked, accept 
 
 ## Code mode and deferred tools
 
-`codemode` executes JavaScript inside a QuickJS sandbox, calling tools via `await tools.<name>(args)`. Only script output returns to the model, and scripts survive restarts. Visor prompts agents to batch and filter multi-step tool calls in scripts while keeping single shell commands, edits, and reports as direct calls.
+`codemode` executes JavaScript inside a QuickJS sandbox, calling tools via `await tools.<name>(args)`. Only script output returns to the model, and scripts survive restarts. Visor tells agents that scripts can call every tool, bash included, and to use one for loops, dependent steps, JSON filtering and polling, while one independent command stays a direct call.
 
-`tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. `connected_tab` loads only when it is the best match. Empty searches remind the agent to use `jira`, `gh`, and `prepare_workspace`.
+`tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. `connected_tab` loads only when it is the best match. Empty searches remind the agent to run `jira` and `gh` with bash, or a script when several commands are needed, and to start services with `prepare_workspace`.
 
 ## MCP servers
 
