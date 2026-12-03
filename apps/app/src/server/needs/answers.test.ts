@@ -27,6 +27,13 @@ describe('offered answers', () => {
       }),
     });
 
+    const result = (toolCallId: string, overrides: Record<string, unknown> = {}) =>
+      message({ toolName: 'ask', toolPhase: 'result', toolCallId, ...overrides });
+
+    const offered = { ...suggest, toolPhase: 'call', toolCallId: 'offer' };
+
+    expect(offeredAnswers([offered, result('offer')])).toEqual(['Ship it', 'Wait']);
+    expect(offeredAnswers([offered, result('offer', { error: true })])).toEqual([]);
     expect(offeredAnswers([suggest])).toEqual(['Ship it', 'Wait']);
     expect(offeredAnswers([suggest, ask])).toEqual(['A', 'B']);
     expect(offeredAnswers([ask, message({ role: 'user', text: 'A' })])).toEqual([]);

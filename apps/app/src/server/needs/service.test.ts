@@ -214,7 +214,17 @@ test('reads the answers a question offers, and looks up dismissed todos the dash
           role: 'tool',
           text: '',
           toolName: 'ask',
-          toolArguments: JSON.stringify({ question: 'Which?', options: [{ label: 'A' }] }),
+          toolCallId: 'offer',
+          toolPhase: 'call',
+          toolArguments: JSON.stringify({ waiting: false, options: [{ label: 'A' }] }),
+        },
+        {
+          id: 'm2',
+          role: 'tool',
+          text: '',
+          toolName: 'ask',
+          toolCallId: 'offer',
+          toolPhase: 'result',
         },
       ],
       todos: async (ids) => {

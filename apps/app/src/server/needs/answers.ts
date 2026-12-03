@@ -21,12 +21,18 @@ const questionOptions = (input: unknown) => {
     : [];
 };
 
-export const offeredAnswers = (messages: readonly Message[]): string[] => {
-  const message = messages.findLast(
-    (item) => item.role === 'user' || (askMode(item) && !item.error),
+const refused = (messages: readonly Message[], call: Message) =>
+  Boolean(call.error) ||
+  messages.some(
+    (item) => item.toolPhase === 'result' && item.toolCallId === call.toolCallId && item.error,
   );
 
-  if (message?.role !== 'tool') return [];
+export const offeredAnswers = (messages: readonly Message[]): string[] => {
+  const message = messages.findLast(
+    (item) => item.role === 'user' || (askMode(item) && item.toolPhase !== 'result'),
+  );
+
+  if (message?.role !== 'tool' || refused(messages, message)) return [];
 
   return askMode(message) === 'waiting'
     ? questionOptions(parse(message.toolArguments ?? ''))
