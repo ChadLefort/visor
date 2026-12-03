@@ -3,8 +3,8 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { UPLOAD_ID } from '@visor/shared/composer/uploads';
-import { VoiceClipSchema } from '@visor/shared/speech';
-import type { VoiceClip } from '@visor/shared/speech';
+import { VoiceClipSchema } from '@visor/shared/speech/speech';
+import type { VoiceClip } from '@visor/shared/speech/speech';
 
 /**
  * Voice messages and Visor's spoken replies, kept as AAC with their length and waveform so the app

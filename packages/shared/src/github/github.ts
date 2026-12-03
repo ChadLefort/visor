@@ -105,12 +105,17 @@ export const GithubPullSchema = z.object({
   checks: GithubCheckStateSchema,
   labels: z.array(GithubLabelSchema),
   updatedAt: z.string(),
+  // oxlint-disable-next-line visor/comments
+  /** Left out where gh's JSON can't say, as `gh pr list` has no viewerCanUpdate. */
+  editable: z.optional(z.boolean()),
   /** The head commit, so a check that fails again on a new push is a new failure. */
   head: z.optional(z.string()),
   stack: z.optional(GithubStackPlaceSchema),
   linked: z.optional(z.boolean()),
   stage: z.enum(WORK_STAGES),
   statusLabel: z.string(),
+  standing: z.enum(['attention', 'waiting', 'ready', 'draft', 'closed']),
+  reviewStanding: z.enum(['ready', 'attention', 'closed']),
 });
 
 export type GithubPull = z.infer<typeof GithubPullSchema>;
@@ -230,6 +235,8 @@ export const GithubThreadSchema = z.object({
   resolved: z.boolean(),
   outdated: z.boolean(),
   resolvable: z.boolean(),
+  unresolvable: z.boolean(),
+  replyable: z.boolean(),
   comments: z.array(GithubCommentSchema),
 });
 
@@ -286,7 +293,6 @@ export const GithubPullDetailSchema = z.object({
   /** Who gh is signed in as; GitHub doesn't let you approve your own pull request. */
   viewer: z.string(),
   body: z.string(),
-  editable: z.boolean(),
   /** Whether the viewer can change labels, which takes triage access to the repository. */
   labelable: z.boolean(),
   checks: z.array(GithubCheckSchema),
@@ -380,11 +386,18 @@ export const GithubLabelChangeSchema = z.object({
 
 export type GithubLabelChange = z.infer<typeof GithubLabelChangeSchema>;
 
-export const GithubThreadResolveSchema = z.object({
-  thread: z
-    .string({ error: 'Pick a thread.' })
-    .check(z.regex(/^[\w-]{1,100}$/, { error: 'Pick a thread.' })),
+const ThreadIdSchema = z
+  .string({ error: 'Pick a thread.' })
+  .check(z.regex(/^[\w-]{1,100}$/, { error: 'Pick a thread.' }));
+
+export const GithubThreadInputSchema = z.object({ thread: ThreadIdSchema });
+
+export const GithubThreadReplySchema = z.object({
+  thread: ThreadIdSchema,
+  body: writing(65_000, true),
 });
+
+export type GithubThreadReply = z.infer<typeof GithubThreadReplySchema>;
 
 export const GithubViewedInputSchema = z.object({
   path: z
@@ -491,15 +504,19 @@ export const GithubReviewInputSchema = z
 
 export type GithubReviewInput = z.infer<typeof GithubReviewInputSchema>;
 
-export type GithubHotSpot = {
-  path: string;
-  additions: number;
-  deletions: number;
-  commits: number;
-  reasons: string[];
-};
+export const GUIDED_REVIEW = 'Guided review of';
 
-export type GithubPullReview = { hotSpots: GithubHotSpot[]; patch: string; truncated: boolean };
+export const GithubPullChatQuerySchema = z.object({
+  kind: z._default(z.enum(['ask', 'guided']), 'ask'),
+});
+
+export const GithubPullChatSchema = z.object({
+  content: z.string(),
+  context: z.string(),
+  folder: z.optional(z.string()),
+});
+
+export type GithubPullChat = z.infer<typeof GithubPullChatSchema>;
 
 const ActionNodeSchema = objectOrEmpty({ status: LooseTextSchema, conclusion: LooseTextSchema });
 

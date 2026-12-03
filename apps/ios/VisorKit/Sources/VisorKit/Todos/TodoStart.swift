@@ -84,7 +84,7 @@ public struct TodoInstanceChoice: Sendable, Hashable, Identifiable {
   }
 }
 
-public struct WorkflowName: Sendable, Hashable, Identifiable {
+public struct WorkflowName: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
 
@@ -95,7 +95,7 @@ public struct WorkflowName: Sendable, Hashable, Identifiable {
       return WorkflowName(id: id, name: name)
     }
 
-    return [WorkflowName(id: "default", name: "Default")] + named
+    return [Contract.shared.defaultWorkflow] + named
   }
 
   static func named(_ settings: [String: JSONValue]) -> [JSONValue] {

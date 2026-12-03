@@ -155,8 +155,9 @@ const rexChatEvents = (
     { backlog: MAX_CHAT_BACKLOG_BYTES, namedPing: PING },
     ({ send }) => {
       let currentStatus: RexStatus = info.status;
+      const closeChat = rex.openChat(session, block);
 
-      return terminalChat.followPane(
+      const stop = terminalChat.followPane(
         {
           paneKey: rexPaneKey(session, block),
           program: info.program,
@@ -182,6 +183,11 @@ const rexChatEvents = (
         },
         (snapshot) => send(TERMINAL_CHAT_EVENTS.snapshot, JSON.stringify(snapshot)),
       );
+
+      return () => {
+        stop();
+        closeChat();
+      };
     },
   );
 

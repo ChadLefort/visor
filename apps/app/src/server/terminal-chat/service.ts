@@ -22,6 +22,7 @@ import type {
   TerminalChatSnapshot,
   TerminalChatState,
 } from '@visor/shared/terminal/terminal-chat';
+import type { Message } from '@visor/shared/types';
 
 import { homeDirectory } from '~/server/runtime/home';
 import { createSerial } from '~/server/runtime/serialize';
@@ -33,6 +34,7 @@ import { opencodeAdapter } from './adapters/opencode';
 import { piAdapter } from './adapters/pi';
 import type {
   ParsedTranscript,
+  ScreenPart,
   TranscriptAdapter,
   TranscriptCandidate,
   TranscriptSubagent,
@@ -346,22 +348,44 @@ const blockedPrompt = async (
   return { promptId, question };
 };
 
-const withScreenThought = <T extends ParsedTranscript>(
+const letters = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{N}]/gu, '');
+
+// oxlint-disable-next-line visor/comments
+// Claude Code's screen drops Markdown's marks and wraps lines to the pane, so only its letters can match the transcript.
+const SCREEN_MATCH_LETTERS = 60;
+
+const writtenPart = (messages: readonly Message[], part: ScreenPart) => {
+  if ('thinking' in part) {
+    return messages.some(
+      ({ thinking }) => thinking && thinking.replaceAll(/\s+/g, ' ').includes(part.thinking),
+    );
+  }
+
+  const start = letters(part.text).slice(0, SCREEN_MATCH_LETTERS);
+
+  return messages.some(
+    ({ role, text }) => role === 'assistant' && text && letters(text).includes(start),
+  );
+};
+
+const screenMessage = (part: ScreenPart): Message => {
+  const shown = 'thinking' in part ? part.thinking : part.text;
+  const hash = createHash('sha256').update(shown).digest('hex').slice(0, 16);
+
+  return 'thinking' in part
+    ? { id: `screen-thought-${hash}`, role: 'assistant', text: '', thinking: part.thinking }
+    : { id: `screen-reply-${hash}`, role: 'assistant', text: part.text };
+};
+
+const withScreenParts = <T extends ParsedTranscript>(
   parsed: T,
-  thought: string | undefined,
+  parts: readonly ScreenPart[],
 ): T => {
-  const written = (text: string) => text.replaceAll(/\s+/g, ' ').includes(thought ?? '');
+  const unwritten = parts.filter((part) => !writtenPart(parsed.messages, part));
 
-  const shown = parsed.messages.some(({ thinking }) => thinking && written(thinking));
+  if (unwritten.length === 0) return parsed;
 
-  if (!thought || shown) return parsed;
-
-  const id = `screen-thought-${createHash('sha256').update(thought).digest('hex').slice(0, 16)}`;
-
-  return {
-    ...parsed,
-    messages: [...parsed.messages, { id, role: 'assistant', text: '', thinking: thought }],
-  };
+  return { ...parsed, messages: [...parsed.messages, ...unwritten.map(screenMessage)] };
 };
 
 const withScreenQuestion = <T extends ParsedTranscript>(
@@ -385,7 +409,7 @@ type PaneRefreshState = {
   scheduleRefresh: () => void;
   /** Keeps reading a blocked pane's screen once it shows a question: nothing else says when it moves on. */
   followScreen: (asked: boolean) => void;
-  screenThought: () => string | undefined;
+  screenParts: () => readonly ScreenPart[];
 };
 
 const providerOf = (model?: string) => parseModelReferenceParts(model)?.provider;
@@ -599,11 +623,7 @@ const emitSelectedSnapshot = async (
     agents: shown.agents,
     parsed: agent
       ? { ...parsed, question: undefined }
-      : withScreenQuestion(
-          state,
-          withScreenThought(parsed, state.screenThought()),
-          prompt?.question,
-        ),
+      : withScreenQuestion(state, withScreenParts(parsed, state.screenParts()), prompt?.question),
     queued,
     availableModels,
     context: buildContext(context.harness, parsed),
@@ -656,8 +676,8 @@ const refreshPane = async (state: PaneRefreshState) => {
 
 // oxlint-disable-next-line visor/comments
 // A working pane's transcript can sit unwritten for as long as a tool call runs, so its screen is read meanwhile.
-const createThoughtReader = (context: FollowerContext, onChange: () => void) => {
-  let thought: string | undefined;
+const createScreenReader = (context: FollowerContext, onChange: () => void) => {
+  let parts: readonly ScreenPart[] = [];
   let timer: ReturnType<typeof setInterval> | undefined;
   let generation = 0;
   let reading = false;
@@ -676,11 +696,11 @@ const createThoughtReader = (context: FollowerContext, onChange: () => void) => 
         reading = false;
       });
 
-    const next = screen ? context.adapter.screenThought?.(screen) : undefined;
+    const next = screen ? (context.adapter.screenParts?.(screen) ?? []) : [];
 
-    if (started !== generation || next === thought) return;
+    if (started !== generation || JSON.stringify(next) === JSON.stringify(parts)) return;
 
-    thought = next;
+    parts = next;
     onChange();
   };
 
@@ -688,11 +708,11 @@ const createThoughtReader = (context: FollowerContext, onChange: () => void) => 
     generation += 1;
     clearInterval(timer);
     timer = undefined;
-    thought = undefined;
+    parts = [];
   };
 
   const follow = (status: RexStatus | undefined) => {
-    if (status !== 'working' || !context.adapter.screenThought || !context.target.readScreen) {
+    if (status !== 'working' || !context.adapter.screenParts || !context.target.readScreen) {
       stop();
 
       return;
@@ -701,7 +721,7 @@ const createThoughtReader = (context: FollowerContext, onChange: () => void) => 
     timer ??= setInterval(() => void read(), context.pollMs);
   };
 
-  return { current: () => thought, follow, stop };
+  return { current: () => parts, follow, stop };
 };
 
 const startPaneFollower = (context: FollowerContext) => {
@@ -746,7 +766,7 @@ const startPaneFollower = (context: FollowerContext) => {
         getStatus: () => status,
         rebindWatcher,
         scheduleRefresh: () => void refresh(),
-        screenThought: thoughts.current,
+        screenParts: screenParts.current,
         followScreen: (asked) => {
           screenAsked = (screenAsked || asked) && status === 'blocked';
 
@@ -767,13 +787,13 @@ const startPaneFollower = (context: FollowerContext) => {
       }),
     );
 
-  const thoughts = createThoughtReader(context, () => {
+  const screenParts = createScreenReader(context, () => {
     if (!closed) void refresh();
   });
 
   const stopStatus = target.subscribeStatus?.((nextStatus) => {
     status = nextStatus;
-    thoughts.follow(status);
+    screenParts.follow(status);
 
     // A blocked pane's prompt id comes from its transcript or screen, so the status alone won't do.
     if (!closed) void refresh();
@@ -784,13 +804,13 @@ const startPaneFollower = (context: FollowerContext) => {
   });
 
   matcher.retain(target.paneKey);
-  thoughts.follow(status);
+  screenParts.follow(status);
   void refresh();
 
   return () => {
     closed = true;
     clearTimeout(reread);
-    thoughts.stop();
+    screenParts.stop();
     stopStatus?.();
     stopQueued();
     activeWatcher?.close();

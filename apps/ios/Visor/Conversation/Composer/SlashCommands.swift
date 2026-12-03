@@ -27,6 +27,7 @@ struct ComposerCommandSources {
   let openURL: OpenURLAction
   let btw: (String) -> Void
   let showContext: () -> Void
+  let voice: ChatVoiceSwitch?
 }
 
 enum SlashCommands {
@@ -139,6 +140,13 @@ enum SlashCommands {
     }
 
     commands.append(.init("resume") { _ in app.paletteOpen = true })
+
+    if let voice = sources.voice {
+      let words = SlashCommandWords.of("voice")?.description ?? ""
+
+      commands.append(
+        .init(name: "voice", description: "\(voice.on ? "Hide" : "Show") \(words)") { _ in voice.toggle() })
+    }
 
     return commands
   }

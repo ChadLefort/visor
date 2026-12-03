@@ -20,6 +20,13 @@ struct AccountView: View {
 
             if app.ownerPhoto != nil {
               Button("Remove photo", role: .destructive) { removingPhoto = true }
+                .confirmationDialog("Remove your photo?", isPresented: $removingPhoto, titleVisibility: .visible) {
+                  Button("Remove", role: .destructive) {
+                    Task { await run("Couldn't remove the photo") { try await $0.removeProfilePhoto() } }
+                  }
+                } message: {
+                  Text("Visor shows your initials instead, on every device.")
+                }
             }
           }
           .buttonStyle(.borderless)
@@ -58,13 +65,6 @@ struct AccountView: View {
 
       picked = nil
       Task { await savePhoto(item) }
-    }
-    .confirmationDialog("Remove your photo?", isPresented: $removingPhoto, titleVisibility: .visible) {
-      Button("Remove", role: .destructive) {
-        Task { await run("Couldn't remove the photo") { try await $0.removeProfilePhoto() } }
-      }
-    } message: {
-      Text("Visor shows your initials instead, on every device.")
     }
   }
 

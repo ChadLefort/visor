@@ -6,11 +6,6 @@ import type { ConnectorForm } from './ConnectorSection';
 import { HubConnector } from './HubConnector';
 import type { HubDraft } from './HubConnector';
 
-const facts = ({ status }: ImmichSettingsView) =>
-  status?.albums === undefined
-    ? []
-    : [`${status.albums} ${status.albums === 1 ? 'album' : 'albums'}`];
-
 type ImmichConnectorProps = {
   saved: ImmichSettingsView;
   value: HubDraft;
@@ -32,8 +27,9 @@ export const ImmichConnector: FC<ImmichConnectorProps> = ({
     description="A wall frame paired with Visor shows photos from an Immich album. Choose the album in Settings, Frame."
     url={saved.url}
     secretSet={saved.keySet}
-    status={saved.status}
-    facts={facts(saved)}
+    connection={saved.connection}
+    problem={saved.status?.error}
+    facts={saved.facts}
     placeholder="http://immich.local:2283"
     secretLabel="API key"
     secretDescription="Make one in Immich under Account settings, API keys, with the album.read, asset.read and asset.view permissions, and face.read so cropped photos keep the people in them. Visor keeps it in its database and never shows it again."

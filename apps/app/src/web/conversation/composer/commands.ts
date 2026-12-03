@@ -183,7 +183,7 @@ const vimCommand = (toggleVim: () => void): SlashCommand => ({
 
 const voiceCommand = ({ on, toggle }: NonNullable<CommandActions['voice']>): SlashCommand => ({
   name: 'voice',
-  description: `${on ? 'Hide' : 'Show'} Listen on Visor's replies in this conversation`,
+  description: `${on ? 'Hide' : 'Show'} ${SLASH_COMMANDS.voice.description}`,
   run: toggle,
 });
 

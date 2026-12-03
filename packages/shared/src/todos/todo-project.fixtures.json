@@ -1,0 +1,39 @@
+[
+  {
+    "name": "its own project wins over its ticket",
+    "todo": {
+      "project": "/repos/site",
+      "ticket": "AP-1"
+    },
+    "jiraProjects": {
+      "AP": ["/repos/visor"]
+    },
+    "project": "/repos/site"
+  },
+  {
+    "name": "a ticket's todo goes under the first folder its Jira project maps to",
+    "todo": {
+      "ticket": "AP-12"
+    },
+    "jiraProjects": {
+      "AP": ["/repos/visor", "/repos/other"]
+    },
+    "project": "/repos/visor"
+  },
+  {
+    "name": "a ticket from an unmapped Jira project has none",
+    "todo": {
+      "ticket": "XY-3"
+    },
+    "jiraProjects": {
+      "AP": ["/repos/visor"]
+    }
+  },
+  {
+    "name": "a general todo has none",
+    "todo": {},
+    "jiraProjects": {
+      "AP": ["/repos/visor"]
+    }
+  }
+]

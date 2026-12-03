@@ -110,11 +110,13 @@ struct PullFilesView: View {
                   }
                   .offset(x: across)
                 case .thread(let thread):
-                  ThreadCard(
+                  PullThreadCard(
                     thread: thread, images: .github(repository: repository, number: number),
-                    resolving: resolving.contains(thread.id)
-                  ) {
-                    Task { await resolve(thread) }
+                    changing: resolving.contains(thread.id)
+                  ) { resolved in
+                    Task { await resolve(thread, resolved: resolved) }
+                  } reply: {
+                    await reply(to: thread, $0)
                   }
                   .offset(x: across)
                 }
@@ -314,16 +316,30 @@ struct PullFilesView: View {
     }
   }
 
-  private func resolve(_ thread: GithubThread) async {
+  private func resolve(_ thread: GithubThread, resolved: Bool) async {
     resolving.insert(thread.id)
 
     defer { resolving.remove(thread.id) }
 
-    let resolved: Void? = await app.attempt("Couldn't resolve the thread") {
-      try await $0.resolveThread(repository, number, thread: thread.id)
+    let changed: Void? = await app.attempt(resolved ? "Couldn't resolve the thread" : "Couldn't unresolve the thread") {
+      if resolved {
+        try await $0.resolveThread(repository, number, thread: thread.id)
+      } else {
+        try await $0.unresolveThread(repository, number, thread: thread.id)
+      }
     }
 
-    if resolved != nil { await loadPull() }
+    if changed != nil { await loadPull() }
+  }
+
+  private func reply(to thread: GithubThread, _ body: String) async -> Bool {
+    let sent: Void? = await app.attempt("Couldn't reply") {
+      try await $0.replyToThread(repository, number, thread: thread.id, body: body)
+    }
+
+    if sent != nil { await loadPull() }
+
+    return sent != nil
   }
 
   private func loadPull() async {
@@ -337,62 +353,6 @@ struct PullFilesView: View {
 
     if let highlight = await Highlighter.highlight(.init(text: text, path: file.path), client: app.client) {
       colors[file.path] = highlight
-    }
-  }
-}
-
-private struct ThreadCard: View {
-  let thread: GithubThread
-  let images: ImagePolicy
-  let resolving: Bool
-  let resolve: () -> Void
-  @State private var opened = false
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      if thread.resolved {
-        Button {
-          withAnimation(.snappy) { opened.toggle() }
-        } label: {
-          HStack(spacing: 6) {
-            Image(systemName: opened ? "chevron.down" : "chevron.right").font(.caption.weight(.semibold))
-            Text("Resolved").font(.caption.weight(.semibold))
-          }
-          .foregroundStyle(Palette.green)
-          .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(opened ? "Expanded" : "Collapsed")
-      }
-
-      if !thread.resolved || opened { comments }
-
-      if thread.resolvable == true, !thread.resolved {
-        Button("Resolve", systemImage: "checkmark", action: resolve)
-          .buttonStyle(.glass)
-          .controlSize(.small)
-          .disabled(resolving)
-      }
-    }
-    .padding(12)
-    .containerRelativeFrame(.horizontal) { width, _ in width - 24 }
-    .panel(radius: 12)
-    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.border))
-    .padding(.horizontal, 12)
-    .padding(.vertical, 6)
-  }
-
-  private var comments: some View {
-    ForEach(Array(thread.comments.enumerated()), id: \.offset) { _, comment in
-      VStack(alignment: .leading, spacing: 4) {
-        HStack(spacing: 6) {
-          PersonPhoto(name: comment.author, photo: comment.avatar, source: .github, size: 20)
-          Text(comment.author).font(.caption.weight(.semibold))
-          Text(ISO8601.date(comment.createdAt)?.ago ?? "").font(.caption).foregroundStyle(Palette.dim)
-        }
-
-        GitHubText(text: comment.body, images: images)
-      }
     }
   }
 }

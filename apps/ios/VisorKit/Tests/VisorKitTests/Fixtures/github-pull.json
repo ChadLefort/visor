@@ -27,13 +27,16 @@
       }
     ],
     "updatedAt": "2026-11-22T23:36:37.955Z",
+    "editable": true,
     "stack": {
       "number": 7,
       "position": 2,
       "size": 3
     },
     "stage": "review",
-    "statusLabel": "Review required"
+    "statusLabel": "Review required",
+    "standing": "attention",
+    "reviewStanding": "attention"
   },
   "merge": {
     "methods": [],
@@ -59,7 +62,6 @@
   ],
   "viewer": "cjohnson",
   "body": "## Summary\n\nCompanion cube shows the wrong price at checkout.\n\n- Adds tests for the new path\n- Keeps the old endpoint until the mobile app moves over",
-  "editable": true,
   "labelable": true,
   "threads": [
     {
@@ -70,6 +72,8 @@
       "resolved": false,
       "outdated": false,
       "resolvable": true,
+      "unresolvable": false,
+      "replyable": true,
       "comments": [
         {
           "author": "clindqvist",

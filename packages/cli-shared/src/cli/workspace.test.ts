@@ -12,15 +12,36 @@ import {
 import { restoreEnv } from '../env.fixture';
 
 const originalEnv = { ...process.env };
+const block = 'block:01a23886-a063-70de-8cbe-33dbf48b9c91';
+const created = { window_id: 'window:01a23886-a091-7afc-97ea-465b0a5c0c10', block_ids: [] };
 
 let config: string;
 let cdFile: string;
 
+const fakeRex = (answer: { exitCode: number; stdout: string }) => {
+  const calls: string[][] = [];
+
+  const run = async (args: string[]) => {
+    calls.push(args);
+
+    return answer;
+  };
+
+  return { calls, run };
+};
+
+type Terminal = { block: { label: string; options: Record<string, unknown> } };
+
+type Split = { split: { direction: string; before: Terminal | Split; after: Terminal | Split } };
+
+const terminals = (node: Terminal | Split): Terminal['block'][] =>
+  'block' in node
+    ? [node.block]
+    : [...terminals(node.split.before), ...terminals(node.split.after)];
+
 beforeEach(() => {
   config = mkdtempSync(join(tmpdir(), 'workspace-'));
-  process.env['XDG_CONFIG_HOME'] = config;
-  process.env['HERDR_ENV'] = '';
-  process.env['TMUX'] = '';
+  delete process.env['REX_BLOCK'];
   cdFile = join(config, 'visor-cd.test');
   process.env['VISOR_CD_FILE'] = cdFile;
   spyOn(console, 'log').mockImplementation(() => {});
@@ -33,8 +54,53 @@ afterEach(() => {
 });
 
 describe('openWorkspace', () => {
-  it("leaves the path in the shell wrapper's file for this run outside a multiplexer", async () => {
-    await expect(openWorkspace('/repo.worktrees/PROJ-1')).resolves.toBe('cd');
+  it('opens one focused Rex tab with nvim, a shell running the start command, and pi', async () => {
+    process.env['REX_BLOCK'] = block;
+
+    const rex = fakeRex({ exitCode: 0, stdout: JSON.stringify(created) });
+
+    await expect(
+      openWorkspace('/repo.worktrees/PROJ-1 fix', ['bun', 'run', 'dev:web'], rex.run),
+    ).resolves.toBe('opened');
+    expect(rex.calls).toHaveLength(1);
+    expect(rex.calls[0]?.slice(0, 5)).toEqual(['api', 'call', '-s', block, 'session.new_window']);
+
+    const sent = JSON.parse(rex.calls[0]?.[5] ?? '{}') as {
+      window_label: string;
+      focus: boolean;
+      layout: Split;
+    };
+
+    expect(sent.window_label).toBe('PROJ-1-fix');
+    expect(sent.focus).toBe(true);
+    expect(
+      terminals(sent.layout).map(({ label, options }) => [
+        label,
+        options.cwd,
+        options.initial_input,
+      ]),
+    ).toEqual([
+      ['nvim', '/repo.worktrees/PROJ-1 fix', 'nvim\n'],
+      ['shell', '/repo.worktrees/PROJ-1 fix', 'bun run dev:web\n'],
+      ['pi', '/repo.worktrees/PROJ-1 fix', 'pi\n'],
+    ]);
+    expect(existsSync(cdFile)).toBe(false);
+  });
+
+  it('leaves the path for the shell wrapper when Rex cannot open the tab', async () => {
+    process.env['REX_BLOCK'] = block;
+
+    const rex = fakeRex({ exitCode: 1, stdout: '' });
+
+    await expect(openWorkspace('/repo.worktrees/PROJ-1', undefined, rex.run)).resolves.toBe('cd');
+    expect(readFileSync(cdFile, 'utf8')).toBe('/repo.worktrees/PROJ-1');
+  });
+
+  it("leaves the path in the shell wrapper's file for this run outside Rex", async () => {
+    const rex = fakeRex({ exitCode: 0, stdout: JSON.stringify(created) });
+
+    await expect(openWorkspace('/repo.worktrees/PROJ-1', undefined, rex.run)).resolves.toBe('cd');
+    expect(rex.calls).toEqual([]);
     expect(readFileSync(cdFile, 'utf8')).toBe('/repo.worktrees/PROJ-1');
     expect(existsSync(join(config, 'visor', 'cd-target'))).toBe(false);
   });

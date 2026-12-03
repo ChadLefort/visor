@@ -1,10 +1,9 @@
 import { pullId, uniquePulls } from '@visor/shared/github/github';
 import type { GithubPull, GithubPulls } from '@visor/shared/github/github';
+import { GITHUB_LIST_FILTERS } from '@visor/shared/github/pull-lists';
 
 import { applyFilter, countFilters, includesText } from '~/web/shared/filters/filters';
 import type { FilterDef } from '~/web/shared/filters/filters';
-
-import { AUTHORED_FILTERS } from './filters';
 
 export const githubSidebar = (
   data: GithubPulls | undefined,
@@ -27,7 +26,7 @@ export const githubSidebar = (
   const filters: FilterDef<GithubPull>[] = [
     { id: 'mine', label: 'Your PRs', test: (pull) => authored.has(pullId(pull)) },
     { id: 'review', label: 'Review requests', test: (pull) => reviewing.has(pullId(pull)) },
-    ...AUTHORED_FILTERS.map((def) => ({ ...def, group: 'State' })),
+    ...GITHUB_LIST_FILTERS.authored.map((def) => ({ ...def, group: 'State' })),
     ...repositories.map((repository) => ({
       id: `repo:${repository}`,
       label: repository,

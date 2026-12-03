@@ -77,7 +77,7 @@ export const entryView = (
 ): MemoryEntry => {
   const stored = verdictOf(state, id, text);
 
-  if (!stored) return { text };
+  if (!stored) return { text, flagged: false };
 
   return {
     text,
@@ -85,6 +85,7 @@ export const entryView = (
     ...(stored.reason ? { reason: stored.reason } : {}),
     checkedAt: stored.at,
     ...(stored.kept ? { kept: true as const } : {}),
+    flagged: !stored.kept && isFlaggedVerdict(stored.verdict),
   };
 };
 

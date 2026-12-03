@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { claudeScreenQuestion, claudeScreenThought } from './claude-screen';
+import { claudeScreenParts, claudeScreenQuestion } from './claude-screen';
 
 // Shapes copied from Claude Code's menu as a narrow Rex pane draws it.
 const firstTab = [
@@ -122,6 +122,12 @@ describe('claudeScreenQuestion', () => {
     expect(claudeScreenQuestion(vt)?.confirm).toBeUndefined();
   });
 
+  test('reads a menu Rex draws above a tall pane’s blank rows', () => {
+    expect(claudeScreenQuestion(`${lastTab}${'\n'.repeat(300)}`)?.questions[0]?.question).toBe(
+      'Lower the speech threshold to 0.02?',
+    );
+  });
+
   test('ignores the review that follows the last answer', () => {
     const review = [
       '←  ☒ Agents  ☒ Threshold  ✔ Submit  →',
@@ -136,7 +142,7 @@ describe('claudeScreenQuestion', () => {
   });
 });
 
-describe('claudeScreenThought', () => {
+describe('claudeScreenParts', () => {
   test('reads the latest thinking summary, wrapped or not', () => {
     const screen = [
       '⏺ An earlier thought. · summary',
@@ -151,12 +157,95 @@ describe('claudeScreenThought', () => {
       '* Stewing… (1h 31m 55s)',
     ].join('\n');
 
-    expect(claudeScreenThought(screen)).toBe(
-      'Two accessibility commits are in, and the timing bench work is still uncommitted, so I will check nothing unfinished goes out on the next push.',
-    );
+    expect(claudeScreenParts(screen)).toEqual([
+      {
+        thinking:
+          'Two accessibility commits are in, and the timing bench work is still uncommitted, so I will check nothing unfinished goes out on the next push.',
+      },
+    ]);
   });
 
-  test('finds nothing on a screen without one', () => {
-    expect(claudeScreenThought('⏺ Bash(ls)\n  ⎿  README.md\n> ')).toBeUndefined();
+  test('reads a reply written before a running tool call, keeping its lists', () => {
+    const screen = [
+      '❯ What should we ship next?',
+      '',
+      '⏺ Read(apps/app/package.json)',
+      '  ⎿  Read 40 lines',
+      '',
+      '⏺ Weighing the release against the open bugs. · summary',
+      '',
+      '⏺ Here is the plan:',
+      '',
+      '  1. Cut the release branch',
+      '     - bump the version',
+      '     - tag it',
+      '  2. Deploy to staging',
+      '',
+      '⏺ REPL(Wait for the build)',
+      '  ⎿  Running…',
+      '',
+      '✻ Stewing… (2m 3s)',
+      '──────────',
+      '❯ ',
+      '──────────',
+      '  ⏺ main',
+    ].join('\n');
+
+    expect(claudeScreenParts(screen)).toEqual([
+      { thinking: 'Weighing the release against the open bugs.' },
+      {
+        text: 'Here is the plan:\n\n1. Cut the release branch\n   - bump the version\n   - tag it\n2. Deploy to staging',
+      },
+    ]);
+  });
+
+  test('keeps a reply whole when the pane wraps a line of it at the edge', () => {
+    const screen = [
+      '⏺ someCheck(input) passes now, and the deploy waits on the',
+      'staging run.',
+      '⏺ Waiting on staging. · summary',
+      '',
+      '⏺ REPL(Wait for staging)',
+      '  ⎿  Running…',
+    ].join('\n');
+
+    expect(claudeScreenParts(screen)).toEqual([
+      { text: 'someCheck(input) passes now, and the deploy waits on the\nstaging run.' },
+      { thinking: 'Waiting on staging.' },
+    ]);
+  });
+
+  test('leaves out a reply whose start has scrolled off the pane', () => {
+    const screen = [
+      '  3. Ship the fix',
+      '     - tag it',
+      '',
+      '⏺ REPL(Wait for the build)',
+      '  ⎿  Running…',
+    ].join('\n');
+
+    expect(claudeScreenParts(screen)).toEqual([]);
+  });
+
+  test('reads a reply as long as a tall pane from its first line', () => {
+    const steps = Array.from({ length: 300 }, (_, step) => `  ${step + 1}. Step ${step + 1}`);
+
+    const screen = [
+      '⏺ The whole runbook:',
+      ...steps,
+      '',
+      '⏺ REPL(Wait for the build)',
+      '  ⎿  Running…',
+    ].join('\n');
+
+    expect(claudeScreenParts(screen)).toEqual([
+      { text: ['The whole runbook:', ...steps.map((line) => line.slice(2))].join('\n') },
+    ]);
+  });
+
+  test('finds nothing on a screen with only tool calls', () => {
+    expect(
+      claudeScreenParts('⏺ Bash(ls)\n  ⎿  README.md\n\n⏺ fff - grep (MCP)(query: "x")\n> '),
+    ).toEqual([]);
   });
 });

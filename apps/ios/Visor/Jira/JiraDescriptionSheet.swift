@@ -41,9 +41,6 @@ struct JiraDescriptionSheet: View {
         .navigationBarTitleDisplayMode(.inline)
         .disabled(saving)
         .toolbar { toolbar }
-        .confirmationDialog("Discard your changes?", isPresented: $discarding, titleVisibility: .visible) {
-          Button("Discard changes", role: .destructive) { dismiss() }
-        }
         .interactiveDismissDisabled(saving || text != base)
     }
     .failureAlert()
@@ -54,6 +51,9 @@ struct JiraDescriptionSheet: View {
     ToolbarItem(placement: .cancellationAction) {
       Button("Cancel", role: .cancel) {
         if text == base { dismiss() } else { discarding = true }
+      }
+      .confirmationDialog("Discard your changes?", isPresented: $discarding, titleVisibility: .visible) {
+        Button("Discard changes", role: .destructive) { dismiss() }
       }
     }
 

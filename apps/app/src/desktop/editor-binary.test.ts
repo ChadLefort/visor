@@ -4,7 +4,7 @@ import { resolveEditorBinary } from './editor-binary';
 import { installedEditors } from './editor-launch';
 
 test('editor detection requires each CLI without launching any editor', async () => {
-  const available = new Set(['code', 'herdr']);
+  const available = new Set(['code', 'MultiplexerLinks']);
 
   const resolve = async (binary: string) => {
     if (!available.has(binary)) throw new Error('Not installed');
@@ -12,19 +12,19 @@ test('editor detection requires each CLI without launching any editor', async ()
     return `/fixture-bin/${binary}`;
   };
 
-  expect(await installedEditors({ platform: 'darwin', resolve })).toEqual(['system', 'vscode']);
-  available.add('nvim');
-  available.add('zed');
-  expect(await installedEditors({ platform: 'linux', resolve })).toEqual([
+  expect(await installedEditors({ platform: 'darwin', resolve })).toEqual([
+    'system',
     'vscode',
-    'zed',
-    'herdr',
+    'neovim',
   ]);
+  available.add('zed');
+  expect(await installedEditors({ platform: 'linux', resolve })).toEqual(['vscode', 'zed']);
 });
 
 for (const [binary, bundle] of [
   ['code', 'Visual Studio Code.app/Contents/Resources/app/bin/code'],
   ['zed', 'Zed.app/Contents/MacOS/cli'],
+  ['MultiplexerLinks', 'Multiplexer Links.app/Contents/MacOS/MultiplexerLinks'],
 ] as const) {
   test(`${binary} discovers a per-user app-bundled CLI without a PATH installation`, async () => {
     const expected = `/fixture-home/Applications/${bundle}`;

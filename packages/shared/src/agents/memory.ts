@@ -70,12 +70,10 @@ const MemoryEntrySchema = z.object({
   checkedAt: z.optional(z.string()),
   /** The owner kept it after a review flagged it, so reviews pass over it until its text changes. */
   kept: z.optional(z.literal(true)),
+  flagged: z.boolean(),
 });
 
 export type MemoryEntry = z.infer<typeof MemoryEntrySchema>;
-
-export const isFlagged = (entry: Pick<MemoryEntry, 'verdict' | 'kept'>) =>
-  !entry.kept && isFlaggedVerdict(entry.verdict);
 
 const MemorySummarySchema = z.object({
   id: MemoryIdSchema,
@@ -97,7 +95,11 @@ const REVIEW_FIELDS = {
   enabled: z.boolean(),
   time: z.string().check(z.regex(TIME, 'Give the time as HH:MM.')),
   /** The days it runs, counted from Sunday like `Date.getDay()`; left out for every day. */
-  days: z.optional(z.array(z.int().check(z.gte(0), z.lte(6))).check(z.refine(unique))),
+  days: z.optional(
+    z
+      .array(z.int().check(z.gte(0), z.lte(6)))
+      .check(z.minLength(1, 'Choose at least one day.'), z.refine(unique)),
+  ),
   timeZone: TimeZoneSchema,
 };
 
@@ -139,8 +141,10 @@ const MemoryReviewViewSchema = z.object({
   settings: MemoryReviewSettingsSchema,
   nextAt: z.optional(z.string()),
   running: z.boolean(),
+  recheckMs: z.optional(z.number()),
   /** Newest first. */
   runs: z.array(MemoryReviewRunSchema),
+  status: z.array(z.string()),
 });
 
 export type MemoryReviewView = z.infer<typeof MemoryReviewViewSchema>;

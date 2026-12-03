@@ -219,16 +219,18 @@ export const ApnsAlertContentSchema = z.strictObject({
   promptId: z.optional(z.string()),
   stage: z.optional(z.string()),
   id: z.optional(z.string()),
+  badge: z.optional(z.int().check(z.gte(0))),
 });
 
 export type ApnsAlertContent = z.infer<typeof ApnsAlertContentSchema>;
 
-export const ApnsClearedContentSchema = z.strictObject({
-  cleared: z.array(z.string()),
+export const ApnsBackgroundContentSchema = z.strictObject({
+  cleared: z.optional(z.array(z.string())),
+  badge: z.optional(z.int().check(z.gte(0))),
   exp: z.int(),
 });
 
-export type ApnsClearedContent = z.infer<typeof ApnsClearedContentSchema>;
+export type ApnsBackgroundContent = z.infer<typeof ApnsBackgroundContentSchema>;
 
 const LiveActivityRunSchema = z.strictObject({
   key: z.string().check(z.minLength(1), z.maxLength(200)),
@@ -372,7 +374,7 @@ export type ApnsRegister = z.infer<typeof ApnsRegisterSchema>;
  * the relay refused the credential sent, as after its secret changed, so the phone attests again
  * and registers with the credential that gives it.
  */
-export type ApnsRegistered = { pushKey: string; attest?: true };
+export type ApnsRegistered = { pushKey: string; device: string; attest?: true };
 
 export const ApnsUnregisterSchema = z.strictObject({ token: ApnsTokenSchema });
 

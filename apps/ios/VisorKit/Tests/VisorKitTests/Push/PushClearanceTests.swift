@@ -35,6 +35,24 @@ private let field = NotificationButtons.server.envelope.field
   #expect(PushClearance.cleared(expired, pushKey: pushKey).isEmpty)
   #expect(PushClearance.cleared([field: "garbled"], pushKey: pushKey).isEmpty)
   #expect(PushClearance.cleared([:], pushKey: pushKey).isEmpty)
+  #expect(PushClearance.badge(push, pushKey: pushKey) == nil)
+}
+
+@Test func opensTheAppIconCountAloneOrWithTheClearedIds() throws {
+  let push = [field: try sealed(#"{"badge":3,"exp":4102444800}"#)]
+
+  #expect(PushClearance.badge(push, pushKey: pushKey) == 3)
+  #expect(PushClearance.cleared(push, pushKey: pushKey).isEmpty)
+
+  let both = [field: try sealed(#"{"cleared":["chat-1"],"badge":0,"exp":4102444800}"#)]
+
+  #expect(PushClearance.badge(both, pushKey: pushKey) == 0)
+  #expect(PushClearance.cleared(both, pushKey: pushKey) == ["chat-1"])
+
+  let expired = [field: try sealed(#"{"badge":3,"exp":1}"#)]
+
+  #expect(PushClearance.badge(expired, pushKey: pushKey) == nil)
+  #expect(PushClearance.badge([field: "garbled"], pushKey: pushKey) == nil)
 }
 
 @Test func takesAwayOnlyTheNotificationsItsVisorOpenedWhoseIdWasCleared() throws {

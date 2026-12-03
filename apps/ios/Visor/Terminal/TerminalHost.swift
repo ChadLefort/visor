@@ -112,6 +112,9 @@ final class TerminalHost {
   }
 
   func programEnded() {
+    keyboard.dictation.cancel()
+    hideKeyboard()
+
     if case .rex(let workspace) = place { workspace.paneEnded() }
   }
 

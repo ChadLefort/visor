@@ -2,28 +2,30 @@ import type { QueryClient } from '@tanstack/react-query';
 import { STATIC_USAGE_PROVIDERS } from '@visor/cli-shared/features/ai-usage/results';
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
 import type { GithubPull } from '@visor/shared/github/github';
+import { withStanding } from '@visor/shared/github/github-stage';
 
 const pull = (
   repository: string,
   fields: Pick<GithubPull, 'number' | 'title' | 'branch'> & Partial<GithubPull>,
-): GithubPull => ({
-  repository,
-  url: `https://github.com/${repository}/pull/${fields.number}`,
-  author: 'owner',
-  draft: false,
-  state: 'open',
-  base: 'main',
-  additions: 120,
-  deletions: 14,
-  review: 'approved',
-  mergeable: 'mergeable',
-  checks: 'passed',
-  labels: [],
-  updatedAt: '2026-11-05T15:00:00Z',
-  stage: 'approved',
-  statusLabel: 'Approved',
-  ...fields,
-});
+): GithubPull =>
+  withStanding({
+    repository,
+    url: `https://github.com/${repository}/pull/${fields.number}`,
+    author: 'owner',
+    draft: false,
+    state: 'open',
+    base: 'main',
+    additions: 120,
+    deletions: 14,
+    review: 'approved',
+    mergeable: 'mergeable',
+    checks: 'passed',
+    labels: [],
+    updatedAt: '2026-11-05T15:00:00Z',
+    stage: 'approved',
+    statusLabel: 'Approved',
+    ...fields,
+  });
 
 const limit = (label: string, percentage: number, kind: UsageLimit['kind'] = 'window') => ({
   label,

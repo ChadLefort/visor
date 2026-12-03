@@ -8,7 +8,7 @@ import { DEMO_GITHUB_JOBS, demoGh, demoJiraRest } from '~/demo/integrations';
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { createGithubPanel } from '~/server/github/panel';
-import { createPullReview } from '~/server/github/pull-review';
+import { createPullChat } from '~/server/github/pull-chat';
 import { createGithubRoutes } from '~/server/github/route';
 import { memoryJira } from '~/server/jira/boards.fixture';
 import { createJiraRoutes } from '~/server/jira/route';
@@ -33,7 +33,7 @@ const api = new Hono<ApiEnv>()
         github,
         jira: () => jira,
         jiraBoards,
-        pullReview: createPullReview(github, async () => []),
+        pullChat: createPullChat(github, async () => []),
       },
       () => {},
     ),
@@ -45,7 +45,7 @@ const api = new Hono<ApiEnv>()
         github,
         jira: () => jira,
         jiraBoards,
-        pullReview: createPullReview(github, async () => []),
+        pullChat: createPullChat(github, async () => []),
       },
       () => {},
       async () => new Set(),

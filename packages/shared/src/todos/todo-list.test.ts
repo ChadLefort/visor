@@ -1,7 +1,8 @@
 import { expect, it } from 'bun:test';
 
-import { TodoInputSchema, TodoSchema } from './todo-list';
+import { TodoInputSchema, todoProject, TodoSchema } from './todo-list';
 import type { Todo } from './todo-list';
+import projectCases from './todo-project.fixtures.json';
 
 const todo: Todo = {
   id: 'todo-12345678-1234-4234-8234-123456789abc',
@@ -69,4 +70,8 @@ it.each([
   { ownerWrote: true },
 ])('rejects invalid or unbounded todo input: %j', (fields) => {
   expect(TodoInputSchema.safeParse({ ...input, ...fields }).success).toBe(false);
+});
+
+it.each(projectCases.map((item) => [item.name, item]))('%s', (_, item) => {
+  expect(todoProject(item.todo, item.jiraProjects)).toBe(item.project);
 });

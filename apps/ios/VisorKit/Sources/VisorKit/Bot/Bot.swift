@@ -58,6 +58,7 @@ public struct HomeAssistant: Decodable, Sendable, Hashable {
   public let voiceKeySet: Bool
   public let status: Status?
   public let address: String?
+  public let connection: Connection
 
   public struct Status: Decodable, Sendable, Hashable {
     public let connected: Bool

@@ -1,6 +1,6 @@
 import { parseRequest } from '@visor/shared/responses';
-import { DEFAULT_VOICE, VoiceChoiceSchema, VoiceIdSchema } from '@visor/shared/speech';
-import type { VoiceId } from '@visor/shared/speech';
+import { DEFAULT_VOICE, VoiceChoiceSchema, VoiceIdSchema } from '@visor/shared/speech/speech';
+import type { VoiceId } from '@visor/shared/speech/speech';
 import * as z from 'zod/mini';
 
 import { ownerDoc } from '~/server/database/owner-doc';

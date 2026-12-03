@@ -71,6 +71,7 @@ public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
   public let checks: GithubCheckState
   public let labels: [GithubLabel]
   public let updatedAt: String
+  public let editable: Bool?
   public let stack: StackPlace?
   /// A conversation points at it, which only the lists' answer says.
   public let linked: Bool?
@@ -81,6 +82,10 @@ public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
 
   public let stage: String
   public let statusLabel: String
+  public let standing: String?
+  public let reviewStanding: String?
+
+  public var needsAttention: Bool { standing == "attention" }
 }
 
 public struct GithubPulls: Decodable, Sendable, Hashable {
@@ -205,6 +210,8 @@ public struct GithubThread: Decodable, Sendable, Hashable, Identifiable {
   public let resolved: Bool
   public let outdated: Bool
   public let resolvable: Bool?
+  public let unresolvable: Bool?
+  public let replyable: Bool?
   public let comments: [GithubComment]
 
   public func sits(on line: PatchFile.Line, in file: String) -> Bool {
@@ -254,7 +261,6 @@ public struct GithubPullDetail: Decodable, Sendable, Hashable {
   public let authorAvatar: String?
   public let viewer: String
   public let body: String
-  public let editable: Bool?
   // oxlint-disable-next-line visor/comments
   /// Changing labels takes triage access to the repository.
   public let labelable: Bool?

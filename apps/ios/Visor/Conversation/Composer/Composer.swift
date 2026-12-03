@@ -12,6 +12,7 @@ struct Composer: View {
   @Binding var images: [ImageAttachment]
   var atLatest = true
   var toLatest: () -> Void = {}
+  var voice: ChatVoiceSwitch?
   let onBtw: (String) -> Void
   @State private var shell = false
   @State private var attaching = false
@@ -147,7 +148,8 @@ struct Composer: View {
     SlashCommands.all(
       for: model, app: app,
       sources: ComposerCommandSources(
-        skills: skills, links: links, openURL: openURL, btw: onBtw, showContext: { showsContext = true }))
+        skills: skills, links: links, openURL: openURL, btw: onBtw, showContext: { showsContext = true },
+        voice: voice))
   }
 
   private func loadSkills() async {

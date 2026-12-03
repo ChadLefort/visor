@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
 import { LinkedWaitingSchema, ModelChoiceSchema, RUN_STATES, RunPeerSchema } from '../types';
-import type { Ticket } from '../types';
+import type { ThinkingLevel, Ticket } from '../types';
 import {
   DEFAULT_WORKFLOW_ID,
   enabledStages,
@@ -16,6 +16,10 @@ import {
 import type { WorkflowConfig, WorkflowSettings } from './workflow-config';
 
 export const SPLIT_LINE_LIMIT = 12;
+
+export const SPLIT_THINKING_LEVEL: ThinkingLevel = 'medium';
+
+export const CRON_THINKING_LEVEL: ThinkingLevel = 'off';
 
 export const SPLIT_TITLE_LIMIT = 120;
 

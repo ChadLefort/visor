@@ -60,6 +60,7 @@ import { pullKey, useRememberPull } from './pull-shape';
 import { PullChecks } from './PullChecks';
 import { PullDescription } from './PullDescription';
 import { GuidedReviewButton, PullFiles, ResolveThreadButton, ThreadComments } from './PullFiles';
+import type { ResolveThread } from './PullFiles';
 import { PullLabels } from './PullLabels';
 import { PullMerge } from './PullMerge';
 import { PullReadyButton, PullStatusMenu } from './PullReady';
@@ -164,7 +165,7 @@ const CommentCard: FC<CommentCardProps> = ({ comment, onQuote, pull }) => {
 type ThreadCardProps = {
   thread: GithubThread;
   pull: CommentCardProps['pull'];
-  onResolve: (thread: string) => void;
+  onResolve: ResolveThread;
 };
 
 const ThreadCard: FC<ThreadCardProps> = ({ thread, pull, onResolve }) => (
@@ -177,9 +178,7 @@ const ThreadCard: FC<ThreadCardProps> = ({ thread, pull, onResolve }) => (
       </span>
       {thread.resolved && <span className="badge">Resolved</span>}
       {thread.outdated && <span className="badge">Outdated</span>}
-      {thread.resolvable && (
-        <ResolveThreadButton className="feed-card-action" onPress={() => onResolve(thread.id)} />
-      )}
+      <ResolveThreadButton className="feed-card-action" thread={thread} onResolve={onResolve} />
     </header>
     <ThreadComments thread={thread} pull={pull} />
   </article>
@@ -253,7 +252,7 @@ const usePullPage = () => {
   const client = useQueryClient();
   const detail = useQuery(pullOptions(repository, pullNumber));
   const status = usePullStatus(repository, pullNumber);
-  const chat = usePullChat(detail.data);
+  const chat = usePullChat(detail.data?.pull);
 
   // Read now for this page, then left stale so coming back from GitHub reads what changed there.
   const openGithub = () => {
@@ -444,7 +443,7 @@ type PullHeaderProps = {
 };
 
 const PullHeader: FC<PullHeaderProps> = ({
-  data: { pull, editable },
+  data: { pull },
   status,
   pending,
   refreshing,
@@ -461,7 +460,7 @@ const PullHeader: FC<PullHeaderProps> = ({
       <div className="pull-header-meta">
         {/* Phones put refresh beside the status, where the title leaves room, so the actions fit. */}
         <div className="pull-status-row">
-          <PullStatusMenu data={{ pull, editable }} status={status} />
+          <PullStatusMenu data={{ pull }} status={status} />
           <span className="pull-refresh-phone">
             <RefreshButton
               label="Refresh pull request"

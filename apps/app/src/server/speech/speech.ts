@@ -3,8 +3,8 @@ import { existsSync } from 'node:fs';
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import { DEFAULT_VOICE } from '@visor/shared/speech';
-import type { SpeechStatus, VoiceClip, VoiceId } from '@visor/shared/speech';
+import { DEFAULT_VOICE } from '@visor/shared/speech/speech';
+import type { SpeechStatus, VoiceClip, VoiceId } from '@visor/shared/speech/speech';
 
 import { encode, toWav, wavShape } from './audio';
 import { createClips } from './clips';

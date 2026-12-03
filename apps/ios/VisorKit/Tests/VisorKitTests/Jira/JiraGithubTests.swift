@@ -84,6 +84,8 @@ private struct BacklogCase: Decodable {
   #expect(pulls.authored.first { $0.number == 118 }?.stage == "new")
   #expect(pulls.authored.first { $0.number == 124 }?.statusLabel == "Approved")
   #expect(pulls.reviewing.count == 1)
+  #expect(pulls.authored.allSatisfy { $0.editable == true })
+  #expect(pulls.reviewing.first?.editable == false)
 }
 
 @Test func decodesTheDemoPullAndOrdersItsChecks() throws {
@@ -97,6 +99,8 @@ private struct BacklogCase: Decodable {
   #expect(detail.reviewers.first { $0.team != nil }?.id == "team:frontend")
   #expect(detail.stack?.pulls.map(\.position) == [1, 2, 3])
   #expect(detail.threads.first?.path == "src/cart/saved.ts")
+  #expect(detail.threads.first?.replyable == true)
+  #expect(detail.threads.first?.unresolvable == false)
 }
 
 @Test func splitsThePullRequestsPatchIntoFiles() throws {

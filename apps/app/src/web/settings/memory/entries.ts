@@ -1,11 +1,4 @@
-import { isFlagged, joinEntries, MAX_MEMORY_ENTRY } from '@visor/shared/agents/memory';
-import type { MemoryEntry } from '@visor/shared/agents/memory';
-
-export const orderedEntries = (entries: readonly MemoryEntry[], flaggedOnly = false) => {
-  const flagged = entries.filter((entry) => isFlagged(entry));
-
-  return flaggedOnly ? flagged : [...flagged, ...entries.filter((entry) => !isFlagged(entry))];
-};
+import { joinEntries, MAX_MEMORY_ENTRY } from '@visor/shared/agents/memory';
 
 export const cleanEntry = (text: string) => text.trim().replaceAll(/\n\s*\n/g, '\n');
 

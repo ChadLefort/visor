@@ -74,8 +74,13 @@ export const reviewerCandidatesOptions = (repository: string, number: number, qu
     placeholderData: keepPreviousData,
   });
 
-export const readPullReview = (repository: string, number: number) =>
-  call(pull.review.$get({ param: pullParam(repository, number) }));
+export const readPullChat = (repository: string, number: number, guided: boolean) =>
+  call(
+    pull.chat.$get({
+      param: pullParam(repository, number),
+      query: { kind: guided ? 'guided' : 'ask' },
+    }),
+  );
 
 export const pullOptions = (repository: string, number: number) =>
   queryOptions({

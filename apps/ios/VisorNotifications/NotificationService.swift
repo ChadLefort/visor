@@ -34,6 +34,8 @@ nonisolated final class NotificationService: UNNotificationServiceExtension {
     shown.threadIdentifier = alert.threadId ?? ""
     shown.userInfo = alert.userInfo
 
+    if let badge = alert.badge { shown.badge = NSNumber(value: badge) }
+
     return shown
   }
 }

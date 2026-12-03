@@ -16,14 +16,6 @@ import { useRemoveVoiceKey, useVoiceSetup } from './home-assistant-hooks';
 import { TokenField } from './TokenField';
 import { VoicePeRingSettings } from './VoicePeRingSettings';
 
-const connection = ({ tokenSet, status }: HomeAssistantSettingsView) => {
-  if (!tokenSet || !status) return { state: 'off', status: 'Not set up' } as const;
-
-  if (!status.connected) return { state: 'error', status: "Can't reach it" } as const;
-
-  return { state: 'on', status: `Connected to ${status.location ?? 'Home Assistant'}` } as const;
-};
-
 const facts = ({ tokenSet, status, voiceKeySet }: HomeAssistantSettingsView) => {
   if (!tokenSet) return [];
 
@@ -144,7 +136,8 @@ export const HomeAssistantConnector: FC<HomeAssistantConnectorProps> = ({
     form={form}
     name="Home Assistant"
     icon={<HomeAssistantIcon size={20} colored />}
-    {...connection(saved)}
+    state={saved.connection.state}
+    status={saved.connection.text}
     facts={facts(saved)}
     problem={saved.status?.error}
     description="Visor can see and control your home in chats without a project, on Discord and in crons."

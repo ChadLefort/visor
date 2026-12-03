@@ -25,6 +25,7 @@ export const SLASH_COMMANDS = {
     argument: '[on|off|level]',
     description: 'Show or hide thinking, or set the thinking level',
   },
+  voice: { description: "Listen on Visor's replies in this conversation" },
 } as const satisfies Record<string, { argument?: string; description: string }>;
 
 export const matchingCommands = <Command extends { name: string; searchOnly?: boolean }>(

@@ -1,28 +1,21 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments
-/// Where one of the owner's pull requests stands, as Needs you and the web's list filters read it.
-/// A copy of `pullStanding` in packages/shared/src/needs-you/needs-you.ts.
-public enum PullStanding: Sendable {
-  case changes, failing, ready, waiting, draft, closed
-}
-
-extension GithubPull {
-  public var standing: PullStanding {
-    if state != .open { return .closed }
-
-    if draft { return .draft }
-
-    if review == .changes { return .changes }
-
-    if checks == .failed || mergeable == "conflicting" { return .failing }
-
-    return review == .approved && checks == .passed && mergeable == "mergeable" ? .ready : .waiting
+struct GithubContract: Decodable, Sendable {
+  struct Filter: Decodable, Sendable {
+    let id: String
+    let label: String
   }
 
-  public var needsAttention: Bool { standing == .changes || standing == .failing }
+  struct Filters: Decodable, Sendable {
+    let authored: [Filter]
+    let history: [Filter]
+    let review: [Filter]
+    let runs: [Filter]
+  }
 
-  var reviewable: Bool { state == .open && checks != .failed && mergeable != "conflicting" }
+  let guidedReview: String
+  let mergeMethods: [String: String]
+  let filters: Filters
 }
 
 public struct ListFilter<Item>: Sendable, Identifiable {
@@ -31,31 +24,24 @@ public struct ListFilter<Item>: Sendable, Identifiable {
   let test: @Sendable (Item) -> Bool
 }
 
-// oxlint-disable-next-line visor/comments
-/// The web's GitHub list filters, copied from apps/app/src/web/github/filters.ts.
 public enum GithubFilters {
-  public static let authored: [ListFilter<GithubPull>] = [
-    ListFilter(id: "attention", label: "Needs attention") { $0.needsAttention },
-    ListFilter(id: "waiting", label: "Waiting") { $0.standing == .waiting },
-    ListFilter(id: "ready", label: "Ready") { $0.standing == .ready },
-    ListFilter(id: "draft", label: "Drafts") { $0.standing == .draft },
-  ]
+  private static var words: GithubContract.Filters { Contract.shared.github.filters }
 
-  public static let history: [ListFilter<GithubPull>] = [
-    ListFilter(id: PullState.merged.rawValue, label: "Merged") { $0.state == .merged },
-    ListFilter(id: PullState.closed.rawValue, label: "Closed") { $0.state == .closed },
-  ]
+  public static var authored: [ListFilter<GithubPull>] {
+    words.authored.map { word in ListFilter(id: word.id, label: word.label) { $0.standing == word.id } }
+  }
 
-  public static let review: [ListFilter<GithubPull>] = [
-    ListFilter(id: "ready", label: "Ready to review") { $0.reviewable },
-    ListFilter(id: "attention", label: "Needs work") { $0.state == .open && !$0.reviewable },
-  ]
+  public static var history: [ListFilter<GithubPull>] {
+    words.history.map { word in ListFilter(id: word.id, label: word.label) { $0.state.rawValue == word.id } }
+  }
 
-  public static let runs: [ListFilter<GithubRun>] = [
-    ListFilter(id: "failed", label: "Failed") { $0.state == .failed },
-    ListFilter(id: "running", label: "Running") { $0.state == .running },
-    ListFilter(id: "passed", label: "Passed") { $0.state == .passed },
-  ]
+  public static var review: [ListFilter<GithubPull>] {
+    words.review.map { word in ListFilter(id: word.id, label: word.label) { $0.reviewStanding == word.id } }
+  }
+
+  public static var runs: [ListFilter<GithubRun>] {
+    words.runs.map { word in ListFilter(id: word.id, label: word.label) { $0.state.rawValue == word.id } }
+  }
 }
 
 public struct GithubListFilter: Sendable, Hashable {
@@ -80,9 +66,6 @@ public struct GithubListFilter: Sendable, Hashable {
     public let workflows: [FilterOption]
   }
 
-  // oxlint-disable-next-line visor/comments
-  /// Repository first, then workflow and label, then the state, so each choice counts what the ones
-  /// before it leave, as the web's `narrow` does.
   public func narrow<Item>(
     _ items: [Item], by filters: [ListFilter<Item>], repository: (Item) -> String,
     workflow: (Item) -> String? = { _ in nil }, labels names: (Item) -> [String] = { _ in [] }

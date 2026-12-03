@@ -7,25 +7,27 @@ import type { useCalendarData } from './useCalendarData';
 
 type CalendarNoticesProps = Pick<
   ReturnType<typeof useCalendarData>,
-  'events' | 'dashboard' | 'selected' | 'search' | 'change'
+  'events' | 'planned' | 'dashboard' | 'selected' | 'search' | 'change'
 >;
 
 export const CalendarNotices: FC<CalendarNoticesProps> = ({
   events,
+  planned,
   dashboard,
   selected,
   search,
   change,
 }) => (
   <>
-    {(events.error || dashboard.error) && (
+    {(events.error || planned.error || dashboard.error) && (
       <ErrorNotice>
-        {errorText(events.error ?? dashboard.error)}
+        {errorText(events.error ?? planned.error ?? dashboard.error)}
         <Button
           className="button button-quiet"
-          isDisabled={events.isFetching || dashboard.isFetching}
+          isDisabled={events.isFetching || planned.isFetching || dashboard.isFetching}
           onPress={() => {
             void events.refetch();
+            void planned.refetch();
             void dashboard.refetch();
           }}
         >

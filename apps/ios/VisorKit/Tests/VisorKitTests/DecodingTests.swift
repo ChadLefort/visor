@@ -24,6 +24,7 @@ import Testing
   #expect(snapshot.ticket.key == "TEST-428")
   #expect(snapshot.messages.contains { $0.role == .tool })
   #expect(snapshot.agent.model.id.isEmpty == false)
+  #expect(snapshot.usage?.costLabel == "$0.00")
 }
 
 @Test func streamsAReplyAndRestartsOnAGap() throws {
@@ -122,6 +123,7 @@ import Testing
   let home = try JSONDecoder().decode(HomeAssistant.self, from: fixture("home-assistant.json"))
 
   #expect(home.tokenSet)
+  #expect(home.connection.text == "Connected to Aperture Enrichment Center")
   #expect(!home.voiceKeySet)
   #expect(home.status?.connected == true)
   #expect(home.status?.location == "Aperture Enrichment Center")

@@ -9,11 +9,20 @@ public struct CronDraft: Sendable, Hashable {
     case off, channel, dm
   }
 
-  public static let minuteRange = 5...(24 * 60)
-  public static let hourRange = 1...(24 * 7)
-  public static let maxTimes = 12
-  public static let scriptMinutesRange = 1...60
-  public static let defaultScriptMinutes = 5
+  public static var minuteRange: ClosedRange<Int> { Contract.shared.crons.minutes.range }
+  public static var hourRange: ClosedRange<Int> { Contract.shared.crons.hours.range }
+  public static var maxTimes: Int { Contract.shared.crons.maxTimes }
+  public static var scriptMinutesRange: ClosedRange<Int> { Contract.shared.crons.scriptMinutes.range }
+  public static var defaultScriptMinutes: Int { Contract.shared.crons.scriptMinutes.default }
+
+  public var thinking: ThinkingLevel { model?.thinking ?? Contract.shared.cronThinkingLevel }
+
+  public mutating func choose(_ option: ModelOption, thinking wanted: ThinkingLevel? = nil) {
+    let level = wanted ?? thinking
+
+    model = ChosenModel(
+      option, thinking: option.thinkingLevels.contains(level) ? level : Contract.shared.cronThinkingLevel)
+  }
 
   public var name = ""
   public var prompt = ""
@@ -29,7 +38,7 @@ public struct CronDraft: Sendable, Hashable {
   public var discord = Discord.off
   public var keepFinishedRuns = false
   public var script: String?
-  public var scriptMinutes = defaultScriptMinutes
+  public var scriptMinutes = Self.defaultScriptMinutes
   public var model: ChosenModel?
   public var fast = false
   public var sandboxed = false
@@ -112,7 +121,9 @@ public struct CronDraft: Sendable, Hashable {
 
       guard !range.contains(every) else { return nil }
 
-      return unit == .minutes ? "Run it every 5 minutes to 24 hours." : "Run it every 1 to 168 hours."
+      return unit == .minutes
+        ? "Run it every \(range.lowerBound) minutes to \(range.upperBound / 60) hours."
+        : "Run it every \(range.lowerBound) to \(range.upperBound) hours."
     }
   }
 
@@ -166,4 +177,26 @@ public struct CronDraft: Sendable, Hashable {
       from: DateComponents(
         year: numbers[0], month: numbers[1], day: numbers[2], hour: numbers[3], minute: numbers[4]))
   }
+}
+
+struct CronLimits: Decodable, Sendable {
+  struct Bounds: Decodable, Sendable {
+    let min: Int
+    let max: Int
+
+    var range: ClosedRange<Int> { min...max }
+  }
+
+  struct ScriptMinutes: Decodable, Sendable {
+    let min: Int
+    let max: Int
+    let `default`: Int
+
+    var range: ClosedRange<Int> { min...max }
+  }
+
+  let maxTimes: Int
+  let minutes: Bounds
+  let hours: Bounds
+  let scriptMinutes: ScriptMinutes
 }

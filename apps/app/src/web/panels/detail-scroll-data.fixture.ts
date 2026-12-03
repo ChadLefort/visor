@@ -42,6 +42,8 @@ export const scrollPull: GithubPullDetail = {
     updatedAt: '2026-10-30T12:00:00Z',
     stage: 'review',
     statusLabel: 'Open',
+    standing: 'waiting',
+    reviewStanding: 'ready',
   },
   merge: {
     methods: ['SQUASH'],
@@ -52,7 +54,6 @@ export const scrollPull: GithubPullDetail = {
   },
   reviewers: [],
   viewer: 'fixture',
-  editable: false,
   labelable: false,
   checks: [],
   comments: [],

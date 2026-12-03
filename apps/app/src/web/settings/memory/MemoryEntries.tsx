@@ -1,4 +1,3 @@
-import { isFlagged } from '@visor/shared/agents/memory';
 import type { MemoryEntry, MemorySummary } from '@visor/shared/agents/memory';
 import { Button } from '@visor/ui/controls/controls';
 import { toast } from '@visor/ui/toasts/toast';
@@ -9,7 +8,6 @@ import type { FC, RefObject } from 'react';
 
 import { Markdown } from '~/web/shared/markdown/Markdown';
 
-import { orderedEntries } from './entries';
 import { EntryEditor } from './EntryEditor';
 import { changeFailed, useChangeEntry, useKeepEntry } from './memory-api';
 
@@ -20,7 +18,7 @@ const VERDICTS = { outdated: 'Outdated.', repeated: 'Repeated.' } as const;
 
 // The review's reason is the model's own words, so it only ever shows as text.
 const EntryStatus: FC<{ entry: MemoryEntry }> = ({ entry }) => {
-  if (isFlagged(entry) && (entry.verdict === 'outdated' || entry.verdict === 'repeated')) {
+  if (entry.flagged && (entry.verdict === 'outdated' || entry.verdict === 'repeated')) {
     return (
       <p className="memory-entry-status" data-flagged>
         <TriangleAlert size={14} aria-hidden="true" />
@@ -57,7 +55,7 @@ type EntryActions = {
 };
 
 const EntryItem: FC<EntryActions & { entry: MemoryEntry }> = ({ entry, locked, ...actions }) => {
-  const flagged = isFlagged(entry);
+  const { flagged } = entry;
   const tone = flagged ? 'button' : 'button button-quiet';
 
   return (
@@ -226,7 +224,7 @@ export const MemoryEntries: FC<MemoryEntriesProps> = ({
   onEditingChange,
 }) => {
   const texts = memory.entries.map((entry) => entry.text);
-  const shown = orderedEntries(memory.entries, flaggedOnly);
+  const shown = flaggedOnly ? memory.entries.filter((entry) => entry.flagged) : memory.entries;
   const { list, add, aim } = useEntryFocus();
   const { busy, send, keepEntry, remove } = useEntryChanges(memory, aim);
   const locked = busy || editing !== undefined;
@@ -263,7 +261,7 @@ export const MemoryEntries: FC<MemoryEntriesProps> = ({
               key={entry.text}
               className="memory-entry"
               data-entry={entry.text}
-              data-flagged={isFlagged(entry) || undefined}
+              data-flagged={entry.flagged || undefined}
             >
               {editing === entry.text ? (
                 <EntryEditor

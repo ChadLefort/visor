@@ -1,5 +1,4 @@
 import { DEFAULT_REMINDER } from '@visor/shared/calendar/calendar';
-import type { Cron } from '@visor/shared/crons/crons';
 import { lazy, Suspense, useState } from 'react';
 import type { FC } from 'react';
 
@@ -28,7 +27,7 @@ const ExternalEventDetails = lazy(() =>
 
 const useCalendarSelection = (change: ReturnType<typeof useCalendarData>['change']) => {
   const [, selectConversation] = useSelectedTicket();
-  const [cron, setCron] = useState<Cron>();
+  const [cron, setCron] = useState<string>();
 
   const open = (item: CalendarItem) => {
     switch (item.kind) {
@@ -42,10 +41,10 @@ const useCalendarSelection = (change: ReturnType<typeof useCalendarData>['change
         change({ google: item.event.id });
         break;
       case 'todo':
-        change({ todo: item.todo.id });
+        change({ todo: item.todo });
         break;
       case 'snoozed':
-        selectConversation(item.conversation.key);
+        selectConversation(item.chat);
         break;
       case 'run':
         setCron(item.cron);
@@ -103,6 +102,7 @@ export const CalendarPage: FC = () => {
   ).find((item) => item.id === calendar.search.todo);
 
   const [creating, setCreating] = useState(false);
+  const shownCron = calendar.dashboard.data?.crons?.find((item) => item.id === cron);
 
   return (
     <section className="calendar-page" aria-label="Calendar">
@@ -118,7 +118,7 @@ export const CalendarPage: FC = () => {
         onCreate={() => setCreating(true)}
         calendars={calendar.filterCalendars}
         schedules={calendar.schedules}
-        loading={calendar.events.isPending || calendar.dashboard.isPending}
+        loading={calendar.events.isPending || calendar.planned.isPending}
       />
       <Suspense fallback={null}>
         <CalendarEventDialog
@@ -135,12 +135,7 @@ export const CalendarPage: FC = () => {
             onSelect={selectConversation}
           />
         )}
-        {cron && (
-          <CronDetails
-            cron={calendar.dashboard.data?.crons?.find((item) => item.id === cron.id) ?? cron}
-            onClose={closeCron}
-          />
-        )}
+        {shownCron && <CronDetails cron={shownCron} onClose={closeCron} />}
       </Suspense>
     </section>
   );

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import { mentionMarkdown } from '@visor/shared/jira/jira-panel';
+import { MAX_JIRA_TEXT, mentionMarkdown } from '@visor/shared/jira/jira-panel';
 import type { JiraComment, JiraIssueDetail, JiraPerson } from '@visor/shared/jira/jira-panel';
 import { call } from '@visor/ui/api';
 import { Button, CopyButton, RefreshButton } from '@visor/ui/controls/controls';
@@ -219,7 +219,7 @@ const IssueFeed: FC<IssueFeedProps> = ({ issue, reply }) => (
         call(issues[':key'].comments.$post({ param: { key: issue.key }, json: { body } }))
       }
       queryKey={issueOptions(issue.key).queryKey}
-      maxLength={32_000}
+      maxLength={MAX_JIRA_TEXT}
       placeholder="Comment, and type @ to mention someone"
       mentions={issueMentions(issue.key)}
     />

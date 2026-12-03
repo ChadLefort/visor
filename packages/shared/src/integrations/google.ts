@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { ConnectionSchema } from './connection';
+
 export const GoogleStatusSchema = z.object({
   connected: z.boolean(),
   account: z.optional(z.string()),
@@ -13,6 +15,8 @@ export type GoogleStatus = z.infer<typeof GoogleStatusSchema>;
 export const GoogleSettingsViewSchema = z.object({
   credentialsSet: z.boolean(),
   status: z.optional(GoogleStatusSchema),
+  connection: ConnectionSchema,
+  facts: z.array(z.string()),
 });
 
 export type GoogleSettingsView = z.infer<typeof GoogleSettingsViewSchema>;

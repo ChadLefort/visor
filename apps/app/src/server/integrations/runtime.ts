@@ -9,7 +9,7 @@ import { createCliCapabilities } from '~/server/cli/capabilities';
 import { cliInUse } from '~/server/cli/executable';
 import { createDeploy, deployJson } from '~/server/deploy/deploy';
 import { createGithubPanel } from '~/server/github/panel';
-import { createPullReview } from '~/server/github/pull-review';
+import { createPullChat } from '~/server/github/pull-chat';
 import { createGithubFetch } from '~/server/github/rest';
 import type { InstalledTools } from '~/server/integrations/installed-tools-route';
 import { createJiraView } from '~/server/jira/board-reads';
@@ -111,7 +111,7 @@ export const createPanels = (
 
   return {
     github,
-    pullReview: createPullReview(github, projects),
+    pullChat: createPullChat(github, projects),
     jira,
     jiraBoards: createJiraBoards({ view: jira, settings }),
   };

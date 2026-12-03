@@ -1,3 +1,5 @@
+import { REX_SHELL_FLAVOR } from '@visor/shared/rex/rex';
+
 /** The control API revision this client was written for; Rex translates for older and newer. */
 export const API_REVISION = 14;
 
@@ -21,7 +23,7 @@ export const CLIENT = { kind: 'app', platform: 'other', name: 'Visor', version: 
 
 export const TERMINAL = {
   creator: 'com.superlogical.terminal',
-  shell: 'com.superlogical.terminal.shell',
+  shell: REX_SHELL_FLAVOR,
   process: 'com.superlogical.terminal.process',
   title: 'com.superlogical.terminal.title',
   size: 'com.superlogical.terminal.size',

@@ -6,6 +6,7 @@ import {
   CronEditSchema,
   CronEnabledSchema,
   CronInputSchema,
+  CronPreviewSchema,
   CronSchema,
 } from '@visor/shared/crons/crons';
 import type { Cron, CronContext, CronEdit, CronInput } from '@visor/shared/crons/crons';
@@ -90,6 +91,9 @@ export const parseCronEdit = (input: unknown): CronEdit => {
 };
 
 export const parseEnabled = (input: unknown) => parseRequest(CronEnabledSchema, input);
+
+export const parseCronPreview = (input: unknown) =>
+  parseRequest(CronPreviewSchema, input, 'Provide a schedule and a time zone.');
 
 export const requireCron = (cron: StoredCron | undefined, revision?: number) => {
   if (!cron) {
