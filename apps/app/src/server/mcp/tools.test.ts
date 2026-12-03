@@ -56,9 +56,9 @@ it("lists what the chat's own tools and the token's tier both allow, and nothing
 
   const names = async (tier: McpTier) => (await listed(tier)).map(({ name }) => name);
 
-  expect(await names('read')).toEqual(['todos', 'web_search']);
-  expect(await names('act')).toEqual(['todos', 'web_search']);
-  expect(await names('automation')).toEqual(['hand_off', 'todos', 'vault', 'web_search']);
+  expect(await names('read')).toEqual(['web_search', 'todos']);
+  expect(await names('act')).toEqual(['web_search', 'todos']);
+  expect(await names('automation')).toEqual(['web_search', 'hand_off', 'vault', 'todos']);
 });
 
 it("runs a call in the caller's chat through the gate, saying which tools take turns", async () => {

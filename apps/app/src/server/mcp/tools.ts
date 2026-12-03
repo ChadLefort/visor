@@ -1,5 +1,6 @@
 import type { ConversationId, JsonObject, ToolRegistration } from '@earendil-works/pi-durable';
 import { mcpCallAllowed, mcpEntry } from '@visor/shared/tools/agent-mcp';
+import { byToolOrder } from '@visor/shared/tools/tool-catalog';
 
 import type { McpSession, McpTool, McpToolResult } from './agent-mcp';
 import type { McpGate } from './gate';
@@ -96,6 +97,6 @@ export const visorTools = ({ gate, chatFor }: Dependencies): McpSession => ({
           },
         ];
       })
-      .toSorted((left, right) => left.name.localeCompare(right.name));
+      .toSorted(byToolOrder);
   },
 });

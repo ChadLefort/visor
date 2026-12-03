@@ -236,6 +236,43 @@ export type ToolName = keyof typeof TOOL_CATALOG;
 
 export const TOOL_NAMES = mirrorKeys(TOOL_CATALOG);
 
+const FIRST: readonly ToolName[] = [
+  TOOL_NAMES.codemode,
+  TOOL_NAMES.read,
+  TOOL_NAMES.grep,
+  TOOL_NAMES.find_files,
+  TOOL_NAMES.edit,
+  TOOL_NAMES.write,
+  TOOL_NAMES.bash,
+  TOOL_NAMES.screen,
+  TOOL_NAMES.web_search,
+  TOOL_NAMES.web_fetch,
+  TOOL_NAMES.create_artifact,
+  TOOL_NAMES.memory,
+  TOOL_NAMES.prepare_workspace,
+  TOOL_NAMES.stage,
+  TOOL_NAMES.link,
+  TOOL_NAMES.comment,
+  TOOL_NAMES.ask,
+  TOOL_NAMES.checklist,
+  TOOL_NAMES.hand_off,
+];
+
+const LAST: readonly ToolName[] = [TOOL_NAMES.tool_search];
+
+const ORDER: readonly string[] = [
+  ...FIRST,
+  ...objectKeys(TOOL_CATALOG).filter((name) => !FIRST.includes(name) && !LAST.includes(name)),
+];
+
+const RANKS = new Map<string, number>([
+  ...ORDER.map((name, index) => [name, index] as const),
+  ...LAST.map((name, index) => [name, ORDER.length + 1 + index] as const),
+]);
+
+export const byToolOrder = (a: { name: string }, b: { name: string }) =>
+  (RANKS.get(a.name) ?? ORDER.length) - (RANKS.get(b.name) ?? ORDER.length);
+
 export const toolInfo = (name: string): ToolMetadata | undefined => {
   const found = ownKey(TOOL_CATALOG, name);
 

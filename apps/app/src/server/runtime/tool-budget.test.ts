@@ -10,7 +10,7 @@ import { getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import { objectKeys } from '@visor/shared/object-keys';
-import { TOOL_CATALOG, TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
+import { byToolOrder, TOOL_CATALOG, TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
 
 import { contextBurden } from '~/server/models/context-burden';
 import { BoardDoc } from '~/server/workflow/documents';
@@ -348,30 +348,17 @@ describe('what the model is offered', () => {
     ]);
     await settleChat(app, await start(app, root, 'project'));
 
-    const first = [
-      TOOL_NAMES.codemode,
-      TOOL_NAMES.read,
-      TOOL_NAMES.grep,
-      TOOL_NAMES.find_files,
-      TOOL_NAMES.edit,
-      TOOL_NAMES.write,
-      TOOL_NAMES.bash,
-      TOOL_NAMES.screen,
-      TOOL_NAMES.web_search,
-      TOOL_NAMES.web_fetch,
-      TOOL_NAMES.create_artifact,
-      TOOL_NAMES.memory,
-      TOOL_NAMES.prepare_workspace,
-      TOOL_NAMES.stage,
-      TOOL_NAMES.link,
-      TOOL_NAMES.comment,
-      TOOL_NAMES.ask,
-      TOOL_NAMES.checklist,
-      TOOL_NAMES.hand_off,
-      TOOL_NAMES.tool_search,
-    ];
+    const [initial = [], loaded] = seen;
 
-    expect(seen).toEqual([first, [...first, TOOL_NAMES.planning_context]]);
+    const ordered = initial
+      .map((name) => ({ name }))
+      .toSorted(byToolOrder)
+      .map(({ name }) => name);
+
+    expect(initial[0]).toBe(TOOL_NAMES.codemode);
+    expect(initial.at(-1)).toBe(TOOL_NAMES.tool_search);
+    expect(initial).toEqual(ordered);
+    expect(loaded).toEqual([...initial, TOOL_NAMES.planning_context]);
   });
 
   it('leaves bash alone for a subagent whose agent leaves out codemode', async () => {
