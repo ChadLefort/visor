@@ -413,6 +413,12 @@ it("says so under the owner's message when a finished or stopped turn wrote noth
   expect(notices([asked, run('start')])).toEqual([]);
   expect(notices([asked, { ...run('start'), error: true }])).toEqual(unanswered);
   expect(notices([asked, run('message')])).toEqual(unanswered);
+  expect(notices([asked, { ...shell, toolName: 'propose_split', toolArguments: '{}' }])).toEqual(
+    [],
+  );
+  expect(notices([asked, { ...shell, toolName: 'message_run', toolArguments: '{}' }])).toEqual(
+    unanswered,
+  );
   expect(notices([asked, shell], false)).toEqual([]);
   expect(notices([{ ...asked, source: 'workflow' }, shell])).toEqual([]);
 });

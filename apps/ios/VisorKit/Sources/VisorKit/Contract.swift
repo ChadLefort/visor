@@ -2,7 +2,7 @@ import Foundation
 
 struct Contract: Decodable, Sendable {
   let tools: [String: ToolInfo]
-  let renamed: [String: String]
+  let renamed: [String: SavedTool]
   let mascot: [MascotLayer]
   let themes: [VisorTheme]
   let providerMarks: [ProviderMarkRule]

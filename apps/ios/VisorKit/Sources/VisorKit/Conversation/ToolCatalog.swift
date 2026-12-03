@@ -12,11 +12,20 @@ public struct ToolInfo: Decodable, Sendable, Hashable {
   public let attachment: Bool?
 }
 
+struct SavedTool: Decodable, Sendable {
+  let name: String
+  let action: String?
+}
+
 public enum ToolCatalog {
   private static var file: Contract { Contract.shared }
 
   public static func info(_ name: String) -> ToolInfo? {
-    file.tools[file.renamed[name] ?? name]
+    file.tools[file.renamed[name]?.name ?? name]
+  }
+
+  public static func action(_ message: Message) -> String? {
+    file.renamed[message.toolName ?? ""]?.action ?? JSONValue.parse(message.toolArguments ?? "")?["action"]?.string
   }
 
   public static func mcpParts(_ name: String) -> (server: String, tool: String)? {

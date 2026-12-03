@@ -1,4 +1,9 @@
-import { mcpToolParts, toolDisplayInfo, toolKind } from '@visor/shared/tools/tool-catalog';
+import {
+  mcpToolParts,
+  SAVED_TOOLS,
+  toolDisplayInfo,
+  toolKind,
+} from '@visor/shared/tools/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
@@ -26,6 +31,10 @@ const liveMessage = (tool: LiveTool): Message => ({
 const ActionSchema = z.object({ action: z.string() });
 
 const actionOf = (message: Message) => {
+  const saved = SAVED_TOOLS.get(message.toolName ?? '')?.action;
+
+  if (saved) return saved;
+
   try {
     return ActionSchema.safeParse(JSON.parse(message.toolArguments ?? '')).data?.action;
   } catch {

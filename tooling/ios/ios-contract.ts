@@ -156,7 +156,7 @@ import {
 } from '@visor/shared/terminal/terminal-chat';
 import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/terminal/terminals';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
-import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
+import { SAVED_TOOLS, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 import { WorkspaceRuntimeSchema } from '@visor/shared/types';
 import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/workflow/orchestration';
 import { SHIPPED_WORKFLOWS } from '@visor/shared/workflow/workflow-config';
@@ -403,7 +403,7 @@ export const iosContract = () =>
   `${JSON.stringify(
     {
       tools: tools(),
-      renamed: Object.fromEntries(SAVED_TOOL_NAMES),
+      renamed: Object.fromEntries(SAVED_TOOLS),
       mascot: mascot(),
       providerMarks: PROVIDER_MARKS.map(({ pattern, name }) => ({ pattern, name })),
       media: MEDIA_EXTENSIONS,

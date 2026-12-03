@@ -240,27 +240,74 @@
     "calendar_add": {}
   },
   "renamed": {
-    "read_file": "read",
-    "write_file": "write",
-    "edit_file": "edit",
-    "run_command": "bash",
-    "terminal": "bash",
-    "git": "bash",
-    "todo": "checklist",
-    "chrome_pages": "screen_list",
-    "chrome_snapshot": "screen_snapshot",
-    "chrome_screenshot": "screen_screenshot",
-    "chrome_open": "screen_open",
-    "chrome_navigate": "screen_navigate",
-    "chrome_click": "screen_click",
-    "chrome_fill": "screen_type",
-    "chrome_fill_credential": "screen_fill_credential",
-    "chrome_fill_login": "screen_fill_login",
-    "propose_split": "run",
-    "message_run": "run",
-    "carry_on_run": "run",
-    "move_run": "run",
-    "stop_run": "run"
+    "read_file": {
+      "name": "read"
+    },
+    "write_file": {
+      "name": "write"
+    },
+    "edit_file": {
+      "name": "edit"
+    },
+    "run_command": {
+      "name": "bash"
+    },
+    "terminal": {
+      "name": "bash"
+    },
+    "git": {
+      "name": "bash"
+    },
+    "todo": {
+      "name": "checklist"
+    },
+    "chrome_pages": {
+      "name": "screen_list"
+    },
+    "chrome_snapshot": {
+      "name": "screen_snapshot"
+    },
+    "chrome_screenshot": {
+      "name": "screen_screenshot"
+    },
+    "chrome_open": {
+      "name": "screen_open"
+    },
+    "chrome_navigate": {
+      "name": "screen_navigate"
+    },
+    "chrome_click": {
+      "name": "screen_click"
+    },
+    "chrome_fill": {
+      "name": "screen_type"
+    },
+    "chrome_fill_credential": {
+      "name": "screen_fill_credential"
+    },
+    "chrome_fill_login": {
+      "name": "screen_fill_login"
+    },
+    "propose_split": {
+      "name": "run",
+      "action": "start"
+    },
+    "message_run": {
+      "name": "run",
+      "action": "message"
+    },
+    "carry_on_run": {
+      "name": "run",
+      "action": "continue"
+    },
+    "move_run": {
+      "name": "run",
+      "action": "move"
+    },
+    "stop_run": {
+      "name": "run",
+      "action": "stop"
+    }
   },
   "mascot": [
     {
