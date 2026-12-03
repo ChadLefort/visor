@@ -14,18 +14,18 @@ import { AgentsDoc } from '~/server/workflow/subagents/documents';
 import type { SandboxRule } from './rules';
 import { createSandboxedCodingTools } from './tools';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
 const setup = async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'file-tools-')));
 
-  folders.push(root);
+  directories.push(root);
   await mkdir(join(root, 'src'));
   await mkdir(join(root, 'secret'));
   await writeFile(join(root, 'notes.md'), 'open note');
@@ -57,7 +57,7 @@ const setup = async () => {
 
 const edits = [{ oldText: 'open', newText: 'changed' }];
 
-test('a missing file names the folder relative paths start from and points to find_files', async () => {
+test('a missing file names the directory relative paths start from and points to find_files', async () => {
   const { root, failure } = await setup();
 
   for (const sandboxed of [true, false]) {
@@ -73,11 +73,11 @@ test('a missing file names the folder relative paths start from and points to fi
   }
 });
 
-test('a folder says it is one and how to list it', async () => {
+test('a directory says it is one and how to list it', async () => {
   const { root, failure } = await setup();
 
   const listed =
-    'is a folder, not a file. find_files with `src/` as the query lists what it holds.';
+    'is a directory, not a file. find_files with `src/` as the query lists what it holds.';
 
   for (const sandboxed of [true, false]) {
     expect(await failure('read', { path: 'src' }, sandboxed)).toBe(`src ${listed}`);
@@ -85,7 +85,7 @@ test('a folder says it is one and how to list it', async () => {
       `${join(root, 'src')} ${listed}`,
     );
     expect(await failure('read', { path: '.' }, sandboxed)).toBe(
-      '. is a folder, not a file. find_files with `./` as the query lists what it holds.',
+      '. is a directory, not a file. find_files with `./` as the query lists what it holds.',
     );
     expect(await failure('write', { path: 'src', content: 'x' }, sandboxed)).toBe(`src ${listed}`);
     expect(await failure('edit', { path: 'src', edits }, sandboxed)).toBe(`src ${listed}`);
@@ -93,7 +93,7 @@ test('a folder says it is one and how to list it', async () => {
 
   // find_files only searches the chat's folder, so a folder outside it is listed with ls.
   expect(await failure('read', { path: tmpdir() })).toBe(
-    `${tmpdir()} is a folder, not a file. ls in bash lists what it holds.`,
+    `${tmpdir()} is a directory, not a file. ls in bash lists what it holds.`,
   );
 });
 
@@ -139,7 +139,7 @@ test("no chat writes another program's own files, like Antigravity's runtime, sa
   const root = await realpath(await mkdtemp(join(tmpdir(), 'file-tools-')));
   const runtime = join(root, 'agy-acp');
 
-  folders.push(root);
+  directories.push(root);
 
   const rules: SandboxRule[] = [{ path: runtime, access: 'read', owned: true }];
   const tools = createSandboxedCodingTools({ rules, sandbox: null }).tools ?? [];

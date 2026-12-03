@@ -65,7 +65,7 @@ const SaveSchema = z.strictObject({
     .nullable(script)
     .check(
       z.describe(
-        "A script from the owner's scripts folder that runs first. Its output goes before the prompt, and when it prints nothing the run is skipped.",
+        "A script from the owner's scripts directory that runs first. Its output goes before the prompt, and when it prints nothing the run is skipped.",
       ),
     ),
   scriptTimeoutMinutes: z
@@ -77,7 +77,7 @@ const SaveSchema = z.strictObject({
     ),
   project: z
     .nullable(project)
-    .check(z.describe("A project's folder, so runs work in it instead of a general chat.")),
+    .check(z.describe("A project's directory, so runs work in it instead of a general chat.")),
   discord: z.optional(
     z
       .nullable(z.enum(['channel', 'dm']))

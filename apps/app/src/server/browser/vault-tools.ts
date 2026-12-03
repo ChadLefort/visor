@@ -37,7 +37,7 @@ const credential = async ({ config, privateValues }: Scope, key: string) => {
   }
 
   if (!config.workspace) {
-    throw new Error('Credential fill needs a working folder with .env.agent.local.');
+    throw new Error('Credential fill needs a working directory with .env.agent.local.');
   }
 
   try {
@@ -73,7 +73,7 @@ const credential = async ({ config, privateValues }: Scope, key: string) => {
     logFailure(privateValues, 'A browser credential could not be read', error);
     // oxlint-disable-next-line preserve-caught-error -- The cause can hold a secret; it's logged scrubbed above.
     throw new Error(
-      'Local credential unavailable. Supply the requested key in the working folder’s .env.agent.local, or log in manually.',
+      'Local credential unavailable. Supply the requested key in the working directory’s .env.agent.local, or log in manually.',
     );
   }
 };

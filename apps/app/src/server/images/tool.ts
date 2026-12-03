@@ -27,7 +27,7 @@ const MAX_INPUT_BYTES = 20 * 1024 * 1024;
 const FILE_EXTENSIONS: Record<Format, string> = { png: 'png', jpeg: 'jpg', webp: 'webp' };
 
 export type ImageDependencies = {
-  folder: string;
+  directory: string;
   rules: readonly SandboxRule[];
   auth?: () => Promise<ImageAuth>;
   send?: Send;
@@ -96,7 +96,12 @@ const savedImageText = (path: string, revisedPrompt: string | undefined, shown: 
     .filter(Boolean)
     .join(' ');
 
-const generateImageTool = ({ folder, rules, auth = readImageAuth, send }: ImageDependencies) =>
+const generateImageTool = ({
+  directory: imagesDirectory,
+  rules,
+  auth = readImageAuth,
+  send,
+}: ImageDependencies) =>
   defineTool({
     ...toolRegistration('generate_image'),
     // Only on the model's own turn, so a script can't spend the owner's quota in a loop.
@@ -122,7 +127,7 @@ const generateImageTool = ({ folder, rules, auth = readImageAuth, send }: ImageD
       });
 
       const bytes = Buffer.from(image.data, 'base64');
-      const directory = join(folder, conversationId);
+      const directory = join(imagesDirectory, conversationId);
       const path = join(directory, `${image.id}.${FILE_EXTENSIONS[format]}`);
 
       await mkdir(directory, { recursive: true });

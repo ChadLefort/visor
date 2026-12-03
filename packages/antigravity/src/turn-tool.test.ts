@@ -20,21 +20,21 @@ import { createLiveSessions } from './live';
 import { createTurnTool } from './turn-tool';
 
 const context = BACKGROUND_CONTEXT;
-let folder = '';
+let directory = '';
 
 beforeEach(async () => {
-  folder = await mkdtemp(join(tmpdir(), 'visor-turn-tool-'));
+  directory = await mkdtemp(join(tmpdir(), 'visor-turn-tool-'));
 });
 
 let closeServers = async () => {};
 
 afterEach(async () => {
   await closeServers();
-  await rm(folder, { recursive: true, force: true });
+  await rm(directory, { recursive: true, force: true });
 });
 
 const open = async (env: () => Record<string, string> = () => ({})) => {
-  const { parts, relay, log } = createFakeTurn({ folder, ask: true, env });
+  const { parts, relay, log } = createFakeTurn({ folder: directory, ask: true, env });
 
   const live = createLiveSessions();
 
@@ -42,7 +42,7 @@ const open = async (env: () => Record<string, string> = () => ({})) => {
 
   const tool = createTurnTool(
     {
-      settings: async () => ({ cwd: folder }),
+      settings: async () => ({ cwd: directory }),
       mcp: () => undefined,
       answer: async () => 'allow',
       during: (_api, _context, turn) => turn(),

@@ -269,7 +269,7 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
     createScriptsExtension(dependencies.scripts),
     createVoiceNoteExtension(dependencies.speech),
     createImageExtension({
-      folder: generatedImagesDirectory(config),
+      directory: generatedImagesDirectory(config),
       rules,
     }),
     defineExtension({ name: 'durable.web', tools: createWebTools({ preferences: readSettings }) }),

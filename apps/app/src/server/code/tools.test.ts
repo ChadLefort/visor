@@ -44,7 +44,7 @@ const invoke = async (
   return item?.type === 'text' ? item.text : '';
 };
 
-it('finds files and grep matches in the conversation folder, falling back to fuzzy', async () => {
+it('finds files and grep matches in the conversation directory, falling back to fuzzy', async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-code-tools-'));
 
   cleanups.push(root);
@@ -106,7 +106,7 @@ it('says when grep stops before searching every file', async () => {
   expect(await invoke(root, 'grep', { query: 'shared' })).not.toContain('Stopped');
 });
 
-it('in a sandboxed chat, leaves out what the sandbox hides, though the folder holds it', async () => {
+it('in a sandboxed chat, leaves out what the sandbox hides, though the directory holds it', async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-code-hidden-'));
 
   cleanups.push(root);

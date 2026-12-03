@@ -38,10 +38,12 @@ const request = (send: Send) =>
     send,
   });
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
-  await Promise.all(folders.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+  await Promise.all(
+    directories.splice(0).map((path) => rm(path, { recursive: true, force: true })),
+  );
 });
 
 test('reads the image from a stream, even split across chunks or only in the final response', async () => {
@@ -167,12 +169,12 @@ test('reads the account from a sign-in without ever repeating the token', () => 
 });
 
 test('saves the original and hands the model the image and where it is', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'pi-images-'));
+  const directory = await mkdtemp(join(tmpdir(), 'pi-images-'));
 
-  folders.push(folder);
+  directories.push(directory);
 
   const extension = createImageExtension({
-    folder,
+    directory,
     rules: [],
     auth: () => Promise.resolve(auth),
     send: () => Promise.resolve(stream(...finished())),
@@ -182,11 +184,11 @@ test('saves the original and hands the model the image and where it is', async (
 
   const result = await tool?.execute(
     { prompt: 'A mock' },
-    { conversationId: 'c1', env: { cwd: folder } } as never,
+    { conversationId: 'c1', env: { cwd: directory } } as never,
     { abortSignal: undefined } as never,
   );
 
-  const path = join(folder, 'c1', 'ig_1.png');
+  const path = join(directory, 'c1', 'ig_1.png');
 
   expect(await readFile(path, 'utf8')).toBe('fake image bytes');
   expect(result?.output).toEqual([
@@ -199,7 +201,7 @@ test('a sandboxed chat can never send a hidden file as a reference, even through
   const home = await mkdtemp(join(tmpdir(), 'pi-images-'));
   const profile = join(home, '.config', 'visor');
 
-  folders.push(home);
+  directories.push(home);
   await mkdir(join(profile, 'chats'), { recursive: true });
   await writeFile(join(profile, 'state.sqlite'), 'secret database');
   await symlink(join(profile, 'state.sqlite'), join(home, 'innocent.png'));
@@ -207,7 +209,7 @@ test('a sandboxed chat can never send a hidden file as a reference, even through
   const sent: RequestInit[] = [];
 
   const extension = createImageExtension({
-    folder: join(home, 'images'),
+    directory: join(home, 'images'),
     rules: sandboxRules({ profile, home, platform: process.platform, agentDir: home }),
     auth: () => Promise.resolve(auth),
     send: (_url, init) => {
@@ -238,7 +240,7 @@ test('a sandboxed chat can never send a hidden file as a reference, even through
 
 test('points the model at the image tool only while it is enabled and a sign-in can make images', async () => {
   const render = (signedIn: boolean, enabled: boolean) => {
-    const images = createImageExtension({ folder: tmpdir(), rules: [] }, () =>
+    const images = createImageExtension({ directory: tmpdir(), rules: [] }, () =>
       Promise.resolve(signedIn),
     );
 

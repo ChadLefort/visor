@@ -35,7 +35,7 @@ const PRIVATE = "That's private to the app: no conversation can read or change i
 // Scripts run outside the sandbox with their secrets, memory is every chat's own notes, and the app
 // loads what Pi's settings name, so all three stay the owner's to write.
 const READ_ONLY =
-  "A sandboxed chat can read the owner's scripts, memory and Pi settings, not change them. Write in this chat's own folder and ask the owner to move it.";
+  "A sandboxed chat can read the owner's scripts, memory and Pi settings, not change them. Write in this chat's own directory and ask the owner to move it.";
 
 const ANTIGRAVITY =
   "That's Antigravity's own runtime or sign-in, which Google's terms keep other software from changing.";
@@ -80,7 +80,7 @@ const workerWorktree = async (api: ToolExecutionApi, owner: ConversationId, cont
 
 // The one folder outside temp that a conversation's edits stay in, when they stay in one: a
 // council worker's own worktree, or the worktree of staged work and guarded chats.
-const editFolder = async (
+const editDirectory = async (
   api: ToolExecutionApi,
   { owner, item }: Awaited<ReturnType<typeof readOwnedItem>>,
   context: Context,
@@ -105,8 +105,8 @@ export const conversationEnvironment = async ({
 
   const owned = await readOwnedItem(api, api.conversationId, context);
   const { item } = owned;
-  const folder = await editFolder(api, owned, context);
-  const roots = folder ? [folder, tmpdir(), '/tmp'] : [];
+  const directory = await editDirectory(api, owned, context);
+  const roots = directory ? [directory, tmpdir(), '/tmp'] : [];
 
   const writableRoots = [...roots, ...roots.map((root) => canonicalPath(root))];
 
@@ -125,19 +125,19 @@ export const conversationEnvironment = async ({
 
     if (write && item?.readOnly) throw new FileAccessDenied(REVIEW_ONLY);
 
-    if (write && folder && !writableRoots.some((root) => contains(root, path))) {
-      throw new FileAccessDenied(`Edits stay in the worktree, ${folder}.`);
+    if (write && directory && !writableRoots.some((root) => contains(root, path))) {
+      throw new FileAccessDenied(`Edits stay in the worktree, ${directory}.`);
     }
   });
 };
 
 type Environment = NonNullable<ToolExecutionApi['env']>;
 
-const FAILURES: Record<string, 'missing' | 'folder' | 'through a file' | 'denied'> = {
+const FAILURES: Record<string, 'missing' | 'directory' | 'through a file' | 'denied'> = {
   not_found: 'missing',
   ENOENT: 'missing',
-  is_directory: 'folder',
-  EISDIR: 'folder',
+  is_directory: 'directory',
+  EISDIR: 'directory',
   not_directory: 'through a file',
   ENOTDIR: 'through a file',
   permission_denied: 'denied',
@@ -153,7 +153,7 @@ const failureOf = (error: unknown) => {
   }
 };
 
-const isFolder = async (env: Environment, path: string, context: Context) => {
+const isDirectory = async (env: Environment, path: string, context: Context) => {
   try {
     const info = await env.fileInfo(path, context);
 
@@ -168,9 +168,9 @@ const listing = async (env: Environment, path: string, context: Context) => {
 
   if (!target.ok || !contains(env.cwd, target.value)) return 'ls in bash lists what it holds.';
 
-  const folder = relative(env.cwd, target.value);
+  const directory = relative(env.cwd, target.value);
 
-  return `find_files with \`${folder ? `${folder}/` : './'}\` as the query lists what it holds.`;
+  return `find_files with \`${directory ? `${directory}/` : './'}\` as the query lists what it holds.`;
 };
 
 /**
@@ -186,7 +186,8 @@ const explained = async (
 ) => {
   if (error instanceof FileAccessDenied || typeof path !== 'string') return error;
 
-  const failure = failureOf(error) ?? ((await isFolder(env, path, context)) ? 'folder' : undefined);
+  const failure =
+    failureOf(error) ?? ((await isDirectory(env, path, context)) ? 'directory' : undefined);
 
   if (failure === 'missing') {
     return new Error(
@@ -194,8 +195,8 @@ const explained = async (
     );
   }
 
-  if (failure === 'folder') {
-    return new Error(`${path} is a folder, not a file. ${await listing(env, path, context)}`);
+  if (failure === 'directory') {
+    return new Error(`${path} is a directory, not a file. ${await listing(env, path, context)}`);
   }
 
   if (failure === 'through a file') {

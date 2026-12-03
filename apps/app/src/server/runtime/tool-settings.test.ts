@@ -84,10 +84,10 @@ it('neither lists nothing_to_add in Settings nor lets Settings turn it off', () 
 });
 
 it('keeps the registered model tools and deferred flags aligned with the shared catalog', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'pi-tool-catalog-'));
+  const directory = await mkdtemp(join(tmpdir(), 'pi-tool-catalog-'));
 
   const app = await openFixtureApplication({
-    config: loadConfig({ VISOR_DATABASE: join(folder, 'pi.sqlite'), JIRA_WORKSPACE: folder }),
+    config: loadConfig({ VISOR_DATABASE: join(directory, 'pi.sqlite'), JIRA_WORKSPACE: directory }),
     storage: new MemoryStorage(),
     modelOptions: createFixtureModels().options,
   });
@@ -107,6 +107,6 @@ it('keeps the registered model tools and deferred flags aligned with the shared 
     }
   } finally {
     await app.close();
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 });

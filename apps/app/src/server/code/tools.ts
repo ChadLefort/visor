@@ -22,8 +22,8 @@ const MAX_CONTEXT = 5;
 
 const clip = (line: string) => (line.length > MAX_LINE ? `${line.slice(0, MAX_LINE)}…` : line);
 
-const folderOf = (api: { env?: { cwd: string } }) => {
-  if (!api.env) throw new Error('This conversation has no folder to search.');
+const directoryOf = (api: { env?: { cwd: string } }) => {
+  if (!api.env) throw new Error('This conversation has no directory to search.');
 
   return api.env.cwd;
 };
@@ -52,12 +52,12 @@ const formatMatches = (matches: GrepMatch[]) => {
 // something the sandbox hides leaves those files out here too.
 const visibility = async (
   rules: readonly SandboxRule[],
-  folder: string,
+  directory: string,
   api: ToolExecutionApi,
   context: Context,
 ) =>
   (await sandboxedConversation(api, context))
-    ? (path: string) => !hiddenBy(rules, join(folder, path))
+    ? (path: string) => !hiddenBy(rules, join(directory, path))
     : () => true;
 
 const CONSTRAINTS =
@@ -66,18 +66,18 @@ const CONSTRAINTS =
 const findFilesTool = (finders: CodeFinders, rules: readonly SandboxRule[]) =>
   defineTool({
     ...toolRegistration('find_files'),
-    description: `Fuzzy-find files by path in the current folder; typos are fine. Git-ignored files are skipped and recently changed files rank first. ${CONSTRAINTS}`,
+    description: `Fuzzy-find files by path in the current directory; typos are fine. Git-ignored files are skipped and recently changed files rank first. ${CONSTRAINTS}`,
     parameters: obj({
       query: str({ minLength: 1, maxLength: 300 }),
       limit: opt(int({ minimum: 1, maximum: 100 })),
     }),
     replay: 'safe',
     execute: async (args, api, context) => {
-      const folder = folderOf(api);
+      const directory = directoryOf(api);
 
       const [found, shown] = await Promise.all([
-        finders.files(folder, args.query, args.limit ?? 30),
-        visibility(rules, folder, api, context),
+        finders.files(directory, args.query, args.limit ?? 30),
+        visibility(rules, directory, api, context),
       ]);
 
       const files = found.files.filter((file) => shown(file.path));
@@ -120,7 +120,7 @@ const grepReport = (
 const grepTool = (finders: CodeFinders, rules: readonly SandboxRule[]) =>
   defineTool({
     ...toolRegistration('grep'),
-    description: `Search file contents in the current folder. Plain text with smart case by default, or regex or fuzzy mode; a plain search with no matches retries as fuzzy. Search one identifier at a time. ${CONSTRAINTS}`,
+    description: `Search file contents in the current directory. Plain text with smart case by default, or regex or fuzzy mode; a plain search with no matches retries as fuzzy. Search one identifier at a time. ${CONSTRAINTS}`,
     parameters: obj({
       query: str({ minLength: 1, maxLength: 500 }),
       mode: opt(StringEnum(['plain', 'regex', 'fuzzy'] as const)),
@@ -131,11 +131,11 @@ const grepTool = (finders: CodeFinders, rules: readonly SandboxRule[]) =>
     }),
     replay: 'safe',
     execute: async (args, api, context) => {
-      const folder = folderOf(api);
+      const directory = directoryOf(api);
 
       const [finder, shown] = await Promise.all([
-        finders.finder(folder),
-        visibility(rules, folder, api, context),
+        finders.finder(directory),
+        visibility(rules, directory, api, context),
       ]);
 
       const mode = args.mode ?? 'plain';

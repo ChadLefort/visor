@@ -96,8 +96,8 @@ const startedOutput = (chat: Parameters<typeof startedChatText>[0]) => ({
 const MODEL_FORMAT =
   'Name the model as provider/model or provider/model:level, like anthropic/claude-opus-5-5:high.';
 
-export const repositoryOf = async (folder?: string) => {
-  const repository = folder && (await repositoryIdentity(folder));
+export const repositoryOf = async (directory?: string) => {
+  const repository = directory && (await repositoryIdentity(directory));
 
   return repository ? { repository } : {};
 };
@@ -115,7 +115,7 @@ const unknownChat = (chats: readonly { name: string; key: string; summary: strin
     : "This conversation hasn't started a chat on another instance.";
 
 const LOCAL_DESCRIPTION =
-  "Start a separate chat for a piece of work better done on its own than in this conversation. It begins with your prompt and runs by itself, in this one's project and linked to its Jira ticket; the owner sees it under Chats. The new chat sees none of this conversation, so write the prompt as a complete brief. In a project chat, use worktree for work that edits files, so it doesn't collide with this one, or folder to read or work in the project checkout. A ticket's chat always gets its own worktree and keeps the ticket's rules: no merging, no pushing the default branch, and no Jira changes except moving its ticket to a status when the owner asks.";
+  "Start a separate chat for a piece of work better done on its own than in this conversation. It begins with your prompt and runs by itself, in this one's project and linked to its Jira ticket; the owner sees it under Chats. The new chat sees none of this conversation, so write the prompt as a complete brief. In a project chat, use worktree for work that edits files, so it doesn't collide with this one, or `folder` to read or work in the project checkout. A ticket's chat always gets its own worktree and keeps the ticket's rules: no merging, no pushing the default branch, and no Jira changes except moving its ticket to a status when the owner asks.";
 
 const HAND_OFF_DESCRIPTION =
   "The owner mentions linked Visor instances as @name and models as @provider/model or @provider/model:level. A model mentioned without an instance has already switched this conversation. When the owner mentions an instance, Visor starts the chat there as the message is sent and says so in the message, so don't start it again. When they ask in words for work on another instance, pass `instance`, and `model` if they name one, from the instances and models your instructions list: the chat starts there as a general chat with no project, on that instance's default model otherwise, and its answer comes back here as a report.\n\nTo follow up on a chat this conversation started on another instance, like \"check how it's getting on\", pass its key as `chat` instead of `instance`, as you would message a subagent: the prompt goes to that chat, which keeps everything it has, and a `model` switches its model. Its key is in the report or the result that started it. The owner carries one on by mentioning it, like @tower:2.";
@@ -202,7 +202,7 @@ const execute =
     const mode = hasStages(item) ? 'worktree' : (args.workspace ?? 'folder');
 
     if (mode === 'worktree' && !item.sourceRepo) {
-      throw new Error('A worktree needs a project; start the chat in folder mode.');
+      throw new Error('A worktree needs a project; start the chat in `folder` mode.');
     }
 
     const ticket = ticketOf(item);

@@ -12,7 +12,7 @@ const runScriptTool = (scripts: Scripts) =>
   defineTool({
     ...toolRegistration('run_script'),
     description:
-      "Run one of the owner's scripts from their scripts folder and read what it prints. Scripts collect data, like a morning briefing's home and calendar state, or do a job the owner set up.",
+      "Run one of the owner's scripts from their scripts directory and read what it prints. Scripts collect data, like a morning briefing's home and calendar state, or do a job the owner set up.",
     parameters: obj({
       name: str({ minLength: 1, maxLength: 200, description: 'The file name.' }),
       args: opt(arr(str({ maxLength: 1000 }), { maxItems: 20 })),

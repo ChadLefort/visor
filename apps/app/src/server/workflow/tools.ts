@@ -317,7 +317,7 @@ const listServicesTool = (workspaces: () => Workspaces) =>
       refuseSandboxed(item);
 
       if (item.plainFolder) {
-        throw new Error("This chat's folder isn't a git repository, so it has no worktrees.");
+        throw new Error("This chat's directory isn't a git repository, so it has no worktrees.");
       }
 
       const services = await workspaces().listServices(item.sourceRepo, context);
@@ -424,7 +424,7 @@ const prepareWorkspaceTool = (
       refuseSandboxed(item);
 
       if (item.plainFolder) {
-        throw new Error("This chat's folder isn't a git repository, so it has no worktrees.");
+        throw new Error("This chat's directory isn't a git repository, so it has no worktrees.");
       }
 
       const refusal = hasStages(item)
@@ -460,7 +460,10 @@ const prepareWorkspaceTool = (
     },
   });
 
-const chooseProjectTool = (readSettings: ReadSettings, projectFolders: () => Promise<string[]>) =>
+const chooseProjectTool = (
+  readSettings: ReadSettings,
+  projectDirectories: () => Promise<string[]>,
+) =>
   defineTool({
     ...toolRegistration('choose_project'),
     description:
@@ -475,7 +478,7 @@ const chooseProjectTool = (readSettings: ReadSettings, projectFolders: () => Pro
         throw new Error('Only a Jira ticket chooses among the projects its key links.');
       }
 
-      const choices = ticketProjects(await readSettings(), item.key, await projectFolders());
+      const choices = ticketProjects(await readSettings(), item.key, await projectDirectories());
 
       if (!choices.includes(args.path)) {
         throw new Error(
@@ -505,13 +508,13 @@ const chooseProjectTool = (readSettings: ReadSettings, projectFolders: () => Pro
 export const createWorkspaceTools = (
   workspaces: () => Workspaces,
   readSettings: ReadSettings,
-  projectFolders: () => Promise<string[]>,
+  projectDirectories: () => Promise<string[]>,
   readWorkflows: ReadWorkflows,
   executable?: string,
 ) => [
   listServicesTool(workspaces),
   prepareWorkspaceTool(workspaces, readWorkflows, executable),
-  chooseProjectTool(readSettings, projectFolders),
+  chooseProjectTool(readSettings, projectDirectories),
 ];
 
 const countText = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;

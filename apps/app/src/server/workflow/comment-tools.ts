@@ -67,15 +67,15 @@ const lastLine = ({ line, endLine = line }: Lines) => {
 const requireFileLines = async (
   finders: CodeFinders,
   rules: readonly SandboxRule[],
-  folder: string,
+  directory: string,
   lines: Lines,
   sandboxed: boolean,
 ) => {
-  if (sandboxed && hiddenBy(rules, join(folder, lines.path))) {
-    throw new Error('That file is not in this folder, or Git ignores it.');
+  if (sandboxed && hiddenBy(rules, join(directory, lines.path))) {
+    throw new Error('That file is not in this directory, or Git ignores it.');
   }
 
-  const file = await finders.read(folder, lines.path);
+  const file = await finders.read(directory, lines.path);
 
   if ('unavailable' in file) throw new Error(file.unavailable);
 
@@ -84,12 +84,12 @@ const requireFileLines = async (
   if (lastLine(lines) > count) throw new Error(`${lines.path} has ${count} lines.`);
 };
 
-const conversationFolderOf = (item: StoredItem | undefined) => {
-  const folder = item?.workspace || item?.sourceRepo;
+const conversationDirectoryOf = (item: StoredItem | undefined) => {
+  const directory = item?.workspace || item?.sourceRepo;
 
-  if (!folder) throw new Error('This conversation has no folder to comment in.');
+  if (!directory) throw new Error('This conversation has no directory to comment in.');
 
-  return folder;
+  return directory;
 };
 
 type ActionOptions = {
@@ -143,7 +143,7 @@ const createAction = async (
   await requireFileLines(
     finders,
     rules,
-    conversationFolderOf(item),
+    conversationDirectoryOf(item),
     lines,
     item?.sandboxed === true,
   );
@@ -168,8 +168,8 @@ export const createCommentTool = (finders: CodeFinders, rules: readonly SandboxR
   defineTool({
     ...toolRegistration('comment'),
     description: [
-      'Take part in code comments on files in this folder. None of it changes a file.',
-      "`create` leaves a short comment on lines of a file: `path`, `line`, an optional `endLine` and `text`. It shows as a card on those lines, in the file and in its diff, for the owner to reply to, resolve or dismiss. Use it for what's worth pointing at in place, like a risk you noticed or a question about specific lines; keep the summary of your work for your reply. Paths are relative to the folder, and only files Git doesn't ignore count.",
+      'Take part in code comments on files in this directory. None of it changes a file.',
+      "`create` leaves a short comment on lines of a file: `path`, `line`, an optional `endLine` and `text`. It shows as a card on those lines, in the file and in its diff, for the owner to reply to, resolve or dismiss. Use it for what's worth pointing at in place, like a risk you noticed or a question about specific lines; keep the summary of your work for your reply. Paths are relative to the directory, and only files Git doesn't ignore count.",
       "`reply` answers in a comment's thread without resolving it, when the owner asked something about those lines: its `id` and your `text`.",
       "`resolve` marks one of the owner's comments, or one of your own, as dealt with: its `id` and a short `reason`, like what you changed, which the owner reads on the comment's card. Leave a comment you have only answered, or still need them to decide on.",
       'Ids come from the review message, or from `create`.',
