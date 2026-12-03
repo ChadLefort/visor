@@ -118,7 +118,7 @@ Sign-ins persist on disk by profile:
 
 - **Projects.** All tickets and chats in a project share one profile. Signing out affects every conversation in that project; removing the project clears it.
 - **General chats.** Share one dedicated profile. See [general chats and memory](/docs/using/bot/#general-chats-and-memory).
-- **Other conversations.** Non-project folder chats get an isolated profile removed with the conversation.
+- **Other conversations.** Non-project directory chats get an isolated profile removed with the conversation.
 
 The toolbar's **Sign out of this browser** button clears the active profile after confirmation and reloads open pages.
 

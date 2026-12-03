@@ -35,7 +35,7 @@ Packages export TypeScript source directly with no build step.
 - `tooling/lint/package-boundaries.test.ts` enforces this table, blocks package imports into `apps/app/src/`, checks declared npm deps, and blocks shipping code from importing `@visor/testing`.
 - Export only cross-package entrypoints in `package.json`; use relative imports internally. `@visor/editor` exposes internal test helpers to app tests via one `testing/*` export.
 - `bun run brand:build` generates committed brand files, verified by `bun run brand:check` (in `bun run check`). `MascotMark` stays in `@visor/ui` because it uses theme tokens.
-- Group code by feature, drop redundant folder prefixes from filenames, and avoid generic `utils` or `helpers` folders.
+- Group code by feature, drop redundant directory prefixes from filenames, and avoid generic `utils` or `helpers` directories.
 - Prefer maintained packages for generic problems, pin exact versions for new dependencies, and watch client bundle size.
 
 ## Server conventions
@@ -69,8 +69,8 @@ Error reporting is opt-in to Sentry. [`apps/app/src/server/error-reports`](../..
 - **Backend run stats.** `run-stats.ts` (`createRunStatsExtension`, wired in `runtime/extensions.ts` with `ownToolNames`) emits Sentry spans directly. Visor tools report by name; MCP tools report as `mcp` so private names never leak.
 - **Span hooks and filtering.** Hooks record model/provider from `afterResponse` (reached by every provider), tools via `beforeTool`/`afterTool`, and run boundaries via `observeRunEnds` on `pi.live` (`aborted`/`reset` aren't failures; `runFailure` binds to its first input). `tracing.ts` samples only `gen_ai` ops and `scrubSpan` keeps only span name plus 5 `gen_ai` attributes (operation, agent, model, system, tool name), never prompts, replies, args, results, or tokens. `harness.ts` `onReport` tags logs with `model` and `provider`.
 - **Source maps and dSYMs.** Release builds upload via a signed-in local `sentry` CLI (`sentry auth status`), logging and continuing if unavailable (no tokens in repo/env; dev/test skip):
-  - **Web (`chad-lefort/visor-web`).** On clean commits, `desktop/stage.ts` emits hidden source maps, `desktop/sentry-upload.ts` injects debug IDs (after first-load budget checks) and uploads `--release visor@<version> (<commit>)`, and `removeSourceMaps` deletes all `.map` files before packaging. Inspect with `sentry sourcemap resolve <folder>`.
-  - **iPhone (`chad-lefort/visor-ios`).** Release builds emit `dwarf-with-dsym`; upload after archiving with `bun run ios:dsyms <dSYMs folder or build products>`.
+  - **Web (`chad-lefort/visor-web`).** On clean commits, `desktop/stage.ts` emits hidden source maps, `desktop/sentry-upload.ts` injects debug IDs (after first-load budget checks) and uploads `--release visor@<version> (<commit>)`, and `removeSourceMaps` deletes all `.map` files before packaging. Inspect with `sentry sourcemap resolve <directory>`.
+  - **iPhone (`chad-lefort/visor-ios`).** Release builds emit `dwarf-with-dsym`; upload after archiving with `bun run ios:dsyms <dSYMs directory or build products>`.
   - **Backend (`visor-server`).** Not uploaded because Vite minifies before Bun rebundles without reading Vite's map.
 - **Adding capture points.** Server calls `logger.error` or `logger.fatal` with `{ error }` (sends template and `Error` only); web adds capture points in `web/error-reports/apply.ts`. See [iOS error reports](ios-app.md#error-reports).
 
@@ -79,7 +79,7 @@ Error reporting is opt-in to Sentry. [`apps/app/src/server/error-reports`](../..
 - `Bun.spawn` and `Bun.which` miss variables loaded later by the owner's shell. Run processes via [`processes/capture.ts`](../../apps/app/src/server/processes/capture.ts) or pass `env: process.env`, and resolve binaries with `Bun.which(name, { PATH: searchPath() })`.
 - [Pass fixture binary paths in tests](testing.md#how) instead of mutating PATH.
 - Keep execution and credentials server-only. Log via LogTape (`getLogger(['visor', 'feature'])`) without tokens, request bodies, or file contents; only human-facing CLI output may use `console`.
-- Only `app.chats.createChat` (`POST /api/chats`) may start a chat outside configured projects via `ownerFolder` (`apps/app/src/server/folders/owner-folders.ts`), allowing real paths only and blocking home, its ancestors, Visor's profile, system folders, `~/Library`, and hidden folders in home. Agent tools, crons, Discord, and linked instances stay inside projects and worktrees.
+- Only `app.chats.createChat` (`POST /api/chats`) may start a chat outside configured projects via `ownerFolder` (`apps/app/src/server/directories/owner-directories.ts`), allowing real paths only and blocking home, its ancestors, Visor's profile, system directories, `~/Library`, and hidden directories in home. Agent tools, crons, Discord, and linked instances stay inside projects and worktrees.
 - Require auth before binding beyond loopback, and serve/search only FFF-indexed files so Git-ignored files stay hidden ([sandbox behavior](https://visor.chadlefort.com/docs/using/agent-tools/#sandbox)).
 
 ## CLI boundaries

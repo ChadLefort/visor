@@ -73,7 +73,7 @@ Any device on the network can announce itself under any name, so each row also s
 
 ## Link instances
 
-Linking syncs your name and photo, password, keybindings, Vim mode, theme, Show thinking, Mac window appearance and instance list. Each instance writes synced themes and sidebar layouts into the `appearance` section of its [`config.json`](/docs/install/data/#settings-in-your-dotfiles). Chats, crons, projects, workflows, models, connectors and the [clone folder](/docs/using/orchestration/#the-clone-folder) are stored on each instance and aren't copied to the others.
+Linking syncs your name and photo, password, keybindings, Vim mode, theme, Show thinking, Mac window appearance and instance list. Each instance writes synced themes and sidebar layouts into the `appearance` section of its [`config.json`](/docs/install/data/#settings-in-your-dotfiles). Chats, crons, projects, workflows, models, connectors and the [clone directory](/docs/using/orchestration/#the-clone-directory) are stored on each instance and aren't copied to the others.
 
 :::caution[Link only machines that are yours]
 A linked instance acts as you. It can sign you in on any other instance in the group without your password, start and continue chats there, start runs, restart backends, send notifications to your devices and change the settings above, your password included. Link only Visors you run yourself, and treat one linked machine being compromised as all of them being compromised.

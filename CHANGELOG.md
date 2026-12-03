@@ -14,7 +14,7 @@ Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/
 - **Linux on x86-64.** Install the `.deb` on Ubuntu 24.04 or newer, the `.rpm` on Fedora 42 or newer, or the Arch package, then open Visor from your app menu. See [install on Linux](https://visor.chadlefort.com/docs/install/linux/).
 - **Wall frame.** `Visor-Frame-0.1.0.apk` is the Android app for a wall photo frame. See [the frame's install steps](https://visor.chadlefort.com/docs/frame/overview/#install-the-app).
 - Each download has a `.sha256` beside it, to check with `sha256sum -c`.
-- First launch walks you through your profile, a model sign-in, a theme, your tools, skills and folders. You need `git`; `gh` and `jira` are optional, and Visor leaves out its GitHub and Jira pages without them.
+- First launch walks you through your profile, a model sign-in, a theme, your tools, skills and directories. You need `git`; `gh` and `jira` are optional, and Visor leaves out its GitHub and Jira pages without them.
 - Or [run it from a checkout](https://visor.chadlefort.com/docs/install/from-source/), in a browser, as the Mac app you built yourself, or as an always-on service.
 
 ### Tickets and tasks
@@ -26,7 +26,7 @@ Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/
 
 ### Conversations
 
-- Plain chats, chats in a project's folder or worktree, and side chats with `/btw`. Sign in with Claude, ChatGPT or GitHub Copilot, or add an API key, and switch model or thinking level mid-conversation.
+- Plain chats, chats in a project's directory or worktree, and side chats with `/btw`. Sign in with Claude, ChatGPT or GitHub Copilot, or add an API key, and switch model or thinking level mid-conversation.
 - Mention files, models, subagents and linked instances with `@`, run shell commands with `!`, and use the `/` menu for the rest. Replies stream in, and earlier messages load as you scroll up.
 - Agents get a browser pane beside the chat, iOS simulators and Android emulators, Mac apps through `agent-desktop`, MCP servers, skills, named subagents and artifacts. [Agent tools and sandboxing](https://visor.chadlefort.com/docs/using/agent-tools/) covers what they can use and how the sandbox and the workflow guard limit them.
 - Voice messages and spoken replies, with local speech tools.

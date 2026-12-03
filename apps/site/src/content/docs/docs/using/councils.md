@@ -19,18 +19,18 @@ Councils are read-only by default. In a [council that makes changes](#councils-t
 
 ### Where Visor finds them
 
-Councils are Markdown files read from four folders:
+Councils are Markdown files read from four directories:
 
-| Folder                                                                  | Used by                       |
-| ----------------------------------------------------------------------- | ----------------------------- |
-| `councils` in the profile folder, `~/.config/visor/councils` by default | Every conversation            |
-| `prompts` in Pi's agent folder, `~/.pi/agent/prompts` by default        | Every conversation            |
-| `.visor/councils` in a project                                          | Conversations in that project |
-| `.pi/prompts` in a project                                              | Conversations in that project |
+| Directory                                                                  | Used by                       |
+| -------------------------------------------------------------------------- | ----------------------------- |
+| `councils` in the profile directory, `~/.config/visor/councils` by default | Every conversation            |
+| `prompts` in Pi's agent directory, `~/.pi/agent/prompts` by default        | Every conversation            |
+| `.visor/councils` in a project                                             | Conversations in that project |
+| `.pi/prompts` in a project                                                 | Conversations in that project |
 
 Only files with a `bestOfN` front matter key load as councils. On name collisions, project overrides global, and Visor overrides Pi, so `.visor/councils` wins over `.pi/prompts` and profile `councils` wins over Pi `prompts`. Worktrees fall back to their source project if they have no councils; projectless chats see global councils only.
 
-Visor scans subfolders up to four levels deep, so `co/co-review.md` loads as `co-review`, follows symlinks, and reloads on every list without a restart. Edit councils in **Settings, Instructions and subagents** or any text editor. See [councils in Settings](/docs/settings/settings/#councils).
+Visor scans subdirectories up to four levels deep, so `co/co-review.md` loads as `co-review`, follows symlinks, and reloads on every list without a restart. Edit councils in **Settings, Instructions and subagents** or any text editor. See [councils in Settings](/docs/settings/settings/#councils).
 
 ### Names
 
@@ -90,7 +90,7 @@ Unrecognized properties like Pi's `cwd` are ignored.
 - Up to 8 workers and 4 reviewers per council, including `count` copies.
 - Up to 8,000 characters for request, `task`, or `taskSuffix`.
 - Up to 64 KB per file saved in Settings.
-- Up to 100 councils per folder and 2,000 scanned filesystem entries; truncation warns in the list.
+- Up to 100 councils per directory and 2,000 scanned filesystem entries; truncation warns in the list.
 
 ### When a council has a mistake
 

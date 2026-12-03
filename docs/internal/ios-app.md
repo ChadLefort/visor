@@ -4,7 +4,7 @@ Native iPhone app in SwiftUI for iOS 27.0+ (Xcode 27.2). It connects to the same
 
 ## Working on it
 
-Open `apps/ios/Visor.xcodeproj`. Set `VISOR_DEVELOPMENT_TEAM = ...` in git-ignored `apps/ios/Local.xcconfig` before deploying to hardware. Xcode syncs folders automatically, so files added to `Visor`, `VisorWidgets`, `VisorShare`, `VisorNotifications`, or `Shared` join their targets without project edits. Keep Xcode DerivedData outside the checkout while the demo runs or the dev server will reload on every build. The bench builds Visor Bench with `apps/ios/Bench.xcconfig`, its own bundle id, app group, Keychain and URL scheme, so it installs beside your Visor ([the bench](bench.md#iphone)).
+Open `apps/ios/Visor.xcodeproj`. Set `VISOR_DEVELOPMENT_TEAM = ...` in git-ignored `apps/ios/Local.xcconfig` before deploying to hardware. Xcode syncs directories automatically, so files added to `Visor`, `VisorWidgets`, `VisorShare`, `VisorNotifications`, or `Shared` join their targets without project edits. Keep Xcode DerivedData outside the checkout while the demo runs or the dev server will reload on every build. The bench builds Visor Bench with `apps/ios/Bench.xcconfig`, its own bundle id, app group, Keychain and URL scheme, so it installs beside your Visor ([the bench](bench.md#iphone)).
 
 | Command                | Does                                                                    |
 | ---------------------- | ----------------------------------------------------------------------- |
@@ -25,7 +25,7 @@ Debug launch arguments for simulator states and screenshots:
 UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the demo only, never a real backend, paid models, or workplace services. Pass `xcodebuild` env vars with a `TEST_RUNNER_` prefix:
 
 - `TEST_RUNNER_VISOR_SERVER` targets another Visor; `TEST_RUNNER_VISOR_WRITABLE_DEMO=1` enables mutating tests.
-- `TEST_RUNNER_VISOR_SHOTS=<folder>` saves test screenshots and runs `ScreenshotWalk`.
+- `TEST_RUNNER_VISOR_SHOTS=<directory>` saves test screenshots and runs `ScreenshotWalk`.
 - `TEST_RUNNER_VISOR_SIRI_TOUR=1` runs `SiriTour` (requires writable demo and iOS 27.2 `AppIntentsTesting`, weak-linked so older simulators skip it).
 - `LinkedInstanceTests` requires the demo started with `--linked`.
 - `PerformanceTests` runs only from `bun run bench --only ios`, which names the long chat it opens in `TEST_RUNNER_VISOR_BENCH_CHAT` (see [the bench](bench.md#iphone)). `TEST_RUNNER_VISOR_DEMO_HEADER` becomes `-VisorHeader`.

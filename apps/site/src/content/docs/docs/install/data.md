@@ -1,11 +1,11 @@
 ---
 title: Where your data lives
-description: Visor's private profile folder, what each file holds, where model sign-ins and skills live, and the ports Visor uses.
+description: Visor's private profile directory, what each file holds, where model sign-ins and skills live, and the ports Visor uses.
 ---
 
 Visor stores all local data in `~/.config/visor/` on macOS and Linux, readable only by your user account.
 
-## The profile folder
+## The profile directory
 
 | Path                  | Contents                                                                       |
 | --------------------- | ------------------------------------------------------------------------------ |
@@ -22,13 +22,13 @@ Visor stores all local data in `~/.config/visor/` on macOS and Linux, readable o
 
 Images attach inline to messages; other files save to `uploads/` on attach (10 per message) and delete when the conversation is removed.
 
-Normal conversations run unsandboxed with your user permissions. Crons with **Run in a sandbox** enabled can't read the profile folder or model sign-ins ([the sandbox](/docs/using/agent-tools/#sandbox)).
+Normal conversations run unsandboxed with your user permissions. Crons with **Run in a sandbox** enabled can't read the profile directory or model sign-ins ([the sandbox](/docs/using/agent-tools/#sandbox)).
 
 ## Settings in your dotfiles
 
 `~/.config/visor/config.json` holds portable settings (themes, sidebar layout, workflows, models, chat cleanup, Jira and notifications) and no secrets (those stay in `state.sqlite`). Visor writes only non-default values.
 
-Machine-specific settings live in `local.json`: listen address, port, browser address, managed port range, setup completion, Chrome endpoint, clone folder, skills and agents directories, Jira project folder paths, instance name/badge and linked instances. Mac window appearance and backup settings also stay local in their own files.
+Machine-specific settings live in `local.json`: listen address, port, browser address, managed port range, setup completion, Chrome endpoint, clone directory, skills and agents directories, Jira project directory paths, instance name/badge and linked instances. Mac window appearance and backup settings also stay local in their own files.
 
 `config.json` uses JSON with comments (JSONC), so you can edit it directly or manage it with dotfiles tools like Stow:
 
@@ -57,7 +57,7 @@ cd ~/dotfiles && stow visor
 
 On macOS, the desktop app also caches your shell environment in your login keychain under `dev.visor.desktop` ([your shell environment](/docs/settings/desktop/#your-shell-environment)).
 
-Set `PI_CODING_AGENT_DIR` to move Pi's folder. Visor stores no GitHub or Jira credentials; it uses `gh`, `jira` and `JIRA_API_TOKEN` from your shell ([where accounts and secrets live](/docs/settings/machines/#where-accounts-and-secrets-live)).
+Set `PI_CODING_AGENT_DIR` to move Pi's directory. Visor stores no GitHub or Jira credentials; it uses `gh`, `jira` and `JIRA_API_TOKEN` from your shell ([where accounts and secrets live](/docs/settings/machines/#where-accounts-and-secrets-live)).
 
 ## Ports
 

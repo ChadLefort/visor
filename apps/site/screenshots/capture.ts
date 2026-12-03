@@ -149,7 +149,7 @@ const SHOTS: Shot[] = [
     path: () => '/projects',
     prepare: async (page) => {
       await page.getByRole('button', { name: 'New chat' }).first().click();
-      await visible(page, 'In the folder');
+      await visible(page, 'In the directory');
     },
   },
   {

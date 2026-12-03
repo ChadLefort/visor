@@ -3,7 +3,7 @@ title: 'Git: changes, history and the graph'
 description: Stage and discard changes, read a checkout's history and graph, and move branches and commits from the Git panel in Code and in chats.
 ---
 
-The Git panel inspects one checkout, either a Code folder, worktree, or chat repository. Visor's server reads Git and lays out the graph for the panel.
+The Git panel inspects one checkout, either a Code directory, worktree, or chat repository. Visor's server reads Git and lays out the graph for the panel.
 
 ## Open it
 
@@ -16,7 +16,7 @@ The panel has **Changes** and **History** tabs. The top branch row shows ahead a
 
 Changes lists **Staged** and **Unstaged** files as a tree or flat list, saved per device.
 
-- Hover a list row, or right-click or use the action button in the tree, to **Stage**, **Unstage**, **Discard**, or **Open** a file, folder, or section.
+- Hover a list row, or right-click or use the action button in the tree, to **Stage**, **Unstage**, **Discard**, or **Open** a file, directory, or section.
 - In Code, click a file to open its diff tab with **Stage hunk**, **Unstage hunk**, **Discard**, and an unstaged/staged toggle. In a chat, a file opens the scrolling diff of every changed file.
 
 Staging and unstaging run at once. Discarding asks first and moves untracked files to Trash.

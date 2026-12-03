@@ -30,7 +30,7 @@ Download from the [latest release](../../releases/latest) (macOS Apple silicon D
 - [Linux](https://visor.chadlefort.com/docs/install/linux/): install with your distro's package manager, then launch Visor from your app menu.
 - [Wall frame](https://visor.chadlefort.com/docs/frame/overview/#install-the-app): install `Visor-Frame-<version>.apk` with `adb install -r`, then pair it from Settings, Frame.
 
-You need `git`. `gh` and `jira` are optional. First launch walks through profile, theme, model sign-in, tools, Jira, skills and project folders. See [first launch](https://visor.chadlefort.com/docs/install/first-launch/) and [model providers](https://visor.chadlefort.com/docs/connect/models/).
+You need `git`. `gh` and `jira` are optional. First launch walks through profile, theme, model sign-in, tools, Jira, skills and project directories. See [first launch](https://visor.chadlefort.com/docs/install/first-launch/) and [model providers](https://visor.chadlefort.com/docs/connect/models/).
 
 ## Run from a checkout
 

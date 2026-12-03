@@ -90,7 +90,7 @@ This creates a 10-year self-signed certificate (`Visor Local Signing`) in a dedi
 
 If the keychain is missing, locked or expired, `desktop:install` fails instead of silently falling back to ad hoc signing; remove and recreate the identity to recover. `VISOR_SIGN_IDENTITY` (used for Developer ID releases) doesn't apply to `desktop:install`.
 
-The dedicated keychain stays off your search list and stores a random unlock password beside it (readable only by your user) so builds work over SSH without GUI prompts. Because any process running as your user can sign with it to inherit Visor's local permissions on this Mac (though not bypass Gatekeeper or run on other Macs), protect that folder like an SSH key. This is not an Apple Developer ID and doesn't notarize builds ([how the Mac app is signed](/docs/install/macos/#how-the-mac-app-is-signed)).
+The dedicated keychain stays off your search list and stores a random unlock password beside it (readable only by your user) so builds work over SSH without GUI prompts. Because any process running as your user can sign with it to inherit Visor's local permissions on this Mac (though not bypass Gatekeeper or run on other Macs), protect that directory like an SSH key. This is not an Apple Developer ID and doesn't notarize builds ([how the Mac app is signed](/docs/install/macos/#how-the-mac-app-is-signed)).
 
 ## Try it with demo data
 

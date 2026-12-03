@@ -78,19 +78,19 @@ Open actions target the focused pane, and closing a tab updates every pane showi
 
 Long names truncate in the middle to keep extensions visible. With editing on, right-click a row or empty space for actions, or focus a row for keyboard shortcuts.
 
-| Action           | Key or behavior                                 |
-| ---------------- | ----------------------------------------------- |
-| New file         | `a`; accepts paths and creates folders          |
-| New folder       | `A`; accepts nested paths                       |
-| Rename           | `r` or F2                                       |
-| Move             | Drag into folder, or Move with destination path |
-| Move to Trash    | `d`; confirms first                             |
-| Undo tree action | `u`, or Undo notice within 15s                  |
-| Filter tree      | `/`; arrows pick, Enter opens, Esc clears       |
+| Action           | Key or behavior                                    |
+| ---------------- | -------------------------------------------------- |
+| New file         | `a`; accepts paths and creates directories         |
+| New directory    | `A`; accepts nested paths                          |
+| Rename           | `r` or F2                                          |
+| Move             | Drag into directory, or Move with destination path |
+| Move to Trash    | `d`; confirms first                                |
+| Undo tree action | `u`, or Undo notice within 15s                     |
+| Filter tree      | `/`; arrows pick, Enter opens, Esc clears          |
 
-Tree `/` filters files and folders without replacing Vim `/` in the editor.
+Tree `/` filters files and directories without replacing Vim `/` in the editor.
 
-Visor finds empty folders with a bounded disk scan skipping `.git` and Git-ignored paths. Deep folders in large repos may be missed, and external folder changes can lag. Empty folders can be moved or trashed.
+Visor finds empty directories with a bounded disk scan skipping `.git` and Git-ignored paths. Deep directories in large repos may be missed, and external directory changes can lag. Empty directories can be moved or trashed.
 
 ### Select and move several files
 
@@ -104,15 +104,15 @@ Moves carry open tabs and pending comments. For TypeScript and JavaScript, Visor
 
 Trash closes open tabs and uses Finder Trash on macOS 15+ or freedesktop.org Trash on Linux; if unavailable, files stay put.
 
-- **Undo.** Move, rename, new file, new folder, and Linux trash notices offer Undo for 15 seconds. Move undo reverts import edits; new items trash only if empty and clean.
+- **Undo.** Move, rename, new file, new directory, and Linux trash notices offer Undo for 15 seconds. Move undo reverts import edits; new items trash only if empty and clean.
 - **Restore.** Linux restores to the original unoccupied path. macOS `/usr/bin/trash` cannot undo, so restore manually from Finder Trash.
-- **Safety.** Mutations and undo never overwrite existing items, escape the project folder, enter `.git`, or touch Git-ignored paths.
+- **Safety.** Mutations and undo never overwrite existing items, escape the project directory, enter `.git`, or touch Git-ignored paths.
 
 The menu also offers **Duplicate** under a free name, **Collapse all**, **Copy path**, and your desktop editor. In read-only mode, Copy path, Collapse all, your configured external desktop editor (such as Open in VS Code, Zed, Neovim, or the system default app), and the status-line editor button remain available.
 
 ## Terminal and test commands
 
-Press Space `f t`, Ctrl-/ with Vim on, or the status-line button to toggle the folder's terminal below or in place of the second pane. It shares the docked terminal shell. Without Vim, Ctrl-/ toggles comments.
+Press Space `f t`, Ctrl-/ with Vim on, or the status-line button to toggle the directory's terminal below or in place of the second pane. It shares the docked terminal shell. Without Vim, Ctrl-/ toggles comments.
 
 | Key         | Command typed in terminal                                  |
 | ----------- | ---------------------------------------------------------- |

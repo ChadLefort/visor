@@ -195,10 +195,10 @@ export const SITE_SHOTS: Shot[] = [
     file: media('editor'),
     path: () => '/code',
     prepare: async (page, { repository }) => {
-      const folder = worktree(repository, 'TEST-431-add-greeting-banner');
+      const directory = worktree(repository, 'TEST-431-add-greeting-banner');
 
       for (const file of ['README.md', 'src/chambers.test.ts', 'src/chambers.ts']) {
-        await page.goto(`/code?${new URLSearchParams({ folder, file })}`);
+        await page.goto(`/code?${new URLSearchParams({ folder: directory, file })}`);
         await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
         await page.getByRole('button', { name: `Close ${file.split('/').at(-1)}` }).waitFor();
       }
@@ -309,7 +309,7 @@ export const SITE_SHOTS: Shot[] = [
     path: () => '/projects',
     prepare: async (page) => {
       await page.getByRole('button', { name: 'New chat' }).first().click();
-      await visible(page, 'In the folder');
+      await visible(page, 'In the directory');
       await send(page, 'Give me three takes on the chamber cards for phones.', 'My pick.');
       await send(page, 'Go with A', 'Going with A.');
       await hideDetails(page);

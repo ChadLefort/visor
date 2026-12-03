@@ -1,6 +1,6 @@
 # iPhone terminal
 
-The iPhone app's terminal runs Visor backend login shells in conversation folders and bridges Rex sessions on the backend's Mac. A keyboard accessory bar supplies keys iOS omits.
+The iPhone app's terminal runs Visor backend login shells in conversation directories and bridges Rex sessions on the backend's Mac. A keyboard accessory bar supplies keys iOS omits.
 
 ## How it works
 
@@ -37,9 +37,9 @@ Rex serves API docs at `/llms.txt` on its socket, using a control WebSocket (`re
 - **Binary snapshots.** Bytes before the first `rex1` message are sent base64 in one event. Long scrollback reaches megabytes, so Rex streams allow a larger backlog than shells' 1 MB cap.
 - **Pane ownership.** Rex sizes a pane only for its owner, so each `fit` claims the pane via `session.own_block` before sizing it to the phone; a size the phone asks for, as when its keyboard opens, takes the pane back from a Mac that reclaimed it. Closing the stream restores Mac size. While a chat view is open on the pane (its `chat/events` stream), the server sizes it 120 by 400 instead, since Claude Code's full-screen mode keeps no scrollback and the chat reads replies off the screen; closing the chat gives the pane the phone's latest size again. While the Mac holds it, the phone draws the bottom rows of the Mac's taller grid and scrolls horizontally across a wider one.
 - **Actions and keymap.** `POST /api/rex/sessions/:session/actions` runs Rex server methods, config actions route via `client.action`, and `client.keymap` populates the snippets panel.
-- **Unix socket path quirk.** Bun's `ws+unix://` fails on paths containing spaces (such as `Application Support`), so the bridge symlinks the socket inside a backend-only folder.
+- **Unix socket path quirk.** Bun's `ws+unix://` fails on paths containing spaces (such as `Application Support`), so the bridge symlinks the socket inside a backend-only directory.
 - **Local Mac only.** `rex hosts` returns SSH addresses unreachable from iOS; other Macs connect through their own Visor instance.
-- **Testing and demo.** Tests run against a temporary-socket Bun WebSocket fixture, never real Rex. `bun run dev:demo` uses an isolated home folder, so pass `DEMO_REX_SERVER` to attach a throwaway Rex socket; it ignores the `REX_SERVER` your shell exports.
+- **Testing and demo.** Tests run against a temporary-socket Bun WebSocket fixture, never real Rex. `bun run dev:demo` uses an isolated home directory, so pass `DEMO_REX_SERVER` to attach a throwaway Rex socket; it ignores the `REX_SERVER` your shell exports.
 
 ## On the phone
 
@@ -47,7 +47,7 @@ Rex serves API docs at `/llms.txt` on its socket, using a control WebSocket (`re
 
 - **Pasting images into agent CLIs.** Claude Code converts a pasted image path into `[Image #1]` only when pasted alone, so `TerminalSession.send(apart:)` writes each photo path and then the text 150 ms apart. The server stores these conversation-less uploads in `uploads/terminal`, where Settings > Terminal inspects and clears them.
 - **Photos and videos.** The composer picks from camera or library, uploads to Visor, and pastes the path.
-- **New agent CLIs.** `GET /api/terminals/agents` checks a 9-CLI allowlist (`pi`, `claude`, `codex`, `gemini`, `opencode`, `copilot`, `cursor-agent`, `amp`, `agy`) via `which` and launches in home, a project folder, or the current terminal or pane working directory (`here`). When any linked Visor has Rex, `+` offers a Visor shell, new Rex session, or new Rex window on each Rex machine; launching on another Visor switches the app to it.
+- **New agent CLIs.** `GET /api/terminals/agents` checks a 9-CLI allowlist (`pi`, `claude`, `codex`, `gemini`, `opencode`, `copilot`, `cursor-agent`, `amp`, `agy`) via `which` and launches in home, a project directory, or the current terminal or pane working directory (`here`). When any linked Visor has Rex, `+` offers a Visor shell, new Rex session, or new Rex window on each Rex machine; launching on another Visor switches the app to it.
 
 ### Terminal list, status and drag
 

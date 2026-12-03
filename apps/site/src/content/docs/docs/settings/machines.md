@@ -30,7 +30,7 @@ Closing the browser or desktop app leaves the backend running. Use `backend:stop
 
 ## Find logs
 
-Development runs log to the terminal. Background backends (desktop app, `backend:start`, LaunchAgent or systemd) write to `backend.log` in the profile folder; the systemd journal captures only startup output.
+Development runs log to the terminal. Background backends (desktop app, `backend:start`, LaunchAgent or systemd) write to `backend.log` in the profile directory; the systemd journal captures only startup output.
 
 Logs rotate past 10 MB, keeping one backup (`backend.log.1`). The default level is `info`. Set `VISOR_LOG_LEVEL` in your shell profile to `debug`, `info`, `warning` or `error`. `debug` adds API request timing and numeric model streaming metrics (wait, thinking, writing durations and chunk update counts), never model output or secrets.
 

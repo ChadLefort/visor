@@ -44,7 +44,7 @@ Each project run gets its own conversation, worktree, and branch. Ticket run bra
 
 Staged runs execute in Auto mode under the line's workflow, falling back to the project's or orchestrator's workflow, while projectless chat runs use Research only. Ticket and local task runs execute through the stage configured in **A run hands back after**, such as Branch, Reproduce, Implement, and Validate in Default, and never publish PRs or move Jira tickets. Chat runs stop at [their configured stage](#where-a-chats-run-stops).
 
-Lines set to **Chat** run without stages in a new worktree or folder and hand back when their turn ends without a question.
+Lines set to **Chat** run without stages in a new worktree or directory and hand back when their turn ends without a question.
 
 Runs can use subagents and inherit the orchestrator's guard rules, but cannot split or call `start_chat`. Each run's header links back to its orchestrator.
 
@@ -130,15 +130,15 @@ Projectless chats default to Research only, running one read-only stage per run,
 
 On [linked](/docs/settings/instances/#link-instances) instances, each split line has an **Instance** picker, defaulting to **This instance**. Visor checks remote instances for a project matching the line's Git origin remote:
 
-| Answer                      | Means                                                                                    |
-| --------------------------- | ---------------------------------------------------------------------------------------- |
-| Has the repository          | A project there matches the origin remote.                                               |
-| Will clone it               | No checkout exists, but the instance has a [Clone folder](#the-clone-folder) configured. |
-| Doesn't have the repository | No checkout and no clone folder; unselectable.                                           |
-| Doesn't answer              | Unreachable; unselectable.                                                               |
-| Can't tell                  | Older version or the line's project lacks an origin remote.                              |
+| Answer                      | Means                                                                                          |
+| --------------------------- | ---------------------------------------------------------------------------------------------- |
+| Has the repository          | A project there matches the origin remote.                                                     |
+| Will clone it               | No checkout exists, but the instance has a [Clone directory](#the-clone-directory) configured. |
+| Doesn't have the repository | No checkout and no clone directory; unselectable.                                              |
+| Doesn't answer              | Unreachable; unselectable.                                                                     |
+| Can't tell                  | Older version or the line's project lacks an origin remote.                                    |
 
-**Start** stays disabled while any remote line is checking, unreachable, missing the repository without a clone folder, or missing an origin remote. Visor rechecks every 15 seconds and re-enables Start automatically once resolved.
+**Start** stays disabled while any remote line is checking, unreachable, missing the repository without a clone directory, or missing an origin remote. Visor rechecks every 15 seconds and re-enables Start automatically once resolved.
 
 Remote runs use the target instance's workflow for that project, matching a line's workflow only if the same workflow ID exists there, even if Orchestrator is off on the remote instance. The target must support the selected model.
 
@@ -156,21 +156,21 @@ Choose **Move to another instance** from a working or waiting run's menu, pick t
 
 Visor tells the run to stop, commit all changes, and summarize progress. Once that turn ends, a new run starts on the target instance with the brief, handoff summary, and branch, and the old run shows as moved. Moves between two remote instances route through this instance. If the target does not respond within 10 minutes or fails to start the new run, the move aborts and leaves the old run stopped on its branch.
 
-Moves are refused if the run is not working or waiting, already runs on or is moving to that instance, or has uncommitted worktree changes, because uncommitted changes and transcript history do not travel. Moves are also refused if the target is unreachable, outdated, or lacks the repository and a clone folder. Agents can also call `run` with `move` once you have written since the split started.
+Moves are refused if the run is not working or waiting, already runs on or is moving to that instance, or has uncommitted worktree changes, because uncommitted changes and transcript history do not travel. Moves are also refused if the target is unreachable, outdated, or lacks the repository and a clone directory. Agents can also call `run` with `move` once you have written since the split started.
 
 ### Run a command on another instance
 
 An agent can run a shell command on another linked instance without starting a run, such as a long test suite on a faster machine. It calls `run` with `exec`, the `instance`, the `command`, and optional `minutes`, 30 by default and at most 120. It needs no approval from you, and the turn carries on while the command runs.
 
-Visor commits the conversation's work as it stands, staged, unstaged, and untracked files included but not ignored ones, to a ref of its own, without touching your branch, index, or files. The other instance fetches that commit as a Git bundle, checks it out in a temporary worktree of its own checkout of the repository, or clones it into the clone folder first, and runs the command there. The exit code, or a note that it ran out of time, and the last 6,000 characters of output come back as a report under the instance's name. The temporary worktree and ref are removed afterward.
+Visor commits the conversation's work as it stands, staged, unstaged, and untracked files included but not ignored ones, to a ref of its own, without touching your branch, index, or files. The other instance fetches that commit as a Git bundle, checks it out in a temporary worktree of its own checkout of the repository, or clones it into the clone directory first, and runs the command there. The exit code, or a note that it ran out of time, and the last 6,000 characters of output come back as a report under the instance's name. The temporary worktree and ref are removed afterward.
 
 Commands follow the same rules as the agent's own shell commands, so read-only stages and the push and Jira rules still apply. Sandboxed chats and memory reviews cannot run them. If the other instance restarts while the command runs, the command stops and the report says so. Pressing Stop on the conversation stops the command on the other instance too, and no report comes back.
 
-### The clone folder
+### The clone directory
 
-Set **Clone folder** in **Settings, Projects** to allow remote runs to clone missing repositories onto this instance. It is empty by default so missing repositories are refused, stays local to each instance, and must follow the [project rules](/docs/using/projects-and-worktrees/#add-a-project).
+Set **Clone directory** in **Settings, Projects** to allow remote runs to clone missing repositories onto this instance. It is empty by default so missing repositories are refused, stays local to each instance, and must follow the [project rules](/docs/using/projects-and-worktrees/#add-a-project).
 
-Visor clones into a subfolder named for the repository, appending `-2` on collisions, and registers it as a project. GitHub repos clone via `gh`; other hosts clone over HTTPS using existing Git credentials, rejecting numeric IP hosts and malformed remotes. Failed clones clean up their folder. Stopping a run mid-clone keeps the cloned project and skips starting the run.
+Visor clones into a subdirectory named for the repository, appending `-2` on collisions, and registers it as a project. GitHub repos clone via `gh`; other hosts clone over HTTPS using existing Git credentials, rejecting numeric IP hosts and malformed remotes. Failed clones clean up their directory. Stopping a run mid-clone keeps the cloned project and skips starting the run.
 
 ## When the orchestrator goes away
 

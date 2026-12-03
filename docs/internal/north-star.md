@@ -47,7 +47,7 @@ A blocked stage waits for the owner's next message, continuing the same stage in
 
 Multiple items run in parallel with isolated sessions, worktrees, and ports; actions on one never affect another.
 
-The primary agent spawns subagents when useful, sharing its worktree. Agent definitions load from the profile `agents` folder, `~/.pi/agent/agents`, project `.visor/agents`, and project `.pi/agents` (project overrides global; Visor overrides Pi at each level). Subagents can run synchronously or in the background (reporting back as messages); a stage cannot complete until background subagents report.
+The primary agent spawns subagents when useful, sharing its worktree. Agent definitions load from the profile `agents` directory, `~/.pi/agent/agents`, project `.visor/agents`, and project `.pi/agents` (project overrides global; Visor overrides Pi at each level). Subagents can run synchronously or in the background (reporting back as messages); a stage cannot complete until background subagents report.
 
 Work needing its own thread can split into a new chat linked to the same ticket.
 
@@ -74,15 +74,15 @@ Current stage, active work, blockers, and next owner action sit front and center
 
 Free-form conversations share the composer, checklist, subagents, and images without stages or approval gates:
 
-- **General chats** have no repo, run in their own folder without dev tools, and host Discord, voice, and bot memory.
-- **Project chats** edit in a registered repo folder, or in a dedicated worktree when requested.
+- **General chats** have no repo, run in their own directory without dev tools, and host Discord, voice, and bot memory.
+- **Project chats** edit in a registered repo directory, or in a dedicated worktree when requested.
 - Linking a Jira ticket or PR shows its details, checks, diff, and review just like a ticket item.
 
 ### Moving work without losing the conversation
 
 - General chats can move into a project.
 - Todos started in a project run as staged local tasks.
-- Staged items can continue as plain chats in their folder or worktree.
+- Staged items can continue as plain chats in their directory or worktree.
 
 ## Todos and calendar
 

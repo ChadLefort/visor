@@ -47,7 +47,7 @@ In pickers like the palette, finder, and Jira boards, Esc enters normal mode. Fr
 
 ## Write a message
 
-![A new chat in a project, with the folder path and the choice between In the folder and New worktree above the composer](../../../../assets/screenshots/new-chat.webp)
+![A new chat in a project, with the directory path and the choice between In the directory and New worktree above the composer](../../../../assets/screenshots/new-chat.webp)
 
 The composer formats Markdown live, including bold, italics, strikethrough, inline code, fenced blocks with Dark Plus highlighting, quotes, lists, and links, and sends plain Markdown. Selecting text and typing a backtick wraps it in inline code.
 
@@ -57,12 +57,12 @@ In the iPhone app, tap an attached photo to mark it up full screen before sendin
 
 ### Start a chat where it works
 
-The **Where** chip above a new chat's composer sets its working folder:
+The **Where** chip above a new chat's composer sets its working directory:
 
-- **In a project.** Pick **In the folder** for your checkout, **New worktree** branched from main on first edit, or an existing worktree showing branch, last activity, linked Jira ticket, and open PR. Chats in existing worktrees stay under the project in the sidebar.
-- **Outside projects.** Pick **No folder**, a recent folder, or **Choose folder...**, which opens a native folder dialog in the desktop app or path autocomplete in a browser. The chat works there without adding it as a project, and non-Git folders edit directly without worktree options.
+- **In a project.** Pick **In the directory** for your checkout, **New worktree** branched from main on first edit, or an existing worktree showing branch, last activity, linked Jira ticket, and open PR. Chats in existing worktrees stay under the project in the sidebar.
+- **Outside projects.** Pick **No directory**, a recent directory, or **Choose directory...**, which opens a native directory dialog in the desktop app or path autocomplete in a browser. The chat works there without adding it as a project, and non-Git directories edit directly without worktree options.
 
-Visor validates chosen folders before starting. The folder must exist and be readable, and cannot be your home folder, a parent of home or Visor data, a system folder like `/usr`, `/etc`, or `/System`, `~/Library`, or a hidden home folder like `~/.ssh` or `~/.config`. Symlinks are resolved before checking. Only you can pick a chat's folder; remote instances can only clone into the [clone folder](/docs/using/orchestration/#the-clone-folder) you configured.
+Visor validates chosen directories before starting. The directory must exist and be readable, and cannot be your home directory, a parent of home or Visor data, a system directory like `/usr`, `/etc`, or `/System`, `~/Library`, or a hidden home directory like `~/.ssh` or `~/.config`. Symlinks are resolved before checking. Only you can pick a chat's directory; remote instances can only clone into the [clone directory](/docs/using/orchestration/#the-clone-directory) you configured.
 
 ### Link a chat to tickets, pull requests, todos and events
 
@@ -88,7 +88,7 @@ Press Option+S, or Alt+S off macOS, or use the command palette's **Stash the dra
 
 Type `!` in an empty composer, or use **+** on a phone, to enter shell mode with monospace bash highlighting. Press Enter to run, Shift+Enter for newlines, and Backspace when empty, Escape, or **Exit shell mode** to leave.
 
-Commands run on the owning instance in the conversation's worktree, folder, or container workspace, with Git and managed commands routed to the host. The conversation's sandbox still applies, but the agent's stage and workflow guard do not restrict your commands. You must be signed in as the owner to run or stop commands.
+Commands run on the owning instance in the conversation's worktree, directory, or container workspace, with Git and managed commands routed to the host. The conversation's sandbox still applies, but the agent's stage and workflow guard do not restrict your commands. You must be signed in as the owner to run or stop commands.
 
 Output streams live under **Output**, keeping the last 2000 lines or 50 KB, with exit code and duration. Stop a command from its entry, the stop button, or Ctrl+C. Commands run independently of active agent responses and do not interrupt them.
 
@@ -104,7 +104,7 @@ Messages sent while Visor is working wait to steer it after the current step. Un
 
 ### Ask on the side
 
-Run `/btw <question>` to open a side chat in a right-hand drawer without interrupting or adding messages to the current conversation. It starts in the same project and quietly receives the parent conversation's title, folder, and recent messages as hidden background.
+Run `/btw <question>` to open a side chat in a right-hand drawer without interrupting or adding messages to the current conversation. It starts in the same project and quietly receives the parent conversation's title, directory, and recent messages as hidden background.
 
 Use **Open as a conversation** to view it full-screen, or close the drawer and find it later in the sidebar. Code view and PR diffs also open side chats via [Send now](/docs/using/code-review/#comment-on-code), Ask Visor, or [Guided review](/docs/using/code-review/#chat-about-a-pr), and Code view's **Side chats** button reopens closed ones.
 
@@ -154,7 +154,7 @@ The message appends to that remote chat with its full context, unarchiving it if
 
 #### Subagents
 
-The `@` menu lists **New subagent**, named definitions from global folders and project `.visor/agents` or `.pi/agents`, with project overriding global, and existing subagents. Projectless chats see global definitions only. See [subagents](/docs/using/subagents/#where-definitions-come-from).
+The `@` menu lists **New subagent**, named definitions from global directories and project `.visor/agents` or `.pi/agents`, with project overriding global, and existing subagents. Projectless chats see global definitions only. See [subagents](/docs/using/subagents/#where-definitions-come-from).
 
 - **Starting a new subagent.** Start a message with `@Reviewer <task>` or `@subagent <task>` to instruct the agent to call `delegate` with `background: true`. Selecting a subagent in the `@` menu offers an optional model override right after it.
 - **Pairing with a model.** A model mention placed directly before or after a subagent with only spaces between overrides the definition's model for that subagent without changing the conversation's model. Words between them break the pairing, except a leading subagent with one model elsewhere in the message like `@Reviewer use @anthropic/claude-opus-5-5:high to review`.
@@ -191,7 +191,7 @@ Run `/compact`, with an optional focus like `/compact the open review threads`, 
 
 ## Use the terminal
 
-The built-in terminal runs Ghostty's emulator with your login shell, including your zsh profile, in the conversation's worktree, project folder, or home folder. Hiding the panel keeps the shell alive until the backend stops. Code view shares the same shell [beside a file and type test commands](/docs/using/code/#terminal-and-test-commands).
+The built-in terminal runs Ghostty's emulator with your login shell, including your zsh profile, in the conversation's worktree, project directory, or home directory. Hiding the panel keeps the shell alive until the backend stops. Code view shares the same shell [beside a file and type test commands](/docs/using/code/#terminal-and-test-commands).
 
 ### Chat view for agent CLIs
 
@@ -208,6 +208,6 @@ The thinking level and `/thinking` set how hard the agent thinks with its own co
 
 The level shown is the one the agent last wrote down (Claude Code's `/effort` answers and Pi's level changes). Until it does, the web's chip reads **unknown** and the iPhone's model chip shows no level. `/thinking` on its own opens the agent's picker in the terminal. Antigravity has no thinking control in chat view.
 
-Typing `/` in the chat view, or in the iPhone's terminal composer, lists the agent's own commands. One that opens something in the agent, like `/model` or `/resume`, switches to the terminal to show it. Type a letter after `/` to find the agent's skills and custom commands in the pane's folder, sent the way that agent runs them: `/name` for Claude Code and OpenCode, `/skill:name` for Pi and `$name` for Codex. When the pane's folder is a project, repository or worktree Visor knows, `@` finds its files. Antigravity has no command list Visor can read.
+Typing `/` in the chat view, or in the iPhone's terminal composer, lists the agent's own commands. One that opens something in the agent, like `/model` or `/resume`, switches to the terminal to show it. Type a letter after `/` to find the agent's skills and custom commands in the pane's directory, sent the way that agent runs them: `/name` for Claude Code and OpenCode, `/skill:name` for Pi and `$name` for Codex. When the pane's directory is a project, repository or worktree Visor knows, `@` finds its files. Antigravity has no command list Visor can read.
 
 When the session has started subagents (Claude Code, Codex, OpenCode and Antigravity record them; Pi doesn't), the switcher at the chat's top right lists the main session and each subagent with what it was asked and whether it's running or done. Picking a subagent shows its transcript to read, without the composer, which comes back with the main session.

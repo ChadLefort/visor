@@ -86,8 +86,8 @@ const readLine = async (stream: ReadableStream<Uint8Array>, pattern: RegExp) => 
 export const startFrameShots = async (now: string): Promise<FrameShots> => {
   await run(['bun', 'run', 'build'], FRAME);
 
-  const folder = await mkdtemp(join(tmpdir(), 'visor-frame-shots-'));
-  const file = join(folder, 'data.json');
+  const directory = await mkdtemp(join(tmpdir(), 'visor-frame-shots-'));
+  const file = join(directory, 'data.json');
 
   const child = Bun.spawn(['bun', 'shots.ts', `--now=${now}`, `--data=${file}`], {
     cwd: FRAME,
@@ -99,7 +99,7 @@ export const startFrameShots = async (now: string): Promise<FrameShots> => {
   const stop = async () => {
     child.kill('SIGINT');
     await child.exited;
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   };
 
   try {

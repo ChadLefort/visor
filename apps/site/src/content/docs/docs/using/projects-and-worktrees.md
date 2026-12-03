@@ -1,6 +1,6 @@
 ---
 title: Projects and worktrees
-description: Add repositories from anywhere as projects, and choose whether work happens in the folder or its own worktree.
+description: Add repositories from anywhere as projects, and choose whether work happens in the directory or its own worktree.
 ---
 
 ![The Projects page, with one project, its New chat button and Add a project](../../../../assets/screenshots/projects.webp)
@@ -11,29 +11,29 @@ A project is a Git repository registered with Visor. Chats, Jira tickets, and lo
 
 1. Open **Projects** in the sidebar rail or **Settings, Projects**.
 2. Click **Add a project**, then **Choose a repository**.
-3. Pick a folder in the Mac app dialog, or type a path like `~/homelab` with home-folder suggestions, then press Enter.
+3. Pick a directory in the Mac app dialog, or type a path like `~/homelab` with home-directory suggestions, then press Enter.
 
-Visor rejects missing paths and non-Git folders. New projects work right away without restarting.
+Visor rejects missing paths and non-Git directories. New projects work right away without restarting.
 
-Projects follow chat-folder path rules and save by real path, rejecting symlinks to restricted locations. Visor refuses your home folder, hidden folders, `~/Library`, system folders like `/etc`, its own data folder, and any parent holding it like `~/.config`.
+Projects follow chat-directory path rules and save by real path, rejecting symlinks to restricted locations. Visor refuses your home directory, hidden directories, `~/Library`, system directories like `/etc`, its own data directory, and any parent holding it like `~/.config`.
 
-Visor validates projects and worktree folders on startup without deleting legacy entries, since deleting a project deletes its chats. Rejected projects move under **Not used** in **Settings, Projects** with a reason and Remove button, blocked from chats, tickets, Board tasks, crons, and Code. Rejected custom worktree folders fall back to the default location beside the project.
+Visor validates projects and worktree directories on startup without deleting legacy entries, since deleting a project deletes its chats. Rejected projects move under **Not used** in **Settings, Projects** with a reason and Remove button, blocked from chats, tickets, Board tasks, crons, and Code. Rejected custom worktree directories fall back to the default location beside the project.
 
-### Add repositories from a folder
+### Add repositories from a directory
 
-Choose **Add a project**, then **Add repositories from a folder** to scan direct child Git repos, such as `~/development`. Visor checks every eligible repo not yet added, skipping worktrees, hidden folders, and restricted paths.
+Choose **Add a project**, then **Add repositories from a directory** to scan direct child Git repos, such as `~/development`. Visor checks every eligible repo not yet added, skipping worktrees, hidden directories, and restricted paths.
 
-Each batch adds up to 200 projects; repeat for more. Visor does not watch that folder afterward, so repos cloned later must be added manually.
+Each batch adds up to 200 projects; repeat for more. Visor does not watch that directory afterward, so repos cloned later must be added manually.
 
 ## Project appearance
 
-Open **Edit project** from a project's menu to set its display name, theme bar color, icon, and **Worktree folder**.
+Open **Edit project** from a project's menu to set its display name, theme bar color, icon, and **Worktree directory**.
 
-Visor defaults to the repository's favicon, preferring the root over nested folders, and falls back to the folder icon if missing, unsafe, oversized, or SVG-only. You can pick Folder, Code, Globe, Terminal, or Book instead.
+Visor defaults to the repository's favicon, preferring the root over nested directories, and falls back to the directory icon if missing, unsafe, oversized, or SVG-only. You can pick Directory, Code, Globe, Terminal, or Book instead.
 
 On the iPhone, the Chats tab follows the sidebar: Needs you first, then chats with no project, then each project in the sidebar's order with its icon, colour and chat count. A project with no chats still shows, and its **+** starts a new chat in it. Tap any section, Needs you and Snoozed included, to fold it; the phone remembers. A coloured project tints its chats, and holding its name opens a sheet to change its name, colour and icon. Another Visor's section shows only when it has chats or can't be reached. It carries that Visor's badge, and its **+** opens a new chat with `@name` already typed, so sending it starts the chat on that Visor.
 
-Appearance stays local to this instance. Renaming never renames the folder on disk or changes Git identity, chats, or pins.
+Appearance stays local to this instance. Renaming never renames the directory on disk or changes Git identity, chats, or pins.
 
 ### A project's workflow
 
@@ -45,11 +45,11 @@ Appearance stays local to this instance. Renaming never renames the folder on di
 
 Jira tickets use their key's workflow from [Settings, Jira](/docs/connect/jira/#intake), and plain chats have no workflow until they take on stages. Active work keeps its starting workflow; deleting a workflow falls back to Default.
 
-## Work in the folder or a worktree
+## Work in the directory or a worktree
 
 The composer's **Where** chip picks where a project chat runs:
 
-- **In the folder.** Edits your checkout directly.
+- **In the directory.** Edits your checkout directly.
 - **New worktree.** Creates an isolated Git worktree so your checkout and uncommitted edits stay untouched.
 - **Existing worktree.** Resumes that worktree, linked to its branch's ticket and open pull request; see [starting a chat where it works](/docs/using/conversations/#start-a-chat-where-it-works).
 
@@ -61,7 +61,7 @@ Projectless local tasks run read-only outside projects and end after their first
 
 By default, worktrees live beside the project in `<project>.worktrees/<branch>`, matching the `visor` CLI, such as `~/development/site.worktrees/PROJ-123-fix-login`. Collisions append `-2`, `-3`, and so on.
 
-Set **Worktree folder** in **Edit project** to store them elsewhere. It follows the same path rules and does not need to exist yet. Existing worktrees stay where they are.
+Set **Worktree directory** in **Edit project** to store them elsewhere. It follows the same path rules and does not need to exist yet. Existing worktrees stay where they are.
 
 Two items cannot share a branch's worktree. If another conversation already holds that branch, preparation stops and names the conflicting conversation and branch.
 
