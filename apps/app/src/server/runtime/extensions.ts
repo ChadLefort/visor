@@ -103,8 +103,8 @@ import { repeatedBlocksHook } from '~/server/workflow/repeated-blocks';
 import { createReturnToStageTool } from '~/server/workflow/return-stage';
 import type { SendNow } from '~/server/workflow/send-now';
 import {
+  createAgentsSection,
   createDelegateTool,
-  createListAgentsTool,
   subagentTasks,
 } from '~/server/workflow/subagents/delegation';
 import {
@@ -196,7 +196,6 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
       tidyUpTool,
       createArtifactTool(dependencies.rules),
       linkTool,
-      createListAgentsTool(agentSources(dependencies)),
       createDelegateTool(agentSources(dependencies)),
       startChat.local,
       ...createWorkspaceTools(
@@ -217,7 +216,11 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, startChat:
       ...dependencies.orchestration.tasks,
       ...dependencies.council.tasks,
     ],
-    sections: [suggestRepliesSection, targetsSection(dependencies.targets)],
+    sections: [
+      suggestRepliesSection,
+      targetsSection(dependencies.targets),
+      createAgentsSection(agentSources(dependencies)),
+    ],
     hooks: [suggestRepliesHook, repeatedBlocksHook],
   });
 

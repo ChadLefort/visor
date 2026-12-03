@@ -55,7 +55,6 @@ const TOOL_NAME_MAP: Record<string, string> = {
   invoke_subagent: TOOL_NAMES.delegate,
   define_subagent: TOOL_NAMES.delegate,
   send_message: TOOL_NAMES.delegate,
-  manage_subagents: TOOL_NAMES.list_agents,
   update_steps: TOOL_NAMES.checklist,
   todowrite: TOOL_NAMES.checklist,
   AskUserQuestion: TOOL_NAMES.ask_question,

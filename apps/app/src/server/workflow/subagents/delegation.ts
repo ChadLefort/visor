@@ -1,16 +1,18 @@
 import type { Context } from '@earendil-works/chord/context';
 import { StringEnum } from '@earendil-works/pi-ai';
-import { AgentDoc, defineTask, defineTool } from '@earendil-works/pi-durable';
+import { AgentDoc, defineTask, defineTool, section } from '@earendil-works/pi-durable';
 import type {
   AgentChange,
   AgentState,
   ConversationId,
   ConversationOwnership,
+  DocumentReader,
+  PromptInput,
   Tx,
 } from '@earendil-works/pi-durable';
 import { bool, obj, opt, str } from '@earendil-works/pi-schema';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import { toolRegistration } from '@visor/shared/tools/tool-catalog';
+import { TOOL_NAMES, toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { hasStages, modelReference } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow/workflow-policy';
@@ -41,12 +43,13 @@ type ReadSettings = () => Promise<Pick<SettingsValues, 'agentsRoot' | 'workflow'
 type AgentSources = { settings: ReadSettings; profileAgents: string };
 
 const catalogFor = async (
-  api: ToolApi,
-  context: ToolContext,
+  read: DocumentReader,
+  id: ConversationId,
+  context: Context,
   { settings, profileAgents }: AgentSources,
 ) => {
-  const { owner, item } = await readOwnedItem(api, api.conversationId, context);
-  const cwd = (await api.snapshot(AgentDoc, api.conversationId, context))?.cwd;
+  const { owner, item } = await readOwnedItem(read, id, context);
+  const cwd = (await read.snapshot(AgentDoc, id, context))?.cwd;
 
   return {
     owner,
@@ -324,28 +327,39 @@ const startBackground = (api: ToolApi, context: ToolContext, spec: ChildSpec) =>
     return record;
   }, context);
 
-export const createListAgentsTool = (sources: AgentSources) =>
-  defineTool({
-    ...toolRegistration('list_agents'),
-    description:
-      "List the named agents you can delegate to: global agents and the project's .visor/agents and .pi/agents together, with project definitions overriding global ones of the same name.",
-    parameters: obj({}),
-    replay: 'safe',
-    execute: async (_args, api, context) => {
-      const { catalog } = await catalogFor(api, context, sources);
+const DESCRIPTION_LIMIT = 300;
 
-      const agents = catalog.definitions
-        .filter((definition) => definition.enabled)
-        .map(({ name, description, model, source }) => ({
-          name,
-          description,
-          source,
-          ...(model ? { model: modelReference(model.provider, model.modelId) } : {}),
-        }));
+type ListedAgent = Awaited<ReturnType<typeof loadAgentCatalog>>['definitions'][number];
 
-      return textOutput(JSON.stringify({ agents }, null, 2));
-    },
-  });
+const agentLine = ({ name, description, model, source }: ListedAgent) => {
+  const about = [source, model && modelReference(model.provider, model.modelId)];
+  const cut = description.length > DESCRIPTION_LIMIT;
+
+  return `- ${name} (${about.filter(Boolean).join(', ')}): ${cut ? `${description.slice(0, DESCRIPTION_LIMIT)}…` : description}`;
+};
+
+const agentsText = async (input: PromptInput, context: Context, sources: AgentSources) => {
+  try {
+    const { catalog } = await catalogFor(input.read, input.conversationId, context, sources);
+    const enabled = catalog.definitions.filter((definition) => definition.enabled);
+
+    if (!enabled.length) return undefined;
+
+    return [
+      "The agents you can name in delegate's `agent`, global ones and the project's .visor/agents and .pi/agents together, a project's replacing a global one of the same name:",
+      ...enabled.map(agentLine),
+    ].join('\n');
+  } catch (error) {
+    return `The owner's agent definitions didn't load, so delegate only to a general helper, without \`agent\`: ${error instanceof Error ? error.message : 'Visor could not read them.'}`;
+  }
+};
+
+export const createAgentsSection = (sources: AgentSources) =>
+  section('agents', async (input, context) =>
+    input.agent.tools.some((tool) => tool.name === TOOL_NAMES.delegate)
+      ? agentsText(input, context, sources)
+      : undefined,
+  );
 
 export const childModel = async (
   api: Pick<ToolApi, 'models'>,
@@ -402,11 +416,11 @@ export const createDelegateTool = (sources: AgentSources) =>
   defineTool({
     ...toolRegistration('delegate'),
     description:
-      'Hand a self-contained assignment to a subagent that shares this ticket worktree. Delegates inherit the parent stage restrictions and any tools allowed by their agent definition, except that only you report or change the stage, prepare the workspace, ask the owner and start chats: prepare the workspace first when the assignment needs the worktree or its services. If a subagent ends without an answer, the result says what ended it. Name an agent from list_agents, or omit it for a general helper. By default you wait for its answer. With background: true it works on its own and this returns at once: keep going or end your turn, and its report arrives later as a message. A stage cannot finish until every background subagent has reported. Nested background requests run in the foreground so their answer returns to the delegating parent.\n\nPass `model` whenever the owner wants the subagent on a particular model; it wins over the agent\'s own. The owner names one as @provider/model or @provider/model:level, which is exactly what to pass, or in words, like "have the Reviewer use Opus" or "Sonnet with high thinking": pick the matching provider/model, and :level when they name one, from the models your instructions list. Without it, the agent\'s own model applies, or yours.',
+      'Hand a self-contained assignment to a subagent that shares this ticket worktree. Delegates inherit the parent stage restrictions and any tools allowed by their agent definition, except that only you report or change the stage, prepare the workspace, ask the owner and start chats: prepare the workspace first when the assignment needs the worktree or its services. If a subagent ends without an answer, the result says what ended it. Name one of the agents your instructions list, or omit it for a general helper. By default you wait for its answer. With background: true it works on its own and this returns at once: keep going or end your turn, and its report arrives later as a message. A stage cannot finish until every background subagent has reported. Nested background requests run in the foreground so their answer returns to the delegating parent.\n\nPass `model` whenever the owner wants the subagent on a particular model; it wins over the agent\'s own. The owner names one as @provider/model or @provider/model:level, which is exactly what to pass, or in words, like "have the Reviewer use Opus" or "Sonnet with high thinking": pick the matching provider/model, and :level when they name one, from the models your instructions list. Without it, the agent\'s own model applies, or yours.',
     parameters: DELEGATE_PARAMETERS,
     replay: 'safe',
     execute: async (args, api, context) => {
-      const { owner, item, catalog } = await catalogFor(api, context, sources);
+      const { owner, item, catalog } = await catalogFor(api, api.conversationId, context, sources);
 
       const definition = args.agent
         ? catalog.definitions.find(

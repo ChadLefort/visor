@@ -111,7 +111,6 @@ export const TOOL_CATALOG = {
     deferred: true,
     scope: 'development',
   },
-  list_agents: { label: 'List agents', icon: 'agent' },
   delegate: { label: 'Delegate to agent', icon: 'agent', batch: 'agent' },
   start_chat: { attachment: true, mcp: 'automation' },
   create_artifact: { attachment: true },
