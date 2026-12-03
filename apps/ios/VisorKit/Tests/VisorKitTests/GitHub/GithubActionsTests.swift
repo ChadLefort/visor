@@ -10,15 +10,6 @@ private func merge(_ status: String, bypass: Bool = false, methods: String = #"[
       #"{"methods":\#(methods),"preferred":"SQUASH","status":"\#(status)","bypass":\#(bypass),"head":"abc"}"#.utf8))
 }
 
-private func stack(_ parts: [(number: Int, state: String, draft: Bool, status: String)]) throws -> GithubStack {
-  let pulls = parts.enumerated().map { index, part in
-    #"{"number":\#(part.number),"title":"Part","branch":"b\#(index)","state":"\#(part.state)","draft":\#(part.draft),"position":\#(index + 1),"status":"\#(part.status)","stage":"review","statusLabel":"Open"}"#
-  }
-
-  return try JSONDecoder().decode(
-    GithubStack.self, from: Data(#"{"number":7,"base":"main","pulls":[\#(pulls.joined(separator: ","))]}"#.utf8))
-}
-
 private struct MergeFixtures: Decodable {
   struct Readiness: Decodable {
     struct Merge: Decodable {

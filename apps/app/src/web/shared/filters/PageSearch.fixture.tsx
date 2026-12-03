@@ -12,6 +12,7 @@ import {
 import type { AnyRootRoute } from '@tanstack/react-router';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import type { GithubPull, GithubRun } from '@visor/shared/github/github';
+import { withStanding } from '@visor/shared/github/github-stage';
 import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import { runShortcut } from '@visor/ui/commands/registry';
 import { Button } from '@visor/ui/controls/controls';
@@ -79,7 +80,7 @@ const pull: GithubPull = {
 
 const pulls: GithubPull[] = [
   pull,
-  {
+  withStanding({
     ...pull,
     number: 2,
     title: 'Repair keyboard',
@@ -87,7 +88,7 @@ const pulls: GithubPull[] = [
     repository: 'example/other',
     review: 'changes',
     labels: [],
-  },
+  }),
 ];
 
 const runs: GithubRun[] = [
@@ -110,14 +111,16 @@ export const pageSearchClient = (stack?: string | null) => {
 
   if (stack) {
     shown.push(
-      ...[1, 2].map((position) => ({
-        ...pull,
-        number: position + 10,
-        url: `https://github.com/example/site/pull/${position + 10}`,
-        title: `Stack part ${position}`,
-        stack: { number: 7, position, size: 2 },
-        ...(stack === 'attention' && position === 1 ? { checks: 'failed' as const } : {}),
-      })),
+      ...[1, 2].map((position) =>
+        withStanding({
+          ...pull,
+          number: position + 10,
+          url: `https://github.com/example/site/pull/${position + 10}`,
+          title: `Stack part ${position}`,
+          stack: { number: 7, position, size: 2 },
+          ...(stack === 'attention' && position === 1 ? { checks: 'failed' as const } : {}),
+        }),
+      ),
     );
   }
 
