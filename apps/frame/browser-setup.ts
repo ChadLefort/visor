@@ -11,16 +11,16 @@ export const FRAME_BUILD_ENV = 'VISOR_FRAME_BUILD';
  * into a folder every worker reads from the environment it inherits, deleted when the run ends.
  */
 export default async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-frame-'));
+  const directory = await mkdtemp(join(tmpdir(), 'visor-frame-'));
 
   try {
-    await buildFrame(folder);
+    await buildFrame(directory);
   } catch (error) {
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
     throw error;
   }
 
-  process.env[FRAME_BUILD_ENV] = folder;
+  process.env[FRAME_BUILD_ENV] = directory;
 
-  return () => rm(folder, { recursive: true, force: true });
+  return () => rm(directory, { recursive: true, force: true });
 };

@@ -85,7 +85,7 @@ def save_features(clips_dir: Path, out_dir: Path, data: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build augmented spectrogram mmaps for a wake word target.")
     parser.add_argument("root", type=Path, help="Training root directory")
-    parser.add_argument("--generated-dir", type=Path, default=None, help="Directory containing generated WAV folders")
+    parser.add_argument("--generated-dir", type=Path, default=None, help="Directory containing generated WAV directories")
     parser.add_argument("--features-dir", type=Path, default=None, help="Output directory for spectrogram features")
     args = parser.parse_args(sys.argv[1:])
 

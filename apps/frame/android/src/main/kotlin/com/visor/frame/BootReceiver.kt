@@ -17,7 +17,7 @@ class BootReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent?) {
     val action = intent?.action
     if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) return
-    Installer.folder(context).deleteRecursively()
+    Installer.directory(context).deleteRecursively()
     if (!Prefs.paired(context)) return
     val why = if (action == Intent.ACTION_BOOT_COMPLETED) "Boot completed" else "App updated"
     try {

@@ -379,13 +379,13 @@ for (const kind of KINDS) {
     }
 
     const png = await contactSheet(page, shots);
-    const folder = process.env.FRAME_SHEETS;
+    const directory = process.env.FRAME_SHEETS;
 
     await test.info().attach(`${kind.name}.png`, { body: png, contentType: 'image/png' });
 
-    if (folder) {
-      await mkdir(folder, { recursive: true });
-      await writeFile(join(folder, `sheet-${kind.name}.png`), png);
+    if (directory) {
+      await mkdir(directory, { recursive: true });
+      await writeFile(join(directory, `sheet-${kind.name}.png`), png);
     }
 
     expect(found).toEqual([]);

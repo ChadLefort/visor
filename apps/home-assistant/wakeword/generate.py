@@ -95,8 +95,8 @@ def slug(text: str) -> str:
     return re.sub(r"[^a-z]+", "_", normalized).strip("_")
 
 
-def count(folder: Path) -> int:
-    return len(list(folder.glob("*.wav"))) if folder.exists() else 0
+def count(directory: Path) -> int:
+    return len(list(directory.glob("*.wav"))) if directory.exists() else 0
 
 
 def cuda_device_info() -> tuple[bool, str]:
@@ -135,21 +135,21 @@ def resolve_batch_size(default: int) -> int:
 def generator_clips(
     piper_samples,
     root: Path,
-    folder: Path,
+    directory: Path,
     texts: list[str],
     total: int,
     seed: int,
     batch_size: int,
     use_cuda: bool,
 ) -> None:
-    """Tops the folder up to `total` clips; a rerun continues where it stopped."""
-    have = count(folder)
+    """Tops the directory up to `total` clips; a rerun continues where it stopped."""
+    have = count(directory)
     if have >= total:
         return
     piper_samples.it = ShuffledProduct(seed + have)
     piper_samples.generate_samples(
         text=texts,
-        output_dir=folder,
+        output_dir=directory,
         model=root / "src" / "piper-sample-generator" / "models" / "en_US-libritts_r-medium.pt",
         max_samples=total - have,
         file_names=[f"{seed}-{have + index:06d}.wav" for index in range(total - have)],
@@ -167,14 +167,14 @@ def piper_voices(root: Path, training: bool) -> list[Path]:
 def piper_clips(
     piper_samples,
     root: Path,
-    folder: Path,
+    directory: Path,
     texts: list[str],
     training: bool,
     use_cuda: bool,
     total: int | None = None,
 ) -> None:
     """Piper voices say the texts; by default one pass over every speaker and setting."""
-    have = count(folder)
+    have = count(directory)
     if total is not None and have >= total:
         return
     if total is None and have > 0:
@@ -190,7 +190,7 @@ def piper_clips(
     piper_samples.it = ShuffledProduct((3 if training else 7) + have)
     piper_samples.generate_samples_onnx(
         text=rotated,
-        output_dir=folder,
+        output_dir=directory,
         model=voices,
         max_samples=remaining,
         # The generator takes texts in turn, one per clip, so each name carries its phrase.
@@ -203,14 +203,14 @@ def piper_clips(
     )
 
 
-def say_clips(folder: Path, texts: list[str]) -> None:
+def say_clips(directory: Path, texts: list[str]) -> None:
     """Every English macOS voice says every text, at two speaking rates."""
     if sys.platform != "darwin" or shutil.which("say") is None:
-        print(f"skip: {folder.name} (macOS 'say' command is not available on {sys.platform})", flush=True)
+        print(f"skip: {directory.name} (macOS 'say' command is not available on {sys.platform})", flush=True)
         return
-    if count(folder):
+    if count(directory):
         return
-    folder.mkdir(parents=True, exist_ok=True)
+    directory.mkdir(parents=True, exist_ok=True)
     listing = subprocess.run(["say", "-v", "?"], capture_output=True, text=True, check=True)
     voices = [
         match.group(1).strip()
@@ -220,7 +220,7 @@ def say_clips(folder: Path, texts: list[str]) -> None:
     for index, (voice, text, rate) in enumerate(itertools.product(voices, texts, (170, 210))):
         subprocess.run(
             ["say", "-v", voice, "-r", str(rate), "--data-format=LEI16@16000",
-             "-o", str(folder / f"{index:05d}-{slug(text)}.wav"), text],
+             "-o", str(directory / f"{index:05d}-{slug(text)}.wav"), text],
             check=True,
         )
 
@@ -251,7 +251,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--out-dir",
         type=Path,
         default=None,
-        help="Output directory for generated WAV folders (default: <root>/data/generated)",
+        help="Output directory for generated WAV directories (default: <root>/data/generated)",
     )
     return parser.parse_args(argv)
 

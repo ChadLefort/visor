@@ -92,7 +92,7 @@ object Installer {
     }
   }
 
-  fun folder(context: Context) = File(context.cacheDir, "update")
+  fun directory(context: Context) = File(context.cacheDir, "update")
 }
 
 /** On success Android kills this process to replace the app; failures notify [Updater.current]. */

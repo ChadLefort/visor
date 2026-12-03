@@ -5,15 +5,15 @@ import json
 import sys
 from pathlib import Path
 
-folder = Path(sys.argv[1])
+directory = Path(sys.argv[1])
 
-for path in sorted(folder.rglob("*.py")):
+for path in sorted(directory.rglob("*.py")):
     ast.parse(path.read_text(), str(path))
 
-loaded = {path: json.loads(path.read_text()) for path in sorted(folder.rglob("*.json"))}
+loaded = {path: json.loads(path.read_text()) for path in sorted(directory.rglob("*.json"))}
 
 # Home Assistant shows translations/en.json; strings.json is its source and must match.
-if loaded[folder / "strings.json"] != loaded[folder / "translations" / "en.json"]:
+if loaded[directory / "strings.json"] != loaded[directory / "translations" / "en.json"]:
     sys.exit("strings.json and translations/en.json differ.")
 
-print(f"{folder} parses.")
+print(f"{directory} parses.")

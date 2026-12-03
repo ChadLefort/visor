@@ -5,21 +5,23 @@ import { join } from 'node:path';
 
 import { copyLocal, parseDestination, remoteCommands } from './copy';
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
-  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+  for (const directory of directories.splice(0)) {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
-const tempFolder = async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'visor-ha-copy-'));
+const tempDirectory = async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'visor-ha-copy-'));
 
-  folders.push(folder);
+  directories.push(directory);
 
-  return folder;
+  return directory;
 };
 
-test('host:path goes over SSH, and anything else is a local folder', () => {
+test('host:path goes over SSH, and anything else is a local directory', () => {
   expect(parseDestination('ha@homeassistant:/config')).toEqual({
     kind: 'remote',
     host: 'ha@homeassistant',
@@ -31,8 +33,8 @@ test('host:path goes over SSH, and anything else is a local folder', () => {
   expect(() => parseDestination('  ')).toThrow('configuration.yaml');
 });
 
-test('replaces the integration in a local config folder, leaving the rest alone', async () => {
-  const config = await tempFolder();
+test('replaces the integration in a local config directory, leaving the rest alone', async () => {
+  const config = await tempDirectory();
   const old = join(config, 'custom_components', 'visor');
 
   await writeFile(join(config, 'configuration.yaml'), 'default_config:\n');
@@ -53,14 +55,14 @@ test('replaces the integration in a local config folder, leaving the rest alone'
   expect(JSON.parse(await readFile(join(target, 'manifest.json'), 'utf8')).domain).toBe('visor');
 });
 
-test('refuses a folder that is not a Home Assistant config folder', async () => {
-  const folder = await tempFolder();
+test('refuses a directory that is not a Home Assistant config directory', async () => {
+  const directory = await tempDirectory();
 
-  await expect(copyLocal(folder)).rejects.toThrow('no configuration.yaml');
-  expect(await readdir(folder)).toEqual([]);
+  await expect(copyLocal(directory)).rejects.toThrow('no configuration.yaml');
+  expect(await readdir(directory)).toEqual([]);
 });
 
-test('over SSH it packs the folder, then checks the config and replaces all but the cache', () => {
+test('over SSH it packs the directory, then checks the config and replaces all but the cache', () => {
   const { pack, unpack } = remoteCommands(
     { host: 'ha', path: "/home/o'neil/config/" },
     '/src/visor',

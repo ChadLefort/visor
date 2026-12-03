@@ -16,11 +16,11 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 class UpdateTest {
-  private val folder: File = Files.createTempDirectory("frame-update").toFile()
+  private val directory: File = Files.createTempDirectory("frame-update").toFile()
 
   @After
   fun clean() {
-    folder.deleteRecursively()
+    directory.deleteRecursively()
   }
 
   private val apk = "an APK's bytes, as many as Visor said".toByteArray()
@@ -62,10 +62,10 @@ class UpdateTest {
 
   @Test
   fun keepsTheDownloadOnlyWhenItsExactlyWhatVisorAnnounced() {
-    val target = File(folder, "frame.apk")
+    val target = File(directory, "frame.apk")
     saveDownload(ByteArrayInputStream(apk), push, target)
     assertTrue(apk.contentEquals(target.readBytes()))
-    assertFalse(File(folder, "frame.apk.part").exists())
+    assertFalse(File(directory, "frame.apk.part").exists())
 
     for ((bytes, why) in listOf(
       apk.copyOf(apk.size - 1) to "cut short",
@@ -79,15 +79,15 @@ class UpdateTest {
         assertTrue(e.message, e.message!!.contains(why))
       }
       assertFalse(target.exists())
-      assertFalse(File(folder, "frame.apk.part").exists())
+      assertFalse(File(directory, "frame.apk.part").exists())
     }
   }
 
   @Test
   fun dropsAPartialFileWhenTheConnectionBreaksOrTheFrameStops() {
-    val target = File(folder, "frame.apk")
+    val target = File(directory, "frame.apk")
     // What a power cut leaves: a part file, which the next download replaces.
-    File(folder, "frame.apk.part").writeText("half")
+    File(directory, "frame.apk.part").writeText("half")
     val broken = object : InputStream() {
       var sent = 0
       override fun read(): Int = throw UnsupportedOperationException()
@@ -103,7 +103,7 @@ class UpdateTest {
     } catch (e: IOException) {
       assertEquals("Connection reset", e.message)
     }
-    assertFalse(File(folder, "frame.apk.part").exists())
+    assertFalse(File(directory, "frame.apk.part").exists())
     try {
       saveDownload(ByteArrayInputStream(apk), push, target) { true }
       fail("Kept a download the frame stopped")

@@ -246,11 +246,11 @@ test('lays a full Home tab out with one header on every card and the controls 12
 
   for (const cover of covers) expect(cover.surface).toBe(surface);
 
-  const folder = process.env.FRAME_SHEETS;
+  const directory = process.env.FRAME_SHEETS;
 
-  if (folder) {
-    await mkdir(folder, { recursive: true });
-    await page.screenshot({ path: join(folder, 'home-layout.png') });
+  if (directory) {
+    await mkdir(directory, { recursive: true });
+    await page.screenshot({ path: join(directory, 'home-layout.png') });
   }
 });
 

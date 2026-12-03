@@ -14,7 +14,7 @@ export type Destination =
   { kind: 'local'; path: string } | { kind: 'remote'; host: string; path: string };
 
 const USAGE =
-  'Give the Home Assistant config folder, the one holding configuration.yaml: a path, or host:path.';
+  'Give the Home Assistant config directory, the one holding configuration.yaml: a path, or host:path.';
 
 const REMOTE = /^([^\s/:]+):(.+)$/;
 
@@ -65,8 +65,8 @@ const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
 
 export const remoteCommands = ({ host, path }: { host: string; path: string }, source = SOURCE) => {
   const base = path.replace(/\/+$/, '');
-  const folder = `${base}/custom_components`;
-  const target = `${folder}/${basename(source)}`;
+  const directory = `${base}/custom_components`;
+  const target = `${directory}/${basename(source)}`;
 
   return {
     pack: [
@@ -87,13 +87,13 @@ export const remoteCommands = ({ host, path }: { host: string; path: string }, s
         `test -f ${quote(`${base}/configuration.yaml`)}`,
         `mkdir -p ${quote(target)}`,
         `find ${quote(target)} -mindepth 1 -maxdepth 1 ! -name ${PYCACHE} -exec rm -rf {} +`,
-        `tar -xzf - -C ${quote(folder)}`,
+        `tar -xzf - -C ${quote(directory)}`,
       ].join(' && '),
     ],
   };
 };
 
-const FAILED = 'Check the host and that the folder holds configuration.yaml.';
+const FAILED = 'Check the host and that the directory holds configuration.yaml.';
 
 const sendRemote = async (commands: ReturnType<typeof remoteCommands>) => {
   // macOS tar would otherwise add its `._` resource files.

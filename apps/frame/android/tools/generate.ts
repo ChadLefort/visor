@@ -81,7 +81,7 @@ import { PEM_MAX } from '@visor/shared/sharing/certificates';
 
 const out = process.argv[2];
 
-if (!out) throw new Error('Usage: bun tools/generate.ts <output folder>');
+if (!out) throw new Error('Usage: bun tools/generate.ts <output directory>');
 
 const TONES = [...Object.keys(MASCOT_STEEL), 'glow', 'glowdim'];
 const RUN = /M(\d+) (\d+)h(\d+)/g;
