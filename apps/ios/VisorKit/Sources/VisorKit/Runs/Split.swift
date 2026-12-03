@@ -52,36 +52,26 @@ public struct SplitProposal: Decodable, Sendable, Hashable {
   public let lines: [SplitLine]
 }
 
-public struct RunWorkflows: Sendable {
-  private static let defaultId = "default"
+public struct RunWorkflows: Decodable, Sendable {
+  public struct Workflow: Decodable, Sendable {
+    public let id: String
+    public let name: String
+    public let stops: [TicketStage]
+  }
 
-  let settings: [String: JSONValue]
-
-  public init(settings: [String: JSONValue]) { self.settings = settings }
+  public let workflows: [Workflow]
 
   public static func load(_ client: VisorClient) async throws -> RunWorkflows {
-    RunWorkflows(settings: try await client.settings().settings)
+    try await client.get("/api/runs/workflows")
   }
 
   public func stopStages(_ workflow: String?) -> [TicketStage]? {
-    stagesOf(workflow)?.compactMap { stage in
-      guard stage["enabled"]?.bool == true, stage["lane"] == nil, let id = stage["id"]?.string else { return nil }
-
-      return TicketStage(id: id, name: stage["name"]?.string ?? id)
-    }
+    (workflows.first { $0.id == workflow } ?? workflows.first)?.stops
   }
 
-  public var choices: [WorkflowName] { WorkflowName.all(settings) }
+  public var choices: [WorkflowName] { workflows.map { WorkflowName(id: $0.id, name: $0.name) } }
 
   public func name(of workflow: String) -> String? { choices.first { $0.id == workflow }?.name }
-
-  private func stagesOf(_ id: String?) -> [JSONValue]? {
-    let base = settings["workflow"]?["stages"]?.array
-
-    guard let id, id != Self.defaultId else { return base }
-
-    return WorkflowName.named(settings).first { $0["id"]?.string == id }?["stages"]?.array ?? base
-  }
 }
 
 extension VisorClient {

@@ -28,50 +28,20 @@ import Testing
   #expect(SplitLine.newId(String(repeating: "a", count: 33) + " b", taken: []) == String(repeating: "a", count: 33))
 }
 
-private func stage(_ id: String, enabled: Bool = true, lane: Bool = false) -> JSONValue {
-  var stage: [String: JSONValue] = ["id": .string(id), "name": .string(id.capitalized), "enabled": .bool(enabled)]
+private let workflows = try? JSONDecoder().decode(
+  RunWorkflows.self,
+  from: Data(
+    #"""
+    {"workflows":[{"id":"default","name":"Default","stops":[{"id":"research","name":"Research"},{"id":"review","name":"Review"}]},
+    {"id":"quick","name":"Quick","stops":[{"id":"research","name":"Research"}]}]}
+    """#.utf8))
 
-  if lane { stage["lane"] = .string("split") }
+@Test func aRunStopsAfterTheStagesTheServerNamesForItsWorkflow() throws {
+  let workflows = try #require(workflows)
 
-  return .object(stage)
-}
-
-private let settings: [String: JSONValue] = [
-  "workflow": .object([
-    "stages": .array([
-      stage("research"), stage("split", lane: true), stage("implement"), stage("validate", enabled: false),
-      stage("review"), stage("publish"),
-    ])
-  ]),
-  "workflows": .array([
-    .object([
-      "id": .string("quick"), "name": .string("Quick"), "stages": .array([stage("research"), stage("implement")]),
-    ])
-  ]),
-]
-
-@Test func runsStopOnlyAfterEnabledStagesOutsideTheSplitLane() {
-  let workflows = RunWorkflows(settings: settings)
-
-  #expect(workflows.stopStages(nil)?.map(\.id) == ["research", "implement", "review", "publish"])
-  #expect(workflows.stopStages("quick")?.map(\.id) == ["research", "implement"])
-  #expect(workflows.stopStages("gone")?.map(\.id) == workflows.stopStages(nil)?.map(\.id))
-}
-
-@Test func withoutSavedWorkflowsTheShippedOnesAreOffered() throws {
-  let unsaved: [String: JSONValue] = ["workflow": settings["workflow"] ?? .null]
-  let shipped = try #require(Contract.shared.shippedWorkflows.first)
-  let id = try #require(shipped["id"]?.string)
-  let workflows = RunWorkflows(settings: unsaved)
-
-  #expect(workflows.choices.map(\.id) == ["default", id])
-  #expect(workflows.stopStages(id)?.map(\.id) == shipped["stages"]?.array?.compactMap { $0["id"]?.string })
-  #expect(workflows.stopStages("default")?.isEmpty == false)
-
-  var none = unsaved
-
-  none["workflows"] = .array([])
-  #expect(RunWorkflows(settings: none).choices.map(\.id) == ["default"])
+  #expect(workflows.stopStages("quick")?.map(\.id) == ["research"])
+  #expect(workflows.stopStages(nil)?.map(\.id) == ["research", "review"])
+  #expect(workflows.stopStages("gone")?.map(\.id) == ["research", "review"])
 }
 
 @Test func aPartRunsAsAChatOrANamedWorkflowAndBackToItsProjects() {
@@ -87,8 +57,8 @@ private let settings: [String: JSONValue] = [
   #expect(line.chat == nil && line.workflow == nil)
 }
 
-@Test func workflowsAreNamedFromSettingsWithTheDefaultFirst() {
-  let workflows = RunWorkflows(settings: settings)
+@Test func workflowsAreNamedAsTheServerNamesThem() throws {
+  let workflows = try #require(workflows)
 
   #expect(workflows.choices.map(\.id) == ["default", "quick"])
   #expect(workflows.name(of: "quick") == "Quick")

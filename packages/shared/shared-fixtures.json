@@ -16,6 +16,7 @@
   "packages/shared/src/appearance/ink.fixtures.json",
   "packages/shared/src/calendar/calendar-colors.fixtures.json",
   "packages/shared/src/calendar/calendar-sources.fixtures.json",
+  "packages/shared/src/chats/remove-runs.fixtures.json",
   "packages/shared/src/chats/thinking.fixtures.json",
   "packages/shared/src/ci/checks-by-workflow.fixtures.json",
   "packages/shared/src/composer/mention-handles.fixtures.json",

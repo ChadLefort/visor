@@ -3,11 +3,13 @@ import * as z from 'zod/mini';
 import { LinkedWaitingSchema, ModelChoiceSchema, RUN_STATES, RunPeerSchema } from '../types';
 import type { Ticket } from '../types';
 import {
+  DEFAULT_WORKFLOW_ID,
   enabledStages,
   findStage,
   runStages,
   StageIdSchema,
   withSplitLane,
+  workflowChoices,
   WorkflowIdSchema,
   workflowLookup,
 } from './workflow-config';
@@ -199,6 +201,29 @@ export const stoppedAfter = (run: { stopsAfter?: string; stoppedAt?: string }) =
   run.stoppedAt ?? run.stopsAfter;
 
 export const stopStages = (workflow: WorkflowConfig) => enabledStages(workflow);
+
+const NamedSchema = z.object({ id: z.string(), name: z.string() });
+
+export const RunWorkflowsSchema = z.object({
+  workflows: z.array(z.extend(NamedSchema, { stops: z.array(NamedSchema) })),
+});
+
+export type RunWorkflows = z.infer<typeof RunWorkflowsSchema>;
+
+export const runWorkflows = (settings: WorkflowSettings): RunWorkflows => {
+  const of = chatRunWorkflows(settings);
+
+  return {
+    workflows: workflowChoices(settings).map(({ id, name }) => ({
+      id,
+      name,
+      stops: stopStages(of(id === DEFAULT_WORKFLOW_ID ? undefined : id)).map((stage) => ({
+        id: stage.id,
+        name: stage.name,
+      })),
+    })),
+  };
+};
 
 export const defaultStopsAfter = (workflow: WorkflowConfig) => {
   const stages = stopStages(workflow);

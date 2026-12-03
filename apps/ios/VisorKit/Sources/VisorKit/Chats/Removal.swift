@@ -24,11 +24,13 @@ public struct LocalTask: Decodable, Sendable, Hashable, Identifiable {
   public let revision: Int
 }
 
-extension Dashboard {
-  public func hasRuns(_ item: Ticket) -> Bool {
-    item.runs?.isEmpty == false || conversations.contains { $0.runOf?.key == item.key && !$0.isArchived }
+extension Ticket {
+  public func removeTakesRuns(among conversations: [Ticket]) -> Bool {
+    runs?.isEmpty == false || conversations.contains { $0.runOf?.key == key && !$0.isArchived }
   }
+}
 
+extension Dashboard {
   public func localTask(_ key: String) -> LocalTask? { localTasks?.first { $0.id == key } }
 }
 

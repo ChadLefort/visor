@@ -92,7 +92,7 @@ extension AppModel {
         id: "delete-task", label: "Delete local task", symbol: "trash", destructive: true, perform: .ask(.deleteTask))
       : ConversationAction(
         id: "remove", label: item.isChat ? "Remove chat" : "Remove", symbol: "trash", destructive: true,
-        perform: .ask(dashboard?.hasRuns(item) == true ? .removeWithRuns : .remove))
+        perform: .ask(item.removeTakesRuns(among: dashboard?.conversations ?? []) ? .removeWithRuns : .remove))
     let stop = ConversationAction(id: "stop", label: "Stop", symbol: "stop", perform: .run { self.stop(item.key) })
 
     return (item.status == .running ? [stop] : []) + [archive, remove]
