@@ -913,18 +913,20 @@ const nowItemsOf = (core: ApplicationCore, parts: NowParts) => async () => {
   const view = parts.view();
   const self = view.linked ? view.members.find((member) => member.url === view.self) : undefined;
 
-  const [current, needs, fields] = await Promise.all([
+  const [current, needs, fields, commands] = await Promise.all([
     parts.dashboard(),
     Promise.resolve()
       .then(() => core.late.needs().shared())
       .catch(() => undefined),
     parts.dismissals.nowFields(),
+    core.orchestration.peerRuns.commands(),
   ]);
 
   return {
     ...linkedItems(current, self, await parts.activities(current)),
     ...needs,
     ...fields,
+    commands,
   };
 };
 

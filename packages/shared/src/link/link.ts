@@ -136,6 +136,7 @@ export type LinkedItem = z.infer<typeof LinkedItemSchema>;
 export const LinkedItemsSchema = z.object({
   items: z.array(LinkedItemSchema),
   splits: z.catch(z.optional(z.array(LinkedItemSchema)), undefined),
+  commands: z.catch(z.optional(z.number().check(z.int(), z.minimum(0))), undefined),
 });
 
 export type LinkedItems = z.infer<typeof LinkedItemsSchema>;

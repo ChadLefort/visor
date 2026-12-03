@@ -530,6 +530,7 @@ const askNow = async (state: LinkState, instance: Instance) => {
         instance,
         items: now.data.items,
         ...(now.data.splits ? { splits: now.data.splits } : {}),
+        ...(now.data.commands === undefined ? {} : { commands: now.data.commands }),
         ...(shared?.needs ? { needs: shared.needs } : {}),
         ...(shared?.hiding ? { hiding: shared.hiding } : {}),
         ...(shared?.complete !== undefined ? { complete: shared.complete } : {}),

@@ -115,7 +115,6 @@ export const LinkedRepositoryRequestSchema = z.object({
 export const LinkedRepositoryReplySchema = z.object({
   has: z.boolean(),
   canClone: z.boolean(),
-  commands: z.optional(z.number().check(z.int(), z.minimum(0))),
 });
 
 export const EXEC_COMMAND_LIMIT = 4000;

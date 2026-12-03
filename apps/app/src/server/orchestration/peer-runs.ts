@@ -487,12 +487,11 @@ export const createPeerRuns = (dependencies: CloneDependencies, execMinuteMs?: n
         caller,
         parseRequest(LinkedRunBundleRequestSchema, input, 'Name the run and its repository.'),
       ),
-    repositoryFor: async (input: unknown) => ({
-      ...(await repositoryAnswer(
+    repositoryFor: async (input: unknown) =>
+      repositoryAnswer(
         dependencies,
         parseRequest(LinkedRepositoryRequestSchema, input, 'Name the repository.').repository,
-      )),
-      commands: await exec.working(),
-    }),
+      ),
+    commands: exec.working,
   };
 };
