@@ -53,6 +53,7 @@ private struct TerminalContent: View {
   @AppStorage(TerminalSettings.openAgentsInChat) private var openAgentsInChat = TerminalSettings.defaultOpenAgentsInChat
   @State private var barHeight: CGFloat = 0
   @State private var showingChat = false
+  @State private var closing = false
   // Kept with the terminal rather than the chat, so what the chat has loaded outlives it closing.
   @State private var chat = TerminalChatModel()
   @FocusState private var composerFocused: Bool
@@ -294,7 +295,7 @@ private struct TerminalContent: View {
           .multilineTextAlignment(.center)
 
         if session.status == .ended {
-          Button("Close", action: close).fontWeight(.semibold).foregroundStyle(Palette.accent)
+          Button("Close", action: close).fontWeight(.semibold).foregroundStyle(Palette.accent).disabled(closing)
         }
       }
       .font(.footnote.weight(.medium))
@@ -316,9 +317,15 @@ private struct TerminalContent: View {
       return
     }
 
-    app.rexAct(
-      "Couldn't close the pane", session: workspace.session, block: workspace.block, .command(.close),
-      workspace: workspace)
+    closing = true
+
+    Task {
+      await app.rexAct(
+        "Couldn't close the pane", session: workspace.session, block: workspace.block, .command(.close),
+        workspace: workspace
+      ).value
+      closing = false
+    }
   }
 }
 
