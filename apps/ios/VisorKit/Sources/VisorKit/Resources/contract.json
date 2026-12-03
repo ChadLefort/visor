@@ -229,9 +229,9 @@
     "cron_run": {},
     "cron_delete": {},
     "planning_context": {},
-    "todo_list": {},
-    "todo_add": {},
-    "todo_complete": {},
+    "todos": {
+      "label": "Todos"
+    },
     "calendar_list": {},
     "calendar_add": {}
   },
@@ -256,6 +256,18 @@
     },
     "todo": {
       "name": "checklist"
+    },
+    "todo_list": {
+      "name": "todos",
+      "action": "list"
+    },
+    "todo_add": {
+      "name": "todos",
+      "action": "add"
+    },
+    "todo_complete": {
+      "name": "todos",
+      "action": "complete"
     },
     "chrome_pages": {
       "name": "screen_list"

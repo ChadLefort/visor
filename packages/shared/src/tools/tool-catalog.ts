@@ -1,10 +1,12 @@
-import { mirrorKeys, ownKey } from '../object-keys';
+import { mirrorKeys, objectKeys, ownKey } from '../object-keys';
 
 export const MCP_TIERS = ['read', 'act', 'automation'] as const;
 
 export type McpTier = (typeof MCP_TIERS)[number];
 
 export type ToolKind = 'command' | 'file' | 'edit' | 'web' | 'mcp' | 'other';
+
+export type ActionMetadata = { readOnly?: boolean; mcp?: McpTier };
 
 export type ToolMetadata = {
   label?: string;
@@ -34,6 +36,7 @@ export type ToolMetadata = {
   attachment?: boolean;
   /** The least an MCP token's tier must be to get the tool; without one it never leaves Visor. */
   mcp?: McpTier;
+  actions?: { readonly [action: string]: ActionMetadata };
 };
 
 // Missing flags are false; tools without a scope are available to every conversation.
@@ -251,9 +254,16 @@ export const TOOL_CATALOG = {
   cron_run: { scope: 'personal', deferred: true, mcp: 'automation' },
   cron_delete: { scope: 'personal', deferred: true, mcp: 'automation' },
   planning_context: { deferred: true, readOnly: true, mcp: 'read' },
-  todo_list: { scope: 'personal', deferred: true, readOnly: true, mcp: 'read' },
-  todo_add: { scope: 'personal', deferred: true, mcp: 'act' },
-  todo_complete: { scope: 'personal', deferred: true, mcp: 'act' },
+  todos: {
+    label: 'Todos',
+    scope: 'personal',
+    deferred: true,
+    actions: {
+      list: { readOnly: true, mcp: 'read' },
+      add: { mcp: 'act' },
+      complete: { mcp: 'act' },
+    },
+  },
   calendar_list: { scope: 'personal', deferred: true, readOnly: true, mcp: 'read' },
   calendar_add: { scope: 'personal', deferred: true, mcp: 'act' },
 } as const satisfies Record<string, ToolMetadata>;
@@ -287,6 +297,9 @@ export const SAVED_TOOLS = new Map<string, { name: ToolName; action?: string }>(
   ['terminal', { name: 'bash' }],
   ['git', { name: 'bash' }],
   ['todo', { name: 'checklist' }],
+  ['todo_list', { name: 'todos', action: 'list' }],
+  ['todo_add', { name: 'todos', action: 'add' }],
+  ['todo_complete', { name: 'todos', action: 'complete' }],
   ['chrome_pages', { name: 'screen_list' }],
   ['chrome_snapshot', { name: 'screen_snapshot' }],
   ['chrome_screenshot', { name: 'screen_screenshot' }],
@@ -302,6 +315,18 @@ export const SAVED_TOOLS = new Map<string, { name: ToolName; action?: string }>(
   ['move_run', { name: 'run', action: 'move' }],
   ['stop_run', { name: 'run', action: 'stop' }],
 ]);
+
+export const toolActions = (name: string) => objectKeys(toolInfo(name)?.actions ?? {});
+
+export const callInfo = (name: string, action: unknown): ActionMetadata => {
+  const info = toolInfo(name);
+
+  if (!info?.actions) return { readOnly: info?.readOnly, mcp: info?.mcp };
+
+  const own = typeof action === 'string' ? ownKey(info.actions, action) : undefined;
+
+  return (own && info.actions[own]) || {};
+};
 
 export const toolDisplayInfo = (name: string) => toolInfo(SAVED_TOOLS.get(name)?.name ?? name);
 

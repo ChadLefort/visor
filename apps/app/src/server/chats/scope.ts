@@ -4,14 +4,7 @@ import { toolInfo } from '@visor/shared/tools/tool-catalog';
 export type ChatScopes = { general: AgentChange; work: AgentChange; voice: AgentChange };
 
 // Loaded when the day's voice chat starts, so a request doesn't wait on a tool_search round trip.
-const VOICE_TOOLS = new Set([
-  'home_assistant',
-  'todo_list',
-  'todo_add',
-  'todo_complete',
-  'calendar_list',
-  'calendar_add',
-]);
+const VOICE_TOOLS = new Set(['home_assistant', 'todos', 'calendar_list', 'calendar_add']);
 
 export const createChatScopes = (extensions: readonly Extension[]): ChatScopes => {
   const tools = extensions.flatMap((extension) => extension.tools ?? []);

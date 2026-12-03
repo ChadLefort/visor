@@ -2,7 +2,7 @@ import * as z from 'zod/mini';
 
 import { CurrentPasswordSchema } from '../auth/auth';
 import { ownKey } from '../object-keys';
-import { MCP_TIERS, toolInfo } from './tool-catalog';
+import { callInfo, MCP_TIERS, toolActions, toolInfo } from './tool-catalog';
 import type { McpTier, ToolName } from './tool-catalog';
 
 export const AGENT_MCP_PATH = '/api/mcp';
@@ -88,9 +88,7 @@ const HINTS: { readonly [Name in ToolName]?: Hints } = {
   cron_run: { title: 'Run a cron now', destructive: false, local: true },
   cron_delete: { title: 'Delete a cron', idempotent: true, local: true },
   planning_context: { title: "The owner's day", idempotent: true, local: true },
-  todo_list: { title: 'List todos', idempotent: true, local: true },
-  todo_add: { title: 'Add a todo', destructive: false, local: true },
-  todo_complete: { title: 'Complete a todo', destructive: false, idempotent: true, local: true },
+  todos: { title: "The owner's todos", destructive: false, local: true },
   calendar_list: { title: 'List calendar events', idempotent: true },
   calendar_add: { title: 'Add a calendar event', destructive: false },
 };
@@ -101,18 +99,28 @@ const humanized = (name: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-export const mcpEntry = (name: string) => {
+const reaches = (held: McpTier, needed: McpTier | undefined) =>
+  needed !== undefined && tierAllows(held, needed);
+
+export const mcpEntry = (name: string, held: McpTier) => {
   const info = toolInfo(name);
 
-  if (!info?.mcp) return undefined;
+  if (!info) return undefined;
+
+  const actions = toolActions(name).filter((action) => reaches(held, callInfo(name, action).mcp));
+
+  if (info.actions ? !actions.length : !reaches(held, info.mcp)) return undefined;
 
   const hint = ownKey(HINTS, name);
   const hints = hint && HINTS[hint];
-  const readOnly = info.readOnly === true;
+
+  const readOnly = info.actions
+    ? actions.every((action) => callInfo(name, action).readOnly === true)
+    : info.readOnly === true;
 
   return {
     title: hints?.title ?? info.label ?? humanized(name),
-    tier: info.mcp,
+    actions: info.actions ? actions : undefined,
     annotations: {
       readOnlyHint: readOnly,
       destructiveHint: !readOnly && hints?.destructive !== false,
@@ -121,3 +129,5 @@ export const mcpEntry = (name: string) => {
     },
   };
 };
+
+export const leavesVisor = (name: string) => mcpEntry(name, 'automation') !== undefined;

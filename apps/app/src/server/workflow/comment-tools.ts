@@ -12,7 +12,7 @@ import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import type { CodeFinders } from '~/server/code/search/finders';
 import { hiddenBy } from '~/server/sandbox/rules';
 import type { SandboxRule } from '~/server/sandbox/rules';
-import { refuseExtraFields } from '~/server/tools/action-fields';
+import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 
 import { addAgentComment, addCommentReply, resolveComment } from './code-comments';
 import { readOwnedItem, requireItem } from './documents';
@@ -48,12 +48,6 @@ const FIELDS: Record<Action, ReadonlySet<string>> = {
   create: new Set(['path', 'line', 'endLine', 'text']),
   reply: new Set(['id', 'text']),
   resolve: new Set(['id', 'reason']),
-};
-
-const requireField = <T>(value: T | undefined, action: Action, field: string) => {
-  if (value === undefined) throw new Error(`${action} needs \`${field}\`.`);
-
-  return value;
 };
 
 type Lines = { path: string; line: number; endLine?: number };

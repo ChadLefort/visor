@@ -1,6 +1,16 @@
 import { expect, it } from 'bun:test';
 
-import { mcpToolParts, TOOL_CATALOG, toolDisplayInfo, toolInfo, toolKind } from './tool-catalog';
+import type { ToolMetadata } from './tool-catalog';
+import {
+  callInfo,
+  mcpToolParts,
+  SAVED_TOOLS,
+  TOOL_CATALOG,
+  toolActions,
+  toolDisplayInfo,
+  toolInfo,
+  toolKind,
+} from './tool-catalog';
 
 it.each(['grafana', '_private', '-', '_', '9docs', 'my-server_2', 'a'.repeat(40)])(
   'parses MCP tools from the configured server %s',
@@ -59,3 +69,34 @@ it.each(['propose_split', 'message_run', 'carry_on_run', 'move_run', 'stop_run']
     expect(toolDisplayInfo(saved)).toBe(TOOL_CATALOG.run);
   },
 );
+
+it('leaves read-only and the MCP tier of an action tool to each action alone', () => {
+  const tools: [string, ToolMetadata][] = Object.entries(TOOL_CATALOG);
+
+  for (const [name, info] of tools.filter(([, each]) => each.actions)) {
+    expect(info.readOnly, name).toBeUndefined();
+    expect(info.mcp, name).toBeUndefined();
+  }
+});
+
+it.each([['list'], ['LIST'], ['constructor'], [undefined], [['list']]])(
+  'holds a todos call with action %p to what its own action allows, and nothing for an unknown one',
+  (action) => {
+    expect(callInfo('todos', action)).toEqual(
+      action === 'list' ? { readOnly: true, mcp: 'read' } : {},
+    );
+  },
+);
+
+it('reads a plain tool from its own flags whatever the action', () => {
+  expect(callInfo('web_search', 'anything')).toEqual({ readOnly: true, mcp: 'read' });
+  expect(callInfo('bash', undefined)).toEqual({});
+});
+
+it('points every saved name at a tool, and at one of its actions when it has them', () => {
+  for (const [saved, { name, action }] of SAVED_TOOLS) {
+    const actions = toolActions(name);
+
+    expect(actions.length ? actions.includes(action ?? '') : true, saved).toBe(true);
+  }
+});

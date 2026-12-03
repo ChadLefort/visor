@@ -5,7 +5,7 @@ import type { Static } from '@earendil-works/pi-schema';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
-import { refuseExtraFields } from '~/server/tools/action-fields';
+import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
 
@@ -98,12 +98,6 @@ const FIELDS: Record<Action, ReadonlySet<string>> = {
   get_state: new Set(['entity_id']),
   list_services: new Set(['domain']),
   call_service: new Set(['domain', 'service', 'entity_id', 'data']),
-};
-
-const requireField = <T>(value: T | undefined, action: Action, field: string) => {
-  if (value === undefined) throw new Error(`${action} needs \`${field}\`.`);
-
-  return value;
 };
 
 const units = async (client: HomeAssistantClient) => homeUnits(await client.info());

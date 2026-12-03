@@ -201,6 +201,13 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
   expect(allowed).not.toContain('start_chat');
   expect(allowed).not.toContain('screen_open');
 
+  expect(
+    await claude.callTool({ name: 'todos', arguments: { action: 'add', title: 'Nope' } }),
+  ).toMatchObject({
+    isError: true,
+    content: [{ type: 'text', text: expect.stringContaining('tier') }],
+  });
+
   expect(await claude.callTool({ name: 'web_fetch', arguments: {} })).toMatchObject({
     isError: true,
     content: [{ type: 'text', text: expect.stringContaining('url') }],
@@ -336,10 +343,12 @@ it.each(['auto', 'legacy'] as const)(
 
     const client = await connect();
 
-    expect(await client.callTool({ name: 'todo_list', arguments: {} })).not.toMatchObject({
+    expect(
+      await client.callTool({ name: 'todos', arguments: { action: 'list' } }),
+    ).not.toMatchObject({
       isError: true,
     });
-    await client.callTool({ name: 'todo_list', arguments: { status: 'not one' } });
+    await client.callTool({ name: 'todos', arguments: { action: 'list', status: 'not one' } });
     await client.close();
 
     const chats = (await app.dashboard()).chats?.filter(({ summary }) => summary === 'Claude Code');
@@ -347,7 +356,7 @@ it.each(['auto', 'legacy'] as const)(
     expect(chats).toHaveLength(1);
 
     const cards = (await app.conversations.snapshot(chats?.[0]?.key ?? '')).messages.filter(
-      ({ toolName }) => toolName === 'todo_list',
+      ({ toolName }) => toolName === 'todos',
     );
 
     expect(cards.map(({ toolPhase, error }) => [toolPhase, error ?? false])).toEqual([

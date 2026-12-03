@@ -1,7 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
-import { obj } from '@earendil-works/pi-schema';
 import type { Schema } from '@earendil-works/pi-schema';
 import {
   CalendarDateSchema,
@@ -11,9 +10,10 @@ import {
 import type { CalendarEventInput } from '@visor/shared/calendar/calendar';
 import type { CalendarSources } from '@visor/shared/calendar/calendar-sources';
 import { TimeZoneSchema } from '@visor/shared/crons/crons';
+import { objectKeys } from '@visor/shared/object-keys';
 import { TODO_ID, TodoInputSchema } from '@visor/shared/todos/todo-list';
 import type { Todo } from '@visor/shared/todos/todo-list';
-import { toolRegistration } from '@visor/shared/tools/tool-catalog';
+import { TOOL_CATALOG, toolRegistration } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -24,6 +24,7 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 import { sandboxedConversation } from '~/server/sandbox/tools';
 import { createTodoActions } from '~/server/todos/actions';
 import type { TodoActions } from '~/server/todos/actions';
+import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
 
@@ -81,16 +82,24 @@ const startOf = (time: EventTime) => (time.kind === 'timed' ? time.start : time.
 
 const { title, notes, dueAt, timeZone } = TodoInputSchema.shape;
 
-const AddTodoSchema = z.strictObject({
-  title,
+const TodosSchema = z.strictObject({
+  action: z.enum(objectKeys(TOOL_CATALOG.todos.actions)),
+  title: z.optional(title),
   notes: z.optional(notes),
   dueAt: z.optional(
     dueAt.check(z.describe('When it is due, with its UTC offset, like 2026-11-13T17:00:00-06:00.')),
   ),
   timeZone: z.optional(timeZone.check(z.describe('An IANA zone, like America/Chicago.'))),
+  id: z.optional(z.string().check(z.regex(TODO_ID))),
 });
 
-const CompleteSchema = z.strictObject({ id: z.string().check(z.regex(TODO_ID)) });
+type TodosArgs = z.infer<typeof TodosSchema>;
+
+const TODO_FIELDS: Record<TodosArgs['action'], ReadonlySet<string>> = {
+  list: new Set(),
+  add: new Set(['title', 'notes', 'dueAt', 'timeZone']),
+  complete: new Set(['id']),
+};
 
 const OffsetInstant = z.iso
   .datetime({ offset: true })
@@ -125,63 +134,64 @@ const storedTime = (time: z.infer<typeof EventTimeSchema>): CalendarTime =>
 
 const schema = <T extends z.ZodMiniType>(type: T) => z.toJSONSchema(type) as Schema<z.infer<T>>;
 
-const listTodosTool = (planning: OwnerPlanning) =>
+type TodoAct = (planning: OwnerPlanning, args: TodosArgs, context: Context) => Promise<string>;
+
+const TODO_ACTIONS: Record<TodosArgs['action'], TodoAct> = {
+  list: async (planning, _args, context) => {
+    const todos = await planning.todos.listTodos(undefined, context);
+
+    return todos.length ? todos.map(todoLine).join('\n') : 'There are no todos.';
+  },
+  add: async (planning, { title: said, notes: written, dueAt: due, timeZone: zone }, context) => {
+    const todo = await planning.todos.createTodo(
+      {
+        title: requireField(said, 'add', 'title'),
+        notes: written ?? '',
+        ...(due ? { dueAt: due } : {}),
+        ...(zone ? { timeZone: zone } : {}),
+      },
+      undefined,
+      context,
+    );
+
+    return `Added ${todoLine(todo)}`;
+  },
+  complete: async (planning, args, context) => {
+    const id = requireField(args.id, 'complete', 'id');
+
+    const todo = (await planning.todos.listTodos(undefined, context)).find(
+      (each) => each.id === id,
+    );
+
+    if (!todo) throw new Error(`There's no todo ${id}. List them with the list action.`);
+
+    const done = await planning.todos.completeTodo(
+      id,
+      { revision: todo.revision },
+      undefined,
+      context,
+    );
+
+    return `Done: ${done.title}`;
+  },
+};
+
+const todosTool = (planning: OwnerPlanning) =>
   defineTool({
-    ...toolRegistration('todo_list'),
-    description:
-      "List the owner's todos in their order, with ids, due times and the first line of their notes. Done ones say so.",
-    parameters: obj({}),
-    replay: 'safe',
-    execute: async (_args, api, context) => {
+    ...toolRegistration('todos'),
+    description: [
+      "Keep the owner's todo list, which the app and the frame show. Pick what to do with `action`.",
+      '`list` lists the todos in their order, with ids, due times and the first line of their notes. Done ones say so.',
+      "`add` adds a todo with `title` and optional `notes`. Give `dueAt` and `timeZone` together when it has a time; leave both out when it doesn't. Say what you added.",
+      '`complete` marks the todo with `id`, as `list` gives it, done. Say which one.',
+    ].join(' '),
+    parameters: schema(TodosSchema),
+    execute: async (args, api, context) => {
       await requireOwnChat(api, context);
 
-      const todos = await planning.todos.listTodos(undefined, context);
+      refuseExtraFields(args.action, args, TODO_FIELDS);
 
-      return textOutput(todos.length ? todos.map(todoLine).join('\n') : 'There are no todos.');
-    },
-  });
-
-const addTodoTool = (planning: OwnerPlanning) =>
-  defineTool({
-    ...toolRegistration('todo_add'),
-    description:
-      "Add a todo to the owner's list, which the app and the frame show. Give dueAt and timeZone together when it has a time; leave both out when it doesn't. Say what you added.",
-    parameters: schema(AddTodoSchema),
-    execute: async ({ notes, ...fields }, api, context) => {
-      await requireOwnChat(api, context);
-
-      const todo = await planning.todos.createTodo(
-        { ...fields, notes: notes ?? '' },
-        undefined,
-        context,
-      );
-
-      return textOutput(`Added ${todoLine(todo)}`);
-    },
-  });
-
-const completeTodoTool = (planning: OwnerPlanning) =>
-  defineTool({
-    ...toolRegistration('todo_complete'),
-    description: "Mark one of the owner's todos done, by the id todo_list gives. Say which one.",
-    parameters: schema(CompleteSchema),
-    execute: async ({ id }, api, context) => {
-      await requireOwnChat(api, context);
-
-      const todo = (await planning.todos.listTodos(undefined, context)).find(
-        (each) => each.id === id,
-      );
-
-      if (!todo) throw new Error(`There's no todo ${id}. List them with todo_list.`);
-
-      const done = await planning.todos.completeTodo(
-        id,
-        { revision: todo.revision },
-        undefined,
-        context,
-      );
-
-      return textOutput(`Done: ${done.title}`);
+      return textOutput(await TODO_ACTIONS[args.action](planning, args, context));
     },
   });
 
@@ -229,14 +239,8 @@ export const createOwnerPlanningExtension = (planning: OwnerPlanning) =>
         const item = (await input.read.snapshot(ItemDoc, input.conversationId, context))?.item;
         const loaded = item?.origin === 'voice' ? '' : ', loaded with tool_search';
 
-        return `You keep the owner's todos and calendar with todo_list, todo_add, todo_complete, calendar_list and calendar_add${loaded}.`;
+        return `You keep the owner's todos and calendar with the todos tool, calendar_list and calendar_add${loaded}.`;
       }),
     ],
-    tools: [
-      listTodosTool(planning),
-      addTodoTool(planning),
-      completeTodoTool(planning),
-      listEventsTool(planning),
-      addEventTool(planning),
-    ],
+    tools: [todosTool(planning), listEventsTool(planning), addEventTool(planning)],
   });

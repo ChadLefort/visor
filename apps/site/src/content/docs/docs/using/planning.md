@@ -53,7 +53,7 @@ Conversations with linked planning items load `planning_context` on demand via `
 
 ## Add todos and events from a chat
 
-General chats, including [Home Assistant voice](/docs/using/voice/#home-assistant-voice), can load `todo_list`, `todo_add`, `todo_complete`, `calendar_list`, and `calendar_add` via `tool_search`. Project chats, tickets, and sandboxed chats cannot use them.
+General chats, including [Home Assistant voice](/docs/using/voice/#home-assistant-voice), can load the `todos` tool, `calendar_list`, and `calendar_add` via `tool_search`. Project chats, tickets, and sandboxed chats cannot use them.
 
 Automatic chat cleanup skips conversations referenced by any todo, event, or schedule until you remove the reference, though you can still delete them manually.
 

@@ -1,8 +1,9 @@
 import { expect, it } from 'bun:test';
 
+import { StringEnum } from '@earendil-works/pi-ai';
 import { defineTool } from '@earendil-works/pi-durable';
-import type { ConversationId, ToolRegistration } from '@earendil-works/pi-durable';
-import { obj, str } from '@earendil-works/pi-schema';
+import type { ConversationId, JsonObject, ToolRegistration } from '@earendil-works/pi-durable';
+import { obj, opt, str } from '@earendil-works/pi-schema';
 import type { McpTier } from '@visor/shared/tools/tool-catalog';
 
 import { textOutput } from '~/server/tools/text-output';
@@ -43,7 +44,7 @@ const open = (callable: ToolRegistration[]) => {
 it("lists what the chat's own tools and the token's tier both allow, and nothing the catalog keeps in", async () => {
   const { listed } = open([
     named('web_search'),
-    named('todo_add'),
+    named('todos'),
     named('start_chat'),
     named('vault_logins'),
     // A harness has its own, a workflow's mean nothing outside it, and one unknown to the catalog stays in.
@@ -55,14 +56,9 @@ it("lists what the chat's own tools and the token's tier both allow, and nothing
 
   const names = async (tier: McpTier) => (await listed(tier)).map(({ name }) => name);
 
-  expect(await names('read')).toEqual(['web_search']);
-  expect(await names('act')).toEqual(['todo_add', 'web_search']);
-  expect(await names('automation')).toEqual([
-    'start_chat',
-    'todo_add',
-    'vault_logins',
-    'web_search',
-  ]);
+  expect(await names('read')).toEqual(['todos', 'web_search']);
+  expect(await names('act')).toEqual(['todos', 'web_search']);
+  expect(await names('automation')).toEqual(['start_chat', 'todos', 'vault_logins', 'web_search']);
 });
 
 it("runs a call in the caller's chat through the gate, saying which tools take turns", async () => {
@@ -81,4 +77,40 @@ it("runs a call in the caller's chat through the gate, saying which tools take t
     [CHAT, expect.objectContaining({ name: 'screen_click', sequential: true }), { query: 'a' }],
     [CHAT, expect.objectContaining({ name: 'web_search', sequential: false }), { query: 'b' }],
   ]);
+});
+
+const actionTool = (name: string, actions: readonly string[]) =>
+  named(name, {
+    parameters: obj({ action: StringEnum(actions), query: opt(str()) }),
+  });
+
+it("offers an action tool's actions only as far as the token's tier reaches, read-only below act", async () => {
+  const { listed } = open([actionTool('todos', ['list', 'add', 'complete'])]);
+
+  const todos = async (tier: McpTier) => (await listed(tier)).find(({ name }) => name === 'todos');
+
+  expect(await todos('read')).toMatchObject({
+    inputSchema: { properties: { action: { enum: ['list'] } } },
+    annotations: { readOnlyHint: true, destructiveHint: false },
+  });
+  expect(await todos('act')).toMatchObject({
+    inputSchema: { properties: { action: { enum: ['list', 'add', 'complete'] } } },
+    annotations: { readOnlyHint: false },
+  });
+});
+
+it('refuses an action past the tier before the gate sees it, whatever the client sends', async () => {
+  const { listed, ran } = open([actionTool('todos', ['list', 'add', 'complete'])]);
+  const [todos] = await listed('read');
+  const { signal } = new AbortController();
+
+  const attempts: JsonObject[] = [{ action: 'add' }, { action: 'ADD' }, { action: ['list'] }, {}];
+
+  for (const args of attempts) {
+    expect(await todos?.run(args, signal)).toMatchObject({ isError: true });
+  }
+
+  await todos?.run({ action: 'list' }, signal);
+
+  expect(ran).toEqual([[CHAT, expect.objectContaining({ name: 'todos' }), { action: 'list' }]]);
 });
