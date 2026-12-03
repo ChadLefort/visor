@@ -4,7 +4,8 @@ import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
 import { offeredByVisor, TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
 
-import { fitsConversation, isPersonalConversation } from '~/server/chats/capabilities';
+import { isPersonalConversation } from '~/server/chats/capabilities';
+import { fitsConversation } from '~/server/chats/scope';
 
 const SearchDetailsSchema = z.object({ loaded: z.array(z.unknown()) });
 
@@ -51,6 +52,8 @@ export const toolSearchTool = defineTool({
     const ranked = await search.execute(args, api, context);
     const agent = await api.agent(context);
 
+    // oxlint-disable-next-line visor/comments
+    // Conversations saved before tools merged keep their scope under the old names, missing the merged ones.
     const personal = await isPersonalConversation(api, api.conversationId, context);
     const loaded = matchesOf(ranked.details).filter((name) => fitsConversation(name, personal));
 
