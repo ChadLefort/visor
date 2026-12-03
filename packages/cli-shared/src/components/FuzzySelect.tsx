@@ -1,9 +1,9 @@
 import type { BoxRenderable, ScrollBoxRenderable } from '@opentui/core';
 import { TextAttributes } from '@opentui/core';
+import { useFuzzySelectController } from '@visor/cli-shared/fuzzy-select/controller';
 import { useHex } from '@visor/cli-shared/theme/colors';
-import { useFuzzySelectController } from '@visor/cli-shared/utils/fuzzy-select/controller';
 
-import type { NavigationRestore } from '../types/common';
+import type { NavigationRestore } from '../navigation/navigation-restore';
 import { FilterInput } from './FilterInput';
 import { FuzzySelectRow } from './FuzzySelectRows';
 import { KeyHint } from './KeyHint';

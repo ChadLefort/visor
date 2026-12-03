@@ -1,7 +1,7 @@
-import type { Result } from '@visor/cli-shared/types/result';
-import { errorMessage } from '@visor/cli-shared/utils/error-message';
-import { runCapture } from '@visor/cli-shared/utils/shell';
-import { isInsideTmux, tmuxNewWindow } from '@visor/cli-shared/utils/tmux';
+import { errorMessage } from '@visor/cli-shared/error-message';
+import { isInsideTmux, tmuxNewWindow } from '@visor/cli-shared/features/github/tmux';
+import { runCapture } from '@visor/cli-shared/process/shell';
+import type { Result } from '@visor/cli-shared/result';
 import {
   ACTION_RUN_FIELDS,
   GITHUB_MERGEABLE,

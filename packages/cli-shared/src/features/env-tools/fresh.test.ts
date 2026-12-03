@@ -9,7 +9,7 @@ await mock.module('@visor/cli-shared/managed/plan', () => ({
   getPackageBinaryCommand: mock(),
   getRebuildCommand: mock(),
 }));
-await mock.module('@visor/cli-shared/utils/shell', () => ({
+await mock.module('@visor/cli-shared/process/shell', () => ({
   runCapture: mock(),
   runShell: mock(),
 }));
@@ -17,7 +17,7 @@ await mock.module('@visor/cli-shared/utils/shell', () => ({
 const { getPackageBinaryCommand, getInstallCommand, getRebuildCommand } =
   await import('@visor/cli-shared/managed/plan');
 
-const { runCapture, runShell } = await import('@visor/cli-shared/utils/shell');
+const { runCapture, runShell } = await import('@visor/cli-shared/process/shell');
 
 const { freshWorkspace, rebuildAfterInstall } =
   await import('@visor/cli-shared/features/env-tools/fresh');

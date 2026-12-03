@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { resultQuery } from '@visor/cli-shared/query-client';
-import type { Result } from '@visor/cli-shared/types/result';
+import type { Result } from '@visor/cli-shared/result';
 
 import { AsyncResultView } from './AsyncResultView';
 import { MarkdownCommentsView } from './MarkdownCommentsView';

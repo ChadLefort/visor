@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { Result } from '@visor/cli-shared/types/result';
+import type { Result } from '@visor/cli-shared/result';
 
 let root: string;
 let withPackage: boolean;
@@ -24,7 +24,7 @@ const capture = mock(async (command: string, args: string[]) => {
   return { exitCode: command === 'fixture-install' ? installCode : 0, stdout: '', stderr: '' };
 });
 
-await mock.module('@visor/cli-shared/utils/shell', () => ({ runCapture: capture }));
+await mock.module('@visor/cli-shared/process/shell', () => ({ runCapture: capture }));
 await mock.module('@visor/cli-shared/managed/plan', () => ({
   getInstallCommand: () => ({ command: 'fixture-install', args: ['install'] }),
 }));

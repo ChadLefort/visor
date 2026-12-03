@@ -4,12 +4,22 @@ import { lstat, mkdir, readdir, rmdir, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 import { getInstallCommand } from '@visor/cli-shared/managed/plan';
-import type { Worktree, WorktreeConfig } from '@visor/cli-shared/types/common';
-import type { Result } from '@visor/cli-shared/types/result';
-import { runCapture } from '@visor/cli-shared/utils/shell';
-import type { ExecResult } from '@visor/cli-shared/utils/shell';
+import { runCapture } from '@visor/cli-shared/process/shell';
+import type { ExecResult } from '@visor/cli-shared/process/shell';
+import type { Result } from '@visor/cli-shared/result';
 
 import { copySetupFiles } from './copy';
+
+export type WorktreeConfig = {
+  repo: string;
+  root: string;
+};
+
+export type Worktree = {
+  name: string;
+  path: string;
+  branch: string;
+};
 
 const splitLines = (stdout: string) => stdout.split('\n').filter(Boolean).sort();
 

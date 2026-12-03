@@ -1,8 +1,8 @@
-import { restoreIndex } from '@visor/cli-shared/utils/navigation-restore';
+import { restoreIndex } from '@visor/cli-shared/navigation/navigation-restore';
+import type { NavigationRestore } from '@visor/cli-shared/navigation/navigation-restore';
 import { useCallback, useState } from 'react';
 
-import type { NavigationRestore } from '../types/common';
-import type { View } from '../types/view';
+import type { View } from '../app/view';
 
 type StackEntry = {
   view: View;

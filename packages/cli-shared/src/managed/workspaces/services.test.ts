@@ -177,7 +177,7 @@ const portListening = (port: number) =>
       assigned === port && processes.running.has(pid) && !processes.silent.has(pid),
   );
 
-await mock.module('@visor/cli-shared/utils/ports', () => ({
+await mock.module('@visor/cli-shared/managed/ports', () => ({
   isPortFree: async (port: number) => {
     const free = !portListening(port);
 

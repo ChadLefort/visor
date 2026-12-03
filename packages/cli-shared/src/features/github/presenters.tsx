@@ -2,9 +2,9 @@ import { TextAttributes } from '@opentui/core';
 import { usePaneFocused } from '@visor/cli-shared/app/focus';
 import { FocusableCard } from '@visor/cli-shared/components/FocusableCard';
 import type { SelectMenuItem } from '@visor/cli-shared/components/SelectMenu';
+import { relativeTime } from '@visor/cli-shared/features/github/relative-time';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
-import { relativeTime } from '@visor/cli-shared/utils/relative-time';
 import type {
   GithubCheck,
   GithubCheckState,

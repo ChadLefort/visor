@@ -5,11 +5,11 @@ import { paint, useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { Fragment } from 'react';
 
-import type { NavigationRestore } from '../types/common';
-import type { View } from '../types/view';
+import type { NavigationRestore } from '../navigation/navigation-restore';
 import type { Section } from './definition';
 import { RAIL_ICON_WIDTH, RAIL_WIDTH } from './layout';
 import type { sectionEntries } from './sections';
+import type { View } from './view';
 
 type RailProps = {
   groups: Section[][];

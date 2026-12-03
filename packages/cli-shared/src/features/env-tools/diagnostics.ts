@@ -1,10 +1,10 @@
 import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { readPackageJson } from '@visor/cli-shared/managed/package-json';
 import { getPackageManager, getPackageManagerLockfile } from '@visor/cli-shared/managed/plan';
 import type { ManagedProvider } from '@visor/cli-shared/managed/provider';
-import { readPackageJson } from '@visor/cli-shared/utils/package-json';
-import { runCapture } from '@visor/cli-shared/utils/shell';
+import { runCapture } from '@visor/cli-shared/process/shell';
 
 type DiagnosticCheck = {
   label: string;

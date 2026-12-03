@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
+import { replaceGithubEmojis } from '@visor/cli-shared/features/github/github-emoji';
 import { icons } from '@visor/cli-shared/theme/icons';
-import { replaceGithubEmojis } from '@visor/cli-shared/utils/github-emoji';
 
 describe('replaceGithubEmojis', () => {
   it('replaces :white_check_mark: with the success nerd icon', () => {

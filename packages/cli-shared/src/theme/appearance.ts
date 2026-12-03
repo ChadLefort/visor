@@ -2,7 +2,7 @@ import { parseAppearance, resolveTheme } from '@visor/shared/appearance/themes';
 import type { Appearance } from '@visor/shared/appearance/themes';
 import { create } from 'zustand';
 
-import { readDurableCli } from '../utils/durable-cli';
+import { readDurableCli } from '../cli/durable-cli';
 import { cliColors, DEFAULT_THEME, wearColors } from './colors';
 
 export type AppearanceClient = {

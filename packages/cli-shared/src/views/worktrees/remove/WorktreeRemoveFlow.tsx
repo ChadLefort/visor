@@ -1,5 +1,5 @@
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
-import type { Worktree } from '@visor/cli-shared/types/common';
+import type { Worktree } from '@visor/cli-shared/features/worktrees/git';
 import { useWorktreeRemoveController } from '@visor/cli-shared/views/worktrees/useWorktreeRemoveController';
 import type { ReactNode } from 'react';
 

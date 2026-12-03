@@ -1,11 +1,11 @@
 import { usePane } from '@visor/cli-shared/app/pane';
+import type { View } from '@visor/cli-shared/app/view';
 import { KeyHint } from '@visor/cli-shared/components/KeyHint';
 import { SectionRule } from '@visor/cli-shared/components/SectionRule';
 import { Spinner } from '@visor/cli-shared/components/Spinner';
+import type { NavigationRestore } from '@visor/cli-shared/navigation/navigation-restore';
 import { providerColors, useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import type { NavigationRestore } from '@visor/cli-shared/types/common';
-import type { View } from '@visor/cli-shared/types/view';
 
 import { HomeSection, Note, UsageRow, WorktreeRow } from './HomeParts';
 import { NEEDS_YOU_ROW_LEAD, NeedsYouRow } from './NeedsYou';

@@ -10,7 +10,7 @@ let keyboardHandler:
   ((event: { eventType: string; name: string; ctrl: boolean; shift: boolean }) => void) | null =
   null;
 
-const { useFuzzySelectKeyboard } = await import('@visor/cli-shared/utils/fuzzy-select/keyboard');
+const { useFuzzySelectKeyboard } = await import('@visor/cli-shared/fuzzy-select/keyboard');
 
 describe('useFuzzySelectKeyboard', () => {
   beforeEach(() => {

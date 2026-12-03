@@ -13,10 +13,10 @@ import { SuccessMessage } from '@visor/cli-shared/components/SuccessMessage';
 import type { BranchPull } from '@visor/cli-shared/features/github/api';
 import { githubMergeColor } from '@visor/cli-shared/features/github/presenters';
 import { hasUncommittedChanges } from '@visor/cli-shared/features/worktrees/git';
+import type { Worktree } from '@visor/cli-shared/features/worktrees/git';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import type { Worktree } from '@visor/cli-shared/types/common';
 import { useEffect, useEffectEvent } from 'react';
 
 import { branchPullsQuery } from './branch-pulls';

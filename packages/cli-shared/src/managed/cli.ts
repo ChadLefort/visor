@@ -6,7 +6,7 @@ import type { ManagedCommand as Command } from '@visor/shared/cli/managed-protoc
 import { ownKey } from '@visor/shared/object-keys';
 import * as z from 'zod/mini';
 
-import { errorMessage } from '../utils/error-message';
+import { errorMessage } from '../error-message';
 import { containerCommand, containerExec, isContainer } from './containers/container';
 import { findGitDir } from './git-dir';
 import { hostRequired, ManagedError } from './provider';

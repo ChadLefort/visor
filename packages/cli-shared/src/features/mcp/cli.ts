@@ -1,4 +1,4 @@
-import { readDurableCli, runDurableCli } from '@visor/cli-shared/utils/durable-cli';
+import { readDurableCli, runDurableCli } from '@visor/cli-shared/cli/durable-cli';
 import { DEFAULT_MCP_TIER, MCP_TIER_INFO } from '@visor/shared/tools/agent-mcp';
 import { MCP_TIERS } from '@visor/shared/tools/tool-catalog';
 import { ExecaError } from 'execa';

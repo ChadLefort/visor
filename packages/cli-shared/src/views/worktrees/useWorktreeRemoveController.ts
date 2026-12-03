@@ -1,5 +1,5 @@
 import { deleteBranch, removeWorktree } from '@visor/cli-shared/features/worktrees/git';
-import type { Worktree } from '@visor/cli-shared/types/common';
+import type { Worktree } from '@visor/cli-shared/features/worktrees/git';
 
 import { useWorktreeRemoveStore } from './remove/store';
 import { useResultStepKeyboard } from './useResultStepKeyboard';

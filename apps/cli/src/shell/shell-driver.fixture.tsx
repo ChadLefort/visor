@@ -4,9 +4,9 @@
 import type { RGBA } from '@opentui/core';
 import { testRender } from '@opentui/react/test-utils';
 import { AppShell } from '@visor/cli-shared/app/AppShell';
+import type { View } from '@visor/cli-shared/app/view';
 import { managedClient } from '@visor/cli-shared/managed/client';
 import { queryClient } from '@visor/cli-shared/query-client';
-import type { View } from '@visor/cli-shared/types/view';
 import { z } from 'zod';
 
 import { defaultConfig } from '~/config';

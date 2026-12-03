@@ -1,8 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
-import { writeJsonFile } from '@visor/cli-shared/utils/json-file';
-import { listeningScript, READY_TIMEOUT_MS } from '@visor/cli-shared/utils/ports';
+import { writeJsonFile } from '@visor/cli-shared/json-file';
+import { listeningScript, READY_TIMEOUT_MS } from '@visor/cli-shared/managed/ports';
 import { MAX_PORT } from '@visor/shared/network';
 import { z } from 'zod';
 

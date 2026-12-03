@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test';
 import type { Mock } from 'bun:test';
 
-await mock.module('@visor/cli-shared/utils/shell', () => ({
+await mock.module('@visor/cli-shared/process/shell', () => ({
   runCapture: mock(),
 }));
 
@@ -9,7 +9,7 @@ const { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } = await impo
 const { tmpdir } = await import('node:os');
 const { dirname, join } = await import('node:path');
 const { runAllDiagnostics } = await import('@visor/cli-shared/features/env-tools/diagnostics');
-const { runCapture } = await import('@visor/cli-shared/utils/shell');
+const { runCapture } = await import('@visor/cli-shared/process/shell');
 
 type CommandResult = {
   exitCode: number;

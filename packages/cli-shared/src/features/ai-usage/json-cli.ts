@@ -1,7 +1,7 @@
 import type { Readable } from 'node:stream';
 
-import type { AiUsageConfig } from '@visor/cli-shared/types/common';
-import { readJsonRequest } from '@visor/cli-shared/utils/json-request';
+import type { AiUsageConfig } from '@visor/cli-shared/features/ai-usage/config';
+import { readJsonRequest } from '@visor/cli-shared/features/ai-usage/json-request';
 import {
   PROVIDER_USAGE_ANSWER_MAX_BYTES,
   PROVIDER_USAGE_ERRORS,

@@ -5,7 +5,7 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { useEffect, useState } from 'react';
 
-import { runCapture } from '../utils/shell';
+import { runCapture } from '../process/shell';
 
 const formatTime = () =>
   new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });

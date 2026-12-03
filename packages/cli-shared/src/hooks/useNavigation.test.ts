@@ -3,8 +3,8 @@ import { afterEach, expect, test } from 'bun:test';
 import { testRender } from '@opentui/react/test-utils';
 import { act, createElement } from 'react';
 
-import type { View } from '../types/view';
-import { restoreIndex, restoreValue } from '../utils/navigation-restore';
+import type { View } from '../app/view';
+import { restoreIndex, restoreValue } from '../navigation/navigation-restore';
 import { useNavigation } from './useNavigation';
 
 const cleanups: (() => void)[] = [];

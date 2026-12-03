@@ -1,8 +1,8 @@
 import { SelectMenu } from '@visor/cli-shared/components/SelectMenu';
 import type { SelectMenuItem } from '@visor/cli-shared/components/SelectMenu';
 
-import type { NavigationRestore } from '../types/common';
-import type { View } from '../types/view';
+import type { View } from '../app/view';
+import type { NavigationRestore } from '../navigation/navigation-restore';
 
 type RoutedMenuProps = {
   items: SelectMenuItem[];
