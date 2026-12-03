@@ -2,20 +2,62 @@ import SwiftUI
 import VisorKit
 
 extension View {
-  func conversationMenu(_ item: Ticket, swipes: Bool = false) -> some View {
+  func conversationMenu(_ item: Ticket, swipes: ConversationSwipes? = nil) -> some View {
     modifier(ConversationMenu(item: item, swipes: swipes))
   }
 }
 
+enum ConversationSwipes {
+  case chats, work, archived
+
+  fileprivate var leading: [String] {
+    switch self {
+    case .chats: ["pin", "snooze", "unsnooze"]
+    case .work: ["pin", "snooze", "unsnooze", "done"]
+    case .archived: ["archive"]
+    }
+  }
+
+  fileprivate var trailing: [String] {
+    switch self {
+    case .chats: ["remove", "delete-task", "archive"]
+    case .work: ["archive"]
+    case .archived: ["remove", "delete-task"]
+    }
+  }
+
+  fileprivate var more: Bool { self != .archived }
+}
+
 private struct ConversationMenu: ViewModifier {
+  @Environment(AppModel.self) private var app
   let item: Ticket
-  let swipes: Bool
+  let swipes: ConversationSwipes?
   @State private var prompt: ConversationPrompt?
 
   func body(content: Content) -> some View {
     Group {
-      if swipes {
-        content.swipeActions { ConversationSwipes(item: item) { prompt = $0 } }
+      if let swipes {
+        let actions = app.actions(for: item).flatMap { $0 }
+        let leading = swipes.leading.compactMap { id in actions.first { $0.id == id } }
+        let trailing = swipes.trailing.compactMap { id in actions.first { $0.id == id } }
+
+        content
+          .swipeActions(edge: .leading, allowsFullSwipe: leading.first?.runsAtOnce ?? false) {
+            ConversationSwipeButtons(actions: leading) { prompt = $0 }
+          }
+          .swipeActions(edge: .trailing, allowsFullSwipe: trailing.first?.runsAtOnce ?? false) {
+            ConversationSwipeButtons(actions: trailing) { prompt = $0 }
+
+            if swipes.more {
+              Menu {
+                ConversationActionItems(item: item) { prompt = $0 }
+              } label: {
+                Label("More", systemImage: "ellipsis.circle")
+              }
+              .tint(Palette.dim)
+            }
+          }
       } else {
         content
       }
@@ -56,23 +98,31 @@ private struct ConversationActionItems: View {
   }
 }
 
-private struct ConversationSwipes: View {
-  @Environment(AppModel.self) private var app
-  let item: Ticket
+private struct ConversationSwipeButtons: View {
+  let actions: [ConversationAction]
   let ask: (ConversationPrompt) -> Void
 
   var body: some View {
-    Button("Archive", systemImage: "archivebox") { app.archive(item.key) }
-      .tint(Palette.blue)
+    ForEach(actions) { action in
+      ConversationActionButton(action: action, ask: ask, swiped: true).tint(tint(action.id))
+    }
+  }
 
-    ConversationActionButton(action: app.snoozeAction(item.key), ask: ask)
-      .tint(Palette.active)
+  private func tint(_ id: String) -> Color {
+    switch id {
+    case "pin": Palette.yellow
+    case "done": Palette.green
+    case "archive": Palette.blue
+    case "remove", "delete-task": Palette.red
+    default: Palette.active
+    }
   }
 }
 
 private struct ConversationActionButton: View {
   let action: ConversationAction
   let ask: (ConversationPrompt) -> Void
+  var swiped = false
 
   var body: some View {
     switch action.perform {
@@ -92,11 +142,13 @@ private struct ConversationActionButton: View {
   }
 
   private func choose(_ choices: [ConversationAction]) -> some View {
-    ForEach(choices) { ConversationActionButton(action: $0, ask: ask) }
+    ForEach(choices) { ConversationActionButton(action: $0, ask: ask, swiped: swiped) }
   }
 
+  // oxlint-disable-next-line visor/comments
+  // A destructive swipe button slides the row out before its confirmation shows.
   private func button(_ run: @escaping () -> Void) -> some View {
-    Button(role: action.destructive ? .destructive : nil, action: run) { label }
+    Button(role: action.destructive && !swiped ? .destructive : nil, action: run) { label }
   }
 
   @ViewBuilder private var label: some View {

@@ -111,12 +111,7 @@ struct TodoEditor: View {
       }
       .task { await loadEvents() }
       .task { await settings.load(app.client) { try await $0.settings() } }
-      .confirmationDialog("Delete this todo?", isPresented: $deleting, titleVisibility: .visible) {
-        Button("Delete", role: .destructive) {
-          app.perform("Couldn't delete the todo") { try await $0.delete(todo) }
-          dismiss()
-        }
-      }
+      .todoDeletion(todo, isPresented: $deleting) { dismiss() }
     }
     .presentationDetents([.medium, .large])
   }

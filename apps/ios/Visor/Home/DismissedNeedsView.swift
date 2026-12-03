@@ -11,7 +11,7 @@ struct DismissedNeedsView: View {
         ForEach(dismissed) { dismissal in
           DismissedNeedRow(dismissal: dismissal)
             .listRowBackground(Palette.panel)
-            .swipeActions {
+            .swipeActions(edge: .leading) {
               Button("Restore", systemImage: "arrow.uturn.backward") { app.restoreNeed(dismissal.key) }.tint(
                 Palette.blue)
             }

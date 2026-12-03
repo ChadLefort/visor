@@ -62,7 +62,7 @@ extension AppModel {
     perform("Couldn't delete the local task") { try await $0.deleteLocalTask(task.id, revision: task.revision) }
   }
 
-  func archive(_ key: String, _ archived: Bool = true) {
+  func archive(_ key: String, _ archived: Bool) {
     perform(archived ? "Couldn't archive" : "Couldn't unarchive") { try await $0.archive(key, archived) }
   }
 

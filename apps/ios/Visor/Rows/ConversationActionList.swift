@@ -13,6 +13,12 @@ struct ConversationAction: Identifiable {
   var symbol: String?
   var destructive = false
   let perform: Perform
+
+  var runsAtOnce: Bool {
+    if case .run = perform { return true }
+
+    return false
+  }
 }
 
 extension AppModel {
@@ -42,7 +48,7 @@ extension AppModel {
     return [marking, flowActions(item), endingActions(item)]
   }
 
-  func snoozeAction(_ key: String) -> ConversationAction {
+  private func snoozeAction(_ key: String) -> ConversationAction {
     let presets = SnoozePreset.all.map { preset in
       ConversationAction(
         id: "snooze-\(preset.id)", label: preset.label, perform: .run { self.snooze(key, until: preset.until()) })

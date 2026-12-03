@@ -58,12 +58,37 @@ struct PullStatusMenu: View {
     }
   }
 
-  private static func symbol(_ action: GithubPullStatusAction) -> String {
+  static func shortLabel(_ action: GithubPullStatusAction) -> String {
+    switch action {
+    case .ready: "Ready"
+    case .draft: "Draft"
+    case .close: "Close"
+    case .reopen: "Reopen"
+    }
+  }
+
+  static func symbol(_ action: GithubPullStatusAction) -> String {
     switch action {
     case .ready: "eye"
     case .draft: "pencil.circle"
     case .close: "xmark.circle"
     case .reopen: "arrow.uturn.backward.circle"
+    }
+  }
+}
+
+extension AppModel {
+  func changePull(_ repository: String, _ number: Int, _ action: GithubPullStatusAction) async -> Bool {
+    await attempt(PullStatusMenu.failure(action, number)) { try await $0.changePull(repository, number, action) } != nil
+  }
+}
+
+extension View {
+  func pullCloseConfirmation(_ number: Int, isPresented: Binding<Bool>, close: @escaping () -> Void) -> some View {
+    confirmationDialog("Close \(number.issueReference)?", isPresented: isPresented, titleVisibility: .visible) {
+      Button(PullStatusMenu.label(.close), role: .destructive, action: close)
+    } message: {
+      Text("It stays on GitHub, and you can reopen it later.")
     }
   }
 }
