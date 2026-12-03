@@ -113,27 +113,22 @@ test('Zed keeps remote file URI characters and literal position suffixes separat
   expect(commands[0]?.args).not.toContain(file);
 });
 
-test('Neovim hands the file, line and the host Settings maps to that instance to Multiplexer Links', async () => {
+test('Neovim hands the file, line and the linked instance’s own hostname to Multiplexer Links', async () => {
   const { commands, options } = fixture('neovim');
   const file = `${target.project}/src/a+b &c#d%e.ts`;
 
   await launchEditor({
     ...options,
     platform: 'darwin',
-    preferences: {
-      editor: 'neovim',
-      hosts: [
-        { origin, ssh: 'me@cake' },
-        { origin: 'https://other.example', ssh: 'other-host' },
-      ],
-    },
+    localHost: 'my-mac.local',
+    preferences: { editor: 'neovim', hosts: [{ origin, ssh: 'some-other-host' }] },
     target: { ...target, file },
   });
   expect(commands).toEqual([
     {
       binary: '/usr/bin/open',
       args: [
-        'multiplexer-links://nvim?path=%2Fhome%2Fme%2Fmy%20project%2Fsrc%2Fa%2Bb%20%26c%23d%25e.ts&line=42&host=cake',
+        'multiplexer-links://nvim?path=%2Fhome%2Fme%2Fmy%20project%2Fsrc%2Fa%2Bb%20%26c%23d%25e.ts&line=42&host=remote.example',
       ],
     },
   ]);
@@ -157,16 +152,26 @@ test('Neovim sends no host for this computer’s own projects and needs no mappi
   ]);
 });
 
-test('a linked instance can’t pick the host: it needs its own mapping, and a target naming one is refused', async () => {
+test('Neovim refuses a remote instance whose address is loopback or this Mac, and a target naming a host', async () => {
   const { commands, options } = fixture('neovim');
 
-  await expect(
-    launchEditor({
-      ...options,
-      platform: 'darwin',
-      preferences: { editor: 'neovim', hosts: [{ origin: 'https://other.example', ssh: 'cake' }] },
-    }),
-  ).rejects.toThrow('Add an SSH host for this instance');
+  for (const address of [
+    'https://localhost:3141',
+    'https://127.0.0.2',
+    'https://[::1]:3141',
+    'https://my-mac',
+    'https://My-Mac.local',
+  ]) {
+    await expect(
+      launchEditor({
+        ...options,
+        origin: address,
+        platform: 'darwin',
+        localHost: 'my-mac.local',
+        preferences: { editor: 'neovim', hosts: [] },
+      }),
+    ).rejects.toThrow('Remote paths are never opened locally');
+  }
 
   const naming = { ...target, host: 'cake' };
 
@@ -176,14 +181,18 @@ test('a linked instance can’t pick the host: it needs its own mapping, and a t
   expect(commands).toEqual([]);
 });
 
-test('Neovim opens files only, and only on macOS', async () => {
+test('Neovim opens a whole project as its directory with a trailing slash, only on macOS', async () => {
   const { commands, options } = fixture('neovim');
 
-  await expect(
-    launchEditor({ ...options, platform: 'darwin', target: { project: target.project } }),
-  ).rejects.toThrow('not whole projects');
+  await launchEditor({ ...options, platform: 'darwin', target: { project: target.project } });
+  expect(commands).toEqual([
+    {
+      binary: '/usr/bin/open',
+      args: ['multiplexer-links://nvim?path=%2Fhome%2Fme%2Fmy%20project%2F&host=remote.example'],
+    },
+  ]);
   await expect(launchEditor({ ...options, platform: 'linux' })).rejects.toThrow('macOS');
-  expect(commands).toEqual([]);
+  expect(commands).toHaveLength(1);
 });
 
 test('local launches preserve the root and file as individual arguments without a shell', async () => {

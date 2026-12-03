@@ -6,7 +6,7 @@ type EditorInfo = {
   id: string;
   name: string;
   description?: string;
-  remote: boolean;
+  remoteOverSsh: boolean;
   remoteNeeds?: string;
 };
 
@@ -15,21 +15,20 @@ export const EDITORS = [
     id: 'system',
     name: 'System default',
     description: 'Projects open in Finder. Files use their default app.',
-    remote: false,
+    remoteOverSsh: false,
   },
   {
     id: 'vscode',
     name: 'VS Code',
-    remote: true,
+    remoteOverSsh: true,
     remoteNeeds: 'Requires VS Code’s Remote - SSH extension.',
   },
-  { id: 'zed', name: 'Zed', remote: true },
+  { id: 'zed', name: 'Zed', remoteOverSsh: true },
   {
     id: 'neovim',
     name: 'Neovim',
     description: 'Files open in a new tab of your multiplexer through Multiplexer Links.',
-    remote: true,
-    remoteNeeds: 'Multiplexer Links must list this host in its remote hosts.',
+    remoteOverSsh: false,
   },
 ] as const satisfies readonly EditorInfo[];
 
