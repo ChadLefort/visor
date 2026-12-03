@@ -1,4 +1,6 @@
-import type { CouncilMember, CouncilPhase, CouncilRun } from './council';
+import type { COUNCIL_CHOICES, CouncilMember, CouncilPhase, CouncilRun } from './council';
+
+type CouncilChoice = (typeof COUNCIL_CHOICES)[number];
 
 type Role = CouncilMember['role'];
 
@@ -14,6 +16,12 @@ export const STATE_WORDS: Record<CouncilMember['state'], string> = {
   done: 'Done',
   failed: 'Failed',
   stopped: 'Stopped',
+};
+
+export const CHOICE_LABELS: Record<CouncilChoice, string> = {
+  plan: "The reviewers' plan",
+  worker: 'One worker as it is',
+  none: 'None of them',
 };
 
 const WORKING: ReadonlySet<CouncilPhase> = new Set(['workers', 'reviewers', 'decide', 'apply']);

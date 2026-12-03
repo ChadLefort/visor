@@ -7052,6 +7052,11 @@
       "done": "Done",
       "failed": "Failed",
       "stopped": "Stopped"
+    },
+    "choices": {
+      "plan": "The reviewers' plan",
+      "worker": "One worker as it is",
+      "none": "None of them"
     }
   },
   "ticketKinds": {

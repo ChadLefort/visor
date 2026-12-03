@@ -177,6 +177,7 @@ public struct CouncilMember: Decodable, Sendable, Hashable, Identifiable {
 struct CouncilWords: Decodable, Sendable {
   let headings: [String: String]
   let states: [String: String]
+  let choices: [String: String]
 
   static func compact(_ value: Int) -> String {
     value.formatted(
@@ -185,7 +186,11 @@ struct CouncilWords: Decodable, Sendable {
 }
 
 public struct CouncilPick: Encodable, Sendable, Hashable {
-  public enum Choice: String, Encodable, Sendable, CaseIterable { case plan, worker, none }
+  public enum Choice: String, Encodable, Sendable, CaseIterable {
+    case plan, worker, none
+
+    public var label: String { Contract.shared.council.choices[rawValue] ?? rawValue }
+  }
 
   public let choice: Choice
   public let worker: Int?

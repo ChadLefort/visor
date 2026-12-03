@@ -1,6 +1,6 @@
 import { COUNCIL_CHOICES, memberLabel, memberTitle } from '@visor/shared/agents/council';
 import type { ApplyCouncil, CouncilMember, CouncilRun } from '@visor/shared/agents/council';
-import { landedWords, STATE_WORDS } from '@visor/shared/agents/council-progress';
+import { CHOICE_LABELS, landedWords, STATE_WORDS } from '@visor/shared/agents/council-progress';
 import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { toast } from '@visor/ui/toasts/toast';
@@ -89,13 +89,13 @@ const Pick: FC<PickProps> = ({ ticketKey, run, branch }) => {
       >
         <Label>Apply to {branch}</Label>
         <RadioField value="plan">
-          <RadioButton className="radio-row">The reviewers&apos; plan</RadioButton>
+          <RadioButton className="radio-row">{CHOICE_LABELS.plan}</RadioButton>
         </RadioField>
         <RadioField value="worker" isDisabled={!workers.length}>
-          <RadioButton className="radio-row">One worker as it is</RadioButton>
+          <RadioButton className="radio-row">{CHOICE_LABELS.worker}</RadioButton>
         </RadioField>
         <RadioField value="none">
-          <RadioButton className="radio-row">None of them</RadioButton>
+          <RadioButton className="radio-row">{CHOICE_LABELS.none}</RadioButton>
         </RadioField>
       </RadioGroup>
       {choice === 'worker' && workers.length > 0 && (
