@@ -34,6 +34,7 @@ export const askInstance = async (
       online: true,
       repository: reply.data.has ? 'has' : 'missing',
       canClone: reply.data.canClone,
+      ...(reply.data.commands === undefined ? {} : { commands: reply.data.commands }),
     };
   } catch (error) {
     const refused = error instanceof WorkflowControlError && error.code === 'invalid-request';
@@ -43,7 +44,7 @@ export const askInstance = async (
 };
 
 export const createRunInstances = (link: () => LinkService, projects: () => Promise<string[]>) => {
-  const answers = new Map<string, { at: number; value: Promise<RunInstance[]> }>();
+  const answers = new Map<string, { at: number; value: Promise<RunInstance> }>();
 
   const others = () => {
     const view = link().view();
@@ -51,18 +52,27 @@ export const createRunInstances = (link: () => LinkService, projects: () => Prom
     return view.linked ? view.members.filter((member) => member.url !== view.self) : [];
   };
 
-  const forRepository = (repository: string) => {
-    const kept = answers.get(repository);
+  const ask: AskRepository = (url, asked) => link().askRepository(url, { repository: asked });
+
+  const answerOf = (repository: string, member: Member) => {
+    const key = `${repository} ${member.url}`;
+    const kept = answers.get(key);
 
     if (kept && Date.now() - kept.at < ANSWER_MS) return kept.value;
 
-    const ask: AskRepository = (url, asked) => link().askRepository(url, { repository: asked });
-    const value = Promise.all(others().map((member) => askInstance(ask, member, repository)));
+    const value = askInstance(ask, member, repository);
 
-    answers.set(repository, { at: Date.now(), value });
+    answers.set(key, { at: Date.now(), value });
 
     return value;
   };
+
+  const forRepository = (repository: string, asked: (url: string) => boolean = () => true) =>
+    Promise.all(
+      others()
+        .filter((member) => asked(member.url))
+        .map((member) => answerOf(repository, member)),
+    );
 
   const answer = async (project: string): Promise<RunInstances> => {
     if (!(await projects()).includes(project)) {
@@ -88,5 +98,11 @@ export const createRunInstances = (link: () => LinkService, projects: () => Prom
   };
 
   // Start asks the instances afresh, so what's kept for its repositories is older than it knows.
-  return { answer, forRepository, forget: (repository: string) => answers.delete(repository) };
+  const forget = (repository: string) => {
+    for (const key of answers.keys()) {
+      if (key.startsWith(`${repository} `)) answers.delete(key);
+    }
+  };
+
+  return { answer, forRepository, forget };
 };

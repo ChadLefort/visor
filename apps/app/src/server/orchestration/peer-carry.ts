@@ -1,10 +1,11 @@
 import { homedir } from 'node:os';
 
-import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/link/linked-runs';
+import type { LinkedRunRequest } from '@visor/shared/link/linked-runs';
 import { RequestError } from '@visor/shared/responses';
 
 import type { Peer } from './peer-starts';
 import { fetchLanded } from './run-bundle';
+import type { FetchBundle } from './run-bundle';
 
 const FALLBACK = 'something went wrong on this instance.';
 
@@ -23,12 +24,6 @@ export const plainReason = (
     ? error.message
     : fallback;
 
-export type FetchBundle = (
-  url: string,
-  request: LinkedRunBundleRequest,
-  dest: string,
-) => Promise<boolean>;
-
 type StartRequest = Extract<LinkedRunRequest, { action: 'start' }>;
 
 export const carryBranch = async (
@@ -43,7 +38,8 @@ export const carryBranch = async (
 
   try {
     const landing = await fetchLanded(
-      (asked, dest) => fetchBundle(caller.url, asked, dest),
+      fetchBundle,
+      caller.url,
       {
         origin: request.origin,
         run: carry.from,
@@ -53,12 +49,14 @@ export const carryBranch = async (
       { repository: project, ref: `refs/heads/${carry.branch}`, local: carry.branch, temp },
     );
 
-    // No commits past the base is nothing to carry: the new run starts the branch afresh.
     if ('unsent' in landing) return `${caller.name} sent nothing for ${carry.branch}.`;
 
     if ('thin' in landing) return `${carry.branch} couldn't arrive whole.`;
 
-    return 'refused' in landing ? landing.refused : undefined;
+    if ('refused' in landing) return landing.refused;
+
+    // No commits past the base is nothing to carry: the new run starts the branch afresh.
+    return undefined;
   } catch (error) {
     // Link errors name the other instance, never a folder here; anything else stays here.
     return `${carry.branch} didn't arrive: ${plainReason(error)}`;

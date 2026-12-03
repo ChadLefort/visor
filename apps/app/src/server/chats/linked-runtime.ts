@@ -35,7 +35,10 @@ type LinkedChatDependencies = FeatureContext & {
   link: () => LinkService;
 };
 
-type InstancesFor = (repository: string) => Promise<RunInstances['instances']>;
+type InstancesFor = (
+  repository: string,
+  asked: (url: string) => boolean,
+) => Promise<RunInstances['instances']>;
 
 export const createLinkedChatServices = (
   {
@@ -130,11 +133,18 @@ const runningCounts = async (late: LinkedChatDependencies) =>
     ),
   );
 
-const repositoryAnswers = async (instancesFor: InstancesFor, project: string | undefined) => {
+const repositoryAnswers = async (
+  instancesFor: InstancesFor,
+  project: string | undefined,
+  online: Record<string, boolean>,
+) => {
   const repository = project && (await repositoryIdentity(project));
 
   return new Map(
-    (repository ? await instancesFor(repository) : []).map((answer) => [answer.url, answer]),
+    (repository ? await instancesFor(repository, (url) => online[url]) : []).map((answer) => [
+      answer.url,
+      answer,
+    ]),
   );
 };
 
@@ -156,23 +166,26 @@ const createTargets = (
   return async (project) => {
     await modelState.initialize();
 
-    const [instances, online, models, running, repositories] = await Promise.all([
+    const online = await status.all();
+
+    const [instances, models, running, repositories] = await Promise.all([
       others(),
-      status.all(),
       modelState.availableModels(),
       runningCounts(late),
-      repositoryAnswers(instancesFor, project),
+      repositoryAnswers(instancesFor, project, online),
     ]);
 
     return {
       instances: instances.map(({ name, url }) => {
         const answer = repositories.get(url);
+        const known = running.has(url) || answer?.commands !== undefined;
+        const busy = (running.get(url) ?? 0) + (answer?.commands ?? 0) > 0;
 
         return {
           name,
           online: online[url] ?? false,
           ...(answer ? { repository: answer.repository, canClone: answer.canClone } : {}),
-          ...(running.has(url) ? { running: running.get(url) } : {}),
+          ...(known ? { busy } : {}),
         };
       }),
       models: models.map((model) => ({

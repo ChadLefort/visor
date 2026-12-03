@@ -144,6 +144,7 @@ export const RunInstancesSchema = z.object({
       online: z.boolean(),
       repository: z.enum(['has', 'missing', 'unknown']),
       canClone: z.boolean(),
+      commands: z.optional(z.number()),
     }),
   ),
 });

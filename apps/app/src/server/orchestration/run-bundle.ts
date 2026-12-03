@@ -225,10 +225,15 @@ export const landBundle = async ({
     : { refused: "The run's branch didn't pass Git's checks." };
 };
 
-export type BundleFetch = (request: LinkedRunBundleRequest, dest: string) => Promise<boolean>;
+export type FetchBundle = (
+  url: string,
+  request: LinkedRunBundleRequest,
+  dest: string,
+) => Promise<boolean>;
 
 export const fetchLanded = async (
-  fetchBundle: BundleFetch,
+  fetchBundle: FetchBundle,
+  url: string,
   request: LinkedRunBundleRequest,
   landing: { repository: string; ref: string; local: string; temp: string },
 ): Promise<Landing | { empty: true } | { unsent: true }> => {
@@ -237,7 +242,7 @@ export const fetchLanded = async (
 
   try {
     for (const full of [false, true]) {
-      if (!(await fetchBundle(full ? { ...request, full: true } : request, file))) {
+      if (!(await fetchBundle(url, full ? { ...request, full: true } : request, file))) {
         return full ? { unsent: true } : { empty: true };
       }
 

@@ -65,8 +65,8 @@ test("the agent sees each linked instance's reach, this repository and how busy 
   const text = await render(
     undefined,
     [
-      { name: 'Tower', online: true, repository: 'has', canClone: false, running: 2 },
-      { name: 'Studio', online: true, repository: 'missing', canClone: true, running: 0 },
+      { name: 'Tower', online: true, repository: 'has', canClone: false, busy: true },
+      { name: 'Studio', online: true, repository: 'missing', canClone: true, busy: false },
       { name: 'Attic', online: true, repository: 'missing', canClone: false },
       { name: 'Laptop', online: false, repository: 'unknown', canClone: false },
     ],
@@ -76,6 +76,6 @@ test("the agent sees each linked instance's reach, this repository and how busy 
 
   expect(asked).toEqual(['/fixture/site']);
   expect(text).toContain(
-    "Linked Visor instances, for start_chat's and run's instance: Tower (online, has this repository, 2 running); Studio (online, can clone this repository, 0 running); Attic (online, doesn't have this repository); Laptop (offline).",
+    "Linked Visor instances, for start_chat's and run's instance: Tower (online, has this repository, busy); Studio (online, can clone this repository, idle); Attic (online, doesn't have this repository); Laptop (offline).",
   );
 });

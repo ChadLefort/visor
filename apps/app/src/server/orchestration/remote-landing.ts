@@ -1,6 +1,5 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
-import type { LinkedRunBundleRequest } from '@visor/shared/link/linked-runs';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { captureGit } from '~/server/processes/git';
@@ -10,6 +9,7 @@ import type { StoredItem } from '~/server/workflow/documents';
 import { SplitDoc } from './documents';
 import type { StoredRun } from './documents';
 import { fetchLanded } from './run-bundle';
+import type { FetchBundle } from './run-bundle';
 import type { RunLook } from './run-report';
 import type { RunWatchInput } from './split';
 
@@ -19,7 +19,7 @@ export type LandingDependencies = {
   conversationFor: (key: string) => Promise<Conversation>;
   context: Context;
   identity: (path: string) => Promise<string | undefined>;
-  fetchBundle: (url: string, request: LinkedRunBundleRequest, dest: string) => Promise<boolean>;
+  fetchBundle: FetchBundle;
 };
 
 const slug = (branch: string) =>
@@ -68,7 +68,8 @@ export const fetchAndLand = async (
   const local = await freeName(repository, `${run.stem ?? item.key}-${slug(branch)}`);
 
   const landing = await fetchLanded(
-    (request, dest) => dependencies.fetchBundle(input.instance ?? '', request, dest),
+    dependencies.fetchBundle,
+    input.instance ?? '',
     {
       origin: item.key,
       run: run.key,

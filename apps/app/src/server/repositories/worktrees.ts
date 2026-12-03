@@ -6,6 +6,7 @@ import type { Worktree } from '@visor/shared/projects/repositories';
 import { captureGit } from '~/server/processes/git';
 
 const LIST_TIMEOUT = 5000;
+const REMOVE_TIMEOUT = 120_000;
 
 // The checkout's own entry comes first; a bare, detached or missing worktree has no branch to offer.
 const parseWorktrees = (list: string) =>
@@ -69,4 +70,21 @@ export const projectWorktrees = async (projects: readonly string[]) => {
   const lists = await Promise.all(projects.map((path) => listWorktrees(path)));
 
   return lists.flat().map(({ path }) => path);
+};
+
+const removing = async (args: readonly string[]) => {
+  const result = await captureGit(args, { timeout: REMOVE_TIMEOUT });
+
+  if (!result.ok) throw new Error(result.stderr.trim().split('\n')[0] || 'git failed.');
+};
+
+export const removeWorktree = async (primary: string, path: string) => {
+  const there = await stat(path).then(
+    () => true,
+    () => false,
+  );
+
+  if (there) await removing(['-C', primary, 'worktree', 'remove', '--force', path]);
+
+  await removing(['-C', primary, 'worktree', 'prune']);
 };

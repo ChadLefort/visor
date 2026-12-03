@@ -112,7 +112,11 @@ export const LinkedRepositoryRequestSchema = z.object({
   repository: z.string().check(z.minLength(1), z.maxLength(300)),
 });
 
-export const LinkedRepositoryReplySchema = z.object({ has: z.boolean(), canClone: z.boolean() });
+export const LinkedRepositoryReplySchema = z.object({
+  has: z.boolean(),
+  canClone: z.boolean(),
+  commands: z.optional(z.number().check(z.int(), z.minimum(0))),
+});
 
 export const EXEC_COMMAND_LIMIT = 4000;
 export const EXEC_TAIL_LIMIT = 6000;
@@ -132,6 +136,7 @@ export const LinkedRunExecRequestSchema = z.discriminatedUnion('action', [
     minutes: z.number().check(z.int(), z.minimum(1), z.maximum(EXEC_MINUTES_LIMIT)),
   }),
   z.extend(ExecRefSchema, { action: z.literal('look') }),
+  z.extend(ExecRefSchema, { action: z.literal('stop') }),
 ]);
 
 export type LinkedRunExecRequest = z.infer<typeof LinkedRunExecRequestSchema>;

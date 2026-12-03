@@ -121,7 +121,7 @@ Subagent discovery and delegation:
 - **`delegate`.** Leading `@<AgentName>` or `@subagent` mentions instruct the agent to call `delegate` with `background: true`. An optional `model` overrides the definition's `model` and `thinking` front matter, which otherwise override the caller's model.
 - **Subagent limits.** Subagents report to the parent conversation, not to you. They never receive `stage_report`, `return_to_stage`, `prepare_workspace`, `ask_question`, `start_chat`, `tidy_up`, `choose_project`, `choose_workflow`, `propose_council`, `start_council`, `council_status`, `stop_council`, or `run`. They share the parent's worktree and dev servers, and keep their own `checklist` separate from the conversation's. If a subagent exits without writing an answer due to three refusals, a stop, or an error, the parent receives the reason and last output, and Agents marks it blocked.
 
-Each conversation's instructions include a short, capped list of linked instances, each with whether it's reachable, whether it has or can clone the conversation's repository, and how many runs it's working on, plus available models with the current model listed first. Agents use that list to resolve names like "the studio Mac" or "Opus" without extra tool calls.
+Each conversation's instructions include a short, capped list of linked instances, each with whether it's reachable, whether it has or can clone the conversation's repository, and whether it's busy with runs or commands, plus available models with the current model listed first. Agents use that list to resolve names like "the studio Mac" or "Opus" without extra tool calls.
 
 ## Enable tools and skills
 

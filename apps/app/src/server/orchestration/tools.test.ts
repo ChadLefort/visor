@@ -7,6 +7,7 @@ import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 
 import { ItemDoc } from '~/server/workflow/documents';
 
+import { createExecWatchTask } from './exec';
 import type { MoveDependencies } from './move';
 import { createRunTool } from './tools';
 
@@ -23,7 +24,11 @@ const run = (
 ) =>
   createRunTool({
     runs: dependencies,
-    exec: { peers: dependencies.peers, temp: tmpdir(), watch: async () => undefined },
+    exec: {
+      peers: dependencies.peers,
+      temp: tmpdir(),
+      task: createExecWatchTask({ peers: dependencies.peers }),
+    },
   }).execute(args as never, api, BACKGROUND_CONTEXT);
 
 const propose = (item: Record<string, unknown>, part: Record<string, unknown> = {}) => {

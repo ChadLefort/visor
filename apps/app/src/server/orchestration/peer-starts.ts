@@ -7,8 +7,8 @@ import { checkOwnerFolder } from '~/server/folders/owner-folders';
 import type { FolderRules } from '~/server/folders/owner-folders';
 import { abortTask, ensureTask } from '~/server/runtime/harness';
 
-import { createCloner, repositoryAddress } from './clone';
-import type { CloneRepository } from './clone';
+import { repositoryAddress } from './clone';
+import type { CloneRepository, createCloner } from './clone';
 import { carryBranch, plainReason } from './peer-carry';
 import type { PeerRunDependencies } from './peer-runs';
 
@@ -187,11 +187,15 @@ const startTask = (preparing: Preparing) =>
     abort: abortTask,
   });
 
-export const createPeerStarts = (dependencies: CloneDependencies, starter: Starter) => {
+export const createPeerStarts = (
+  dependencies: CloneDependencies,
+  starter: Starter,
+  cloneOnce: CloneOnce,
+) => {
   const root = () => dependencies.root();
   const store = startsStore(dependencies);
   const { read, note } = store;
-  const task = startTask({ dependencies, store, starter, cloneOnce: createCloner() });
+  const task = startTask({ dependencies, store, starter, cloneOnce });
 
   return {
     task,

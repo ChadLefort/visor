@@ -33,15 +33,16 @@ import { BoardDoc, ItemDoc, requireItem, ticketId } from '~/server/workflow/docu
 import type { StoredItem } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 
+import { createCloner } from './clone';
 import { runKey } from './documents';
 import { execBundle } from './exec';
 import { movingBundle } from './move-bundle';
 import { plainReason } from './peer-carry';
-import type { FetchBundle } from './peer-carry';
 import { createPeerExec } from './peer-exec';
 import { createPeerStarts, repositoryAnswer } from './peer-starts';
 import type { CloneDependencies, Peer, PeerStarts } from './peer-starts';
 import { bundleReply } from './run-bundle';
+import type { FetchBundle } from './run-bundle';
 import { lookOf } from './run-report';
 import type { RunRead } from './run-report';
 import { reopen, stopHere } from './runs';
@@ -445,15 +446,21 @@ const withPage = (reply: LinkedRunReply, request: LinkedRunRequest): LinkedRunRe
       }
     : reply;
 
-export const createPeerRuns = (dependencies: CloneDependencies) => {
-  const starts = createPeerStarts(dependencies, {
-    start: (caller, request, project) => startNow(dependencies, caller, request, project),
-    stop: async (key) => {
-      await stopHere(dependencies, key);
-    },
-  });
+export const createPeerRuns = (dependencies: CloneDependencies, execMinuteMs?: number) => {
+  const cloneOnce = createCloner();
 
-  const exec = createPeerExec(dependencies);
+  const starts = createPeerStarts(
+    dependencies,
+    {
+      start: (caller, request, project) => startNow(dependencies, caller, request, project),
+      stop: async (key) => {
+        await stopHere(dependencies, key);
+      },
+    },
+    cloneOnce,
+  );
+
+  const exec = createPeerExec(dependencies, cloneOnce, execMinuteMs);
 
   return {
     cloneTask: starts.task,
@@ -480,10 +487,12 @@ export const createPeerRuns = (dependencies: CloneDependencies) => {
         caller,
         parseRequest(LinkedRunBundleRequestSchema, input, 'Name the run and its repository.'),
       ),
-    repositoryFor: async (input: unknown) =>
-      repositoryAnswer(
+    repositoryFor: async (input: unknown) => ({
+      ...(await repositoryAnswer(
         dependencies,
         parseRequest(LinkedRepositoryRequestSchema, input, 'Name the repository.').repository,
-      ),
+      )),
+      commands: await exec.working(),
+    }),
   };
 };

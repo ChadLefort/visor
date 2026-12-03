@@ -8,7 +8,7 @@ import { readOwnedItem } from '~/server/workflow/documents';
 type RunInstance = RunInstances['instances'][number];
 
 export type TargetInstance = Pick<RunInstance, 'name' | 'online'> &
-  Partial<Pick<RunInstance, 'repository' | 'canClone'>> & { running?: number };
+  Partial<Pick<RunInstance, 'repository' | 'canClone'>> & { busy?: boolean };
 
 export type Targets = (project: string | undefined) => Promise<{
   instances: TargetInstance[];
@@ -45,7 +45,7 @@ const instanceWords = (instance: TargetInstance) => {
   const facts = [
     'online',
     repositoryWords(instance),
-    instance.running === undefined ? undefined : `${instance.running} running`,
+    instance.busy === undefined ? undefined : instance.busy ? 'busy' : 'idle',
   ];
 
   return `${instance.name} (${facts.filter(Boolean).join(', ')})`;

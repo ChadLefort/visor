@@ -1,5 +1,4 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { Tx } from '@earendil-works/pi-durable';
 import { RequestError } from '@visor/shared/responses';
 import type { RunState } from '@visor/shared/types';
 import type { CombineRuns, EditSplit, SplitLine } from '@visor/shared/workflow/orchestration';
@@ -28,7 +27,6 @@ import { combineRuns } from './combine';
 import { SplitDoc } from './documents';
 import type { StoredRun } from './documents';
 import { createExecWatchTask } from './exec';
-import type { ExecInput } from './exec';
 import { finishMove, moveRun } from './move';
 import type { MoveDependencies } from './move';
 import { createPeerRuns } from './peer-runs';
@@ -57,6 +55,7 @@ type OrchestrationOptions = {
   startChat: StartChat;
   pollMs?: number;
   moveWaitMs?: number;
+  execMinuteMs?: number;
   folderRules: () => FolderRules;
   clone: CloneRepository;
   temp: string;
@@ -151,19 +150,22 @@ const createReceiver = (options: OrchestrationOptions, dependencies: SplitDepend
   const { late, owner, folderRules, clone, temp } = options;
   const projects = createProjectActions({ ...late, removeChats: async () => {}, folderRules });
 
-  return createPeerRuns({
-    ...dependencies,
-    projectFor: async (repository) =>
-      checkoutOf(await projectFolders(late.harness(), late.root(), context), repository),
-    readRun: runReader(late),
-    fetchBundle: (url, request, dest) => late.link().fetchRunBundle(url, request, dest),
-    removeConversation: (key) => late.removeChat(key),
-    clone,
-    folderRules,
-    temp,
-    addProject: (path) => projects.addProject({ path }),
-    ...(owner ? { owner } : {}),
-  });
+  return createPeerRuns(
+    {
+      ...dependencies,
+      projectFor: async (repository) =>
+        checkoutOf(await projectFolders(late.harness(), late.root(), context), repository),
+      readRun: runReader(late),
+      fetchBundle: (url, request, dest) => late.link().fetchRunBundle(url, request, dest),
+      removeConversation: (key) => late.removeChat(key),
+      clone,
+      folderRules,
+      temp,
+      addProject: (path) => projects.addProject({ path }),
+      ...(owner ? { owner } : {}),
+    },
+    options.execMinuteMs,
+  );
 };
 
 const splitActions = (dependencies: SplitDependencies, moving: MoveDependencies) => ({
@@ -222,16 +224,10 @@ export const createOrchestration = (options: OrchestrationOptions) => {
 
   const execWatchTask = createExecWatchTask({
     peers: dependencies.peers,
-    harness: late.harness,
-    conversationFor: (key) => late.engine().conversationFor(key),
     ...(options.pollMs === undefined ? {} : { pollMs: options.pollMs }),
   });
 
-  const exec = {
-    peers: dependencies.peers,
-    temp: options.temp,
-    watch: (tx: Tx, input: ExecInput) => ensureTask(tx, undefined, execWatchTask, input),
-  };
+  const exec = { peers: dependencies.peers, temp: options.temp, task: execWatchTask };
 
   return {
     tasks: [runReportTask, peerRuns.cloneTask, peerRuns.execTask, execWatchTask],

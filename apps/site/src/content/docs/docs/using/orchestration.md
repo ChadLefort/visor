@@ -164,7 +164,7 @@ An agent can run a shell command on another linked instance without starting a r
 
 Visor commits the conversation's work as it stands, staged, unstaged, and untracked files included but not ignored ones, to a ref of its own, without touching your branch, index, or files. The other instance fetches that commit as a Git bundle, checks it out in a temporary worktree of its own checkout of the repository, or clones it into the clone folder first, and runs the command there. The exit code, or a note that it ran out of time, and the last 6,000 characters of output come back as a report under the instance's name. The temporary worktree and ref are removed afterward.
 
-Commands follow the same rules as the agent's own shell commands, so read-only stages and the push and Jira rules still apply. Sandboxed chats and memory reviews cannot run them. If the other instance restarts while the command runs, the command stops and the report says so.
+Commands follow the same rules as the agent's own shell commands, so read-only stages and the push and Jira rules still apply. Sandboxed chats and memory reviews cannot run them. If the other instance restarts while the command runs, the command stops and the report says so. Pressing Stop on the conversation stops the command on the other instance too, and no report comes back.
 
 ### The clone folder
 

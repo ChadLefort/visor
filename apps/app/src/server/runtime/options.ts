@@ -57,6 +57,7 @@ export type ApplicationOptions = {
   workspaceExecutable?: string;
   runPollMs?: number;
   moveWaitMs?: number;
+  execMinuteMs?: number;
   cloneRepository?: CloneRepository;
   runCommand?: RunCommand;
   transferFolder?: string;

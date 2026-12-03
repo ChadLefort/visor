@@ -4,19 +4,25 @@ import { join } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
-import type { Conversation, Harness, ToolExecutionApi, Tx } from '@earendil-works/pi-durable';
+import type {
+  Conversation,
+  Harness,
+  RunningTask,
+  TaskRuntime,
+  ToolExecutionApi,
+} from '@earendil-works/pi-durable';
 import { EXEC_KEEP_MS, LinkedRunExecReplySchema } from '@visor/shared/link/linked-runs';
 import type {
   LinkedRunBundleRequest,
   LinkedRunExecReply,
   LinkedRunExecRequest,
 } from '@visor/shared/link/linked-runs';
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { WorkflowControlError } from '@visor/shared/responses';
 
 import { json } from '~/lib/http/response.server';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { captureGit } from '~/server/processes/git';
-import { abortTask } from '~/server/runtime/harness';
+import { startBackgroundTask } from '~/server/runtime/harness';
 import { fenced } from '~/server/scripts/scripts';
 import { ItemDoc } from '~/server/workflow/documents';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
@@ -32,8 +38,8 @@ type StoredExec = {
   minutes: number;
   repository: string;
   worktree: string;
+  commit: string;
   at: number;
-  watcher?: string;
 };
 
 const ExecDoc = defineDoc<{ execs: StoredExec[] }>({
@@ -43,7 +49,7 @@ const ExecDoc = defineDoc<{ execs: StoredExec[] }>({
   initial: () => ({ execs: [] }),
 });
 
-export type ExecInput = { conversation: string; id: string };
+type ExecInput = { conversation: string; id: string };
 
 const git = (args: readonly string[], env?: Record<string, string>) =>
   captureGit(args, { stderr: 'ignore', timeout: 120_000, ...(env ? { env } : {}) });
@@ -98,14 +104,15 @@ const commitWork = async (worktree: string, index: string) => {
   return commit && commit.code === 0 ? commit.stdout.trim() : undefined;
 };
 
-const snapshotWork = async (worktree: string, ref: string, temp: string) => {
+const takeWork = async (worktree: string, temp: string) => {
   const folder = await mkdtemp(join(temp, 'visor-run-index-'));
 
   try {
     const commit = await commitWork(worktree, join(folder, 'index'));
-    const stored = commit && (await git(['-C', worktree, 'update-ref', ref, commit]));
 
-    if (!stored || stored.code !== 0) throw new WorkflowControlError('unavailable', UNTAKEN);
+    if (!commit) throw new WorkflowControlError('unavailable', UNTAKEN);
+
+    return commit;
   } finally {
     await rm(folder, { recursive: true, force: true });
   }
@@ -114,11 +121,9 @@ const snapshotWork = async (worktree: string, ref: string, temp: string) => {
 const dropWork = (exec: StoredExec) =>
   git(['-C', exec.worktree, 'update-ref', '-d', execRef(exec.id)]);
 
-export type ExecDependencies = {
-  peers: Peers;
-  temp: string;
-  watch: (tx: Tx, input: ExecInput) => Promise<string | undefined>;
-};
+type ExecWatchTask = ReturnType<typeof createExecWatchTask>;
+
+export type ExecDependencies = { peers: Peers; temp: string; task: ExecWatchTask };
 
 export type ExecArgs = { instance: string; command: string; minutes: number };
 
@@ -166,33 +171,16 @@ export const startExec = async (
     minutes: args.minutes,
     repository,
     worktree,
+    commit: await takeWork(worktree, dependencies.temp),
     at: Date.now(),
   };
 
-  await snapshotWork(worktree, execRef(exec.id), dependencies.temp);
-  await api
-    .commit(async (tx) => {
-      const watcher = await dependencies.watch(tx, { conversation: item.key, id: exec.id });
-
-      (await tx.doc(ExecDoc, api.conversationId)).execs.push({
-        ...exec,
-        ...(watcher ? { watcher } : {}),
-      });
-    }, context)
-    .catch(async (error: unknown) => {
-      await dropWork(exec);
-
-      throw error;
-    });
+  await api.commit(async (tx) => {
+    (await tx.doc(ExecDoc, api.conversationId)).execs.push(exec);
+    await startBackgroundTask(tx, dependencies.task, { conversation: item.key, id: exec.id });
+  }, context);
 
   return `Sent this conversation's work, uncommitted changes included, to ${instance.name} to run \`${args.command}\`. Its exit code and the end of its output come back here when it finishes.`;
-};
-
-type ExecWatchDependencies = {
-  peers: Peers;
-  harness: () => Harness;
-  conversationFor: (key: string) => Promise<Conversation>;
-  pollMs?: number;
 };
 
 type Outcome = Exclude<LinkedRunExecReply, { state: 'working' }> | { away: string };
@@ -221,8 +209,8 @@ const asked = async (
   }
 };
 
-const settles = (answer: LinkedRunExecReply | { away: string }): answer is Outcome =>
-  !('state' in answer && answer.state === 'working');
+const working = (answer: LinkedRunExecReply | { away: string }) =>
+  'state' in answer && answer.state === 'working';
 
 const outputOf = (tail: string) =>
   tail.trim() ? `The end of its output:\n\n${fenced(tail)}` : 'It printed nothing.';
@@ -243,42 +231,35 @@ const reportOf = (exec: StoredExec, outcome: Outcome) => {
   return `${lead}\n\n${ended} ${outputOf(outcome.tail)}`;
 };
 
-const storedExec = async (
-  dependencies: ExecWatchDependencies,
-  input: ExecInput,
+type Runtime = TaskRuntime<ExecInput, { phase: 'send' | 'wait' }, string, object>;
+
+type Task = RunningTask<ExecInput, { phase: 'send' | 'wait' }, string>;
+
+const storedExec = async (task: Task, runtime: Runtime, context: Context) =>
+  (await runtime.snapshot(ExecDoc, runtime.conversationId, context))?.execs.find(
+    (each) => each.id === task.input.id,
+  );
+
+const forgotten = (
+  runtime: Runtime,
+  id: string,
+  outcome: 'completed' | 'aborted',
   context: Context,
-) => {
-  const conversation = await dependencies
-    .conversationFor(input.conversation)
-    .catch((error: unknown) => {
-      if (error instanceof RequestError && error.code === 'not-found') return undefined;
+) =>
+  runtime.commit(async (tx) => {
+    const doc = await tx.doc(ExecDoc, runtime.conversationId);
 
-      throw error;
-    });
+    doc.execs = doc.execs.filter((each) => each.id !== id);
 
-  const execs =
-    conversation &&
-    (await dependencies.harness().snapshot(ExecDoc, conversation.id, context))?.execs;
-
-  const exec = execs?.find((each) => each.id === input.id);
-
-  return conversation && exec ? { conversation, exec } : undefined;
-};
-
-const forget = (conversation: Conversation, exec: StoredExec, context: Context) =>
-  conversation.commit(async (tx) => {
-    const doc = await tx.doc(ExecDoc, conversation.id);
-
-    doc.execs = doc.execs.filter((each) => each.id !== exec.id);
+    return outcome === 'completed'
+      ? ({ status: 'terminal', outcome: { status: 'completed', result: 'settled' } } as const)
+      : ({ status: 'terminal', outcome: { status: 'aborted' } } as const);
   }, context);
 
-const settle = async (
-  conversation: Conversation,
-  exec: StoredExec,
-  outcome: Outcome,
-  context: Context,
-) => {
-  await conversation.submit(
+const settle = async (runtime: Runtime, exec: StoredExec, outcome: Outcome, context: Context) => {
+  const conversation = await runtime.conversation(runtime.conversationId, context);
+
+  await conversation?.submit(
     {
       type: 'input',
       whenBusy: 'followUp',
@@ -289,87 +270,90 @@ const settle = async (
     context,
   );
   await dropWork(exec);
-  await forget(conversation, exec, context);
+  await forgotten(runtime, exec.id, 'completed', context);
 };
 
-export const createExecWatchTask = (dependencies: ExecWatchDependencies) => {
-  const poll = dependencies.pollMs ?? 5000;
+const ended = (runtime: Runtime, context: Context) =>
+  runtime.commit(
+    () => ({ status: 'terminal', outcome: { status: 'completed', result: 'gone' } }) as const,
+    context,
+  );
 
-  return defineTask<ExecInput, { phase: 'send' | 'wait' }, string>({
+export const createExecWatchTask = ({ peers, pollMs = 5000 }: { peers: Peers; pollMs?: number }) =>
+  defineTask<ExecInput, { phase: 'send' | 'wait' }, string>({
     name: 'durable.run-exec',
     version: 1,
     initial: () => ({ phase: 'send' }),
     phases: {
       send: async (task, runtime, context) => {
-        const found = await storedExec(dependencies, task.input, context);
+        const exec = await storedExec(task, runtime, context);
 
-        const answer =
-          found &&
-          (await asked(dependencies.peers, found.exec, {
-            action: 'start',
-            origin: task.input.conversation,
-            exec: found.exec.id,
-            repository: found.exec.repository,
-            command: found.exec.command,
-            minutes: found.exec.minutes,
-          }));
+        if (!exec) return ended(runtime, context);
 
-        if (found && answer && settles(answer)) {
-          await settle(found.conversation, found.exec, answer, context);
+        const kept = await git(['-C', exec.worktree, 'update-ref', execRef(exec.id), exec.commit]);
+
+        if (kept.code !== 0) {
+          return settle(runtime, exec, { state: 'failed', note: UNTAKEN }, context);
         }
 
-        return runtime.commit(
-          () =>
-            answer && !settles(answer)
-              ? ({ status: 'running', checkpoint: { phase: 'wait' } } as const)
-              : ({
-                  status: 'terminal',
-                  outcome: { status: 'completed', result: 'settled' },
-                } as const),
-          context,
-        );
+        const answer = await asked(peers, exec, {
+          action: 'start',
+          origin: task.input.conversation,
+          exec: exec.id,
+          repository: exec.repository,
+          command: exec.command,
+          minutes: exec.minutes,
+        });
+
+        if (working(answer)) {
+          return runtime.commit(
+            () => ({ status: 'running', checkpoint: { phase: 'wait' } }) as const,
+            context,
+          );
+        }
+
+        return settle(runtime, exec, answer, context);
       },
       wait: async (task, runtime, context) => {
-        const found = await storedExec(dependencies, task.input, context);
+        const exec = await storedExec(task, runtime, context);
 
-        const answer =
-          found &&
-          (await asked(dependencies.peers, found.exec, {
-            action: 'look',
-            origin: task.input.conversation,
-            exec: found.exec.id,
-          }));
+        if (!exec) return ended(runtime, context);
 
-        const expired =
-          found && runtime.now() > found.exec.at + found.exec.minutes * 60_000 + EXEC_KEEP_MS;
+        const answer = await asked(peers, exec, {
+          action: 'look',
+          origin: task.input.conversation,
+          exec: exec.id,
+        });
 
-        const waiting = answer && (!settles(answer) || ('away' in answer && !expired));
-
-        if (found && answer && settles(answer) && !waiting) {
-          await settle(found.conversation, found.exec, answer, context);
+        if (!working(answer) && !('away' in answer)) {
+          return settle(runtime, exec, answer, context);
         }
 
-        return waiting
-          ? runtime.sleepUntil(runtime.now() + poll, { phase: 'wait' }, context)
-          : runtime.commit(
-              () =>
-                ({
-                  status: 'terminal',
-                  outcome: { status: 'completed', result: 'settled' },
-                }) as const,
-              context,
-            );
+        if (runtime.now() > exec.at + exec.minutes * 60_000 + EXEC_KEEP_MS) {
+          const note = `${exec.instance.name} never said how it went.`;
+
+          return settle(
+            runtime,
+            exec,
+            'away' in answer ? answer : { state: 'failed', note },
+            context,
+          );
+        }
+
+        return runtime.sleepUntil(runtime.now() + pollMs, { phase: 'wait' }, context);
       },
     },
     abort: async (task, runtime, context) => {
-      const found = await storedExec(dependencies, task.input, context);
+      const exec = await storedExec(task, runtime, context);
 
-      if (found) await dropWork(found.exec);
+      if (!exec) return ended(runtime, context);
 
-      return abortTask(task, runtime, context);
+      await asked(peers, exec, { action: 'stop', origin: task.input.conversation, exec: exec.id });
+      await dropWork(exec);
+
+      return forgotten(runtime, exec.id, 'aborted', context);
     },
   });
-};
 
 type BundleDependencies = {
   harness: () => Harness;

@@ -200,7 +200,13 @@ const LINKS = savedLinks([
 export const towerSigned = (path: string, body: string) =>
   signedPost(LINKS.signer(TOWER), MAC, path, body);
 
-type Extra = { cloneRepository?: CloneRepository; moveWaitMs?: number; now?: () => number };
+type Extra = {
+  cloneRepository?: CloneRepository;
+  moveWaitMs?: number;
+  now?: () => number;
+  storage?: MemoryStorage;
+  execMinuteMs?: number;
+};
 
 export const peers = new Map<string, (request: Request) => Promise<Response> | Response>();
 

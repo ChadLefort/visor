@@ -6,6 +6,7 @@ import type { CouncilMember } from '@visor/shared/agents/council';
 
 import { capture } from '~/server/processes/capture';
 import { captureGit } from '~/server/processes/git';
+import { removeWorktree } from '~/server/repositories/worktrees';
 import { installPushHook } from '~/server/workspaces/push-hook';
 
 const logger = getLogger(['visor', 'council', 'worktrees']);
@@ -174,12 +175,6 @@ export const applyPatch = async (primary: string, patch: string) => {
   });
 
   return result.ok ? undefined : firstLine(result.stderr);
-};
-
-const removeWorktree = async (primary: string, path: string) => {
-  if (await exists(path)) await git(['-C', primary, 'worktree', 'remove', '--force', path]);
-
-  await git(['-C', primary, 'worktree', 'prune']);
 };
 
 type RunFiles = {

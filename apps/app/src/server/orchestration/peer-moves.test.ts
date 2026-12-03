@@ -82,7 +82,14 @@ test('Mac has the repository, and a folder that is no project is refused', async
   const tower = await openTower(home);
 
   expect((await tower.split.runInstances(home)).instances).toEqual([
-    { url: MAC, name: expect.any(String), online: true, repository: 'has', canClone: false },
+    {
+      url: MAC,
+      name: expect.any(String),
+      online: true,
+      repository: 'has',
+      canClone: false,
+      commands: 0,
+    },
   ]);
 
   await expect(tower.split.runInstances(join(folder, 'elsewhere'))).rejects.toThrow(
