@@ -90,7 +90,7 @@ it('neither lists nothing_to_add in Settings nor lets Settings turn it off', () 
   expect(toolCatalog(visorOwn).map(({ name }) => name)).not.toContain(TOOL_NAMES.nothing_to_add);
 });
 
-it('keeps the registered model tools and deferred flags aligned with the shared catalog', async () => {
+it('keeps the registered model tools and deferred flags aligned with the shared catalog, code mode first in Settings', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'pi-tool-catalog-'));
 
   const app = await openFixtureApplication({
@@ -112,6 +112,9 @@ it('keeps the registered model tools and deferred flags aligned with the shared 
     for (const tool of tools) {
       expect(tool.deferred, tool.name).toBe(toolInfo(tool.name)?.deferred ?? false);
     }
+
+    expect(tools[0]?.name).toBe(TOOL_NAMES.codemode);
+    expect(tools.at(-1)?.name).toBe(TOOL_NAMES.tool_search);
   } finally {
     await app.close();
     await rm(directory, { recursive: true, force: true });

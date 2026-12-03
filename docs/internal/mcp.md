@@ -25,7 +25,7 @@ Each catalog entry (`packages/shared/src/tools/tool-catalog.ts`) may carry `mcp:
 
 A token gets the tools at or below its tier that are also among its chat's own callable tools (`agent.callable`), so tools turned off in Settings and tools outside the chat's scope stay out. `hand_off`'s `chat` action, the `cron` tool, `run_script` and the `vault` tool are `automation`; its `subagent` action never leaves Visor. An action tool is listed when the tier reaches any of its actions, with its `action` enum cut to those, and `tools.ts` refuses a call whose `action` is any other before the gate sees it, since the advertised schema checks nothing. It also refuses a `screen` screenshot with `path` below `act`, since that writes a file (`writesFile`, which the workflow guard reads too). New client tokens default to `act`. A chat token is `automation`, so only its chat's own tool set limits it.
 
-`tools/list` is sorted by name with a 1-minute cache hint. Descriptions and schemas come from the chat's registrations and are built once per registration (`tools.ts`), and the action enum is cut for each token.
+`tools/list` follows the tool catalog's order (`byToolOrder`) with a 1-minute cache hint. Descriptions and schemas come from the chat's registrations and are built once per registration (`tools.ts`), and the action enum is cut for each token.
 
 ## How a call runs
 

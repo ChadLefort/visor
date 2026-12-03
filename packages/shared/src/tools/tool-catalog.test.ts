@@ -2,6 +2,7 @@ import { expect, it } from 'bun:test';
 
 import type { ToolMetadata } from './tool-catalog';
 import {
+  byToolOrder,
   callInfo,
   callLabel,
   hiddenCall,
@@ -137,3 +138,46 @@ it.each(['gone_tool', 'constructor', 'mcp__docs__read_file'])(
     expect(callInfo(name, 'list')).toEqual({});
   },
 );
+
+it('orders code work first, then browser and web, artifacts and memory, workflow, asking and delegating, with tool search last', () => {
+  const names = [
+    'tool_search',
+    'mcp__docs__search',
+    'cron',
+    'hand_off',
+    'checklist',
+    'ask',
+    'stage',
+    'memory',
+    'create_artifact',
+    'web_fetch',
+    'web_search',
+    'screen',
+    'bash',
+    'read',
+    'codemode',
+  ];
+
+  expect(
+    names
+      .map((name) => ({ name }))
+      .toSorted(byToolOrder)
+      .map(({ name }) => name),
+  ).toEqual([
+    'codemode',
+    'read',
+    'bash',
+    'screen',
+    'web_search',
+    'web_fetch',
+    'create_artifact',
+    'memory',
+    'stage',
+    'ask',
+    'checklist',
+    'hand_off',
+    'cron',
+    'mcp__docs__search',
+    'tool_search',
+  ]);
+});
