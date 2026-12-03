@@ -1,15 +1,15 @@
 import { LinkedRepositoryReplySchema } from '@visor/shared/link/linked-runs';
 import { WorkflowControlError } from '@visor/shared/responses';
-import type { RunInstances } from '@visor/shared/workflow/orchestration';
+import type { InstanceAnswer, RunInstances } from '@visor/shared/workflow/orchestration';
 
 import { repositoryIdentity } from '~/server/chats/repository-identity';
 import type { LinkService } from '~/server/link/service';
 
+import { withVerdicts } from './instance-verdicts';
+
 const ANSWER_MS = 10_000;
 
 type Member = { url: string; name: string };
-
-type RunInstance = RunInstances['instances'][number];
 
 type AskRepository = (url: string, repository: string) => Promise<unknown>;
 
@@ -21,7 +21,7 @@ export const askInstance = async (
   ask: AskRepository,
   member: Member,
   repository: string,
-): Promise<RunInstance> => {
+): Promise<InstanceAnswer> => {
   const base = { url: member.url, name: member.name, canClone: false };
 
   try {
@@ -43,7 +43,7 @@ export const askInstance = async (
 };
 
 export const createRunInstances = (link: () => LinkService, projects: () => Promise<string[]>) => {
-  const answers = new Map<string, { at: number; value: Promise<RunInstance[]> }>();
+  const answers = new Map<string, { at: number; value: Promise<InstanceAnswer[]> }>();
 
   const answer = async (project: string): Promise<RunInstances> => {
     if (!(await projects()).includes(project)) {
@@ -56,20 +56,16 @@ export const createRunInstances = (link: () => LinkService, projects: () => Prom
 
     if (!repository) {
       return {
-        instances: members.map(({ url, name }) => ({
-          url,
-          name,
-          online: true,
-          repository: 'unknown' as const,
-          canClone: false,
-        })),
+        instances: members.map(({ url, name }) =>
+          withVerdicts({ url, name, online: true, repository: 'unknown', canClone: false }),
+        ),
       };
     }
 
     const kept = answers.get(repository);
 
     if (kept && Date.now() - kept.at < ANSWER_MS) {
-      return { repository, instances: await kept.value };
+      return { repository, instances: (await kept.value).map(withVerdicts) };
     }
 
     const ask: AskRepository = (url, asked) => link().askRepository(url, { repository: asked });
@@ -77,7 +73,7 @@ export const createRunInstances = (link: () => LinkService, projects: () => Prom
 
     answers.set(repository, { at: Date.now(), value });
 
-    return { repository, instances: await value };
+    return { repository, instances: (await value).map(withVerdicts) };
   };
 
   // Start asks the instances afresh, so what's kept for its repositories is older than it knows.

@@ -3,9 +3,9 @@ import { todoStartKind } from '@visor/shared/todos/todo-start';
 import type { Project } from '@visor/shared/types';
 import type { WorkflowChoice } from '@visor/shared/workflow/workflow-config';
 
-import { instanceStatus } from '~/web/orchestration/instances';
+import type { InstanceChoice } from '~/web/orchestration/instances';
 
-type Choice = { url: string; status: string; pickable: boolean };
+type Choice = Pick<InstanceChoice, 'url' | 'status' | 'pickable' | 'online' | 'todo'>;
 
 type Named = Pick<Project, 'path' | 'name'>;
 
@@ -45,20 +45,8 @@ export const startLabel = (
 export const conversationPath = (key: string) =>
   `${key.startsWith('chat-') ? '/chat' : '/development'}/${encodeURIComponent(key)}`;
 
-const CLONES = instanceStatus({ online: true, repository: 'missing', canClone: true }).status;
-
-/**
- * Each linked instance as a todo's picker offers it: one that would clone the project can't take
- * the todo, since Start never clones for one.
- */
 export const todoInstanceChoices = <T extends Choice>(choices: readonly T[]) =>
-  choices.map((choice) =>
-    choice.status === CLONES
-      ? { ...choice, ...instanceStatus({ online: true, repository: 'missing', canClone: false }) }
-      : choice,
-  );
-
-const OFFLINE = instanceStatus({ online: false, repository: 'unknown', canClone: false }).status;
+  choices.map((choice) => ({ ...choice, ...choice.todo }));
 
 export const instanceRefusal = (name: string, choice: Choice | undefined, sync: boolean) => {
   if (!choice) return `${name} isn't linked any more. Choose this instance.`;
@@ -67,7 +55,7 @@ export const instanceRefusal = (name: string, choice: Choice | undefined, sync: 
 
   if (choice.pickable) return undefined;
 
-  return choice.status === OFFLINE
-    ? `${name} doesn't answer.`
-    : `${name} doesn't have this todo's project repository.`;
+  return choice.online
+    ? `${name} doesn't have this todo's project repository.`
+    : `${name} doesn't answer.`;
 };

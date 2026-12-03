@@ -81,7 +81,9 @@ export const readSplit = async (dependencies: SplitDependencies, key: string) =>
     .harness()
     .snapshot(SplitDoc, conversation.id, dependencies.context);
 
-  return split ? publicSplit(split) : undefined;
+  return split
+    ? publicSplit(split, chatRunWorkflows(await dependencies.readSettings()))
+    : undefined;
 };
 
 const checkSplitLines = async (

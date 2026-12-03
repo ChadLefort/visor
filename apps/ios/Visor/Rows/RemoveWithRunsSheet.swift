@@ -18,17 +18,13 @@ struct RemoveWithRunsSheet: View {
         }
         .listRowBackground(Palette.panel)
 
-        if let removable, !removable.runs.isEmpty {
-          let choice = removable.choice
+        if let choice = removable?.choice {
           let withRuns = chosen ?? choice.ticked
 
           Section {
             Toggle(choice.label, isOn: Binding(get: { withRuns }, set: { chosen = $0 })).tint(Palette.accent)
           } footer: {
-            Text(
-              withRuns
-                ? choice.description : "\(choice.description) Left off, its runs stay as conversations of their own."
-            )
+            Text(withRuns ? choice.description : "\(choice.description) \(choice.off)")
           }
           .listRowBackground(Palette.panel)
         } else if removable == nil && submission.problem == nil {
@@ -73,7 +69,7 @@ struct RemoveWithRunsSheet: View {
   private func remove() {
     guard let client = app.client, let removable else { return }
 
-    let withRuns = chosen ?? removable.choice.ticked
+    let withRuns = chosen ?? removable.choice?.ticked ?? false
 
     submission.run {
       do {

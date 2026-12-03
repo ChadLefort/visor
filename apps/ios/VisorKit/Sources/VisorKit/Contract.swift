@@ -58,6 +58,9 @@ struct Contract: Decodable, Sendable {
   let runs: RunWords
   let serverStatuses: [String]
   let workspaceRuntimes: [String]
+  let ticketKinds: [String: TicketKindRules]
+  let chatFilters: [ChatFilter]
+  let council: CouncilWords
   let workflowModes: [String]
   let shippedWorkflows: [JSONValue]
   let jiraInterval: JiraInterval

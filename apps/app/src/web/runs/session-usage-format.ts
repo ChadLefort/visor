@@ -1,9 +1,5 @@
 import type { SessionUsage } from '@visor/shared/types';
 
-const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
-
-export const formatTokens = (tokens: number) => compact.format(tokens);
-
 export const formatCost = (cost: number) => {
   if (cost > 0 && cost < 0.01) return '<$0.01';
 

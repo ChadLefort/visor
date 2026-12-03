@@ -70,7 +70,7 @@ struct ProgressPanel: View {
           ForEach(runs) { run in RunRow(run: run) }
 
           HStack(spacing: 8) {
-            if let combinable = snapshot.split?.combinable, combinable.count > 1 {
+            if let combinable = snapshot.split?.combinableRuns, !combinable.isEmpty {
               Button("Combine into one stack", systemImage: "square.stack.3d.up") { combining = combinable }
             }
             Button("Add a run", systemImage: "plus", action: addRun)
@@ -152,7 +152,7 @@ struct RunRow: View {
 
       Text(run.stateLabel).font(.footnote.weight(.medium)).foregroundStyle(stateColor)
 
-      if run.canCarryOn {
+      if run.carryOn != nil {
         Button("Carry on") { carrying = true }.font(.footnote.weight(.semibold)).buttonStyle(.glass)
       }
 

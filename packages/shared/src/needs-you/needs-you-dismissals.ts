@@ -42,6 +42,33 @@ export const NeedDismissalSchema = z.extend(NeedDismissalInputSchema, {
 
 export type NeedDismissal = z.infer<typeof NeedDismissalSchema>;
 
+export const DismissedNeedSchema = z.extend(NeedDismissalSchema, {
+  lead: z.string(),
+  reference: z.optional(z.string()),
+  status: z.string(),
+});
+
+export type DismissedNeed = z.infer<typeof DismissedNeedSchema>;
+
+export const dismissedNeed = (dismissal: NeedDismissal): DismissedNeed => {
+  // A calendar row's action, like In 10 min, was only true when it was dismissed.
+  const timely = isTimely(dismissal);
+
+  const status =
+    dismissal.mode === 'mute'
+      ? 'Not suggesting'
+      : dismissal.until
+        ? 'Dismissed until'
+        : 'Dismissed until it changes';
+
+  return {
+    ...dismissal,
+    lead: timely ? dismissal.label : dismissal.action,
+    ...(timely ? {} : { reference: dismissal.label }),
+    status,
+  };
+};
+
 export const NeedDismissalsRequestSchema = z.strictObject({
   add: z.optional(z.array(NeedDismissalInputSchema).check(z.maxLength(50))),
   remove: z.optional(z.array(KeySchema).check(z.maxLength(1000))),

@@ -31,10 +31,19 @@ public enum TicketStatus: OpenEnum, Sendable, Hashable {
   }
 }
 
-public enum TicketKind: String, OpenEnum, Sendable {
+public enum TicketKind: String, OpenEnum, Sendable, CaseIterable {
   case coding, general, chat
 
   public init(unknown: String) { self = .general }
+
+  public var label: String { Contract.shared.ticketKinds[rawValue]?.label ?? rawValue }
+
+  public var hasStages: Bool { Contract.shared.ticketKinds[rawValue]?.stages != "none" }
+}
+
+struct TicketKindRules: Decodable, Sendable {
+  let label: String
+  let stages: String
 }
 
 public enum WorkspaceRuntime: String, Sendable, CaseIterable {

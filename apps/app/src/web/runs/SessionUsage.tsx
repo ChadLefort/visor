@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { formatTokens } from '@visor/shared/models/usage-labels';
 import { modelReference } from '@visor/shared/types';
 import type { CacheMisses, SessionUsage as Usage } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
@@ -23,7 +24,7 @@ import { Meter } from 'react-aria-components';
 
 import { conversation, keyed } from '~/web/data/conversations';
 
-import { cacheHitRate, formatCost, formatTokens } from './session-usage-format';
+import { cacheHitRate, formatCost } from './session-usage-format';
 import { usageColor } from './statusline/color';
 
 const MINUTE = 60_000;

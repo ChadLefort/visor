@@ -3,30 +3,22 @@ import Testing
 
 @testable import VisorKit
 
-private func dismissal(_ fields: [String: String]) throws -> NeedDismissal {
-  let base = [
-    "key": "dismiss:1", "mode": "dismiss", "kind": "approval", "label": "TEST-1", "title": "Banner",
-    "action": "Approve",
-  ]
+@Test func aDismissalFromAnOlderServerStillLists() throws {
+  let old = Data(#"{"key":"dismiss:1","mode":"dismiss","kind":"approval","label":"TEST-1","title":"Banner"}"#.utf8)
+  let dismissal = try JSONDecoder().decode(NeedDismissal.self, from: old)
 
-  return try JSONDecoder().decode(
-    NeedDismissal.self, from: JSONSerialization.data(withJSONObject: base.merging(fields) { $1 }))
+  #expect(dismissal.title == "Banner")
+  #expect(dismissal.status == "Dismissed")
 }
 
-@Test func aCalendarRowLeadsWithItsLabelNotItsStaleAction() throws {
-  let event = try dismissal(["kind": "event", "label": "Standup", "action": "In 10 min"])
+@Test func aTimedDismissalShowsItsDayWhereThePhoneIs() throws {
+  let sent = Data(
+    #"{"key":"dismiss:1","kind":"approval","title":"Banner","lead":"Approve","status":"Dismissed until","until":"2026-11-10T03:00:00.000Z"}"#
+      .utf8)
+  let dismissal = try JSONDecoder().decode(NeedDismissal.self, from: sent)
+  let newYork = try #require(TimeZone(identifier: "America/New_York"))
+  let utc = try #require(TimeZone(identifier: "UTC"))
 
-  #expect(event.lead == "Standup")
-  #expect(event.reference == nil)
-
-  let ticket = try dismissal(["action": "Approve plan"])
-
-  #expect(ticket.lead == "Approve plan")
-  #expect(ticket.reference == "TEST-1")
-}
-
-@Test func saysHowLongARowStaysHidden() throws {
-  #expect(try dismissal(["mode": "mute"]).status == "Not suggesting")
-  #expect(try dismissal([:]).status == "Dismissed until it changes")
-  #expect(try dismissal(["until": "2026-12-03T05:00:00.000Z"]).status.hasPrefix("Dismissed until "))
+  #expect(dismissal.shownStatus(in: newYork) == "Dismissed until Nov 9")
+  #expect(dismissal.shownStatus(in: utc) == "Dismissed until Nov 10")
 }

@@ -397,7 +397,7 @@ struct ConversationView: View {
     if let instance = model.instance { parts.append(instance.name) }
 
     if !ticket.isChat, ticket.isLocal {
-      parts.append("Local · \(ticket.kind.rawValue.capitalized)")
+      parts.append("Local · \(ticket.kind.label)")
     } else if let key = ticket.shownKey {
       parts.append(key)
     }

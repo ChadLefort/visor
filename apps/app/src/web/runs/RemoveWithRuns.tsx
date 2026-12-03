@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import type { RemovableRuns } from '@visor/shared/chats/chats';
 import type { Ticket } from '@visor/shared/types';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { useState } from 'react';
@@ -8,35 +9,30 @@ import { CheckboxButton, CheckboxField } from 'react-aria-components';
 import { snapshotKey } from '~/web/data/query-keys';
 
 import { removeTitle } from './remove-name';
-import { runsChoice, useRemovableRuns, useRemoveWithRuns } from './remove-runs';
-import type { RunName } from './remove-runs';
+import { useRemovableRuns, useRemoveWithRuns } from './remove-runs';
 import { RemoveText } from './RemoveText';
 import '~/web/settings/assets/checkbox.css';
 
 type RunsChoiceProps = {
-  runs: readonly RunName[];
+  choice: NonNullable<RemovableRuns['choice']>;
   selected: boolean;
   onChange: (selected: boolean) => void;
 };
 
-const RunsChoice: FC<RunsChoiceProps> = ({ runs, selected, onChange }) => {
-  const choice = runsChoice(runs);
-
-  return (
-    <>
-      <CheckboxField isSelected={selected} onChange={onChange}>
-        <CheckboxButton className="settings-checkbox">
-          <span className="settings-check-indicator" aria-hidden="true">
-            ✓
-          </span>
-          {choice.label}
-        </CheckboxButton>
-      </CheckboxField>
-      <p>{choice.description}</p>
-      {!selected && <p>Left off, its runs stay as conversations of their own.</p>}
-    </>
-  );
-};
+const RunsChoice: FC<RunsChoiceProps> = ({ choice, selected, onChange }) => (
+  <>
+    <CheckboxField isSelected={selected} onChange={onChange}>
+      <CheckboxButton className="settings-checkbox">
+        <span className="settings-check-indicator" aria-hidden="true">
+          ✓
+        </span>
+        {choice.label}
+      </CheckboxButton>
+    </CheckboxField>
+    <p>{choice.description}</p>
+    {!selected && <p>{choice.off}</p>}
+  </>
+);
 
 type RemoveWithRunsProps = {
   ticket: Ticket;
@@ -54,9 +50,9 @@ export const RemoveWithRuns: FC<RemoveWithRunsProps> = ({
   const client = useQueryClient();
   const remove = useRemoveWithRuns(ticket.key);
   const removable = useRemovableRuns(ticket.key);
-  const runs = removable.data?.names ?? [];
+  const choice = removable.data?.choice;
   const [chosen, setChosen] = useState<boolean>();
-  const removeRuns = chosen ?? runsChoice(runs).ticked;
+  const removeRuns = chosen ?? choice?.ticked ?? false;
 
   return (
     <ConfirmDialog
@@ -82,7 +78,7 @@ export const RemoveWithRuns: FC<RemoveWithRunsProps> = ({
       }
     >
       <RemoveText ticket={ticket} />
-      {runs.length > 0 && <RunsChoice runs={runs} selected={removeRuns} onChange={setChosen} />}
+      {choice && <RunsChoice choice={choice} selected={removeRuns} onChange={setChosen} />}
     </ConfirmDialog>
   );
 };

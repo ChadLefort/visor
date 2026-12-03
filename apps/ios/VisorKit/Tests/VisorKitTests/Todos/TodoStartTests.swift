@@ -13,10 +13,16 @@ private func link(sync: Bool) throws -> LinkView {
   return try JSONDecoder().decode(LinkView.self, from: Data(json.utf8))
 }
 
+private func answer(_ url: String, _ status: String, pickable: Bool) -> RunInstances.Instance {
+  let todo = InstanceVerdict(status: status, pickable: pickable)
+
+  return RunInstances.Instance(url: url, run: todo, todo: todo)
+}
+
 private let answers = [
-  RunInstances.Instance(url: "https://studio.local", online: true, repository: "has", canClone: false),
-  RunInstances.Instance(url: "https://tower.local", online: true, repository: "missing", canClone: true),
-  RunInstances.Instance(url: "https://pi.local", online: false, repository: "has", canClone: true),
+  answer("https://studio.local", "Has the repository", pickable: true),
+  answer("https://tower.local", "Doesn't have the repository", pickable: false),
+  answer("https://pi.local", "Doesn't answer", pickable: false),
 ]
 
 @Test func onlyAnInstanceWithTheRepositoryThatAnswersCanTakeATodo() throws {
