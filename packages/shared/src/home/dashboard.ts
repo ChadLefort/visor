@@ -7,7 +7,7 @@ import { DiscordStatusSchema } from '../integrations/discord';
 import { HomeAssistantStatusSchema } from '../integrations/home-assistant';
 import { ModelAvailabilitySchema } from '../models/model-availability';
 import { NeedDismissalSchema } from '../needs-you/needs-you-dismissals';
-import { VoiceIdSchema } from '../speech';
+import { VoiceIdSchema } from '../speech/speech';
 import { LocalTaskSchema } from '../tasks/local-tasks';
 import { TodoSchema } from '../todos/todo-list';
 import { ProjectSchema, RefusedProjectSchema, TicketSchema } from '../types';

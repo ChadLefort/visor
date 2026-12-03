@@ -6,7 +6,7 @@ import { startedChat } from '@visor/shared/chats/chats';
 import { hideCommentIds } from '@visor/shared/code/comment-ids';
 import { mentionInstances } from '@visor/shared/composer/mentions';
 import { messageFiles } from '@visor/shared/composer/uploads';
-import { parseVoiceMessage } from '@visor/shared/speech';
+import { parseVoiceMessage } from '@visor/shared/speech/speech';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { toolOutputText } from '@visor/shared/tools/tool-output';
 import type { LiveTool, Message, TicketStage } from '@visor/shared/types';

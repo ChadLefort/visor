@@ -1,5 +1,5 @@
-import { parseVoiceMessage } from '@visor/shared/speech';
-import type { Message } from '@visor/shared/types';
+import type { Message } from '../types';
+import { parseVoiceMessage } from './speech';
 
 /**
  * How each of Visor's replies offers its voice: the turn's last reply to a voice message speaks on

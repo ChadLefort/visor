@@ -3,7 +3,7 @@ import type { MemorySettings } from '@visor/shared/agents/memory';
 import type { Cron } from '@visor/shared/crons/crons';
 import type { HeartbeatView } from '@visor/shared/crons/heartbeat';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import type { SpeechStatus } from '@visor/shared/speech';
+import type { SpeechStatus } from '@visor/shared/speech/speech';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';

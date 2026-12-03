@@ -137,7 +137,7 @@ import { SETTINGS } from '@visor/shared/settings/settings';
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 import { SITE_ORIGIN } from '@visor/shared/site';
 import { SITE_TICKET_PARAM, VISOR_TITLE } from '@visor/shared/sites/sites';
-import { VOICE_MARKER } from '@visor/shared/speech';
+import { VOICE_MARKER } from '@visor/shared/speech/speech';
 import {
   SSE_BACKOFF_FIRST_MS,
   SSE_BACKOFF_MAX_MS,

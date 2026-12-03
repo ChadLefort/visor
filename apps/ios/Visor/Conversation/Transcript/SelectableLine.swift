@@ -18,6 +18,7 @@ struct SelectableLine: UIViewRepresentable {
   let text: NSAttributedString
   let comment: ReplyComment
   @Environment(\.openURL) private var openURL
+  @Environment(\.replyListen) private var listen
 
   func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -37,6 +38,7 @@ struct SelectableLine: UIViewRepresentable {
 
   func updateUIView(_ view: UITextView, context: Context) {
     context.coordinator.comment = comment
+    context.coordinator.listen = listen
     context.coordinator.openURL = openURL
     view.linkTextAttributes = [.foregroundColor: UIColor(Palette.accent)]
 
@@ -52,6 +54,7 @@ struct SelectableLine: UIViewRepresentable {
 
   final class Coordinator: NSObject, UITextViewDelegate {
     var comment: ReplyComment?
+    var listen: ReplyListen?
     var openURL: OpenURLAction?
 
     func textView(
@@ -61,8 +64,14 @@ struct SelectableLine: UIViewRepresentable {
 
       let selected = (textView.text as NSString).substring(with: range)
       let action = UIAction(title: "Comment", image: UIImage(systemName: "text.bubble")) { _ in comment.take(selected) }
+      var children = suggestedActions + [action]
 
-      return UIMenu(children: suggestedActions + [action])
+      if let listen {
+        children.append(
+          UIAction(title: "Listen", image: UIImage(systemName: "speaker.wave.2")) { _ in listen.play(selected) })
+      }
+
+      return UIMenu(children: children)
     }
 
     func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {
