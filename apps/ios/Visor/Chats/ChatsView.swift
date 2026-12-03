@@ -147,19 +147,21 @@ struct ChatsView: View {
     .listScreen()
     .refreshable { await app.refresh() }
     .pageTitle("Chats")
-    .searchInBar("Search chats", text: $query)
+    .searchInBar("Search chats", text: $query, enabled: app.selecting != .chats)
     .conversationSelection(.chats, shown: sections.map(shown) ?? [], picked: $picked)
     .sheet(item: $editing) { ProjectSheet(project: $0) }
     .sensoryFeedback(.impact, trigger: editing) { $1 != nil }
     .toolbar {
-      ToolbarItem(placement: .topBarTrailing) {
-        ChatFilterMenu(chosen: $filters, items: listed)
-      }
-      ToolbarItem(placement: .topBarTrailing) {
-        Button("New chat", systemImage: "square.and.pencil") {
-          app.compose = NewChatRequest()
+      if app.selecting != .chats {
+        ToolbarItem(placement: .topBarTrailing) {
+          ChatFilterMenu(chosen: $filters, items: listed)
         }
-        .tint(Palette.text)
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("New chat", systemImage: "square.and.pencil") {
+            app.compose = NewChatRequest()
+          }
+          .tint(Palette.text)
+        }
       }
     }
   }

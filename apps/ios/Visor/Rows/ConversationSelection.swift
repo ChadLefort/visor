@@ -22,6 +22,18 @@ private struct ConversationSelection: ViewModifier {
 
   private var selecting: Bool { app.selecting == list }
 
+  private var editMode: Binding<EditMode> {
+    Binding(
+      get: { selecting ? .active : .inactive },
+      set: { mode in
+        if mode.isEditing {
+          app.selecting = list
+        } else if selecting {
+          app.selecting = nil
+        }
+      })
+  }
+
   private var allPicked: Bool { !shown.isEmpty && shown.allSatisfy { picked.contains($0.key) } }
 
   func body(content: Content) -> some View {
@@ -30,7 +42,7 @@ private struct ConversationSelection: ViewModifier {
     }
 
     content
-      .environment(\.editMode, .constant(selecting ? .active : .inactive))
+      .environment(\.editMode, editMode)
       .navigationBarBackButtonHidden(selecting)
       .toolbar {
         if selecting {
