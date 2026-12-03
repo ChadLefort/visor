@@ -81,13 +81,13 @@ final class MediaStore {
   }
 
   func file(_ file: UploadedFile.Listed, _ client: VisorClient) async throws -> URL {
-    let folder = FileManager.default.temporaryDirectory.appending(
+    let directory = FileManager.default.temporaryDirectory.appending(
       path: "uploads/\(Self.serverSlug(client.server))/\(file.id)", directoryHint: .isDirectory)
-    let url = folder.appending(path: file.name)
+    let url = directory.appending(path: file.name)
 
     if FileManager.default.fileExists(atPath: url.path()) { return url }
 
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     try await client.download(file.source).write(to: url)
 
     return url

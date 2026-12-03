@@ -78,10 +78,10 @@ struct GitFileScreen: View {
   }
 
   private var subtitle: String {
-    let folder = (path as NSString).deletingLastPathComponent
+    let directory = (path as NSString).deletingLastPathComponent
     let hunks = page.gitFile.map { "\($0.hunks) \($0.hunks == 1 ? "hunk" : "hunks") \(side)" }
 
-    return [folder.isEmpty ? nil : folder, hunks].compactMap { $0 }.joined(separator: " · ")
+    return [directory.isEmpty ? nil : directory, hunks].compactMap { $0 }.joined(separator: " · ")
   }
 
   private var url: URL? {

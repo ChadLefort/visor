@@ -196,7 +196,7 @@ struct Composer: View {
   }
 
   private var placeholder: String {
-    if shell { return "Run a command in this folder" }
+    if shell { return "Run a command in this directory" }
 
     guard let ticket = model.ticket else { return "Message" }
 

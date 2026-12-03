@@ -224,9 +224,9 @@ private final class ModelDownload: NSObject, URLSessionDownloadDelegate, @unchec
         return
       }
 
-      let folder = destination.deletingLastPathComponent()
+      let directory = destination.deletingLastPathComponent()
 
-      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
       if FileManager.default.fileExists(atPath: destination.path) {
         try FileManager.default.removeItem(at: destination)

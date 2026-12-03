@@ -42,7 +42,7 @@ struct AttachmentSheet: View {
 
         if choices.contains(.folder) {
           Section {
-            option("Folder", detail: folder ?? "No folder", systemImage: "folder") { choose(.folder) }
+            option("Directory", detail: folder ?? "No directory", systemImage: "folder") { choose(.folder) }
           }
         }
       }
@@ -288,11 +288,11 @@ struct PickedMovie: Transferable {
   // The picker's copy goes once it's handed over, so keep one, in its own folder under its own name and
   // container, mp4 or mov.
   static func keep(_ file: URL) throws -> PickedMovie {
-    let folder = FileManager.default.temporaryDirectory.appending(path: "picked-\(UUID().uuidString)")
+    let directory = FileManager.default.temporaryDirectory.appending(path: "picked-\(UUID().uuidString)")
 
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
-    let copy = folder.appending(path: file.lastPathComponent)
+    let copy = directory.appending(path: file.lastPathComponent)
 
     try FileManager.default.copyItem(at: file, to: copy)
 

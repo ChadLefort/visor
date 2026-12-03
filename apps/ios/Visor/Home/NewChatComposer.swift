@@ -91,7 +91,7 @@ struct NewChatComposer: View {
         } label: {
           ChipLabel(chosen.name, systemImage: "xmark", active: true)
         }
-        .accessibilityLabel("Remove folder \(chosen.name)")
+        .accessibilityLabel("Remove directory \(chosen.name)")
       }
 
       ForEach(files) { file in
@@ -124,13 +124,13 @@ struct NewChatComposer: View {
   private var folderPicker: some View {
     NavigationStack {
       List {
-        Button("No folder") { pick(nil) }
+        Button("No directory") { pick(nil) }
 
         ForEach(app.dashboard?.projects ?? []) { project in
           Button(project.name) { pick(project) }
         }
       }
-      .navigationTitle("Folder")
+      .navigationTitle("Directory")
       .navigationBarTitleDisplayMode(.inline)
     }
     .presentationDetents([.medium, .large])

@@ -44,7 +44,7 @@ struct FileTreeRows<File: View>: View {
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
-    .accessibilityLabel(row.holdsChanges ? "\(row.name), folder, changed inside" : "\(row.name), folder")
+    .accessibilityLabel(row.holdsChanges ? "\(row.name), directory, changed inside" : "\(row.name), directory")
     .accessibilityValue(row.isOpen ? "Expanded" : "Collapsed")
     .accessibilityIdentifier("folder:\(row.path)")
   }

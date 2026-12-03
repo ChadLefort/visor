@@ -26,9 +26,9 @@ struct CodeView: View {
     .overlay {
       if folders.value?.isEmpty == true {
         ContentUnavailableView(
-          "No folders", systemImage: "folder", description: Text("Add a project in Visor to see its files here."))
+          "No directories", systemImage: "folder", description: Text("Add a project in Visor to see its files here."))
       } else {
-        ResourceStatus(resource: folders, failure: "Can't read the folders")
+        ResourceStatus(resource: folders, failure: "Can't read the directories")
       }
     }
     .task { await folders.load(app.client) { try await $0.codeFolders() } }
