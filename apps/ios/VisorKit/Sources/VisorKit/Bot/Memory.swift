@@ -22,11 +22,7 @@ public struct MemorySummary: Decodable, Sendable, Hashable, Identifiable {
   public let enabled: Bool
   public let entries: [MemoryEntry]
 
-  public func shown(flaggedOnly: Bool) -> [MemoryEntry] {
-    let flagged = entries.filter(\.flagged)
-
-    return flaggedOnly ? flagged : flagged + entries.filter { !$0.flagged }
-  }
+  public func shown(flaggedOnly: Bool) -> [MemoryEntry] { flaggedOnly ? entries.filter(\.flagged) : entries }
 }
 
 public struct MemoryEntry: Decodable, Sendable, Hashable, Identifiable {
@@ -40,17 +36,18 @@ public struct MemoryEntry: Decodable, Sendable, Hashable, Identifiable {
   public let verdict: Verdict?
   public let reason: String?
   public let kept: Bool?
+  public let flagged: Bool
 
   public var id: String { text }
-
-  public var flagged: Bool { kept != true && (verdict == .outdated || verdict == .repeated) }
 }
 
 public struct MemoryReview: Decodable, Sendable, Hashable {
   public let settings: [String: JSONValue]
   public let nextAt: String?
   public let running: Bool
+  public let recheckMs: Int?
   public let runs: [Run]
+  public let status: [String]
 
   public struct Run: Decodable, Sendable, Hashable {
     public let at: String
@@ -78,7 +75,7 @@ public struct MemoryReview: Decodable, Sendable, Hashable {
     next["enabled"] = .bool(enabled)
     next["time"] = .string(time)
     next["timeZone"] = .string(timeZone)
-    next["days"] = days.count == 7 ? nil : .array(days.sorted().map { .number(Double($0)) })
+    next["days"] = .array(days.sorted().map { .number(Double($0)) })
 
     return next
   }

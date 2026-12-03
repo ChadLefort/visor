@@ -21,7 +21,9 @@ const memoryBackend = () => {
     if (pathname === '/api/memory/overview') {
       const answer = overview;
 
-      overview = { ...overview, review: { ...overview.review, running: false } };
+      const { recheckMs: _recheck, ...review } = overview.review;
+
+      overview = { ...overview, review: { ...review, running: false } };
 
       return Response.json(answer);
     }
@@ -54,7 +56,7 @@ const memoryBackend = () => {
 
     if (pathname === '/api/memory/review/run') {
       sent.runs += 1;
-      overview = { ...overview, review: { ...overview.review, running: true } };
+      overview = { ...overview, review: { ...overview.review, running: true, recheckMs: 3000 } };
 
       return Response.json(overview);
     }

@@ -38,8 +38,6 @@ struct MemoryReviewSheet: View {
         Section {
           DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
           WeekdayPicker(days: $days)
-        } footer: {
-          if days.isEmpty { Text("Choose at least one day.").foregroundStyle(Palette.red) }
         }
         .listRowBackground(Palette.panel)
       }
@@ -52,7 +50,7 @@ struct MemoryReviewSheet: View {
         ToolbarItem(placement: .topBarTrailing) {
           Button("Save", systemImage: "checkmark") { Task { await save() } }
             .buttonStyle(.glassProminent)
-            .disabled(days.isEmpty || saving || !changed)
+            .disabled(saving || !changed)
         }
       }
     }
