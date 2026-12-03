@@ -29,6 +29,7 @@ const actions = () => ({
   setPinned: mock(),
   snooze: mock(),
   unsnooze: mock(),
+  markDone: mock(),
   setArchived: mock(),
   copyKeys: mock(),
   copyLinks: mock(),
@@ -85,6 +86,7 @@ describe('bulkMenuSections', () => {
     expect(ids(sections)).toEqual([
       'pin',
       'snooze',
+      'mark-done',
       'archive',
       'copy-keys',
       'copy-links',
@@ -136,6 +138,29 @@ describe('bulkMenuSections', () => {
     expect(
       ids(bulkMenuSections([picked(chat('a', archived)), picked(chat('b', archived))], actions())),
     ).toContain('unarchive');
+  });
+
+  it('marks staged tickets done only when none of them is done or a chat', () => {
+    const open = jira('PROJ-1', { status: 'running' });
+    const some = actions();
+    const sections = bulkMenuSections([picked(open), picked(jira('PROJ-2'))], some);
+
+    expect(ids(sections)).toContain('mark-done');
+    items(sections)
+      .find((item) => item.id === 'mark-done')
+      ?.onAction?.();
+    expect(some.markDone).toHaveBeenCalled();
+    expect(
+      ids(
+        bulkMenuSections(
+          [picked(open), picked(jira('PROJ-2', { status: 'completed' }))],
+          actions(),
+        ),
+      ),
+    ).not.toContain('mark-done');
+    expect(ids(bulkMenuSections([picked(open), picked(chat('a'))], actions()))).not.toContain(
+      'mark-done',
+    );
   });
 
   it('turns snooze off while a wake is sending', () => {

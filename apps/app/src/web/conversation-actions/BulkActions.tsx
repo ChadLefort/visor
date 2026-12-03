@@ -1,8 +1,10 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { call } from '@visor/ui/api';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { copyText } from '@visor/ui/controls/useCopy';
+import { toast } from '@visor/ui/toasts/toast';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
 
@@ -10,7 +12,9 @@ import { cachedConversation, useArchiveConversations } from '~/web/archive/archi
 import { ticketLinksOptions } from '~/web/ci/queries';
 import { BulkMenu } from '~/web/conversation-list/bulk';
 import type { BulkRequest } from '~/web/conversation-list/bulk';
+import { conversation, keyed } from '~/web/data/conversations';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 import { useSnoozeConversations } from '~/web/notifications/snooze';
 import { SnoozeDialog } from '~/web/notifications/SnoozeDialog';
 import { useSetPins } from '~/web/pins/hooks';
@@ -19,6 +23,7 @@ import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 import { bulkMenuSections, pickedItems } from './menu';
 import type { Picked } from './menu';
 import { RemoveSelected } from './RemoveSelected';
+import { settleEach } from './settle-each';
 
 type BulkDialog = { kind: 'snooze' | 'remove'; items: readonly Picked[]; current: string };
 
@@ -38,12 +43,33 @@ const copyTicketLinks = (client: QueryClient, items: readonly Picked[]) => {
     .catch(() => undefined);
 };
 
+const useMarkDone = () => {
+  const client = useQueryClient();
+
+  return useMutation({
+    retry: false,
+    mutationFn: async (items: readonly Picked[]) => {
+      const { failure } = await settleEach(
+        items,
+        ({ ticket }) => call(conversation.finish.$post(keyed(ticket.key))),
+        ({ ticket }) => ticket.summary,
+        "couldn't be marked done",
+      );
+
+      if (failure) throw failure;
+    },
+    onError: (error) => toast.error("Couldn't mark them done", { error }),
+    onSettled: () => refreshDashboard(client, { streamed: true }),
+  });
+};
+
 const useBulkMenuOpen = (onDialog: (dialog: BulkDialog) => void) => {
   const client = useQueryClient();
   const openMenu = useContextMenu();
   const setPins = useSetPins();
   const wake = useSnoozeConversations();
   const archive = useArchiveConversations();
+  const done = useMarkDone();
 
   const sections = (items: readonly Picked[], current: string) =>
     bulkMenuSections(items, {
@@ -65,6 +91,7 @@ const useBulkMenuOpen = (onDialog: (dialog: BulkDialog) => void) => {
           items.map((item) => ({ key: item.ticket.key, seconds: null })),
           `Couldn't wake ${chats(items)}`,
         ),
+      markDone: () => done.mutate(items),
       setArchived: (archived) =>
         mutateWithRetry(
           archive.mutate,
@@ -74,7 +101,7 @@ const useBulkMenuOpen = (onDialog: (dialog: BulkDialog) => void) => {
       copyKeys: () => copy(items.map((item) => item.ticket.key).join('\n')),
       copyLinks: () => copyTicketLinks(client, items),
       remove: () => onDialog({ kind: 'remove', items, current }),
-      pending: wake.isPending || archive.isPending,
+      pending: wake.isPending || archive.isPending || done.isPending,
     });
 
   return ({ event, keys, current }: BulkRequest) => {
