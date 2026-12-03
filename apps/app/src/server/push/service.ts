@@ -108,6 +108,7 @@ type PushState = {
   listeners: Set<NoticeListener>;
   startError?: string;
   badge?: number;
+  quietTurn: Promise<void>;
 };
 
 export type NoticeListener = {
@@ -504,10 +505,10 @@ type ClearedBy = { instance?: string; device?: string };
 const quietPhones = async (
   state: PushState,
   batches: Omit<ApnsBackgroundContent, 'exp'>[],
-  except?: string,
+  to: (phone: ApnsDevice) => boolean,
 ) => {
   const relay = apnsRelayOf(state);
-  const phones = state.config.apnsDevices.filter(({ token }) => token !== except?.toLowerCase());
+  const phones = state.config.apnsDevices.filter(to);
 
   if (!relay || !phones.length) return;
 
@@ -534,25 +535,57 @@ const quietPhones = async (
   await settlePhones(state, phones, results);
 };
 
-const clearPhones = (state: PushState, ids: string[], except?: string) =>
-  quietPhones(
-    state,
-    clearedBatches(ids).map((cleared) => ({ cleared })),
-    except,
-  );
+const inTurn = (state: PushState, work: () => Promise<void>) => {
+  const next = state.quietTurn.then(work);
+
+  state.quietTurn = next.catch(() => undefined);
+
+  return next;
+};
+
+const hasPhones = (state: PushState) =>
+  Boolean(apnsRelayOf(state)) && state.config.apnsDevices.length > 0;
 
 // oxlint-disable-next-line visor/comments
-// iOS keeps the count the last alert carried, so a change no alert brings goes as a silent push.
-const syncBadge = async (state: PushState) => {
-  if (!apnsRelayOf(state) || !state.config.apnsDevices.length) return;
+// The count rides on the cleared push; the phone that dismissed hears nothing back, so it gets the
+// count alone, and only when it moved.
+const clearPhones = (state: PushState, ids: string[], except?: string) =>
+  inTurn(state, async () => {
+    if (!hasPhones(state)) return;
 
-  const badge = await badgeNow(state);
+    const badge = await badgeNow(state);
+    const moved = badge !== undefined && badge !== state.badge;
+    const dismissing = except?.toLowerCase();
 
-  if (badge === undefined || badge === state.badge) return;
+    state.badge = badge ?? state.badge;
 
-  state.badge = badge;
-  await quietPhones(state, [{ badge }]);
-};
+    await Promise.all([
+      quietPhones(
+        state,
+        clearedBatches(ids).map((cleared, index) =>
+          index === 0 && badge !== undefined ? { cleared, badge } : { cleared },
+        ),
+        ({ token }) => token !== dismissing,
+      ),
+      moved && dismissing
+        ? quietPhones(state, [{ badge }], ({ token }) => token === dismissing)
+        : undefined,
+    ]);
+  });
+
+// oxlint-disable-next-line visor/comments
+// iOS keeps the count the last push carried, so a change nothing else brings goes as a silent push.
+const syncBadge = (state: PushState) =>
+  inTurn(state, async () => {
+    if (!hasPhones(state)) return;
+
+    const badge = await badgeNow(state);
+
+    if (badge === undefined || badge === state.badge) return;
+
+    state.badge = badge;
+    await quietPhones(state, [{ badge }], () => true);
+  });
 
 // oxlint-disable-next-line visor/comments
 // The one place a notice ends: it closes on every page here, and goes on to the other instances,
@@ -1067,6 +1100,7 @@ export const createPushService = (options: PushOptions) => {
       noticesCleared: [],
     },
     relayLimits: new Map(),
+    quietTurn: Promise.resolve(),
     heard: new Map(),
     listeners: new Set(),
     polling: false,
