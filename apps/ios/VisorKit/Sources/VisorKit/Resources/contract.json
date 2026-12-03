@@ -224,10 +224,9 @@
     "voice_note": {
       "attachment": true
     },
-    "cron_list": {},
-    "cron_save": {},
-    "cron_run": {},
-    "cron_delete": {},
+    "cron": {
+      "label": "Crons"
+    },
     "planning_context": {},
     "todos": {
       "label": "Todos"
@@ -277,6 +276,22 @@
     "calendar_add": {
       "name": "calendar",
       "action": "add"
+    },
+    "cron_list": {
+      "name": "cron",
+      "action": "list"
+    },
+    "cron_save": {
+      "name": "cron",
+      "action": "save"
+    },
+    "cron_run": {
+      "name": "cron",
+      "action": "run"
+    },
+    "cron_delete": {
+      "name": "cron",
+      "action": "delete"
     },
     "chrome_pages": {
       "name": "screen_list"

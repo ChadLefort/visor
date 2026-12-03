@@ -31,8 +31,7 @@ const extensions = [
     tools: [
       tool('bash', 'Run a shell command.', false),
       tool('prepare_workspace', 'Prepare the workspace.', false),
-      tool('cron_list', 'List the scheduled cron chats.'),
-      tool('cron_save', 'Save a scheduled cron chat.'),
+      tool('cron', 'Keep the scheduled cron chats.'),
       tool('home_assistant', 'Look at the home and control its lights.'),
     ],
   }),
@@ -95,7 +94,7 @@ describe('tool search', () => {
       ).toBe(true);
     }
 
-    expect(await loadedBy('cron')).toEqual(['cron_list', 'cron_save']);
+    expect(await loadedBy('cron')).toEqual(['cron']);
   });
 
   it('loads the vault’s sign-in tools together', async () => {
@@ -156,7 +155,7 @@ describe('tool search', () => {
       'connected_tab_list',
     ]);
     // The last of a family still to load loads alone.
-    expect(withFamilies(['screen_list'], ['screen_list', 'cron_list'])).toEqual(['screen_list']);
+    expect(withFamilies(['screen_list'], ['screen_list', 'cron'])).toEqual(['screen_list']);
     expect(withFamilies([], deferred)).toEqual([]);
   });
 });

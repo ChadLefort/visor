@@ -57,7 +57,7 @@ test.describe('on a wide screen', () => {
     openFixture,
   }) => {
     await openTools(page, openFixture);
-    await expect(row(page, 'cron_list')).toBeVisible();
+    await expect(row(page, 'cron')).toBeVisible();
     await row(page, 'memory').focus();
 
     await page.keyboard.press('ArrowDown');
@@ -95,7 +95,7 @@ test.describe('on a wide screen', () => {
     openFixture,
   }) => {
     await openTools(page, openFixture);
-    await expect(row(page, 'cron_list')).toBeVisible();
+    await expect(row(page, 'cron')).toBeVisible();
     await page.evaluate('setVimMode(true)');
 
     const filter = page.getByRole('searchbox', { name: 'Filter tools' });

@@ -104,7 +104,7 @@ const openTools = async () => {
   return { ...page, settings, tree, shown, row, choose, detail };
 };
 
-const ALL = 'bash,read,stage_report,memory,screen_open,cron_list';
+const ALL = 'bash,read,stage_report,memory,screen_open,cron';
 
 it('the menu narrows by on or off and by where tools apply, with the search', async () => {
   const { user, shown, choose, getByRole, findAllByRole, element } = await openTools();
@@ -125,15 +125,15 @@ it('the menu narrows by on or off and by where tools apply, with the search', as
   await shown('bash,screen_open');
   await choose('All tools');
   await choose('General chats');
-  await shown('cron_list');
+  await shown('cron');
   expect(getByRole('button', { name: 'Show tools: General chats' })).toBeTruthy();
 
   await choose('On');
-  await shown('cron_list');
+  await shown('cron');
   expect(getByRole('button', { name: 'Show tools: On, general chats' })).toBeTruthy();
 
   await choose('General chats');
-  await shown('read,stage_report,memory,cron_list');
+  await shown('read,stage_report,memory,cron');
 
   act(() => element('[aria-label="Filter tools"]').focus());
   await user.keyboard('screen');
@@ -211,7 +211,7 @@ it('a group folds from its head, and a search opens it again', async () => {
 
   act(() => element('[aria-label="Filter tools"]').focus());
   await user.keyboard('cron');
-  await shown('cron_list');
+  await shown('cron');
 });
 
 it("a skill's details set whether it runs on its slash command only, in its own file", async () => {

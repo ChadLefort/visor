@@ -38,7 +38,7 @@ export const capabilitiesFixture: Capabilities = {
     tool('stage_report', 200, { required: true }),
     tool('memory', 120),
     tool('screen_open', 140, { deferred: true }),
-    tool('cron_list', 60, { deferred: true }),
+    tool('cron', 60, { deferred: true }),
   ],
   skills: [
     skill('agent-desktop', 142, { description: AGENT_DESKTOP, bundled: true }),

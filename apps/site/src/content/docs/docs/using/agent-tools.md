@@ -67,7 +67,7 @@ Platform limits:
 
 ### Failure and inheritance rules
 
-Sandboxed chats stay sandboxed. Their `cron_` tools cannot disable sandboxing on a cron, and any cron or chat they create inherits the sandbox.
+Sandboxed chats stay sandboxed. Their `cron` tool cannot disable sandboxing on a cron, and any cron or chat they create inherits the sandbox.
 
 If bubblewrap is unavailable on Linux, sandboxed chats refuse all commands rather than running unconfined, and the cron editor flags this. On macOS, launchd blocks loading jobs from a sandboxed process, so `brew services restart` can stop a service and fail to restart it. Leave sandboxing off for machine-maintenance crons.
 
@@ -199,7 +199,7 @@ Agents load `generate_image` via `tool_search`, call it only when asked, accept 
 
 `codemode` executes JavaScript inside a QuickJS sandbox, calling tools via `await tools.<name>(args)`. Only script output returns to the model, and scripts survive restarts. Visor prompts agents to batch and filter multi-step tool calls in scripts while keeping single shell commands, edits, and reports as direct calls.
 
-`tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. Related families (`screen_`, `cron_`, vault, and `connected_tab_`) load together as a group minus any disabled tools. Empty searches remind the agent to use `jira`, `gh`, and `prepare_workspace`.
+`tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. Related families (`screen_`, vault, and `connected_tab_`) load together as a group minus any disabled tools. Empty searches remind the agent to use `jira`, `gh`, and `prepare_workspace`.
 
 ## MCP servers
 
@@ -229,7 +229,7 @@ The tier decides which tools a client is given:
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `read`       | Lookups only: web search and page reads, chat search, planning context, todo and calendar lists, and reading the browser, devices and connected tabs.           |
 | `act`        | The default. Adds tools that change things: the browser, devices and connected tabs, memory, todos, calendar, Home Assistant, Google Workspace and voice notes. |
-| `automation` | Everything. Adds `start_chat`, the `cron_` tools, `run_script` and the vault's login tools.                                                                     |
+| `automation` | Everything. Adds `start_chat`, the `cron` tool, `run_script` and the vault's login tools.                                                                       |
 
 A tool the catalog gives no tier never leaves Visor. That covers file, shell and code tools, which each harness brings itself, the stage, checklist, artifact, run and subagent tools, and `generate_image`. A tool you turned off in Settings is off over MCP too.
 

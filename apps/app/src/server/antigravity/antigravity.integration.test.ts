@@ -189,7 +189,7 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
     content: [{ type: 'text', text: expect.stringContaining('url') }],
   });
 
-  expect(await turn.callTool({ name: 'cron_list', arguments: {} })).toMatchObject({
+  expect(await turn.callTool({ name: 'cron', arguments: { action: 'list' } })).toMatchObject({
     content: [{ type: 'text', text: 'There are no crons yet.' }],
   });
 

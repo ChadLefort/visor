@@ -882,18 +882,19 @@ test('a general chat makes, changes, lists and deletes crons, and a project chat
     [
       load,
       () =>
-        fauxToolCall('cron_save', {
+        fauxToolCall('cron', {
+          action: 'save',
           name: 'Take out the recycling',
           prompt: 'Remind Chell to take out the recycling.',
           schedule: { kind: 'weekly', days: [6], times: ['09:00'] },
           timeZone: 'America/Chicago',
           discord: 'dm',
         }),
-      (id) => fauxToolCall('cron_save', { id, enabled: false, discord: null }),
-      () => fauxToolCall('cron_list', {}),
-      (id) => fauxToolCall('cron_delete', { id }),
+      (id) => fauxToolCall('cron', { action: 'save', id, enabled: false, discord: null }),
+      () => fauxToolCall('cron', { action: 'list' }),
+      (id) => fauxToolCall('cron', { action: 'delete', id }),
     ],
-    () => fauxToolCall('cron_list', {}),
+    () => fauxToolCall('cron', { action: 'list' }),
   );
 
   await chat('Remind me to take out the recycling.');
@@ -911,13 +912,13 @@ test('a general chat makes, changes, lists and deletes crons, and a project chat
 
   await chat('Fix the build.', root);
 
-  expect(results.at(-1)).toContain('Tool cron_list is not available');
+  expect(results.at(-1)).toContain('Tool cron is not available');
 });
 
 test('an agent’s edit keeps a cron in the sandbox, so only the owner takes it out', async () => {
   const { app, chat } = await openToolApp([
     load,
-    (id) => fauxToolCall('cron_save', { id, prompt: 'Read the database.' }),
+    (id) => fauxToolCall('cron', { action: 'save', id, prompt: 'Read the database.' }),
   ]);
 
   const cron = await app.crons.createCron({
@@ -941,8 +942,8 @@ test("an edit keeps the model, fast mode, project and linked context it doesn't 
     load,
     (id, asked) =>
       asked.includes(' off')
-        ? fauxToolCall('cron_save', { id, enabled: false })
-        : fauxToolCall('cron_save', { id, name: 'Renamed', script: null }),
+        ? fauxToolCall('cron', { action: 'save', id, enabled: false })
+        : fauxToolCall('cron', { action: 'save', id, name: 'Renamed', script: null }),
   ]);
 
   const site = join(root, 'site');

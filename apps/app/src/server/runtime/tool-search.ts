@@ -10,7 +10,6 @@ const FAMILIES: readonly Family[] = [
   (name) => name.startsWith('screen_'),
   // Signing in with the vault fills a page's field, so it comes with the vault's own tools too.
   (name) => name.startsWith('vault_') || name === 'screen_fill_login',
-  (name) => name.startsWith('cron_'),
   (name) => name.startsWith('connected_tab_'),
 ];
 
