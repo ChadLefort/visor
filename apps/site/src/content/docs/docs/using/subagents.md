@@ -86,4 +86,4 @@ One invalid file blocks loading the entire directory for `hand_off` and its agen
 - Invalid list or string types, empty strings, or entries of 200 or more characters in `tools` or `disallowed_tools` (validation checks format and length, not tool catalog membership).
 - Files over 64 KB, more than 100 definitions in one directory, or a symlink pointing to a non-`.md` file.
 
-An older tool name that became an action of a merged tool, like `cron_run` of `cron`, removes the merged tool in `disallowed_tools` but matches nothing in `tools`, so name the merged tool there.
+A tool name Visor no longer has, in `tools` or `disallowed_tools`, matches nothing, so name the current tool.
