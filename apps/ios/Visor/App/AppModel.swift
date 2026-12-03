@@ -44,6 +44,7 @@ final class AppModel {
   var compose: NewChatRequest?
   var selecting: ConversationList?
   var addingTodo = false
+  var pullComment: PullCommentRequest?
   let homeEye = MascotEye()
   var mascot: MascotRequest?
   var panePeek: RexPanePeek?
@@ -398,6 +399,7 @@ final class AppModel {
   }
 
   private func leaveTabs() {
+    pullComment = nil
     paths = [:]
     tab = .home
   }
@@ -599,6 +601,7 @@ extension AppModel {
     SpotlightIndex.clear()
     sites.forget()
     TerminalAgents.shared.forget()
+    pullComment = nil
     DraftStore.shared.forget()
     reviewDrafts.forget()
     Task {

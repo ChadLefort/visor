@@ -17,7 +17,6 @@ struct PullView: View {
   @State private var mergeNote: String?
   @State private var describing = false
   @State private var asking = false
-  @State private var commenting = false
 
   var body: some View {
     List { sections }
@@ -30,7 +29,9 @@ struct PullView: View {
 
           Menu {
             if detail?.pull.state == .open {
-              Button("Comment", systemImage: "text.bubble") { commenting = true }
+              Button("Comment", systemImage: "text.bubble") {
+                app.pullComment = PullCommentRequest(repository: repository, number: number) { await load() }
+              }
             }
 
             if let link {
@@ -59,9 +60,6 @@ struct PullView: View {
           }
         }
       }
-      .sheet(isPresented: $commenting) {
-        PullCommentSheet(repository: repository, number: number) { await load() }
-      }
       .sheet(item: $merging) { choice in
         if let detail, let merge = detail.merge {
           PullMergeSheet(repository: repository, detail: detail, merge: merge, choice: choice) { outcome in
@@ -69,6 +67,9 @@ struct PullView: View {
             await load()
           }
         }
+      }
+      .onDisappear {
+        if app.pullComment?.key == PullReviewDrafts.key(repository, number) { app.pullComment = nil }
       }
   }
 

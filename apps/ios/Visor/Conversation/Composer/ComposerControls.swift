@@ -60,7 +60,7 @@ struct ComposerCard<Chips: View>: View {
   let dictation: Dictation
   let canSend: Bool
   var working = false
-  let attach: () -> Void
+  var attach: (() -> Void)?
   var tray: AttachmentTray?
   let chips: Chips?
   let send: () -> Void
@@ -100,7 +100,7 @@ struct ComposerCard<Chips: View>: View {
         DictationBar(dictation: dictation)
       } else {
         HStack(spacing: 2) {
-          icon(.symbol("plus"), "Add attachment", tint: Palette.text, attach)
+          if let attach { icon(.symbol("plus"), "Add attachment", tint: Palette.text, attach) }
 
           if case .terminal(let back) = mode { icon(.prompt, "Back to the terminal", tint: Palette.text, back) }
 
@@ -154,7 +154,7 @@ struct ComposerCard<Chips: View>: View {
 extension ComposerCard where Chips == EmptyView {
   init(
     text: Binding<String>, focused: FocusState<Bool>.Binding, placeholder: String, mode: ComposerMode = .message,
-    dictation: Dictation, canSend: Bool, attach: @escaping () -> Void, tray: AttachmentTray? = nil,
+    dictation: Dictation, canSend: Bool, attach: (() -> Void)? = nil, tray: AttachmentTray? = nil,
     showDictationAlert: Bool = true, send: @escaping () -> Void
   ) {
     self.init(

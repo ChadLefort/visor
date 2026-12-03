@@ -114,6 +114,7 @@ struct AppStack: View {
     // Outside what ignores the safe area, so it stays above the keyboard.
     .overlay { NewChatComposer() }
     .overlay { TodoComposer() }
+    .overlay { PullCommentComposer() }
     .overlay {
       ZStack {
         if app.paletteOpen {
