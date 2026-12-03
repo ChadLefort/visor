@@ -95,6 +95,9 @@ const unworkable = (landing: Awaited<ReturnType<typeof fetchLanded>>) => {
 
 const localBranch = (request: StartExec) => `visor-exec-${request.exec}`;
 
+const dropBranch = (project: string, request: StartExec) =>
+  git(['-C', project, 'branch', '-D', localBranch(request)]);
+
 const land = async (
   dependencies: CloneDependencies,
   cloneOnce: CloneOnce,
@@ -102,7 +105,7 @@ const land = async (
 ): Promise<Placed> => {
   const project = await checkout(dependencies, cloneOnce, request.repository);
 
-  await git(['-C', project, 'branch', '-D', localBranch(request)]);
+  await dropBranch(project, request);
 
   const landing = await fetchLanded(
     dependencies.fetchBundle,
@@ -124,19 +127,9 @@ const land = async (
 };
 
 const checkOut = async ({ project, folder }: Placed, request: StartExec) => {
-  await removeWorktree(project, folder);
-
-  const added = await git([
-    '-C',
-    project,
-    'worktree',
-    'add',
-    '--detach',
-    folder,
-    localBranch(request),
-  ]);
-
-  await git(['-C', project, 'branch', '-D', localBranch(request)]);
+  const added = await removeWorktree(project, folder)
+    .then(() => git(['-C', project, 'worktree', 'add', '--detach', folder, localBranch(request)]))
+    .finally(() => dropBranch(project, request));
 
   if (added.code !== 0) {
     throw new WorkflowControlError('unavailable', "Git couldn't check the work out here.");
@@ -283,7 +276,13 @@ const execTask = ({ dependencies, store, cloneOnce, minuteMs }: ExecTaskDependen
       },
     },
     abort: async (task, runtime, context) => {
+      const { request } = task.input;
+      const project = placed(task)?.project ?? (await dependencies.projectFor(request.repository));
+
       await cleanUp(placed(task));
+
+      if (project) await dropBranch(project, request);
+
       await store.settle(task.input.key, { state: 'failed', note: 'It was stopped here.' });
 
       return abortTask(task, runtime, context);

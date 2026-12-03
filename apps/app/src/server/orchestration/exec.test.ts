@@ -3,15 +3,19 @@ import { closeSync, constants, openSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
+import { LINK_RUN_BUNDLE_PATH } from '@visor/shared/link/link';
+import { EXEC_KEEP_MS } from '@visor/shared/link/linked-runs';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import {
   checkouts,
   closePeers,
+  context,
   git,
   itemOf,
   openMac,
   openTower,
+  peers,
   RUN_ON_MAC,
   TOWER,
 } from './peer-runs.fixture';
@@ -128,11 +132,13 @@ const reportOn = (tower: Awaited<ReturnType<typeof openTower>>, words: string) =
 
 const execRefs = (work: string) => git(work, 'for-each-ref', '--format=%(refname)', 'refs/visor');
 
-const blocked = async (extra: Parameters<typeof openMac>[2] = {}) => {
+type Extra = Parameters<typeof openMac>[2];
+
+const blocked = async (extra: Extra = {}, towerExtra: Extra = {}) => {
   const { folder, tower: home, mac: there } = await checkouts();
   const fifo = fifoIn(folder);
   const mac = await openMac(there, {}, extra);
-  const tower = await openTower(home);
+  const tower = await openTower(home, undefined, towerExtra);
   const { item } = await itemOf(tower, 'PROJ-1');
   const work = item?.workspace ?? item?.sourceRepo ?? '';
 
@@ -194,6 +200,52 @@ test("the owner's Stop stops the command there and drops the work it was sent", 
   expect(execRefs(work)).toBe('');
 }, 60_000);
 
+test('a Stop while the work is still on its way leaves no branch of it there', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const tower = await openTower(home);
+  const { item } = await itemOf(tower, 'PROJ-1');
+  const work = item?.workspace ?? item?.sourceRepo ?? '';
+  const serve = peers.get(TOWER);
+  const fetching = Promise.withResolvers<void>();
+  const gate = Promise.withResolvers<void>();
+
+  peers.set(TOWER, async (request) => {
+    if (new URL(request.url).pathname === LINK_RUN_BUNDLE_PATH) {
+      fetching.resolve();
+      await gate.promise;
+    }
+
+    return serve ? serve(request) : new Response(null, { status: 503 });
+  });
+
+  await tower.conversations.message('PROJ-1', `${RUN_ON_MAC}echo ran`, 'followUp', 'owner-1', []);
+  await fetching.promise;
+
+  const exec = execRefs(work).split('/').at(-1) ?? '';
+  const stopped = tower.conversations.stop('PROJ-1');
+
+  await eventually(async () =>
+    (await mac.harness.inspect(context)).tasks.some(
+      ({ record }) => record.kind === 'durable.peer-exec' && record.abortRequested,
+    ),
+  );
+  gate.resolve();
+  await stopped;
+
+  await eventually(
+    async () =>
+      (
+        (await mac.peerRuns.execFor(
+          { url: TOWER, name: 'Tower' },
+          { action: 'look', origin: 'PROJ-1', exec },
+        )) as { state?: string }
+      ).state === 'failed',
+  );
+  expect(git(there, 'branch', '--list', 'visor-exec-*')).toBe('');
+  expect(git(there, 'worktree', 'list', '--porcelain').split('\n\n')).toHaveLength(1);
+}, 60_000);
+
 test('a command that runs out of its minutes is stopped and says so', async () => {
   const { held, tower } = await blocked({ execMinuteMs: 20 });
 
@@ -201,4 +253,16 @@ test('a command that runs out of its minutes is stopped and says so', async () =
 
   expect(unread(held)).toBe(true);
   closeSync(held);
+}, 60_000);
+
+test('a command its instance never says the end of is given up on once its time is long past', async () => {
+  let ahead = 0;
+  const { held, tower } = await blocked({}, { now: () => Date.now() + ahead });
+
+  ahead = EXEC_KEEP_MS + 31 * 60_000;
+
+  const report = await reportOn(tower, 'never said how it went');
+
+  expect(report.text).toContain('Mac never said how it went.');
+  release(held);
 }, 60_000);
