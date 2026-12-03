@@ -2,17 +2,7 @@ import { expect, it } from 'bun:test';
 
 import { parseDate } from '@internationalized/date';
 
-import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
-import { todo } from '~/web/todos/todo.fixture';
-
-import {
-  calendarItems,
-  calendarRange,
-  chipTime,
-  periodLabel,
-  scheduledRuns,
-} from './calendar-items';
+import { calendarItems, calendarRange, chipTime, periodLabel } from './calendar-items';
 import { fixtureEvent } from './event.fixture';
 
 it('imports calendar measurements without keeping a Bun process alive', async () => {
@@ -41,95 +31,13 @@ it('shows all-day dates without shifting them across time zones', () => {
     expect(
       calendarItems(
         { events: [event], home: [] },
-        undefined,
+        [],
         parseDate('2030-04-14'),
         parseDate('2030-04-18'),
         zone,
       ).map((item) => item.day),
     ).toEqual(['2030-04-15', '2030-04-16']);
   }
-});
-
-it('shows due todos and snoozes on wake day and omits completed todos', () => {
-  const data = {
-    ...dashboard,
-    todos: [
-      { ...todo, dueAt: '2030-04-16T01:00:00.000Z' },
-      {
-        ...todo,
-        id: 'done',
-        dueAt: '2030-04-16T01:00:00.000Z',
-        completedAt: '2030-04-14T01:00:00.000Z',
-      },
-    ],
-    chats: [{ ...generalTicket, key: 'chat-wake', snoozedUntil: '2030-04-16T02:00:00.000Z' }],
-  };
-
-  const items = calendarItems(
-    { events: [], home: [] },
-    data,
-    parseDate('2030-04-15'),
-    parseDate('2030-04-17'),
-    'America/Los_Angeles',
-  );
-
-  expect(items.map(({ kind, day }) => ({ kind, day }))).toEqual([
-    { kind: 'todo', day: '2030-04-15' },
-    { kind: 'snoozed', day: '2030-04-15' },
-  ]);
-});
-
-it('keeps interval previews anchored to the real scheduler next run', () => {
-  const cron = {
-    ...cronFixture,
-    schedule: { kind: 'interval' as const, every: 1, unit: 'hours' as const },
-    nextRunAt: '2030-04-15T09:23:00.000Z',
-  };
-
-  expect(
-    scheduledRuns(cron, new Date('2030-04-15T09:00:00Z'), new Date('2030-04-15T11:00:00Z')).map(
-      (at) => at.toISOString(),
-    ),
-  ).toEqual(['2030-04-15T09:23:00.000Z', '2030-04-15T10:23:00.000Z']);
-  expect(
-    scheduledRuns(cron, new Date('2030-04-15T10:00:00Z'), new Date('2030-04-15T11:00:00Z')).map(
-      (at) => at.toISOString(),
-    ),
-  ).toEqual(['2030-04-15T10:23:00.000Z']);
-});
-
-it('collapses a day of frequent runs into one row and keeps a few runs as rows of their own', () => {
-  const runs = (every: number) =>
-    calendarItems(
-      { events: [], home: [] },
-      {
-        ...dashboard,
-        crons: [
-          {
-            ...cronFixture,
-            schedule: { kind: 'interval', every, unit: 'hours' },
-            nextRunAt: '2030-04-15T00:46:00.000Z',
-          },
-        ],
-      },
-      parseDate('2030-04-15'),
-      parseDate('2030-04-17'),
-      'UTC',
-    ).flatMap((item) =>
-      item.kind === 'run' ? [{ day: item.day, at: item.at, times: item.times }] : [],
-    );
-
-  const hourly = runs(1);
-
-  expect(hourly.map(({ day, times }) => [day, times?.length])).toEqual([
-    ['2030-04-15', 24],
-    ['2030-04-16', 24],
-  ]);
-  expect([hourly[0]?.at, hourly[0]?.times?.at(-1)]).toEqual([
-    '2030-04-15T00:46:00.000Z',
-    '2030-04-15T23:46:00.000Z',
-  ]);
-  expect(runs(6).map(({ times }) => times)).toEqual(Array.from({ length: 8 }, () => undefined));
 });
 
 it('includes a spanning event but excludes its midnight end day', () => {
@@ -147,7 +55,7 @@ it('includes a spanning event but excludes its midnight end day', () => {
   expect(
     calendarItems(
       { events: [event], home: [] },
-      undefined,
+      [],
       parseDate('2030-04-15'),
       parseDate('2030-04-17'),
       'UTC',
@@ -186,7 +94,7 @@ it('gives month chips a short time, and none for all-day or continuing events', 
         },
       ],
     },
-    undefined,
+    [],
     parseDate('2030-04-15'),
     parseDate('2030-04-16'),
     'UTC',
@@ -225,7 +133,7 @@ it("puts each Home Assistant event on its days, beside Visor's own, with its cal
         },
       ],
     },
-    undefined,
+    [],
     parseDate('2030-04-15'),
     parseDate('2030-04-18'),
     'UTC',
@@ -240,16 +148,4 @@ it("puts each Home Assistant event on its days, beside Visor's own, with its cal
   ]);
   expect(home.map((item) => chipTime(item, 'UTC'))).toEqual(['2p', undefined, undefined]);
   expect(items.some((item) => item.kind === 'event')).toBe(true);
-});
-
-it('keeps every run of a cron at the shortest interval, a whole day of them', () => {
-  const cron = {
-    ...cronFixture,
-    schedule: { kind: 'interval' as const, every: 5, unit: 'minutes' as const },
-    nextRunAt: '2030-04-15T00:00:00.000Z',
-  };
-
-  expect(
-    scheduledRuns(cron, new Date('2030-04-14T23:59:00Z'), new Date('2030-04-16T00:00:00Z')),
-  ).toHaveLength(288);
 });

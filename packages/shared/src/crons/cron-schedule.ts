@@ -101,6 +101,8 @@ export const nextRun = (
   }
 };
 
+export const UPCOMING_RUNS = 3;
+
 export const nextRuns = (schedule: CronSchedule, timeZone: string, after: Date, count: number) => {
   const runs: Date[] = [];
   let next = nextRun(schedule, timeZone, after);

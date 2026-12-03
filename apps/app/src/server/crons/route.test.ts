@@ -20,6 +20,7 @@ test('crons answer only POST at their own paths, with no query, before touching 
   expect(await answer(`/api/crons/${id}/run`, 'GET')).toEqual([405, 'Use POST for crons.']);
   expect(await answer('/api/crons/cron-nope/run')).toEqual([404, 'Cron endpoint not found.']);
   expect(await answer(`/api/crons/${id}/rename`)).toEqual([404, 'Cron endpoint not found.']);
+  expect(await answer('/api/crons/preview')).toEqual([400, 'Provide a schedule and a time zone.']);
   expect(await answer(`/api/crons/${id}/run?now=1`)).toEqual([
     400,
     'Cron actions take no query parameters.',

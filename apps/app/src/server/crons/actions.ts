@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto';
 
 import type { TaskId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { nextRun } from '@visor/shared/crons/cron-schedule';
+import { nextRun, nextRuns, UPCOMING_RUNS } from '@visor/shared/crons/cron-schedule';
 import { CronInputSchema } from '@visor/shared/crons/crons';
-import type { CronEdit, CronEnabled, CronInput } from '@visor/shared/crons/crons';
+import type { CronEdit, CronEnabled, CronInput, CronPreview } from '@visor/shared/crons/crons';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
@@ -314,6 +314,10 @@ export const createCronActions = (options: CronActionOptions) => ({
   runCron: (id: string, caller?: CronCaller) => runCron(options, id, caller),
   deleteCron: (id: string, caller?: CronCaller) => deleteCron(options, id, caller),
   reviveCrons: () => reviveCrons(options),
+  previewCron: ({ schedule, timeZone }: CronPreview) =>
+    nextRuns(schedule, timeZone, new Date(options.now()), UPCOMING_RUNS).map((run) =>
+      run.toISOString(),
+    ),
   followEvent: (
     tx: Tx,
     eventId: string,

@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
 import { CalendarEventSchema } from '@visor/shared/calendar/calendar';
+import { PlannedItemsSchema } from '@visor/shared/calendar/planned';
 import { Hono } from 'hono';
 
 import { failure } from '~/lib/http/middleware.server';
@@ -31,23 +32,39 @@ const fixture = async () => {
     })
     .route(
       '/api',
-      createCalendarRoutes({
-        ...actions,
-        setExternalReminder: externalReminders.set,
-        createGoogleEvent: async () => {
-          throw new Error('No Google in this fixture.');
-        },
-        listCalendars: async () => ({ calendars: [], newEvents: 'pi', errors: [] }),
-        listCalendarSources: createCalendarSources({
-          events: actions.listCalendarEvents,
-          home: {
-            configured: async () => false,
-            calendars: async () => [],
-            events: async () => [],
+      createCalendarRoutes(
+        {
+          ...actions,
+          setExternalReminder: externalReminders.set,
+          createGoogleEvent: async () => {
+            throw new Error('No Google in this fixture.');
           },
-          reminders: externalReminders.read,
-        }).read,
-      }),
+          listCalendars: async () => ({ calendars: [], newEvents: 'pi', errors: [] }),
+          listCalendarSources: createCalendarSources({
+            events: actions.listCalendarEvents,
+            home: {
+              configured: async () => false,
+              calendars: async () => [],
+              events: async () => [],
+            },
+            reminders: externalReminders.read,
+          }).read,
+        },
+        async () => ({
+          tickets: [],
+          todos: [
+            {
+              id: 'todo-00000000-0000-4000-8000-000000000001',
+              revision: 0,
+              title: 'Pay rent',
+              notes: '',
+              dueAt: '2026-03-02T12:00:00.000Z',
+              createdAt: '2026-01-01T00:00:00.000Z',
+              updatedAt: '2026-01-01T00:00:00.000Z',
+            },
+          ],
+        }),
+      ),
     );
 
   const request = (path: string, input?: unknown) =>
@@ -126,4 +143,25 @@ test('calendar routes validate inputs, authenticate reads and mutations, and enf
     google: [],
     reminder: '15m',
   });
+});
+
+test('planned items are read for a range once signed in', async () => {
+  const { request, auth } = await fixture();
+  const range = '?start=2026-03-01&end=2026-04-01&timeZone=UTC';
+
+  auth.signedIn = false;
+  expect((await request(`/planned${range}`)).status).toBe(401);
+  auth.signedIn = true;
+
+  expect((await request('/planned?start=2026-03-01&end=2026-02-01&timeZone=UTC')).status).toBe(400);
+  expect(PlannedItemsSchema.parse(await (await request(`/planned${range}`)).json())).toEqual([
+    {
+      id: 'todo-00000000-0000-4000-8000-000000000001',
+      kind: 'todo',
+      title: 'Pay rent',
+      day: '2026-03-02',
+      at: '2026-03-02T12:00:00.000Z',
+      todo: 'todo-00000000-0000-4000-8000-000000000001',
+    },
+  ]);
 });

@@ -41,7 +41,7 @@ export const isShown =
   (item: CalendarItem) =>
     !kinds.has(item.kind) &&
     !calendarOut(calendars, item) &&
-    !(item.kind === 'run' && crons.has(item.cron.id));
+    !(item.kind === 'run' && crons.has(item.cron));
 
 // What a list doesn't offer, like a cron outside the range on screen, stays as it was.
 const hiddenAfter = <T extends string>(hidden: T[], offered: T[], shown: string[]) => {

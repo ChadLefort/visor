@@ -34,7 +34,6 @@ import {
   isEventItem,
   ITEM_LABELS,
   itemTime,
-  runsLabel,
 } from './calendar-items';
 import type { CalendarItem, CalendarView as View } from './calendar-items';
 import { lookStyle } from './calendar-style';
@@ -112,13 +111,13 @@ const CalendarAgendaItem: FC<CalendarAgendaItemProps> = ({ item, timeZone, onOpe
                 : ITEM_LABELS[item.kind]}
               {isEventItem(item) && item.event.location ? ` · ${item.event.location}` : ''}
               {isEventItem(item) && item.reminder && <ReminderMark reminder={item.reminder} />}
-              {item.kind === 'run' && item.times && ` · ${runsLabel(item.cron, item.times)}`}
+              {item.kind === 'run' && item.runs && ` · ${item.runs.label}`}
             </span>
           </span>
         </span>
       </Button>
-      {item.kind === 'run' && item.times && (
-        <CalendarRunTimes times={item.times} timeZone={timeZone} />
+      {item.kind === 'run' && item.runs && (
+        <CalendarRunTimes times={item.runs.times} timeZone={timeZone} />
       )}
     </li>
   );

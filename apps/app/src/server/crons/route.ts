@@ -7,11 +7,11 @@ import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
 
 import type { CronActions } from './actions';
-import { parseCronEdit, parseCronInput, parseEnabled } from './documents';
+import { parseCronEdit, parseCronInput, parseCronPreview, parseEnabled } from './documents';
 
 type Crons = Pick<
   CronActions,
-  'createCron' | 'editCron' | 'setCronEnabled' | 'runCron' | 'deleteCron'
+  'createCron' | 'editCron' | 'setCronEnabled' | 'runCron' | 'deleteCron' | 'previewCron'
 >;
 
 const notFound = () => json(404, { error: 'Cron endpoint not found.' });
@@ -24,6 +24,9 @@ export const createCronRoutes = (app: Crons) =>
     .use(noQuery('Cron actions take no query parameters.'))
     .post('/', parsedBody(parseCronInput), signedIn, async (c) =>
       c.json(await app.createCron(c.req.valid('json'), c.var.session.owner), 201),
+    )
+    .post('/preview', parsedBody(parseCronPreview), signedIn, (c) =>
+      c.json(app.previewCron(c.req.valid('json'))),
     )
     .post('/:id/edit', cron, parsedBody(parseCronEdit), signedIn, async (c) =>
       c.json(await app.editCron(c.req.valid('param').id, c.req.valid('json'))),

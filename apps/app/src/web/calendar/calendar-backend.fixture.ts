@@ -1,12 +1,16 @@
 import {
   CalendarEventEditSchema,
   CalendarEventInputSchema,
+  CalendarRangeSchema,
   ExternalReminderSchema,
 } from '@visor/shared/calendar/calendar';
 import type { Reminder } from '@visor/shared/calendar/calendar';
 import { GoogleEventInputSchema } from '@visor/shared/calendar/calendar-sources';
 
+import { plannedItems } from '~/server/calendar/planned';
+
 import {
+  fixtureCronDashboard,
   fixtureDashboard,
   fixtureEvent,
   fixtureGoogleEvents,
@@ -21,6 +25,7 @@ export type CalendarBackendOptions = {
   home?: boolean;
   birthdays?: boolean;
   google?: boolean;
+  crons?: boolean;
   reminder?: Reminder;
   held?: Promise<void>;
 };
@@ -115,7 +120,8 @@ export const calendarBackend = (options: CalendarBackendOptions = {}) => {
   }
 
   const handleRequest = async (request: Request) => {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
 
     if (path === '/api/dashboard') return Response.json(fixtureDashboard);
 
@@ -141,6 +147,16 @@ export const calendarBackend = (options: CalendarBackendOptions = {}) => {
             reminder: '15m',
             ...(options.google ? { google: fixtureGoogleEvents } : {}),
           });
+    }
+
+    if (path === '/api/calendar/planned') {
+      return Response.json(
+        plannedItems(
+          options.crons ? fixtureCronDashboard : fixtureDashboard,
+          CalendarRangeSchema.parse(Object.fromEntries(url.searchParams)),
+          Date.now(),
+        ),
+      );
     }
 
     if (path === '/api/calendar/calendars' && (options.google || options.home)) {
