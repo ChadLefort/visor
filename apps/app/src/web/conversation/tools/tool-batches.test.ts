@@ -6,6 +6,7 @@ import {
   batchKinds,
   batchState,
   batchSummary,
+  standsAlone,
   timelineItems,
   workingSummary,
 } from './tool-batches';
@@ -152,9 +153,17 @@ it('lists the kinds of work in a batch once each, in the order they happened', (
 
 // The iPhone app sums up the same batches from this file, so its copy of the phrases can't drift.
 it('sums up the batches the phone shares the same here', () => {
-  for (const { tools, summary } of fixtures) {
+  for (const { tools, summary } of fixtures.summaries) {
     expect(
       batchSummary(tools.map((name) => ({ message: call(name, name, { toolPhase: 'call' }) }))),
     ).toBe(summary);
+  }
+});
+
+it('stands calls alone as the phone does, reading a saved name as the action it implied', () => {
+  for (const { name, toolName, toolArguments, standsAlone: alone } of fixtures.standsAlone) {
+    expect([name, standsAlone(call(name, toolName, { toolPhase: 'call', toolArguments }))]).toEqual(
+      [name, alone],
+    );
   }
 });

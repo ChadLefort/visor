@@ -166,14 +166,28 @@ private struct HomeCases: Decodable {
   }
 }
 
-private struct BatchCase: Decodable {
-  let name: String
-  let tools: [String]
-  let summary: String
+private struct BatchCases: Decodable {
+  struct Summary: Decodable {
+    let name: String
+    let tools: [String]
+    let summary: String
+  }
+
+  struct Alone: Decodable {
+    let name: String
+    let toolName: String
+    let toolArguments: String
+    let standsAlone: Bool
+  }
+
+  let summaries: [Summary]
+  let standsAlone: [Alone]
 }
 
+private let batchCases = "apps/app/src/web/conversation/tools/tool-batches.fixtures.json"
+
 @Test func sumsUpBatchesLikeTypeScript() throws {
-  let cases = try sharedFixture("apps/app/src/web/conversation/tools/tool-batches.fixtures.json", as: [BatchCase].self)
+  let cases = try sharedFixture(batchCases, as: BatchCases.self).summaries
 
   try #require(!cases.isEmpty)
 
@@ -185,5 +199,19 @@ private struct BatchCase: Decodable {
     }
 
     #expect(Timeline.summary(calls) == item.summary, "\(item.name)")
+  }
+}
+
+@Test func standsCallsAloneLikeTypeScript() throws {
+  let cases = try sharedFixture(batchCases, as: BatchCases.self).standsAlone
+
+  try #require(!cases.isEmpty)
+
+  for item in cases {
+    let message = Message(
+      id: item.name, role: .tool, text: "", toolName: item.toolName, toolCallId: item.name, toolPhase: "call",
+      toolArguments: item.toolArguments)
+
+    #expect(Timeline.standsAlone(message) == item.standsAlone, "\(item.name)")
   }
 }
