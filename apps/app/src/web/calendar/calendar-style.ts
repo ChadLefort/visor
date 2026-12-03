@@ -1,8 +1,5 @@
-import {
-  CALENDAR_ICONS,
-  calendarColor,
-  ROSE_RED_SHARE,
-} from '@visor/shared/calendar/calendar-sources';
+import { calendarMark } from '@visor/shared/calendar/calendar-icons';
+import { ROSE_RED_SHARE } from '@visor/shared/calendar/calendar-sources';
 import type {
   CalendarColor,
   CalendarIcon,
@@ -29,46 +26,25 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
 
-type IconEntry = { icon: LucideIcon; label: string; words: readonly string[] };
+type IconEntry = { icon: LucideIcon; label: string };
 
 export const CALENDAR_ICON_TABLE = {
-  calendar: { icon: CalendarDays, label: 'Calendar', words: [] },
-  cake: { icon: Cake, label: 'Birthdays', words: ['birthday'] },
-  trash: { icon: Trash2, label: 'Garbage', words: ['garbage', 'trash', 'bin'] },
-  recycle: { icon: Recycle, label: 'Recycling', words: ['recycling'] },
-  party: { icon: PartyPopper, label: 'Holidays', words: ['holiday'] },
-  users: { icon: Users, label: 'Family', words: ['family', 'parent', 'kid'] },
-  user: { icon: User, label: 'Personal', words: ['personal', 'me'] },
-  briefcase: { icon: Briefcase, label: 'Work', words: ['work', 'job', 'office'] },
-  school: { icon: GraduationCap, label: 'School', words: ['school', 'class'] },
-  trophy: { icon: Trophy, label: 'Sports', words: ['sport', 'game'] },
-  plane: { icon: Plane, label: 'Travel', words: ['travel', 'trip', 'flight'] },
-  health: { icon: Stethoscope, label: 'Health', words: ['doctor', 'medical', 'health'] },
-  pet: { icon: PawPrint, label: 'Pets', words: ['pet', 'dog', 'cat'] },
-  receipt: { icon: Receipt, label: 'Bills', words: ['bill', 'payment'] },
-  church: { icon: Church, label: 'Church', words: ['church'] },
+  calendar: { icon: CalendarDays, label: 'Calendar' },
+  cake: { icon: Cake, label: 'Birthdays' },
+  trash: { icon: Trash2, label: 'Garbage' },
+  recycle: { icon: Recycle, label: 'Recycling' },
+  party: { icon: PartyPopper, label: 'Holidays' },
+  users: { icon: Users, label: 'Family' },
+  user: { icon: User, label: 'Personal' },
+  briefcase: { icon: Briefcase, label: 'Work' },
+  school: { icon: GraduationCap, label: 'School' },
+  trophy: { icon: Trophy, label: 'Sports' },
+  plane: { icon: Plane, label: 'Travel' },
+  health: { icon: Stethoscope, label: 'Health' },
+  pet: { icon: PawPrint, label: 'Pets' },
+  receipt: { icon: Receipt, label: 'Bills' },
+  church: { icon: Church, label: 'Church' },
 } as const satisfies Record<CalendarIcon, IconEntry>;
-
-const ICON_WORDS = new Map<string, CalendarIcon>(
-  CALENDAR_ICONS.flatMap((icon) =>
-    CALENDAR_ICON_TABLE[icon].words.map((word) => [word, icon] as const),
-  ),
-);
-
-const iconForWord = (word: string) =>
-  ICON_WORDS.get(word) ??
-  (word.endsWith('s') ? ICON_WORDS.get(word.slice(0, -1)) : undefined) ??
-  (word.endsWith('es') ? ICON_WORDS.get(word.slice(0, -2)) : undefined);
-
-export const inferredIcon = (name: string): CalendarIcon => {
-  for (const word of name.toLowerCase().split(/[^a-z]+/)) {
-    const icon = word ? iconForWord(word) : undefined;
-
-    if (icon) return icon;
-  }
-
-  return 'calendar';
-};
 
 const COLOR_VALUES: Record<CalendarColor, string> = {
   orange: 'var(--orange)',
@@ -90,12 +66,9 @@ type StyledCalendar = { key: string; name: string; color?: string; style?: Calen
 export type Readable = (color: string) => string;
 
 export const calendarLook = (calendar: StyledCalendar, readable: Readable): CalendarLook => {
-  const picked = calendarColor(calendar);
+  const { icon, color } = calendarMark(calendar);
 
-  return {
-    color: 'named' in picked ? colorValue(picked.named) : readable(picked.source),
-    icon: calendar.style?.icon ?? inferredIcon(calendar.name),
-  };
+  return { color: 'named' in color ? colorValue(color.named) : readable(color.source), icon };
 };
 
 const kindColor = (color: string): CSSProperties & { '--calendar-kind': string } => ({

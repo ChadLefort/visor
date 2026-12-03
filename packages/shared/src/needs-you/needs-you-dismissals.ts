@@ -9,7 +9,7 @@ import type { GithubPull, GithubPulls } from '../github/github';
 import type { JiraBoard, JiraIssue } from '../jira/jira-panel';
 import type { Todo } from '../todos/todo-list';
 import { isIsoInstant } from '../wire';
-import { needsYouItems } from './needs-you';
+import { kindMark, NEED_MARKS, needsYouItems } from './needs-you';
 import type { NeedsYouInput, NeedsYouItem } from './needs-you';
 import { dayOf, dayStart, isTimely } from './needs-you-calendar';
 import { signature } from './signature';
@@ -46,6 +46,7 @@ export const DismissedNeedSchema = z.extend(NeedDismissalSchema, {
   lead: z.string(),
   reference: z.optional(z.string()),
   status: z.string(),
+  mark: z.enum(NEED_MARKS),
 });
 
 export type DismissedNeed = z.infer<typeof DismissedNeedSchema>;
@@ -66,6 +67,10 @@ export const dismissedNeed = (dismissal: NeedDismissal): DismissedNeed => {
     lead: timely ? dismissal.label : dismissal.action,
     ...(timely ? {} : { reference: dismissal.label }),
     status,
+    mark: kindMark(
+      dismissal.kind,
+      dismissal.kind === 'event' ? dismissal.subject.split(':')[1] : undefined,
+    ),
   };
 };
 

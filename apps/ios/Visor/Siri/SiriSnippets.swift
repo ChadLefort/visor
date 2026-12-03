@@ -14,7 +14,7 @@ struct NeedsSnippet: View {
 
       ForEach(rows) { row in
         HStack(spacing: 10) {
-          NeedIcon(kind: row.need)
+          NeedIcon(row: row)
 
           VStack(alignment: .leading, spacing: 2) {
             Text(row.title).font(.subheadline.weight(.semibold)).lineLimit(1)

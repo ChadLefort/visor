@@ -11,7 +11,7 @@ struct NeedRowView: View {
         app.openNeed(row)
       } label: {
         HStack(spacing: 12) {
-          NeedIcon(kind: row.need)
+          NeedIcon(row: row)
 
           VStack(alignment: .leading, spacing: 2) {
             Text(row.title).font(.body).foregroundStyle(Palette.text).lineLimit(2)
@@ -43,14 +43,5 @@ struct NeedRowView: View {
         Button(action.label) { app.act(action, on: row) }
       }
     }
-  }
-}
-
-struct NeedIcon: View {
-  let kind: NeedKind
-
-  var body: some View {
-    Image(systemName: kind.symbol).font(.system(size: 15, weight: .medium))
-      .foregroundStyle(SurfaceColors.theme(kind.role)).frame(width: 20, height: 20)
   }
 }

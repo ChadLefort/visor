@@ -111,6 +111,40 @@ public struct CalendarList: Decodable, Sendable, Hashable {
   }
 }
 
+public enum CalendarIcon: String, Sendable, CaseIterable {
+  case calendar, cake, trash, recycle, party, users, user, briefcase, school, trophy, plane, health, pet, receipt
+  case church
+}
+
+public struct CalendarMark: Decodable, Sendable, Hashable {
+  public let icon: CalendarIcon
+  public let tint: CalendarTint
+
+  private enum CodingKeys: String, CodingKey {
+    case icon, color
+  }
+
+  private struct Picked: Decodable {
+    let named: String?
+    let source: String?
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    let picked = try container.decode(Picked.self, forKey: .color)
+
+    icon = CalendarIcon(rawValue: try container.decode(String.self, forKey: .icon)) ?? .calendar
+
+    if let named = picked.named {
+      tint = .named(named)
+    } else if let source = picked.source {
+      tint = .source(source)
+    } else {
+      throw DecodingError.dataCorruptedError(forKey: .color, in: container, debugDescription: "A color names neither.")
+    }
+  }
+}
+
 public enum CalendarTint: Sendable, Hashable {
   case named(String)
   case source(String)

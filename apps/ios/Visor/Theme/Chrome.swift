@@ -19,11 +19,13 @@ extension View {
 enum BrandMark: String {
   case github = "Provider-Github"
   case jira = "Brand-Jira"
+  case google = "Provider-Google"
 
   var name: String {
     switch self {
     case .github: "GitHub"
     case .jira: "Jira"
+    case .google: "Google"
     }
   }
 

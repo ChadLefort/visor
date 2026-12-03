@@ -129,6 +129,10 @@ extension NeedRow {
   public var need: NeedKind { NeedKind(rawValue: kind) ?? .other }
 }
 
+public enum NeedMark: String, Sendable, CaseIterable {
+  case github, jira, google, home, calendar, todo, model, server
+}
+
 public enum ServerRanges {
   public static var all: [String] { Contract.shared.serverRanges }
 }

@@ -170,6 +170,14 @@ private struct PageCase: Decodable {
   #expect(linked.localLink == nil)
 }
 
+@Test func aNeedsYouRowCarriesTheMarkTheServerPicked() throws {
+  let rows = try sharedFixture("apps/app/src/server/needs/row-pages.fixtures.json", as: [PageCase].self).map(\.row)
+
+  #expect(rows.allSatisfy { ($0.needMark == nil) == ($0.conversation != nil) })
+  #expect(rows.contains { $0.needMark == .github } && rows.contains { $0.needMark == .jira })
+  #expect(try #require(rows.first { $0.calendar != nil }).needMark == .calendar)
+}
+
 @Test func aConversationSaysHowItsDoing() throws {
   #expect(try demoTicket().spokenStatus == "TEST-429 is done. Its pull request is number 132.")
   #expect(try demoTicket(["status": "running"]).spokenStatus == "TEST-429 is working on Babysit (stage 8 of 8).")

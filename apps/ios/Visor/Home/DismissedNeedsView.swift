@@ -39,7 +39,7 @@ private struct DismissedNeedRow: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      NeedIcon(kind: dismissal.need)
+      NeedIcon(dismissal: dismissal)
 
       VStack(alignment: .leading, spacing: 2) {
         Text("\(Text(dismissal.lead).fontWeight(.semibold)) \(dismissal.title)")

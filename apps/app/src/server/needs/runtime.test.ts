@@ -26,6 +26,7 @@ test("hands off the default board's tickets whichever board this device follows"
     jira: { readJiraBoard: async () => DELIVERY_BOARD },
     conversations: { snapshot: async () => ({ messages: [] }) },
     todos: { findTodos: async () => ({ items: [] }) },
+    calendar: { listCalendars: async () => ({ calendars: [], newEvents: 'pi', errors: [] }) },
   } as unknown as NeedsApplication;
 
   const answer = await openNeeds(app, () => true).read();

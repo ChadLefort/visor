@@ -61,6 +61,7 @@ export const needsDependencies = (
   board: async () => DELIVERY_BOARD,
   gh: () => true,
   todos: async () => [],
+  calendars: async () => [],
   messages: async () => [],
   timeZone: () => 'UTC',
   self: () => undefined,

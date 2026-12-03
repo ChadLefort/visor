@@ -8,7 +8,7 @@ nonisolated protocol SearchEntity: IndexedEntity where ID == String {
   var title: String { get }
   var subtitle: String { get }
   var url: URL { get }
-  static var symbol: String { get }
+  static var image: DisplayRepresentation.Image { get }
 
   init(_ item: SearchItem)
 }
@@ -18,7 +18,7 @@ nonisolated extension SearchEntity {
 
   var displayRepresentation: DisplayRepresentation {
     DisplayRepresentation(
-      title: "\(title)", subtitle: "\(subtitle)", image: .init(systemName: Self.symbol),
+      title: "\(title)", subtitle: "\(subtitle)", image: Self.image,
       synonyms: item.synonyms.map { "\($0)" })
   }
 
@@ -39,7 +39,7 @@ nonisolated struct ConversationEntity: SearchEntity {
     name: "Visor conversation", numericFormat: "\(placeholder: .int) Visor conversations",
     synonyms: ["ticket", "chat", "run"])
   static let defaultQuery = ConversationQuery()
-  static let symbol = "bubble.left.and.text.bubble.right"
+  static var image: DisplayRepresentation.Image { .init(systemName: "bubble.left.and.text.bubble.right") }
 
   let item: SearchItem
 
@@ -81,7 +81,7 @@ nonisolated struct PullRequestEntity: SearchEntity {
   static let typeDisplayRepresentation = TypeDisplayRepresentation(
     name: "Visor pull request", numericFormat: "\(placeholder: .int) Visor pull requests")
   static let defaultQuery = PullRequestQuery()
-  static let symbol = "arrow.triangle.pull"
+  static var image: DisplayRepresentation.Image { .init(named: BrandMark.github.rawValue, isTemplate: true) }
 
   let item: SearchItem
 
@@ -116,7 +116,7 @@ nonisolated struct TodoEntity: SearchEntity {
   static let typeDisplayRepresentation = TypeDisplayRepresentation(
     name: "Visor todo", numericFormat: "\(placeholder: .int) Visor todos")
   static let defaultQuery = TodoQuery()
-  static let symbol = "checkmark.square"
+  static var image: DisplayRepresentation.Image { .init(systemName: "checkmark.square") }
 
   let item: SearchItem
 
@@ -159,6 +159,7 @@ struct NeedEntity: TransientAppEntity {
   @Property(title: "Detail") var detail: String
   @Property(title: "Conversation") var conversation: ConversationEntity?
   @Property(title: "URL") var url: URL?
+  private var mark: NeedMark?
 
   init() {
     title = ""
@@ -171,6 +172,7 @@ struct NeedEntity: TransientAppEntity {
   init(_ row: NeedRow, conversation: ConversationEntity? = nil) {
     title = row.title
     kind = row.need.rawValue
+    mark = row.needMark
     detail = row.subtitle
     self.conversation = conversation
     url = row.localLink?.url
@@ -180,6 +182,7 @@ struct NeedEntity: TransientAppEntity {
     DisplayRepresentation(
       title: "\(title)",
       subtitle: "\(detail)",
-      image: .init(systemName: (NeedKind(rawValue: kind) ?? .other).symbol))
+      image: mark?.brand.map { .init(named: $0.rawValue, isTemplate: true) }
+        ?? .init(systemName: mark?.symbol ?? (NeedKind(rawValue: kind) ?? .other).symbol))
   }
 }

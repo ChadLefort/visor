@@ -32,6 +32,8 @@ import Testing
 
 @Test func theNeedKindsAreTheServers() {
   #expect(NeedKind.allCases.map(\.rawValue) == Contract.shared.needKinds)
+  #expect(NeedMark.allCases.map(\.rawValue) == Contract.shared.needMarks)
+  #expect(CalendarIcon.allCases.map(\.rawValue) == Contract.shared.calendarIcons)
 }
 
 @Test func theVocabulariesTheAppBranchesOnAreTheServers() {

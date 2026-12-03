@@ -8,13 +8,16 @@ public struct NeedDismissal: Decodable, Sendable, Hashable, Identifiable {
   public let reference: String?
   public let status: String
   let until: String?
+  let mark: String?
 
   public var id: String { key }
 
   public var need: NeedKind { NeedKind(rawValue: kind) ?? .other }
 
+  public var needMark: NeedMark? { mark.flatMap(NeedMark.init) }
+
   private enum CodingKeys: String, CodingKey {
-    case key, kind, title, lead, reference, status, until
+    case key, kind, title, lead, reference, status, until, mark
   }
 
   public init(from decoder: any Decoder) throws {
@@ -27,6 +30,7 @@ public struct NeedDismissal: Decodable, Sendable, Hashable, Identifiable {
     reference = try container.decodeIfPresent(String.self, forKey: .reference)
     status = try container.decodeIfPresent(String.self, forKey: .status) ?? "Dismissed"
     until = try container.decodeIfPresent(String.self, forKey: .until)
+    mark = try container.decodeIfPresent(String.self, forKey: .mark)
   }
 
   public func shownStatus(in timeZone: TimeZone = .current) -> String {
