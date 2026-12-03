@@ -2,8 +2,6 @@ import SwiftUI
 import VisorKit
 
 struct ConnectorsView: View {
-  @Environment(AppModel.self) private var app
-
   var body: some View {
     List {
       Section {
