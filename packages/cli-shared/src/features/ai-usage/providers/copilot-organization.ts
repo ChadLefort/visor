@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
-import { runCapture } from '@visor/cli-shared/utils/shell';
+import { runCapture } from '@visor/cli-shared/process/shell';
 import {
   copilotBillingPath,
   parseUsageAccounts,

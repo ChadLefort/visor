@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { buildRepo, fetchBranchPulls } from '@visor/cli-shared/features/github/api';
-import { resultData } from '@visor/cli-shared/types/result';
+import { resultData } from '@visor/cli-shared/result';
 
 // The list reads again only after a minute, so coming back from a removal doesn't call gh again.
 const STALE_MS = 60_000;

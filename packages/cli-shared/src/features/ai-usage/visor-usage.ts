@@ -1,5 +1,5 @@
-import type { AiUsageConfig } from '@visor/cli-shared/types/common';
-import { readDurableCli } from '@visor/cli-shared/utils/durable-cli';
+import { readDurableCli } from '@visor/cli-shared/cli/durable-cli';
+import type { AiUsageConfig } from '@visor/cli-shared/features/ai-usage/config';
 import {
   isAppUsageFamily,
   providerUsageFamily,

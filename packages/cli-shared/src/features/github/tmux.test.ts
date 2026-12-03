@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import type { Mock } from 'bun:test';
 
-await mock.module('@visor/cli-shared/utils/shell', () => ({
+await mock.module('@visor/cli-shared/process/shell', () => ({
   runCapture: mock(),
 }));
 
-const { runCapture } = await import('@visor/cli-shared/utils/shell');
+const { runCapture } = await import('@visor/cli-shared/process/shell');
 
 const { isInsideTmux, tmuxNewWindow, tmuxSplitAndRun } =
-  await import('@visor/cli-shared/utils/tmux');
+  await import('@visor/cli-shared/features/github/tmux');
 
 const originalTmux = process.env.TMUX;
 

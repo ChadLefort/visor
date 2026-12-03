@@ -1,6 +1,6 @@
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { executeWorktreeCreate } from '@visor/cli-shared/features/worktrees/git';
-import type { Result } from '@visor/cli-shared/types/result';
+import type { Result } from '@visor/cli-shared/result';
 import { useEffect, useEffectEvent, useState } from 'react';
 
 export type CreateWorktreeStepProps = {

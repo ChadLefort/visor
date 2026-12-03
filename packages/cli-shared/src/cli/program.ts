@@ -1,4 +1,5 @@
 import type { AppDefinition } from '@visor/cli-shared/app/definition';
+import type { View } from '@visor/cli-shared/app/view';
 import { rebuildAfterInstall, runFresh } from '@visor/cli-shared/features/env-tools/fresh';
 import { buildRepo } from '@visor/cli-shared/features/github/api';
 import {
@@ -12,21 +13,20 @@ import {
   providerMaintenance,
   selectProvider,
 } from '@visor/cli-shared/managed/client';
-import { colors } from '@visor/cli-shared/theme/colors';
-import { icons } from '@visor/cli-shared/theme/icons';
-import type { CliConfig } from '@visor/cli-shared/types/config';
-import type { View } from '@visor/cli-shared/types/view';
 import {
   filterByPortRange,
   getRunningProcesses,
   killProcess,
-} from '@visor/cli-shared/utils/process';
+} from '@visor/cli-shared/process/process';
+import { colors } from '@visor/cli-shared/theme/colors';
+import { icons } from '@visor/cli-shared/theme/icons';
 import { parsePortRange } from '@visor/shared/network';
 import { defineCommand, runMain } from 'citty';
 import type { ArgsDef, CommandDef, SubCommandsDef } from 'citty';
 
-import { errorMessage } from '../utils/error-message';
+import { errorMessage } from '../error-message';
 import { completionScript } from './completion';
+import type { CliConfig } from './config';
 import { ConfigError, configErrorHint, editConfig } from './config';
 import { FORWARDED_COMMANDS } from './forwarded';
 import { formatDuration, loadHistory } from './history';

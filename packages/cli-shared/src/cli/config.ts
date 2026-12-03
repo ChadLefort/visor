@@ -4,10 +4,19 @@ import { execa, parseCommandString } from 'execa';
 import { z } from 'zod';
 
 import { AI_USAGE_DEFAULTS, aiUsageSchema } from '../features/ai-usage/config';
+import type { AiUsageConfig } from '../features/ai-usage/config';
+import type { WorktreeConfig } from '../features/worktrees/git';
 import { fail } from './output';
 import { readState, statePath, writeState } from './state';
 
 const FILE = 'config.json';
+
+export type CliConfig = {
+  environments: string[];
+  process_matchers: string[];
+  worktree?: WorktreeConfig;
+  ai_usage: AiUsageConfig;
+};
 
 export class ConfigError extends Error {
   override name = 'ConfigError';

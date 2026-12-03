@@ -2,11 +2,11 @@ import { TextAttributes } from '@opentui/core';
 import { selectionColor, usePaneFocused } from '@visor/cli-shared/app/focus';
 import { useMenuNavigation } from '@visor/cli-shared/hooks/useMenuNavigation';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
+import { resolveRestoreIndex } from '@visor/cli-shared/navigation/navigation-restore';
+import type { NavigationRestore } from '@visor/cli-shared/navigation/navigation-restore';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import { resolveRestoreIndex } from '@visor/cli-shared/utils/navigation-restore';
 
-import type { NavigationRestore } from '../types/common';
 import { getSelectMenuAction, runSelectMenuAction } from './select-menu-logic';
 
 export type SelectMenuItem = {

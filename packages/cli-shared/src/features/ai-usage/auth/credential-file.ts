@@ -1,6 +1,6 @@
 import { lstatSync } from 'node:fs';
 
-import { withJsonFileLock, writeJsonFile } from '@visor/cli-shared/utils/json-file';
+import { withJsonFileLock, writeJsonFile } from '@visor/cli-shared/json-file';
 import type { z } from 'zod';
 
 export const createFileRefresher = <T>() => {

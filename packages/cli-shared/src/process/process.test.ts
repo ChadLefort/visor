@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, mock, vi } from 'bun:test';
 
 import { advanceTime } from '../timers.fixture';
-import type { RunningProcess } from '../types/common';
+import type { RunningProcess } from './process';
 
 const identity = { started: 'fixture', present: true };
 
@@ -15,11 +15,11 @@ await mock.module('./process-owner', () => ({
   isRunning: () => identity.present,
 }));
 
-await mock.module('@visor/cli-shared/utils/shell', () => ({
+await mock.module('@visor/cli-shared/process/shell', () => ({
   runCapture: mock(),
 }));
 
-const { filterByPortRange, parseLsofOutput } = await import('@visor/cli-shared/utils/process');
+const { filterByPortRange, parseLsofOutput } = await import('@visor/cli-shared/process/process');
 
 describe('parseLsofOutput', () => {
   it('parses typical lsof LISTEN lines', () => {
@@ -106,19 +106,19 @@ describe('getRunningProcesses', () => {
   });
 
   it('returns empty array when lsof fails', async () => {
-    const { runCapture } = await import('@visor/cli-shared/utils/shell');
+    const { runCapture } = await import('@visor/cli-shared/process/shell');
     const mockRunCapture = runCapture as ReturnType<typeof mock>;
 
     mockRunCapture.mockResolvedValue({ exitCode: 1, stdout: '', stderr: '' });
 
-    const { getRunningProcesses } = await import('@visor/cli-shared/utils/process');
+    const { getRunningProcesses } = await import('@visor/cli-shared/process/process');
     const result = await getRunningProcesses();
 
     expect(result).toEqual([]);
   });
 
   it('reports lsof execution errors', async () => {
-    const { runCapture } = await import('@visor/cli-shared/utils/shell');
+    const { runCapture } = await import('@visor/cli-shared/process/shell');
     const mockRunCapture = runCapture as ReturnType<typeof mock>;
 
     mockRunCapture.mockResolvedValue({
@@ -127,7 +127,7 @@ describe('getRunningProcesses', () => {
       stderr: 'lsof: command not found',
     });
 
-    const { getRunningProcesses } = await import('@visor/cli-shared/utils/process');
+    const { getRunningProcesses } = await import('@visor/cli-shared/process/process');
 
     await expect(getRunningProcesses()).rejects.toThrow(
       'Unable to inspect running processes: lsof: command not found',
@@ -135,7 +135,7 @@ describe('getRunningProcesses', () => {
   });
 
   it('uses partial lsof output when warnings produce a nonzero exit', async () => {
-    const { runCapture } = await import('@visor/cli-shared/utils/shell');
+    const { runCapture } = await import('@visor/cli-shared/process/shell');
     const mockRunCapture = runCapture as ReturnType<typeof mock>;
 
     mockRunCapture
@@ -146,7 +146,7 @@ describe('getRunningProcesses', () => {
       })
       .mockResolvedValueOnce({ exitCode: 0, stdout: '1001 node server.js', stderr: '' });
 
-    const { getRunningProcesses } = await import('@visor/cli-shared/utils/process');
+    const { getRunningProcesses } = await import('@visor/cli-shared/process/process');
     const result = await getRunningProcesses();
 
     expect(result).toHaveLength(1);
@@ -154,7 +154,7 @@ describe('getRunningProcesses', () => {
   });
 
   it('filters out excluded processes like Chrome and Electron', async () => {
-    const { runCapture } = await import('@visor/cli-shared/utils/shell');
+    const { runCapture } = await import('@visor/cli-shared/process/shell');
     const mockRunCapture = runCapture as ReturnType<typeof mock>;
 
     mockRunCapture.mockResolvedValueOnce({
@@ -171,7 +171,7 @@ node      1002 user   23u  IPv4 0x1235  0t0  TCP *:3001 (LISTEN)`,
       stderr: '',
     });
 
-    const { getRunningProcesses } = await import('@visor/cli-shared/utils/process');
+    const { getRunningProcesses } = await import('@visor/cli-shared/process/process');
     const result = await getRunningProcesses();
 
     expect(result).toHaveLength(1);
@@ -180,7 +180,7 @@ node      1002 user   23u  IPv4 0x1235  0t0  TCP *:3001 (LISTEN)`,
   });
 
   it("leaves Visor's own backend out on a Mac and on Linux, though it runs as bun like a dev server", async () => {
-    const { runCapture } = await import('@visor/cli-shared/utils/shell');
+    const { runCapture } = await import('@visor/cli-shared/process/shell');
     const mockRunCapture = runCapture as ReturnType<typeof mock>;
 
     mockRunCapture.mockResolvedValueOnce({
@@ -199,13 +199,13 @@ bun       1003 user   24u  IPv4 0x1236  0t0  TCP 127.0.0.1:3142 (LISTEN)`,
       stderr: '',
     });
 
-    const { getRunningProcesses } = await import('@visor/cli-shared/utils/process');
+    const { getRunningProcesses } = await import('@visor/cli-shared/process/process');
 
     expect((await getRunningProcesses(['bun'])).map(({ port }) => port)).toEqual([3000]);
   });
 
   it('uses custom matchers', async () => {
-    const { runCapture } = await import('@visor/cli-shared/utils/shell');
+    const { runCapture } = await import('@visor/cli-shared/process/shell');
     const mockRunCapture = runCapture as ReturnType<typeof mock>;
 
     mockRunCapture.mockResolvedValueOnce({
@@ -219,7 +219,7 @@ bun       1003 user   24u  IPv4 0x1236  0t0  TCP 127.0.0.1:3142 (LISTEN)`,
       stderr: '',
     });
 
-    const { getRunningProcesses } = await import('@visor/cli-shared/utils/process');
+    const { getRunningProcesses } = await import('@visor/cli-shared/process/process');
     const result = await getRunningProcesses(['ruby']);
 
     expect(result).toHaveLength(1);
@@ -234,7 +234,7 @@ describe('detectProcessDetail', () => {
   });
 
   const makeProcessTest = (cmdLine: string, expectedDetail: string) => async () => {
-    const { runCapture } = await import('@visor/cli-shared/utils/shell');
+    const { runCapture } = await import('@visor/cli-shared/process/shell');
     const mockRunCapture = runCapture as ReturnType<typeof mock>;
 
     mockRunCapture.mockResolvedValueOnce({
@@ -248,7 +248,7 @@ describe('detectProcessDetail', () => {
       stderr: '',
     });
 
-    const { getRunningProcesses } = await import('@visor/cli-shared/utils/process');
+    const { getRunningProcesses } = await import('@visor/cli-shared/process/process');
     const result = await getRunningProcesses();
 
     expect(result).toHaveLength(1);
@@ -299,7 +299,7 @@ describe('killProcess', () => {
   afterEach(() => vi.useRealTimers());
 
   it('returns as soon as SIGTERM terminates the process', async () => {
-    const { runCapture } = await import('@visor/cli-shared/utils/shell');
+    const { runCapture } = await import('@visor/cli-shared/process/shell');
     const command = runCapture as ReturnType<typeof mock>;
 
     command.mockReset().mockImplementation(async () => {
@@ -308,7 +308,7 @@ describe('killProcess', () => {
       return { exitCode: 0, stdout: '', stderr: '' };
     });
 
-    const { killProcess } = await import('@visor/cli-shared/utils/process');
+    const { killProcess } = await import('@visor/cli-shared/process/process');
 
     vi.useFakeTimers();
 
@@ -322,7 +322,7 @@ describe('killProcess', () => {
   it('allows graceful termination before escalating to SIGKILL', async () => {
     vi.useFakeTimers();
 
-    const { runCapture } = await import('@visor/cli-shared/utils/shell');
+    const { runCapture } = await import('@visor/cli-shared/process/shell');
     const command = runCapture as ReturnType<typeof mock>;
 
     command.mockReset().mockImplementation(async (_command: string, args: string[]) => {
@@ -331,7 +331,7 @@ describe('killProcess', () => {
       return { exitCode: 0, stdout: '', stderr: '' };
     });
 
-    const { killProcess } = await import('@visor/cli-shared/utils/process');
+    const { killProcess } = await import('@visor/cli-shared/process/process');
     const completed = killProcess(12_345);
 
     await advanceTime(2000);
@@ -340,7 +340,7 @@ describe('killProcess', () => {
   });
 
   it('does not signal a new process that reused the PID during termination', async () => {
-    const { runCapture } = await import('@visor/cli-shared/utils/shell');
+    const { runCapture } = await import('@visor/cli-shared/process/shell');
     const command = runCapture as ReturnType<typeof mock>;
 
     command.mockReset().mockImplementation(async () => {
@@ -349,7 +349,7 @@ describe('killProcess', () => {
       return { exitCode: 0, stdout: '', stderr: '' };
     });
 
-    const { killProcess } = await import('@visor/cli-shared/utils/process');
+    const { killProcess } = await import('@visor/cli-shared/process/process');
 
     vi.useFakeTimers();
 
@@ -363,12 +363,12 @@ describe('killProcess', () => {
   it('reports failure when the owned process survives every signal', async () => {
     vi.useFakeTimers();
 
-    const { runCapture } = await import('@visor/cli-shared/utils/shell');
+    const { runCapture } = await import('@visor/cli-shared/process/shell');
     const command = runCapture as ReturnType<typeof mock>;
 
     command.mockReset().mockResolvedValue({ exitCode: 0, stdout: '', stderr: '' });
 
-    const { killProcess } = await import('@visor/cli-shared/utils/process');
+    const { killProcess } = await import('@visor/cli-shared/process/process');
     const completed = killProcess(12_345);
 
     await advanceTime(3000);

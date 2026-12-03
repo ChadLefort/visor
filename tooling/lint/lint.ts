@@ -1,6 +1,7 @@
 import { run } from '../repo';
 import { runCommentLint } from './comment-lint';
 import { cliDoctorRules, doctorRules } from './doctor-rules';
+import { runFeatureFolderLint } from './feature-folders';
 
 if (process.argv.length > 2) {
   console.error('Usage: bun run lint');
@@ -47,3 +48,5 @@ for (const args of [
 }
 
 if (!process.exitCode) process.exitCode = await runCommentLint();
+
+if (!process.exitCode) process.exitCode = runFeatureFolderLint();

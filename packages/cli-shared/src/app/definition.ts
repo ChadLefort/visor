@@ -1,12 +1,12 @@
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
 import type { ReactNode } from 'react';
 
+import type { CliConfig } from '../cli/config';
 import type { ManagedProvider } from '../managed/provider';
+import type { NavigationRestore } from '../navigation/navigation-restore';
+import type { Result } from '../result';
 import type { Paint } from '../theme/colors';
-import type { NavigationRestore } from '../types/common';
-import type { CliConfig } from '../types/config';
-import type { Result } from '../types/result';
-import type { View, ViewName, ViewOf, ViewParams } from '../types/view';
+import type { View, ViewName, ViewOf, ViewParams } from './view';
 
 export type AppViewContext = {
   push: (view: View, restore?: NavigationRestore) => void;

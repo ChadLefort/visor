@@ -4,10 +4,10 @@ import type { Mock } from 'bun:test';
 import type { GithubPullPage } from '@visor/cli-shared/features/github/api';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
-await mock.module('@visor/cli-shared/utils/shell', () => ({
+await mock.module('@visor/cli-shared/process/shell', () => ({
   runCapture: mock(),
 }));
-await mock.module('@visor/cli-shared/utils/tmux', () => ({
+await mock.module('@visor/cli-shared/features/github/tmux', () => ({
   isInsideTmux: mock(),
   tmuxNewWindow: mock(),
 }));
@@ -36,10 +36,10 @@ const {
 
 const REPO = 'acme/app';
 
-const { isInsideTmux, tmuxNewWindow } = await import('@visor/cli-shared/utils/tmux');
+const { isInsideTmux, tmuxNewWindow } = await import('@visor/cli-shared/features/github/tmux');
 
 const mockRunCapture = async () => {
-  const { runCapture } = await import('@visor/cli-shared/utils/shell');
+  const { runCapture } = await import('@visor/cli-shared/process/shell');
 
   return runCapture as ReturnType<typeof mock>;
 };

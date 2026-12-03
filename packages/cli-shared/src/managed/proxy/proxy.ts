@@ -5,7 +5,7 @@ import { basename, dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
-import { HELD_LOCK, SHARED_LOCK_RETRIES, writeJsonFile } from '@visor/cli-shared/utils/json-file';
+import { HELD_LOCK, SHARED_LOCK_RETRIES, writeJsonFile } from '@visor/cli-shared/json-file';
 import {
   PROXY_DASHBOARD_HOST,
   PROXY_ROUTE_KEY_LENGTH,

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 
 import { getUpgradeCommand } from '@visor/cli-shared/managed/plan';
-import { runCapture } from '@visor/cli-shared/utils/shell';
+import { runCapture } from '@visor/cli-shared/process/shell';
 import { JsonObjectSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

@@ -1,7 +1,7 @@
 import { execa } from 'execa';
 
+import { errorMessage } from '../error-message';
 import { normalizeSubprocessColorEnv } from './color-env';
-import { errorMessage } from './error-message';
 
 export type ExecResult = {
   exitCode: number;

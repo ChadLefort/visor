@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import type { AppDefinition } from '@visor/cli-shared/app/definition';
 import { fail, succeed } from '@visor/cli-shared/cli/output';
+import { errorMessage } from '@visor/cli-shared/error-message';
 import {
   getInstallCommand,
   getPackageBinaryCommand,
@@ -10,11 +11,10 @@ import {
 } from '@visor/cli-shared/managed/plan';
 import type { ManagedProvider } from '@visor/cli-shared/managed/provider';
 import { acquireWorkspaceMaintenance } from '@visor/cli-shared/managed/workspaces/maintenance';
+import { runCapture, runShell } from '@visor/cli-shared/process/shell';
+import type { Result } from '@visor/cli-shared/result';
 import { colors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import type { Result } from '@visor/cli-shared/types/result';
-import { errorMessage } from '@visor/cli-shared/utils/error-message';
-import { runCapture, runShell } from '@visor/cli-shared/utils/shell';
 
 const cleanupTasks = [
   { command: 'rm -rf node_modules', label: 'Removed ./node_modules' },

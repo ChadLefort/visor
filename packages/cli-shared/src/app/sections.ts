@@ -1,8 +1,8 @@
 import { providerColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 
-import type { View, ViewName } from '../types/view';
 import type { Section, ViewTable } from './definition';
+import type { View, ViewName } from './view';
 
 export const homeSection: Section = {
   id: 'home',

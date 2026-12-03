@@ -1,7 +1,7 @@
+import type { View } from '@visor/cli-shared/app/view';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { approvePR, openPRDiff, openPRInBrowser } from '@visor/cli-shared/features/github/api';
 import type { GithubPullPage } from '@visor/cli-shared/features/github/api';
-import type { View } from '@visor/cli-shared/types/view';
 import { useState } from 'react';
 
 import { GithubPRChecksView } from './GithubPRChecksView';

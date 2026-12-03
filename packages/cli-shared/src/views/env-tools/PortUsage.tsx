@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { ErrorMessage } from '@visor/cli-shared/components/ErrorMessage';
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
-import { isBackKey } from '@visor/cli-shared/utils/keyboard';
-import { getRunningProcesses } from '@visor/cli-shared/utils/process';
+import { isBackKey } from '@visor/cli-shared/navigation/keyboard';
+import { getRunningProcesses } from '@visor/cli-shared/process/process';
 
 import { PortTable } from './PortTable';
 

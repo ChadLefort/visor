@@ -9,7 +9,7 @@ const capture = mock(async (_command: string, _args: string[], _options: { cwd: 
   stderr: '',
 }));
 
-await mock.module('@visor/cli-shared/utils/shell', () => ({ runCapture: capture }));
+await mock.module('@visor/cli-shared/process/shell', () => ({ runCapture: capture }));
 
 const { upgradePackage } = await import('./api');
 const directories: string[] = [];

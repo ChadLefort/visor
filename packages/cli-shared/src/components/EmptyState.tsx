@@ -1,8 +1,8 @@
 import { TextAttributes } from '@opentui/core';
 import { KeyHint } from '@visor/cli-shared/components/KeyHint';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
+import { isBackKey } from '@visor/cli-shared/navigation/keyboard';
 import { useHex } from '@visor/cli-shared/theme/colors';
-import { isBackKey } from '@visor/cli-shared/utils/keyboard';
 
 export const EmptyState = ({ label, onBack }: { label: string; onBack: () => void }) => {
   const hex = useHex();

@@ -1,4 +1,4 @@
-import { getJumpNavigationAction } from '@visor/cli-shared/utils/menu-navigation';
+import { getJumpNavigationAction } from '@visor/cli-shared/navigation/menu-navigation';
 
 type SearchModeHandlers = {
   setNormalMode: () => void;

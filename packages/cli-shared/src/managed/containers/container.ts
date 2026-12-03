@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { readFile, realpath, writeFile } from 'node:fs/promises';
 import { dirname, join, posix } from 'node:path';
 
-import { HELD_LOCK, writeJsonFile } from '@visor/cli-shared/utils/json-file';
-import { listeningScript, READY_TIMEOUT_MS } from '@visor/cli-shared/utils/ports';
+import { HELD_LOCK, writeJsonFile } from '@visor/cli-shared/json-file';
+import { listeningScript, READY_TIMEOUT_MS } from '@visor/cli-shared/managed/ports';
 import type { ManagedEndpoint as Endpoint } from '@visor/shared/cli/managed-services';
 import { MAX_PORT, MIN_MANAGED_PORT } from '@visor/shared/network';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';

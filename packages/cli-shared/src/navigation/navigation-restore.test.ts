@@ -4,7 +4,7 @@ import {
   resolveRestoreIndex,
   restoreIndex,
   restoreValue,
-} from '@visor/cli-shared/utils/navigation-restore';
+} from '@visor/cli-shared/navigation/navigation-restore';
 
 const items = [
   { label: 'Alpha', value: 'a' },

@@ -2,7 +2,9 @@ import { join } from 'node:path';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
+import type { View } from '@visor/cli-shared/app/view';
 import { formatDuration } from '@visor/cli-shared/cli/history';
+import { errorMessage } from '@visor/cli-shared/error-message';
 import {
   hasDevcontainerConfig,
   listDevWorktrees,
@@ -13,8 +15,6 @@ import { getWorktreePaths } from '@visor/cli-shared/features/worktrees/git';
 import { usePatchState } from '@visor/cli-shared/hooks/usePatchState';
 import { splitFailure } from '@visor/cli-shared/managed/containers/failure';
 import type { Failure } from '@visor/cli-shared/managed/containers/failure';
-import type { View } from '@visor/cli-shared/types/view';
-import { errorMessage } from '@visor/cli-shared/utils/error-message';
 import type { ManagedService } from '@visor/shared/cli/managed-services';
 import { useEffect, useEffectEvent } from 'react';
 

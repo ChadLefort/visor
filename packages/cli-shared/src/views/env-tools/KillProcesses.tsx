@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ErrorMessage } from '@visor/cli-shared/components/ErrorMessage';
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
-import { getRunningProcesses } from '@visor/cli-shared/utils/process';
+import { getRunningProcesses } from '@visor/cli-shared/process/process';
 
 import {
   KillProcessesConfirm,

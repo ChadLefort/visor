@@ -1,4 +1,12 @@
-import type { NavigationRestore } from '../types/common';
+export type NavigationRestore =
+  | {
+      kind: 'index';
+      index: number;
+    }
+  | {
+      kind: 'value';
+      value: string;
+    };
 
 type RestoreItem = {
   value: string;
