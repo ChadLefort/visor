@@ -29,7 +29,7 @@ const withRemote = (editor: EditorId) =>
     native: { home: 'https://home.test', origins: ['https://remote.test'] },
     query: { error: null, isPending: false },
     value: { editor, hosts: [] },
-    installed: ['system', 'vscode', 'herdr'],
+    installed: ['system', 'vscode', 'neovim'],
     change: () => {},
   }) as unknown as ReturnType<typeof useEditorPreferences>;
 
@@ -47,8 +47,7 @@ test('each editor brings its own note and remote fields', () => {
   expect(html('system')).not.toContain('Remote projects');
   expect(html('vscode')).toContain('SSH host for https://remote.test');
   expect(html('vscode')).toContain('Remote - SSH extension');
-  expect(html('vscode')).not.toContain('Herdr machine');
-  expect(html('herdr')).toContain('Herdr machine');
-  expect(html('herdr')).not.toContain('Remote - SSH extension');
+  expect(html('neovim')).toContain('Multiplexer Links');
+  expect(html('neovim')).not.toContain('Remote projects');
   client.clear();
 });

@@ -36,7 +36,7 @@ test('editor bridge rejects forged tokens, unlisted origins and home/remote toke
     origin: away,
     id: 1,
     client,
-    value: { project: '/project', file: '/project/a.ts' },
+    value: { project: '/project', file: '/project/a.ts', host: 'cake' },
   };
 
   for (const [token, origin] of [
@@ -111,7 +111,7 @@ test('both trusted instance pages share one native preference store; saves seria
   receive({
     token: tokens.switching,
     kind: 'editor-open',
-    payload: { origin: away, client, id: 3, value: { project: '/project' } },
+    payload: { origin: away, client, id: 3, value: { project: '/project', host: 'cake' } },
   });
   await tick();
   expect(delivered).toContainEqual({ id: 3, client, error: 'Editor unavailable' });
@@ -173,7 +173,12 @@ test('preload resolves only through the owning backend before sending a native r
     async (url: unknown, init: unknown) => {
       requests.push({ url, init });
 
-      return Response.json({ project: '/project', file: '/project/src/a.ts', line: 12 });
+      return Response.json({
+        project: '/project',
+        file: '/project/src/a.ts',
+        line: 12,
+        host: 'cake',
+      });
     },
     { preconnect: fetch.preconnect },
   );
@@ -205,7 +210,7 @@ test('preload resolves only through the owning backend before sending a native r
         origin: away,
         client,
         id: 1,
-        value: { project: '/project', file: '/project/src/a.ts', line: 12 },
+        value: { project: '/project', file: '/project/src/a.ts', line: 12, host: 'cake' },
       },
     },
   ]);

@@ -9,8 +9,15 @@ import type { EditorCommand, EditorRunner } from './editor-launch';
 
 const home = 'http://127.0.0.1:3141';
 const origin = 'https://remote.example:3141';
-const target = { project: '/home/me/my project', file: '/home/me/my project/src/a b.ts', line: 42 };
-const hosts = [{ origin, ssh: 'work-alias', herdrMachine: 'prepared-work' }];
+
+const target = {
+  project: '/home/me/my project',
+  file: '/home/me/my project/src/a b.ts',
+  line: 42,
+  host: 'cake-is-a-lie',
+};
+
+const hosts = [{ origin, ssh: 'work-alias' }];
 
 const fixture = (editor: EditorPreferences['editor'], remote = true) => {
   const commands: EditorCommand[] = [];
@@ -18,7 +25,7 @@ const fixture = (editor: EditorPreferences['editor'], remote = true) => {
   const run: EditorRunner = async (command) => {
     commands.push(command);
 
-    return JSON.stringify({ result: { root_pane: { pane_id: 'pane-123' } } });
+    return '';
   };
 
   const options = {
@@ -67,9 +74,7 @@ test('VS Code never replaces the selected project with a workspace-file launch',
 test('SSH mappings are exact instance origins, never an inferred HTTP hostname or local path', async () => {
   const { commands, options } = fixture('vscode');
 
-  options.preferences.hosts = [
-    { origin: 'https://remote.example', ssh: 'other-host', herdrMachine: 'other' },
-  ];
+  options.preferences.hosts = [{ origin: 'https://remote.example', ssh: 'other-host' }];
   await expect(launchEditor(options)).rejects.toThrow('Add an SSH host');
   expect(commands).toEqual([]);
 });
@@ -85,8 +90,8 @@ test('Zed opens the selected SSH file and line without forcing a new workspace',
   const { commands, options } = fixture('zed');
 
   await launchEditor(options);
-  await launchEditor({ ...options, target: { project: target.project, file: target.file } });
-  await launchEditor({ ...options, target: { project: target.project } });
+  await launchEditor({ ...options, target: { ...target, line: undefined } });
+  await launchEditor({ ...options, target: { project: target.project, host: target.host } });
   expect(commands).toEqual([
     { binary: 'zed', args: ['ssh://work-alias/home/me/my%20project/src/a%20b.ts:42:1'] },
     { binary: 'zed', args: ['ssh://work-alias/home/me/my%20project/src/a%20b.ts'] },
@@ -109,70 +114,68 @@ test('Zed keeps remote file URI characters and literal position suffixes separat
   expect(commands[0]?.args).not.toContain(file);
 });
 
-test('Herdr creates a workspace at the project root, then Neovim in the returned pane over the saved machine', async () => {
-  const { commands, options } = fixture('herdr');
+test('Neovim hands the file, line and instance host to Multiplexer Links as one encoded URL', async () => {
+  const { commands, options } = fixture('neovim');
+  const file = `${target.project}/src/a+b &c#d%e.ts`;
 
-  await launchEditor({
-    ...options,
-    target: { ...target, file: "/home/me/my project/src/a'$(touch nope).ts" },
-  });
+  await launchEditor({ ...options, platform: 'darwin', target: { ...target, file } });
   expect(commands).toEqual([
     {
-      binary: 'herdr',
+      binary: '/usr/bin/open',
       args: [
-        '--machine',
-        'prepared-work',
-        'workspace',
-        'create',
-        '--cwd',
-        target.project,
-        '--label',
-        'my project',
-        '--focus',
-      ],
-    },
-    {
-      binary: 'herdr',
-      args: [
-        '--machine',
-        'prepared-work',
-        'pane',
-        'run',
-        'pane-123',
-        String.raw`nvim +42 -- '/home/me/my project/src/a'\''$(touch nope).ts'`,
+        'multiplexer-links://nvim?path=%2Fhome%2Fme%2Fmy%20project%2Fsrc%2Fa%2Bb%20%26c%23d%25e.ts&line=42&host=cake-is-a-lie',
       ],
     },
   ]);
-  expect(
-    commands.some((command) => command.args.includes('--remote') || command.args.includes('add')),
-  ).toBe(false);
+  expect(new URL(commands[0]?.args[0] ?? '').searchParams.get('path')).toBe(file);
 });
 
-test('Herdr refuses missing saved-machine mappings and malformed pane responses without sending a command', async () => {
-  const { commands, options } = fixture('herdr');
+test('Neovim sends no host for this computer’s own projects and needs no SSH mapping', async () => {
+  const { commands, options } = fixture('neovim', false);
 
-  await expect(
-    launchEditor({
-      ...options,
-      preferences: { editor: 'herdr', hosts: [{ origin, ssh: 'work-alias' }] },
-    }),
-  ).rejects.toThrow('existing Herdr machine label');
+  await launchEditor({
+    ...options,
+    platform: 'darwin',
+    preferences: { editor: 'neovim', hosts: [] },
+    target: { project: target.project, file: target.file, host: 'my-mac' },
+  });
+  expect(commands).toEqual([
+    {
+      binary: '/usr/bin/open',
+      args: ['multiplexer-links://nvim?path=%2Fhome%2Fme%2Fmy%20project%2Fsrc%2Fa%20b.ts'],
+    },
+  ]);
+});
+
+test('Neovim never lets a remote instance open its paths on this computer', async () => {
+  const { commands, options } = fixture('neovim');
+
+  for (const host of ['localhost', '127.0.0.1', 'My-Mac', 'my-mac.local']) {
+    await expect(
+      launchEditor({
+        ...options,
+        platform: 'darwin',
+        localHost: 'my-mac.local',
+        target: { ...target, host },
+      }),
+    ).rejects.toThrow('Remote paths are never opened locally');
+  }
+
   expect(commands).toEqual([]);
+});
 
-  options.preferences.hosts = [{ origin, ssh: 'work-alias', herdrMachine: '' }];
-  await expect(launchEditor(options)).rejects.toThrow('Invalid editor target or preferences');
-  options.preferences.hosts = [{ origin, ssh: 'work-alias', herdrMachine: 'prepared-work' }];
+test('Neovim opens files only, and only on macOS', async () => {
+  const { commands, options } = fixture('neovim');
+
   await expect(
     launchEditor({
       ...options,
-      run: async (command) => {
-        commands.push(command);
-
-        return '{"result":{"root_pane":{"pane_id":"x;sh"}}}';
-      },
+      platform: 'darwin',
+      target: { project: target.project, host: target.host },
     }),
-  ).rejects.toThrow('did not return');
-  expect(commands).toHaveLength(1);
+  ).rejects.toThrow('not whole projects');
+  await expect(launchEditor({ ...options, platform: 'linux' })).rejects.toThrow('macOS');
+  expect(commands).toEqual([]);
 });
 
 test('local launches preserve the root and file as individual arguments without a shell', async () => {
@@ -203,33 +206,8 @@ test('System default treats .command as text and never uses executable OS associ
   commands.length = 0;
   await expect(
     launchEditor({ ...options, platform: 'linux', target: { ...target, file } }),
-  ).rejects.toThrow('Choose VS Code, Zed or Herdr');
+  ).rejects.toThrow('Choose VS Code or Zed');
   expect(commands).toEqual([]);
-});
-
-test('existing Herdr machine labels with spaces remain one argv value', async () => {
-  const { commands, options } = fixture('herdr');
-
-  await launchEditor({
-    ...options,
-    preferences: {
-      editor: 'herdr',
-      hosts: [{ origin, ssh: 'work-alias', herdrMachine: 'iMac' }],
-    },
-  });
-  expect(commands.map((command) => command.args.slice(0, 2))).toEqual([
-    ['--machine', 'iMac'],
-    ['--machine', 'iMac'],
-  ]);
-
-  for (const herdrMachine of ['', ' ', '-option', 'i\nMac', ' iMac', 'x'.repeat(101)]) {
-    expect(
-      z.validate(EditorPreferencesSchema, {
-        editor: 'herdr',
-        hosts: [{ origin, ssh: 'work-alias', herdrMachine }],
-      }),
-    ).toBe(false);
-  }
 });
 
 test('launcher errors are reported instead of falling back to another editor or local file', async () => {
@@ -289,5 +267,9 @@ test('untrusted preferences, SSH options, target escapes and malformed lines are
 
   for (const line of [-1, 0, 1.5, Infinity, 10_000_001]) {
     expect(z.validate(EditorTargetSchema, { ...target, line })).toBe(false);
+  }
+
+  for (const host of ['', '-oProxy', 'cake&mux=rex', 'cake lie', 'cake\n']) {
+    expect(z.validate(EditorTargetSchema, { ...target, host })).toBe(false);
   }
 });

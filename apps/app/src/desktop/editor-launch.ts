@@ -1,8 +1,7 @@
-import { basename } from 'node:path';
+import { hostname } from 'node:os';
 
 import { EditorPreferencesSchema, EDITORS, EditorTargetSchema } from '@visor/shared/code/editor';
 import type { EditorId, EditorPreferences, EditorTarget } from '@visor/shared/code/editor';
-import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import * as z from 'zod';
 
 import { capture } from '~/server/processes/capture';
@@ -13,8 +12,10 @@ const EDITOR_BINARIES: Record<EditorId, string[]> = {
   system: [],
   vscode: ['code'],
   zed: ['zed'],
-  herdr: ['herdr', 'nvim'],
+  neovim: ['MultiplexerLinks'],
 };
+
+const MACOS_ONLY = new Set<EditorId>(['system', 'neovim']);
 
 export const installedEditors = async ({
   platform = process.platform,
@@ -25,7 +26,7 @@ export const installedEditors = async ({
 } = {}): Promise<EditorId[]> => {
   const available = await Promise.all(
     EDITORS.map(async ({ id }) => {
-      if (id === 'system') return platform === 'darwin';
+      if (MACOS_ONLY.has(id) && platform !== 'darwin') return false;
 
       try {
         await Promise.all(EDITOR_BINARIES[id].map((binary) => resolve(binary)));
@@ -44,6 +45,13 @@ export type EditorCommand = { binary: string; args: string[] };
 
 export type EditorRunner = (command: EditorCommand) => Promise<string>;
 
+type NeovimLaunch = {
+  remote: boolean;
+  localHost: string;
+  platform: NodeJS.Platform;
+  run: EditorRunner;
+};
+
 type EditorLaunchOptions = {
   origin: string;
   home: string;
@@ -51,6 +59,7 @@ type EditorLaunchOptions = {
   target: EditorTarget;
   run?: EditorRunner;
   platform?: NodeJS.Platform;
+  localHost?: string;
 };
 
 const uriPath = (value: string) => value.split('/').map(encodeURIComponent).join('/');
@@ -59,7 +68,6 @@ export const runEditorCommand: EditorRunner = async ({ binary, args }) => {
   const executable = await resolveEditorBinary(binary);
 
   const result = await capture([executable, ...args], {
-    env: { ...process.env, HERDR_ENV: undefined, HERDR_PANE_ID: undefined },
     timeout: 15_000,
     maxBuffer: 1024 * 1024,
   }).catch(() => {
@@ -74,42 +82,16 @@ export const runEditorCommand: EditorRunner = async ({ binary, args }) => {
   }
 
   if (!result.ok) {
-    throw new Error(
-      `${binary} could not open the project. Check its installation and SSH setup; for Herdr, connect the saved machine first.`,
-    );
+    throw new Error(`${binary} could not open the project. Check its installation and SSH setup.`);
   }
 
   return result.stdout;
 };
 
-const HerdrWorkspaceSchema = z.object({
-  result: z.object({
-    root_pane: z.object({ pane_id: z.string().regex(/^[A-Za-z0-9:_-]{1,200}$/) }),
-  }),
-});
-
-const paneId = (output: string) => {
-  let parsed: unknown;
-
-  try {
-    parsed = JSON.parse(output);
-  } catch {
-    throw new Error('Herdr returned an invalid workspace response. Update Herdr and try again.');
-  }
-
-  const workspace = HerdrWorkspaceSchema.safeParse(parsed);
-
-  if (!workspace.success) {
-    throw new Error('Herdr did not return a workspace pane. Update Herdr and try again.');
-  }
-
-  return workspace.data.result.root_pane.pane_id;
-};
-
 const openSystem = async (target: EditorTarget, platform: NodeJS.Platform, run: EditorRunner) => {
   if (platform !== 'darwin') {
     throw new Error(
-      'System default text-editor launching is available on macOS. Choose VS Code, Zed or Herdr on this computer instead.',
+      'System default text-editor launching is available on macOS. Choose VS Code or Zed on this computer instead.',
     );
   }
 
@@ -159,35 +141,39 @@ const zedCommand = ({ project, file, line }: EditorTarget, ssh?: string): Editor
   return { binary: 'zed', args };
 };
 
-const openHerdr = async (
-  { project, file, line }: EditorTarget,
-  run: EditorRunner,
-  machine?: string,
+const LINKS_LOCAL_NAMES = ['localhost', '127.0.0.1'];
+
+const shortName = (name: string) => name.split('.')[0] ?? name;
+
+const openNeovim = async (
+  { file, line, host }: EditorTarget,
+  { remote, localHost, platform, run }: NeovimLaunch,
 ) => {
-  const prefix = machine ? ['--machine', machine] : [];
+  if (platform !== 'darwin') {
+    throw new Error('Neovim opens through Multiplexer Links, which runs on macOS.');
+  }
 
-  const created = await run({
-    binary: 'herdr',
-    args: [
-      ...prefix,
-      'workspace',
-      'create',
-      '--cwd',
-      project,
-      '--label',
-      basename(project),
-      '--focus',
-    ],
-  });
+  if (!file) throw new Error('Neovim opens files, not whole projects. Choose a file instead.');
 
-  const id = paneId(created);
+  const local = localHost.toLowerCase();
 
-  const command = [
-    'nvim',
-    ...(file ? [`+${line ?? 1}`, '--', singleQuote(file)] : ['--', singleQuote(project)]),
-  ].join(' ');
+  // oxlint-disable-next-line visor/comments
+  // Multiplexer Links opens a link with no host, or with one of these names, as a file on this Mac.
+  if (remote && [...LINKS_LOCAL_NAMES, local, shortName(local)].includes(host.toLowerCase())) {
+    throw new Error(
+      `This instance reports the name ${host}, which Multiplexer Links reads as this computer. Remote paths are never opened locally.`,
+    );
+  }
 
-  await run({ binary: 'herdr', args: [...prefix, 'pane', 'run', id, command] });
+  const query: [string, string][] = [['path', file]];
+
+  if (line !== undefined) query.push(['line', String(line)]);
+
+  if (remote) query.push(['host', host]);
+
+  const params = query.map(([key, value]) => `${key}=${encodeURIComponent(value)}`);
+
+  await run({ binary: '/usr/bin/open', args: [`multiplexer-links://nvim?${params.join('&')}`] });
 };
 
 export const launchEditor = async ({
@@ -197,6 +183,7 @@ export const launchEditor = async ({
   target,
   run = runEditorCommand,
   platform = process.platform,
+  localHost = hostname(),
 }: EditorLaunchOptions) => {
   if (
     !z.validate(EditorPreferencesSchema, preferences) ||
@@ -211,9 +198,11 @@ export const launchEditor = async ({
 
   if (remote && editor === 'system') {
     throw new Error(
-      'System default cannot open remote projects over SSH. Choose VS Code, Zed or Herdr in Settings → Editor. No files were downloaded.',
+      'System default cannot open remote projects. Choose VS Code, Zed or Neovim in Settings → Editor. No files were downloaded.',
     );
   }
+
+  if (editor === 'neovim') return openNeovim(target, { remote, localHost, platform, run });
 
   if (remote && !mapping) {
     throw new Error(
@@ -221,17 +210,9 @@ export const launchEditor = async ({
     );
   }
 
-  if (remote && editor === 'herdr' && !mapping?.herdrMachine) {
-    throw new Error(
-      'Set this instance’s existing Herdr machine label in Settings → Editor. Prepare and connect it in Herdr first; Visor never installs a remote Herdr server.',
-    );
-  }
-
   switch (editor) {
     case 'system':
       return openSystem(target, platform, run);
-    case 'herdr':
-      return openHerdr(target, run, mapping?.herdrMachine);
     case 'vscode':
       await run(vscodeCommand(target, mapping?.ssh));
 

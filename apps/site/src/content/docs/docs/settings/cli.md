@@ -25,7 +25,7 @@ bun run cli:uninstall    # removes only this checkout's link
 
 Set `BIN_DIR` to link elsewhere. Open a new terminal and run `visor` for the terminal UI or `visor --help` for commands. Delete `~/.local/bin/visor` to remove the app's link.
 
-To let `visor wt create` `cd` your shell into the new worktree outside Herdr or tmux, source the wrapper in your shell profile:
+To let `visor wt create` `cd` your shell into the new worktree outside Rex, source the wrapper in your shell profile:
 
 ```sh
 source ~/development/visor/apps/cli/bin/visor-wrapper.sh

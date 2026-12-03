@@ -33,7 +33,7 @@ const createDiffAction =
   (prNumber: number, baseRefName: string, toast: ReturnType<typeof useToast>['toast']) => () => {
     void openPRDiff(prNumber, baseRefName).then((result) => {
       if (result.ok) {
-        toast('Opened diff in new tmux window', 'info');
+        toast('Opened diff in a new Rex tab', 'info');
       } else {
         toast(result.error, 'error');
       }
