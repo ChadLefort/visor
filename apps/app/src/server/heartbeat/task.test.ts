@@ -166,13 +166,8 @@ test('a message cut short while sending isn’t called sent or sent again', asyn
   expect(state.held.map((signal) => signal.id)).toEqual([meeting.id]);
 });
 
-const pausedCheck = async (force: boolean) => {
-  const calls: Calls = { started: [], handed: [], sent: [] };
-
-  const { harness, root, task } = await open(new MemoryStorage(), {
-    ...dependencies(calls, [meeting]),
-    gate: async () => 'Automatic runs are paused.',
-  });
+const firstBeat = async (heartbeat: HeartbeatDependencies, force: boolean) => {
+  const { harness, root, task } = await open(new MemoryStorage(), heartbeat);
 
   cleanup.push(() => harness.close(context));
 
@@ -195,7 +190,18 @@ const pausedCheck = async (force: boolean) => {
     return stored?.beats.length ? stored : undefined;
   });
 
-  return { calls, beat: state.beats[0] };
+  return { beat: state.beats[0], state };
+};
+
+const pausedCheck = async (force: boolean) => {
+  const calls: Calls = { started: [], handed: [], sent: [] };
+
+  const { beat } = await firstBeat(
+    { ...dependencies(calls, [meeting]), gate: async () => 'Automatic runs are paused.' },
+    force,
+  );
+
+  return { calls, beat };
 };
 
 test('paused, a scheduled check skips with the reason while Check now still runs', async () => {
@@ -211,4 +217,23 @@ test('paused, a scheduled check skips with the reason while Check now still runs
 
   expect(forced.beat?.outcome).toBe('sent');
   expect(forced.calls.started).toHaveLength(1);
+});
+
+test('a reply that throws records a failed beat and schedules the next check', async () => {
+  const calls: Calls = { started: [], handed: [], sent: [] };
+
+  const { beat, state } = await firstBeat(
+    {
+      ...dependencies(calls, [meeting]),
+      readTurn: async () => ({ status: 'running', messages: [] }),
+      waitForIdle: async () => {
+        throw new Error('The chat went away.');
+      },
+    },
+    true,
+  );
+
+  expect(beat).toMatchObject({ outcome: 'failed', error: 'The chat went away.' });
+  expect(state.held.map((signal) => signal.id)).toEqual([meeting.id]);
+  expect(state.nextAt).toBeGreaterThan(Date.now());
 });
