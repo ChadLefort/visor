@@ -5,7 +5,7 @@ import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 // The Pi coding agent's rule for code mode, which Pi Durable's copy leaves out, with the cases
 // models pass over most.
 const GUIDANCE = [
-  'Use codemode to batch independent tool calls (Promise.allSettled), chain them, or filter large output, instead of many separate calls. For example:',
+  'Scripts can call every tool, including bash (it resolves to { output, truncated, exitCode }), read and grep. Use one when commands depend on each other, when output needs filtering or reshaping (JSON with plain JS instead of jq), to loop over items like gh or jira per pull request or ticket, and to wait or poll (bash with sleep, since scripts have no timers). For example:',
   '- Reading several files, or searching and then reading what the search found: one script, not a call per file.',
   "- Several lookups you'd otherwise make one after another, like a few tickets, pull requests or pages.",
   '- Output you only need part of: filter it in the script and return just that.',

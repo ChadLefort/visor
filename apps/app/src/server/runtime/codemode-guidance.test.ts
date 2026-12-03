@@ -18,7 +18,8 @@ const render = (tools: string[]) => {
 it('nudges toward one script only while code mode is on', async () => {
   const guidance = await render(['read', 'codemode']);
 
-  expect(guidance).toContain('batch independent tool calls');
+  expect(guidance).toContain('including bash');
+  expect(guidance).toContain('poll');
   expect(guidance).toContain('searching and then reading what the search found');
   expect(await render(['read'])).toBeUndefined();
 });
