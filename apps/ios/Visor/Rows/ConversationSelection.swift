@@ -17,26 +17,55 @@ private struct ConversationSelection: ViewModifier {
   let list: ConversationList
   let shown: [Ticket]
   @Binding var picked: Set<String>
-  @State private var mode = EditMode.inactive
   @State private var removal: Removal?
   @State private var preparing = false
+
+  private var selecting: Bool { app.selecting == list }
+
+  private var editMode: Binding<EditMode> {
+    Binding(
+      get: { selecting ? .active : .inactive },
+      set: { mode in
+        if mode.isEditing {
+          app.selecting = list
+        } else if selecting {
+          app.selecting = nil
+        }
+      })
+  }
 
   private var allPicked: Bool { !shown.isEmpty && shown.allSatisfy { picked.contains($0.key) } }
 
   func body(content: Content) -> some View {
+    let rows = shown.filter { picked.contains($0.key) }.map {
+      PickedRow(item: $0, actions: app.actions(for: $0).flatMap { $0 })
+    }
+
     content
-      .environment(\.editMode, $mode)
+      .environment(\.editMode, editMode)
+      .navigationBarBackButtonHidden(selecting)
       .toolbar {
-        ToolbarItem(placement: .topBarTrailing) {
-          Button(mode.isEditing ? "Done" : "Select") { withAnimation { mode = mode.isEditing ? .inactive : .active } }
-            .disabled(shown.isEmpty && !mode.isEditing)
+        if selecting {
+          ToolbarItem(placement: .topBarLeading) {
+            Button(allPicked ? "Deselect All" : "Select All") { picked = allPicked ? [] : Set(shown.map(\.key)) }
+              .disabled(shown.isEmpty)
+          }
+
+          ToolbarItem(placement: .topBarTrailing) {
+            Button("Close", systemImage: "xmark") { finish() }
+          }
+
+          bar(rows)
+        } else {
+          ToolbarItem(placement: .topBarTrailing) {
+            Button("Select", systemImage: "checkmark.circle") { withAnimation { app.selecting = list } }
+              .disabled(shown.isEmpty)
+          }
         }
       }
-      .safeAreaBar(edge: .bottom) {
-        if mode.isEditing { bar }
-      }
-      .onChange(of: mode.isEditing) { _, editing in
-        if !editing { picked = [] }
+      .onChange(of: selecting) { picked = [] }
+      .onDisappear {
+        if selecting { app.selecting = nil }
       }
       .confirmationDialog(
         removal?.title ?? "", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
@@ -51,37 +80,39 @@ private struct ConversationSelection: ViewModifier {
       }
   }
 
-  private var bar: some View {
-    let rows = shown.filter { picked.contains($0.key) }.map {
-      PickedRow(item: $0, actions: app.actions(for: $0).flatMap { $0 })
-    }
-    let actions = list.bulk.compactMap { slot in slot.lazy.compactMap { BulkAction($0, offeredBy: rows) }.first }
+  @ToolbarContentBuilder private func bar(_ rows: [PickedRow]) -> some ToolbarContent {
     let plan = RemovalPlan(rows, dashboard: app.dashboard)
 
-    return HStack(spacing: 10) {
-      Button(allPicked ? "Deselect All" : "Select All") { picked = allPicked ? [] : Set(shown.map(\.key)) }
-
-      Spacer(minLength: 0)
-
-      Group {
-        ForEach(actions) { action in
-          BulkButton(action: action) {
-            app.performEach($0.requests)
-            finish()
-          }
-        }
-
-        if let plan {
-          Button("Remove", systemImage: "trash", role: .destructive) { prepare(plan) }
-            .tint(Palette.red)
-            .disabled(preparing)
+    ForEach(slots(rows)) { slot in
+      ToolbarItem(placement: .bottomBar) {
+        BulkButton(slot: slot) {
+          app.performEach($0.requests)
+          finish()
         }
       }
-      .labelStyle(.iconOnly)
+
+      ToolbarSpacer(.flexible, placement: .bottomBar)
     }
-    .buttonStyle(.glass)
-    .padding(.horizontal, 16)
-    .padding(.vertical, 6)
+
+    ToolbarItem(placement: .bottomBar) {
+      Button("Remove", systemImage: "trash", role: .destructive) {
+        if let plan { prepare(plan) }
+      }
+      .tint(Palette.red)
+      .disabled(plan == nil || preparing)
+    }
+  }
+
+  private func slots(_ rows: [PickedRow]) -> [BulkSlot] {
+    list.bulk.compactMap { ids in
+      if let action = ids.lazy.compactMap({ BulkAction($0, offeredBy: rows) }).first {
+        return BulkSlot(id: action.id, label: action.label, symbol: action.symbol, action: action)
+      }
+
+      let offered = shown.lazy.compactMap { app.actions(for: $0).flatMap { $0 }.first { ids.contains($0.id) } }.first
+
+      return offered.map { BulkSlot(id: $0.id, label: $0.label, symbol: $0.symbol, action: nil) }
+    }
   }
 
   private func prepare(_ plan: RemovalPlan) {
@@ -96,8 +127,15 @@ private struct ConversationSelection: ViewModifier {
   }
 
   private func finish() {
-    withAnimation { mode = .inactive }
+    withAnimation { app.selecting = nil }
   }
+}
+
+private struct BulkSlot: Identifiable {
+  let id: String
+  let label: String
+  let symbol: String?
+  let action: BulkAction?
 }
 
 private struct BulkAction: Identifiable {
@@ -130,17 +168,11 @@ private struct BulkAction: Identifiable {
 }
 
 private struct BulkButton: View {
-  let action: BulkAction
+  let slot: BulkSlot
   let run: (BulkAction) -> Void
 
   var body: some View {
-    if action.choices.isEmpty {
-      Button {
-        run(action)
-      } label: {
-        label
-      }
-    } else {
+    if let action = slot.action, !action.choices.isEmpty {
       Menu {
         ForEach(action.choices) { choice in
           Button(choice.label) { run(choice) }
@@ -148,14 +180,21 @@ private struct BulkButton: View {
       } label: {
         label
       }
+    } else {
+      Button {
+        if let action = slot.action { run(action) }
+      } label: {
+        label
+      }
+      .disabled(slot.action == nil)
     }
   }
 
   @ViewBuilder private var label: some View {
-    if let symbol = action.symbol {
-      Label(action.label, systemImage: symbol)
+    if let symbol = slot.symbol {
+      Label(slot.label, systemImage: symbol)
     } else {
-      Text(action.label)
+      Text(slot.label)
     }
   }
 }
