@@ -14,7 +14,7 @@ Rebase when the PR has conflicts (`mergeable` is `CONFLICTING`) or needs the lat
    gh pr view <pr> --repo OWNER/REPO --json headRefOid -q .headRefOid
    ```
 
-   Write that SHA down. The push after the rebase needs it as a literal value, and a shell variable may not last that long.
+   Write that SHA down. The push after the rebase needs it as a literal value, and a shell or script variable may not last that long.
 
 2. Fetch the target branch from the PR's base repository, and rebase onto it:
 
@@ -30,13 +30,14 @@ Don't pass `--rebase-merges` or any option that drops commits, unless the reposi
 
 ## Diagnose each failure
 
-Read the failed logs before you edit:
+Read the failed logs before you edit. List the run's jobs, keep each one's `name`, `databaseId` and `conclusion`, and read the failed jobs' logs, all in one code mode script:
 
 ```bash
-gh run view <run-id> --log-failed
-gh run view <run-id> --json jobs --jq '.jobs[] | {name, databaseId, conclusion}'
+gh run view <run-id> --json jobs
 gh run view <run-id> --job <job-id> --log-failed
 ```
+
+`gh run view <run-id> --log-failed` gives every failed job's log at once when the run is small.
 
 Then read the workflow definition, the changed code, the tests and the history. Put the failure in one of these classes.
 
@@ -57,8 +58,9 @@ If they differ, the run is superseded. Don't rerun it. If they match, rerun only
 
 ```bash
 gh run rerun <run-id> --failed
-gh run watch <run-id> --exit-status
 ```
+
+Then wait for it as [checks.md](checks.md#watch-the-current-head) describes.
 
 A second failure means it's no longer presumed flaky. Diagnose it again as a defect, or report an external blocker. Never push an empty commit to retrigger CI.
 

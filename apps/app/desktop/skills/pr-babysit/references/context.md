@@ -12,7 +12,7 @@ gh pr view <pr> --json number,title,url,state,isDraft,author,baseRefName,headRef
 
 ## Before the first edit
 
-Run:
+Run these together in one code mode script, and read their output once:
 
 ```bash
 pwd

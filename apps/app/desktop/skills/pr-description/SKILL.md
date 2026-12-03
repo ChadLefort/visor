@@ -125,13 +125,13 @@ gh pr create \
   --attach "/absolute/path/to/screenshot.png"
 ```
 
-For an open PR, keep its body and put the reference first. Pipe the new body through standard input:
+For an open PR, keep its body and put the reference first. In one code mode script, read the current body, write a body file with the image reference, a blank line and then the old body, and pass that file to `gh pr edit`:
 
 ```bash
-IMAGE="/absolute/path/to/screenshot.png"
-BODY="$(gh pr view <pr> --repo owner/repo --json body -q .body)"
-printf '![Useful description of the screenshot](%s)\n\n%s\n' "$IMAGE" "$BODY" \
-  | gh pr edit <pr> --repo owner/repo --body-file - --attach "$IMAGE"
+gh pr view <pr> --repo owner/repo --json body -q .body
+gh pr edit <pr> --repo owner/repo \
+  --body-file /absolute/path/to/body.md \
+  --attach "/absolute/path/to/screenshot.png"
 ```
 
 Then check the result:

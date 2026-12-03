@@ -27,13 +27,13 @@ printf '%s\n' '{"workspace":"/absolute/worktree"}' | visor managed stop
 printf '%s\n' '{"workspace":"/absolute/worktree","services":["astro-site"]}' | visor managed start
 ```
 
-- Use the full service IDs that `list_services` returns.
+- Use the full service IDs that `visor services` lists.
 - Restart a service after you change its API source, migrations or env files. Dev servers may not reload them.
 - Prefer restart. Stop drops the recorded ports, so start can change the URLs.
 - A failing service logs to `managed-<service>.log` in the directory that `git rev-parse --absolute-git-dir` prints.
 - Touch only this workspace's services. Leave other workspaces, the shared `visor-managed-proxy` and the managed env files alone.
 
-In a dev container workspace, `managed restart` fails. Run `managed stop`, then `managed start`. Give each its own bash call, with only `printf`, `echo` or `cd` beside it. Visor runs that call on the host.
+In a dev container workspace, `managed restart` fails. Run `managed stop`, then `managed start`. Give each its own shell call, with only `printf`, `echo` or `cd` beside it. Visor runs that call on the host. In a code mode script, keep each managed command in a shell call of its own too.
 
 [commands.md](references/commands.md) has every managed command's fields and limits, and the other non-interactive commands.
 
@@ -65,5 +65,5 @@ A command in this skill is not permission to change shared data, stop unrelated 
 Visor checks a task's commands and tools before they run. You may see these refusals:
 
 - "Agents never deploy. The owner deploys from the Deploy tab." Visor refuses `deploy` and `deploy-json` through any `visor`, even one run from source. Don't retry it another way. Tell the owner the change needs a deploy.
-- In a dev container workspace, Visor refuses a bash call that mixes a managed command with commands for the container. Split the call so the managed command runs alone.
+- In a dev container workspace, Visor refuses a shell call that mixes a managed command with commands for the container. Split the call so the managed command runs alone.
 - "A sandboxed chat can't prepare a workspace or its services." A sandboxed chat gets no worktree or managed services. Ask the owner.

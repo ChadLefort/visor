@@ -6,6 +6,8 @@ The PR's head SHA, `headRefOid`, names one iteration. Every conclusion belongs t
 
 ## Take a snapshot
 
+Take the four reads below in one code mode script.
+
 Read the PR's state and mergeability:
 
 ```bash
@@ -21,18 +23,10 @@ gh pr checks <pr> --json name,state,bucket,workflow,link
 Read the rollup too, because check runs and legacy status contexts use different fields:
 
 ```bash
-gh pr view <pr> --json headRefOid,statusCheckRollup --jq '{
-  headRefOid,
-  checks: [.statusCheckRollup[] | {
-    type: .__typename,
-    name: (.name // .context),
-    workflow: .workflowName,
-    status,
-    result: (.conclusion // .state),
-    link: (.detailsUrl // .targetUrl)
-  }]
-}'
+gh pr view <pr> --json headRefOid,statusCheckRollup
 ```
+
+Reshape it in code mode and keep each entry's type (`__typename`), name, workflow, status, result and link. A check run carries `name`, `workflowName`, `status`, `conclusion` and `detailsUrl`. A status context carries `context`, `state` and `targetUrl` instead.
 
 List the workflow runs for the head SHA:
 
@@ -41,7 +35,7 @@ gh run list --branch <head-branch> --commit <head-sha> --limit 100 \
   --json databaseId,headSha,status,conclusion,event,name,url,workflowDatabaseId
 ```
 
-Without `--json`, `gh pr checks` exits 1 when a check failed and 8 while checks are pending. Neither code means the command broke.
+Without `--json`, `gh pr checks` exits 1 when a check failed and 8 while checks are pending. Neither code means the command broke, so a script that runs it mustn't treat them as errors.
 
 ### Mergeability
 
@@ -80,15 +74,21 @@ Put these on one list:
 
 ## Watch the current head
 
-Wait with GitHub CLI's blocking watch commands:
+Wait until every check and workflow run on the current head has finished. Either way works:
 
-```bash
-gh pr checks <pr> --watch --interval 15
-gh run watch <run-id> --exit-status
-```
+- GitHub CLI's blocking watches. `gh pr checks --watch` also follows external status contexts, and `gh run watch` on each current-head run makes workflow completion explicit.
 
-- `gh pr checks --watch` also follows external status contexts. `gh run watch` on each current-head run makes workflow completion explicit. Watch independent runs in parallel when you can.
-- Never write `sleep` or `seq` polling loops around `gh pr checks`. GitHub CLI may suggest `gh event listen` instead. It's a preview that misses events from before it starts, so stay with the watch commands.
+  ```bash
+  gh pr checks <pr> --watch --interval 15
+  gh run watch <run-id> --exit-status
+  ```
+
+- A bounded poll in code mode. Take the snapshot, `sleep` at least 15 seconds in the shell, and take it again until nothing is pending, the head SHA changes or a deadline you set passes. Return the final snapshot. A deadline that passes with checks still pending isn't a failure, so start another bounded wait.
+
+Watch or poll independent runs in parallel when you can.
+
+- Every wait has a bound. Never poll without a deadline or faster than every 15 seconds.
+- GitHub CLI may suggest `gh event listen`. It's a preview that misses events from before it starts, so don't use it.
 - If a watch exits early or with an unexpected status, treat the result as unknown and take a fresh snapshot. Don't explain it away as a network error and call the PR green.
 - After each watch, read the PR again. If `headRefOid` changed, drop every conclusion about the old head and take a new snapshot.
 - Don't call the PR green because the first jobs passed. Wait for downstream jobs, matrix shards, report-merging jobs, deployments and external status contexts on the latest head.
@@ -110,7 +110,7 @@ Prove it with two matching snapshots:
 
 1. After every known watch ends, list the runs for the head SHA again, with no event filter. Watch any new current-head run.
 2. Record a snapshot of the head SHA, the sorted check names and states, the current-head workflow runs, and the IDs and update times of unresolved review threads.
-3. Wait one bounded interval, at least as long as the watch interval. A single `sleep` is fine. A loop isn't.
+3. Wait one interval, at least as long as the watch interval, with a shell `sleep`. Steps 2 to 4 fit in one script.
 4. Record a second snapshot. The two must match, and every check must have finished.
 
 If the SHA, the set of checks or runs, any state or the feedback changed, go back into the loop. Never poll without a bound.
@@ -128,18 +128,7 @@ Don't spin through retries or speculative commits.
 
 ## Report
 
-Count the checks by result:
-
-```bash
-gh pr checks <pr> --json name,bucket --jq '{
-  total: length,
-  passed: [.[] | select(.bucket == "pass") | .name],
-  skipped: [.[] | select(.bucket == "skipping") | .name],
-  failed: [.[] | select(.bucket == "fail") | .name],
-  cancelled: [.[] | select(.bucket == "cancel") | .name],
-  pending: [.[] | select(.bucket == "pending") | .name]
-}'
-```
+Count the checks by result. Read `gh pr checks <pr> --json name,bucket` in code mode and return the total and the names in each bucket: `pass` (passed), `skipping` (skipped), `fail` (failed), `cancel` (cancelled) and `pending`.
 
 Leave superseded duplicates out of `cancelled`.
 

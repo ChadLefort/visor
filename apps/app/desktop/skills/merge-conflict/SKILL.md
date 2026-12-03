@@ -38,6 +38,7 @@ Do not ask for confirmation after each conflict. Inspect the code and the commit
 - Do not resolve files in bulk with `--ours` or `--theirs`.
 - Do not change files unrelated to the conflicts.
 - Treat any linked ticket or issue as read-only. Do not edit, transition, assign or comment on it.
+- Run a single command, such as `git status`, as a direct shell call. Put a chain of dependent commands, or the same reads over every conflicted file, in one code mode script.
 
 ## Start or confirm the rebase
 
@@ -59,18 +60,13 @@ When pr-babysit started this rebase, reuse the PR and ticket context it already 
 
 Otherwise, gather it from what the branch has. Not every task has a ticket, so a ticket only adds to this.
 
-1. Find the branch. `git status` shows it. If it doesn't, one of these prints it, and the other fails because its file does not exist.
-
-   ```bash
-   cat "$(git rev-parse --git-path rebase-merge/head-name)"
-   cat "$(git rev-parse --git-path rebase-apply/head-name)"
-   ```
+1. Find the branch. `git status` shows it. If it doesn't, read the `head-name` file at `git rev-parse --git-path rebase-merge/head-name`, or at `git rev-parse --git-path rebase-apply/head-name` when the first doesn't exist.
 
 2. Read the branch's commits with `git log --oneline HEAD..ORIG_HEAD`, and the one that stopped with `git show --stat REBASE_HEAD`.
 3. If the branch has a pull request, read its title and description with `gh pr view <branch> --json title,body`.
 4. If the task has a ticket or issue, read it without changing it. In Visor, the task's first message says whether it's a Jira ticket ("You are working on Jira ticket KEY"). A local task or a chat has a key too, so never take a key from the branch name or PR title as a Jira key. For a Jira ticket, run `jira issue view "$ISSUE_KEY" --comments 5 --plain`. For a GitHub issue the PR or task links, run `gh issue view <number>`. Outside Visor, use a key the user gives you.
 
-Let the behavior these describe guide every resolution, including any acceptance criteria a ticket lists. If a tool such as `gh` or `jira` is missing or signed out, carry on with the commits and the code. Ask the user only when the intended behavior is still unclear.
+Gather these in one code mode script. Let the behavior they describe guide every resolution, including any acceptance criteria a ticket lists. If a tool such as `gh` or `jira` is missing or signed out, carry on with the commits and the code. Ask the user only when the intended behavior is still unclear.
 
 ## Resolve each file
 
