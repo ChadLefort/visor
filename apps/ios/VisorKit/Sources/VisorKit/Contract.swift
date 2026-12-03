@@ -65,6 +65,7 @@ struct Contract: Decodable, Sendable {
   let promptCaches: ContractChoices
   let defaultWorkflow: WorkflowName
   let splitThinkingLevel: ThinkingLevel
+  let cronThinkingLevel: ThinkingLevel
   let jiraInterval: JiraInterval
   let slashCommands: [String: SlashCommandWords]
   let reviewerStates: [String]

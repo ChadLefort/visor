@@ -177,6 +177,7 @@ import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 import { WorkspaceRuntimeSchema } from '@visor/shared/types';
 import {
+  CRON_THINKING_LEVEL,
   RUN_STATE_LABELS,
   RUN_WAITING_WORDS,
   SPLIT_THINKING_LEVEL,
@@ -314,6 +315,7 @@ const planningContract = () => ({
   },
   defaultWorkflow: { id: DEFAULT_WORKFLOW_ID, name: DEFAULT_WORKFLOW_NAME },
   splitThinkingLevel: SPLIT_THINKING_LEVEL,
+  cronThinkingLevel: CRON_THINKING_LEVEL,
 });
 
 const railPlaces = () =>

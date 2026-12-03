@@ -7080,6 +7080,7 @@
     "name": "Default"
   },
   "splitThinkingLevel": "medium",
+  "cronThinkingLevel": "off",
   "jiraInterval": {
     "defaultMs": 60000,
     "minMs": 15000,

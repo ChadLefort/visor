@@ -17,6 +17,8 @@ export const SPLIT_LINE_LIMIT = 12;
 
 export const SPLIT_THINKING_LEVEL: ThinkingLevel = 'medium';
 
+export const CRON_THINKING_LEVEL: ThinkingLevel = 'off';
+
 export const SPLIT_TITLE_LIMIT = 120;
 
 export const SPLIT_BRIEF_LIMIT = 8000;

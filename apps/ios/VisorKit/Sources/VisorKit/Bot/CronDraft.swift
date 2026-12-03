@@ -15,6 +15,15 @@ public struct CronDraft: Sendable, Hashable {
   public static var scriptMinutesRange: ClosedRange<Int> { Contract.shared.crons.scriptMinutes.range }
   public static var defaultScriptMinutes: Int { Contract.shared.crons.scriptMinutes.default }
 
+  public var thinking: ThinkingLevel { model?.thinking ?? Contract.shared.cronThinkingLevel }
+
+  public mutating func choose(_ option: ModelOption, thinking wanted: ThinkingLevel? = nil) {
+    let level = wanted ?? thinking
+
+    model = ChosenModel(
+      option, thinking: option.thinkingLevels.contains(level) ? level : Contract.shared.cronThinkingLevel)
+  }
+
   public var name = ""
   public var prompt = ""
   public var enabled = true
