@@ -31,7 +31,7 @@ import type { StoredItem } from './documents';
 import { pullRequestsOf } from './pulls';
 
 export const ARTIFACT_GUIDANCE =
-  'When something reads better as a page than as a chat message (a research report, a review summary, a comparison, a diagram, a dashboard or anything visual), make it an artifact with `create_artifact`. The owner sees it in the conversation and can open it full screen. Pages have no size limit and can load libraries and data from the web. For a big page, write it to a file and pass its `path`; pictures it names on disk, like screenshots, are embedded. Keep quick answers in chat. Update an artifact by calling `create_artifact` again with its id.';
+  'When something reads better as a page than as a chat message (a research report, a review summary, a comparison, a diagram, a dashboard or anything visual), make it an artifact with `create_artifact`, which the owner can open full screen. Keep quick answers in chat.';
 
 export type ReadWorkflows = () => Promise<WorkflowOf>;
 

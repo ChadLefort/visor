@@ -151,7 +151,7 @@ const chatInstructions = (mode: Ticket['workspaceMode'], splits: boolean, plainD
     whereToEdit(mode, plainDirectory),
     !plainDirectory &&
       'Create worktrees only with `prepare_workspace`, not with git or `visor` yourself, so the owner sees their diff in the app. Manage their services as its report says.',
-    'When the work concerns a Jira ticket, call `link` with kind `ticket` and its key as `target`. After you open a pull request, call `link` with kind `pull_request` and its URL as `target`. Use `link` with kind `url` or `container` for other URLs or Docker names; optional `title` labels them and `remove: true` removes them. Managed services and containers appear automatically. The owner sees these links beside the conversation.',
+    'When the work concerns a Jira ticket, call `link` with kind `ticket` and its key as `target`. After you open a pull request, call `link` with kind `pull_request` and its URL as `target`, and use kind `url` or `container` for other URLs or Docker names. The owner sees these links beside the conversation.',
     ARTIFACT_GUIDANCE,
     splits && SPLIT_GUIDANCE,
   ]

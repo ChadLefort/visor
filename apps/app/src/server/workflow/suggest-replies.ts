@@ -104,7 +104,7 @@ export const suggestRepliesHook = hook(ToolTask, {
   },
 });
 
-const GUIDANCE = `When you end a turn by asking the owner what to do next, like which approach to take or whether to go on, call \`${TOOL_NAMES.suggest_replies}\` with the likely answers rather than only asking in prose, and with that question in a few words as its \`question\`. Your answer goes in your message text, since the owner never sees thinking, and the call comes after it in the same message.`;
+const GUIDANCE = `When you end a turn by asking the owner what to do next, like which approach to take or whether to go on, call \`${TOOL_NAMES.suggest_replies}\` with the likely answers rather than only asking in prose, and with that question in a few words as its \`question\`.`;
 
 export const suggestRepliesSection = section('suggest_replies', async (input, context) =>
   input.agent.tools.some((tool) => tool.name === TOOL_NAMES.suggest_replies) &&
