@@ -372,7 +372,7 @@ export type ApnsRegister = z.infer<typeof ApnsRegisterSchema>;
  * the relay refused the credential sent, as after its secret changed, so the phone attests again
  * and registers with the credential that gives it.
  */
-export type ApnsRegistered = { pushKey: string; attest?: true };
+export type ApnsRegistered = { pushKey: string; device: string; attest?: true };
 
 export const ApnsUnregisterSchema = z.strictObject({ token: ApnsTokenSchema });
 

@@ -769,6 +769,12 @@ it('gives each phone its own key, kept as it registers again, and seals each pho
 
   expect(Buffer.from(first.pushKey, 'base64url')).toHaveLength(32);
   expect(second.pushKey).not.toBe(first.pushKey);
+  expect(
+    push
+      .settings()
+      .devices.map(({ id }) => id)
+      .toSorted(),
+  ).toEqual([first.device, second.device].toSorted());
 
   const again = { ...phoneOf(phoneToken, 'production'), relayCredential: 'n'.repeat(43) };
 
@@ -836,7 +842,7 @@ it('forgets a phone stored before the relay gave out credentials, which it would
 
 it('asks a phone to attest again once the relay refuses its credential, until it brings a new one', async () => {
   const { push, apns, row, show } = await phones();
-  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
+  const { pushKey, device } = await push.registerPhone(phoneOf(phoneToken, 'production'));
 
   apns.answer(() => Response.json({ error: 'No credential.' }, { status: 401 }));
   show({ chats: [chat('waiting')] });
@@ -848,17 +854,19 @@ it('asks a phone to attest again once the relay refuses its credential, until it
 
   expect(await push.registerPhone(phoneOf(phoneToken, 'production'))).toEqual({
     pushKey,
+    device,
     attest: true,
   });
   expect(await push.registerPhone(phoneOf(phoneToken, 'production'))).toEqual({
     pushKey,
+    device,
     attest: true,
   });
 
   const renewed = { ...phoneOf(phoneToken, 'production'), relayCredential: 'n'.repeat(43) };
 
-  expect(await push.registerPhone(renewed)).toEqual({ pushKey });
-  expect(await push.registerPhone(renewed)).toEqual({ pushKey });
+  expect(await push.registerPhone(renewed)).toEqual({ pushKey, device });
+  expect(await push.registerPhone(renewed)).toEqual({ pushKey, device });
 
   expect(JSON.stringify(await row.read())).not.toContain('credentialRefused');
 
@@ -873,7 +881,7 @@ it('asks a phone to attest again once the relay refuses its credential, until it
 
 it('stops asking a phone to attest again once the relay takes the same credential, as after a secret is put back', async () => {
   const { push, apns, row, show } = await phones();
-  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
+  const { pushKey, device } = await push.registerPhone(phoneOf(phoneToken, 'production'));
 
   apns.answer(() => Response.json({ error: 'No credential.' }, { status: 401 }));
   show({ chats: [chat('waiting')] });
@@ -881,6 +889,7 @@ it('stops asking a phone to attest again once the relay takes the same credentia
 
   expect(await push.registerPhone(phoneOf(phoneToken, 'production'))).toEqual({
     pushKey,
+    device,
     attest: true,
   });
 
@@ -891,7 +900,7 @@ it('stops asking a phone to attest again once the relay takes the same credentia
   await push.fire();
 
   expect(JSON.stringify(await row.read())).not.toContain('credentialRefused');
-  expect(await push.registerPhone(phoneOf(phoneToken, 'production'))).toEqual({ pushKey });
+  expect(await push.registerPhone(phoneOf(phoneToken, 'production'))).toEqual({ pushKey, device });
 });
 
 it('masks what looks like a secret in a notice on its way to phones, here and from a linked instance', async () => {

@@ -908,7 +908,11 @@ const registerPhone = async (state: PushState, input: ApnsRegister): Promise<Apn
     apnsDevices: [...others, phone].slice(-MAX_DEVICES),
   });
 
-  return { pushKey: phone.pushKey, ...(refused ? { attest: true as const } : {}) };
+  return {
+    pushKey: phone.pushKey,
+    device: deviceId(token),
+    ...(refused ? { attest: true as const } : {}),
+  };
 };
 
 const unregisterPhone = (state: PushState, token: string) =>
