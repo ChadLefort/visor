@@ -13,7 +13,7 @@ afterEach(() => {
   }
 });
 
-const folder = (manifest?: string) => {
+const directory = (manifest?: string) => {
   const directory = mkdtempSync(join(tmpdir(), 'visor-package-json-'));
 
   directories.push(directory);
@@ -32,12 +32,12 @@ test('reads the fields visor uses and keeps the rest', () => {
     private: true,
   };
 
-  expect(readPackageJson(folder(JSON.stringify(manifest)))).toEqual(manifest);
+  expect(readPackageJson(directory(JSON.stringify(manifest)))).toEqual(manifest);
 });
 
 test('a missing, malformed or misshapen package.json reads as none', () => {
-  expect(readPackageJson(folder())).toBeNull();
-  expect(readPackageJson(folder('{\n<<<<<<< HEAD'))).toBeNull();
-  expect(readPackageJson(folder('[]'))).toBeNull();
-  expect(readPackageJson(folder(JSON.stringify({ scripts: { dev: 1 } })))).toBeNull();
+  expect(readPackageJson(directory())).toBeNull();
+  expect(readPackageJson(directory('{\n<<<<<<< HEAD'))).toBeNull();
+  expect(readPackageJson(directory('[]'))).toBeNull();
+  expect(readPackageJson(directory(JSON.stringify({ scripts: { dev: 1 } })))).toBeNull();
 });

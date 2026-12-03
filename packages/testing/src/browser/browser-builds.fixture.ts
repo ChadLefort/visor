@@ -119,10 +119,10 @@ const diffAssets = (worker: string): BunPlugin => ({
 
 const pluginsBeside = (page: string) => page.replace(/\.fixture\.tsx?$/, '.plugins.fixture.ts');
 
-const buildPages = async (pages: string[], plugins: BunPlugin[], folder: string) => {
+const buildPages = async (pages: string[], plugins: BunPlugin[], directory: string) => {
   if (!pages.length) return [];
 
-  const outdir = join(folder, 'files');
+  const outdir = join(directory, 'files');
 
   const { metafile, success, logs } = await Bun.build({
     entrypoints: pages.map((page) => join(ROOT, page)),
@@ -160,7 +160,7 @@ const buildPages = async (pages: string[], plugins: BunPlugin[], folder: string)
   );
 };
 
-export const buildFixturePages = async (folder: string, pages?: string[]) => {
+export const buildFixturePages = async (directory: string, pages?: string[]) => {
   const all = pages ?? (await findFixturePages());
   const shared = [diffAssets(await buildDiffWorker()), VITE_IMPORTS, MEDIA_NAMES];
   const own = all.filter((page) => existsSync(join(ROOT, pluginsBeside(page))));
@@ -168,7 +168,7 @@ export const buildFixturePages = async (folder: string, pages?: string[]) => {
   const built = await buildPages(
     all.filter((page) => !own.includes(page)),
     shared,
-    folder,
+    directory,
   );
 
   for (const page of own) {
@@ -176,28 +176,28 @@ export const buildFixturePages = async (folder: string, pages?: string[]) => {
       default: BunPlugin[];
     };
 
-    built.push(...(await buildPages([page], [...plugins, ...shared], folder)));
+    built.push(...(await buildPages([page], [...plugins, ...shared], directory)));
   }
 
-  await Bun.write(join(folder, 'manifest.json'), JSON.stringify(Object.fromEntries(built)));
+  await Bun.write(join(directory, 'manifest.json'), JSON.stringify(Object.fromEntries(built)));
 };
 
 let manifest: Record<string, Built> | undefined;
 
-export const buildsFolder = () => {
-  const folder = process.env[BUILDS_ENV];
+export const buildsDirectory = () => {
+  const directory = process.env[BUILDS_ENV];
 
-  if (!folder) {
+  if (!directory) {
     throw new Error(
       `${BUILDS_ENV} isn't set: run the browser tests through Playwright's config, whose global setup builds the fixture pages.`,
     );
   }
 
-  return folder;
+  return directory;
 };
 
 export const builtPage = (entry: string): Built => {
-  manifest ??= JSON.parse(readFileSync(join(buildsFolder(), 'manifest.json'), 'utf8')) as Record<
+  manifest ??= JSON.parse(readFileSync(join(buildsDirectory(), 'manifest.json'), 'utf8')) as Record<
     string,
     Built
   >;

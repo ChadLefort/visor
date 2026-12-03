@@ -10,6 +10,6 @@ test.each([
   ['/work', '/workshop', false],
   ['/work', '/', false],
   ['/work', '/work/../etc', false],
-])('within(%s, %s) is %p', (folder, target, inside) => {
-  expect(within(folder, target)).toBe(inside);
+])('within(%s, %s) is %p', (directory, target, inside) => {
+  expect(within(directory, target)).toBe(inside);
 });

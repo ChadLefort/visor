@@ -112,7 +112,7 @@ const DEFINITE = /invalid_grant|invalid_client|unauthori[sz]ed|revoked|\b40[013]
 const bearer = (auth: { apiKey?: string; headers?: Record<string, string | null> }) =>
   /^Bearer (.+)$/.exec(auth.headers?.Authorization ?? '')?.[1] ?? auth.apiKey;
 
-const startSession = async (folder: string): Promise<Session & { close: () => void }> => {
+const startSession = async (directory: string): Promise<Session & { close: () => void }> => {
   const pi = await import('@earendil-works/pi-coding-agent');
   const { default: piUsage } = await import('@narumitw/pi-usage/dist/index');
   let events: EventBus | undefined;
@@ -128,7 +128,7 @@ const startSession = async (folder: string): Promise<Session & { close: () => vo
   const settingsManager = pi.SettingsManager.inMemory();
 
   const resourceLoader = new pi.DefaultResourceLoader({
-    cwd: folder,
+    cwd: directory,
     agentDir: pi.getAgentDir(),
     settingsManager,
     noExtensions: true,
@@ -145,10 +145,10 @@ const startSession = async (folder: string): Promise<Session & { close: () => vo
   await resourceLoader.reload();
 
   const { session } = await pi.createAgentSession({
-    cwd: folder,
+    cwd: directory,
     resourceLoader,
     settingsManager,
-    sessionManager: pi.SessionManager.inMemory(folder),
+    sessionManager: pi.SessionManager.inMemory(directory),
     noTools: 'all',
     model: NO_MODEL,
   });
@@ -178,11 +178,11 @@ const prepare = async () => {
 
   // The in-memory session writes nothing, so every visor shares one empty folder and none is left
   // behind, however the process ends.
-  const folder = join(tmpdir(), 'visor-usage');
+  const directory = join(tmpdir(), 'visor-usage');
 
-  await mkdir(folder, { recursive: true });
+  await mkdir(directory, { recursive: true });
 
-  return folder;
+  return directory;
 };
 
 const createSignIns = (
@@ -217,9 +217,9 @@ const createSignIns = (
 const AuthUnavailableSchema = z.object({ reason: z.literal('auth-unavailable') });
 
 const createHost = async (): Promise<UsageHost> => {
-  const folder = await prepare();
+  const directory = await prepare();
   const { readStoredCredential } = await import('@earendil-works/pi-coding-agent');
-  const { events, context, close } = await startSession(folder);
+  const { events, context, close } = await startSession(directory);
 
   process.once('exit', close);
 

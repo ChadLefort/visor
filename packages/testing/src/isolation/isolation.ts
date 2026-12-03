@@ -99,7 +99,7 @@ const isStandIn = (path: string) => {
   const real = canonical(path);
 
   return (
-    TEMP.some((folder) => real.startsWith(`${folder}/`)) ||
+    TEMP.some((directory) => real.startsWith(`${directory}/`)) ||
     (real.startsWith(ROOT) && !real.includes('/node_modules/'))
   );
 };
@@ -138,7 +138,8 @@ declare global {
  */
 export const realHome = () => (globalThis.visorRealHome ??= accountHome());
 
-const within = (path: string, folder: string) => path === folder || path.startsWith(`${folder}/`);
+const within = (path: string, directory: string) =>
+  path === directory || path.startsWith(`${directory}/`);
 
 type Env = Record<string, string | undefined>;
 
@@ -287,9 +288,9 @@ const carriedFrom = (env: Env): Carried => {
   };
 };
 
-const realToolIn = (folder: string) =>
+const realToolIn = (directory: string) =>
   ON_PATH.some((name) => {
-    const found = Bun.which(name, { PATH: folder });
+    const found = Bun.which(name, { PATH: directory });
 
     return found !== null && !isStandIn(found);
   });
@@ -299,12 +300,12 @@ const realToolIn = (folder: string) =>
 // login-shell PATH, as the backend does, would otherwise find the real tools; a stand-in that
 // answers instead exits 97 and says why, so a test that runs one still fails where it does.
 const refusingPath = (path: string, refusing: string) => {
-  const folders = path.split(delimiter);
-  const at = folders.findIndex(realToolIn);
+  const directories = path.split(delimiter);
+  const at = directories.findIndex(realToolIn);
 
-  if (at === -1 || folders.slice(0, at).includes(refusing)) return path;
+  if (at === -1 || directories.slice(0, at).includes(refusing)) return path;
 
-  return [...folders.slice(0, at), refusing, ...folders.slice(at)].join(delimiter);
+  return [...directories.slice(0, at), refusing, ...directories.slice(at)].join(delimiter);
 };
 
 const withTestGit = (env: Env, { values, refusing }: Carried): Env => {
@@ -406,7 +407,7 @@ const socketProblem = (socket: string, what: string) => {
   // A second's slack for timestamps coarser than the clock.
   return made >= performance.timeOrigin - 1000
     ? undefined
-    : `${what} reached the Unix socket ${real}, which no test made, so it's a real service's; serve a fixture on a socket in a folder from mkdtemp`;
+    : `${what} reached the Unix socket ${real}, which no test made, so it's a real service's; serve a fixture on a socket in a directory from mkdtemp`;
 };
 
 const targetProblem = (target: Target, what: string) => {
@@ -524,9 +525,13 @@ const pathOf = (value: unknown) => {
 // Another repository can preload this guard from a checkout, like the owner's private visor, so the
 // project whose bunfig.toml started the run is trusted too, though never the home itself.
 const testedProject = () => {
-  for (let folder = process.cwd(); dirname(folder) !== folder; folder = dirname(folder)) {
-    if (own.exists(join(folder, 'bunfig.toml'))) {
-      return canonical(folder) === realHome() ? undefined : canonical(folder);
+  for (
+    let directory = process.cwd();
+    dirname(directory) !== directory;
+    directory = dirname(directory)
+  ) {
+    if (own.exists(join(directory, 'bunfig.toml'))) {
+      return canonical(directory) === realHome() ? undefined : canonical(directory);
     }
   }
 
@@ -546,20 +551,24 @@ const homeFiles = (home: string) => {
     dirname(dirname(process.execPath)),
     process.env.PLAYWRIGHT_BROWSERS_PATH,
   ]
-    .filter((folder) => folder !== undefined)
-    .map((folder) => resolve(folder));
+    .filter((directory) => directory !== undefined)
+    .map((directory) => resolve(directory));
 
   return (value: unknown, what: string, probe: boolean) => {
     const path = pathOf(value);
     const full = path === undefined ? undefined : resolve(path);
 
-    if (full === undefined || !within(full, home) || open.some((folder) => within(full, folder))) {
+    if (
+      full === undefined ||
+      !within(full, home) ||
+      open.some((directory) => within(full, directory))
+    ) {
       return;
     }
 
-    if (probe && (open.some((folder) => within(folder, full)) || !own.exists(full))) return;
+    if (probe && (open.some((directory) => within(directory, full)) || !own.exists(full))) return;
 
-    return `Test isolation: ${what} reached ${full} in the real home; make a folder with mkdtemp and pass it in.`;
+    return `Test isolation: ${what} reached ${full} in the real home; make a directory with mkdtemp and pass it in.`;
   };
 };
 
@@ -709,19 +718,19 @@ export const guardFiles = (fs: FileModule, promises: FileModule) => {
 };
 
 export const refusingTools = (home: string) => {
-  const folder = join(home, REFUSING);
+  const directory = join(home, REFUSING);
 
-  mkdirSync(folder, { recursive: true });
+  mkdirSync(directory, { recursive: true });
 
   for (const tool of Object.keys(REAL_TOOLS)) {
     writeFileSync(
-      join(folder, tool),
+      join(directory, tool),
       `#!/bin/sh\necho "Tests never run the real ${tool}; pass a stand-in's path instead." >&2\nexit 97\n`,
       { mode: 0o755 },
     );
   }
 
-  return folder;
+  return directory;
 };
 
 // oxlint-disable-next-line visor/comments
@@ -775,20 +784,20 @@ const KEPT_PATTERN = /^LC_[A-Z]+$|^[A-Z_]+_SCREENSHOT(?:S|_DIR|_PHASE|_STAGE)$/;
 // inherits them from the Playwright runner, stay ahead of it.
 const ownerFreePath = (path: string) => {
   const home = realHome();
-  const trusted = [canonical(ROOT), testedProject()].filter((folder) => folder !== undefined);
+  const trusted = [canonical(ROOT), testedProject()].filter((directory) => directory !== undefined);
   const bun = dirname(process.execPath);
 
-  const folders = path.split(delimiter).filter((folder) => {
-    if (!folder) return false;
+  const directories = path.split(delimiter).filter((directory) => {
+    if (!directory) return false;
 
-    const real = canonical(folder);
+    const real = canonical(directory);
 
     return !within(real, home) || trusted.some((root) => within(real, root));
   });
 
-  const refusing = folders.filter((folder) => basename(folder) === REFUSING);
+  const refusing = directories.filter((directory) => basename(directory) === REFUSING);
 
-  return [...new Set([...refusing, bun, ...folders])].join(delimiter);
+  return [...new Set([...refusing, bun, ...directories])].join(delimiter);
 };
 
 /**
@@ -811,7 +820,7 @@ export const testEnvironment = (home: string, refusing: string) => ({
     ownerFreePath(
       (process.env.PATH ?? '')
         .split(delimiter)
-        .filter((folder) => basename(folder) !== REFUSING)
+        .filter((directory) => basename(directory) !== REFUSING)
         .join(delimiter),
     ),
   ].join(delimiter),
@@ -875,7 +884,7 @@ export const requireTestHome = () => {
 
   if (!home || canonical(home) === realHome()) {
     throw new Error(
-      'This test needs the temporary home the test preload makes, and this process has no HOME or the real one. Run bun test from the repository root or from an app or package folder.',
+      'This test needs the temporary home the test preload makes, and this process has no HOME or the real one. Run bun test from the repository root or from an app or package directory.',
     );
   }
 

@@ -30,11 +30,11 @@ export const accountNameOf = (profile: unknown) => {
 };
 
 export const claudeCodeAccountName = () => {
-  const folder = process.env.CLAUDE_CONFIG_DIR;
+  const directory = process.env.CLAUDE_CONFIG_DIR;
 
   try {
     const data = readJsonFile(
-      folder ? join(folder, '.claude.json') : join(homedir(), '.claude.json'),
+      directory ? join(directory, '.claude.json') : join(homedir(), '.claude.json'),
     );
 
     const { oauthAccount } = ClaudeConfigSchema.parse(data ?? {});

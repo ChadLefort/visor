@@ -56,7 +56,7 @@ const createBackend = async () => {
     { ensureAntigravityAcpReady },
     { createAntigravityProvider: createPackageProvider },
     { AntigravityRuntime },
-    { ensureWorkFolder, WORK_FOLDER },
+    { ensureWorkDirectory, WORK_DIRECTORY },
   ] = await Promise.all([
     import('pi-antigravity-acp-provider/src/acp/connection.ts'),
     import('pi-antigravity-acp-provider/src/acp/credential-storage.ts'),
@@ -89,28 +89,28 @@ const createBackend = async () => {
   }
 
   // agy writes files into a session's folder, so metadata calls use a dedicated scratch folder.
-  class WorkFolderConnection extends StartingConnection {
+  class WorkDirectoryConnection extends StartingConnection {
     override newSession(
       ...[, ...rest]: Parameters<typeof AntigravityAcpConnection.prototype.newSession>
     ) {
-      return super.newSession(WORK_FOLDER, ...rest);
+      return super.newSession(WORK_DIRECTORY, ...rest);
     }
   }
 
   const connect = (options: AntigravityConnectionOptions) =>
     new StartingConnection(connectionOptions(options));
 
-  const connectInWorkFolder = (options: AntigravityConnectionOptions) => {
-    ensureWorkFolder();
+  const connectInWorkDirectory = (options: AntigravityConnectionOptions) => {
+    ensureWorkDirectory();
 
-    return new WorkFolderConnection({ ...connectionOptions(options), cwd: WORK_FOLDER });
+    return new WorkDirectoryConnection({ ...connectionOptions(options), cwd: WORK_DIRECTORY });
   };
 
   const sessions = new AcpSessionStore();
 
   // Custom connect disables the package's auto-install, so login and refreshModels call ensureAntigravityAcpReady.
   const { provider, runtime } = createPackageProvider(
-    new AntigravityRuntime(connectInWorkFolder, 'default', sessions),
+    new AntigravityRuntime(connectInWorkDirectory, 'default', sessions),
   );
 
   const { oauth } = provider.auth;

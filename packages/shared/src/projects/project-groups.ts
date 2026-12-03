@@ -23,7 +23,7 @@ export const projectGroups = <Project extends GroupProject, Chat extends GroupCh
     return index === -1 ? pinned.length : index;
   };
 
-  const folders = [
+  const directories = [
     ...new Set(
       [...chats.flatMap((chat) => chat.repository ?? []), ...elsewhere].filter(
         (path) => !known.has(path),
@@ -31,7 +31,10 @@ export const projectGroups = <Project extends GroupProject, Chat extends GroupCh
     ),
   ].map((path): GroupProject => ({ path, name: repositoryName(path) }));
 
-  const ordered: GroupProject[] = [...projects.toSorted((a, b) => order(a) - order(b)), ...folders];
+  const ordered: GroupProject[] = [
+    ...projects.toSorted((a, b) => order(a) - order(b)),
+    ...directories,
+  ];
 
   return {
     groups: ordered.map((project) => ({

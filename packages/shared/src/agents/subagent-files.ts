@@ -10,9 +10,9 @@ import { INSTRUCTIONS_LIMIT } from './instructions';
 import { AGENT_COLORS } from './stage-agents';
 
 /** Visor's own folder and Pi's, at each level. Visor's wins for a name both define. */
-export const SUBAGENT_FOLDERS = ['visor', 'pi'] as const;
+export const SUBAGENT_DIRECTORIES = ['visor', 'pi'] as const;
 
-export type SubagentFolderKind = (typeof SUBAGENT_FOLDERS)[number];
+export type SubagentDirectoryKind = (typeof SUBAGENT_DIRECTORIES)[number];
 
 // A file that's already there, whatever it's called, as long as it stays in its folder.
 const NameSchema = z
@@ -22,7 +22,7 @@ const NameSchema = z
 // Never a path: the project is checked against the owner's, and the folder is one of its two.
 const place = {
   project: z.optional(ProjectPathSchema),
-  folder: z.enum(SUBAGENT_FOLDERS),
+  folder: z.enum(SUBAGENT_DIRECTORIES),
   name: NameSchema,
 };
 
@@ -58,13 +58,13 @@ export type SubagentLook = z.infer<typeof SubagentLookSchema>;
 
 export type SubagentCheck = { look: SubagentLook } | { error: string };
 
-export type SubagentFolder = {
+export type SubagentDirectory = {
   scope: 'global' | 'project';
-  folder: SubagentFolderKind;
+  folder: SubagentDirectoryKind;
   path: string;
 };
 
-export type SubagentFile = Pick<SubagentFolder, 'scope' | 'folder'> & {
+export type SubagentFile = Pick<SubagentDirectory, 'scope' | 'folder'> & {
   name: string;
   path: string;
   /** Where the file links to, when it's a symbolic link. Saving writes there. */
@@ -80,4 +80,4 @@ export type SubagentFile = Pick<SubagentFolder, 'scope' | 'folder'> & {
   replaces?: true;
 };
 
-export type SubagentFiles = { folders: SubagentFolder[]; files: SubagentFile[] };
+export type SubagentFiles = { folders: SubagentDirectory[]; files: SubagentFile[] };

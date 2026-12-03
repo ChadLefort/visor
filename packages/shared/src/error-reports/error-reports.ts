@@ -13,7 +13,7 @@ export const ERROR_REPORT_FACTS = {
   never: [
     'Your code, file contents, prompts or chat messages',
     'What agents were asked, what they answered, tool arguments, tool results or token counts',
-    'Paths to your files and folders',
+    'Paths to your files and directories',
     'Your IP address or who you are',
     'Which screens you open or what you click and tap',
     'Session recordings or screenshots',

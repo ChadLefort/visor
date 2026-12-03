@@ -7,7 +7,7 @@ import { relayRequest } from './relay';
 import type { TurnParts } from './turn-tool';
 
 export const createFakeTurn = ({
-  folder,
+  folder: directory,
   ready = async () => undefined,
   ask = false,
   env = () => ({}),
@@ -17,8 +17,8 @@ export const createFakeTurn = ({
   ask?: boolean;
   env?: () => Record<string, string>;
 }) => {
-  const log = join(folder, 'agent.log');
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
+  const log = join(directory, 'agent.log');
+  const store = new AcpSessionStore(join(directory, 'sessions.json'));
 
   const parts: TurnParts = {
     ready,

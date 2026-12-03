@@ -9,11 +9,11 @@ const PathSchema = z.string().check(z.minLength(1), z.maxLength(4096));
 
 export const FileMentionSchema = z
   .object({ folder: PathSchema, path: PathSchema })
-  .check(z.refine(({ folder, path }) => !/[\p{Cc}]/u.test(folder + path)));
+  .check(z.refine(({ folder: directory, path }) => !/[\p{Cc}]/u.test(directory + path)));
 
 export type FileMention = z.infer<typeof FileMentionSchema>;
 
 export const FileMentionsSchema = z.array(FileMentionSchema).check(z.maxLength(MAX_FILE_MENTIONS));
 
-export const conversationFolder = (ticket: Pick<Ticket, 'workspace' | 'repository'>) =>
+export const conversationDirectory = (ticket: Pick<Ticket, 'workspace' | 'repository'>) =>
   ticket.workspace || ticket.repository;

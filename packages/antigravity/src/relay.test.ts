@@ -112,9 +112,9 @@ it("turns the turn's result into the reply, and an error into a failed one", asy
 
   expect(answered.content).toEqual([{ type: 'text', text: 'Done.' }]);
 
-  const failed = await request([user('hi'), result('a', 'No folder.', true)]);
+  const failed = await request([user('hi'), result('a', 'No directory.', true)]);
 
-  expect(failed).toMatchObject({ stopReason: 'error', errorMessage: 'No folder.' });
+  expect(failed).toMatchObject({ stopReason: 'error', errorMessage: 'No directory.' });
 });
 
 it('refuses a request that is not an owner message in a chat', async () => {

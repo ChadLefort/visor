@@ -13,12 +13,12 @@ import type { ContainerRun } from './run';
 
 const originalEnv = { ...process.env };
 
-const folders: string[] = [];
+const directories: string[] = [];
 
 const fixture = async () => {
   const workspace = await mkdtemp(join(tmpdir(), 'managed-container-'));
 
-  folders.push(workspace);
+  directories.push(workspace);
   process.env['XDG_CONFIG_HOME'] = join(workspace, 'config');
   await execa('git', ['init', '-b', 'main', workspace]);
 
@@ -46,7 +46,7 @@ const fakeDocker = () =>
 afterEach(async () => {
   restoreEnv(originalEnv);
   await Promise.all(
-    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
@@ -178,7 +178,7 @@ it('reuses initialized volumes on start after stop and only passes credentials t
   const run = fakeDocker();
   const home = await mkdtemp(join(tmpdir(), 'managed-home-'));
 
-  folders.push(home);
+  directories.push(home);
   await writeFile(
     join(home, '.npmrc'),
     '//npm.fontawesome.com/:_authToken=fa-test-token\n//registry.other.test/:_authToken=other-test-token\n',

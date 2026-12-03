@@ -1,4 +1,4 @@
-import { conversationFolder } from '../code/file-mentions';
+import { conversationDirectory } from '../code/file-mentions';
 import { TICKET_KINDS } from '../types';
 import type { Message } from '../types';
 import type { ConversationSnapshot } from './conversation';
@@ -37,13 +37,13 @@ export const sideChatContext = ({
   ticket,
   messages,
 }: Pick<ConversationSnapshot, 'ticket' | 'messages'>) => {
-  const folder = conversationFolder(ticket);
+  const directory = conversationDirectory(ticket);
   const recent = recentLines(messages);
   const path = TICKET_KINDS[ticket.kind].route.replace('$key', ticket.key);
 
   return [
     `The owner asked this in passing from the conversation "${ticket.summary}" (${ticket.key}, ${path}). That conversation keeps going on its own and doesn't see this chat, so answer here.`,
-    folder ? `It works in ${folder}.` : '',
+    directory ? `It works in ${directory}.` : '',
     recent.length ? `Its latest messages, oldest first:\n\n${recent.join('\n\n')}` : '',
   ]
     .filter(Boolean)

@@ -129,7 +129,7 @@ export const createTurnTool = (host: TurnHost, live: LiveSessions, parts?: TurnP
 
         if (!sessionKey) throw new Error('This chat has no session for Antigravity to keep.');
 
-        const [active, { ensureWorkFolder, runTurn }] = await Promise.all([
+        const [active, { ensureWorkDirectory: ensureWorkFolder, runTurn }] = await Promise.all([
           parts ?? loadTurnParts(),
           import('./turn'),
         ]);

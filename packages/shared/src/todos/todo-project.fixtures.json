@@ -11,7 +11,7 @@
     "project": "/repos/site"
   },
   {
-    "name": "a ticket's todo goes under the first folder its Jira project maps to",
+    "name": "a ticket's todo goes under the first directory its Jira project maps to",
     "todo": {
       "ticket": "AP-12"
     },

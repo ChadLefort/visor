@@ -18,7 +18,7 @@ export const PROJECT_ICONS = ['auto', 'folder', 'code', 'globe', 'terminal', 'bo
 
 export const PROJECT_ICON_LABELS: Record<(typeof PROJECT_ICONS)[number], string> = {
   auto: 'Favicon',
-  folder: 'Folder',
+  folder: 'Directory',
   code: 'Code',
   globe: 'Globe',
   terminal: 'Terminal',
@@ -54,23 +54,26 @@ export const ProjectMetadataSchema = z.object({
 
 export type ProjectMetadata = z.infer<typeof ProjectMetadataSchema>;
 
-export const FolderSchema = z.string().check(z.minLength(1), z.maxLength(4096));
+export const DirectorySchema = z.string().check(z.minLength(1), z.maxLength(4096));
 
 /**
  * Where a project's worktrees go unless it names a folder of its own: beside it, as the `visor`
  * CLI puts them.
  */
-export const defaultWorktreeFolder = (project: string) => `${project}.worktrees`;
+export const defaultWorktreeDirectory = (project: string) => `${project}.worktrees`;
 
-export const WorktreeFolderSchema = FolderSchema.check(
-  z.startsWith('/', 'Give the worktree folder as a full path.'),
-  z.refine((value) => !Array.from(value).some(control), 'Give the worktree folder as a full path.'),
+export const WorktreeDirectorySchema = DirectorySchema.check(
+  z.startsWith('/', 'Give the worktree directory as a full path.'),
+  z.refine(
+    (value) => !Array.from(value).some(control),
+    'Give the worktree directory as a full path.',
+  ),
 );
 
 export const EditProjectSchema = z.strictObject({
   path: z.string(),
   ...ProjectMetadataSchema.shape,
-  worktreeFolder: z.optional(WorktreeFolderSchema),
+  worktreeFolder: z.optional(WorktreeDirectorySchema),
   workflow: z.optional(WorkflowIdSchema),
 });
 
@@ -81,5 +84,5 @@ export const ProjectPathSchema = z.strictObject({ path: z.string() });
 export const MAX_PROJECTS_AT_ONCE = 200;
 
 export const ProjectPathsSchema = z.strictObject({
-  paths: z.array(FolderSchema).check(z.minLength(1), z.maxLength(MAX_PROJECTS_AT_ONCE)),
+  paths: z.array(DirectorySchema).check(z.minLength(1), z.maxLength(MAX_PROJECTS_AT_ONCE)),
 });

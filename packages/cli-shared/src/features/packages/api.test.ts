@@ -108,8 +108,8 @@ describe('getOutdatedPackages', () => {
     rmSync(tempDir, { recursive: true, force: true });
   });
 
-  const outdatedIn = async (folder: string, output: unknown) => {
-    const cwd = join(tempDir, folder);
+  const outdatedIn = async (directory: string, output: unknown) => {
+    const cwd = join(tempDir, directory);
 
     mkdirSync(cwd);
     capture.mockResolvedValue({ exitCode: 1, stdout: JSON.stringify(output), stderr: '' });
@@ -147,7 +147,7 @@ describe('getOutdatedPackages', () => {
     });
   });
 
-  it('takes the first entry when none belongs to the folder', async () => {
+  it('takes the first entry when none belongs to the directory', async () => {
     const outdated = await outdatedIn('elsewhere', {
       'is-number': [
         { current: '6.0.0', wanted: '6.0.0', latest: '7.0.0', dependent: 'a' },

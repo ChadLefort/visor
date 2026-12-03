@@ -24,18 +24,18 @@ const isolation = guardIsolation();
 // The guard's own test names the real home to prove what reaches it is refused; nothing is written there.
 const realHome = ownerHome();
 
-let folder = '';
+let directory = '';
 let realTools = '';
 
 beforeAll(() => {
-  folder = mkdtempSync(join(tmpdir(), 'visor-isolation-'));
+  directory = mkdtempSync(join(tmpdir(), 'visor-isolation-'));
   // Like Homebrew's links: a `gh` whose file lives outside the temp folder and the checkout.
-  realTools = join(folder, 'bin');
+  realTools = join(directory, 'bin');
   mkdirSync(realTools);
   symlinkSync('/bin/sh', join(realTools, 'gh'));
 });
 
-afterAll(() => rmSync(folder, { recursive: true, force: true }));
+afterAll(() => rmSync(directory, { recursive: true, force: true }));
 
 const expectRefused = (...parts: string[]) =>
   expect(isolation.takeViolations()).toEqual(parts.map((part) => expect.stringContaining(part)));
@@ -194,7 +194,7 @@ describe('network', () => {
   });
 
   test('lets loopback and Unix sockets through', async () => {
-    const socket = join(folder, 'fixture.sock');
+    const socket = join(directory, 'fixture.sock');
     const tcp = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('tcp') });
     const unix = Bun.serve({ unix: socket, fetch: () => new Response('unix') });
 
@@ -218,7 +218,7 @@ describe('network', () => {
 
 describe("the Playwright runner's home", () => {
   const startRunner = async (midRun: boolean) => {
-    const script = join(folder, 'runner.ts');
+    const script = join(directory, 'runner.ts');
     const isolation = JSON.stringify(join(import.meta.dirname, 'isolation.ts'));
 
     writeFileSync(
@@ -236,7 +236,7 @@ describe("the Playwright runner's home", () => {
     const { VISOR_TEST_HOME: _, ...env } = process.env;
 
     const runner = Bun.spawn([process.execPath, script, midRun ? 'run' : 'setup'], {
-      env: { ...env, TMPDIR: folder },
+      env: { ...env, TMPDIR: directory },
       stdout: 'pipe',
     });
 
@@ -260,7 +260,7 @@ describe("the Playwright runner's home", () => {
     test(`stops a run on ${signal} as on Ctrl-C, and removes its home`, async () => {
       const { runner, home } = await startRunner(true);
 
-      expect(home).toStartWith(join(folder, 'visor-playwright-home-'));
+      expect(home).toStartWith(join(directory, 'visor-playwright-home-'));
       runner.kill(signal);
 
       expect(await runner.exited).toBe(130);
@@ -330,7 +330,7 @@ describe("the owner's environment", () => {
   });
 
   test('keeps refusing stand-ins already first on PATH ahead of the rest', () => {
-    const refusing = join(folder, '.refusing-bin');
+    const refusing = join(directory, '.refusing-bin');
     const env: Record<string, string | undefined> = { PATH: `${refusing}${delimiter}/usr/bin` };
 
     forgetOwnerEnvironment(env);
@@ -369,7 +369,7 @@ describe("the owner's environment", () => {
   });
 
   test('is gone from the Playwright runner and what it starts', () => {
-    const script = join(folder, 'owner-runner.ts');
+    const script = join(directory, 'owner-runner.ts');
     const isolation = JSON.stringify(join(import.meta.dirname, 'isolation.ts'));
 
     writeFileSync(
@@ -387,7 +387,7 @@ describe("the owner's environment", () => {
     const { VISOR_TEST_HOME: _, ...parent } = process.env;
 
     const result = Bun.spawnSync([process.execPath, script], {
-      env: { ...parent, ...owner, TMPDIR: folder },
+      env: { ...parent, ...owner, TMPDIR: directory },
     });
 
     const { runner, worker } = JSON.parse(result.stdout.toString()) as Record<string, string[]>;
@@ -415,11 +415,11 @@ describe('files in the real home', () => {
     expectRefused('Bun.file reached');
   });
 
-  test("reads a link's target from the link's own folder", () => {
-    const link = join(folder, 'relative-link');
+  test("reads a link's target from the link's own directory", () => {
+    const link = join(directory, 'relative-link');
 
     symlinkSync('./bin', link);
-    expect(() => symlinkSync(join(realHome, '.claude'), join(folder, 'owner-link'))).toThrow(
+    expect(() => symlinkSync(join(realHome, '.claude'), join(directory, 'owner-link'))).toThrow(
       'Test isolation',
     );
     expectRefused('symlinkSync reached');
@@ -450,8 +450,8 @@ describe('Unix sockets', () => {
   });
 
   // As the Rex bridge links the real socket into the temp folder, for a path with no spaces.
-  test('refuses one linked from a folder the test made', () => {
-    const link = join(folder, 'linked.sock');
+  test('refuses one linked from a directory the test made', () => {
+    const link = join(directory, 'linked.sock');
 
     symlinkSync('/etc/hosts', link);
 
@@ -460,7 +460,7 @@ describe('Unix sockets', () => {
   });
 
   test("lets one through that isn't there, which reaches nothing", async () => {
-    const gone = join(folder, 'gone', 'rex.sock');
+    const gone = join(directory, 'gone', 'rex.sock');
 
     await expect(fetch('http://localhost/', { unix: gone })).rejects.toThrow();
     expectRefused();

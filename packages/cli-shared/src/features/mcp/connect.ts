@@ -23,7 +23,7 @@ type ConnectDependencies = {
   backend: (args: string[]) => Promise<string>;
   claude?: string;
   codexHome?: string;
-  piFolder?: string;
+  piDirectory?: string;
 };
 
 // A config file holds other servers' tokens too, so a new one is private and an old one keeps its mode.
@@ -136,8 +136,8 @@ const PiConfigSchema = z.looseObject({
   mcpServers: z.optional(z.record(z.string(), z.unknown())),
 });
 
-const connectPi = async ({ endpoint, token }: Connection, folder: string) => {
-  const file = join(folder, 'mcp.json');
+const connectPi = async ({ endpoint, token }: Connection, directory: string) => {
+  const file = join(directory, 'mcp.json');
   const text = await readOptional(file);
   let config: z.infer<typeof PiConfigSchema> = {};
 
@@ -162,7 +162,7 @@ const connectPi = async ({ endpoint, token }: Connection, folder: string) => {
 export const connectHarness = async (
   harness: HarnessId,
   tier: string | undefined,
-  { backend, claude = 'claude', codexHome, piFolder }: ConnectDependencies,
+  { backend, claude = 'claude', codexHome, piDirectory }: ConnectDependencies,
 ) => {
   const name = HARNESSES[harness];
 
@@ -187,7 +187,7 @@ export const connectHarness = async (
       };
     }
 
-    return { name, where: await connectPi(connection, piFolder ?? getAgentDir()) };
+    return { name, where: await connectPi(connection, piDirectory ?? getAgentDir()) };
   } catch (error) {
     await backend(['token', 'revoke', name]).catch(() => undefined);
 

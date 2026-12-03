@@ -1,8 +1,8 @@
 import * as z from 'zod/mini';
 
-import { FolderSchema } from './projects';
+import { DirectorySchema } from './projects';
 
-export const RepositoryFolderQuerySchema = z.object({ folder: FolderSchema });
+export const RepositoryDirectoryQuerySchema = z.object({ folder: DirectorySchema });
 
 export type FoundRepository = { path: string; name: string };
 

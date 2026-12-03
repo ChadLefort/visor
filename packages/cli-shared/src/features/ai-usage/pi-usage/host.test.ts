@@ -9,11 +9,11 @@ import { restoreEnv } from '@visor/cli-shared/env.fixture';
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
 const requests: { url: string; init?: RequestInit }[] = [];
-let folder = '';
+let directory = '';
 
 const jwt = (claims: object) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
 const hour = 3_600_000;
-const mark = (name: string) => join(folder, `ran-${name}`);
+const mark = (name: string) => join(directory, `ran-${name}`);
 
 const codexUsage = {
   plan_type: 'plus',
@@ -38,11 +38,11 @@ const answer = (url: string) => {
 };
 
 beforeAll(async () => {
-  folder = await mkdtemp(join(tmpdir(), 'visor-pi-usage-'));
-  process.env.PI_CODING_AGENT_DIR = folder;
+  directory = await mkdtemp(join(tmpdir(), 'visor-pi-usage-'));
+  process.env.PI_CODING_AGENT_DIR = directory;
 
   await writeFile(
-    join(folder, 'auth.json'),
+    join(directory, 'auth.json'),
     JSON.stringify({
       'openai-codex': {
         type: 'oauth',
@@ -68,15 +68,15 @@ beforeAll(async () => {
   const extension = (name: string) =>
     `import { writeFileSync } from 'node:fs'; writeFileSync(${JSON.stringify(mark(name))}, 'x'); export default () => {};`;
 
-  await mkdir(join(folder, 'extensions'));
-  await writeFile(join(folder, 'extensions', 'found.ts'), extension('found'));
-  await writeFile(join(folder, 'listed.ts'), extension('listed'));
+  await mkdir(join(directory, 'extensions'));
+  await writeFile(join(directory, 'extensions', 'found.ts'), extension('found'));
+  await writeFile(join(directory, 'listed.ts'), extension('listed'));
   await writeFile(
-    join(folder, 'settings.json'),
-    JSON.stringify({ extensions: [join(folder, 'listed.ts')] }),
+    join(directory, 'settings.json'),
+    JSON.stringify({ extensions: [join(directory, 'listed.ts')] }),
   );
   await writeFile(
-    join(folder, 'mcp.json'),
+    join(directory, 'mcp.json'),
     JSON.stringify({
       mcpServers: {
         fixture: {
@@ -109,7 +109,7 @@ afterEach(async () => {
 afterAll(async () => {
   globalThis.fetch = originalFetch;
   restoreEnv(originalEnv);
-  await rm(folder, { recursive: true, force: true });
+  await rm(directory, { recursive: true, force: true });
 });
 
 it('reads a provider through pi-usage in a session of its own, never following a redirect', async () => {
@@ -117,7 +117,7 @@ it('reads a provider through pi-usage in a session of its own, never following a
   const host = await usageHost();
 
   expect(host.signedIn()).toEqual(['openai-codex', 'github-copilot', 'xai']);
-  expect(existsSync(join(folder, 'pi-usage.json'))).toBe(false);
+  expect(existsSync(join(directory, 'pi-usage.json'))).toBe(false);
 
   const result = await host.query('openai-codex', AbortSignal.timeout(5000));
 
@@ -144,7 +144,7 @@ it('has no account for a provider without a credential', async () => {
   expect(await (await usageHost()).query('fireworks', AbortSignal.timeout(5000))).toBeNull();
 });
 
-it("starts none of the owner's extensions or MCP servers, and leaves nothing in its folder", async () => {
+it("starts none of the owner's extensions or MCP servers, and leaves nothing in its directory", async () => {
   const { usageHost } = await import('./host');
 
   await usageHost();
@@ -157,7 +157,7 @@ it("starts none of the owner's extensions or MCP servers, and leaves nothing in 
   expect(existsSync(mark('after'))).toBe(true);
 
   for (const name of ['found', 'listed', 'mcp']) {
-    expect(existsSync(join(folder, `ran-${name}`))).toBe(false);
+    expect(existsSync(join(directory, `ran-${name}`))).toBe(false);
   }
 
   expect(await readdir(join(tmpdir(), 'visor-usage'))).toEqual([]);
