@@ -44,9 +44,13 @@ const offer = (id: string, replies: string[], question?: string): Message => ({
   role: 'tool',
   text: 'Shown under your answer.',
   toolCallId: id,
-  toolName: 'suggest_replies',
+  toolName: 'ask',
   toolPhase: 'result',
-  toolArguments: JSON.stringify({ question, replies }),
+  toolArguments: JSON.stringify({
+    question,
+    waiting: false,
+    options: replies.map((label) => ({ label })),
+  }),
 });
 
 // Two turns that each ended on an offer; the owner already answered the first. A `legacy` offer is
@@ -85,16 +89,20 @@ const keptTurn = (): ConversationSnapshot => ({
       role: 'tool',
       text: '',
       toolCallId: 'kept-offer',
-      toolName: 'suggest_replies',
+      toolName: 'ask',
       toolPhase: 'call',
-      toolArguments: JSON.stringify({ question: keptOffer.question, replies: keptOffer.replies }),
+      toolArguments: JSON.stringify({
+        question: keptOffer.question,
+        waiting: false,
+        options: keptOffer.replies.map((label) => ({ label })),
+      }),
     },
     {
       id: 'kept-result',
       role: 'tool',
       text: 'Kept: these replies show as buttons under your answer once your turn ends.',
       toolCallId: 'kept-offer',
-      toolName: 'suggest_replies',
+      toolName: 'ask',
       toolPhase: 'result',
       error: false,
     },

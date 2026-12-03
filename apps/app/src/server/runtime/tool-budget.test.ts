@@ -124,28 +124,6 @@ const DEVELOPMENT: readonly string[] = objectKeys(TOOL_CATALOG).filter(
   (name) => toolInfo(name)?.scope === 'development',
 );
 
-// oxlint-disable-next-line visor/comments
-// The personal tools' names before they merged, as a project chat saved then holds them.
-const SAVED_PERSONAL = [
-  'vault_logins',
-  'screen_fill_login',
-  'vault_save_login',
-  'search_chats',
-  'home_assistant',
-  'google_workspace',
-  'run_script',
-  'voice_note',
-  'cron_list',
-  'cron_save',
-  'cron_run',
-  'cron_delete',
-  'todo_list',
-  'todo_add',
-  'todo_complete',
-  'calendar_list',
-  'calendar_add',
-];
-
 const searchFor = (names: readonly string[]) =>
   fauxAssistantMessage(
     names.map((name) => fauxToolCall(TOOL_NAMES.tool_search, { query: name, limit: 2 })),
@@ -189,13 +167,13 @@ const searched = async (
   return offered;
 };
 
-const saveOldScope = async (app: Application, key: string) => {
+const storeGoneTools = async (app: Application, key: string) => {
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
 
   if (!id) throw new Error(`No conversation for ${key}.`);
 
   await app.harness.commit(async (tx) => {
-    (await tx.doc(AgentDoc, id)).tools = { remove: SAVED_PERSONAL };
+    (await tx.doc(AgentDoc, id)).tools = { remove: ['gone_tool', 'older_tool'] };
   }, BACKGROUND_CONTEXT);
 };
 
@@ -249,8 +227,8 @@ describe('what a tool search loads', () => {
     expect(offered.filter((name) => PERSONAL.includes(name))).toEqual([]);
   });
 
-  it('never loads a personal tool in a project chat saved before the tools merged', async () => {
-    const offered = await searched('project', PERSONAL, saveOldScope);
+  it('never loads a personal tool in a project chat whose stored tools name ones Visor lacks', async () => {
+    const offered = await searched('project', PERSONAL, storeGoneTools);
 
     expect(offered).toContain(TOOL_NAMES.planning_context);
     expect(offered.filter((name) => PERSONAL.includes(name))).toEqual([]);

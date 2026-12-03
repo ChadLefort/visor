@@ -1099,7 +1099,7 @@ test('a linked report says what the chat waits on the owner for there, and nothi
         id: 'ask',
         role: 'assistant',
         text: '',
-        toolName: 'ask_question',
+        toolName: 'ask',
         toolPhase: 'call',
         toolArguments: JSON.stringify({ question: 'Which branch?', options: [] }),
       },

@@ -47,7 +47,7 @@ it('leaves out what is meant to be seen: questions, reports, images and finished
   expect(
     shape([
       call('a'),
-      call('question', 'ask_question'),
+      call('question', 'ask'),
       call('b'),
       call('report', 'stage_report'),
       call('c'),
@@ -63,8 +63,10 @@ it('leaves out what is meant to be seen: questions, reports, images and finished
 });
 
 it('leaves suggested replies out, since they show above the composer, but not a refused call', () => {
-  expect(shape([pi('a'), call('b'), call('offer', 'suggest_replies')])).toEqual(['a', ['b']]);
-  expect(shape([call('b'), call('offer', 'suggest_replies', { error: true })])).toEqual([
+  const offer = { toolArguments: '{"waiting":false}' };
+
+  expect(shape([pi('a'), call('b'), call('offer', 'ask', offer)])).toEqual(['a', ['b']]);
+  expect(shape([call('b'), call('offer', 'ask', { ...offer, error: true })])).toEqual([
     ['b', 'offer'],
   ]);
 });

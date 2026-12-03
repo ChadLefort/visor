@@ -1,8 +1,8 @@
-import { toolDisplayInfo } from '@visor/shared/tools/tool-catalog';
+import { toolInfo } from '@visor/shared/tools/tool-catalog';
 import type { Message } from '@visor/shared/types';
 
 export const finishedAttachment = (message: Message) =>
-  Boolean(toolDisplayInfo(message.toolName ?? '')?.attachment) &&
+  Boolean(toolInfo(message.toolName ?? '')?.attachment) &&
   message.toolPhase === 'result' &&
   !message.error;
 

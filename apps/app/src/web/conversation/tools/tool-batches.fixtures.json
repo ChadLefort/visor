@@ -86,11 +86,6 @@
       "summary": "Generated 3 images"
     },
     {
-      "name": "a saved screen_list among screen calls",
-      "tools": ["screen", "screen_list", "screen"],
-      "summary": "Used the browser"
-    },
-    {
       "name": "a mix in the order first seen",
       "tools": ["web_search", "read", "read", "bash", "web_search"],
       "summary": "Searched the web 2 times · read 2 files · ran a command"
@@ -120,18 +115,6 @@
       "standsAlone": false
     },
     {
-      "name": "a saved propose_split, which started runs",
-      "toolName": "propose_split",
-      "toolArguments": "{}",
-      "standsAlone": true
-    },
-    {
-      "name": "a saved message_run, which messaged one",
-      "toolName": "message_run",
-      "toolArguments": "{}",
-      "standsAlone": false
-    },
-    {
       "name": "council's propose",
       "toolName": "council",
       "toolArguments": "{\"action\":\"propose\"}",
@@ -144,22 +127,16 @@
       "standsAlone": false
     },
     {
-      "name": "a saved start_council, which started one",
-      "toolName": "start_council",
+      "name": "a waiting ask",
+      "toolName": "ask",
       "toolArguments": "{}",
       "standsAlone": true
     },
     {
-      "name": "a saved stop_council, which stopped one",
-      "toolName": "stop_council",
-      "toolArguments": "{}",
+      "name": "a tool the catalog lacks",
+      "toolName": "gone_tool",
+      "toolArguments": "{\"action\":\"start\"}",
       "standsAlone": false
-    },
-    {
-      "name": "ask_question",
-      "toolName": "ask_question",
-      "toolArguments": "{}",
-      "standsAlone": true
     },
     {
       "name": "bash",
@@ -182,46 +159,10 @@
       "label": "Click on screen"
     },
     {
-      "name": "a saved screen_screenshot",
-      "toolName": "screen_screenshot",
-      "toolArguments": "{}",
-      "label": "Take screenshot"
-    },
-    {
-      "name": "a saved chrome_fill, which typed",
-      "toolName": "chrome_fill",
-      "toolArguments": "{}",
-      "label": "Type on screen"
-    },
-    {
       "name": "council's stop",
       "toolName": "council",
       "toolArguments": "{\"action\":\"stop\"}",
       "label": "Stop a council"
-    },
-    {
-      "name": "a saved propose_council",
-      "toolName": "propose_council",
-      "toolArguments": "{}",
-      "label": "Propose a council"
-    },
-    {
-      "name": "a saved cron_save",
-      "toolName": "cron_save",
-      "toolArguments": "{}",
-      "label": "Save a cron"
-    },
-    {
-      "name": "a saved connected_tab_click",
-      "toolName": "connected_tab_click",
-      "toolArguments": "{}",
-      "label": "Click in connected tab"
-    },
-    {
-      "name": "a saved screen_fill_login, now the vault",
-      "toolName": "screen_fill_login",
-      "toolArguments": "{}",
-      "label": "Fill a login"
     },
     {
       "name": "an action the catalog lacks",

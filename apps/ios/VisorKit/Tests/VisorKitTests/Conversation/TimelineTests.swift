@@ -32,7 +32,9 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
 }
 
 @Test func keepsStandaloneAndHidesHiddenTools() {
-  let messages = [call("a", "stage_report"), call("b", "suggest_replies", args: #"{"replies":["Yes","No"]}"#)]
+  let messages = [
+    call("a", "stage_report"), call("b", "ask", args: #"{"waiting":false,"options":[{"label":"Yes"},{"label":"No"}]}"#),
+  ]
   let items = Timeline.items(messages, tools: [])
 
   #expect(items.count == 1)
@@ -52,7 +54,7 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
 
 @Test func aQuestionShowsOnItsOwnAndFinishesWithItsResult() {
   let items = Timeline.items(
-    [call("a", "read"), result("a", "read"), call("q", "ask_question"), result("q", "ask_question", "Asked.")],
+    [call("a", "read"), result("a", "read"), call("q", "ask"), result("q", "ask", "Asked.")],
     tools: [])
 
   #expect(items.map(\.id) == ["batch:a", "tool:q"])

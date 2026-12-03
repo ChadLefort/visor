@@ -12,7 +12,7 @@ import type {
 } from '@earendil-works/pi-durable';
 import { bool, obj, opt, str } from '@earendil-works/pi-schema';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import { currentToolName, TOOL_NAMES, toolRegistration } from '@visor/shared/tools/tool-catalog';
+import { TOOL_NAMES, toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { hasStages, modelReference } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow/workflow-policy';
@@ -74,14 +74,12 @@ export const toolsFor = (
     ? new Set(inherited.filter((name) => !own || own.has(name)))
     : own;
 
-  const removed = new Set(
-    [
-      ...(inherited && !Array.isArray(inherited) ? inherited.remove : []),
-      ...(definition?.disallowedTools ?? []),
-      ...Object.keys(PRIMARY_ONLY),
-      ...withheld,
-    ].map(currentToolName),
-  );
+  const removed = new Set([
+    ...(inherited && !Array.isArray(inherited) ? inherited.remove : []),
+    ...(definition?.disallowedTools ?? []),
+    ...Object.keys(PRIMARY_ONLY),
+    ...withheld,
+  ]);
 
   if (!allowed) return { remove: registered.filter((tool) => removed.has(tool.name)) };
 

@@ -1050,19 +1050,22 @@ test("a subagent's checklist leaves its primary's items in place", async () => {
   expect(replies.some((text) => text.includes('Not recorded yet'))).toBe(false);
 });
 
-test('a stored list naming a tool from before it merged keeps the merged tool out', () => {
+test('a stored list naming a tool Visor no longer has leaves the rest as they were', () => {
   const api = {
     registry: {
       tools: () => ['read', 'cron', 'screen', 'vault'].map((name) => ({ tool: { name } })),
     },
   } as unknown as Parameters<typeof toolsFor>[0];
 
-  const definition = { disallowedTools: ['vault_save_login'] } as unknown as AgentDefinition;
-  const tools = toolsFor(api, { remove: ['cron_save', 'screen_click'] }, definition, ['cron_run']);
+  const definition = { disallowedTools: ['gone_tool', 'vault'] } as unknown as AgentDefinition;
+  const removed = toolsFor(api, { remove: ['cron', 'older_tool'] }, definition, ['lost_tool']);
+  const allowed = toolsFor(api, ['read', 'older_tool', 'screen']);
 
-  expect(tools && 'remove' in tools ? tools.remove.map(({ name }) => name) : tools).toEqual([
-    'cron',
+  expect(removed && 'remove' in removed ? removed.remove.map(({ name }) => name) : removed).toEqual(
+    ['cron', 'vault'],
+  );
+  expect(Array.isArray(allowed) ? allowed.map(({ name }) => name) : allowed).toEqual([
+    'read',
     'screen',
-    'vault',
   ]);
 });

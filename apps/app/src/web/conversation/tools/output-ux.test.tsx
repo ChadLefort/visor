@@ -30,12 +30,9 @@ it('shows running terminal output as plain text in the same box, without escape 
   expect(html).toContain('ok &lt;b&gt;done&lt;/b&gt;');
 });
 
-it.each([
-  ['write', 'edit', 'bash'],
-  ['write_file', 'edit_file', 'run_command'],
-])('shows submitted %s/%s source and recognizes %s commands', (write, edit, command) => {
+it('shows submitted write and edit source and recognizes bash commands', () => {
   const written = toolPresentation(
-    write,
+    'write',
     JSON.stringify({ path: 'file.ts', content: 'const answer = 42;' }),
     'File written.',
   );
@@ -48,7 +45,7 @@ it.each([
   expect(written.text).toBe('File written.');
 
   const edited = toolPresentation(
-    edit,
+    'edit',
     JSON.stringify({ path: 'file.ts', oldText: 'before', newText: 'after' }),
     'Edit applied.',
   );
@@ -61,7 +58,7 @@ it.each([
   });
 
   const multiple = toolPresentation(
-    edit,
+    'edit',
     JSON.stringify({
       path: 'a.ts',
       edits: [
@@ -82,7 +79,7 @@ it.each([
     applied: false,
   });
 
-  expect(toolPresentation(command, '{}', '\u001b[32mok\u001b[0m').language).toBe('ansi');
+  expect(toolPresentation('bash', '{}', '\u001b[32mok\u001b[0m').language).toBe('ansi');
 });
 
 it('generates bounded result previews while keeping short results intact', () => {
@@ -94,27 +91,24 @@ it('generates bounded result previews while keeping short results intact', () =>
   expect(conciseResult('x'.repeat(300)).length).toBeLessThanOrEqual(180);
 });
 
-it.each(['run_command', 'terminal', 'git'])(
-  'keeps saved %s commands in the terminal view',
-  (name) => {
-    expect(
-      toolPresentation(
-        name,
-        JSON.stringify({ command: 'cd /tmp; git status' }),
-        '\u001b[32mok\u001b[0m',
-      ),
-    ).toMatchObject({
-      language: 'ansi',
-      command: { folder: '/tmp', text: 'git status' },
-      fields: [],
-    });
-  },
-);
-
-it.each(['read', 'read_file'])('opens saved %s source at its requested line', (name) => {
+it('keeps bash commands in the terminal view', () => {
   expect(
     toolPresentation(
-      name,
+      'bash',
+      JSON.stringify({ command: 'cd /tmp; git status' }),
+      '\u001b[32mok\u001b[0m',
+    ),
+  ).toMatchObject({
+    language: 'ansi',
+    command: { folder: '/tmp', text: 'git status' },
+    fields: [],
+  });
+});
+
+it('opens read source at its requested line', () => {
+  expect(
+    toolPresentation(
+      'read',
       JSON.stringify({ path: 'file.ts', offset: 3 }),
       JSON.stringify({ text: 'const answer = 42;' }),
     ),

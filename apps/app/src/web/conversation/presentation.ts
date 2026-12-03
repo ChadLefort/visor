@@ -2,12 +2,7 @@ import { getFiletypeFromFileName } from '@pierre/diffs';
 import { askMode, readAskedQuestion } from '@visor/shared/agents/ask-question';
 import type { AskedQuestion } from '@visor/shared/agents/ask-question';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
-import {
-  callLabel,
-  mcpToolParts,
-  TOOL_NAMES,
-  toolDisplayInfo,
-} from '@visor/shared/tools/tool-catalog';
+import { callLabel, mcpToolParts, TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
 import { stageNameOf } from '@visor/shared/types';
 import type { Message, TicketStage } from '@visor/shared/types';
 import { JsonObjectSchema, MAX_PARSE_LENGTH } from '@visor/shared/wire';
@@ -163,10 +158,10 @@ const lineNumber = (value: unknown) =>
 type ToolRoles = { terminal: boolean; reading: boolean; writing: boolean; editing: boolean };
 
 const toolRoles = (name: string, isSkill: boolean): ToolRoles => ({
-  terminal: toolDisplayInfo(name)?.role === 'command',
-  reading: toolDisplayInfo(name)?.role === 'read' && !isSkill,
-  writing: toolDisplayInfo(name)?.role === 'write',
-  editing: toolDisplayInfo(name)?.role === 'edit',
+  terminal: toolInfo(name)?.role === 'command',
+  reading: toolInfo(name)?.role === 'read' && !isSkill,
+  writing: toolInfo(name)?.role === 'write',
+  editing: toolInfo(name)?.role === 'edit',
 });
 
 type FileViewOptions = {

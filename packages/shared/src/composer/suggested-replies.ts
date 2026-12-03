@@ -4,20 +4,17 @@ import { askMode } from '../agents/ask-question';
 import type { Message } from '../types';
 import { MAX_PARSE_LENGTH } from '../wire';
 
-// oxlint-disable-next-line visor/comments
-// Saved suggest_replies calls list `replies`; ask calls list `options` with labels.
 const OfferSchema = z.object({
   question: z.optional(z.string()),
-  replies: z.optional(z.array(z.unknown())),
   options: z.optional(z.array(z.unknown())),
 });
 
 const LabelSchema = z.object({ label: z.string() });
 
 const replyText = (reply: unknown) => {
-  const text = typeof reply === 'string' ? reply : LabelSchema.safeParse(reply).data?.label;
+  const text = LabelSchema.safeParse(reply).data?.label.trim();
 
-  return text?.trim() ? [text.trim()] : [];
+  return text ? [text] : [];
 };
 
 export const readSuggestedReplies = (input: unknown) => {
@@ -25,7 +22,7 @@ export const readSuggestedReplies = (input: unknown) => {
 
   if (!parsed.success) return undefined;
 
-  const replies = (parsed.data.replies ?? parsed.data.options ?? []).flatMap(replyText);
+  const replies = (parsed.data.options ?? []).flatMap(replyText);
 
   const question = parsed.data.question?.trim();
 

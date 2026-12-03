@@ -163,9 +163,7 @@ extension Message {
       let (asked, input) = lastCall(
         in: messages, matching: { ToolCatalog.waits($0) != nil }, until: { $0.role == .user }),
       ToolCatalog.waits(asked) == false,
-      // oxlint-disable-next-line visor/comments
-      // Saved suggest_replies calls list `replies`; ask calls list `options` with labels.
-      let offered = input["replies"]?.array ?? input["options"]?.array?.compactMap({ $0["label"] })
+      let offered = input["options"]?.array?.compactMap({ $0["label"] })
     else { return nil }
 
     // A question that isn't text makes the whole offer unreadable, as the web's schema has it.

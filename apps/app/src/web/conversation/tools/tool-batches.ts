@@ -2,7 +2,7 @@ import {
   callAction,
   hiddenCall,
   mcpToolParts,
-  toolDisplayInfo,
+  toolInfo,
   toolKind,
 } from '@visor/shared/tools/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
@@ -29,13 +29,13 @@ const liveMessage = (tool: LiveTool): Message => ({
 });
 
 const actionStandsAlone = (actions: readonly string[] | undefined, message: Message) => {
-  const action = actions && callAction(message.toolName ?? '', message.toolArguments);
+  const action = actions && callAction(message.toolArguments);
 
   return Boolean(action && actions.includes(action));
 };
 
 export const standsAlone = (message: Message) => {
-  const info = toolDisplayInfo(message.toolName ?? '');
+  const info = toolInfo(message.toolName ?? '');
 
   return (
     (info?.standalone && !hiddenCall(message.toolName ?? '', message.toolArguments)) ||
@@ -105,7 +105,7 @@ const PHRASES: Record<string, (total: number) => string> = {
 const groupOf = (name: string) => {
   const server = mcpToolParts(name)?.server;
 
-  return server ? `used ${server}` : (toolDisplayInfo(name)?.batch ?? 'tool');
+  return server ? `used ${server}` : (toolInfo(name)?.batch ?? 'tool');
 };
 
 /** A finished batch in a line, like "Searched the web · read 2 files". */

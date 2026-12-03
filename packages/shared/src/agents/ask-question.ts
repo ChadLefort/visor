@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { callFlag, currentToolName, TOOL_NAMES } from '../tools/tool-catalog';
+import { callFlag, TOOL_NAMES } from '../tools/tool-catalog';
 import type { Message } from '../types';
 import { PERMISSION_ALLOW, PERMISSION_DECLINE } from './agent-access';
 
@@ -56,7 +56,7 @@ export const askMode = ({
   toolName,
   toolArguments,
 }: Pick<Message, 'toolName' | 'toolArguments'>) => {
-  if (!toolName || currentToolName(toolName) !== TOOL_NAMES.ask) return undefined;
+  if (toolName !== TOOL_NAMES.ask) return undefined;
 
-  return callFlag(toolName, toolArguments, 'waiting') === false ? 'replies' : 'waiting';
+  return callFlag(toolArguments, 'waiting') === false ? 'replies' : 'waiting';
 };

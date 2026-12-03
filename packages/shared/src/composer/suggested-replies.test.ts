@@ -9,9 +9,9 @@ it('offers only the latest turn’s suggested replies, until anyone sends a mess
     role: 'tool',
     text: 'Shown under your answer.',
     toolCallId: id,
-    toolName: 'suggest_replies',
+    toolName: 'ask',
     toolPhase: 'result',
-    toolArguments: JSON.stringify({ replies }),
+    toolArguments: JSON.stringify({ waiting: false, options: replies.map((label) => ({ label })) }),
   });
 
   const earlier = offer('first', ['Keep it small', 'Refactor it']);
@@ -35,7 +35,11 @@ it('offers only the latest turn’s suggested replies, until anyone sends a mess
     suggestedReplies([
       {
         ...latest,
-        toolArguments: JSON.stringify({ question: ' Ship now? ', replies: ['Ship it', 'Wait'] }),
+        toolArguments: JSON.stringify({
+          question: ' Ship now? ',
+          waiting: false,
+          options: ['Ship it', 'Wait'].map((label) => ({ label })),
+        }),
       },
     ]),
   ).toEqual({ id: 'second', question: 'Ship now?', replies: ['Ship it', 'Wait'] });
@@ -47,9 +51,12 @@ it('reads an offer from its call when the result comes as a message of its own',
     role: 'tool',
     text: '',
     toolCallId: 'offer',
-    toolName: 'suggest_replies',
+    toolName: 'ask',
     toolPhase: 'call',
-    toolArguments: JSON.stringify({ replies: ['Ship it', 'Wait'] }),
+    toolArguments: JSON.stringify({
+      waiting: false,
+      options: ['Ship it', 'Wait'].map((label) => ({ label })),
+    }),
   };
 
   const result: Message = {
@@ -57,7 +64,7 @@ it('reads an offer from its call when the result comes as a message of its own',
     role: 'tool',
     text: 'Shown under your answer.',
     toolCallId: 'offer',
-    toolName: 'suggest_replies',
+    toolName: 'ask',
     toolPhase: 'result',
   };
 

@@ -55,7 +55,7 @@ export const toolSearchTool = defineTool({
     const agent = await api.agent(context);
 
     // oxlint-disable-next-line visor/comments
-    // Conversations saved before tools merged keep their scope under the old names, missing the merged ones.
+    // A stored tool list can name tools Visor no longer has, so scope comes from the conversation itself.
     const personal = await isPersonalConversation(api, api.conversationId, context);
     const loaded = matchesOf(ranked.details).filter((name) => fitsConversation(name, personal));
 

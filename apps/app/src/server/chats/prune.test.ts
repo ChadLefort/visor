@@ -96,7 +96,7 @@ const QUESTION: Message = {
   id: 'q',
   role: 'tool',
   text: '',
-  toolName: 'ask_question',
+  toolName: 'ask',
   toolPhase: 'call',
   toolArguments: JSON.stringify({
     question: 'Which one?',

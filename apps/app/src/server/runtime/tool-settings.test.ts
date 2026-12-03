@@ -54,6 +54,13 @@ it('leaves turned-off tools out, keeps required ones and brings them back on sav
   expect(registry.snapshot().installed()).toHaveLength(3);
 });
 
+it('ignores a turned-off tool Visor no longer has', () => {
+  const registry = createRegistry();
+
+  installExtensions(registry, extensions, ['gone_tool']);
+  expect(offered(registry)).toEqual(['read', 'bash', 'stage_report', 'web_search', 'tool_search']);
+});
+
 it('lists every tool the model calls with whether Visor needs it', () => {
   const helper = defineExtension({
     name: 'helper',

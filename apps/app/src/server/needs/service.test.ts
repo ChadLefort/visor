@@ -213,7 +213,7 @@ test('reads the answers a question offers, and looks up dismissed todos the dash
           id: 'm1',
           role: 'tool',
           text: '',
-          toolName: 'ask_question',
+          toolName: 'ask',
           toolArguments: JSON.stringify({ question: 'Which?', options: [{ label: 'A' }] }),
         },
       ],

@@ -49,11 +49,8 @@ it('keeps literal Markdown and fenced file code unchanged outside the recognized
   ).toContain('Structured ticket description recorded');
 });
 
-it.each(['read', 'read_file'])(
-  'shows saved %s file text without treating it as an unknown object',
-  (name) => {
-    expect(readableOutput(JSON.stringify({ text: 'const answer = 42;' }), name)).toBe(
-      'const answer = 42;',
-    );
-  },
-);
+it('shows read file text without treating it as an unknown object', () => {
+  expect(readableOutput(JSON.stringify({ text: 'const answer = 42;' }), 'read')).toBe(
+    'const answer = 42;',
+  );
+});
