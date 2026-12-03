@@ -130,7 +130,7 @@ struct SignInView: View {
         Button {
           Task { await signInInBrowser(.oidc, server: server) }
         } label: {
-          browserLabel(.oidc, "Sign in with \(oidc.displayName)", systemImage: Self.oidcSymbol(for: oidc.presetKind))
+          browserLabel(.oidc, "Sign in with \(oidc.displayName)", icon: Self.oidcIcon(for: oidc.presetKind))
         }
         .buttonStyle(.glassProminent)
         .tint(Color(hexString: oidc.color) ?? Palette.accent)
@@ -142,7 +142,7 @@ struct SignInView: View {
         Button {
           Task { await signInInBrowser(.passkey, server: server) }
         } label: {
-          browserLabel(.passkey, "Sign in with a passkey", systemImage: "person.badge.key")
+          browserLabel(.passkey, "Sign in with a passkey", icon: Image(systemName: "person.badge.key"))
         }
         .buttonStyle(.glass)
         .disabled(working || browserWorking != nil)
@@ -161,12 +161,16 @@ struct SignInView: View {
     }
   }
 
-  private func browserLabel(_ method: MobileSignInMethod, _ title: String, systemImage: String) -> some View {
+  private func browserLabel(_ method: MobileSignInMethod, _ title: String, icon: Image) -> some View {
     Group {
       if browserWorking == method {
         MascotDashes()
       } else {
-        Label(title, systemImage: systemImage).fontWeight(.semibold)
+        HStack(spacing: 6) {
+          icon
+          Text(title)
+        }
+        .fontWeight(.semibold)
       }
     }
     .frame(maxWidth: .infinity, minHeight: 30)
@@ -312,18 +316,18 @@ struct SignInView: View {
     browserWorking = nil
   }
 
-  private static func oidcSymbol(for preset: OidcPreset) -> String {
+  private static func oidcIcon(for preset: OidcPreset) -> Image {
     switch preset {
-    case .authentik: "shield.lefthalf.filled"
-    case .authelia: "lock.shield.fill"
-    case .pocketId: "person.badge.key.fill"
-    case .keycloak: "key.fill"
-    case .zitadel: "checkmark.shield.fill"
-    case .okta: "circle.inset.filled"
-    case .google: "globe"
-    case .github: "chevron.left.forwardslash.chevron.right"
-    case .microsoft: "square.grid.2x2.fill"
-    case .custom: "person.badge.shield.checkmark.fill"
+    case .authentik: Image(systemName: "shield.lefthalf.filled")
+    case .authelia: Image(systemName: "lock.shield.fill")
+    case .pocketId: Image(systemName: "person.badge.key.fill")
+    case .keycloak: Image(systemName: "key.fill")
+    case .zitadel: Image(systemName: "checkmark.shield.fill")
+    case .okta: Image(systemName: "circle.inset.filled")
+    case .google: Image(systemName: "globe")
+    case .github: BrandMark.github.image
+    case .microsoft: Image(systemName: "square.grid.2x2.fill")
+    case .custom: Image(systemName: "person.badge.shield.checkmark.fill")
     }
   }
 }

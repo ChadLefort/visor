@@ -5,8 +5,8 @@ import { ticketPulls } from '@visor/shared/home/dashboard';
 import { isChat } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 import { Bone } from '@visor/ui/feedback/Skeleton';
-import { GithubIcon } from '@visor/ui/marks/BrandIcons';
-import { GitPullRequest, Hand, SquareArrowOutUpRight, SquareKanban } from 'lucide-react';
+import { GithubIcon, JiraIcon } from '@visor/ui/marks/BrandIcons';
+import { GitPullRequest, Hand } from 'lucide-react';
 import type * as React from 'react';
 
 import { isGithubUrl } from '~/web/github/links';
@@ -39,7 +39,7 @@ const JiraKeyLink: React.FC<{ jiraKey: string }> = ({ jiraKey }) => {
 
   return (
     <Link className="button header-link" to="/jira/$key" params={{ key: jiraKey }}>
-      <SquareKanban size={15} aria-hidden="true" />
+      <JiraIcon size={15} />
       {jiraKey}
       {issue.data ? (
         <JiraStatus status={issue.data.status} category={issue.data.statusCategory} inline />
@@ -57,7 +57,7 @@ const JiraLink: React.FC<{ url: string }> = ({ url }) => {
 
   return (
     <a className="button header-link" href={url} target="_blank" rel="noopener noreferrer">
-      <SquareArrowOutUpRight size={15} aria-hidden="true" />
+      <JiraIcon size={15} />
       Jira
     </a>
   );
@@ -88,7 +88,7 @@ const PullLink: React.FC<{ url: string; label: string }> = ({ url, label }) => {
 
   return (
     <Link className="button header-link" to="/github/$owner/$repo/pull/$number" params={target}>
-      <GitPullRequest size={15} aria-hidden="true" />
+      <GithubIcon size={15} />
       {label}
       {pull ? <PullStatus pull={pull} /> : read.isPending && <StatusBone />}
     </Link>

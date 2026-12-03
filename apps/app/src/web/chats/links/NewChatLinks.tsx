@@ -3,8 +3,9 @@ import type { PlanningSource } from '@visor/shared/todos/planning';
 import { linkedTodo } from '@visor/shared/todos/todo-list';
 import type { Project } from '@visor/shared/types';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { GithubIcon, JiraIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { CalendarDays, GitPullRequest, ListTodo, LoaderCircle, SquareKanban } from 'lucide-react';
+import { CalendarDays, ListTodo, LoaderCircle } from 'lucide-react';
 import type { FC } from 'react';
 
 import { useDashboardPart } from '~/web/data/dashboard';
@@ -26,7 +27,7 @@ const ticketChip = ({ key, issue }: Links['tickets'][number]): LinkChip => ({
   id: `ticket:${key}`,
   label: key,
   name: `Jira ticket ${key}${issue ? `, ${issue.status}` : ''}`,
-  icon: <SquareKanban size={15} aria-hidden="true" />,
+  icon: <JiraIcon size={15} />,
   detail: issue && <JiraStatus status={issue.status} category={issue.statusCategory} inline />,
   href: issue?.url,
 });
@@ -38,7 +39,7 @@ const pullChip = (pull: Links['pulls'][number]): LinkChip => {
     id: `pull:${pull.url}`,
     label,
     name: `Pull request ${label}${pull.detail ? `, ${pullStatusLabel(pull.detail)}` : ''}`,
-    icon: <GitPullRequest size={15} aria-hidden="true" />,
+    icon: <GithubIcon size={15} />,
     detail: pull.detail && <PullStatus pull={pull.detail} />,
     href: pull.url,
   };

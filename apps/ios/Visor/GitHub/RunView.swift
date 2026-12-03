@@ -121,7 +121,11 @@ struct RunView: View {
           Menu {
             Button("Re-run this job", systemImage: "arrow.clockwise") { rerun = .job(job) }
             if let link = job.url.flatMap(URL.init(string:)) {
-              Button("Open in GitHub", systemImage: "safari") { openURL(link) }
+              Button {
+                openURL(link)
+              } label: {
+                Label("Open in GitHub", mark: .github)
+              }
             }
           } label: {
             Image(systemName: "ellipsis.circle")
@@ -145,7 +149,11 @@ struct RunView: View {
 
           if let link = detail.flatMap({ URL(string: $0.run.url) }) {
             Divider()
-            Button("Open in GitHub", systemImage: "safari") { openURL(link) }
+            Button {
+              openURL(link)
+            } label: {
+              Label("Open in GitHub", mark: .github)
+            }
           }
         } label: {
           Label("Re-run", systemImage: "play.circle")

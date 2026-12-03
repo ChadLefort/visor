@@ -2,6 +2,7 @@ import { useParams } from '@tanstack/react-router';
 import { isTicketKey } from '@visor/shared/tasks/local-tasks';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { Bone, Lines, skeleton, wave } from '@visor/ui/feedback/Skeleton';
+import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import {
   ChevronRight,
   ClipboardList,
@@ -11,7 +12,6 @@ import {
   MessageSquare,
   Plus,
   Presentation,
-  SquareKanban,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -346,7 +346,7 @@ const LinksSkeleton = ({ chat }: { chat?: boolean }) => {
   return (
     <nav className="ticket-links" aria-hidden="true">
       <span className="button header-link">
-        <SquareKanban size={15} />
+        <JiraIcon size={15} />
         {key}
         <span className="status-label">
           <Bone width={7} height={7} className="bone-round" />

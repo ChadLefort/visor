@@ -195,8 +195,8 @@ private struct AppTabs: View {
           Label {
             Text(place.title)
           } icon: {
-            if let mark = place.mark, let image = UIImage.tabMark(mark) {
-              Image(uiImage: image)
+            if let mark = place.mark {
+              mark.tabIcon
             } else {
               Image(systemName: place.symbol).environment(\.symbolVariants, .none)
             }
@@ -284,20 +284,6 @@ extension UIImage {
   }
 
   @MainActor private static var mascotTabs: [String: UIImage] = [:]
-
-  static func tabMark(_ name: String) -> UIImage? {
-    guard let mark = UIImage(named: name) else { return nil }
-
-    let side: CGFloat = 24
-    let fitted = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
-      let scale = min(side / mark.size.width, side / mark.size.height) * 0.85
-      let size = CGSize(width: mark.size.width * scale, height: mark.size.height * scale)
-
-      mark.draw(in: CGRect(origin: CGPoint(x: (side - size.width) / 2, y: (side - size.height) / 2), size: size))
-    }
-
-    return fitted.withRenderingMode(.alwaysTemplate)
-  }
 }
 
 struct Sidebar: View {

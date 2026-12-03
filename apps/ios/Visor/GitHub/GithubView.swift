@@ -349,7 +349,7 @@ private struct PullLink: View {
       }
 
       if let link = URL(string: pull.url) {
-        Link(destination: link) { Label("GitHub", systemImage: "safari") }.swipe(.other)
+        Link(destination: link) { Label("GitHub", mark: .github) }.swipe(.other)
       }
     }
     .pullCloseConfirmation(pull.number, isPresented: $closing) { change(.close) }
