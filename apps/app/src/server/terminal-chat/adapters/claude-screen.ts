@@ -95,11 +95,10 @@ const tabs = (lines: readonly string[], above: number) => {
 const screenLines = (screen: string) =>
   Bun.stripANSI(screen.replace(CURSOR_FORWARD, (_move, count) => ' '.repeat(Number(count || 1))))
     .split('\n')
-    .slice(-SCREEN_LINES)
     .map((line) => line.trimEnd());
 
 export const claudeScreenQuestion = (screen: string): TerminalChatQuestion | undefined => {
-  const lines = screenLines(screen);
+  const lines = screenLines(screen).slice(-SCREEN_LINES);
 
   const typed = lines.findLastIndex((line) => TYPE_SOMETHING.test(OPTION.exec(line)?.[3] ?? ''));
   const typedLine = lines[typed];
@@ -153,7 +152,8 @@ const BLOCK_START = /^[⏺●]\s+/;
 const THOUGHT_START = /^\s*[⏺●]\s+/;
 const THOUGHT_END = /\s*·\s*summary$/;
 const THOUGHT_LINES = 40;
-const TOOL_CALL = /^[⏺●]\s+[\w.:-]+(?: - [^(]+)?\(/;
+const TOOL_CALL = /^[⏺●]\s+[\w.:-]+(?: - [^(]+)?\(.*(?:\)|…)$/;
+const BLOCK_STOP = /^(?:[⏺●❯>─]|[·✢✳✶✻✽*]\s+\S.*…)/;
 const TOOL_OUTPUT = /^\s*⎿/;
 
 const screenThought = (lines: readonly string[]) => {
@@ -176,7 +176,7 @@ const screenThought = (lines: readonly string[]) => {
 const blockEnd = (lines: readonly string[], start: number) => {
   let end = start + 1;
 
-  while (end < lines.length && (!lines[end]?.trim() || lines[end]?.startsWith('  '))) end += 1;
+  while (end < lines.length && !BLOCK_STOP.test(lines[end] ?? '')) end += 1;
 
   return end;
 };
@@ -190,9 +190,7 @@ const screenReply = (lines: readonly string[]) => {
     const end = blockEnd(lines, start);
     const block = lines.slice(start, end);
 
-    if (block.some((line) => TOOL_OUTPUT.test(line))) continue;
-
-    if (lines.slice(start, end + 1).some((line) => THOUGHT_END.test(line))) continue;
+    if (block.some((line) => TOOL_OUTPUT.test(line) || THOUGHT_END.test(line))) continue;
 
     const text = [
       first.replace(BLOCK_START, ''),

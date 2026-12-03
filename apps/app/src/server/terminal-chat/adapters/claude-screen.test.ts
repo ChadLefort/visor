@@ -193,6 +193,34 @@ describe('claudeScreenParts', () => {
     ]);
   });
 
+  test('keeps a reply whole when the pane wraps a line of it at the edge', () => {
+    const screen = [
+      '⏺ someCheck(input) passes now, and the deploy waits on the',
+      'staging run.',
+      '⏺ Waiting on staging. · summary',
+      '',
+      '⏺ REPL(Wait for staging)',
+      '  ⎿  Running…',
+    ].join('\n');
+
+    expect(claudeScreenParts(screen)).toEqual([
+      { text: 'someCheck(input) passes now, and the deploy waits on the\nstaging run.' },
+      { thinking: 'Waiting on staging.' },
+    ]);
+  });
+
+  test('leaves out a reply whose start has scrolled off the pane', () => {
+    const screen = [
+      '  3. Ship the fix',
+      '     - tag it',
+      '',
+      '⏺ REPL(Wait for the build)',
+      '  ⎿  Running…',
+    ].join('\n');
+
+    expect(claudeScreenParts(screen)).toEqual([]);
+  });
+
   test('finds nothing on a screen with only tool calls', () => {
     expect(
       claudeScreenParts('⏺ Bash(ls)\n  ⎿  README.md\n\n⏺ fff - grep (MCP)(query: "x")\n> '),
