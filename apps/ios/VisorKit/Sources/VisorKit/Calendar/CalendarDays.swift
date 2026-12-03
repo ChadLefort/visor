@@ -9,6 +9,11 @@ public struct CalendarDays: Equatable, Sendable {
     var byDay: [Date: [Occurrence]] = [:]
 
     for event in events {
+      if let planned = event.day {
+        byDay[calendar.startOfDay(for: planned), default: []].append(event)
+        continue
+      }
+
       var day = calendar.startOfDay(for: event.start)
 
       repeat {

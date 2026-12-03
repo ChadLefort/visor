@@ -1,7 +1,7 @@
 import { DateFormatter } from '@internationalized/date';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
-import { nextRuns } from '@visor/shared/crons/cron-schedule';
+import { nextRuns, UPCOMING_RUNS } from '@visor/shared/crons/cron-schedule';
 import {
   CronInputSchema,
   CronScheduleSchema,
@@ -106,7 +106,7 @@ const validSchedule = (draft: ScheduleDraft) => {
   return checked.success ? checked.data : undefined;
 };
 
-const upcomingRuns = (draft: ScheduleDraft, timeZone: string, count = 3) => {
+const upcomingRuns = (draft: ScheduleDraft, timeZone: string, count = UPCOMING_RUNS) => {
   const valid = validSchedule(draft);
 
   return valid ? nextRuns(valid, timeZone, new Date(), count) : [];

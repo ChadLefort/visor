@@ -1,4 +1,10 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { relinkedEvent } from '@visor/shared/calendar/calendar';
 import type {
   CalendarEventInput,
@@ -31,6 +37,14 @@ export const calendarEventsOptions = (range: CalendarRange) =>
   });
 
 export const useCalendarEvents = (range: CalendarRange) => useQuery(calendarEventsOptions(range));
+
+export const usePlannedItems = (range: CalendarRange, dashboardAt: number) =>
+  useQuery({
+    queryKey: [...CALENDAR_KEY, 'planned', range, dashboardAt],
+    queryFn: ({ signal }) => call(calendar.planned.$get({ query: range }, { init: { signal } })),
+    retry: false,
+    placeholderData: keepPreviousData,
+  });
 
 export const calendarEventOptions = (id: string) =>
   queryOptions({

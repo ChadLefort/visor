@@ -1,12 +1,17 @@
 import {
   CalendarEventEditSchema,
   CalendarEventInputSchema,
+  CalendarRangeSchema,
   ExternalReminderSchema,
 } from '@visor/shared/calendar/calendar';
 import type { Reminder } from '@visor/shared/calendar/calendar';
 import { GoogleEventInputSchema } from '@visor/shared/calendar/calendar-sources';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+
+import { plannedItems } from '~/server/calendar/planned';
 
 import {
+  fixtureCronDashboard,
   fixtureDashboard,
   fixtureEvent,
   fixtureGoogleEvents,
@@ -21,6 +26,7 @@ export type CalendarBackendOptions = {
   home?: boolean;
   birthdays?: boolean;
   google?: boolean;
+  crons?: boolean;
   reminder?: Reminder;
   held?: Promise<void>;
 };
@@ -94,6 +100,7 @@ export const calendarBackend = (options: CalendarBackendOptions = {}) => {
   const crons: unknown[] = [];
   const chats: unknown[] = [];
   const externalReminders: Record<string, string> = {};
+  let planning: Dashboard = options.crons ? fixtureCronDashboard : fixtureDashboard;
 
   const events = options.busy
     ? Array.from({ length: 8 }, (_, index) => ({
@@ -115,7 +122,8 @@ export const calendarBackend = (options: CalendarBackendOptions = {}) => {
   }
 
   const handleRequest = async (request: Request) => {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
 
     if (path === '/api/dashboard') return Response.json(fixtureDashboard);
 
@@ -141,6 +149,16 @@ export const calendarBackend = (options: CalendarBackendOptions = {}) => {
             reminder: '15m',
             ...(options.google ? { google: fixtureGoogleEvents } : {}),
           });
+    }
+
+    if (path === '/api/calendar/planned') {
+      return Response.json(
+        plannedItems(
+          planning,
+          CalendarRangeSchema.parse(Object.fromEntries(url.searchParams)),
+          Date.now(),
+        ),
+      );
     }
 
     if (path === '/api/calendar/calendars' && (options.google || options.home)) {
@@ -229,6 +247,9 @@ export const calendarBackend = (options: CalendarBackendOptions = {}) => {
     saved,
     crons,
     chats,
+    plan: (next: Dashboard) => {
+      planning = next;
+    },
     reviseEvent: () => {
       current = { ...current, title: 'Changed elsewhere', revision: current.revision + 1 };
     },

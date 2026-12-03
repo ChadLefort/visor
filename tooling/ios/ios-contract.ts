@@ -40,6 +40,7 @@ import {
 import { MOBILE_SSO_CALLBACK, OIDC_PRESET_IDS } from '@visor/shared/auth/oidc';
 import { MAX_CALENDAR_RANGE_DAYS } from '@visor/shared/calendar/calendar';
 import { PICKED_CALENDAR_COLORS, ROSE_RED_SHARE } from '@visor/shared/calendar/calendar-sources';
+import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
 import { ARTIFACT_KIND_LABELS, SAVED_ARTIFACT } from '@visor/shared/chats/artifacts';
 import { MAX_TICKET_SUMMARY } from '@visor/shared/chats/chats';
 import { BURDEN_TONES } from '@visor/shared/chats/context-burden';
@@ -366,6 +367,7 @@ const looksContract = () => ({
   readable: { surfaces: READABLE_SURFACES, contrast: READABLE_CONTRAST },
   pickedCalendarColors: PICKED_CALENDAR_COLORS,
   roseRedShare: ROSE_RED_SHARE,
+  plannedKinds: Object.entries(PLANNED_KINDS).map(([kind, look]) => ({ kind, ...look })),
   projects: {
     colors: PROJECT_COLORS,
     icons: PROJECT_ICONS.map((id) => ({ id, label: PROJECT_ICON_LABELS[id] })),

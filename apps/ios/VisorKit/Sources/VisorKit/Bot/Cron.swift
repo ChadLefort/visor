@@ -77,4 +77,11 @@ extension VisorClient {
   }
 
   public func deleteCron(_ cron: Cron) async throws { try await send(Self.cronPath(cron.id, "delete")) }
+
+  public func upcomingRuns(_ schedule: CronSchedule, timeZone: String) async throws -> [Date] {
+    let runs: [String] = try await post(
+      "/api/crons/preview", ["schedule": schedule.json, "timeZone": JSONValue.string(timeZone)])
+
+    return runs.compactMap(ISO8601.date)
+  }
 }

@@ -359,6 +359,31 @@ it('a due todo opens its own dialog on the calendar', async () => {
   expect([page.saved, page.chats, page.crons]).toEqual([[], [], []]);
 });
 
+it('a todo given a due date elsewhere joins the calendar once the dashboard hears of it', async () => {
+  const page = await openCalendar({ view: 'agenda' });
+
+  const next = {
+    ...fixtureDashboard,
+    todos: [
+      ...(fixtureDashboard.todos ?? []),
+      {
+        ...todo,
+        id: 'todo-87654321-1234-4234-8234-123456789abc',
+        title: 'Renew the passport',
+        dueAt: '2030-04-16T10:00:00.000Z',
+      },
+    ],
+  };
+
+  await waitText('Summarize supplied notes');
+  expect(document.body.textContent).not.toContain('Renew the passport');
+  page.plan(next);
+  act(() => {
+    page.queryClient.setQueryData(DASHBOARD_KEY, next);
+  });
+  await waitText('Renew the passport');
+});
+
 it('Home Assistant events show in the month with their own kind and open read-only', async () => {
   const page = await openCalendar({ home: true, date: '2030-04-16' });
 

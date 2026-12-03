@@ -131,6 +131,13 @@ export const CronEditSchema = z.strictObject({
 
 export type CronEdit = z.infer<typeof CronEditSchema>;
 
+export const CronPreviewSchema = z.strictObject({
+  schedule: CronScheduleSchema,
+  timeZone: TimeZoneSchema,
+});
+
+export type CronPreview = z.infer<typeof CronPreviewSchema>;
+
 export const CronEnabledSchema = z.object({
   enabled: z.boolean({ error: 'Say whether the cron is on.' }),
 });

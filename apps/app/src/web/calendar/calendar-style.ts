@@ -8,6 +8,7 @@ import type {
   CalendarIcon,
   CalendarStyle,
 } from '@visor/shared/calendar/calendar-sources';
+import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
 import {
   Briefcase,
   Cake,
@@ -97,6 +98,14 @@ export const calendarLook = (calendar: StyledCalendar, readable: Readable): Cale
   };
 };
 
-export const lookStyle = (look: CalendarLook): CSSProperties & { '--calendar-kind': string } => ({
-  '--calendar-kind': look.color,
+const kindColor = (color: string): CSSProperties & { '--calendar-kind': string } => ({
+  '--calendar-kind': color,
 });
+
+export const lookStyle = (look: CalendarLook) => kindColor(look.color);
+
+const isPlanned = (kind: string): kind is keyof typeof PLANNED_KINDS =>
+  Object.hasOwn(PLANNED_KINDS, kind);
+
+export const kindStyle = (kind: string) =>
+  isPlanned(kind) ? kindColor(colorValue(PLANNED_KINDS[kind].color)) : undefined;
