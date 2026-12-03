@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { git, ROOT } from '../repo';
+import { linkGhostty } from './ios-ghostty';
 import {
   appWarnings,
   IOS,
@@ -138,5 +139,7 @@ if (args.some((arg) => arg !== '--update')) {
   console.error('Usage: bun run ios:snapshots [--update]');
   process.exit(2);
 }
+
+await linkGhostty();
 
 process.exit(snapshots(args.includes('--update')));

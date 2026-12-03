@@ -1,4 +1,4 @@
-import type { AiUsageConfig } from '@visor/cli-shared/types/common';
+import type { AiUsageConfig } from '@visor/cli-shared/features/ai-usage/config';
 import {
   isOwnUsageFamily,
   PROVIDER_USAGE_LABELS,

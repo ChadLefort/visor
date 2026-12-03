@@ -4,14 +4,14 @@ import { join } from 'node:path';
 import { runAllDiagnostics } from '@visor/cli-shared/features/env-tools/diagnostics';
 import type { EnvCheckGroup } from '@visor/cli-shared/features/env-tools/env-files';
 import type { ManagedProvider } from '@visor/cli-shared/managed/provider';
+import type { RunningProcess } from '@visor/cli-shared/process/process';
+import { filterByPortRange, getRunningProcesses } from '@visor/cli-shared/process/process';
 import { colors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import type { RunningProcess } from '@visor/cli-shared/types/common';
-import { filterByPortRange, getRunningProcesses } from '@visor/cli-shared/utils/process';
 import type { PortRange } from '@visor/shared/network';
 import chalk from 'chalk';
 
-import { errorMessage } from '../utils/error-message';
+import { errorMessage } from '../error-message';
 
 export type StatusOptions = {
   diagnostics?: NonNullable<ManagedProvider['maintenance']>['diagnostics'];

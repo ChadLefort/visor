@@ -1,5 +1,7 @@
 import { useTerminalDimensions } from '@opentui/react';
 import { QueryClientProvider } from '@tanstack/react-query';
+import type { View, ViewName, ViewOf } from '@visor/cli-shared/app/view';
+import type { CliConfig } from '@visor/cli-shared/cli/config';
 import { ToastDisplay } from '@visor/cli-shared/components/Toast';
 import { WhichKey } from '@visor/cli-shared/components/WhichKey';
 import { ExitProvider } from '@visor/cli-shared/hooks/useExit';
@@ -9,8 +11,6 @@ import { queryClient } from '@visor/cli-shared/query-client';
 import type { AppearanceClient } from '@visor/cli-shared/theme/appearance';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { useThemeSync } from '@visor/cli-shared/theme/useThemeSync';
-import type { CliConfig } from '@visor/cli-shared/types/config';
-import type { View, ViewName, ViewOf } from '@visor/cli-shared/types/view';
 import { useState } from 'react';
 
 import type { ManagedClient } from '../managed/client';

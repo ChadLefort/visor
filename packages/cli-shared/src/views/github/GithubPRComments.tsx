@@ -1,9 +1,9 @@
 import { AsyncMarkdownCommentsView } from '@visor/cli-shared/components/AsyncMarkdownCommentsView';
 import { fetchPRDetail } from '@visor/cli-shared/features/github/api';
+import { replaceGithubEmojis } from '@visor/cli-shared/features/github/github-emoji';
+import { relativeTime } from '@visor/cli-shared/features/github/relative-time';
+import { stripHtml } from '@visor/cli-shared/features/github/strip-html';
 import { icons } from '@visor/cli-shared/theme/icons';
-import { replaceGithubEmojis } from '@visor/cli-shared/utils/github-emoji';
-import { relativeTime } from '@visor/cli-shared/utils/relative-time';
-import { stripHtml } from '@visor/cli-shared/utils/strip-html';
 
 type GithubPRCommentsProps = {
   repo: string;

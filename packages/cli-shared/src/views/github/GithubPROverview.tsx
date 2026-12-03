@@ -5,6 +5,7 @@ import { Header } from '@visor/cli-shared/components/Header';
 import { KeyHint } from '@visor/cli-shared/components/KeyHint';
 import { SectionRule } from '@visor/cli-shared/components/SectionRule';
 import type { GithubPullPage } from '@visor/cli-shared/features/github/api';
+import { replaceGithubEmojis } from '@visor/cli-shared/features/github/github-emoji';
 import { GithubDiffStats } from '@visor/cli-shared/features/github/GithubDiffStats';
 import {
   githubCheckToItem,
@@ -12,13 +13,12 @@ import {
   githubReviewColor,
   passedChecks,
 } from '@visor/cli-shared/features/github/presenters';
+import { stripHtml } from '@visor/cli-shared/features/github/strip-html';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { useMarkdownSyntaxStyle } from '@visor/cli-shared/theme/markdown';
-import { replaceGithubEmojis } from '@visor/cli-shared/utils/github-emoji';
-import { stripHtml } from '@visor/cli-shared/utils/strip-html';
-import { handleScrollAction } from '@visor/cli-shared/utils/vim-scroll/scroll';
+import { handleScrollAction } from '@visor/cli-shared/vim-scroll/scroll';
 import { useRef } from 'react';
 
 const VIEW_CHROME = 4;

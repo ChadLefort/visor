@@ -199,13 +199,15 @@
     { "file": "packages/cli-shared/src/theme/icons.ts", "exports": ["icons"] },
     { "file": "packages/cli-shared/src/theme/markdown.ts", "exports": ["useMarkdownSyntaxStyle"] },
     { "file": "packages/cli-shared/src/timers.fixture.ts", "exports": ["advanceTime"] },
-    { "file": "packages/cli-shared/src/types/common.ts", "exports": ["NavigationRestore"] },
-    { "file": "packages/cli-shared/src/types/result.ts", "exports": ["Result", "resultData"] },
-    { "file": "packages/cli-shared/src/types/view.ts", "exports": ["View"] },
-    { "file": "packages/cli-shared/src/utils/json-file.ts", "exports": ["withJsonFileLock"] },
-    { "file": "packages/cli-shared/src/utils/json-request.ts", "exports": ["readJsonRequest"] },
+    { "file": "packages/cli-shared/src/result.ts", "exports": ["Result", "resultData"] },
+    { "file": "packages/cli-shared/src/app/view.ts", "exports": ["View"] },
+    { "file": "packages/cli-shared/src/json-file.ts", "exports": ["withJsonFileLock"] },
     {
-      "file": "packages/cli-shared/src/utils/keybind-sequences.ts",
+      "file": "packages/cli-shared/src/features/ai-usage/json-request.ts",
+      "exports": ["readJsonRequest"],
+    },
+    {
+      "file": "packages/cli-shared/src/which-key/keybind-sequences.ts",
       "exports": [
         "LEADER_KEY",
         "SEQUENCE_TIMEOUT",
@@ -217,22 +219,25 @@
       ],
     },
     {
-      "file": "packages/cli-shared/src/utils/navigation-restore.ts",
-      "exports": ["restoreIndex", "restoreValue"],
+      "file": "packages/cli-shared/src/navigation/navigation-restore.ts",
+      "exports": ["NavigationRestore", "restoreIndex", "restoreValue"],
     },
-    { "file": "packages/cli-shared/src/utils/package-json.ts", "exports": ["readPackageJson"] },
+    { "file": "packages/cli-shared/src/managed/package-json.ts", "exports": ["readPackageJson"] },
     {
-      "file": "packages/cli-shared/src/utils/ports.ts",
+      "file": "packages/cli-shared/src/managed/ports.ts",
       "exports": ["isPortFree", "listeningScript", "waitUntilListening"],
     },
-    { "file": "packages/cli-shared/src/utils/relative-time.ts", "exports": ["relativeTime"] },
     {
-      "file": "packages/cli-shared/src/utils/shell.ts",
+      "file": "packages/cli-shared/src/features/github/relative-time.ts",
+      "exports": ["relativeTime"],
+    },
+    {
+      "file": "packages/cli-shared/src/process/shell.ts",
       "exports": ["runCapture", "runForeground"],
     },
-    { "file": "packages/cli-shared/src/utils/strip-html.ts", "exports": ["stripHtml"] },
+    { "file": "packages/cli-shared/src/features/github/strip-html.ts", "exports": ["stripHtml"] },
     {
-      "file": "packages/cli-shared/src/utils/tmux.ts",
+      "file": "packages/cli-shared/src/features/github/tmux.ts",
       "exports": ["getCurrentPaneId", "isInsideTmux", "tmuxSplitAndRun"],
     },
     {

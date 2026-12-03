@@ -1,4 +1,4 @@
-import { useInputLockStore } from '@visor/cli-shared/utils/input-lock/store';
+import { useInputLockStore } from '@visor/cli-shared/input-lock/store';
 import { useEffect } from 'react';
 
 export const useInputLock = (active: boolean) => {

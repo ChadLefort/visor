@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
-import { HELD_LOCK, SHARED_LOCK_RETRIES } from '@visor/cli-shared/utils/json-file';
+import { HELD_LOCK, SHARED_LOCK_RETRIES } from '@visor/cli-shared/json-file';
 import { JsonObjectSchema } from '@visor/shared/wire';
 import lockfile from 'proper-lockfile';
 import * as z from 'zod/mini';

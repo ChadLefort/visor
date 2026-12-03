@@ -1,5 +1,5 @@
+import type { AiUsageConfig } from '@visor/cli-shared/features/ai-usage/config';
 import type { ProviderFamily, ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
-import type { AiUsageConfig } from '@visor/cli-shared/types/common';
 import { isOwnUsageFamily, OWN_USAGE_FAMILIES } from '@visor/shared/models/provider-usage';
 import type { CliUsageFamily, PiUsageFamily } from '@visor/shared/models/provider-usage';
 

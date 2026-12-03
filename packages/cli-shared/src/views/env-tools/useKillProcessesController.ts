@@ -1,4 +1,4 @@
-import { killProcess } from '@visor/cli-shared/utils/process';
+import { killProcess } from '@visor/cli-shared/process/process';
 import { useState } from 'react';
 
 import type { KillProcessesStep, KillProcessResult } from './kill-processes/types';

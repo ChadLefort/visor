@@ -1,8 +1,8 @@
 import { createCliRenderer } from '@opentui/core';
 import { createRoot } from '@opentui/react';
+import type { View } from '@visor/cli-shared/app/view';
+import type { CliConfig } from '@visor/cli-shared/cli/config';
 import type { ExitOptions } from '@visor/cli-shared/hooks/useExit';
-import type { CliConfig } from '@visor/cli-shared/types/config';
-import type { View } from '@visor/cli-shared/types/view';
 
 import type { ManagedClient } from '../managed/client';
 import { backendAppearance } from '../theme/appearance';

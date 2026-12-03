@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { ROOT } from '../repo';
+import { linkGhostty } from './ios-ghostty';
 import { IOS, pinnedRuntime, simctl, SIMULATOR_DEVICE, xcodeEnv } from './xcode';
 
 // Kept between runs, outside the checkout so the demo's dev server never sees it, so a run after a
@@ -192,8 +193,10 @@ const { positionals, values } = parseArgs({
 
 const [command] = positionals;
 
-if (command === 'build' && positionals.length === 1) build(values.device);
-else if (
+if (command === 'build' && positionals.length === 1) {
+  await linkGhostty();
+  build(values.device);
+} else if (
   command === 'test' &&
   positionals.length === 1 &&
   values.server &&

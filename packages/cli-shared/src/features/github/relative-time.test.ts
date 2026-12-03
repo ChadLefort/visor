@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { relativeTime } from '@visor/cli-shared/utils/relative-time';
+import { relativeTime } from '@visor/cli-shared/features/github/relative-time';
 
 describe('relativeTime', () => {
   const now = Date.now();

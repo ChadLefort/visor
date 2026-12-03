@@ -1,4 +1,4 @@
-import { runDurableCli } from '@visor/cli-shared/utils/durable-cli';
+import { runDurableCli } from '@visor/cli-shared/cli/durable-cli';
 
 type Forwarded = { description: string; run: (args: string[]) => Promise<number> };
 

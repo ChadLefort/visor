@@ -3,7 +3,7 @@ import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { readDurableCli, runDurableCli } from '@visor/cli-shared/utils/durable-cli';
+import { readDurableCli, runDurableCli } from '@visor/cli-shared/cli/durable-cli';
 
 import { restoreEnv } from '../env.fixture';
 

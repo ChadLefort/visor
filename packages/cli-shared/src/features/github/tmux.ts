@@ -1,8 +1,7 @@
+import { runCapture } from '@visor/cli-shared/process/shell';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
-
-import { runCapture } from './shell';
 
 const TMUX_LAUNCH_SHELL = '/bin/sh';
 

@@ -7,14 +7,14 @@ await mock.module('node:fs/promises', async () => ({
   ...actualFs,
   mkdir: mock().mockResolvedValue(undefined),
 }));
-await mock.module('@visor/cli-shared/utils/shell', () => ({
+await mock.module('@visor/cli-shared/process/shell', () => ({
   runCapture: mock(),
 }));
 
 const { createBranch, createWorktree, listWorktrees, removeWorktree, validateWorktreeName } =
   await import('@visor/cli-shared/features/worktrees/git');
 
-const { runCapture } = await import('@visor/cli-shared/utils/shell');
+const { runCapture } = await import('@visor/cli-shared/process/shell');
 
 const { expectOkResult, mockCommandResult } =
   await import('@visor/cli-shared/command-test.fixture');

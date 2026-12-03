@@ -1,9 +1,9 @@
 import { writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
+import { runCapture } from '@visor/cli-shared/process/shell';
 import { colors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import { runCapture } from '@visor/cli-shared/utils/shell';
 import { shellWord } from '@visor/shared/terminal/shell-quote';
 import { JsonObjectSchema, looseList, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';

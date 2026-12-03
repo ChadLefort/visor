@@ -1,9 +1,9 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { sectionEntries } from '@visor/cli-shared/app/sections';
+import type { View } from '@visor/cli-shared/app/view';
 import { SelectMenu } from '@visor/cli-shared/components/SelectMenu';
+import type { NavigationRestore } from '@visor/cli-shared/navigation/navigation-restore';
 import { paint, useHex } from '@visor/cli-shared/theme/colors';
-import type { NavigationRestore } from '@visor/cli-shared/types/common';
-import type { View } from '@visor/cli-shared/types/view';
 
 type EnvToolsProps = {
   onNavigate: (view: View, restore?: NavigationRestore) => void;

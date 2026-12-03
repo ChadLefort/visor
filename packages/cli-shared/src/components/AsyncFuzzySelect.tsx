@@ -4,9 +4,9 @@ import { EmptyState } from '@visor/cli-shared/components/EmptyState';
 import { FuzzySelect } from '@visor/cli-shared/components/FuzzySelect';
 import type { SelectMenuItem } from '@visor/cli-shared/components/SelectMenu';
 import { resultQuery } from '@visor/cli-shared/query-client';
-import type { Result } from '@visor/cli-shared/types/result';
+import type { Result } from '@visor/cli-shared/result';
 
-import type { NavigationRestore } from '../types/common';
+import type { NavigationRestore } from '../navigation/navigation-restore';
 
 type AsyncFuzzySelectProps<T> = {
   fetcher: () => Promise<Result<T[]>>;

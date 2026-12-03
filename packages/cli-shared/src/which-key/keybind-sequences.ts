@@ -1,7 +1,7 @@
 import type { Section, ViewTable } from '../app/definition';
 import { viewNames } from '../app/sections';
+import type { ViewName } from '../app/view';
 import type { Paint } from '../theme/colors';
-import type { ViewName } from '../types/view';
 
 export const LEADER_KEY = 'space';
 const LEADER_KEY_LABEL = 'SPC';

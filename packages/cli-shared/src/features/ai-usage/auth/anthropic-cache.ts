@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { sharedDirectory } from '@visor/cli-shared/cli/state';
-import { writeJsonFile } from '@visor/cli-shared/utils/json-file';
+import { writeJsonFile } from '@visor/cli-shared/json-file';
 import { z } from 'zod';
 
 import type { ProviderResult } from '../types';

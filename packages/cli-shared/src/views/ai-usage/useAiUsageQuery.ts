@@ -1,5 +1,6 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
+import type { AiUsageConfig } from '@visor/cli-shared/features/ai-usage/config';
 import {
   getAiUsageProviders,
   signedInPiUsageFamilies,
@@ -7,7 +8,6 @@ import {
 import { createProviderErrorResult } from '@visor/cli-shared/features/ai-usage/results';
 import type { ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
 import { readVisorUsage } from '@visor/cli-shared/features/ai-usage/visor-usage';
-import type { AiUsageConfig } from '@visor/cli-shared/types/common';
 import { useMemo } from 'react';
 
 type ProviderProgress = Map<string, 'fetching' | 'done' | 'error'>;

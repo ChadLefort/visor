@@ -1,8 +1,8 @@
 import { createContext, use } from 'react';
 
+import type { CliConfig } from '../cli/config';
 import type { ManagedClient } from '../managed/client';
 import type { AppearanceClient } from '../theme/appearance';
-import type { CliConfig } from '../types/config';
 import type { AppDefinition } from './definition';
 
 type App = {

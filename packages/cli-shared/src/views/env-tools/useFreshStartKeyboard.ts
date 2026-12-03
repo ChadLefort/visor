@@ -1,5 +1,5 @@
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
-import { isBackKey } from '@visor/cli-shared/utils/keyboard';
+import { isBackKey } from '@visor/cli-shared/navigation/keyboard';
 
 export const useFreshStartKeyboard = (isResultStep: boolean, onBack: () => void) => {
   useViewKeyboard((event) => {

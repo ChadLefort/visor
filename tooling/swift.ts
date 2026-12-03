@@ -1,10 +1,11 @@
 // Swift format, lint, and test runner (`bun tooling/swift.ts format [--check | --staged] | lint | test | fetch`).
 // Skips on machines without Xcode so `bun run check` still passes there.
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
 import { SKIPPED } from './check/check-output';
+import { linkGhostty } from './ios/ios-ghostty';
 import { analyzeSwift, fetchSwiftLint, lintSwift } from './ios/swiftlint';
 import type { AnalyzedModule } from './ios/swiftlint';
 import {
@@ -247,13 +248,7 @@ const appModules = async (log: string, scratch: string) => {
 const test = async () => {
   const kit = await testPackage(`${IOS}/VisorKit`);
 
-  if (!existsSync(`${ROOT}/${GHOSTTY}/ghostty-vt.xcframework`)) {
-    console.log(
-      `The terminal package and the app need ${GHOSTTY}/ghostty-vt.xcframework, which git ignores. Run bun run ios:ghostty to build it.`,
-    );
-
-    return 1;
-  }
+  await linkGhostty();
 
   return kit || (await testPackage(GHOSTTY)) || (await testPackage(WHISPER)) || (await testApp());
 };

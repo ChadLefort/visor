@@ -10,7 +10,7 @@ await mock.module('execa', () => ({
   execa: mockExeca,
 }));
 
-const { runCapture, runForeground, runShell } = await import('@visor/cli-shared/utils/shell');
+const { runCapture, runForeground, runShell } = await import('@visor/cli-shared/process/shell');
 
 describe('runCapture', () => {
   it('returns stdout on success', async () => {

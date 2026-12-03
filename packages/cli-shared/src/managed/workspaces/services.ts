@@ -6,15 +6,15 @@ import { dirname } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
-import { withJsonFileLock, writeJsonFile } from '@visor/cli-shared/utils/json-file';
-import { isListening, isPortFree, READY_TIMEOUT_MS } from '@visor/cli-shared/utils/ports';
+import { withJsonFileLock, writeJsonFile } from '@visor/cli-shared/json-file';
+import { isListening, isPortFree, READY_TIMEOUT_MS } from '@visor/cli-shared/managed/ports';
 import {
   ownsProcess as alive,
   ProcessOwnerSchema,
   readProcesses,
   readProcessOwner,
-} from '@visor/cli-shared/utils/process-owner';
-import type { ProcessOwner as Owner } from '@visor/cli-shared/utils/process-owner';
+} from '@visor/cli-shared/process/process-owner';
+import type { ProcessOwner as Owner } from '@visor/cli-shared/process/process-owner';
 import type { ManagedRequest } from '@visor/shared/cli/managed-protocol';
 import { ManagedEndpointSchema } from '@visor/shared/cli/managed-services';
 import type {

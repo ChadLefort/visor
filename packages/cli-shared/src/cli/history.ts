@@ -1,7 +1,16 @@
 import { z } from 'zod';
 
-import type { HistoryEntry } from '../types/common';
 import { readState, writeState } from './state';
+
+export type HistoryEntry = {
+  command: string;
+  target?: string;
+  type: 'run' | 'profile' | 'utility';
+  env?: string;
+  timestamp: string;
+  duration?: number;
+  exitCode?: number;
+};
 
 const FILE = 'history.json';
 const MAX_ENTRIES = 200;

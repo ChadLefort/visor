@@ -7,9 +7,9 @@ import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { fetchActionRepos } from '@visor/cli-shared/features/github/api';
 import type { GithubRepo } from '@visor/cli-shared/features/github/api';
 import { githubRepoToItem } from '@visor/cli-shared/features/github/presenters';
+import type { NavigationRestore } from '@visor/cli-shared/navigation/navigation-restore';
+import { resultData } from '@visor/cli-shared/result';
 import { icons } from '@visor/cli-shared/theme/icons';
-import type { NavigationRestore } from '@visor/cli-shared/types/common';
-import { resultData } from '@visor/cli-shared/types/result';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 

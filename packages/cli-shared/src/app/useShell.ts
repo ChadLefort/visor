@@ -3,14 +3,14 @@ import { useKeyboard } from '@opentui/react';
 import { useGlobalKeybinds } from '@visor/cli-shared/hooks/useGlobalKeybinds';
 import { useNavigation } from '@visor/cli-shared/hooks/useNavigation';
 import { isWhichKeyActive } from '@visor/cli-shared/hooks/useWhichKeyLock';
-import { useInputLockStore } from '@visor/cli-shared/utils/input-lock/store';
-import { isLeaderKey, leaderTree } from '@visor/cli-shared/utils/keybind-sequences';
+import { useInputLockStore } from '@visor/cli-shared/input-lock/store';
+import { isLeaderKey, leaderTree } from '@visor/cli-shared/which-key/keybind-sequences';
 import { useEffect, useState } from 'react';
 
-import type { View } from '../types/view';
 import type { AppDefinition, Section, ViewTable } from './definition';
 import { focusPane, isPaneFocused, isPaneKey, isRailKey, useFocusStore } from './focus';
 import { homeSection, rootView, sectionFor } from './sections';
+import type { View } from './view';
 
 const PANE_KEYS = new Set(['return', 'l', 'right', 'tab']);
 
