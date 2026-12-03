@@ -1,6 +1,11 @@
 import { now, toCalendarDateTime } from '@internationalized/date';
 import type { Time } from '@internationalized/date';
-import { MAX_CRON_TIMES, MIN_INTERVAL_MINUTES } from '@visor/shared/crons/crons';
+import {
+  MAX_CRON_TIMES,
+  MAX_INTERVAL_HOURS,
+  MAX_INTERVAL_MINUTES,
+  MIN_INTERVAL_MINUTES,
+} from '@visor/shared/crons/crons';
 import { Button, IconButton, Segment } from '@visor/ui/controls/controls';
 import { DatePickerField } from '@visor/ui/forms/DatePickerField';
 import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
@@ -122,7 +127,7 @@ const IntervalFields: FC<DraftProps> = ({ draft, onChange, isDisabled }) => (
       value={draft.every}
       onChange={(every) => onChange({ ...draft, every })}
       minValue={draft.unit === 'minutes' ? MIN_INTERVAL_MINUTES : 1}
-      maxValue={draft.unit === 'minutes' ? 24 * 60 : 24 * 7}
+      maxValue={draft.unit === 'minutes' ? MAX_INTERVAL_MINUTES : MAX_INTERVAL_HOURS}
       step={1}
       isDisabled={isDisabled}
       isRequired

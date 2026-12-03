@@ -5,6 +5,7 @@ import { nextRuns } from '@visor/shared/crons/cron-schedule';
 import {
   CronInputSchema,
   CronScheduleSchema,
+  MAX_SCRIPT_TIMEOUT_MINUTES,
   SCRIPT_TIMEOUT_MINUTES,
 } from '@visor/shared/crons/crons';
 import type { Cron, CronInput, CronSchedule } from '@visor/shared/crons/crons';
@@ -274,7 +275,7 @@ const CronScript: FC<CronDraftProps> = ({ draft: { form, pending } }) => {
               onChange={field.handleChange}
               onBlur={field.handleBlur}
               minValue={1}
-              maxValue={60}
+              maxValue={MAX_SCRIPT_TIMEOUT_MINUTES}
               step={1}
               isDisabled={pending}
               isRequired

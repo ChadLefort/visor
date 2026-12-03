@@ -31,6 +31,8 @@ public struct SplitLine: Codable, Sendable, Hashable, Identifiable {
     stopsAfter = nil
   }
 
+  public static var startingThinking: ThinkingLevel { Contract.shared.splitThinkingLevel }
+
   public static func newId(_ title: String, taken: Set<String>) -> String {
     let dashed = title.lowercased().replacing(/[^a-z0-9]+/, with: "-")
     let trimmed = dashed.drop { $0 == "-" }.reversed().drop { $0 == "-" }.reversed()
@@ -53,8 +55,6 @@ public struct SplitProposal: Decodable, Sendable, Hashable {
 }
 
 public struct RunWorkflows: Sendable {
-  private static let defaultId = "default"
-
   let settings: [String: JSONValue]
 
   public init(settings: [String: JSONValue]) { self.settings = settings }
@@ -86,7 +86,7 @@ public struct RunWorkflows: Sendable {
   private func stagesOf(_ id: String?) -> [JSONValue]? {
     let base = settings["workflow"]?["stages"]?.array
 
-    guard let id, id != Self.defaultId else { return base }
+    guard let id, id != Contract.shared.defaultWorkflow.id else { return base }
 
     return WorkflowName.named(settings).first { $0["id"]?.string == id }?["stages"]?.array ?? base
   }

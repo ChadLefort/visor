@@ -123,7 +123,7 @@ struct SplitLineChoices: View {
     app.catalog.models.first { $0.provider == line.model?.provider && $0.id == line.model?.modelId }
   }
 
-  private var thinking: ThinkingLevel { line.model?.thinking ?? .medium }
+  private var thinking: ThinkingLevel { line.model?.thinking ?? SplitLine.startingThinking }
 
   private var modelName: String {
     guard let model = line.model else { return "This conversation's model" }

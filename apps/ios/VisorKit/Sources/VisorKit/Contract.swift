@@ -60,6 +60,11 @@ struct Contract: Decodable, Sendable {
   let workspaceRuntimes: [String]
   let workflowModes: [String]
   let shippedWorkflows: [JSONValue]
+  let crons: CronLimits
+  let reminders: ContractChoices
+  let promptCaches: ContractChoices
+  let defaultWorkflow: WorkflowName
+  let splitThinkingLevel: ThinkingLevel
   let jiraInterval: JiraInterval
   let slashCommands: [String: SlashCommandWords]
   let reviewerStates: [String]
@@ -109,6 +114,16 @@ extension Contract {
   static func regex(_ source: String) -> Regex<AnyRegexOutput>? {
     (try? Regex(source))?.asciiOnlyDigits().asciiOnlyWordCharacters()
   }
+}
+
+public struct ContractChoice: Decodable, Sendable, Hashable, Identifiable {
+  public let id: String
+  public let label: String
+}
+
+struct ContractChoices: Decodable, Sendable {
+  let choices: [ContractChoice]
+  let `default`: ContractChoice
 }
 
 struct PermissionWords: Decodable, Sendable {

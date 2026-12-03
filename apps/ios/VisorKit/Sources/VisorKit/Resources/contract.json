@@ -6999,6 +6999,87 @@
       ]
     }
   ],
+  "crons": {
+    "maxTimes": 12,
+    "minutes": {
+      "min": 5,
+      "max": 1440
+    },
+    "hours": {
+      "min": 1,
+      "max": 168
+    },
+    "scriptMinutes": {
+      "min": 1,
+      "max": 60,
+      "default": 5
+    }
+  },
+  "reminders": {
+    "choices": [
+      {
+        "id": "none",
+        "label": "None"
+      },
+      {
+        "id": "start",
+        "label": "At start"
+      },
+      {
+        "id": "5m",
+        "label": "5 min before"
+      },
+      {
+        "id": "10m",
+        "label": "10 min before"
+      },
+      {
+        "id": "15m",
+        "label": "15 min before"
+      },
+      {
+        "id": "30m",
+        "label": "30 min before"
+      },
+      {
+        "id": "1h",
+        "label": "1 hour before"
+      },
+      {
+        "id": "2h",
+        "label": "2 hours before"
+      },
+      {
+        "id": "1d",
+        "label": "1 day before"
+      }
+    ],
+    "default": {
+      "id": "15m",
+      "label": "15 min before"
+    }
+  },
+  "promptCaches": {
+    "choices": [
+      {
+        "id": "5m",
+        "label": "5 minutes"
+      },
+      {
+        "id": "1h",
+        "label": "1 hour"
+      }
+    ],
+    "default": {
+      "id": "1h",
+      "label": "1 hour"
+    }
+  },
+  "defaultWorkflow": {
+    "id": "default",
+    "name": "Default"
+  },
+  "splitThinkingLevel": "medium",
   "jiraInterval": {
     "defaultMs": 60000,
     "minMs": 15000,
