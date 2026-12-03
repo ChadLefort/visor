@@ -6,7 +6,7 @@ type EditorInfo = {
   id: string;
   name: string;
   description?: string;
-  remoteOverSsh: boolean;
+  remote: boolean;
   remoteNeeds?: string;
 };
 
@@ -15,20 +15,21 @@ export const EDITORS = [
     id: 'system',
     name: 'System default',
     description: 'Projects open in Finder. Files use their default app.',
-    remoteOverSsh: false,
+    remote: false,
   },
   {
     id: 'vscode',
     name: 'VS Code',
-    remoteOverSsh: true,
+    remote: true,
     remoteNeeds: 'Requires VS Code’s Remote - SSH extension.',
   },
-  { id: 'zed', name: 'Zed', remoteOverSsh: true },
+  { id: 'zed', name: 'Zed', remote: true },
   {
     id: 'neovim',
     name: 'Neovim',
     description: 'Files open in a new tab of your multiplexer through Multiplexer Links.',
-    remoteOverSsh: false,
+    remote: true,
+    remoteNeeds: 'Multiplexer Links must list this host in its remote hosts.',
   },
 ] as const satisfies readonly EditorInfo[];
 
@@ -95,7 +96,6 @@ export const EditorTargetSchema = z
     project: AbsolutePathSchema.check(z.refine((value) => !value.endsWith('/'))),
     file: z.optional(AbsolutePathSchema),
     line: z.optional(EditorLineSchema),
-    host: z.optional(z.string().check(z.regex(/^[A-Za-z0-9][\w.-]{0,252}$/))),
   })
   .check(z.refine(fileInProject));
 

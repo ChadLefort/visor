@@ -14,7 +14,6 @@ const target = {
   project: '/home/me/my project',
   file: '/home/me/my project/src/a b.ts',
   line: 42,
-  host: 'cake-is-a-lie',
 };
 
 const hosts = [{ origin, ssh: 'work-alias' }];
@@ -91,7 +90,7 @@ test('Zed opens the selected SSH file and line without forcing a new workspace',
 
   await launchEditor(options);
   await launchEditor({ ...options, target: { ...target, line: undefined } });
-  await launchEditor({ ...options, target: { project: target.project, host: target.host } });
+  await launchEditor({ ...options, target: { project: target.project } });
   expect(commands).toEqual([
     { binary: 'zed', args: ['ssh://work-alias/home/me/my%20project/src/a%20b.ts:42:1'] },
     { binary: 'zed', args: ['ssh://work-alias/home/me/my%20project/src/a%20b.ts'] },
@@ -114,30 +113,41 @@ test('Zed keeps remote file URI characters and literal position suffixes separat
   expect(commands[0]?.args).not.toContain(file);
 });
 
-test('Neovim hands the file, line and instance host to Multiplexer Links as one encoded URL', async () => {
+test('Neovim hands the file, line and the host Settings maps to that instance to Multiplexer Links', async () => {
   const { commands, options } = fixture('neovim');
   const file = `${target.project}/src/a+b &c#d%e.ts`;
 
-  await launchEditor({ ...options, platform: 'darwin', target: { ...target, file } });
+  await launchEditor({
+    ...options,
+    platform: 'darwin',
+    preferences: {
+      editor: 'neovim',
+      hosts: [
+        { origin, ssh: 'me@cake' },
+        { origin: 'https://other.example', ssh: 'other-host' },
+      ],
+    },
+    target: { ...target, file },
+  });
   expect(commands).toEqual([
     {
       binary: '/usr/bin/open',
       args: [
-        'multiplexer-links://nvim?path=%2Fhome%2Fme%2Fmy%20project%2Fsrc%2Fa%2Bb%20%26c%23d%25e.ts&line=42&host=cake-is-a-lie',
+        'multiplexer-links://nvim?path=%2Fhome%2Fme%2Fmy%20project%2Fsrc%2Fa%2Bb%20%26c%23d%25e.ts&line=42&host=cake',
       ],
     },
   ]);
   expect(new URL(commands[0]?.args[0] ?? '').searchParams.get('path')).toBe(file);
 });
 
-test('Neovim sends no host for this computer’s own projects and needs no SSH mapping', async () => {
+test('Neovim sends no host for this computer’s own projects and needs no mapping', async () => {
   const { commands, options } = fixture('neovim', false);
 
   await launchEditor({
     ...options,
     platform: 'darwin',
     preferences: { editor: 'neovim', hosts: [] },
-    target: { project: target.project, file: target.file, host: 'my-mac' },
+    target: { project: target.project, file: target.file },
   });
   expect(commands).toEqual([
     {
@@ -147,48 +157,30 @@ test('Neovim sends no host for this computer’s own projects and needs no SSH m
   ]);
 });
 
-test('Neovim never lets a remote instance open its paths on this computer', async () => {
+test('a linked instance can’t pick the host: it needs its own mapping, and a target naming one is refused', async () => {
   const { commands, options } = fixture('neovim');
-
-  for (const host of ['localhost', '127.0.0.1', 'My-Mac', 'my-mac.local']) {
-    await expect(
-      launchEditor({
-        ...options,
-        platform: 'darwin',
-        localHost: 'my-mac.local',
-        target: { ...target, host },
-      }),
-    ).rejects.toThrow('Remote paths are never opened locally');
-  }
 
   await expect(
     launchEditor({
       ...options,
       platform: 'darwin',
-      target: { project: target.project, file: target.file },
+      preferences: { editor: 'neovim', hosts: [{ origin: 'https://other.example', ssh: 'cake' }] },
     }),
-  ).rejects.toThrow('didn’t report its machine name');
+  ).rejects.toThrow('Add an SSH host for this instance');
+
+  const naming = { ...target, host: 'cake' };
+
+  await expect(launchEditor({ ...options, platform: 'darwin', target: naming })).rejects.toThrow(
+    'Invalid editor target',
+  );
   expect(commands).toEqual([]);
-});
-
-test('VS Code and Zed open remote projects from an instance that reports no machine name', async () => {
-  for (const editor of ['vscode', 'zed'] as const) {
-    const { commands, options } = fixture(editor);
-
-    await launchEditor({ ...options, target: { project: target.project, file: target.file } });
-    expect(commands).toHaveLength(1);
-  }
 });
 
 test('Neovim opens files only, and only on macOS', async () => {
   const { commands, options } = fixture('neovim');
 
   await expect(
-    launchEditor({
-      ...options,
-      platform: 'darwin',
-      target: { project: target.project, host: target.host },
-    }),
+    launchEditor({ ...options, platform: 'darwin', target: { project: target.project } }),
   ).rejects.toThrow('not whole projects');
   await expect(launchEditor({ ...options, platform: 'linux' })).rejects.toThrow('macOS');
   expect(commands).toEqual([]);
@@ -287,9 +279,5 @@ test('untrusted preferences, SSH options, target escapes and malformed lines are
 
   for (const line of [-1, 0, 1.5, Infinity, 10_000_001]) {
     expect(z.validate(EditorTargetSchema, { ...target, line })).toBe(false);
-  }
-
-  for (const host of ['', '-oProxy', 'cake&mux=rex', 'cake lie', 'cake\n']) {
-    expect(z.validate(EditorTargetSchema, { ...target, host })).toBe(false);
   }
 });

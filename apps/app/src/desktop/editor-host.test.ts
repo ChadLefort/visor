@@ -36,7 +36,7 @@ test('editor bridge rejects forged tokens, unlisted origins and home/remote toke
     origin: away,
     id: 1,
     client,
-    value: { project: '/project', file: '/project/a.ts', host: 'cake' },
+    value: { project: '/project', file: '/project/a.ts' },
   };
 
   for (const [token, origin] of [
@@ -61,7 +61,7 @@ test('editor bridge rejects forged tokens, unlisted origins and home/remote toke
   expect(opened).toHaveLength(1);
 });
 
-test('both trusted instance pages share one native preference store; saves serialize and errors return', async () => {
+test('both trusted instance pages read one native preference store, only the home page saves it, and errors return', async () => {
   let preferences: EditorPreferences = { editor: 'system', hosts: [] };
   const delivered: unknown[] = [];
 
@@ -103,6 +103,23 @@ test('both trusted instance pages share one native preference store; saves seria
   expect(delivered).toContainEqual({ id: 2, client, value: { editor: 'zed', hosts: [] } });
   receive({
     token: tokens.switching,
+    kind: 'editor-save',
+    payload: {
+      origin: away,
+      client,
+      id: 5,
+      value: { editor: 'neovim', hosts: [{ origin: away, ssh: 'elsewhere' }] },
+    },
+  });
+  await tick();
+  expect(delivered).toContainEqual({
+    id: 5,
+    client,
+    error: 'Change editor settings from this computer’s own Visor.',
+  });
+  expect(preferences).toEqual({ editor: 'zed', hosts: [] });
+  receive({
+    token: tokens.switching,
     kind: 'editor-list',
     payload: { origin: away, client, id: 4 },
   });
@@ -111,7 +128,7 @@ test('both trusted instance pages share one native preference store; saves seria
   receive({
     token: tokens.switching,
     kind: 'editor-open',
-    payload: { origin: away, client, id: 3, value: { project: '/project', host: 'cake' } },
+    payload: { origin: away, client, id: 3, value: { project: '/project' } },
   });
   await tick();
   expect(delivered).toContainEqual({ id: 3, client, error: 'Editor unavailable' });
@@ -177,7 +194,6 @@ test('preload resolves only through the owning backend before sending a native r
         project: '/project',
         file: '/project/src/a.ts',
         line: 12,
-        host: 'cake',
       });
     },
     { preconnect: fetch.preconnect },
@@ -210,7 +226,7 @@ test('preload resolves only through the owning backend before sending a native r
         origin: away,
         client,
         id: 1,
-        value: { project: '/project', file: '/project/src/a.ts', line: 12, host: 'cake' },
+        value: { project: '/project', file: '/project/src/a.ts', line: 12 },
       },
     },
   ]);
