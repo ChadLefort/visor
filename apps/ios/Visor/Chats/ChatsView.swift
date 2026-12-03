@@ -8,6 +8,7 @@ struct ChatsView: View {
   @State private var showAll = false
   @AppStorage("foldedSections") private var foldedKeys = ""
   @State private var editing: Project?
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
 
   var body: some View {
@@ -293,6 +294,7 @@ private struct GroupHeader<Icon: View>: View {
 struct ArchivedView: View {
   @Environment(AppModel.self) private var app
   @State private var archived = Resource<[Ticket]>()
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
 
   var body: some View {

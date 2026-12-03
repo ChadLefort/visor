@@ -75,9 +75,13 @@ extension AppModel {
           }
         }
 
-        return await group.reduce(into: [String]()) { list, item in
+        var list: [String] = []
+
+        for await item in group {
           if let item { list.append(item) }
         }
+
+        return list
       }
 
       if !failed.isEmpty { self.failure = "\(failure): \(failed.joined(separator: ", "))." }
