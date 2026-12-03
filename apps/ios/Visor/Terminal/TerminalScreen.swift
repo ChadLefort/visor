@@ -311,7 +311,7 @@ private struct TerminalContent: View {
       return
     }
 
-    guard workspace.current != nil else {
+    guard workspace.rex == nil || workspace.current != nil else {
       if !workspace.reconcileAfterChange() { dismiss() }
       return
     }
