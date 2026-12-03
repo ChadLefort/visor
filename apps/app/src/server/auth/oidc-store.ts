@@ -202,7 +202,6 @@ export const createOidcStore = (store: OwnedStore, ownerId: string) => {
     status,
     publicMethod: () => toPublicOidcMethod(status()),
     isLinked: () => Boolean(readLinkedAccount(store, ownerId)),
-    deleteLinkedAccount: () => deleteLinkedAccount(store, ownerId),
     save: (input: OidcConfigInput) => {
       const next = saveOidcConfig(store, ownerId, input);
 

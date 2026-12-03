@@ -296,28 +296,18 @@ const beforeOidcAccountCreate =
 
     assertSavedIssuer(config, ctx);
 
-    // Single-owner invariant: replace any previous OIDC binding when re-linking.
-    await runDb(() => {
-      input.oidcStore.deleteLinkedAccount();
-    });
+    if (await runDb(() => input.oidcStore.isLinked())) throw new APIError('CONFLICT');
 
     // Visor never calls the provider again after sign-in, so its tokens are not kept.
     return { data: { ...account, ...WITHOUT_TOKENS } };
   };
 
 const beforeOidcSessionCreate =
-  (input: OidcEngineInput, config: StoredOidcConfig, runDb: RunDb) =>
+  (input: OidcEngineInput, config: StoredOidcConfig) =>
   async <T extends { userId: string }>(session: T, ctx?: HookContext) => {
     const flow = await readFlow();
-    const current = await runDb(() => input.oidcStore.status());
 
-    if (
-      !flow ||
-      flow.isLink ||
-      session.userId !== input.ownerId ||
-      !current.enabled ||
-      !current.linked
-    ) {
+    if (!flow || flow.isLink || session.userId !== input.ownerId) {
       throw new APIError('UNAUTHORIZED');
     }
 
@@ -348,11 +338,19 @@ const oidcDatabaseHooks = (
   },
   account: {
     create: { before: beforeOidcAccountCreate(input, config, runDb) },
-    update: { before: async (account) => ({ data: { ...account, ...WITHOUT_TOKENS } }) },
+    update: {
+      before: async (account) => {
+        // oxlint-disable-next-line visor/comments
+        // Better Auth updates instead of creating when a link flow finds its identity already bound.
+        if ((await readFlow())?.isLink) throw new APIError('CONFLICT');
+
+        return { data: { ...account, ...WITHOUT_TOKENS } };
+      },
+    },
   },
   session: {
     create: {
-      before: beforeOidcSessionCreate(input, config, runDb),
+      before: beforeOidcSessionCreate(input, config),
       after: async (session) => {
         const state = context.getStore();
 
@@ -454,6 +452,22 @@ const finalizeMobileCallback = async (
   return mobileCallback({ error: error || MOBILE_SIGN_IN_ERROR_CODES.unauthorized });
 };
 
+const keepSignedInSession = (input: OidcEngineInput, sessionId: string) => {
+  const current = input.oidcStore.status();
+
+  const alive = input.store.db
+    .select({ id: sessionTable.id })
+    .from(sessionTable)
+    .where(eq(sessionTable.id, sessionId))
+    .get();
+
+  if (alive && current.enabled && current.linked) return true;
+
+  input.store.db.delete(sessionTable).where(eq(sessionTable.id, sessionId)).run();
+
+  return false;
+};
+
 const finalizeCallbackResponse = async (
   input: OidcEngineInput,
   state: OidcCallbackContext,
@@ -485,7 +499,13 @@ const finalizeCallbackResponse = async (
     return finalizeMobileCallback(input, state, state.flow.mobileCodeChallenge, response, runDb);
   }
 
-  return response;
+  const { createdSessionId } = state;
+
+  if (!createdSessionId) return response;
+
+  return (await runDb(() => keepSignedInSession(input, createdSessionId)))
+    ? response
+    : redirectResponse(`${publicOrigin}/?oidc=error`);
 };
 
 type BuiltOidcEngine = Awaited<ReturnType<typeof buildOidcAuth>>;

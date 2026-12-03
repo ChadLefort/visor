@@ -111,6 +111,10 @@ const handleStartLink = async (
     return json(400, { error: 'Save your SSO provider settings before linking your account.' });
   }
 
+  if (status.linked) {
+    return json(409, { error: 'Unlink your SSO account before linking another.' });
+  }
+
   const publicOrigin = await origin();
 
   return redirectUrlJsonResponse(

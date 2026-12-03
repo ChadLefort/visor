@@ -967,7 +967,6 @@ it('redeems no phone claim minted before the owner unlinks, disables, rebinds or
     }),
   );
   await saveProvider(f, cookie);
-  await relink();
   await redeemAfter(() =>
     f.send('/api/auth/oidc', {
       method: 'PUT',
@@ -993,4 +992,160 @@ it('redeems no phone claim minted before the owner unlinks, disables, rebinds or
       body: { currentPassword: PASSWORD, newPassword: 'fixture-next-oidc-password' },
     }),
   );
+});
+
+const startLinkFlows = async (f: OidcFixture, count: number) => {
+  const local = await f.login();
+  const cookie = local.headers.get('cookie') ?? '';
+
+  await f.auth.setPassword(local.headers, PASSWORD);
+  await saveProvider(f, cookie);
+
+  const flows = [];
+
+  for (let i = 0; i < count; i++) {
+    const started = await startLink(f, cookie);
+
+    flows.push({ started, url: ((await started.json()) as { url: string }).url });
+  }
+
+  return { local, cookie, flows };
+};
+
+const signInWithSso = async (f: OidcFixture, idp: MockIdp) => {
+  const started = await f.send('/api/auth/oidc/start', { body: {} });
+  const url = ((await started.json()) as { url: string }).url;
+
+  return mergeCookies('', await finishAtProvider(f, idp, started, url));
+};
+
+const linkedSubjects = (f: OidcFixture) =>
+  f.store.db
+    .select({ accountId: account.accountId })
+    .from(account)
+    .where(eq(account.providerId, OIDC_PROVIDER_ID))
+    .all()
+    .map(({ accountId }) => accountId);
+
+it('refuses to link another identity while one is linked and keeps the old binding and its sessions', async () => {
+  const idp = await createMockIdp();
+  const f = await setupOidcApi();
+  const { local, cookie, flows } = await startLinkFlows(f, 2);
+  const [first, stale] = flows;
+
+  expect(
+    (await finishAtProvider(f, idp, first.started, first.url, cookie)).headers.get('location'),
+  ).toContain('oidc=linked');
+
+  const ssoJar = await signInWithSso(f, idp);
+  const refused = await startLink(f, cookie);
+
+  expect(refused.status).toBe(409);
+  expect(await refused.json()).toEqual({
+    error: 'Unlink your SSO account before linking another.',
+  });
+
+  idp.setIdentity({ sub: 'sub-other-2', email: 'other@idp.example', name: 'Other' });
+
+  expect(
+    (await finishAtProvider(f, idp, stale.started, stale.url, cookie)).headers.get('location'),
+  ).toBe(`${f.origin}/settings/account?oidc=error`);
+  expect(linkedSubjects(f)).toEqual(['sub-owner-1']);
+  expect((await f.auth.metadata(local.headers)).oidc).toMatchObject({
+    enabled: true,
+    linked: true,
+    boundSubject: 'sub-owner-1',
+  });
+  expect((await f.auth.session(fromThisMachine({ cookie: ssoJar })))?.authSource).toBe('oidc');
+});
+
+it('keeps single sign-on off when a stale link flow finishes with the identity already linked', async () => {
+  const idp = await createMockIdp();
+  const f = await setupOidcApi();
+  const { local, cookie, flows } = await startLinkFlows(f, 2);
+  const [first, stale] = flows;
+
+  await finishAtProvider(f, idp, first.started, first.url, cookie);
+  await f.send('/api/auth/oidc', {
+    method: 'PUT',
+    cookie,
+    body: {
+      password: PASSWORD,
+      preset: 'authentik',
+      displayName: 'Home Authentik',
+      issuerUrl: ISSUER,
+      clientId: CLIENT_ID,
+      enabled: false,
+    },
+  });
+
+  expect(
+    (await finishAtProvider(f, idp, stale.started, stale.url, cookie)).headers.get('location'),
+  ).toBe(`${f.origin}/settings/account?oidc=error`);
+  expect(linkedSubjects(f)).toEqual(['sub-owner-1']);
+  expect((await f.auth.metadata(local.headers)).oidc).toMatchObject({
+    enabled: false,
+    linked: true,
+  });
+});
+
+it('links a new identity after unlinking the old one, whose sessions end', async () => {
+  const idp = await createMockIdp();
+  const f = await setupOidcApi();
+  const { cookie } = await linkOwner(f, idp);
+  const ssoJar = await signInWithSso(f, idp);
+
+  expect((await f.send('/api/auth/oidc/unlink', { cookie, body: {} })).status).toBe(200);
+  expect(await f.auth.session(fromThisMachine({ cookie: ssoJar }))).toBeNull();
+
+  idp.setIdentity({ sub: 'sub-owner-2', email: 'owner2@idp.example', name: 'IdP Owner' });
+
+  const started = await startLink(f, cookie);
+
+  expect(started.status).toBe(200);
+
+  const { url } = (await started.json()) as { url: string };
+
+  expect((await finishAtProvider(f, idp, started, url, cookie)).headers.get('location')).toContain(
+    'oidc=linked',
+  );
+  expect(linkedSubjects(f)).toEqual(['sub-owner-2']);
+  expect(await signInWithSso(f, idp)).toContain('session_token=');
+});
+
+it('signs in neither browser nor phone when single sign-on is disabled mid-flow', async () => {
+  const idp = await createMockIdp();
+  const f = await setupOidcApi();
+  const { cookie } = await linkOwner(f, idp);
+  const browser = await f.send('/api/auth/oidc/start', { body: {} });
+  const browserUrl = ((await browser.json()) as { url: string }).url;
+
+  const opened = await f.send(
+    `/api/auth/oidc/mobile/start?code_challenge=${createPkcePair().challenge}&code_challenge_method=S256&at=1`,
+    { method: 'GET', headers: { 'sec-fetch-site': 'none' } },
+  );
+
+  await f.send('/api/auth/oidc', {
+    method: 'PUT',
+    cookie,
+    body: {
+      password: PASSWORD,
+      preset: 'authentik',
+      displayName: 'Home Authentik',
+      issuerUrl: ISSUER,
+      clientId: CLIENT_ID,
+      enabled: false,
+    },
+  });
+
+  const sessionsBefore = sessionCount(f);
+  const refused = await finishAtProvider(f, idp, browser, browserUrl);
+
+  expect(refused.headers.get('location')).toBe(`${f.origin}/?oidc=error`);
+  expect(refused.headers.getSetCookie().some((c) => c.includes('session_token='))).toBe(false);
+
+  const phone = await finishAtProvider(f, idp, opened, opened.headers.get('location')!);
+
+  expect(new URL(phone.headers.get('location')!).searchParams.get('claim')).toBeNull();
+  expect(sessionCount(f)).toBe(sessionsBefore);
 });
