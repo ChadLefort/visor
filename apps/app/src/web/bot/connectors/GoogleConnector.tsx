@@ -8,20 +8,6 @@ import type { GoogleDraft } from './connectors-draft';
 import { ConnectorSection } from './ConnectorSection';
 import type { ConnectorForm } from './ConnectorSection';
 
-const connection = ({ status }: GoogleSettingsView) => {
-  if (!status) return { state: 'off', status: 'Not set up' } as const;
-
-  if (!status.connected) return { state: 'error', status: "Can't sign in" } as const;
-
-  return { state: 'on', status: `Signed in as ${status.account ?? 'the agent'}` } as const;
-};
-
-const facts = ({ status }: GoogleSettingsView) => {
-  const services = new Set((status?.scopes ?? []).map((scope) => scope.split('.')[0]));
-
-  return services.size ? [[...services].join(', ')] : [];
-};
-
 const placeholder = (saved: boolean, removing: boolean) => {
   if (removing) return 'Removed when you save.';
 
@@ -47,8 +33,9 @@ export const GoogleConnector: FC<GoogleConnectorProps> = ({
     form={form}
     name="Google"
     icon={<GoogleIcon size={20} colored />}
-    {...connection(saved)}
-    facts={facts(saved)}
+    state={saved.connection.state}
+    status={saved.connection.text}
+    facts={saved.facts}
     problem={saved.status?.error}
     description="The agent's own Google account: Visor reads and sends its email, keeps its calendar and works in its Drive, in chats without a project."
   >

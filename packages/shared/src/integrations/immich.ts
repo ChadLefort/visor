@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
 import { WebUrlSchema } from '../wire';
+import { ConnectionSchema } from './connection';
 
 export const ImmichStatusSchema = z.object({
   connected: z.boolean(),
@@ -14,6 +15,8 @@ export const ImmichSettingsViewSchema = z.object({
   url: z.optional(z.string()),
   keySet: z.boolean(),
   status: z.optional(ImmichStatusSchema),
+  connection: ConnectionSchema,
+  facts: z.array(z.string()),
 });
 
 export type ImmichSettingsView = z.infer<typeof ImmichSettingsViewSchema>;

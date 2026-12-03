@@ -18,6 +18,7 @@ import type {
   ServerSeries,
   ServerSystem,
 } from '@visor/shared/integrations/beszel-system';
+import { connected, failing, NOT_SET_UP } from '@visor/shared/integrations/connection';
 import { RequestError } from '@visor/shared/responses';
 
 import { createPromiseCache } from '~/server/cache/promises';
@@ -331,6 +332,12 @@ const statusOf = (poller: Poller): BeszelStatus => {
   return { connected: true, systems: snapshot.systems.length };
 };
 
+const connectionOf = (tokenSet: boolean, status: BeszelStatus | undefined) => {
+  if (!tokenSet || !status) return NOT_SET_UP;
+
+  return status.connected ? connected('Connected') : failing("Can't reach it");
+};
+
 const settingsView = async (
   config: ReturnType<typeof createBeszelConfigStore>,
   client: Client,
@@ -345,6 +352,7 @@ const settingsView = async (
     tokenSet: Boolean(token),
     ...(expiresAt ? { expiresAt } : {}),
     ...(status ? { status } : {}),
+    connection: connectionOf(Boolean(token), status),
   };
 };
 

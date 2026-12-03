@@ -5,6 +5,7 @@ public struct BeszelSettings: Decodable, Sendable, Hashable {
   public let tokenSet: Bool
   public let expiresAt: String?
   public let status: Status?
+  public let connection: Connection
 
   public struct Status: Decodable, Sendable, Hashable {
     public let connected: Bool

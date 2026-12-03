@@ -73,10 +73,14 @@ const speech = (missing: string[]): SpeechStatus => ({
 });
 
 const CONNECTORS: Record<string, unknown> = {
-  '/api/beszel': { tokenSet: false },
-  '/api/immich': { keySet: false },
+  '/api/beszel': { tokenSet: false, connection: { state: 'off', text: 'Not set up' } },
+  '/api/immich': { keySet: false, connection: { state: 'off', text: 'Not set up' }, facts: [] },
   '/api/discord': { tokenSet: false },
-  '/api/google': { credentialsSet: false },
+  '/api/google': {
+    credentialsSet: false,
+    connection: { state: 'off', text: 'Not set up' },
+    facts: [],
+  },
   '/api/home-assistant': {
     fast: false,
     tokenSet: false,
@@ -84,7 +88,12 @@ const CONNECTORS: Record<string, unknown> = {
     voicePe: { enabled: false, idle: 'off', brightness: 66 },
   },
   '/api/homepage': { keySet: false },
-  '/api/vault': { secretSet: false, passwordSet: false },
+  '/api/vault': {
+    secretSet: false,
+    passwordSet: false,
+    connection: { state: 'off', text: 'Not set up' },
+    facts: [],
+  },
 };
 
 type BotOptions = { crons?: Cron[]; missing?: string[]; soul?: string; instructions?: string };

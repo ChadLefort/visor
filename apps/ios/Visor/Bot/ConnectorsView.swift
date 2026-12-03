@@ -68,7 +68,7 @@ private struct ConnectorStatusRow: View {
     .task { await read.load(app.client) { try await $0.settings(of: connector) } }
   }
 
-  private var state: Connector.State? { read.value.map(connector.state) }
+  private var state: Connector.State? { read.value.map(Connector.state) }
 }
 
 struct DiscordSection: View {

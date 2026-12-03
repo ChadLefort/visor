@@ -4,9 +4,13 @@ import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixtur
 import * as z from 'zod/mini';
 
 const UNSET: Record<string, unknown> = {
-  '/api/beszel': { tokenSet: false },
+  '/api/beszel': { tokenSet: false, connection: { state: 'off', text: 'Not set up' } },
   '/api/discord': { tokenSet: false },
-  '/api/google': { credentialsSet: false },
+  '/api/google': {
+    credentialsSet: false,
+    connection: { state: 'off', text: 'Not set up' },
+    facts: [],
+  },
   '/api/home-assistant': {
     fast: false,
     tokenSet: false,
@@ -14,14 +18,23 @@ const UNSET: Record<string, unknown> = {
     voicePe: { enabled: false, idle: 'off', brightness: 66 },
   },
   '/api/homepage': { keySet: false },
-  '/api/vault': { secretSet: false, passwordSet: false },
+  '/api/vault': {
+    secretSet: false,
+    passwordSet: false,
+    connection: { state: 'off', text: 'Not set up' },
+    facts: [],
+  },
 };
 
 const KEY = 'immich-api-key-0123456789abcdef';
 const URL_SAVED = 'http://immich.local:2283';
 
 const immichBackend = () => {
-  let view: ImmichSettingsView = { keySet: false };
+  let view: ImmichSettingsView = {
+    keySet: false,
+    connection: { state: 'off', text: 'Not set up' },
+    facts: [],
+  };
   const sent: unknown[] = [];
 
   const handle = async (request: Request) => {
@@ -37,8 +50,14 @@ const immichBackend = () => {
       sent.push(update);
       view =
         'remove' in update
-          ? { keySet: false }
-          : { url: update.url, keySet: true, status: { connected: true, albums: 3 } };
+          ? { keySet: false, connection: { state: 'off', text: 'Not set up' }, facts: [] }
+          : {
+              url: update.url,
+              keySet: true,
+              status: { connected: true, albums: 3 },
+              connection: { state: 'on', text: 'Connected' },
+              facts: ['3 albums'],
+            };
     }
 
     return Response.json(view);
