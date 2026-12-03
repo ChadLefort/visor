@@ -2,12 +2,12 @@ import Foundation
 
 public enum GitTarget: Sendable, Hashable {
   case conversation(String)
-  case folder(String)
+  case directory(String)
 
   var query: (key: String, value: String) {
     switch self {
     case .conversation(let key): ("key", key)
-    case .folder(let path): ("folder", path)
+    case .directory(let path): ("folder", path)
     }
   }
 }

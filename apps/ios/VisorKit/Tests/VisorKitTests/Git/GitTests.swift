@@ -228,7 +228,7 @@ extension StubbedNetworkTests {
     StubProtocol.answer = (200, [:], answerBody)
 
     let model = ModelReference(provider: commitFixture.request.provider, modelId: commitFixture.request.modelId)
-    let generated = try await client.gitCommitMessage(.folder("/work/repo"), model: model)
+    let generated = try await client.gitCommitMessage(.directory("/work/repo"), model: model)
 
     #expect(generated == commitFixture.answer)
     #expect(StubProtocol.seen?.httpMethod == "POST")

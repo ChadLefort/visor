@@ -8,7 +8,7 @@ extension GitTarget {
     let checkout =
       switch self {
       case .conversation(let key): URLQueryItem(name: "key", value: key)
-      case .folder(let folder): URLQueryItem(name: "folder", value: folder)
+      case .directory(let directory): URLQueryItem(name: "folder", value: directory)
       }
 
     parts?.path = path
@@ -17,8 +17,8 @@ extension GitTarget {
     return parts?.url
   }
 
-  var folder: String {
-    if case .folder(let folder) = self { return folder }
+  var directory: String {
+    if case .directory(let directory) = self { return directory }
 
     return ""
   }
@@ -36,7 +36,7 @@ struct GitFileScreen: View {
     self.client = client
     self.path = path
     _side = State(initialValue: staged ? "staged" : "unstaged")
-    _page = State(initialValue: EditorBridge(folder: git.target.folder, menu: []))
+    _page = State(initialValue: EditorBridge(directory: git.target.directory, menu: []))
   }
 
   private var isStaged: Bool { side == "staged" }
@@ -101,7 +101,7 @@ struct GitCommitScreen: View {
     self.git = git
     self.client = client
     self.commit = commit
-    _page = State(initialValue: EditorBridge(folder: git.target.folder, menu: []))
+    _page = State(initialValue: EditorBridge(directory: git.target.directory, menu: []))
   }
 
   var body: some View {

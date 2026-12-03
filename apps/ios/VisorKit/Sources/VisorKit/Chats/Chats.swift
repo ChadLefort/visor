@@ -287,8 +287,8 @@ extension VisorClient {
     try await send(Self.conversationPath(key, "continue-as-chat"))
   }
 
-  public func move(_ key: String, toProject folder: String) async throws {
-    try await send(Self.conversationPath(key, "move-to-project"), ["folder": folder])
+  public func move(_ key: String, toProject directory: String) async throws {
+    try await send(Self.conversationPath(key, "move-to-project"), ["folder": directory])
   }
 
   public func link(_ key: String, _ change: ChatLinkChange) async throws {

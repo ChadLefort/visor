@@ -61,7 +61,9 @@ struct ChatsView: View {
             GroupHeader(
               title: group.project.name, count: group.chats.count, tint: group.project.tint,
               closed: folded.contains(group.project.path), fold: { fold(group.project.path) },
-              newChat: ("New chat in \(group.project.name)", { app.compose = NewChatRequest(folder: group.project) }),
+              newChat: (
+                "New chat in \(group.project.name)", { app.compose = NewChatRequest(directory: group.project) }
+              ),
               edit: group.known ? { editing = group.project } : nil
             ) {
               ProjectIcon(project: group.project)

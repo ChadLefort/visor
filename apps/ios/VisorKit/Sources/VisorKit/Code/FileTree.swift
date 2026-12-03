@@ -8,7 +8,7 @@ public struct FileTree: Sendable {
   public struct Row: Sendable, Hashable, Identifiable {
     public enum Kind: Sendable, Hashable {
       case file
-      case folder
+      case directory
     }
 
     public let path: String
@@ -35,33 +35,35 @@ public struct FileTree: Sendable {
   private let searchable: [(text: String, path: String)]
 
   public init(_ tree: CodeTree) {
-    self.init(files: tree.files.map { ($0.path, $0.status) }, folders: tree.folders ?? [])
+    self.init(files: tree.files.map { ($0.path, $0.status) }, directories: tree.folders ?? [])
   }
 
   public init(changed files: [some ChangedFile]) {
-    self.init(files: files.map { ($0.path, $0.change) }, folders: [])
+    self.init(files: files.map { ($0.path, $0.change) }, directories: [])
   }
 
-  init(files: [(path: String, status: String?)], folders: [String]) {
+  init(files: [(path: String, status: String?)], directories: [String]) {
     let root = Builder(path: "")
 
     for file in files { root.add(file.path.split(separator: "/").map(String.init), status: file.status) }
 
-    for folder in folders { root.add(folder.split(separator: "/").map(String.init), status: nil, isFolder: true) }
+    for directory in directories {
+      root.add(directory.split(separator: "/").map(String.init), status: nil, isDirectory: true)
+    }
 
     roots = root.nodes()
 
     var searchable: [(text: String, path: String)] = files.map { ($0.path.lowercased(), $0.path) }
 
-    root.eachFolder { searchable.append(("\($0)/".lowercased(), $0)) }
+    root.eachDirectory { searchable.append(("\($0)/".lowercased(), $0)) }
     self.searchable = searchable
   }
 
-  public var allFolders: Set<String> {
+  public var allDirectories: Set<String> {
     var paths = Set<String>()
 
     func walk(_ nodes: [Node]) {
-      for node in nodes where node.kind == .folder {
+      for node in nodes where node.kind == .directory {
         paths.insert(node.path)
         walk(node.children)
       }
@@ -102,7 +104,7 @@ public struct FileTree: Sendable {
 
     func walk(_ nodes: [Node], depth: Int) {
       for node in nodes where shown?.contains(node.path) ?? true {
-        let isOpen = node.kind == .folder && open.contains(node.path)
+        let isOpen = node.kind == .directory && open.contains(node.path)
 
         rows.append(
           Row(
@@ -120,35 +122,35 @@ public struct FileTree: Sendable {
 
   private final class Builder {
     let path: String
-    var folders: [String: Builder] = [:]
+    var directories: [String: Builder] = [:]
     var files: [String: String?] = [:]
 
     init(path: String) { self.path = path }
 
-    func add(_ parts: [String], status: String?, isFolder: Bool = false) {
+    func add(_ parts: [String], status: String?, isDirectory: Bool = false) {
       guard let first = parts.first else { return }
 
-      if parts.count == 1, !isFolder {
+      if parts.count == 1, !isDirectory {
         files[first] = status
 
         return
       }
 
-      let folder = folders[first] ?? Builder(path: path.isEmpty ? first : "\(path)/\(first)")
+      let directory = directories[first] ?? Builder(path: path.isEmpty ? first : "\(path)/\(first)")
 
-      folders[first] = folder
-      folder.add(Array(parts.dropFirst()), status: status, isFolder: isFolder)
+      directories[first] = directory
+      directory.add(Array(parts.dropFirst()), status: status, isDirectory: isDirectory)
     }
 
-    func eachFolder(_ body: (String) -> Void) {
-      for folder in folders.values {
-        body(folder.path)
-        folder.eachFolder(body)
+    func eachDirectory(_ body: (String) -> Void) {
+      for directory in directories.values {
+        body(directory.path)
+        directory.eachDirectory(body)
       }
     }
 
     func nodes() -> [Node] {
-      let folderNodes = folders.keys.sorted(by: FileTree.precedes).compactMap { folders[$0]?.node() }
+      let directoryNodes = directories.keys.sorted(by: FileTree.precedes).compactMap { directories[$0]?.node() }
       let fileNodes = files.keys.sorted(by: FileTree.precedes).map { name in
         let status = files[name] ?? nil
 
@@ -157,7 +159,7 @@ public struct FileTree: Sendable {
           holdsChanges: status != nil, children: [])
       }
 
-      return folderNodes + fileNodes
+      return directoryNodes + fileNodes
     }
 
     func node() -> Node {
@@ -165,13 +167,13 @@ public struct FileTree: Sendable {
       let holdsChanges = children.contains(where: \.holdsChanges)
       let name = (path as NSString).lastPathComponent
 
-      if children.count == 1, let only = children.first, only.kind == .folder {
+      if children.count == 1, let only = children.first, only.kind == .directory {
         return Node(
-          path: only.path, name: "\(name)/\(only.name)", kind: .folder, status: nil, holdsChanges: holdsChanges,
+          path: only.path, name: "\(name)/\(only.name)", kind: .directory, status: nil, holdsChanges: holdsChanges,
           children: only.children)
       }
 
-      return Node(path: path, name: name, kind: .folder, status: nil, holdsChanges: holdsChanges, children: children)
+      return Node(path: path, name: name, kind: .directory, status: nil, holdsChanges: holdsChanges, children: children)
     }
   }
 }
@@ -191,11 +193,11 @@ extension FileTree {
 
     public var searching: Bool { !FileTree.normalize(query).isEmpty }
 
-    public mutating func toggle(_ folder: String) {
+    public mutating func toggle(_ directory: String) {
       if searching {
-        closedInSearch.formSymmetricDifference([folder])
+        closedInSearch.formSymmetricDifference([directory])
       } else {
-        open.formSymmetricDifference([folder])
+        open.formSymmetricDifference([directory])
       }
     }
   }

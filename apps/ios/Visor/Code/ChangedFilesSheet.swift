@@ -16,7 +16,7 @@ struct ChangedFilesSheet<File: ChangedFile>: View {
     self.pick = pick
     self.files = Dictionary(files.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
     self.tree = tree
-    _browsing = State(initialValue: FileTree.Browsing(open: tree.allFolders))
+    _browsing = State(initialValue: FileTree.Browsing(open: tree.allDirectories))
   }
 
   var body: some View {

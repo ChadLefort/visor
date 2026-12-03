@@ -20,6 +20,6 @@ enum AppPreferences {
   static let dictationEngine = "dictationEngine"
   static let whisperModel = "whisperModel"
   static let siteRecents = "siteRecents"
-  static let openFolders = "codeOpenFolders"
+  static let openDirectories = "codeOpenFolders"
   static let shownInstance = "shownInstance"
 }

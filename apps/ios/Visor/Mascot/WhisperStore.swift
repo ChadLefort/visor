@@ -43,7 +43,7 @@ final class WhisperStore {
   var usesWhisper: Bool { engine == .whisper && activeModel != nil }
 
   func refreshInstalled() {
-    guard let folder = Self.modelsFolder else {
+    guard let directory = Self.modelsDirectory else {
       installed = []
 
       return
@@ -51,7 +51,7 @@ final class WhisperStore {
 
     installed = Set(
       WhisperModel.all.compactMap { model in
-        FileManager.default.fileExists(atPath: folder.appending(path: model.filename).path) ? model.id : nil
+        FileManager.default.fileExists(atPath: directory.appending(path: model.filename).path) ? model.id : nil
       }
     )
   }
@@ -145,10 +145,10 @@ final class WhisperStore {
   }
 
   private func fileURL(for model: WhisperModel) -> URL? {
-    Self.modelsFolder?.appending(path: model.filename)
+    Self.modelsDirectory?.appending(path: model.filename)
   }
 
-  private static var modelsFolder: URL? {
+  private static var modelsDirectory: URL? {
     FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
       .appending(path: "WhisperModels", directoryHint: .isDirectory)
   }

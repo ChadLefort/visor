@@ -4,11 +4,11 @@ final class CodeTests: DemoTestCase {
   func testCode() throws {
     visit("visor://code")
 
-    let folder = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
+    let directory = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
 
-    XCTAssertTrue(folder.waitForExistence(timeout: 15))
+    XCTAssertTrue(directory.waitForExistence(timeout: 15))
     shot("code-folders")
-    folder.tap()
+    directory.tap()
 
     let changed = app.buttons.matching(NSPredicate(format: "label CONTAINS 'index.html'")).firstMatch
 
@@ -88,11 +88,11 @@ final class CodeTests: DemoTestCase {
   func testFileTree() {
     visit("visor://code")
 
-    let folder = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
+    let directory = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
 
-    XCTAssertTrue(folder.waitForExistence(timeout: 15))
+    XCTAssertTrue(directory.waitForExistence(timeout: 15))
     shot("file-tree-folders")
-    folder.tap()
+    directory.tap()
 
     let source = app.buttons["folder:src"]
     let nested = app.buttons["file:src/greeting.ts"]

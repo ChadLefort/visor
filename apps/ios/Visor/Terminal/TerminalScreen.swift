@@ -340,8 +340,8 @@ private struct ShellTitle: View {
         .foregroundStyle(Palette.text)
         .lineLimit(1)
 
-      if let folder = session.folder {
-        Text(folder).font(.caption2).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.head)
+      if let directory = session.directory {
+        Text(directory).font(.caption2).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.head)
       }
     }
   }

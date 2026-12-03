@@ -328,7 +328,7 @@ private struct TerminalAttachmentPickers: ViewModifier {
     switch chosen {
     case .camera: takingPhoto = true
     case .photos: choosingPhotos = true
-    case .file, .link, .folder, nil: onDismiss()
+    case .file, .link, .directory, nil: onDismiss()
     }
 
     chosen = nil

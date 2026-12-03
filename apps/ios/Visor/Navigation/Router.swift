@@ -14,8 +14,8 @@ enum Route: Hashable {
   case calendar
   case code
   case work
-  case folder(CodeFolder)
-  case file(CodeFolder, String)
+  case directory(CodeDirectory)
+  case file(CodeDirectory, String)
   case jira
   case jiraIssue(String)
   case github
@@ -28,7 +28,7 @@ enum Route: Hashable {
   case site(Site, SiteLayout)
   case newPage
   case server(String, String)
-  case editor(CodeFolder, String)
+  case editor(CodeDirectory, String)
 
   var hidesTabBar: Bool {
     switch self {
@@ -104,8 +104,8 @@ extension AppModel {
     case .mascot:
       QuickAsk.shared.stop()
       openMascot()
-    case .editor(let folder, let file):
-      path.append(.editor(CodeFolder(path: folder, name: (folder as NSString).lastPathComponent), file))
+    case .editor(let directory, let file):
+      path.append(.editor(CodeDirectory(path: directory, name: (directory as NSString).lastPathComponent), file))
     case .reply(let key):
       replying = ReplyRequest(key: key)
 

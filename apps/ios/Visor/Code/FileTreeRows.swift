@@ -9,11 +9,11 @@ struct FileTreeRows<File: View>: View {
 
   var body: some View {
     ForEach(rows) { row in
-      if row.kind == .folder { folderRow(row) } else { file(row) }
+      if row.kind == .directory { directoryRow(row) } else { file(row) }
     }
   }
 
-  private func folderRow(_ row: FileTree.Row) -> some View {
+  private func directoryRow(_ row: FileTree.Row) -> some View {
     Button {
       withAnimation(.snappy(duration: 0.2)) { browsing.toggle(row.path) }
     } label: {

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum TerminalOutput: Sendable, Equatable {
-  case opened(folder: String)
+  case opened(directory: String)
   case replay(Data)
   case snapshot(Data)
   case data(Data)

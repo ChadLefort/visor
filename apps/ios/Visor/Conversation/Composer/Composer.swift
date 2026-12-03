@@ -58,7 +58,7 @@ struct Composer: View {
       .task(id: MentionSearch.query(in: text)) {
         if let query = MentionSearch.query(in: text) {
           await mentions.search(
-            query, app: app, client: model.client, folder: model.ticket?.workspace ?? model.ticket?.repository,
+            query, app: app, client: model.client, directory: model.ticket?.workspace ?? model.ticket?.repository,
             ticket: model.ticket?.key)
         }
       }

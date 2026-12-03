@@ -26,7 +26,7 @@ public struct AgentCLI: Decodable, Sendable, Hashable, Identifiable {
   public func start(
     _ client: VisorClient, in place: AgentPlace, from: String? = nil
   ) async throws -> (
-    id: String, folder: String
+    id: String, directory: String
   ) {
     nonisolated struct Request: Encodable {
       let agent: String

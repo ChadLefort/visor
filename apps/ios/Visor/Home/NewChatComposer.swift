@@ -6,13 +6,13 @@ struct NewChatComposer: View {
   @FocusState private var focused: Bool
   @State private var text = ""
   @State private var caret: TextSelection?
-  @State private var folder: Project?
+  @State private var directory: Project?
   @State private var model: ModelOption?
   @State private var thinking: ThinkingLevel = .off
   @State private var links = NewChatDraft()
   @State private var linking = false
   @State private var attaching = false
-  @State private var choosingFolder = false
+  @State private var choosingDirectory = false
   @State private var images: [ImageAttachment] = []
   @State private var files: [UploadedFile] = []
   @State private var picking = false
@@ -37,11 +37,11 @@ struct NewChatComposer: View {
     }
     .attachmentPickers(
       $attaching, images: $images, files: $files, client: app.client, link: { linking = true },
-      folder: (folder?.name, { choosingFolder = true })
+      directory: (directory?.name, { choosingDirectory = true })
     ) {
       focused = true
     }
-    .sheet(isPresented: $choosingFolder, onDismiss: { focused = true }) { folderPicker }
+    .sheet(isPresented: $choosingDirectory, onDismiss: { focused = true }) { directoryPicker }
     .sheet(isPresented: $linking, onDismiss: { focused = true }) {
       LinkPicker(offer: .own(app.dashboard?.todos ?? []), client: app.client, rules: links.rules) { choice, set in
         links.change(choice, set: set)
@@ -60,7 +60,7 @@ struct NewChatComposer: View {
     .onChange(of: app.compose, initial: true) { _, request in take(request) }
     .task(id: MentionSearch.query(in: text)) {
       if let query = MentionSearch.query(in: text) {
-        await mentions.search(query, app: app, client: app.client, folder: folder?.path, ticket: nil)
+        await mentions.search(query, app: app, client: app.client, directory: directory?.path, ticket: nil)
       }
     }
     .onDisappear { dictation.cancel() }
@@ -85,9 +85,9 @@ struct NewChatComposer: View {
 
   private var chips: some View {
     ComposerChips {
-      if let chosen = folder {
+      if let chosen = directory {
         Button {
-          folder = nil
+          directory = nil
         } label: {
           ChipLabel(chosen.name, systemImage: "xmark", active: true)
         }
@@ -121,7 +121,7 @@ struct NewChatComposer: View {
     }
   }
 
-  private var folderPicker: some View {
+  private var directoryPicker: some View {
     NavigationStack {
       List {
         Button("No directory") { pick(nil) }
@@ -137,8 +137,8 @@ struct NewChatComposer: View {
   }
 
   private func pick(_ project: Project?) {
-    folder = project
-    choosingFolder = false
+    directory = project
+    choosingDirectory = false
   }
 
   private var current: ModelOption? { model ?? app.catalog.defaultModel }
@@ -163,7 +163,7 @@ struct NewChatComposer: View {
       return
     }
 
-    if let project = request.folder { folder = project }
+    if let project = request.directory { directory = project }
 
     if let instance = request.instance {
       let lead = app.group.link?.others.map { MentionHandle.token($0.name) + " " }.first { text.hasPrefix($0) }
@@ -205,7 +205,7 @@ struct NewChatComposer: View {
       let agent = current?.settings(thinking: thinking)
       var chat = NewChat(
         content: UploadedFile.withFiles(content, files), links: links.request, planningSource: links.source,
-        images: images.isEmpty ? nil : images, folder: folder?.path, agent: agent)
+        images: images.isEmpty ? nil : images, folder: directory?.path, agent: agent)
 
       chat.handOffMentioned = true
 

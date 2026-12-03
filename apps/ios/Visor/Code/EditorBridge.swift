@@ -4,7 +4,7 @@ import WebKit
 
 @Observable
 final class EditorBridge {
-  let folder: String
+  let directory: String
   let menu: [EditorCommand]
   var ready = false
   var selected = false
@@ -25,8 +25,8 @@ final class EditorBridge {
   #endif
   @ObservationIgnored private weak var web: WKWebView?
 
-  init(folder: String, menu: [EditorCommand]) {
-    self.folder = folder
+  init(directory: String, menu: [EditorCommand]) {
+    self.directory = directory
     self.menu = menu
   }
 
@@ -54,7 +54,7 @@ final class EditorBridge {
     case .compose(let request): composing = request
     case .open(let ids): open(ids)
     case .tabs(let report):
-      guard report.folder == folder else { return }
+      guard report.folder == directory else { return }
 
       tabs = report.tabs
       active = report.active
@@ -83,7 +83,7 @@ final class EditorBridge {
   }
 
   private func received(_ report: CodeCommentReport) {
-    guard report.folder == folder else { return }
+    guard report.folder == directory else { return }
 
     threads = report.threads.ordered()
   }

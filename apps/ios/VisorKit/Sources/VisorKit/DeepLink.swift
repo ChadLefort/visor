@@ -13,7 +13,7 @@ public enum DeepLink: Codable, Sendable, Hashable {
   case jira(String?)
   case pull(repository: String, number: Int)
   case run(repository: String, id: Int)
-  case editor(folder: String, file: String)
+  case editor(directory: String, file: String)
 
   private static var scheme: String { Contract.shared.appUrlScheme }
 
@@ -68,11 +68,11 @@ public enum DeepLink: Codable, Sendable, Hashable {
       }
     case "editor":
       guard
-        let folder = query.first(where: { $0.name == "folder" })?.value,
+        let directory = query.first(where: { $0.name == "folder" })?.value,
         let file = query.first(where: { $0.name == "file" })?.value
       else { return nil }
 
-      self = .editor(folder: folder, file: file)
+      self = .editor(directory: directory, file: file)
     default:
       guard let link = Self.plain[host] else { return nil }
 
@@ -108,7 +108,7 @@ public enum DeepLink: Codable, Sendable, Hashable {
       case .jira(let key): "\(base)jira" + (key.map { "/\(VisorClient.escape($0))" } ?? "")
       case .pull(let repository, let number): "\(base)github/\(repository)/pull/\(number)"
       case .run(let repository, let id): "\(base)github/\(repository)/runs/\(id)"
-      case .editor(let folder, let file): base + VisorClient.path("editor", ["folder": folder, "file": file])
+      case .editor(let directory, let file): base + VisorClient.path("editor", ["folder": directory, "file": file])
       }
 
     guard let built = URL(string: text) ?? URL(string: "\(base)home") else {

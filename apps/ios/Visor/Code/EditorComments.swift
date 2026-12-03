@@ -60,7 +60,7 @@ extension EditorBridge {
   }
 
   func dismiss(_ thread: CodeThread) async {
-    _ = try? await call(.dismiss, ["folder": folder, "id": thread.id])
+    _ = try? await call(.dismiss, ["folder": directory, "id": thread.id])
   }
 
   func reveal(_ thread: CodeThread) async {
@@ -78,7 +78,7 @@ extension EditorBridge {
       return false
     }
 
-    let folder = folder
+    let directory = directory
     let went: CodeConversation? = await app.attempt("Couldn't send the comment") { client in
       if let to {
         try await client.sendMessage(written.content, to: to.key)
@@ -86,14 +86,14 @@ extension EditorBridge {
         return to
       }
 
-      let started = try await client.startChat(NewChat(content: written.content, folder: folder))
+      let started = try await client.startChat(NewChat(content: written.content, folder: directory))
 
       return CodeConversation(key: started.key, summary: started.summary)
     }
 
     guard let went else { return false }
 
-    _ = try? await call(.sent, Self.object(Sent(folder: folder, comment: written.comment, to: went)))
+    _ = try? await call(.sent, Self.object(Sent(folder: directory, comment: written.comment, to: went)))
 
     return true
   }
