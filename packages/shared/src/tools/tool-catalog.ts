@@ -264,8 +264,12 @@ export const TOOL_CATALOG = {
       complete: { mcp: 'act' },
     },
   },
-  calendar_list: { scope: 'personal', deferred: true, readOnly: true, mcp: 'read' },
-  calendar_add: { scope: 'personal', deferred: true, mcp: 'act' },
+  calendar: {
+    label: 'Calendar',
+    scope: 'personal',
+    deferred: true,
+    actions: { list: { readOnly: true, mcp: 'read' }, add: { mcp: 'act' } },
+  },
 } as const satisfies Record<string, ToolMetadata>;
 
 export type ToolName = keyof typeof TOOL_CATALOG;
@@ -300,6 +304,8 @@ export const SAVED_TOOLS = new Map<string, { name: ToolName; action?: string }>(
   ['todo_list', { name: 'todos', action: 'list' }],
   ['todo_add', { name: 'todos', action: 'add' }],
   ['todo_complete', { name: 'todos', action: 'complete' }],
+  ['calendar_list', { name: 'calendar', action: 'list' }],
+  ['calendar_add', { name: 'calendar', action: 'add' }],
   ['chrome_pages', { name: 'screen_list' }],
   ['chrome_snapshot', { name: 'screen_snapshot' }],
   ['chrome_screenshot', { name: 'screen_screenshot' }],

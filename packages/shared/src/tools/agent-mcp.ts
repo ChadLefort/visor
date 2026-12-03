@@ -89,8 +89,7 @@ const HINTS: { readonly [Name in ToolName]?: Hints } = {
   cron_delete: { title: 'Delete a cron', idempotent: true, local: true },
   planning_context: { title: "The owner's day", idempotent: true, local: true },
   todos: { title: "The owner's todos", destructive: false, local: true },
-  calendar_list: { title: 'List calendar events', idempotent: true },
-  calendar_add: { title: 'Add a calendar event', destructive: false },
+  calendar: { title: "The owner's calendar", destructive: false },
 };
 
 const humanized = (name: string) => {

@@ -120,12 +120,25 @@ const EventTimeSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
-const AddEventSchema = z.strictObject({
-  title: CalendarEventInputSchema.shape.title,
-  time: EventTimeSchema,
+const { start, end, timeZone: rangeZone } = CalendarRangeSchema.shape;
+
+const CalendarSchema = z.strictObject({
+  action: z.enum(objectKeys(TOOL_CATALOG.calendar.actions)),
+  start: z.optional(start),
+  end: z.optional(end.check(z.describe('The day after the last day.'))),
+  timeZone: z.optional(rangeZone.check(z.describe('An IANA zone, like America/Chicago.'))),
+  title: z.optional(CalendarEventInputSchema.shape.title),
+  time: z.optional(EventTimeSchema),
   location: z.optional(CalendarEventInputSchema.shape.location),
   notes: z.optional(CalendarEventInputSchema.shape.body),
 });
+
+type CalendarArgs = z.infer<typeof CalendarSchema>;
+
+const CALENDAR_FIELDS: Record<CalendarArgs['action'], ReadonlySet<string>> = {
+  list: new Set(['start', 'end', 'timeZone']),
+  add: new Set(['title', 'time', 'location', 'notes']),
+};
 
 const storedTime = (time: z.infer<typeof EventTimeSchema>): CalendarTime =>
   time.kind === 'timed'
@@ -195,38 +208,57 @@ const todosTool = (planning: OwnerPlanning) =>
     },
   });
 
-const listEventsTool = (planning: OwnerPlanning) =>
+type CalendarAct = (
+  planning: OwnerPlanning,
+  args: CalendarArgs,
+  context: Context,
+) => Promise<string>;
+
+const CALENDAR_ACTIONS: Record<CalendarArgs['action'], CalendarAct> = {
+  list: async (planning, args, context) => {
+    const range = CalendarRangeSchema.safeParse({
+      start: requireField(args.start, 'list', 'start'),
+      end: requireField(args.end, 'list', 'end'),
+      timeZone: requireField(args.timeZone, 'list', 'timeZone'),
+    });
+
+    if (!range.success) throw new Error(range.error.issues[0]?.message ?? 'That range isn’t one.');
+
+    const lines = eventLines(await planning.calendars.read(range.data, undefined, context));
+
+    return lines.length ? lines.join('\n') : 'Nothing on the calendar then.';
+  },
+  add: async (planning, args, context) => {
+    const event = await planning.events.createCalendarEvent(
+      {
+        title: requireField(args.title, 'add', 'title'),
+        time: storedTime(requireField(args.time, 'add', 'time')),
+        ...(args.location ? { location: args.location } : {}),
+        body: args.notes ?? '',
+      },
+      undefined,
+      context,
+    );
+
+    return `Added ${event.title}: ${timeText(event.time)}`;
+  },
+};
+
+const calendarTool = (planning: OwnerPlanning) =>
   defineTool({
-    ...toolRegistration('calendar_list'),
-    description:
-      "List the events on every calendar Visor shows the owner (Visor's own, Home Assistant's and Google's) between two dates, the end date exclusive.",
-    parameters: schema(CalendarRangeSchema),
-    replay: 'safe',
-    execute: async (range, api, context) => {
+    ...toolRegistration('calendar'),
+    description: [
+      "Read and add to the owner's calendars. Pick what to do with `action`.",
+      "`list` lists the events on every calendar Visor shows the owner (Visor's own, Home Assistant's and Google's) from the `start` date until the `end` date, exclusive, in `timeZone`.",
+      "`add` adds an event with `title`, `time` and optional `location` and `notes` to the owner's Visor calendar, which the app and the frame show, with the owner's default reminder. Say what you added and when.",
+    ].join(' '),
+    parameters: schema(CalendarSchema),
+    execute: async (args, api, context) => {
       await requireOwnChat(api, context);
 
-      const lines = eventLines(await planning.calendars.read(range, undefined, context));
+      refuseExtraFields(args.action, args, CALENDAR_FIELDS);
 
-      return textOutput(lines.length ? lines.join('\n') : 'Nothing on the calendar then.');
-    },
-  });
-
-const addEventTool = (planning: OwnerPlanning) =>
-  defineTool({
-    ...toolRegistration('calendar_add'),
-    description:
-      "Add an event to the owner's Visor calendar, which the app and the frame show, with the owner's default reminder. Say what you added and when.",
-    parameters: schema(AddEventSchema),
-    execute: async ({ notes, time: said, ...fields }, api, context) => {
-      await requireOwnChat(api, context);
-
-      const event = await planning.events.createCalendarEvent(
-        { ...fields, time: storedTime(said), body: notes ?? '' },
-        undefined,
-        context,
-      );
-
-      return textOutput(`Added ${event.title}: ${timeText(event.time)}`);
+      return textOutput(await CALENDAR_ACTIONS[args.action](planning, args, context));
     },
   });
 
@@ -239,8 +271,8 @@ export const createOwnerPlanningExtension = (planning: OwnerPlanning) =>
         const item = (await input.read.snapshot(ItemDoc, input.conversationId, context))?.item;
         const loaded = item?.origin === 'voice' ? '' : ', loaded with tool_search';
 
-        return `You keep the owner's todos and calendar with the todos tool, calendar_list and calendar_add${loaded}.`;
+        return `You keep the owner's todos and calendar with the todos and calendar tools${loaded}.`;
       }),
     ],
-    tools: [todosTool(planning), listEventsTool(planning), addEventTool(planning)],
+    tools: [todosTool(planning), calendarTool(planning)],
   });

@@ -232,8 +232,9 @@
     "todos": {
       "label": "Todos"
     },
-    "calendar_list": {},
-    "calendar_add": {}
+    "calendar": {
+      "label": "Calendar"
+    }
   },
   "renamed": {
     "read_file": {
@@ -268,6 +269,14 @@
     "todo_complete": {
       "name": "todos",
       "action": "complete"
+    },
+    "calendar_list": {
+      "name": "calendar",
+      "action": "list"
+    },
+    "calendar_add": {
+      "name": "calendar",
+      "action": "add"
     },
     "chrome_pages": {
       "name": "screen_list"

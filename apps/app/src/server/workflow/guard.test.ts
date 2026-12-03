@@ -1217,7 +1217,7 @@ test.each([
   'cron_delete',
   'vault_save_login',
   'todos',
-  'calendar_add',
+  'calendar',
 ])('guarded chat delegates can use %s without preparing a workspace', async (name) => {
   expect(await toolGuard(name, {}, { kind: 'chat', guarded: true }, true)).toBeUndefined();
 });

@@ -122,8 +122,8 @@ test('an event goes on the Visor calendar at the time asked', async () => {
     timeZone: 'America/Chicago',
   };
 
-  const result = await tool('calendar_add').execute(
-    { title: 'Dentist', time, location: 'Main Street' },
+  const result = await tool('calendar').execute(
+    { action: 'add', title: 'Dentist', time, location: 'Main Street' },
     voiceChat,
     context,
   );
@@ -174,8 +174,8 @@ test("the list has every calendar's events, soonest first", async () => {
   });
 
   const listed = text(
-    await tool('calendar_list').execute(
-      { start: '2026-11-13', end: '2026-11-14', timeZone: 'America/Chicago' },
+    await tool('calendar').execute(
+      { action: 'list', start: '2026-11-13', end: '2026-11-14', timeZone: 'America/Chicago' },
       voiceChat,
       context,
     ),
@@ -185,6 +185,16 @@ test("the list has every calendar's events, soonest first", async () => {
     'Garbage Day: all day from 2026-11-13 until 2026-11-14 (exclusive) (Google)',
     'Trash pickup: 2026-11-13T18:00:00Z to 2026-11-13T18:30:00Z (Home Assistant)',
   ]);
+  await expect(
+    tool('calendar').execute(
+      { action: 'list', start: '2026-11-14', end: '2026-11-13', timeZone: 'America/Chicago' },
+      voiceChat,
+      context,
+    ),
+  ).rejects.toThrow('Choose a range');
+  await expect(
+    tool('calendar').execute({ action: 'add', title: 'No time' }, voiceChat, context),
+  ).rejects.toThrow('add needs `time`.');
 });
 
 test("a sandboxed chat can't read or change the owner's todos or calendar", async () => {

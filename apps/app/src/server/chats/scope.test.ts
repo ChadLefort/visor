@@ -17,7 +17,7 @@ const EXTENSIONS = [
   ]),
   extension('durable.google', ['google_workspace']),
   extension('durable.home-assistant', ['home_assistant']),
-  extension('durable.owner-planning', ['todos', 'calendar_add']),
+  extension('durable.owner-planning', ['todos', 'calendar']),
 ];
 
 // A scope change is a full list or a `remove` list; these tests only make the second kind.
@@ -39,7 +39,7 @@ test('tickets and project chats lose the bot: its extensions, Google, the vault 
     'google_workspace',
     'home_assistant',
     'todos',
-    'calendar_add',
+    'calendar',
   ]);
 });
 
@@ -56,5 +56,5 @@ test("the day's voice chat is a general one that starts with home and planning t
 
   expect(voice.extensions).toBeNull();
   expect(voice.tools).toEqual(general.tools);
-  expect(loaded.add.map((tool) => tool.name)).toEqual(['home_assistant', 'todos', 'calendar_add']);
+  expect(loaded.add.map((tool) => tool.name)).toEqual(['home_assistant', 'todos', 'calendar']);
 });
