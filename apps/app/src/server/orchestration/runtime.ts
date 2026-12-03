@@ -223,6 +223,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     tools: [createRunTool(moving)],
     peerRuns,
     actions: { ...splitActions(dependencies, moving), runInstances: instances.answer },
+    instancesFor: instances.forRepository,
   };
 };
 

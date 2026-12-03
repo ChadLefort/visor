@@ -45,13 +45,31 @@ export const askInstance = async (
 export const createRunInstances = (link: () => LinkService, projects: () => Promise<string[]>) => {
   const answers = new Map<string, { at: number; value: Promise<RunInstance[]> }>();
 
+  const others = () => {
+    const view = link().view();
+
+    return view.linked ? view.members.filter((member) => member.url !== view.self) : [];
+  };
+
+  const forRepository = (repository: string) => {
+    const kept = answers.get(repository);
+
+    if (kept && Date.now() - kept.at < ANSWER_MS) return kept.value;
+
+    const ask: AskRepository = (url, asked) => link().askRepository(url, { repository: asked });
+    const value = Promise.all(others().map((member) => askInstance(ask, member, repository)));
+
+    answers.set(repository, { at: Date.now(), value });
+
+    return value;
+  };
+
   const answer = async (project: string): Promise<RunInstances> => {
     if (!(await projects()).includes(project)) {
       throw new WorkflowControlError('invalid-request', `${project} isn't one of your projects.`);
     }
 
-    const view = link().view();
-    const members = view.linked ? view.members.filter((member) => member.url !== view.self) : [];
+    const members = others();
     const repository = await repositoryIdentity(project);
 
     if (!repository) {
@@ -66,20 +84,9 @@ export const createRunInstances = (link: () => LinkService, projects: () => Prom
       };
     }
 
-    const kept = answers.get(repository);
-
-    if (kept && Date.now() - kept.at < ANSWER_MS) {
-      return { repository, instances: await kept.value };
-    }
-
-    const ask: AskRepository = (url, asked) => link().askRepository(url, { repository: asked });
-    const value = Promise.all(members.map((member) => askInstance(ask, member, repository)));
-
-    answers.set(repository, { at: Date.now(), value });
-
-    return { repository, instances: await value };
+    return { repository, instances: await forRepository(repository) };
   };
 
   // Start asks the instances afresh, so what's kept for its repositories is older than it knows.
-  return { answer, forget: (repository: string) => answers.delete(repository) };
+  return { answer, forRepository, forget: (repository: string) => answers.delete(repository) };
 };

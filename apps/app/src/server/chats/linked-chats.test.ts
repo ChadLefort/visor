@@ -705,7 +705,7 @@ test('a linked instance offers the hand-off with no mention, and still starts ch
   if (!first) throw new Error('The chat made no request.');
 
   expect(aboutInstances(first)).toEqual(LINKED);
-  expect(first.prompt).toContain('Linked Visor instances for start_chat');
+  expect(first.prompt).toContain("Linked Visor instances, for start_chat's and run's instance");
   expect(results[0]).toStartWith('Started the chat');
   expect(results[0]).not.toContain('on Mac');
 });

@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { LINK_REPORT_PATH } from '@visor/shared/link/link';
 import { modelReference } from '@visor/shared/types';
+import type { RunInstances } from '@visor/shared/workflow/orchestration';
 
 import { setArchived } from '~/server/archive/archive';
 import { createHandOffs } from '~/server/chats/hand-offs';
@@ -14,6 +15,7 @@ import { checkoutFor } from '~/server/chats/projects';
 import { idleChatWait } from '~/server/chats/read-turn';
 import type { ChatTurnReader } from '~/server/chats/read-turn';
 import { createRemoteChats } from '~/server/chats/remote-chats';
+import { repositoryIdentity } from '~/server/chats/repository-identity';
 import type { StartChat } from '~/server/chats/start-chat-tool';
 import type { Targets } from '~/server/chats/targets-section';
 import { ownerTickets } from '~/server/dashboard/board';
@@ -33,8 +35,18 @@ type LinkedChatDependencies = FeatureContext & {
   link: () => LinkService;
 };
 
+type InstancesFor = (repository: string) => Promise<RunInstances['instances']>;
+
 export const createLinkedChatServices = (
-  { late, modelState }: { late: LinkedChatDependencies; modelState: ApplicationModelState },
+  {
+    late,
+    modelState,
+    instancesFor,
+  }: {
+    late: LinkedChatDependencies;
+    modelState: ApplicationModelState;
+    instancesFor: InstancesFor;
+  },
   startChat: StartChat,
   readTurn: ChatTurnReader,
 ) => {
@@ -106,14 +118,30 @@ export const createLinkedChatServices = (
     linkedChats,
     remoteChats,
     handOffs,
-    targets: createTargets(late, modelState),
+    targets: createTargets(late, modelState, instancesFor),
     startChatOn: linkedChats.startOn,
   };
+};
+
+const runningCounts = async (late: LinkedChatDependencies) =>
+  new Map(
+    (await late.link().linkedNow()).flatMap(({ instance, items, error }) =>
+      error ? [] : [[instance.url, items.filter((item) => item.status === 'running').length]],
+    ),
+  );
+
+const repositoryAnswers = async (instancesFor: InstancesFor, project: string | undefined) => {
+  const repository = project && (await repositoryIdentity(project));
+
+  return new Map(
+    (repository ? await instancesFor(repository) : []).map((answer) => [answer.url, answer]),
+  );
 };
 
 const createTargets = (
   late: LinkedChatDependencies,
   modelState: ApplicationModelState,
+  instancesFor: InstancesFor,
 ): Targets => {
   const others = async () => {
     const view = late.link().view();
@@ -125,17 +153,28 @@ const createTargets = (
     fetch(url, { ...init, ...late.link().peerTls(url) }),
   );
 
-  return async () => {
+  return async (project) => {
     await modelState.initialize();
 
-    const [instances, online, models] = await Promise.all([
+    const [instances, online, models, running, repositories] = await Promise.all([
       others(),
       status.all(),
       modelState.availableModels(),
+      runningCounts(late),
+      repositoryAnswers(instancesFor, project),
     ]);
 
     return {
-      instances: instances.map(({ name, url }) => ({ name, online: online[url] ?? false })),
+      instances: instances.map(({ name, url }) => {
+        const answer = repositories.get(url);
+
+        return {
+          name,
+          online: online[url] ?? false,
+          ...(answer ? { repository: answer.repository, canClone: answer.canClone } : {}),
+          ...(running.has(url) ? { running: running.get(url) } : {}),
+        };
+      }),
       models: models.map((model) => ({
         model: modelReference(model.provider, model.id),
         name: model.name,

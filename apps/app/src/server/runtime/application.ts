@@ -350,8 +350,6 @@ const createStartedChats = (
     gate,
   );
 
-  const linked = createLinkedChatServices({ late, modelState }, scheduled.startChat, readChatTurn);
-
   const orchestration = createOrchestration({
     late,
     modelState,
@@ -364,6 +362,12 @@ const createStartedChats = (
     clone: options.cloneRepository ?? cloneRepository,
     temp: options.transferFolder ?? tmpdir(),
   });
+
+  const linked = createLinkedChatServices(
+    { late, modelState, instancesFor: orchestration.instancesFor },
+    scheduled.startChat,
+    readChatTurn,
+  );
 
   return { scheduled, linked, orchestration };
 };
