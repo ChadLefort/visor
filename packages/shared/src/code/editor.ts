@@ -41,7 +41,7 @@ export const editorInfo = (id: EditorId): EditorInfo =>
 
 export const InstalledEditorsSchema = z.array(EditorIdSchema).check(z.maxLength(EDITORS.length));
 
-const EditorHostSchema = z.strictObject({
+const EditorHostSchema = z.object({
   origin: z.string().check(z.refine(isWebOrigin)),
   // Ports, keys and proxies belong in OpenSSH config, not a shell command or URL password.
   ssh: z
@@ -57,7 +57,7 @@ export type EditorHost = z.infer<typeof EditorHostSchema>;
 const uniqueOrigins = (hosts: readonly EditorHost[]) =>
   new Set(hosts.map((host) => host.origin)).size === hosts.length;
 
-export const EditorPreferencesSchema = z.strictObject({
+export const EditorPreferencesSchema = z.object({
   editor: EditorIdSchema,
   hosts: z.array(EditorHostSchema).check(z.maxLength(100), z.refine(uniqueOrigins)),
 });
@@ -95,7 +95,7 @@ export const EditorTargetSchema = z
     project: AbsolutePathSchema.check(z.refine((value) => !value.endsWith('/'))),
     file: z.optional(AbsolutePathSchema),
     line: z.optional(EditorLineSchema),
-    host: z.string().check(z.regex(/^[A-Za-z0-9][\w.-]{0,252}$/)),
+    host: z.optional(z.string().check(z.regex(/^[A-Za-z0-9][\w.-]{0,252}$/))),
   })
   .check(z.refine(fileInProject));
 

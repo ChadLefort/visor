@@ -145,6 +145,26 @@ const LINKS_LOCAL_NAMES = ['localhost', '127.0.0.1'];
 
 const shortName = (name: string) => name.split('.')[0] ?? name;
 
+const linkHost = (host: string | undefined, localHost: string) => {
+  if (!host) {
+    throw new Error(
+      'This instance didn’t report its machine name. Update Visor there to open its files in Neovim.',
+    );
+  }
+
+  const local = localHost.toLowerCase();
+
+  // oxlint-disable-next-line visor/comments
+  // Multiplexer Links opens a link with no host, or with one of these names, as a file on this Mac.
+  if ([...LINKS_LOCAL_NAMES, local, shortName(local)].includes(host.toLowerCase())) {
+    throw new Error(
+      `This instance reports the name ${host}, which Multiplexer Links reads as this computer. Remote paths are never opened locally.`,
+    );
+  }
+
+  return host;
+};
+
 const openNeovim = async (
   { file, line, host }: EditorTarget,
   { remote, localHost, platform, run }: NeovimLaunch,
@@ -155,21 +175,11 @@ const openNeovim = async (
 
   if (!file) throw new Error('Neovim opens files, not whole projects. Choose a file instead.');
 
-  const local = localHost.toLowerCase();
-
-  // oxlint-disable-next-line visor/comments
-  // Multiplexer Links opens a link with no host, or with one of these names, as a file on this Mac.
-  if (remote && [...LINKS_LOCAL_NAMES, local, shortName(local)].includes(host.toLowerCase())) {
-    throw new Error(
-      `This instance reports the name ${host}, which Multiplexer Links reads as this computer. Remote paths are never opened locally.`,
-    );
-  }
-
   const query: [string, string][] = [['path', file]];
 
   if (line !== undefined) query.push(['line', String(line)]);
 
-  if (remote) query.push(['host', host]);
+  if (remote) query.push(['host', linkHost(host, localHost)]);
 
   const params = query.map(([key, value]) => `${key}=${encodeURIComponent(value)}`);
 

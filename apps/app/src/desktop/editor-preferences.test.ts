@@ -31,6 +31,11 @@ test('editor preferences persist in a desktop-owned file, not linked settings', 
   await expect(readFile(join(root, 'settings.json'))).rejects.toThrow();
   await writeFile(join(root, 'desktop-editor.json'), '{"editor":"shell","hosts":[]}');
   expect(await readEditorPreferences(root)).toEqual({ editor: 'system', hosts: [] });
+  await writeFile(
+    join(root, 'desktop-editor.json'),
+    JSON.stringify({ ...value, hosts: [{ ...value.hosts[0], machine: 'old' }], retired: true }),
+  );
+  expect(await readEditorPreferences(root)).toEqual(value);
   await writeFile(join(root, 'desktop-editor.json'), '{broken');
   expect(await readEditorPreferences(root)).toEqual({ editor: 'system', hosts: [] });
 });

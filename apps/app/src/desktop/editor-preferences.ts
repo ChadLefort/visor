@@ -11,9 +11,9 @@ const FILE = 'desktop-editor.json';
 
 export const readEditorPreferences = async (root: string): Promise<EditorPreferences> => {
   try {
-    const value: unknown = await Bun.file(join(root, FILE)).json();
+    const saved = z.safeParse(EditorPreferencesSchema, await Bun.file(join(root, FILE)).json());
 
-    if (z.validate(EditorPreferencesSchema, value)) return value;
+    if (saved.success) return saved.data;
   } catch {
     // A missing or malformed preference starts with the safe local default.
   }
@@ -22,9 +22,9 @@ export const readEditorPreferences = async (root: string): Promise<EditorPrefere
 };
 
 export const writeEditorPreferences = async (root: string, preferences: EditorPreferences) => {
-  if (!z.validate(EditorPreferencesSchema, preferences)) {
-    throw new Error('Invalid editor preferences.');
-  }
+  const parsed = z.safeParse(EditorPreferencesSchema, preferences);
 
-  await writeFileAtomic(join(root, FILE), `${JSON.stringify(preferences)}\n`);
+  if (!parsed.success) throw new Error('Invalid editor preferences.');
+
+  await writeFileAtomic(join(root, FILE), `${JSON.stringify(parsed.data)}\n`);
 };

@@ -161,7 +161,23 @@ test('Neovim never lets a remote instance open its paths on this computer', asyn
     ).rejects.toThrow('Remote paths are never opened locally');
   }
 
+  await expect(
+    launchEditor({
+      ...options,
+      platform: 'darwin',
+      target: { project: target.project, file: target.file },
+    }),
+  ).rejects.toThrow('didn’t report its machine name');
   expect(commands).toEqual([]);
+});
+
+test('VS Code and Zed open remote projects from an instance that reports no machine name', async () => {
+  for (const editor of ['vscode', 'zed'] as const) {
+    const { commands, options } = fixture(editor);
+
+    await launchEditor({ ...options, target: { project: target.project, file: target.file } });
+    expect(commands).toHaveLength(1);
+  }
 });
 
 test('Neovim opens files only, and only on macOS', async () => {
@@ -243,9 +259,13 @@ test('untrusted preferences, SSH options, target escapes and malformed lines are
   }
 
   expect(z.validate(EditorPreferencesSchema, { editor: 'custom command', hosts: [] })).toBe(false);
-  expect(z.validate(EditorPreferencesSchema, { editor: 'vscode', hosts: [], command: 'sh' })).toBe(
-    false,
-  );
+  expect(
+    z.parse(EditorPreferencesSchema, {
+      editor: 'vscode',
+      hosts: [{ origin, ssh: 'work-alias', machine: 'old' }],
+      command: 'sh',
+    }),
+  ).toEqual({ editor: 'vscode', hosts: [{ origin, ssh: 'work-alias' }] });
   expect(
     z.validate(EditorPreferencesSchema, {
       editor: 'vscode',
