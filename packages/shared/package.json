@@ -45,6 +45,7 @@
     "./calendar/calendar-sources": "./src/calendar/calendar-sources.ts",
     "./chats/archive": "./src/chats/archive.ts",
     "./chats/artifacts": "./src/chats/artifacts.ts",
+    "./chats/chat-filters": "./src/chats/chat-filters.ts",
     "./chats/chats": "./src/chats/chats.ts",
     "./chats/context-burden": "./src/chats/context-burden.ts",
     "./chats/conversation": "./src/chats/conversation.ts",

@@ -5,6 +5,7 @@ import type { Ticket } from '@visor/shared/types';
 import { generalTicket } from '~/web/local-tasks/test-fixtures';
 import { applyFilter, countFilters } from '~/web/shared/filters/filters';
 
+import fixtures from './chat-filters.fixtures.json';
 import { GLOBAL_CONVERSATION_FILTERS, searchConversations } from './global-chat-search';
 
 const items: Ticket[] = [
@@ -120,4 +121,12 @@ it('preserves type, source, status and origin filters once, with counts from all
   expect(
     countFilters(GLOBAL_CONVERSATION_FILTERS, searchConversations(items, projects, 'report')),
   ).toContainEqual({ id: 'cron', label: 'Crons', group: 'Source', count: 1 });
+});
+
+it.each(fixtures.cases)('filters chats as the phone does by %p', ({ chosen, keys }) => {
+  const chats = fixtures.chats.map((chat) => ({ ...generalTicket, ...chat }) as Ticket);
+
+  expect(applyFilter(GLOBAL_CONVERSATION_FILTERS, chats, chosen).map(({ key }) => key)).toEqual(
+    keys,
+  );
 });

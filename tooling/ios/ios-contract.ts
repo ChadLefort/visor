@@ -41,6 +41,7 @@ import { MOBILE_SSO_CALLBACK, OIDC_PRESET_IDS } from '@visor/shared/auth/oidc';
 import { MAX_CALENDAR_RANGE_DAYS } from '@visor/shared/calendar/calendar';
 import { PICKED_CALENDAR_COLORS, ROSE_RED_SHARE } from '@visor/shared/calendar/calendar-sources';
 import { ARTIFACT_KIND_LABELS, SAVED_ARTIFACT } from '@visor/shared/chats/artifacts';
+import { CHAT_FILTERS } from '@visor/shared/chats/chat-filters';
 import { MAX_TICKET_SUMMARY } from '@visor/shared/chats/chats';
 import { BURDEN_TONES } from '@visor/shared/chats/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/chats/conversation';
@@ -412,6 +413,7 @@ const runsContract = () => ({
     unasked: UNASKED_INSTANCE,
     addRun: ADD_RUN,
   },
+  chatFilters: Object.values(CHAT_FILTERS),
   ticketKinds: Object.fromEntries(
     Object.entries(TICKET_KINDS).map(([kind, { label, stages }]) => [kind, { label, stages }]),
   ),

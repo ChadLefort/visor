@@ -1,0 +1,67 @@
+{
+  "chats": [
+    {
+      "key": "mine",
+      "kind": "chat",
+      "status": "completed"
+    },
+    {
+      "key": "cron-running",
+      "kind": "chat",
+      "origin": "cron",
+      "status": "running"
+    },
+    {
+      "key": "cron",
+      "kind": "chat",
+      "origin": "cron",
+      "status": "completed"
+    },
+    {
+      "key": "discord",
+      "kind": "chat",
+      "origin": "discord",
+      "status": "completed"
+    },
+    {
+      "key": "linked",
+      "kind": "chat",
+      "status": "completed",
+      "linkedTicket": {
+        "key": "PROJ-1",
+        "summary": "A ticket"
+      }
+    },
+    {
+      "key": "TICKET-1",
+      "kind": "coding",
+      "status": "running"
+    }
+  ],
+  "cases": [
+    {
+      "chosen": [],
+      "keys": ["mine", "cron-running", "cron", "discord", "linked", "TICKET-1"]
+    },
+    {
+      "chosen": ["cron", "discord"],
+      "keys": ["cron-running", "cron", "discord"]
+    },
+    {
+      "chosen": ["cron", "working"],
+      "keys": ["cron-running"]
+    },
+    {
+      "chosen": ["yours"],
+      "keys": ["mine", "linked"]
+    },
+    {
+      "chosen": ["working"],
+      "keys": ["cron-running", "TICKET-1"]
+    },
+    {
+      "chosen": ["linked"],
+      "keys": ["linked"]
+    }
+  ]
+}

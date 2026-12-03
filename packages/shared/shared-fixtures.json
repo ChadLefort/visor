@@ -1,6 +1,7 @@
 [
   "apps/app/src/server/needs/row-pages.fixtures.json",
   "apps/app/src/server/push/activities.fixtures.json",
+  "apps/app/src/web/chats/search/chat-filters.fixtures.json",
   "apps/app/src/web/code/phone-comments.fixtures.json",
   "apps/app/src/web/code/phone-protocol.fixtures.json",
   "apps/app/src/web/conversation/messages/typing.fixtures.json",

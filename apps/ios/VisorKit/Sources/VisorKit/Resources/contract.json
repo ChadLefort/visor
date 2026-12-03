@@ -6978,6 +6978,68 @@
     },
     "addRun": "Add a run: "
   },
+  "chatFilters": [
+    {
+      "id": "working",
+      "label": "Working",
+      "group": "Status",
+      "match": "running"
+    },
+    {
+      "id": "yours",
+      "label": "Yours",
+      "group": "Source",
+      "match": "origin"
+    },
+    {
+      "id": "cron",
+      "label": "Crons",
+      "group": "Source",
+      "match": "origin",
+      "origin": "cron"
+    },
+    {
+      "id": "discord",
+      "label": "Discord",
+      "group": "Source",
+      "match": "origin",
+      "origin": "discord"
+    },
+    {
+      "id": "voice",
+      "label": "Voice",
+      "group": "Source",
+      "match": "origin",
+      "origin": "voice"
+    },
+    {
+      "id": "heartbeat",
+      "label": "Heartbeat",
+      "group": "Source",
+      "match": "origin",
+      "origin": "heartbeat"
+    },
+    {
+      "id": "memory",
+      "label": "Memory reviews",
+      "group": "Source",
+      "match": "origin",
+      "origin": "memory"
+    },
+    {
+      "id": "agent",
+      "label": "From Visor",
+      "group": "Source",
+      "match": "origin",
+      "origin": "agent"
+    },
+    {
+      "id": "linked",
+      "label": "Linked",
+      "group": "Linked",
+      "match": "linked"
+    }
+  ],
   "ticketKinds": {
     "coding": {
       "label": "Coding",
