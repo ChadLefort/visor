@@ -90,12 +90,12 @@ const alwaysSent = async (kind: Kind, codemode: boolean) => {
 };
 
 const BUDGETS: Record<Kind, { codemode: number; plain: number }> = {
-  general: { codemode: 9150, plain: 4250 },
-  project: { codemode: 10_600, plain: 5600 },
-  staged: { codemode: 10_200, plain: 6250 },
+  general: { codemode: 8950, plain: 4150 },
+  project: { codemode: 10_450, plain: 5450 },
+  staged: { codemode: 10_050, plain: 6100 },
 };
 
-const SUBAGENT_BUDGET = 1250;
+const SUBAGENT_BUDGET = 1200;
 
 describe('the tokens every request sends', () => {
   for (const kind of ['general', 'project', 'staged'] as const) {
