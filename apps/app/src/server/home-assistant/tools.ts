@@ -5,6 +5,7 @@ import type { Static } from '@earendil-works/pi-schema';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
+import { refuseExtraFields } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
 
@@ -179,15 +180,7 @@ const homeAssistantTool = (client: HomeAssistantClient) =>
     execute: async (args, api, context) => {
       await requirePersonal(api, api.conversationId, WHAT, context);
 
-      const extra = Object.keys(args).filter(
-        (field) => field !== 'action' && !FIELDS[args.action].has(field),
-      );
-
-      if (extra.length) {
-        throw new Error(
-          `${args.action} doesn't take ${extra.map((field) => `\`${field}\``).join(', ')}.`,
-        );
-      }
+      refuseExtraFields(args.action, args, FIELDS);
 
       return textOutput(await ACTIONS[args.action](client, args));
     },

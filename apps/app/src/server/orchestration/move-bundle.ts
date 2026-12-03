@@ -2,9 +2,9 @@ import type { LinkedRunBundleRequest } from '@visor/shared/link/linked-runs';
 
 import { json } from '~/lib/http/response.server';
 import { repositoryIdentity } from '~/server/chats/repository-identity';
-import { BoardDoc, ItemDoc, ticketId } from '~/server/workflow/documents';
+import { ItemDoc } from '~/server/workflow/documents';
 
-import { SplitDoc } from './documents';
+import { originId, SplitDoc } from './documents';
 import type { PeerRunDependencies } from './peer-runs';
 import type { Peer } from './peer-starts';
 import { bundleReply } from './run-bundle';
@@ -19,8 +19,7 @@ export const movingBundle = async (
   request: LinkedRunBundleRequest,
 ) => {
   const harness = dependencies.harness();
-  const board = await harness.snapshot(BoardDoc, dependencies.root().id, dependencies.context);
-  const id = ticketId(board, request.origin);
+  const id = await originId(dependencies, request.origin);
   const item = id && (await harness.snapshot(ItemDoc, id, dependencies.context))?.item;
   const split = id && (await harness.snapshot(SplitDoc, id, dependencies.context));
   const run = split && split.runs.find((each) => each.key === request.run);

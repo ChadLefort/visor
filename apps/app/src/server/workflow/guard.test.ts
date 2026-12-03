@@ -1275,6 +1275,14 @@ test('a read-only stage names the command it refused', async () => {
   expect(result?.block).toContain('bun install');
 });
 
+test('a command sent to another instance keeps to the stage it was sent from', async () => {
+  const item = { kind: 'coding', stage: 'research', status: 'running', workspace: '/work' };
+  const exec = (command: string) => ({ action: 'exec', instance: 'Mac', command });
+
+  expect((await toolGuard('run', exec('bun install'), item))?.block).toContain('bun install');
+  expect(await toolGuard('run', exec('git log -3'), item)).toBeUndefined();
+});
+
 describe('refusals built on the read-only check', () => {
   const command = 'git log -3 && sort -o hunter2.txt notes.txt';
 

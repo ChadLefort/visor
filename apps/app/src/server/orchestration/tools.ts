@@ -12,6 +12,7 @@ import {
   SPLIT_TITLE_LIMIT,
 } from '@visor/shared/workflow/orchestration';
 
+import { refuseExtraFields } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
 import { refuseSubagent } from '~/server/workflow/primary-only';
@@ -160,12 +161,13 @@ const ACTIONS: Record<Exclude<Action, 'start'>, Act> = {
 };
 
 const DESCRIPTION = [
-  'Start and steer runs: conversations of their own, each with its own worktree and branch, that work on parts of this work at the same time and report back here. Pick what to do with `action`.',
+  'Start and steer runs: conversations of their own, each with its own worktree and branch, that work on parts of this work at the same time and report back here. Or run a command on another linked instance. Pick what to do with `action`.',
   "`start` proposes `parts` when the owner asks for runs or the work's instructions say to split. Give each a short title and a brief that stands on its own: the goal, this part, and where it fits beside the others. `project` is another of the owner's project folders, `chat` makes a part a plain chat instead of staged work, `workflow` is a workflow id, `model` is provider/model or provider/model:level, `instance` names another linked instance to run the part on, in its own checkout, and in a chat `stopsAfter` is the stage id of its workflow the run hands back after. Nothing starts until the owner presses Start, and they may change the parts first, so stop after calling it.",
   "`message` sends `message` to `run`: the owner's answer to its question, a steer, or more work. A run that handed back goes back to work. The run sees none of this conversation, so say everything it needs.",
   '`stop` stops `run` when the owner says so. It keeps what it did.',
   "`continue` takes `run`, one of this chat's runs that handed back, on through the later `stage` of its workflow, when the owner asks. Going past the stage that opens a pull request lets it open its own.",
   '`move` moves `run` to the linked `instance`, or back here, when the owner asks. It commits and says where it got to, and a new run there carries the part on from its branch, with `note` added to its brief.',
+  `\`exec\` runs a shell \`command\` on the linked \`instance\` against this conversation's work as it stands, uncommitted changes included, in a worktree of that instance's own checkout, such as a long test suite on a faster machine. It stops after \`minutes\` (${DEFAULT_MINUTES} unless you say, at most ${EXEC_MINUTES_LIMIT}). It makes no run and needs no word from the owner. The call returns at once, and the exit code and the end of the output come back here as a report when it finishes, so go on with other work or end your turn.`,
 ].join(' ');
 
 export const createRunTool = (dependencies: RunToolDependencies) =>
@@ -177,15 +179,7 @@ export const createRunTool = (dependencies: RunToolDependencies) =>
     execute: async (args, api, context) => {
       await refuseSubagent(api, api.conversationId, 'run', context);
 
-      const extra = Object.keys(args).filter(
-        (field) => field !== 'action' && !FIELDS[args.action].has(field),
-      );
-
-      if (extra.length) {
-        throw new Error(
-          `${args.action} doesn't take ${extra.map((field) => `\`${field}\``).join(', ')}.`,
-        );
-      }
+      refuseExtraFields(args.action, args, FIELDS);
 
       if (args.action !== 'start') {
         return textOutput(await ACTIONS[args.action](dependencies, args, api, context));

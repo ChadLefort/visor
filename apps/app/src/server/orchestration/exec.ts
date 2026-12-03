@@ -18,9 +18,10 @@ import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { captureGit } from '~/server/processes/git';
 import { abortTask } from '~/server/runtime/harness';
 import { fenced } from '~/server/scripts/scripts';
-import { BoardDoc, ItemDoc, ticketId } from '~/server/workflow/documents';
+import { ItemDoc } from '~/server/workflow/documents';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
+import { originId } from './documents';
 import type { Peers } from './remote-runs';
 import { bundleReply, execRef } from './run-bundle';
 
@@ -382,10 +383,11 @@ export const execBundle = async (
   caller: { url: string; name: string },
   request: LinkedRunBundleRequest,
 ) => {
-  const harness = dependencies.harness();
-  const board = await harness.snapshot(BoardDoc, dependencies.root().id, dependencies.context);
-  const id = ticketId(board, request.origin);
-  const execs = id && (await harness.snapshot(ExecDoc, id, dependencies.context))?.execs;
+  const id = await originId(dependencies, request.origin);
+
+  const execs =
+    id && (await dependencies.harness().snapshot(ExecDoc, id, dependencies.context))?.execs;
+
   const exec = execs && execs.find((each) => each.id === request.run);
 
   if (!exec || exec.instance.url !== caller.url) {

@@ -12,6 +12,7 @@ import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import type { CodeFinders } from '~/server/code/search/finders';
 import { hiddenBy } from '~/server/sandbox/rules';
 import type { SandboxRule } from '~/server/sandbox/rules';
+import { refuseExtraFields } from '~/server/tools/action-fields';
 
 import { addAgentComment, addCommentReply, resolveComment } from './code-comments';
 import { readOwnedItem, requireItem } from './documents';
@@ -182,15 +183,7 @@ export const createCommentTool = (finders: CodeFinders, rules: readonly SandboxR
     parameters: PARAMETERS,
     replay: 'safe',
     execute: async (args, api, context) => {
-      const extra = Object.keys(args).filter(
-        (field) => field !== 'action' && !FIELDS[args.action].has(field),
-      );
-
-      if (extra.length) {
-        throw new Error(
-          `${args.action} doesn't take ${extra.map((field) => `\`${field}\``).join(', ')}.`,
-        );
-      }
+      refuseExtraFields(args.action, args, FIELDS);
 
       const options = {
         args,

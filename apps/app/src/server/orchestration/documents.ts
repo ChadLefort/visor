@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto';
 
+import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
-import type { ConversationId, Tx } from '@earendil-works/pi-durable';
+import type { Conversation, ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
 import type { Run, Split, SplitLine } from '@visor/shared/workflow/orchestration';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { BoardDoc, ticketId } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
 export type StoredRun = Run & {
@@ -63,6 +65,15 @@ export const SplitDoc = defineDoc<{
 });
 
 export const RUN_REPORT_ENTRY = 'durable.run-report';
+
+export const originId = async (
+  dependencies: { harness: () => Harness; root: () => Conversation; context: Context },
+  origin: string,
+) =>
+  ticketId(
+    await dependencies.harness().snapshot(BoardDoc, dependencies.root().id, dependencies.context),
+    origin,
+  );
 
 const UNSETTLED_STATES: ReadonlySet<Run['state']> = new Set(['working', 'waiting']);
 
