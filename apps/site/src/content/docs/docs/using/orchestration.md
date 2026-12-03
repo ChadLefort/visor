@@ -18,7 +18,7 @@ Orchestrator is off by default. Flip **Orchestrator** in **Settings, Advanced** 
 
 Agents propose runs only when you ask or confirm. If work splits naturally, the agent may offer a suggested reply asking whether to split.
 
-- **Chats.** Ask in plain words, such as "start a run for the API part and one for the page". The agent calls `propose_split`, and the chat stays unstaged.
+- **Chats.** Ask in plain words, such as "start a run for the API part and one for the page". The agent calls `run` with `start`, and the chat stays unstaged.
 - **Tickets and local tasks.** Ask during the first stage, Research by default. The agent reports the stage with `split: true`, moving into the split lane. In Manual mode, Visor pauses for approval before Split without starting any runs yet.
 
 Staged work cannot split past its first stage or while Orchestrator is off. Sandboxed chats, [memory reviews](/docs/using/memory/), and chats Visor started can never start runs. Once split, staged work displays an **Orchestrator** badge.
@@ -71,7 +71,7 @@ Use a run's menu for **Open**, **Move to another instance**, **Stop** while work
 
 Every run state change posts its latest answer to the orchestrator as a report with an **Open this run** link. Wait reports and the final settling run wake the orchestrator for a turn; intermediate reports join context silently.
 
-Answer a run's question or approval directly in the orchestrator so the agent forwards it via `message_run`, or open the run directly. Messaging a handed-back run returns it to its first write-capable stage. Stopped runs reject orchestrator messages; reply in the run's own conversation to resume it.
+Answer a run's question or approval directly in the orchestrator so the agent forwards it by calling `run` with `message`, or open the run directly. Messaging a handed-back run returns it to its first write-capable stage. Stopped runs reject orchestrator messages; reply in the run's own conversation to resume it.
 
 ### Needs you and the sidebar
 
@@ -91,7 +91,7 @@ Changing project, workflow, or instance resets **Stops after** to the workflow d
 
 To push a handed-back local chat run further, choose **Carry on** from the Runs panel menu or under its report, pick a later stage in **Carry on to**, defaulting to the last stage, and confirm. The run continues in the same conversation, worktree, and branch. Carrying on to a publishing stage lets it open a PR.
 
-You can also ask in words, such as "take the API part through Review", so the agent calls `carry_on_run`, once you have sent a message since the runs started. Remote runs, plain chats, active runs, and runs already at their last stage cannot carry on.
+You can also ask in words, such as "take the API part through Review", so the agent calls `run` with `continue`, once you have sent a message since the runs started. Remote runs, plain chats, active runs, and runs already at their last stage cannot carry on.
 
 ### Combine into one stack
 
@@ -105,7 +105,7 @@ A split ticket or local task follows its workflow's split lane. For write workfl
 
 | Stage   | The agent                                                                                                          |
 | ------- | ------------------------------------------------------------------------------------------------------------------ |
-| Split   | Plans the parts and calls `propose_split`. Ends when you press Start. Read-only.                                   |
+| Split   | Plans the parts and calls `run` with `start`. Ends when you press Start. Read-only.                                |
 | Run     | Tracks runs, relays questions, and reports once every run settles. Read-only.                                      |
 | Combine | Creates a fresh branch, stacks run branches with the `gh-stack` skill, resolves conflicts, and summarizes changes. |
 
@@ -120,7 +120,7 @@ When Run ends, Visor reports every run's final state to the agent:
 - Stopped or failed runs are skipped and noted.
 - Moved runs supply their replacement run.
 
-The agent always combines onto a new branch like `PROJ-123-combined`, never onto a run's branch. Later stages like Review in Default can return to Run to request fixes via `message_run`, after which Combine re-runs on the same branch and worktree.
+The agent always combines onto a new branch like `PROJ-123-combined`, never onto a run's branch. Later stages like Review in Default can return to Run to request fixes by calling `run` with `message`, after which Combine re-runs on the same branch and worktree.
 
 ## Work with no repository
 
@@ -156,7 +156,15 @@ Choose **Move to another instance** from a working or waiting run's menu, pick t
 
 Visor tells the run to stop, commit all changes, and summarize progress. Once that turn ends, a new run starts on the target instance with the brief, handoff summary, and branch, and the old run shows as moved. Moves between two remote instances route through this instance. If the target does not respond within 10 minutes or fails to start the new run, the move aborts and leaves the old run stopped on its branch.
 
-Moves are refused if the run is not working or waiting, already runs on or is moving to that instance, or has uncommitted worktree changes, because uncommitted changes and transcript history do not travel. Moves are also refused if the target is unreachable, outdated, or lacks the repository and a clone folder. Agents can also call `move_run` once you have written since the split started.
+Moves are refused if the run is not working or waiting, already runs on or is moving to that instance, or has uncommitted worktree changes, because uncommitted changes and transcript history do not travel. Moves are also refused if the target is unreachable, outdated, or lacks the repository and a clone folder. Agents can also call `run` with `move` once you have written since the split started.
+
+### Run a command on another instance
+
+An agent can run a shell command on another linked instance without starting a run, such as a long test suite on a faster machine. It calls `run` with `exec`, the `instance`, the `command`, and optional `minutes`, 30 by default and at most 120. It needs no approval from you, and the turn carries on while the command runs.
+
+Visor commits the conversation's work as it stands, staged, unstaged, and untracked files included but not ignored ones, to a ref of its own, without touching your branch, index, or files. The other instance fetches that commit as a Git bundle, checks it out in a temporary worktree of its own checkout of the repository, or clones it into the clone folder first, and runs the command there. The exit code, or a note that it ran out of time, and the last 6,000 characters of output come back as a report under the instance's name. The temporary worktree and ref are removed afterward.
+
+Commands follow the same rules as the agent's own shell commands, so read-only stages and the push and Jira rules still apply. Sandboxed chats and memory reviews cannot run them. If the other instance restarts while the command runs, the command stops and the report says so.
 
 ### The clone folder
 
