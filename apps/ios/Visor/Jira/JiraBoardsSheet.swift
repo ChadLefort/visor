@@ -87,9 +87,9 @@ struct JiraBoardsSheet: View {
       }
     }
     .badge(board.id == defaultId ? Text("Default") : nil)
-    .swipeActions(edge: .trailing) {
+    .iconSwipeActions(edge: .trailing) {
       if board.id != defaultId {
-        Button("Set as default", systemImage: "star") { Task { await makeDefault(board) } }.tint(Palette.accent)
+        Button("Set as default", systemImage: "star") { Task { await makeDefault(board) } }.swipe(.pin)
       }
     }
     .accessibilityAddTraits(board.id == current ? .isSelected : [])

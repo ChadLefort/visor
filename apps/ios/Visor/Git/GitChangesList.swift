@@ -98,17 +98,18 @@ struct GitChangesList: View {
       FileTreeLabel(row: row, detail: file.from.map { "from \($0)" }) { GitChangeCounts(file: file) }
     }
     .buttonStyle(.plain)
-    .swipeActions(edge: .leading, allowsFullSwipe: true) {
+    .iconSwipeActions(edge: .leading, allowsFullSwipe: true) {
       Button(isStaged ? "Unstage" : "Stage", systemImage: isStaged ? "minus.circle" : "plus.circle") {
         Task { await git.run(isStaged ? .unstage([file.path]) : .stage([file.path]), client) }
       }
-      .tint(isStaged ? Palette.orange : Palette.green)
+      .swipe(isStaged ? .undo : .done)
     }
-    .swipeActions(edge: .trailing) {
+    .iconSwipeActions(edge: .trailing) {
       if !isStaged {
         Button("Discard", systemImage: "arrow.uturn.backward", role: .destructive) {
           Task { await git.ask(.discard([file.path]), client) }
         }
+        .swipe(.destroy)
       }
     }
     .accessibilityElement(children: .ignore)

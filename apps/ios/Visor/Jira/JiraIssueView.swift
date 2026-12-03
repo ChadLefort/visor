@@ -235,8 +235,8 @@ struct JiraIssueView: View {
           MarkdownText(text: item.body, images: .jira)
         }
         .padding(.vertical, 4)
-        .swipeActions(edge: .leading) {
-          Button("Reply", systemImage: "arrowshape.turn.up.left") { reply(to: item) }.tint(Palette.blue)
+        .iconSwipeActions(edge: .leading) {
+          Button("Reply", systemImage: "arrowshape.turn.up.left") { reply(to: item) }.swipe(.other)
         }
       }
 

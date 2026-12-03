@@ -58,8 +58,8 @@ struct MemoryEntriesView: View {
         } edit: {
           editing = EntryEdit(entry: entry.text)
         }
-        .swipeActions {
-          Button("Remove", systemImage: "trash", role: .destructive) { removing = entry }
+        .iconSwipeActions {
+          Button("Remove", systemImage: "trash", role: .destructive) { removing = entry }.swipe(.destroy)
         }
         .confirmationDialog("Remove this entry?", isPresented: $removing.presents(entry), titleVisibility: .visible) {
           Button("Remove", role: .destructive) {

@@ -16,14 +16,17 @@ struct CronsView: View {
           let enabled = switches.binding(cron, app: app)
 
           CronRow(cron: cron, enabled: enabled) { opened = cron.id }
-            .swipeActions(edge: .leading) { CronRunButton(cron: cron) }
-            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-              Button("Delete", systemImage: "trash", role: .destructive) { deleting = cron }
-              Button("Edit", systemImage: "pencil") { editing = cron }.tint(Palette.blue)
-              Button(enabled.wrappedValue ? "Turn off" : "Turn on", systemImage: "power") {
+            .iconSwipeActions(edge: .leading) { CronRunButton(cron: cron) }
+            .iconSwipeActions(edge: .trailing, allowsFullSwipe: false) {
+              Button("Delete", systemImage: "trash", role: .destructive) { deleting = cron }.swipe(.destroy)
+              Button("Edit", systemImage: "pencil") { editing = cron }.swipe(.other)
+              Button(
+                enabled.wrappedValue ? "Turn off" : "Turn on",
+                systemImage: enabled.wrappedValue ? "poweroff" : "poweron"
+              ) {
                 enabled.wrappedValue.toggle()
               }
-              .tint(Palette.yellow)
+              .swipe(.run)
             }
             .contextMenu { CronRunButton(cron: cron) }
             .cronDeletion(cron, isPresented: $deleting.presents(cron))
@@ -85,7 +88,7 @@ struct CronRunButton: View {
     Button("Run now", systemImage: "play.fill") {
       app.perform("Couldn't run \(cron.title)") { try await $0.runCron(cron.id) }
     }
-    .tint(Palette.accent)
+    .swipe(.run)
   }
 }
 
