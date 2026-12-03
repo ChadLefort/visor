@@ -7084,6 +7084,23 @@
     "rose"
   ],
   "roseRedShare": 0.55,
+  "plannedKinds": [
+    {
+      "kind": "todo",
+      "label": "Due todo",
+      "color": "yellow"
+    },
+    {
+      "kind": "snoozed",
+      "label": "Wakes",
+      "color": "purple"
+    },
+    {
+      "kind": "run",
+      "label": "Agent run",
+      "color": "teal"
+    }
+  ],
   "projects": {
     "colors": [
       "default",

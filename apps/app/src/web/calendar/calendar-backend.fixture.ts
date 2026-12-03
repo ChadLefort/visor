@@ -6,6 +6,7 @@ import {
 } from '@visor/shared/calendar/calendar';
 import type { Reminder } from '@visor/shared/calendar/calendar';
 import { GoogleEventInputSchema } from '@visor/shared/calendar/calendar-sources';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 
 import { plannedItems } from '~/server/calendar/planned';
 
@@ -99,6 +100,7 @@ export const calendarBackend = (options: CalendarBackendOptions = {}) => {
   const crons: unknown[] = [];
   const chats: unknown[] = [];
   const externalReminders: Record<string, string> = {};
+  let planning: Dashboard = options.crons ? fixtureCronDashboard : fixtureDashboard;
 
   const events = options.busy
     ? Array.from({ length: 8 }, (_, index) => ({
@@ -152,7 +154,7 @@ export const calendarBackend = (options: CalendarBackendOptions = {}) => {
     if (path === '/api/calendar/planned') {
       return Response.json(
         plannedItems(
-          options.crons ? fixtureCronDashboard : fixtureDashboard,
+          planning,
           CalendarRangeSchema.parse(Object.fromEntries(url.searchParams)),
           Date.now(),
         ),
@@ -245,6 +247,9 @@ export const calendarBackend = (options: CalendarBackendOptions = {}) => {
     saved,
     crons,
     chats,
+    plan: (next: Dashboard) => {
+      planning = next;
+    },
     reviseEvent: () => {
       current = { ...current, title: 'Changed elsewhere', revision: current.revision + 1 };
     },

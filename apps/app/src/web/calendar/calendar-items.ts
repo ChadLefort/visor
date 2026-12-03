@@ -16,6 +16,7 @@ import type {
   GoogleCalendarEvent,
   HomeCalendarEvent,
 } from '@visor/shared/calendar/calendar-sources';
+import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
 import type { PlannedItem } from '@visor/shared/calendar/planned';
 
 import { tryParse } from '~/web/shared/try-parse';
@@ -61,9 +62,9 @@ export const ITEM_LABELS = {
   event: 'Event',
   home: 'Home Assistant',
   google: 'Google',
-  todo: 'Due todo',
-  snoozed: 'Wakes',
-  run: 'Agent run',
+  todo: PLANNED_KINDS.todo.label,
+  snoozed: PLANNED_KINDS.snoozed.label,
+  run: PLANNED_KINDS.run.label,
 } as const satisfies Record<CalendarItem['kind'], string>;
 
 export const calendarRange = (date: CalendarDate, view: CalendarView) => {

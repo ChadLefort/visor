@@ -70,6 +70,7 @@ struct Contract: Decodable, Sendable {
   let readable: ReadableRule
   let pickedCalendarColors: [String]
   let roseRedShare: Double
+  let plannedKinds: [PlannedItem.Filter]
   let instanceIcons: [String]
   let notifications: NotificationButtons
   let savedImage: String

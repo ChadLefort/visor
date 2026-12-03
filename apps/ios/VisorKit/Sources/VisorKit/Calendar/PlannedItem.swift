@@ -14,15 +14,11 @@ public struct PlannedItem: Decodable, Sendable, Hashable, Identifiable {
       }
     }
 
-    public var label: String { PlannedItem.kinds.first { $0.id == key }?.label ?? key }
+    private var look: Filter? { PlannedItem.kinds.first { $0.kind == key } }
 
-    public var tint: CalendarTint {
-      switch self {
-      case .todo: .named("yellow")
-      case .snoozed: .named("purple")
-      case .run: .named("teal")
-      }
-    }
+    public var label: String { look?.label ?? key }
+
+    public var tint: CalendarTint { .named(look?.color ?? "blue") }
 
     public var cron: String? {
       if case .run(let cron) = self { cron } else { nil }
@@ -32,7 +28,6 @@ public struct PlannedItem: Decodable, Sendable, Hashable, Identifiable {
   }
 
   public struct Runs: Decodable, Sendable, Hashable {
-    public let times: [String]
     public let label: String
   }
 
@@ -68,14 +63,15 @@ public struct PlannedItem: Decodable, Sendable, Hashable, Identifiable {
     }
   }
 
-  public struct Filter: Sendable, Hashable, Identifiable {
-    public let id: String
+  public struct Filter: Decodable, Sendable, Hashable, Identifiable {
+    public let kind: String
     public let label: String
+    let color: String
+
+    public var id: String { kind }
   }
 
-  public static let kinds = [
-    Filter(id: "todo", label: "Due todo"), Filter(id: "snoozed", label: "Wakes"), Filter(id: "run", label: "Agent run"),
-  ]
+  public static var kinds: [Filter] { Contract.shared.plannedKinds }
 
   public static func cronKey(_ id: String) -> String { "cron:\(id)" }
 }

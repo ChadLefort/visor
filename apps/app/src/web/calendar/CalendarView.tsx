@@ -36,7 +36,7 @@ import {
   itemTime,
 } from './calendar-items';
 import type { CalendarItem, CalendarView as View } from './calendar-items';
-import { lookStyle } from './calendar-style';
+import { kindStyle, lookStyle } from './calendar-style';
 import { CalendarHeader } from './CalendarHeader';
 import { CalendarItemIcon } from './CalendarItemIcon';
 import { CalendarRunTimes } from './CalendarRunTimes';
@@ -94,7 +94,7 @@ const CalendarAgendaItem: FC<CalendarAgendaItemProps> = ({ item, timeZone, onOpe
         {...{ [VIM.item]: true }}
         data-kind={item.kind}
         data-icon={look ? true : undefined}
-        style={look && lookStyle(look)}
+        style={look ? lookStyle(look) : kindStyle(item.kind)}
         onPress={() => onOpen(item)}
       >
         <span className="calendar-item-symbol">
@@ -254,7 +254,7 @@ const CalendarDayChip: FC<CalendarDayChipProps> = ({ item, timeZone, overflow })
       data-kind={item.kind}
       data-icon={look ? true : undefined}
       data-overflow={overflow || undefined}
-      style={look && lookStyle(look)}
+      style={look ? lookStyle(look) : kindStyle(item.kind)}
       title={`${itemTime(item, timeZone)} · ${item.title}${item.kind === 'home' || item.kind === 'google' ? ` · ${item.event.calendar.name}` : ''}`}
     >
       {look && <CalendarItemIcon kind={item.kind} icon={look.icon} size={12} />}

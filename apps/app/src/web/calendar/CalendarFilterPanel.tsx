@@ -16,7 +16,7 @@ import {
 } from './calendar-filter';
 import type { FilterKind } from './calendar-filter';
 import { ITEM_LABELS } from './calendar-items';
-import { calendarLook, lookStyle } from './calendar-style';
+import { calendarLook, kindStyle, lookStyle } from './calendar-style';
 import { CalendarItemIcon } from './CalendarItemIcon';
 import { useReadable } from './useReadable';
 import '~/web/settings/assets/checkbox.css';
@@ -139,7 +139,7 @@ const KindsGroup: FC = () => {
     >
       <Label className="calendar-filter-heading">Kinds</Label>
       {kinds.map((kind) => (
-        <FilterOption key={kind} value={kind} kind={kind}>
+        <FilterOption key={kind} value={kind} kind={kind} style={kindStyle(kind)}>
           {ITEM_LABELS[kind]}
         </FilterOption>
       ))}
