@@ -92,7 +92,7 @@ const alwaysSent = async (kind: Kind, codemode: boolean) => {
 const BUDGETS: Record<Kind, { codemode: number; plain: number }> = {
   general: { codemode: 9350, plain: 4350 },
   project: { codemode: 10_600, plain: 5700 },
-  staged: { codemode: 10_200, plain: 5300 },
+  staged: { codemode: 10_200, plain: 6350 },
 };
 
 const SUBAGENT_BUDGET = 1250;
@@ -104,6 +104,7 @@ describe('the tokens every request sends', () => {
         const sent = await alwaysSent(kind, codemode);
 
         expect(sent.tokens).toBeLessThanOrEqual(BUDGETS[kind][codemode ? 'codemode' : 'plain']);
+        expect(sent.tools.includes(TOOL_NAMES.screen)).toBe(codemode || kind === 'staged');
 
         if (kind === 'general') {
           expect(sent.tools.filter((name) => toolInfo(name)?.scope === 'development')).toEqual([]);
@@ -321,6 +322,28 @@ describe('what the model is offered', () => {
     expect(bashDescription(off)).not.toContain('codemode');
     expect(nudged).toStartWith(bashDescription(off));
     expect((nudged.length - bashDescription(off).length) / 4).toBeLessThanOrEqual(35);
+  });
+
+  it('loads screen when a chat starts its stages', async () => {
+    const { app, faux, root } = await open(false);
+    const seen: string[][] = [];
+
+    const record = (transcript: Transcript) => {
+      seen.push(offeredTools(transcript).map((tool) => tool.name));
+
+      return fauxAssistantMessage('Done.');
+    };
+
+    faux.setResponses([record, record]);
+
+    const { key } = await app.chats.createChat(
+      { content: '@workflow:research-only Hello.', mode: 'folder', folder: root },
+      FIXTURE_OWNER,
+    );
+
+    await settleChat(app, key);
+
+    expect(seen.at(-1)).toContain(TOOL_NAMES.screen);
   });
 
   it('offers tools in one order, with loaded ones after it', async () => {

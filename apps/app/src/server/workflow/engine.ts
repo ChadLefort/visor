@@ -30,6 +30,7 @@ import type { WorkflowMode } from '@visor/shared/workflow/workflow-policy';
 
 import { isArchived } from '~/server/archive/archive';
 import type { OwnerPrincipal } from '~/server/auth/principal';
+import { STAGED_TOOLS } from '~/server/chats/scope';
 import type { ChatScopes } from '~/server/chats/scope';
 import { readTicket } from '~/server/conversations/tickets';
 import { CouncilDoc } from '~/server/council/documents';
@@ -42,6 +43,7 @@ import type { StoredRun } from '~/server/orchestration/documents';
 import { splitStageNote } from '~/server/orchestration/stages';
 import { PlanningSourcesSchema } from '~/server/planning/sources';
 import type { FeatureContext } from '~/server/runtime/feature-context';
+import { offerTools } from '~/server/runtime/offer-tools';
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 import type { Workspaces } from '~/server/workspaces/managed';
 
@@ -406,6 +408,8 @@ const createItem = async (
       ...(general ? generalScope(options.scopes, input.origin) : options.scopes.work),
       ...admissionInstructions(input, splits),
     });
+
+    if (!isChat(input)) await offerTools(tx, conversation.id, STAGED_TOOLS);
 
     if (agent.fast) (await tx.doc(FastDoc, conversation.id)).on = true;
 
@@ -1060,6 +1064,7 @@ const startStages = async (
       instructions: null,
       ...(general ? options.scopes.work : {}),
     });
+    await offerTools(tx, conversation.id, STAGED_TOOLS);
 
     return { ticket: await readTicket(tx, conversation.id, workflowOf), kind: staged };
   }, options.context);
