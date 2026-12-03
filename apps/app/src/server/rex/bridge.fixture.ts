@@ -153,6 +153,8 @@ type ForegroundOverride = {
 
 type FixtureState = {
   sparse: boolean;
+  output: string;
+  size: { columns: number; rows: number };
   statuses: Statuses;
   processes: Record<string, ForegroundOverride>;
   titles: Record<string, string>;
@@ -162,7 +164,7 @@ const respond = (
   written: string[],
   method: string,
   payload: Payload,
-  { sparse, statuses, processes, titles }: FixtureState,
+  { sparse, output, size, statuses, processes, titles }: FixtureState,
 ) => {
   switch (method) {
     case 'session.list':
@@ -200,8 +202,7 @@ const respond = (
     }
     case TERMINAL.size:
       return {
-        columns: 80,
-        rows: 24,
+        ...size,
         cell_width_px: 8,
         cell_height_px: 16,
         owner: null,
@@ -210,7 +211,7 @@ const respond = (
     case TERMINAL.format: {
       const max = (payload.args as { max_bytes?: number } | undefined)?.max_bytes ?? 0;
 
-      return { content: OUTPUT.slice(0, max), id: 1, total: OUTPUT.length, eof: false };
+      return { content: output.slice(0, max), id: 1, total: output.length, eof: false };
     }
     case TERMINAL.blobRead: {
       const { offset = 0, max_bytes = 49_152 } = (payload.args ?? {}) as {
@@ -218,9 +219,17 @@ const respond = (
         max_bytes?: number;
       };
 
-      const data = OUTPUT.slice(offset, offset + max_bytes);
+      const data = output.slice(offset, offset + max_bytes);
 
-      return { id: 1, data, total: OUTPUT.length, eof: offset + data.length >= OUTPUT.length };
+      return { id: 1, data, total: output.length, eof: offset + data.length >= output.length };
+    }
+    case TERMINAL.resize: {
+      const { columns, rows } = (payload.args ?? {}) as { columns: number; rows: number };
+
+      size.columns = columns;
+      size.rows = rows;
+
+      return {};
     }
     case TERMINAL.programStatus:
       return { records: statuses.records.get(payload.block_id ?? '') ?? [] };
@@ -254,6 +263,8 @@ type Recorded = {
   written: string[];
   calls: Call[];
   sparse: boolean;
+  output: string;
+  size: { columns: number; rows: number };
   failing?: string;
   statuses: Statuses;
   processes: Record<string, ForegroundOverride>;
@@ -262,7 +273,9 @@ type Recorded = {
 };
 
 const control = (socket: Socket, raw: string, recorded: Recorded) => {
-  const { written, calls, sparse, failing, statuses, processes, titles, watchers } = recorded;
+  const { written, calls, sparse, output, size, failing, statuses, processes, titles, watchers } =
+    recorded;
+
   const message = JSON.parse(raw);
 
   if (message.type === 'hello') {
@@ -307,6 +320,8 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
     seq: 0,
     payload: respond(written, message.method, message.payload, {
       sparse,
+      output,
+      size,
       statuses,
       processes,
       titles,
@@ -359,11 +374,13 @@ const blockEvent = (watchers: Set<Socket>, block: string, name: string) => {
 
 export const rexFixture = async ({
   sparse = false,
+  output = OUTPUT,
   failing,
   processes = {},
   titles = { [BESIDE]: 'Tailing the build log' },
 }: {
   sparse?: boolean;
+  output?: string;
   failing?: string;
   processes?: Record<string, ForegroundOverride>;
   titles?: Record<string, string>;
@@ -375,6 +392,7 @@ export const rexFixture = async ({
   const statuses: Statuses = { records: new Map(STATUSES), lag: { ms: 0 } };
   const watchers = new Set<Socket>();
   const controls = { opened: 0, open: new Set<object>() };
+  const size = { columns: 80, rows: 24 };
 
   const server = Bun.serve<{ path: string; attached: Set<string> }>({
     unix: socket,
@@ -398,6 +416,8 @@ export const rexFixture = async ({
             written,
             calls,
             sparse,
+            output,
+            size,
             failing,
             statuses,
             processes,

@@ -122,6 +122,12 @@ describe('claudeScreenQuestion', () => {
     expect(claudeScreenQuestion(vt)?.confirm).toBeUndefined();
   });
 
+  test('reads a menu Rex draws above a tall pane’s blank rows', () => {
+    expect(claudeScreenQuestion(`${lastTab}${'\n'.repeat(300)}`)?.questions[0]?.question).toBe(
+      'Lower the speech threshold to 0.02?',
+    );
+  });
+
   test('ignores the review that follows the last answer', () => {
     const review = [
       '←  ☒ Agents  ☒ Threshold  ✔ Submit  →',
@@ -219,6 +225,22 @@ describe('claudeScreenParts', () => {
     ].join('\n');
 
     expect(claudeScreenParts(screen)).toEqual([]);
+  });
+
+  test('reads a reply as long as a tall pane from its first line', () => {
+    const steps = Array.from({ length: 300 }, (_, step) => `  ${step + 1}. Step ${step + 1}`);
+
+    const screen = [
+      '⏺ The whole runbook:',
+      ...steps,
+      '',
+      '⏺ REPL(Wait for the build)',
+      '  ⎿  Running…',
+    ].join('\n');
+
+    expect(claudeScreenParts(screen)).toEqual([
+      { text: ['The whole runbook:', ...steps.map((line) => line.slice(2))].join('\n') },
+    ]);
   });
 
   test('finds nothing on a screen with only tool calls', () => {
