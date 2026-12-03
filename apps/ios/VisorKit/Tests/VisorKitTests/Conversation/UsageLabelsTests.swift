@@ -16,5 +16,5 @@ private struct UsageLabelFixtures: Decodable {
 
   try #require(!fixtures.tokens.isEmpty)
 
-  for item in fixtures.tokens { #expect(SessionUsage.tokens(item.tokens) == item.label, "\(item.tokens)") }
+  for item in fixtures.tokens { #expect(UsageLabels.tokens(item.tokens) == item.label, "\(item.tokens)") }
 }

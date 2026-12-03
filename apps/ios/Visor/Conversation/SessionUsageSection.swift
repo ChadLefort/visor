@@ -24,7 +24,7 @@ struct SessionUsageSection: View {
             ProviderMark(provider: model.provider, size: 13)
             Text(model.modelId).foregroundStyle(Palette.text).lineLimit(1)
             Spacer()
-            value([SessionUsage.tokens(model.tokens), model.costLabel].compactMap(\.self).joined(separator: " · "))
+            value([UsageLabels.tokens(model.tokens), model.costLabel].compactMap(\.self).joined(separator: " · "))
           }
         }
       }
@@ -37,7 +37,7 @@ struct SessionUsageSection: View {
   }
 
   private func tokens(_ label: String, _ count: Double) -> some View {
-    LabeledContent(label) { value(SessionUsage.tokens(count)) }
+    LabeledContent(label) { value(UsageLabels.tokens(count)) }
   }
 
   private func value(_ text: String) -> some View {

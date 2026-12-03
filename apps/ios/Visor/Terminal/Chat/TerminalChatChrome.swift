@@ -355,7 +355,7 @@ private struct TerminalContextSheet: View {
     else { return "Unknown" }
 
     return
-      "\(SessionUsage.tokens(tokens)) of \(SessionUsage.tokens(window)) · \(Int(percent.rounded()))%"
+      "\(UsageLabels.tokens(tokens)) of \(UsageLabels.tokens(window)) · \(Int(percent.rounded()))%"
   }
 }
 

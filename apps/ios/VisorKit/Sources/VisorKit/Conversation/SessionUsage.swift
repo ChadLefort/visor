@@ -18,10 +18,4 @@ public struct SessionUsage: Decodable, Sendable, Hashable {
   public let costLabel: String?
   public let cacheHitPercent: Double?
   public let models: [Model]
-
-  public static func tokens(_ value: Double) -> String {
-    value.formatted(
-      .number.notation(.compactName).precision(.fractionLength(0...1)).rounded(rule: .toNearestOrAwayFromZero)
-        .locale(Locale(identifier: "en_US")))
-  }
 }
