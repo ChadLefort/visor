@@ -19,7 +19,7 @@ type ReviewTarget = {
   summary: string;
 };
 
-export const useSendReview = ({ ticketKey, folder, summary }: ReviewTarget) => {
+export const useSendReview = ({ ticketKey, folder: directory, summary }: ReviewTarget) => {
   const client = useQueryClient();
 
   return useMutation({
@@ -32,7 +32,7 @@ export const useSendReview = ({ ticketKey, folder, summary }: ReviewTarget) => {
         }),
       ),
     onSuccess: (_result, sent) => {
-      markFeedbackSent(folder, { key: ticketKey, summary }, { review: sent });
+      markFeedbackSent(directory, { key: ticketKey, summary }, { review: sent });
       void refreshDashboard(client, { conversation: ticketKey, streamed: true });
     },
     // The review stays here. No Try again: one that went would go twice.

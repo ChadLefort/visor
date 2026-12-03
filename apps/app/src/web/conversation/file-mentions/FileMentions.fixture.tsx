@@ -78,20 +78,20 @@ const fixtureFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     document.body.dataset.searches = JSON.stringify(searches);
 
     const q = url.searchParams.get('q') ?? '';
-    const folder = url.searchParams.get('folder');
+    const directory = url.searchParams.get('folder');
     const delay = q === 'slow' ? 550 : 20;
 
     await new Promise((resolve) => {
       setTimeout(resolve, delay);
     });
-    completed.push(`${folder}:${q}`);
+    completed.push(`${directory}:${q}`);
     document.body.dataset.completed = JSON.stringify(completed);
 
     if (q === 'error') {
       return Response.json({ error: 'Fixture search unavailable.' }, { status: 503 });
     }
 
-    const prefix = folder === '/project-b' ? 'b' : 'a';
+    const prefix = directory === '/project-b' ? 'b' : 'a';
 
     const paths =
       q === 'none'
@@ -124,23 +124,23 @@ const fixtureFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 
 window.fetch = Object.assign(fixtureFetch, { preconnect: fetch.preconnect });
 
-const FixtureComposer = ({ folder }: { folder: string }) => {
-  const current = { ...ticket, repository: folder };
+const FixtureComposer = ({ folder: directory }: { folder: string }) => {
+  const current = { ...ticket, repository: directory };
   const draft = useComposerDraft(current);
 
   return <Composer ticket={current} agent={agent} draft={draft} />;
 };
 
 const Fixture = () => {
-  const [folder, setFolder] = useState('/project-a');
+  const [directory, setDirectory] = useState('/project-a');
 
   return (
     <QueryClientProvider client={client}>
-      <button type="button" onClick={() => setFolder('/project-b')}>
-        Switch folder
+      <button type="button" onClick={() => setDirectory('/project-b')}>
+        Switch directory
       </button>
-      <button type="button" onClick={() => setFolder('/project-a')}>
-        Original folder
+      <button type="button" onClick={() => setDirectory('/project-a')}>
+        Original directory
       </button>
       <button
         type="button"
@@ -154,18 +154,18 @@ const Fixture = () => {
       <button type="button" onClick={() => setKeybindings({ 'picker.close': ['Ctrl+g'] })}>
         Remap close
       </button>
-      <button type="button" onClick={() => setFolder('')}>
+      <button type="button" onClick={() => setDirectory('')}>
         No project
       </button>
       {new URL(location.href).searchParams.has('new') ? (
         <NewChat
-          project={folder ? { path: folder, name: folder } : undefined}
+          project={directory ? { path: directory, name: directory } : undefined}
           onCreated={(key) => {
             document.body.dataset.created = key;
           }}
         />
       ) : (
-        <FixtureComposer folder={folder} />
+        <FixtureComposer folder={directory} />
       )}
     </QueryClientProvider>
   );

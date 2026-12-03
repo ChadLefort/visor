@@ -1,7 +1,7 @@
 import type { PermissionRequest } from '@visor/shared/agents/agent-access';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { conversationFolder } from '@visor/shared/code/file-mentions';
+import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { voiceRoles } from '@visor/shared/speech/voice-roles';
 import { supportsRepository } from '@visor/shared/types';
 import type { PendingMessage } from '@visor/shared/types';
@@ -24,7 +24,7 @@ import { useEffect, useId, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 
 import { ConnectedTab } from '~/web/browser/extension/ConnectedTab';
-import { useFolderComments } from '~/web/code/comment-threads';
+import { useDirectoryComments } from '~/web/code/comment-threads';
 import { useEarlierMessages } from '~/web/conversation/useEarlierMessages';
 import { CouncilCard } from '~/web/council/CouncilCard';
 import { useDashboardPart } from '~/web/data/dashboard';
@@ -38,7 +38,7 @@ import { StageActivity } from '~/web/runs/StageActivity';
 import { RunStatusline } from '~/web/runs/statusline/RunStatusline';
 import { useTicketAction, useWithdrawMessage } from '~/web/runs/ticket-actions';
 import { MarkdownMore } from '~/web/shared/markdown/markdown-more';
-import { ToolFolder } from '~/web/shared/markdown/tool-folder';
+import { ToolDirectory } from '~/web/shared/markdown/tool-directory';
 import { useConversationVoice } from '~/web/speech/voice-preference';
 import { usePaneJump } from '~/web/vim/usePaneJump';
 
@@ -203,7 +203,7 @@ export const Conversation = ({
 
   return (
     <QuoteProvider key={snapshot.ticket.key}>
-      <ToolFolder value={conversationFolder(snapshot.ticket)}>
+      <ToolDirectory value={conversationDirectory(snapshot.ticket)}>
         <MarkdownMore
           value={hasCheckout(snapshot.ticket) ? commitMarkdown(snapshot.ticket.key) : undefined}
         >
@@ -239,7 +239,7 @@ export const Conversation = ({
             />
           </section>
         </MarkdownMore>
-      </ToolFolder>
+      </ToolDirectory>
     </QuoteProvider>
   );
 };
@@ -625,8 +625,8 @@ const ConversationBottom = ({
   const pendingAction = useTicketAction(ticket.key, { toastFailures: true });
   const draft = useComposerDraft(ticket);
   const withdraw = useWithdrawMessage(ticket.key, draft.restore);
-  const folder = conversationFolder(ticket);
-  const review = reviewFiles(ticket.key, useFolderComments(folder));
+  const directory = conversationDirectory(ticket);
+  const review = reviewFiles(ticket.key, useDirectoryComments(directory));
   const addRun = useAddRun(draft.content, draft.changeContent);
   const { split, council } = snapshot;
 
@@ -654,7 +654,7 @@ const ConversationBottom = ({
         stages={ticket.stages}
         todos={snapshot.todos ?? []}
         agents={snapshot.agents ?? []}
-        review={folder ? { folder, files: review } : undefined}
+        review={directory ? { folder: directory, files: review } : undefined}
         runs={split && { orchestrator: ticket, ...split, onAddRun: addRun }}
         council={council?.runs.at(-1)}
       />

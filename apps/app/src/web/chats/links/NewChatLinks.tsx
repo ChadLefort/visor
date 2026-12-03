@@ -17,7 +17,7 @@ import { useSourceTitle } from '~/web/planning/hooks';
 import { LinkChips } from '~/web/planning/LinkChips';
 import type { LinkChip } from '~/web/planning/LinkChips';
 
-import type { FolderChoice } from './useFolderChoice';
+import type { DirectoryChoice } from './useDirectoryChoice';
 import type { NewChatLinks as Links } from './useNewChatLinks';
 import { WhereChip } from './WhereChip';
 import './assets/new-chat-links.css';
@@ -107,11 +107,11 @@ export const NewChatLinkSheet: FC<NewChatLinkSheetProps> = ({ links, ...open }) 
 type NewChatLinksProps = {
   project?: Project;
   links: Links;
-  folder: FolderChoice;
+  directory: DirectoryChoice;
   isDisabled: boolean;
 };
 
-export const NewChatLinks: FC<NewChatLinksProps> = ({ project, links, folder, isDisabled }) => {
+export const NewChatLinks: FC<NewChatLinksProps> = ({ project, links, directory, isDisabled }) => {
   const source = useSourceTitle(links.source);
   const search = useNewChatLinkSearch(links);
 
@@ -130,7 +130,7 @@ export const NewChatLinks: FC<NewChatLinksProps> = ({ project, links, folder, is
             project={project}
             place={links.place}
             onChange={links.choosePlace}
-            folder={folder}
+            directory={directory}
             isDisabled={isDisabled}
           />
         }

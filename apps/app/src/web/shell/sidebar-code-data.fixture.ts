@@ -1,17 +1,17 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { codeFoldersOptions, codeTreeOptions } from '@visor/editor/queries';
+import { codeDirectoriesOptions, codeTreeOptions } from '@visor/editor/queries';
 
-const folder = '/fixture/project';
+const directory = '/fixture/project';
 
 export const seedCodeSidebar = (client: QueryClient, state: string | null) => {
   if (state !== 'folders-loading') {
     client.setQueryData(
-      codeFoldersOptions.queryKey,
+      codeDirectoriesOptions.queryKey,
       state === 'folders-empty'
         ? []
         : [
             {
-              path: folder,
+              path: directory,
               name: 'Fixture project',
               detail: 'Fixture repository',
               terminal: 'fixture-code',
@@ -23,18 +23,18 @@ export const seedCodeSidebar = (client: QueryClient, state: string | null) => {
   if (state === 'folders-error') {
     client
       .getQueryCache()
-      .build(client, { queryKey: codeFoldersOptions.queryKey })
+      .build(client, { queryKey: codeDirectoriesOptions.queryKey })
       .setState({
         data: undefined,
         status: 'error',
-        error: new Error('Fixture folders unavailable'),
+        error: new Error('Fixture directories unavailable'),
       });
   }
 
   if (state === 'tree-error') {
     client
       .getQueryCache()
-      .build(client, { queryKey: codeTreeOptions(folder).queryKey })
+      .build(client, { queryKey: codeTreeOptions(directory).queryKey })
       .setState({
         status: 'error',
         error: new Error('Fixture tree unavailable'),
@@ -45,7 +45,7 @@ export const seedCodeSidebar = (client: QueryClient, state: string | null) => {
 
   if (state === 'tree-loading') return;
 
-  client.setQueryData(codeTreeOptions(folder).queryKey, {
+  client.setQueryData(codeTreeOptions(directory).queryKey, {
     files: state === 'tree-empty' ? [] : [{ path: 'fixture.ts' }],
     truncated: false,
   });

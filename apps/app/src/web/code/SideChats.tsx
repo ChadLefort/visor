@@ -19,13 +19,13 @@ import { conversationsIn } from './ask-agent';
 
 const LABEL = 'Side chats';
 
-const sideChatsIn = (items: Ticket[], folder: string) =>
-  conversationsIn(items, folder)
+const sideChatsIn = (items: Ticket[], directory: string) =>
+  conversationsIn(items, directory)
     .filter((item) => isChatKind(item.kind) && !isArchived(item))
     .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
-export const SideChats: FC<{ folder: string }> = ({ folder }) => {
-  const chats = sideChatsIn(conversationsOf(useDashboard().data), folder);
+export const SideChats: FC<{ folder: string }> = ({ folder: directory }) => {
+  const chats = sideChatsIn(conversationsOf(useDashboard().data), directory);
   const [menuOpen, setMenuOpen] = useState(false);
   const [only] = chats;
   const reopen = () => (chats.length === 1 && only ? openSideChat(only.key) : setMenuOpen(true));

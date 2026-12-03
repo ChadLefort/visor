@@ -3,7 +3,7 @@ import { pickMessage } from '@visor/shared/browser/browser-pick';
 import type { RestoredMessage } from '@visor/shared/chats/conversation';
 import type { HandOffInput } from '@visor/shared/chats/hand-offs';
 import type { CodeComment } from '@visor/shared/code/comments';
-import { conversationFolder, FileMentionsSchema } from '@visor/shared/code/file-mentions';
+import { conversationDirectory, FileMentionsSchema } from '@visor/shared/code/file-mentions';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import type { MessageMentions } from '@visor/shared/composer/mentions';
 import { quotedMessage } from '@visor/shared/composer/quote';
@@ -148,7 +148,7 @@ const useComposerWrites = (
 
 export const useComposerDraft = (ticket: Ticket) => {
   const ticketKey = ticket.key;
-  const folder = conversationFolder(ticket);
+  const directory = conversationDirectory(ticket);
   const summary = ticket.summary;
   const authenticated = useAuthenticated();
   const [content, setContent] = useState('');
@@ -216,7 +216,7 @@ export const useComposerDraft = (ticket: Ticket) => {
 
       for (const pick of picks ?? []) removePick(ticketKey, pick.id);
 
-      markFeedbackSent(folder, { key: ticketKey, summary }, { snippets, review });
+      markFeedbackSent(directory, { key: ticketKey, summary }, { snippets, review });
 
       if (prepared.current?.message.requestId === sentId) prepared.current = undefined;
 
@@ -246,7 +246,7 @@ export const useComposerDraft = (ticket: Ticket) => {
 
   const deliver = (text: string, intent: Pick<Message, 'agent' | 'handOff' | 'mentions'> = {}) => {
     const picks = pendingPicks(ticketKey);
-    const { snippets, review } = waitingFeedback(folder, ticketKey);
+    const { snippets, review } = waitingFeedback(directory, ticketKey);
     const mentioned = mentionedFiles(text, fileMentions);
     const attached = images.length + files.length;
 

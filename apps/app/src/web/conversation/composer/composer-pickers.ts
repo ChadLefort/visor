@@ -19,9 +19,9 @@ export const linkPicker = (sheet: ComposerPicker['sheet']): ComposerPicker => ({
   sheet,
 });
 
-export const folderPicker = (value: string, sheet: ComposerPicker['sheet']): ComposerPicker => ({
+export const directoryPicker = (value: string, sheet: ComposerPicker['sheet']): ComposerPicker => ({
   id: 'folder',
-  label: 'Folder',
+  label: 'Directory',
   icon: Folder,
   value,
   sheet,

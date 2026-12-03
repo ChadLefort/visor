@@ -72,13 +72,13 @@ for (const [width, phone] of [
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 844 }, isMobile: phone });
 
-    test('a folder suggestion picked by click scans it in place, and its repository adds', async ({
+    test('a directory suggestion picked by click scans it in place, and its repository adds', async ({
       page,
       openFixture,
     }) => {
       const added = await open(page, openFixture, phone);
 
-      await page.getByRole('button', { name: /Add repositories from a folder/ }).click();
+      await page.getByRole('button', { name: /Add repositories from a directory/ }).click();
       await page.getByRole('menuitem', { name: '~/scan-me' }).click();
 
       await expect(page.getByRole('checkbox', { name: /api/ })).toBeChecked();
@@ -86,14 +86,14 @@ for (const [width, phone] of [
       await expect.poll(() => added).toEqual([['/home/owner/scan-me/api']]);
     });
 
-    test('a folder suggestion picked with the arrow keys and Enter scans it in place', async ({
+    test('a directory suggestion picked with the arrow keys and Enter scans it in place', async ({
       page,
       openFixture,
     }) => {
       await open(page, openFixture, phone);
-      await page.getByRole('button', { name: /Add repositories from a folder/ }).click();
+      await page.getByRole('button', { name: /Add repositories from a directory/ }).click();
 
-      const field = page.getByRole('searchbox', { name: 'Folder to look in' });
+      const field = page.getByRole('searchbox', { name: 'Directory to look in' });
 
       await expect(page.getByRole('menuitem')).toHaveText(['~/notes', '~/scan-me']);
       await field.focus();
@@ -105,7 +105,7 @@ for (const [width, phone] of [
       await expect(page.getByRole('checkbox', { name: /api/ })).toBeChecked();
     });
 
-    test('a suggested folder that is no repository says so and keeps the dialog open', async ({
+    test('a suggested directory that is no repository says so and keeps the dialog open', async ({
       page,
       openFixture,
     }) => {
@@ -118,7 +118,7 @@ for (const [width, phone] of [
 
       await expect(alert).toContainText("isn't a Git repository");
       await expect(alert).toHaveCSS('color', await tokenColor(page, '--danger'));
-      await expect(page.getByRole('searchbox', { name: 'Repository folder' })).toHaveValue(
+      await expect(page.getByRole('searchbox', { name: 'Repository directory' })).toHaveValue(
         '~/notes',
       );
       expect(added).toEqual([]);

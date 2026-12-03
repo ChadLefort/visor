@@ -25,14 +25,14 @@ export const ProjectEditSkeleton: FC<{ path?: string }> = ({ path }) => (
       <h1>Edit project</h1>
       <details className="project-edit-folder">
         <summary tabIndex={-1} onClick={(event) => event.preventDefault()}>
-          Project folder
+          Project directory
           <span className="mono">{path ? repositoryName(path) : <Bone width={120} />}</span>
         </summary>
       </details>
     </header>
     <form>
       <Field label="Display name" index={0} />
-      <Field label="Worktree folder" index={1}>
+      <Field label="Worktree directory" index={1}>
         <span className="field-description">
           Where this project's worktrees go. Leave it empty to keep them beside the project.
         </span>

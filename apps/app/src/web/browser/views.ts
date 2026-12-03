@@ -594,12 +594,12 @@ const free = (key: string, ticket: TicketViews, browser: BrowserTabs | undefined
 };
 
 // At home no ticket's own profile may pass for a linked one.
-const viewProfile = (ticket: Ticket, folders: ReadonlySet<string>, elsewhere: boolean) => {
+const viewProfile = (ticket: Ticket, directories: ReadonlySet<string>, elsewhere: boolean) => {
   if (!drawsHere(ticket.browser, elsewhere)) return undefined;
 
   if (elsewhere) return ticket.browser?.partition;
 
-  const profile = browserProfile(ticket, folders);
+  const profile = browserProfile(ticket, directories);
 
   return LINKED_PARTITION.test(profile) ? undefined : profile;
 };
@@ -614,11 +614,11 @@ export const syncDesktopBrowsers = (
 ) => {
   latestServers = servers;
 
-  const folders = new Set(projects);
+  const directories = new Set(projects);
 
   const wanted = new Map(
     tickets.flatMap((ticket) => {
-      const profile = viewProfile(ticket, folders, elsewhere);
+      const profile = viewProfile(ticket, directories, elsewhere);
 
       return ticket.browser && profile
         ? [[ticket.key, { ...browserTabs(ticket.browser), profile }] as const]
@@ -647,7 +647,7 @@ export const syncDesktopBrowsers = (
 
   for (const [key, ticket] of views) free(key, ticket, wanted.get(key));
 
-  if (!elsewhere) dropBrowserProfiles(gone, new Set(wanted.keys()), folders);
+  if (!elsewhere) dropBrowserProfiles(gone, new Set(wanted.keys()), directories);
 };
 
 export const signOutDesktopBrowser = (key: string) => {

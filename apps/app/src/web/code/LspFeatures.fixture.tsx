@@ -23,7 +23,7 @@ import { editorHost } from './editor-host';
 setVimMode(true);
 
 const search = new URLSearchParams(location.search);
-const folder = search.get('folder') ?? '';
+const directory = search.get('folder') ?? '';
 const opened: string[] = [];
 
 Object.assign(window, { opened });
@@ -37,7 +37,7 @@ editorHost.navigation.connect({
 });
 
 const Editor = () => {
-  const { data } = useQuery(codeFileOptions(folder, 'src/app.ts'));
+  const { data } = useQuery(codeFileOptions(directory, 'src/app.ts'));
   const readOnly = search.has('read-only');
 
   if (!data || !('text' in data)) {
@@ -47,14 +47,14 @@ const Editor = () => {
   return search.has('twice') ? (
     <>
       <EditorPaneProvider value={{ active: false, split: true, terminal: false }}>
-        <FileEditor folder={folder} file={data} readOnly={readOnly} />
+        <FileEditor directory={directory} file={data} readOnly={readOnly} />
       </EditorPaneProvider>
       <EditorPaneProvider value={{ active: true, split: true, terminal: false }}>
-        <FileEditor folder={folder} file={data} readOnly={readOnly} />
+        <FileEditor directory={directory} file={data} readOnly={readOnly} />
       </EditorPaneProvider>
     </>
   ) : (
-    <FileEditor folder={folder} file={data} readOnly={readOnly} />
+    <FileEditor directory={directory} file={data} readOnly={readOnly} />
   );
 };
 

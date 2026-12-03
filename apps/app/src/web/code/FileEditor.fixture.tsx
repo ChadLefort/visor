@@ -143,7 +143,7 @@ const Editor = () => {
   });
 
   return (
-    <FileEditor folder="/repo" file={shown} readOnly={location.search.includes('read-only')} />
+    <FileEditor directory="/repo" file={shown} readOnly={location.search.includes('read-only')} />
   );
 };
 

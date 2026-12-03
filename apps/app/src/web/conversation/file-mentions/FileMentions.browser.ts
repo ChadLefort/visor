@@ -131,7 +131,7 @@ const untilShown = (page: Page, path: string) =>
     })
     .toBe(1);
 
-test('debounces FFF requests and never selects late results from a previous query or folder', async ({
+test('debounces FFF requests and never selects late results from a previous query or directory', async ({
   page,
   openFixture,
 }) => {
@@ -156,7 +156,7 @@ test('debounces FFF requests and never selects late results from a previous quer
   await searchFor(page);
   await untilShown(page, 'a/slonew.ts');
   expect(await sends(page)).toBe('0');
-  await fixtureButton(page, 'Switch folder').dispatchEvent('click');
+  await fixtureButton(page, 'Switch directory').dispatchEvent('click');
   expect(await optionPaths(page)).toEqual([]);
   await searchFor(page);
   await untilShown(page, 'b/slonew.ts');
@@ -208,9 +208,9 @@ test('includes files in a new project chat and drops references when its selecte
   await expect(option(page, 'a/app.ts')).toBeAttached();
   await page.keyboard.press('Enter');
   await expect(chip(page, 'a/app.ts')).toBeAttached();
-  await pressFixture(page, 'Switch folder');
+  await pressFixture(page, 'Switch directory');
   await expect(anyChip(page)).toHaveCount(0);
-  await pressFixture(page, 'Original folder');
+  await pressFixture(page, 'Original directory');
   await expect(anyChip(page)).toHaveCount(0);
   await page.keyboard.insertText('@main');
   await expect(option(page, 'a/main.ts')).toBeAttached();
@@ -224,7 +224,7 @@ test('includes files in a new project chat and drops references when its selecte
   await expect(anyChip(page)).toHaveCount(0);
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.press('Backspace');
-  await pressFixture(page, 'Switch folder');
+  await pressFixture(page, 'Switch directory');
   await page.keyboard.insertText('@next');
   await expect(option(page, 'b/next.ts')).toBeAttached();
   await page.keyboard.press('Enter');

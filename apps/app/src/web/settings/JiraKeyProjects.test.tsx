@@ -69,7 +69,7 @@ it('links a project at the end of a key, and a key whose last project is removed
   expect(changes.at(-1)).toEqual({ jiraProjects: {} });
 });
 
-it("says a linked folder that isn't a project anymore is skipped, or holds tickets back alone", async () => {
+it("says a linked directory that isn't a project anymore is skipped, or holds tickets back alone", async () => {
   await renderKeys({ TEST: ['/home/owner/gone', site.path], OPS: ['/home/owner/gone'] }, [site]);
 
   const ap = await screen.findByRole('group', { name: 'TEST projects' });

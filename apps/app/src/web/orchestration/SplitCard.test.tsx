@@ -301,12 +301,12 @@ const onTower = split(line('modules', 'Split the loader into modules'), {
 
 const start = () => screen.getByRole('button', { name: 'Start 2 conversations' });
 
-it('holds Start while Tower has no checkout and no clone folder, and frees it once Tower has one', async () => {
+it('holds Start while Tower has no checkout and no clone directory, and frees it once Tower has one', async () => {
   const fake = backend({ initial: onTower });
   const instances = tower({ online: true, repository: 'missing', canClone: false });
   const { queryClient, user } = await render(fake, instances.handle);
 
-  const refusal = `Tower hasn't got ${REPOSITORY} and can't clone it. Add it as a project on Tower, or set a Clone folder in Tower's Settings, Projects. Or pick another instance.`;
+  const refusal = `Tower hasn't got ${REPOSITORY} and can't clone it. Add it as a project on Tower, or set a Clone directory in Tower's Settings, Projects. Or pick another instance.`;
 
   await waitFor(() => expect(screen.getAllByText(refusal, { exact: false })).toHaveLength(2));
   expect(screen.getByRole('status').textContent).toBe(

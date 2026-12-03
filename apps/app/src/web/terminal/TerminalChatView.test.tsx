@@ -141,7 +141,7 @@ test('hides the harness toggle button for a plain shell, which the page never po
   await renderWebComponent(
     <TerminalPanel
       id="home"
-      folder="/workspace"
+      directory="/workspace"
       full={false}
       onFullChange={() => {}}
       onClose={() => {}}
@@ -168,7 +168,7 @@ test('toggles into chat view, streams messages and tools, sends prompts, and swi
   const view = await renderWebComponent(
     <TerminalPanel
       id="home"
-      folder="/workspace"
+      directory="/workspace"
       full={false}
       onFullChange={() => {}}
       onClose={() => {}}
@@ -285,7 +285,7 @@ const openClaudeChat = async () => {
   await renderWebComponent(
     <TerminalPanel
       id="home"
-      folder="/workspace"
+      directory="/workspace"
       full={false}
       onFullChange={() => {}}
       onClose={() => {}}
@@ -398,7 +398,7 @@ test('opens /models in terminal for OpenCode instead of sending an unsupported /
   await renderWebComponent(
     <TerminalPanel
       id="home"
-      folder="/workspace"
+      directory="/workspace"
       full={false}
       onFullChange={() => {}}
       onClose={() => {}}
@@ -510,7 +510,7 @@ test('opens the terminal picker for a harness that cannot resume a session direc
   await renderWebComponent(
     <TerminalPanel
       id="home"
-      folder="/workspace"
+      directory="/workspace"
       full={false}
       onFullChange={() => {}}
       onClose={() => {}}
@@ -869,7 +869,7 @@ test('restores the composer draft when sending a prompt fails and toasts termina
   const view = await renderWebComponent(
     <TerminalPanel
       id="home"
-      folder="/workspace"
+      directory="/workspace"
       full={false}
       onFullChange={() => {}}
       onClose={() => {}}

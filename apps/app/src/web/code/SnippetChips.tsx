@@ -7,8 +7,8 @@ import type { FC } from 'react';
 import '~/web/shared/attachments/assets/file-attachments.css';
 import '~/web/shared/attachments/assets/image-attachments.css';
 
-export const SnippetChips: FC<{ folder: string | undefined }> = ({ folder }) => {
-  const snippets = usePendingSnippets(folder);
+export const SnippetChips: FC<{ folder: string | undefined }> = ({ folder: directory }) => {
+  const snippets = usePendingSnippets(directory);
 
   if (!snippets.length) return null;
 
@@ -35,7 +35,7 @@ export const SnippetChips: FC<{ folder: string | undefined }> = ({ folder }) => 
             <IconButton
               className="image-chip-remove"
               label={`Remove ${location}`}
-              onPress={() => removeSnippets(folder, [snippet])}
+              onPress={() => removeSnippets(directory, [snippet])}
             >
               <X size={14} />
             </IconButton>

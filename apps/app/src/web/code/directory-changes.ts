@@ -38,11 +38,11 @@ const tell = ({ listeners }: Watch, changes: CodeChanges) => {
   for (const listener of listeners) listener(changes);
 };
 
-const openStream = (folder: string, watch: Watch) => {
+const openStream = (directory: string, watch: Watch) => {
   if (watch.close || document.hidden) return;
 
   watch.close = keepOpen(
-    `${editorApiPath('changes')}?${new URLSearchParams({ folder })}`,
+    `${editorApiPath('changes')}?${new URLSearchParams({ folder: directory })}`,
     [
       [
         SSE_EVENTS.change,
@@ -68,12 +68,12 @@ const closeStream = (watch: Watch) => {
   watch.close = undefined;
 };
 
-const startWatch = (folder: string) => {
+const startWatch = (directory: string) => {
   // A hidden page has nothing to show, and a browser only allows so many connections to a server.
   // Coming back looks again, which catches what it wasn't told.
   const wake = () => {
     if (document.hidden) closeStream(watch);
-    else openStream(folder, watch);
+    else openStream(directory, watch);
   };
 
   const watch: Watch = {
@@ -82,20 +82,20 @@ const startWatch = (folder: string) => {
   };
 
   document.addEventListener('visibilitychange', wake);
-  watches.set(folder, watch);
-  openStream(folder, watch);
+  watches.set(directory, watch);
+  openStream(directory, watch);
 
   return watch;
 };
 
-const endWatch = (folder: string, watch: Watch) => {
+const endWatch = (directory: string, watch: Watch) => {
   closeStream(watch);
   watch.stopWaking();
-  watches.delete(folder);
+  watches.delete(directory);
 };
 
-export const watchFolderChanges = (folder: string, listener: Listener) => {
-  const watch = watches.get(folder) ?? startWatch(folder);
+export const watchDirectoryChanges = (directory: string, listener: Listener) => {
+  const watch = watches.get(directory) ?? startWatch(directory);
 
   clearTimeout(watch.linger);
   watch.listeners.add(listener);
@@ -103,6 +103,8 @@ export const watchFolderChanges = (folder: string, listener: Listener) => {
   return () => {
     watch.listeners.delete(listener);
 
-    if (!watch.listeners.size) watch.linger = setTimeout(() => endWatch(folder, watch), LINGER_MS);
+    if (!watch.listeners.size) {
+      watch.linger = setTimeout(() => endWatch(directory, watch), LINGER_MS);
+    }
   };
 };

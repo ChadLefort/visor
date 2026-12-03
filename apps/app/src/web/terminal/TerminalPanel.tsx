@@ -90,13 +90,13 @@ const ResizeHandle: FC<ResizeHandleProps> = ({ height, onResize }) => {
 
 type TerminalPanelProps = {
   id: string;
-  folder: string;
+  directory: string;
   full: boolean;
   onFullChange: (full: boolean) => void;
   onClose: () => void;
 };
 
-type TerminalHeadingProps = Pick<TerminalPanelProps, 'id' | 'folder' | 'onClose'> &
+type TerminalHeadingProps = Pick<TerminalPanelProps, 'id' | 'directory' | 'onClose'> &
   Partial<Pick<TerminalPanelProps, 'full' | 'onFullChange'>> & {
     harness: ActiveTerminalChatHarness | null;
     chatOpen: boolean;
@@ -106,7 +106,7 @@ type TerminalHeadingProps = Pick<TerminalPanelProps, 'id' | 'folder' | 'onClose'
 
 const TerminalHeading: FC<TerminalHeadingProps> = ({
   id,
-  folder,
+  directory,
   full,
   onFullChange,
   onClose,
@@ -118,8 +118,8 @@ const TerminalHeading: FC<TerminalHeadingProps> = ({
   <header className="terminal-heading">
     <SquareTerminal size={16} aria-hidden="true" />
     <span className="terminal-title">Terminal</span>
-    <span className="terminal-folder" title={folder}>
-      {folder}
+    <span className="terminal-folder" title={directory}>
+      {directory}
     </span>
     {harness && (
       <ToggleIconButton
@@ -161,7 +161,7 @@ type TerminalBodyProps = {
   takeFocus?: boolean;
   harness: ActiveTerminalChatHarness | null;
   chatOpen: boolean;
-  onFolder: (folder: string) => void;
+  onDirectory: (directory: string) => void;
   onExit: () => void;
   onSwitchToTerminal: () => void;
 };
@@ -171,7 +171,7 @@ const TerminalBody: FC<TerminalBodyProps> = ({
   takeFocus,
   harness,
   chatOpen,
-  onFolder,
+  onDirectory,
   onExit,
   onSwitchToTerminal,
 }) => (
@@ -184,7 +184,13 @@ const TerminalBody: FC<TerminalBodyProps> = ({
           </div>
         }
       >
-        <TerminalView key={id} id={id} takeFocus={takeFocus} onFolder={onFolder} onExit={onExit} />
+        <TerminalView
+          key={id}
+          id={id}
+          takeFocus={takeFocus}
+          onDirectory={onDirectory}
+          onExit={onExit}
+        />
       </Suspense>
     </div>
     {chatOpen && harness && (
@@ -195,7 +201,7 @@ const TerminalBody: FC<TerminalBodyProps> = ({
 
 type TerminalPaneProps = {
   id: string;
-  folder: string;
+  directory: string;
   takeFocus: boolean;
   onOpened: () => void;
   onClosed: () => void;
@@ -204,7 +210,7 @@ type TerminalPaneProps = {
 
 export const TerminalPane: FC<TerminalPaneProps> = ({
   id,
-  folder,
+  directory,
   takeFocus,
   onOpened,
   onClosed,
@@ -224,7 +230,7 @@ export const TerminalPane: FC<TerminalPaneProps> = ({
     >
       <TerminalHeading
         id={id}
-        folder={shell ?? folder}
+        directory={shell ?? directory}
         harness={harness}
         chatOpen={chatOpen}
         onChatToggle={toggleChat}
@@ -236,7 +242,7 @@ export const TerminalPane: FC<TerminalPaneProps> = ({
         takeFocus={takeFocus}
         harness={harness}
         chatOpen={chatOpen}
-        onFolder={(opened) => {
+        onDirectory={(opened) => {
           setShell(opened);
           onOpened();
         }}
@@ -252,7 +258,7 @@ export const TerminalPane: FC<TerminalPaneProps> = ({
 
 export const TerminalPanel: FC<TerminalPanelProps> = ({
   id,
-  folder,
+  directory,
   full,
   onFullChange,
   onClose,
@@ -261,7 +267,7 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({
   // A shell opened before its worktree existed stays where it started until the owner ends it.
   const [shell, setShell] = useState<{ id: string; folder: string }>();
   const { harness, chatOpen, toggleChat, closeChat } = useTerminalChatToggle(id);
-  const shown = shell?.id === id ? shell.folder : folder;
+  const shown = shell?.id === id ? shell.folder : directory;
 
   return (
     <section
@@ -275,7 +281,7 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({
         {!full && <ResizeHandle height={height} onResize={setHeight} />}
         <TerminalHeading
           id={id}
-          folder={shown}
+          directory={shown}
           full={full}
           onFullChange={onFullChange}
           harness={harness}
@@ -288,7 +294,7 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({
           id={id}
           harness={harness}
           chatOpen={chatOpen}
-          onFolder={(opened) => setShell({ id, folder: opened })}
+          onDirectory={(opened) => setShell({ id, folder: opened })}
           onExit={() => {
             closeChat();
             onClose();

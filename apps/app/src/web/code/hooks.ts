@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { useLeaveGuard } from '@visor/editor/file-editor/drafts';
-import { codeFoldersOptions } from '@visor/editor/queries';
+import { codeDirectoriesOptions } from '@visor/editor/queries';
 import { workspace } from '@visor/editor/workspace/store';
 import { useEffect } from 'react';
 import { useStore } from 'zustand';
@@ -33,20 +33,20 @@ export const useCloseCode = () => {
   return () => router.history.push(outsideCode ?? '/');
 };
 
-export const useRememberFolder = (folder: string | undefined) => {
+export const useRememberDirectory = (directory: string | undefined) => {
   useEffect(() => {
-    if (folder) workspace.setState({ folder });
-  }, [folder]);
+    if (directory) workspace.setState({ folder: directory });
+  }, [directory]);
 };
 
-export const useCodeFolder = (enabled = true) => {
+export const useCodeDirectory = (enabled = true) => {
   const dashboard = useDashboard().data;
   const [view] = useDashboardView();
   const [key] = useSelectedTicket();
   const search: { folder?: string; project?: string } = useSearch({ strict: false });
   // Other views keep the Code view's search when the owner moves on, so only it reads the folder.
   const viewing = view === 'code' ? search.folder : undefined;
-  const folders = useQuery({ ...codeFoldersOptions, enabled });
+  const directories = useQuery({ ...codeDirectoriesOptions, enabled });
   const remembered = useStore(workspace, (state) => state.folder);
 
   const shown = key ?? (view === 'conversation' ? dashboard?.tickets[0]?.key : undefined);
@@ -55,16 +55,16 @@ export const useCodeFolder = (enabled = true) => {
 
   const preferred = viewing ?? item?.workspace ?? item?.repository ?? search.project ?? remembered;
 
-  const folder = folders.data?.some((candidate) => candidate.path === preferred)
+  const directory = directories.data?.some((candidate) => candidate.path === preferred)
     ? preferred
-    : folders.data?.[0]?.path;
+    : directories.data?.[0]?.path;
 
-  return { folder, folders };
+  return { folder: directory, folders: directories };
 };
 
 export const useCodeTerminal = (active: boolean) => {
-  const { folder, folders } = useCodeFolder(active);
-  const match = active ? folders.data?.find((item) => item.path === folder) : undefined;
+  const { folder: directory, folders: directories } = useCodeDirectory(active);
+  const match = active ? directories.data?.find((item) => item.path === directory) : undefined;
 
   return match && { id: match.terminal, folder: match.path };
 };
@@ -72,12 +72,12 @@ export const useCodeTerminal = (active: boolean) => {
 export const useOpenCode = () => {
   const navigate = useNavigate();
 
-  return (folder: string, file?: string, line?: number) => {
+  return (directory: string, file?: string, line?: number) => {
     void navigate({
       to: '/code',
       search: (previous: DashboardSearch) => ({
         terminal: previous.terminal,
-        folder,
+        folder: directory,
         file,
         line,
       }),

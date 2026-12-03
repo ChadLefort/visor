@@ -29,7 +29,10 @@ const tabsBackend = () => {
 
       if (gone.has(path)) {
         return Response.json(
-          { error: 'That file is not in this folder, or Git ignores it.', code: 'invalid-request' },
+          {
+            error: 'That file is not in this directory, or Git ignores it.',
+            code: 'invalid-request',
+          },
           { status: 400 },
         );
       }

@@ -19,7 +19,7 @@ import {
   Label,
 } from 'react-aria-components';
 
-import { FolderPathField } from '~/web/chats/links/FolderPathField';
+import { DirectoryPathField } from '~/web/chats/links/DirectoryPathField';
 import { conversations } from '~/web/data/conversations';
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 
@@ -65,7 +65,7 @@ const StartStep: FC<StepProps> = ({ close, setStep }) => {
             <span>
               <FolderGit2 size={16} aria-hidden="true" /> Choose a repository
             </span>
-            <span className="add-project-hint">Its folder, picked or typed.</span>
+            <span className="add-project-hint">Its directory, picked or typed.</span>
           </Button>
         </li>
         <li>
@@ -75,7 +75,7 @@ const StartStep: FC<StepProps> = ({ close, setStep }) => {
             onPress={() => choose(true)}
           >
             <span>
-              <FolderSearch size={16} aria-hidden="true" /> Add repositories from a folder
+              <FolderSearch size={16} aria-hidden="true" /> Add repositories from a directory
             </span>
             <span className="add-project-hint">Offers every repository directly inside it.</span>
           </Button>
@@ -91,9 +91,11 @@ const TypeStep: FC<StepProps & { scan: boolean }> = ({ close, setStep, scan }) =
 
   return (
     <>
-      <p>{scan ? 'The folder to look in, like ~/development.' : "The repository's folder."}</p>
-      <FolderPathField
-        label={scan ? 'Folder to look in' : 'Repository folder'}
+      <p>
+        {scan ? 'The directory to look in, like ~/development.' : "The repository's directory."}
+      </p>
+      <DirectoryPathField
+        label={scan ? 'Directory to look in' : 'Repository directory'}
         error={actions.error ? errorText(actions.error) : undefined}
         onChoose={(path) =>
           scan ? setStep({ kind: 'pick', folder: path }) : actions.add([path], close)
@@ -103,9 +105,9 @@ const TypeStep: FC<StepProps & { scan: boolean }> = ({ close, setStep, scan }) =
   );
 };
 
-type FoundListProps = { close: () => void; folder: string; found: FoundRepository[] };
+type FoundListProps = { close: () => void; directory: string; found: FoundRepository[] };
 
-const FoundList: FC<FoundListProps> = ({ close, folder, found }) => {
+const FoundList: FC<FoundListProps> = ({ close, directory, found }) => {
   const actions = useProjectActions();
 
   const [chosen, setChosen] = useState(() =>
@@ -117,7 +119,7 @@ const FoundList: FC<FoundListProps> = ({ close, folder, found }) => {
   return (
     <>
       <CheckboxGroup className="add-project-found" value={chosen} onChange={setChosen}>
-        <Label>Repositories in {folder}</Label>
+        <Label>Repositories in {directory}</Label>
         {found.map((item) => (
           <CheckboxField key={item.path} value={item.path}>
             <CheckboxButton className="settings-checkbox">
@@ -141,7 +143,7 @@ const FoundList: FC<FoundListProps> = ({ close, folder, found }) => {
       </Button>
       {found.length > MAX_PROJECTS_AT_ONCE && (
         <p role="status">
-          {`Visor adds up to ${MAX_PROJECTS_AT_ONCE} projects at once, so the first ${MAX_PROJECTS_AT_ONCE} are checked. Add the rest from this folder again after.`}
+          {`Visor adds up to ${MAX_PROJECTS_AT_ONCE} projects at once, so the first ${MAX_PROJECTS_AT_ONCE} are checked. Add the rest from this directory again after.`}
         </p>
       )}
       {actions.error && <p role="alert">{errorText(actions.error)}</p>}
@@ -149,13 +151,18 @@ const FoundList: FC<FoundListProps> = ({ close, folder, found }) => {
   );
 };
 
-type PickStepProps = { projects: Project[]; close: () => void; folder: string };
+type PickStepProps = { projects: Project[]; close: () => void; directory: string };
 
-const PickStep: FC<PickStepProps> = ({ projects, close, folder }) => {
+const PickStep: FC<PickStepProps> = ({ projects, close, directory }) => {
   const found = useQuery({
-    queryKey: ['projects', 'repositories', folder],
+    queryKey: ['projects', 'repositories', directory],
     queryFn: ({ signal }) =>
-      call(conversations.projects.repositories.$get({ query: { folder } }, { init: { signal } })),
+      call(
+        conversations.projects.repositories.$get(
+          { query: { folder: directory } },
+          { init: { signal } },
+        ),
+      ),
     retry: false,
   });
 
@@ -165,11 +172,11 @@ const PickStep: FC<PickStepProps> = ({ projects, close, folder }) => {
 
   const fresh = found.data.filter((item) => !projects.some(({ path }) => path === item.path));
 
-  if (!found.data.length) return <p>No Git repositories directly inside {folder}.</p>;
+  if (!found.data.length) return <p>No Git repositories directly inside {directory}.</p>;
 
-  if (!fresh.length) return <p>Every Git repository in {folder} is already a project.</p>;
+  if (!fresh.length) return <p>Every Git repository in {directory} is already a project.</p>;
 
-  return <FoundList close={close} folder={folder} found={fresh} />;
+  return <FoundList close={close} directory={directory} found={fresh} />;
 };
 
 export const AddProject: FC<AddProjectProps> = ({ projects, label, className }) => {
@@ -197,7 +204,7 @@ export const AddProject: FC<AddProjectProps> = ({ projects, label, className }) 
             {step.kind === 'start' && <StartStep close={close} setStep={setStep} />}
             {step.kind === 'type' && <TypeStep close={close} setStep={setStep} scan={step.scan} />}
             {step.kind === 'pick' && (
-              <PickStep projects={projects} close={close} folder={step.folder} />
+              <PickStep projects={projects} close={close} directory={step.folder} />
             )}
           </>
         )}

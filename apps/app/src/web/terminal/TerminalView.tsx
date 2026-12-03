@@ -38,7 +38,7 @@ type TerminalEvents = {
   ended: () => void;
   lost: () => void;
   failed: (error: unknown) => void;
-  opened: (folder: string) => void;
+  opened: (directory: string) => void;
   takeFocus: () => boolean;
 };
 
@@ -167,10 +167,12 @@ const startTerminal = (
 
     cleanup = release;
 
-    let folder: string;
+    let directory: string;
 
     try {
-      ({ folder } = await call(shell.open({ cols: terminal.cols, rows: terminal.rows })));
+      ({ folder: directory } = await call(
+        shell.open({ cols: terminal.cols, rows: terminal.rows }),
+      ));
     } catch (error) {
       failed(error);
 
@@ -179,7 +181,7 @@ const startTerminal = (
 
     if (disposed) return;
 
-    opened(folder);
+    opened(directory);
 
     const source = streamOutput(terminal, path, { ended, lost });
 
@@ -200,11 +202,16 @@ const startTerminal = (
 type TerminalViewProps = {
   id: string;
   takeFocus?: boolean;
-  onFolder: (folder: string) => void;
+  onDirectory: (directory: string) => void;
   onExit: () => void;
 };
 
-export const TerminalView: FC<TerminalViewProps> = ({ id, takeFocus = true, onFolder, onExit }) => {
+export const TerminalView: FC<TerminalViewProps> = ({
+  id,
+  takeFocus = true,
+  onDirectory,
+  onExit,
+}) => {
   const host = useRef<HTMLDivElement>(null);
   const [generation, setGeneration] = useState(0);
   const [exited, setExited] = useState(false);
@@ -223,10 +230,10 @@ export const TerminalView: FC<TerminalViewProps> = ({ id, takeFocus = true, onFo
       ended: () => ended(),
       lost: () => setExited(true),
       failed: setError,
-      opened: onFolder,
+      opened: onDirectory,
       takeFocus: () => wantsFocus(),
     });
-  }, [id, generation, onFolder, theme]);
+  }, [id, generation, onDirectory, theme]);
 
   const restart = () => {
     setExited(false);

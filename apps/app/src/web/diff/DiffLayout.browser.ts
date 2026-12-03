@@ -53,22 +53,22 @@ test.describe('at 1280px', () => {
 test.describe('at 1280 by 800', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('the changed files tree shows folder icons and cuts names with a plain ellipsis', async ({
+  test('the changed files tree shows directory icons and cuts names with a plain ellipsis', async ({
     page,
   }) => {
     const tree = (): Promise<Tree | undefined> =>
       page.evaluate(() => {
         const root = document.querySelector('.diff-file-tree-pane file-tree-container')?.shadowRoot;
 
-        const folder = root?.querySelector('[data-item-path="src/"]');
-        const icon = folder?.querySelector('[data-item-section="icon"]');
+        const directory = root?.querySelector('[data-item-path="src/"]');
+        const icon = directory?.querySelector('[data-item-section="icon"]');
 
-        if (!root || !folder || !icon) return undefined;
+        if (!root || !directory || !icon) return undefined;
 
         const marker = root.querySelector('[data-truncate-marker]');
 
         return {
-          expanded: folder.getAttribute('aria-expanded'),
+          expanded: directory.getAttribute('aria-expanded'),
           icon: getComputedStyle(icon, '::after').maskImage,
           marker: marker && getComputedStyle(marker).display,
         };

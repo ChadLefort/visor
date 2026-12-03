@@ -1,7 +1,7 @@
 import { useSentComments } from '@visor/editor/comments/snippets';
 import type { SentComment } from '@visor/editor/comments/snippets';
 import type { AgentCard, CommentThread, SentCard, ThreadReply } from '@visor/editor/host';
-import { conversationFolder } from '@visor/shared/code/file-mentions';
+import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import type { FC, ReactNode } from 'react';
@@ -96,13 +96,13 @@ export const resolvedStatus = ({ resolved }: CommentThread) => {
   return resolved.reason ? `Resolved: ${resolved.reason}` : 'Resolved';
 };
 
-type FolderCommentsList = { sent: SentCard[]; agent: AgentCard[] };
+type DirectoryCommentsList = { sent: SentCard[]; agent: AgentCard[] };
 
-export const folderComments = (
+export const directoryComments = (
   conversations: readonly Ticket[],
-  folder: string | undefined,
+  directory: string | undefined,
   sent: readonly SentComment[],
-): FolderCommentsList => ({
+): DirectoryCommentsList => ({
   sent: sent
     .filter(({ replyTo }) => !replyTo)
     .map((comment) => ({
@@ -114,7 +114,7 @@ export const folderComments = (
       ),
     })),
   agent: conversations
-    .filter((conversation) => folder && conversationFolder(conversation) === folder)
+    .filter((conversation) => directory && conversationDirectory(conversation) === directory)
     .flatMap((conversation) =>
       (conversation.agentComments ?? []).map((comment) => ({
         comment,
@@ -125,17 +125,17 @@ export const folderComments = (
 });
 
 // Changes still on their way show over what the dashboard last said, so its stream can't undo them.
-export const useFolderComments = (folder: string | undefined) => {
+export const useDirectoryComments = (directory: string | undefined) => {
   const pending = usePendingChanges(AGENT_COMMENT_CHANGES, AgentCommentChangeSchema);
 
   const conversations = conversationsOf(useDashboard().data).map((conversation) =>
     pending.reduce(applyCommentChange, conversation),
   );
 
-  return folderComments(conversations, folder, useSentComments(folder));
+  return directoryComments(conversations, directory, useSentComments(directory));
 };
 
-export const FolderComments: FC<{
+export const DirectoryComments: FC<{
   folder: string;
-  children: (comments: FolderCommentsList) => ReactNode;
-}> = ({ folder, children }) => children(useFolderComments(folder));
+  children: (comments: DirectoryCommentsList) => ReactNode;
+}> = ({ folder: directory, children }) => children(useDirectoryComments(directory));

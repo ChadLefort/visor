@@ -5,7 +5,7 @@ import { lazy, Suspense, useContext } from 'react';
 import { CodeOutput } from '~/web/shared/markdown/CodeOutput';
 import { projectFile } from '~/web/shared/markdown/file-reference';
 import { Markdown } from '~/web/shared/markdown/Markdown';
-import { ToolFolder } from '~/web/shared/markdown/tool-folder';
+import { ToolDirectory } from '~/web/shared/markdown/tool-directory';
 
 import type { toolPresentation } from '../presentation';
 import '../assets/skill.css';
@@ -44,14 +44,14 @@ const ResultText: React.FC<ToolOutputProps> = ({ presentation, fallback = '', ru
 type FileActionsProps = { file: NonNullable<ToolOutputProps['presentation']['file']> };
 
 const FileActions = ({ file }: FileActionsProps) => {
-  const folder = useContext(ToolFolder);
-  const path = folder && projectFile(folder, file.path);
+  const directory = useContext(ToolDirectory);
+  const path = directory && projectFile(directory, file.path);
 
-  if (!folder || !path) return null;
+  if (!directory || !path) return null;
 
   return (
     <div className="activity-file-actions">
-      <OpenInEditor folder={folder} path={path} line={file.line} />
+      <OpenInEditor folder={directory} path={path} line={file.line} />
     </div>
   );
 };

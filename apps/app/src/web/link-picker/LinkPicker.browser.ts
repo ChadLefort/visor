@@ -98,11 +98,11 @@ const expectRowsOnOneLine = async (page: Page) => {
 };
 
 const shoot = async (page: Page, name: string) => {
-  const folder = process.env.LINK_MENU_SCREENSHOTS;
+  const directory = process.env.LINK_MENU_SCREENSHOTS;
 
-  if (folder) {
+  if (directory) {
     await page.screenshot({
-      path: `${folder}/todos-link-menu-${name}.png`,
+      path: `${directory}/todos-link-menu-${name}.png`,
       animations: 'disabled',
     });
   }

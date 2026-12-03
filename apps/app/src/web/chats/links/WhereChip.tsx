@@ -24,9 +24,9 @@ import { JiraStatus } from '~/web/jira/JiraStatus';
 import { useBoardIssuesOptions } from '~/web/jira/useBoardIssues';
 import { worktreesOptions } from '~/web/repositories/worktrees';
 
-import { ChooseFolder } from './ChooseFolder';
+import { ChooseDirectory } from './ChooseDirectory';
 import { GlobalPlaces } from './GlobalPlaces';
-import type { FolderChoice } from './useFolderChoice';
+import type { DirectoryChoice } from './useDirectoryChoice';
 import { placeLabel, worktreePull } from './useNewChatLinks';
 import type { Place } from './useNewChatLinks';
 import '~/web/runs/assets/toolbar.css';
@@ -104,11 +104,11 @@ const ProjectPlaces: FC<PlaceMenuProps & { project: Project }> = ({ project, pla
         else onChange({ kind: id === 'worktree' ? 'worktree' : 'folder' });
       }}
     >
-      <MenuItem id="folder" textValue="In the folder">
+      <MenuItem id="folder" textValue="In the directory">
         {({ isSelected }) => (
           <>
             <Folder size={16} aria-hidden="true" />
-            <Text slot="label">In the folder</Text>
+            <Text slot="label">In the directory</Text>
             <Selected isSelected={isSelected} />
           </>
         )}
@@ -146,12 +146,12 @@ const ProjectPlaces: FC<PlaceMenuProps & { project: Project }> = ({ project, pla
 };
 
 type WhereProps = PlaceMenuProps & {
-  folder: FolderChoice;
+  directory: DirectoryChoice;
 };
 
 const whereTitle = (project?: Project) => (project ? 'Where Visor edits' : 'Where Visor works');
 
-const WherePopover: FC<WhereProps> = ({ project, place, onChange, folder }) => (
+const WherePopover: FC<WhereProps> = ({ project, place, onChange, directory }) => (
   <ResponsivePopover
     title={whereTitle(project)}
     className="run-actions-popover where-popover"
@@ -160,7 +160,7 @@ const WherePopover: FC<WhereProps> = ({ project, place, onChange, folder }) => (
     {project ? (
       <ProjectPlaces project={project} place={place} onChange={onChange} />
     ) : (
-      <GlobalPlaces place={place} onChange={folder.change} onChoose={folder.open} />
+      <GlobalPlaces place={place} onChange={directory.change} onChoose={directory.open} />
     )}
   </ResponsivePopover>
 );
@@ -168,7 +168,7 @@ const WherePopover: FC<WhereProps> = ({ project, place, onChange, folder }) => (
 type WhereChipProps = WhereProps & { isDisabled?: boolean };
 
 export const WhereChip: FC<WhereChipProps> = ({ isDisabled, ...where }) => {
-  const { project, place, folder } = where;
+  const { project, place, directory } = where;
   const trigger = useRef<HTMLButtonElement>(null);
   const label = placeLabel(place, project);
   const Icon = PLACE_ICONS[place.kind];
@@ -189,17 +189,17 @@ export const WhereChip: FC<WhereChipProps> = ({ isDisabled, ...where }) => {
         <WherePopover {...where} />
       </MenuTrigger>
       {!project && (
-        <ChooseFolder
-          isOpen={folder.typing}
-          onOpenChange={folder.setTyping}
+        <ChooseDirectory
+          isOpen={directory.typing}
+          onOpenChange={directory.setTyping}
           triggerRef={trigger}
-          onChoose={folder.choose}
-          error={folder.error}
+          onChoose={directory.choose}
+          error={directory.error}
         />
       )}
-      {folder.error && !folder.typing && (
+      {directory.error && !directory.typing && (
         <span className="where-error" role="alert">
-          {folder.error}
+          {directory.error}
         </span>
       )}
     </>

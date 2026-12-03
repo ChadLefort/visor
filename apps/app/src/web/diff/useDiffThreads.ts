@@ -17,7 +17,7 @@ type DiffState = {
 };
 
 export const useDiffThreads = (phone: PhoneDiff | undefined, state: DiffState) => {
-  const { folder, scope, files, unavailable, comments, setScope, refetch } = state;
+  const { folder: directory, scope, files, unavailable, comments, setScope, refetch } = state;
   const refresh = useEffectEvent(() => refetch());
 
   useEffect(
@@ -28,8 +28,8 @@ export const useDiffThreads = (phone: PhoneDiff | undefined, state: DiffState) =
   useEffect(() => phone?.show(scope, files, unavailable), [phone, scope, files, unavailable]);
 
   useEffect(() => {
-    if (folder) phone?.showComments(folder, comments);
-  }, [phone, folder, comments]);
+    if (directory) phone?.showComments(directory, comments);
+  }, [phone, directory, comments]);
 
-  return phone ? markedThreads(comments) : diffThreads(folder, comments);
+  return phone ? markedThreads(comments) : diffThreads(directory, comments);
 };

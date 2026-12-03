@@ -70,7 +70,7 @@ export const phoneDiff = (
   };
 
   const surface = {
-    compose: (folder, comment) => host.tell(diffComposing(client, key, folder, comment)),
+    compose: (directory, comment) => host.tell(diffComposing(client, key, directory, comment)),
     open: (ids) => host.tell({ type: 'open', ids: [...ids] }),
     pick: (active) => showChanges({ active }),
     handle: browser.handle,
@@ -99,10 +99,10 @@ export const phoneDiff = (
         files: files.map(changedFile),
         unavailable,
       }),
-    showComments: (folder: string, { sent, agent }: DiffComments) =>
+    showComments: (directory: string, { sent, agent }: DiffComments) =>
       host.report({
         type: 'comments',
-        folder,
+        folder: directory,
         threads: phoneThreads({
           sent: sent.map(({ card }) => card),
           agent: agent.map(({ card }) => card),

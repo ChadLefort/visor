@@ -83,7 +83,7 @@ it('keeps a closed call to one line, without mounting its output or any raw argu
   expect(error).toContain('Permission denied');
 });
 
-it('opens a command to its folder and full text, and other tools to labelled fields', () => {
+it('opens a command to its directory and full text, and other tools to labelled fields', () => {
   const command = renderToStaticMarkup(
     <ToolOutput
       presentation={toolPresentation('bash', '{"command":"cd /tmp/a; ls -la"}', 'total 8')}

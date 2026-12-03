@@ -3,7 +3,7 @@ import { useContext } from 'react';
 import type { FC } from 'react';
 
 import type { MentionChipProps } from '~/web/shared/markdown/Markdown';
-import { ToolFolder } from '~/web/shared/markdown/tool-folder';
+import { ToolDirectory } from '~/web/shared/markdown/tool-directory';
 
 import { InlineMention } from './InlineMention';
 import { useMention } from './useMentionSources';
@@ -11,14 +11,14 @@ import { useMention } from './useMentionSources';
 type FileChipProps = { path: string };
 
 const FileChip: FC<FileChipProps> = ({ path }) => {
-  const folder = useContext(ToolFolder);
+  const directory = useContext(ToolDirectory);
 
-  if (!folder) return <InlineMention mention={{ kind: 'file', path }} />;
+  if (!directory) return <InlineMention mention={{ kind: 'file', path }} />;
 
   return (
     <Link
       to="/code"
-      search={{ folder, file: path }}
+      search={{ folder: directory, file: path }}
       className="inline-mention-link"
       aria-label={`Open ${path}`}
     >

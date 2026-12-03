@@ -90,7 +90,7 @@ const PiForkCommandSection: FC<PiForkCommandSectionProps> = ({ command, copyStat
       <p role="status">Clipboard unavailable. Select and copy the command above.</p>
     )}
     <p className="pi-fork-help">
-      Pi opens a separate folder, not the task’s checkout. This is not a sandbox.
+      Pi opens a separate directory, not the task’s checkout. This is not a sandbox.
     </p>
     <p className="pi-fork-warning">
       Before using the task’s checkout, stop the task in the app and verify its work and cleanup

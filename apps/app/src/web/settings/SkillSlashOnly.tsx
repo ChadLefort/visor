@@ -35,7 +35,7 @@ export const SkillSlashOnly: FC<{ skill: SkillInfo }> = ({ skill }) => {
       </SwitchField>
       <p className="capability-fact-note">
         Agents aren't offered it, and it runs when you run /skill:{skill.name}. This changes the
-        skill's own file, so every tool that reads your skills folder follows it.
+        skill's own file, so every tool that reads your skills directory follows it.
       </p>
     </>
   );

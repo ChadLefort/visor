@@ -61,10 +61,10 @@ const HIDDEN_PACKAGE = JSON.stringify({
 });
 
 const makeProject = async () => {
-  const folder = await realpath(await mkdtemp(join(tmpdir(), 'pi-lsp-features-')));
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'pi-lsp-features-')));
 
-  await mkdir(join(folder, 'src'));
-  await mkdir(join(folder, 'node_modules/hidden-package'), { recursive: true });
+  await mkdir(join(directory, 'src'));
+  await mkdir(join(directory, 'node_modules/hidden-package'), { recursive: true });
 
   for (const [path, text] of [
     ['tsconfig.json', TSCONFIG],
@@ -75,13 +75,13 @@ const makeProject = async () => {
     ['node_modules/hidden-package/index.d.ts', HIDDEN_TYPES],
     ['node_modules/hidden-package/package.json', HIDDEN_PACKAGE],
   ] as const) {
-    await writeFile(join(folder, path), text);
+    await writeFile(join(directory, path), text);
   }
 
-  return folder;
+  return directory;
 };
 
-const serverTransport = async (folder: string) => {
+const serverTransport = async (directory: string) => {
   const language = await languageServer('typescript');
 
   if (!language) throw new Error('TypeScript’s server is missing');
@@ -89,7 +89,7 @@ const serverTransport = async (folder: string) => {
   const sessions = createLspSessions();
   let handlers: ((message: string) => void)[] = [];
 
-  const id = sessions.open(folder, language, {
+  const id = sessions.open(directory, language, {
     message: (message) => {
       for (const handler of handlers) handler(message);
     },
@@ -117,23 +117,23 @@ let server: Connection;
 
 // Through the client the editor uses, so `initialize` carries what its merge makes of them.
 const connect = async (): Promise<Connection> => {
-  const folder = await makeProject();
+  const directory = await makeProject();
 
   try {
-    return await connectIn(folder);
+    return await connectIn(directory);
   } catch (error) {
-    await rm(folder, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
 
     throw error;
   }
 };
 
-const connectIn = async (folder: string): Promise<Connection> => {
-  const { transport, send, sessions } = await serverTransport(folder);
+const connectIn = async (directory: string): Promise<Connection> => {
+  const { transport, send, sessions } = await serverTransport(directory);
 
   const client = new SessionClient(
     {
-      rootUri: `file://${folder}`,
+      rootUri: `file://${directory}`,
       timeout: 20_000,
     },
     'typescript',
@@ -146,7 +146,7 @@ const connectIn = async (folder: string): Promise<Connection> => {
     ['src/tidy.ts', 'typescript', TIDY],
     ['src/script.js', 'javascript', SCRIPT],
   ] as const) {
-    const textDocument = { uri: `file://${folder}/${path}`, languageId, version: 1, text };
+    const textDocument = { uri: `file://${directory}/${path}`, languageId, version: 1, text };
 
     send(
       JSON.stringify({ jsonrpc: '2.0', method: 'textDocument/didOpen', params: { textDocument } }),
@@ -155,11 +155,11 @@ const connectIn = async (folder: string): Promise<Connection> => {
 
   return {
     client,
-    folder,
+    folder: directory,
     close: async () => {
       client.disconnect();
       sessions.closeAll();
-      await rm(folder, { recursive: true, force: true });
+      await rm(directory, { recursive: true, force: true });
     },
   };
 };
@@ -204,7 +204,7 @@ test('a file’s symbols are its own, with where each name is, not imports or lo
   expect(total?.lineOnly).toBe(true);
 });
 
-test('a project search leaves out nothing it finds in the folder, for the picker to judge', async () => {
+test('a project search leaves out nothing it finds in the directory, for the picker to judge', async () => {
   const found = await ask<ProjectSymbol[]>('workspace/symbol', { query: 'total' });
   const rows = projectSymbolRows(found, server.folder);
 

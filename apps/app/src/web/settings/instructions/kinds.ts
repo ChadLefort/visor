@@ -1,8 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { CouncilFile, CouncilLook } from '@visor/shared/agents/council-files';
 import type {
+  SubagentDirectoryKind,
   SubagentFile,
-  SubagentFolderKind,
   SubagentLook,
 } from '@visor/shared/agents/subagent-files';
 import { call } from '@visor/ui/api';
@@ -40,7 +40,7 @@ export type DefinitionKind<F extends DefinitionFile & { look?: L }, L> = {
   /** Under the name, when renaming. */
   renameNote: string;
   /** Where each of its folders is, as its rows say. */
-  folderLabels: Record<DefinitionFile['scope'], Record<SubagentFolderKind, string>>;
+  directoryLabels: Record<DefinitionFile['scope'], Record<SubagentDirectoryKind, string>>;
   fileId: (file: F) => string;
   check: (
     name: string,
@@ -63,12 +63,12 @@ const subagentTemplate = (name: string) =>
 
 export const SUBAGENT_KIND: DefinitionKind<SubagentFile, SubagentLook> = {
   noun: 'subagent',
-  broken: "No subagent from this folder loads until it's fixed.",
+  broken: "No subagent from this directory loads until it's fixed.",
   readable: 'Visor can read this definition.',
   placeholder: "Front matter between --- lines, then the subagent's prompt.",
   renameNote: 'Conversations mention it by this name.',
-  folderLabels: {
-    global: { visor: 'Profile folder', pi: 'Agents directory' },
+  directoryLabels: {
+    global: { visor: 'Profile directory', pi: 'Agents directory' },
     project: { visor: '.visor/agents', pi: '.pi/agents' },
   },
   fileId: subagentFileId,
@@ -97,8 +97,8 @@ export const COUNCIL_KIND: DefinitionKind<CouncilFile, CouncilLook> = {
   readable: 'Visor can read this council.',
   placeholder: 'Front matter with a bestOfN block between --- lines, then the shared task.',
   renameNote: 'Conversations mention it as @council: and this name.',
-  folderLabels: {
-    global: { visor: 'Profile folder', pi: 'Pi prompts' },
+  directoryLabels: {
+    global: { visor: 'Profile directory', pi: 'Pi prompts' },
     project: { visor: '.visor/councils', pi: '.pi/prompts' },
   },
   fileId: councilFileId,

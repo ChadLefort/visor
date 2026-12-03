@@ -97,7 +97,7 @@ type Looked<L> = DefinitionFile & { look?: L };
 type NewDefinitionProps<F extends Looked<L>, L> = {
   kind: DefinitionKind<F, L>;
   project?: string;
-  folder: string;
+  directory: string;
   onClose: () => void;
   onCreated: (id: string) => void;
 };
@@ -105,7 +105,7 @@ type NewDefinitionProps<F extends Looked<L>, L> = {
 export const NewDefinition = <F extends Looked<L>, L>({
   kind,
   project,
-  folder,
+  directory,
   onClose,
   onCreated,
 }: NewDefinitionProps<F, L>) => (
@@ -113,7 +113,7 @@ export const NewDefinition = <F extends Looked<L>, L>({
     title={`New ${kind.noun}`}
     saveLabel={`Add ${kind.noun}`}
     initial=""
-    note={`Its file goes in ${folder}.`}
+    note={`Its file goes in ${directory}.`}
     refresh={kind.refresh}
     onClose={onClose}
     onSaved={(file) => onCreated(kind.fileId(file))}
@@ -196,7 +196,9 @@ export const DeleteDefinition = <F extends Looked<L>, L>({
           <code>{file.path}</code> is deleted, and can't be brought back from here.
         </p>
       )}
-      {file.replaces && <p>The {file.name} from the folder below applies again once it's gone.</p>}
+      {file.replaces && (
+        <p>The {file.name} from the directory below applies again once it's gone.</p>
+      )}
     </ConfirmDialog>
   );
 };

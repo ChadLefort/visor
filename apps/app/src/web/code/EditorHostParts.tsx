@@ -10,12 +10,12 @@ import { rememberConversation, useConversationsIn } from './ask-agent';
 import { SendTarget } from './ConversationPicker';
 
 export const CommentEditor: EditorHost['CommentEditor'] = ({
-  folder,
+  directory,
   onSend,
   onStartChat,
   ...box
 }) => {
-  const conversations = useConversationsIn(folder);
+  const conversations = useConversationsIn(directory);
   const [chosen, setChosen] = useState<string>();
 
   const target =
@@ -33,7 +33,7 @@ export const CommentEditor: EditorHost['CommentEditor'] = ({
         onChoose={(key) => {
           setChosen(key);
 
-          if (key !== NEW_SIDE_CHAT) rememberConversation(folder, key);
+          if (key !== NEW_SIDE_CHAT) rememberConversation(directory, key);
         }}
       />
     ),

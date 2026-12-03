@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import type { SentComment } from '@visor/editor/comments/snippets';
 import type { AgentComment, Ticket } from '@visor/shared/types';
 
-import { folderComments, threadOf } from './comment-threads';
+import { directoryComments, threadOf } from './comment-threads';
 
 const sent = (id: string, extra: Partial<SentComment> = {}): SentComment => ({
   id,
@@ -52,7 +52,7 @@ test('a sent comment is resolved only by the conversation it went to', () => {
   const resolved = (key: string, id: string) =>
     ticket(key, '/repo', { resolvedComments: [{ id, at: '2026-01-01T00:00:00.000Z' }] });
 
-  const { sent: cards } = folderComments(
+  const { sent: cards } = directoryComments(
     [resolved('PROJ-1', 'a'), resolved('PROJ-2', 'b')],
     '/repo',
     [sent('a'), sent('b'), sent('old', { sentKey: undefined })],
@@ -65,12 +65,12 @@ test('a sent comment is resolved only by the conversation it went to', () => {
   ]);
 });
 
-test('the agent’s comments come from conversations in this folder, and replies stay in threads', () => {
+test('the agent’s comments come from conversations in this directory, and replies stay in threads', () => {
   const here = ticket('PROJ-1', '/repo', { agentComments: [AGENT] });
   const elsewhere = ticket('PROJ-2', '/other', { agentComments: [{ ...AGENT, id: 'c-2' }] });
   const reply = sent('r', { replyTo: { id: 'c-1', text: 'Look here' } });
 
-  const { agent, sent: cards } = folderComments([here, elsewhere], '/repo', [reply]);
+  const { agent, sent: cards } = directoryComments([here, elsewhere], '/repo', [reply]);
 
   expect(agent.map(({ comment }) => comment.id)).toEqual(['c-1']);
   expect(agent[0]?.conversation.key).toBe('PROJ-1');

@@ -346,14 +346,16 @@ const ChatProperties = ({ ticket }: { ticket: Ticket }) => {
   return (
     <>
       <div className="context-property">
-        <span>Folder</span>
+        <span>Directory</span>
         <span className="mono">
           {ticket.repository ? repositoryName(ticket.repository) : 'No project'}
         </span>
       </div>
       <div className="context-property">
         <span>Edits</span>
-        <span>{ticket.workspaceMode === 'worktree' ? 'In its own worktree' : 'In the folder'}</span>
+        <span>
+          {ticket.workspaceMode === 'worktree' ? 'In its own worktree' : 'In the directory'}
+        </span>
       </div>
       <div className="context-property">
         <span>{tickets.length > 1 ? 'Linked tickets' : 'Linked ticket'}</span>

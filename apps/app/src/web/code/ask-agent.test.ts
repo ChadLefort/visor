@@ -50,7 +50,7 @@ test('finished conversations go last, unless it was the one last open', () => {
   expect(keys(items, '/repo', 'done')).toEqual(['done', 'live']);
 });
 
-test('a folder nothing is in has nowhere to ask', () => {
+test('a directory nothing is in has nowhere to ask', () => {
   expect(keys(ITEMS, '/nowhere')).toEqual([]);
 });
 
@@ -66,11 +66,11 @@ const comment = {
 };
 
 test('sending snapshots waiting feedback and only clears what succeeded', async () => {
-  const folder = '/feedback-snapshot';
+  const directory = '/feedback-snapshot';
   const to = { key: 'PROJ-9', summary: 'Check this' };
   const client = new QueryClient();
 
-  addSnippet(folder, { id: 'file', path: 'a.ts', line: 1, text: 'one', note: 'Original' });
+  addSnippet(directory, { id: 'file', path: 'a.ts', line: 1, text: 'one', note: 'Original' });
   review.setState({ drafts: { [to.key]: { note: 'Overall', comments: [comment] } } });
 
   const fetch = spyOn(globalThis, 'fetch').mockImplementation(
@@ -81,8 +81,8 @@ test('sending snapshots waiting feedback and only clears what succeeded', async 
         expect(body.content).toContain('Overall');
         expect(body.content).toContain('Original');
         expect(body.content).toContain('Question');
-        addSnippet(folder, { id: 'file', path: 'a.ts', line: 1, text: 'one', note: 'Edited' });
-        addSnippet(folder, { id: 'later', path: 'b.ts', line: 2, text: 'two' });
+        addSnippet(directory, { id: 'file', path: 'a.ts', line: 1, text: 'one', note: 'Edited' });
+        addSnippet(directory, { id: 'later', path: 'b.ts', line: 2, text: 'two' });
         review.setState({
           drafts: {
             [to.key]: { note: 'New note', comments: [{ ...comment, note: 'Edited diff' }] },
@@ -96,10 +96,10 @@ test('sending snapshots waiting feedback and only clears what succeeded', async 
   );
 
   try {
-    await sendToConversation(client, folder, to, 'Question');
-    expect(pendingSnippets(folder).map(({ id }) => id)).toEqual(['file', 'later']);
+    await sendToConversation(client, directory, to, 'Question');
+    expect(pendingSnippets(directory).map(({ id }) => id)).toEqual(['file', 'later']);
     expect(
-      sentComments(folder).map(({ id, note, oldSide, sentKey }) => ({
+      sentComments(directory).map(({ id, note, oldSide, sentKey }) => ({
         id,
         note,
         oldSide,
@@ -120,11 +120,11 @@ test('sending snapshots waiting feedback and only clears what succeeded', async 
 });
 
 test('a failed send leaves the review and file feedback waiting', async () => {
-  const folder = '/feedback-failed';
+  const directory = '/feedback-failed';
   const to = { key: 'PROJ-10', summary: 'Later' };
   const client = new QueryClient();
 
-  addSnippet(folder, { id: 'file', path: 'a.ts', line: 1, text: 'one', note: 'Waiting' });
+  addSnippet(directory, { id: 'file', path: 'a.ts', line: 1, text: 'one', note: 'Waiting' });
   review.setState({ drafts: { [to.key]: { note: 'Keep', comments: [comment] } } });
 
   const fetch = spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -132,9 +132,9 @@ test('a failed send leaves the review and file feedback waiting', async () => {
   );
 
   try {
-    await expect(sendToConversation(client, folder, to, '')).rejects.toThrow('Try later');
-    expect(pendingSnippets(folder)).toHaveLength(1);
-    expect(sentComments(folder)).toEqual([]);
+    await expect(sendToConversation(client, directory, to, '')).rejects.toThrow('Try later');
+    expect(pendingSnippets(directory)).toHaveLength(1);
+    expect(sentComments(directory)).toEqual([]);
     expect(reviewDraftOf(to.key)).toMatchObject({ note: 'Keep', comments: [comment] });
   } finally {
     fetch.mockRestore();
@@ -143,10 +143,10 @@ test('a failed send leaves the review and file feedback waiting', async () => {
 });
 
 test('starting a chat carries file feedback and leaves other reviews waiting', async () => {
-  const folder = '/feedback-new-chat';
+  const directory = '/feedback-new-chat';
   const client = new QueryClient();
 
-  addSnippet(folder, { id: 'file', path: 'a.ts', line: 1, text: 'one', note: 'Send this' });
+  addSnippet(directory, { id: 'file', path: 'a.ts', line: 1, text: 'one', note: 'Send this' });
   review.setState({ drafts: { 'PROJ-11': { note: 'Other review', comments: [comment] } } });
 
   const fetch = spyOn(globalThis, 'fetch').mockImplementation(
@@ -164,9 +164,9 @@ test('starting a chat carries file feedback and leaves other reviews waiting', a
   );
 
   try {
-    expect(await startChatWith(client, folder, 'Question')).toBe('New chat');
-    expect(pendingSnippets(folder)).toEqual([]);
-    expect(sentComments(folder)[0]?.sentKey).toBe('chat-new');
+    expect(await startChatWith(client, directory, 'Question')).toBe('New chat');
+    expect(pendingSnippets(directory)).toEqual([]);
+    expect(sentComments(directory)[0]?.sentKey).toBe('chat-new');
     expect(reviewDraftOf('PROJ-11').comments).toEqual([comment]);
   } finally {
     fetch.mockRestore();

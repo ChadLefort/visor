@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'bun:test';
 
 import type { CodeChanges } from '@visor/shared/code/code';
 
-import { watchFolderChanges } from './folder-changes';
+import { watchDirectoryChanges } from './directory-changes';
 
 class FakeSource extends EventTarget {
   static CONNECTING = 0;
@@ -59,16 +59,16 @@ afterEach(() => {
 const LOOK_AGAIN: CodeChanges = { changed: [], removed: [], rescan: true };
 const LINGER_MS = 5000;
 
-const listen = (folder: string) => {
+const listen = (directory: string) => {
   const heard: CodeChanges[] = [];
-  const stop = watchFolderChanges(folder, (changes) => heard.push(changes));
+  const stop = watchDirectoryChanges(directory, (changes) => heard.push(changes));
 
   stops.push(stop);
 
   return { heard, stop };
 };
 
-test('one stream per folder, however many listen, each told', () => {
+test('one stream per directory, however many listen, each told', () => {
   page();
 
   const first = listen('/one');

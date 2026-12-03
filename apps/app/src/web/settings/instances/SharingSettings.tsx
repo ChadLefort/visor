@@ -133,7 +133,7 @@ const OwnCertificateName: FC<{ view: SharingView }> = ({ view }) => (
         <Input />
       </div>
       <Text slot="description">
-        Named by your own certificate in the profile's credentials/tls folder.
+        Named by your own certificate in the profile's credentials/tls directory.
       </Text>
     </TextField>
     <Advertising view={view} />

@@ -57,8 +57,8 @@ export const phoneComments = (
   client: QueryClient,
   { tell, report }: Pick<PhoneHost, 'tell' | 'report'>,
 ): NativeComments => ({
-  show: (folder, path, cards) =>
-    report({ type: 'comments', folder, path, threads: phoneThreads(cards) }),
+  show: (directory, path, cards) =>
+    report({ type: 'comments', folder: directory, path, threads: phoneThreads(cards) }),
   compose: (draft) =>
     tell({
       type: 'compose',
@@ -72,10 +72,10 @@ export const phoneComments = (
   open: (ids) => tell({ type: 'open', ids: [...ids] }),
 });
 
-const conversationsFor = (client: QueryClient, folder: string, key: string) => {
+const conversationsFor = (client: QueryClient, directory: string, key: string) => {
   const own = client.getQueryData(snapshotOptions(key).queryKey)?.ticket;
 
-  return [own, ...conversationsFrom(client, folder).filter((item) => item.key !== key)].flatMap(
+  return [own, ...conversationsFrom(client, directory).filter((item) => item.key !== key)].flatMap(
     (conversation) =>
       conversation ? [{ key: conversation.key, summary: conversation.summary }] : [],
   );
@@ -84,12 +84,12 @@ const conversationsFor = (client: QueryClient, folder: string, key: string) => {
 export const diffComposing = (
   client: QueryClient,
   key: string,
-  folder: string,
+  directory: string,
   comment: CodeComment,
 ): PhoneMessage => ({
   type: 'compose',
   draft: {
-    folder,
+    folder: directory,
     path: comment.path,
     first: comment.line,
     last: commentEndLine(comment),
@@ -99,7 +99,7 @@ export const diffComposing = (
     ...(comment.scope ? { scope: comment.scope } : {}),
   },
   label: phoneLabel(comment),
-  conversations: conversationsFor(client, folder, key),
+  conversations: conversationsFor(client, directory, key),
 });
 
 const commentMessage = (input: unknown) => {
@@ -134,15 +134,15 @@ export const phoneCommentMethods = (
 ) => ({
   message: commentMessage,
   sent: (input: unknown) => {
-    const { folder, comment, to } = PhoneInputs.sent.parse(input);
+    const { folder: directory, comment, to } = PhoneInputs.sent.parse(input);
 
-    markSent(folder, [comment], to);
+    markSent(directory, [comment], to);
     void refreshDashboard(client, { conversation: to.key, streamed: true });
   },
   dismiss: (input: unknown) => {
-    const { folder, id } = PhoneInputs.dismiss.parse(input);
+    const { folder: directory, id } = PhoneInputs.dismiss.parse(input);
 
-    dismissSent(folder, id);
+    dismissSent(directory, id);
   },
   refresh: () => refreshDashboard(client),
   reveal: (input: unknown) => reveal(PhoneInputs.reveal.parse(input)),

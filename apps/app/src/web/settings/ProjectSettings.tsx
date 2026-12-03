@@ -28,21 +28,23 @@ type ProjectSettingsProps = SettingsGroupProps & {
   editable?: boolean;
 };
 
-const CloneFolder: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
+const CloneDirectory: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
   <TextField
     className="field field-mono"
     name="cloneFolder"
     data-setting-id="cloneFolder"
     value={value.cloneFolder ?? ''}
-    onChange={(cloneFolder) => onChange({ cloneFolder: optionalText(cloneFolder) })}
+    onChange={(cloneDirectory) => onChange({ cloneFolder: optionalText(cloneDirectory) })}
     isDisabled={disabled}
     maxLength={4096}
-    validate={(folder) =>
-      !folder.trim() || folder.trim().startsWith('/') ? null : 'Give the folder as a full path.'
+    validate={(directory) =>
+      !directory.trim() || directory.trim().startsWith('/')
+        ? null
+        : 'Give the directory as a full path.'
     }
     data-setting-field
   >
-    <Label>Clone folder</Label>
+    <Label>Clone directory</Label>
     <Input />
     <Text slot="description">
       When your other instances send work for a repository this one lacks, Visor clones it here and
@@ -61,12 +63,12 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({ editable = true, ...
       <legend>Projects</legend>
       <p className="settings-section-description">
         The repositories chats, tickets and local tasks work in. Each project keeps its worktrees
-        beside it unless it names a folder.
+        beside it unless it names a directory.
       </p>
       <ProjectList projects={shown} editable={editable} />
       {shown ? <VisorInUse /> : <VisorInUseBones />}
       <RefusedProjects />
-      {editable && <CloneFolder {...settings} />}
+      {editable && <CloneDirectory {...settings} />}
     </fieldset>
   );
 };
@@ -125,7 +127,7 @@ const ProjectRow: FC<{
         {project.name}
         <span className="repository-detail">
           {project.worktreeFolderRefused
-            ? `Its own worktree folder isn't used: ${project.worktreeFolderRefused}`
+            ? `Its own worktree directory isn't used: ${project.worktreeFolderRefused}`
             : project.worktreeFolder
               ? `Worktrees in ${project.worktreeFolder}`
               : project.path}
@@ -184,7 +186,7 @@ const ProjectList: FC<{ projects?: Project[]; editable: boolean }> = ({ projects
       )}
       {projects?.length === 0 && (
         <p className="repository-list-empty">
-          No projects yet. Add a repository, or every repository in a folder like ~/development.
+          No projects yet. Add a repository, or every repository in a directory like ~/development.
         </p>
       )}
     </SettingsPanel>
@@ -223,7 +225,7 @@ const RefusedProjects: FC = () => {
       title="Not used"
       toolbar={
         <span className="settings-panel-count">
-          {refused.length} not used: Visor keeps tasks out of these folders
+          {refused.length} not used: Visor keeps tasks out of these directories
         </span>
       }
     >

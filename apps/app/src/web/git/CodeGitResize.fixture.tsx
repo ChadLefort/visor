@@ -26,7 +26,7 @@ const Code = () => (
     <section aria-label="File" style={{ flex: 1, minWidth: 0 }}>
       <ChatWidth />
     </section>
-    <CodeGitPanel folder="/repo" tab="changes" onTab={() => {}} onOpen={() => {}} />
+    <CodeGitPanel directory="/repo" tab="changes" onTab={() => {}} onOpen={() => {}} />
   </main>
 );
 

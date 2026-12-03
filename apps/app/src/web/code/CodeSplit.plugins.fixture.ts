@@ -3,11 +3,11 @@ import type { BunPlugin } from 'bun';
 const TERMINAL_STAND_IN = `
   import { useEffect, useRef } from 'react';
 
-  export const TerminalView = ({ takeFocus = true, onFolder }) => {
+  export const TerminalView = ({ takeFocus = true, onDirectory }) => {
     const host = useRef(null);
 
     useEffect(() => {
-      onFolder('/repo');
+      onDirectory('/repo');
 
       if (takeFocus) host.current?.focus();
     }, []);

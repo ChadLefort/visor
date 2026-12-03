@@ -4,7 +4,7 @@ import type { AgentCard, SentCard } from '@visor/editor/host';
 import { commentEndLine } from '@visor/shared/code/comments';
 import type { DiffScope } from '@visor/shared/types';
 
-import { useFolderComments } from '~/web/code/comment-threads';
+import { useDirectoryComments } from '~/web/code/comment-threads';
 import { AgentCommentCard, SentCommentCard } from '~/web/code/CommentCards';
 
 import type { DiffThread } from './DiffBrowser';
@@ -67,27 +67,27 @@ export const placeComments = (
 export type DiffComments = ReturnType<typeof placeComments>;
 
 export const useDiffComments = (
-  folder: string | undefined,
+  directory: string | undefined,
   files: readonly FileDiffMetadata[],
   scope: DiffScope,
-) => placeComments({ files, scope }, useFolderComments(folder));
+) => placeComments({ files, scope }, useDirectoryComments(directory));
 
 export const markedThreads = ({ sent, agent }: DiffComments): DiffThread[] =>
   [...sent, ...agent].map(({ card, spot }) => ({ id: card.comment.id, ...spot }));
 
-export const diffThreads = (folder: string | undefined, comments: DiffComments): DiffThread[] =>
-  folder ? cardThreads(folder, comments) : [];
+export const diffThreads = (directory: string | undefined, comments: DiffComments): DiffThread[] =>
+  directory ? cardThreads(directory, comments) : [];
 
-const cardThreads = (folder: string, { sent, agent }: DiffComments): DiffThread[] => [
+const cardThreads = (directory: string, { sent, agent }: DiffComments): DiffThread[] => [
   ...sent.map(({ card: { comment, thread }, spot }) => ({
     id: comment.id,
     ...spot,
     content: (
       <SentCommentCard
-        folder={folder}
+        folder={directory}
         comment={comment}
         thread={thread}
-        onDismiss={() => dismissSent(folder, comment.id)}
+        onDismiss={() => dismissSent(directory, comment.id)}
       />
     ),
   })),
@@ -96,7 +96,7 @@ const cardThreads = (folder: string, { sent, agent }: DiffComments): DiffThread[
     ...spot,
     content: (
       <AgentCommentCard
-        folder={folder}
+        folder={directory}
         comment={comment}
         conversation={conversation}
         thread={thread}

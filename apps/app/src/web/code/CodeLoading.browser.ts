@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
-const FOLDER = '/repo/test-chambers';
+const DIRECTORY = '/repo/test-chambers';
 
 const FILES = ['designs/hero.png', 'src/app.ts', 'styles/site.css', 'AGENTS.md', 'README.md'];
 
@@ -13,7 +13,7 @@ const codeBackend = (held: Promise<void>, fileHeld?: Promise<void>) => async (re
 
     return Response.json([
       {
-        path: FOLDER,
+        path: DIRECTORY,
         name: 'test-chambers',
         detail: 'Project',
         terminal: 'code-0123456789abcdef',
@@ -67,14 +67,14 @@ const open = async (page: Page, openFixture: (entry: URL) => Promise<void>) => {
 
   await fakeBackend(page, codeBackend(held));
   await openFixture(new URL('./CodeLoading.fixture.tsx', import.meta.url));
-  await expect(page.getByRole('status', { name: 'Finding your folders' })).toBeAttached();
+  await expect(page.getByRole('status', { name: 'Finding your directories' })).toBeAttached();
 
   return release;
 };
 
 const loaded = async (page: Page) => {
   await expect(page.locator('[aria-busy]')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Folder: test-chambers/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Directory: test-chambers/ })).toBeVisible();
 };
 
 for (const [width, isMobile] of [

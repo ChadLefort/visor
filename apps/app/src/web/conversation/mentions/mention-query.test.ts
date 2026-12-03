@@ -1,14 +1,16 @@
 import { expect, it } from 'bun:test';
 
-import { conversationFolder } from '@visor/shared/code/file-mentions';
+import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { findMentions } from '@visor/shared/composer/mentions';
 
 import { bareMention, mentionQuery, replaceMentionQuery } from './mention-query';
 
-it('scopes file suggestions to the owning worktree before the repository, never a global folder', () => {
-  expect(conversationFolder({ workspace: '/worktree', repository: '/project' })).toBe('/worktree');
-  expect(conversationFolder({ repository: '/project' })).toBe('/project');
-  expect(conversationFolder({})).toBeUndefined();
+it('scopes file suggestions to the owning worktree before the repository, never a global directory', () => {
+  expect(conversationDirectory({ workspace: '/worktree', repository: '/project' })).toBe(
+    '/worktree',
+  );
+  expect(conversationDirectory({ repository: '/project' })).toBe('/project');
+  expect(conversationDirectory({})).toBeUndefined();
 });
 
 it('starts a mention query only at a standalone @ token and a collapsed caret', () => {

@@ -69,7 +69,7 @@ test('on a phone, Ready has Edit buttons a finger can hit and a one-line step co
   expect((await box(page, '.setup-count')).height).toBeLessThan(lineHeight * 1.5);
 });
 
-test('on a phone, a project row shows its whole path rather than cutting the folder off', async ({
+test('on a phone, a project row shows its whole path rather than cutting the directory off', async ({
   page,
   openFixture,
 }) => {

@@ -9,17 +9,17 @@ type Feedback = {
 };
 
 /** Snapshot what this message carries so edits made while sending keep waiting. */
-export const waitingFeedback = (folder: string | undefined, key?: string) => ({
-  snippets: pendingSnippets(folder),
+export const waitingFeedback = (directory: string | undefined, key?: string) => ({
+  snippets: pendingSnippets(directory),
   review: key ? reviewDraftOf(key) : undefined,
 });
 
 export const markFeedbackSent = (
-  folder: string | undefined,
+  directory: string | undefined,
   to: { key: string; summary: string },
   { snippets = [], review }: Feedback,
 ) => {
-  markSent(folder, [...snippets, ...(review?.comments ?? [])], to);
+  markSent(directory, [...snippets, ...(review?.comments ?? [])], to);
 
   if (review?.comments.length) clearSentReview(to.key, review.comments, review.note);
 };

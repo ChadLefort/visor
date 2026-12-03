@@ -9,7 +9,8 @@ export const phoneTabs = ({ report }: Pick<PhoneHost, 'report'>) => {
   const actions = held<TabActions>();
 
   const tabs: NativeTabs = {
-    show: (folder, open, active) => report({ type: 'tabs', folder, tabs: open, active }),
+    show: (directory, open, active) =>
+      report({ type: 'tabs', folder: directory, tabs: open, active }),
     handle: actions.handle,
   };
 

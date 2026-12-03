@@ -35,7 +35,7 @@ const SetupCode: FC<{ code: string }> = ({ code }) => (
     <ol className="voice-steps">
       <li>
         Copy <code>apps/home-assistant/custom_components/visor</code> from Visor's repository into
-        Home Assistant's <code>custom_components</code> folder, or run{' '}
+        Home Assistant's <code>custom_components</code> directory, or run{' '}
         <code>bun run home-assistant:copy -- host:/path/to/config</code> from a checkout. Then
         restart Home Assistant.
       </li>

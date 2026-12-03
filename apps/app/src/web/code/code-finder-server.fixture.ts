@@ -20,26 +20,26 @@ export const FILES: Record<string, string> = {
 };
 
 const makeProject = async (files: Record<string, string>) => {
-  const folder = await realpath(await mkdtemp(join(tmpdir(), 'pi-replace-browser-')));
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'pi-replace-browser-')));
 
-  await mkdir(join(folder, 'src'));
-  await mkdir(join(folder, 'lib'));
+  await mkdir(join(directory, 'src'));
+  await mkdir(join(directory, 'lib'));
   await Promise.all(
     Object.entries({ ...FILES, ...files }).map(([path, text]) =>
-      writeFile(join(folder, path), text),
+      writeFile(join(directory, path), text),
     ),
   );
-  Bun.spawnSync(['git', 'init', '-q'], { cwd: folder });
+  Bun.spawnSync(['git', 'init', '-q'], { cwd: directory });
 
-  return folder;
+  return directory;
 };
 
 export const finderProject = async (files: Record<string, string> = {}) => {
-  const folder = await makeProject(files);
+  const directory = await makeProject(files);
   const finders = createCodeFinders({ open: fakeCodeIndexes().open });
 
   const code = {
-    folders: async () => [{ path: folder, name: 'project', detail: '', terminal: 'home' }],
+    folders: async () => [{ path: directory, name: 'project', detail: '', terminal: 'home' }],
     tree: finders.tree,
     file: finders.read,
     head: async () => ({ unavailable: 'No Git history here' }),
@@ -71,16 +71,16 @@ export const finderProject = async (files: Record<string, string> = {}) => {
   );
 
   return {
-    folder,
+    folder: directory,
     handleRequest: (request: Request) =>
       new URL(request.url).pathname.startsWith('/api/code/') ? routes.fetch(request) : undefined,
-    onDisk: (path: string) => readFile(join(folder, path), 'utf8'),
-    writeOnDisk: (path: string, text: string) => writeFile(join(folder, path), text),
+    onDisk: (path: string) => readFile(join(directory, path), 'utf8'),
+    writeOnDisk: (path: string, text: string) => writeFile(join(directory, path), text),
     listed: async (path: string) =>
-      (await finders.tree(folder)).files.some((file) => file.path === path),
+      (await finders.tree(directory)).files.some((file) => file.path === path),
     close: async () => {
       finders.close();
-      await rm(folder, { recursive: true, force: true });
+      await rm(directory, { recursive: true, force: true });
     },
   };
 };

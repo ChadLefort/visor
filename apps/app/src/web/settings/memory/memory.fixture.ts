@@ -1,6 +1,6 @@
 import type { MemoryOverview, MemorySummary } from '@visor/shared/agents/memory';
 
-const FOLDER = '/home/chell/.config/visor/memory';
+const DIRECTORY = '/home/chell/.config/visor/memory';
 
 // In UTC, the zone the browser tests read in.
 const at = (now: Date, days: number, hours: number) => {
@@ -16,7 +16,7 @@ export const BOT_NOTES: MemorySummary = {
   id: 'memory',
   kind: 'bot',
   name: 'Bot notes',
-  file: `${FOLDER}/MEMORY.md`,
+  file: `${DIRECTORY}/MEMORY.md`,
   limit: 2200,
   enabled: true,
   entries: [
@@ -43,7 +43,7 @@ const memories = (now: Date): MemorySummary[] => [
     id: 'user',
     kind: 'bot',
     name: 'About you',
-    file: `${FOLDER}/USER.md`,
+    file: `${DIRECTORY}/USER.md`,
     limit: 1375,
     enabled: true,
     entries: [
@@ -60,7 +60,7 @@ const memories = (now: Date): MemorySummary[] => [
     id: 'projects',
     kind: 'projects',
     name: 'All projects',
-    file: `${FOLDER}/projects.md`,
+    file: `${DIRECTORY}/projects.md`,
     limit: 2200,
     enabled: true,
     entries: [
@@ -95,7 +95,7 @@ const memories = (now: Date): MemorySummary[] => [
 
 export const memoryOverview = (now = new Date()): MemoryOverview => ({
   enabled: true,
-  folder: FOLDER,
+  folder: DIRECTORY,
   memories: memories(now),
   review: {
     settings: { enabled: true, time: '03:00', timeZone: 'America/Chicago' },

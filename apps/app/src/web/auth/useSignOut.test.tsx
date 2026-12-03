@@ -5,7 +5,7 @@ import { memoryStorage } from '@visor/testing/memory-storage.fixture';
 import { toastQueue, toastViews } from '@visor/ui/toasts/toast';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { recentFolders, rememberFolder } from '~/web/chats/links/folders';
+import { recentDirectories, rememberDirectory } from '~/web/chats/links/directories';
 import { SESSION_KEY } from '~/web/data/query-keys';
 import { preferences } from '~/web/preferences/store';
 
@@ -52,7 +52,7 @@ it('uses the normalized auth endpoint and clears owner-scoped client caches with
   client.setQueryData(['snapshot', 'PROJ-9'], 'fixture execution');
 
   preferences.setState({ notifications: true });
-  rememberFolder('/home/owner/notes', '~/notes');
+  rememberDirectory('/home/owner/notes', '~/notes');
   // Kept by a part of the app this page never opened, so there is no store here to clear it.
   saved.set('visor:browser:history', JSON.stringify({ state: { visited: ['a'] }, version: 1 }));
   saved.set(
@@ -79,7 +79,7 @@ it('uses the normalized auth endpoint and clears owner-scoped client caches with
     expect(client.getQueryData(['settings'])).toBeUndefined();
     expect(client.getQueryData(['snapshot', 'PROJ-9'])).toBeUndefined();
     expect(preferences.getState().notifications).toBe(false);
-    expect(recentFolders.getState()).toEqual({ paths: [], labels: {} });
+    expect(recentDirectories.getState()).toEqual({ paths: [], labels: {} });
     expect(saved.has('visor:browser:history')).toBe(false);
     expect(saved.has('visor:comments:snippets')).toBe(true);
     expect(saved.has('visor:chats:recent-folders')).toBe(false);

@@ -49,13 +49,13 @@ const placeOf = (path: string, files: Map<string, Entry>, compared: boolean) => 
 
   const parts = path.replace(/\/$/, '').split('/');
   const side = !compared && parts[0] === SECTIONS.staged ? 'staged' : 'unstaged';
-  const folder = (compared ? parts : parts.slice(1)).join('/');
+  const directory = (compared ? parts : parts.slice(1)).join('/');
 
   return {
     side,
-    path: folder || undefined,
-    paths: folder
-      ? [folder]
+    path: directory || undefined,
+    paths: directory
+      ? [directory]
       : [...files.values()].filter((entry) => entry.side === side).map(({ change }) => change.path),
   } as const;
 };

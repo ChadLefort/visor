@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePendingSnippets } from '@visor/editor/comments/snippets';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
-import { conversationFolder } from '@visor/shared/code/file-mentions';
+import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import { agentToken, messageIntent } from '@visor/shared/composer/mentions';
 import type { MessageIntent } from '@visor/shared/composer/mentions';
@@ -256,14 +256,14 @@ const useComposer = (props: ComposerProps) => {
   const { authenticated } = draft;
   const busy = ticket.status === 'running';
   const placeholder = useReplyPlaceholder();
-  const folder = conversationFolder(ticket);
+  const directory = conversationDirectory(ticket);
   const picks = usePendingPicks(ticket.key);
-  const snippets = usePendingSnippets(folder);
+  const snippets = usePendingSnippets(directory);
   const { comments } = useReviewDraft(ticket.key).draft;
   const block = useModelBlock({ ...props, agent });
   const { mentionSources, steer, submit } = useMentionSubmit(props, block);
 
-  useEffect(() => rememberConversation(folder, ticket.key), [folder, ticket.key]);
+  useEffect(() => rememberConversation(directory, ticket.key), [directory, ticket.key]);
   useStashCommand(draft);
 
   const { commands, error: commandError } = useComposerCommands({
@@ -348,13 +348,13 @@ export const Composer = (props: ComposerProps) => {
             <>
               <PickChips ticketKey={ticket.key} />
               <ReviewChips ticketKey={ticket.key} />
-              <SnippetChips folder={conversationFolder(ticket)} />
+              <SnippetChips folder={conversationDirectory(ticket)} />
             </>
           ),
           count: picksHere,
         }}
         fileMentions={{
-          folder: conversationFolder(ticket),
+          folder: conversationDirectory(ticket),
           value: draft.fileMentions,
           onChange: draft.changeFileMentions,
         }}

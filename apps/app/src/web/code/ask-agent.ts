@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { conversationFolder } from '@visor/shared/code/file-mentions';
+import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
@@ -17,13 +17,13 @@ export type Conversation = Pick<Ticket, 'key' | 'summary' | 'status' | 'workspac
 
 const lastOpen = new Map<string, string>();
 
-export const rememberConversation = (folder: string | undefined, key: string) => {
-  if (folder) lastOpen.set(folder, key);
+export const rememberConversation = (directory: string | undefined, key: string) => {
+  if (directory) lastOpen.set(directory, key);
 };
 
 export const conversationsIn = <T extends Conversation>(
   items: T[],
-  folder: string,
+  directory: string,
   last?: string,
 ) => {
   const rank = ({ key, status }: Conversation) => {
@@ -33,39 +33,39 @@ export const conversationsIn = <T extends Conversation>(
   };
 
   return items
-    .filter((item) => conversationFolder(item) === folder)
+    .filter((item) => conversationDirectory(item) === directory)
     .toSorted((a, b) => rank(a) - rank(b));
 };
 
-export const conversationsFrom = (client: QueryClient, folder: string) =>
+export const conversationsFrom = (client: QueryClient, directory: string) =>
   conversationsIn(
     conversationsOf(client.getQueryData<Dashboard>(DASHBOARD_KEY)),
-    folder,
-    lastOpen.get(folder),
+    directory,
+    lastOpen.get(directory),
   );
 
-export const useConversationsIn = (folder: string) =>
-  conversationsIn(conversationsOf(useDashboard().data), folder, lastOpen.get(folder));
+export const useConversationsIn = (directory: string) =>
+  conversationsIn(conversationsOf(useDashboard().data), directory, lastOpen.get(directory));
 
-export const askTarget = (client: QueryClient, folder: string) =>
-  conversationsFrom(client, folder)[0];
+export const askTarget = (client: QueryClient, directory: string) =>
+  conversationsFrom(client, directory)[0];
 
-export const runningIn = (client: QueryClient, folder: string) => {
-  const running = conversationsFrom(client, folder).filter(({ status }) => status === 'running');
+export const runningIn = (client: QueryClient, directory: string) => {
+  const running = conversationsFrom(client, directory).filter(({ status }) => status === 'running');
 
   return running.length === 1 ? running[0]?.summary : undefined;
 };
 
 type Addressee = { key: string; summary: string };
 
-const takeWaiting = (folder: string | undefined, question: string, key?: string) => {
-  const feedback = waitingFeedback(folder, key);
+const takeWaiting = (directory: string | undefined, question: string, key?: string) => {
+  const feedback = waitingFeedback(directory, key);
   const { snippets, review } = feedback;
   const comments = review?.comments ?? [];
 
   return {
     content: feedbackMessage({ typed: question, note: review?.note, comments, snippets }),
-    sent: (to: Addressee) => markFeedbackSent(folder, to, feedback),
+    sent: (to: Addressee) => markFeedbackSent(directory, to, feedback),
   };
 };
 
@@ -88,11 +88,11 @@ export const postToConversation = async (client: QueryClient, key: string, conte
 
 export const sendToConversation = async (
   client: QueryClient,
-  folder: string | undefined,
+  directory: string | undefined,
   conversation: Addressee,
   question: string,
 ) => {
-  const { content, sent } = takeWaiting(folder, question, conversation.key);
+  const { content, sent } = takeWaiting(directory, question, conversation.key);
 
   await postToConversation(client, conversation.key, content);
   sent(conversation);
@@ -100,23 +100,23 @@ export const sendToConversation = async (
 
 export const askAgent = async (
   client: QueryClient,
-  folder: string,
+  directory: string,
   question: string,
   key?: string,
 ) => {
-  const options = conversationsFrom(client, folder);
+  const options = conversationsFrom(client, directory);
   const conversation = options.find((item) => item.key === key) ?? options[0];
 
-  if (!conversation) throw new Error('No conversation in this folder to ask');
+  if (!conversation) throw new Error('No conversation in this directory to ask');
 
-  await sendToConversation(client, folder, conversation, question);
-  rememberConversation(folder, conversation.key);
+  await sendToConversation(client, directory, conversation, question);
+  rememberConversation(directory, conversation.key);
 
   return conversation;
 };
 
-export const startChatWith = async (client: QueryClient, folder: string, question: string) => {
-  const { content, sent } = takeWaiting(folder, question);
+export const startChatWith = async (client: QueryClient, directory: string, question: string) => {
+  const { content, sent } = takeWaiting(directory, question);
 
   assertFitsMessage(content);
 
@@ -124,12 +124,12 @@ export const startChatWith = async (client: QueryClient, folder: string, questio
     content,
     images: [],
     fileMentions: [],
-    folder,
+    folder: directory,
     mode: 'folder',
   });
 
   sent(chat);
-  rememberConversation(folder, chat.key);
+  rememberConversation(directory, chat.key);
 
   return chat.summary;
 };

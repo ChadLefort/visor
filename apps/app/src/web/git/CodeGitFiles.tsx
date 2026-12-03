@@ -20,10 +20,10 @@ import { GitView } from './GitView';
 
 const picks = createStore<{ picked: Record<string, string> }>(() => ({ picked: {} }));
 
-const pickKey = (folder: string, path: string) => `${folder}\0${path}`;
+const pickKey = (directory: string, path: string) => `${directory}\0${path}`;
 
-const pick = (folder: string, path: string, name: string) => {
-  const key = pickKey(folder, path);
+const pick = (directory: string, path: string, name: string) => {
+  const key = pickKey(directory, path);
 
   picks.setState(({ picked }) => {
     if (picked[key] !== name) return { picked: { ...picked, [key]: name } };
@@ -55,12 +55,12 @@ const FilesHeader: FC<HeaderProps> = ({ title, count, onBack }) => (
 );
 
 const CommitFiles: FC<{ folder: string; path: string; id: string; onBack: () => void }> = ({
-  folder,
+  folder: directory,
   path,
   id,
   onBack,
 }) => {
-  const commit = useQuery(commitQuery({ folder }, id));
+  const commit = useQuery(commitQuery({ folder: directory }, id));
   const files: GitFileChange[] = commit.data?.files ?? [];
   const title = `Commit ${id.slice(0, 7)}`;
 
@@ -74,7 +74,7 @@ const CommitFiles: FC<{ folder: string; path: string; id: string; onBack: () => 
           key={files.map((file) => file.path).join('\n')}
           status={{ staged: [], unstaged: files }}
           compared
-          onOpen={(name) => pick(folder, path, name)}
+          onOpen={(name) => pick(directory, path, name)}
         />
       )}
     </>
@@ -82,11 +82,11 @@ const CommitFiles: FC<{ folder: string; path: string; id: string; onBack: () => 
 };
 
 const ChangeFiles: FC<{ folder: string; onOpen: (path: string) => void; onBack: () => void }> = ({
-  folder,
+  folder: directory,
   onOpen,
   onBack,
 }) => {
-  const status = useQuery(statusQuery({ folder }));
+  const status = useQuery(statusQuery({ folder: directory }));
   const changes = status.data ?? { staged: [], unstaged: [] };
 
   return (
@@ -113,28 +113,28 @@ const ChangeFiles: FC<{ folder: string; onOpen: (path: string) => void; onBack: 
   );
 };
 
-export const CodeGitFiles: EditorGit['Files'] = ({ folder, path, onOpen, onBack }) => {
+export const CodeGitFiles: EditorGit['Files'] = ({ directory, path, onOpen, onBack }) => {
   const view = parseGitView(path);
 
   if (view?.kind === 'commit') {
-    return <CommitFiles folder={folder} path={path} id={view.id} onBack={onBack} />;
+    return <CommitFiles folder={directory} path={path} id={view.id} onBack={onBack} />;
   }
 
-  return <ChangeFiles folder={folder} onOpen={onOpen} onBack={onBack} />;
+  return <ChangeFiles folder={directory} onOpen={onOpen} onBack={onBack} />;
 };
 
-export const CodeGitView: EditorGit['View'] = ({ folder, path, onOpen }) => {
+export const CodeGitView: EditorGit['View'] = ({ directory, path, onOpen }) => {
   const sidebar = use(CodeTreeContext);
-  const picked = useStore(picks, (state) => state.picked[pickKey(folder, path)]);
+  const picked = useStore(picks, (state) => state.picked[pickKey(directory, path)]);
   const navigate = useNavigate();
 
   const outsideTree: OutsideTree | undefined = sidebar
-    ? { ...sidebar, picked, onPick: (name) => pick(folder, path, name) }
+    ? { ...sidebar, picked, onPick: (name) => pick(directory, path, name) }
     : undefined;
 
   return (
     <GitView
-      target={{ folder }}
+      target={{ folder: directory }}
       path={path}
       onOpen={onOpen}
       outsideTree={outsideTree}

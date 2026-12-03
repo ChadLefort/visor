@@ -121,7 +121,7 @@ test('a new chat is one slim row at rest, and opens out to its model, effort and
   await expect(chips(page)).toBeHidden();
 });
 
-test("a new chat's + attaches, links and picks its folder, and its usage ring opens the limits", async ({
+test("a new chat's + attaches, links and picks its directory, and its usage ring opens the limits", async ({
   page,
   openFixture,
 }) => {
@@ -144,10 +144,10 @@ test("a new chat's + attaches, links and picks its folder, and its usage ring op
   await expect(item(page, /^Model/)).toHaveCount(0);
   await expect(page.getByRole('group', { name: 'Account usage' })).toHaveCount(0);
   await expect(item(page, 'Shell mode')).toHaveCount(0);
-  await expect(item(page, 'Folder')).toContainText('No folder');
+  await expect(item(page, 'Directory')).toContainText('No directory');
   await screenshot(page, 'home-menu');
 
-  await item(page, 'Folder').tap();
+  await item(page, 'Directory').tap();
   await sheetSettled(page);
   await expect(page.getByRole('dialog', { name: 'Where Visor works' })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -281,7 +281,7 @@ test("a conversation's + has shell mode, the chat's link picker, the model and t
   await openMore(page);
   await expect(item(page, 'Attach files')).toBeVisible();
   await expect(item(page, /^Model/)).toHaveCount(0);
-  await expect(item(page, 'Folder')).toHaveCount(0);
+  await expect(item(page, 'Directory')).toHaveCount(0);
   await screenshot(page, 'conversation-menu');
 
   await item(page, 'Shell mode').tap();

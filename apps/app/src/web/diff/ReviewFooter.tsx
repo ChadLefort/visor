@@ -11,7 +11,7 @@ import { useSendReview } from './send-review';
 type ReviewFooterProps = {
   ticketKey: string;
   review: ReviewDraftState;
-  folder?: string;
+  directory?: string;
   summary: string;
 };
 
@@ -47,9 +47,9 @@ const PendingComments: FC<PendingCommentsProps> = ({ review, isDisabled }) => {
   );
 };
 
-export const ReviewFooter: FC<ReviewFooterProps> = ({ ticketKey, review, folder, summary }) => {
+export const ReviewFooter: FC<ReviewFooterProps> = ({ ticketKey, review, directory, summary }) => {
   const { note, comments } = review.draft;
-  const send = useSendReview({ ticketKey, folder, summary });
+  const send = useSendReview({ ticketKey, folder: directory, summary });
 
   if (!comments.length) return null;
 

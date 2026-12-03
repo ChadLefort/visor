@@ -7,8 +7,8 @@ import { lazy } from 'react';
 import { gitTabLabel, hasFiles } from '~/web/git/git-views';
 
 import { askAgent, askTarget, runningIn, startChatWith } from './ask-agent';
-import { FolderComments } from './comment-threads';
-import { watchFolderChanges } from './folder-changes';
+import { DirectoryComments } from './comment-threads';
+import { watchDirectoryChanges } from './directory-changes';
 import { OpenInPi } from './OpenInPi';
 import { SideChats } from './SideChats';
 
@@ -45,32 +45,32 @@ export const preloadEditorHost = async () => {
 
 export const sessionAgent = (
   client: QueryClient,
-  folder: string,
+  directory: string,
   onSent?: (key: string) => void,
 ): ReturnType<EditorHost['agent']> => ({
-  target: () => askTarget(client, folder)?.summary,
-  ask: async (question, key) => (await askAgent(client, folder, question, key)).summary,
+  target: () => askTarget(client, directory)?.summary,
+  ask: async (question, key) => (await askAgent(client, directory, question, key)).summary,
   sendComments: async (key) => {
-    const sent = await askAgent(client, folder, '', key);
+    const sent = await askAgent(client, directory, '', key);
 
     onSent?.(sent.key);
 
     return sent.summary;
   },
-  startChat: (question) => startChatWith(client, folder, question),
-  diffKey: () => askTarget(client, folder)?.key,
-  running: () => runningIn(client, folder),
+  startChat: (question) => startChatWith(client, directory, question),
+  diffKey: () => askTarget(client, directory)?.key,
+  running: () => runningIn(client, directory),
 });
 
 export const editorHost: EditorHost = {
   navigation: createEditorNavigation(),
-  agent: (client, folder) => sessionAgent(client, folder),
+  agent: (client, directory) => sessionAgent(client, directory),
   CommentEditor,
   CommentCard,
   SentCommentCard,
   AgentCommentCard,
-  FolderComments,
-  watchFolderChanges,
+  DirectoryComments,
+  watchDirectoryChanges,
   TerminalPane: lazy(() =>
     import('~/web/terminal/TerminalPanel').then((module) => ({ default: module.TerminalPane })),
   ),

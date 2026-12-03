@@ -42,7 +42,7 @@ type MentionKind<M extends Mention> = {
 
 type Of<Kind extends Mention['kind']> = Extract<Mention, { kind: Kind }>;
 
-const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/') + 1);
+const directoryOf = (path: string) => path.slice(0, path.lastIndexOf('/') + 1);
 
 const conversationDetail = (conversation: MentionConversation) => {
   const { model, status, archived } = conversation;
@@ -112,12 +112,12 @@ const KINDS: { [Kind in Mention['kind']]: MentionKind<Of<Kind>> } = {
     mark: ({ path }) => <FileMentionIcon path={path} />,
     name: ({ path }) => (
       <>
-        <span className="inline-mention-folder">{folderOf(path)}</span>
-        {path.slice(folderOf(path).length)}
+        <span className="inline-mention-folder">{directoryOf(path)}</span>
+        {path.slice(directoryOf(path).length)}
       </>
     ),
     group: 'file',
-    detail: ({ path }) => folderOf(path),
+    detail: ({ path }) => directoryOf(path),
   },
   definition: {
     title: ({ definition }) => `Start ${definition.name}, a new ${definition.source} subagent`,
