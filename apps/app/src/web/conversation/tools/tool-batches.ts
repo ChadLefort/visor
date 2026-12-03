@@ -1,5 +1,6 @@
 import { mcpToolParts, toolDisplayInfo, toolKind } from '@visor/shared/tools/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
+import * as z from 'zod/mini';
 
 import { finishedAttachment } from './tool-details';
 
@@ -22,10 +23,32 @@ const liveMessage = (tool: LiveTool): Message => ({
   toolPhase: 'call',
 });
 
-export const standsAlone = (message: Message) =>
-  toolDisplayInfo(message.toolName ?? '')?.standalone ||
-  Boolean(message.images?.length) ||
-  finishedAttachment(message);
+const ActionSchema = z.object({ action: z.string() });
+
+const actionOf = (message: Message) => {
+  try {
+    return ActionSchema.safeParse(JSON.parse(message.toolArguments ?? '')).data?.action;
+  } catch {
+    return undefined;
+  }
+};
+
+const actionStandsAlone = (actions: readonly string[] | undefined, message: Message) => {
+  const action = actions && actionOf(message);
+
+  return Boolean(action && actions.includes(action));
+};
+
+export const standsAlone = (message: Message) => {
+  const info = toolDisplayInfo(message.toolName ?? '');
+
+  return (
+    info?.standalone ||
+    actionStandsAlone(info?.standaloneActions, message) ||
+    Boolean(message.images?.length) ||
+    finishedAttachment(message)
+  );
+};
 
 export const timelineItems = (messages: Message[], tools: LiveTool[]) => {
   const live = new Map(tools.map((tool) => [tool.id, tool]));

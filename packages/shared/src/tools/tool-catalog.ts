@@ -29,6 +29,7 @@ export type ToolMetadata = {
   connectedTab?: boolean;
   readOnly?: boolean;
   standalone?: boolean;
+  standaloneActions?: readonly string[];
   hidden?: boolean;
   attachment?: boolean;
   /** The least an MCP token's tier must be to get the tool; without one it never leaves Visor. */
@@ -85,7 +86,7 @@ export const TOOL_CATALOG = {
     icon: 'agent',
     required: true,
     deferred: true,
-    standalone: true,
+    standaloneActions: ['start'],
   },
   propose_council: {
     label: 'Propose a council',

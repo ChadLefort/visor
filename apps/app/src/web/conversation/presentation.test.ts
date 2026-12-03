@@ -403,10 +403,16 @@ it("says so under the owner's message when a finished or stopped turn wrote noth
 
   expect(notices([asked, shell, answer, offer])).toEqual([]);
   expect(notices([asked, { ...shell, toolName: 'ask_question' }])).toEqual([]);
-  expect(notices([asked, { ...shell, toolName: 'propose_split' }])).toEqual([]);
-  expect(notices([asked, { ...shell, toolName: 'propose_split', error: true }])).toEqual(
-    unanswered,
-  );
+
+  const run = (action: string) => ({
+    ...shell,
+    toolName: 'run',
+    toolArguments: JSON.stringify({ action }),
+  });
+
+  expect(notices([asked, run('start')])).toEqual([]);
+  expect(notices([asked, { ...run('start'), error: true }])).toEqual(unanswered);
+  expect(notices([asked, run('message')])).toEqual(unanswered);
   expect(notices([asked, shell], false)).toEqual([]);
   expect(notices([{ ...asked, source: 'workflow' }, shell])).toEqual([]);
 });

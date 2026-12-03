@@ -75,7 +75,9 @@
     "run": {
       "label": "Runs",
       "icon": "agent",
-      "standalone": true
+      "standaloneActions": [
+        "start"
+      ]
     },
     "propose_council": {
       "label": "Propose a council",

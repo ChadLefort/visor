@@ -34,8 +34,10 @@ public enum TimelineItem: Sendable, Hashable, Identifiable {
 public enum Timeline {
   public static func standsAlone(_ message: Message) -> Bool {
     let info = ToolCatalog.info(message.toolName ?? "")
+    let action = info?.standaloneActions == nil ? nil : JSONValue.parse(message.toolArguments ?? "")?["action"]?.string
+    let actionAlone = action.map { info?.standaloneActions?.contains($0) == true } ?? false
 
-    return info?.standalone == true || !(message.images ?? []).isEmpty
+    return info?.standalone == true || actionAlone || !(message.images ?? []).isEmpty
       || (info?.attachment == true && message.toolPhase == "result" && !message.failed)
   }
 

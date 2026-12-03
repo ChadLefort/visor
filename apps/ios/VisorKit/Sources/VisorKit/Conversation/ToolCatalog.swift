@@ -7,6 +7,7 @@ public struct ToolInfo: Decodable, Sendable, Hashable {
   public let batch: String?
   public let role: String?
   public let standalone: Bool?
+  public let standaloneActions: [String]?
   public let hidden: Bool?
   public let attachment: Bool?
 }

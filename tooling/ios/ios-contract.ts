@@ -207,6 +207,7 @@ const SHOWN = new Set([
   'batch',
   'role',
   'standalone',
+  'standaloneActions',
   'hidden',
   'attachment',
 ]);
