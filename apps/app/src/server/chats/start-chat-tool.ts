@@ -169,8 +169,9 @@ export const startChatFor =
     if ((args.chat || args.instance) && !startOn) throw new Error(NOT_LINKED);
 
     // oxlint-disable-next-line visor/comments
-    // Keyed on the call, so a rerun after a crash finds the chat it started rather than a second.
-    const key = chatKeyFor([String(api.conversationId), api.callId]);
+    // Keyed on the harness's task for the call, since providers may leave call ids empty or reuse
+    // them, so a rerun after a crash finds the chat it started rather than a second.
+    const key = chatKeyFor([String(api.conversationId), String(api.taskId)]);
 
     const remote = {
       idempotencyKey: key,

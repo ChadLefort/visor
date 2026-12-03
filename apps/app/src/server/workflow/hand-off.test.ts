@@ -3,8 +3,12 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 
+import { startChatFor } from '~/server/chats/start-chat-tool';
 import {
   createFixtureModels,
   FIXTURE_OWNER,
@@ -75,7 +79,7 @@ const openApp = async (calls: Record<string, Parameters<typeof fauxToolCall>[1]>
   return { app, results };
 };
 
-test('a rerun of a hand-off finds the chat it started instead of starting a second', async () => {
+test('two hand-offs with the same provider call id start two chats', async () => {
   const { app, results } = await openApp({
     'Split it off.': { action: 'chat', prompt: BRIEF },
     'Split it off again.': { action: 'chat', prompt: BRIEF },
@@ -92,10 +96,45 @@ test('a rerun of a hand-off finds the chat it started instead of starting a seco
 
   const started = ((await app.dashboard()).chats ?? []).filter(({ summary }) => summary === BRIEF);
 
-  expect(started).toHaveLength(1);
+  expect(started).toHaveLength(2);
   expect(results).toHaveLength(2);
-  expect(results[1]).toBe(results[0]);
-  expect(results[0]).toContain(`Started the chat "${BRIEF}" (${started[0]?.key})`);
+  expect(results[1]).not.toBe(results[0]);
+});
+
+test('a replay of the same hand-off task asks for its chat by the same key, another task by its own', async () => {
+  const { app } = await openApp({});
+  const chat = await app.chats.createChat({ content: 'Hello.', mode: 'folder' }, FIXTURE_OWNER);
+
+  await settleChat(app, chat.key);
+
+  const conversationId = await app.conversations.conversationId(chat.key);
+  const keys: (string | undefined)[] = [];
+
+  const run = startChatFor({
+    start: async (_input, _limits, _model, key) => {
+      keys.push(key);
+
+      return chat;
+    },
+    startOn: undefined,
+    readWorkflows: async () => () => DEFAULT_WORKFLOW,
+  });
+
+  const task = (taskId: string) =>
+    ({
+      conversationId,
+      taskId,
+      callId: '',
+      snapshot: app.harness.snapshot.bind(app.harness),
+    }) as unknown as ToolExecutionApi;
+
+  await run({ prompt: BRIEF }, task('hand-off-1'), BACKGROUND_CONTEXT);
+  await run({ prompt: BRIEF }, task('hand-off-1'), BACKGROUND_CONTEXT);
+  await run({ prompt: BRIEF }, task('hand-off-2'), BACKGROUND_CONTEXT);
+
+  expect(keys[0]).toMatch(/^chat-/);
+  expect(keys[1]).toBe(keys[0]);
+  expect(keys[2]).not.toBe(keys[0]);
 });
 
 test.each([

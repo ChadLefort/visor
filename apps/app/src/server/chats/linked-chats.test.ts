@@ -624,7 +624,7 @@ test('hand_off hands a chat to a linked instance by name, with the mentioned mod
   expect(results[1]).toContain("nowhere isn't a linked instance.");
 });
 
-test('a rerun of a hand-off to a linked instance asks with the same key, which starts one chat there', async () => {
+test('two hand-offs to a linked instance with the same provider call id ask with their own keys', async () => {
   const { app, owner, sent } = await fixture((url) =>
     url === `${MAC}${LINK_CHAT_PATH}` ? { key: 'chat-remote', summary: BRIEF } : undefined,
   );
@@ -644,7 +644,7 @@ test('a rerun of a hand-off to a linked instance asks with the same key, which s
 
   expect(keys).toHaveLength(2);
   expect(keys[0]).toMatch(/^chat-/);
-  expect(keys[1]).toBe(keys[0]);
+  expect(keys[1]).not.toBe(keys[0]);
 });
 
 const offersNothingToAdd = (request: ModelRequest | undefined) =>
