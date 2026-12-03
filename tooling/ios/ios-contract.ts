@@ -486,6 +486,20 @@ const ticketKinds = () =>
     Object.entries(TICKET_KINDS).map(([kind, { label, stages }]) => [kind, { label, stages }]),
   );
 
+const chatsContract = () => ({
+  runs: runWords(),
+  chatFilters: Object.values(CHAT_FILTERS),
+  council: councilWords(),
+  ticketKinds: ticketKinds(),
+});
+
+const githubContract = () => ({
+  reviewerStates: GithubReviewerSchema.shape.state.options,
+  pullReviews: PULL_REVIEWS,
+  github: GITHUB,
+  jiraBoardTypes: JIRA_BOARD_TYPES,
+});
+
 export const iosContract = () =>
   `${JSON.stringify(
     {
@@ -540,10 +554,7 @@ export const iosContract = () =>
       burdenTones: BURDEN_TONES,
       stageColors: STAGE_COLORS,
       git: git(),
-      runs: runWords(),
-      chatFilters: Object.values(CHAT_FILTERS),
-      council: councilWords(),
-      ticketKinds: ticketKinds(),
+      ...chatsContract(),
       serverStatuses: ServerStatusSchema.options,
       workspaceRuntimes: WorkspaceRuntimeSchema.options,
       workflowModes: SETTINGS.workflowDefaultMode.schema.options,
@@ -551,10 +562,7 @@ export const iosContract = () =>
       ...planningContract(),
       jiraInterval: jiraInterval(),
       slashCommands: SLASH_COMMANDS,
-      reviewerStates: GithubReviewerSchema.shape.state.options,
-      pullReviews: PULL_REVIEWS,
-      github: GITHUB,
-      jiraBoardTypes: JIRA_BOARD_TYPES,
+      ...githubContract(),
       shimmer: WORKING_SHIMMER,
       thinkingFold: THINKING_FOLD,
       ...looksContract(),
