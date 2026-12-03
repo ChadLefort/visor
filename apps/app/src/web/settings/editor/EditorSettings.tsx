@@ -119,8 +119,9 @@ const InstalledEditors: FC<EditorSettingsProps> = ({ editor, saving }) => (
   </>
 );
 
-const EditorFields: FC<EditorSettingsProps> = ({ editor, saving }) => {
-  const { value, installed, change } = editor;
+const EditorFields: FC<EditorSettingsProps> = ({ editor, saving: busy }) => {
+  const { value, installed, change, editable } = editor;
+  const saving = busy || !editable;
 
   if (!value) return null;
 
@@ -128,6 +129,11 @@ const EditorFields: FC<EditorSettingsProps> = ({ editor, saving }) => {
 
   return (
     <div className="settings-editor-fields">
+      {!editable && (
+        <p className="settings-section-description">
+          Change the editor from this computer’s own Visor.
+        </p>
+      )}
       <EditorChoice
         value={value.editor}
         installed={installed}
@@ -148,7 +154,7 @@ const RemoteEditors: FC<EditorSettingsProps> = ({ editor, saving }) => {
 
   if (!value) return null;
 
-  const { remote, remoteNeeds } = editorInfo(value.editor);
+  const { remoteOverSsh, remoteNeeds } = editorInfo(value.editor);
 
   const origins = [
     ...new Set([...(native?.origins ?? []), ...value.hosts.map((host) => host.origin)]),
@@ -166,7 +172,7 @@ const RemoteEditors: FC<EditorSettingsProps> = ({ editor, saving }) => {
   return (
     <>
       {' '}
-      {origins.length > 0 && remote && (
+      {origins.length > 0 && remoteOverSsh && (
         <div className="settings-editor-hosts">
           <h3>Remote projects</h3>
           <p className="settings-section-description">

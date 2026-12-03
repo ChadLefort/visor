@@ -48,10 +48,13 @@ export const useEditorPreferences = () => {
   const [draft, setDraft] = useState<EditorPreferences>();
   const value = draft ?? query.data?.preferences;
   const installed = query.data?.installed ?? [];
+  // oxlint-disable-next-line visor/comments
+  // The desktop takes editor saves only from its own home page, so a linked instance's page reads them.
+  const editable = native !== undefined && native.home === location.origin;
 
-  const dirty = Boolean(
-    draft && JSON.stringify(prepared(draft)) !== JSON.stringify(query.data?.preferences),
-  );
+  const dirty =
+    editable &&
+    Boolean(draft && JSON.stringify(prepared(draft)) !== JSON.stringify(query.data?.preferences));
 
   const validate = () => {
     if (!dirty || !value) return undefined;
@@ -91,6 +94,7 @@ export const useEditorPreferences = () => {
     query,
     value,
     installed,
+    editable,
     dirty,
     change: setDraft,
     cancel: () => setDraft(undefined),
