@@ -24,7 +24,7 @@ const githubPanel = () => {
 
     if (args.some((arg) => arg.startsWith('query=mutation'))) {
       writes += 1;
-      resolved = true;
+      resolved = args.some((arg) => arg.includes(' resolveReviewThread('));
 
       return '{}';
     }
@@ -35,6 +35,7 @@ const githubPanel = () => {
           node: {
             isResolved: resolved,
             viewerCanResolve: true,
+            viewerCanUnresolve: true,
             pullRequest: { number: 1, repository: { nameWithOwner: 'fixture/ready' } },
           },
         },
@@ -70,6 +71,7 @@ const githubPanel = () => {
                   isOutdated: true,
                   isResolved: resolved,
                   viewerCanResolve: !resolved,
+                  viewerCanUnresolve: resolved,
                   comments: {
                     nodes: [
                       {
@@ -99,6 +101,14 @@ const githubPanel = () => {
       const { thread } = (await request.json()) as { thread: string };
 
       await panel.resolveThread('fixture/ready', 1, thread);
+
+      return Response.json({ ok: true });
+    }
+
+    if (path === '/api/github/pulls/fixture/ready/1/threads/unresolve') {
+      const { thread } = (await request.json()) as { thread: string };
+
+      await panel.unresolveThread('fixture/ready', 1, thread);
 
       return Response.json({ ok: true });
     }
@@ -205,4 +215,10 @@ it('an outdated review thread resolves from the conversation', async () => {
   await within(thread).findByText('Resolved');
   expect(within(thread).queryByRole('button', { name: 'Resolve' })).toBeNull();
   await waitFor(() => expect(github.writes()).toBe(1));
+
+  await user.click(await within(thread).findByRole('button', { name: 'Unresolve' }));
+
+  await within(thread).findByRole('button', { name: 'Resolve' });
+  expect(within(thread).queryByText('Resolved')).toBeNull();
+  await waitFor(() => expect(github.writes()).toBe(2));
 });

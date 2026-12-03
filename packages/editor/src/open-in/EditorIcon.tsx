@@ -2,7 +2,7 @@ import { NeovimIcon, VscodeIcon, ZedIcon } from '@visor/ui/marks/BrandIcons';
 import { ExternalLink } from 'lucide-react';
 import type { FC } from 'react';
 
-const ICONS = { system: ExternalLink, vscode: VscodeIcon, zed: ZedIcon, herdr: NeovimIcon };
+const ICONS = { system: ExternalLink, vscode: VscodeIcon, zed: ZedIcon, neovim: NeovimIcon };
 
 type EditorIconProps = { editor?: keyof typeof ICONS; size?: number };
 

@@ -99,6 +99,8 @@ private struct BacklogCase: Decodable {
   #expect(detail.reviewers.first { $0.team != nil }?.id == "team:frontend")
   #expect(detail.stack?.pulls.map(\.position) == [1, 2, 3])
   #expect(detail.threads.first?.path == "src/cart/saved.ts")
+  #expect(detail.threads.first?.replyable == true)
+  #expect(detail.threads.first?.unresolvable == false)
 }
 
 @Test func splitsThePullRequestsPatchIntoFiles() throws {

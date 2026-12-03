@@ -240,6 +240,9 @@ export const RemovableRunsSchema = z.object({
       instance: z.optional(z.string()),
     }),
   ),
+  choice: z.optional(
+    z.object({ label: z.string(), description: z.string(), off: z.string(), ticked: z.boolean() }),
+  ),
 });
 
 export type RemovableRuns = z.infer<typeof RemovableRunsSchema>;

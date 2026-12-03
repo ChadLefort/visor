@@ -94,6 +94,50 @@ describe('parseClaudeTranscript', () => {
     ]);
   });
 
+  test('shows each reply of a turn in order between its tool calls, and no empty signed thinking', () => {
+    const block = (uuid: string, content: object) => ({
+      uuid,
+      type: 'assistant',
+      message: { id: 'msg-1', role: 'assistant', content: [content] },
+    });
+
+    const result = (uuid: string, id: string) => ({
+      uuid,
+      type: 'user',
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] },
+    });
+
+    const raw = jsonl(
+      { uuid: 'u1', type: 'user', message: { role: 'user', content: 'What is left?' } },
+      block('a1', { type: 'thinking', thinking: '', signature: 'sig' }),
+      block('a2', { type: 'text', text: 'Two steps:\n\n1. Build\n   - check the logs' }),
+      block('a3', {
+        type: 'tool_use',
+        id: 'tu-1',
+        name: 'Bash',
+        input: { command: 'bun run build' },
+      }),
+      result('u2', 'tu-1'),
+      block('a4', { type: 'tool_use', id: 'tu-2', name: 'Bash', input: { command: 'bun test' } }),
+      result('u3', 'tu-2'),
+      block('a5', { type: 'text', text: 'Both are done.' }),
+    );
+
+    expect(
+      parseClaudeTranscript(raw, 60).messages.map(({ role, text, toolPhase }) =>
+        role === 'tool' ? toolPhase : text,
+      ),
+    ).toEqual([
+      'What is left?',
+      'Two steps:\n\n1. Build\n   - check the logs',
+      'call',
+      'result',
+      'call',
+      'result',
+      'Both are done.',
+    ]);
+  });
+
   test('caps messages to limit and sets hasEarlier', () => {
     const raw = jsonl(
       { uuid: 'u1', type: 'user', message: { content: 'one' } },

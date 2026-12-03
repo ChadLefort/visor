@@ -1,6 +1,7 @@
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import type { AgentSettings, ModelOption, ThinkingLevel } from '@visor/shared/types';
+import { CRON_THINKING_LEVEL } from '@visor/shared/workflow/orchestration';
 import { Button } from '@visor/ui/controls/controls';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
@@ -143,7 +144,8 @@ const VoiceModelPicker: FC<VoiceModelPickerProps> = ({
         onChange({
           provider: model.provider,
           modelId: model.id,
-          thinkingLevel: chooseThinkingLevel(model.thinkingLevels, value?.thinkingLevel) ?? 'off',
+          thinkingLevel:
+            chooseThinkingLevel(model.thinkingLevels, value?.thinkingLevel) ?? CRON_THINKING_LEVEL,
         })
       }
       onClear={() => onChange(null)}

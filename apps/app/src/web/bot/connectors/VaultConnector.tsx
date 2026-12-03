@@ -9,22 +9,6 @@ import { ConnectorSection } from './ConnectorSection';
 import type { ConnectorForm } from './ConnectorSection';
 import { TokenField } from './TokenField';
 
-// Until the key and password are both saved there's nothing to unlock, as with a missing token.
-const connection = ({ status, clientId, secretSet, passwordSet }: VaultSettingsView) => {
-  if (!status || !clientId || !secretSet || !passwordSet) {
-    return { state: 'off', status: 'Not set up' } as const;
-  }
-
-  if (!status.connected) return { state: 'error', status: "Can't unlock it" } as const;
-
-  return { state: 'on', status: `Signed in as ${status.account ?? 'the agent'}` } as const;
-};
-
-const facts = ({ status }: VaultSettingsView) =>
-  status?.logins === undefined
-    ? []
-    : [`${status.logins} ${status.logins === 1 ? 'login' : 'logins'}`];
-
 type VaultConnectorProps = {
   saved: VaultSettingsView;
   value: VaultDraft;
@@ -76,8 +60,9 @@ export const VaultConnector: FC<VaultConnectorProps> = ({
     form={form}
     name="Vaultwarden"
     icon={<VaultwardenIcon size={20} colored />}
-    {...connection(saved)}
-    facts={facts(saved)}
+    state={saved.connection.state}
+    status={saved.connection.text}
+    facts={saved.facts}
     problem={saved.status?.error}
     description="Visor signs in to sites with the agent's own Vaultwarden account in chats without a project. It fills passwords into the page without ever seeing them, and saves new logins it makes."
   >

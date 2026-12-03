@@ -1,6 +1,7 @@
 import { today } from '@internationalized/date';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
+import type { PlannedItem } from '@visor/shared/calendar/planned';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
@@ -11,7 +12,7 @@ import { browserTimeZone } from '~/web/shared/time-zone';
 import { isShown, useHidden } from './calendar-filter';
 import { calendarItems, calendarRange, lookFinder, selectedDate } from './calendar-items';
 import type { CalendarItem, CalendarView } from './calendar-items';
-import { useCalendarEvent, useCalendarEvents, useCalendars } from './hooks';
+import { useCalendarEvent, useCalendarEvents, useCalendars, usePlannedItems } from './hooks';
 import { useReadable } from './useReadable';
 
 // Phones show the agenda unless asked for the month; they have no week view.
@@ -28,7 +29,7 @@ const filterSchedules = (
 ) => {
   const offered = new Set([
     ...hidden,
-    ...items.flatMap((item) => (item.kind === 'run' ? [item.cron.id] : [])),
+    ...items.flatMap((item) => (item.kind === 'run' ? [item.cron] : [])),
   ]);
 
   return (dashboard?.crons ?? []).filter((cron) => offered.has(cron.id));
@@ -56,6 +57,7 @@ type CalendarSearch = {
 };
 
 const NO_EVENTS = { events: [], home: [] };
+const NO_PLANNED: PlannedItem[] = [];
 const NO_CALENDARS: CalendarInfo[] = [];
 
 export const useCalendarData = () => {
@@ -68,11 +70,9 @@ export const useCalendarData = () => {
   const view = calendarView(search.view, mobile);
   const range = calendarRange(date, view);
 
-  const events = useCalendarEvents({
-    start: range.start.toString(),
-    end: range.end.toString(),
-    timeZone,
-  });
+  const read = { start: range.start.toString(), end: range.end.toString(), timeZone };
+  const events = useCalendarEvents(read);
+  const planned = usePlannedItems(read, dashboard.dataUpdatedAt);
 
   const selected = useCalendarEvent(search.event);
 
@@ -82,7 +82,7 @@ export const useCalendarData = () => {
 
   const all = calendarItems(
     events.data ?? NO_EVENTS,
-    dashboard.data,
+    planned.data ?? NO_PLANNED,
     range.start,
     range.end,
     timeZone,
@@ -115,6 +115,7 @@ export const useCalendarData = () => {
     date,
     view,
     events,
+    planned,
     selected,
     home,
     google,

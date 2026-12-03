@@ -70,31 +70,24 @@ extension VisorEvent {
   }
 }
 
-public enum EventReminder: String, Sendable, CaseIterable {
-  case none, start
-  case fiveMinutes = "5m"
-  case tenMinutes = "10m"
-  case fifteenMinutes = "15m"
-  case halfHour = "30m"
-  case hour = "1h"
-  case twoHours = "2h"
-  case day = "1d"
+public struct EventReminder: Sendable, Hashable {
+  public let rawValue: String
+  public let label: String
 
-  public var label: String {
-    switch self {
-    case .none: "None"
-    case .start: "At start"
-    case .fiveMinutes: "5 min before"
-    case .tenMinutes: "10 min before"
-    case .fifteenMinutes: "15 min before"
-    case .halfHour: "30 min before"
-    case .hour: "1 hour before"
-    case .twoHours: "2 hours before"
-    case .day: "1 day before"
-    }
+  private init(_ choice: ContractChoice) {
+    rawValue = choice.id
+    label = choice.label
   }
 
-  public static let standard = EventReminder.fifteenMinutes
+  public init?(rawValue: String) {
+    guard let choice = Contract.shared.reminders.choices.first(where: { $0.id == rawValue }) else { return nil }
+
+    self.init(choice)
+  }
+
+  public static var allCases: [EventReminder] { Contract.shared.reminders.choices.map(EventReminder.init) }
+
+  public static var standard: EventReminder { EventReminder(Contract.shared.reminders.default) }
 
   public static func defaultLabel(allDay: Bool, fallback: String?) -> String {
     allDay ? "Morning of" : (fallback.flatMap(EventReminder.init) ?? standard).label

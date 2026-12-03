@@ -6,6 +6,7 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Instance } from '@visor/shared/link/instances';
 import type { LinkedNow } from '@visor/shared/link/link';
 import type { HeldReminders } from '@visor/shared/needs-you/needs-you-calendar';
+import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
 import {
   APNS_ALERT_LIFETIME_S,
   PUSH_RELAY_PATH,
@@ -16,6 +17,7 @@ import {
 import type {
   ApnsActivity,
   ApnsActivityStart,
+  ApnsBackgroundContent,
   ApnsEnvironment,
   ApnsRegister,
   ApnsRegistered,
@@ -47,7 +49,7 @@ import { deviceFrom, MAX_DEVICES, MAX_NOTICES, parsePushConfig } from './config'
 import type { ApnsDevice, ApnsStartToken, PushConfig, PushSubscribe } from './config';
 import { AWAY } from './desk';
 import type { Desk, DeskLook } from './desk';
-import { clearedBatches, createPushKey, sealCleared, signRuns } from './envelope';
+import { clearedBatches, createPushKey, sealBackground, signRuns } from './envelope';
 import { createNoticeWatch, nextNotice } from './notices';
 import { createPresence } from './presence';
 import { createRenewals, renewalRequest } from './renewal';
@@ -65,6 +67,7 @@ type PushOptions = {
    */
   commits?: () => number;
   quietChats: () => Promise<ReadonlySet<string>>;
+  needs?: () => Promise<Pick<Needs, 'rows' | 'loading'>>;
   /** Whether Home Assistant's or Google's calendars are read, which change without a commit. */
   externalCalendars?: () => Promise<boolean>;
   instances: () => Promise<Instance[]>;
@@ -104,6 +107,8 @@ type PushState = {
   heard: Map<string, { entry: LinkedNow[number]; at: number }>;
   listeners: Set<NoticeListener>;
   startError?: string;
+  badge?: number;
+  quietTurn: Promise<void>;
 };
 
 export type NoticeListener = {
@@ -256,18 +261,33 @@ const sendToDevices = async (state: PushState, payload: DevicePayload, path: str
   }
 };
 
+const badgeNow = async ({ options }: PushState) => {
+  try {
+    const needs = await options.needs?.();
+
+    return needs && !needs.loading ? needs.rows.length : undefined;
+  } catch (error) {
+    logger.debug('The app icon badge could not read Needs you: {error}', { error });
+
+    return undefined;
+  }
+};
+
 const sendToPhones = async (state: PushState, alert: Alert) => {
   const relay = apnsRelayOf(state);
   const phones = state.config.apnsDevices;
 
   if (!relay || !phones.length) return;
 
+  const badge = await badgeNow(state);
+  const counted = badge === undefined ? alert : { ...alert, content: { ...alert.content, badge } };
   const now = Date.now();
 
   const results = await Promise.all(
-    phones.map((phone) => relay.send(alertRequest(alert, phone, now))),
+    phones.map((phone) => relay.send(alertRequest(counted, phone, now))),
   );
 
+  state.badge = badge ?? state.badge;
   await settlePhones(state, phones, results);
 };
 
@@ -482,25 +502,28 @@ type ClearedBy = { instance?: string; device?: string };
 // A silent push the phone wakes for, sealed like an alert since the ids name chats and tickets; a
 // phone that said it dismissed them hears nothing back. iOS may hold silent pushes back, so the app
 // also asks what was cleared as it comes to the front.
-const clearPhones = async (state: PushState, ids: string[], except?: string) => {
+const quietPhones = async (
+  state: PushState,
+  batches: Omit<ApnsBackgroundContent, 'exp'>[],
+  to: (phone: ApnsDevice) => boolean,
+) => {
   const relay = apnsRelayOf(state);
-  const phones = state.config.apnsDevices.filter(({ token }) => token !== except?.toLowerCase());
+  const phones = state.config.apnsDevices.filter(to);
 
   if (!relay || !phones.length) return;
 
   const exp = Math.floor(Date.now() / 1000) + APNS_ALERT_LIFETIME_S;
-  const batches = clearedBatches(ids);
 
   const results = await Promise.all(
     phones.map(async (phone) => {
       const sent = await Promise.all(
-        batches.map((cleared) =>
+        batches.map((content) =>
           relay.send({
             type: 'background',
             token: phone.token,
             environment: phone.environment,
             credential: phone.relayCredential,
-            enc: sealCleared({ cleared, exp }, phone.pushKey),
+            enc: sealBackground({ ...content, exp }, phone.pushKey),
           }),
         ),
       );
@@ -511,6 +534,58 @@ const clearPhones = async (state: PushState, ids: string[], except?: string) => 
 
   await settlePhones(state, phones, results);
 };
+
+const inTurn = (state: PushState, work: () => Promise<void>) => {
+  const next = state.quietTurn.then(work);
+
+  state.quietTurn = next.catch(() => undefined);
+
+  return next;
+};
+
+const hasPhones = (state: PushState) =>
+  Boolean(apnsRelayOf(state)) && state.config.apnsDevices.length > 0;
+
+// oxlint-disable-next-line visor/comments
+// The count rides on the cleared push; the phone that dismissed hears nothing back, so it gets the
+// count alone, and only when it moved.
+const clearPhones = (state: PushState, ids: string[], except?: string) =>
+  inTurn(state, async () => {
+    if (!hasPhones(state)) return;
+
+    const badge = await badgeNow(state);
+    const moved = badge !== undefined && badge !== state.badge;
+    const dismissing = except?.toLowerCase();
+
+    state.badge = badge ?? state.badge;
+
+    await Promise.all([
+      quietPhones(
+        state,
+        clearedBatches(ids).map((cleared, index) =>
+          index === 0 && badge !== undefined ? { cleared, badge } : { cleared },
+        ),
+        ({ token }) => token !== dismissing,
+      ),
+      moved && dismissing
+        ? quietPhones(state, [{ badge }], ({ token }) => token === dismissing)
+        : undefined,
+    ]);
+  });
+
+// oxlint-disable-next-line visor/comments
+// iOS keeps the count the last push carried, so a change nothing else brings goes as a silent push.
+const syncBadge = (state: PushState) =>
+  inTurn(state, async () => {
+    if (!hasPhones(state)) return;
+
+    const badge = await badgeNow(state);
+
+    if (badge === undefined || badge === state.badge) return;
+
+    state.badge = badge;
+    await quietPhones(state, [{ badge }], () => true);
+  });
 
 // oxlint-disable-next-line visor/comments
 // The one place a notice ends: it closes on every page here, and goes on to the other instances,
@@ -791,6 +866,8 @@ const poll = async (state: PushState) => {
 
     await syncActivities(state, { dashboard, linked, now, quiet });
 
+    await syncBadge(state);
+
     state.listening = true;
   } catch (error) {
     logger.warning('Notifications could not read the dashboard: {error}', { error });
@@ -908,7 +985,11 @@ const registerPhone = async (state: PushState, input: ApnsRegister): Promise<Apn
     apnsDevices: [...others, phone].slice(-MAX_DEVICES),
   });
 
-  return { pushKey: phone.pushKey, ...(refused ? { attest: true as const } : {}) };
+  return {
+    pushKey: phone.pushKey,
+    device: deviceId(token),
+    ...(refused ? { attest: true as const } : {}),
+  };
 };
 
 const unregisterPhone = (state: PushState, token: string) =>
@@ -1023,6 +1104,7 @@ export const createPushService = (options: PushOptions) => {
       noticesCleared: [],
     },
     relayLimits: new Map(),
+    quietTurn: Promise.resolve(),
     heard: new Map(),
     listeners: new Set(),
     polling: false,

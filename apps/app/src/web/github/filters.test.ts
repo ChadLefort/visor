@@ -2,45 +2,33 @@ import { describe, expect, test } from 'bun:test';
 
 import { uniquePulls } from '@visor/shared/github/github';
 import type { GithubPull } from '@visor/shared/github/github';
+import { withStanding } from '@visor/shared/github/github-stage';
 
-import { countFilters } from '~/web/shared/filters/filters';
-
-import { AUTHORED_FILTERS, GithubSearchSchema, HISTORY_FILTERS, REVIEW_FILTERS } from './filters';
+import { GithubSearchSchema } from './filters';
 import { githubSidebar } from './sidebar';
 
-const pull = (fields: Partial<GithubPull>): GithubPull => ({
-  repository: 'example/storefront',
-  number: 1,
-  title: 'A change',
-  url: 'https://github.com/example/storefront/pull/1',
-  author: 'chell',
-  draft: false,
-  state: 'open',
-  branch: 'change',
-  base: 'main',
-  additions: 1,
-  deletions: 1,
-  review: 'approved',
-  mergeable: 'mergeable',
-  checks: 'passed',
-  labels: [],
-  updatedAt: '2026-10-25T12:00:00.000Z',
-  stage: 'approved',
-  statusLabel: 'Approved',
-  ...fields,
-});
-
-const PULLS = [
-  pull({}),
-  pull({ checks: 'failed', review: 'required' }),
-  pull({ mergeable: 'conflicting' }),
-  pull({ checks: 'running' }),
-  pull({ review: 'required' }),
-  pull({ draft: true, checks: 'failed' }),
-];
-
-const counts = (defs: typeof AUTHORED_FILTERS, pulls = PULLS) =>
-  Object.fromEntries(countFilters(defs, pulls).map(({ id, count }) => [id, count]));
+const pull = (fields: Partial<GithubPull>): GithubPull =>
+  withStanding({
+    repository: 'example/storefront',
+    number: 1,
+    title: 'A change',
+    url: 'https://github.com/example/storefront/pull/1',
+    author: 'chell',
+    draft: false,
+    state: 'open',
+    branch: 'change',
+    base: 'main',
+    additions: 1,
+    deletions: 1,
+    review: 'approved',
+    mergeable: 'mergeable',
+    checks: 'passed',
+    labels: [],
+    updatedAt: '2026-10-25T12:00:00.000Z',
+    stage: 'approved',
+    statusLabel: 'Approved',
+    ...fields,
+  });
 
 describe('GitHub sidebar', () => {
   test('deduplicates authored/review requests and retains a cached current PR outside those lists', () => {
@@ -128,27 +116,6 @@ describe('GitHub filters', () => {
     expect(uniquePulls([])).toEqual([]);
   });
 
-  test("puts each of the owner's pull requests in exactly one group", () => {
-    expect(counts(AUTHORED_FILTERS)).toEqual({ attention: 2, waiting: 2, ready: 1, draft: 1 });
-
-    for (const item of PULLS) {
-      expect(AUTHORED_FILTERS.filter((def) => def.test(item))).toHaveLength(1);
-    }
-  });
-
-  test.each(['merged', 'closed'] as const)(
-    '%s is history, never open work or a review request',
-    (state) => {
-      for (const item of PULLS.map((item) => ({ ...item, state }))) {
-        expect(AUTHORED_FILTERS.some((def) => def.test(item))).toBe(false);
-        expect(REVIEW_FILTERS.some((def) => def.test(item))).toBe(false);
-        expect(HISTORY_FILTERS.filter((def) => def.test(item)).map((def) => def.id)).toEqual([
-          state,
-        ]);
-      }
-    },
-  );
-
   test('the address holds several states, repositories and labels, dropping bad ones', () => {
     expect(
       GithubSearchSchema.parse({
@@ -162,18 +129,6 @@ describe('GitHub filters', () => {
       repo: 'example/site',
       label: ['bug', 'needs review'],
       workflow: 'CI',
-    });
-  });
-
-  test('review requests are ready unless checks fail or they conflict', () => {
-    expect(
-      counts(
-        REVIEW_FILTERS,
-        PULLS.filter((item) => !item.draft),
-      ),
-    ).toEqual({
-      ready: 3,
-      attention: 2,
     });
   });
 });

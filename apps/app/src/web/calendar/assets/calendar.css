@@ -204,18 +204,6 @@
   --calendar-kind: color-mix(in srgb, var(--red) 55%, var(--purple));
 }
 
-[data-kind='todo'] {
-  --calendar-kind: var(--yellow);
-}
-
-[data-kind='snoozed'] {
-  --calendar-kind: var(--purple);
-}
-
-[data-kind='run'] {
-  --calendar-kind: var(--teal);
-}
-
 .calendar-legend svg,
 .calendar-item-symbol {
   color: var(--calendar-kind);

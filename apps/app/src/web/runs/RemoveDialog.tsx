@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { removeTakesRuns } from '@visor/shared/chats/archive';
+import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import type { FC } from 'react';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 import { snapshotKey } from '~/web/data/query-keys';
-import { runsOf } from '~/web/orchestration/fold';
 
 import { removeTitle } from './remove-name';
 import { RemoveText } from './RemoveText';
@@ -51,11 +52,9 @@ const RemoveAlone: FC<RemoveTicketProps> = ({ ticket, isOpen, onOpenChange, onRe
 };
 
 export const RemoveDialog: FC<RemoveTicketProps> = (props) => {
-  const here = useDashboardPart((dashboard) => runsOf(dashboard, props.ticket.key).length).data;
+  const takesRuns = useDashboardPart((dashboard) =>
+    removeTakesRuns(props.ticket, conversationsOf(dashboard)),
+  ).data;
 
-  return here || props.ticket.runs?.length ? (
-    <RemoveWithRuns {...props} />
-  ) : (
-    <RemoveAlone {...props} />
-  );
+  return takesRuns ? <RemoveWithRuns {...props} /> : <RemoveAlone {...props} />;
 };

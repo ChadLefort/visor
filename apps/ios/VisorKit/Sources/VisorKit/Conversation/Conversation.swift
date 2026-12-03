@@ -247,11 +247,10 @@ public struct Run: Decodable, Sendable, Hashable, Identifiable {
   public let stopsAfter: String?
   public let workflow: String?
   public let stoppedAt: String?
+  public let carryOn: [TicketStage]?
 
   public var id: String { key }
   public var active: Bool { state == .working || state == .waiting }
-  public var stoppedAfter: String? { stoppedAt ?? stopsAfter }
-  public var canCarryOn: Bool { state == .handedBack && stopsAfter != nil && instance == nil }
 
   public var stateLabel: String {
     let runs = Contract.shared.runs
@@ -267,14 +266,19 @@ public struct Run: Decodable, Sendable, Hashable, Identifiable {
 struct RunWords: Decodable, Sendable {
   let labels: [String: String]
   let waiting: [String: String]
+  let unasked: InstanceVerdict
+  let addRun: String
 }
 
 public struct Split: Decodable, Sendable, Hashable {
   public let mode: String
   public let proposal: SplitProposal?
   public let runs: [Run]
+  let combinable: [String]?
 
   public var chat: Bool { mode == "chat" }
+
+  public var combinableRuns: [Run] { runs.filter { combinable?.contains($0.key) == true } }
 }
 
 public struct ResponseActivity: Decodable, Sendable, Hashable {
@@ -299,6 +303,7 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var tools: [LiveTool]
   public var permission: PermissionRequest?
   public var pending: [PendingMessage]
+  public var usage: SessionUsage?
 
   public var responding: Bool { responseActivity != nil || !partial.isEmpty || !tools.isEmpty }
 }

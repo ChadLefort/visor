@@ -1,11 +1,14 @@
+import {
+  DEFAULT_PROMPT_CACHE,
+  PROMPT_CACHE_LABELS,
+  PROMPT_CACHES,
+} from '@visor/shared/settings/settings';
 import { Segment } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
 import { Label, RadioGroup, Text } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
 import { useSettingChanges } from './setting-changes';
-
-const LABELS = { '5m': '5 minutes', '1h': '1 hour' } as const;
 
 export const CacheSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({
   value,
@@ -18,15 +21,17 @@ export const CacheSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> =
       className="field"
       name="promptCache"
       data-setting-id="promptCache"
-      value={value.promptCache ?? '1h'}
+      value={value.promptCache ?? DEFAULT_PROMPT_CACHE}
       orientation="horizontal"
       isDisabled={disabled}
       onChange={(promptCache) => {
-        if (promptCache === '5m' || promptCache === '1h') {
+        const picked = PROMPT_CACHES.find((cache) => cache === promptCache);
+
+        if (picked) {
           changes.set(
             'promptCache',
-            promptCache,
-            `keep conversations cached for ${LABELS[promptCache]}`,
+            picked,
+            `keep conversations cached for ${PROMPT_CACHE_LABELS[picked]}`,
           );
         }
       }}
@@ -34,8 +39,11 @@ export const CacheSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> =
     >
       <Label>Keep conversations cached for</Label>
       <div className="segmented">
-        <Segment value="5m">{LABELS['5m']}</Segment>
-        <Segment value="1h">{LABELS['1h']}</Segment>
+        {PROMPT_CACHES.map((cache) => (
+          <Segment key={cache} value={cache}>
+            {PROMPT_CACHE_LABELS[cache]}
+          </Segment>
+        ))}
       </div>
       <Text slot="description">
         Replies within this time are faster and cheaper. The hour costs a little more to keep.

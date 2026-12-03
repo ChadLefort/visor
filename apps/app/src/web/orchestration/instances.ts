@@ -2,13 +2,11 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { mentionInstances } from '@visor/shared/composer/mentions';
 import type { MentionInstance } from '@visor/shared/composer/mentions';
 import type { LinkView } from '@visor/shared/link/link';
-import { RunInstancesSchema } from '@visor/shared/workflow/orchestration';
-import type { RunInstances } from '@visor/shared/workflow/orchestration';
+import { RunInstancesSchema, UNASKED_INSTANCE } from '@visor/shared/workflow/orchestration';
+import type { InstanceVerdict } from '@visor/shared/workflow/orchestration';
 import { request } from '@visor/ui/api';
 
 import { linkOptions } from '~/web/settings/instances/link-hooks';
-
-type RepositoryInstance = RunInstances['instances'][number];
 
 export const REPOSITORY_INSTANCES_KEY = ['link', 'repository'] as const;
 
@@ -30,24 +28,8 @@ export const repositoryInstancesOptions = (project: string | undefined) =>
     retry: false,
   });
 
-export type InstanceChoice = MentionInstance & { status: string; pickable: boolean };
-
-export const instanceStatus = (
-  instance?: Pick<RepositoryInstance, 'online' | 'repository' | 'canClone'>,
-) => {
-  if (instance && !instance.online) return { status: "Doesn't answer", pickable: false };
-
-  // Unknown, or not asked yet, it may well take the work, and says so if it can't.
-  if (!instance || instance.repository === 'unknown') {
-    return { status: "Can't tell", pickable: true };
-  }
-
-  if (instance.repository === 'has') return { status: 'Has the repository', pickable: true };
-
-  return instance.canClone
-    ? { status: 'Will clone it', pickable: true }
-    : { status: "Doesn't have the repository", pickable: false };
-};
+export type InstanceChoice = MentionInstance &
+  InstanceVerdict & { online: boolean; todo: InstanceVerdict };
 
 export const useInstanceChoices = (project: string | undefined) => {
   const link = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
@@ -58,10 +40,16 @@ export const useInstanceChoices = (project: string | undefined) => {
     enabled: members.length > 0 && Boolean(project),
   }).data;
 
-  const choices: InstanceChoice[] = members.map((member) => ({
-    ...member,
-    ...instanceStatus(answers?.instances.find((item) => item.url === member.url)),
-  }));
+  const choices = members.map((member): InstanceChoice => {
+    const answer = answers?.instances.find((item) => item.url === member.url);
+
+    return {
+      ...member,
+      ...(answer?.run ?? UNASKED_INSTANCE),
+      online: answer?.online ?? true,
+      todo: answer?.todo ?? UNASKED_INSTANCE,
+    };
+  });
 
   return { self: link?.linked ? link.self : undefined, choices };
 };

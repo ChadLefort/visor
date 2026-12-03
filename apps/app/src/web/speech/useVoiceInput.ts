@@ -1,4 +1,4 @@
-import { voiceMessage } from '@visor/shared/speech';
+import { voiceMessage } from '@visor/shared/speech/speech';
 import { call, errorText } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';

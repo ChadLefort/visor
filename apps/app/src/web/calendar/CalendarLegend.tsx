@@ -9,13 +9,14 @@ import { DialogTrigger } from 'react-aria-components';
 import { FILTER_KINDS, useHidden } from './calendar-filter';
 import type { FilterKind } from './calendar-filter';
 import { ITEM_LABELS } from './calendar-items';
+import { kindStyle } from './calendar-style';
 import { CalendarFilterPanel } from './CalendarFilterPanel';
 import { CalendarItemIcon } from './CalendarItemIcon';
 
 const CalendarKindList: FC<{ kinds: FilterKind[] }> = ({ kinds }) => (
   <ul className="calendar-legend" aria-label="Calendar item types">
     {kinds.map((kind) => (
-      <li key={kind} data-kind={kind}>
+      <li key={kind} data-kind={kind} style={kindStyle(kind)}>
         <CalendarItemIcon kind={kind} />
         {ITEM_LABELS[kind]}
       </li>

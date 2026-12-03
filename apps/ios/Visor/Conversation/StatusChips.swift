@@ -180,6 +180,8 @@ struct ContextSheet: View {
         }
         .listRowBackground(Palette.panel)
 
+        if let usage = model.snapshot?.usage { SessionUsageSection(usage: usage) }
+
         if let burden = burden.value, burden.tokens > 0 {
           Section("What's using it") {
             BurdenBar(burden: burden).listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
@@ -222,7 +224,7 @@ struct ContextSheet: View {
     else { return "Unknown" }
 
     return
-      "\(ToolPresentation.shortTokenCount(tokens)) of \(ToolPresentation.shortTokenCount(window)) · \(Int(percent.rounded()))%"
+      "\(UsageLabels.tokens(tokens)) of \(UsageLabels.tokens(window)) · \(Int(percent.rounded()))%"
   }
 
   static func tone(_ label: String) -> Color { PaletteKeys.burden(label).map(Palette.named) ?? Palette.muted }
@@ -258,7 +260,7 @@ private struct BurdenPart: View {
         HStack {
           Text(item.label).font(.subheadline).foregroundStyle(Palette.text).lineLimit(1)
           Spacer()
-          Text(ToolPresentation.shortTokenCount(item.tokens)).font(.mono(13)).foregroundStyle(Palette.muted)
+          Text(UsageLabels.tokens(item.tokens)).font(.mono(13)).foregroundStyle(Palette.muted)
         }
       }
 
@@ -271,7 +273,7 @@ private struct BurdenPart: View {
         RoundedRectangle(cornerRadius: 3).fill(ContextSheet.tone(part.label)).frame(width: 12, height: 12)
         Text(part.label).foregroundStyle(Palette.text)
         Spacer()
-        Text("\(ToolPresentation.shortTokenCount(part.tokens)) · \(Int((part.tokens / total * 100).rounded()))%")
+        Text("\(UsageLabels.tokens(part.tokens)) · \(Int((part.tokens / total * 100).rounded()))%")
           .font(.mono(13)).foregroundStyle(Palette.muted)
       }
     }

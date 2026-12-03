@@ -4,7 +4,7 @@ import VisorKit
 struct TodosView: View {
   @Environment(AppModel.self) private var app
   @State private var editing: OwnerTodo?
-  @State private var deleting: String?
+  @State private var deleting: OwnerTodo?
   @State private var completed = 0
   @State private var filter = TodoFilter()
   @State private var progress = Resource<[String: TodoWork]>()
@@ -97,15 +97,9 @@ struct TodosView: View {
             .tint(Palette.green)
           }
           .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button("Delete", systemImage: "trash", role: .destructive) { deleting = todo.id }
+            Button("Delete", systemImage: "trash", role: .destructive) { deleting = todo }
           }
-          .todoDeletion(
-            todo,
-            isPresented: Binding(
-              get: { deleting == todo.id },
-              set: { shown in
-                if !shown, deleting == todo.id { deleting = nil }
-              }))
+          .todoDeletion(todo, isPresented: $deleting.presents(todo))
         }
       }
       .listRowBackground(Palette.panel)

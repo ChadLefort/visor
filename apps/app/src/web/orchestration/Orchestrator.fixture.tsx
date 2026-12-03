@@ -26,7 +26,7 @@ import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
 
-import { linkedView, repositoryAnswer } from './instances-data.fixture';
+import { linkedView, repositoryReply } from './instances-data.fixture';
 
 const base = activitySnapshot('waiting', '');
 
@@ -114,7 +114,7 @@ if (root) {
 
   if (search.has('linked')) {
     client.setQueryData(['link'], linkedView);
-    client.setQueryData(['link', 'repository', PROJECT], repositoryAnswer);
+    client.setQueryData(['link', 'repository', PROJECT], repositoryReply());
   }
 
   const router = createRouter({

@@ -84,6 +84,7 @@ struct TodoEditor: View {
 
         Section {
           Button("Delete todo", role: .destructive) { deleting = true }
+            .todoDeletion(todo, isPresented: $deleting) { dismiss() }
         }
         .listRowBackground(Palette.panel)
       }
@@ -111,7 +112,6 @@ struct TodoEditor: View {
       }
       .task { await loadEvents() }
       .task { await settings.load(app.client) { try await $0.settings() } }
-      .todoDeletion(todo, isPresented: $deleting) { dismiss() }
     }
     .presentationDetents([.medium, .large])
   }

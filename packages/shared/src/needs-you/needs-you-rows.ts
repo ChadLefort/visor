@@ -5,7 +5,7 @@ import { LinkMemberSchema } from '../link/link';
 import type { LinkedNow } from '../link/link';
 import { TicketSchema } from '../types';
 import { NeedsYouItemSchema } from './needs-you';
-import { NeedDismissalInputSchema, NeedDismissalSchema } from './needs-you-dismissals';
+import { DismissedNeedSchema, NeedDismissalInputSchema } from './needs-you-dismissals';
 import { priorityItems, remoteItems, RemoteItemSchema } from './priority';
 import { signature } from './signature';
 
@@ -75,7 +75,7 @@ export type NeedRow = z.infer<typeof NeedRowSchema>;
 
 export const NeedsSchema = z.object({
   rows: z.array(NeedRowSchema),
-  dismissed: z.array(NeedDismissalSchema),
+  dismissed: z.array(DismissedNeedSchema),
   stale: z.array(z.string()),
   loading: z.boolean(),
   revision: z.string(),

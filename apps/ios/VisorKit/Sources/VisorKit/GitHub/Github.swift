@@ -82,6 +82,10 @@ public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
 
   public let stage: String
   public let statusLabel: String
+  public let standing: String?
+  public let reviewStanding: String?
+
+  public var needsAttention: Bool { standing == "attention" }
 }
 
 public struct GithubPulls: Decodable, Sendable, Hashable {
@@ -206,6 +210,8 @@ public struct GithubThread: Decodable, Sendable, Hashable, Identifiable {
   public let resolved: Bool
   public let outdated: Bool
   public let resolvable: Bool?
+  public let unresolvable: Bool?
+  public let replyable: Bool?
   public let comments: [GithubComment]
 
   public func sits(on line: PatchFile.Line, in file: String) -> Bool {

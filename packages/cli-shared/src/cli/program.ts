@@ -78,9 +78,10 @@ const createWorktree = async <Config extends CliConfig>(
     return fail(result.error ?? 'Worktree creation failed');
   }
 
-  await openWorkspace(result.targetPath, {
-    startCommand: profile ? definition.worktree.startCommand?.(profile) : undefined,
-  });
+  await openWorkspace(
+    result.targetPath,
+    profile ? definition.worktree.startCommand?.(profile) : undefined,
+  );
 
   return succeed(`Worktree created: ${result.targetPath}`);
 };
@@ -368,7 +369,6 @@ const commandContext = <Config extends CliConfig>(
   options: VisorCli<Config>,
   definition: AppDefinition,
 ) => {
-  const from = process.cwd();
   let config: Config | undefined;
 
   const context: CommandContext<Config> = {
@@ -407,7 +407,7 @@ const commandContext = <Config extends CliConfig>(
 
       const code = run ? await run() : 0;
 
-      await openQueuedWorkspace(from);
+      await openQueuedWorkspace();
 
       return exitWith(code);
     },

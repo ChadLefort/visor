@@ -35,6 +35,8 @@ const detail: GithubPullDetail = {
     updatedAt: '',
     stage: 'review',
     statusLabel: 'Open',
+    standing: 'waiting',
+    reviewStanding: 'ready',
   },
   merge: {
     methods: ['SQUASH'],
@@ -85,6 +87,8 @@ const PullImagesFixture = () => {
           resolved: false,
           outdated: false,
           resolvable: false,
+          unresolvable: false,
+          replyable: false,
           comments: [
             {
               author: 'reviewer',

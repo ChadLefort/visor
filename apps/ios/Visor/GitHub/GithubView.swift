@@ -322,7 +322,7 @@ private struct PullLink: View {
   @State private var closing = false
 
   private var offered: [GithubPullStatusAction] {
-    pull.editable == true ? GithubPullStatusAction.offered(state: pull.state, draft: pull.draft) : []
+    GithubPullStatusAction.offered(state: pull.state, draft: pull.draft, editable: pull.editable == true)
   }
 
   var body: some View {

@@ -73,6 +73,16 @@ struct TerminalSettingsView: View {
         }
         Button("Remove them", role: .destructive) { clearing = true }
           .disabled((uploads?.files ?? 0) == 0)
+          .confirmationDialog("Remove the terminal's uploads?", isPresented: $clearing, titleVisibility: .visible) {
+            Button("Remove", role: .destructive) {
+              Task {
+                await app.attempt("Couldn't remove the uploads") { try await $0.clearTerminalUploads() }
+                await loadUploads()
+              }
+            }
+          } message: {
+            Text("Agents can't open the paths they were given for these files.")
+          }
       } header: {
         Text("Uploads")
       } footer: {
@@ -91,16 +101,6 @@ struct TerminalSettingsView: View {
     }
     .environment(\.editMode, .constant(.active))
     .task { await loadUploads() }
-    .confirmationDialog("Remove the terminal's uploads?", isPresented: $clearing, titleVisibility: .visible) {
-      Button("Remove", role: .destructive) {
-        Task {
-          await app.attempt("Couldn't remove the uploads") { try await $0.clearTerminalUploads() }
-          await loadUploads()
-        }
-      }
-    } message: {
-      Text("Agents can't open the paths they were given for these files.")
-    }
     .listScreen()
     .pageTitle("Terminal")
   }

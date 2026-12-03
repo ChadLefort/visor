@@ -63,9 +63,12 @@ public struct ExternalEvent: Decodable, Sendable, Hashable, Identifiable {
 
 public struct CalendarSources: Decodable, Sendable, Hashable {
   public static func path(from start: Date, to end: Date) -> String {
+    rangePath("/api/calendar/sources", from: start, to: end)
+  }
+
+  static func rangePath(_ base: String, from start: Date, to end: Date) -> String {
     VisorClient.path(
-      "/api/calendar/sources",
-      ["start": ISO8601.day(start), "end": ISO8601.day(end), "timeZone": TimeZone.current.identifier])
+      base, ["start": ISO8601.day(start), "end": ISO8601.day(end), "timeZone": TimeZone.current.identifier])
   }
 
   public let events: [VisorEvent]
@@ -129,16 +132,20 @@ public enum CalendarTint: Sendable, Hashable {
 }
 
 public struct Occurrence: Sendable, Hashable, Identifiable {
+  private static let plannedLength: TimeInterval = 30 * 60
+
   public enum Source: Sendable, Hashable {
     case visor(VisorEvent)
     case home(ExternalEvent)
     case google(ExternalEvent)
+    case planned(PlannedItem.Kind, PlannedItem)
 
-    var calendarKey: String {
+    var calendarKey: String? {
       switch self {
       case .visor: "pi"
       case .home(let event): "home-assistant:\(event.calendar.id)"
       case .google(let event): "google:\(event.calendar.id)"
+      case .planned: nil
       }
     }
   }
@@ -148,12 +155,14 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
   public let start: Date
   public let end: Date
   public let allDay: Bool
+  let day: Date?
 
   public var id: String {
     switch source {
     case .visor(let event): "visor:\(event.id)"
     case .home(let event): "home:\(event.id)"
     case .google(let event): "google:\(event.id)"
+    case .planned(_, let item): "planned:\(item.id)"
     }
   }
 
@@ -161,6 +170,7 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
     switch source {
     case .visor(let event): event.title
     case .home(let event), .google(let event): event.title
+    case .planned(_, let item): item.title
     }
   }
 
@@ -170,15 +180,23 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
     switch source {
     case .visor: "Visor"
     case .home(let event), .google(let event): event.calendar.name
+    case .planned(let kind, _): kind.label
     }
   }
 
-  public var calendarKey: String { source.calendarKey }
+  public var calendarKey: String? { source.calendarKey }
+
+  public var filterKeys: [String] {
+    if case .planned(let kind, _) = source { return kind.filterKeys }
+
+    return calendarKey.map { [$0] } ?? []
+  }
 
   public var location: String? {
     switch source {
     case .visor(let event): event.location
     case .home(let event), .google(let event): event.location
+    case .planned(_, let item): item.runs?.label
     }
   }
 
@@ -186,23 +204,28 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
     switch source {
     case .visor(let event): event.body.isEmpty ? nil : event.body
     case .home(let event), .google(let event): event.description
+    case .planned: nil
     }
   }
 
-  public static func all(_ sources: CalendarSources, calendars: [CalendarInfo] = []) -> [Occurrence] {
+  public static func all(
+    _ sources: CalendarSources, calendars: [CalendarInfo] = [], planned: [PlannedItem] = []
+  ) -> [Occurrence] {
     let byKey = Dictionary(calendars.map { ($0.key, $0) }) { first, _ in first }
     var all: [Occurrence] = []
 
     func add(_ source: Source, _ time: CalendarTime) {
       guard let interval = time.interval else { return }
 
-      let key = source.calendarKey
+      let key = source.calendarKey ?? ""
       let tint: CalendarTint =
         if case .visor = source { .named("blue") } else {
           .of(key: key, color: byKey[key]?.color, style: byKey[key]?.style)
         }
 
-      all.append(Occurrence(source: source, tint: tint, start: interval.start, end: interval.end, allDay: time.allDay))
+      all.append(
+        Occurrence(
+          source: source, tint: tint, start: interval.start, end: interval.end, allDay: time.allDay, day: nil))
     }
 
     for event in sources.events { add(.visor(event), event.time) }
@@ -211,10 +234,21 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
 
     for event in sources.google ?? [] { add(.google(event), event.time) }
 
+    for item in planned {
+      guard let kind = item.kind, let at = ISO8601.date(item.at), let day = ISO8601.day(item.day) else { continue }
+
+      all.append(
+        Occurrence(
+          source: .planned(kind, item), tint: kind.tint, start: at, end: at.addingTimeInterval(Self.plannedLength),
+          allDay: false, day: day))
+    }
+
     return all.sorted { ($0.start, $0.allDay ? 0 : 1) < ($1.start, $1.allDay ? 0 : 1) }
   }
 
   public func on(_ day: Date, calendar: Calendar = .current) -> Bool {
+    if let planned = self.day { return calendar.isDate(planned, inSameDayAs: day) }
+
     let start = calendar.startOfDay(for: day)
 
     guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return false }

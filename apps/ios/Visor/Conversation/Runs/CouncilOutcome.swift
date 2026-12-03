@@ -24,9 +24,9 @@ struct CouncilOutcome: View {
         Text("Apply to \(branch)").font(.subheadline).foregroundStyle(Palette.muted)
         Spacer()
         Picker("Apply to \(branch)", selection: $choice) {
-          Text("The reviewers' plan").tag(CouncilPick.Choice.plan)
-          if !run.changedWorkers.isEmpty { Text("One worker as it is").tag(CouncilPick.Choice.worker) }
-          Text("None of them").tag(CouncilPick.Choice.none)
+          Text(CouncilPick.Choice.plan.label).tag(CouncilPick.Choice.plan)
+          if !run.changedWorkers.isEmpty { Text(CouncilPick.Choice.worker.label).tag(CouncilPick.Choice.worker) }
+          Text(CouncilPick.Choice.none.label).tag(CouncilPick.Choice.none)
         }
         .pickerStyle(.menu)
       }
@@ -84,20 +84,22 @@ struct CouncilProposalCard: View {
         .buttonStyle(.glassProminent)
         .disabled(!proposal.problems.isEmpty)
 
-        Button("Dismiss") { dismissing = true }.buttonStyle(.glass)
+        Button("Dismiss") { dismissing = true }
+          .buttonStyle(.glass)
+          .confirmationDialog(
+            "Dismiss the \(proposal.council) council?", isPresented: $dismissing, titleVisibility: .visible
+          ) {
+            Button("Dismiss", role: .destructive) {
+              model.perform("Couldn't dismiss the \(proposal.council) council") { [key = model.key, id = proposal.id] in
+                try await $0.dismissCouncil(id, in: key)
+              }
+            }
+          }
       }
       .font(.subheadline.weight(.semibold))
     }
     .padding(14)
     .frame(maxWidth: .infinity, alignment: .leading)
     .panel(radius: 14)
-    .confirmationDialog("Dismiss the \(proposal.council) council?", isPresented: $dismissing, titleVisibility: .visible)
-    {
-      Button("Dismiss", role: .destructive) {
-        model.perform("Couldn't dismiss the \(proposal.council) council") { [key = model.key, id = proposal.id] in
-          try await $0.dismissCouncil(id, in: key)
-        }
-      }
-    }
   }
 }

@@ -9,14 +9,14 @@ import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
 import { GithubError } from '~/server/github/panel';
 import type { createGithubPanel } from '~/server/github/panel';
-import type { createPullReview } from '~/server/github/pull-review';
+import type { createPullChat } from '~/server/github/pull-chat';
 import type { JiraView } from '~/server/jira/board-reads';
 import type { JiraBoards } from '~/server/jira/boards';
 import { JiraError } from '~/server/jira/panel';
 
 export type Panels = {
   github: ReturnType<typeof createGithubPanel>;
-  pullReview: ReturnType<typeof createPullReview>;
+  pullChat: ReturnType<typeof createPullChat>;
   jira: () => JiraView;
   jiraBoards: JiraBoards;
 };

@@ -1,3 +1,4 @@
+import type { Connection } from '@visor/shared/integrations/connection';
 import { Button, Input } from '@visor/ui/controls/controls';
 import type { FC, ReactNode } from 'react';
 import { Label, Text, TextField } from 'react-aria-components';
@@ -14,7 +15,8 @@ type HubConnectorProps = {
   description: ReactNode;
   url: string | undefined;
   secretSet: boolean;
-  status: { connected: boolean; error?: string | undefined } | undefined;
+  connection: Connection;
+  problem: string | undefined;
   facts: string[];
   placeholder: string;
   secretLabel: string;
@@ -25,14 +27,6 @@ type HubConnectorProps = {
   form: ConnectorForm;
 };
 
-const connection = (secretSet: boolean, status: HubConnectorProps['status']) => {
-  if (!secretSet || !status) return { state: 'off', status: 'Not set up' } as const;
-
-  if (!status.connected) return { state: 'error', status: "Can't reach it" } as const;
-
-  return { state: 'on', status: 'Connected' } as const;
-};
-
 export const HubConnector: FC<HubConnectorProps> = (props) => {
   const { name, value, onChange, disabled } = props;
 
@@ -40,9 +34,10 @@ export const HubConnector: FC<HubConnectorProps> = (props) => {
     <ConnectorSection
       name={name}
       icon={props.icon}
-      {...connection(props.secretSet, props.status)}
+      state={props.connection.state}
+      status={props.connection.text}
       facts={props.facts}
-      problem={props.status?.error}
+      problem={props.problem}
       description={props.description}
       form={props.form}
     >

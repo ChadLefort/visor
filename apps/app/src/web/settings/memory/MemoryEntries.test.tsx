@@ -27,13 +27,13 @@ type Options = {
 const STALE = 'That entry changed since this page read it.';
 
 const changed = (memory: MemorySummary, { entry, text }: MemoryEntryChange) => {
-  if (entry === undefined) return [...memory.entries, { text: text ?? '' }];
+  if (entry === undefined) return [...memory.entries, { text: text ?? '', flagged: false }];
 
   if (!memory.entries.some((each) => each.text === entry)) return undefined;
 
   return text === undefined
     ? memory.entries.filter((each) => each.text !== entry)
-    : memory.entries.map((each) => (each.text === entry ? { text } : each));
+    : memory.entries.map((each) => (each.text === entry ? { text, flagged: false } : each));
 };
 
 const open = async (memory: MemorySummary = BOT_NOTES, options: Options = {}) => {
@@ -104,7 +104,7 @@ const open = async (memory: MemorySummary = BOT_NOTES, options: Options = {}) =>
         return update(
           body.id,
           find(body.id).entries.map((entry) =>
-            entry.text === body.entry ? { ...entry, kept: true as const } : entry,
+            entry.text === body.entry ? { ...entry, kept: true as const, flagged: false } : entry,
           ),
         );
       }
@@ -133,7 +133,7 @@ const entry = (text: string) => {
 const press = async (page: Awaited<ReturnType<typeof open>>, text: string, button: string) =>
   page.user.click(within(entry(text)).getByRole('button', { name: button }));
 
-it('lists flagged entries first, with the review’s reason as plain text', async () => {
+it('shows a flagged entry with the review’s reason as plain text', async () => {
   await open();
 
   expect(entries().map((each) => each.querySelector('.memory-entry-text')?.textContent)).toEqual([

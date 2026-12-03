@@ -82,10 +82,20 @@ const STUDIO_RUN = {
 
 type Removable = { key: string; title: string; live: boolean; instance?: string };
 
+const OFF = 'Left off, its runs stay as conversations of their own.';
+
+const choice = (label: string, description: string, ticked: boolean) => ({
+  label,
+  description,
+  off: OFF,
+  ticked,
+});
+
 const removeOrchestrator = async (
   ticket: Ticket,
   here: Ticket | undefined,
   runs: Removable[],
+  offered: ReturnType<typeof choice>,
   stayed: string[] = [],
 ) => {
   const sent: unknown[] = [];
@@ -100,7 +110,7 @@ const removeOrchestrator = async (
       handleRequest: async (request) => {
         if (new URL(request.url).pathname !== `/api/tickets/${ticket.key}/remove`) return undefined;
 
-        if (request.method === 'GET') return Response.json({ runs });
+        if (request.method === 'GET') return Response.json({ runs, choice: offered });
 
         sent.push(await request.json());
 
@@ -120,10 +130,16 @@ test('a conversation with no runs offers no choice about them', async () => {
 });
 
 test('runs that all finished go with the orchestrator unless the owner unticks them', async () => {
-  const { user, sent } = await removeOrchestrator(orchestrator, runHere('handed-back'), [
-    HERE_RUN,
-    STUDIO_RUN,
-  ]);
+  const { user, sent } = await removeOrchestrator(
+    orchestrator,
+    runHere('handed-back'),
+    [HERE_RUN, STUDIO_RUN],
+    choice(
+      'Remove its 2 runs too',
+      'Note from this Mac and Note from Studio (on Studio) leave their lists as well. Their files, worktrees and branches stay on disk.',
+      true,
+    ),
+  );
 
   const box = await screen.findByRole('checkbox', { name: 'Remove its 2 runs too' });
 
@@ -133,7 +149,7 @@ test('runs that all finished go with the orchestrator unless the owner unticks t
       'Note from this Mac and Note from Studio (on Studio) leave their lists as well. Their files, worktrees and branches stay on disk.',
     ),
   ).toBeTruthy();
-  expect(screen.queryByText('Left off, its runs stay as conversations of their own.')).toBeNull();
+  expect(screen.queryByText(OFF)).toBeNull();
 
   await user.click(screen.getByRole('button', { name: 'Remove' }));
   await waitFor(() =>
@@ -142,17 +158,23 @@ test('runs that all finished go with the orchestrator unless the owner unticks t
 });
 
 test('a run still working leaves the box off, and says ticking it stops that run', async () => {
-  const { user, sent } = await removeOrchestrator(orchestrator, runHere('working'), [
-    { ...HERE_RUN, live: true },
-    STUDIO_RUN,
-  ]);
+  const { user, sent } = await removeOrchestrator(
+    orchestrator,
+    runHere('working'),
+    [{ ...HERE_RUN, live: true }, STUDIO_RUN],
+    choice(
+      'Remove its 2 runs too',
+      'Note from this Mac and Note from Studio (on Studio) leave their lists as well. Their files, worktrees and branches stay on disk. 1 run is still working and stops.',
+      false,
+    ),
+  );
 
   expect(await screen.findByRole('checkbox', { name: 'Remove its 2 runs too' })).toHaveProperty(
     'checked',
     false,
   );
   expect(screen.getByText(/1 run is still working and stops\.$/)).toBeTruthy();
-  expect(screen.getByText('Left off, its runs stay as conversations of their own.')).toBeTruthy();
+  expect(screen.getByText(OFF)).toBeTruthy();
 
   await user.click(screen.getByRole('button', { name: 'Remove' }));
   await waitFor(() =>
@@ -167,7 +189,16 @@ test('a run on another instance only is named with its instance, and staged work
     kind: 'coding',
   };
 
-  await removeOrchestrator(staged, undefined, [STUDIO_RUN]);
+  await removeOrchestrator(
+    staged,
+    undefined,
+    [STUDIO_RUN],
+    choice(
+      'Remove its run too',
+      'Note from Studio (on Studio) leaves its list as well. Its files, worktree and branch stay on disk.',
+      true,
+    ),
+  );
 
   expect(
     await screen.findByRole('heading', { name: 'Remove “Split this into two conversations”?' }),
@@ -184,7 +215,17 @@ test('a run an older instance only released is named in a toast', async () => {
   const older =
     'Studio needs updating to remove a run, so Note from Studio stays there as a conversation of its own.';
 
-  const { user } = await removeOrchestrator(orchestrator, undefined, [STUDIO_RUN], [older]);
+  const { user } = await removeOrchestrator(
+    orchestrator,
+    undefined,
+    [STUDIO_RUN],
+    choice(
+      'Remove its run too',
+      'Note from Studio (on Studio) leaves its list as well. Its files, worktree and branch stay on disk.',
+      true,
+    ),
+    [older],
+  );
 
   await screen.findByRole('checkbox', { name: 'Remove its run too' });
   await user.click(screen.getByRole('button', { name: 'Remove' }));

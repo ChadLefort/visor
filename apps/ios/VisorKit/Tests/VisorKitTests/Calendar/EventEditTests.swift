@@ -15,7 +15,7 @@ private let linked = """
   let start = Date(timeIntervalSince1970: 1_800_000_000)
   let body = VisorEvent.edit(
     event, title: " Planning ", notes: "Agenda", location: "", allDay: false, start: start, end: start,
-    reminder: .halfHour)
+    reminder: EventReminder(rawValue: "30m"))
 
   #expect(body["title"] == .string("Planning"))
   #expect(body["revision"] == .number(3))

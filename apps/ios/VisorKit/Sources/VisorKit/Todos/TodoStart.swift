@@ -68,10 +68,10 @@ public struct TodoInstanceChoice: Sendable, Hashable, Identifiable {
 
     let syncs = link.sync?.todos == true
     let offered = link.others.map { member in
-      let (status, pickable) = RunInstances.status(answers?.first { $0.url == member.url }, clones: false)
+      let verdict = answers?.first { $0.url == member.url }?.todo ?? .unasked
 
       return TodoInstanceChoice(
-        url: member.url, name: member.name, status: status, pickable: syncs && pickable, linked: true)
+        url: member.url, name: member.name, status: verdict.status, pickable: syncs && verdict.pickable, linked: true)
     }
 
     guard let chosen, chosen != link.selfURL, !link.others.contains(where: { $0.url == chosen }) else {
@@ -84,7 +84,7 @@ public struct TodoInstanceChoice: Sendable, Hashable, Identifiable {
   }
 }
 
-public struct WorkflowName: Sendable, Hashable, Identifiable {
+public struct WorkflowName: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
 
@@ -95,7 +95,7 @@ public struct WorkflowName: Sendable, Hashable, Identifiable {
       return WorkflowName(id: id, name: name)
     }
 
-    return [WorkflowName(id: "default", name: "Default")] + named
+    return [Contract.shared.defaultWorkflow] + named
   }
 
   static func named(_ settings: [String: JSONValue]) -> [JSONValue] {

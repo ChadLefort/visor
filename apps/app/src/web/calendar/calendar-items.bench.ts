@@ -55,5 +55,5 @@ const start = parseDate('2026-10-26');
 const end = start.add({ days: 42 });
 
 export const benchmarks: Record<string, () => unknown> = {
-  'calendar: merge sources (month)': () => calendarItems(sources, undefined, start, end, 'UTC'),
+  'calendar: merge sources (month)': () => calendarItems(sources, [], start, end, 'UTC'),
 };

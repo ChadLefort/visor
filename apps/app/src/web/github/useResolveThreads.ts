@@ -6,12 +6,23 @@ import { confirmInto, useOptimisticChanges } from '~/web/shared/useOptimisticCha
 
 import { github, invalidatePull, pullOptions, pullParam } from './queries';
 
-const ResolveSchema = z.object({ thread: z.string() });
+const ResolveSchema = z.object({ thread: z.string(), resolved: z.boolean() });
 
-const resolveIn = (threads: GithubThread[], ids: Set<string>) =>
-  threads.map((thread) =>
-    ids.has(thread.id) ? { ...thread, resolved: true, resolvable: false } : thread,
-  );
+type Resolution = z.infer<typeof ResolveSchema>;
+
+const resolveIn = (threads: GithubThread[], changes: Resolution[]) =>
+  threads.map((thread) => {
+    const change = changes.findLast((each) => each.thread === thread.id);
+
+    return change
+      ? {
+          ...thread,
+          resolved: change.resolved,
+          resolvable: !change.resolved,
+          unresolvable: change.resolved,
+        }
+      : thread;
+  });
 
 export const useResolveThreads = (
   { repository, number }: Pick<GithubPull, 'repository' | 'number'>,
@@ -20,25 +31,24 @@ export const useResolveThreads = (
   const { pending, push } = useOptimisticChanges({
     mutationKey: ['github', 'threads', repository, number],
     schema: ResolveSchema,
-    send: ({ thread }: z.infer<typeof ResolveSchema>) =>
-      call(
-        github.pulls[':owner'][':name'][':number'].threads.resolve.$post({
-          param: pullParam(repository, number),
-          json: { thread },
-        }),
-      ),
-    confirm: (client, { thread }) =>
+    send: ({ thread, resolved }: Resolution) => {
+      const threads = github.pulls[':owner'][':name'][':number'].threads;
+      const input = { param: pullParam(repository, number), json: { thread } };
+
+      return call(resolved ? threads.resolve.$post(input) : threads.unresolve.$post(input));
+    },
+    confirm: (client, change) =>
       confirmInto<GithubPullDetail>(client, pullOptions(repository, number).queryKey, (detail) => ({
         ...detail,
-        threads: resolveIn(detail.threads, new Set([thread])),
+        threads: resolveIn(detail.threads, [change]),
       })),
-    failed: () => 'resolve the thread',
+    failed: ({ resolved }) => (resolved ? 'resolve the thread' : 'unresolve the thread'),
     retry: true,
     refresh: (client) => invalidatePull(client, repository, number),
   });
 
   return {
-    threads: resolveIn(threads, new Set(pending.map(({ thread }) => thread))),
-    resolve: (thread: string) => push({ thread }),
+    threads: resolveIn(threads, pending),
+    resolve: (thread: string, resolved: boolean) => push({ thread, resolved }),
   };
 };

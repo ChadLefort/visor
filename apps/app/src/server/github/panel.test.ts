@@ -585,6 +585,7 @@ const pullDetail = () => ({
               diffSide: 'RIGHT',
               isOutdated: false,
               viewerCanResolve: true,
+              viewerCanReply: true,
             },
             // A push moved the commented line, so GitHub keeps only where it was left.
             {
@@ -596,6 +597,7 @@ const pullDetail = () => ({
               isOutdated: true,
               isResolved: true,
               viewerCanResolve: true,
+              viewerCanUnresolve: true,
             },
           ],
         },
@@ -693,6 +695,72 @@ test.each([
   await expect(panel.resolveThread('example/site', 4, 'PRRT_a')).rejects.toThrow(
     'Only an open thread on this pull request can be resolved',
   );
+  expect(calls).toHaveLength(1);
+});
+
+test('reopening a resolved thread checks it belongs to the pull request, then unresolves it', async () => {
+  const { calls, panel } = fake((args) =>
+    query(args).startsWith('query=mutation')
+      ? '{}'
+      : threadNode({ isResolved: true, viewerCanUnresolve: true }),
+  );
+
+  await panel.unresolveThread('example/site', 4, 'PRRT_a');
+
+  expect(calls).toHaveLength(2);
+  expect(query(calls[1] ?? [])).toContain('unresolveReviewThread(input: { threadId: $id })');
+  expect(calls[1]).toContain('id=PRRT_a');
+});
+
+test.each([
+  { isResolved: false, viewerCanUnresolve: true },
+  { isResolved: true, viewerCanUnresolve: false },
+  {
+    isResolved: true,
+    viewerCanUnresolve: true,
+    pullRequest: { number: 5, repository: { nameWithOwner: 'example/site' } },
+  },
+])(
+  'reopening refuses a thread that is open, locked to the viewer or elsewhere: %j',
+  async (extra) => {
+    const { calls, panel } = fake(() => threadNode(extra));
+
+    await expect(panel.unresolveThread('example/site', 4, 'PRRT_a')).rejects.toThrow(
+      'Only a resolved thread on this pull request can be reopened',
+    );
+    expect(calls).toHaveLength(1);
+  },
+);
+
+test('a reply goes to the thread as the owner wrote it, once the thread takes replies', async () => {
+  const body = 'Fixed in the last commit.\n\n@someone -F @file stays text';
+
+  const { calls, panel } = fake((args) =>
+    query(args).startsWith('query=mutation') ? '{}' : threadNode({ viewerCanReply: true }),
+  );
+
+  await panel.replyToThread('example/site', 4, { thread: 'PRRT_a', body });
+
+  expect(calls).toHaveLength(2);
+  expect(query(calls[1] ?? [])).toContain('addPullRequestReviewThreadReply');
+  expect(calls[1]).toContain('id=PRRT_a');
+  expect(calls[1]?.at(-2)).toBe('-f');
+  expect(calls[1]?.at(-1)).toBe(`body=${body}`);
+});
+
+test.each([
+  { viewerCanReply: false },
+  {
+    viewerCanReply: true,
+    pullRequest: { number: 4, repository: { nameWithOwner: 'someone/else' } },
+  },
+  { viewerCanReply: true, pullRequest: null },
+])('a reply is refused for a thread that takes none or is elsewhere: %j', async (extra) => {
+  const { calls, panel } = fake(() => threadNode(extra));
+
+  await expect(
+    panel.replyToThread('example/site', 4, { thread: 'PRRT_a', body: 'Thanks' }),
+  ).rejects.toThrow('Only a thread on this pull request that takes replies can be answered');
   expect(calls).toHaveLength(1);
 });
 
@@ -796,10 +864,12 @@ test('a pull request detail orders the conversation and leaves out empty reviews
       thread.line,
       thread.outdated,
       thread.resolvable,
+      thread.unresolvable,
+      thread.replyable,
     ]),
   ).toEqual([
-    ['PRRT_a', 'src/a.ts', 12, false, true],
-    ['PRRT_b', 'src/b.ts', 4, true, false],
+    ['PRRT_a', 'src/a.ts', 12, false, true, false, true],
+    ['PRRT_b', 'src/b.ts', 4, true, false, true, false],
   ]);
   expect(detail.pull.editable).toBe(true);
   expect(detail.authorAvatar).toBe('https://avatars.githubusercontent.com/u/9?v=4');

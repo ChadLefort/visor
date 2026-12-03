@@ -1,0 +1,147 @@
+{
+  "cases": [
+    {
+      "name": "a voice message's last reply speaks once the turn is done; other replies offer Listen",
+      "settled": true,
+      "messages": [
+        {
+          "id": "1",
+          "role": "user",
+          "text": "Typed question"
+        },
+        {
+          "id": "2",
+          "role": "assistant",
+          "text": "Typed answer"
+        },
+        {
+          "id": "3",
+          "role": "user",
+          "text": "🎙️ Is it wet out front?\n\n<!-- voice:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -->"
+        },
+        {
+          "id": "4",
+          "role": "assistant",
+          "text": "Let me look."
+        },
+        {
+          "id": "5",
+          "role": "tool",
+          "text": "camera"
+        },
+        {
+          "id": "6",
+          "role": "assistant",
+          "text": "Dry enough to skate."
+        }
+      ],
+      "roles": [
+        ["2", "listen"],
+        ["4", "listen"],
+        ["6", "reply"]
+      ]
+    },
+    {
+      "name": "the reply waits for the turn to settle",
+      "settled": false,
+      "messages": [
+        {
+          "id": "1",
+          "role": "user",
+          "text": "🎙️ Is it wet out front?\n\n<!-- voice:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -->"
+        },
+        {
+          "id": "2",
+          "role": "assistant",
+          "text": "Dry enough to skate."
+        }
+      ],
+      "roles": [["2", "listen"]]
+    },
+    {
+      "name": "an earlier voice turn's reply keeps speaking once the next turn starts",
+      "settled": false,
+      "messages": [
+        {
+          "id": "1",
+          "role": "user",
+          "text": "🎙️ Check the garage.\n\n<!-- voice:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -->"
+        },
+        {
+          "id": "2",
+          "role": "assistant",
+          "text": "The door is shut."
+        },
+        {
+          "id": "3",
+          "role": "user",
+          "text": "Thanks"
+        },
+        {
+          "id": "4",
+          "role": "assistant",
+          "text": "Anytime."
+        }
+      ],
+      "roles": [
+        ["2", "reply"],
+        ["4", "listen"]
+      ]
+    },
+    {
+      "name": "a background subagent's report doesn't take the voice turn from the owner",
+      "settled": true,
+      "messages": [
+        {
+          "id": "1",
+          "role": "user",
+          "text": "🎙️ Check the garage.\n\n<!-- voice:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -->"
+        },
+        {
+          "id": "2",
+          "role": "assistant",
+          "text": "On it."
+        },
+        {
+          "id": "3",
+          "role": "user",
+          "text": "The door is shut.",
+          "source": "agent",
+          "agent": "Scout"
+        },
+        {
+          "id": "4",
+          "role": "assistant",
+          "text": "The garage door is shut."
+        }
+      ],
+      "roles": [
+        ["2", "listen"],
+        ["4", "reply"]
+      ]
+    },
+    {
+      "name": "failed and empty replies offer nothing",
+      "settled": true,
+      "messages": [
+        {
+          "id": "1",
+          "role": "user",
+          "text": "🎙️ Lights off.\n\n<!-- voice:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -->"
+        },
+        {
+          "id": "2",
+          "role": "assistant",
+          "text": "Something broke.",
+          "error": true
+        },
+        {
+          "id": "3",
+          "role": "assistant",
+          "text": "  \n"
+        }
+      ],
+      "roles": []
+    }
+  ]
+}

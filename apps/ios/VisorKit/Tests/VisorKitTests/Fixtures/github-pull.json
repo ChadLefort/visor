@@ -34,7 +34,9 @@
       "size": 3
     },
     "stage": "review",
-    "statusLabel": "Review required"
+    "statusLabel": "Review required",
+    "standing": "attention",
+    "reviewStanding": "attention"
   },
   "merge": {
     "methods": [],
@@ -70,6 +72,8 @@
       "resolved": false,
       "outdated": false,
       "resolvable": true,
+      "unresolvable": false,
+      "replyable": true,
       "comments": [
         {
           "author": "clindqvist",

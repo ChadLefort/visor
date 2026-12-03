@@ -1,5 +1,5 @@
 import { cssVars } from '@visor/shared/appearance/css-vars';
-import type { VoiceClip } from '@visor/shared/speech';
+import type { VoiceClip } from '@visor/shared/speech/speech';
 import { Button } from '@visor/ui/controls/controls';
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';

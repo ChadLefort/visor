@@ -241,6 +241,7 @@ describe('home assistant connection', () => {
       voicePe: VOICE_PE_RING_DEFAULT,
       status: { connected: true, location: 'Home', version: '2026.9.4' },
       address: LAN.url,
+      connection: { state: 'on', text: 'Connected to Home' },
     });
     expect(JSON.stringify(settings)).not.toContain(HOME.token);
     expect((await app.dashboard()).homeAssistant?.location).toBe('Home');

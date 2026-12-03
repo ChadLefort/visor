@@ -1,0 +1,56 @@
+{
+  "conversations": [
+    {
+      "key": "split"
+    },
+    {
+      "key": "split-a",
+      "runOf": {
+        "key": "split"
+      }
+    },
+    {
+      "key": "archived-split"
+    },
+    {
+      "key": "archived-split-a",
+      "runOf": {
+        "key": "archived-split"
+      },
+      "archivedAt": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "key": "peer-split",
+      "runs": [
+        {
+          "key": "peer-run"
+        }
+      ]
+    },
+    {
+      "key": "plain"
+    }
+  ],
+  "cases": [
+    {
+      "key": "split",
+      "takesRuns": true
+    },
+    {
+      "key": "archived-split",
+      "takesRuns": false
+    },
+    {
+      "key": "peer-split",
+      "takesRuns": true
+    },
+    {
+      "key": "plain",
+      "takesRuns": false
+    },
+    {
+      "key": "split-a",
+      "takesRuns": false
+    }
+  ]
+}

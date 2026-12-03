@@ -11,8 +11,6 @@ public struct TodoWork: Decodable, Sendable, Hashable {
     self.on = on
   }
 
-  private var isGoing: Bool { state == State.inProgress.rawValue || state == State.needsYou.rawValue }
-
   public static func of(
     _ todos: [OwnerTodo], here: [String: TodoWork]?, there: [String: TodoWork]?
   ) -> [String: TodoWork] {
@@ -22,20 +20,10 @@ public struct TodoWork: Decodable, Sendable, Hashable {
       if !todo.mayRunElsewhere {
         work[todo.id] = mine
       } else if let there {
-        work[todo.id] = preferred(here: mine, there: there[todo.id])
+        work[todo.id] = there[todo.id] ?? mine
       }
     }
   }
-
-  static func preferred(here: TodoWork, there: TodoWork?) -> TodoWork {
-    if here.isGoing { return here }
-
-    if let there, there.isGoing || there.state == "unknown" { return there }
-
-    return here.state == State.finished.rawValue ? here : (there ?? here)
-  }
-
-  private typealias State = TodoFilter.State
 }
 
 public struct TodoFilter: Sendable, Hashable {

@@ -47,7 +47,6 @@ struct PullView: View {
       }
       .refreshable { await load() }
       .task { await load() }
-      .pullCloseConfirmation(number, isPresented: $closing) { Task { await change(.close) } }
       .sheet(isPresented: $reviewing) {
         if let detail {
           PullReviewSheet(
@@ -139,6 +138,7 @@ struct PullView: View {
           } change: { action in
             if action == .close { closing = true } else { Task { await change(action) } }
           }
+          .pullCloseConfirmation(number, isPresented: $closing) { Task { await change(.close) } }
           if pull.conflicts { StagePill(label: "Conflicts", stage: "stopped") }
           Spacer()
           Text(pull.updated.ago).font(.caption).foregroundStyle(Palette.dim)

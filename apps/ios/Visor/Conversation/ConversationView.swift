@@ -18,6 +18,7 @@ struct ConversationView: View {
   @State private var atLatest = true
   @State private var commitLinks: CommitLinks
   @State private var openedCommit: GitCommitRef?
+  @State private var voice: ReplyVoice
 
   private let draftKey: String
 
@@ -31,6 +32,7 @@ struct ConversationView: View {
     self.draftKey = draftKey
     _model = State(initialValue: model)
     _commitLinks = State(initialValue: CommitLinks(key: key))
+    _voice = State(initialValue: ReplyVoice(chat: key))
     _draft = State(initialValue: saved)
     _draftImages = State(initialValue: savedImages)
     _composerOpen = State(initialValue: !saved.isEmpty || !savedImages.isEmpty || model.quote != nil)
@@ -50,6 +52,8 @@ struct ConversationView: View {
   var body: some View {
     ScrollViewReader { proxy in
       transcript
+        .environment(voiceOn == true ? voice : nil)
+        .onChange(of: model.newVoiceReply) { _, reply in speak(reply) }
         .onChange(of: model.earlierRevision) { _, _ in
           let anchor = model.earlierAnchor
 
@@ -105,7 +109,8 @@ struct ConversationView: View {
             } else {
               Composer(
                 text: $draft, focused: $composing, open: $composerOpen, images: $draftImages, atLatest: atLatest,
-                toLatest: { withAnimation(.snappy) { proxy.scrollTo(latest, anchor: .bottom) } }
+                toLatest: { withAnimation(.snappy) { proxy.scrollTo(latest, anchor: .bottom) } },
+                voice: voiceOn.map { on in ChatVoiceSwitch(on: on) { voice.choose(!on) } }
               ) { sideChat = $0 }
               .environment(model)
             }
@@ -345,7 +350,22 @@ struct ConversationView: View {
     .onDisappear {
       app.presence.leave(onScreen, on: model.client)
       model.stop()
+      voice.stop()
     }
+  }
+
+  private var voiceOn: Bool? {
+    guard model.instance == nil, let speech = app.dashboard?.speech, speech.speaking else { return nil }
+
+    return voice.choice ?? speech.listen
+  }
+
+  private func speak(_ reply: String?) {
+    guard voiceOn == true, let reply, let client = model.client,
+      let message = model.snapshot?.messages.last(where: { $0.id == reply })
+    else { return }
+
+    voice.listen(message.text, in: reply, client: client)
   }
 
   private var onScreen: OnScreen { OnScreen(.chat(model.key), on: model.instance?.url ?? app.viewing?.url) }
@@ -377,7 +397,7 @@ struct ConversationView: View {
     if let instance = model.instance { parts.append(instance.name) }
 
     if !ticket.isChat, ticket.isLocal {
-      parts.append("Local · \(ticket.kind.rawValue.capitalized)")
+      parts.append("Local · \(ticket.kind.label)")
     } else if let key = ticket.shownKey {
       parts.append(key)
     }

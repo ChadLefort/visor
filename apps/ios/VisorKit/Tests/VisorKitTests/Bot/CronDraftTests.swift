@@ -149,3 +149,18 @@ private func cron(_ fields: String) throws -> Cron {
       == .object(["provider": .string("anthropic"), "modelId": .string("m"), "thinkingLevel": .string("low")]))
   #expect(body["sandboxed"] == .bool(true) && body["fast"] == .bool(true))
 }
+
+@Test func aCronKeepsItsThinkingOnANewModelAndOtherwiseFallsBackToOff() throws {
+  let option = { (levels: String) in
+    try JSONDecoder().decode(
+      ModelOption.self, from: Data(#"{"provider":"anthropic","id":"m","name":"M","thinkingLevels":\#(levels)}"#.utf8))
+  }
+  var draft = CronDraft(nil)
+
+  #expect(draft.thinking == .off)
+  draft.choose(try option(#"["off","high"]"#), thinking: .high)
+  draft.choose(try option(#"["off","low","high"]"#))
+  #expect(draft.thinking == .high)
+  draft.choose(try option(#"["off","low"]"#))
+  #expect(draft.thinking == .off)
+}

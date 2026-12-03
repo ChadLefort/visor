@@ -34,8 +34,9 @@ import type {
   GithubRunDetail,
   GithubStack,
   GithubStackPlace,
+  GithubThreadReply,
 } from '@visor/shared/github/github';
-import { withStage } from '@visor/shared/github/github-stage';
+import { withStage, withStanding } from '@visor/shared/github/github-stage';
 import { githubImageUrl } from '@visor/shared/images/github-images';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { GithubRepositories } from '@visor/shared/settings/settings';
@@ -136,6 +137,8 @@ const ThreadSchema = lenient({
   isResolved: Flag,
   isOutdated: Flag,
   viewerCanResolve: Flag,
+  viewerCanUnresolve: Flag,
+  viewerCanReply: Flag,
   comments: nodesOf(CommentSchema),
 });
 
@@ -249,27 +252,29 @@ const parsePull = (node: PullNode): GithubPull | undefined => {
   const stack = stackPlace(node);
   const head = node.headRefOid;
 
-  return withStage({
-    repository,
-    number: node.number,
-    title: node.title,
-    url: node.url,
-    author: authorLogin(node),
-    draft: node.isDraft === true,
-    state: GITHUB_PULL_STATES[node.state] ?? 'open',
-    branch: node.headRefName,
-    base: node.baseRefName,
-    additions: node.additions,
-    deletions: node.deletions,
-    review: GITHUB_REVIEW_DECISIONS[node.reviewDecision] ?? 'none',
-    mergeable: GITHUB_MERGEABLE[node.mergeable] ?? 'unknown',
-    checks: statusState(rollupOf(node.commits)?.state),
-    labels: node.labels.nodes.flatMap(parseLabel),
-    updatedAt: node.updatedAt,
-    editable: node.viewerCanUpdate === true,
-    ...(head ? { head } : {}),
-    ...(stack ? { stack } : {}),
-  });
+  return withStanding(
+    withStage({
+      repository,
+      number: node.number,
+      title: node.title,
+      url: node.url,
+      author: authorLogin(node),
+      draft: node.isDraft === true,
+      state: GITHUB_PULL_STATES[node.state] ?? 'open',
+      branch: node.headRefName,
+      base: node.baseRefName,
+      additions: node.additions,
+      deletions: node.deletions,
+      review: GITHUB_REVIEW_DECISIONS[node.reviewDecision] ?? 'none',
+      mergeable: GITHUB_MERGEABLE[node.mergeable] ?? 'unknown',
+      checks: statusState(rollupOf(node.commits)?.state),
+      labels: node.labels.nodes.flatMap(parseLabel),
+      updatedAt: node.updatedAt,
+      editable: node.viewerCanUpdate === true,
+      ...(head ? { head } : {}),
+      ...(stack ? { stack } : {}),
+    }),
+  );
 };
 
 const parseStack = ({ stack }: PullNode): GithubStack | undefined => {
@@ -382,6 +387,8 @@ const ThreadNodeSchema = lenient({
   node: lenient({
     isResolved: Flag,
     viewerCanResolve: Flag,
+    viewerCanUnresolve: Flag,
+    viewerCanReply: Flag,
     pullRequest: lenient({
       number: MaybeNumber,
       repository: lenient({ nameWithOwner: LooseTextSchema }),
@@ -571,6 +578,11 @@ const parseThreads = (node: PullNode) =>
             outdated: thread.isOutdated === true,
             resolvable:
               Boolean(thread.id) && thread.isResolved !== true && thread.viewerCanResolve === true,
+            unresolvable:
+              Boolean(thread.id) &&
+              thread.isResolved === true &&
+              thread.viewerCanUnresolve === true,
+            replyable: Boolean(thread.id) && thread.viewerCanReply === true,
             comments: thread.comments.nodes.map((item) => parseComment(item)),
           },
         ]
@@ -693,7 +705,7 @@ const PULL_DETAIL_QUERY = `query($owner: String!, $name: String!, $number: Int!)
           } } }
           reviewThreads(first: 100) { nodes {
             id path line startLine originalLine originalStartLine diffSide isResolved isOutdated
-            viewerCanResolve
+            viewerCanResolve viewerCanUnresolve viewerCanReply
             comments(first: 30) { nodes { author { login avatarUrl } authorAssociation body bodyHTML createdAt } }
           } }
           comments(last: 50) { nodes { author { login avatarUrl } authorAssociation body bodyHTML createdAt } }
@@ -975,13 +987,41 @@ const ready = async (command: GhCommand, repository: string, number: number, dra
   ]);
 };
 
+type ThreadNode = z.output<typeof ThreadNodeSchema>['node'];
+
+const THREAD_CHANGES = {
+  resolve: {
+    allowed: (node: ThreadNode) => node.isResolved !== true && node.viewerCanResolve === true,
+    refusal: 'Only an open thread on this pull request can be resolved.',
+    mutation:
+      'mutation ($id: ID!) { resolveReviewThread(input: { threadId: $id }) { thread { isResolved } } }',
+  },
+  unresolve: {
+    allowed: (node: ThreadNode) => node.isResolved === true && node.viewerCanUnresolve === true,
+    refusal: 'Only a resolved thread on this pull request can be reopened.',
+    mutation:
+      'mutation ($id: ID!) { unresolveReviewThread(input: { threadId: $id }) { thread { isResolved } } }',
+  },
+  reply: {
+    allowed: (node: ThreadNode) => node.viewerCanReply === true,
+    refusal: 'Only a thread on this pull request that takes replies can be answered.',
+    mutation:
+      'mutation ($id: ID!, $body: String!) { addPullRequestReviewThreadReply(input: { pullRequestReviewThreadId: $id, body: $body }) { comment { id } } }',
+  },
+};
+
+type ThreadChange = keyof typeof THREAD_CHANGES;
+
+// oxlint-disable-next-line visor/comments
 // A thread's id names it anywhere on GitHub, so it's checked to be this pull request's, and still
-// open to the viewer, before it's resolved.
-const resolveThread = async (
+// open to the change for the viewer, before it's changed.
+const changeThread = async (
   command: GhCommand,
   repository: string,
   number: number,
   thread: string,
+  change: ThreadChange,
+  fields: string[] = [],
 ) => {
   const data = await graphql(
     command,
@@ -992,6 +1032,8 @@ const resolveThread = async (
           ... on PullRequestReviewThread {
             isResolved
             viewerCanResolve
+            viewerCanUnresolve
+            viewerCanReply
             pullRequest {
               number
               repository {
@@ -1008,26 +1050,24 @@ const resolveThread = async (
   const { node } = data;
   const pull = node.pullRequest;
   const owner = pull.repository.nameWithOwner;
+  const { allowed, refusal, mutation } = THREAD_CHANGES[change];
 
   if (
     pull.number !== number ||
     owner.toLowerCase() !== repository.toLowerCase() ||
-    node.isResolved === true ||
-    node.viewerCanResolve !== true
+    !allowed(node)
   ) {
-    throw new WorkflowControlError(
-      'stale',
-      'Only an open thread on this pull request can be resolved. Refresh the pull request.',
-    );
+    throw new WorkflowControlError('stale', `${refusal} Refresh the pull request.`);
   }
 
   await write(command, [
     'api',
     'graphql',
     '-f',
-    'query=mutation ($id: ID!) { resolveReviewThread(input: { threadId: $id }) { thread { isResolved } } }',
+    `query=${mutation}`,
     '-f',
     `id=${thread}`,
+    ...fields,
   ]);
 };
 
@@ -1524,7 +1564,13 @@ export const createGithubPanel = (
     changeLabel: (repository: string, number: number, change: GithubLabelChange) =>
       wrote(repository, () => changeLabel(command, repository, number, change)),
     resolveThread: (repository: string, number: number, thread: string) =>
-      wrote(repository, () => resolveThread(command, repository, number, thread)),
+      wrote(repository, () => changeThread(command, repository, number, thread, 'resolve')),
+    unresolveThread: (repository: string, number: number, thread: string) =>
+      wrote(repository, () => changeThread(command, repository, number, thread, 'unresolve')),
+    replyToThread: (repository: string, number: number, { thread, body }: GithubThreadReply) =>
+      wrote(repository, () =>
+        changeThread(command, repository, number, thread, 'reply', ['-f', `body=${body}`]),
+      ),
     rerunJob: (repository: string, job: number) =>
       wrote(repository, () => rerunJob(command, repository, job)),
     rerunRun: (repository: string, id: number, input: GithubRerunInput) =>
