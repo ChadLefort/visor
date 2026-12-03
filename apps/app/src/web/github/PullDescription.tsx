@@ -76,7 +76,7 @@ export const PullDescription: FC<PullDescriptionProps> = ({
         <Avatar login={data.pull.author} avatar={data.authorAvatar} />
         <strong>{data.pull.author}</strong>
         <span>opened this pull request</span>
-        {data.editable && !editing && (
+        {data.pull.editable && !editing && (
           <IconButton
             className="feed-card-action"
             label="Edit description"

@@ -217,7 +217,7 @@ const PULL_FIELDS = `number title url state isDraft updatedAt headRefName headRe
   reviewDecision mergeable author { login } repository { nameWithOwner }
   commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
   labels(first: 20) { nodes { name color description } }
-  stackEntry { position stack { number size } }`;
+  stackEntry { position stack { number size } } viewerCanUpdate`;
 
 const parseLabel = ({ name, color, description }: z.output<typeof LabelSchema>): GithubLabel[] => {
   if (!name) return [];
@@ -266,6 +266,7 @@ const parsePull = (node: PullNode): GithubPull | undefined => {
     checks: statusState(rollupOf(node.commits)?.state),
     labels: node.labels.nodes.flatMap(parseLabel),
     updatedAt: node.updatedAt,
+    editable: node.viewerCanUpdate === true,
     ...(head ? { head } : {}),
     ...(stack ? { stack } : {}),
   });
@@ -684,7 +685,7 @@ const PULL_DETAIL_QUERY = `query($owner: String!, $name: String!, $number: Int!)
           mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed viewerDefaultMergeMethod
           viewerPermission
           pullRequest(number: $number) {
-          ${PULL_FIELDS} body bodyHTML viewerCanUpdate mergeStateStatus viewerCanMergeAsAdmin
+          ${PULL_FIELDS} body bodyHTML mergeStateStatus viewerCanMergeAsAdmin
           mergedAt mergedBy { login } mergeCommit { oid } closedAt
           author { avatarUrl }
           stack { number baseRefName entries(first: 50) { nodes {
@@ -754,7 +755,6 @@ const readPull = async (
     ...(authorAvatar ? { authorAvatar } : {}),
     viewer: data.viewer.login,
     body: node.body,
-    editable: node.viewerCanUpdate === true,
     labelable: LABEL_PERMISSIONS.has(repositoryNode.viewerPermission),
     threads: parseThreads(node),
     checks: (rollup?.contexts.nodes ?? []).flatMap((check) => parseGithubCheck(check) ?? []),

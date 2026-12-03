@@ -52,7 +52,6 @@ export const scrollPull: GithubPullDetail = {
   },
   reviewers: [],
   viewer: 'fixture',
-  editable: false,
   labelable: false,
   checks: [],
   comments: [],

@@ -444,7 +444,7 @@ type PullHeaderProps = {
 };
 
 const PullHeader: FC<PullHeaderProps> = ({
-  data: { pull, editable },
+  data: { pull },
   status,
   pending,
   refreshing,
@@ -461,7 +461,7 @@ const PullHeader: FC<PullHeaderProps> = ({
       <div className="pull-header-meta">
         {/* Phones put refresh beside the status, where the title leaves room, so the actions fit. */}
         <div className="pull-status-row">
-          <PullStatusMenu data={{ pull, editable }} status={status} />
+          <PullStatusMenu data={{ pull }} status={status} />
           <span className="pull-refresh-phone">
             <RefreshButton
               label="Refresh pull request"

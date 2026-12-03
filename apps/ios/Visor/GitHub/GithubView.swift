@@ -321,7 +321,9 @@ private struct PullLink: View {
   let changed: () async -> Void
   @State private var closing = false
 
-  private var offered: [GithubPullStatusAction] { GithubPullStatusAction.offered(state: pull.state, draft: pull.draft) }
+  private var offered: [GithubPullStatusAction] {
+    pull.editable == true ? GithubPullStatusAction.offered(state: pull.state, draft: pull.draft) : []
+  }
 
   var body: some View {
     NavigationLink(value: Route.pull(pull.repository, pull.number)) {

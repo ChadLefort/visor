@@ -106,7 +106,7 @@ struct PullView: View {
           Text("Description")
           Spacer()
 
-          if detail.editable == true {
+          if detail.pull.editable == true {
             Button("Edit") { describing = true }.font(.subheadline).accessibilityLabel("Edit description")
           }
         }

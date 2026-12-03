@@ -10,7 +10,7 @@ struct PullStatusMenu: View {
   private var pull: GithubPull { detail.pull }
 
   private var actions: [GithubPullStatusAction] {
-    detail.editable == true ? GithubPullStatusAction.offered(state: pull.state, draft: pull.draft) : []
+    pull.editable == true ? GithubPullStatusAction.offered(state: pull.state, draft: pull.draft) : []
   }
 
   private var mergeable: Bool { pull.state == .open && detail.merge?.choices.isEmpty == false }
