@@ -204,6 +204,8 @@
     "./sites/sites": "./src/sites/sites.ts",
     "./speech/speech": "./src/speech/speech.ts",
     "./speech/voice-roles": "./src/speech/voice-roles.ts",
+    "./streams/multiplex": "./src/streams/multiplex.ts",
+    "./streams/multiplex-hub": "./src/streams/multiplex-hub.ts",
     "./streams/snapshot-patch": "./src/streams/snapshot-patch.ts",
     "./streams/transport": "./src/streams/transport.ts",
     "./tasks/local-tasks": "./src/tasks/local-tasks.ts",

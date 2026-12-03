@@ -1,0 +1,201 @@
+import { expect, test } from 'bun:test';
+
+import { MULTIPLEX_EVENTS } from '@visor/shared/streams/multiplex';
+import { createSseParser } from '@visor/shared/streams/multiplex-hub';
+import { Hono } from 'hono';
+
+import { failure } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+
+import { createStreamRoutes } from './route';
+
+const readEvents = (body: ReadableStream<Uint8Array>) => {
+  const events: { event: string; data: string }[] = [];
+  const waiters: (() => void)[] = [];
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+
+  const parser = createSseParser((event, data) => {
+    events.push({ event, data });
+
+    for (const wake of waiters.splice(0)) wake();
+  });
+
+  const reading = (async () => {
+    try {
+      for (let read = await reader.read(); !read.done; read = await reader.read()) {
+        parser.feed(decoder.decode(read.value, { stream: true }));
+      }
+    } catch {
+      // Closed by the test aborting the parent stream.
+    }
+  })();
+
+  const waitFor = async (count: number) => {
+    while (events.length < count) {
+      await new Promise<void>((resolve) => {
+        waiters.push(resolve);
+      });
+    }
+  };
+
+  return {
+    events,
+    waitFor,
+    stop: async () => {
+      await reader.cancel().catch(() => {});
+      await reading;
+    },
+  };
+};
+
+const setup = (
+  dispatch: (request: Request, address: string) => Promise<Response>,
+  maxSessions?: number,
+) => {
+  const streams = new Set<() => void>();
+  const app = new Hono<ApiEnv>();
+
+  app.onError(failure);
+  app.use('*', async (c, next) => {
+    const sessionId = c.req.header('x-test-session') ?? 'session-a';
+
+    c.set('session', {
+      sessionId,
+      owner: { id: 'owner-1', name: 'Owner' },
+    } as ApiEnv['Variables']['session']);
+    c.set('authorized', async () => true);
+    await next();
+  });
+  app.route(
+    '/api',
+    createStreamRoutes(
+      () => ({ streams, authorized: async () => true, heartbeat: 60_000 }),
+      dispatch,
+      maxSessions,
+    ),
+  );
+
+  return { app, streams };
+};
+
+test('multiplexes sub-streams, preserves client address, rejects other sessions, and aborts on disconnect', async () => {
+  const opened: { path: string; address: string; signal: AbortSignal }[] = [];
+  const writers = new Map<string, WritableStreamDefaultWriter<string>>();
+
+  const { app, streams } = setup(async (request, address) => {
+    const path = new URL(request.url).pathname;
+    const pipe = new TransformStream<string, string>();
+
+    opened.push({ path, address, signal: request.signal });
+    writers.set(path, pipe.writable.getWriter());
+
+    return new Response(pipe.readable.pipeThrough(new TextEncoderStream()), {
+      headers: { 'content-type': 'text/event-stream' },
+    });
+  });
+
+  const controller = new AbortController();
+
+  const response = await app.fetch(
+    new Request('http://127.0.0.1:3141/api/streams', { signal: controller.signal }),
+    { address: '192.168.1.40' },
+  );
+
+  expect(response.status).toBe(200);
+
+  const reader = readEvents(response.body!);
+
+  await reader.waitFor(1);
+  expect(reader.events[0]?.event).toBe(MULTIPLEX_EVENTS.session);
+
+  const id: string = JSON.parse(reader.events[0].data);
+
+  const wrongSession = await app.fetch(
+    new Request(`http://127.0.0.1:3141/api/streams/${id}/open`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-test-session': 'session-b' },
+      body: JSON.stringify({ channels: [{ id: '1', path: '/api/events' }] }),
+    }),
+    { address: '192.168.1.40' },
+  );
+
+  expect(wrongSession.status).toBe(410);
+
+  const badPath = await app.fetch(
+    new Request(`http://127.0.0.1:3141/api/streams/${id}/open`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ channels: [{ id: '1', path: '/api/code/file?path=a.ts' }] }),
+    }),
+    { address: '192.168.1.40' },
+  );
+
+  expect(badPath.status).toBe(400);
+
+  const openOk = await app.fetch(
+    new Request(`http://127.0.0.1:3141/api/streams/${id}/open`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        channels: [
+          { id: 'c1', path: '/api/events' },
+          { id: 'c2', path: '/api/needs/events?timeZone=UTC' },
+        ],
+      }),
+    }),
+    { address: '192.168.1.40' },
+  );
+
+  expect(openOk.status).toBe(200);
+  await reader.waitFor(3);
+
+  expect(opened.map((entry) => [entry.path, entry.address])).toEqual([
+    ['/api/events', '192.168.1.40'],
+    ['/api/needs/events', '192.168.1.40'],
+  ]);
+
+  await writers.get('/api/needs/events')!.write('event: needs\ndata: {"rows":[]}\n\n');
+  await reader.waitFor(4);
+  expect(reader.events[3]).toEqual({
+    event: MULTIPLEX_EVENTS.channelEvent,
+    data: JSON.stringify({ id: 'c2', event: 'needs', data: '{"rows":[]}' }),
+  });
+
+  const closeOne = await app.fetch(
+    new Request(`http://127.0.0.1:3141/api/streams/${id}/close`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ids: ['c1'] }),
+    }),
+    { address: '192.168.1.40' },
+  );
+
+  expect(closeOne.status).toBe(200);
+  expect(opened[0]?.signal.aborted).toBe(true);
+  expect(opened[1]?.signal.aborted).toBe(false);
+
+  controller.abort();
+  await reader.stop();
+  expect(opened[1]?.signal.aborted).toBe(true);
+  expect(streams.size).toBe(0);
+});
+
+test('refuses new stream sessions past the concurrent session limit', async () => {
+  const { app, streams } = setup(async () => new Response(null, { status: 404 }), 1);
+
+  const first = await app.fetch(new Request('http://127.0.0.1:3141/api/streams'), {
+    address: '127.0.0.1',
+  });
+
+  const second = await app.fetch(new Request('http://127.0.0.1:3141/api/streams'), {
+    address: '127.0.0.1',
+  });
+
+  expect(first.status).toBe(200);
+  expect(second.status).toBe(503);
+
+  for (const close of streams) close();
+
+  await first.body?.cancel();
+});

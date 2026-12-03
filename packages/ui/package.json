@@ -50,6 +50,7 @@
     "./preloadable": "./src/preloadable.tsx",
     "./search-params": "./src/search-params.ts",
     "./state/persisted": "./src/state/persisted.ts",
+    "./streams/event-source": "./src/streams/event-source.ts",
     "./feedback/status-presentation": "./src/feedback/status-presentation.ts",
     "./controls/disclosure-motion": "./src/controls/disclosure-motion.ts",
     "./controls/tab-focus": "./src/controls/tab-focus.ts",

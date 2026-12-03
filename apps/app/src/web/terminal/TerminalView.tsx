@@ -4,6 +4,7 @@ import { call, errorText } from '@visor/ui/api';
 import { runShortcut } from '@visor/ui/commands/registry';
 import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { openEventSource } from '@visor/ui/streams/event-source';
 import { VIM_ATTRIBUTE } from '@visor/ui/vim/dom';
 import { FitAddon, Ghostty, Terminal } from 'ghostty-web';
 import wasm from 'ghostty-web/ghostty-vt.wasm?url';
@@ -114,7 +115,7 @@ const streamOutput = (
   path: string,
   { ended, lost }: Pick<TerminalEvents, 'ended' | 'lost'>,
 ) => {
-  const source = new EventSource(`${path}/events`);
+  const source = openEventSource(`${path}/events`);
   const started = performance.now();
 
   source.addEventListener('open', () => terminal.write(TERMINAL_RESET));

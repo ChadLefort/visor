@@ -13,6 +13,7 @@ import {
   testEnvironment,
 } from '@visor/testing/isolation/isolation';
 import { restoreStorage } from '@visor/testing/memory-storage.fixture';
+import { setEventSourceOpener } from '@visor/ui/streams/event-source';
 
 import { configureLogging } from './server/logging/logging';
 
@@ -59,6 +60,8 @@ afterEach(async () => {
 });
 
 afterEach(restoreStorage);
+
+setEventSourceOpener((path, init) => new EventSource(path, init));
 
 forgetOwnerEnvironment();
 

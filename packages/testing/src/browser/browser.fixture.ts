@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { chromium, expect, test as base } from '@playwright/test';
 import type { BrowserContext, Locator, Page } from '@playwright/test';
+import { MULTIPLEX_STREAM_PATH } from '@visor/shared/streams/multiplex';
 
 import { failIfTouched } from '../isolation/isolation';
 import { builtPage } from './browser-builds.fixture';
@@ -42,6 +43,7 @@ export const test = base.extend<{
     try {
       await use(fixtures);
     } finally {
+      fixtures.close();
       await fixtures.server.stop(true);
     }
   },
@@ -97,12 +99,16 @@ export const test = base.extend<{
     await loaded.close();
   },
   page: async ({ page }, use) => {
-    await page.route('**/api/**', (route) =>
-      route.fulfill({
+    await page.route('**/api/**', (route) => {
+      const { pathname } = new URL(route.request().url());
+
+      if (isMultiplexPath(pathname)) return route.continue();
+
+      return route.fulfill({
         status: 404,
-        json: { error: `No fake answers ${new URL(route.request().url()).pathname}` },
-      }),
-    );
+        json: { error: `No fake answers ${pathname}` },
+      });
+    });
     await use(page);
   },
   openFixture: async ({ page, fixtureServer }, use) => {
@@ -119,6 +125,9 @@ export const test = base.extend<{
 
 const STREAM = 'text/event-stream';
 
+const isMultiplexPath = (pathname: string) =>
+  pathname === MULTIPLEX_STREAM_PATH || pathname.startsWith(`${MULTIPLEX_STREAM_PATH}/`);
+
 export const fakeBackend = async (page: Page, handleRequest: HandleRequest, url = '**/api/**') => {
   const server = servers.get(page.context());
 
@@ -127,9 +136,12 @@ export const fakeBackend = async (page: Page, handleRequest: HandleRequest, url 
   server.handlers.push(handleRequest);
   await page.route(url, async (route) => {
     const request = route.request();
+    const { pathname } = new URL(request.url());
 
     // Playwright page.route cannot stream SSE; let the fixture server handle text/event-stream.
-    if ((await request.headerValue('accept'))?.includes(STREAM)) return route.continue();
+    if ((await request.headerValue('accept'))?.includes(STREAM) || isMultiplexPath(pathname)) {
+      return route.continue();
+    }
 
     const body = request.postDataBuffer();
 

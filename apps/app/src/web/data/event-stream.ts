@@ -11,6 +11,7 @@ import {
   SSE_EVENTS,
   SSE_STALE_MS,
 } from '@visor/shared/streams/transport';
+import { openEventSource } from '@visor/ui/streams/event-source';
 import { useEffect, useId, useState } from 'react';
 import * as z from 'zod/mini';
 
@@ -273,7 +274,7 @@ type StreamListener = [name: string, listener: (eventData: Event) => void];
 
 const eventSource = (path: string, listeners: StreamListener[]) => {
   const connect = () => {
-    const opened = new EventSource(path, { withCredentials: true });
+    const opened = openEventSource(path, { withCredentials: true });
 
     for (const [name, listener] of listeners) opened.addEventListener(name, listener);
 

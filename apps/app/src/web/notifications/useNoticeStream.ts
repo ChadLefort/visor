@@ -1,6 +1,8 @@
 import { isNoticePath } from '@visor/shared/notifications/notices';
 import type { NoticeTarget } from '@visor/shared/notifications/notices';
 import { PUSH_NOTICES_PATH, ShownNoticeSchema } from '@visor/shared/notifications/push';
+import { openEventSource } from '@visor/ui/streams/event-source';
+import type { StreamSource } from '@visor/ui/streams/event-source';
 import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
 import { useEffect, useEffectEvent } from 'react';
@@ -67,7 +69,7 @@ const SHOWN_MAX = 200;
 const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
   const path = `${PUSH_NOTICES_PATH}${kind === 'desktop' ? '?desktop=1' : ''}`;
   const shown = new Map<string, () => void>();
-  let source: EventSource;
+  let source: StreamSource;
   let retry: ReturnType<typeof setTimeout> | undefined;
 
   const keep = (id: string, close: () => void) => {
@@ -118,7 +120,7 @@ const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
   };
 
   const connect = () => {
-    source = new EventSource(path);
+    source = openEventSource(path);
     source.addEventListener('notice', onNotice);
     source.addEventListener('withdraw', onWithdraw);
     source.addEventListener('error', () => {

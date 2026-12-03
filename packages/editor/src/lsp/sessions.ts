@@ -4,6 +4,7 @@ import { editorApiPath } from '@visor/shared/code/paths';
 import { OkSchema } from '@visor/shared/responses';
 import { SSE_EVENTS } from '@visor/shared/streams/transport';
 import { ApiError, request } from '@visor/ui/api';
+import { openEventSource } from '@visor/ui/streams/event-source';
 
 import { RpcMessageSchema, SessionClient } from './session-client';
 import { noteServerReason, reasonIn } from './status';
@@ -47,7 +48,7 @@ const startServer = (
 ): DirectoryServer => {
   const client = new SessionClient({ rootUri: fileUri(directory), ...setup }, providerOf(language));
 
-  const source = new EventSource(
+  const source = openEventSource(
     `${editorApiPath('lspEvents')}?${new URLSearchParams({ folder: directory, language })}`,
   );
 

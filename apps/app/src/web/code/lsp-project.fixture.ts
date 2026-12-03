@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import type { Page } from '@playwright/test';
+import { ChannelMessageEventSchema, MULTIPLEX_EVENTS } from '@visor/shared/streams/multiplex';
 import { SSE_EVENTS } from '@visor/shared/streams/transport';
+import * as z from 'zod/mini';
 
 import type { StreamHooks } from '~/lib/http/response.server';
 import { mountRoutes } from '~/lib/http/routes.fixture';
@@ -156,9 +158,19 @@ export const watchStream = async (page: Page) => {
     answerArrives: (hold: { id?: unknown }) =>
       new Promise<void>((resolve) => {
         const heard = ({ eventName, data }: { eventName: string; data: string }) => {
-          if (eventName !== SSE_EVENTS.message || hold.id === undefined) return;
+          if (hold.id === undefined) return;
 
-          const answer = JSON.parse(JSON.parse(data) as string) as { id?: unknown };
+          const payload =
+            eventName === MULTIPLEX_EVENTS.channelEvent
+              ? z.safeParse(ChannelMessageEventSchema, JSON.parse(data)).data
+              : undefined;
+
+          const innerEvent = payload ? payload.event : eventName;
+          const innerData = payload ? payload.data : data;
+
+          if (innerEvent !== SSE_EVENTS.message) return;
+
+          const answer = JSON.parse(JSON.parse(innerData) as string) as { id?: unknown };
 
           if (answer.id !== hold.id) return;
 

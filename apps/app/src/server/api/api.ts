@@ -100,6 +100,7 @@ import { createSharingRoutes } from '~/server/sharing/route';
 import { sharingClient } from '~/server/sharing/sharing';
 import { createSiteRoutes } from '~/server/sites/route';
 import { createSpeechRoutes } from '~/server/speech/route';
+import { createStreamRoutes } from '~/server/streams/route';
 import { createTerminalRoutes } from '~/server/terminals/route';
 import { createTodoRoutes } from '~/server/todos/route';
 import { createUploadRoutes } from '~/server/uploads/route';
@@ -392,6 +393,10 @@ const createApi = (context: ApiContext) => {
   mountPublic(api, context);
 
   api.use(signedIn(context));
+  api.route(
+    '/api',
+    createStreamRoutes(hooks, (request, address) => admit(context, api, request, address)),
+  );
   api.route('/api', createDashboardRoutes(app, events));
   api.route(
     '/api',

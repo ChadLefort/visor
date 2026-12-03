@@ -1,0 +1,80 @@
+import * as z from 'zod/mini';
+
+export const MULTIPLEX_STREAM_PATH = '/api/streams';
+export const MAX_MULTIPLEX_CHANNELS = 32;
+export const MAX_MULTIPLEX_SESSIONS = 64;
+
+export const MULTIPLEX_EVENTS = {
+  session: 'session',
+  channelOpen: 'channel-open',
+  channelEvent: 'channel-event',
+  channelEnd: 'channel-end',
+  ping: 'ping',
+} as const;
+
+export const multiplexOpenPath = (id: string) => `${MULTIPLEX_STREAM_PATH}/${id}/open`;
+
+export const multiplexClosePath = (id: string) => `${MULTIPLEX_STREAM_PATH}/${id}/close`;
+
+export const ChannelIdSchema = z.string().check(z.minLength(1), z.maxLength(64));
+
+export const ChannelOpenEventSchema = z.object({ id: ChannelIdSchema });
+
+export const ChannelMessageEventSchema = z.object({
+  id: ChannelIdSchema,
+  event: z.string(),
+  data: z.string(),
+});
+
+export const ChannelEndEventSchema = z.object({ id: ChannelIdSchema });
+
+const EXACT_STREAM_PATHS = new Set([
+  '/api/events',
+  '/api/push/notices',
+  '/api/needs/events',
+  '/api/code/changes',
+  '/api/code/lsp/events',
+  '/api/frame/stream',
+]);
+
+const PATTERN_STREAM_PATHS = [
+  /^\/api\/tickets\/[^/]+\/events$/,
+  /^\/api\/terminals\/[^/]+\/events$/,
+  /^\/api\/terminals\/[^/]+\/chat\/events$/,
+];
+
+const UNSAFE_PATH = /[\\\r\n\0#]/;
+const ENCODED_SEPARATOR = /%2f|%5c/i;
+const DUMMY_ORIGIN = 'http://local.invalid';
+
+export const isMultiplexedStreamPath = (path: string): boolean => {
+  if (!path.startsWith('/') || path.startsWith('//') || UNSAFE_PATH.test(path)) {
+    return false;
+  }
+
+  const rawPathname = path.split('?', 1)[0] ?? '';
+
+  if (
+    ENCODED_SEPARATOR.test(rawPathname) ||
+    rawPathname.split('/').some((segment) => segment === '.' || segment === '..')
+  ) {
+    return false;
+  }
+
+  let parsed: URL;
+
+  try {
+    parsed = new URL(path, DUMMY_ORIGIN);
+  } catch {
+    return false;
+  }
+
+  if (parsed.origin !== DUMMY_ORIGIN || parsed.pathname !== rawPathname) {
+    return false;
+  }
+
+  return (
+    EXACT_STREAM_PATHS.has(parsed.pathname) ||
+    PATTERN_STREAM_PATHS.some((pattern) => pattern.test(parsed.pathname))
+  );
+};
