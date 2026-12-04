@@ -186,6 +186,13 @@ export const ownStream = (
   end: () => void,
   beat?: () => void,
 ) => {
+  if (request.signal.aborted) {
+    finish?.();
+    end();
+
+    return { close: () => {}, closed: () => true };
+  }
+
   let closed = false;
 
   const close = () => {

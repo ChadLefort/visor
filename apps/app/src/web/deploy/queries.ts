@@ -65,14 +65,18 @@ export const dispatchDeploy = async (
     if (event.success) onEvent(event.data);
   };
 
-  for (let read = await reader.read(); !read.done; read = await reader.read()) {
-    buffered += read.value;
+  try {
+    for (let read = await reader.read(); !read.done; read = await reader.read()) {
+      buffered += read.value;
 
-    const lines = buffered.split('\n');
+      const lines = buffered.split('\n');
 
-    buffered = lines.pop() ?? '';
-    lines.forEach(deliver);
+      buffered = lines.pop() ?? '';
+      lines.forEach(deliver);
+    }
+
+    deliver(buffered);
+  } finally {
+    void reader.cancel().catch(() => {});
   }
-
-  deliver(buffered);
 };

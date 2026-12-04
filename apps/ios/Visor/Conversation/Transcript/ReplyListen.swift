@@ -72,10 +72,14 @@ final class ReplyVoice {
   }
 }
 
-nonisolated struct ReplyListen {
+nonisolated struct ReplyListen: Equatable {
   let voice: ReplyVoice
   let client: VisorClient
   let reply: String
+
+  static func == (left: Self, right: Self) -> Bool {
+    left.voice === right.voice && left.client === right.client && left.reply == right.reply
+  }
 
   @MainActor var state: ReplyVoice.State { voice.state(of: reply) }
 

@@ -34,7 +34,10 @@ export const useOwnerPhoto = () => {
     queryFn: async ({ signal }) => {
       const response = await fetch(PHOTO_PATH, { credentials: 'same-origin', signal });
 
-      if (!response.ok) throw new Error('The photo is unavailable.');
+      if (!response.ok) {
+        void response.body?.cancel().catch(() => {});
+        throw new Error('The photo is unavailable.');
+      }
 
       return readAsDataUrl(await response.blob());
     },

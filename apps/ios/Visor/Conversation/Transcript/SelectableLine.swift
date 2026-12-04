@@ -12,10 +12,20 @@ extension EnvironmentValues {
   @Entry var replyComment: ReplyComment? = nil
 }
 
+struct SelectableSpec: Equatable {
+  let line: String
+  let commits: [String: String]
+  let style: UIFont.TextStyle
+  let weight: UIFont.Weight
+  let pointSize: CGFloat
+  let color: Color
+  let lineSpacing: CGFloat
+}
+
 // oxlint-disable-next-line visor/comments
 /// SwiftUI's selectable Text takes no edit menu items, so a reply's line is a UITextView to offer Comment.
 struct SelectableLine: UIViewRepresentable {
-  let text: NSAttributedString
+  let spec: SelectableSpec
   let comment: ReplyComment
   @Environment(\.openURL) private var openURL
   @Environment(\.replyListen) private var listen
@@ -24,30 +34,62 @@ struct SelectableLine: UIViewRepresentable {
 
   func makeUIView(context: Context) -> UITextView {
     let view = UITextView()
+    let accent = UIColor(Palette.accent)
 
     view.isEditable = false
     view.isScrollEnabled = false
     view.backgroundColor = .clear
     view.textContainerInset = .zero
     view.textContainer.lineFragmentPadding = 0
+    view.linkTextAttributes = [.foregroundColor: accent]
     view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     view.delegate = context.coordinator
+    context.coordinator.linkColor = accent
 
     return view
   }
 
   func updateUIView(_ view: UITextView, context: Context) {
-    context.coordinator.comment = comment
-    context.coordinator.listen = listen
-    context.coordinator.openURL = openURL
-    view.linkTextAttributes = [.foregroundColor: UIColor(Palette.accent)]
+    let coordinator = context.coordinator
 
-    if !view.attributedText.isEqual(to: text) { view.attributedText = text }
+    coordinator.comment = comment
+    coordinator.listen = listen
+    coordinator.openURL = openURL
+
+    let accent = UIColor(Palette.accent)
+
+    if coordinator.linkColor?.isEqual(accent) != true {
+      view.linkTextAttributes = [.foregroundColor: accent]
+      coordinator.linkColor = accent
+    }
+
+    let textColor = UIColor(spec.color)
+
+    if coordinator.spec != spec || coordinator.textColor?.isEqual(textColor) != true {
+      view.attributedText = MarkdownText.selectable(
+        spec.line, commits: spec.commits, style: spec.style, weight: spec.weight, color: spec.color,
+        lineSpacing: spec.lineSpacing)
+      coordinator.spec = spec
+      coordinator.textColor = textColor
+      coordinator.cachedWidth = nil
+      coordinator.cachedSize = nil
+    }
   }
 
   func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
     let width = proposal.width ?? .greatestFiniteMagnitude
+    let coordinator = context.coordinator
+
+    if coordinator.spec == spec, coordinator.cachedWidth == width, let fitted = coordinator.cachedSize {
+      return CGSize(width: proposal.width ?? fitted.width, height: fitted.height)
+    }
+
     let fitted = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+
+    if coordinator.spec == spec {
+      coordinator.cachedWidth = width
+      coordinator.cachedSize = fitted
+    }
 
     return CGSize(width: proposal.width ?? fitted.width, height: fitted.height)
   }
@@ -56,6 +98,11 @@ struct SelectableLine: UIViewRepresentable {
     var comment: ReplyComment?
     var listen: ReplyListen?
     var openURL: OpenURLAction?
+    var spec: SelectableSpec?
+    var linkColor: UIColor?
+    var textColor: UIColor?
+    var cachedWidth: CGFloat?
+    var cachedSize: CGSize?
 
     func textView(
       _ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]

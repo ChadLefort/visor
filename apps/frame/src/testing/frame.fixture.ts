@@ -90,3 +90,16 @@ export const heapAfterGc = async (page: Page) => {
 
   return usedSize;
 };
+
+export const resourcesAfterGc = async (page: Page) => {
+  const session = await page.context().newCDPSession(page);
+
+  await session.send('Performance.enable');
+  await session.send('HeapProfiler.collectGarbage');
+
+  const { metrics } = await session.send('Performance.getMetrics');
+
+  await session.detach();
+
+  return metrics.find(({ name }) => name === 'Resources')?.value ?? 0;
+};

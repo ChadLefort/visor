@@ -20,6 +20,10 @@ const refusal = async (response: Response) => {
   return body.success ? body.data.error : undefined;
 };
 
+export const discard = (response: Response) => {
+  void response.body?.cancel().catch(() => {});
+};
+
 export const request = async (path: string, init: RequestInit = {}) => {
   let response: Response;
 
@@ -37,6 +41,8 @@ export const request = async (path: string, init: RequestInit = {}) => {
   return response;
 };
 
+export const send = (path: string, init?: RequestInit) => request(path, init).then(discard);
+
 export const post = (path: string, body: unknown) =>
   request(path, {
     method: 'POST',
@@ -44,7 +50,9 @@ export const post = (path: string, body: unknown) =>
     body: JSON.stringify(body),
   });
 
-export const pairFrame = (code: string) => post(framePath('pair'), { code });
+export const sendJson = (path: string, body: unknown) => post(path, body).then(discard);
+
+export const pairFrame = (code: string) => sendJson(framePath('pair'), { code });
 
 export const photoUrl = (id: string) => framePath('photo', { id });
 

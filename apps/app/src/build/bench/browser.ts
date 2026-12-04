@@ -241,12 +241,44 @@ export const measureLoads = async (origin: string): Promise<Metric[]> => {
 };
 
 const NAVIGATION_ROUNDS = 10;
+const SECONDARY_ROUNDS = 4;
 
-/**
- * How much the JS heap and Chrome's count of loaded resources grow over ten rounds of client-side
- * navigation between the main pages, after one round that loads their code and data. Steady growth
- * is a leak; a request whose answer is never read stays a resource.
- */
+const SECONDARY_PAGES = [
+  '/github',
+  '/github/aperture/test-chambers/pull/124',
+  '/jira',
+  '/todos',
+  '/bot/connectors',
+  '/servers',
+  '/usage',
+  '/projects',
+] as const;
+
+const trackEventStreams = async (session: CDPSession) => {
+  await session.send('Network.enable');
+
+  const active = new Set<string>();
+  let peak = 0;
+
+  session.on('Network.responseReceived', ({ requestId, response }) => {
+    if (response.mimeType !== 'text/event-stream') return;
+
+    active.add(requestId);
+    peak = Math.max(peak, active.size);
+  });
+  session.on('Network.loadingFinished', ({ requestId }) => active.delete(requestId));
+  session.on('Network.loadingFailed', ({ requestId }) => active.delete(requestId));
+
+  return () => peak;
+};
+
+const navigateLoop = async (page: Page, urls: readonly string[], backTo: string) => {
+  for (const url of [...urls, backTo]) {
+    await page.evaluate(`window.__TSR_ROUTER__.navigate({ href: ${JSON.stringify(url)} })`);
+    await settled(page, url, 30_000, 250);
+  }
+};
+
 export const measureGrowth = async (origin: string): Promise<Metric[]> => {
   const urls = Object.values(PAGES).map(({ url }) => url);
   const { page, session, close } = await openSettled(origin + urls[0]);
@@ -258,21 +290,26 @@ export const measureGrowth = async (origin: string): Promise<Metric[]> => {
     return chromeMetrics(session);
   };
 
-  const round = async () => {
-    for (const url of [...urls.slice(1), urls[0]]) {
-      await page.evaluate(`window.__TSR_ROUTER__.navigate({ href: ${JSON.stringify(url)} })`);
-      await settled(page, url, 30_000, 250);
-    }
-  };
-
   try {
-    await round();
+    const peakStreams = await trackEventStreams(session);
+    const main = () => navigateLoop(page, urls.slice(1), urls[0]);
+    const secondary = () => navigateLoop(page, SECONDARY_PAGES, urls[0]);
+
+    await main();
 
     const before = await retained();
 
-    await repeat(NAVIGATION_ROUNDS, round);
+    await repeat(NAVIGATION_ROUNDS, main);
 
     const after = await retained();
+
+    await secondary();
+
+    const beforeSecondary = await retained();
+
+    await repeat(SECONDARY_ROUNDS, secondary);
+
+    const afterSecondary = await retained();
 
     return [
       measured(
@@ -285,6 +322,28 @@ export const measureGrowth = async (origin: string): Promise<Metric[]> => {
         `load: resources growth over ${NAVIGATION_ROUNDS} rounds`,
         after.Resources - before.Resources,
       ),
+      measured(
+        'dom nodes',
+        `load: dom nodes growth over ${NAVIGATION_ROUNDS} rounds`,
+        after.Nodes - before.Nodes,
+      ),
+      measured(
+        'dom nodes',
+        `load: event listeners growth over ${NAVIGATION_ROUNDS} rounds`,
+        after.JSEventListeners - before.JSEventListeners,
+      ),
+      measured(
+        'retained',
+        `load: secondary pages resources growth over ${SECONDARY_ROUNDS} rounds`,
+        afterSecondary.Resources - beforeSecondary.Resources,
+        5,
+      ),
+      measured(
+        'dom nodes',
+        `load: secondary pages event listeners growth over ${SECONDARY_ROUNDS} rounds`,
+        afterSecondary.JSEventListeners - beforeSecondary.JSEventListeners,
+      ),
+      measured('retained', 'load: open event stream connections', peakStreams(), 1),
     ];
   } finally {
     await close();

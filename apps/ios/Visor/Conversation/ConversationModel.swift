@@ -9,6 +9,8 @@ final class ConversationModel {
   private(set) var client: VisorClient?
   private(set) var unreachable: String?
   private(set) var snapshot: ConversationSnapshot?
+  private(set) var partial = ""
+  private(set) var sendRevision = 0
   private(set) var items: [TimelineItem] = []
   private(set) var status: StreamStatus = .connecting
   private(set) var earlier: [Message] = []
@@ -25,6 +27,7 @@ final class ConversationModel {
   private(set) var voiceRoles = VoiceRoles.none
   private(set) var newVoiceReply: String?
   @ObservationIgnored private var rolesRead = false
+  @ObservationIgnored private var lastSettled: Bool?
   @ObservationIgnored private var typings: [String: ReplyTyping] = [:]
 
   @ObservationIgnored private var feed = ConversationFeed()
@@ -102,11 +105,22 @@ final class ConversationModel {
     case .updated:
       guard let next = feed.snapshot else { return }
 
-      snapshot = next
+      let partialOnly = feed.lastWasPartialOnly && snapshot != nil
+
+      if !partialOnly { snapshot = next }
+
+      if partial != next.partial { partial = next.partial }
+
       follow(next)
-      rebuildIfChanged(next)
-      readVoiceRoles(next)
-      markSeen(next.ticket)
+
+      let changed = partialOnly ? false : rebuildIfChanged(next)
+      let settled = next.ticket.status != .running && next.partial.isEmpty
+
+      if !rolesRead || changed || settled != lastSettled {
+        readVoiceRoles(next, settled: settled)
+      }
+
+      if !partialOnly { markSeen(next.ticket) }
     case .restart:
       stream?.restart()
     case .unreadable(let summary):
@@ -135,7 +149,7 @@ final class ConversationModel {
     return typing
   }
 
-  private func rebuildIfChanged(_ snapshot: ConversationSnapshot) {
+  private func rebuildIfChanged(_ snapshot: ConversationSnapshot) -> Bool {
     let next =
       [
         String(snapshot.messages.count), snapshot.messages.last?.id ?? "",
@@ -143,10 +157,12 @@ final class ConversationModel {
       ]
       + snapshot.tools.map { "\($0.id):\($0.output.count)" }
 
-    guard next != shape else { return }
+    guard next != shape else { return false }
 
     shape = next
     rebuildItems(snapshot)
+
+    return true
   }
 
   private func rebuildItems(_ snapshot: ConversationSnapshot) {
@@ -165,12 +181,13 @@ final class ConversationModel {
     return (earlier + slid + snapshot.messages).filter { seen.insert($0.id).inserted }
   }
 
-  private func readVoiceRoles(_ snapshot: ConversationSnapshot) {
-    let settled = snapshot.ticket.status != .running && snapshot.partial.isEmpty
-    let next = VoiceRoles(shownMessages(snapshot), settled: settled)
+  private func readVoiceRoles(_ snapshot: ConversationSnapshot, settled: Bool? = nil) {
+    let isSettled = settled ?? (snapshot.ticket.status != .running && snapshot.partial.isEmpty)
+    let next = VoiceRoles(shownMessages(snapshot), settled: isSettled)
     let opening = !rolesRead
 
     rolesRead = true
+    lastSettled = isSettled
 
     guard next != voiceRoles else { return }
 
@@ -248,6 +265,7 @@ final class ConversationModel {
   func send(_ text: String, images: [ImageAttachment] = [], files: [UploadedFile] = []) {
     let content = UploadedFile.withFiles(text, files)
 
+    sendRevision += 1
     perform("Couldn't send") { [key] in
       try await $0.sendMessage(content, images: images.isEmpty ? nil : images, to: key)
     }

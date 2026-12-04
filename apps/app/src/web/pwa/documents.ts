@@ -53,7 +53,7 @@ const dismissed = (event) => {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ids: [tag] })
-  }).catch(() => {}));
+  }).then((response) => response.body?.cancel()).catch(() => {}));
 };
 self.addEventListener('notificationclose', dismissed);
 self.addEventListener('notificationclick', (event) => {
@@ -107,7 +107,13 @@ self.addEventListener('fetch', (event) => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   event.respondWith(fetch(request, { cache: 'no-store', signal: controller.signal })
-    .then((response) => (response.status >= 502 && response.status <= 504 ? offline() : response))
+    .then((response) => {
+      if (response.status >= 502 && response.status <= 504) {
+        void response.body?.cancel().catch(() => {});
+        return offline();
+      }
+      return response;
+    })
     .catch(offline)
     .finally(() => clearTimeout(timer)));
 });

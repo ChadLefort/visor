@@ -112,6 +112,7 @@ export const phoneDiff = (
     handleReview: review.handle,
     showReview: (drafts: number) => host.report({ type: 'review', drafts }),
     serve: () => host.serve(served),
+    stop: host.stop,
   };
 };
 

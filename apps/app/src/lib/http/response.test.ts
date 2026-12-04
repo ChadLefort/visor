@@ -5,6 +5,7 @@ import {
   BODY_TIMEOUT,
   bodyDeadline,
   ownedEventStream,
+  ownStream,
   pageHeaders,
   readBody,
   securityHeaders,
@@ -127,4 +128,35 @@ test('a stream pings with a comment each beat and names every nth ping, if asked
   ]);
   expect(await read({ backlog: 1024 })).toEqual(Array.from({ length: 7 }, () => ': ping'));
   expect(streams.size).toBe(0);
+});
+
+test('ownStream closes an already-aborted request without registering it', () => {
+  const controller = new AbortController();
+
+  controller.abort();
+
+  const request = new Request('http://127.0.0.1/events', { signal: controller.signal });
+  const streams = new Set<() => void>();
+  let ended = 0;
+  let finished = 0;
+
+  const stream = ownStream(
+    request,
+    {
+      streams,
+      authorized: async () => true,
+      finish: () => {
+        finished += 1;
+      },
+      heartbeat: 5,
+    },
+    () => {
+      ended += 1;
+    },
+  );
+
+  expect(stream.closed()).toBe(true);
+  expect(streams.size).toBe(0);
+  expect(finished).toBe(1);
+  expect(ended).toBe(1);
 });

@@ -34,7 +34,7 @@ public struct VoiceRoles: Equatable, Sendable {
         spoken = VoiceNote(message.text) != nil
         last = nil
       } else if message.role == .assistant, !message.failed,
-        !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !message.text.allSatisfy(\.isWhitespace)
       {
         roles[message.id] = .listen
         last = message.id

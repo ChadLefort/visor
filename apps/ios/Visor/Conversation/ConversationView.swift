@@ -16,6 +16,7 @@ struct ConversationView: View {
   @State private var composerOpen = false
   @State private var draftImages: [ImageAttachment] = []
   @State private var atLatest = true
+  @State private var userScrolling = false
   @State private var commitLinks: CommitLinks
   @State private var openedCommit: GitCommitRef?
   @State private var voice: ReplyVoice
@@ -49,11 +50,32 @@ struct ConversationView: View {
     showsPanel = true
   }
 
+  private var tailSignature: String {
+    let lastId = model.items.last?.id ?? ""
+    let pending = model.snapshot?.pending.count ?? 0
+
+    return "\(model.sendRevision):\(model.items.count):\(lastId):\(model.working):\(pending)"
+  }
+
   var body: some View {
     ScrollViewReader { proxy in
       transcript
         .environment(voiceOn == true ? voice : nil)
         .onChange(of: model.newVoiceReply) { _, reply in speak(reply) }
+        .onChange(of: tailSignature) { _, _ in
+          guard atLatest && !userScrolling && !model.loadingEarlier else { return }
+
+          Task { @MainActor in
+            await Task.yield()
+
+            var transaction = Transaction()
+
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+              proxy.scrollTo(latest, anchor: .bottom)
+            }
+          }
+        }
         .onChange(of: model.earlierRevision) { _, _ in
           let anchor = model.earlierAnchor
 
@@ -158,67 +180,79 @@ struct ConversationView: View {
     }
   }
 
+  @ViewBuilder
+  private var transcriptRows: some View {
+    if model.snapshot == nil {
+      TranscriptGhost()
+    } else if model.hasEarlier || model.loadingEarlier {
+      Button {
+        model.loadEarlier()
+      } label: {
+        Group {
+          if model.loadingEarlier { MascotDashes(color: Palette.muted) } else { Text("Show earlier") }
+        }
+        .font(.subheadline.weight(.medium))
+        .frame(maxWidth: .infinity, minHeight: 20)
+      }
+      .buttonStyle(.glass)
+      .disabled(model.loadingEarlier)
+    }
+
+    ForEach(model.items) { item in
+      TimelineRow(item: item, lastBatch: isLast(item)).id(item.id)
+    }
+
+    if let snapshot = model.snapshot {
+      ForEach(snapshot.pending) { pending in
+        PendingBubble(pending: pending) {
+          model.sendNow(pending)
+        } withdraw: {
+          model.withdraw(pending) { restored in
+            draft = [draft, restored.content].filter { !$0.isEmpty }.joined(separator: "\n\n")
+            draftImages += restored.images
+            composerOpen = true
+            composing = true
+          }
+        }
+      }
+
+      StreamingTail(model: model, snapshot: snapshot)
+
+      if let proposal = snapshot.council?.proposal { CouncilProposalCard(proposal: proposal) }
+
+      // Sites come from this phone's own Visor, so a linked instance's worktree has none here.
+      if model.instance == nil, model.ticket?.workspace != nil { SiteChips(key: model.key) }
+    }
+
+    Color.clear.frame(height: 1).id(latest)
+  }
+
   private var transcript: some View {
     ScrollView {
-      LazyVStack(alignment: .leading, spacing: 18) {
-        if model.snapshot == nil {
-          TranscriptGhost()
-        } else if model.hasEarlier || model.loadingEarlier {
-          Button {
-            model.loadEarlier()
-          } label: {
-            Group {
-              if model.loadingEarlier { MascotDashes(color: Palette.muted) } else { Text("Show earlier") }
-            }
-            .font(.subheadline.weight(.medium))
-            .frame(maxWidth: .infinity, minHeight: 20)
-          }
-          .buttonStyle(.glass)
-          .disabled(model.loadingEarlier)
-        }
-
-        ForEach(model.items) { item in
-          TimelineRow(item: item, lastBatch: isLast(item)).id(item.id)
-        }
-
-        if let snapshot = model.snapshot {
-          ForEach(snapshot.pending) { pending in
-            PendingBubble(pending: pending) {
-              model.sendNow(pending)
-            } withdraw: {
-              model.withdraw(pending) { restored in
-                draft = [draft, restored.content].filter { !$0.isEmpty }.joined(separator: "\n\n")
-                draftImages += restored.images
-                composerOpen = true
-                composing = true
-              }
-            }
-          }
-
-          if let thinking = snapshot.partialThinking { ThinkingTrace(text: thinking, streaming: true) }
-
-          if let reply = model.replies?.partial, !snapshot.partial.isEmpty {
-            TypingReply(typing: model.typing(reply), text: snapshot.partial)
-          } else if let activity = snapshot.responseActivity, snapshot.tools.isEmpty {
-            ThinkingRow(activity: activity)
-          }
-
-          if let proposal = snapshot.council?.proposal { CouncilProposalCard(proposal: proposal) }
-
-          // Sites come from this phone's own Visor, so a linked instance's worktree has none here.
-          if model.instance == nil, model.ticket?.workspace != nil { SiteChips(key: model.key) }
+      Group {
+        if model.items.count <= 24 {
+          VStack(alignment: .leading, spacing: 18) { transcriptRows }
+        } else {
+          LazyVStack(alignment: .leading, spacing: 18) { transcriptRows }
         }
       }
       .padding(.horizontal, 16)
       .padding(.vertical, 12)
-
-      Color.clear.frame(height: 1).id(latest)
     }
     // A new scroll view once the rows replace the ghost: rows coming into the ghost's lazy stack left a
     // transcript a little taller than the screen at the bottom with nothing drawn until it scrolled.
     .id(model.snapshot == nil)
-    .defaultScrollAnchor(.bottom)
+    .defaultScrollAnchor(.bottom, for: .initialOffset)
+    .defaultScrollAnchor(.bottom, for: .alignment)
+    .defaultScrollAnchor(atLatest ? .bottom : .top, for: .sizeChanges)
     .scrollDismissesKeyboard(.immediately)
+    .onScrollPhaseChange { _, phase in
+      if phase == .interacting {
+        userScrolling = true
+      } else if phase == .idle {
+        userScrolling = false
+      }
+    }
     .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: model.status.trouble) { model.reconnect() } }
     .animation(.snappy, value: model.status.trouble == nil)
     .onChange(of: app.wakes) { model.reconnect() }
@@ -422,6 +456,21 @@ struct ConversationView: View {
     guard case .batch = item else { return false }
 
     return model.items.last?.id == item.id
+  }
+}
+
+private struct StreamingTail: View {
+  let model: ConversationModel
+  let snapshot: ConversationSnapshot
+
+  var body: some View {
+    if let thinking = snapshot.partialThinking { ThinkingTrace(text: thinking, streaming: true) }
+
+    if let reply = model.replies?.partial, !model.partial.isEmpty {
+      TypingReply(typing: model.typing(reply), text: model.partial)
+    } else if let activity = snapshot.responseActivity, snapshot.tools.isEmpty {
+      ThinkingRow(activity: activity)
+    }
   }
 }
 

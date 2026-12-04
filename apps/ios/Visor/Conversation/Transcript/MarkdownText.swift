@@ -79,7 +79,9 @@ struct MarkdownText: View {
   private func paragraph(_ line: String, color: Color = Palette.text) -> some View {
     if let comment, cursor == nil {
       SelectableLine(
-        text: Self.selectable(line, commits: commits, style: .body, weight: .regular, color: color, lineSpacing: 5),
+        spec: SelectableSpec(
+          line: line, commits: commits, style: .body, weight: .regular, pointSize: Self.em(.body), color: color,
+          lineSpacing: 5),
         comment: comment
       )
       .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
@@ -99,8 +101,9 @@ struct MarkdownText: View {
 
     if let comment, cursor == nil {
       SelectableLine(
-        text: Self.selectable(
-          line, commits: commits, style: style, weight: .semibold, color: Palette.text, lineSpacing: 0),
+        spec: SelectableSpec(
+          line: line, commits: commits, style: style, weight: .semibold, pointSize: Self.em(style),
+          color: Palette.text, lineSpacing: 0),
         comment: comment
       )
       .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)

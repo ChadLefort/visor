@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 
-import { expect, FRAME_SCREEN, heapAfterGc, photoShown, test } from './testing/frame.fixture';
+import {
+  expect,
+  FRAME_SCREEN,
+  heapAfterGc,
+  photoShown,
+  resourcesAfterGc,
+  test,
+} from './testing/frame.fixture';
 import { fixtureHome, fixturePhotos } from './testing/sections.fixture';
 
 test.use(FRAME_SCREEN);
@@ -189,4 +196,46 @@ test('keeps the JS heap flat over 500 photo swaps and 500 stream updates', async
   expect(mb(swapped - start)).toBeLessThan(1);
   expect(mb(updated - shown)).toBeLessThan(1);
   expect(mb(updated)).toBeLessThan(40);
+});
+
+test('keeps browser resources flat across write requests and modal cycles', async ({
+  page,
+  frame,
+  openFrame,
+}) => {
+  await openFrame();
+  await photoShown(page);
+  await page.getByRole('button', { name: 'Show today' }).tap();
+
+  const toggle = page.locator('.card.todos input[type="checkbox"]').first();
+  const chat = page.getByRole('button', { name: /Porch lights at sunset/i }).first();
+
+  await expect(toggle).toBeVisible();
+  await expect(chat).toBeVisible();
+
+  await toggle.tap();
+  await expect.poll(() => frame.calls.length).toBe(1);
+  await toggle.tap();
+  await expect.poll(() => frame.calls.length).toBe(2);
+
+  await chat.tap();
+  await page.getByRole('button', { name: 'Back to Today' }).tap();
+
+  const before = await resourcesAfterGc(page);
+  const startCalls = frame.calls.length;
+
+  for (let index = 0; index < 12; index += 1) {
+    await toggle.tap();
+    await expect.poll(() => frame.calls.length).toBe(startCalls + index + 1);
+  }
+
+  for (let index = 0; index < 6; index += 1) {
+    await chat.tap();
+    await page.getByRole('button', { name: 'Back to Today' }).tap();
+  }
+
+  const after = await resourcesAfterGc(page);
+
+  note('resources-growth-writes-and-modals', after - before, 'count');
+  expect(after - before).toBeLessThanOrEqual(2);
 });

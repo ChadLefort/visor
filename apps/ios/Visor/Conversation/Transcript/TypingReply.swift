@@ -117,7 +117,7 @@ private struct TypedReply: View {
 
     AssistantRow {
       VStack(alignment: .leading, spacing: 0) {
-        if !head.isEmpty { MarkdownText(text: head, images: .local) }
+        if !head.isEmpty { MarkdownText(text: head, images: .local).environment(\.replyComment, nil) }
 
         MarkdownText(text: TypingUnits.withCursor(tail) ?? tail, cursor: lit, images: .local)
           .padding(.top, head.isEmpty ? 0 : typing.gap(head, tail))

@@ -1,6 +1,11 @@
 import { expect, test } from 'bun:test';
 
-import { isMultiplexedStreamPath, MAX_MULTIPLEX_CHANNELS, MULTIPLEX_EVENTS } from './multiplex';
+import {
+  isMultiplexedStreamPath,
+  MAX_MULTIPLEX_CHANNELS,
+  MAX_MULTIPLEX_SESSIONS,
+  MULTIPLEX_EVENTS,
+} from './multiplex';
 import { createMultiplexHub, createMultiplexStream, createSseParser } from './multiplex-hub';
 import type { MultiplexSink } from './multiplex-hub';
 
@@ -406,5 +411,62 @@ test('single oversized channel event evicts only that channel and keeps the pare
   });
 
   await reader.cancel();
+  hub.closeAll();
+});
+
+test('releases sessions and channels cleanly across repeated connect and close churn', async () => {
+  const hub = createMultiplexHub();
+  const rounds = MAX_MULTIPLEX_SESSIONS * 4;
+  let aborted = 0;
+
+  for (let index = 0; index < rounds; index += 1) {
+    let sessionId = '';
+
+    const stream = createMultiplexStream({ backlog: 4096 }, (sink) => {
+      const session = hub.openSession('owner-churn', sink);
+
+      expect(session).toBeDefined();
+      sessionId = session!.id;
+
+      return session!.dispose;
+    });
+
+    const reader = stream.getReader();
+
+    await readParsedEvents(reader, (events) => events.length >= 1);
+
+    const ready = Promise.withResolvers<void>();
+
+    const rejected = hub.openChannels({
+      id: sessionId,
+      owner: 'owner-churn',
+      channels: [{ id: `ch-${index}`, path: '/api/events' }],
+      baseUrl: 'http://127.0.0.1:3141',
+      headers: new Headers(),
+      dispatch: async (request) => {
+        const pipe = new TransformStream<string, string>();
+
+        request.signal.addEventListener('abort', () => {
+          aborted += 1;
+        });
+        ready.resolve();
+
+        return new Response(pipe.readable.pipeThrough(new TextEncoderStream()), {
+          headers: { 'content-type': 'text/event-stream' },
+        });
+      },
+    });
+
+    expect(rejected).toEqual([]);
+    await ready.promise;
+
+    if (index % 2 === 0) {
+      expect(hub.closeChannels(sessionId, 'owner-churn', [`ch-${index}`])).toBe(true);
+    }
+
+    await reader.cancel();
+  }
+
+  expect(aborted).toBe(rounds);
   hub.closeAll();
 });

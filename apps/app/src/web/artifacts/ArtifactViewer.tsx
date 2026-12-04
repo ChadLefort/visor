@@ -98,6 +98,7 @@ const fetchArtifact = async (src: string, signal: AbortSignal) => {
 
   if (response?.ok) return response;
 
+  void response?.body?.cancel().catch(() => {});
   throw response ? new ApiError(UNREADABLE, response.status) : new Error(UNREADABLE);
 };
 

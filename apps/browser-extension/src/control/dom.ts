@@ -32,6 +32,17 @@ export type DomResult = {
 };
 
 // Serialized by Chrome: all runtime dependencies must stay inside this isolated-world function.
+export const clearControlObservation = () => {
+  const observation = window.__visorControlObservation;
+
+  if (!observation) return;
+
+  observation.dirty = true;
+  observation.observer.disconnect();
+  observation.nodes.clear();
+  delete window.__visorControlObservation;
+};
+
 export const controlDom = (request: DomRequest): DomResult => {
   const refused = (text: string): DomResult => ({ outcome: 'not-executed', text });
   const done = (text: string): DomResult => ({ outcome: 'executed', text });
@@ -110,6 +121,8 @@ export const controlDom = (request: DomRequest): DomResult => {
       nodes,
       observer: new MutationObserver(() => {
         observation.dirty = true;
+        observation.observer.disconnect();
+        observation.nodes.clear();
       }),
       dirty: false,
     };
@@ -210,6 +223,10 @@ export const controlDom = (request: DomRequest): DomResult => {
     observation.x !== scrollX ||
     observation.y !== scrollY
   ) {
+    observation?.observer.disconnect();
+    observation?.nodes.clear();
+    delete window.__visorControlObservation;
+
     return refused('Stale snapshot. Inspect the page again.');
   }
 
@@ -225,7 +242,9 @@ export const controlDom = (request: DomRequest): DomResult => {
   if (expired()) return refused('Command expired.');
 
   observation.dirty = true;
+  observation.observer.disconnect();
   observation.nodes.clear();
+  delete window.__visorControlObservation;
 
   try {
     if (action.type === 'click') {

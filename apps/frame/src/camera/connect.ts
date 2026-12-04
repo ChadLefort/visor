@@ -5,7 +5,7 @@ import {
 } from '@visor/shared/frame/frame-camera';
 import type { FrameCameraCandidate, FrameCameraConfig } from '@visor/shared/frame/frame-camera';
 
-import { post, request } from '../data/api';
+import { post, request, send, sendJson } from '../data/api';
 import {
   INITIAL_CAMERA,
   keepVideoFeedback,
@@ -69,6 +69,7 @@ const followSession = (
   peer: RTCPeerConnection,
   dispatch: Dispatch,
   closed: () => boolean,
+  onEnd: () => void,
 ) => {
   const source = new EventSource(framePath('cameraEvents', { session }));
   const fail = (error: unknown) => dispatch({ type: 'failed', message: message(error) });
@@ -92,6 +93,7 @@ const followSession = (
       else {
         dispatch({ type: 'closed', reason: event.data.reason });
         source.close();
+        onEnd();
       }
     });
   }
@@ -99,6 +101,7 @@ const followSession = (
   // Visor ends the session when this stream drops, so it isn't reopened.
   source.onerror = () => {
     source.close();
+    onEnd();
 
     if (!closed()) fail(new Error('The camera’s stream from Visor dropped.'));
   };
@@ -113,10 +116,18 @@ export const openCamera = (entity: string, view: CameraView) => {
   let stats: ReturnType<typeof setInterval> | undefined;
   let closed = false;
 
+  const stopMedia = () => {
+    clearInterval(stats);
+    stats = undefined;
+    peer?.close();
+  };
+
   const sendCandidate = (candidate: FrameCameraCandidate) => {
-    post(framePath('cameraCandidates', { session: state.session ?? '' }), candidate).catch(() => {
-      // One lost candidate rarely matters; a connection that fails says so itself.
-    });
+    sendJson(framePath('cameraCandidates', { session: state.session ?? '' }), candidate).catch(
+      () => {
+        // One lost candidate rarely matters; a connection that fails says so itself.
+      },
+    );
   };
 
   const dispatch: Dispatch = (action) => {
@@ -143,13 +154,19 @@ export const openCamera = (entity: string, view: CameraView) => {
     const { session } = FrameCameraStartedSchema.parse(await started.json());
 
     if (closed) {
-      request(framePath('cameraSession', { session }), { method: 'DELETE' }).catch(() => {});
+      send(framePath('cameraSession', { session }), { method: 'DELETE' }).catch(() => {});
 
       return;
     }
 
     dispatch({ type: 'started', session });
-    events = followSession(session, connection, dispatch, () => closed || state.phase === 'closed');
+    events = followSession(
+      session,
+      connection,
+      dispatch,
+      () => closed || state.phase === 'closed',
+      stopMedia,
+    );
 
     const { onStats } = view;
 
@@ -175,12 +192,11 @@ export const openCamera = (entity: string, view: CameraView) => {
     if (closed) return;
 
     closed = true;
-    clearInterval(stats);
     events?.close();
-    peer?.close();
+    stopMedia();
 
     if (state.session) {
-      request(framePath('cameraSession', { session: state.session }), {
+      send(framePath('cameraSession', { session: state.session }), {
         method: 'DELETE',
         keepalive: true,
       }).catch(() => {});

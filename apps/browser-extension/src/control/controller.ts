@@ -15,7 +15,7 @@ import type { Backend } from '../connection/backend';
 import type { ConnectionEntry, createConnections } from '../connection/bindings';
 import { logFailure } from '../log';
 import type { ControlState } from '../protocol';
-import { controlDom } from './dom';
+import { clearControlObservation, controlDom } from './dom';
 import type { DomResult } from './dom';
 import { controlImage } from './image';
 
@@ -78,10 +78,23 @@ export const createControl = (
 
     if (!grant) return;
 
+    const observation = grant.observation;
+
     void connections.badge(tabId).catch(logFailure('could not update a control badge'));
     grant.controller.abort();
     clearTimeout(grant.timer);
     grant.observation = undefined;
+
+    if (observation) {
+      void api.scripting
+        .executeScript({
+          target: { tabId, documentIds: [observation.documentId] },
+          world: 'ISOLATED',
+          func: clearControlObservation,
+        })
+        .catch(() => {});
+    }
+
     revokeGrant(grant);
   };
 

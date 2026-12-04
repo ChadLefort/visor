@@ -7,7 +7,7 @@ import type {
   FrameCameraToday,
 } from '@visor/shared/frame/frame-camera';
 
-import { post } from '../data/api';
+import { sendJson } from '../data/api';
 import { read } from '../data/read';
 
 export const ringsOnFrame = (layout: FrameLayout, camera: string) =>
@@ -27,4 +27,4 @@ export const fetchCameraToday = (camera: string, signal: AbortSignal): Promise<F
   read(framePath('cameraToday', { entity: camera }), FrameCameraTodaySchema, signal);
 
 export const changeCamera = (camera: string, change: FrameCameraChange) =>
-  post(framePath('cameraSettings', { entity: camera }), change);
+  sendJson(framePath('cameraSettings', { entity: camera }), change);

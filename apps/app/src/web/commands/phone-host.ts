@@ -30,6 +30,12 @@ export const createPhoneHost = (win: PhoneWindow) => {
   const bridge = () => win.webkit?.messageHandlers?.visorEditor;
   const last = new Map<PhoneMessage['type'], string>();
   const tell = (message: PhoneMessage) => bridge()?.postMessage(message);
+  let stopSelection: (() => void) | undefined;
+
+  const stop = () => {
+    stopSelection?.();
+    stopSelection = undefined;
+  };
 
   const report = (message: PhoneMessage) => {
     const json = JSON.stringify(message);
@@ -51,8 +57,12 @@ export const createPhoneHost = (win: PhoneWindow) => {
       run: (command) => runCommand(PhoneInputs.run.parse(command)),
     };
 
+    stop();
+
     if (win.document) {
-      watchSelection(win.document, (selected) => report({ type: 'selection', selected }));
+      stopSelection = watchSelection(win.document, (selected) =>
+        report({ type: 'selection', selected }),
+      );
     }
 
     found.postMessage({ type: 'ready' });
@@ -60,7 +70,7 @@ export const createPhoneHost = (win: PhoneWindow) => {
     return true;
   };
 
-  return { tell, report, serve };
+  return { tell, report, serve, stop };
 };
 
 export type PhoneHost = ReturnType<typeof createPhoneHost>;
@@ -84,11 +94,17 @@ export const PhoneHostContext = createContext(false);
 
 const useIsPhoneHost = () => use(PhoneHostContext);
 
-export const useServedInPhone = (hosted: { serve: () => unknown }) => {
+export const useServedInPhone = (hosted: { serve: () => unknown; stop?: () => void }) => {
   const phone = useIsPhoneHost();
 
   useEffect(() => {
-    if (phone) hosted.serve();
+    if (!phone) return undefined;
+
+    hosted.serve();
+
+    return () => {
+      hosted.stop?.();
+    };
   }, [phone, hosted]);
 
   return phone;

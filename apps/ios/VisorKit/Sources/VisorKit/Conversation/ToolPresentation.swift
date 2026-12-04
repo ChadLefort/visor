@@ -184,6 +184,19 @@ extension Message {
   ) -> (
     message: Message, input: JSONValue
   )? {
+    var hasCandidate = false
+
+    for message in messages.reversed() {
+      if answers(message) { break }
+
+      if matches(message), !message.failed {
+        hasCandidate = true
+        break
+      }
+    }
+
+    guard hasCandidate else { return nil }
+
     let pair = { (message: Message) in message.toolCallId.map { [$0, message.toolName ?? ""] } }
     let called = Set(messages.filter { $0.toolPhase == "call" }.compactMap(pair))
     let refused = Set(messages.filter { $0.toolPhase == "result" && $0.failed }.compactMap(pair))

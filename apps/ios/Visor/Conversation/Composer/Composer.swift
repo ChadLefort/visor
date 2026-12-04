@@ -109,7 +109,9 @@ struct Composer: View {
 
   @ViewBuilder
   private var above: some View {
-    ComposerMenus(text: $text, commands: shell ? [] : commands, mentions: shell ? nil : mentions)
+    let needsCommands = !shell && text.hasPrefix("/") && !text.contains(where: \.isWhitespace)
+
+    ComposerMenus(text: $text, commands: needsCommands ? commands : [], mentions: shell ? nil : mentions)
 
     if !files.isEmpty {
       ComposerChips {

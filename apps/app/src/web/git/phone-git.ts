@@ -47,5 +47,6 @@ export const phoneGit = () => {
         side: (input) => page.get()?.side?.(PhoneInputs.side.parse(input)),
         showFile: (input) => page.get()?.showFile?.(PhoneInputs.showFile.parse(input).path),
       }),
+    stop: host.stop,
   };
 };

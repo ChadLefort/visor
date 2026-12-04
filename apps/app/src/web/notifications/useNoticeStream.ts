@@ -120,11 +120,16 @@ const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
   };
 
   const connect = () => {
-    source = openEventSource(path);
-    source.addEventListener('notice', onNotice);
-    source.addEventListener('withdraw', onWithdraw);
-    source.addEventListener('error', () => {
-      if (source.readyState === EventSource.CLOSED) retry = setTimeout(connect, RETRY_MS);
+    const current = openEventSource(path);
+
+    source = current;
+    current.addEventListener('notice', onNotice);
+    current.addEventListener('withdraw', onWithdraw);
+    current.addEventListener('error', () => {
+      if (source !== current || current.readyState !== EventSource.CLOSED) return;
+
+      clearTimeout(retry);
+      retry = setTimeout(connect, RETRY_MS);
     });
   };
 

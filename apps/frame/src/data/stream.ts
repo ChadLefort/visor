@@ -83,6 +83,8 @@ const browserProbe = async (url: string) => {
       signal: controller.signal,
     });
 
+    void response.body?.cancel().catch(() => {});
+
     return response.status;
   } catch {
     return undefined;

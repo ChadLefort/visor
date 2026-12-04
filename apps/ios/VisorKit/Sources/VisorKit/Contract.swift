@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 struct Contract: Decodable, Sendable {
   let tools: [String: ToolInfo]
@@ -118,9 +119,19 @@ public enum BranchName {
 }
 
 extension Contract {
+  private static let regexCache = Mutex<[String: Regex<AnyRegexOutput>?]>([:])
+
   /// A pattern from the contract read as the server's JavaScript reads it, with `\d` and `\w` ASCII only.
   static func regex(_ source: String) -> Regex<AnyRegexOutput>? {
-    (try? Regex(source))?.asciiOnlyDigits().asciiOnlyWordCharacters()
+    regexCache.withLock { cache in
+      if let cached = cache[source] { return cached }
+
+      let compiled = (try? Regex(source))?.asciiOnlyDigits().asciiOnlyWordCharacters()
+
+      cache[source] = compiled
+
+      return compiled
+    }
   }
 }
 

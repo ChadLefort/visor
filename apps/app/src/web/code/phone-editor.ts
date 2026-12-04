@@ -21,5 +21,5 @@ export const phoneEditor = (
     ...methods,
   };
 
-  return { surface, serve: () => host.serve(served) };
+  return { surface, serve: () => host.serve(served), stop: host.stop };
 };

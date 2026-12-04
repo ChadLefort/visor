@@ -100,7 +100,10 @@ export const post = <T>(path: string, schema: z.core.$ZodType<T>, body?: unknown
 export const call = async <T extends ClientResponse<unknown>>(pending: Promise<T>) => {
   const response = await pending;
 
-  if (response.ok && !response.headers.get('Content-Type')?.includes('json')) throw unexpected();
+  if (response.ok && !response.headers.get('Content-Type')?.includes('json')) {
+    void response.body?.cancel().catch(() => {});
+    throw unexpected();
+  }
 
   return parseResponse(response).catch((error: unknown) => {
     if (!(error instanceof DetailedError)) throw error;

@@ -17,12 +17,14 @@ public struct ConversationFeed: Sendable {
   private var raw: [String: JSONValue]?
   private var revision = -1
   public private(set) var snapshot: ConversationSnapshot?
+  public private(set) var lastWasPartialOnly = false
 
   public init() {}
 
   public mutating func reset() {
     raw = nil
     revision = -1
+    lastWasPartialOnly = false
   }
 
   public mutating func receive(_ event: ServerSentEvent) -> Outcome {
@@ -52,6 +54,7 @@ public struct ConversationFeed: Sendable {
     raw = whole.value
     revision = whole.revision
     snapshot = typed
+    lastWasPartialOnly = false
 
     return .updated
   }
@@ -78,6 +81,7 @@ public struct ConversationFeed: Sendable {
     self.raw = next
     revision = patch.revision
     snapshot = typed
+    lastWasPartialOnly = onlyText
 
     return .updated
   }

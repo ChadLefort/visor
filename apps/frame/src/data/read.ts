@@ -1,6 +1,6 @@
 import type * as z from 'zod/mini';
 
-import { ACTION_MS, FrameRequestError } from './api';
+import { ACTION_MS, discard, FrameRequestError } from './api';
 
 /**
  * A signal that ends with `signal` or after ACTION_MS, whichever comes first. Chrome 106, the
@@ -18,7 +18,12 @@ const endsWith = (signal: AbortSignal) => {
   if (signal.aborted) stop();
   else signal.addEventListener('abort', stop, { once: true });
 
-  return controller.signal;
+  const done = () => {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', stop);
+  };
+
+  return { signal: controller.signal, done };
 };
 
 export const read = async <T>(
@@ -26,11 +31,18 @@ export const read = async <T>(
   schema: z.ZodMiniType<T>,
   signal: AbortSignal,
 ): Promise<T> => {
-  const response = await fetch(path, {
-    signal: endsWith(signal),
-  });
+  const bounded = endsWith(signal);
 
-  if (!response.ok) throw new FrameRequestError(response.status);
+  try {
+    const response = await fetch(path, { signal: bounded.signal });
 
-  return schema.parse(await response.json());
+    if (!response.ok) {
+      discard(response);
+      throw new FrameRequestError(response.status);
+    }
+
+    return schema.parse(await response.json());
+  } finally {
+    bounded.done();
+  }
 };

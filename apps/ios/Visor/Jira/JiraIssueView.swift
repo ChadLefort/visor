@@ -117,9 +117,14 @@ struct JiraIssueView: View {
           if let ticket = await startWork() { app.show([.conversation(ticket)]) }
         }
       } label: {
-        Label(starting ? "Starting…" : "Start in Development", systemImage: "play.fill")
+        HStack(spacing: 6) {
+          Image(systemName: "play.fill")
+          Text(starting ? "Starting…" : "Start in Development")
+        }
+        .fontWeight(.semibold)
       }
       .buttonStyle(.glassProminent)
+      .foregroundStyle(Palette.onAccent)
       .tint(Palette.accent)
       .disabled(starting)
       .accessibilityIdentifier("jira-start")
@@ -247,14 +252,20 @@ struct JiraIssueView: View {
       HStack(alignment: .bottom, spacing: 8) {
         TextField("Comment, in Markdown", text: $comment, axis: .vertical)
           .lineLimit(1...8)
+          .padding(.vertical, 7)
           .focused($typing)
 
-        Button("Send", systemImage: "arrow.up") { Task { await send() } }
-          .labelStyle(.iconOnly)
-          .buttonStyle(.glassProminent)
-          .buttonBorderShape(.circle)
-          .tint(Palette.accent)
-          .disabled(sending || comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        Button {
+          Task { await send() }
+        } label: {
+          Image(systemName: "arrow.up")
+        }
+        .accessibilityLabel("Send")
+        .buttonStyle(.glassProminent)
+        .foregroundStyle(Palette.onAccent)
+        .buttonBorderShape(.circle)
+        .tint(Palette.accent)
+        .disabled(sending || comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       }
     } header: {
       Text("Comments \(detail.comments.count)")
