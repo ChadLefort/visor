@@ -28,7 +28,7 @@ const HELP = `Usage: bun run profile <command> [--practice]
                          into ~/${BACKUPS_DIRECTORY}.
   backups                List backups with their sizes.
   restore <name>         Put a backup in place. What it replaces is kept in ${REPLACED}<time>.
-  prune --keep <count>   Delete all but the newest <count> backups.
+  prune --keep <count>   Delete all but the newest <count> backups (pre-upgrade backups stay).
 
   --practice             Work on a pretend HOME: Visor isn't stopped and nothing outside
                          HOME is touched. HOME must not be your real home.

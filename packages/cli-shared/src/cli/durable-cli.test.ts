@@ -54,6 +54,8 @@ it('forwards every argument to the installed backend CLI and returns its exit co
 it('passes only a minimal environment to the backend', async () => {
   const blocked = ['DURABLE_ENV_MASCOT', 'NODE_OPTIONS', 'BUN_OPTIONS', 'OPENAI_API_KEY'];
 
+  delete process.env.PI_CODING_AGENT_DIR;
+
   for (const key of blocked) process.env[key] = 'must-not-reach-backend';
 
   await runDurableCli(['status'], applications);
@@ -66,6 +68,21 @@ it('passes only a minimal environment to the backend', async () => {
   expect(variables.HOME).toBeString();
 
   for (const key of blocked) expect(variables).not.toHaveProperty(key);
+
+  expect(variables).not.toHaveProperty('PI_CODING_AGENT_DIR');
+
+  process.env.PI_CODING_AGENT_DIR = '~/custom-pi';
+  await runDurableCli(['restore', '20261120-090000'], applications);
+
+  const withAgent = Object.fromEntries(
+    (await lines(`${output}.env`)).map((line) => line.split(/=(.*)/s).slice(0, 2)),
+  );
+
+  expect(withAgent.PI_CODING_AGENT_DIR).toBe('~/custom-pi');
+
+  process.env.PI_CODING_AGENT_DIR = '/bad\npath';
+  expect(await runDurableCli(['restore', '20261120-090000'], applications)).toBe(1);
+  expect(process.stderr.write).toHaveBeenCalledWith(expect.stringContaining('control characters'));
 });
 
 it.each(['executable', 'backend'])(

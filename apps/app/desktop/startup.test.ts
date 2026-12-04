@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import type { DesktopApplication, DesktopHost } from '../src/desktop/host';
+import { BackendStartupRefusalError } from '../src/server/local-backend/startup-error';
 import { startDesktop } from './startup';
 import type { StartupFailure } from './startup';
 
@@ -161,6 +162,31 @@ test('startup reports a static native error without leaking details', async () =
   expect(f.calls).toEqual(['setup', 'window']);
   expect(f.reports).toHaveLength(1);
   expect(JSON.stringify(f.reports)).not.toContain('fixture-secret');
+});
+
+test('startup shows the exact refusal message once for newer storage', async () => {
+  const f = fixture();
+  let starts = 0;
+
+  f.dependencies.startApplication = async () => {
+    starts += 1;
+
+    throw new BackendStartupRefusalError({
+      code: 'newer-storage',
+      message: 'This data was upgraded by a newer Visor.',
+      detail: 'Install that version, or restore the backup from Nov 20, 2026.',
+      at: Date.now(),
+    });
+  };
+
+  expect(await startDesktop(f.dependencies)).toBe(false);
+  expect(starts).toBe(1);
+  expect(f.reports).toEqual([
+    {
+      message: 'This data was upgraded by a newer Visor.',
+      detail: 'Install that version, or restore the backup from Nov 20, 2026.',
+    },
+  ]);
 });
 
 test('window creation failure reports the failed start and lets go of the application', async () => {

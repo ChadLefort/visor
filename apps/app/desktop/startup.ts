@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { attachDesktopHost } from '../src/desktop/host';
 import type { DesktopApplication, DesktopHost, DesktopWindowSetup } from '../src/desktop/host';
 import type { createDesktopLifecycle } from '../src/desktop/lifecycle';
+import { BackendStartupRefusalError } from '../src/server/local-backend/startup-error';
 
 export const desktopResourcesPath = (entryDirectory: string) => resolve(entryDirectory, '..');
 
@@ -107,7 +108,12 @@ export const startDesktop = async <Setup extends DesktopWindowSetup>(
 
       const native = await loadingNative.catch(() => dependencies.loadNative());
 
-      await native.reportDesktopStartupFailure(FAILURE);
+      const failure =
+        error instanceof BackendStartupRefusalError
+          ? { message: error.headline, detail: error.detail }
+          : FAILURE;
+
+      await native.reportDesktopStartupFailure(failure);
     } catch {
       console.error('Visor could not start or display its native error dialog.');
     }

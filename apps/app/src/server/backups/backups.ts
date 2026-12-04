@@ -2,6 +2,7 @@ import { readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { knownCommit } from '@visor/shared/build/build-version';
+import { formatBytes } from '@visor/shared/bytes';
 import { BACKUP_NAME, BackupRecordSchema } from '@visor/shared/profile/backups';
 import type { BackupMade, BackupRecord } from '@visor/shared/profile/backups';
 import { backupsDirectory, currentStash } from '@visor/shared/profile/profile-directories.node';
@@ -138,6 +139,24 @@ export const readBackups = async (home: string) =>
       recordFromName(name)),
   }));
 
+const formatBackupMade = (made: BackupMade) =>
+  made === 'upgrade' ? 'before data upgrade (kept)' : made;
+
+export const formatBackupLines = async (home: string) => {
+  const backups = await readBackups(home);
+
+  if (!backups.length) return [`== no backups in ${backupsDirectory(home)}`];
+
+  const rows = await Promise.all(
+    backups.map(
+      async ({ name, made, size }) =>
+        `   ${name}  ${formatBackupMade(made)}  ${formatBytes(size ?? (await backupSize(home, name)))}`,
+    ),
+  );
+
+  return [...rows, '   Sizes are what each copy holds; cloned files share space on disk.'];
+};
+
 export const backupSize = async (home: string, name: string) =>
   sizeOf(await backupDirectory(home, name));
 
@@ -153,7 +172,6 @@ const deleteOldest = async (home: string, names: string[], keep: number) => {
   return doomed;
 };
 
-/** Deletes the automatic backups past the newest `keep`; the owner's own are never pruned. */
 export const pruneAutomatic = async (home: string, keep: number) =>
   deleteOldest(
     home,
@@ -162,7 +180,8 @@ export const pruneAutomatic = async (home: string, keep: number) =>
   );
 
 export const pruneAll = async (home: string, keep: number) => {
-  const names = await backupNames(home);
+  const backups = await readBackups(home);
+  const prunable = backups.filter((item) => item.made !== 'upgrade').map((item) => item.name);
 
-  return { doomed: await deleteOldest(home, names, keep), total: names.length };
+  return { doomed: await deleteOldest(home, prunable, keep), total: backups.length };
 };

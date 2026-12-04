@@ -235,6 +235,44 @@ test('the last result shows only while nothing newer happened, and for 3 days', 
   expect((await viewOn(21)).last).toBeUndefined();
 });
 
+test('a missed pre-upgrade backup warning persists past 3 days and newer backups, only on the shared profile', async () => {
+  await using home = await temporaryHome();
+
+  const at = (day: number) => new Date(2026, 10, day, 9, 0, 0);
+
+  const missed = {
+    action: 'backup' as const,
+    outcome: 'skipped' as const,
+    at: at(1).toISOString(),
+    message: 'Under 1 GB of disk is free.',
+  };
+
+  await writeState(home.path, { last: missed, missedUpgradeBackup: missed });
+  await put(join(home.path, '.config/visor/config.json'), '{}');
+  await createBackup({ ...pretendPlace(home.path), now: () => at(2) }, 'manual');
+
+  const shared = await createBackupService({
+    home: home.path,
+    profile: join(home.path, '.config/visor'),
+    restart: countingRestart().restart,
+    build: () => undefined,
+    now: () => at(20),
+  }).view();
+
+  expect(shared.last).toBeUndefined();
+  expect(shared.missedUpgradeBackup).toEqual(missed);
+
+  const other = await createBackupService({
+    home: home.path,
+    profile: join(home.path, 'elsewhere'),
+    restart: countingRestart().restart,
+    build: () => undefined,
+    now: () => at(20),
+  }).view();
+
+  expect(other.missedUpgradeBackup).toBeUndefined();
+});
+
 test("an older backup's size is measured once; a new one's comes from its record", async () => {
   await using home = await temporaryHome();
 

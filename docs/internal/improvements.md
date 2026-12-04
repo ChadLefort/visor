@@ -29,3 +29,12 @@ Todos never self-start; that violates the [product contract](north-star.md).
 ### Update all instances
 
 - Trigger a coordinated update across linked Visor instances (Settings → Instances / Linked machines) so peers can pull/install the latest release or build, drain running work, restart cleanly, and report version and sharing health back to the initiating instance instead of updating each machine manually.
+
+### Claude artifacts in Claude Code chats
+
+Show the claude.ai artifacts Claude Code makes in a Visor terminal chat.
+
+- Detect: the Claude transcript reader (`apps/app/src/server/terminal-chat/adapters/claude.ts`) picks up `https://claude.ai/artifact/<id>` links from tool results and keeps each artifact's latest title and link. Match links, not tool names: in Claude Code's code mode the artifact tools are called from a script, so the transcript shows the script and its output, not an artifact tool call.
+- Show: an artifact card in the chat that opens the claude.ai page in the desktop browser pane, signed in to claude.ai there, so shared data, connectors, comments and canvas artifacts all work. iPhone and web open claude.ai.
+- Don't copy pages into Visor's artifact viewer. Edits often send only a change, canvas artifacts send no page, and runtime features break outside claude.ai.
+- Check first that the browser pane keeps a claude.ai sign-in.

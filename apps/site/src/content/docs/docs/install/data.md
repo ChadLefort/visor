@@ -80,7 +80,13 @@ Settings, Backups snapshots `~/.config/visor` and Visor's Pi config files (`auth
 - **Restore.** Restarts Visor with the selected snapshot (including sign-ins, linked instances and certificates) and moves the previous data to `~/.visor-backups/replaced-<time>`. Failed restores roll back automatically.
 - **Free space guard.** Skips backups and restores when free space would drop below 1 GB on macOS or 2 GB on Linux.
 
-Backups require the Mac app or a backend started with `bun run backend:start`, and use copy-on-write clones where supported. With Visor stopped, run `bun run profile backup` or `bun run profile restore <name>` from a checkout.
+Backups require the Mac app or a backend started with `bun run backend:start`, and use copy-on-write clones where supported. With Visor stopped, run `visor durable restore <name>` (from an installed app) or `bun run profile backup` / `bun run profile restore <name>` (from a checkout).
+
+### Upgrading and downgrading
+
+Some releases migrate `state.sqlite` forward one way. Before opening a profile whose Pi Durable schema or database migrations will advance, Visor always saves a backup in `~/.visor-backups`, even when **Back up before each update** is off, and marks it **Before data upgrade** so **Keep** never deletes it. If that backup cannot be saved, the upgrade still proceeds and Settings, Backups keeps a warning that there is no backup from before the upgrade.
+
+An older build refuses to open data upgraded by a newer Visor instead of corrupting it, and names the newest pre-upgrade backup. To downgrade, stop Visor, install the older build, restore that backup with `visor durable restore <name>` or `bun run profile restore <name>`, and start Visor again.
 
 ## Move to another machine
 

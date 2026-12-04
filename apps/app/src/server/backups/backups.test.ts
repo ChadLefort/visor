@@ -11,6 +11,7 @@ import {
   backupSize,
   createBackup,
   deleteBackup,
+  formatBackupLines,
   pruneAll,
   pruneAutomatic,
   readBackups,
@@ -121,13 +122,14 @@ test('a backup with nothing to copy leaves nothing behind, and one during a tria
   await expect(createBackup(place, 'manual')).rejects.toThrow('fresh-user trial');
 });
 
-test('the automatic prune keeps manual backups; pruning all counts both kinds', async () => {
+test('pruneAutomatic keeps manual and upgrade backups; pruneAll still keeps upgrade backups', async () => {
   await using home = await temporaryHome();
 
   await put(join(home.path, '.config/visor/config.json'), '{}');
 
   const place = pretendPlace(home.path);
   const manual = await createBackup(place, 'manual');
+  const upgrade = await createBackup(place, 'upgrade');
 
   const updates = [
     await createBackup(place, 'update'),
@@ -136,11 +138,18 @@ test('the automatic prune keeps manual backups; pruning all counts both kinds', 
   ];
 
   expect(await pruneAutomatic(home.path, 2)).toEqual([updates[0]?.name]);
-  expect(await backupNames(home.path)).toEqual([manual.name, updates[1]?.name, updates[2]?.name]);
+  expect(await backupNames(home.path)).toEqual([
+    manual.name,
+    upgrade.name,
+    updates[1]?.name,
+    updates[2]?.name,
+  ]);
+  expect((await formatBackupLines(home.path)).join('\n')).toContain('before data upgrade (kept)');
   expect(await pruneAll(home.path, 1)).toEqual({
     doomed: [manual.name, updates[1]?.name],
-    total: 3,
+    total: 4,
   });
+  expect(await backupNames(home.path)).toEqual([upgrade.name, updates[2]?.name]);
 });
 
 test('only a backup by its name, inside the backups directory, can be found or deleted', async () => {

@@ -19,6 +19,7 @@ type LocalProfileInput = {
   initialSettings?: SettingsValues;
   onLocalRevoked?: () => void;
   onCompromised?: () => void;
+  allowUpgrade?: boolean;
 };
 
 // A first run creates the profile, which needs the OS owner and where the device proof goes.
@@ -50,6 +51,7 @@ export const prepareLocalProfile = async (input: LocalProfileInput) => {
   const store = await openOwnedStore({
     database: input.database,
     onCompromised: input.onCompromised,
+    allowUpgrade: input.allowUpgrade,
   });
 
   try {

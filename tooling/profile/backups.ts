@@ -2,8 +2,8 @@ import { join } from 'node:path';
 
 import {
   backupDirectory,
-  backupSize,
   createBackup,
+  formatBackupLines,
   pruneAll,
   readBackups,
   refuseDuringTrial,
@@ -11,8 +11,9 @@ import {
 import { piLeftOutNote } from '@visor/app/src/server/backups/contents';
 import { piAgentDirectory } from '@visor/app/src/server/backups/place';
 import { restoreFromBackup } from '@visor/app/src/server/backups/restore';
-import { formatBytes } from '@visor/shared/bytes';
-import { backupsDirectory } from '@visor/shared/profile/profile-directories.node';
+import { clearAfterRestore } from '@visor/app/src/server/backups/state';
+import { sharedProfilePaths } from '@visor/app/src/server/database/profile-paths';
+import { clearStartupError } from '@visor/app/src/server/local-backend/startup-error';
 import { PI_AGENT } from '@visor/shared/profile/profile-layout';
 
 import type { Profile } from './files';
@@ -46,19 +47,7 @@ export const backup = async (profile: Profile) => {
 };
 
 export const listBackups = async (profile: Profile) => {
-  const backups = await readBackups(profile.home);
-
-  if (!backups.length) profile.say(`== no backups in ${backupsDirectory(profile.home)}`);
-
-  for (const { name, made, size } of backups) {
-    profile.say(
-      `   ${name}  ${made}  ${formatBytes(size ?? (await backupSize(profile.home, name)))}`,
-    );
-  }
-
-  if (backups.length) {
-    profile.say('   Sizes are what each copy holds; cloned files share space on disk.');
-  }
+  for (const line of await formatBackupLines(profile.home)) profile.say(line);
 };
 
 export const restoreBackup = async (profile: Profile, name: string) => {
@@ -66,6 +55,7 @@ export const restoreBackup = async (profile: Profile, name: string) => {
   await backupDirectory(profile.home, name);
   await refuseDuringTrial(profile.home);
 
+  const restoredAt = (await readBackups(profile.home)).find((item) => item.name === name)?.at;
   const where = await place(profile);
   const stopped = await profile.visor.stop();
   let restored: Awaited<ReturnType<typeof restoreFromBackup>>;
@@ -78,6 +68,9 @@ export const restoreBackup = async (profile: Profile, name: string) => {
       { cause: error },
     );
   }
+
+  await clearAfterRestore(profile.home, restoredAt);
+  await clearStartupError(sharedProfilePaths(profile.home).root).catch(() => {});
 
   for (const part of restored.parts) profile.say(`   put back: ~/${part}`);
 

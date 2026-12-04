@@ -6,7 +6,7 @@ import { STAMP_PATTERN } from './profile-layout';
 
 export const BACKUP_NAME = new RegExp(`^${STAMP_PATTERN}(?:-${BUILD_COMMIT_PATTERN})?$`);
 
-export const BackupMadeSchema = z.enum(['manual', 'update']);
+export const BackupMadeSchema = z.enum(['manual', 'update', 'upgrade']);
 
 export type BackupMade = z.infer<typeof BackupMadeSchema>;
 
@@ -57,6 +57,7 @@ export const BackupsViewSchema = z.extend(
     available: z.boolean(),
     backups: z.array(BackupSchema),
     last: z.optional(BackupResultSchema),
+    missedUpgradeBackup: z.optional(BackupResultSchema),
     build: z.optional(z.string()),
   },
 );

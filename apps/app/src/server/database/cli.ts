@@ -148,7 +148,7 @@ const migrate = async (args: string[]) => {
   const database = databasePath(args);
 
   await owned(async () => {
-    const store = await openOwnedStore({ database });
+    const store = await openOwnedStore({ database, allowUpgrade: true });
 
     await store.close();
   });

@@ -16,6 +16,7 @@ Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/
 - Each download has a `.sha256` beside it, to check with `sha256sum -c`.
 - First launch walks you through your profile, a model sign-in, a theme, your tools, skills and directories. You need `git`; `gh` and `jira` are optional, and Visor leaves out its GitHub and Jira pages without them.
 - Or [run it from a checkout](https://visor.chadlefort.com/docs/install/from-source/), in a browser, as the Mac app you built yourself, or as an always-on service.
+- **Upgrading from an earlier build.** This release upgrades `state.sqlite` one way, so older builds cannot open data after launch. Visor saves a pre-upgrade backup in `~/.visor-backups` that stays until you delete it, even when **Back up before each update** is off; to downgrade later, stop Visor and restore it with `visor durable restore <name>` or `bun run profile restore <name>`.
 
 ### Tickets and tasks
 

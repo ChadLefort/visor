@@ -1,5 +1,7 @@
+import { join } from 'node:path';
+
 import { getLogger } from '@logtape/logtape';
-import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
+import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
 import * as z from 'zod/mini';
 
 import {
@@ -12,6 +14,7 @@ import {
 import type { DesktopServerEntry } from './application';
 import { defaultBackendResources, parseDaemonArguments } from './arguments';
 import { enterOwnerEnvironment } from './owner-environment';
+import { BackendStartupRefusalError } from './startup-error';
 
 const ENVIRONMENT_READY = DESKTOP_RUNTIME.ownerEnvironmentReady;
 const environmentReady = import.meta.main && takeReadyFlag(ENVIRONMENT_READY, process.argv[2]);
@@ -56,8 +59,11 @@ const loadDaemonModules = async () => {
     { startDesktopApplication },
     { keepBackendLogRotated },
     { builtFrom },
-    { backUpAtStart },
+    { backUpAtStart, ensureUpgradeBackupTracked, newestCompatibleUpgradeBackup },
+    { clearPinnedUpgrade },
     { isSharedProfile },
+    { inspectStorageFormat, NewerStorageError, newerStorageRefusal },
+    { clearStartupError, writeStartupError },
     { homeDirectory },
     { hostPlatform },
   ] = await Promise.all([
@@ -67,7 +73,10 @@ const loadDaemonModules = async () => {
     import('./log-file'),
     import('~/server/runtime/build-version'),
     import('~/server/backups/startup'),
+    import('~/server/backups/state'),
     import('~/server/backups/place'),
+    import('~/server/database/storage-format'),
+    import('./startup-error'),
     import('~/server/runtime/home'),
     import('@visor/shared/profile/profile-files.node'),
   ]);
@@ -81,57 +90,126 @@ const loadDaemonModules = async () => {
     keepBackendLogRotated,
     builtFrom,
     backUpAtStart,
+    ensureUpgradeBackupTracked,
+    newestCompatibleUpgradeBackup,
+    clearPinnedUpgrade,
     isSharedProfile,
+    inspectStorageFormat,
+    NewerStorageError,
+    newerStorageRefusal,
+    clearStartupError,
+    writeStartupError,
     homeDirectory,
     hostPlatform,
   };
+};
+
+type DaemonModules = Awaited<ReturnType<typeof loadDaemonModules>>;
+
+const prepareDaemonStorage = async (
+  modules: DaemonModules,
+  {
+    home,
+    profilePath,
+    build,
+    shared,
+  }: { home: string; profilePath: string; build: string; shared: boolean },
+) => {
+  const database = join(profilePath, PROFILE_DATABASE);
+
+  await modules.clearStartupError(profilePath).catch(() => {});
+
+  const startedAt = Date.now();
+
+  // Backups and restores happen here, before anything has the profile open.
+  const checked = shared
+    ? await modules.backUpAtStart({
+        home,
+        platform: modules.hostPlatform(),
+        now: () => new Date(),
+        build,
+      })
+    : undefined;
+
+  const refuseNewerStorage = async (): Promise<never> => {
+    const backup = shared ? await modules.newestCompatibleUpgradeBackup(home) : undefined;
+    const refusal = modules.newerStorageRefusal(backup);
+
+    await modules.writeStartupError(profilePath, refusal).catch(() => {});
+    throw new BackendStartupRefusalError({ ...refusal, at: Date.now() });
+  };
+
+  const format = checked ?? modules.inspectStorageFormat(database);
+
+  if (format.status === 'unreadable' && !checked) {
+    const { configureLogging } = await import('../logging/logging');
+
+    await configureLogging();
+    logger.warning('Could not inspect storage format at {database}: {reason}', {
+      database,
+      reason: format.reason,
+    });
+  }
+
+  if (format.status === 'newer') await refuseNewerStorage();
+
+  if (shared && format.status === 'upgrade') {
+    await modules.ensureUpgradeBackupTracked(home, build, startedAt);
+  }
+
+  return refuseNewerStorage;
 };
 
 const startLoadedDaemon = async (
   options: DaemonOptions,
   loaded: (entry: DesktopServerEntry) => void,
 ) => {
-  const {
-    sharedProfilePaths,
-    prepareSharedProfile,
-    startDesktopApplication,
-    keepBackendLogRotated,
-    builtFrom,
-    backUpAtStart,
-    isSharedProfile,
-    homeDirectory,
-    hostPlatform,
-  } = await loadDaemonModules();
-
-  const home = homeDirectory();
-  const profilePath = options.root ?? sharedProfilePaths(home).root;
+  const modules = await loadDaemonModules();
+  const home = modules.homeDirectory();
+  const profilePath = options.root ?? modules.sharedProfilePaths(home).root;
   const resourcesPath = options.resourcesPath ?? defaultBackendResources();
-  const build = await builtFrom(resourcesPath);
+  const build = await modules.builtFrom(resourcesPath);
+  const shared = modules.isSharedProfile(profilePath, home);
 
-  // Backups and restores happen here, before anything has the profile open.
-  if (isSharedProfile(profilePath, home)) {
-    await backUpAtStart({ home, platform: hostPlatform(), now: () => new Date(), build });
-  }
+  const refuseNewerStorage = await prepareDaemonStorage(modules, {
+    home,
+    profilePath,
+    build,
+    shared,
+  });
 
-  keepBackendLogRotated(profilePath);
+  modules.keepBackendLogRotated(profilePath);
   noteStartupBuild(build);
 
-  const application = await startDesktopApplication(
-    { resourcesPath, profilePath },
-    {
-      prepareProfile: ({ profilePath, onCompromised }) =>
-        prepareSharedProfile({ root: profilePath, port: options.port, onCompromised }),
-      loadServer: async (path) => {
-        const entry: DesktopServerEntry = DesktopServerEntrySchema.parse(await import(path));
+  const application = await modules
+    .startDesktopApplication(
+      { resourcesPath, profilePath },
+      {
+        prepareProfile: ({ profilePath, onCompromised }) =>
+          modules.prepareSharedProfile({
+            root: profilePath,
+            port: options.port,
+            onCompromised,
+            allowUpgrade: true,
+          }),
+        loadServer: async (path) => {
+          const entry: DesktopServerEntry = DesktopServerEntrySchema.parse(await import(path));
 
-        entry.enableRuntimeRestart();
-        loaded(entry);
+          entry.enableRuntimeRestart();
+          loaded(entry);
 
-        return entry;
+          return entry;
+        },
+        listen: (listenOptions) => Bun.serve(listenOptions),
       },
-      listen: (listenOptions) => Bun.serve(listenOptions),
-    },
-  );
+    )
+    .catch(async (error: unknown) => {
+      if (error instanceof modules.NewerStorageError) return refuseNewerStorage();
+
+      throw error;
+    });
+
+  if (shared) await modules.clearPinnedUpgrade(home).catch(() => {});
 
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
     process.on(signal, () => {
@@ -185,10 +263,16 @@ export const startBackendDaemon = async (args: string[]) => {
     const { configureLogging } = await import('../logging/logging');
 
     await configureLogging();
-    logger.fatal(
-      'Visor backend could not start or close safely. Check owner login shell configuration, the private profile and port configuration. {reason}',
-      { reason: error instanceof Error ? error.message : '' },
-    );
+
+    if (error instanceof BackendStartupRefusalError) {
+      logger.fatal('{reason}', { reason: error.message });
+    } else {
+      logger.fatal(
+        'Visor backend could not start or close safely. Check owner login shell configuration, the private profile and port configuration. {reason}',
+        { reason: error instanceof Error ? error.message : '' },
+      );
+    }
+
     process.exitCode = 1;
   }
 

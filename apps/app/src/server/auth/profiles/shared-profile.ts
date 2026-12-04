@@ -56,6 +56,7 @@ export const prepareSharedProfile = async (
     port?: number;
     onCompromised?: () => void;
     onLocalRevoked?: () => void;
+    allowUpgrade?: boolean;
   } = {},
   platform: {
     identity?: () => Promise<LocalIdentity>;
@@ -85,5 +86,6 @@ export const prepareSharedProfile = async (
     },
     onCompromised: input.onCompromised,
     onLocalRevoked: input.onLocalRevoked,
+    allowUpgrade: input.allowUpgrade,
   });
 };

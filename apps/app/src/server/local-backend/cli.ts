@@ -18,6 +18,7 @@ import { connectBackend } from './control';
 import type { BackendClient } from './control';
 import { ensureBackend } from './launch';
 import { runMcpCommand } from './mcp-cli';
+import { BackendStartupRefusalError } from './startup-error';
 
 const INSTANCES_DOCS_URL = docsUrl('settings/instances/');
 
@@ -34,6 +35,8 @@ Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
        backend-cli mcp token list [--json]
        backend-cli mcp token revoke NAME
        backend-cli mcp status [--json]
+       backend-cli backups
+       backend-cli restore NAME
        backend-cli auth <status|reset-password|reset-2fa|clear-passkeys|disable-oidc|unlock|recover> [--root PATH]
        backend-cli --help
 
@@ -65,6 +68,8 @@ ${MCP_TIERS.map((tier) => `                ${tier.padEnd(11)}${MCP_TIER_INFO[tie
               revoke stops a client's token at once. --json prints one line of JSON.
   mcp status  Say where the MCP endpoint is, whether it answers, and which clients
               the owner let in.
+  backups     List backups in ~/.visor-backups without starting the backend.
+  restore     Restore a backup while the backend is stopped.
   --root      Absolute private profile directory (default: ~/.config/visor).
   --resources Absolute application resources directory (default: dist in source,
               or the installed application resources for the bundled CLI).
@@ -302,6 +307,21 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
     return;
   }
 
+  if (args[0] === 'backups' || args[0] === 'restore') {
+    const { OfflineBackupCliError, runOfflineBackupCli } =
+      await import('~/server/backups/offline-cli');
+
+    try {
+      await runOfflineBackupCli(args, { log });
+    } catch (error) {
+      if (error instanceof OfflineBackupCliError) throw new BackendCliError(error.message);
+
+      throw error;
+    }
+
+    return;
+  }
+
   const parsed = parseBackendArguments(args);
 
   if (parsed.help) {
@@ -327,7 +347,12 @@ const backendCliMain = async (args: string[]) => {
   try {
     await runBackendCli(args);
   } catch (error) {
-    if (error instanceof BackendCliError) {
+    if (
+      error instanceof BackendCliError ||
+      error instanceof BackendStartupRefusalError ||
+      (error instanceof Error &&
+        (error.name === 'NewerStorageError' || error.name === 'UpgradeRequiredError'))
+    ) {
       console.error(error.message);
       process.exitCode = 1;
 

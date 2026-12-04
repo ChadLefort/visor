@@ -5,8 +5,8 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
 
-import { isPrivate } from '~/server/files/private-files';
-import type { PrivateKind } from '~/server/files/private-files';
+import { isPrivate } from '../files/private-files';
+import type { PrivateKind } from '../files/private-files';
 
 export const fail: () => never = () => {
   throw new Error('Local backend control storage is unsafe or changed.');

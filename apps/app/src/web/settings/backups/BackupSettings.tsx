@@ -26,8 +26,20 @@ import {
 
 const buildOf = (build: string | undefined) => build ?? 'an unknown build';
 
+const MADE_LABEL: Record<Backup['made'], string> = {
+  manual: 'Manual',
+  update: 'Before update',
+  upgrade: 'Before data upgrade · Kept until deleted',
+};
+
 const lastText = ({ action, at, outcome, message }: BackupResult) =>
   `The ${action} at ${displayTime(at)} ${outcome === 'skipped' ? 'was skipped' : 'failed'}. ${message}`;
+
+const missedUpgradeText = ({ at, outcome, message }: BackupResult) =>
+  `There is no backup from before the data upgrade at ${displayTime(at)}; the backup ${outcome === 'skipped' ? 'was skipped' : 'failed'}. ${message}`;
+
+const sameResult = (a: BackupResult, b: BackupResult) =>
+  a.action === b.action && a.outcome === b.outcome && a.at === b.at && a.message === b.message;
 
 type Choice = { kind: 'backup' } | { kind: 'restore' | 'delete'; backup: Backup };
 
@@ -46,7 +58,7 @@ const BackupRow: FC<{ backup: Backup; busy: boolean; onChoose: (choice: Choice) 
         <span>
           {[
             `Made by ${buildOf(backup.build)}`,
-            backup.made === 'update' ? 'Before update' : 'Manual',
+            MADE_LABEL[backup.made],
             formatBytes(backup.size),
           ].join(' · ')}
         </span>
@@ -174,7 +186,10 @@ const AutomaticBackups: FC<{ view: BackupsView; busy: boolean }> = ({ view, busy
         <SwitchButton className="switch" data-setting-field data-setting-id="backups.beforeUpdates">
           <span className="settings-switch-label" data-setting-label>
             <strong>Back up before each update</strong>
-            <span>Visor backs up as it first starts a new build.</span>
+            <span>
+              Visor backs up as it first starts a new build. Backups before a data upgrade still run
+              when this is off and stay until you delete them.
+            </span>
           </span>
           <span className="switch-track" aria-hidden="true" />
         </SwitchButton>
@@ -225,11 +240,14 @@ const Backups: FC<{ view: BackupsView }> = ({ view }) => {
   return (
     <>
       {view.error && <ErrorNotice>{view.error}</ErrorNotice>}
-      {view.last && view.last.outcome !== 'done' && !busy && (
-        <div className="notice notice-warning settings-notice" role="status">
-          {lastText(view.last)}
-        </div>
-      )}
+      {view.last &&
+        view.last.outcome !== 'done' &&
+        !busy &&
+        !(view.missedUpgradeBackup && sameResult(view.last, view.missedUpgradeBackup)) && (
+          <div className="notice notice-warning settings-notice" role="status">
+            {lastText(view.last)}
+          </div>
+        )}
       <AutomaticBackups view={view} busy={busy} />
       <div className="settings-actions">
         <Button
@@ -274,6 +292,11 @@ export const BackupSettings: FC = () => {
       </p>
       {backups.error && (
         <ErrorNotice retry={() => void backups.refetch()}>{errorText(backups.error)}</ErrorNotice>
+      )}
+      {backups.data?.missedUpgradeBackup && (
+        <div className="notice notice-warning settings-notice" role="status">
+          {missedUpgradeText(backups.data.missedUpgradeBackup)}
+        </div>
       )}
       {backups.data &&
         (backups.data.available ? (

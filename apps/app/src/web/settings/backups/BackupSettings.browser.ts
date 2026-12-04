@@ -230,3 +230,67 @@ test("a restart that couldn't drain shows why, and the page doesn't wait on it",
   await expect(page.getByText(/Visor is restarting/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Back up now' })).toBeEnabled();
 });
+
+test('labels pre-upgrade backups as kept and shows a persistent missed-upgrade warning without duplicating last', async ({
+  page,
+  openFixture,
+}) => {
+  const missed = {
+    action: 'backup' as const,
+    outcome: 'skipped' as const,
+    at: '2026-11-20T09:00:00.000Z',
+    message: 'Under 1 GB of disk is free.',
+  };
+
+  await openBackups(page, openFixture, [], {
+    initial: {
+      ...backups,
+      last: missed,
+      missedUpgradeBackup: missed,
+      backups: [
+        {
+          name: '20261120-090000-aaaaaaaaa',
+          made: 'upgrade',
+          build: '0.1.0 (aaaaaaaaa)',
+          at: '2026-11-20T09:00:00.000Z',
+          size: 412 * MB,
+        },
+      ],
+    },
+  });
+
+  await expect(page.locator('.settings-member').first()).toContainText(
+    'Made by 0.1.0 (aaaaaaaaa) · Before data upgrade · Kept until deleted · 412 MB',
+  );
+  await expect(page.locator('.settings-notice')).toHaveCount(1);
+  await expect(
+    page.getByText(
+      /There is no backup from before the data upgrade at .* Under 1 GB of disk is free\./,
+    ),
+  ).toBeVisible();
+});
+
+test('keeps the missed-upgrade warning visible even when in-app backups are unavailable', async ({
+  page,
+  openFixture,
+}) => {
+  await openBackups(page, openFixture, [], {
+    initial: {
+      ...backups,
+      available: false,
+      backups: [],
+      missedUpgradeBackup: {
+        action: 'backup',
+        outcome: 'failed',
+        at: '2026-11-20T09:00:00.000Z',
+        message: 'Disk full.',
+      },
+    },
+  });
+
+  await expect(
+    page.getByText(
+      /There is no backup from before the data upgrade at .* the backup failed\. Disk full\./,
+    ),
+  ).toBeVisible();
+});

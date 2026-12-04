@@ -35,22 +35,46 @@ const tableExists = (db: AppDatabase, name: string) =>
 
 const createMigrationsTable = sql`CREATE TABLE IF NOT EXISTS ${sql.identifier(migrationsTable)} (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric)`;
 
-const recordedMigrations = (db: AppDatabase) =>
+export type RecordedMigration = { hash: string; created: number };
+
+const recordedMigrations = (db: AppDatabase): RecordedMigration[] =>
   tableExists(db, migrationsTable)
-    ? db.all<{ created: number }>(
-        sql`SELECT created_at AS created FROM ${sql.identifier(migrationsTable)}`,
+    ? db.all<RecordedMigration>(
+        sql`SELECT hash, created_at AS created FROM ${sql.identifier(migrationsTable)}`,
       )
     : [];
 
-const pendingMigrations = (db: AppDatabase, migrations: MigrationMeta[]) => {
-  const recorded = recordedMigrations(db).map(({ created }) => Number(created));
-  const last = Math.max(0, ...recorded);
+export const inspectDrizzleMigrations = (
+  recorded: readonly RecordedMigration[],
+  migrations: readonly MigrationMeta[] = embeddedMigrations(),
+) => {
+  const known = new Set(migrations.map((migration) => migration.hash));
+  const latest = migrations.at(-1)?.folderMillis ?? 0;
 
-  if (last > (migrations.at(-1)?.folderMillis ?? 0)) {
+  const unknown = recorded.filter(({ hash, created }) => {
+    const at = Number(created);
+
+    return !Number.isFinite(at) || at > latest || !known.has(String(hash));
+  }).length;
+
+  const last = Math.max(
+    0,
+    ...recorded.map(({ created }) => Number(created)).filter(Number.isFinite),
+  );
+
+  const pending = migrations.filter((migration) => migration.folderMillis > last).length;
+
+  return { unknown, pending };
+};
+
+const pendingMigrations = (db: AppDatabase, migrations: MigrationMeta[]) => {
+  const { unknown, pending } = inspectDrizzleMigrations(recordedMigrations(db), migrations);
+
+  if (unknown > 0) {
     throw new Error('Unsupported application database schema.');
   }
 
-  return migrations.filter((migration) => migration.folderMillis > last).length;
+  return pending;
 };
 
 const brokenReferences = (db: AppDatabase) =>

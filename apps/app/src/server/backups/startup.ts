@@ -1,16 +1,27 @@
 import { statfs } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import { knownCommit } from '@visor/shared/build/build-version';
+import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
 import type { BackupMade, BackupResult } from '@visor/shared/profile/backups';
 import { backupsDirectory } from '@visor/shared/profile/profile-directories.node';
 import type { Platform } from '@visor/shared/profile/profile-files.node';
+import { VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
 
 import { PROFILE_LOCK_STALE_MS, profileHeld } from '~/server/database/owned-store';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
+import { inspectStorageFormat } from '~/server/database/storage-format';
+import type { StorageFormat } from '~/server/database/storage-format';
 import { configureLogging } from '~/server/logging/logging';
 
-import { createBackup, pruneAutomatic, removeUnfinished } from './backups';
+import {
+  backupNames,
+  createBackup,
+  pruneAutomatic,
+  readBackups,
+  removeUnfinished,
+} from './backups';
 import type { BackupPlace } from './backups';
 import { backupParts, copySize, piLeftOutNote } from './contents';
 import { piAgentDirectory } from './place';
@@ -21,10 +32,11 @@ import {
   readPending,
   readSettings,
   readState,
+  retainedMissedUpgrade,
   writePending,
   writeState,
 } from './state';
-import type { Pending } from './state';
+import type { BackupState, Pending, PinnedUpgrade } from './state';
 
 const logger = getLogger(['visor', 'backend', 'backups']);
 
@@ -48,7 +60,9 @@ export type StartupBackups = {
 
 type Work = { place: BackupPlace; options: StartupBackups };
 
-type Outcome = Pick<BackupResult, 'outcome' | 'message'>;
+type Outcome = Pick<BackupResult, 'outcome' | 'message'> & { backupName?: string };
+
+type RecordedResult = { result: BackupResult; upgrade?: boolean; backupName?: string };
 
 const knownBuild = (build: string | undefined) => (knownCommit(build) ? build : undefined);
 
@@ -89,6 +103,7 @@ const backUp = async (work: Work, made: BackupMade): Promise<Outcome> => {
   return {
     outcome: 'done',
     message: withPiNote(`Backed up as ${backup.name}.`, place, backup.piLeftOut),
+    backupName: backup.name,
   };
 };
 
@@ -114,17 +129,21 @@ const attempt = async (
   { place }: Work,
   action: BackupResult['action'],
   run: () => Promise<Outcome>,
-): Promise<BackupResult> => {
+): Promise<{ result: BackupResult; backupName?: string }> => {
   const at = place.now().toISOString();
 
   try {
-    return { action, at, ...(await run()) };
+    const { outcome, message, backupName } = await run();
+
+    return { result: { action, at, outcome, message }, ...(backupName ? { backupName } : {}) };
   } catch (error) {
     return {
-      action,
-      at,
-      outcome: 'failed',
-      message: error instanceof Error ? error.message : String(error),
+      result: {
+        action,
+        at,
+        outcome: 'failed',
+        message: error instanceof Error ? error.message : String(error),
+      },
     };
   }
 };
@@ -157,31 +176,129 @@ const profileFree = async ({ home, profileHeld: held, sleep = Bun.sleep }: Start
   return !(await check());
 };
 
-const report = async (result: BackupResult) => {
+const report = async ({ result, upgrade }: RecordedResult) => {
   await configureLogging();
+
+  if (upgrade && result.outcome !== 'done') {
+    logger.warning(
+      'Visor could not save a backup before the data upgrade ({outcome}): {message} Continuing with the upgrade.',
+      { ...result },
+    );
+
+    return;
+  }
 
   if (result.outcome === 'done') logger.info('Visor {action}: {message}', { ...result });
   else logger.warning('Visor {action} {outcome}: {message}', { ...result });
 };
 
-const runAll = async (work: Work, pending: Pending | undefined, update: boolean) => {
-  const results: BackupResult[] = [];
+const inspectProfileFormat = async (database: string) => {
+  const format = inspectStorageFormat(database);
+
+  if (format.status === 'unreadable') {
+    await configureLogging();
+    logger.warning('Could not inspect storage format at {database}: {reason}', {
+      database,
+      reason: format.reason,
+    });
+  }
+
+  return format;
+};
+
+const composeState = (
+  build: string | undefined,
+  last: BackupResult | undefined,
+  missedUpgradeBackup: BackupResult | undefined,
+  pinnedUpgrade: PinnedUpgrade | undefined,
+): BackupState => ({
+  ...(build ? { build } : {}),
+  ...(last ? { last } : {}),
+  ...(missedUpgradeBackup ? { missedUpgradeBackup } : {}),
+  ...(pinnedUpgrade ? { pinnedUpgrade } : {}),
+});
+
+const backupAt = async (home: string, name: string) =>
+  (await readBackups(home)).find((item) => item.name === name)?.at;
+
+const hasPinnedUpgrade = async (home: string, pinned: PinnedUpgrade | undefined, build: string) =>
+  Boolean(
+    pinned &&
+    knownCommit(pinned.build) === knownCommit(build) &&
+    (await backupNames(home)).includes(pinned.name),
+  );
+
+export const newestCompatibleUpgradeBackup = async (home: string) => {
+  for (const backup of (await readBackups(home)).toReversed()) {
+    if (backup.made !== 'upgrade') continue;
+
+    const database = join(backupsDirectory(home), backup.name, VISOR_PROFILE, PROFILE_DATABASE);
+    const { status } = inspectStorageFormat(database);
+
+    if (status === 'current' || status === 'upgrade') return backup;
+  }
+
+  return undefined;
+};
+
+const runAll = async (
+  work: Work,
+  pending: Pending | undefined,
+  update: boolean,
+  initialFormat: StorageFormat,
+  state: BackupState,
+  onUpgradeChange: (upgrade: boolean) => void,
+) => {
+  const entries: RecordedResult[] = [];
+  let missedUpgradeBackup = state.missedUpgradeBackup;
+  let pinnedUpgrade = state.pinnedUpgrade;
+  let format = initialFormat;
 
   if (pending?.action === 'restore') {
-    results.push(await attempt(work, 'restore', () => restore(work, pending.name)));
+    const restoredAt = await backupAt(work.options.home, pending.name);
+    const { result } = await attempt(work, 'restore', () => restore(work, pending.name));
+
+    entries.push({ result });
+
+    if (result.outcome === 'done') {
+      missedUpgradeBackup = retainedMissedUpgrade(missedUpgradeBackup, restoredAt);
+      pinnedUpgrade = undefined;
+    }
+
+    format = await inspectProfileFormat(sharedProfilePaths(work.options.home).database);
   }
 
-  if (pending?.action === 'backup') {
-    results.push(await attempt(work, 'backup', () => backUp(work, 'manual')));
+  const alreadyPinned =
+    format.status === 'upgrade' &&
+    (await hasPinnedUpgrade(work.options.home, pinnedUpgrade, work.options.build));
+
+  const upgrade = format.status === 'upgrade' && !alreadyPinned;
+
+  onUpgradeChange(upgrade);
+
+  if (format.status === 'current' || format.status === 'fresh') pinnedUpgrade = undefined;
+
+  const requestedBackup = pending?.action === 'backup';
+  const automaticBackup = format.status !== 'newer' && !alreadyPinned && (upgrade || update);
+
+  if (requestedBackup || automaticBackup) {
+    const made: BackupMade = upgrade ? 'upgrade' : requestedBackup ? 'manual' : 'update';
+    const { result, backupName } = await attempt(work, 'backup', () => backUp(work, made));
+
+    entries.push({ result, upgrade, backupName });
+
+    if (upgrade) {
+      const build = knownBuild(work.options.build);
+
+      missedUpgradeBackup = result.outcome === 'done' ? undefined : result;
+      pinnedUpgrade =
+        result.outcome === 'done' && backupName
+          ? { name: backupName, ...(build ? { build } : {}) }
+          : undefined;
+    }
   }
 
-  const backedUp = pending?.action === 'backup' && results[0]?.outcome === 'done';
-
-  if (update && !backedUp) {
-    results.push(await attempt(work, 'backup', () => backUp(work, 'update')));
-  }
-
-  return results;
+  return { entries, format, missedUpgradeBackup, pinnedUpgrade };
 };
 
 // Another backend still holds the profile: the request waits for the next start, and so does the
@@ -197,43 +314,163 @@ const putOff = async (options: StartupBackups, pending: Pending | undefined) => 
   } satisfies BackupResult;
 };
 
-export const backUpAtStart = async (options: StartupBackups) => {
+const recordMissedUpgradeBackup = async (
+  home: string,
+  reason: string,
+  now: () => Date = () => new Date(),
+) => {
+  const missed: BackupResult = {
+    action: 'backup',
+    outcome: 'failed',
+    at: now().toISOString(),
+    message: reason,
+  };
+
+  await report({ result: missed, upgrade: true });
+
+  const current = readState(home);
+
+  await writeState(home, composeState(current.build, missed, missed, current.pinnedUpgrade)).catch(
+    () => {},
+  );
+};
+
+export const ensureUpgradeBackupTracked = async (
+  home: string,
+  build: string,
+  startedAt: number,
+  now: () => Date = () => new Date(),
+) => {
+  const current = readState(home);
+
+  if (await hasPinnedUpgrade(home, current.pinnedUpgrade, build).catch(() => false)) return;
+
+  const missedAt = current.missedUpgradeBackup
+    ? Date.parse(current.missedUpgradeBackup.at)
+    : Number.NaN;
+
+  if (Number.isFinite(missedAt) && missedAt >= startedAt) return;
+
+  await recordMissedUpgradeBackup(home, 'Visor could not check backups before upgrading.', now);
+};
+
+const handleStartupError = async (
+  options: StartupBackups,
+  upgradeNeeded: boolean,
+  error: unknown,
+) => {
+  const reason = error instanceof Error ? error.message : String(error);
+  let needsWarning = upgradeNeeded;
+
+  if (!needsWarning) {
+    const format = inspectStorageFormat(sharedProfilePaths(options.home).database);
+
+    if (format.status === 'upgrade') {
+      const current = readState(options.home);
+
+      needsWarning = !(await hasPinnedUpgrade(
+        options.home,
+        current.pinnedUpgrade,
+        options.build,
+      ).catch(() => false));
+    }
+  }
+
+  if (needsWarning) {
+    await recordMissedUpgradeBackup(options.home, reason, options.now);
+
+    return;
+  }
+
+  await configureLogging();
+  logger.error('Visor could not check its backups: {reason}', { reason });
+};
+
+export const backUpAtStart = async (
+  options: StartupBackups,
+): Promise<StorageFormat | undefined> => {
+  let upgradeNeeded = false;
+
   try {
     const state = readState(options.home);
     const pending = await takePending(options);
 
     await removeUnfinished(options.home);
 
+    const initialFormat = await inspectProfileFormat(sharedProfilePaths(options.home).database);
+
+    if (!pending && initialFormat.status === 'newer') return initialFormat;
+
+    const alreadyPinned =
+      initialFormat.status === 'upgrade' &&
+      (await hasPinnedUpgrade(options.home, state.pinnedUpgrade, options.build));
+
     const update = isUpdate(options, state.build);
     const build = knownBuild(options.build) ?? state.build;
 
-    if (!pending && !update) {
-      if (build !== state.build) await writeState(options.home, { ...state, build });
+    upgradeNeeded = initialFormat.status === 'upgrade' && !alreadyPinned;
 
-      return;
+    if (!pending && (alreadyPinned || (!update && !upgradeNeeded))) {
+      const nextPinned =
+        initialFormat.status === 'current' || initialFormat.status === 'fresh'
+          ? undefined
+          : state.pinnedUpgrade;
+
+      if (build !== state.build || nextPinned !== state.pinnedUpgrade) {
+        await writeState(
+          options.home,
+          composeState(build, state.last, state.missedUpgradeBackup, nextPinned),
+        );
+      }
+
+      return initialFormat;
     }
 
     if (!(await profileFree(options))) {
       const last = await putOff(options, pending);
 
-      await report(last);
-      await writeState(options.home, { ...state, last });
+      await report({ result: last, upgrade: upgradeNeeded });
+      await writeState(
+        options.home,
+        composeState(
+          state.build,
+          last,
+          upgradeNeeded ? last : state.missedUpgradeBackup,
+          state.pinnedUpgrade,
+        ),
+      );
 
-      return;
+      return initialFormat;
     }
 
     const agent = await (options.agent ?? piAgentDirectory)();
-    const results = await runAll({ options, place: { ...options, agent } }, pending, update);
 
-    for (const result of results) await report(result);
+    const { entries, format, missedUpgradeBackup, pinnedUpgrade } = await runAll(
+      { options, place: { ...options, agent } },
+      pending,
+      update,
+      initialFormat,
+      state,
+      (upgrade) => {
+        upgradeNeeded = upgrade;
+      },
+    );
 
+    for (const entry of entries) await report(entry);
+
+    const results = entries.map(({ result }) => result);
     const last = results.findLast((result) => result.outcome !== 'done') ?? results.at(-1);
+    const nextBuild = format.status === 'newer' ? state.build : build;
 
-    await writeState(options.home, { ...(build ? { build } : {}), ...(last ? { last } : {}) });
+    await writeState(
+      options.home,
+      composeState(nextBuild, last, missedUpgradeBackup, pinnedUpgrade),
+    );
+
+    return format;
   } catch (error) {
-    await configureLogging();
-    logger.error('Visor could not check its backups: {reason}', {
-      reason: error instanceof Error ? error.message : String(error),
-    });
+    await handleStartupError(options, upgradeNeeded, error);
+
+    return undefined;
   }
 };

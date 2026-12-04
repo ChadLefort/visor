@@ -103,13 +103,17 @@ export const createBackupService = ({
     // A restart that couldn't drain never comes, so its request mustn't run at a later one.
     if (error) await clearPending(home);
 
-    const last = lastWorthShowing(readState(home).last, backups, now());
+    const shared = isSharedProfile(profile, home);
+    const state = shared ? readState(home) : {};
+    const last = lastWorthShowing(state.last, backups, now());
+    const { missedUpgradeBackup } = state;
 
     return {
       ...readSettings(home),
       available: available(),
       backups,
       ...(last ? { last } : {}),
+      ...(missedUpgradeBackup ? { missedUpgradeBackup } : {}),
       ...(running ? { build: running } : {}),
       ...(error ? { error } : {}),
       bootId: status().bootId,

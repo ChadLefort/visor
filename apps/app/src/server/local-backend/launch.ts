@@ -18,6 +18,7 @@ import { connectBackend, daemonFile } from './control';
 import type { BackendClient } from './control';
 import { loadOwnerEnvironment, resolveOwnerAccount } from './owner-environment';
 import type { OwnerAccount } from './owner-environment';
+import { BackendStartupRefusalError, clearStartupError, readStartupError } from './startup-error';
 
 const logger = getLogger(['visor', 'backend', 'launch']);
 
@@ -257,6 +258,7 @@ const waitForBackend = async (
   connect: typeof connectBackend,
   identity: { root: string; database: string },
   timeoutMs: number,
+  launchedAt: number,
 ) => {
   const deadline = Date.now() + timeoutMs;
 
@@ -265,6 +267,13 @@ const waitForBackend = async (
 
     if (client) {
       return client;
+    }
+
+    const refusal = await readStartupError(identity.root, launchedAt);
+
+    if (refusal) {
+      await clearStartupError(identity.root).catch(() => {});
+      throw new BackendStartupRefusalError(refusal);
     }
 
     await Bun.sleep(POLL_MS);
@@ -349,8 +358,11 @@ export const ensureBackend = async (
     await retire(existing, timeoutMs);
   }
 
+  const launchedAt = Date.now();
+
+  await clearStartupError(root).catch(() => {});
   await launchWithPrivateLog(options, root, uid, dependencies);
   dependencies.onSpawned?.();
 
-  return waitForBackend(connect, identity, timeoutMs);
+  return waitForBackend(connect, identity, timeoutMs, launchedAt);
 };

@@ -17,6 +17,7 @@ import { DatabaseAccess } from './access';
 import { migrateDatabase } from './migrate';
 import * as schema from './schema';
 import { createSqliteFacade } from './sqlite-facade';
+import { inspectDatabaseFormat, NewerStorageError, UpgradeRequiredError } from './storage-format';
 
 const assertPrivate = async (path: string, kind: PrivateKind) => {
   const stat = await lstat(path, { bigint: true });
@@ -239,9 +240,41 @@ export const withPinnedProfile = async <T>(
   }
 };
 
+export const withProfileLock = async <T>(
+  database: string,
+  work: (path: string) => Promise<T>,
+  options: { signal?: AbortSignal; onCompromised?: () => void } = {},
+): Promise<T> => {
+  options.signal?.throwIfAborted();
+
+  const path = await canonicalProfilePath({ database, create: true });
+  const compromised = new AbortController();
+
+  const signal = options.signal
+    ? AbortSignal.any([options.signal, compromised.signal])
+    : compromised.signal;
+
+  const state: ProfileState = { published: false, active: true };
+  const release = await lockProfile(path, { database, ...options }, compromised, state);
+
+  try {
+    signal.throwIfAborted();
+
+    const result = await work(path);
+
+    signal.throwIfAborted();
+
+    return result;
+  } finally {
+    state.active = false;
+    await release();
+  }
+};
+
 export const openOwnedStore = async (
   input: ProfileOwnershipOptions & {
     beforeInitialize?: (profile: PinnedProfile) => Promise<void>;
+    allowUpgrade?: boolean;
   },
 ) => {
   const ownership = await acquireProfile(input);
@@ -256,6 +289,15 @@ export const openOwnedStore = async (
     connection.run('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 0;');
 
     const db = drizzle(connection, { schema });
+    const format = inspectDatabaseFormat(connection);
+
+    if (format.status === 'newer') {
+      throw new NewerStorageError();
+    }
+
+    if (format.status === 'upgrade' && format.pendingMigrations > 0 && !input.allowUpgrade) {
+      throw new UpgradeRequiredError();
+    }
 
     timeStartup('migrations', () => migrateDatabase(db));
     await profile.assertCurrent();
@@ -272,7 +314,17 @@ export const openOwnedStore = async (
       db,
       connection: sqlite,
       access,
-      openStorage: () => SqliteStorage.open(createSqliteFacade(sqlite, access)),
+      openStorage: async () => {
+        const current = inspectDatabaseFormat(sqlite);
+
+        if (current.status === 'newer') throw new NewerStorageError();
+
+        if (current.status === 'upgrade' && current.piUpgrade && !input.allowUpgrade) {
+          throw new UpgradeRequiredError();
+        }
+
+        return SqliteStorage.open(createSqliteFacade(sqlite, access));
+      },
       close: () =>
         (closing ??= (async () => {
           await access.close(() => sqlite.close(true));
