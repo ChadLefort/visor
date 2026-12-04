@@ -58,7 +58,13 @@ import { CodeTreeContext } from './code-tree';
 import { CodeContentSkeleton, DirectoryPickerBone } from './CodeDirectorySkeleton';
 import { CodePanes } from './CodePanes';
 import { CodeNavigationState, CodeNavigationToolbar, CodeSidebar } from './CodeSidebar';
-import { codeGrid, setFileTreeOpen, toggleFileTree, useFileTreeOpen } from './file-tree';
+import {
+  codeGrid,
+  FILE_TREE_COMMAND_ID,
+  setFileTreeOpen,
+  toggleFileTree,
+  useFileTreeOpen,
+} from './file-tree';
 import { rememberCodeView } from './memory';
 import type { CodeViewSearch } from './search';
 import { useCodePanes } from './useCodePanes';
@@ -174,7 +180,7 @@ const useTreeToggle = (isMobile: boolean, linkedFile?: string) => {
   // Code has no sidebar list to hide, so what would hide it hides the file tree.
   useCommands([
     {
-      id: 'file-tree',
+      id: FILE_TREE_COMMAND_ID,
       label: showTree ? 'Hide file tree' : 'Show file tree',
       icon: PanelLeft,
       keys: 'app.sidebar',

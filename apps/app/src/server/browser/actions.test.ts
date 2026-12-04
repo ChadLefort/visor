@@ -69,12 +69,17 @@ test('a page that goes away stops waiting, and the look still answers the next o
 
 const relayedActions = (answer: (call: PaneCall) => unknown) => {
   const { panes, calls, signals } = relayedPanesFixture(answer);
-  const own = { window: false, tabs: [] as string[], opened: [] as string[] };
+
+  const own = {
+    window: false,
+    tabs: [] as string[],
+    opened: [] as { id: string; url?: string }[],
+  };
 
   const noWindow = {
     available: () => own.window,
     stop: () => {},
-    open: async (id: string) => void own.opened.push(id),
+    open: async (id: string, url?: string) => void own.opened.push({ id, url }),
     changeTab: async (id: string) => void own.tabs.push(id),
   } as unknown as DesktopBrowsers;
 
@@ -134,9 +139,24 @@ test("the globe leaves a pane on another computer to its operation's deadline, a
   release?.();
   own.window = true;
   await actions.openBrowser('chat');
-  expect(own.opened).toEqual(['7']);
+  expect(own.opened).toEqual([{ id: '7', url: undefined }]);
   expect(timeout).toHaveBeenCalledWith(20_000);
   timeout.mockRestore();
+});
+
+test('forwards an optional starting URL when opening own or relayed browser panes', async () => {
+  const url = 'https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf';
+  const linked = relayedActions(() => ({ browser: paneBrowser() }));
+
+  await linked.actions.openBrowser('chat', url);
+  expect(linked.calls).toEqual([{ url: MAC, operation: 'open', body: { conversation: '7', url } }]);
+
+  const own = relayedActions(() => ({ browser: paneBrowser() }));
+
+  own.release?.();
+  own.own.window = true;
+  await own.actions.openBrowser('chat', url);
+  expect(own.own.opened).toEqual([{ id: '7', url }]);
 });
 
 test("the owner hears to turn the setting on when that computer's pane is off", async () => {

@@ -22,6 +22,26 @@ public struct ArtifactSummary: Decodable, Sendable, Hashable, Identifiable {
   public var updated: Date? { ISO8601.date(updatedAt) }
 }
 
+public struct ClaudeArtifact: Identifiable, Decodable, Sendable, Hashable {
+  public let id: String
+  public let title: String
+  public let url: String
+
+  public init(id: String, title: String, url: String) {
+    self.id = id
+    self.title = title
+    self.url = url
+  }
+
+  public var destination: URL? {
+    guard let parsed = URL(string: url), parsed.scheme?.lowercased() == "https",
+      parsed.host()?.lowercased() == "claude.ai"
+    else { return nil }
+
+    return parsed
+  }
+}
+
 public struct SavedArtifact: Sendable, Hashable {
   public let id: String
   public let title: String

@@ -2,6 +2,7 @@ import {
   BrowserFrameInputSchema,
   BrowserPickInputSchema,
   BrowserTabInputSchema,
+  OpenBrowserInputSchema,
 } from '@visor/shared/chats/conversation';
 import { Hono } from 'hono';
 
@@ -19,11 +20,15 @@ type ConversationBrowser = Pick<
 
 export const createConversationBrowserRoutes = (app: ConversationBrowser) =>
   new Hono<ApiEnv>()
-    .post(`${TICKET}/open-browser`, async (c) => {
-      await app.openBrowser(c.req.param('key'));
+    .post(
+      `${TICKET}/open-browser`,
+      jsonBody(OpenBrowserInputSchema, { message: 'Enter an http or https URL.' }),
+      async (c) => {
+        await app.openBrowser(c.req.param('key'), c.req.valid('json').url);
 
-      return c.json(ok);
-    })
+        return c.json(ok);
+      },
+    )
     .post(`${TICKET}/stop-browser`, async (c) => {
       await app.stopBrowser(c.req.param('key'));
 

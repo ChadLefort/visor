@@ -131,11 +131,13 @@ struct TerminalChatTranscript: View {
       } else {
         let working = snapshot.status == .working
         let lastId = model.items.last?.id
+        let latestArtifacts = snapshot.latestArtifacts
 
         ForEach(model.items) { item in
           TerminalChatRow(
             item: item, assistantName: assistantName, program: program,
-            working: working && item.id == lastId, onAsk: onAsk
+            working: working && item.id == lastId,
+            artifacts: Self.resolvedArtifacts(for: item, latest: latestArtifacts), onAsk: onAsk
           )
           .equatable()
           .id(item.id)
@@ -157,6 +159,19 @@ struct TerminalChatTranscript: View {
         .accessibilityElement(children: .combine)
       }
     }
+  }
+
+  private static func resolvedArtifacts(
+    for item: TimelineItem, latest: [String: ClaudeArtifact]
+  ) -> [ClaudeArtifact] {
+    let raw: [ClaudeArtifact]? =
+      switch item {
+      case .tool(let call): call.result?.artifacts
+      case .message(let message) where message.role == .tool: message.artifacts
+      default: nil
+      }
+
+    return (raw ?? []).map { latest[$0.id] ?? $0 }
   }
 
   private var hasRunningTool: Bool {
@@ -195,12 +210,13 @@ private struct TerminalChatRow: View, Equatable {
   let assistantName: String
   let program: String?
   let working: Bool
+  let artifacts: [ClaudeArtifact]
   let onAsk: (String) -> Void
 
   // The ask action always drafts into the same composer, so it never makes two rows differ.
   static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.item == rhs.item && lhs.assistantName == rhs.assistantName && lhs.program == rhs.program
-      && lhs.working == rhs.working
+      && lhs.working == rhs.working && lhs.artifacts == rhs.artifacts
   }
 
   var body: some View {
@@ -208,7 +224,14 @@ private struct TerminalChatRow: View, Equatable {
     case .batch(_, let calls):
       ToolBatchView(calls: calls, working: working, onAsk: onAsk)
     case .tool(let call):
-      StandaloneTool(call: call, onAsk: onAsk)
+      if !artifacts.isEmpty {
+        VStack(alignment: .leading, spacing: 8) {
+          StandaloneTool(call: call, onAsk: onAsk)
+          artifactCards
+        }
+      } else {
+        StandaloneTool(call: call, onAsk: onAsk)
+      }
     case .message(let message):
       switch message.role {
       case .user:
@@ -230,10 +253,19 @@ private struct TerminalChatRow: View, Equatable {
       case .system:
         NoteMessage(message: message)
       case .tool:
-        if message.isToolCall {
+        if !artifacts.isEmpty {
+          artifactCards
+        } else if message.isToolCall {
           ToolBatchView(calls: [ToolCall(message: message, live: nil, result: nil)], working: false, onAsk: onAsk)
         }
       }
+    }
+  }
+
+  @ViewBuilder
+  private var artifactCards: some View {
+    ForEach(artifacts) { artifact in
+      ClaudeArtifactCard(artifact: artifact).underAssistant()
     }
   }
 }

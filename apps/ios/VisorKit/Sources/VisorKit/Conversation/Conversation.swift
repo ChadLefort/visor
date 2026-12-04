@@ -29,6 +29,7 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
   public let agent: String?
   public let error: Bool?
   public let images: [ImageAttachment]?
+  public let artifacts: [ClaudeArtifact]?
   public let shell: ShellCommand?
   public let thinking: String?
   public let council: CouncilReportNote?
@@ -44,7 +45,8 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
 
   public init(
     id: String, role: MessageRole, text: String, toolName: String? = nil, toolCallId: String? = nil,
-    toolPhase: String? = nil, toolArguments: String? = nil, error: Bool? = nil, images: [ImageAttachment]? = nil
+    toolPhase: String? = nil, toolArguments: String? = nil, error: Bool? = nil, images: [ImageAttachment]? = nil,
+    artifacts: [ClaudeArtifact]? = nil
   ) {
     self.id = id
     self.role = role
@@ -58,6 +60,7 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
     agent = nil
     self.error = error
     self.images = images
+    self.artifacts = artifacts
     shell = nil
     thinking = nil
     council = nil

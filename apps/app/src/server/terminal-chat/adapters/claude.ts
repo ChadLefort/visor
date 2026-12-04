@@ -21,6 +21,7 @@ import {
   trimTitle,
 } from '../normalize';
 import { assertSafeTranscriptFile, readBoundedTail } from '../safe-fs';
+import { attachClaudeArtifacts } from './claude-artifacts';
 import { claudeScreenParts, claudeScreenQuestion } from './claude-screen';
 import {
   applyLiveSettings,
@@ -210,14 +211,12 @@ const recordClaudeToolResults = (content: unknown[], id: string, state: Transcri
 
     if (callId) state.openTools.delete(callId);
 
-    const output = extractTextBlocks(block.content);
-
     state.messages.push(
       toolResultMessage(
         `${id}:res:${index}`,
         callId || `${id}:${index}`,
         open?.name ?? 'tool',
-        output,
+        extractTextBlocks(block.content),
         block.is_error,
       ),
     );
@@ -388,7 +387,13 @@ export const parseClaudeTranscript = (
     else if (entry.type === 'system') handleClaudeSystem(entry, id, state);
   });
 
-  return finishParsedTranscript(state, limit);
+  const resolved = attachClaudeArtifacts(state.messages);
+
+  state.messages = resolved.messages;
+
+  const parsed = finishParsedTranscript(state, limit);
+
+  return resolved.artifacts.length > 0 ? { ...parsed, artifacts: resolved.artifacts } : parsed;
 };
 
 const enrichClaude = async (

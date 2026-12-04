@@ -47,3 +47,20 @@ export const MERMAID_SCRIPT_PATH = '/api/artifacts/mermaid.min.js';
 
 export const artifactPath = (ticketKey: string, id: string, version?: number) =>
   `/api/tickets/${encodeURIComponent(ticketKey)}/artifacts/${id}${version ? `?version=${version}` : ''}`;
+
+export const CLAUDE_ARTIFACT_ORIGIN = 'https://claude.ai';
+export const CLAUDE_ARTIFACT_ID_SOURCE = '[A-Za-z0-9][A-Za-z0-9_-]{0,127}';
+
+const CLAUDE_ARTIFACT_ID = new RegExp(`^${CLAUDE_ARTIFACT_ID_SOURCE}$`);
+
+export const claudeArtifactUrl = (id: string) => `${CLAUDE_ARTIFACT_ORIGIN}/artifact/${id}`;
+
+export const ClaudeArtifactSchema = z
+  .strictObject({
+    id: z.string().check(z.regex(CLAUDE_ARTIFACT_ID)),
+    title: z.string().check(z.minLength(1), z.maxLength(200)),
+    url: z.string().check(z.minLength(1), z.maxLength(256)),
+  })
+  .check(z.refine(({ id, url }) => url === claudeArtifactUrl(id)));
+
+export type ClaudeArtifact = z.infer<typeof ClaudeArtifactSchema>;

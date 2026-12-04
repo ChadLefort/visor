@@ -12,6 +12,7 @@
   background: var(--panel);
   color: var(--text);
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -44,8 +45,14 @@
 
 .artifact-card-text {
   display: grid;
+  flex: 1;
   min-width: 0;
   gap: 2px;
+}
+
+.artifact-card-action {
+  flex-shrink: 0;
+  color: var(--dim);
 }
 
 .artifact-card-text strong {
@@ -179,6 +186,7 @@
   flex: 1;
   overflow: auto;
   padding: var(--space-6) max(var(--space-6), calc((100% - 820px) / 2));
+  outline: none;
 }
 
 @media (--wider-than-phone) {

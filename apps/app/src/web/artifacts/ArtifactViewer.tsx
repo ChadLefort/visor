@@ -1,9 +1,12 @@
 /* oxlint-disable react-doctor/only-export-components -- Kind icons and labels sit beside the viewer that defines them. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { FILE_TREE_COMMAND_ID } from '@visor/editor/browser/file-tree';
 import { cssVars } from '@visor/shared/appearance/css-vars';
 import { ARTIFACT_KIND_LABELS, artifactPath } from '@visor/shared/chats/artifacts';
 import type { ArtifactKind, ArtifactSummary } from '@visor/shared/chats/artifacts';
+import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
 import { ApiError, call, errorText } from '@visor/ui/api';
+import { useCommands } from '@visor/ui/commands/registry';
 import { Button, IconButton, Modal } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { displayTime } from '@visor/ui/display-time';
@@ -11,6 +14,8 @@ import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone, Lines, skeleton } from '@visor/ui/feedback/Skeleton';
 import { preloadable } from '@visor/ui/preloadable';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import {
   Check,
   Download,
@@ -18,12 +23,13 @@ import {
   FileCode2,
   FileText,
   Network,
+  PanelLeft,
   Shapes,
   Trash2,
   X,
 } from 'lucide-react';
 import type * as React from 'react';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import {
   Dialog,
   Heading,
@@ -62,8 +68,8 @@ const Markdown = preloadable(() =>
   import('~/web/shared/markdown/Markdown').then((module) => module.Markdown),
 );
 
-const ReadingArtifact = () => (
-  <div className="artifact-document" {...skeleton('Reading the artifact')}>
+const ReadingArtifactLines = () => (
+  <>
     <h1>
       <Bone width="46%" />
     </h1>
@@ -76,6 +82,12 @@ const ReadingArtifact = () => (
     <p>
       <Lines count={4} offset={3} />
     </p>
+  </>
+);
+
+const ReadingArtifact = () => (
+  <div className="artifact-document" {...skeleton('Reading the artifact')}>
+    <ReadingArtifactLines />
   </div>
 );
 
@@ -90,28 +102,54 @@ const fetchArtifact = async (src: string, signal: AbortSignal) => {
 };
 
 const ArtifactError: React.FC<{ error: Error; retry: () => void }> = ({ error, retry }) => (
-  <div className="artifact-document">
+  <div className="artifact-document" tabIndex={-1} {...{ [VIM.pane]: true }}>
     <ErrorNotice retry={retry}>{errorText(error)}</ErrorNotice>
   </div>
 );
 
+const focusDocumentIfUnfocused = (element: HTMLElement | null) => {
+  if (!element) return;
+
+  const active = document.activeElement;
+
+  if (active?.closest('[role="alertdialog"]')) return;
+
+  const dialog = element.closest('[role="dialog"]');
+
+  if (!active || !dialog?.contains(active) || active === dialog) {
+    element.focus({ preventScroll: true });
+  }
+};
+
 const MarkdownArtifact: React.FC<{ src: string }> = ({ src }) => {
+  const viewport = useRef<HTMLDivElement>(null);
+
   const text = useQuery({
     queryKey: ['artifact', src],
     queryFn: async ({ signal }) => (await fetchArtifact(src, signal)).text(),
     staleTime: Infinity,
   });
 
+  useEffect(() => {
+    if (text.data !== undefined) focusDocumentIfUnfocused(viewport.current);
+  }, [text.data]);
+
   if (text.isPending) return <ReadingArtifact />;
 
   if (text.error) return <ArtifactError error={text.error} retry={() => void text.refetch()} />;
 
   return (
-    <Suspense fallback={<ReadingArtifact />}>
-      <div className="artifact-document">
+    <div ref={viewport} className="artifact-document" tabIndex={-1} {...{ [VIM.pane]: true }}>
+      <Suspense
+        fallback={
+          <div {...skeleton('Reading the artifact')}>
+            <ReadingArtifactLines />
+          </div>
+        }
+      >
         <Markdown text={text.data} highlightCode />
-      </div>
-    </Suspense>
+      </Suspense>
+    </div>
   );
 };
 
@@ -126,11 +164,17 @@ type ArtifactViewerProps = {
 };
 
 type ArtifactListProps = Pick<ArtifactViewerProps, 'artifacts' | 'onSelect'> & {
+  id: string;
   selectedId: string;
 };
 
-const ArtifactList: React.FC<ArtifactListProps> = ({ artifacts, selectedId, onSelect }) => (
-  <nav className="artifact-list" aria-label="Artifacts">
+const ArtifactList: React.FC<ArtifactListProps> = ({ id, artifacts, selectedId, onSelect }) => (
+  <nav
+    id={id}
+    className="artifact-list"
+    aria-label="Artifacts"
+    {...{ [VIM.jump]: 'leader.go-sidebar' }}
+  >
     <ListBox
       aria-label="Artifacts"
       selectionMode="single"
@@ -288,6 +332,25 @@ const ArtifactContent: React.FC<ArtifactContentProps> = ({ artifact, src }) =>
     <FramedArtifact key={src} artifact={artifact} src={src} />
   );
 
+const useArtifactSidebarCommand = (
+  enabled: boolean,
+  sidebar: ReturnType<typeof useSidebarLayout>,
+) =>
+  useCommands(
+    enabled
+      ? [
+          {
+            id: 'artifact-sidebar',
+            label: sidebar.collapsed ? 'Show sidebar' : 'Collapse sidebar',
+            icon: PanelLeft,
+            keys: 'app.sidebar',
+            replaces: [SHELL_COMMANDS.sidebar.id, FILE_TREE_COMMAND_ID],
+            run: sidebar.toggle,
+          },
+        ]
+      : [],
+  );
+
 const useDeleteArtifact = ({
   ticketKey,
   artifacts,
@@ -352,12 +415,26 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
   onSelect,
   onClose,
 }) => {
+  const listId = useId();
+  const mainRef = useRef<HTMLDivElement>(null);
+  const isMobile = useIsMobile();
   const navigationWidth = useSidebarWidth('navigation');
-  const { collapsed } = useSidebarLayout();
-  const listed = artifacts.length > 1 && !collapsed;
+  const sidebar = useSidebarLayout();
+  const hasList = artifacts.length > 1;
+  const listed = hasList && !sidebar.collapsed;
   const artifact = artifacts.find((item) => item.id === selected?.id);
   const version = selected?.version ?? artifact?.versions[0];
   const src = artifact ? artifactPath(ticketKey, artifact.id, version) : undefined;
+
+  useArtifactSidebarCommand(Boolean(artifact) && hasList && !isMobile, sidebar);
+
+  useEffect(() => {
+    if (!listed) {
+      focusDocumentIfUnfocused(
+        mainRef.current?.querySelector<HTMLElement>('.artifact-document') ?? null,
+      );
+    }
+  }, [listed]);
 
   const deletion = useDeleteArtifact({ ticketKey, artifacts, onSelect, onClose });
 
@@ -375,14 +452,20 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
           className={listed ? 'artifact-dialog' : 'artifact-dialog artifact-dialog-full'}
           aria-label={artifact?.title ?? 'Artifact'}
           style={cssVars({ '--artifact-navigation-width': `${navigationWidth - 60}px` })}
+          {...{ [VIM.window]: true }}
         >
-          <ExpandedRail onNavigate={onClose} />
+          <ExpandedRail onNavigate={onClose} sidebarId={hasList ? listId : undefined} />
           {artifact && src && (
             <>
               {listed && (
-                <ArtifactList artifacts={artifacts} selectedId={artifact.id} onSelect={onSelect} />
+                <ArtifactList
+                  id={listId}
+                  artifacts={artifacts}
+                  selectedId={artifact.id}
+                  onSelect={onSelect}
+                />
               )}
-              <section className="artifact-main">
+              <div ref={mainRef} className="artifact-main">
                 <ArtifactToolbar
                   artifact={artifact}
                   version={version}
@@ -391,7 +474,7 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
                   onDelete={() => deletion.setConfirming(true)}
                 />
                 <ArtifactContent artifact={artifact} src={src} />
-              </section>
+              </div>
             </>
           )}
         </Dialog>

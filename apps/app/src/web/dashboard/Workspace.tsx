@@ -83,12 +83,16 @@ const WorkspaceTerminal = ({ workspace }: WorkspaceTerminalProps) => {
 
   const terminalDirectory = runningItem?.workspace ?? runningItem?.repository ?? '~';
 
+  const browserTarget =
+    running && !codeTerminal ? { key: running, browser: runningItem?.browser } : undefined;
+
   return (
     <Suspense fallback={null}>
       <TerminalPanel
         id={codeTerminal?.id ?? running ?? 'home'}
         directory={codeTerminal?.folder ?? terminalDirectory}
         full={terminal === 'full'}
+        browserTarget={browserTarget}
         onFullChange={(full) => setTerminal(full ? 'full' : 'open')}
         onClose={() => setTerminal(undefined)}
       />

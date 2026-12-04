@@ -37,9 +37,9 @@ export const createChatPanes = (own: DesktopBrowsers, linked: RelayedPanes) => {
 
       return host && linked.forChat(conversation, host);
     },
-    open: async (conversation: string) => {
+    open: async (conversation: string, url?: string) => {
       if (elsewhere(conversation)) {
-        await linked.open(conversation, undefined).catch(paneRefused);
+        await linked.open(conversation, url).catch(paneRefused);
 
         return;
       }
@@ -48,7 +48,7 @@ export const createChatPanes = (own: DesktopBrowsers, linked: RelayedPanes) => {
         throw new WorkflowControlError('unavailable', 'The browser pane needs the desktop app.');
       }
 
-      await own.open(conversation, undefined, AbortSignal.timeout(OWN_OPEN_MS));
+      await own.open(conversation, url, AbortSignal.timeout(OWN_OPEN_MS));
     },
     changeTab: async (conversation: string, change: BrowserTabInput, signal: AbortSignal) => {
       if (elsewhere(conversation)) {

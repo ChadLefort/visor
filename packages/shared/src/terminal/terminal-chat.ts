@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { ClaudeArtifactSchema } from '../chats/artifacts';
 import { ContextSnapshotSchema } from '../chats/conversation';
 import { SLASH_COMMANDS } from '../composer/slash-commands';
 import { ProviderUsageSnapshotSchema } from '../models/provider-usage';
@@ -441,6 +442,7 @@ export const TerminalChatSnapshotSchema = z.strictObject({
   thinkingLevel: z.optional(ThinkingLevelSchema),
   question: z.optional(TerminalChatQuestionSchema),
   messages: z.array(MessageSchema),
+  artifacts: z.optional(z.array(ClaudeArtifactSchema)),
   queued: z.array(TerminalChatQueuedSchema),
   tools: z.array(LiveToolSchema),
   hasEarlier: z.boolean(),

@@ -336,11 +336,12 @@ export const withEmptyTurnNotice = (activity: Message[], settled: boolean): Mess
   ];
 };
 
-const resultFields = ({ text, error, images, toolEdit }: Message): Partial<Message> => ({
+const resultFields = ({ text, error, images, artifacts, toolEdit }: Message): Partial<Message> => ({
   text,
   toolPhase: 'result',
   error,
   ...(images ? { images } : {}),
+  ...(artifacts ? { artifacts } : {}),
   ...(toolEdit ? { toolEdit } : {}),
 });
 

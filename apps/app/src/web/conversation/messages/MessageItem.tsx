@@ -17,6 +17,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { ArtifactCard } from '~/web/artifacts/ArtifactsContext';
+import { ClaudeArtifactCard } from '~/web/artifacts/ClaudeArtifactCard';
 import { PickCards } from '~/web/browser/PickCards';
 import { CouncilReport } from '~/web/council/CouncilReport';
 import { RunReport } from '~/web/orchestration/RunReport';
@@ -283,10 +284,21 @@ const ToolMessage = ({ message, liveTool, stages }: ToolMessageProps) => {
     );
   }
 
+  const claudeArtifacts = !liveTool && message.artifacts?.length ? message.artifacts : undefined;
+
   return (
-    <div className="tool-batch" {...{ [TOOL_BATCH]: '' }}>
-      <ToolCallRow message={message} liveTool={liveTool} stages={stages} />
-    </div>
+    <>
+      <div className="tool-batch" {...{ [TOOL_BATCH]: '' }}>
+        <ToolCallRow message={message} liveTool={liveTool} stages={stages} />
+      </div>
+      {claudeArtifacts && (
+        <div className="message-artifact artifact-cards">
+          {claudeArtifacts.map((item) => (
+            <ClaudeArtifactCard key={item.id} artifact={item} />
+          ))}
+        </div>
+      )}
+    </>
   );
 };
 

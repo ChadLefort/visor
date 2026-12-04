@@ -45,3 +45,43 @@ private func saved(_ text: String, error: Bool = false) throws -> SavedArtifact?
   #expect(
     VisorClient.artifactPath("PROJ 1", artifact.id, version: 1) == "/api/tickets/PROJ%201/artifacts/flow?version=1")
 }
+
+@Test func standsClaudeArtifactResultsAloneAndAllowsOnlyClaudeHttpsLinks() throws {
+  let artifact = ClaudeArtifact(
+    id: "Pegyn9nkfvQ1RM5TEmgawf",
+    title: "Design canvas",
+    url: "https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf")
+  let messages = [
+    Message(id: "c1", role: .tool, text: "", toolName: "bash", toolCallId: "1", toolPhase: "call"),
+    Message(
+      id: "r1", role: .tool, text: "done", toolName: "bash", toolCallId: "1", toolPhase: "result",
+      artifacts: [artifact]),
+  ]
+  let items = Timeline.items(messages, tools: [])
+
+  guard case .tool(let call) = try #require(items.first) else {
+    Issue.record("Expected standalone tool item for Claude artifact result")
+    return
+  }
+
+  #expect(call.result?.artifacts == [artifact])
+  #expect(artifact.destination?.absoluteString == artifact.url)
+  #expect(ClaudeArtifact(id: "bad", title: "Bad", url: "https://evil.test/artifact/bad").destination == nil)
+  #expect(ClaudeArtifact(id: "bad", title: "Bad", url: "http://claude.ai/artifact/bad").destination == nil)
+}
+
+@Test func decodesTerminalChatArtifactsAndPreservesThemAcrossModelChange() throws {
+  let json = """
+    {"harness":"claude","mark":"claude-code","name":"Claude Code","interrupt":"escape","sessionId":"s1",
+     "artifacts":[{"id":"abc123","title":"Latest title","url":"https://claude.ai/artifact/abc123"}],
+     "messages":[{"id":"r1","role":"tool","text":"ok","toolName":"bash","toolCallId":"1","toolPhase":"result",
+       "artifacts":[{"id":"abc123","title":"Older title","url":"https://claude.ai/artifact/abc123"}]}],
+     "tools":[],"hasEarlier":false,"candidates":[],"state":"ready","revision":2}
+    """
+  let snapshot = try JSONDecoder().decode(TerminalChatSnapshot.self, from: Data(json.utf8))
+  let updated = snapshot.withModel("claude-opus-4-6")
+
+  #expect(snapshot.latestArtifacts["abc123"]?.title == "Latest title")
+  #expect(updated.artifacts == snapshot.artifacts)
+  #expect(updated.messages.first?.artifacts?.first?.id == "abc123")
+}

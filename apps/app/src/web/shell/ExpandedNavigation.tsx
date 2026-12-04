@@ -6,7 +6,7 @@ import { useFrameButtons } from '~/web/commands/useDesktopMenu';
 
 import './assets/expanded-navigation.css';
 
-type RailTarget = { element: HTMLDivElement; onNavigate: () => void };
+type RailTarget = { element: HTMLDivElement; sidebarId?: string; onNavigate: () => void };
 
 const RailTargetContext = createContext<RailTarget | undefined>(undefined);
 
@@ -50,10 +50,11 @@ const FrameButtons: FC<{ rail: boolean }> = ({ rail }) => {
 
 type RailSlotProps = {
   register: Dispatch<SetStateAction<RailTarget[]>>;
+  sidebarId?: string;
   onNavigate: () => void;
 };
 
-const RailSlot: FC<RailSlotProps> = ({ register, onNavigate }) => {
+const RailSlot: FC<RailSlotProps> = ({ register, sidebarId, onNavigate }) => {
   const element = useRef<HTMLDivElement>(null);
   const navigate = useRef(onNavigate);
 
@@ -66,22 +67,40 @@ const RailSlot: FC<RailSlotProps> = ({ register, onNavigate }) => {
 
     if (!host) return;
 
-    const target = { element: host, onNavigate: () => navigate.current() };
+    const target: RailTarget = { element: host, onNavigate: () => navigate.current() };
 
     register((targets) => [...targets, target]);
 
-    return () => register((targets) => targets.filter((item) => item !== target));
+    return () => register((targets) => targets.filter((item) => item.element !== host));
   }, [register]);
 
-  return <div className="sidebar expanded-rail-slot" ref={element} />;
+  useLayoutEffect(() => {
+    const host = element.current;
+
+    if (!host) return;
+
+    register((targets) =>
+      targets.some((item) => item.element === host && item.sidebarId !== sidebarId)
+        ? targets.map((item) => (item.element === host ? { ...item, sidebarId } : item))
+        : targets,
+    );
+  }, [register, sidebarId]);
+
+  return (
+    <div
+      className="sidebar expanded-rail-slot"
+      data-sidebar-toggle={sidebarId ? '' : undefined}
+      ref={element}
+    />
+  );
 };
 
-type ExpandedRailProps = { active?: boolean; onNavigate: () => void };
+type ExpandedRailProps = { active?: boolean; sidebarId?: string; onNavigate: () => void };
 
-export const ExpandedRail: FC<ExpandedRailProps> = ({ active = true, onNavigate }) => {
+export const ExpandedRail: FC<ExpandedRailProps> = ({ active = true, sidebarId, onNavigate }) => {
   const register = use(RailRegistration);
 
   if (!active || !register) return null;
 
-  return <RailSlot register={register} onNavigate={onNavigate} />;
+  return <RailSlot register={register} sidebarId={sidebarId} onNavigate={onNavigate} />;
 };

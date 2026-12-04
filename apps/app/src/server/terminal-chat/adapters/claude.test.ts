@@ -701,3 +701,148 @@ describe('Claude Code subagents', () => {
     ]);
   });
 });
+
+test('detects claude.ai artifact links from any non-error tool result and keeps each latest title', () => {
+  const raw = jsonl(
+    {
+      uuid: 'a1',
+      type: 'assistant',
+      message: {
+        role: 'assistant',
+        content: [
+          {
+            type: 'tool_use',
+            id: 'tu-1',
+            name: 'mcp__codemode__execute',
+            input: { code: 'createArtifact(...)' },
+          },
+        ],
+      },
+    },
+    {
+      uuid: 'u1',
+      type: 'user',
+      message: {
+        role: 'user',
+        content: [
+          {
+            type: 'tool_result',
+            tool_use_id: 'tu-1',
+            content:
+              '{"url":"https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf","title":"Draft canvas"}',
+          },
+        ],
+      },
+    },
+    {
+      uuid: 'a2',
+      type: 'assistant',
+      message: {
+        role: 'assistant',
+        content: [
+          { type: 'tool_use', id: 'tu-2', name: 'Bash', input: { command: 'node publish.mjs' } },
+        ],
+      },
+    },
+    {
+      uuid: 'u2',
+      type: 'user',
+      message: {
+        role: 'user',
+        content: [
+          {
+            type: 'tool_result',
+            tool_use_id: 'tu-2',
+            content:
+              'Updated https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf\nFailed draft ignored later',
+          },
+        ],
+      },
+    },
+    {
+      uuid: 'a3',
+      type: 'assistant',
+      message: {
+        role: 'assistant',
+        content: [
+          { type: 'tool_use', id: 'tu-3', name: 'Bash', input: { command: 'node rename.mjs' } },
+          { type: 'tool_use', id: 'tu-4', name: 'Bash', input: { command: 'node fail.mjs' } },
+          { type: 'tool_use', id: 'tu-5', name: 'Read', input: { file_path: 'docs/notes.md' } },
+          { type: 'tool_use', id: 'tu-6', name: 'Grep', input: { pattern: 'claude.ai' } },
+          { type: 'tool_use', id: 'tu-7', name: 'WebFetch', input: { url: 'https://example.com' } },
+        ],
+      },
+    },
+    {
+      uuid: 'u3',
+      type: 'user',
+      message: {
+        role: 'user',
+        content: [
+          {
+            type: 'tool_result',
+            tool_use_id: 'tu-3',
+            content: [
+              {
+                type: 'text',
+                text: 'Renamed: {"url":"https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf","title":"Final canvas"}',
+              },
+              { type: 'text', text: 'Bare: https://claude.ai/artifact/MEM5dpiWzY46eBFfYLL9ZD' },
+            ],
+          },
+          {
+            type: 'tool_result',
+            tool_use_id: 'tu-4',
+            is_error: true,
+            content: 'Error touching https://claude.ai/artifact/broken1',
+          },
+          {
+            type: 'tool_result',
+            tool_use_id: 'tu-5',
+            content: 'Docs mention [Design](https://claude.ai/artifact/from-read)',
+          },
+          {
+            type: 'tool_result',
+            tool_use_id: 'tu-6',
+            content: 'src/test.ts:1:https://claude.ai/artifact/from-grep',
+          },
+          {
+            type: 'tool_result',
+            tool_use_id: 'tu-7',
+            content: 'Fetched https://claude.ai/artifact/from-fetch',
+          },
+        ],
+      },
+    },
+  );
+
+  const parsed = parseClaudeTranscript(raw, 60);
+
+  const finalCanvas = {
+    id: 'Pegyn9nkfvQ1RM5TEmgawf',
+    title: 'Final canvas',
+    url: 'https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf',
+  };
+
+  const untitled = {
+    id: 'MEM5dpiWzY46eBFfYLL9ZD',
+    title: 'Claude artifact',
+    url: 'https://claude.ai/artifact/MEM5dpiWzY46eBFfYLL9ZD',
+  };
+
+  expect(parsed.artifacts).toEqual([finalCanvas, untitled]);
+  expect(parsed.messages.find((message) => message.id === 'u1:res:0')?.artifacts).toEqual([
+    finalCanvas,
+  ]);
+  expect(parsed.messages.find((message) => message.id === 'u2:res:0')?.artifacts).toEqual([
+    finalCanvas,
+  ]);
+  expect(parsed.messages.find((message) => message.id === 'u3:res:0')?.artifacts).toEqual([
+    finalCanvas,
+    untitled,
+  ]);
+  expect(parsed.messages.find((message) => message.id === 'u3:res:1')?.artifacts).toBeUndefined();
+  expect(parsed.messages.find((message) => message.id === 'u3:res:2')?.artifacts).toBeUndefined();
+  expect(parsed.messages.find((message) => message.id === 'u3:res:3')?.artifacts).toBeUndefined();
+  expect(parsed.messages.find((message) => message.id === 'u3:res:4')?.artifacts).toBeUndefined();
+});

@@ -57,6 +57,45 @@ struct ArtifactCard: View {
   }
 }
 
+struct ClaudeArtifactCard: View {
+  @Environment(\.openURL) private var openURL
+  let artifact: ClaudeArtifact
+
+  var body: some View {
+    let destination = artifact.destination
+
+    Button {
+      if let destination { openURL(destination) }
+    } label: {
+      HStack(spacing: 12) {
+        Image(systemName: "doc.richtext")
+          .font(.title3)
+          .foregroundStyle(destination == nil ? Palette.dim : Palette.accent)
+          .frame(width: 40, height: 40)
+          .background(Palette.panelLight, in: .rect(cornerRadius: 10))
+
+        VStack(alignment: .leading, spacing: 2) {
+          Text(artifact.title).font(.body.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(2)
+          Text("claude.ai").font(.footnote).foregroundStyle(Palette.muted)
+        }
+
+        Spacer(minLength: 0)
+
+        Image(systemName: "arrow.up.right")
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(Palette.dim)
+      }
+      .padding(12)
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .disabled(destination == nil)
+    .background(Palette.panel, in: .rect(cornerRadius: 14))
+    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.borderSubtle))
+    .accessibilityLabel("Open \(artifact.title) on claude.ai")
+  }
+}
+
 struct ArtifactViewer: View {
   @Environment(ConversationModel.self) private var model
   @Environment(\.dismiss) private var dismiss

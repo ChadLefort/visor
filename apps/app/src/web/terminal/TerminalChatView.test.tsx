@@ -918,3 +918,128 @@ test('restores the composer draft when sending a prompt fails and toasts termina
     ),
   );
 });
+
+test('shows Claude artifact cards as claude.ai links on web and updates retained cards to their latest title', async () => {
+  await openClaudeChat();
+
+  const draft = {
+    id: 'Pegyn9nkfvQ1RM5TEmgawf',
+    title: 'Draft canvas',
+    url: 'https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf',
+  };
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        artifacts: [draft],
+        messages: [
+          {
+            id: 'u1:res:0',
+            role: 'tool',
+            text: '[{"type":"text","text":"created"}]',
+            toolName: 'bash',
+            toolCallId: 'tu-1',
+            toolPhase: 'result',
+            artifacts: [draft],
+          },
+          reply('a1', 'Created the canvas.'),
+        ],
+        tools: [],
+        revision: 1,
+      }),
+    );
+  });
+
+  const link = await screen.findByRole('link', { name: 'Open Draft canvas on claude.ai' });
+
+  expect(link.getAttribute('href')).toBe(draft.url);
+  expect(link.getAttribute('target')).toBe('_blank');
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        artifacts: [{ ...draft, title: 'Final canvas' }],
+        messages: [reply('a1', 'Created the canvas.'), reply('a2', 'Renamed it.')],
+        tools: [],
+        revision: 2,
+      }),
+    );
+  });
+
+  const updated = await screen.findByRole('link', { name: 'Open Final canvas on claude.ai' });
+
+  expect(updated.getAttribute('href')).toBe(draft.url);
+});
+
+test('opens Claude artifact cards in the conversation desktop browser pane and exits full screen', async () => {
+  const originalGet = customElements.get.bind(customElements);
+  const opened: unknown[] = [];
+  const fullStates: boolean[] = [];
+
+  customElements.get = (name: string) =>
+    name === 'electrobun-webview' ? HTMLElement : originalGet(name);
+
+  try {
+    await renderWebComponent(
+      <TerminalPanel
+        id="home"
+        directory="/workspace"
+        full
+        browserTarget={{ key: 'chat-1' }}
+        onFullChange={(next) => fullStates.push(next)}
+        onClose={() => {}}
+      />,
+      {
+        queryClient: shellRuns(claudeHarness),
+        handleRequest: async (request) => {
+          const url = new URL(request.url);
+
+          if (url.pathname === '/api/tickets/chat-1/open-browser' && request.method === 'POST') {
+            opened.push(await request.json());
+
+            return jsonResponse({ ok: true });
+          }
+        },
+      },
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Claude Code chat view' }));
+    await waitFor(() => expect(latestStream()).toBeDefined());
+
+    const artifact = {
+      id: 'MEM5dpiWzY46eBFfYLL9ZD',
+      title: 'Design system',
+      url: 'https://claude.ai/artifact/MEM5dpiWzY46eBFfYLL9ZD',
+    };
+
+    act(() => {
+      latestStream()?.pushSnapshot(
+        claudeSnapshot({
+          artifacts: [artifact],
+          messages: [
+            {
+              id: 'u1:res:0',
+              role: 'tool',
+              text: '[{"type":"text","text":"published"}]',
+              toolName: 'codemode',
+              toolCallId: 'tu-1',
+              toolPhase: 'result',
+              artifacts: [artifact],
+            },
+          ],
+          tools: [],
+          revision: 1,
+        }),
+      );
+    });
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Open Design system in browser pane' }),
+    );
+
+    expect(fullStates).toEqual([false]);
+    await waitFor(() => expect(opened).toEqual([{ url: artifact.url }]));
+  } finally {
+    customElements.get = originalGet;
+  }
+});

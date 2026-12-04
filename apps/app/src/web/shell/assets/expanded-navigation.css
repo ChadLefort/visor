@@ -30,6 +30,10 @@
   visibility: hidden;
 }
 
+.expanded-rail-slot[data-sidebar-toggle] .sidebar-toggle {
+  visibility: visible;
+}
+
 @media (--wider-than-phone) {
   :is(.diff-window, .pull-panel-frame[data-expanded], .terminal-panel[data-full]):has(
     > .expanded-rail-slot

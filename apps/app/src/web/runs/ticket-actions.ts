@@ -27,6 +27,8 @@ const send = (key: string, command: TicketAction) => {
       return conversation.mode.$post({ ...keyed(key), json: { mode: command.mode } });
     case 'approve':
       return conversation.approve.$post({ ...keyed(key), json: { stage: command.stage } });
+    case 'open-browser':
+      return conversation['open-browser'].$post({ ...keyed(key), json: {} });
     case 'compact':
       return conversation.compact.$post({
         ...keyed(key),

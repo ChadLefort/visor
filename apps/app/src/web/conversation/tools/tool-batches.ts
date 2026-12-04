@@ -42,6 +42,7 @@ export const standsAlone = (message: Message, callArguments?: string) => {
     (info?.standalone && !hiddenCall(message.toolName ?? '', message.toolArguments)) ||
     actionStandsAlone(info?.standaloneActions, args) ||
     Boolean(message.images?.length) ||
+    Boolean(message.artifacts?.length) ||
     finishedAttachment(message, args)
   );
 };

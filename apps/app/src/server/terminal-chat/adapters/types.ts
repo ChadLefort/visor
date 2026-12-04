@@ -1,3 +1,4 @@
+import type { ClaudeArtifact } from '@visor/shared/chats/artifacts';
 import type {
   TerminalChatAgentState,
   TerminalChatHarness,
@@ -29,6 +30,7 @@ export type SubagentListing = {
 
 export type ParsedTranscript = {
   messages: Message[];
+  artifacts?: ClaudeArtifact[];
   tools: LiveTool[];
   thinkingLevel?: ThinkingLevel;
   model?: string;

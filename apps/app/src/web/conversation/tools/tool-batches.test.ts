@@ -44,6 +44,16 @@ it('gathers each unbroken run of calls, split by anything that is not a call', (
 it('leaves out what is meant to be seen: questions, reports, images and finished attachments', () => {
   const image = { images: [{ mimeType: 'image/png', data: 'x' }] } as Partial<Message>;
 
+  const claudeArtifact = {
+    artifacts: [
+      {
+        id: 'Pegyn9nkfvQ1RM5TEmgawf',
+        title: 'Design canvas',
+        url: 'https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf',
+      },
+    ],
+  } as Partial<Message>;
+
   expect(
     shape([
       call('a'),
@@ -56,8 +66,23 @@ it('leaves out what is meant to be seen: questions, reports, images and finished
       call('note', 'voice_note'),
       call('e'),
       call('artifact', 'create_artifact'),
+      call('f'),
+      call('claude-art', 'bash', claudeArtifact),
     ]),
-  ).toEqual([['a'], 'question', ['b'], 'report', ['c'], 'shot', ['d'], 'note', ['e'], 'artifact']);
+  ).toEqual([
+    ['a'],
+    'question',
+    ['b'],
+    'report',
+    ['c'],
+    'shot',
+    ['d'],
+    'note',
+    ['e'],
+    'artifact',
+    ['f'],
+    'claude-art',
+  ]);
 
   expect(shape([call('a'), call('b', 'create_artifact', { error: true })])).toEqual([['a', 'b']]);
 });

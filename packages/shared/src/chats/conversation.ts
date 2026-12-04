@@ -6,6 +6,7 @@ import { StageAgentProgressSchema } from '../agents/stage-agents';
 import { FileMentionsSchema } from '../code/file-mentions';
 import { MessageMentionsSchema } from '../composer/mentions';
 import { ImageAttachmentSchema, ImageAttachmentsSchema } from '../images/attachments';
+import { WebUrlSchema } from '../links';
 import { ChosenModelsSchema, ModelPickerPreferencesSchema } from '../models/model-preferences';
 import { ProviderUsageSnapshotSchema } from '../models/provider-usage';
 import { ShellCommandSchema } from '../terminal/shell-command';
@@ -184,6 +185,10 @@ export const RestoredMessageSchema = z.object({
 });
 
 export type RestoredMessage = z.infer<typeof RestoredMessageSchema>;
+
+export const OpenBrowserInputSchema = z.object({
+  url: z.optional(WebUrlSchema),
+});
 
 export const BrowserTabInputSchema = z.object({
   action: z.enum(['add', 'select', 'close']),

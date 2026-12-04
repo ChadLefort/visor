@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import type { ClaudeArtifact } from '@visor/shared/chats/artifacts';
 import type { ContextSnapshot } from '@visor/shared/chats/conversation';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
 import {
@@ -25,6 +26,7 @@ import { ArrowDown, Brain, Gauge } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { FC, ReactNode, RefObject, SyntheticEvent } from 'react';
 
+import { ClaudeArtifactsProvider } from '~/web/artifacts/ClaudeArtifactCard';
 import { ComposerForm } from '~/web/conversation/composer/ComposerForm';
 import type { SlashCommand } from '~/web/conversation/composer/slash-commands';
 import { useScopedFileMentions } from '~/web/conversation/file-mentions/useScopedFileMentions';
@@ -379,6 +381,7 @@ type ChatTranscriptProps = {
   content: RefObject<HTMLDivElement | null>;
   onScroll: () => void;
   onSwitchToTerminal: () => void;
+  onOpenArtifact?: (artifact: ClaudeArtifact) => void;
 };
 
 const hasTranscriptContent = (snapshot: TerminalChatSnapshot | undefined) => {
@@ -398,6 +401,7 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
   content,
   onScroll,
   onSwitchToTerminal,
+  onOpenArtifact,
 }) => {
   const showTranscript = hasTranscriptContent(snapshot);
 
@@ -418,21 +422,23 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
         onScroll={onScroll}
       >
         {showTranscript && snapshot ? (
-          <div ref={content} className="timeline-content">
-            <TimelineItems
-              messages={snapshot.messages}
-              tools={snapshot.tools}
-              running={false}
-              streaming={false}
-              renderMessage={(item) => (
-                <MessageItem
-                  message={item.message}
-                  liveTool={item.liveTool}
-                  assistant={{ name, avatar: <ProviderIcon provider={mark} size={18} /> }}
-                />
-              )}
-            />
-          </div>
+          <ClaudeArtifactsProvider artifacts={snapshot.artifacts ?? []} onOpen={onOpenArtifact}>
+            <div ref={content} className="timeline-content">
+              <TimelineItems
+                messages={snapshot.messages}
+                tools={snapshot.tools}
+                running={false}
+                streaming={false}
+                renderMessage={(item) => (
+                  <MessageItem
+                    message={item.message}
+                    liveTool={item.liveTool}
+                    assistant={{ name, avatar: <ProviderIcon provider={mark} size={18} /> }}
+                  />
+                )}
+              />
+            </div>
+          </ClaudeArtifactsProvider>
         ) : (
           <ChatEmptyState
             mark={mark}
@@ -747,12 +753,14 @@ type TerminalChatViewProps = {
   terminalId: string;
   harness: ActiveTerminalChatHarness;
   onSwitchToTerminal: () => void;
+  onOpenArtifact?: (artifact: ClaudeArtifact) => void;
 };
 
 export const TerminalChatView: FC<TerminalChatViewProps> = ({
   terminalId,
   harness,
   onSwitchToTerminal,
+  onOpenArtifact,
 }) => {
   const session = useTerminalChatSession(terminalId, harness, onSwitchToTerminal);
   const { snapshot, harness: activeHarness } = session;
@@ -788,6 +796,7 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
         content={content}
         onScroll={onScroll}
         onSwitchToTerminal={onSwitchToTerminal}
+        onOpenArtifact={onOpenArtifact}
       />
       <ChatFooter
         terminalId={terminalId}

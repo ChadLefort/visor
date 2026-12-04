@@ -25,6 +25,10 @@ type SidebarRailProps = {
   onNavigate?: () => void;
 };
 
+type SidebarRailContentProps = SidebarRailProps & {
+  sidebarId?: string;
+};
+
 const WorkspaceViews = ({ onNavigate }: Pick<SidebarRailProps, 'onNavigate'>) => {
   const [view, setView] = useDashboardView();
   const { order, shown } = useViews();
@@ -77,6 +81,7 @@ export const SidebarRail = (props: SidebarRailProps) => {
   return createPortal(
     <SidebarRailContent
       {...props}
+      sidebarId={target.sidebarId}
       onNavigate={() => {
         props.onNavigate?.();
         target.onNavigate();
@@ -103,7 +108,12 @@ const FilesToggle = () => {
   );
 };
 
-const SidebarRailContent = ({ contentId, layout, onNavigate }: SidebarRailProps) => {
+const SidebarRailContent = ({
+  contentId,
+  layout,
+  sidebarId,
+  onNavigate,
+}: SidebarRailContentProps) => {
   const [view] = useDashboardView();
   const jump = usePaneJump({ leader: 'leader.go-rail', icon: PanelLeft });
 
@@ -115,7 +125,9 @@ const SidebarRailContent = ({ contentId, layout, onNavigate }: SidebarRailProps)
             <MascotMark />
           </span>
         </Link>
-        {view === 'code' ? (
+        {sidebarId ? (
+          <SidebarToggle contentId={layout.collapsed ? undefined : sidebarId} layout={layout} />
+        ) : view === 'code' ? (
           <FilesToggle />
         ) : (
           <SidebarToggle contentId={contentId} layout={layout} />

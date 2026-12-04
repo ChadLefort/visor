@@ -19,8 +19,11 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '~/web/assets/styles/desktop-frame.css';
+import { artifactPath } from '@visor/shared/chats/artifacts';
+import type { ArtifactSummary } from '@visor/shared/chats/artifacts';
 import type { GithubPull } from '@visor/shared/github/github';
 
+import { ArtifactViewer } from '~/web/artifacts/ArtifactViewer';
 import { parsePatch } from '~/web/diff/parse-patch';
 import { GitModal } from '~/web/git/GitWindow';
 import { PullFiles } from '~/web/github/PullFiles';
@@ -93,6 +96,14 @@ client.setQueryData(['diff', 'local-fixture', 'working'], {
   },
   files,
 });
+client.setQueryData(
+  ['artifact', artifactPath('local-fixture', 'trip-prep', 1)],
+  '# Trip prep\n\nReady to read.',
+);
+client.setQueryData(
+  ['artifact', artifactPath('local-fixture', 'playbook', 1)],
+  '# Playbook\n\nSecond document.',
+);
 
 document.documentElement.setAttribute('data-desktop-frame', '');
 
@@ -104,12 +115,33 @@ document.head.append(viewport);
 
 Object.assign(window, { setVimMode });
 
+const ARTIFACTS: ArtifactSummary[] = [
+  {
+    id: 'trip-prep',
+    title: 'Trip prep',
+    kind: 'markdown',
+    versions: [1],
+    updatedAt: '2026-10-29T12:00:00Z',
+    bytes: 120,
+  },
+  {
+    id: 'playbook',
+    title: 'Playbook',
+    kind: 'markdown',
+    versions: [1],
+    updatedAt: '2026-10-29T12:00:00Z',
+    bytes: 120,
+  },
+];
+
 const Fixture = () => {
   useVimNavigation();
 
   const width = useSidebarWidth('navigation');
   const mobile = useIsMobile();
   const [diff, setDiff] = useState(false);
+  const [artifacts, setArtifacts] = useState<ArtifactSummary[]>();
+  const [selectedArtifact, setSelectedArtifact] = useState<{ id: string; version?: number }>();
   const [expanded, setExpanded] = useState(false);
   const [terminal, setTerminal] = useState(false);
   const [zen, setZen] = useState(false);
@@ -133,7 +165,30 @@ const Fixture = () => {
           <Button aria-label="Git" onPress={() => setDiff(true)}>
             Git
           </Button>
+          <Button
+            onPress={() => {
+              setArtifacts(ARTIFACTS);
+              setSelectedArtifact({ id: 'trip-prep' });
+            }}
+          >
+            Open artifacts
+          </Button>
+          <Button
+            onPress={() => {
+              setArtifacts(ARTIFACTS.slice(0, 1));
+              setSelectedArtifact({ id: 'trip-prep' });
+            }}
+          >
+            Open one artifact
+          </Button>
           <GitModal ticketKey="local-fixture" isOpen={diff} onOpenChange={setDiff} />
+          <ArtifactViewer
+            ticketKey="local-fixture"
+            artifacts={artifacts ?? []}
+            selected={selectedArtifact}
+            onSelect={setSelectedArtifact}
+            onClose={() => setSelectedArtifact(undefined)}
+          />
           <PullFiles
             query={query}
             review={review}

@@ -39,6 +39,7 @@ public enum Timeline {
     let attachment = info?.attachment == true || action.map { info?.attachmentActions?.contains($0) == true } ?? false
 
     return (info?.standalone == true && !ToolCatalog.hidden(message)) || actionAlone || !(message.images ?? []).isEmpty
+      || !(message.artifacts ?? []).isEmpty
       || (attachment && message.toolPhase == "result" && !message.failed)
   }
 

@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
 import { BrowserPartitionSchema } from './browser/browser-partition';
+import { ClaudeArtifactSchema } from './chats/artifacts';
 import { ServiceIdSchema } from './cli/managed-services';
 import { ImageAttachmentsSchema } from './images/attachments';
 import { ProjectColorSchema, ProjectIconSchema } from './projects/projects';
@@ -553,6 +554,7 @@ export const MessageSchema = z.object({
   council: z.optional(CouncilReportSchema),
   error: z.optional(z.boolean()),
   images: z.optional(ImageAttachmentsSchema),
+  artifacts: z.optional(z.array(ClaudeArtifactSchema)),
   thinking: z.optional(z.string()),
 });
 

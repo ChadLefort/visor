@@ -313,3 +313,64 @@ test('on a phone the Git window fills the screen and keeps its close button in v
   await page.locator('[aria-label="Close Git"]').click();
   await expect(page.locator('.diff-overlay')).toHaveCount(0);
 });
+
+test('keeps the sidebar toggle in the artifact viewer rail to hide and show the list with Vim dimming', async ({
+  page,
+}) => {
+  await page.evaluate('window.setVimMode(true)');
+  await button(page, 'Open artifacts').click();
+
+  const viewer = page.getByRole('dialog', { name: 'Trip prep' });
+  const rail = viewer.locator('.expanded-rail-slot .sidebar-rail');
+  const toggle = rail.locator('.sidebar-toggle');
+  const list = viewer.getByRole('navigation', { name: 'Artifacts' });
+  const toolbar = viewer.locator('.artifact-toolbar');
+  const documentPane = viewer.locator('.artifact-document');
+  const sidebar = page.locator('.desktop-ticket-sidebar');
+
+  await expect(
+    viewer.getByRole('heading', { name: 'Trip prep', level: 1, exact: true }),
+  ).toBeVisible();
+  await expect(sidebar).toHaveJSProperty('inert', true);
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-label', 'Collapse sidebar');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  expect(await crowdingFrameButtons(rail, 'rail')).toEqual([]);
+  expect(await crowdingFrameButtons(list, 'rail')).toEqual([]);
+  expect(await crowdingFrameButtons(toolbar, 'rail')).toEqual([]);
+
+  await page.keyboard.press('Control+h');
+  await expect(list.locator(':focus')).toHaveCount(1);
+  await expect.poll(() => strength(documentPane)).toBeLessThan(0.75);
+  await expect.poll(() => strength(rail)).toBeLessThan(0.75);
+
+  await page.keyboard.press('Control+h');
+  await expect(rail.locator(':focus')).toHaveCount(1);
+  expect(await strength(rail)).toBe(1);
+  await expect.poll(() => strength(list)).toBeLessThan(0.75);
+  await expect.poll(() => strength(documentPane)).toBeLessThan(0.75);
+  await expect(sidebar.locator(':focus')).toHaveCount(0);
+
+  await toggle.click();
+  await expect(list).toHaveCount(0);
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-label', 'Show sidebar');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(await crowdingFrameButtons(rail, 'rail')).toEqual([]);
+  expect(await crowdingFrameButtons(toolbar, 'rail')).toEqual([]);
+
+  await page.keyboard.press('Control+l');
+  await expect(documentPane).toBeFocused();
+  await expect.poll(() => strength(rail)).toBeLessThan(0.75);
+
+  await toggle.click();
+  await expect(list).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-label', 'Collapse sidebar');
+
+  await viewer.getByRole('button', { name: 'Close artifact' }).click();
+  await expect(viewer).toHaveCount(0);
+
+  await button(page, 'Open one artifact').click();
+  await expect(viewer.locator('.expanded-rail-slot .sidebar-toggle')).toBeHidden();
+  await viewer.getByRole('button', { name: 'Close artifact' }).click();
+});
